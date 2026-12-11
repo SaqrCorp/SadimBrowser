@@ -329,6 +329,10 @@ pref("sadim.shield.emergencyMinutes", 30);
 pref("sadim.shield.lists.disabled", "");
 pref("sadim.shield.testKey", false);
 pref("sadim.shield.dangerous", true);
+// lookalike is Settings' "Warn me about look-alike sign-in pages": a bar over
+// a page that asks for a password or a card number on an address imitating a
+// known brand. It runs on this device and sends nothing (docs/SHIELD.md 12.7).
+pref("sadim.shield.lookalike", true);
 // The warning page's "This site is safe: report a mistake" link gets the
 // blocked host appended, nothing else (patches/0163); its "About the list"
 // link is the list's source. The form is an issue form in this repository.

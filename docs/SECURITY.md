@@ -153,7 +153,7 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 | R8.1 | A bundle or emergency file installs only if its Ed25519 signature verifies against `PINNED_KEYS`, its format, age, serial, sizes, hashes, rule counts and canaries pass, and it compiles; any failure keeps the engine in use (`docs/SHIELD.md` section 6.4) | `tests/shield/rules.test.mjs`; `tests/shield/smoke.py` (wrong key, size and hash refused in a build) |
 | R8.2 | The TEST key, whose private half is public, is accepted only with `sadim.shield.testKey` and never on the `release` update channel | `tests/shield/repo.test.mjs` |
 | R8.3 | The browser fetches lists only from `sadim.shield.server` over HTTPS, with no cookies and nothing about the user; list hosts are fetched by Sadim's server job, never by the browser | `SadimShieldBundle.sys.mjs` refuses a non-HTTPS server; `docs/NETWORK.md` row |
-| R8.4 | SShield's window actor answers no page: trusted events only, cosmetic rules for the frame's own document address, list inputs from the child clipped to 1,000 names | Review; `SadimShieldParent.sys.mjs` |
+| R8.4 | SShield's window actors answer no page: trusted events only, cosmetic rules for the frame's own document address, list inputs from the child clipped to 1,000 names; the look-alike actor's child sends a bare message with no data, its parent reads the address from its own window and the check makes no request | Review; `SadimShieldParent.sys.mjs`, `SadimShieldLoginParent.sys.mjs`, `repo.test.mjs` |
 | R8.5 | A page load is stopped only by a harmful-sites rule or an emergency rule, with Firefox's warning page and its "continue" | `smoke.py` |
 
 ## 5. Locked defaults

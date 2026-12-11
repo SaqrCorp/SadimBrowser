@@ -9,7 +9,9 @@
  * Network blocking runs in C++ (SadimShield.cpp, called from Necko's URL
  * classifier). This module gives that service its engine, keeps it up to
  * date, and registers the window actor that hides page elements and runs
- * stand-in scripts (SadimShieldParent/Child.sys.mjs).
+ * stand-in scripts (SadimShieldParent/Child.sys.mjs), and a second actor
+ * that warns on look-alike sign-in pages (SadimShieldLoginParent/Child, section
+ * 12.7 of docs/SHIELD.md), which needs no lists.
  *
  * What it sends: a GET of the manifest every few hours and of the emergency
  * file every half hour, to sadim.shield.server, with no cookies, no referrer
@@ -48,6 +50,8 @@ export const PREFS = Object.freeze({
   disabledLists: "sadim.shield.lists.disabled",
   // Settings' "Warn me about dangerous sites" (docs/SHIELD.md section 12).
   dangerous: "sadim.shield.dangerous",
+  // Settings' "Warn me about look-alike sign-in pages" (section 12.7).
+  lookalike: "sadim.shield.lookalike",
   testKey: "sadim.shield.testKey",
   bucket: "sadim.shield.bucket",
 });
@@ -56,8 +60,11 @@ export const PREFS = Object.freeze({
 // name: DENY_ACTION means SShield is off on that site.
 export const SITE_PERMISSION = "sadim-shield";
 export const PAUSE_MS = 60 * 60 * 1000;
+// A site the person chose to trust after a look-alike warning; ALLOW_ACTION.
+export const LOOKALIKE_PERMISSION = "sadim-shield-lookalike";
 
 const ACTOR = "SadimShield";
+const LOGIN_ACTOR = "SadimShieldLogin";
 const RECENT_MAX = 50;
 
 function prefs() {
@@ -113,6 +120,7 @@ class Shield {
   // browserId -> record of the page in that tab.
   #tabs = new Map();
   #actorRegistered = false;
+  #loginRegistered = false;
 
   get updater() {
     return this.#updater;
@@ -164,6 +172,45 @@ class Shield {
       this.#registerActor();
     } else {
       this.#unregisterActor();
+    }
+    this.#applyLookalike();
+  }
+
+  /**
+   * The look-alike warning needs no lists: it runs from the brand list that
+   * ships with the browser, so its actor does not wait for a bundle.
+   */
+  #applyLookalike() {
+    if (prefs().enabled && Services.prefs.getBoolPref(PREFS.lookalike, true)) {
+      this.#registerLoginActor();
+    } else {
+      this.#unregisterLoginActor();
+    }
+  }
+
+  #registerLoginActor() {
+    if (this.#loginRegistered) {
+      return;
+    }
+    ChromeUtils.registerWindowActor(LOGIN_ACTOR, {
+      parent: {
+        esModuleURI: "moz-src:///browser/components/sadimshield/SadimShieldLoginParent.sys.mjs",
+      },
+      child: {
+        esModuleURI: "moz-src:///browser/components/sadimshield/SadimShieldLoginChild.sys.mjs",
+        events: { DOMContentLoaded: {} },
+      },
+      matches: ["http://*/*", "https://*/*"],
+      allFrames: false,
+      messageManagerGroups: ["browsers"],
+    });
+    this.#loginRegistered = true;
+  }
+
+  #unregisterLoginActor() {
+    if (this.#loginRegistered) {
+      ChromeUtils.unregisterWindowActor(LOGIN_ACTOR);
+      this.#loginRegistered = false;
     }
   }
 
@@ -248,6 +295,8 @@ class Shield {
       case "nsPref:changed":
         if (data == PREFS.enabled) {
           this.#applyEnabled();
+        } else if (data == PREFS.lookalike) {
+          this.#applyLookalike();
         } else if (
           data == PREFS.level ||
           data == PREFS.disabledLists ||
@@ -387,6 +436,37 @@ class Shield {
         Date.now() + PAUSE_MS
       );
     }
+  }
+
+  /** Whether the look-alike warning is on: SShield on, and its own switch. */
+  get lookalikeOn() {
+    return prefs().enabled && Services.prefs.getBoolPref(PREFS.lookalike, true);
+  }
+
+  /** Has the person chosen to trust this site after a look-alike warning? */
+  lookalikeTrusted(principal) {
+    const site = this.#sitePrincipal(principal);
+    if (!site) {
+      return false;
+    }
+    const perm = Services.perms.getPermissionObject(site, LOOKALIKE_PERMISSION, true);
+    return perm?.capability == Ci.nsIPermissionManager.ALLOW_ACTION;
+  }
+
+  /** Stop warning about this site. A private window's choice ends with the private session. */
+  trustLookalike(principal) {
+    const site = this.#sitePrincipal(principal);
+    if (!site) {
+      return;
+    }
+    Services.perms.addFromPrincipal(
+      site,
+      LOOKALIKE_PERMISSION,
+      Ci.nsIPermissionManager.ALLOW_ACTION,
+      site.originAttributes.privateBrowsingId > 0
+        ? Ci.nsIPermissionManager.EXPIRE_SESSION
+        : Ci.nsIPermissionManager.EXPIRE_NEVER
+    );
   }
 
   resumeSite(principal) {

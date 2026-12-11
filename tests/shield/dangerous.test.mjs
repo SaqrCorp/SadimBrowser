@@ -17,15 +17,19 @@ import {
   parseManifest,
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
 import {
+  DangerSet,
+  MAX_EXPRESSIONS,
   allowlisted,
   cleanDangerous,
   cleanHost,
   cleanHosts,
   cleanLinks,
+  isBroadLink,
   linkHash,
   linkKey,
   normalLink,
   parseAllowlist,
+  urlExpressions,
 } from "../../shield/tools/dangerous.mjs";
 import { buildManifest } from "../../shield/tools/build.mjs";
 import { buildEmergency } from "../../shield/tools/emergency.mjs";
@@ -56,7 +60,9 @@ test("a link key and its hash match danger.rs", () => {
   assert.equal(linkHash("a.example/x"), "=787dfc968ff5bde6");
   assert.equal(linkKey("HTTP://User:pw@A.Example/"), "a.example");
   assert.equal(linkKey("https://a.example/?q=1#frag"), "a.example/?q=1");
-  assert.equal(linkKey("https://a.example:8443/p"), "a.example:8443/p");
+  // Safe Browsing leaves the port out of an expression, and so does this.
+  assert.equal(linkKey("https://a.example:8443/p"), "a.example/p");
+  assert.equal(linkKey("https://a.example?q"), "a.example/?q");
   assert.equal(linkKey("ftp://a.example/x"), null);
   assert.equal(linkKey("a.example/x"), null);
   // The browser's form of the address: punycode, default port dropped.
@@ -113,13 +119,42 @@ test("links are hashed, deduplicated and dropped when a host covers them", () =>
     "https://other.example/login?x=1",
     "http://other.example/login?x=1#again",
     "https://sites.google.com/",
+    "https://sites.google.com/view/",
     "https://sites.google.com/view/fake-bank",
+    "https://sites.google.com/view/fake-bank/",
+    "https://sites.google.com/?id=1",
+    "https://other.example/a/",
     "ftp://other.example/x",
   ].join("\n");
   const { entries, dropped } = cleanLinks(text, ALLOW, listed);
-  assert.deepEqual(entries, [linkHash("other.example/login?x=1"), linkHash("sites.google.com/view/fake-bank")]);
-  assert.deepEqual(dropped, { invalid: 1, coveredByHost: 2, allowlistedRoot: 1, duplicate: 1 });
+  // On an allowlisted host the root and a top-level directory are not kept: the
+  // browser would match everything under them. A page, a deeper directory and
+  // a query are. A host that is not allowlisted keeps its directories.
+  assert.deepEqual(entries, [
+    linkHash("other.example/login?x=1"),
+    linkHash("sites.google.com/view/fake-bank"),
+    linkHash("sites.google.com/view/fake-bank/"),
+    linkHash("sites.google.com/?id=1"),
+    linkHash("other.example/a/"),
+  ]);
+  assert.deepEqual(dropped, { invalid: 1, coveredByHost: 2, allowlistedRoot: 2, duplicate: 1 });
   assert.ok(entries.every(e => /^=[0-9a-f]{16}$/.test(e)));
+});
+
+test("a link names more than one page when it is a root or a top-level directory", () => {
+  for (const broad of ["https://a.example/", "https://a.example", "https://a.example/view/", "http://a.example//view//"]) {
+    assert.ok(isBroadLink(broad), broad);
+  }
+  for (const narrow of [
+    "https://a.example/page",
+    "https://a.example/view/page.html",
+    "https://a.example/view/deeper/",
+    "https://a.example/?id=1",
+    "https://a.example/view/?id=1",
+    "ftp://a.example/",
+  ]) {
+    assert.ok(!isBroadLink(narrow), narrow);
+  }
 });
 
 test("a cleaned list carries its notice and its drop counts", () => {
@@ -294,4 +329,51 @@ test("the shipped allowlist parses and keeps the shared hosts' users listable", 
   // Sadim's own servers are never blocked whole.
   assert.ok(allowlisted("sadimbrowser.sqr.workers.dev", allow));
   assert.throws(() => parseAllowlist("http://x.example/\n"), /bad line/);
+});
+
+const vectors = JSON.parse(readFileSync(new URL("./vectors/url-expressions.json", import.meta.url), "utf8"));
+
+test("URL expressions are Safe Browsing's host suffixes by path prefixes", () => {
+  // components/sadimshield/rust/core/src/tests.rs runs the same file.
+  assert.ok(vectors.expressions.length > 20);
+  for (const { url, expressions } of vectors.expressions) {
+    assert.deepEqual(urlExpressions(url), expressions, url);
+    assert.ok(expressions.length <= MAX_EXPRESSIONS, url);
+    assert.equal(new Set(expressions).size, expressions.length, `${url} has no repeats`);
+  }
+  assert.equal(MAX_EXPRESSIONS, 30);
+  // The exact link is the first expression, and nothing else changes its key.
+  assert.equal(linkKey("http://a.b.c/1/2.html?param=1"), "a.b.c/1/2.html?param=1");
+  for (const { key, line } of vectors.hashes) {
+    assert.equal(linkHash(key), line, key);
+  }
+});
+
+test("a listed link or directory is matched under other queries, hosts and files", () => {
+  const { hosts, links, lines, hits, misses } = vectors.lookup;
+  // The lines the list builder writes for the addresses are the lines the Rust
+  // suite loads, so the two hash the same way.
+  assert.deepEqual(
+    links.map(link => linkHash(linkKey(normalLink(link).href))),
+    lines
+  );
+  const set = new DangerSet([{ id: "phish", text: `${hosts.join("\n")}\n${lines.join("\n")}\n` }]);
+  for (const { url, host, entry } of hits) {
+    assert.deepEqual(set.find(host, url), { list: "phish", entry }, url);
+  }
+  for (const { url, host } of misses) {
+    assert.equal(set.find(host, url), null, url);
+  }
+});
+
+test("the first list to name an entry is credited, and bad lines are skipped", () => {
+  const line = linkHash("a.example/x");
+  const set = new DangerSet([
+    { id: "one", text: `# comment\n${line}\nbad.example\n=zz\nnot a host\n` },
+    { id: "two", text: `${line}\nbad.example\n=${"0".repeat(16)}\n` },
+  ]);
+  assert.deepEqual(set.find("a.example", "https://a.example/x?y=1"), { list: "one", entry: "link" });
+  assert.deepEqual(set.find("www.bad.example.", "https://www.bad.example./"), { list: "one", entry: "bad.example" });
+  assert.equal(set.find("a.example", "https://a.example/"), null);
+  assert.equal(new DangerSet([]).find("a.example", "https://a.example/x"), null);
 });

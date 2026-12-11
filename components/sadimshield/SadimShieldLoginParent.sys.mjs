@@ -1,0 +1,91 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The look-alike warning (docs/SHIELD.md section 12.7). When SadimShieldLoginChild
+ * says a top-level page asks for a password or a card number, this compares
+ * the page's own host with the brands that ship in SadimShieldBrands.sys.mjs.
+ * On a match it shows a bar above the page. Nothing leaves the device and
+ * nothing is stored except a site the person chose to trust.
+ */
+
+import { SadimShield } from "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs";
+import { ALLOWED, BRANDS } from "moz-src:///browser/components/sadimshield/SadimShieldBrands.sys.mjs";
+import { makeMatcher } from "moz-src:///browser/components/sadimshield/SadimShieldLookalike.sys.mjs";
+
+const BAR = "sadim-shield-lookalike";
+
+const lazy = {};
+ChromeUtils.defineLazyGetter(lazy, "matcher", () =>
+  makeMatcher({
+    brands: BRANDS,
+    allowed: ALLOWED,
+    registrable: host => Services.eTLD.getBaseDomainFromHost(host),
+  })
+);
+
+export class SadimShieldLoginParent extends JSWindowActorParent {
+  receiveMessage({ name }) {
+    if (name == "Lookalike") {
+      return this.#lookalike().catch(e => console.warn("SShield: look-alike check failed:", e.message));
+    }
+    return null;
+  }
+
+  async #lookalike() {
+    const global = this.manager;
+    const context = global.browsingContext;
+    const uri = global.documentURI;
+    // The address comes from the browser, never from the page.
+    if (context.parent || !uri || !(uri.schemeIs("http") || uri.schemeIs("https")) || !SadimShield.lookalikeOn) {
+      return;
+    }
+    const principal = global.documentPrincipal;
+    if (SadimShield.siteState(principal).off || SadimShield.lookalikeTrusted(principal)) {
+      return;
+    }
+    const hit = lazy.matcher.check(uri.host);
+    const browser = context.embedderElement;
+    if (!hit || !browser?.ownerGlobal?.gBrowser) {
+      return;
+    }
+    const win = browser.ownerGlobal;
+    const box = win.gBrowser.getNotificationBox(browser);
+    if (box.getNotificationWithValue(BAR)) {
+      return;
+    }
+    win.MozXULElement.insertFTLIfNeeded("browser/sadim/shield.ftl");
+    const arabic = Services.locale.appLocaleAsBCP47.startsWith("ar");
+    const label = await win.document.l10n.formatValue("sadim-shield-lookalike-bar", {
+      brand: (arabic && hit.brand.nameAr) || hit.brand.name,
+      domain: uri.host,
+    });
+    // The person may have moved on while the string was formatted.
+    if (context.currentWindowGlobal?.innerWindowId != global.innerWindowId || box.getNotificationWithValue(BAR)) {
+      return;
+    }
+    box.appendNotification(
+      BAR,
+      { label, priority: box.PRIORITY_WARNING_HIGH },
+      [
+        {
+          "l10n-id": "sadim-shield-lookalike-back",
+          callback: () => {
+            if (browser.canGoBack) {
+              browser.goBack();
+            } else {
+              browser.fixupAndLoadURIString("about:home", {
+                triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+              });
+            }
+          },
+        },
+        {
+          "l10n-id": "sadim-shield-lookalike-trust",
+          callback: () => SadimShield.trustLookalike(principal),
+        },
+      ]
+    );
+  }
+}

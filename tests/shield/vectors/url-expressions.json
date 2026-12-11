@@ -1,0 +1,413 @@
+{
+  "comment": "Shared by tests/shield/dangerous.test.mjs and components/sadimshield/rust/core/src/tests.rs. expressions: the URL expressions of an address, in order, a bare root written as the host (the first three come from developers.google.com/safe-browsing/v4/urls-hashing). hashes: the line a list writes for an expression. lookup: a list of hosts and of links (addresses a list builder hashes into lines), the page loads it must stop (hits, with what they match) and let through (misses).",
+  "expressions": [
+    {
+      "url": "http://a.b.c/1/2.html?param=1",
+      "expressions": [
+        "a.b.c/1/2.html?param=1",
+        "a.b.c/1/2.html",
+        "a.b.c",
+        "a.b.c/1/",
+        "b.c/1/2.html?param=1",
+        "b.c/1/2.html",
+        "b.c",
+        "b.c/1/"
+      ]
+    },
+    {
+      "url": "http://a.b.c.d.e.f.g/1.html",
+      "expressions": [
+        "a.b.c.d.e.f.g/1.html",
+        "a.b.c.d.e.f.g",
+        "c.d.e.f.g/1.html",
+        "c.d.e.f.g",
+        "d.e.f.g/1.html",
+        "d.e.f.g",
+        "e.f.g/1.html",
+        "e.f.g",
+        "f.g/1.html",
+        "f.g"
+      ]
+    },
+    {
+      "url": "http://1.2.3.4/1/",
+      "expressions": [
+        "1.2.3.4/1/",
+        "1.2.3.4"
+      ]
+    },
+    {
+      "url": "HTTPS://User:Pw@A.Example.:8443/P?q=1#frag",
+      "expressions": [
+        "a.example/P?q=1",
+        "a.example/P",
+        "a.example"
+      ]
+    },
+    {
+      "url": "http://..a..example..com../x",
+      "expressions": [
+        "a.example.com/x",
+        "a.example.com",
+        "example.com/x",
+        "example.com"
+      ]
+    },
+    {
+      "url": "http://a.example//x///y?z//w",
+      "expressions": [
+        "a.example/x/y?z//w",
+        "a.example/x/y",
+        "a.example",
+        "a.example/x/"
+      ]
+    },
+    {
+      "url": "http://a.b.c.d.e/x",
+      "expressions": [
+        "a.b.c.d.e/x",
+        "a.b.c.d.e",
+        "b.c.d.e/x",
+        "b.c.d.e",
+        "c.d.e/x",
+        "c.d.e",
+        "d.e/x",
+        "d.e"
+      ]
+    },
+    {
+      "url": "http://a.b.c.d.e.f/x",
+      "expressions": [
+        "a.b.c.d.e.f/x",
+        "a.b.c.d.e.f",
+        "b.c.d.e.f/x",
+        "b.c.d.e.f",
+        "c.d.e.f/x",
+        "c.d.e.f",
+        "d.e.f/x",
+        "d.e.f",
+        "e.f/x",
+        "e.f"
+      ]
+    },
+    {
+      "url": "http://a.b.c.d.e.f.g.h/1/2/3/4/5/6.html?x=1",
+      "expressions": [
+        "a.b.c.d.e.f.g.h/1/2/3/4/5/6.html?x=1",
+        "a.b.c.d.e.f.g.h/1/2/3/4/5/6.html",
+        "a.b.c.d.e.f.g.h",
+        "a.b.c.d.e.f.g.h/1/",
+        "a.b.c.d.e.f.g.h/1/2/",
+        "a.b.c.d.e.f.g.h/1/2/3/",
+        "d.e.f.g.h/1/2/3/4/5/6.html?x=1",
+        "d.e.f.g.h/1/2/3/4/5/6.html",
+        "d.e.f.g.h",
+        "d.e.f.g.h/1/",
+        "d.e.f.g.h/1/2/",
+        "d.e.f.g.h/1/2/3/",
+        "e.f.g.h/1/2/3/4/5/6.html?x=1",
+        "e.f.g.h/1/2/3/4/5/6.html",
+        "e.f.g.h",
+        "e.f.g.h/1/",
+        "e.f.g.h/1/2/",
+        "e.f.g.h/1/2/3/",
+        "f.g.h/1/2/3/4/5/6.html?x=1",
+        "f.g.h/1/2/3/4/5/6.html",
+        "f.g.h",
+        "f.g.h/1/",
+        "f.g.h/1/2/",
+        "f.g.h/1/2/3/",
+        "g.h/1/2/3/4/5/6.html?x=1",
+        "g.h/1/2/3/4/5/6.html",
+        "g.h",
+        "g.h/1/",
+        "g.h/1/2/",
+        "g.h/1/2/3/"
+      ]
+    },
+    {
+      "url": "http://a.example/?x=1",
+      "expressions": [
+        "a.example/?x=1",
+        "a.example"
+      ]
+    },
+    {
+      "url": "https://a.example",
+      "expressions": [
+        "a.example"
+      ]
+    },
+    {
+      "url": "http://a.example/p?",
+      "expressions": [
+        "a.example/p?",
+        "a.example/p",
+        "a.example"
+      ]
+    },
+    {
+      "url": "http://a.example/p?q?r",
+      "expressions": [
+        "a.example/p?q?r",
+        "a.example/p",
+        "a.example"
+      ]
+    },
+    {
+      "url": "http://[::1]:8080/a/b",
+      "expressions": [
+        "[::1]/a/b",
+        "[::1]",
+        "[::1]/a/"
+      ]
+    },
+    {
+      "url": "http://localhost/a/b",
+      "expressions": [
+        "localhost/a/b",
+        "localhost",
+        "localhost/a/"
+      ]
+    },
+    {
+      "url": "http://a.exa\tmple/p\nq",
+      "expressions": [
+        "a.example/pq",
+        "a.example"
+      ]
+    },
+    {
+      "url": "https://a.example/a/b/c/d/e/",
+      "expressions": [
+        "a.example/a/b/c/d/e/",
+        "a.example",
+        "a.example/a/",
+        "a.example/a/b/",
+        "a.example/a/b/c/"
+      ]
+    },
+    {
+      "url": "https://a.example/a/b/",
+      "expressions": [
+        "a.example/a/b/",
+        "a.example",
+        "a.example/a/"
+      ]
+    },
+    {
+      "url": "ftp://a.example/x",
+      "expressions": []
+    },
+    {
+      "url": "about:blank",
+      "expressions": []
+    },
+    {
+      "url": "https:///x",
+      "expressions": []
+    },
+    {
+      "url": "a.example/x",
+      "expressions": []
+    }
+  ],
+  "hashes": [
+    {
+      "key": "a.example/x",
+      "line": "=787dfc968ff5bde6"
+    },
+    {
+      "key": "a.example",
+      "line": "=b8e7453371a024da"
+    },
+    {
+      "key": "a.example/?q=1",
+      "line": "=2e41f711c7460f61"
+    },
+    {
+      "key": "drop.example/a/b/",
+      "line": "=b0d05df97297b26b"
+    },
+    {
+      "key": "[::1]/a",
+      "line": "=eeaf5ea7312e78a9"
+    }
+  ],
+  "lookup": {
+    "hosts": [
+      "login-example.net"
+    ],
+    "links": [
+      "https://phish.example/kit/login.php",
+      "https://drop.example/a/b/",
+      "https://deep.example/a/b/c/d/",
+      "https://rootlink.example/",
+      "https://port.example:8080/x",
+      "http://1.2.3.4/login",
+      "https://sites.example.org/view/fake-bank?x=1"
+    ],
+    "lines": [
+      "=9f569f77c3da0dac",
+      "=b0d05df97297b26b",
+      "=54825aac22599bf9",
+      "=52fa485b9d49f1c1",
+      "=0c723ff3b30fd331",
+      "=aa1b4f44094581c4",
+      "=fc729c29dbf44632"
+    ],
+    "hits": [
+      {
+        "url": "https://login-example.net/",
+        "host": "login-example.net",
+        "entry": "login-example.net"
+      },
+      {
+        "url": "https://a.b.login-example.net/x?y=1",
+        "host": "a.b.login-example.net",
+        "entry": "login-example.net"
+      },
+      {
+        "url": "https://phish.example/kit/login.php",
+        "host": "phish.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://phish.example/kit/login.php?id=7#top",
+        "host": "phish.example",
+        "entry": "link"
+      },
+      {
+        "url": "http://www.phish.example/kit/login.php",
+        "host": "www.phish.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://a.b.c.phish.example/kit/login.php?x=1",
+        "host": "a.b.c.phish.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://drop.example/a/b/page.html",
+        "host": "drop.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://drop.example/a/b/c/d/e/f.html?x=1",
+        "host": "drop.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://drop.example/a/b/?x=1",
+        "host": "drop.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://deep.example/a/b/c/d/",
+        "host": "deep.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://rootlink.example/",
+        "host": "rootlink.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://rootlink.example/any/path.html?q=1",
+        "host": "rootlink.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://shop.rootlink.example/x",
+        "host": "shop.rootlink.example",
+        "entry": "link"
+      },
+      {
+        "url": "http://port.example/x",
+        "host": "port.example",
+        "entry": "link"
+      },
+      {
+        "url": "https://port.example:9999/x?y",
+        "host": "port.example",
+        "entry": "link"
+      },
+      {
+        "url": "http://1.2.3.4/login?a=1",
+        "host": "1.2.3.4",
+        "entry": "link"
+      },
+      {
+        "url": "https://SITES.example.org/view/fake-bank?x=1",
+        "host": "sites.example.org",
+        "entry": "link"
+      }
+    ],
+    "misses": [
+      {
+        "url": "https://login-example.net.evil.org/",
+        "host": "login-example.net.evil.org"
+      },
+      {
+        "url": "https://example.net/",
+        "host": "example.net"
+      },
+      {
+        "url": "https://phish.example/kit/other.php",
+        "host": "phish.example"
+      },
+      {
+        "url": "https://phish.example/kit/",
+        "host": "phish.example"
+      },
+      {
+        "url": "https://phish.example/",
+        "host": "phish.example"
+      },
+      {
+        "url": "https://notphish.example/kit/login.php",
+        "host": "notphish.example"
+      },
+      {
+        "url": "https://drop.example/a/",
+        "host": "drop.example"
+      },
+      {
+        "url": "https://drop.example/a/bb/x.html",
+        "host": "drop.example"
+      },
+      {
+        "url": "https://drop.example/a/b",
+        "host": "drop.example"
+      },
+      {
+        "url": "https://deep.example/a/b/c/d/e.html",
+        "host": "deep.example"
+      },
+      {
+        "url": "https://deep.example/a/b/c/",
+        "host": "deep.example"
+      },
+      {
+        "url": "http://1.2.3.4/other",
+        "host": "1.2.3.4"
+      },
+      {
+        "url": "http://11.2.3.4/login",
+        "host": "11.2.3.4"
+      },
+      {
+        "url": "https://sites.example.org/view/fake-bank",
+        "host": "sites.example.org"
+      },
+      {
+        "url": "https://sites.example.org/view/fake-bank?x=2",
+        "host": "sites.example.org"
+      },
+      {
+        "url": "ftp://phish.example/kit/login.php",
+        "host": "phish.example"
+      }
+    ]
+  }
+}
