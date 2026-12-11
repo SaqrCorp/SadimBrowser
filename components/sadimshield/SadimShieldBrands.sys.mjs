@@ -307,6 +307,7 @@ export const ALLOWED = [
   "revolut.com",
   "roblox.com",
   "sabq.org",
+  "sadim-shield.sqr.workers.dev",
   "sadimbrowser.sqr.workers.dev",
   "salesforce.com",
   "saudia.com",
