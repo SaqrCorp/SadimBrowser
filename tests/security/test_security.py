@@ -479,6 +479,43 @@ class Workflows(unittest.TestCase):
                 # (SADIM_SAFEBROWSING_KEYFILE, the path the builds write, is not the secret)
                 self.assertNotRegex(wf.read_text(encoding="utf-8"), r"SADIM_SAFEBROWSING_KEY\b", wf.name)
 
+    def test_shield_signing_key_only_in_shield_publish(self):
+        # The key that signs SShield's lists lives in the shield environment
+        # (main only) and one workflow reads it. Any other workflow naming it
+        # could sign a bundle, and a signed bundle reaches every install.
+        for wf in self.files:
+            if wf.name != "shield-publish.yml":
+                self.assertNotRegex(wf.read_text(encoding="utf-8"), r"SADIM_SHIELD_SIGNING_KEY", wf.name)
+        text = (REPO / ".github/workflows/shield-publish.yml").read_text(encoding="utf-8")
+
+        def job(name):
+            body = text.split(f"\n  {name}:\n", 1)[1]
+            return re.split(r"(?m)^  [\w-]+:\n", body, maxsplit=1)[0]
+
+        self.assertEqual(text.count("secrets.SADIM_SHIELD_SIGNING_KEY"), 1)
+        publish = job("publish")
+        # The job with the key and the Cloudflare token is the one in the
+        # environment, on main; the job before it holds no secret at all.
+        self.assertIn("    environment: shield\n", publish)
+        self.assertIn("if: github.ref == 'refs/heads/main'", publish)
+        self.assertNotIn("secrets.", job("build"))
+        self.assertIn("github.ref == 'refs/heads/main'", job("build"))
+        self.assertRegex(text, r"(?m)^on:\n  schedule:\n")
+        self.assertNotRegex(text, r"(?m)^  (push|pull_request):")
+        # The key file is private, never printed, and removed even on failure.
+        self.assertIn("(umask 077; printf '%s\\n' \"$KEY\" > \"$key\")", publish)
+        self.assertIn("trap 'rm -f \"$key\"' EXIT", publish)
+        self.assertIn("      - name: Remove the key file\n        if: always()\n", publish)
+        self.assertNotRegex(publish, r"echo[^\n]*\$KEY")
+        # Nothing is deployed before the signed bundle passes the browser's and the gate's checks.
+        order = [publish.index(s) for s in ("sign.mjs sign", "sign.mjs verify", "check-protection.mjs --manifest", "wrangler@4.173.1 deploy")]
+        self.assertEqual(order, sorted(order))
+
+    def test_cloudflare_token_only_in_deploys(self):
+        for wf in self.files:
+            if wf.name not in ("deploy-site.yml", "shield-publish.yml"):
+                self.assertNotRegex(wf.read_text(encoding="utf-8"), r"CLOUDFLARE_API_TOKEN", wf.name)
+
     def test_publish_skips_forks(self):
         for name in ("build-linux.yml", "build-windows.yml"):
             text = (REPO / ".github/workflows" / name).read_text(encoding="utf-8")

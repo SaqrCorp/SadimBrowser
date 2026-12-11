@@ -1,0 +1,14 @@
+# SShield's signed bundles as a static site on Cloudflare Workers' free plan:
+# https://sadim-shield.sqr.workers.dev/ (docs/SHIELD.md section 6.1). Assets
+# only, no script, so nothing here can run and nothing depends on the site
+# Worker in worker/. .github/workflows/shield-publish.yml fills ./dist
+# (manifest.json and files/<sha256>.txt) and deploys it once a day.
+name = "sadim-shield"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# A request that matches a file is served without a Worker and is not counted
+# against the free plan's 100,000 Worker requests a day. Limits: 25 MiB a file,
+# 20,000 files; the workflow fails before deploying a bundle over either.
+[assets]
+directory = "./dist"
