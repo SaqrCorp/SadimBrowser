@@ -571,13 +571,28 @@ class ReleaseChain(unittest.TestCase):
                 if caches_build or "SADIM_SCCACHE=1" in block or "--stop-server" in block:
                     self.assertIn("inputs.version == ''", block, f"{name}: {lines[start].strip()}")
 
-    def test_release_needs_safe_browsing_built_in(self):
-        # S4: a set secret that the build never reads ships Safe Browsing off.
+    def test_release_needs_dangerous_site_protection(self):
+        # H1: no release without dangerous-site protection,
+        # SShield's own list or Google Safe Browsing. The first job runs the
+        # gate before anything is built, and the gate passes only on one of them.
         release = self.wf("release.yml")
         check = self.job(release, "check")
-        self.assertIn("SADIM_SAFEBROWSING_KEY", check)
-        self.assertIn("--with-google-safebrowsing-api-keyfile", check)
-        self.assertIn("mozconfigs/common", check)
+        step = check.split("      - name: Dangerous-site protection\n", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("SAFEBROWSING_KEY: ${{ secrets.SADIM_SAFEBROWSING_KEY }}", step)
+        self.assertIn("run: node scripts/check-protection.mjs", step)
+        self.assertLess(check.index("Dangerous-site protection"), check.index("- name: Plan"))
+        self.assertNotIn("continue-on-error", step)
+        gate = (REPO / "scripts/check-protection.mjs").read_text(encoding="utf-8")
+        # S4: a set secret that the build never reads ships Safe Browsing off.
+        self.assertIn('mozconfig.includes("--with-google-safebrowsing-api-keyfile")', gate)
+        self.assertIn('readFileSync("mozconfigs/common", "utf8")', gate)
+        # SShield's list counts only when signed by a pinned key, fresh and not empty.
+        for needle in ("PINNED_KEYS", "verifyEnvelope(", "parseManifest(manifest, { now })",
+                       "MAX_LIST_AGE_DAYS", 'l.category == "dangerous" && l.rules > 0', "list.sha256",
+                       "process.exit(1)"):
+            self.assertIn(needle, gate)
+        # Each pass and failure is run in tests/shield/protection.test.mjs.
+        self.assertTrue((REPO / "tests/shield/protection.test.mjs").exists())
         # ...and the build does read it: release.yml hands the secret to both
         # builds, which write it to the file mozconfigs/common passes on.
         for job in ("windows", "linux"):

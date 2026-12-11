@@ -30,7 +30,7 @@ import { rawPublicKey, signPayload, testPrivateKey, verifyFile } from "../../shi
 import { buildManifest, diffRules, refuseListUrl, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
 import { buildEmergency } from "../../shield/tools/emergency.mjs";
 import { buildFeed } from "../../shield/tools/feed.mjs";
-import { fetchList } from "../../shield/tools/fetch.mjs";
+import { fetchList, refusedHost } from "../../shield/tools/fetch.mjs";
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -338,7 +338,12 @@ test("the shipped sources and canaries are well formed", () => {
   for (const s of sources) {
     assert.match(s.url, /^https:\/\//, s.id);
     assert.match(s.licenceUrl, /^https:\/\//, s.id);
-    assert.ok(["ads", "trackers", "harmful", "annoyances", "fixes"].includes(s.category), s.id);
+    assert.ok(["ads", "trackers", "harmful", "annoyances", "fixes", "dangerous"].includes(s.category), s.id);
+    assert.equal(refusedHost(s.url), null, s.id);
+    if (s.category == "dangerous") {
+      assert.ok(["hosts", "links"].includes(s.entries), s.id);
+      assert.match(s.notice, /Permission is hereby granted/, s.id);
+    }
     // Licence choices of docs/SHIELD.md 4.2: these lists are never shipped.
     assert.doesNotMatch(s.url, /pgl\.yoyo|disconnect|duckduckgo|openphish/i, s.id);
     assert.doesNotThrow(() => refuseListUrl(s.id, s.url), s.id);

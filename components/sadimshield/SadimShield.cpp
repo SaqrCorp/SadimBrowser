@@ -40,6 +40,10 @@ static Atomic<bool> sEnabled(false);
 // The permission the site panel sets: DENY_ACTION turns SShield off for a
 // site (docs/SHIELD.md section 7).
 static constexpr nsLiteralCString kSitePermission = "sadim-shield"_ns;
+// The permission Firefox's warning page sets when the user chooses "Continue
+// anyway" (BlockedSiteParent.sys.mjs, ignoreWarningLink): ALLOW_ACTION for the
+// session, for that site. SShield honours it for every later page load there.
+static constexpr nsLiteralCString kContinuePermission = "safe-browsing"_ns;
 static constexpr char kActedTopic[] = "sadim-shield-acted";
 
 // SadimShieldEngine
@@ -275,23 +279,41 @@ static void RequestTypeFor(ExtContentPolicyType aType, nsACString& aOut) {
   }
 }
 
-static bool IsOffForSite(nsIURI* aTopURI, const OriginAttributes& aAttrs) {
+static uint32_t SitePermission(nsIURI* aURI, const OriginAttributes& aAttrs,
+                               const nsACString& aType) {
   nsCOMPtr<nsIPermissionManager> permissions =
       components::PermissionManager::Service();
   if (!permissions) {
-    return false;
+    return nsIPermissionManager::UNKNOWN_ACTION;
   }
   nsCOMPtr<nsIPrincipal> principal =
-      BasePrincipal::CreateContentPrincipal(aTopURI, aAttrs);
+      BasePrincipal::CreateContentPrincipal(aURI, aAttrs);
   if (!principal) {
-    return false;
+    return nsIPermissionManager::UNKNOWN_ACTION;
   }
   uint32_t permission = nsIPermissionManager::UNKNOWN_ACTION;
-  if (NS_FAILED(permissions->TestPermissionFromPrincipal(
-          principal, kSitePermission, &permission))) {
+  if (NS_FAILED(permissions->TestPermissionFromPrincipal(principal, aType,
+                                                         &permission))) {
+    return nsIPermissionManager::UNKNOWN_ACTION;
+  }
+  return permission;
+}
+
+static bool IsOffForSite(nsIURI* aTopURI, const OriginAttributes& aAttrs) {
+  return SitePermission(aTopURI, aAttrs, kSitePermission) ==
+         nsIPermissionManager::DENY_ACTION;
+}
+
+// The user chose "Continue anyway" on this site's warning page in this
+// session.
+static bool ContinuedOnSite(nsIChannel* aChannel) {
+  nsCOMPtr<nsIURI> uri;
+  if (NS_FAILED(aChannel->GetURI(getter_AddRefs(uri))) || !uri) {
     return false;
   }
-  return permission == nsIPermissionManager::DENY_ACTION;
+  return SitePermission(uri, aChannel->LoadInfo()->GetOriginAttributes(),
+                        kContinuePermission) ==
+         nsIPermissionManager::ALLOW_ACTION;
 }
 
 /* static */
@@ -416,16 +438,27 @@ bool SadimShieldService::Apply(nsIChannel* aChannel,
 
   if (flags & SADIM_SHIELD_BLOCK) {
     if (aResult.mTopLevel) {
-      // Only a harmful-site rule or an emergency rule stops a page load
-      // (sadim_shield_core decides). Firefox shows its harmful-site page,
-      // whose "continue" loads the page without classification.
+      // Only a harmful-site rule, a dangerous-site entry or an emergency rule
+      // stops a page load (sadim_shield_core decides). Firefox shows its
+      // warning page: the deceptive-site page for a dangerous site, the
+      // harmful-site page for the rest. Its "Continue anyway" reloads the
+      // page without classification and sets kContinuePermission, which lets
+      // the site's later pages load for the session.
+      if (ContinuedOnSite(aChannel)) {
+        return false;
+      }
+      const nsresult error = (flags & SADIM_SHIELD_DANGEROUS)
+                                 ? NS_ERROR_PHISHING_URI
+                                 : NS_ERROR_HARMFUL_URI;
+      // The provider name lets BlockedSiteChild.sys.mjs show SShield's own
+      // words and links on the page (patches/0163-sadim-dangerous-page.patch).
       net::ChannelClassifierUtils::SetBlockedContent(
-          aChannel, NS_ERROR_HARMFUL_URI, "sadim-shield"_ns, ""_ns, ""_ns);
+          aChannel, error, "sadim-shield"_ns, "sadimshield"_ns, ""_ns);
       nsCOMPtr<nsIHttpChannelInternal> internal = do_QueryInterface(aChannel);
       if (internal) {
-        (void)internal->CancelByURLClassifier(NS_ERROR_HARMFUL_URI);
+        (void)internal->CancelByURLClassifier(error);
       } else {
-        (void)aChannel->Cancel(NS_ERROR_HARMFUL_URI);
+        (void)aChannel->Cancel(error);
       }
       Notify(aChannel, aResult.mNote);
       return true;

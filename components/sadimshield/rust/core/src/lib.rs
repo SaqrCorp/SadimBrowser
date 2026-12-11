@@ -11,6 +11,9 @@
 //! built off the main thread and swapped in whole by the caller, so a lookup
 //! never sees half an update.
 //!
+//! Dangerous-site lists (phishing hosts and links) are not filter rules: they
+//! go to a [`DangerSet`], looked up only for page loads (`danger.rs`).
+//!
 //! This crate knows nothing about XPCOM; `../ffi` wraps it for Gecko. Its
 //! tests run with `cargo test` outside a Firefox tree.
 
@@ -23,6 +26,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
+
+mod danger;
+pub use danger::{link_hash, link_key, DangerMatch, DangerSet};
 
 /// The bit that lets a list use scriptlets marked "requires trust" (uBlock
 /// Origin's `requiresTrust`, adblock-rust's permission mask). Only lists the
@@ -54,6 +60,9 @@ pub enum Category {
     Harmful,
     Annoyances,
     Fixes,
+    /// Phishing sites from public reports: hosts and exact links, matched
+    /// only for page loads, which get the deceptive-site page.
+    Dangerous,
 }
 
 impl Category {
@@ -64,6 +73,7 @@ impl Category {
             Category::Harmful => "harmful",
             Category::Annoyances => "annoyances",
             Category::Fixes => "fixes",
+            Category::Dangerous => "dangerous",
         }
     }
 
@@ -74,6 +84,7 @@ impl Category {
             "harmful" => Category::Harmful,
             "annoyances" => Category::Annoyances,
             "fixes" => Category::Fixes,
+            "dangerous" => Category::Dangerous,
             _ => return None,
         })
     }
@@ -152,6 +163,9 @@ pub struct BuildStats {
     pub emergency_rules: usize,
     /// The compiled engine's size in bytes (adblock-rust's flatbuffer).
     pub engine_bytes: usize,
+    /// Hosts and exact links in the dangerous lists.
+    pub dangerous_hosts: usize,
+    pub dangerous_links: usize,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -291,10 +305,11 @@ impl Layer {
     }
 }
 
-/// The two layers and their resources.
+/// The two layers, the dangerous sites and the resources.
 pub struct Shield {
     lists: Layer,
     emergency: Option<Layer>,
+    danger: DangerSet,
     stats: BuildStats,
 }
 
@@ -314,7 +329,12 @@ impl Shield {
             return Err(ShieldError::EmptyBundle);
         }
         let resources = parse_resources(resources_json)?;
-        let (layer, engine_bytes) = build_layer(lists, &resources, debug);
+        let (dangerous, filters): (Vec<&ListInput>, Vec<&ListInput>) = lists
+            .iter()
+            .partition(|l| l.category == Category::Dangerous);
+        let danger = DangerSet::build(dangerous.iter().map(|l| (l.id.as_str(), l.text.as_str())));
+        let filters: Vec<ListInput> = filters.into_iter().cloned().collect();
+        let (layer, engine_bytes) = build_layer(&filters, &resources, debug);
         let emergency_rules = emergency
             .iter()
             .flat_map(|l| l.text.lines())
@@ -326,17 +346,21 @@ impl Shield {
             None
         };
         let indexed_rules = layer.index.hashes.len();
+        let stats = BuildStats {
+            lists: lists.len(),
+            rules_bytes,
+            indexed_rules,
+            resources: resources.len(),
+            emergency_rules,
+            engine_bytes,
+            dangerous_hosts: danger.hosts(),
+            dangerous_links: danger.links(),
+        };
         Ok(Shield {
             lists: layer,
             emergency: emergency_layer,
-            stats: BuildStats {
-                lists: lists.len(),
-                rules_bytes,
-                indexed_rules,
-                resources: resources.len(),
-                emergency_rules,
-                engine_bytes,
-            },
+            danger,
+            stats,
         })
     }
 
@@ -372,6 +396,19 @@ impl Shield {
         }
     }
 
+    /// An exception in the emergency layer for a request something else
+    /// would stop. The engine reports exceptions only for a request it would
+    /// block, so it is asked as if a rule had matched.
+    fn undone_by_emergency(&self, request: &Request) -> bool {
+        self.emergency.as_ref().is_some_and(|emergency| {
+            emergency
+                .engine
+                .check_network_request_subset(request, true, false)
+                .exception
+                .is_some()
+        })
+    }
+
     fn decide(&self, request: &Request) -> Verdict {
         if let Some(emergency) = &self.emergency {
             let result = emergency.engine.check_network_request(request);
@@ -388,21 +425,36 @@ impl Shield {
                 };
             }
         }
-        let result: BlockerResult = self.lists.engine.check_network_request(request);
-        if result.matched {
-            // An exception in the emergency layer undoes a list's block. The
-            // engine reports exceptions only for a request it would block, so
-            // it is asked again as if a rule had matched.
-            if let Some(emergency) = &self.emergency {
-                let undo = emergency
-                    .engine
-                    .check_network_request_subset(request, true, false);
-                if undo.exception.is_some() {
+        // A page on a dangerous list gets the deceptive-site page, whatever
+        // the filter lists say; only an emergency exception undoes it.
+        // Subresources are never looked up (docs/SHIELD.md section 12).
+        if matches!(request.request_type, RequestType::Document) {
+            if let Some(found) = self.danger.find(&request.hostname, &request.url) {
+                if self.undone_by_emergency(request) {
                     return Verdict {
                         emergency: true,
                         ..Verdict::default()
                     };
                 }
+                return Verdict {
+                    block: true,
+                    redirect: None,
+                    rewritten: None,
+                    emergency: found.list.starts_with("emergency"),
+                    rule: Some(found.entry),
+                    list: Some(found.list),
+                    category: Some(Category::Dangerous),
+                };
+            }
+        }
+        let result: BlockerResult = self.lists.engine.check_network_request(request);
+        if result.matched {
+            // An exception in the emergency layer undoes a list's block.
+            if self.undone_by_emergency(request) {
+                return Verdict {
+                    emergency: true,
+                    ..Verdict::default()
+                };
             }
             let (list, category) = self.lists.source(result.filter.as_deref());
             // A page the user opens is stopped only by a list meant to stop

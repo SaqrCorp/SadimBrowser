@@ -111,7 +111,7 @@
   "shell_windows",
   "signature_cache",
   "ssl_tokens_cache",
-@@ -7073,6 +7074,26 @@
+@@ -7073,6 +7074,27 @@
  checksum = "7b4b9743ed687d4b4bcedf9ff5eaa7398495ae14e61cba0a295704edbc7decde"
  
  [[package]]
@@ -121,6 +121,7 @@
 + "adblock",
 + "serde",
 + "serde_json",
++ "sha2",
 +]
 +
 +[[package]]

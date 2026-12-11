@@ -1,0 +1,81 @@
+--- a/browser/actors/BlockedSiteChild.sys.mjs
++++ b/browser/actors/BlockedSiteChild.sys.mjs
+@@ -45,6 +45,17 @@
+     let blockedInfo = getSiteBlockedErrorDetails(this.docShell);
+     let provider = blockedInfo.provider || "";
+ 
++    // Sadim: a page on SShield's dangerous lists (docs/SHIELD.md section 12)
++    // keeps this page and its buttons, with SShield's own words and links.
++    if (
++      blockedInfo.list == "sadim-shield" &&
++      blockedInfo.provider == "sadimshield" &&
++      aEvent.detail.err == "phishing"
++    ) {
++      this.sadimDangerousPage(doc, aEvent.detail.url);
++      return;
++    }
++
+     /**
+      * Set error description link in error details.
+      * For example, the "reported as a deceptive site" link for
+@@ -144,6 +155,49 @@
+     doc.getElementById("advisory_provider").setAttribute("href", advisoryUrl);
+   }
+ 
++  sadimDangerousPage(doc, url) {
++    let host = "";
++    try {
++      host = Services.io.newURI(url).host;
++    } catch (e) {}
++    const override = /&o=1&/.test(doc.documentURI);
++    const set = (el, l10nId, args) =>
++      el && doc.l10n.setAttributes(el, l10nId, args);
++    const title = "sadim-shield-dangerous-page-title";
++    set(doc.getElementById("errorTitleText"), title);
++    set(doc.querySelector("head > title"), title);
++    set(
++      doc.getElementById("errorShortDescText"),
++      "sadim-shield-dangerous-page-short-desc"
++    );
++    set(
++      doc.getElementById("errorInnerDescription"),
++      override
++        ? "sadim-shield-dangerous-page-details"
++        : "sadim-shield-dangerous-page-details-no-override",
++      { sitename: host }
++    );
++    set(doc.getElementById("learn_more"), "sadim-shield-dangerous-page-learn-more");
++    doc.getElementById("advisoryDesc")?.remove();
++    // A report names the host only, never the address or its query.
++    const report = Services.prefs.getStringPref(
++      "sadim.shield.dangerous.reportURL",
++      ""
++    );
++    const reportLink = doc.getElementById("report_detection");
++    if (report.startsWith("https://") && host) {
++      reportLink.setAttribute("href", report + encodeURIComponent(host));
++    } else {
++      reportLink.remove();
++    }
++    doc
++      .getElementById("learn_more_link")
++      .setAttribute(
++        "href",
++        Services.prefs.getStringPref("sadim.shield.dangerous.sourceURL", "")
++      );
++  }
++
+   onClick(event) {
+     let ownerDoc = event.target.ownerDocument;
+     if (!ownerDoc) {
+--- a/browser/base/content/blockedSite.xhtml
++++ b/browser/base/content/blockedSite.xhtml
+@@ -24,6 +24,8 @@
+     />
+     <link rel="localization" href="branding/brand.ftl" />
+     <link rel="localization" href="browser/safebrowsing/blockedSite.ftl" />
++    <!-- Sadim: SShield's words for its dangerous sites (BlockedSiteChild). -->
++    <link rel="localization" href="browser/sadim/shield.ftl" />
+   </head>
+   <body>
+     <div id="errorPageContainer" class="container">

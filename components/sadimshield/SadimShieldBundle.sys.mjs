@@ -15,9 +15,11 @@
  */
 
 import {
+  LEVELS,
   LIMITS,
   PINNED_KEYS,
   TEST_PUBLIC_KEY,
+  emergencyDangerousList,
   emergencyNotes,
   failedCanaries,
   isNewer,
@@ -94,7 +96,7 @@ export class SadimShieldUpdater {
    * @param {SadimShieldStore} options.store
    * @param {nsISadimShield} options.service
    * @param {() => object} options.settings Returns {server, level, disabled,
-   *   debug, testKey, bucket}, read when each step runs.
+   *   dangerous, debug, testKey, bucket}, read when each step runs.
    */
   constructor({ store, service, settings }) {
     this.#store = store;
@@ -194,11 +196,18 @@ export class SadimShieldUpdater {
 
   /** Compile the lists of a manifest, with emergency rules, into an engine. */
   async #compile(manifest, emergency) {
-    const { level, disabled, debug } = this.#settings();
-    const lists = listsForLevel(manifest, level, disabled);
+    const { level, disabled, dangerous, debug } = this.#settings();
+    const lists = listsForLevel(manifest, level, disabled, { dangerous });
     const texts = [];
     for (const list of lists) {
       texts.push(await this.#store.readFileText(list.sha256));
+    }
+    // Urgent dangerous sites from the emergency file, looked up with the
+    // bundle's own dangerous lists.
+    const urgent = level in LEVELS ? emergencyDangerousList(emergency, { dangerous }) : null;
+    if (urgent) {
+      lists.push(urgent);
+      texts.push(urgent.text);
     }
     const resources = manifest.resources
       ? await this.#store.readFileText(manifest.resources.sha256)
@@ -223,8 +232,10 @@ export class SadimShieldUpdater {
    * compiled, so a canary is checked only when its list is in the build.
    */
   #checkCanaries(engine, manifest) {
-    const { level, disabled } = this.#settings();
-    const compiled = new Set(listsForLevel(manifest, level, disabled).map(l => l.id));
+    const { level, disabled, dangerous } = this.#settings();
+    const compiled = new Set(
+      listsForLevel(manifest, level, disabled, { dangerous }).map(l => l.id)
+    );
     const applies = c => !c.list || compiled.has(c.list);
     const failures = failedCanaries(
       (url, source, type) => JSON.parse(engine.checkUrl(url, source, type)),

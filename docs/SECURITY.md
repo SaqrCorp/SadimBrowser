@@ -190,15 +190,22 @@ Sadim locks prefs in a default pref file, not with a `policies.json` and not wit
 
 Off. `browser.safebrowsing.malware.enabled`, `.phishing.enabled`, `.downloads.enabled` and `.downloads.remote.enabled`
 are false in `settings/prefs.js`, and the build has no Google API key (`no-google-safebrowsing-api-key`, see
-`firefox-engineering.md` section 6, API keys). So Sadim shows no warning for phishing or malware sites and does not
-check downloads. Still on: Mozilla's blocked-URI list (`browser.safebrowsing.blockedURIs.enabled`, now locked on),
+`firefox-engineering.md` section 6, API keys). So Google's lists give no warning for phishing or malware sites and
+downloads are not checked. Sadim's phishing warning is SShield's dangerous-site list instead (`docs/SHIELD.md`
+section 12), once SShield's key is pinned and its server is deployed. Still on: Mozilla's blocked-URI list (`browser.safebrowsing.blockedURIs.enabled`, now locked on),
 Enhanced Tracking Protection's lists from Mozilla, the add-on blocklist, and CRLite and OCSP certificate revocation.
 This is finding H1.
 
-**Owner's decision, 2026-12-10:** no public release until Sadim has its own Google Safe Browsing key and Google's
-agreement for commercial use. A public release is any build published outside the draft test builds, starting with
-the dev channel. The release workflow (`release.yml`, pull request #16) fails when the `SADIM_SAFEBROWSING_KEY`
-secret is missing. The owner's steps:
+Google's key needs a commercial agreement, so Sadim does not wait for it: Sadim ships its own phishing list through SShield
+(`docs/SHIELD.md` section 12), checked on the device, with Firefox's deceptive-site page in SShield's words. Google
+Safe Browsing stays optional, on top, once Google allows commercial use. The rule is now **no release without
+dangerous-site protection**: `release.yml`'s first job runs `scripts/check-protection.mjs`, which passes when
+SShield's dangerous list is live (signed by a pinned key, issued in the last 7 days, not expired, not empty, its file
+matching its hash, SShield and its warning on in `settings/prefs.js`) or when Safe Browsing is built in (the secret
+set and `mozconfigs/common` passing the key file), and otherwise fails before anything is built. A public release is
+any build published outside the draft test builds, starting with the dev channel. SShield's list does not check
+downloads or malware pages the way Safe Browsing does; its harmful-site lists cover part of that (`docs/SHIELD.md`
+section 4.2). To add Safe Browsing on top, the steps:
 
 1. Create a Google Cloud project for Saqr Tech that holds only this key.
 2. In that project, enable the Safe Browsing API (APIs and Services, Library).
@@ -227,8 +234,9 @@ secret is missing. The owner's steps:
    `browser.safebrowsing.malware.enabled`, `browser.safebrowsing.phishing.enabled`,
    `browser.safebrowsing.downloads.enabled` and `browser.safebrowsing.downloads.remote.enabled` to true;
    `browser.safebrowsing.provider.google4.dataSharing.enabled` stays false. Draft test builds keep all of them off and
-   have no key. `release.yml` refuses to start when the secret is missing or `mozconfigs/common` lacks the option
-   (`docs/AUDIT-2026-12.md` S4). Not yet run: no build has had a key, so a release build's warnings are untested
+   have no key. With the secret set, `scripts/check-protection.mjs` counts Safe Browsing only when
+   `mozconfigs/common` passes the option; without the secret, a release build says so in
+   a notice and relies on SShield's list. Not yet run: no build has had a key, so a release build's warnings are untested
    (UNVERIFIED).
 
 ## 7. Findings
@@ -244,7 +252,7 @@ No Critical finding.
 
 | ID | Finding | Status and fix |
 | --- | --- | --- |
-| H1 | Safe Browsing is off: no phishing, malware or download warnings (section 6). Google's Safe Browsing API terms bar commercial use without a separate agreement (`docs/RESEARCH.md` section 3.4) | **Open**, release blocker. Owner's decision, 2026-12-10: no public release until Sadim has its own key and Google's agreement for commercial use. `release.yml` (#16) fails without the `SADIM_SAFEBROWSING_KEY` repository secret, and since `docs/AUDIT-2026-12.md` S4 also when `mozconfigs/common` does not pass the key file to configure. Its builds now write the secret to that file and turn Safe Browsing on (section 6 step 6); untested until the key exists. The owner's steps are in section 6 |
+| H1 | Safe Browsing is off: no phishing, malware or download warnings from Google (section 6). Google's Safe Browsing API terms bar commercial use without a separate agreement | **Open**, release blocker. Sadim ships its own phishing list through SShield (`docs/SHIELD.md` section 12); Safe Browsing is optional on top. No release without dangerous-site protection: `release.yml`'s first job runs `scripts/check-protection.mjs`, which passes on a live, signed, fresh, non-empty SShield dangerous list or on Safe Browsing built in (the secret set and `mozconfigs/common` passing the key file). Still blocked: no SShield key is pinned and no server deployed (`docs/SHIELD.md` section 11), and no Safe Browsing key exists. The steps are in section 6 and `docs/SHIELD.md` section 11 |
 | H2 | Add-on signing was only a default. Sadim's ESR build does not compile in `MOZ_REQUIRE_SIGNING`, so a `user.js` line, an about:config change or an experiment could turn off `xpinstall.signatures.required`; and without `MOZ_REQUIRE_SIGNING`, `extensions.experiments.enabled` lets an add-on use Experiment APIs, which run with the browser's full rights (`AddonSettings.sys.mjs`) | **Fixed**: both locked, with language-pack signing and the blocklist (`settings/locked-prefs.js`, R3.1) |
 | H3 | The release workflow's signing job named `environment: release`, but the repository had no environments, so the MAR key would have been a repository secret any pushed workflow could read, and the tag-on-main check runs from the tagged commit's own file (`docs/AUDIT-2026-12.md` S1) | **Fixed** by turning the job off (R6.7). The owner's step: create `release` with a required reviewer and the branch `main` only (`release.yml` runs by hand on `main`), then set the repository variable `SADIM_RELEASE_ENV_PROTECTED` to `true` (`docs/RELEASING-UPDATES.md` section 4, step 6); until then sign offline with `scripts/sign-mar.sh` |
 

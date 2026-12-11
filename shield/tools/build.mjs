@@ -9,7 +9,7 @@
 //   node shield/tools/build.mjs --lists <dir> --out <dir>
 //       [--sources shield/sources.json] [--canaries shield/canaries.json]
 //       [--previous <dir>] [--resources <file>] [--serial <n>]
-//       [--days <n>] [--rollout <percent>]
+//       [--days <n>] [--rollout <percent>] [--allowlist shield/allowlist.txt]
 //
 // <lists>/<id>.txt holds each list of sources.json (shield/tools/fetch.mjs
 // writes them). The output folder gets files/<sha256>.txt for every list, the
@@ -17,6 +17,11 @@
 // shield/tools/sign.mjs signs. --previous is the last published output
 // folder: the change counts and the drop guard compare against it, and the
 // serial goes up by one from it.
+//
+// Sources of category "dangerous" are cleaned first by
+// shield/tools/dangerous.mjs against the allowlist; each such list's entry
+// in the manifest says how many lines it dropped and why, and the build
+// prints the same counts (docs/SHIELD.md section 12).
 //
 // It refuses a bundle Sadim would refuse: a list that lost more than 30% of
 // its rules, a file over the size limits, a malformed manifest. It also refuses
@@ -31,25 +36,23 @@ import {
   parseManifest,
   shrunkLists,
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+import { cleanDangerous, parseAllowlist } from "./dangerous.mjs";
+import { refusedHost } from "./fetch.mjs";
 
 const DAY = 86400e3;
 
-// abuse.ch's API terms allow free use for not-for-profit work only, and
-// OpenPhish needs permission (docs/SHIELD.md section 4.3).
-const REFUSED_HOSTS = ["abuse.ch", "openphish.com"];
-
 /**
- * Throw when a list URL is on a host Sadim does not use: the host itself or
- * any subdomain of it, such as urlhaus.abuse.ch.
+ * Throw when a list URL is on a host Sadim does not use (the list is in
+ * REFUSED_HOSTS of fetch.mjs: abuse.ch, openphish.com and Google Safe
+ * Browsing's host, each with its subdomains).
  *
  * @param {string} id The list's id, for the message.
  * @param {string} url The list's URL.
  */
 export function refuseListUrl(id, url) {
-  const host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
-  const refused = REFUSED_HOSTS.find(h => host === h || host.endsWith(`.${h}`));
+  const refused = refusedHost(url);
   if (refused) {
-    throw new Error(`list ${id}: ${host} is not allowed (${refused}, docs/SHIELD.md section 4.3)`);
+    throw new Error(`list ${id}: ${new URL(url).hostname} is not allowed (${refused}, docs/SHIELD.md section 4.3)`);
   }
 }
 
@@ -80,7 +83,7 @@ export function ruleDomain(rule) {
   if (m) {
     return m[1].toLowerCase();
   }
-  m = /^(?:0\.0\.0\.0|127\.0\.0\.1)\s+([a-z0-9.-]+\.[a-z]{2,})$/i.exec(rule);
+  m = /^(?:(?:0\.0\.0\.0|127\.0\.0\.1)\s+)?([a-z0-9_.-]+\.[a-z]{2,})$/i.exec(rule);
   return m ? m[1].toLowerCase() : null;
 }
 
@@ -121,6 +124,7 @@ const sha256 = data => createHash("sha256").update(data).digest("hex");
  * @param {object|null} o.previous {manifest, texts: Map} of the last bundle.
  * @param {string|null} o.resources The resources file's text.
  * @param {object} o.canaries {block: [], allow: []}
+ * @param {object} o.allowlist parseAllowlist's result, for dangerous sources.
  * @param {number} o.now
  * @returns {{manifest: object, files: Map<string, string>}} files: sha256 to text.
  */
@@ -134,21 +138,28 @@ export function buildManifest({
   serial,
   days = 30,
   rollout,
+  allowlist = { whole: new Set(), shared: new Set(), above: new Set() },
 }) {
   const files = new Map();
   const lists = [];
   const changes = [];
+  const cleaned = cleanDangerous(
+    sources.filter(s => s.category == "dangerous"),
+    texts,
+    allowlist
+  );
   for (const source of sources) {
     if (source.url) {
       refuseListUrl(source.id, source.url);
     }
-    const text = texts.get(source.id);
+    const text = cleaned.get(source.id)?.text ?? texts.get(source.id);
     if (text === undefined) {
       throw new Error(`list ${source.id} was not downloaded`);
     }
     const bytes = Buffer.byteLength(text);
-    if (bytes > LIMITS.listBytes) {
-      throw new Error(`list ${source.id} is over ${LIMITS.listBytes} bytes`);
+    const limit = source.category == "dangerous" ? LIMITS.dangerousListBytes : LIMITS.listBytes;
+    if (bytes > limit) {
+      throw new Error(`list ${source.id} is over ${limit} bytes`);
     }
     const hash = sha256(text);
     const rules = ruleLines(text);
@@ -166,6 +177,7 @@ export function buildManifest({
       licenceUrl: source.licenceUrl,
       source: source.source,
       ...(source.upstreamVersion ? { upstreamVersion: source.upstreamVersion } : {}),
+      ...(cleaned.has(source.id) ? { dropped: cleaned.get(source.id).dropped } : {}),
     });
     const before = previous?.texts.get(source.id);
     if (before !== undefined) {
@@ -239,6 +251,7 @@ function main(argv) {
     serial: a.serial ? Number(a.serial) : undefined,
     days: a.days ? Number(a.days) : 30,
     rollout: a.rollout ? Number(a.rollout) : undefined,
+    allowlist: parseAllowlist(readFileSync(a.allowlist ?? "shield/allowlist.txt", "utf8")),
   });
   mkdirSync(join(a.out, "files"), { recursive: true });
   for (const entry of [...manifest.lists, ...(manifest.resources ? [manifest.resources] : [])]) {
@@ -250,6 +263,10 @@ function main(argv) {
   writeFileSync(join(a.out, "manifest.payload.json"), `${JSON.stringify(manifest, null, 1)}\n`);
   for (const c of manifest.changes) {
     console.log(`${c.list}: +${c.added} -${c.removed}`);
+  }
+  for (const list of manifest.lists.filter(l => l.dropped)) {
+    const why = Object.entries(list.dropped).map(([k, v]) => `${k} ${v}`);
+    console.log(`${list.id}: kept ${list.rules}, ${list.bytes} bytes; dropped ${why.join(", ")}`);
   }
   console.log(`bundle ${manifest.serial}: ${manifest.lists.length} lists`);
 }

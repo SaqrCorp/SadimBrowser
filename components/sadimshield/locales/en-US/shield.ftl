@@ -38,6 +38,7 @@ sadim-shield-category-trackers = Trackers
 sadim-shield-category-harmful = Harmful sites
 sadim-shield-category-annoyances = Annoyances
 sadim-shield-category-fixes = Site fixes
+sadim-shield-category-dangerous = Dangerous sites
 
 # Variables:
 #   $count (number) - How many requests SShield stopped in one category
@@ -123,3 +124,23 @@ sadim-shield-exceptions =
 sadim-shield-exceptions-window =
     .title = Sites where { -sshield-brand } is off
 sadim-shield-exceptions-desc = { -sshield-brand } blocks nothing on these sites. Sites you paused for an hour are on the list until the hour ends.
+
+## Dangerous sites (docs/SHIELD.md section 12): the Settings switch, and the
+## words on the deceptive-site page for a page on SShield's dangerous lists
+## (patches/0163-sadim-dangerous-page.patch). The page keeps its own buttons,
+## "Go back" and "See details". Honest words only: the list is public reports.
+
+sadim-shield-dangerous =
+    .label = Warn me about dangerous sites
+    .description = Before a page on { -sshield-brand }'s list of phishing sites opens, a warning page asks first. The list comes from public reports, is checked on this device and can miss new sites.
+
+sadim-shield-dangerous-page-title = Dangerous site ahead
+sadim-shield-dangerous-page-short-desc = { -brand-short-name } stopped this page because it was reported as a phishing site: a site that pretends to be a bank, a shop or an account you use, to take your passwords or card numbers.
+
+# Variables:
+#   $sitename (string) - The blocked site's host, for example example.com
+sadim-shield-dangerous-page-details = <span data-l10n-name='sitename'>{ $sitename }</span> is on { -sshield-brand }'s list of dangerous sites. The list comes from public reports, so it can be wrong, and it can miss new sites. <a data-l10n-name='report_detection'>This site is safe: report a mistake</a>. Or <a data-l10n-name='ignore_warning_link'>continue anyway</a>, and { -brand-short-name } will not warn you about this site again until it restarts.
+# Variables:
+#   $sitename (string) - The blocked site's host, for example example.com
+sadim-shield-dangerous-page-details-no-override = <span data-l10n-name='sitename'>{ $sitename }</span> is on { -sshield-brand }'s list of dangerous sites. The list comes from public reports, so it can be wrong, and it can miss new sites. <a data-l10n-name='report_detection'>This site is safe: report a mistake</a>.
+sadim-shield-dangerous-page-learn-more = The list is Phishing.Database, and { -brand-short-name } checks it on this device: the addresses you open are not sent anywhere to be checked. <a data-l10n-name='learn_more_link'>About the list</a>

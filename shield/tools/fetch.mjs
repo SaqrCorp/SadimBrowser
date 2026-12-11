@@ -18,9 +18,41 @@ import { LIMITS } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
 
 const USER_AGENT = "SadimShieldBundler/1 (+https://github.com/SaqrCorp/SadimBrowser)";
 
+// Hosts whose lists SShield never ships, matched on the list address's host
+// (docs/SHIELD.md 4.2 and 12.1): abuse.ch's feeds (URLhaus and the rest) are
+// free for not-for-profit use only, OpenPhish's free feed is not for
+// commercial use, and Google Safe Browsing's lists come only through its API
+// under Google's terms. A mirror of such data on another host is not caught by
+// a host match, so a new list's origin is checked by a person before it is
+// added (docs/SHIELD.md 4.3).
+export const REFUSED_HOSTS = Object.freeze([
+  { host: "abuse.ch", under: true },
+  { host: "openphish.com", under: true },
+  { host: "safebrowsing.googleapis.com", under: false },
+]);
+
+/** The refused host a list address names, or null. */
+export function refusedHost(url) {
+  let host;
+  try {
+    host = new URL(url).hostname.replace(/\.$/, "");
+  } catch {
+    return null;
+  }
+  for (const r of REFUSED_HOSTS) {
+    if (host == r.host || (r.under && host.endsWith(`.${r.host}`))) {
+      return r.host;
+    }
+  }
+  return null;
+}
+
 export async function fetchList(source, etag = "", fetchImpl = fetch) {
   if (!source.url.startsWith("https://")) {
     throw new Error(`${source.id}: the address must be https`);
+  }
+  if (refusedHost(source.url)) {
+    throw new Error(`${source.id}: lists from ${refusedHost(source.url)} are not shipped`);
   }
   const response = await fetchImpl(source.url, {
     headers: { "User-Agent": USER_AGENT, ...(etag ? { "If-None-Match": etag } : {}) },
@@ -33,8 +65,11 @@ export async function fetchList(source, etag = "", fetchImpl = fetch) {
     throw new Error(`${source.id}: HTTP ${response.status}`);
   }
   const text = await response.text();
-  if (Buffer.byteLength(text) > LIMITS.listBytes) {
-    throw new Error(`${source.id}: over ${LIMITS.listBytes} bytes`);
+  // A dangerous source is cleaned and hashed before it ships, so it may be
+  // larger as downloaded (shield/tools/dangerous.mjs).
+  const limit = source.category == "dangerous" ? LIMITS.dangerousSourceBytes : LIMITS.listBytes;
+  if (Buffer.byteLength(text) > limit) {
+    throw new Error(`${source.id}: over ${limit} bytes`);
   }
   // An HTML error page served with 200 is not a list.
   if (/^\s*<(!doctype|html)/i.test(text)) {
