@@ -514,7 +514,7 @@ fn a_rule_without_a_type_does_not_stop_a_page_load() {
     let s = shield(
         &[
             list("easylist", Category::Ads, "||ads.example.net^"),
-            list("urlhaus", Category::Harmful, "||malware.example.org^"),
+            list("badware", Category::Harmful, "||malware.example.org^"),
         ],
         &[list("emergency", Category::Harmful, "||phish.example.com^")],
     );

@@ -1,0 +1,20 @@
+--- a/toolkit/content/license.html
++++ b/toolkit/content/license.html
+@@ -166,6 +166,7 @@
+     <ul>
+       <li><a href="about:license#other-notices">Other Required Notices</a>
+       <li><a href="about:license#optional-notices">Optional Notices</a>
++      <li><a href="about:license#sadim-additions">Sadim additions</a>
+ #ifdef XP_WIN
+       <li><a href="about:license#proprietary-notices">Proprietary Operating System Components</a>
+ #endif
+@@ -6411,6 +6412,9 @@
+ 
+ #endif
+ 
++<!-- Sadim's additions (licenses/sadim-licenses.html, copied in by scripts/apply.sh). -->
++#include sadim-licenses.html
++
+ #ifdef APP_LICENSE_BODY_BLOCK
+ #ifndef APP_LICENSE_LIST_BLOCK
+ #error
