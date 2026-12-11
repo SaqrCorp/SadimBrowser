@@ -11,6 +11,8 @@
 // One server job fetches each list, never each browser (docs/SHIELD.md 6.1).
 // It sends the last ETag of each list (<dir>/etags.json), so an unchanged
 // list costs its host a 304, and keeps the old file when a download fails.
+// A source may name `tokenEnv` (an environment variable holding a bearer
+// token) and `optional: true` (an unreadable list is empty, not fatal).
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -47,15 +49,22 @@ export function refusedHost(url) {
   return null;
 }
 
-export async function fetchList(source, etag = "", fetchImpl = fetch) {
+export async function fetchList(source, etag = "", fetchImpl = fetch, env = process.env) {
   if (!source.url.startsWith("https://")) {
     throw new Error(`${source.id}: the address must be https`);
   }
   if (refusedHost(source.url)) {
     throw new Error(`${source.id}: lists from ${refusedHost(source.url)} are not shipped`);
   }
+  // A source behind a bearer token names the environment variable that holds it
+  // (the crawler Worker's /verdicts.txt, shield/crawler-worker/README.md). The
+  // token is never written to the source file or the log.
+  const token = source.tokenEnv ? (env[source.tokenEnv] ?? "") : "";
+  if (source.tokenEnv && !token) {
+    throw new Error(`${source.id}: ${source.tokenEnv} is not set`);
+  }
   const response = await fetchImpl(source.url, {
-    headers: { "User-Agent": USER_AGENT, ...(etag ? { "If-None-Match": etag } : {}) },
+    headers: { "User-Agent": USER_AGENT, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(etag ? { "If-None-Match": etag } : {}) },
     signal: AbortSignal.timeout(60_000),
   });
   if (response.status == 304) {
@@ -99,6 +108,14 @@ async function main([dir, sourcesFile = "shield/sources.json"]) {
       etags[source.id] = result.etag;
       console.log(`${source.id}: ${Buffer.byteLength(result.text)} bytes`);
     } catch (e) {
+      // An optional source (a list that only adds to the others) that cannot
+      // be read is an empty list for this build: the build still runs, and the
+      // log says why. Any other source keeps its last copy or stops the job.
+      if (source.optional && !existsSync(file)) {
+        writeFileSync(file, "");
+        console.error(`warning: ${e.message}; ${source.id} is empty for this build`);
+        continue;
+      }
       failed++;
       console.error(`error: ${e.message}${existsSync(file) ? " (kept the last copy)" : ""}`);
     }

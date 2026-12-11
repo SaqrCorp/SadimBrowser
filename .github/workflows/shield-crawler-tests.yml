@@ -3,15 +3,21 @@ name: SShield crawler tests
 # The crawler's own tests (shield/crawler/test, Node's test runner): signals,
 # verdicts, the list lifecycle and the certificate reader, then the whole
 # pipeline through a real headless Chromium with every address served from a
-# fixture, so no test touches the network. About three minutes.
+# fixture, so no test touches the network. Then the Worker's tests
+# (shield/crawler-worker/test): its budget, queue, report form and list
+# export on an in-memory SQLite database, and the joined browser script
+# against the same Chromium. About three minutes.
 on:
   pull_request:
     paths:
       - shield/crawler/**
+      - shield/crawler-worker/**
       - shield/sources.json
       - shield/tools/emergency.mjs
       - components/sadimshield/SadimShieldRules.sys.mjs
       - .github/workflows/shield-crawler-tests.yml
+      - .github/workflows/shield-crawler-deploy.yml
+      - .github/workflows/shield-crawler-feed.yml
   workflow_dispatch:
 
 permissions: {}
@@ -42,6 +48,11 @@ jobs:
         run: npx playwright-core install --with-deps chromium
       - name: Tests
         working-directory: shield/crawler
+        env:
+          SHIELD_CRAWLER_REQUIRE_BROWSER: "1"
+        run: npm test
+      - name: Worker tests
+        working-directory: shield/crawler-worker
         env:
           SHIELD_CRAWLER_REQUIRE_BROWSER: "1"
         run: npm test

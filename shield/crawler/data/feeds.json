@@ -8,6 +8,14 @@
       "format": "hosts",
       "licence": "MIT",
       "licenceUrl": "https://github.com/Phishing-Database/Phishing.Database"
+    },
+    {
+      "id": "phishing-database-new",
+      "title": "Phishing.Database, phishing domains new today",
+      "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-NEW-today.txt",
+      "format": "hosts",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/Phishing-Database/Phishing.Database"
     }
   ]
 }

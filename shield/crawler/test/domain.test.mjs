@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bestLookalike, distance, isMixedScript, lookalike, normalizeHost, skeleton, splitHost } from "../src/domain.mjs";
+import { bestLookalike, distance, isMixedScript, lookalike, normalizeHost, skeleton, splitHost, toUnicodeLabel } from "../src/domain.mjs";
 import { brand, brandsDoc } from "./helpers.mjs";
 
 test("a host splits into registrable domain, suffix and sub-domains", () => {
@@ -80,4 +80,22 @@ test("a punycode look-alike of a brand is caught after decoding", () => {
   assert.ok(hit, "found");
   assert.equal(hit.kind, "homoglyph");
   assert.ok(hit.score >= 45);
+});
+
+test("punycode is read without Node's url module, the way RFC 3492 says", () => {
+  // "emarat" in Arabic, and the names RFC 3492 section 7.1 lists.
+  assert.equal(toUnicodeLabel("xn--mgbaam7a8h"), "\u0627\u0645\u0627\u0631\u0627\u062a");
+  assert.equal(toUnicodeLabel("xn--bcher-kva"), "b\u00fccher");
+  assert.equal(toUnicodeLabel("plain"), "plain");
+  assert.equal(toUnicodeLabel("xn--"), "xn--", "a label that is not valid punycode is left as it is");
+  assert.equal(normalizeHost("b\u00fccher.example"), "xn--bcher-kva.example");
+  assert.equal(normalizeHost("https://B\u00fccher.Example./x"), "xn--bcher-kva.example");
+});
+
+test("the files the Worker's browser script is joined from use no Node module", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const name of ["domain", "guard", "signals", "verdict", "capture", "interact", "collector", "obfuscation", "runner", "config", "lifecycle"]) {
+    const text = readFileSync(new URL(`../src/${name}.mjs`, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /from "node:|require\(/, name);
+  }
 });

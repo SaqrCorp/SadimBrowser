@@ -497,9 +497,10 @@ does not build the browser on pull requests that only change SShield's tests.
    (5.1).
 9. **Dangerous sites** (section 12). Decided conservatively until a person changes it: the dangerous lists ship as
    the compact hashed files of section 12.2 and travel the existing signed update path, rebuilt every 6 hours;
-   the package carries no seed list, so a new profile is protected after its first update; the report form is a
-   GitHub issue form in this repository, which needs a GitHub account. Open: a form on Sadim's own server instead, a
-   smaller 12-digit link hash, diffs instead of whole files, a native reading of the Arabic words of the warning page,
+   the package carries no seed list, so a new profile is protected after its first update; the report form is the
+   crawler Worker's page (`shield/crawler-worker`, no account, a Turnstile check, host only), with the GitHub issue
+   form kept as a second way. Open: a smaller 12-digit link hash, diffs instead of whole files, a native reading of
+   the Arabic words of the warning page,
    and the Tor window on a build.
 
 ## 12. Dangerous sites
@@ -576,8 +577,9 @@ Each dangerous list's manifest entry carries `dropped`, the count of each reason
   `sadimshield`, so Firefox shows its deceptive-site page. `patches/0163-sadim-dangerous-page.patch` gives that page
   SShield's words (`sadim-shield-dangerous-page-*` in `shield.ftl`), in English and Arabic, light and dark, right to
   left in Arabic, as Firefox's page already supports. "Go back" is the main button. "See details" shows the site's
-  host, "This site is safe: report a mistake" (a GitHub form, `sadim.shield.dangerous.reportURL`, given the host only,
-  never the address or its query) and "continue anyway". No badge, no count, no claim beyond what the list is.
+  host, "This site is safe: report a mistake" (the crawler Worker's report page in Arabic and English, no account,
+  `sadim.shield.dangerous.reportURL`, given the host only, never the address or its query; a report is read by a person
+  and unblocks nothing by itself) and "continue anyway". No badge, no count, no claim beyond what the list is.
   The page keeps Firefox's red (#a4000f, white text at 8.12:1): `theme/toolkit/themes/shared/sadim/content.css` sets
   it again for about:blocked, because Sadim's tokens outranked `blockedSite.css` and drew every earlier build's
   warning as a plain white or dark page.
