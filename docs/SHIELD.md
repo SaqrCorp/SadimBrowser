@@ -466,20 +466,26 @@ does not build the browser on pull requests that only change SShield's tests.
 
 ## 11. Open, for the owner
 
-1. **Publish SShield's list** (once; about 15 minutes, no Node needed on your computer):
-   1. Make the key in a GitHub Codespace on this repository (or anywhere with Node 24):
-      `node shield/tools/sign.mjs keygen shield-key.pem`. It prints the public key; copy it. Open `shield-key.pem`,
-      copy the whole file, then delete the file and the Codespace after step 2.
-   2. Settings, Environments, New environment `shield`; under Deployment branches choose Selected branches and add
-      `main`. Add two environment secrets: `SADIM_SHIELD_SIGNING_KEY` (the whole PEM file) and
-      `CLOUDFLARE_API_TOKEN` (a Cloudflare API token with Account, Workers Scripts, Edit).
-   3. Settings, Secrets and variables, Actions, Variables: add `CLOUDFLARE_ACCOUNT_ID`.
-   4. Send the printed public key. It goes in `PINNED_KEYS` (one line in
-      `components/sadimshield/SadimShieldRules.sys.mjs`, and the matching line of `tests/shield/repo.test.mjs`), or
-      open that pull request yourself.
-   5. After that is merged: add the variable `SHIELD_PUBLISH_ENABLED` with the value `true`, then Actions, Publish
-      SShield bundle, Run workflow on `main`. It then runs every 6 hours. (With the variable set earlier, the run stops
-      at "no pinned key verifies this file": nothing is deployed.)
+1. **Publish SShield's list** (once, about 15 minutes, one command; it also makes the update signing keys):
+   1. Cloudflare, account `kimo`: My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers". Add the
+      permissions Account, D1, Edit; Account, Browser Rendering, Edit; Account, Turnstile, Edit. Account Resources:
+      only `kimo`. Copy the token.
+   2. On this repository's GitHub page: Code, Codespaces, Create codespace on main. In its terminal:
+
+      ```sh
+      unset GITHUB_TOKEN && gh auth login -h github.com -s admin:org
+      scripts/setup-release.sh
+      ```
+
+      Paste the token when it asks. The script creates the `shield` environment (main only) and the `release`
+      environment (you as reviewer), makes SShield's signing key and the update (MAR) keys, sets every secret and
+      variable (`SADIM_SHIELD_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the Turnstile widget and
+      its secret, `SHIELD_CRAWLER_TOKEN`, `SHIELD_PUBLISH_ENABLED`, `SHIELD_CRAWLER_ENABLED`), deploys the crawler,
+      and opens one pull request that pins the public keys.
+   3. Merge that pull request, then Actions, Publish SShield bundle, Run workflow on `main`. It then runs every 6
+      hours. (Runs before the merge stop at "not signed by a pinned key": nothing is deployed.)
+   4. Download the `~/sadim-keys` folder from the Codespace (right-click, Download) to two encrypted places, then
+      delete the Codespace.
 
    Until then SShield ships no lists. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
    and remove the old key after a bundle signed with the new one is live.

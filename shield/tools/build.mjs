@@ -163,6 +163,12 @@ export function buildManifest({
     }
     const hash = sha256(text);
     const rules = ruleLines(text);
+    // An optional source (the crawler's list) that is empty this time, because
+    // it could not be read or has nothing yet, is left out of the bundle:
+    // the browser refuses a list with no rules.
+    if (source.optional && !rules.size) {
+      continue;
+    }
     files.set(hash, text);
     lists.push({
       id: source.id,

@@ -98,6 +98,12 @@ async function main([dir, sourcesFile = "shield/sources.json"]) {
   let failed = 0;
   for (const source of sources) {
     const file = join(dir, `${source.id}.txt`);
+    // A list behind a token that this job does not hold, already fetched by
+    // the job that does (shield-publish.yml's crawler job), is kept as is.
+    if (source.tokenEnv && !process.env[source.tokenEnv] && existsSync(file)) {
+      console.log(`${source.id}: kept, fetched with its token by an earlier job`);
+      continue;
+    }
     try {
       const result = await fetchList(source, existsSync(file) ? etags[source.id] : "");
       if (result.unchanged) {

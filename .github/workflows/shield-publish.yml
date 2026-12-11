@@ -41,7 +41,54 @@ jobs:
             echo "::notice::Publishing is off. Set the repository variable SHIELD_PUBLISH_ENABLED to true (docs/SHIELD.md section 11)."
           fi
 
+  crawler:
+    # SShield's own crawler list (shield/crawler-worker), read with its bearer
+    # token from the shield environment. It never fails the publish: a
+    # crawler that is down, or not set up, gives an empty list.
+    if: github.ref == 'refs/heads/main' && vars.SHIELD_PUBLISH_ENABLED == 'true'
+    name: Crawler list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: shield
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Fetch
+        env:
+          SHIELD_CRAWLER_TOKEN: ${{ secrets.SHIELD_CRAWLER_TOKEN }}
+        run: |
+          mkdir -p crawler
+          node --input-type=module -e '
+            import { readFileSync, writeFileSync } from "node:fs";
+            import { fetchList } from "./shield/tools/fetch.mjs";
+            const source = JSON.parse(readFileSync("shield/sources.json", "utf8")).lists.find(s => s.id == "crawler-dangerous");
+            let text = "";
+            try {
+              text = (await fetchList(source)).text;
+              console.log(`${source.id}: ${Buffer.byteLength(text)} bytes`);
+            } catch (e) {
+              console.log(`::warning title=No crawler list::${e.message}; the bundle ships without it.`);
+            }
+            writeFileSync(`crawler/${source.id}.txt`, text);
+          '
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shield-crawler-list
+          path: crawler/
+          retention-days: 1
+          if-no-files-found: error
+
   build:
+    needs: crawler
     if: github.ref == 'refs/heads/main' && vars.SHIELD_PUBLISH_ENABLED == 'true'
     name: Fetch and build
     runs-on: ubuntu-24.04
@@ -57,15 +104,23 @@ jobs:
         with:
           node-version: 24
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shield-crawler-list
+          path: lists
+
       - name: Bundle published now
         # For the change counts and the drop guard. Nothing is written on the
         # first publish.
         run: node shield/tools/previous.mjs previous
 
       - name: Fetch the lists
-        # Every list of shield/sources.json: the filter lists and the one
-        # dangerous source, Phishing.Database. fetch.mjs and build.mjs refuse
-        # abuse.ch, OpenPhish and Google Safe Browsing.
+        # Every list of shield/sources.json: the filter lists and the
+        # dangerous sources, Phishing.Database and SShield's own crawler.
+        # fetch.mjs and build.mjs refuse abuse.ch, OpenPhish and Google Safe
+        # Browsing. The crawler's list comes from the crawler job, which holds
+        # its token; fetch.mjs keeps that file. Without it (crawler down or not
+        # set up) the list is empty and build.mjs leaves it out.
         run: node shield/tools/fetch.mjs lists
 
       - name: Build
