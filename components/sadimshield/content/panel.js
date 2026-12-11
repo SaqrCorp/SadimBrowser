@@ -21,7 +21,7 @@
 var gSadimShieldPanel = {
   MODULE: "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs",
   STYLE: "chrome://browser/content/sadimshield/panel.css",
-  CATEGORIES: ["ads", "trackers", "harmful", "annoyances", "fixes"],
+  CATEGORIES: ["ads", "trackers", "harmful", "annoyances", "fixes", "dangerous"],
   HOSTS_SHOWN: 8,
 
   _built: false,

@@ -14,6 +14,9 @@ on:
       - privacy/locales/**
       - settings/prefs.js
       - patches/0160-sadim-shield.patch
+      - patches/0163-sadim-dangerous-page.patch
+      - scripts/check-protection.mjs
+      - mozconfigs/common
       - .github/workflows/shield-tests.yml
   workflow_dispatch:
 

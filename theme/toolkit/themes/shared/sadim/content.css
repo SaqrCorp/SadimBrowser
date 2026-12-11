@@ -288,3 +288,24 @@
 :root body.activity-stream .personalizeButtonWrapper {
   display: none;
 }
+
+/*
+ * The dangerous-site page, about:blocked (docs/SHIELD.md section 12): Firefox's own red, as blockedSite.css sets it.
+ * tokens.css sets the page tokens on ":root:not([lwtheme])", which outranks blockedSite.css's ":root", so without this
+ * rule the warning would be a plain page. White on #a4000f is 8.12:1. High contrast keeps Firefox's own colours.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]):has(link[href="chrome://browser/skin/blockedSite.css"]) {
+    --background-color-canvas: #a4000f;
+    --text-color: white;
+    /* Firefox's buttons take the page's white; tokens.css's button text is Sadim's dark grey in a light scheme. */
+    --button-text-color: white;
+    --button-text-color-primary: black;
+    --button-background-color: transparent;
+    --button-background-color-hover: #5a0002;
+    --button-background-color-active: #3e0200;
+    --button-background-color-primary: white;
+    --button-background-color-primary-hover: rgba(255, 255, 255, 0.8);
+    --button-background-color-primary-active: rgba(255, 255, 255, 0.7);
+  }
+}

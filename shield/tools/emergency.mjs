@@ -9,12 +9,36 @@
 //   node shield/tools/emergency.mjs <entries.json> <out.json> --serial <n> [--hours <n>] [--rollout <percent>]
 //
 // entries.json: [{"rule": "||bad.example^", "reason": {"en": "...", "ar": "..."}}].
+// An entry may name a dangerous site instead of a rule: {"dangerous":
+// "login-bank.example"} for a whole host, or {"dangerous":
+// "https://host.example/path"} for one link, which is hashed as the
+// dangerous lists hash links. Those get the dangerous-site warning page
+// (docs/SHIELD.md 12.3).
 // An empty list is valid: publishing it withdraws every emergency rule.
 // The payload lives for --hours (default 72, at most 14 days); the next
 // bundle should carry any rule that must stay.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { FORMAT, parseEmergency } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+import { cleanHost, linkHash, linkKey, normalLink } from "./dangerous.mjs";
+
+/** A dangerous entry as a list line: a host, or a link's "=" hash. */
+export function dangerousLine(entry) {
+  const text = entry.trim();
+  if (text.includes("://")) {
+    const link = normalLink(text);
+    const key = link && linkKey(link.href);
+    if (!key) {
+      throw new Error(`not an http or https link: ${text}`);
+    }
+    return linkHash(key);
+  }
+  const host = cleanHost(text);
+  if (!host || !host.includes(".")) {
+    throw new Error(`not a host: ${text}`);
+  }
+  return host;
+}
 
 export function buildEmergency(entries, { serial, hours = 72, rollout, now = Date.now() }) {
   const payload = {
@@ -22,9 +46,20 @@ export function buildEmergency(entries, { serial, hours = 72, rollout, now = Dat
     serial,
     issued: new Date(now).toISOString(),
     expires: new Date(now + hours * 3600e3).toISOString(),
-    rules: entries.map(e => e.rule.trim()).join("\n"),
-    entries: entries.map(e => ({ rule: e.rule.trim(), reason: e.reason })),
+    rules: entries
+      .filter(e => e.rule !== undefined)
+      .map(e => e.rule.trim())
+      .join("\n"),
+    entries: entries.map(e =>
+      e.rule !== undefined
+        ? { rule: e.rule.trim(), reason: e.reason }
+        : { dangerous: dangerousLine(e.dangerous), reason: e.reason }
+    ),
   };
+  const dangerous = payload.entries.filter(e => e.dangerous !== undefined).map(e => e.dangerous);
+  if (dangerous.length) {
+    payload.dangerous = dangerous.join("\n");
+  }
   if (rollout !== undefined) {
     payload.rollout = rollout;
   }

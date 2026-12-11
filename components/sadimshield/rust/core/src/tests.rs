@@ -514,7 +514,7 @@ fn a_rule_without_a_type_does_not_stop_a_page_load() {
     let s = shield(
         &[
             list("easylist", Category::Ads, "||ads.example.net^"),
-            list("urlhaus", Category::Harmful, "||malware.example.org^"),
+            list("badware", Category::Harmful, "||malware.example.org^"),
         ],
         &[list("emergency", Category::Harmful, "||phish.example.com^")],
     );
@@ -575,6 +575,7 @@ fn category_names_round_trip() {
         Category::Harmful,
         Category::Annoyances,
         Category::Fixes,
+        Category::Dangerous,
     ] {
         assert_eq!(Category::parse(c.as_str()), Some(c));
     }
@@ -639,4 +640,205 @@ fn base64(text: &str) -> String {
         }
     }
     out
+}
+
+// Dangerous sites (docs/SHIELD.md section 12).
+
+/// The line shield/tools/dangerous.mjs writes for a link.
+fn link_line(url: &str) -> String {
+    format!("={:016x}", link_hash(&link_key(url).expect("a link")))
+}
+
+fn dangerous() -> ListInput {
+    let text = format!(
+        "# Phishing.Database, cleaned\nlogin-example.net\nPay.Scam.Example.\n{}\nnot a host\n=zz\n",
+        link_line("https://sites.example.org/view/fake-bank?x=1")
+    );
+    list("phishing-domains", Category::Dangerous, &text)
+}
+
+#[test]
+fn dangerous_host_and_every_host_under_it_get_the_page() {
+    let s = shield(&[list("l", Category::Ads, "||ads.net^"), dangerous()], &[]);
+    for url in [
+        "https://login-example.net/",
+        "http://www.login-example.net/account",
+        "https://a.b.login-example.net/x?y",
+        "https://pay.scam.example/",
+    ] {
+        let v = s.check_url(url, url, "document");
+        assert!(v.block, "{url}");
+        assert_eq!(v.category, Some(Category::Dangerous), "{url}");
+        assert_eq!(v.list.as_deref(), Some("phishing-domains"), "{url}");
+        assert!(!v.emergency);
+    }
+    let v = s.check_url(
+        "https://www.login-example.net/",
+        "https://www.login-example.net/",
+        "document",
+    );
+    assert_eq!(v.rule.as_deref(), Some("login-example.net"));
+    assert_eq!(s.stats().dangerous_hosts, 2);
+    assert_eq!(s.stats().dangerous_links, 1);
+}
+
+#[test]
+fn a_parent_or_look_alike_of_a_dangerous_host_loads() {
+    let s = shield(&[list("l", Category::Ads, "||ads.net^"), dangerous()], &[]);
+    for url in [
+        "https://example.net/",
+        "https://scam.example/",
+        "https://notlogin-example.net/",
+        "https://login-example.net.other.com/",
+    ] {
+        assert!(!s.check_url(url, url, "document").block, "{url}");
+    }
+}
+
+#[test]
+fn dangerous_link_matches_exactly_without_scheme_or_fragment() {
+    let s = shield(&[list("l", Category::Ads, "||ads.net^"), dangerous()], &[]);
+    for url in [
+        "https://sites.example.org/view/fake-bank?x=1",
+        "http://sites.example.org/view/fake-bank?x=1#top",
+        "https://SITES.example.org/view/fake-bank?x=1",
+    ] {
+        let v = s.check_url(url, url, "document");
+        assert!(v.block, "{url}");
+        assert_eq!(v.rule.as_deref(), Some("link"));
+    }
+    for url in [
+        "https://sites.example.org/",
+        "https://sites.example.org/view/fake-bank",
+        "https://sites.example.org/view/fake-bank?x=2",
+        "https://sites.example.org/view/fake-bank/?x=1",
+    ] {
+        assert!(!s.check_url(url, url, "document").block, "{url}");
+    }
+}
+
+#[test]
+fn subresources_and_frames_from_a_dangerous_host_are_not_looked_up() {
+    let s = shield(&[list("l", Category::Ads, "||ads.net^"), dangerous()], &[]);
+    for kind in ["script", "image", "subdocument", "xmlhttprequest"] {
+        let v = s.check_url(
+            "https://login-example.net/a.js",
+            "https://news.example.com/",
+            kind,
+        );
+        assert!(!v.block, "{kind}");
+    }
+}
+
+#[test]
+fn dangerous_beats_a_filter_list_exception() {
+    let s = shield(
+        &[
+            list("fixes", Category::Fixes, "@@||login-example.net^$document"),
+            dangerous(),
+        ],
+        &[],
+    );
+    let v = s.check_url(
+        "https://login-example.net/",
+        "https://login-example.net/",
+        "document",
+    );
+    assert!(v.block);
+    assert_eq!(v.category, Some(Category::Dangerous));
+}
+
+#[test]
+fn emergency_exception_undoes_a_dangerous_host() {
+    for rule in ["@@||login-example.net^", "@@||login-example.net^$document"] {
+        let s = shield(
+            &[list("l", Category::Ads, "||ads.net^"), dangerous()],
+            &[list("emergency", Category::Harmful, rule)],
+        );
+        let v = s.check_url(
+            "https://login-example.net/",
+            "https://login-example.net/",
+            "document",
+        );
+        assert!(!v.block, "{rule}");
+        assert!(v.emergency, "{rule}");
+        let v = s.check_url(
+            "https://pay.scam.example/",
+            "https://pay.scam.example/",
+            "document",
+        );
+        assert!(v.block, "{rule} undoes only its host");
+    }
+}
+
+#[test]
+fn emergency_dangerous_list_is_marked_emergency() {
+    let s = shield(
+        &[
+            list("l", Category::Ads, "||ads.net^"),
+            list(
+                "emergency-dangerous",
+                Category::Dangerous,
+                "urgent-phish.example\n",
+            ),
+        ],
+        &[],
+    );
+    let v = s.check_url(
+        "https://urgent-phish.example/",
+        "https://urgent-phish.example/",
+        "document",
+    );
+    assert!(v.block);
+    assert!(v.emergency);
+    assert_eq!(v.category, Some(Category::Dangerous));
+}
+
+#[test]
+fn dangerous_lists_stay_out_of_the_filter_engine() {
+    // A host line is not a filter rule: a script from it is not blocked, and
+    // the line is not counted as a network rule.
+    let s = shield(&[dangerous(), list("l", Category::Ads, "||ads.net^")], &[]);
+    assert_eq!(s.stats().indexed_rules, 1);
+    let v = s.check_url("https://login-example.net/x.js", "https://a.com/", "script");
+    assert!(!v.block);
+}
+
+#[test]
+fn only_dangerous_lists_still_build() {
+    init();
+    let s = Shield::build(&[dangerous()], &[], None, false).expect("build");
+    let v = s.check_url(
+        "https://login-example.net/",
+        "https://login-example.net/",
+        "document",
+    );
+    assert!(v.block);
+}
+
+#[test]
+fn link_keys_drop_scheme_fragment_user_and_a_bare_slash() {
+    assert_eq!(link_key("https://A.Example/").as_deref(), Some("a.example"));
+    assert_eq!(link_key("http://a.example").as_deref(), Some("a.example"));
+    assert_eq!(
+        link_key("https://u:p@a.example:8443/P?q=1#f").as_deref(),
+        Some("a.example:8443/P?q=1")
+    );
+    assert_eq!(
+        link_key("https://a.example?q").as_deref(),
+        Some("a.example?q")
+    );
+    assert_eq!(link_key("ftp://a.example/x"), None);
+    assert_eq!(link_key("https:///x"), None);
+    assert_eq!(link_key("about:blank"), None);
+}
+
+#[test]
+fn link_hash_is_the_first_8_bytes_of_sha256() {
+    // `printf 'a.example/x' | sha256sum`; tests/shield/dangerous.test.mjs
+    // checks the build tool writes the same.
+    assert_eq!(
+        format!("{:016x}", link_hash("a.example/x")),
+        "787dfc968ff5bde6"
+    );
 }

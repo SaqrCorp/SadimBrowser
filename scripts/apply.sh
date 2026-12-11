@@ -496,6 +496,21 @@ mkdir -p "$src/browser/fonts/sadim"
 cp "$repo"/theme/toolkit/themes/shared/sadim/fonts/IBMPlexSansArabic-{Regular,Bold}.ttf "$src/browser/fonts/sadim/"
 echo "  browser/fonts/sadim/IBMPlexSansArabic-{Regular,Bold}.ttf"
 
+# Sadim's additions to about:license (patches/0162): the page, and the notices it
+# includes, which keep their own files so the texts are never copied by hand.
+echo "About:license"
+licdir="$src/toolkit/content"
+[ -f "$licdir/license.html" ] || { echo "error: Firefox no longer has toolkit/content/license.html" >&2; exit 1; }
+if [ -e "$licdir/sadim-licenses.html" ] || [ -e "$licdir/sadim-licenses" ]; then
+  echo "error: toolkit/content/sadim-licenses would replace a Firefox file" >&2
+  exit 1
+fi
+cp "$repo/licenses/sadim-licenses.html" "$licdir/sadim-licenses.html"
+mkdir -p "$licdir/sadim-licenses"
+cp "$repo"/theme/LICENSE-* "$repo/theme/NOTICE" "$repo"/theme/toolkit/themes/shared/sadim/fonts/*-OFL.txt \
+  "$repo/homepage/lib/adhan-LICENSE.txt" "$licdir/sadim-licenses/"
+echo "  toolkit/content/sadim-licenses.html and sadim-licenses/"
+
 echo "Preference names"
 # Every name in settings/prefs.js and settings/locked-prefs.js must be one this
 # Firefox source or a Sadim file copied above reads (docs/SECURITY.md).

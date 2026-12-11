@@ -46,6 +46,8 @@ export const PREFS = Object.freeze({
   checkHours: "sadim.shield.checkHours",
   emergencyMinutes: "sadim.shield.emergencyMinutes",
   disabledLists: "sadim.shield.lists.disabled",
+  // Settings' "Warn me about dangerous sites" (docs/SHIELD.md section 12).
+  dangerous: "sadim.shield.dangerous",
   testKey: "sadim.shield.testKey",
   bucket: "sadim.shield.bucket",
 });
@@ -69,6 +71,7 @@ function prefs() {
       .split(",")
       .map(s => s.trim())
       .filter(Boolean),
+    dangerous: Services.prefs.getBoolPref(PREFS.dangerous, true),
     // The TEST key's private half is public, so a release build never
     // accepts it, whatever the preference says (docs/SECURITY.md R8.2).
     testKey:
@@ -245,7 +248,11 @@ class Shield {
       case "nsPref:changed":
         if (data == PREFS.enabled) {
           this.#applyEnabled();
-        } else if (data == PREFS.level || data == PREFS.disabledLists) {
+        } else if (
+          data == PREFS.level ||
+          data == PREFS.disabledLists ||
+          data == PREFS.dangerous
+        ) {
           // A different set of lists: compile again from the saved files.
           this.#updater
             .loadSaved()

@@ -1,0 +1,27 @@
+name: A safe site was marked dangerous
+description: SShield showed its dangerous-site warning on a site you know is safe.
+title: 'shield: safe site marked dangerous'
+labels: [shield, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sadim's warning page opens this form with the site's name filled in, and nothing else: not the address you opened, not what you typed on it.
+        SShield's dangerous-site list comes from public reports (docs/SHIELD.md section 12) and can be wrong. Thank you for telling us.
+
+  - type: input
+    id: site
+    attributes:
+      label: Site
+      description: The site's name, as the warning page showed it.
+      placeholder: example.com
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why you think it is safe
+      description: For example, it is your own site, or a service you use every day. Do not paste passwords or links with private data.
+    validations:
+      required: false

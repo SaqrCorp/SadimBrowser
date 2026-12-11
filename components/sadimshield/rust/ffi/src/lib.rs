@@ -27,6 +27,9 @@ pub const SADIM_SHIELD_REWRITE: u32 = 8;
 /// The list that acted is in the harmful category: a page load it stops
 /// shows the harmful-site page.
 pub const SADIM_SHIELD_HARMFUL: u32 = 16;
+/// A dangerous list (phishing) stopped a page load: it shows the
+/// deceptive-site page (docs/SHIELD.md section 12).
+pub const SADIM_SHIELD_DANGEROUS: u32 = 32;
 
 fn utf8(s: &nsACString) -> &str {
     std::str::from_utf8(s.as_ref()).unwrap_or("")
@@ -140,6 +143,9 @@ pub unsafe extern "C" fn sadim_shield_check(
     }
     if verdict.category == Some(Category::Harmful) {
         flags |= SADIM_SHIELD_HARMFUL;
+    }
+    if verdict.category == Some(Category::Dangerous) {
+        flags |= SADIM_SHIELD_DANGEROUS;
     }
     (*out_redirect).truncate();
     (*out_rewritten).truncate();

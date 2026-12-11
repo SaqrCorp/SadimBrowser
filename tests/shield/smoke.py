@@ -24,6 +24,11 @@ bundles signed by the TEST key. Then, in a fresh profile:
      and one whose list does not match its hash are refused, each is
      recorded with its reason, and the lists in use stay.
   9. Settings, Privacy and Security shows the SShield group.
+ 10. A page on a dangerous list (phish.test, the fixture domain) gets the
+     deceptive-site page with SShield's words; a script from it on another
+     page loads with no warning page; "Continue anyway" opens it and keeps it
+     open for the session; Settings' "Warn me about dangerous sites" off lets
+     another listed site open.
 
 Prints one line per check and exits 1 if any fails.
 
@@ -41,7 +46,7 @@ from selenium.common.exceptions import TimeoutException
 
 REPO = Path(__file__).resolve().parents[2]
 HOSTS = ["news.test", "ads.test", "ads2.test", "track.test", "stand.test", "adpage.test", "bad.test",
-         "urgent.test", "shield.test"]
+         "urgent.test", "shield.test", "phish.test", "phish2.test"]
 FAILED = []
 SEEN = []  # (host, path) of every request the web server answered
 
@@ -57,6 +62,8 @@ news.test##+js(fn-mark, shieldFn, 7)
 """
 TRACKERS = "! Title: Test trackers\n||track.test^\n"
 HARMFUL = "! Title: Test harmful\n||bad.test^\n"
+# A dangerous list: hosts, as shield/tools/dangerous.mjs writes them.
+DANGEROUS = "# Test dangerous sites\nphish.test\nphish2.test\n"
 # The stand-ins and scriptlets the lists name, in adblock-rust's format.
 RESOURCES = json.dumps([
     {"name": "noop.js", "aliases": ["noopjs"], "kind": {"mime": "application/javascript"},
@@ -90,6 +97,11 @@ PAGES = {
     "stand.test/lib.js": "window.libReal = 1;",
     "adpage.test/": "<!doctype html><title>ad page</title>",
     "bad.test/": "<!doctype html><title>bad page</title>",
+    "phish.test/": "<!doctype html><title>phish page</title>",
+    "phish2.test/": "<!doctype html><title>phish2 page</title>",
+    "phish.test/p.js": "window.phishRan = 1;",
+    "news.test/three": """<!doctype html><title>three</title>
+<script src="http://phish.test/p.js"></script><script>window.done = 1;</script>""",
 }
 
 
@@ -156,7 +168,8 @@ def publish_bundle(site, lists, serial, key="test", corrupt=None):
     """Build, sign and publish a bundle into site/shield/. corrupt="longer" adds
     a line to every file; corrupt="same" changes one byte and keeps the size."""
     sources = [{"id": i, "title": f"Test {i}", "category": c, "trusted": False, "source": "https://lists.example/",
-                "licence": "CC0-1.0", "licenceUrl": "https://lists.example/licence"} for i, c, _ in lists]
+                "licence": "CC0-1.0", "licenceUrl": "https://lists.example/licence",
+                **({"entries": "hosts"} if c == "dangerous" else {})} for i, c, _ in lists]
     texts = {i: t for i, _, t in lists}
     node(f"""
 import {{ buildManifest }} from "./shield/tools/build.mjs";
@@ -259,7 +272,8 @@ def run(args):
     for k in list(PAGES):
         PAGES[k] = PAGES[k].replace(".test/", f".test:{port}/")
 
-    lists1 = [("ads", "ads", ADS), ("trackers", "trackers", TRACKERS), ("harmful", "harmful", HARMFUL)]
+    lists1 = [("ads", "ads", ADS), ("trackers", "trackers", TRACKERS), ("harmful", "harmful", HARMFUL),
+              ("phish", "dangerous", DANGEROUS)]
     publish_bundle(site, lists1, 1)
     publish_emergency(site, 1, [])
 
@@ -275,7 +289,7 @@ def run(args):
         chrome(d, f"""Services.prefs.setBoolPref('sadim.shield.testKey', true);
                       Services.prefs.setStringPref('sadim.shield.server', 'https://shield.test:{tls_port}/shield/');""")
         s = check_now(d)
-        check("bundle 1 installs without a restart", s["ok"] and s["serial"] == 1 and len(s["lists"]) == 3, s)
+        check("bundle 1 installs without a restart", s["ok"] and s["serial"] == 1 and len(s["lists"]) == 4, s)
 
         # 2. A page with every kind of rule.
         load(d, base + "/")
@@ -361,7 +375,7 @@ def run(args):
         # 6. A new bundle while the browser runs.
         load(d, base + "/two")
         check("before bundle 2, ads2.test loads", len(seen("ads2.test")) == 2, seen("ads2.test"))
-        publish_bundle(site, [("ads", "ads", ADS + "||ads2.test^\n"), lists1[1], lists1[2]], 2)
+        publish_bundle(site, [("ads", "ads", ADS + "||ads2.test^\n"), *lists1[1:]], 2)
         s = check_now(d)
         load(d, base + "/two")
         check("bundle 2 replaces bundle 1 in a running browser", s["serial"] == 2 and len(seen("ads2.test")) == 2,
@@ -406,9 +420,52 @@ def run(args):
                  "if (!g || g.hidden) return null;" \
                  "const l = [...g.querySelectorAll('moz-fieldset, moz-checkbox, moz-radio, moz-box-item, moz-box-button')]" \
                  ".map(e => e.label || e.getAttribute('label') || '');" \
-                 "return l.length == 7 && l.every(Boolean) ? l : null;})()"
+                 "return l.length == 8 && l.every(Boolean) ? l : null;})()"
         ok = wait(d, labels.replace("return (", "return !!("))
         check("Settings shows the SShield group with every control labelled", ok, ok and chrome(d, labels))
+
+        # 10. Dangerous sites.
+        load(d, base + "/three")
+        check("a script from a dangerous site loads with no warning page",
+              d.execute_script("return window.phishRan") == 1 and d.title == "three",
+              [d.execute_script("return window.phishRan"), d.title])
+        def phish_pages():
+            return [p for p in seen("phish.test") if p == "/"]
+        d.get(f"http://phish.test:{port}/")
+        uri = chrome(d, "return gBrowser.selectedBrowser.documentURI.spec;")
+        try:
+            WebDriverWait(d, 10).until(lambda d: d.execute_script(
+                "return document.getElementById('errorTitleText')?.textContent") == "Dangerous site ahead")
+            words = True
+        except TimeoutException:
+            words = False
+        check("a dangerous page gets the deceptive-site page with SShield's words",
+              not phish_pages() and "e=deceptiveBlocked" in uri and words,
+              [uri, d.execute_script("return document.getElementById('errorTitleText')?.textContent")])
+        report = d.execute_script("return document.getElementById('report_detection')?.href")
+        check("the report link names the host only",
+              report and report.endswith("&site=phish.test") and "phish.test/" not in report, report)
+        d.find_element("id", "seeDetailsButton").click()
+        d.find_element("id", "ignore_warning_link").click()
+        try:
+            WebDriverWait(d, 15).until(lambda d: d.title == "phish page")
+            opened = True
+        except TimeoutException:
+            opened = False
+        check("\"Continue anyway\" opens the page", opened and len(phish_pages()) == 1, d.title)
+        d.get(base + "/")
+        d.get(f"http://phish.test:{port}/")
+        check("the site stays open for the session", d.title == "phish page", d.title)
+        chrome(d, "Services.prefs.setBoolPref('sadim.shield.dangerous', false);")
+        def opens(d):
+            d.get(f"http://phish2.test:{port}/")
+            return d.title == "phish2 page"
+        try:
+            WebDriverWait(d, 15, poll_frequency=1).until(opens)
+            off = True
+        except TimeoutException:
+            off = False
+        check("with the warning off, a listed site opens", off, d.title)
     finally:
         d.quit()
         shutil.rmtree(tmp, ignore_errors=True)

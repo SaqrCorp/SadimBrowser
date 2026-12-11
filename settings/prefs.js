@@ -319,6 +319,8 @@ pref("sadim.regional.hijri.enabled", false);
 // owner pins a signing key nothing verifies and nothing is fetched.
 // lists.disabled is a comma-separated list of list ids turned off. testKey
 // accepts bundles signed with the public TEST key: test profiles only.
+// dangerous is Settings' "Warn me about dangerous sites": a page on the
+// bundle's phishing lists gets the deceptive-site page (docs/SHIELD.md 12).
 pref("sadim.shield.enabled", true);
 pref("sadim.shield.level", "standard");
 pref("sadim.shield.server", "https://sadimbrowser.sqr.workers.dev/shield/");
@@ -326,6 +328,12 @@ pref("sadim.shield.checkHours", 6);
 pref("sadim.shield.emergencyMinutes", 30);
 pref("sadim.shield.lists.disabled", "");
 pref("sadim.shield.testKey", false);
+pref("sadim.shield.dangerous", true);
+// The warning page's "This site is safe: report a mistake" link gets the
+// blocked host appended, nothing else (patches/0163); its "About the list"
+// link is the list's source. The form is an issue form in this repository.
+pref("sadim.shield.dangerous.reportURL", "https://github.com/SaqrCorp/SadimBrowser/issues/new?template=dangerous-site-mistake.yml&site=");
+pref("sadim.shield.dangerous.sourceURL", "https://github.com/Phishing-Database/Phishing.Database");
 
 // Performance (components/sadimperformance, docs/research/performance.md).
 // Memory saver: unload a tab not selected for this many minutes; Settings,

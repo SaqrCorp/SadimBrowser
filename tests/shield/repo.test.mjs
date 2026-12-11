@@ -63,6 +63,8 @@ test("every string is used, and every string the code asks for exists", () => {
     "components/sadimshield/SadimShield.sys.mjs",
     // The exceptions dialog's entry is in the patch to permissions.js.
     "patches/0160-sadim-shield.patch",
+    // The dangerous-site page's words are set by the patch to BlockedSiteChild.
+    "patches/0163-sadim-dangerous-page.patch",
   ]
     .map(read)
     .join("\n");
@@ -169,7 +171,13 @@ test("no em or en dashes in what SShield adds", () => {
   walk("components/sadimshield");
   walk("shield");
   walk("tests/shield");
-  for (const extra of ["docs/SHIELD.md", "patches/0160-sadim-shield.patch"]) {
+  for (const extra of [
+    "docs/SHIELD.md",
+    "patches/0160-sadim-shield.patch",
+    "patches/0163-sadim-dangerous-page.patch",
+    "scripts/check-protection.mjs",
+    ".github/ISSUE_TEMPLATE/dangerous-site-mistake.yml",
+  ]) {
     if (exists(extra)) {
       files.push(extra);
     }
