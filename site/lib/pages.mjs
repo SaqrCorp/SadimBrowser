@@ -89,13 +89,23 @@ function fileList(lang, files) {
   return `<ul class="files">\n${items}\n</ul>`;
 }
 
-// The release's Windows platform and the file its big button points at: the
-// installer in the page's language, else the first file the release lists.
+// The Windows platform (from the release channel, else the beta channel:
+// downloads.mjs) and the file its big button points at: the installer in the
+// page's language, else the first file the build lists.
 function windowsDownload(lang, platforms) {
   const windows = platforms.find((p) => p.key === "windows");
   if (!windows) return null;
   const file = [...windows.files].sort(fileOrder(lang))[0];
   return { ...windows, file };
+}
+
+// A beta build says so on its button and beside its version.
+const isRelease = (platform) => platform?.channel === "release";
+const ctaLabel = (t, platform) => (isRelease(platform) ? t.ctaWindowsRelease : t.ctaWindows);
+const versionLine = (t, platform) => fill(isRelease(platform) ? t.version : t.betaVersion, { version: platform.version });
+
+function bigButton(t, windows) {
+  return `<a class="button button-big" href="${esc(windows.file.url)}" data-channel="${windows.channel}">${icon("download")}${esc(ctaLabel(t, windows))}</a>`;
 }
 
 // The planned version's walkthrough, if one is written, else the update log.
@@ -114,8 +124,8 @@ function heroAction(lang, platforms, releases) {
 </div>`;
   }
   return `<div class="cta">
-<a class="button button-big" href="${esc(windows.file.url)}">${icon("download")}${esc(t.ctaWindows)}</a>
-<p class="meta">${esc(fill(t.version, { version: windows.version }))} · ${esc(t.windows)}</p>
+${bigButton(t, windows)}
+<p class="meta">${esc(versionLine(t, windows))} · ${esc(t.windows)}</p>
 <p><a class="arrow-link" href="#download">${esc(t.ctaOther)}</a></p>
 </div>`;
 }
@@ -125,8 +135,8 @@ function downloadSection(lang, platforms, releases) {
   const windows = windowsDownload(lang, platforms);
   const linux = platforms.find((p) => p.key === "linux");
   const windowsCard = windows
-    ? `<a class="button button-big" href="${esc(windows.file.url)}">${icon("download")}${esc(t.ctaWindows)}</a>
-<p class="meta">${esc(fill(t.version, { version: windows.version }))}</p>
+    ? `${bigButton(t, windows)}
+<p class="meta">${esc(versionLine(t, windows))}</p>
 <details class="all-files"><summary>${esc(t.allFiles)}</summary>
 ${fileList(lang, windows.files)}
 </details>`
@@ -144,13 +154,13 @@ ${t.installSteps.map((step) => `<li>${esc(step)}</li>`).join("\n")}
     : "";
   const linuxBlock = linux
     ? `<h4>${esc(t.linux)}</h4>
-<p class="meta">${esc(fill(t.version, { version: linux.version }))}</p>
+<p class="meta">${esc(versionLine(t, linux))}</p>
 ${fileList(lang, linux.files)}`
     : `<p>${esc(t.otherLinux)}</p>`;
   return `<section id="download" class="stage download" aria-labelledby="download-title">
 <div class="wrap-wide">
-<h2 id="download-title">${esc(t.downloadTitle)}</h2>
-<p class="lead">${esc(t.downloadLead)}</p>
+<h2 id="download-title">${esc(isRelease(windows) ? t.downloadTitleRelease : t.downloadTitle)}</h2>
+${isRelease(windows) ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}
 <div class="dl-grid">
 <div class="dl-card">
 <h3>${esc(t.windows)}</h3>
@@ -170,6 +180,8 @@ ${linuxBlock}
 
 export function homePage(lang, { platforms, releases = [], assets }) {
   const t = COPY[lang];
+  // Until Windows has a release build, the page is the beta's.
+  const release = isRelease(platforms.find((p) => p.key === "windows"));
   const features = t.features
     .map(
       (f) => `<article class="feature" id="${f.id}">
@@ -186,8 +198,7 @@ ${featurePicture(lang, f.id)}
     .join("\n");
   const body = `<section class="stage hero" aria-labelledby="hero-title">
 <div class="wrap-wide hero-text">
-<p class="channel">${esc(t.channel)}</p>
-<h1 id="hero-title">${esc(t.heroTitle)}</h1>
+${release ? "" : `<p class="channel">${esc(t.channel)}</p>\n`}<h1 id="hero-title">${esc(t.heroTitle)}</h1>
 <p class="lead">${esc(t.heroLead)}</p>
 ${heroAction(lang, platforms, releases)}
 </div>
@@ -211,7 +222,8 @@ ${more}
 </div>
 </section>
 ${downloadSection(lang, platforms, releases)}`;
-  return layout(lang, { title: t.title, description: t.description, path: "/", body, assets, wide: true });
+  const title = release ? t.titleRelease : t.title;
+  return layout(lang, { title, description: t.description, path: "/", body, assets, wide: true });
 }
 
 function releaseMeta(lang, release) {

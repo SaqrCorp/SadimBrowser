@@ -170,8 +170,9 @@ What Sadim does:
 
 Today: the full NSIS installers in English and Arabic and the Windows zip (`build-windows.yml`,
 `scripts/make-installers.sh`), the Linux tar.xz (`build-linux.yml`). The website's Download page lists each file with
-its size and SHA-256, the reader's language first, once a release exists (`site/lib/downloads.mjs`, from the release
-channel's `downloads` in `channels.json`), under one button for the Windows installer in the reader's language.
+its size and SHA-256, the reader's language first, once a build is published (`site/lib/downloads.mjs`, from `downloads` in `channels.json`: each platform's release
+channel entry, else its beta channel entry, labelled beta), under one button for the Windows installer in the
+reader's language.
 
 **No stub installer now** `[CONFIRM]`. Reasons ([F] "What Sadim takes", [C] "What Sadim takes"):
 
@@ -315,8 +316,9 @@ address bar on a Nour page, the Wasl panel in the sidebar with a short Arabic ex
 SShield; then one section per feature (SShield, Wasl, Arabic, privacy defaults, add-ons), each with its own small
 drawing; then the download section. The drawings use the browser's own icons, inlined from the theme and the Wasl
 add-on (`site/lib/icons.mjs`), and the Sadim, Nour and Wasl marks as CSS images; every word in them is in
-`site/lib/copy.mjs`. The download button says beta and links the Windows installer in the reader's language only when
-the release channel has one (`site/lib/downloads.mjs`); before that the page says the Windows beta is not out yet and
+`site/lib/copy.mjs`. The download button links the Windows installer in the reader's language once
+`channels.json` has one: the release channel's, else the beta channel's, which the button and the version line call a
+beta (`site/lib/downloads.mjs`); before that the page says the Windows beta is not out yet and
 links the planned version's notes. `site/tests/` checks the pages, both languages' strings, the pictures, the release
 notes, the downloads and the routing. `deploy-site.yml` deploys it with the Worker (`docs/DEPLOYMENT.md`).
 
