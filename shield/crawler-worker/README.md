@@ -62,59 +62,26 @@ Token endpoints compare `SHIELD_CRAWLER_TOKEN` in constant time. With no token s
 - Each address may send 5 reports a day and the form 300. The address is kept only as an HMAC-SHA256 of the day and the
   address (an IPv6 address by its /64), keyed with `TURNSTILE_SECRET_KEY`, and the row is deleted after two days.
 
-## Set it up once (a browser is enough)
+## Set it up once
 
-1. **Cloudflare token.** Dashboard, My Profile, API Tokens, Create Token. Start from "Edit Cloudflare Workers" and add
-   Account, D1, Edit. If the first deploy refuses the browser binding, add Account, Browser Rendering, Edit
-   (**UNVERIFIED**: which permission the binding needs was not found in the documentation). Copy the token.
-2. **Turnstile.** Dashboard, Turnstile, Add widget. Hostname `sadim-shield-crawler.sqr.workers.dev`, mode Managed. Copy the
-   site key and the secret key.
-3. **A random token.** In any browser, press F12, open Console and run `crypto.randomUUID()`. Copy the answer.
-4. **GitHub.** Repository, Settings, Environments, `shield`:
-   - secrets `CLOUDFLARE_API_TOKEN` (step 1), `SHIELD_CRAWLER_TOKEN` (step 3), `TURNSTILE_SECRET_KEY` (step 2);
-   - variables (Settings, Secrets and variables, Actions, Variables) `CLOUDFLARE_ACCOUNT_ID`,
-     `SHIELD_TURNSTILE_SITE_KEY` (step 2), and `SHIELD_CRAWLER_ENABLED` set to `true`.
-5. **Run it.** Actions, "Deploy SShield crawler", Run workflow. Then "SShield crawler feed", Run workflow.
-6. **Check.** Open `https://sadim-shield-crawler.sqr.workers.dev/status`.
+`scripts/setup-release.sh` does all of it with SShield's signing key (`docs/SHIELD.md` section 11, item 1): it finds or
+creates the Turnstile widget for `sadim-shield-crawler.sqr.workers.dev`, and puts these in the `shield` environment:
+the secrets `CLOUDFLARE_API_TOKEN`, `SHIELD_CRAWLER_TOKEN` (random) and `TURNSTILE_SECRET_KEY`, the variable
+`CLOUDFLARE_ACCOUNT_ID`; and the repository variables `SHIELD_TURNSTILE_SITE_KEY` and `SHIELD_CRAWLER_ENABLED`
+(`true`). It then runs "Deploy SShield crawler". The Cloudflare token needs Account, D1, Edit, Account, Browser
+Rendering, Edit and Account, Turnstile, Edit on top of the "Edit Cloudflare Workers" template (**UNVERIFIED**: which
+permission the browser binding needs was not found in the documentation).
 
-Nothing is installed on your computer.
+Check it at `https://sadim-shield-crawler.sqr.workers.dev/status`.
 
 ## Using it from `shield-publish.yml`
 
-The Worker's list is a source like the others. Two additions, neither made here:
-
-1. In `shield/sources.json`, a source (the fields the other sources carry, the licence being Sadim's own):
-
-   ```json
-   {
-     "id": "crawler-dangerous",
-     "title": "SShield crawler",
-     "category": "dangerous",
-     "trusted": false,
-     "entries": "hosts",
-     "url": "https://sadim-shield-crawler.sqr.workers.dev/verdicts.txt",
-     "tokenEnv": "SHIELD_CRAWLER_TOKEN",
-     "optional": true,
-     "source": "https://github.com/SaqrCorp/SadimBrowser/tree/main/shield/crawler-worker",
-     "licence": "MPL-2.0",
-     "licenceUrl": "https://github.com/SaqrCorp/SadimBrowser/blob/main/LICENSE"
-   }
-   ```
-
-   `shield/tools/fetch.mjs` sends the token as `Authorization: Bearer`, and with `optional` a Worker that is down or
-   not deployed yet gives an empty list for that build instead of stopping it. `shield/tools/dangerous.mjs` still
-   cleans the list against the allowlist.
-
-2. In the step that runs `node shield/tools/fetch.mjs lists`, pass the token:
-
-   ```yaml
-   env:
-     SHIELD_CRAWLER_TOKEN: ${{ secrets.SHIELD_CRAWLER_TOKEN }}
-   ```
-
-   The `build` job has no `environment`, so it cannot read the `shield` environment's secrets. Either also save
-   `SHIELD_CRAWLER_TOKEN` as a repository secret, or fetch the list in a job that has `environment: shield` and hand it
-   on as an artifact.
+The Worker's list is the source `crawler-dangerous` in `shield/sources.json`, marked `optional` and naming
+`tokenEnv: "SHIELD_CRAWLER_TOKEN"`. The publish workflow's `crawler` job, in the `shield` environment, reads
+`/verdicts.txt` with the token and hands the file on as an artifact; the `build` job holds no secret and keeps that file
+(`shield/tools/fetch.mjs`). A crawler that is down or not deployed gives an empty list, which `shield/tools/build.mjs`
+leaves out of the bundle instead of stopping the publish. `shield/tools/dangerous.mjs` still cleans the list against
+the allowlist.
 
 ## Run the tests and the Worker by hand
 

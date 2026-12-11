@@ -75,6 +75,12 @@ would refuse Sadim's own MARs.
 
 ## 3. Make the keys (owner, offline, once)
 
+**One command instead of sections 3 and 4:** `scripts/setup-release.sh` in a Codespace (`docs/SHIELD.md` section 11,
+item 1) runs `make-mar-keys.sh` into `~/sadim-keys/mar`, creates the `release` environment with you as reviewer, sets
+`SADIM_MAR_KEY_PRIMARY` and `SADIM_RELEASE_ENV_PROTECTED`, and opens the pull request with both certificates. The keys
+are then made on GitHub's machine rather than an offline one; download `~/sadim-keys` to two encrypted places and
+delete the Codespace. The steps below are the offline way.
+
 `updates/certs/` holds **placeholders** today: certificates whose private keys were destroyed when they were made.
 Builds that carry them trust no key, so no update can be applied to them, and `release.yml` refuses to sign while
 they are committed. These steps replace them.

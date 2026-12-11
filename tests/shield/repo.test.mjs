@@ -113,11 +113,18 @@ test("the module's preference names match prefs.js", () => {
   }
 });
 
-test("no build ships a pinned key it was not given", () => {
+test("every pinned key is an Ed25519 public key, and never the TEST key", () => {
   const rules = read("components/sadimshield/SadimShieldRules.sys.mjs");
-  // The owner pins the production key (docs/SHIELD.md 6.2); until then a
-  // build verifies nothing, so it fetches nothing.
-  assert.match(rules, /export const PINNED_KEYS = Object\.freeze\(\[\]\);/);
+  // scripts/setup-release.sh pins the production key (docs/SHIELD.md 6.2);
+  // until then the list is empty and a build verifies nothing.
+  const m = /^export const PINNED_KEYS = Object\.freeze\(\[(.*)\]\);$/m.exec(rules);
+  assert.ok(m, "PINNED_KEYS is one line");
+  const keys = m[1] ? JSON.parse(`[${m[1]}]`) : [];
+  const test = /TEST_PUBLIC_KEY = "([^"]+)"/.exec(rules)[1];
+  for (const key of keys) {
+    assert.equal(Buffer.from(key, "base64").length, 32, key);
+    assert.notEqual(key, test);
+  }
 });
 
 test("a release build never accepts the TEST key", () => {

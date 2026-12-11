@@ -342,7 +342,8 @@ test("the shipped sources and canaries are well formed", () => {
     assert.equal(refusedHost(s.url), null, s.id);
     if (s.category == "dangerous") {
       assert.ok(["hosts", "links"].includes(s.entries), s.id);
-      assert.match(s.notice, /Permission is hereby granted/, s.id);
+      // Third-party lists are MIT; SShield's own crawler list is Sadim's MPL-2.0.
+      assert.match(s.notice, s.licence == "MPL-2.0" ? /Mozilla Public License, v\. 2\.0/ : /Permission is hereby granted/, s.id);
     }
     // Licence choices of docs/SHIELD.md 4.2: these lists are never shipped.
     assert.doesNotMatch(s.url, /pgl\.yoyo|disconnect|duckduckgo|openphish/i, s.id);
