@@ -471,9 +471,11 @@ class Workflows(unittest.TestCase):
         self.assertIn("    needs: generated\n", text)
     def test_safe_browsing_key_only_in_release(self):
         # H1: a repository secret is readable by any workflow that names it, so
-        # only release.yml may, and pull request builds never get the key
+        # only release.yml may, and pull request builds never get the key.
+        # check-setup.yml, run by hand, passes the secret to one step that
+        # prints whether it is set and never its value.
         for wf in self.files:
-            if wf.name != "release.yml":
+            if wf.name not in ("release.yml", "check-setup.yml"):
                 # (SADIM_SAFEBROWSING_KEYFILE, the path the builds write, is not the secret)
                 self.assertNotRegex(wf.read_text(encoding="utf-8"), r"SADIM_SAFEBROWSING_KEY\b", wf.name)
 
