@@ -67,9 +67,19 @@ const release = (overrides = {}) => ({
   ...overrides,
 });
 
+// The keys and list lengths of a string tree, with every leaf as "".
+function shape(value) {
+  if (typeof value === "string") return "";
+  if (Array.isArray(value)) return value.map(shape);
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v)]).sort(([a], [b]) => a.localeCompare(b)));
+}
+
 test("both languages have the same strings", () => {
-  assert.deepEqual(Object.keys(COPY.ar).sort(), Object.keys(COPY.en).sort());
-  assert.equal(COPY.ar.features.length, COPY.en.features.length);
+  assert.deepEqual(shape(COPY.ar), shape(COPY.en));
+  assert.deepEqual(
+    COPY.ar.features.map((f) => f.id),
+    COPY.en.features.map((f) => f.id),
+  );
   for (const [key, value] of Object.entries(COPY.en)) {
     const placeholders = (s) => JSON.stringify(s).match(/\{\w+\}/g)?.sort() ?? [];
     assert.deepEqual(placeholders(COPY.ar[key]), placeholders(value), key);
@@ -129,8 +139,10 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
     assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless)\b/i, path);
     assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
+    assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
-    assert.doesNotMatch(code, /gradient|box-shadow|border-radius: (?!6px|8px)/, path);
+    // Radii from docs/DESIGN.md: 4, 6 and 8 px, 12 px at most; no pills.
+    assert.doesNotMatch(code, /gradient|box-shadow|border-radius: (?!(?:4|6|8|12)px)/, path);
   }
 });
 
@@ -139,8 +151,13 @@ test("before a release the site says so and offers no download", () => {
   for (const lang of ["ar", "en"]) {
     const home = site.read(`${lang}/index.html`);
     assert.ok(home.includes(esc(COPY[lang].notReleased)));
-    assert.doesNotMatch(home, /class="button"/);
-    assert.doesNotMatch(home, /\.exe|\.tar\.xz/);
+    assert.ok(home.includes(esc(COPY[lang].pendingTitle)));
+    assert.doesNotMatch(home, /class="button/);
+    assert.doesNotMatch(home, /\.exe|\.tar\.xz|\.zip/);
+    // The pending notice points at the planned version's walkthrough.
+    assert.ok(home.includes(`href="/${lang}/update-log/153.9.0-1/"`));
+    // The header's Download still goes to the download section, which says why there is no file.
+    assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/#download"`));
   }
 });
 
@@ -156,12 +173,51 @@ test("a release lists each file with its size and checksum, the page's language 
   assert.ok(ar.indexOf(".ar.win64.installer.exe") < ar.indexOf(".en-US.win64.installer.exe"));
   assert.ok(en.indexOf(".en-US.win64.installer.exe") < en.indexOf(".ar.win64.installer.exe"));
   assert.ok(en.indexOf(".win64.installer.exe") < en.indexOf(".win64.zip"));
-  assert.match(en, /class="button" href="#download"/);
+  // The hero's button is the Windows installer in the page's language and says beta.
+  assert.match(en, /<a class="button button-big" href="[^"]+\.en-US\.win64\.installer\.exe">/);
+  assert.match(ar, /<a class="button button-big" href="[^"]+\.ar\.win64\.installer\.exe">/);
+  assert.match(COPY.en.ctaWindows, /beta/);
+  assert.ok(en.includes(esc(COPY.en.ctaWindows)));
+  assert.doesNotMatch(en, new RegExp(esc(COPY.en.pendingTitle)));
   assert.match(en, /98\.0 MB/);
   assert.match(ar, /120\.0 م\.ب/);
   assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
   assert.match(en, /Version 153\.10\.0-1[\s\S]*Version 153\.10\.0-2/);
   assert.ok(en.includes(esc(COPY.en.unsigned)));
+});
+
+test("a release with only a Linux package keeps the Windows notice and lists the package", () => {
+  const site = build("linux-only", { channels: withRelease(null, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
+  const en = site.read("en/index.html");
+  assert.ok(en.includes(esc(COPY.en.pendingTitle)));
+  assert.doesNotMatch(en, /class="button/);
+  assert.match(en, /linux-x86_64\.tar\.xz/);
+});
+
+test("the home page shows the browser: a window picture and one picture per feature", () => {
+  const site = build("home");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const home = site.read(`${lang}/index.html`);
+    assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
+    // Each picture is one image with a label in the page's language.
+    assert.ok(home.includes(`role="img" aria-label="${esc(t.shotLabel)}"`), lang);
+    for (const feature of t.features) {
+      assert.match(home, new RegExp(`<article class="feature" id="${feature.id}">`), feature.id);
+      assert.ok(home.includes(`role="img" aria-label="${esc(feature.label)}"`), feature.id);
+    }
+    // The Wasl exchange and the Nour page are Arabic and marked so on both pages.
+    assert.match(home, /<div class="page nour" lang="ar" dir="rtl">/);
+    assert.match(home, /<p class="msg msg-wasl" lang="ar" dir="rtl">/);
+    // The address stays left to right.
+    assert.match(home, /<bdi class="url-text" dir="ltr">/);
+    // Icons are the browser's own, inlined, hidden from screen readers.
+    for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
+    assert.doesNotMatch(home, /context-fill/);
+    assert.match(home, /<p class="channel">/);
+    assert.match(home, /<section id="download"/);
+  }
+  assert.doesNotMatch(site.read("en/index.html"), /\bfirst\b/i);
 });
 
 test("a download with a name the page cannot label stops the build", () => {
