@@ -12,3 +12,8 @@ site/dist/
 
 # Cargo output for SShield's crates (cargo test, the examples)
 components/sadimshield/rust/*/target/
+
+# SShield crawler dependencies
+shield/crawler/node_modules/
+shield/crawler/out/
+shield/crawler/lists/

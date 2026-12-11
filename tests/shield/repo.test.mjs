@@ -160,7 +160,7 @@ test("no em or en dashes in what SShield adds", () => {
     for (const entry of readdirSync(new URL(`../../${dir}/`, import.meta.url), { withFileTypes: true })) {
       const path = `${dir}/${entry.name}`;
       if (entry.isDirectory()) {
-        if (entry.name != "target") {
+        if (entry.name != "target" && entry.name != "node_modules") {
           walk(path);
         }
       } else if (!/\.lock$/.test(entry.name)) {
@@ -173,6 +173,7 @@ test("no em or en dashes in what SShield adds", () => {
   walk("tests/shield");
   for (const extra of [
     "docs/SHIELD.md",
+    "docs/SHIELD-DETECTION.md",
     "patches/0160-sadim-shield.patch",
     "patches/0163-sadim-dangerous-page.patch",
     "scripts/check-protection.mjs",

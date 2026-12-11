@@ -1,0 +1,98 @@
+name: SShield crawl
+
+# One batch of the SShield crawler (docs/SHIELD-DETECTION.md section 10). Run
+# by hand: it finds new look-alike sites, renders each in a locked-down
+# headless Chromium and judges it. It writes files and nothing else: no list is
+# signed, published or committed here. The owner downloads the artifact,
+# reads crawler-evidence.json and signs with the existing signing tool on the
+# machine that holds the key.
+#
+# Deliberately not scheduled. GitHub's terms allow Actions for the project's
+# production, testing and publication, and a standing crawl is a gray area
+# (docs/SHIELD-DETECTION.md section 10.2): the owner decides whether to run it
+# on a timer, on a self-hosted runner, or on a Cloudflare account.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Sites to visit (at most 100)
+        type: string
+        default: "20"
+      ct:
+        description: Find new look-alike sites in Certificate Transparency logs
+        type: boolean
+        default: true
+      crtsh:
+        description: Also ask crt.sh (rate limited, often slow)
+        type: boolean
+        default: false
+      feeds:
+        description: Also take new hosts from the Phishing.Database list
+        type: boolean
+        default: true
+
+permissions: {}
+
+# Two runs at once would each write a state file; the later would undo the other.
+concurrency:
+  group: shield-crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    permissions:
+      contents: read
+      actions: read
+    name: Crawl one batch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install the crawler's one package and Chromium
+        working-directory: shield/crawler
+        run: |
+          npm ci --ignore-scripts
+          npx playwright-core install --with-deps chromium
+      - name: Restore what the last successful crawl remembered
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p shield/crawler/out
+          id=$(gh run list --workflow shield-crawl.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$id" ]; then
+            gh run download "$id" --name crawler-output --dir shield/crawler/out || echo "No saved state; starting fresh."
+          else
+            echo "No earlier crawl; starting fresh."
+          fi
+      - name: Fetch SShield's tracker lists
+        # Only for the privacy readout; the crawl runs without them if this fails.
+        continue-on-error: true
+        run: node shield/tools/fetch.mjs shield/crawler/lists
+      - name: Crawl
+        working-directory: shield/crawler
+        env:
+          LIMIT: ${{ inputs.limit }}
+          USE_CT: ${{ inputs.ct }}
+          USE_CRTSH: ${{ inputs.crtsh }}
+          USE_FEEDS: ${{ inputs.feeds }}
+        run: |
+          case "$LIMIT" in
+            ''|*[!0-9]*) echo "limit must be a number"; exit 1 ;;
+          esac
+          args=(run --out out --limit "$LIMIT" --trackers lists)
+          if [ "$USE_CT" = "true" ]; then args+=(--ct); fi
+          if [ "$USE_CRTSH" = "true" ]; then args+=(--crtsh); fi
+          if [ "$USE_FEEDS" = "true" ]; then args+=(--feeds); fi
+          node src/cli.mjs "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crawler-output
+          path: shield/crawler/out/
+          retention-days: 30
+          if-no-files-found: error

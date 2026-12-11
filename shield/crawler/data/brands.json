@@ -1,0 +1,1464 @@
+{
+ "comment": "Protected brands (docs/SHIELD-DETECTION.md section 5.1). domains: the brand's own sites; a host outside them that resembles a token is a lookalike candidate. tokens: ASCII words a lookalike domain would contain (a token of 4 letters or fewer matches only as a whole word). names: written names to look for in page text, in English and Arabic. A wrong or missing official domain makes a real site a candidate, never a blocked site: the allowlist and the second check stand between a candidate and the list. Maintainers confirm each domain against the brand's own site before adding it.",
+ "brands": [
+  {
+   "id": "nbe",
+   "name": "National Bank of Egypt",
+   "names": [
+    "National Bank of Egypt",
+    "NBE",
+    "البنك الأهلي المصري"
+   ],
+   "domains": [
+    "nbe.com.eg"
+   ],
+   "tokens": [
+    "nbe",
+    "nationalbankofegypt",
+    "nbeegypt"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "banquemisr",
+   "name": "Banque Misr",
+   "names": [
+    "Banque Misr",
+    "بنك مصر"
+   ],
+   "domains": [
+    "banquemisr.com"
+   ],
+   "tokens": [
+    "banquemisr",
+    "misrbank"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "cib",
+   "name": "Commercial International Bank",
+   "names": [
+    "Commercial International Bank",
+    "CIB Egypt",
+    "البنك التجاري الدولي"
+   ],
+   "domains": [
+    "cibeg.com"
+   ],
+   "tokens": [
+    "cibeg",
+    "cibegypt"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "qnbalahli",
+   "name": "QNB Alahli",
+   "names": [
+    "QNB Alahli",
+    "QNB الأهلي"
+   ],
+   "domains": [
+    "qnbalahli.com"
+   ],
+   "tokens": [
+    "qnbalahli"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "banqueducaire",
+   "name": "Banque du Caire",
+   "names": [
+    "Banque du Caire",
+    "بنك القاهرة"
+   ],
+   "domains": [
+    "bdc.com.eg"
+   ],
+   "tokens": [
+    "banqueducaire",
+    "bdcegypt"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "alexbank",
+   "name": "Alexbank",
+   "names": [
+    "Alexbank",
+    "بنك الإسكندرية"
+   ],
+   "domains": [
+    "alexbank.com"
+   ],
+   "tokens": [
+    "alexbank"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "egyptpost",
+   "name": "Egypt Post",
+   "names": [
+    "Egypt Post",
+    "البريد المصري"
+   ],
+   "domains": [
+    "egyptpost.gov.eg",
+    "egyptpost.org"
+   ],
+   "tokens": [
+    "egyptpost"
+   ],
+   "category": "government",
+   "region": "eg"
+  },
+  {
+   "id": "vodafoneegypt",
+   "name": "Vodafone Egypt",
+   "names": [
+    "Vodafone Egypt",
+    "فودافون مصر",
+    "Vodafone Cash",
+    "فودافون كاش"
+   ],
+   "domains": [
+    "vodafone.com.eg"
+   ],
+   "tokens": [
+    "vodafone",
+    "vodafonecash"
+   ],
+   "category": "telecom",
+   "region": "eg"
+  },
+  {
+   "id": "orangeegypt",
+   "name": "Orange Egypt",
+   "names": [
+    "Orange Egypt",
+    "أورنج مصر"
+   ],
+   "domains": [
+    "orange.eg"
+   ],
+   "tokens": [
+    "orangeegypt",
+    "orangecash"
+   ],
+   "category": "telecom",
+   "region": "eg"
+  },
+  {
+   "id": "etisalategypt",
+   "name": "e& Egypt",
+   "names": [
+    "e& Egypt",
+    "Etisalat Misr",
+    "اتصالات مصر"
+   ],
+   "domains": [
+    "etisalat.eg",
+    "eandegypt.com"
+   ],
+   "tokens": [
+    "etisalat",
+    "etisalatmisr"
+   ],
+   "category": "telecom",
+   "region": "eg"
+  },
+  {
+   "id": "weegypt",
+   "name": "WE Telecom Egypt",
+   "names": [
+    "WE Telecom Egypt",
+    "المصرية للاتصالات"
+   ],
+   "domains": [
+    "te.eg",
+    "mywe.eg"
+   ],
+   "tokens": [
+    "telecomegypt"
+   ],
+   "category": "telecom",
+   "region": "eg"
+  },
+  {
+   "id": "fawry",
+   "name": "Fawry",
+   "names": [
+    "Fawry",
+    "فوري"
+   ],
+   "domains": [
+    "fawry.com",
+    "fawrypay.com"
+   ],
+   "tokens": [
+    "fawry",
+    "fawrypay"
+   ],
+   "category": "payments",
+   "region": "eg"
+  },
+  {
+   "id": "instapay",
+   "name": "InstaPay",
+   "names": [
+    "InstaPay",
+    "انستاباي"
+   ],
+   "domains": [
+    "instapay.eg",
+    "ipn.eg"
+   ],
+   "tokens": [
+    "instapay"
+   ],
+   "category": "payments",
+   "region": "eg"
+  },
+  {
+   "id": "etatax",
+   "name": "Egyptian Tax Authority",
+   "names": [
+    "Egyptian Tax Authority",
+    "مصلحة الضرائب المصرية"
+   ],
+   "domains": [
+    "eta.gov.eg",
+    "incometax.gov.eg"
+   ],
+   "tokens": [
+    "etagov",
+    "egypttax"
+   ],
+   "category": "government",
+   "region": "eg"
+  },
+  {
+   "id": "egyptgov",
+   "name": "Egypt Government Services",
+   "names": [
+    "Egypt Government Services",
+    "بوابة مصر الرقمية"
+   ],
+   "domains": [
+    "egypt.gov.eg",
+    "digital.gov.eg"
+   ],
+   "tokens": [
+    "egyptgov",
+    "digitalegypt"
+   ],
+   "category": "government",
+   "region": "eg"
+  },
+  {
+   "id": "jumia",
+   "name": "Jumia",
+   "names": [
+    "Jumia"
+   ],
+   "domains": [
+    "jumia.com.eg",
+    "jumia.com"
+   ],
+   "tokens": [
+    "jumia"
+   ],
+   "category": "retail",
+   "region": "eg"
+  },
+  {
+   "id": "talabat",
+   "name": "Talabat",
+   "names": [
+    "Talabat",
+    "طلبات"
+   ],
+   "domains": [
+    "talabat.com"
+   ],
+   "tokens": [
+    "talabat"
+   ],
+   "category": "retail",
+   "region": "gulf"
+  },
+  {
+   "id": "noon",
+   "name": "Noon",
+   "names": [
+    "Noon",
+    "نون"
+   ],
+   "domains": [
+    "noon.com"
+   ],
+   "tokens": [
+    "noonshop",
+    "noonegypt"
+   ],
+   "category": "retail",
+   "region": "gulf"
+  },
+  {
+   "id": "careem",
+   "name": "Careem",
+   "names": [
+    "Careem",
+    "كريم"
+   ],
+   "domains": [
+    "careem.com"
+   ],
+   "tokens": [
+    "careem"
+   ],
+   "category": "mobility",
+   "region": "gulf"
+  },
+  {
+   "id": "uber",
+   "name": "Uber",
+   "names": [
+    "Uber"
+   ],
+   "domains": [
+    "uber.com"
+   ],
+   "tokens": [
+    "uber"
+   ],
+   "category": "mobility",
+   "region": "global"
+  },
+  {
+   "id": "alrajhi",
+   "name": "Al Rajhi Bank",
+   "names": [
+    "Al Rajhi Bank",
+    "مصرف الراجحي"
+   ],
+   "domains": [
+    "alrajhibank.com.sa"
+   ],
+   "tokens": [
+    "alrajhi",
+    "alrajhibank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "snb",
+   "name": "Saudi National Bank",
+   "names": [
+    "Saudi National Bank",
+    "البنك الأهلي السعودي",
+    "SNB"
+   ],
+   "domains": [
+    "alahli.com",
+    "snb.com.sa"
+   ],
+   "tokens": [
+    "alahli",
+    "saudinationalbank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "stc",
+   "name": "stc",
+   "names": [
+    "stc",
+    "STC Pay",
+    "الاتصالات السعودية"
+   ],
+   "domains": [
+    "stc.com.sa",
+    "stcpay.com.sa"
+   ],
+   "tokens": [
+    "stcpay",
+    "stcsa"
+   ],
+   "category": "telecom",
+   "region": "sa"
+  },
+  {
+   "id": "mobily",
+   "name": "Mobily",
+   "names": [
+    "Mobily",
+    "موبايلي"
+   ],
+   "domains": [
+    "mobily.com.sa"
+   ],
+   "tokens": [
+    "mobily"
+   ],
+   "category": "telecom",
+   "region": "sa"
+  },
+  {
+   "id": "zain",
+   "name": "Zain",
+   "names": [
+    "Zain",
+    "زين"
+   ],
+   "domains": [
+    "zain.com",
+    "sa.zain.com",
+    "kw.zain.com"
+   ],
+   "tokens": [
+    "zainksa",
+    "zainkw"
+   ],
+   "category": "telecom",
+   "region": "gulf"
+  },
+  {
+   "id": "absher",
+   "name": "Absher",
+   "names": [
+    "Absher",
+    "أبشر"
+   ],
+   "domains": [
+    "absher.sa",
+    "moi.gov.sa"
+   ],
+   "tokens": [
+    "absher"
+   ],
+   "category": "government",
+   "region": "sa"
+  },
+  {
+   "id": "nafath",
+   "name": "Nafath",
+   "names": [
+    "Nafath",
+    "نفاذ"
+   ],
+   "domains": [
+    "nafath.sa",
+    "iam.gov.sa"
+   ],
+   "tokens": [
+    "nafath"
+   ],
+   "category": "government",
+   "region": "sa"
+  },
+  {
+   "id": "tawakkalna",
+   "name": "Tawakkalna",
+   "names": [
+    "Tawakkalna",
+    "توكلنا"
+   ],
+   "domains": [
+    "ta.sa",
+    "tawakkalna.sdaia.gov.sa"
+   ],
+   "tokens": [
+    "tawakkalna"
+   ],
+   "category": "government",
+   "region": "sa"
+  },
+  {
+   "id": "zatca",
+   "name": "ZATCA",
+   "names": [
+    "ZATCA",
+    "هيئة الزكاة والضريبة والجمارك"
+   ],
+   "domains": [
+    "zatca.gov.sa"
+   ],
+   "tokens": [
+    "zatca"
+   ],
+   "category": "government",
+   "region": "sa"
+  },
+  {
+   "id": "emiratesnbd",
+   "name": "Emirates NBD",
+   "names": [
+    "Emirates NBD",
+    "الإمارات دبي الوطني"
+   ],
+   "domains": [
+    "emiratesnbd.com"
+   ],
+   "tokens": [
+    "emiratesnbd"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "adcb",
+   "name": "Abu Dhabi Commercial Bank",
+   "names": [
+    "Abu Dhabi Commercial Bank",
+    "ADCB"
+   ],
+   "domains": [
+    "adcb.com"
+   ],
+   "tokens": [
+    "adcb"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "fab",
+   "name": "First Abu Dhabi Bank",
+   "names": [
+    "First Abu Dhabi Bank",
+    "FAB",
+    "بنك أبوظبي الأول"
+   ],
+   "domains": [
+    "bankfab.com"
+   ],
+   "tokens": [
+    "bankfab",
+    "firstabudhabibank"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "mashreq",
+   "name": "Mashreq",
+   "names": [
+    "Mashreq",
+    "بنك المشرق"
+   ],
+   "domains": [
+    "mashreq.com"
+   ],
+   "tokens": [
+    "mashreq"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "eand",
+   "name": "e& (Etisalat UAE)",
+   "names": [
+    "e& (Etisalat UAE)",
+    "اتصالات"
+   ],
+   "domains": [
+    "etisalat.ae",
+    "eand.com"
+   ],
+   "tokens": [
+    "etisalatuae",
+    "eandae"
+   ],
+   "category": "telecom",
+   "region": "ae"
+  },
+  {
+   "id": "du",
+   "name": "du",
+   "names": [
+    "du",
+    "دو"
+   ],
+   "domains": [
+    "du.ae"
+   ],
+   "tokens": [
+    "duuae"
+   ],
+   "category": "telecom",
+   "region": "ae"
+  },
+  {
+   "id": "uaepass",
+   "name": "UAE PASS",
+   "names": [
+    "UAE PASS",
+    "الهوية الرقمية"
+   ],
+   "domains": [
+    "uaepass.ae"
+   ],
+   "tokens": [
+    "uaepass"
+   ],
+   "category": "government",
+   "region": "ae"
+  },
+  {
+   "id": "emirates",
+   "name": "Emirates",
+   "names": [
+    "Emirates",
+    "طيران الإمارات"
+   ],
+   "domains": [
+    "emirates.com"
+   ],
+   "tokens": [
+    "emirates"
+   ],
+   "category": "travel",
+   "region": "ae"
+  },
+  {
+   "id": "etihad",
+   "name": "Etihad Airways",
+   "names": [
+    "Etihad Airways",
+    "الاتحاد للطيران"
+   ],
+   "domains": [
+    "etihad.com"
+   ],
+   "tokens": [
+    "etihad"
+   ],
+   "category": "travel",
+   "region": "ae"
+  },
+  {
+   "id": "kfh",
+   "name": "Kuwait Finance House",
+   "names": [
+    "Kuwait Finance House",
+    "بيت التمويل الكويتي"
+   ],
+   "domains": [
+    "kfh.com"
+   ],
+   "tokens": [
+    "kfhonline",
+    "kuwaitfinance"
+   ],
+   "category": "bank",
+   "region": "kw"
+  },
+  {
+   "id": "nbk",
+   "name": "National Bank of Kuwait",
+   "names": [
+    "National Bank of Kuwait",
+    "بنك الكويت الوطني"
+   ],
+   "domains": [
+    "nbk.com"
+   ],
+   "tokens": [
+    "nbkonline",
+    "nationalbankkuwait"
+   ],
+   "category": "bank",
+   "region": "kw"
+  },
+  {
+   "id": "qnb",
+   "name": "QNB",
+   "names": [
+    "QNB",
+    "بنك قطر الوطني"
+   ],
+   "domains": [
+    "qnb.com"
+   ],
+   "tokens": [
+    "qnbbank",
+    "qnbonline"
+   ],
+   "category": "bank",
+   "region": "qa"
+  },
+  {
+   "id": "ooredoo",
+   "name": "Ooredoo",
+   "names": [
+    "Ooredoo",
+    "أوريدو"
+   ],
+   "domains": [
+    "ooredoo.com",
+    "ooredoo.qa"
+   ],
+   "tokens": [
+    "ooredoo"
+   ],
+   "category": "telecom",
+   "region": "gulf"
+  },
+  {
+   "id": "paypal",
+   "name": "PayPal",
+   "names": [
+    "PayPal"
+   ],
+   "domains": [
+    "paypal.com",
+    "paypal.me"
+   ],
+   "tokens": [
+    "paypal"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "visa",
+   "name": "Visa",
+   "names": [
+    "Visa"
+   ],
+   "domains": [
+    "visa.com"
+   ],
+   "tokens": [
+    "visacard",
+    "visaverify"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "mastercard",
+   "name": "Mastercard",
+   "names": [
+    "Mastercard"
+   ],
+   "domains": [
+    "mastercard.com"
+   ],
+   "tokens": [
+    "mastercard"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "westernunion",
+   "name": "Western Union",
+   "names": [
+    "Western Union"
+   ],
+   "domains": [
+    "westernunion.com"
+   ],
+   "tokens": [
+    "westernunion"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "wise",
+   "name": "Wise",
+   "names": [
+    "Wise"
+   ],
+   "domains": [
+    "wise.com"
+   ],
+   "tokens": [
+    "wiseapp"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "revolut",
+   "name": "Revolut",
+   "names": [
+    "Revolut"
+   ],
+   "domains": [
+    "revolut.com"
+   ],
+   "tokens": [
+    "revolut"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "hsbc",
+   "name": "HSBC",
+   "names": [
+    "HSBC"
+   ],
+   "domains": [
+    "hsbc.com",
+    "hsbc.com.eg"
+   ],
+   "tokens": [
+    "hsbc"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "citi",
+   "name": "Citibank",
+   "names": [
+    "Citibank"
+   ],
+   "domains": [
+    "citi.com",
+    "citibank.com"
+   ],
+   "tokens": [
+    "citibank"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "chase",
+   "name": "Chase",
+   "names": [
+    "Chase"
+   ],
+   "domains": [
+    "chase.com",
+    "jpmorganchase.com"
+   ],
+   "tokens": [
+    "chasebank"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "wellsfargo",
+   "name": "Wells Fargo",
+   "names": [
+    "Wells Fargo"
+   ],
+   "domains": [
+    "wellsfargo.com"
+   ],
+   "tokens": [
+    "wellsfargo"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "bankofamerica",
+   "name": "Bank of America",
+   "names": [
+    "Bank of America"
+   ],
+   "domains": [
+    "bankofamerica.com"
+   ],
+   "tokens": [
+    "bankofamerica"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "binance",
+   "name": "Binance",
+   "names": [
+    "Binance",
+    "باينانس"
+   ],
+   "domains": [
+    "binance.com",
+    "binance.me"
+   ],
+   "tokens": [
+    "binance"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "coinbase",
+   "name": "Coinbase",
+   "names": [
+    "Coinbase"
+   ],
+   "domains": [
+    "coinbase.com"
+   ],
+   "tokens": [
+    "coinbase"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "metamask",
+   "name": "MetaMask",
+   "names": [
+    "MetaMask"
+   ],
+   "domains": [
+    "metamask.io"
+   ],
+   "tokens": [
+    "metamask"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "trustwallet",
+   "name": "Trust Wallet",
+   "names": [
+    "Trust Wallet"
+   ],
+   "domains": [
+    "trustwallet.com"
+   ],
+   "tokens": [
+    "trustwallet"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "ledger",
+   "name": "Ledger",
+   "names": [
+    "Ledger"
+   ],
+   "domains": [
+    "ledger.com"
+   ],
+   "tokens": [
+    "ledgerlive",
+    "ledgerwallet"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "trezor",
+   "name": "Trezor",
+   "names": [
+    "Trezor"
+   ],
+   "domains": [
+    "trezor.io"
+   ],
+   "tokens": [
+    "trezor"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "phantom",
+   "name": "Phantom",
+   "names": [
+    "Phantom"
+   ],
+   "domains": [
+    "phantom.app"
+   ],
+   "tokens": [
+    "phantomwallet"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "opensea",
+   "name": "OpenSea",
+   "names": [
+    "OpenSea"
+   ],
+   "domains": [
+    "opensea.io"
+   ],
+   "tokens": [
+    "opensea"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "google",
+   "name": "Google",
+   "names": [
+    "Google",
+    "Gmail"
+   ],
+   "domains": [
+    "google.com",
+    "gmail.com",
+    "youtube.com",
+    "googleusercontent.com"
+   ],
+   "tokens": [
+    "google",
+    "gmail"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "microsoft",
+   "name": "Microsoft",
+   "names": [
+    "Microsoft",
+    "Outlook",
+    "Office 365",
+    "Microsoft 365"
+   ],
+   "domains": [
+    "microsoft.com",
+    "live.com",
+    "office.com",
+    "outlook.com",
+    "microsoftonline.com",
+    "office365.com"
+   ],
+   "tokens": [
+    "microsoft",
+    "outlook",
+    "office365",
+    "onedrive"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "apple",
+   "name": "Apple",
+   "names": [
+    "Apple",
+    "iCloud",
+    "Apple ID"
+   ],
+   "domains": [
+    "apple.com",
+    "icloud.com"
+   ],
+   "tokens": [
+    "appleid",
+    "icloud"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "amazon",
+   "name": "Amazon",
+   "names": [
+    "Amazon",
+    "أمازون"
+   ],
+   "domains": [
+    "amazon.com",
+    "amazon.eg",
+    "amazon.ae",
+    "amazon.sa",
+    "amazon.co.uk",
+    "amazon.de"
+   ],
+   "tokens": [
+    "amazon"
+   ],
+   "category": "retail",
+   "region": "global"
+  },
+  {
+   "id": "facebook",
+   "name": "Facebook",
+   "names": [
+    "Facebook",
+    "Meta",
+    "فيسبوك"
+   ],
+   "domains": [
+    "facebook.com",
+    "fb.com",
+    "meta.com",
+    "messenger.com"
+   ],
+   "tokens": [
+    "facebook"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "instagram",
+   "name": "Instagram",
+   "names": [
+    "Instagram",
+    "انستغرام"
+   ],
+   "domains": [
+    "instagram.com"
+   ],
+   "tokens": [
+    "instagram"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "whatsapp",
+   "name": "WhatsApp",
+   "names": [
+    "WhatsApp",
+    "واتساب"
+   ],
+   "domains": [
+    "whatsapp.com",
+    "whatsapp.net",
+    "wa.me"
+   ],
+   "tokens": [
+    "whatsapp"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "x",
+   "name": "X",
+   "names": [
+    "X",
+    "Twitter"
+   ],
+   "domains": [
+    "x.com",
+    "twitter.com"
+   ],
+   "tokens": [
+    "twitter"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "linkedin",
+   "name": "LinkedIn",
+   "names": [
+    "LinkedIn"
+   ],
+   "domains": [
+    "linkedin.com"
+   ],
+   "tokens": [
+    "linkedin"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "tiktok",
+   "name": "TikTok",
+   "names": [
+    "TikTok"
+   ],
+   "domains": [
+    "tiktok.com"
+   ],
+   "tokens": [
+    "tiktok"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "telegram",
+   "name": "Telegram",
+   "names": [
+    "Telegram",
+    "تيليجرام"
+   ],
+   "domains": [
+    "telegram.org",
+    "t.me",
+    "telegram.me"
+   ],
+   "tokens": [
+    "telegram"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "discord",
+   "name": "Discord",
+   "names": [
+    "Discord"
+   ],
+   "domains": [
+    "discord.com",
+    "discord.gg"
+   ],
+   "tokens": [
+    "discord"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "netflix",
+   "name": "Netflix",
+   "names": [
+    "Netflix"
+   ],
+   "domains": [
+    "netflix.com"
+   ],
+   "tokens": [
+    "netflix"
+   ],
+   "category": "streaming",
+   "region": "global"
+  },
+  {
+   "id": "spotify",
+   "name": "Spotify",
+   "names": [
+    "Spotify"
+   ],
+   "domains": [
+    "spotify.com"
+   ],
+   "tokens": [
+    "spotify"
+   ],
+   "category": "streaming",
+   "region": "global"
+  },
+  {
+   "id": "steam",
+   "name": "Steam",
+   "names": [
+    "Steam"
+   ],
+   "domains": [
+    "steampowered.com",
+    "steamcommunity.com"
+   ],
+   "tokens": [
+    "steampowered",
+    "steamcommunity"
+   ],
+   "category": "gaming",
+   "region": "global"
+  },
+  {
+   "id": "roblox",
+   "name": "Roblox",
+   "names": [
+    "Roblox"
+   ],
+   "domains": [
+    "roblox.com"
+   ],
+   "tokens": [
+    "roblox"
+   ],
+   "category": "gaming",
+   "region": "global"
+  },
+  {
+   "id": "dhl",
+   "name": "DHL",
+   "names": [
+    "DHL"
+   ],
+   "domains": [
+    "dhl.com"
+   ],
+   "tokens": [
+    "dhl"
+   ],
+   "category": "delivery",
+   "region": "global"
+  },
+  {
+   "id": "fedex",
+   "name": "FedEx",
+   "names": [
+    "FedEx"
+   ],
+   "domains": [
+    "fedex.com"
+   ],
+   "tokens": [
+    "fedex"
+   ],
+   "category": "delivery",
+   "region": "global"
+  },
+  {
+   "id": "ups",
+   "name": "UPS",
+   "names": [
+    "UPS"
+   ],
+   "domains": [
+    "ups.com"
+   ],
+   "tokens": [
+    "upsdelivery"
+   ],
+   "category": "delivery",
+   "region": "global"
+  },
+  {
+   "id": "aramex",
+   "name": "Aramex",
+   "names": [
+    "Aramex",
+    "أرامكس"
+   ],
+   "domains": [
+    "aramex.com"
+   ],
+   "tokens": [
+    "aramex"
+   ],
+   "category": "delivery",
+   "region": "gulf"
+  },
+  {
+   "id": "dropbox",
+   "name": "Dropbox",
+   "names": [
+    "Dropbox"
+   ],
+   "domains": [
+    "dropbox.com"
+   ],
+   "tokens": [
+    "dropbox"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "adobe",
+   "name": "Adobe",
+   "names": [
+    "Adobe"
+   ],
+   "domains": [
+    "adobe.com"
+   ],
+   "tokens": [
+    "adobe"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "docusign",
+   "name": "DocuSign",
+   "names": [
+    "DocuSign"
+   ],
+   "domains": [
+    "docusign.com",
+    "docusign.net"
+   ],
+   "tokens": [
+    "docusign"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "zoom",
+   "name": "Zoom",
+   "names": [
+    "Zoom"
+   ],
+   "domains": [
+    "zoom.us"
+   ],
+   "tokens": [
+    "zoomus"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "github",
+   "name": "GitHub",
+   "names": [
+    "GitHub"
+   ],
+   "domains": [
+    "github.com"
+   ],
+   "tokens": [
+    "github"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "booking",
+   "name": "Booking.com",
+   "names": [
+    "Booking.com"
+   ],
+   "domains": [
+    "booking.com"
+   ],
+   "tokens": [
+    "booking"
+   ],
+   "category": "travel",
+   "region": "global"
+  },
+  {
+   "id": "airbnb",
+   "name": "Airbnb",
+   "names": [
+    "Airbnb"
+   ],
+   "domains": [
+    "airbnb.com"
+   ],
+   "tokens": [
+    "airbnb"
+   ],
+   "category": "travel",
+   "region": "global"
+  }
+ ]
+}
