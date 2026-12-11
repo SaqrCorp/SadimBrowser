@@ -8,6 +8,7 @@ repository only: no Firefox source, no network, no build. Run them with
   python3 -m unittest discover -s tests/security -v
 """
 
+import html
 import re
 import subprocess
 import unittest
@@ -591,6 +592,70 @@ class ReleaseChain(unittest.TestCase):
             self.assertIn("if: inputs.version != ''", step, name)
             self.assertIn("KEY: ${{ secrets.safebrowsing_key }}", step, name)
             self.assertIn("SADIM_SAFEBROWSING_KEYFILE=", step, name)
+
+
+class AboutLicense(unittest.TestCase):
+    """about:license credits what Sadim adds."""
+
+    PAGE = "licenses/sadim-licenses.html"
+
+    def page(self):
+        return (REPO / self.PAGE).read_text(encoding="utf-8")
+
+    def test_every_included_notice_is_copied_and_no_line_is_a_directive(self):
+        page = self.page()
+        apply = (REPO / "scripts/apply.sh").read_text(encoding="utf-8")
+        names = re.findall(r"(?m)^#include sadim-licenses/(\S+)$", page)
+        # The preprocessor reads any other line that starts with a hash.
+        self.assertEqual([l for l in page.splitlines() if l.startswith("#")], [f"#include sadim-licenses/{n}" for n in names])
+        self.assertEqual(
+            sorted(names),
+            sorted(["NOTICE", "LICENSE-CC-BY-4.0", "LICENSE-LUCIDE", "Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "adhan-LICENSE.txt"]),
+        )
+        sources = {
+            "NOTICE": "theme/NOTICE",
+            "LICENSE-CC-BY-4.0": "theme/LICENSE-CC-BY-4.0",
+            "LICENSE-LUCIDE": "theme/LICENSE-LUCIDE",
+            "Sora-OFL.txt": "theme/toolkit/themes/shared/sadim/fonts/Sora-OFL.txt",
+            "IBMPlexSansArabic-OFL.txt": "theme/toolkit/themes/shared/sadim/fonts/IBMPlexSansArabic-OFL.txt",
+            "adhan-LICENSE.txt": "homepage/lib/adhan-LICENSE.txt",
+        }
+        for name, path in sources.items():
+            text = (REPO / path).read_text(encoding="utf-8")
+            self.assertEqual([l for l in text.splitlines() if l.startswith("#")], [], path)
+            self.assertNotIn("<", text, path)
+        self.assertIn('cp "$repo"/theme/LICENSE-* "$repo/theme/NOTICE"', apply)
+        self.assertIn("fonts/*-OFL.txt", apply)
+        self.assertIn('"$repo/homepage/lib/adhan-LICENSE.txt" "$licdir/sadim-licenses/"', apply)
+        # wireproxy's notice names an address in angle brackets, which a <pre> would read as a tag, so the page
+        # carries it escaped instead of including the file.
+        wireproxy = (REPO / "vpn/bin/LICENSE-wireproxy").read_text(encoding="utf-8").strip()
+        self.assertIn(wireproxy, html.unescape(page))
+        self.assertIn('cp "$repo/licenses/sadim-licenses.html" "$licdir/sadim-licenses.html"', apply)
+
+    def test_about_license_lists_the_page(self):
+        patch = (REPO / "patches/0162-sadim-licenses.patch").read_text(encoding="utf-8")
+        self.assertIn("+#include sadim-licenses.html", patch)
+        self.assertIn('+      <li><a href="about:license#sadim-additions">Sadim additions</a>', patch)
+        self.assertIn('<a id="sadim-additions">', self.page())
+        self.assertIn("0162-sadim-licenses.patch", (REPO / "patches/README.md").read_text(encoding="utf-8"))
+
+    def test_every_addition_is_credited(self):
+        page = self.page()
+        for text in (
+            "Saqr Icons", "CC BY 4.0", "Lucide", "ISC", "Feather", "Sora", "IBM Plex Sans Arabic",
+            "SIL Open Font License", "wireproxy", "wireguard-go", "gVisor", "golang.org/x", "go-socks5",
+            "tor", "lyrebird", "OpenSSL", "libevent", "adhan", "GeoNames",
+        ):
+            self.assertIn(text, page)
+
+    def test_every_filter_list_is_credited_with_its_licence(self):
+        import json
+
+        page = self.page()
+        for source in json.loads((REPO / "shield/sources.json").read_text(encoding="utf-8"))["lists"]:
+            for key in ("title", "source", "licence", "licenceUrl"):
+                self.assertIn(source[key], page, f"{source['id']} {key}")
 
 
 class VpnBridge(unittest.TestCase):

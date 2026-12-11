@@ -19,7 +19,8 @@
 // serial goes up by one from it.
 //
 // It refuses a bundle Sadim would refuse: a list that lost more than 30% of
-// its rules, a file over the size limits, a malformed manifest.
+// its rules, a file over the size limits, a malformed manifest. It also refuses
+// a list whose URL is on abuse.ch or OpenPhish (docs/SHIELD.md section 4.3).
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -32,6 +33,25 @@ import {
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
 
 const DAY = 86400e3;
+
+// abuse.ch's API terms allow free use for not-for-profit work only, and
+// OpenPhish needs permission (docs/SHIELD.md section 4.3).
+const REFUSED_HOSTS = ["abuse.ch", "openphish.com"];
+
+/**
+ * Throw when a list URL is on a host Sadim does not use: the host itself or
+ * any subdomain of it, such as urlhaus.abuse.ch.
+ *
+ * @param {string} id The list's id, for the message.
+ * @param {string} url The list's URL.
+ */
+export function refuseListUrl(id, url) {
+  const host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
+  const refused = REFUSED_HOSTS.find(h => host === h || host.endsWith(`.${h}`));
+  if (refused) {
+    throw new Error(`list ${id}: ${host} is not allowed (${refused}, docs/SHIELD.md section 4.3)`);
+  }
+}
 
 /** A list's rules: its lines without comments, blank lines or headers. */
 export function ruleLines(text) {
@@ -119,6 +139,9 @@ export function buildManifest({
   const lists = [];
   const changes = [];
   for (const source of sources) {
+    if (source.url) {
+      refuseListUrl(source.id, source.url);
+    }
     const text = texts.get(source.id);
     if (text === undefined) {
       throw new Error(`list ${source.id} was not downloaded`);

@@ -84,8 +84,9 @@ Attribution, as Saqr Icons asks for it:
   `LICENSE-LUCIDE` in the Saqr Icons repository and must travel with any copy of the artwork. The script copies
   `LICENSE-CC-BY-4.0`, `LICENSE-LUCIDE` and `NOTICE` from the pinned commit into `theme/`.
 
-The same attribution is in the header of every generated file. It is to appear in Sadim's About dialog or
-`about:license` when Sadim's own pages land `[CONFIRM]`.
+The same attribution is in the header of every generated file. It also appears in `about:license`, in the "Sadim
+additions" section (`licenses/sadim-licenses.html`, `patches/0162-sadim-licenses.patch`), which includes `NOTICE`,
+`LICENSE-CC-BY-4.0` and `LICENSE-LUCIDE` from `theme/` and the two fonts' OFL texts.
 
 IBM Plex Sans Arabic, in `theme/toolkit/themes/shared/sadim/fonts/`, is a font, not an icon: SIL Open Font License
 1.1, © 2017 IBM Corp. Its licence text (`IBMPlexSansArabic-OFL.txt`) is packaged next to the font files in Sadim.

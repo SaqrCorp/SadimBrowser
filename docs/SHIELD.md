@@ -18,7 +18,7 @@ and SShield says it has no lists yet.
 | Network blocking | Gecko's URL classifier, parent process | Stops ad, tracker and harmful requests, first- and third-party, for every frame and every request type |
 | Stand-ins | Same | Answers a blocked script or image with a small local file, so pages that wait for it keep working |
 | Address cleaning | Same | Removes tracking parameters (`$removeparam`) from page, frame and fetch addresses |
-| Harmful sites | Same | Stops opening a page only when a harmful-sites rule or an emergency rule names it, with Firefox's warning page |
+| Harmful sites | Same | Stops opening a page only when a harmful-sites rule (uAssets badware risks, uAssets resource abuse) or an emergency rule names it, with Firefox's warning page |
 | Hiding | Content process, every frame | Hides ad slots with a user style sheet and procedural rules (`:has-text()`, `:upward()`) |
 | Scriptlets | Content process, the page's own world | Runs the lists' small fix-up scripts (for example, stopping an anti-ad-blocker check) |
 | Updates | Parent process | Downloads a signed bundle every 6 hours and signed emergency rules every 30 minutes, checks them, compiles a new engine off the main thread and swaps it in |
@@ -47,7 +47,7 @@ Still decided by `docs/design/protection.md`: no shield icon in the address bar,
 | Level | Compiles | Default |
 | --- | --- | --- |
 | Off | Nothing; the engine is dropped and the window actor unregistered | |
-| Standard | Lists in the categories ads, trackers, harmful and fixes (10 of the 12 lists, section 4.2) | Yes (`sadim.shield.level`) |
+| Standard | Lists in the categories ads, trackers, harmful and fixes (9 of the 11 lists, section 4.2) | Yes (`sadim.shield.level`) |
 | Strict | Standard plus annoyances (cookie notices, pop-ups, newsletter boxes) | |
 
 A user can turn single lists off with `sadim.shield.lists.disabled` (comma-separated ids; no interface yet). Changing
@@ -112,7 +112,6 @@ own licence page (verified: the URLs in the file).
 | `ubo-filters` | uAssets filters | ads | yes | GPL-3.0 |
 | `ubo-privacy` | uAssets privacy | trackers | yes | GPL-3.0 |
 | `ubo-badware` | uAssets badware risks | harmful | yes | GPL-3.0 |
-| `urlhaus` | Online Malicious URL Blocklist | harmful | no | CC0-1.0 and MIT; data from URLhaus (abuse.ch) |
 | `ubo-resource-abuse` | uAssets resource abuse | harmful | yes | GPL-3.0 |
 | `ubo-unbreak` | uAssets unbreak | fixes | yes | GPL-3.0 |
 | `ubo-quick-fixes` | uAssets quick fixes | fixes | yes | GPL-3.0 |
@@ -122,9 +121,25 @@ own licence page (verified: the URLs in the file).
 "Trusted" lists may use scriptlets marked as needing trust. Liste AR is on for every interface language, because
 Arabic pages are read in English interfaces too (`docs/design/protection.md` section 12).
 
+The harmful category is two lists, uAssets badware risks and uAssets resource abuse, plus emergency rules (section 4.3
+explains why the Online Malicious URL Blocklist is not one of them).
+
 Left out until the owner settles them (section 11): Peter Lowe's list (its licence allows non-commercial use only
 without permission), OpenPhish (needs permission), and Disconnect, whose list Firefox's own tracking protection
 already uses under its own terms.
+
+### 4.3 Dropped: the Online Malicious URL Blocklist (2026-12-11)
+
+The list `urlhaus` (malware-filter's Online Malicious URL Blocklist) was in `shield/sources.json` and is removed. The
+list itself is CC0 and MIT, but its data comes from URLhaus, and the API terms of abuse.ch (https://urlhaus.abuse.ch/api/,
+read 2026-12-11) make free use not-for-profit only. Sadim is a product with a planned sponsored shortcut, so Sadim does
+not take that data. `shield/tools/build.mjs` now refuses any list whose URL is on `abuse.ch`, a subdomain of it, or
+`openphish.com` (`tests/shield/rules.test.mjs`). The rule reads the list's URL only: a mirror of the same data on
+another host, as this one was, needs a check of where its data comes from before it is added.
+
+Harmful sites stay covered by the uAssets badware risks and resource abuse lists and by emergency rules. Coverage
+against URLhaus's own feed was not measured, so no claim of equal coverage is made (UNVERIFIED). A licence from
+abuse.ch for commercial use would let the list return (section 11).
 
 **GPL data, MPL code.** The lists and the stand-in and scriptlet resources (`shield/tools/resources.mjs`, from
 uBlock Origin's source, GPL-3.0) travel as data files in the bundle, never compiled into Sadim, which stays MPL-2.0.
@@ -434,7 +449,8 @@ does not build the browser on pull requests that only change SShield's tests.
    `sadimbrowser.sqr.workers.dev`. Not built.
 3. **Lawyer review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
-4. **Peter Lowe's list and OpenPhish**: ask for permission, or leave them out.
+4. **Peter Lowe's list, OpenPhish and URLhaus**: ask for permission, or leave them out. URLhaus (abuse.ch) is out since
+   2026-12-11 (section 4.3); abuse.ch would have to grant commercial use before it returns.
 5. **Disconnect**: Firefox's tracking protection already uses it; adding it to SShield needs its licence for this use.
 6. **The website page** that shows the "SShield updates" feed: which repository.
 7. **Windows**: compile and run `smoke.py` there.
