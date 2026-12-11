@@ -311,7 +311,8 @@ static bool ContinuedOnSite(nsIChannel* aChannel) {
   if (NS_FAILED(aChannel->GetURI(getter_AddRefs(uri))) || !uri) {
     return false;
   }
-  return SitePermission(uri, aChannel->LoadInfo()->GetOriginAttributes(),
+  nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
+  return SitePermission(uri, loadInfo->GetOriginAttributes(),
                         kContinuePermission) ==
          nsIPermissionManager::ALLOW_ACTION;
 }
