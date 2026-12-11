@@ -255,14 +255,17 @@ jobs:
         # release.yml's builds only: mozconfigs/common passes this file to
         # configure and scripts/apply.sh turns Safe Browsing on
         # (docs/SECURITY.md H1, section 6). The key ships in the browser, as in
-        # every browser; the secret keeps it out of the repository.
+        # every browser; the secret keeps it out of the repository. Optional
+        # since 2026-12-11: SShield's own list is the dangerous-site
+        # protection, and release.yml's first job already checked that one of
+        # the two is there (scripts/check-protection.mjs).
         if: inputs.version != ''
         env:
           KEY: ${{ secrets.safebrowsing_key }}
         run: |
           if [ -z "$KEY" ]; then
-            echo "::error title=Safe Browsing key missing::release.yml passed no safebrowsing_key, so this build would ship without phishing, malware and download warnings (docs/SECURITY.md H1)."
-            exit 1
+            echo "::notice title=No Safe Browsing key::This build has no Google Safe Browsing; SShield's dangerous-site list is its phishing protection (docs/SECURITY.md H1)."
+            exit 0
           fi
           umask 077
           printf '%s' "$KEY" > "$RUNNER_TEMP/sb-gapi.data"

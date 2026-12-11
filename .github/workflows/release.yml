@@ -25,13 +25,20 @@ name: Release
 # Until the SADIM_MAR_KEY_PRIMARY secret exists, the signing job says so and
 # stops: nothing is signed or staged, and no other key is ever used.
 #
-# The SADIM_SAFEBROWSING_KEY repository secret (not a `release` environment
-# secret: the builds that compile it in run outside that environment, and only
-# the sign job runs inside it) is required: without it, or when
-# mozconfigs/common does not pass the key file, the first job fails before
-# anything is built, signed or published (owner's decision, 2026-12-10;
-# docs/SECURITY.md H1; docs/AUDIT-2026-12.md S4). Only this workflow names it;
-# it hands it to both builds as safebrowsing_key.
+# No release ships without dangerous-site protection, because a browser
+# without it gives no warning on phishing pages (docs/SECURITY.md H1). Google
+# Safe Browsing cannot be the only way: its key needs a commercial agreement
+# with Google. The first job runs scripts/check-protection.mjs, which
+# passes when SShield's own dangerous list is live (SShield and its warning on
+# in settings/prefs.js, a bundle signed by a pinned key, issued in the last 7
+# days, with a dangerous list whose file matches its hash; docs/SHIELD.md
+# section 12) or when Google Safe Browsing is built in (the
+# SADIM_SAFEBROWSING_KEY repository secret is set and mozconfigs/common passes
+# the key file). Otherwise it fails before anything
+# is built, signed or published. The secret is optional, on top of SShield,
+# and not a `release` environment secret: the builds that compile it in run
+# outside that environment, and only the sign job runs inside it. Only this
+# workflow names it; it hands it to both builds as safebrowsing_key.
 #
 # The sign job runs only when the repository variable
 # SADIM_RELEASE_ENV_PROTECTED is true, which the owner sets after giving the
@@ -71,26 +78,19 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
-      # Owner's decision, 2026-12-10: no release ships without Safe Browsing
-      # (docs/SECURITY.md H1). This runs before any build, signing or
-      # publishing, so a missing key stops the release at once.
-      - name: Safe Browsing key
+      # No release ships without dangerous-site protection (docs/SECURITY.md
+      # H1). This runs before any build, signing or publishing, so a release with neither SShield's list nor Safe
+      # Browsing stops at once. The script greps mozconfigs/common for
+      # --with-google-safebrowsing-api-keyfile when the key is set: a set
+      # secret the build never reads would ship Safe Browsing off.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Dangerous-site protection
         env:
           SAFEBROWSING_KEY: ${{ secrets.SADIM_SAFEBROWSING_KEY }}
-        run: |
-          if [ -z "$SAFEBROWSING_KEY" ]; then
-            echo "::error title=Safe Browsing key missing::The SADIM_SAFEBROWSING_KEY repository secret is not set, so this release would ship without phishing, malware and download warnings. Nothing was built, signed or published. Add the key as docs/SECURITY.md H1 describes (docs/RELEASING-UPDATES.md section 4) and run the release again."
-            exit 1
-          fi
-          echo "SADIM_SAFEBROWSING_KEY is set."
-          # A set secret is not enough: the build must read it. Both builds
-          # get it as safebrowsing_key and write it to the file that
-          # mozconfigs/common passes to configure; without that option the
-          # release would ship with Safe Browsing off (docs/AUDIT-2026-12.md S4).
-          if ! grep -q -- '--with-google-safebrowsing-api-keyfile' mozconfigs/common; then
-            echo "::error title=Safe Browsing not built in::mozconfigs/common does not pass --with-google-safebrowsing-api-keyfile, so the key never reaches the build and Safe Browsing stays off. Nothing was built, signed or published (docs/AUDIT-2026-12.md S4)."
-            exit 1
-          fi
+        run: node scripts/check-protection.mjs
 
       - name: Plan
         id: plan
