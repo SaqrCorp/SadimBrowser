@@ -4,7 +4,7 @@
 
 /*
  * Settings, Privacy and Security, SShield: on or off, the level, the
- * lists' state with a "Check now" button, and the sites where SShield is off.
+ * dangerous-site warning (docs/SHIELD.md section 12), the lists' state with a "Check now" button, and the sites where SShield is off.
  * Registered as the setting group sadimShield by Firefox's privacy.mjs and
  * listed in the privacy section of preferences.js
  * (patches/0160-sadim-shield.patch). Strings in browser/sadim/shield.ftl,
@@ -22,6 +22,7 @@ document.l10n.addResourceIds(["browser/sadim/shield.ftl"]);
 Preferences.addAll([
   { id: "sadim.shield.enabled", type: "bool" },
   { id: "sadim.shield.level", type: "string" },
+  { id: "sadim.shield.dangerous", type: "bool" },
 ]);
 
 Preferences.addSetting({
@@ -32,6 +33,15 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "sadimShieldLevel",
   pref: "sadim.shield.level",
+  deps: ["sadimShieldEnabled"],
+  disabled: ({ sadimShieldEnabled }) => !sadimShieldEnabled.value,
+});
+
+// On by default. Off, no page gets the dangerous-site warning; the other
+// lists still block what they block.
+Preferences.addSetting({
+  id: "sadimShieldDangerous",
+  pref: "sadim.shield.dangerous",
   deps: ["sadimShieldEnabled"],
   disabled: ({ sadimShieldEnabled }) => !sadimShieldEnabled.value,
 });
@@ -180,6 +190,7 @@ export const SadimShieldSettingGroup = {
             { value: "strict", l10nId: "sadim-shield-level-strict" },
           ],
         },
+        { id: "sadimShieldDangerous", l10nId: "sadim-shield-dangerous" },
       ],
     },
     {

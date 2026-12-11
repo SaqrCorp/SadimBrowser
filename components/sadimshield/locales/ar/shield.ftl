@@ -40,6 +40,7 @@ sadim-shield-category-trackers = أدوات التتبع
 sadim-shield-category-harmful = المواقع الضارة
 sadim-shield-category-annoyances = المزعجات
 sadim-shield-category-fixes = إصلاحات المواقع
+sadim-shield-category-dangerous = المواقع الخطرة
 
 # Variables:
 #   $count (number) - How many requests SShield stopped in one category
@@ -132,3 +133,22 @@ sadim-shield-exceptions =
 sadim-shield-exceptions-window =
     .title = المواقع التي أوقفت فيها { -sshield-brand }
 sadim-shield-exceptions-desc = لا يحظر { -sshield-brand } شيئًا في هذه المواقع. تبقى المواقع التي أوقفته فيها لساعة في القائمة حتى تنتهي الساعة.
+
+## المواقع الخطرة (docs/SHIELD.md section 12): مفتاح الإعدادات، وكلمات صفحة
+## التحذير لصفحة في قوائم SShield للمواقع الخطرة
+## (patches/0163-sadim-dangerous-page.patch). [CONFIRM] native review of the Arabic.
+
+sadim-shield-dangerous =
+    .label = نبّهني إلى المواقع الخطرة
+    .description = قبل أن تُفتح صفحة من قائمة { -sshield-brand } لمواقع التصيّد، تسألك صفحة تحذير أولًا. تأتي القائمة من بلاغات عامة، ويُتحقّق منها على هذا الجهاز، وقد تفوتها مواقع جديدة.
+
+sadim-shield-dangerous-page-title = أمامك موقع خطِر
+sadim-shield-dangerous-page-short-desc = أوقف { -brand-short-name } هذه الصفحة لأن بلاغات وصفتها بأنها موقع تصيّد: موقع يتظاهر بأنه مصرف أو متجر أو حساب تستعمله، ليأخذ كلمات السر أو أرقام البطاقات.
+
+# Variables:
+#   $sitename (string) - The blocked site's host, for example example.com
+sadim-shield-dangerous-page-details = <span data-l10n-name='sitename'>{ $sitename }</span> في قائمة { -sshield-brand } للمواقع الخطرة. تأتي القائمة من بلاغات عامة، فقد تخطئ، وقد تفوتها مواقع جديدة. <a data-l10n-name='report_detection'>هذا الموقع آمن: أبلغ عن خطأ</a>. أو <a data-l10n-name='ignore_warning_link'>تابع على أي حال</a>، ولن يحذّرك { -brand-short-name } من هذا الموقع مرة أخرى حتى يُعاد تشغيله.
+# Variables:
+#   $sitename (string) - The blocked site's host, for example example.com
+sadim-shield-dangerous-page-details-no-override = <span data-l10n-name='sitename'>{ $sitename }</span> في قائمة { -sshield-brand } للمواقع الخطرة. تأتي القائمة من بلاغات عامة، فقد تخطئ، وقد تفوتها مواقع جديدة. <a data-l10n-name='report_detection'>هذا الموقع آمن: أبلغ عن خطأ</a>.
+sadim-shield-dangerous-page-learn-more = القائمة هي { "\u2068" }Phishing.Database{ "\u2069" }، ويتحقّق منها { -brand-short-name } على هذا الجهاز: لا تُرسَل العناوين التي تفتحها إلى أي مكان لفحصها. <a data-l10n-name='learn_more_link'>عن القائمة</a>

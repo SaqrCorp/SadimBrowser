@@ -13,7 +13,17 @@ jobs:
     name: Repository secrets and variables
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
       - name: Check
         env:
           SAFEBROWSING_KEY: ${{ secrets.SADIM_SAFEBROWSING_KEY }}
@@ -23,8 +33,16 @@ jobs:
           if [ -n "$SAFEBROWSING_KEY" ]; then
             echo "SADIM_SAFEBROWSING_KEY: set"
           else
-            echo "::error::SADIM_SAFEBROWSING_KEY is not set (repository secret). A release stops without it."
-            status=1
+            # The key is optional while SShield's own dangerous-site list can
+            # pass the release gate (scripts/check-protection.mjs). It is an
+            # error only when that list cannot pass either.
+            if env -u SAFEBROWSING_KEY node scripts/check-protection.mjs > "$RUNNER_TEMP/protection.txt"; then
+              echo "::notice::SADIM_SAFEBROWSING_KEY is not set. A release does not need it: $(grep '^SShield' "$RUNNER_TEMP/protection.txt")"
+            else
+              echo "::error::SADIM_SAFEBROWSING_KEY is not set and SShield's dangerous list cannot pass the release gate either, so a release stops."
+              cat "$RUNNER_TEMP/protection.txt"
+              status=1
+            fi
           fi
           if [ "$RELEASE_ENV_PROTECTED" = true ]; then
             echo "SADIM_RELEASE_ENV_PROTECTED: true"

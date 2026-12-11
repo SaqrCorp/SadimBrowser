@@ -128,12 +128,23 @@ draft release by hand.
    gh variable set SADIM_RELEASE_ENV_PROTECTED --body true --repo SaqrCorp/SadimBrowser
    ```
 
-### The Safe Browsing key (required)
+### Dangerous-site protection (required) and the Safe Browsing key (optional)
 
-Owner's decision, 2026-12-10: no release ships without Safe Browsing (phishing, malware and download warnings).
-`release.yml`'s first job checks for the repository secret `SADIM_SAFEBROWSING_KEY` and fails with "Safe Browsing
-key missing" when it is not set, or when `mozconfigs/common` does not pass the key file (`docs/AUDIT-2026-12.md`
-S4), before anything is built, signed or published. It is a repository secret, not a `release` environment secret:
+No release ships without dangerous-site protection (`docs/SECURITY.md` H1).
+`release.yml`'s first job runs `scripts/check-protection.mjs` before anything is built, signed or published, and
+fails with "No dangerous-site protection" unless one of these holds:
+
+1. **SShield's list is live.** `settings/prefs.js` turns on `sadim.shield.enabled` and `sadim.shield.dangerous`, and
+   `manifest.json` on SShield's server (`sadim.shield.server`) is signed by a key in `PINNED_KEYS`, issued in the
+   last 7 days, not expired, and names a dangerous list with entries whose file matches its hash. Needs SShield's
+   signing key and the server job (`docs/SHIELD.md` section 11, items 1 and 2).
+2. **Google Safe Browsing is built in.** The repository secret `SADIM_SAFEBROWSING_KEY` is set and
+   `mozconfigs/common` passes the key file. Optional: a release build without it says so in a notice.
+
+The error lists the reason for each. To check the first one from a downloaded manifest:
+`node scripts/check-protection.mjs --manifest <dir>/manifest.json`, with the list files under `<dir>/files/`.
+
+The Safe Browsing key is a repository secret, not a `release` environment secret:
 the check runs in the first job and the build jobs that compile it in run outside the environment; only the signing
 job runs inside it. Only `release.yml` names the secret and hands it to its two builds, which write it to the file
 `mozconfigs/common` passes to configure and turn Safe Browsing on (`docs/SECURITY.md` section 6 step 6); pull request
@@ -161,7 +172,7 @@ version comes from `version.txt` (section 2), and GitHub makes the tag when a dr
    with `draft` false, the `date` and the `advisory`, and merge it first: its presence makes the update open the
    update log once (`docs/RELEASE_ENGINEERING.md` section 6). A release with only Mozilla's fixes needs no notes file
    and opens nothing.
-3. Run Release with channel `beta`. It checks the Safe Browsing key, plans the version with
+3. Run Release with channel `beta`. It checks dangerous-site protection, plans the version with
    `scripts/sadim-version.py plan` (`153.9.0.1b1`, or the next free beta number), builds Windows and Linux on `beta`
    with optimisation and crash report symbols, and waits for your approval of the `release` environment.
 4. Approve it. The signing job writes the key to a file only it can read, signs each MAR (`scripts/sign-mar.sh sign`),

@@ -27,10 +27,10 @@ import {
   verifyEnvelope,
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
 import { rawPublicKey, signPayload, testPrivateKey, verifyFile } from "../../shield/tools/sign.mjs";
-import { buildManifest, diffRules, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
+import { buildManifest, diffRules, refuseListUrl, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
 import { buildEmergency } from "../../shield/tools/emergency.mjs";
 import { buildFeed } from "../../shield/tools/feed.mjs";
-import { fetchList } from "../../shield/tools/fetch.mjs";
+import { fetchList, refusedHost } from "../../shield/tools/fetch.mjs";
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -304,6 +304,33 @@ test("the per-site switch keys on scheme and host", () => {
   assert.equal(siteOf("not a url"), null);
 });
 
+test("the build refuses list URLs on abuse.ch and openphish.com", () => {
+  for (const url of [
+    "https://urlhaus.abuse.ch/downloads/text_online/",
+    "https://abuse.ch/blocklist.txt",
+    "https://feodotracker.abuse.ch/list.txt",
+    "https://URLHAUS.ABUSE.CH./x",
+    "https://openphish.com/feed.txt",
+    "https://www.openphish.com/feed.txt",
+  ]) {
+    assert.throws(() => refuseListUrl("bad", url), /list bad: .* is not allowed/, url);
+    assert.throws(
+      () => buildManifest({ sources: [{ ...SOURCES[0], url }], texts: texts(), canaries: CANARIES, now: NOW }),
+      /is not allowed/,
+      url
+    );
+  }
+  for (const url of [
+    "https://easylist.to/easylist/easylist.txt",
+    "https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt",
+    "https://notabuse.ch/list.txt",
+    "https://abuse.ch.example.com/list.txt",
+    "https://example.com/openphish.com",
+  ]) {
+    assert.doesNotThrow(() => refuseListUrl("ok", url), url);
+  }
+});
+
 test("the shipped sources and canaries are well formed", () => {
   const sources = JSON.parse(readFileSync(new URL("../../shield/sources.json", import.meta.url))).lists;
   const ids = new Set(sources.map(s => s.id));
@@ -311,9 +338,19 @@ test("the shipped sources and canaries are well formed", () => {
   for (const s of sources) {
     assert.match(s.url, /^https:\/\//, s.id);
     assert.match(s.licenceUrl, /^https:\/\//, s.id);
-    assert.ok(["ads", "trackers", "harmful", "annoyances", "fixes"].includes(s.category), s.id);
+    assert.ok(["ads", "trackers", "harmful", "annoyances", "fixes", "dangerous"].includes(s.category), s.id);
+    assert.equal(refusedHost(s.url), null, s.id);
+    if (s.category == "dangerous") {
+      assert.ok(["hosts", "links"].includes(s.entries), s.id);
+      assert.match(s.notice, /Permission is hereby granted/, s.id);
+    }
     // Licence choices of docs/SHIELD.md 4.2: these lists are never shipped.
     assert.doesNotMatch(s.url, /pgl\.yoyo|disconnect|duckduckgo|openphish/i, s.id);
+    assert.doesNotThrow(() => refuseListUrl(s.id, s.url), s.id);
+    // Dropped 2026-12-11: its data comes from URLhaus, whose terms allow
+    // not-for-profit use only (docs/SHIELD.md section 4.3).
+    assert.notEqual(s.id, "urlhaus");
+    assert.doesNotMatch(s.url, /urlhaus/i, s.id);
   }
   const canaries = JSON.parse(readFileSync(new URL("../../shield/canaries.json", import.meta.url)));
   for (const c of [...canaries.block, ...canaries.allow]) {
