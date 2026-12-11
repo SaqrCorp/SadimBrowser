@@ -1,0 +1,64 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Answers SadimShieldChild's questions about a page: which elements to hide,
+ * which stand-in scripts to run. The engine lives in the parent process, so
+ * the child asks once per document. Nothing comes back when SShield is off,
+ * paused for the site, or has no lists.
+ */
+
+import { SadimShield } from "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs";
+import { splitSelectors } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
+
+const lazy = {};
+ChromeUtils.defineLazyGetter(lazy, "service", () =>
+  Cc["@saqrtech/sadim-shield;1"].getService(Ci.nsISadimShield)
+);
+
+const MAX_NAMES = 1000;
+
+export class SadimShieldParent extends JSWindowActorParent {
+  /** The engine to use for this frame, or null when SShield must not act. */
+  #engine() {
+    if (!lazy.service.enabled) {
+      return null;
+    }
+    const top = this.browsingContext.top.currentWindowGlobal;
+    if (!top || SadimShield.siteState(top.documentPrincipal).off) {
+      return null;
+    }
+    return lazy.service.current;
+  }
+
+  receiveMessage({ name, data }) {
+    const engine = this.#engine();
+    if (!engine) {
+      return null;
+    }
+    if (name == "Cosmetic") {
+      // The frame's own address: rules are written for the document they hide in.
+      const url = this.manager.documentURI?.spec;
+      if (!url) {
+        return null;
+      }
+      const cosmetic = JSON.parse(engine.cosmetic(url));
+      const { css, procedural } = splitSelectors(cosmetic.hide);
+      return {
+        css,
+        procedural,
+        actions: cosmetic.procedural,
+        exceptions: cosmetic.exceptions,
+        script: cosmetic.script,
+        generichide: cosmetic.generichide,
+      };
+    }
+    if (name == "Generic") {
+      const clip = list =>
+        Array.isArray(list) ? list.filter(s => typeof s == "string").slice(0, MAX_NAMES) : [];
+      return engine.genericSelectors(clip(data?.classes), clip(data?.ids), clip(data?.exceptions));
+    }
+    return null;
+  }
+}

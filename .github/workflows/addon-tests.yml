@@ -1,0 +1,37 @@
+# Unit and rule tests for Sadim's built-in add-ons (extensions/): a page never
+# reaches the add-on, a tab is read only when the user attaches it, the token
+# stays in the background, and every string exists in English and Arabic.
+# Seconds, not a browser build: no Firefox source is needed.
+name: Add-on tests
+
+on:
+  pull_request:
+    paths:
+      - extensions/**
+      - scripts/sync-icons.mjs
+      - theme/browser/themes/shared/sadim/wasl.svg
+      - .github/workflows/addon-tests.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: addon-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasl:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Wasl panel
+        working-directory: extensions/wasl
+        run: node --test tests/*.test.mjs

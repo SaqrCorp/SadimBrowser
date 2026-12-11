@@ -1,0 +1,95 @@
+--- a/browser/components/migration/content/migration-wizard.mjs
++++ b/browser/components/migration/content/migration-wizard.mjs
+@@ -93,6 +93,10 @@
+                 <label id="bookmarks" class="resource-type-label" data-resource-type="BOOKMARKS"/>
+                   <input type="checkbox"/><span default-data-l10n-id="migration-bookmarks-option-label" ie-edge-data-l10n-id="migration-favorites-option-label"></span>
+                 </label>
++                <!-- Sadim: Arc's spaces, imported as containers, pinned tabs and tab groups. -->
++                <label id="arc-spaces" class="resource-type-label" data-resource-type="SESSION">
++                  <input type="checkbox"/><span data-l10n-id="sadim-arc-spaces-option-label"></span>
++                </label>
+                 <label id="logins-and-passwords" class="resource-type-label" data-resource-type="PASSWORDS">
+                   <input type="checkbox"/><span data-l10n-id="migration-passwords-option-label"></span>
+                 </label>
+@@ -179,7 +183,7 @@
+ 
+               <div data-resource-type="SESSION" class="resource-progress-group">
+                 <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
+-                <span data-l10n-id="migration-session-option-label"></span>
++                <span default-data-l10n-id="migration-session-option-label" arc-data-l10n-id="sadim-arc-spaces-option-label"></span>
+                 <span class="message-text text-deemphasized">&nbsp;</span>
+                 <a class="support-text text-deemphasized"></a>
+               </div>
+@@ -330,6 +334,10 @@
+     if (window.MozXULElement) {
+       window.MozXULElement.insertFTLIfNeeded("branding/brand.ftl");
+       window.MozXULElement.insertFTLIfNeeded("browser/migrationWizard.ftl");
++      // Sadim: the Arc import's strings.
++      window.MozXULElement.insertFTLIfNeeded("browser/sadim/arc-import.ftl");
++    } else {
++      document.l10n.addResourceIds(["browser/sadim/arc-import.ftl"]);
+     }
+     document.l10n.connectRoot(shadow);
+ 
+@@ -546,7 +554,14 @@
+       let resourceLabel = this.#resourceTypeList.querySelector(
+         `label[data-resource-type="${resourceType}"]`
+       );
+-      if (resourceLabel) {
++      // Sadim: the SESSION checkbox is Arc's spaces; other migrators offer
++      // SESSION only for a profile reset.
++      if (
++        resourceLabel &&
++        (resourceType !=
++          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.SESSION ||
++          panelItem.arcPreview)
++      ) {
+         resourceLabel.hidden = false;
+         resourceLabel.control.checked = true;
+ 
+@@ -685,6 +700,7 @@
+       opt.hasPermissions = migrator.hasPermissions;
+       opt.permissionsPath = migrator.permissionsPath;
+       opt.brandImage = migrator.brandImage;
++      opt.arcPreview = migrator.arcPreview;
+ 
+       let button = opt.shadowRoot.querySelector("button");
+       if (migrator.brandImage) {
+@@ -816,6 +832,15 @@
+             labelSpan,
+             labelSpan.getAttribute("ie-edge-data-l10n-id")
+           );
++        } else if (
++          state.key == "arc" &&
++          labelSpan.hasAttribute("arc-data-l10n-id")
++        ) {
++          // Sadim: Arc's spaces, not a profile reset's windows and tabs.
++          document.l10n.setAttributes(
++            labelSpan,
++            labelSpan.getAttribute("arc-data-l10n-id")
++          );
+         } else {
+           document.l10n.setAttributes(
+             labelSpan,
+@@ -1287,6 +1312,9 @@
+         "migration-list-autofill-label",
+       [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.PAYMENT_METHODS]:
+         "migration-list-payment-methods-label",
++      // Sadim: Arc's spaces with their counts, from arcPreview.
++      [MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.SESSION]:
++        "sadim-arc-list-spaces-label",
+     };
+ 
+     if (MigrationWizardConstants.USES_FAVORITES.includes(key)) {
+@@ -1297,7 +1325,10 @@
+ 
+     let resourceTypes = Object.keys(resourceTypeToLabelIDs);
+     let labelIds = Object.values(resourceTypeToLabelIDs).map(id => {
+-      return { id };
++      return {
++        id,
++        args: panelItem.arcPreview ?? { spaces: 0, tabs: 0, folders: 0 },
++      };
+     });
+     let labels = await document.l10n.formatValues(labelIds);
+     let resourceTypeLabelMapping = new Map();

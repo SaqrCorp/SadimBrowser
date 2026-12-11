@@ -1,0 +1,241 @@
+#!/usr/bin/env node
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// Build an unsigned SShield bundle from downloaded lists
+// (docs/SHIELD.md section 6). Node only; no packages.
+//
+//   node shield/tools/build.mjs --lists <dir> --out <dir>
+//       [--sources shield/sources.json] [--canaries shield/canaries.json]
+//       [--previous <dir>] [--resources <file>] [--serial <n>]
+//       [--days <n>] [--rollout <percent>]
+//
+// <lists>/<id>.txt holds each list of sources.json (shield/tools/fetch.mjs
+// writes them). The output folder gets files/<sha256>.txt for every list, the
+// resources file if given, and manifest.payload.json, which
+// shield/tools/sign.mjs signs. --previous is the last published output
+// folder: the change counts and the drop guard compare against it, and the
+// serial goes up by one from it.
+//
+// It refuses a bundle Sadim would refuse: a list that lost more than 30% of
+// its rules, a file over the size limits, a malformed manifest.
+
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  FORMAT,
+  LIMITS,
+  parseManifest,
+  shrunkLists,
+} from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+
+const DAY = 86400e3;
+
+/** A list's rules: its lines without comments, blank lines or headers. */
+export function ruleLines(text) {
+  const rules = new Set();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("!") || line.startsWith("[")) {
+      continue;
+    }
+    // Hosts-file comments; cosmetic rules start with ## or #@# and stay.
+    if (/^#(?![#@?$%])/.test(line)) {
+      continue;
+    }
+    rules.add(line);
+  }
+  return rules;
+}
+
+/** The site a rule names, for the update log, or null. */
+export function ruleDomain(rule) {
+  let m = /^@?@?\|\|([a-z0-9.-]+\.[a-z]{2,})[\^/$]/i.exec(rule);
+  if (m) {
+    return m[1].toLowerCase();
+  }
+  m = /^([a-z0-9.-]+\.[a-z]{2,})(?:,[^#]*)?#[@?$%]?#/i.exec(rule);
+  if (m) {
+    return m[1].toLowerCase();
+  }
+  m = /^(?:0\.0\.0\.0|127\.0\.0\.1)\s+([a-z0-9.-]+\.[a-z]{2,})$/i.exec(rule);
+  return m ? m[1].toLowerCase() : null;
+}
+
+/**
+ * What changed in one list: rule counts, and the sites the new rules name
+ * most often.
+ */
+export function diffRules(before, after, maxDomains = 10) {
+  let removed = 0;
+  for (const rule of before) {
+    if (!after.has(rule)) {
+      removed++;
+    }
+  }
+  let added = 0;
+  const domains = new Map();
+  for (const rule of after) {
+    if (!before.has(rule)) {
+      added++;
+      const domain = ruleDomain(rule);
+      if (domain) {
+        domains.set(domain, (domains.get(domain) ?? 0) + 1);
+      }
+    }
+  }
+  const top = [...domains].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return { added, removed, domains: top.slice(0, maxDomains).map(([d]) => d) };
+}
+
+const sha256 = data => createHash("sha256").update(data).digest("hex");
+
+/**
+ * Make the manifest payload. Pure apart from the inputs given.
+ *
+ * @param {object} o
+ * @param {object[]} o.sources Entries of sources.json.
+ * @param {Map<string, string>} o.texts List id to its text.
+ * @param {object|null} o.previous {manifest, texts: Map} of the last bundle.
+ * @param {string|null} o.resources The resources file's text.
+ * @param {object} o.canaries {block: [], allow: []}
+ * @param {number} o.now
+ * @returns {{manifest: object, files: Map<string, string>}} files: sha256 to text.
+ */
+export function buildManifest({
+  sources,
+  texts,
+  previous = null,
+  resources = null,
+  canaries,
+  now = Date.now(),
+  serial,
+  days = 30,
+  rollout,
+}) {
+  const files = new Map();
+  const lists = [];
+  const changes = [];
+  for (const source of sources) {
+    const text = texts.get(source.id);
+    if (text === undefined) {
+      throw new Error(`list ${source.id} was not downloaded`);
+    }
+    const bytes = Buffer.byteLength(text);
+    if (bytes > LIMITS.listBytes) {
+      throw new Error(`list ${source.id} is over ${LIMITS.listBytes} bytes`);
+    }
+    const hash = sha256(text);
+    const rules = ruleLines(text);
+    files.set(hash, text);
+    lists.push({
+      id: source.id,
+      title: source.title,
+      category: source.category,
+      trusted: source.trusted === true,
+      path: `files/${hash}.txt`,
+      sha256: hash,
+      bytes,
+      rules: rules.size,
+      licence: source.licence,
+      licenceUrl: source.licenceUrl,
+      source: source.source,
+      ...(source.upstreamVersion ? { upstreamVersion: source.upstreamVersion } : {}),
+    });
+    const before = previous?.texts.get(source.id);
+    if (before !== undefined) {
+      changes.push({ list: source.id, ...diffRules(ruleLines(before), rules) });
+    } else {
+      changes.push({ list: source.id, added: rules.size, removed: 0, domains: [] });
+    }
+  }
+  const manifest = {
+    format: FORMAT,
+    serial: serial ?? (previous ? previous.manifest.serial + 1 : 1),
+    issued: new Date(now).toISOString(),
+    expires: new Date(now + days * DAY).toISOString(),
+    lists,
+    changes,
+    canaries,
+  };
+  if (rollout !== undefined) {
+    manifest.rollout = rollout;
+  }
+  if (resources !== null) {
+    const hash = sha256(resources);
+    files.set(hash, resources);
+    manifest.resources = {
+      path: `files/${hash}.json`,
+      sha256: hash,
+      bytes: Buffer.byteLength(resources),
+    };
+  }
+  parseManifest(manifest, { now });
+  const shrunk = shrunkLists(previous?.manifest, manifest);
+  if (shrunk.length) {
+    throw new Error(`lost more than ${LIMITS.maxRuleDrop * 100}% of their rules: ${shrunk.join(", ")}`);
+  }
+  return { manifest, files };
+}
+
+function args(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    if (!argv[i].startsWith("--") || argv[i + 1] === undefined) {
+      throw new Error(`bad argument ${argv[i]}`);
+    }
+    out[argv[i].slice(2)] = argv[i + 1];
+  }
+  return out;
+}
+
+function readPrevious(dir) {
+  const manifest = JSON.parse(readFileSync(join(dir, "manifest.payload.json"), "utf8"));
+  const texts = new Map();
+  for (const list of manifest.lists) {
+    texts.set(list.id, readFileSync(join(dir, list.path), "utf8"));
+  }
+  return { manifest, texts };
+}
+
+function main(argv) {
+  const a = args(argv);
+  if (!a.lists || !a.out) {
+    throw new Error("--lists <dir> --out <dir> are required");
+  }
+  const sources = JSON.parse(readFileSync(a.sources ?? "shield/sources.json", "utf8")).lists;
+  const texts = new Map(sources.map(s => [s.id, readFileSync(join(a.lists, `${s.id}.txt`), "utf8")]));
+  const { manifest, files } = buildManifest({
+    sources,
+    texts,
+    previous: a.previous ? readPrevious(a.previous) : null,
+    resources: a.resources ? readFileSync(a.resources, "utf8") : null,
+    canaries: JSON.parse(readFileSync(a.canaries ?? "shield/canaries.json", "utf8")),
+    serial: a.serial ? Number(a.serial) : undefined,
+    days: a.days ? Number(a.days) : 30,
+    rollout: a.rollout ? Number(a.rollout) : undefined,
+  });
+  mkdirSync(join(a.out, "files"), { recursive: true });
+  for (const entry of [...manifest.lists, ...(manifest.resources ? [manifest.resources] : [])]) {
+    const path = join(a.out, entry.path);
+    if (!existsSync(path)) {
+      writeFileSync(path, files.get(entry.sha256));
+    }
+  }
+  writeFileSync(join(a.out, "manifest.payload.json"), `${JSON.stringify(manifest, null, 1)}\n`);
+  for (const c of manifest.changes) {
+    console.log(`${c.list}: +${c.added} -${c.removed}`);
+  }
+  console.log(`bundle ${manifest.serial}: ${manifest.lists.length} lists`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  try {
+    main(process.argv.slice(2));
+  } catch (e) {
+    console.error(`error: ${e.message}`);
+    process.exit(1);
+  }
+}

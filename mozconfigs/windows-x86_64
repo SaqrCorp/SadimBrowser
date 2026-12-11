@@ -1,0 +1,22 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# Windows x64, cross-compiled on Linux with clang-cl, as Mozilla's CI does.
+# --enable-bootstrap fetches the Visual Studio and Windows SDK files with
+# Mozilla's taskcluster/scripts/misc/get_vs.py and build/vs/vs2026.yaml.
+
+. "$topsrcdir/mozconfig-common"
+
+ac_add_options --target=x86_64-pc-windows-msvc
+
+# Ship the MSVC runtime DLLs next to sadim.exe, found in the bootstrapped
+# Visual Studio files.
+ac_add_options --with-redist
+
+# Windows-only background programs: the default browser agent reports to
+# Mozilla; the maintenance service exists for the updater.
+ac_add_options --disable-default-browser-agent
+ac_add_options --disable-maintenance-service
+
+export WINEDEBUG=-all

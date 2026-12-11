@@ -1,0 +1,42 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Loaded only into the Tor window's process (TorStartup.sys.mjs), where the
+ * root carries [sadimtor]. A violet line across the top of the frame and the
+ * Tor badge before the address bar tell this window apart from a normal or
+ * private one at a glance. */
+
+:root[sadimtor] #navigator-toolbox {
+  border-block-start: 2px solid var(--sadim-accent, #6c4f98);
+}
+
+#sadim-tor-badge {
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  color: var(--sadim-accent, #6c4f98);
+  margin-inline-end: 4px;
+}
+
+#sadim-tor-badge > .toolbarbutton-text {
+  display: flex !important;
+  padding-inline: 4px 2px !important;
+  font-weight: 600;
+}
+
+/* One hover area for icon and label, with the toolbar's own colour and radius,
+ * instead of a separate one behind each. */
+#sadim-tor-badge > .toolbarbutton-icon,
+#sadim-tor-badge > .toolbarbutton-text {
+  background-color: transparent !important;
+}
+
+#sadim-tor-badge:hover {
+  border-radius: var(--toolbarbutton-border-radius);
+  background-color: var(--toolbarbutton-hover-background);
+}
+
+#sadim-tor-badge[state="error"],
+#sadim-tor-badge[state="stopped"] {
+  color: var(--sadim-danger, #b3261e);
+}

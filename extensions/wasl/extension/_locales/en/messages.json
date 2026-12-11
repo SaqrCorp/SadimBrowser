@@ -1,0 +1,339 @@
+{
+  "extensionName": {
+    "message": "Wasl",
+    "description": "The add-on's name"
+  },
+  "extensionDescription": {
+    "message": "Wasl, Saqr Tech's assistant, in Sadim's sidebar. It reads a page only when you attach it.",
+    "description": "The add-on's description"
+  },
+  "signInTitle": {
+    "message": "Sign in to Wasl",
+    "description": "Sign-in heading"
+  },
+  "signInIntro": {
+    "message": "Chats in this panel are temporary: Wasl keeps nothing of them after you close the panel.",
+    "description": "Under the sign-in heading"
+  },
+  "email": {
+    "message": "Email",
+    "description": "Field label"
+  },
+  "password": {
+    "message": "Password",
+    "description": "Field label"
+  },
+  "signIn": {
+    "message": "Sign in",
+    "description": "Button"
+  },
+  "signingIn": {
+    "message": "Signing in",
+    "description": "Button while signing in"
+  },
+  "guest": {
+    "message": "Continue as a guest",
+    "description": "Button"
+  },
+  "or": {
+    "message": "or",
+    "description": "Between sign-in and guest"
+  },
+  "twoFactorTitle": {
+    "message": "Enter the code",
+    "description": "Heading"
+  },
+  "twoFactorIntro": {
+    "message": "Enter the code from your authenticator app.",
+    "description": "Under the heading"
+  },
+  "code": {
+    "message": "Code",
+    "description": "Field label"
+  },
+  "confirm": {
+    "message": "Confirm",
+    "description": "Button"
+  },
+  "back": {
+    "message": "Back",
+    "description": "Button"
+  },
+  "serverLabel": {
+    "message": "Server address",
+    "description": "Disclosure and field label"
+  },
+  "serverSave": {
+    "message": "Use this server",
+    "description": "Button"
+  },
+  "serverLocal": {
+    "message": "This panel uses $SERVER$.",
+    "description": "Shown when the server is not Wasl's own",
+    "placeholders": {
+      "SERVER": {
+        "content": "$1"
+      }
+    }
+  },
+  "openWebsite": {
+    "message": "Open Wasl's website",
+    "description": "Button"
+  },
+  "newChat": {
+    "message": "New chat",
+    "description": "Button"
+  },
+  "signOut": {
+    "message": "Sign out",
+    "description": "Button"
+  },
+  "guestSession": {
+    "message": "Guest",
+    "description": "Who is signed in"
+  },
+  "temporaryChat": {
+    "message": "Temporary chat",
+    "description": "Under the header"
+  },
+  "emptyTitle": {
+    "message": "Ask Wasl",
+    "description": "Empty chat heading"
+  },
+  "emptyBody": {
+    "message": "Wasl sees only what you write here and the pages you attach.",
+    "description": "Empty chat text"
+  },
+  "attach": {
+    "message": "Attach this page",
+    "description": "Button"
+  },
+  "attaching": {
+    "message": "Reading the page",
+    "description": "Status"
+  },
+  "attachedPage": {
+    "message": "Attached page",
+    "description": "Chip label"
+  },
+  "attachedClipped": {
+    "message": "Only the start of this page is attached.",
+    "description": "Chip note"
+  },
+  "removeAttachment": {
+    "message": "Remove the attached page",
+    "description": "Button"
+  },
+  "placeholder": {
+    "message": "Write a message",
+    "description": "Composer placeholder"
+  },
+  "send": {
+    "message": "Send",
+    "description": "Button"
+  },
+  "stop": {
+    "message": "Stop",
+    "description": "Button"
+  },
+  "waiting": {
+    "message": "Waiting for Wasl",
+    "description": "Status"
+  },
+  "writing": {
+    "message": "Wasl is writing",
+    "description": "Status"
+  },
+  "details": {
+    "message": "Details",
+    "description": "Disclosure for technical detail"
+  },
+  "errBadRequest": {
+    "message": "The request was not accepted.",
+    "description": "Error"
+  },
+  "errUnknownModel": {
+    "message": "This model is no longer available.",
+    "description": "Error"
+  },
+  "errModelUnreachable": {
+    "message": "Wasl could not reach the model. Try again in a moment.",
+    "description": "Error"
+  },
+  "errModelError": {
+    "message": "The answer could not be finished. Try again in a moment.",
+    "description": "Error"
+  },
+  "errAborted": {
+    "message": "Stopped.",
+    "description": "Notice"
+  },
+  "errWithheld": {
+    "message": "The answer was stopped because it started repeating Wasl's internal instructions. Try asking another way.",
+    "description": "Error"
+  },
+  "errTooLong": {
+    "message": "This message is too long for the model. Shorten it or attach less, then try again.",
+    "description": "Error"
+  },
+  "errTooManyRequests": {
+    "message": "Too many messages in a short time. Wait a few minutes, then try again.",
+    "description": "Notice"
+  },
+  "errModelOffline": {
+    "message": "The model is not running right now. Try again later.",
+    "description": "Notice"
+  },
+  "errModelBusy": {
+    "message": "The answer could not start because demand is high right now. Try again in a moment.",
+    "description": "Notice"
+  },
+  "errQuota": {
+    "message": "You have used today's messages on this account.",
+    "description": "Notice"
+  },
+  "errGuestLimit": {
+    "message": "You have used your free guest messages. Sign in to keep chatting.",
+    "description": "Notice"
+  },
+  "errModerated": {
+    "message": "Wasl's safety check removed this answer. Try asking another way.",
+    "description": "Error"
+  },
+  "errServiceBusy": {
+    "message": "Wasl could not take this request right now. Try again in a minute.",
+    "description": "Notice"
+  },
+  "errAuthRequired": {
+    "message": "Sign in to Wasl again, or continue as a guest.",
+    "description": "Error"
+  },
+  "errEmailUnverified": {
+    "message": "Confirm your email address first: open the link Wasl sent you.",
+    "description": "Error"
+  },
+  "errInvalidCredentials": {
+    "message": "That email and password do not match.",
+    "description": "Error"
+  },
+  "errTooManyAttempts": {
+    "message": "Too many attempts. Wait a few minutes and try again.",
+    "description": "Error"
+  },
+  "errAccountDisabled": {
+    "message": "This account has been disabled. Contact Saqr Tech if you think this is a mistake.",
+    "description": "Error"
+  },
+  "errTurnstileRequired": {
+    "message": "Wasl asked for a security check that this panel cannot show yet. Use Wasl's website for now.",
+    "description": "Error"
+  },
+  "errInvalidCode": {
+    "message": "That code is not right, or it has expired.",
+    "description": "Error"
+  },
+  "errChallengeExpired": {
+    "message": "This sign-in took too long or had too many tries. Sign in again.",
+    "description": "Error"
+  },
+  "errFirebaseUnavailable": {
+    "message": "Sign-in is not answering right now. Try again in a minute.",
+    "description": "Error"
+  },
+  "errInvalidToken": {
+    "message": "The sign-in could not be confirmed. Try again.",
+    "description": "Error"
+  },
+  "errAccountLinked": {
+    "message": "This email belongs to a Wasl account that signs in another way, such as Google. That sign-in is not available in this panel yet.",
+    "description": "Error"
+  },
+  "errFeatureOff": {
+    "message": "This server does not offer that.",
+    "description": "Error"
+  },
+  "errNotConnected": {
+    "message": "Not connected to Wasl. Sign in or continue as a guest.",
+    "description": "Error"
+  },
+  "errInvalidServer": {
+    "message": "Enter an https address, such as https://wasl.sqr.workers.dev. Plain http works only for this computer.",
+    "description": "Error"
+  },
+  "errUnreachable": {
+    "message": "Could not reach Wasl. Check your connection and try again.",
+    "description": "Error"
+  },
+  "errTimeout": {
+    "message": "Wasl took too long to answer. Try again.",
+    "description": "Error"
+  },
+  "errBadResponse": {
+    "message": "Wasl sent an answer this panel could not read.",
+    "description": "Error"
+  },
+  "errIncomplete": {
+    "message": "The answer ended before Wasl finished it. Try again.",
+    "description": "Error"
+  },
+  "errNotAPage": {
+    "message": "Only web pages can be attached. Open a page, then try again.",
+    "description": "Notice"
+  },
+  "errPageUnreadable": {
+    "message": "Sadim could not read this page. Reload it, then try again.",
+    "description": "Error"
+  },
+  "errUnknown": {
+    "message": "Something went wrong with Wasl.",
+    "description": "Error"
+  },
+  "preview": {
+    "message": "Preview",
+    "description": "Disclosure: the attached text"
+  },
+  "menuSummarise": {
+    "message": "Summarise this page",
+    "description": "Context menu item, under Wasl"
+  },
+  "menuAskPage": {
+    "message": "Ask about this page",
+    "description": "Context menu item, under Wasl"
+  },
+  "menuExplain": {
+    "message": "Explain the selection",
+    "description": "Context menu item on selected text, under Wasl"
+  },
+  "menuTranslate": {
+    "message": "Translate the selection",
+    "description": "Context menu item on selected text, under Wasl"
+  },
+  "promptSummarise": {
+    "message": "Summarise this page.",
+    "description": "Sent with the page when the user picks Summarise"
+  },
+  "promptExplain": {
+    "message": "Explain the selected text.",
+    "description": "Sent with the selection when the user picks Explain"
+  },
+  "promptTranslate": {
+    "message": "Translate the selected text into English, or into Arabic if it is in English.",
+    "description": "Sent with the selection when the user picks Translate"
+  },
+  "attachedSelection": {
+    "message": "Selected text",
+    "description": "Chip label"
+  },
+  "sentPage": {
+    "message": "Page sent",
+    "description": "Above a message that went with the page"
+  },
+  "sentSelection": {
+    "message": "Selection sent",
+    "description": "Above a message that went with selected text"
+  },
+  "errNoSelection": {
+    "message": "Select text on the page first. To translate a whole page, choose Translate page in the main menu.",
+    "description": "Notice"
+  }
+}

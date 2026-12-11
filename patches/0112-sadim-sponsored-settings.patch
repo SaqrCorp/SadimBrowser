@@ -1,0 +1,63 @@
+--- a/browser/extensions/newtab/lib/AboutPreferences.sys.mjs
++++ b/browser/extensions/newtab/lib/AboutPreferences.sys.mjs
+@@ -22,6 +22,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
+     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
+   HomePage: "resource:///modules/HomePage.sys.mjs",
+   Management: "resource://gre/modules/Extension.sys.mjs",
++  SadimSponsored: "resource://newtab/lib/SadimSponsored.sys.mjs",
+ });
+ 
+ const DEFAULT_HOMEPAGE_URL = "about:home";
+@@ -1439,6 +1440,8 @@ export class AboutPreferences {
+       id: "sponsoredShortcuts",
+       pref: "browser.newtabpage.activity-stream.showSponsoredTopSites",
+       deps: ["topsitesEnabled"],
++      // Sadim: shown only once a sponsored list is set up.
++      visible: () => lazy.SadimSponsored.configured,
+       disabled: ({ topsitesEnabled }) => !topsitesEnabled.value,
+     });
+     Preferences.addSetting({
+@@ -1608,38 +1611,14 @@ export class AboutPreferences {
+             },
+           ],
+         },
++        // Sadim: one switch for Sadim's sponsored shortcut, in place of
++        // Mozilla's "Support Firefox" group and its link to Mozilla's page.
+         {
+-          id: "supportFirefox",
++          id: "sponsoredShortcuts",
++          // Firefox's subcategory, so its deep link still lands here.
+           subcategory: "support-firefox",
+-          l10nId: "home-prefs-support-firefox-header-srd",
++          l10nId: "sadim-sponsored-settings",
+           control: "moz-toggle",
+-          items: [
+-            {
+-              id: "sponsoredShortcuts",
+-              l10nId: "home-prefs-shortcuts-by-option-sponsored-srd",
+-            },
+-            {
+-              id: "sponsoredStories",
+-              l10nId: "home-prefs-recommended-by-option-sponsored-stories-srd",
+-            },
+-            {
+-              id: "supportFirefoxPromo",
+-              l10nId: "home-prefs-mission-message2",
+-              control: "moz-promo",
+-              options: [
+-                {
+-                  control: "a",
+-                  l10nId: "home-prefs-mission-message-learn-more-link-srd",
+-                  slot: "support-link",
+-                  controlAttrs: {
+-                    is: "moz-support-link",
+-                    "support-page": "sponsor-privacy",
+-                    "utm-content": "inproduct",
+-                  },
+-                },
+-              ],
+-            },
+-          ],
+         },
+         {
+           id: "recentActivity",

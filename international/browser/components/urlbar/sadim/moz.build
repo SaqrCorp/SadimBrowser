@@ -1,0 +1,13 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Sadim's Franco-Arabic help in the address bar (international/ in
+# SadimBrowser), copied here by scripts/apply.sh and listed in
+# browser/components/urlbar/moz.build by patches/0133-sadim-franco-arabic.patch.
+
+MOZ_SRC_FILES += [
+    "Arabizi.sys.mjs",
+    "ArabiziWords.sys.mjs",
+    "UrlbarProviderArabizi.sys.mjs",
+]

@@ -1,0 +1,20 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- The Wasl mark at rest, copied from SaqrCorp/Wasl apps/web/src/components/WaslMark.tsx (BUBBLE, EYES) and
+     styles/character.css (its mark-line and gold colours). Never redrawn: change it there first. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 90 52" width="16" height="16">
+  <style>
+    .line { fill: none; stroke: #b38327; stroke-width: 6.4; }
+    .eye { fill: #daa842; }
+    @media (prefers-color-scheme: dark) { .line { stroke: #c99636; } }
+  </style>
+  <defs>
+    <clipPath id="bubble">
+      <path d="M13.115 1A1 1 0 0 1 14.115 0H86.4A1 1 0 0 1 87.4 1V48.6A1 1 0 0 1 86.4 49.6H1.173C.161 49.6-.211 48.27.654 47.745L12.634 40.468C12.933 40.287 13.115 39.963 13.115 39.613Z"/>
+    </clipPath>
+  </defs>
+  <path class="line" clip-path="url(#bubble)" d="M13.115 1A1 1 0 0 1 14.115 0H86.4A1 1 0 0 1 87.4 1V48.6A1 1 0 0 1 86.4 49.6H1.173C.161 49.6-.211 48.27.654 47.745L12.634 40.468C12.933 40.287 13.115 39.963 13.115 39.613Z"/>
+  <rect class="eye" x="32.1" y="9.7" width="10.8" height="24.2" rx="2.2"/>
+  <rect class="eye" x="67.8" y="9.7" width="10.8" height="24.2" rx="2.2"/>
+</svg>

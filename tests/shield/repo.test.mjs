@@ -1,0 +1,196 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// SShield's strings, preferences and wiring, read from the repository.
+// Run: node --test tests/shield/*.test.mjs
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+
+const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+const exists = path => existsSync(new URL(`../../${path}`, import.meta.url));
+
+function ftlIds(text) {
+  return [...text.matchAll(/^(-?[a-z][a-z0-9-]*)\s*=/gm)].map(m => m[1]);
+}
+
+function messageIds(text) {
+  return ftlIds(text).filter(id => !id.startsWith("-"));
+}
+
+function variables(text) {
+  return [...new Set([...text.matchAll(/\{ *\$([a-zA-Z]+)/g)].map(m => m[1]))].sort();
+}
+
+test("every string exists in English and Arabic, and Arabic is Arabic", () => {
+  const en = read("components/sadimshield/locales/en-US/shield.ftl");
+  const ar = read("components/sadimshield/locales/ar/shield.ftl");
+  assert.deepEqual(ftlIds(ar), ftlIds(en));
+  // Messages, and one term: the feature's name.
+  assert.deepEqual(ftlIds(en).filter(id => id.startsWith("-")), ["-sshield-brand"]);
+  assert.ok(messageIds(en).every(id => id.startsWith("sadim-shield-")));
+  assert.deepEqual(variables(ar), variables(en));
+  for (const id of messageIds(ar)) {
+    const block = ar.split(new RegExp(`^${id}\\s*=`, "m"))[1].split(/^\S/m)[0];
+    // A bare number is formatted by locale, and the name alone is the Latin
+    // name, so neither has Arabic words.
+    if (!["{ $count }", "{ -sshield-brand }"].includes(block.trim())) {
+      assert.match(block, /[\u0600-\u06FF]/, `${id} has Arabic text`);
+    }
+  }
+  for (const attr of [".label", ".description", ".tooltiptext", ".title", ".message"]) {
+    assert.equal(ar.split(attr).length, en.split(attr).length, attr);
+  }
+  // Sadim's words: «تبويب» for a tab, «التتبع» for tracking. The name is the Latin
+  // SShield in every language, isolated in Arabic, never translated (owner, 2026-12-11).
+  assert.match(en, /^-sshield-brand = SShield$/m);
+  assert.match(ar, /^-sshield-brand = \{ "\\u2068" \}SShield\{ "\\u2069" \}$/m);
+  for (const text of [en, ar]) {
+    assert.doesNotMatch(text.replace(/^#.*$/gm, ""), /(?<![A-Za-z-])Shield\b|الدرع|الحماية|درع/);
+  }
+  assert.doesNotMatch(ar, /لسان|ألسن/);
+  assert.doesNotMatch(ar, /تعقب|تعقّب|الملاحقة/);
+  assert.match(ar, /^sadim-shield-header = \{ -sshield-brand \}$/m);
+});
+
+test("every string is used, and every string the code asks for exists", () => {
+  const ids = messageIds(read("components/sadimshield/locales/en-US/shield.ftl"));
+  const code = [
+    "components/sadimshield/content/panel.js",
+    "components/sadimshield/content/settings.mjs",
+    "components/sadimshield/SadimShield.sys.mjs",
+    // The exceptions dialog's entry is in the patch to permissions.js.
+    "patches/0160-sadim-shield.patch",
+  ]
+    .map(read)
+    .join("\n");
+  for (const id of ids) {
+    // The panel builds the category ids from the category names.
+    const built = id.startsWith("sadim-shield-category-") && code.includes("sadim-shield-category-${c}");
+    assert.ok(built || code.includes(`"${id}"`), `${id} is used`);
+  }
+  const asked = [
+    ...code.matchAll(/(?:data-l10n-id=\\?"|l10nId: "|setAttributes\([^,]+, "|"l10n-id": "|_note\(")(sadim-shield-[a-z0-9-]+)/g),
+  ]
+    .map(m => m[1])
+    .filter(id => !id.endsWith("-"));
+  assert.ok(asked.length > 10);
+  for (const id of asked) {
+    assert.ok(ids.includes(id), `${id} exists`);
+  }
+});
+
+function prefs() {
+  const values = {};
+  for (const m of read("settings/prefs.js").matchAll(/^pref\("([^"]+)",\s*(.+?)(?:,\s*(?:locked|sticky))?\);/gm)) {
+    values[m[1]] = JSON.parse(m[2]);
+  }
+  return values;
+}
+
+test("SShield is on at Standard and talks only to Sadim's server", () => {
+  const p = prefs();
+  assert.equal(p["sadim.shield.enabled"], true);
+  assert.equal(p["sadim.shield.level"], "standard");
+  assert.equal(p["sadim.shield.server"], "https://sadimbrowser.sqr.workers.dev/shield/");
+  assert.equal(p["sadim.shield.testKey"], false, "the TEST key is for test profiles only");
+  assert.ok(p["sadim.shield.checkHours"] >= 1);
+  assert.ok(p["sadim.shield.emergencyMinutes"] >= 15);
+});
+
+test("the module's preference names match prefs.js", () => {
+  const module = read("components/sadimshield/SadimShield.sys.mjs");
+  const p = prefs();
+  for (const m of module.matchAll(/"(sadim\.shield\.[A-Za-z.]+)"/g)) {
+    // The bucket is chosen per profile, not shipped.
+    if (m[1] != "sadim.shield.bucket") {
+      assert.ok(m[1] in p, m[1]);
+    }
+  }
+});
+
+test("no build ships a pinned key it was not given", () => {
+  const rules = read("components/sadimshield/SadimShieldRules.sys.mjs");
+  // The owner pins the production key (docs/SHIELD.md 6.2); until then a
+  // build verifies nothing, so it fetches nothing.
+  assert.match(rules, /export const PINNED_KEYS = Object\.freeze\(\[\]\);/);
+});
+
+test("a release build never accepts the TEST key", () => {
+  // Its private half is public (docs/SECURITY.md R8.2), so the preference
+  // alone must not turn it on in a release.
+  const shield = read("components/sadimshield/SadimShield.sys.mjs");
+  assert.match(
+    shield,
+    /testKey:\s*AppConstants\.MOZ_UPDATE_CHANNEL != "release" &&\s*Services\.prefs\.getBoolPref\(PREFS\.testKey, false\)/
+  );
+  assert.doesNotMatch(read("components/sadimshield/SadimShieldBundle.sys.mjs"), /getBoolPref|sadim\.shield\.testKey/);
+});
+
+test("the site panel no longer sends people to an add-on store", () => {
+  const panel = read("privacy/chrome/sitePanel.js");
+  assert.doesNotMatch(panel, /addons\.mozilla\.org|ADDON_URL|sadim-site-adblock/);
+  for (const locale of ["en-US", "ar"]) {
+    assert.doesNotMatch(read(`privacy/locales/${locale}/privacy.ftl`), /sadim-privacy-adblock/, locale);
+  }
+});
+
+test("public strings name no other browser or blocker", () => {
+  for (const file of [
+    "components/sadimshield/locales/en-US/shield.ftl",
+    "components/sadimshield/locales/ar/shield.ftl",
+  ]) {
+    // The licence header names Mozilla; the strings must not.
+    const strings = read(file).replace(/^#.*$/gm, "");
+    assert.doesNotMatch(strings, /uBlock|AdGuard|Brave|Chrome|Firefox|Mozilla|Ghostery/i, file);
+  }
+  const sources = JSON.parse(read("shield/sources.json")).lists;
+  for (const s of sources) {
+    assert.doesNotMatch(s.title, /uBlock|uBO/i, s.id);
+  }
+});
+
+test("no em or en dashes in what SShield adds", () => {
+  const files = [];
+  const walk = dir => {
+    for (const entry of readdirSync(new URL(`../../${dir}/`, import.meta.url), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (entry.name != "target") {
+          walk(path);
+        }
+      } else if (!/\.lock$/.test(entry.name)) {
+        files.push(path);
+      }
+    }
+  };
+  walk("components/sadimshield");
+  walk("shield");
+  walk("tests/shield");
+  for (const extra of ["docs/SHIELD.md", "patches/0160-sadim-shield.patch"]) {
+    if (exists(extra)) {
+      files.push(extra);
+    }
+  }
+  for (const file of files) {
+    assert.doesNotMatch(read(file), /[\u2013\u2014]/, file);
+  }
+});
+
+test("the component is wired into the build", () => {
+  const build = read("components/sadimshield/moz.build");
+  for (const file of readdirSync(new URL("../../components/sadimshield/", import.meta.url))) {
+    if (file.endsWith(".sys.mjs")) {
+      assert.ok(build.includes(`"${file}"`), file);
+    }
+  }
+  const jar = read("components/sadimshield/jar.mn");
+  for (const file of readdirSync(new URL("../../components/sadimshield/content/", import.meta.url))) {
+    assert.ok(jar.includes(`content/${file}`), file);
+  }
+  const manifest = read("components/sadimshield/sadimshield.manifest");
+  assert.match(manifest, /browser-before-ui-startup/);
+  assert.match(manifest, /browser-quit-application-granted/);
+});

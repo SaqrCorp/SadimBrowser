@@ -1,0 +1,51 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -82,6 +82,7 @@ DIRS += [
+ ]
+ 
+ DIRS += ["build"]
++DIRS += ["sadimperformance"]
+ 
+ if CONFIG["MOZ_SELECTABLE_PROFILES"]:
+     DIRS += ["profiles"]
+--- a/browser/components/preferences/config/tabs-browsing.mjs
++++ b/browser/components/preferences/config/tabs-browsing.mjs
+@@ -4,6 +4,7 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++import { SadimPerformanceSettingItems } from "chrome://browser/content/sadimperformance/settings.mjs";
+ 
+ const XPCOMUtils = ChromeUtils.importESModule(
+   "resource://gre/modules/XPCOMUtils.sys.mjs"
+@@ -761,6 +762,7 @@ SettingGroupManager.registerGroups({
+         id: "allowHWAccel",
+         l10nId: "performance-allow-hw-accel",
+       },
++      ...SadimPerformanceSettingItems,
+     ],
+   },
+   recommendations: {
+--- a/browser/components/preferences/dialogs/permissions.js
++++ b/browser/components/preferences/dialogs/permissions.js
+@@ -53,6 +53,10 @@ const permissionExceptionsL10n = {
+     window: "ip-protection-exceptions-dialog-window",
+     description: "ip-protection-exclusions-desc",
+   },
++  "sadim-unload": {
++    window: "sadim-memory-saver-exceptions-window",
++    description: "sadim-memory-saver-exceptions-desc",
++  },
+ };
+ 
+ function Permission(principal, type, capability) {
+--- a/browser/components/preferences/dialogs/permissions.xhtml
++++ b/browser/components/preferences/dialogs/permissions.xhtml
+@@ -37,6 +37,7 @@
+         href="browser/preferences/permissions.ftl"
+       />
+       <html:link rel="localization" href="browser/ipProtection.ftl" />
++      <html:link rel="localization" href="browser/sadim/performance.ftl" />
+     </linkset>
+ 
+     <script src="chrome://browser/content/preferences/dialogs/permissions.js" />

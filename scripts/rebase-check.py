@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Check that Sadim's files still fit an extracted Firefox source tree.
+
+scripts/rebase.sh runs this after fetching a new ESR version. scripts/apply.sh
+stops at the first problem; this collects every problem first, so one run
+lists all the work a rebase needs:
+
+1. patches/README.md has a reason for every patch (scripts/check-patches.py).
+2. Every patch applies, in name order, on a copy of the files it touches.
+   Fuzz is a warning: patch accepts it, but the patch should be refreshed.
+3. Every theme/ icon replaces a file Firefox still has, and no theme/**/sadim/
+   file collides with a new Firefox file (both whole-file copies).
+4. Every l10n/ overlay file has its original, every message id in it still
+   exists, and Mozilla's Arabic has no unknown form of «لسان». A file under a
+   sadim/ folder is Sadim's own and has no original. An Arabic message may be
+   one Mozilla's Arabic has not translated yet: it is fine when the en-US
+   original has it, after Sadim's patches (scripts/apply-l10n.py adds it the
+   same way).
+5. Every preference name in settings/prefs.js is still read, by Firefox's
+   source or by Sadim's own code (a warning: a renamed pref silently does
+   nothing).
+6. Mozilla's unofficial branding, the base of Sadim's, still exists; the files
+   in it that Sadim does not replace are listed.
+7. scripts/apply.sh itself runs on the tree (the authority; it changes the
+   tree, so it runs last).
+
+Usage: rebase-check.py <firefox-source> [--report FILE] [--title TEXT]
+       [--platform linux-x86_64]
+Exit status: 0 when nothing failed (warnings allowed), 1 otherwise.
+"""
+
+import argparse
+import importlib.util
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def plural(n, word):
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def load(name):
+    """Import one of the dash-named scripts next to this one."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), REPO / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class Report:
+    def __init__(self):
+        self.rows = []  # (check, status, detail)
+        self.notes = []  # (title, text) shown below the table
+
+    def add(self, check, status, detail="", note=None):
+        self.rows.append((check, status, detail))
+        if note:
+            self.notes.append((check, note.strip()))
+
+    def count(self, status):
+        return sum(1 for r in self.rows if r[1] == status)
+
+    def markdown(self, title):
+        failed, warned, passed = self.count("fail"), self.count("warn"), self.count("pass")
+        if failed:
+            verdict = f"**{failed} failed**, {plural(warned, 'warning')}, {passed} passed."
+        elif warned:
+            verdict = f"**Applies**, with {plural(warned, 'warning')}; {passed} passed."
+        else:
+            verdict = f"**Applies cleanly**: all {passed} checks passed."
+        out = [f"## {title}", "", verdict, "", "| Check | Result | Detail |", "| --- | --- | --- |"]
+        label = {"pass": "pass", "warn": "warning", "fail": "FAIL", "info": "info"}
+        for check, status, detail in self.rows:
+            out.append(f"| {check} | {label[status]} | {detail.replace('|', '/')} |")
+        for check, text in self.notes:
+            out += ["", f"<details><summary>{check}</summary>", "", "```text", text, "```", "", "</details>"]
+        return "\n".join(out) + "\n"
+
+
+def check_readme(report):
+    found, files = load("check-patches").problems()
+    if found:
+        report.add("patches/README.md", "fail", plural(len(found), "problem"), "\n".join(found))
+    else:
+        report.add("patches/README.md", "pass", f"a reason for each of {len(files)} patches")
+
+
+def patch_targets(text):
+    paths = set()
+    for line in text.splitlines():
+        m = re.match(r"^(?:---|\+\+\+) (?:a|b)/(\S+)", line)
+        if m:
+            paths.add(m.group(1))
+    return paths
+
+
+def check_patches(src, report, scratch):
+    """Apply every patch in order on a scratch copy of the files it touches.
+
+    The scratch copy stays for check_l10n: patches add en-US strings."""
+    patches = sorted((REPO / "patches").glob("*.patch"))
+    for p in patches:
+        for rel in patch_targets(p.read_text(encoding="utf-8", errors="replace")):
+            if (src / rel).is_file():
+                (scratch / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src / rel, scratch / rel)
+    for p in patches:
+        run = subprocess.run(
+            ["patch", "--directory", str(scratch), "--strip=1", "--forward", "--batch", "--input", str(p)],
+            capture_output=True, text=True)
+        out = (run.stdout + run.stderr).strip()
+        fuzz = re.findall(r"with fuzz (\d+)", out)
+        offsets = re.findall(r"offset (-?\d+) lines?", out)
+        name = f"`patches/{p.name}`"
+        if run.returncode != 0:
+            failed = re.findall(r"Hunk #\d+ FAILED at \d+", out)
+            missing = re.findall(r"can't find file to patch", out)
+            if "Reversed (or previously applied)" in out:
+                detail = "already applied: is this tree patched?"
+            else:
+                detail = ", ".join(failed) or ("a file it patches is gone" if missing else "does not apply")
+            report.add(name, "fail", detail, out)
+        elif fuzz:
+            report.add(name, "warn", f"applies with fuzz {max(map(int, fuzz))}; refresh it", out)
+        elif offsets:
+            report.add(name, "pass", f"applies, {plural(len(offsets), 'hunk')} moved")
+        else:
+            report.add(name, "pass", "applies")
+
+
+def check_theme(src, report):
+    theme = REPO / "theme"
+    icons = sorted(f for f in theme.rglob("*.svg") if "sadim" not in f.relative_to(theme).parts)
+    own = sorted(f for f in theme.rglob("*") if f.is_file() and "sadim" in f.relative_to(theme).parts)
+    gone = [str(f.relative_to(theme)) for f in icons if not (src / f.relative_to(theme)).is_file()]
+    if gone:
+        report.add("`theme/` icons", "fail", f"{len(gone)} of {len(icons)} target files are gone",
+                   "Firefox renamed or removed these; find the new path and update scripts/sync-icons.mjs:\n"
+                   + "\n".join(gone))
+    else:
+        report.add("`theme/` icons", "pass", f"all {len(icons)} replace a file Firefox still has")
+    taken = [str(f.relative_to(theme)) for f in own if (src / f.relative_to(theme)).exists()]
+    if taken:
+        report.add("`theme/**/sadim/`", "fail", f"{plural(len(taken), 'file')} would overwrite a new Firefox file", "\n".join(taken))
+    else:
+        report.add("`theme/**/sadim/`", "pass", f"{len(own)} new files, none taken by Firefox")
+
+
+def check_l10n(src, report, scratch, base=REPO / "l10n"):
+    tool = load("apply-l10n")
+    l10n_root = src / "l10n-base"
+
+    def ids_of(path):
+        return tool.entries(path.read_text(encoding="utf-8").splitlines()) if path.is_file() else {}
+
+    def english(rel):
+        """The en-US original after Sadim's patches: the scratch copy when a patch touched it."""
+        path = tool.target_for(src, l10n_root, "en-US", rel)
+        patched = scratch / path.relative_to(src)
+        return patched if patched.is_file() else path
+
+    def shown(path):
+        return str(path.relative_to(scratch if path.is_relative_to(scratch) else src))
+
+    for locale_dir in sorted(p for p in base.iterdir() if p.is_dir()):
+        locale = locale_dir.name
+        problems, ids = [], 0
+        if locale != "en-US" and not (l10n_root / locale).is_dir():
+            report.add(f"`l10n/{locale}/`", "fail", "Mozilla's translation was not fetched",
+                       f"run scripts/fetch-l10n.sh <source> {locale}")
+            continue
+        own = 0
+        for overlay in sorted(locale_dir.rglob("*.ftl")):
+            rel = overlay.relative_to(locale_dir)
+            if "sadim" in rel.parts:
+                own += 1  # Sadim's own file, copied whole (scripts/apply-l10n.py)
+                continue
+            target = tool.target_for(src, l10n_root, locale, rel)
+            en = english(rel)
+            # en-US: the patched original. Another locale: its translation, or
+            # the en-US original for a message not translated yet.
+            originals = [en] if locale == "en-US" else [target, en]
+            if not any(o.is_file() for o in originals):
+                problems.append(f"{rel}: no original at {target.relative_to(src)}")
+                continue
+            have = {ident for o in originals for ident in ids_of(o)}
+            for ident in tool.entries(overlay.read_text(encoding="utf-8").splitlines()):
+                ids += 1
+                if ident not in have:
+                    problems.append(f"{rel}: '{ident}' is no longer in {' or '.join(shown(o) for o in originals)}")
+        if problems:
+            report.add(f"`l10n/{locale}/`", "fail", f"{plural(len(problems), 'original')} gone",
+                       "Mozilla renamed or removed these strings; move the overlay to the new id:\n"
+                       + "\n".join(problems))
+        else:
+            mine = f", and {plural(own, 'file')} of Sadim's own" if own else ""
+            report.add(f"`l10n/{locale}/`", "pass", f"{ids} messages, each still in Firefox{mine}")
+        if locale == "ar":
+            unknown = set()
+            for path in sorted((l10n_root / locale).rglob("*.ftl")):
+                for word in tool.TAB_WORD.findall(path.read_text(encoding="utf-8")):
+                    if tool.tab_word(word) is None:
+                        unknown.add(word)
+            if unknown:
+                report.add("Arabic «تبويب»", "fail", f"{plural(len(unknown), 'unknown form')} of «لسان»",
+                           "Add each form to scripts/apply-l10n.py after a native reading:\n"
+                           + " ".join(sorted(unknown)))
+            else:
+                report.add("Arabic «تبويب»", "pass", "every form of «لسان» is known")
+
+
+# Sadim's own code, which reads Sadim's prefs. settings/ only sets them.
+OWN_CODE = ("arcimport", "components", "extensions", "features", "homepage", "international", "newtab",
+            "packaging", "patches", "privacy", "search", "sponsored", "tabs", "theme", "updates", "vpn")
+# Prefs Firefox reads by a name it builds: the name matches when the template is in the source.
+BUILT_NAMES = {r"browser\.migrate\.[\w-]+\.enabled": "browser.migrate.${key}.enabled"}
+CODE_FILES = ("js", "mjs", "jsm", "yaml", "cpp", "h", "rs", "py", "toml", "json", "xhtml", "html", "inc", "css",
+              "patch")
+
+
+def grep_names(names, roots, excludes=()):
+    roots = [str(r) for r in roots if r.exists()]
+    if not names or not roots:
+        return set()
+    with tempfile.NamedTemporaryFile("w", suffix=".txt") as pattern:
+        pattern.write("\n".join(names) + "\n")
+        pattern.flush()
+        run = subprocess.run(["grep", "-rhoF", *[f"--include=*.{ext}" for ext in CODE_FILES],
+                              *[f"--exclude-dir={d}" for d in excludes], "-f", pattern.name, *roots],
+                             capture_output=True, text=True)
+    return set(run.stdout.split())
+
+
+def check_prefs(src, report, prefs=REPO / "settings/prefs.js", own=None):
+    names = sorted(set(re.findall(r'^\s*pref\("([^"]+)"', prefs.read_text(encoding="utf-8"), re.M)))
+    templates = sorted(set(BUILT_NAMES.values()))
+    firefox = grep_names(names + templates, [src], ("l10n-base", "obj-sadim", "sadim"))
+    for name_re, template in BUILT_NAMES.items():
+        if template in firefox:
+            firefox |= {n for n in names if re.fullmatch(name_re, n)}
+    rest = [n for n in names if n not in firefox]
+    sadim = grep_names(rest, own if own is not None else [REPO / d for d in OWN_CODE])
+    missing = [n for n in rest if n not in sadim]
+    found = f"{len(names) - len(rest)} read by Firefox, {len(rest) - len(missing)} by Sadim's own code"
+    if missing:
+        report.add("`settings/prefs.js`", "warn", f"{len(missing)} of {len(names)} names read nowhere; {found}",
+                   "A pref nothing reads does nothing; check each and remove or rename it:\n" + "\n".join(missing))
+    else:
+        report.add("`settings/prefs.js`", "pass", f"all {len(names)} names are read: {found}")
+
+
+def check_branding(src, report):
+    unofficial = src / "browser/branding/unofficial"
+    if not unofficial.is_dir():
+        report.add("Branding base", "fail", "browser/branding/unofficial is gone; scripts/apply.sh copies it")
+        return
+    ours = REPO / "branding/sadim"
+    # Build files stay Mozilla's; the prefs file is written from settings/prefs.js.
+    build_files = {"moz.build", "jar.mn", "Makefile.in", "firefox-branding.js"}
+    kept = sorted(str(f.relative_to(unofficial)) for f in unofficial.rglob("*")
+                  if f.is_file() and f.name not in build_files and not (ours / f.relative_to(unofficial)).exists())
+    if kept:
+        report.add("Branding base", "info", f"{plural(len(kept), 'file')} of Mozilla's unofficial branding kept as is",
+                   "Check none of these is new artwork or a Mozilla name:\n" + "\n".join(kept))
+    else:
+        report.add("Branding base", "pass", "Sadim replaces every file")
+
+
+def run_apply(src, platform, report):
+    run = subprocess.run([str(REPO / "scripts/apply.sh"), str(src), platform], capture_output=True, text=True)
+    out = (run.stdout + run.stderr).strip()
+    tail = "\n".join(out.splitlines()[-25:])
+    if run.returncode == 0:
+        report.add("`scripts/apply.sh`", "pass", f"ran on the tree ({platform})")
+    else:
+        errors = [l for l in out.splitlines() if l.startswith("error") or "FAILED" in l or "Reversed" in l]
+        report.add("`scripts/apply.sh`", "fail", errors[0] if errors else f"exit status {run.returncode}", tail)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src", type=Path)
+    ap.add_argument("--report", type=Path)
+    ap.add_argument("--title", default="Rebase check")
+    ap.add_argument("--platform", default="linux-x86_64")
+    a = ap.parse_args()
+    src = a.src.resolve()
+    report = Report()
+    check_readme(report)
+    with tempfile.TemporaryDirectory() as scratch:
+        scratch = Path(scratch)
+        check_patches(src, report, scratch)
+        check_theme(src, report)
+        check_l10n(src, report, scratch)
+    check_prefs(src, report)
+    check_branding(src, report)
+    run_apply(src, a.platform, report)
+    text = report.markdown(a.title)
+    if a.report:
+        a.report.write_text(text, encoding="utf-8")
+    print(text)
+    sys.exit(1 if report.count("fail") else 0)
+
+
+if __name__ == "__main__":
+    main()

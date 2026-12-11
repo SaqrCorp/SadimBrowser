@@ -1,0 +1,11 @@
+--- a/browser/components/aboutwelcome/content/aboutwelcome.html
++++ b/browser/components/aboutwelcome/content/aboutwelcome.html
+@@ -29,6 +29,8 @@
+     <link rel="localization" href="browser/spotlight.ftl" />
+     <link rel="localization" href="browser/migrationWizard.ftl" />
+     <link rel="localization" href="toolkit/branding/brandings.ftl" />
++    <!-- Sadim: the strings of Sadim's first-run screens. -->
++    <link rel="localization" href="browser/sadim/firstrun.ftl" />
+   </head>
+   <body>
+     <div

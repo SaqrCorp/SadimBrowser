@@ -1,0 +1,14 @@
+--- a/browser/base/content/browser-commands.js
++++ b/browser/base/content/browser-commands.js
+@@ -269,6 +269,11 @@
+             relatedToCurrent,
+             resolveOnNewTabCreated: resolve,
+           };
++          // Sadim: a new tab opens in the window's space (its container), set
++          // by browser/components/sadimtabs/SadimSpaces.sys.mjs.
++          if (gBrowser.sadimSpaceUserContextId) {
++            options.userContextId = gBrowser.sadimSpaceUserContextId;
++          }
+           if (!werePassedURL && searchClipboard) {
+             let clipboard = readFromClipboard();
+             clipboard =

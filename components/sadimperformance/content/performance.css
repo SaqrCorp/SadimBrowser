@@ -1,0 +1,27 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * How an unloaded tab looks. Loaded into every browser window by
+ * SadimPerformance.sys.mjs. Firefox already greys the icon of a tab that was
+ * unloaded (browser.tabs.fadeOutExplicitlyUnloadedTabs, tabs.css), and the
+ * memory saver marks its tabs the same way; Sadim also mutes the title, so
+ * the state reads in the vertical tab list without hovering. Screen readers
+ * hear "Unloaded to save memory" (aria-description). A user theme or high
+ * contrast mode keeps Firefox's look.
+ *
+ * No motion: unloading shows nothing coming or going, so the change is
+ * instant (Sadim's motion rules, owner 2026-12-11). Firefox fades the icon
+ * over 1 s; Chrome and Edge do not fade an inactive tab, so Sadim drops it.
+ */
+
+.tabbrowser-tab .tab-icon-image[pending][discarded] {
+  transition: none;
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) .tabbrowser-tab[pending][discarded]:not([selected]) .tab-label {
+    color: var(--sadim-text-muted, var(--text-color-deemphasized));
+  }
+}

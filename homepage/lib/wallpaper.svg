@@ -1,0 +1,6 @@
+<!-- Sadim's own background for the new tab: one flat deep tone, the Sadim mark's midpoint #535489 at 30% over black
+     (#191929; white text on it is 17.3:1). No mark, no gradient (the mark shows once, plain, above the search box).
+     Shown for "Sadim" and while the picture of the day is not there yet (offline, or the first day). MPL-2.0, Saqr Tech. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <rect width="1920" height="1080" fill="#191929"/>
+</svg>

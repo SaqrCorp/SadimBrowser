@@ -1,0 +1,5 @@
+# Review routing. See .github/GOVERNANCE.md for the maintainer list.
+# The last matching pattern takes precedence.
+
+*                       @iiGreenFOXYT
+/.github/workflows/     @iiGreenFOXYT

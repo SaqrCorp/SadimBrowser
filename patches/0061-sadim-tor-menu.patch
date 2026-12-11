@@ -1,0 +1,62 @@
+Sadim: the "New private window with Tor" command, its key (Alt+Shift+N, Cmd+Option+N
+on macOS), the File menu and app menu items, and the strings' Fluent file.
+Reason in patches/README.md.
+
+--- a/browser/base/content/browser-sets.inc.xhtml
++++ b/browser/base/content/browser-sets.inc.xhtml
+@@ -108,6 +108,7 @@
+     <command id="Tools:ClassicWindow" />
+     <command id="Tools:Sanitize" />
+     <command id="Tools:PrivateBrowsing" />
++    <command id="Tools:SadimTorWindow" />
+     <command id="Browser:Screenshot" />
+     <command id="History:UndoCloseTab" data-l10n-args='{"tabCount": 1}' />
+     <command id="History:UndoCloseWindow" />
+@@ -344,6 +345,11 @@
+ 
+     <key id="key_privatebrowsing" command="Tools:PrivateBrowsing" data-l10n-id="private-browsing-shortcut"
+          modifiers="accel,shift" reserved="true"/>
++#ifdef XP_MACOSX
++    <key id="key_sadimTorWindow" command="Tools:SadimTorWindow" key="N" modifiers="accel,alt"/>
++#else
++    <key id="key_sadimTorWindow" command="Tools:SadimTorWindow" key="N" modifiers="alt,shift"/>
++#endif
+     <key id="key_screenshot" data-l10n-id="screenshot-shortcut" command="Browser:Screenshot" modifiers="accel,shift"/>
+     <key id="key_sanitize" command="Tools:Sanitize" keycode="VK_DELETE" modifiers="accel,shift"/>
+ #ifdef XP_MACOSX
+--- a/browser/base/content/browser-menubar.inc.xhtml
++++ b/browser/base/content/browser-menubar.inc.xhtml
+@@ -25,6 +25,9 @@
+                 <menuitem id="menu_newPrivateWindow"
+                           command="Tools:PrivateBrowsing"
+                           key="key_privatebrowsing" data-l10n-id="menu-file-new-private-window"/>
++                <menuitem id="menu_newSadimTorWindow"
++                          command="Tools:SadimTorWindow"
++                          key="key_sadimTorWindow" data-l10n-id="sadim-tor-menu-new-window"/>
+                 <menuitem id="menu_openLocation"
+                           hidden="true"
+                           command="Browser:OpenLocation"
+--- a/browser/base/content/appmenu-viewcache.inc.xhtml
++++ b/browser/base/content/appmenu-viewcache.inc.xhtml
+@@ -67,6 +67,11 @@
+                      data-l10n-id="appmenuitem-new-private-window"
+                      key="key_privatebrowsing"
+                      command="Tools:PrivateBrowsing"/>
++      <toolbarbutton id="appMenu-new-sadim-tor-window-button"
++                     class="subviewbutton"
++                     data-l10n-id="sadim-tor-appmenu-new-window"
++                     key="key_sadimTorWindow"
++                     command="Tools:SadimTorWindow"/>
+       <toolbarseparator/>
+       <toolbarbutton id="appMenu-bookmarks-button"
+                      class="subviewbutton subviewbutton-nav"
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -89,6 +89,7 @@
+   <link rel="localization" href="browser/sidebar.ftl"/>
+   <link rel="localization" href="browser/syncedTabs.ftl"/>
+   <link rel="localization" href="browser/profiles.ftl"/>
++  <link rel="localization" href="browser/sadimTor.ftl"/>
+   <!-- Untranslated FTL files -->
+   <link rel="localization" href="preview/credentialChooser.ftl" />
+   <link rel="localization" href="preview/enUS-searchFeatures.ftl" />

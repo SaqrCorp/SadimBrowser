@@ -1,0 +1,98 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The site panel (Firefox's trust panel) in Sadim: a Saqr Icons shield in place of Mozilla's fox mascot, the
+ * coloured card flattened into plain rows on the panel's own surface, and the "This site" section that
+ * privacy/chrome/sitePanel.js adds. Spacing is Firefox's panel spacing (--panel-menuitem-*), so every row lines up
+ * with the tracking protection switch and the subview buttons. Loaded into each browser window by that script;
+ * packaged by patches/0080-sadim-privacy-panel.patch. Logical properties only, so the panel mirrors in Arabic.
+ */
+
+/* The mascot is a Mozilla mark: replaced in every theme, high contrast included. */
+:root #trustpanel-popup[tracking-protection] {
+  --trustpanel-image-legacy: url(chrome://browser/skin/sadim/privacy/shield-check.svg);
+  --sadim-shield-color: var(--sadim-accent, AccentColor);
+}
+
+:root #trustpanel-popup[tracking-protection="disabled"] {
+  --trustpanel-image-legacy: url(chrome://browser/skin/sadim/privacy/shield-off.svg);
+  --sadim-shield-color: var(--sadim-text-muted, CanvasText);
+}
+
+:root #trustpanel-popup[tracking-protection="warning"] {
+  --trustpanel-image-legacy: url(chrome://browser/skin/sadim/privacy/triangle-exclamation-point.svg);
+  --sadim-shield-color: var(--sadim-danger, CanvasText);
+}
+
+:root #trustpanel-graphic-image-legacy {
+  width: 24px;
+  height: 24px;
+  margin-inline-end: var(--space-medium);
+  -moz-context-properties: fill, fill-opacity;
+  fill: var(--sadim-shield-color);
+}
+
+/* No card: no fill, border, radius or inset box, in every theme. The shield and the words carry the state. */
+:root #trustpanel-graphic-section {
+  background: none;
+  border: none;
+  border-radius: 0;
+  margin-block: var(--space-small) 0;
+  margin-inline: var(--panel-menuitem-margin-inline);
+  padding-block: var(--space-small);
+  padding-inline: var(--panel-menuitem-padding-inline);
+}
+
+:root #trustpanel-graphic-section .trustpanel-graphic-inner {
+  background: none;
+  border: none;
+  border-radius: 0;
+  margin: var(--space-medium) 0 0;
+  padding: 0;
+}
+
+:root #trustpanel-graphic-section-text > :is(label, description) {
+  margin-inline: 0;
+}
+
+#sadim-site-section {
+  gap: var(--space-medium);
+  margin-block: var(--space-large);
+  margin-inline: var(--panel-menuitem-margin-inline);
+  padding-inline: var(--panel-menuitem-padding-inline);
+
+  &[hidden] {
+    display: none;
+  }
+
+  > .trustpanel-header {
+    margin: 0;
+  }
+}
+
+#sadim-site-separator[hidden],
+#trustpanel-graphic-section[hidden] + #sadim-header-separator {
+  display: none;
+}
+
+#sadim-site-actions[hidden] {
+  display: none;
+}
+
+#sadim-site-permissions[disabled] {
+  color: var(--text-color-deemphasized);
+  opacity: 1;
+}
+
+#sadim-site-status {
+  margin-block: 0 var(--space-small);
+  margin-inline: var(--panel-menuitem-margin-inline);
+  padding-inline: var(--panel-menuitem-padding-inline);
+  color: var(--text-color-deemphasized);
+
+  &:empty {
+    display: none;
+  }
+}

@@ -1,0 +1,323 @@
+# Release engineering
+
+How a Sadim release gets from `main` to a running browser, how versions and channels are named, what the builds
+cost, what opens after an update, how crash summaries work, and what is left for later. Status, 2026-12-11:
+everything here is written and tested in CI and locally; nothing is released or deployed. `docs/RELEASING-UPDATES.md`
+is the step-by-step for a release, `docs/DEPLOYMENT.md` for the Worker and the website.
+
+Owner's decisions, 2026-12-11: updates come from GitHub Releases; versions and channels follow twlm-playground's
+scheme; profile-guided and link-time optimisation only in the builds users get, with the cost written down; crash
+reports are opt-in summaries to a Worker, published in this repository; the website is redone to a company standard.
+
+The research behind it, with every source and the date it was opened:
+
+- `docs/research/release-engineering/firefox-release.md` [F]: Firefox's stub installer, the page after an update,
+  partial MARs, how Zen, Floorp, LibreWolf and Waterfox update, the ESR cadence.
+- `docs/research/release-engineering/chromium-release.md` [C]: how Chrome, Edge, Brave, Vivaldi and Opera install,
+  update, sign and show what is new, with measured installer sizes.
+- `docs/research/release-engineering/user-feedback.md` [U]: 71 user complaints and requests about installers,
+  updates, "What's new" pages and download pages, and the 20 rules drawn from them.
+- `docs/research/release-engineering/crash-reports.md` [R]: Firefox ESR 153's crash reporter from the source,
+  Socorro, Crashpad, Brave, Cloudflare's and GitHub's free limits, and Sadim's design.
+
+## 1. The path of a release
+
+```mermaid
+sequenceDiagram
+    participant O as Owner
+    participant R as release.yml
+    participant G as GitHub Releases
+    participant M as main
+    participant P as publish-updates.yml
+    participant S as Sadim
+    O->>R: Run workflow on main, channel beta or release
+    R->>R: build Windows and Linux, sign MARs in the release environment
+    R->>G: draft release with installers, MARs, symbols, release/channels.json
+    O->>G: publish the draft
+    O->>M: pull request copying release/channels.json, reviewed and merged
+    M->>P: push to main
+    P->>G: channel-target.xml files on the updates prerelease
+    S->>G: update check, then the complete MAR
+    S->>S: after the restart, open the update log once (feature releases only)
+```
+
+Nothing on the update path runs code on a server: the update files are static files on the `updates` prerelease, and
+every change to what is offered is a reviewed pull request to `updates/channels.json`. The one exception is the stop
+(section 5), which a dispatch of `publish-updates.yml` does without a review. Dev builds skip the pull request:
+`release.yml` replaces the rolling `dev` prerelease and its update files at once.
+
+## 2. Versions
+
+`version.txt` holds the core version: the ESR version from `upstream.txt` and Sadim's build number of it, `153.9.0.1`
+today. `scripts/sadim-version.py plan --channel <channel>` names each build from it the way Mozilla names its own:
+
+| Channel | Version | Tag | MAR channel ID |
+| --- | --- | --- | --- |
+| `release` | `153.9.0.1` | `v153.9.0.1`; refused if it exists | `sadim-release` |
+| `beta` | `153.9.0.1b<n>` | `v153.9.0.1b<n>`, `n` the next free number | `sadim-beta` |
+| `dev` | `153.9.0.1a1` | `dev`, one rolling prerelease | `sadim-dev` |
+| `test` | `153.9.0.1a0` | none | `sadim-test` |
+
+Firefox orders versions with `nsVersionComparator`, which `sadim-version.py` ports line for line:
+`153.9.0.1a0 < 153.9.0.1a1 < 153.9.0.1b1 < 153.9.0.1 < 153.9.0.2a1`. So a beta install moves on to the final
+release of the same number, and the updater never offers a lower version.
+
+`scripts/apply.sh` writes `sadim/config/version.txt` and `version_display.txt` into the tree
+(`sadim-version.py stamp`), and `mozconfigs/common` names that folder with `--with-version-file-path`. The display
+version ends in `esr` (`153.9.0.1esr`), so the build stays an ESR build (`MOZ_ESR`). The Gecko milestone, the user
+agent's `Firefox/153.0` and add-on compatibility still come from Firefox's own files.
+
+A Sadim-only change raises the last number (`153.9.0.2`); Mozilla's next point release resets it
+(`153.10.0.1`). A rollback is also the next number (section 5).
+
+## 3. Channels
+
+| Channel | Who | Built by | Accepts | Update file |
+| --- | --- | --- | --- | --- |
+| `test` | Reviewers | Pull request and hand builds (`build-windows.yml`, `build-linux.yml`) | `sadim-test` | Always empty: no file is written for it, so a check finds nothing |
+| `dev` | The owner and testers | `release.yml`, channel `dev` | `sadim-dev` | Written by `release.yml` at once |
+| `beta` | People who want a release early | `release.yml`, channel `beta` | `sadim-beta`, `sadim-release` | From `updates/channels.json` |
+| `release` | Everyone | `release.yml`, channel `release` | `sadim-release` | From `updates/channels.json` |
+
+`mozconfigs/common` reads `SADIM_UPDATE_CHANNEL` (default `test`) and sets `--enable-update-channel`,
+`MAR_CHANNEL_ID` and `ACCEPTED_MAR_CHANNEL_IDS` from it, so a release build never applies a dev or beta MAR. A final
+release is recorded in both `beta` and `release`, so a beta install moves on to the release and never stays behind.
+
+UNVERIFIED: no build with `--enable-update-channel=beta` has run, and Firefox's code has conditions on the channel
+name `beta` that were not reviewed for this. The first beta is the test; if it misbehaves, rename the channel
+(`mozconfigs/common`, `updates/channels.json`, `release.yml`, `scripts/sadim-version.py`) before any install exists.
+
+## 4. Update files on GitHub Releases
+
+`patches/0030` compiles this update URL into `application.ini`:
+
+```
+https://github.com/SaqrCorp/SadimBrowser/releases/download/updates/%CHANNEL%-%BUILD_TARGET%.xml
+```
+
+One static file per channel and platform, for example `release-WINNT_x86_64-msvc-x64.xml`, on the prerelease
+tagged `updates`. `scripts/make-update-xml.py manifests` writes them from `updates/channels.json`; a halted channel,
+or one with no release yet, gets `<updates/>`. The MARs, installers and symbols are files on each version's own
+release.
+
+What this costs and what it gives up:
+
+- **No Cloudflare requests.** Update checks no longer touch the `sadimbrowser` Worker, so the account's 100,000
+  Worker requests a day (shared with `wasl`, `saqrtech`, `icons` and soon `nour`) carry only crash summaries and 404
+  pages. Every page of the website is a static asset, which Cloudflare does not count
+  (https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/, opened 2026-12-11).
+- **No per-check logic.** A static file cannot answer differently per install, so there is no staged rollout share and
+  no answer that depends on the client's build. Firefox's update URL carries no per-install value to bucket on anyway
+  ([C] "What Sadim takes"). The stop and the rollback (section 5) do not need one.
+- **Checks.** The timer manager checks when `lastUpdateTime + app.update.interval` has passed, per profile
+  (`toolkit/components/timermanager/UpdateTimerManager.sys.mjs`); Sadim sets 21600 s, 6 hours (`settings/prefs.js`).
+  On Windows the background task also checks while Sadim is closed, every 7 hours (`app.update.background.interval`,
+  `firefox.js:181`). Each check bypasses caches (`LOAD_BYPASS_CACHE`, `UpdateService.sys.mjs:5614`).
+- UNVERIFIED: GitHub's limits on release downloads. GitHub documents no request limit for release assets; at four
+  checks a day per install, a large user base may meet one. If it does, the same files can move to Cloudflare R2 or
+  the Worker's static assets with a new `patches/0030` shipped before the move.
+
+`app.update.url.manual` is `https://sadimbrowser.sqr.workers.dev/download/?lang=%LOCALE%` and
+`app.update.url.details` is `.../update-log/?lang=%LOCALE%`, both static pages on the website.
+
+## 5. Stop and roll back
+
+- **Stop a channel now**: Actions, Publish update files, Run workflow, with `halt` set to the channel (or `all`). Its
+  files become `<updates/>` within a minute, with no review. Then open a pull request that sets `"halt": true` for that
+  channel in `updates/channels.json`, or the next merge that changes it publishes the release again. Dev is stopped
+  the same way.
+- **Roll back** installs already on a bad build: release the last good source as the next build number (`153.9.0.2`
+  after a bad `153.9.0.1`). It is newer, so every install takes it, and profiles never go back to an older version.
+  Never publish an older version, and never roll back past a Mozilla security fix.
+- **Pace**: a release goes to `beta` first and to `release` after 48 hours if nothing is wrong. A release with only
+  Mozilla's fixes goes to `release` at once (owner, 2026-12-10).
+
+User feedback asks for exactly this: a stop that works in minutes, while security releases still go to everyone
+quickly ([U] rule 10; Chrome 79 on Android reached about half of devices before it was halted, [U] 2.14). The beta
+week stands in for Balrog's staged share.
+
+## 6. Update log
+
+What Firefox does (ESR 153.9.0 source, [F] "the page after an update"):
+
+- It opens a page after an update only when the platform version changed (`OVERRIDE_NEW_MSTONE`), once per profile,
+  and only for an update the updater applied (a `succeeded` record). An upgrade made with the full installer opens
+  nothing.
+- The page comes from the update: the update file must carry `actions` containing `showURL` and an `openURL`.
+- The client replaces the first `%OLD_VERSION%` in `openURL` with the version the profile last ran.
+- It is turned off by `startup.homepage_override_nimbus_disable_wnp`, the `OverridePostUpdatePage` policy, and a
+  `browser.startup.homepage_override.mstone` of `ignore`, which the Tor window's profile sets. Sadim keeps
+  `startup.homepage_override_url` empty, so nothing opens without `openURL`.
+
+What users said ([U] rules 15 to 17): show it once, after feature releases only, never after a security point
+release; make it a short changelog with the security fixes linked, not marketing; any walkthrough has three steps at
+most and can be skipped.
+
+What Sadim does:
+
+- `release.yml` adds `openURL` only for a beta or release whose notes are published, `site/releases/<version>.json`
+  with `draft: false`. A release with nothing but Mozilla's security fixes has no notes file and opens nothing. Every
+  release has `detailsURL`, which About links to.
+- The address is `https://sadimbrowser.sqr.workers.dev/update-log/<version>/?from=%OLD_VERSION%`. The page has the
+  version, the date, a line naming the version the reader came from, a summary, at most three steps
+  (`site/lib/releases.mjs`, `MAX_STEPS`) and a link to Mozilla's security advisory for the ESR version. With script
+  the steps show one at a time with Back, Next, the arrow keys and Show all; without script all steps are listed.
+- `[CONFIRM]` An off switch in Settings (rule 15) needs a small patch to Settings, Updates; not built. Until then
+  `browser.startup.homepage_override.mstone` set to `ignore` in `about:config` turns it off.
+- UNVERIFIED: whether the page opens in a window that starts in permanent private browsing mode.
+
+## 7. Installers
+
+Today: the full NSIS installers in English and Arabic and the Windows zip (`build-windows.yml`,
+`scripts/make-installers.sh`), the Linux tar.xz (`build-linux.yml`). The website's Download page lists each file with
+its size and SHA-256, the reader's language first, once a release exists (`site/lib/downloads.mjs`, from the release
+channel's `downloads` in `channels.json`).
+
+**No stub installer now** `[CONFIRM]`. Reasons ([F] "What Sadim takes", [C] "What Sadim takes"):
+
+- Mozilla builds no stub for ESR; its configure builds one only for 32-bit nightly, beta and release
+  (`browser/moz.configure:34` to `37`), so Sadim would need a 32-bit build or a configure patch.
+- Firefox's stub trusts only an Authenticode signer (`CertNameDownload`, `CertIssuerDownload`) and checks no hash.
+  Sadim has no code signing certificate yet (M9, SignPath now that the repository is public).
+- It installs machine-wide with UAC by default and calls product-details.mozilla.org and Mozilla telemetry, all of
+  which a fork must change.
+- Users' complaints about stubs are about proxies, hangs at 0% and hidden full installers ([U] rules 1 and 2); the full
+  installer avoids all three.
+
+The design for later (M9, after signing): a stub of about Firefox's size (508,168 bytes measured for Firefox 162)
+that reads the full installer's address and SHA-256 from a static file, downloads it with the system proxy, checks the
+hash and Sadim's Authenticode signer, and runs it silently with `/S /INI=`, as Floorp's stub does. On any failure it
+shows the reason and a link to the full installer in the same language. No install identifier, no bundled offers
+([U] rules 3 to 6).
+
+Measured sizes for comparison ([C], 2026-12-11): online installers Chrome 13.0 MB, Brave 1.28 MB, Edge 1.99 MB, Opera
+3.56 MB, Vivaldi none; offline Chrome 175 MB, Brave 176 MB, Edge's MSI 296 MB.
+
+## 8. Partial updates: later
+
+Measured: a partial MAR from 153.8.0 to 153.9.0 for win64 is 14,529,754 bytes, 14.9% of the complete MAR, and took
+206 s on 8 vCPU ([F] "maintenance service and partial updates"). Waterfox makes one partial from the previous release
+only. Sadim stays on complete MARs until there are users. A static update file cannot pick a partial by the
+client's build ID, so partials need a second file per previous release or a server; decide when there are users.
+
+## 9. Build cost
+
+Owner's decision, 2026-12-11: profile-guided and link-time optimisation only in the builds users get. Mozilla's Linux
+release builds use both (`build/mozconfig.common`, taskcluster `use-pgo`), so without them Sadim would be slower than
+the Firefox ESR it is built from.
+
+- `mozconfigs/linux-x86_64` sets `MOZ_PGO=1` and `--enable-lto=cross` only when `SADIM_OPTIMIZE` is set.
+  `build-linux.yml` sets it from its `optimize` input, which `release.yml` passes as true for dev, beta and release.
+  Pull request and hand builds leave it off. The sccache keys carry `pgo` or `plain`, so the two never share a cache.
+- The Windows cross-build has neither: Mozilla's PGO needs a profiling run on Windows, which a Linux cross-build
+  cannot do.
+- Debug symbols are made only for dev, beta and release builds (`SADIM_SYMBOLS`), for crash summaries (section 10).
+
+Measured on this repository's CI, `blacksmith-8vcpu-ubuntu-2404` at $0.016 a minute, in the two weeks to 2026-12-11:
+
+| Build | Time | Cost |
+| --- | --- | --- |
+| Linux x64 with PGO and LTO | 2,003 to 2,262 s | $0.53 to $0.60 |
+| Windows x64 cross-build | 554 to 583 s | $0.15 |
+| Whole repository, 2026-11-27 to 2026-12-11 | 325 jobs | $69.44 |
+
+UNVERIFIED: the Linux build time without PGO and LTO; no plain Linux build has run with the current cache keys. A
+PGO build compiles twice and runs a profile in between, so a plain build should take about half; the comment in
+`mozconfigs/linux-x86_64` says "roughly halves" on that reasoning, not on a measurement.
+
+Cadence: Mozilla ships an ESR point release every two weeks in the current period ([F] "ESR point-release cadence";
+ESR 153.10.0 on 2027-01-12 is UNVERIFIED). Sadim ships each within two days (`docs/RELEASING.md`). A release is one
+beta run and one release run of `release.yml`, about $1.50 of builds; a Mozilla-fixes-only release skips the beta.
+Blacksmith gives 3,000 free minutes a month (https://www.blacksmith.sh/pricing, opened 2026-12-11) and has an open
+source programme `[CONFIRM]` apply now that the repository is public.
+
+## 10. Crash reports
+
+Owner's decision, 2026-12-11: crash reports are opt-in, a summary without the memory dump, sent to Sadim only, and
+published as daily counts in this repository. The design and its sources: [R] "Design for Sadim".
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant S as Sadim
+    participant W as sadimbrowser Worker
+    participant D as D1 sadim-crashes
+    participant A as crash-summary.yml
+    participant G as crash-data branch
+    S->>U: crash window or tab crash page, "send" unticked
+    U->>S: ticks send
+    S->>W: POST /crash/submit, the extra part only, allowlisted annotations
+    W->>D: one count per day and stack, no address, no identifier
+    W-->>S: CrashID=bp-random, so the dump is deleted on the device
+    A->>W: GET /crash/aggregate with CRASH_READ_TOKEN, once a day
+    A->>A: name functions from each release's symbols
+    A->>G: commit crashes/YYYY-MM-DD.json
+```
+
+- **The client.** `mozconfigs/common` builds the crash reporter with `--with-crashreporter-url` pointing at
+  `https://sadimbrowser.sqr.workers.dev/crash`. `patches/0035` starts the crash window with "send" unticked, removes
+  its crash ping to Mozilla, and keeps only `SADIM_REPORT_ANNOTATIONS` (`ProductName`, `Vendor`, `Version`,
+  `BuildID`, `ReleaseChannel`, `OS`, `CPUArchitecture`, `ProcessType`, `StackTraces`). `patches/0036` stops the
+  minidump and the memory report from being attached, in the crash window and in the browser's own submitter.
+  `patches/0037` hides the tab crash page's comment box and address checkbox. `settings/prefs.js` leaves every send
+  switch off; `settings/locked-prefs.js` locks the page address and the heap out of reports and turns off Mozilla's
+  on-demand report requests. Strings: `l10n/*/toolkit/crashreporter/` and `l10n/*/browser/browser/aboutTabCrashed.ftl`.
+- **The Worker** (`worker/src/crash.js`) refuses bodies over 256 KB (`MAX_BODY`), anything but an `extra` part, and
+  reports from the `test` channel (400, `Discarded=channel`). It keeps the crashing thread's first 40 frames
+  (`MAX_FRAMES`) as module, debug ID and offset, counts each stack at most 1,000 times a day (`DAILY_CAP`) so a loop
+  of posts cannot fill D1's free writes, and stores no address, identifier or request detail (`worker/schema.sql`).
+- **The public record.** `crash-summary.yml` runs daily once the owner sets the variable `CRASH_SUMMARY_ENABLED` and
+  the secret `CRASH_READ_TOKEN`. `scripts/crash-summary.py` names functions from the Breakpad symbols zips
+  `release.yml` puts on each release and commits `crashes/YYYY-MM-DD.json` (signature, version, channel, OS, count) to
+  the `crash-data` branch `[CONFIRM]`. A module Sadim did not build shows as `<other module>` unless 5 or more reports
+  share it (`SHOW_MODULE_AT`) `[CONFIRM]`, because injected DLL names describe what else the user installed.
+- Anyone can post to the Worker, so the counts are "reports received", not verified crashes.
+- UNVERIFIED: that `StackTraces` reaches the Worker from a built Sadim, that no request goes to Mozilla's telemetry
+  after a forced crash (`about:crashparent`), the Windows crash window (no Windows machine was available), the symbols
+  zip's size and the installer size change.
+
+## 11. What users said, and where Sadim stands
+
+From [U] "Rules for Sadim":
+
+| Rule | Status |
+| --- | --- |
+| 1. Full offline installer is a first-class download | Done: the site lists the full installers first; there is no stub |
+| 2. A stub uses the system proxy and fails clearly | Deferred with the stub (section 7) |
+| 3. Sign everything from the first public build | M9 `[CONFIRM]` (SignPath) |
+| 4, 5. No bundles, no identifier in the installer | Done: none in the NSIS installer or on the site |
+| 6. Per-user and per-machine are explicit | Per-user today (`docs/INSTALL.md`); MSI not built |
+| 7. Never interrupt a session to update | Firefox's behaviour: applied at the next start |
+| 8. Users and admins control updates | Firefox's settings and policies |
+| 9. Protect the profile; rollbacks are newer versions | Done (section 5) |
+| 10. Staged release, a stop in minutes | Done: beta first, the halt dispatch (section 5) |
+| 11. Track every expiry date | `docs/RELEASING-UPDATES.md` section 9 for the MAR keys; an alarm is not built |
+| 12. Mozilla's fixes within two days, published | Rule in `docs/RELEASING.md`; the delay is not on the site yet |
+| 13. The updater reports its own health | Firefox's About dialog |
+| 14. Respect bandwidth | Complete MARs only for now (section 8) |
+| 15. What's new once, after feature releases only | Done (section 6); the Settings switch is `[CONFIRM]` |
+| 16. A changelog, not marketing | Done: version, steps, the advisory link |
+| 17. Three steps at most, skippable | Done: enforced by the site build |
+| 18. An update never changes the user's choices | Firefox's behaviour; no Sadim migration changes them |
+| 19. Honest download page with checksums | Done: size and SHA-256 per file; no OS-detection pop-ups |
+| 20. Clear Linux packaging | The tar.xz self-updates when extracted to a user's folder (`docs/INSTALL.md`) |
+
+## 12. The website
+
+`site/` builds the website with Node's standard library only (`node site/build.mjs`, output in `site/dist/`, not
+committed): the home page, the update log and one page per release, in Arabic and English, light and dark, with
+Sadim's colours and faces from `theme/toolkit/themes/shared/sadim/`, no third-party request, and a content security
+policy that allows only the site's own files. `site/tests/` checks the pages, both languages' strings, the release
+notes, the downloads and the routing. `deploy-site.yml` deploys it with the Worker (`docs/DEPLOYMENT.md`).
+
+## 13. UNVERIFIED and open
+
+- A build on the `beta` update channel (section 3).
+- GitHub's limits on release downloads (section 4).
+- The Linux build time without PGO and LTO (section 9).
+- The crash client on a built Sadim and on Windows (section 10).
+- ESR 153.10.0's date.
+- Whether the post-update page opens in permanent private browsing mode (section 6).
+- The Arabic on the website needs a native read `[CONFIRM]`.
+- `[CONFIRM]` No stub until signing (section 7).
+- `[CONFIRM]` The `crash-data` branch and the `SHOW_MODULE_AT` threshold (section 10).

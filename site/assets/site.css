@@ -1,0 +1,328 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
+ * (docs/design/IDENTITY.md): violet accent, steel focus, 1 px lines, radii 6
+ * and 8 px, no shadows, gradients or motion. site/build.mjs puts the
+ * @font-face rules above this. */
+
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#6c4f98, #a795c1);
+  --accent-hover: light-dark(#5b4183, #b6a7cc);
+  --on-accent: light-dark(#ffffff, #14151b);
+  --focus: light-dark(#3a5a7a, #899caf);
+  --page: light-dark(#ffffff, #18191c);
+  --muted-surface: light-dark(#f1f1f5, #222328);
+  --text: light-dark(#14151b, #ececee);
+  --text-muted: light-dark(#5d6370, #a8adb6);
+  --line: light-dark(#e2e2e8, #2e2f35);
+  --line-strong: light-dark(#6f7682, #7d8390);
+  --font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --space: 8px;
+  --measure: 46rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 400 1rem/1.6 var(--font);
+}
+
+/* On body only: a bare :lang(ar) would beat nav a's line-height. */
+body:lang(ar) {
+  line-height: 1.75;
+}
+
+.wrap {
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding-inline: calc(var(--space) * 3);
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+main:focus,
+.step h2:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  inset-inline-start: var(--space);
+  inset-block-start: -10rem;
+}
+
+.skip:focus {
+  inset-block-start: var(--space);
+  background: var(--page);
+  padding: var(--space);
+}
+
+.bar {
+  border-block-end: 1px solid var(--line);
+}
+
+.bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space) calc(var(--space) * 3);
+  min-height: 64px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--text);
+}
+
+.mark {
+  width: 16px;
+  height: 25px;
+  background: currentColor;
+  mask: url("sadim-mark-white.svg") center / contain no-repeat;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 3);
+}
+
+nav a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: var(--accent);
+}
+
+main {
+  padding-block: calc(var(--space) * 6);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+h1 {
+  font-size: 2rem;
+  margin-block: 0 var(--space);
+}
+
+h2 {
+  font-size: 1.375rem;
+  margin-block: calc(var(--space) * 6) var(--space);
+}
+
+h3 {
+  font-size: 1.0625rem;
+  margin-block: calc(var(--space) * 3) calc(var(--space) / 2);
+}
+
+p {
+  margin-block: 0 calc(var(--space) * 2);
+}
+
+.lead {
+  font-size: 1.125rem;
+}
+
+.meta {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.hero h1 {
+  font-size: 2.5rem;
+}
+
+.button,
+button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: calc(var(--space) * 2);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 500 1rem var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover,
+button:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--on-accent);
+}
+
+button.quiet {
+  background: none;
+  color: var(--accent);
+  border-color: var(--line-strong);
+}
+
+button.quiet:hover {
+  background: var(--muted-surface);
+  color: var(--accent);
+}
+
+button:disabled {
+  background: none;
+  color: var(--text-muted);
+  border-color: var(--line);
+  cursor: default;
+}
+
+.features,
+.files,
+.log,
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.features li,
+.log li {
+  border-block-start: 1px solid var(--line);
+  padding-block: calc(var(--space) * 2) var(--space);
+}
+
+.features h3,
+.log h2 {
+  margin-block-start: 0;
+}
+
+.log h2 {
+  font-size: 1.125rem;
+}
+
+.files li {
+  padding-block: var(--space);
+  border-block-start: 1px solid var(--line);
+}
+
+details {
+  margin-block-start: calc(var(--space) / 2);
+  font-size: 0.875rem;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  text-align: start;
+}
+
+.notice {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: var(--space) calc(var(--space) * 2);
+}
+
+.from {
+  color: var(--text-muted);
+}
+
+.step {
+  border-block-start: 1px solid var(--line);
+  padding-block: calc(var(--space) * 2) 0;
+}
+
+.step h2 {
+  margin-block-start: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space) calc(var(--space) * 2);
+  border-block-start: 1px solid var(--line);
+  padding-block-start: calc(var(--space) * 2);
+}
+
+.controls [data-count] {
+  color: var(--text-muted);
+  min-width: 8rem;
+  text-align: center;
+}
+
+.walkthrough + p,
+.walkthrough + section {
+  margin-block-start: calc(var(--space) * 4);
+}
+
+.controls[hidden] {
+  display: none;
+}
+
+.foot {
+  border-block-start: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  padding-block: calc(var(--space) * 3);
+}
+
+.not-found section + section {
+  border-block-start: 1px solid var(--line);
+  margin-block-start: calc(var(--space) * 4);
+  padding-block-start: calc(var(--space) * 2);
+}
+
+@media (max-width: 480px) {
+  .wrap {
+    padding-inline: calc(var(--space) * 2);
+  }
+
+  .hero h1 {
+    font-size: 2rem;
+  }
+
+  nav {
+    gap: calc(var(--space) * 2);
+  }
+}

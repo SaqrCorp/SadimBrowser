@@ -1,0 +1,22 @@
+--- a/browser/components/preferences/moz.build
++++ b/browser/components/preferences/moz.build
+@@ -2,7 +2,7 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+-DIRS += ["dialogs"]
++DIRS += ["dialogs", "sadim"]
+ 
+ BROWSER_CHROME_MANIFESTS += [
+     "tests/aiFeatures/browser-srd.toml",
+--- a/browser/components/preferences/config/languages.mjs
++++ b/browser/components/preferences/config/languages.mjs
+@@ -985,3 +985,8 @@
+     ],
+   },
+ });
++
++// Sadim: the Regional group's switches (browser/components/preferences/sadim).
++// Imported last, so it runs after any earlier Sadim file that registers the
++// group, and joins that group instead of registering a second one.
++import "chrome://browser/content/preferences/sadim/regional.mjs";

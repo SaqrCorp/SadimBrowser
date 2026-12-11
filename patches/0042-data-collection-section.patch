@@ -1,0 +1,56 @@
+--- a/browser/components/preferences/config/permissions-data.mjs
++++ b/browser/components/preferences/config/permissions-data.mjs
+@@ -331,7 +331,7 @@
+   id: "telemetryContainer",
+   deps: ["submitHealthReportBox"],
+   visible: deps => {
+-    if (!lazy.AppConstants.MOZ_DATA_REPORTING) {
++    if (!lazy.AppConstants.MOZ_TELEMETRY_REPORTING) {
+       return false;
+     }
+     return !deps.submitHealthReportBox.value;
+@@ -344,6 +344,7 @@
+ Preferences.addSetting({
+   id: "submitHealthReportBox",
+   pref: PREF_UPLOAD_ENABLED,
++  visible: () => lazy.AppConstants.MOZ_TELEMETRY_REPORTING,
+   getControlConfig(config, _, setting) {
+     if (!setting.value) {
+       return {
+@@ -361,7 +362,7 @@
+   id: "addonRecommendationEnabled",
+   pref: PREF_ADDON_RECOMMENDATIONS_ENABLED,
+   deps: ["submitHealthReportBox"],
+-  visible: () => lazy.AppConstants.MOZ_DATA_REPORTING,
++  visible: () => lazy.AppConstants.MOZ_TELEMETRY_REPORTING,
+   get: (value, deps) => {
+     return value && deps.submitHealthReportBox.pref.value;
+   },
+@@ -373,7 +374,8 @@
+ 
+ Preferences.addSetting({
+   id: "optOutStudiesEnabled",
+-  visible: () => lazy.AppConstants.MOZ_NORMANDY,
++  visible: () =>
++    lazy.AppConstants.MOZ_TELEMETRY_REPORTING && lazy.AppConstants.MOZ_NORMANDY,
+   pref: PREF_OPT_OUT_STUDIES_ENABLED,
+   deps: ["submitHealthReportBox", "normandyEnabled"],
+   disabled: ({ submitHealthReportBox, normandyEnabled }) => {
+@@ -419,7 +421,7 @@
+   id: "enableNimbusRollouts",
+   pref: "nimbus.rollouts.enabled",
+   visible: () =>
+-    lazy.AppConstants.MOZ_DATA_REPORTING && lazy.AppConstants.MOZ_NORMANDY,
++    lazy.AppConstants.MOZ_TELEMETRY_REPORTING && lazy.AppConstants.MOZ_NORMANDY,
+   disabled: () => !Services.policies.isAllowed("NimbusRollouts"),
+   get: value => {
+     if (!Services.policies.isAllowed("NimbusRollouts")) {
+@@ -431,7 +433,7 @@
+ Preferences.addSetting({
+   id: "submitUsagePingBox",
+   pref: "datareporting.usage.uploadEnabled",
+-  visible: () => lazy.AppConstants.MOZ_DATA_REPORTING,
++  visible: () => lazy.AppConstants.MOZ_TELEMETRY_REPORTING,
+ });
+ Preferences.addSetting({
+   id: "automaticallySubmitCrashesBox",

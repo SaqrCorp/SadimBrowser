@@ -1,0 +1,10 @@
+--- a/toolkit/themes/shared/desktop-jar.inc.mn
++++ b/toolkit/themes/shared/desktop-jar.inc.mn
+@@ -38,6 +38,7 @@
+   skin/classic/global/sadim/tokens.css                     (../../shared/sadim/tokens.css)
+   skin/classic/global/sadim/content.css                    (../../shared/sadim/content.css)
+   skin/classic/global/sadim/fonts/IBMPlexSansArabic-OFL.txt    (../../shared/sadim/fonts/IBMPlexSansArabic-OFL.txt)
++  skin/classic/global/sadim/sadim-mark-white.svg           (../../shared/sadim/sadim-mark-white.svg)
+   skin/classic/global/error-pages.css                      (../../shared/error-pages.css)
+   skin/classic/global/findbar.css                          (../../shared/findbar.css)
+   skin/classic/global/global-shared.css                    (../../shared/global-shared.css)

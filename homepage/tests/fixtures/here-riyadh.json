@@ -1,0 +1,8 @@
+{
+  "city": "Riyadh",
+  "country": "SA",
+  "timezone": "Asia/Riyadh",
+  "lat": 24.69,
+  "lon": 46.72,
+  "weather": { "tempC": 24, "condition": "partly", "highC": 27, "lowC": 15, "updatedAt": "2026-12-11T09:00:00Z" }
+}

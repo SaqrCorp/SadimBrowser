@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Fail if a preference Sadim sets is not a preference the Firefox source knows.
+
+A pref name Firefox no longer reads is silently ignored, so a lock on it
+protects nothing. This reads every pref("name", value[, attr]); line in the
+given files and looks for the name in the extracted Firefox tree: as an entry
+in modules/libpref/init/StaticPrefList.yaml, or as a quoted string in its
+source. Prefs that Firefox reads relative to a branch (the new tab's and the
+address bar's) are also found by their name inside that branch.
+
+Usage: check-prefs.py <firefox-source> <prefs file>...
+"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+PREF = re.compile(r'^\s*pref\(\s*"([^"]+)"\s*,\s*(.+?)\s*(?:,\s*(locked|sticky)\s*)?\)\s*;\s*$')
+# Branches whose prefs Firefox reads by their short name.
+BRANCHES = ("browser.newtabpage.activity-stream.", "browser.urlbar.")
+SOURCE_GLOBS = ["*.js", "*.mjs", "*.cpp", "*.h", "*.idl", "*.yaml", "*.toml", "*.css", "*.xhtml", "*.html", "*.rs"]
+
+
+def read_prefs(path):
+    """Return [(name, value, attr, line number)]; fail on a line that looks like a pref but does not parse."""
+    found = []
+    for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+        if not line.lstrip().startswith("pref("):
+            continue
+        m = PREF.match(line)
+        if not m:
+            sys.exit(f"error: {path}:{n}: cannot parse: {line.strip()}")
+        found.append((m.group(1), m.group(2), m.group(3), n))
+    return found
+
+
+def known_names(src, wanted):
+    yaml = (src / "modules/libpref/init/StaticPrefList.yaml").read_text(encoding="utf-8")
+    known = set(re.findall(r"^- name: (\S+)$", yaml, re.M)) & wanted
+    patterns = set()
+    for name in wanted - known:
+        patterns.add(f'"{name}"')
+        for branch in BRANCHES:
+            if name.startswith(branch):
+                patterns.add(f'"{name[len(branch):]}"')
+    if not patterns:
+        return known
+    cmd = ["grep", "-rhoF", "--binary-files=without-match"]
+    cmd += [f"--include={g}" for g in SOURCE_GLOBS]
+    for p in sorted(patterns):
+        cmd += ["-e", p]
+    cmd.append(str(src))
+    out = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if out.returncode > 1:
+        sys.exit(f"error: grep failed: {out.stderr.strip()}")
+    hits = {line.strip('"') for line in out.stdout.splitlines()}
+    for name in wanted - known:
+        short = [name[len(b):] for b in BRANCHES if name.startswith(b)]
+        if name in hits or any(s in hits for s in short):
+            known.add(name)
+    return known
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit("usage: check-prefs.py <firefox-source> <prefs file>...")
+    src = Path(sys.argv[1])
+    prefs = {path: read_prefs(path) for path in sys.argv[2:]}
+    wanted = {name for found in prefs.values() for name, *_ in found}
+    known = known_names(src, wanted)
+    missing = [(path, n, name) for path, found in prefs.items() for name, _, _, n in found if name not in known]
+    for path, n, name in missing:
+        print(f"error: {path}:{n}: {name} is not a preference in this Firefox source", file=sys.stderr)
+    if missing:
+        sys.exit(1)
+    print(f"Preferences: all {len(wanted)} names exist in {src}")
+
+
+if __name__ == "__main__":
+    main()

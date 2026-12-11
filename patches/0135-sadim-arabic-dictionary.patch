@@ -1,0 +1,14 @@
+--- a/extensions/spellcheck/locales/moz.build
++++ b/extensions/spellcheck/locales/moz.build
+@@ -6,3 +6,11 @@
+     "en-US/hunspell/*.aff",
+     "en-US/hunspell/*.dic",
+ ]
++
++# Sadim: Mozilla's Arabic dictionary (Ayaspell) in every build, whatever the
++# interface language. scripts/apply.sh copies it from the Arabic translations
++# (l10n-base/ar/extensions/spellcheck/hunspell) into sadim/.
++FINAL_TARGET_FILES.dictionaries += [
++    "sadim/ar.aff",
++    "sadim/ar.dic",
++]

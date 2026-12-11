@@ -1,0 +1,28 @@
+# Sadim's website and crash summary intake on Cloudflare Workers' free plan
+# (docs/DEPLOYMENT.md). .github/workflows/deploy-site.yml builds site/ and
+# deploys this from main once the owner sets DEPLOY_ENABLED. The crash
+# reporter posts to https://sadimbrowser.sqr.workers.dev/crash/submit
+# (mozconfigs/common).
+name = "sadimbrowser"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+# CRASH_READ_TOKEN, which crash-summary.yml sends to /crash/aggregate, is a
+# Worker secret set with `npx wrangler secret put`; a deploy must not clear it.
+keep_vars = true
+
+# The website, built by `node site/build.mjs`. A request that matches a file
+# is served without running the Worker and is not counted against the free
+# plan's 100,000 Worker requests a day; anything else runs src/index.js.
+[assets]
+directory = "../site/dist"
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+
+# Crash summary counts (schema.sql). [CONFIRM] create the database with
+# `npx wrangler d1 create sadim-crashes` and put its id here before the first
+# deploy that carries the crash intake.
+[[d1_databases]]
+binding = "CRASHES"
+database_name = "sadim-crashes"
+database_id = "00000000-0000-0000-0000-000000000000"

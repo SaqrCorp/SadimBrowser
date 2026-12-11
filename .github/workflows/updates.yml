@@ -1,0 +1,94 @@
+name: Update tools
+
+# Unit tests for the release tools: versions (scripts/sadim-version.py),
+# scripts/make-update-xml.py, scripts/sign-mar.sh, the Worker (worker/: the
+# website's 404 and the crash summary intake), the site (site/), the daily
+# crash summary (scripts/crash-summary.py) and tests/update/. A few minutes on
+# the smallest runner; no browser build. Throwaway keys are made inside the
+# tests' temporary folders and deleted with them.
+on:
+  pull_request:
+    paths:
+      - version.txt
+      - scripts/sadim-version.py
+      - scripts/make-update-xml.py
+      - scripts/crash-summary.py
+      - scripts/sign-mar.sh
+      - scripts/make-mar-keys.sh
+      - scripts/requirements-updates.txt
+      - updates/**
+      - worker/**
+      - site/**
+      - tests/update/**
+      - tests/crash/**
+      - .github/workflows/updates.yml
+      - .github/workflows/release.yml
+      - .github/workflows/publish-updates.yml
+      - .github/workflows/crash-summary.yml
+      - .github/workflows/deploy-site.yml
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    name: Update tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: No private key in the repository
+        run: |
+          if git grep -n -I -E 'BEGIN ([A-Z]+ )?PRIVATE KEY'; then
+            echo "::error::A private key is committed. Remove it and rotate it (docs/RELEASING-UPDATES.md)."
+            exit 1
+          fi
+
+      - name: Committed certificates
+        # The updater accepts only 4096-bit RSA with SHA-384 (signature algorithm 2).
+        run: |
+          for f in updates/certs/release_primary.der updates/certs/release_secondary.der; do
+            openssl x509 -inform DER -in "$f" -noout -subject -fingerprint -sha256
+            openssl x509 -inform DER -in "$f" -noout -text | grep -q "Public-Key: (4096 bit)"
+          done
+          if openssl x509 -inform DER -in updates/certs/release_primary.der -noout -subject | grep -q Placeholder; then
+            echo "::notice title=Placeholder MAR certificates::updates/certs/ holds placeholders whose keys were destroyed. Builds trust no key until the owner commits Sadim's certificates (docs/RELEASING-UPDATES.md)."
+          fi
+
+      - name: Scripts parse
+        run: |
+          bash -n scripts/sign-mar.sh scripts/make-mar-keys.sh scripts/apply.sh
+          python3 -m py_compile scripts/make-update-xml.py scripts/sadim-version.py scripts/crash-summary.py tests/update/*.py tests/crash/*.py
+          python3 scripts/sadim-version.py plan --channel test
+
+      - name: Worker
+        working-directory: worker
+        run: node --test
+
+      - name: Crash summary
+        run: python3 -m unittest discover -s tests/crash -v
+
+      - name: Site
+        # Builds site/dist from site/, as the deploy does.
+        run: |
+          node site/build.mjs
+          node --test site/tests/*.test.mjs
+
+      - name: Python packages
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --no-deps --only-binary=:all: -r scripts/requirements-updates.txt
+
+      - name: MAR, update.xml and signing
+        run: |
+          PYTHON="$RUNNER_TEMP/venv/bin/python" \
+            "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s tests/update -p 'test_*.py' -v

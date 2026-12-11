@@ -1,0 +1,185 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/**
+ * Opens planned workspaces (SadimArcMapping.planWorkspaces) in a browser
+ * window: a container per space, made a Sadim space (SadimSpaces.adopt), pinned
+ * tabs in it, and a collapsed tab group per top-level folder. Tabs are lazy:
+ * nothing loads until the user selects a tab, as with tabs restored from a
+ * session.
+ */
+
+const lazy = {};
+
+ChromeUtils.defineESModuleGetters(lazy, {
+  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  ContextualIdentityService:
+    "resource://gre/modules/ContextualIdentityService.sys.mjs",
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SadimArcMapping:
+    "moz-src:///browser/components/migration/sadim/SadimArcMapping.sys.mjs",
+  SadimSpaces: "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs",
+  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
+});
+
+/**
+ * The session value that marks a tab as imported from an Arc space, so a
+ * second import skips what is still open: the space, the group and the URL.
+ */
+const kImportedKey = "sadim-arc-import";
+
+/**
+ * The container for a space: an existing container with the same name, else a
+ * new one. A second import reuses the first one's containers, and a space
+ * called Work or Personal uses Firefox's own container of that name, as it
+ * is shown, rather than a second one beside it. A reused container keeps its
+ * colour and icon, and the space's tab groups take that colour so tabs and
+ * groups match.
+ *
+ * @param {object} workspace
+ * @returns {{userContextId: number, color: string, created: boolean}}
+ */
+function containerFor(workspace) {
+  const service = lazy.ContextualIdentityService;
+  const existing = service
+    .getPublicIdentities()
+    .find(
+      identity =>
+        service.getUserContextLabel(identity.userContextId) === workspace.name
+    );
+  if (existing) {
+    // Violet and the legacy names are container colours only.
+    const color = { violet: "purple", turquoise: "cyan", toolbar: "gray" }[
+      existing.color
+    ] ?? existing.color;
+    return {
+      userContextId: existing.userContextId,
+      color: color in lazy.SadimArcMapping.WORKSPACE_COLORS
+        ? color
+        : workspace.color,
+      created: false,
+    };
+  }
+  const identity = service.create(
+    workspace.name,
+    workspace.icon,
+    workspace.color
+  );
+  return {
+    userContextId: identity.userContextId,
+    color: workspace.color,
+    created: true,
+  };
+}
+
+/**
+ * @param {Window} win A browser window, not private.
+ * @param {object[]} workspaces From SadimArcMapping.planWorkspaces.
+ * @returns {{containers: number, reusedContainers: number, pinnedTabs: number,
+ *   groups: number, tabs: number, alreadyOpen: number}} What was created:
+ *   new and reused containers, pinned tabs, tab groups and the tabs in them,
+ *   and the tabs skipped because an earlier import left them open.
+ */
+export function openWorkspaces(win, workspaces) {
+  const gBrowser = win.gBrowser;
+  const triggeringPrincipal =
+    Services.scriptSecurityManager.getSystemPrincipal();
+  const result = {
+    containers: 0,
+    reusedContainers: 0,
+    pinnedTabs: 0,
+    groups: 0,
+    tabs: 0,
+    alreadyOpen: 0,
+  };
+  const open = new Set(
+    gBrowser.tabs.map(tab =>
+      lazy.SessionStore.getCustomTabValue(tab, kImportedKey)
+    )
+  );
+  const isOpen = key => {
+    if (open.has(key)) {
+      result.alreadyOpen++;
+      return true;
+    }
+    return false;
+  };
+  // Not addTab's `pinned` option: for a lazy tab, ESR 153's addTab restores a
+  // tab state without `pinned` (tabbrowser.js, addTab, SessionStore.setTabState),
+  // which unpins the tab again and moves it to the start of the tab strip.
+  // pinTab after addTab keeps the tab lazy and pinned, in order.
+  const addTab = (tab, userContextId, key) => {
+    const added = gBrowser.addTab(tab.url, {
+      createLazyBrowser: true,
+      lazyTabTitle: tab.title || tab.url,
+      inBackground: true,
+      skipAnimation: true,
+      userContextId,
+      triggeringPrincipal,
+    });
+    lazy.SessionStore.setCustomTabValue(added, kImportedKey, key);
+    return added;
+  };
+
+  for (const workspace of workspaces) {
+    const { userContextId, color, created } = containerFor(workspace);
+    result[created ? "containers" : "reusedContainers"]++;
+    lazy.SadimSpaces.adopt(userContextId);
+    for (const tab of workspace.pinned) {
+      const key = JSON.stringify([workspace.id, null, tab.url]);
+      if (!isOpen(key)) {
+        gBrowser.pinTab(addTab(tab, userContextId, key));
+        result.pinnedTabs++;
+      }
+    }
+    for (const group of workspace.groups) {
+      const tabs = group.tabs
+        .map(tab => [tab, JSON.stringify([workspace.id, group.label, tab.url])])
+        .filter(([, key]) => !isOpen(key))
+        .map(([tab, key]) => addTab(tab, userContextId, key));
+      if (!tabs.length) {
+        continue;
+      }
+      const tabGroup = gBrowser.addTabGroup(tabs, { label: group.label, color });
+      tabGroup.collapsed = true;
+      result.groups++;
+      result.tabs += tabs.length;
+    }
+  }
+  return result;
+}
+
+/**
+ * The window to open workspaces in: the top non-private browser window, or,
+ * during a startup import before any window exists, the first one that
+ * finishes starting.
+ *
+ * @returns {{window: Window|null, later: Promise<Window>|null}}
+ */
+export function targetWindow() {
+  const win = lazy.BrowserWindowTracker.getTopWindow({ private: false });
+  if (win) {
+    return { window: win, later: null };
+  }
+  const later = new Promise(resolve => {
+    const observer = subject => {
+      if (
+        subject?.gBrowser &&
+        !subject.closed &&
+        !lazy.PrivateBrowsingUtils.isWindowPrivate(subject)
+      ) {
+        Services.obs.removeObserver(observer, "browser-delayed-startup-finished");
+        resolve(subject);
+      }
+    };
+    Services.obs.addObserver(observer, "browser-delayed-startup-finished");
+  });
+  return { window: null, later };
+}
+
+/**
+ * The module's functions under one name, for ChromeUtils.defineESModuleGetters,
+ * which reads a named export.
+ */
+export const SadimArcWorkspaces = Object.freeze({ openWorkspaces, targetWindow });

@@ -1,0 +1,110 @@
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -528,7 +528,8 @@
+   ; possibility of multiple Firefox profiles owned by the same Windows user), it
+   ; is more accurate than a machine-wide setting, and should be accurate in the
+   ; majority of cases.
+-  WriteRegDWORD HKCU ${MOZ_LAUNCHER_SUBKEY} "$INSTDIR\${FileMainEXE}|Telemetry" 1
++  ; Sadim: telemetry is off, so the launcher's value starts off too.
++  WriteRegDWORD HKCU ${MOZ_LAUNCHER_SUBKEY} "$INSTDIR\${FileMainEXE}|Telemetry" 0
+ !endif
+ 
+   ${WriteToastNotificationRegistration} $RegHive
+--- a/browser/installer/windows/nsis/telemetry.nsh
++++ b/browser/installer/windows/nsis/telemetry.nsh
+@@ -46,11 +46,10 @@
+ ; not used. It also isn't directly tested, since it sends the HTTP request;
+ ; prefer putting logic into a Prepare...Ping function.
+ Function SendTelemetryPing
+-  Call PrepareTelemetryPing
+-
+-  ; Send the ping request. This call will block until a response is received,
+-  ; but we shouldn't have any windows still open, so we won't jank anything.
+-  nsJSON::Set /http ping
++  ; Sadim sends no install ping: nothing leaves the computer during install.
++  ; Drop the callback address from the stack and keep $0 intact.
++  Exch $0
++  Pop $0
+ FunctionEnd
+ 
+ ; Fills in the telemetry ping with baseline values common to the full and stub
+--- a/browser/installer/windows/nsis/uninstaller.nsi
++++ b/browser/installer/windows/nsis/uninstaller.nsi
+@@ -199,11 +199,7 @@
+ ; Remove Files Page
+ !insertmacro MUI_UNPAGE_INSTFILES
+ 
+-; Finish Page
+-!define MUI_FINISHPAGE_SHOWREADME
+-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+-!define MUI_FINISHPAGE_SHOWREADME_TEXT $(UN_SURVEY_CHECKBOX_LABEL)
+-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION un.Survey
++; Finish Page. Sadim shows no survey checkbox: the survey is Mozilla's.
+ !define MUI_PAGE_CUSTOMFUNCTION_PRE un.preFinish
+ !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.showFinish
+ !insertmacro MUI_UNPAGE_FINISH
+@@ -731,12 +727,8 @@
+   ; clients registry key by the OS under some conditions.
+   ${RefreshShellIcons}
+ 
+-  ; Users who uninstall then reinstall expecting Firefox to use a clean profile
+-  ; may be surprised during first-run. This key is checked during startup of Firefox and
+-  ; subsequently deleted after checking. If the value is found during startup
+-  ; the browser will offer to Reset Firefox. We use the UpdateChannel to match
+-  ; uninstalls of Firefox-release with reinstalls of Firefox-release, for example.
+-  WriteRegStr HKCU "Software\Mozilla\Firefox" "Uninstalled-${UpdateChannel}" "True"
++  ; Sadim writes no "Uninstalled" value: Firefox reads it from its own key,
++  ; Software\Mozilla\Firefox, which a Sadim uninstall must not create.
+ 
+ !ifdef MOZ_MAINTENANCE_SERVICE
+   ; Get the path the allowed cert is at and remove it
+@@ -988,15 +980,7 @@
+   !insertmacro MUI_INSTALLOPTIONS_SHOW
+ FunctionEnd
+ 
+-Function un.onUninstSuccess
+-  ; Send a ping at un.onGUIEnd, to avoid freezing the GUI.
+-  StrCpy $ShouldSendPing "1"
+-
+-  ${If} ${Silent}
+-    ; If this is a silent uninstall then un.onGUIEnd doesn't run, so do it now.
+-    Call un.SendUninstallPing
+-  ${EndIf}
+-FunctionEnd
++; Sadim sends no uninstall ping, so there is nothing to do on success.
+ 
+ Function un.preFinish
+   ; Need to give the survey (readme) checkbox a few extra DU's of height
+@@ -1114,32 +1098,4 @@
+ 
+ Function un.onGUIEnd
+   ${un.OnEndCommon}
+-
+-  ${If} $ShouldOpenSurvey == "1"
+-    ; Though these values are sometimes incorrect due to bug 444664 it happens
+-    ; so rarely it isn't worth working around it by reading the registry values.
+-    ${WinVerGetMajor} $0
+-    ${WinVerGetMinor} $1
+-    ${WinVerGetBuild} $2
+-    ${WinVerGetServicePackLevel} $3
+-    StrCpy $R1 "${URLUninstallSurvey}$0.$1.$2.$3"
+-
+-    ; We can't just open the URL normally because we are most likely running
+-    ; elevated without an unelevated process to redirect through, and we're
+-    ; not going to go around starting elevated web browsers. But to start an
+-    ; unelevated process directly from here we need a pretty nasty hack; see
+-    ; the ExecInExplorer plugin code itself for the details.
+-    ; If we were the default browser and we've now been uninstalled, we need
+-    ; to take steps to make sure the user doesn't see an "open with" dialog;
+-    ; they're helping us out by answering this survey, they don't need more
+-    ; friction.
+-    ; Windows 10 always seems to just clear the default browser, so for it
+-    ; we'll manually invoke Edge using Edge's custom URI scheme.
+-    ExecInExplorer::Exec "microsoft-edge:$R1"
+-  ${EndIf}
+-
+-  ; Finally send the ping, there's no GUI to freeze in case it is slow.
+-  ${If} $ShouldSendPing == "1"
+-    Call un.SendUninstallPing
+-  ${EndIf}
+ FunctionEnd

@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "issued": "2026-12-10",
+  "expires": "2027-12-31",
+  "campaigns": [
+    {
+      "id": "test-travel-en",
+      "sponsor": "Sadim TEST",
+      "title": "TEST Travel",
+      "url": "https://example.com/?sadim-test=travel",
+      "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2Ij48cmVjdCB3aWR0aD0iOTYiIGhlaWdodD0iOTYiIGZpbGw9IiM1MzViNjgiLz48dGV4dCB4PSI0OCIgeT0iNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmZmZmZmIj5URVNUPC90ZXh0Pjwvc3ZnPg==",
+      "start": "2026-12-01",
+      "end": "2027-12-31",
+      "countries": [],
+      "languages": ["en"],
+      "category": "travel",
+      "placements": ["newtab"],
+      "weight": 1,
+      "test": true
+    },
+    {
+      "id": "test-travel-ar",
+      "sponsor": "Sadim TEST",
+      "title": "سفر TEST",
+      "url": "https://example.org/?sadim-test=travel",
+      "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2Ij48cmVjdCB3aWR0aD0iOTYiIGhlaWdodD0iOTYiIGZpbGw9IiM1MzViNjgiLz48dGV4dCB4PSI0OCIgeT0iNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZmZmZmZmIj5URVNUPC90ZXh0Pjwvc3ZnPg==",
+      "start": "2026-12-01",
+      "end": "2027-12-31",
+      "countries": [],
+      "languages": ["ar"],
+      "category": "travel",
+      "placements": ["newtab"],
+      "weight": 1,
+      "test": true
+    }
+  ]
+}

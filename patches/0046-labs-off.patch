@@ -1,0 +1,16 @@
+--- a/toolkit/components/nimbus/ExperimentAPI.sys.mjs
++++ b/toolkit/components/nimbus/ExperimentAPI.sys.mjs
+@@ -505,7 +505,12 @@
+   }
+ 
+   get labsEnabled() {
+-    return Services.policies.isAllowed("FirefoxLabs");
++    // Sadim: Labs is off unless sadim.labs.enabled is set, so Settings shows
++    // no Labs section and Nimbus fetches no experiments for it.
++    return (
++      Services.prefs.getBoolPref("sadim.labs.enabled", false) &&
++      Services.policies.isAllowed("FirefoxLabs")
++    );
+   }
+ 
+   get rolloutsEnabled() {

@@ -1,0 +1,20 @@
+--- a/toolkit/themes/shared/design-system/dist/tokens-brand.css
++++ b/toolkit/themes/shared/design-system/dist/tokens-brand.css
+@@ -8,6 +8,7 @@
+ @import url("chrome://global/skin/design-system/tokens-shared.css");
+ @import url("chrome://global/skin/sadim/tokens.css");
+ @import url("chrome://global/skin/sadim/content.css");
++@import url("chrome://global/skin/sadim/sponsored.css");
+ 
+ @layer tokens-foundation-brand {
+   :root,
+--- a/toolkit/themes/shared/desktop-jar.inc.mn
++++ b/toolkit/themes/shared/desktop-jar.inc.mn
+@@ -37,6 +37,7 @@
+   skin/classic/global/design-system/tokens-platform.css    (../../shared/design-system/dist/tokens-platform.css)
+   skin/classic/global/design-system/tokens-shared.css      (../../shared/design-system/dist/tokens-shared.css)
+   skin/classic/global/sadim/tokens.css                     (../../shared/sadim/tokens.css)
++  skin/classic/global/sadim/sponsored.css                  (../../shared/sadim/sponsored.css)
+   skin/classic/global/sadim/content.css                    (../../shared/sadim/content.css)
+   skin/classic/global/sadim/fonts/IBMPlexSansArabic-OFL.txt    (../../shared/sadim/fonts/IBMPlexSansArabic-OFL.txt)
+   skin/classic/global/sadim/sadim-mark-white.svg           (../../shared/sadim/sadim-mark-white.svg)

@@ -1,0 +1,290 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Sadim's look for Firefox's own pages (settings, add-ons, about: pages) and the new tab. Loaded as
+ * chrome://global/skin/sadim/content.css by tokens-brand.css (patches/0002-sadim-theme.patch), after the
+ * tokens in tokens.css. Colours are tokens.css's values; the new tab repeats them as light-dark() pairs because its
+ * own token block (:root.nova-tokens) is set after tokens.css. Layouts use logical properties only.
+ */
+
+/*
+ * Firefox's pages (Settings, add-ons, about: pages) in Sadim's faces: Sora for Latin and IBM Plex Sans Arabic for
+ * Arabic, the pair tokens.css loads. Arabic is never tighter than 1.6.
+ */
+:root body {
+  font-family: var(--sadim-font);
+}
+:root:dir(rtl) body {
+  line-height: 1.6;
+}
+
+/*
+ * The new tab (docs/DESIGN.md, "New tab"): the Sadim mark, the search box, the shortcuts under it, all flat on a
+ * quiet surface. Firefox's own layout and spacing are kept; only the colours, the tile size, the radii and the
+ * shadows change. The page's dark mode is the lwt-newtab-brighttext attribute, which sets color-scheme, so
+ * light-dark() follows it. Colours are tokens.css's (the mark's violet and steel blue, neutral greys); no Saqr Tech
+ * colour (.agents/memory/no-saqr-colours.md).
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root body.activity-stream {
+    --newtab-background-color-secondary: light-dark(#ffffff, #222328);
+    --newtab-background-card: light-dark(#ffffff, #222328);
+    --newtab-text-primary-color: light-dark(#14151b, #ececee);
+    --newtab-text-secondary-text: light-dark(#535b68, #a8adb6);
+    --newtab-contextual-text-primary-color: light-dark(#14151b, #ececee);
+    --newtab-primary-action-background: light-dark(#6c4f98, #a795c1);
+    --newtab-primary-element-text-color: light-dark(#ffffff, #14151b);
+    --newtab-element-hover-color: light-dark(rgb(20 21 27 / 0.05), rgb(255 255 255 / 0.06));
+    --newtab-element-active-color: light-dark(rgb(20 21 27 / 0.09), rgb(255 255 255 / 0.1));
+    --newtab-button-focus-border: light-dark(#3a5a7a, #899caf);
+    /* The mark and the wordmark: one plain colour, black on light, white on dark (owner, 2026-12-11) */
+    --newtab-wordmark-color: light-dark(#000000, #ffffff);
+    --newtab-section-card-box-shadow-color: transparent;
+    /* A shortcut's square: a flat step of tone off the page, no line and no shadow */
+    --sadim-tile-background: light-dark(#ebebef, #222328);
+  }
+
+  /*
+   * The Sadim mark, plain: one colour, no tile, gradient or background (owner, 2026-12-11). The white mark
+   * (brand/sadim/, copied in by scripts/apply.sh) is used only as a mask, so the shape is painted in the wordmark's
+   * colour: black on light, white on dark and on the picture (homepage/lib/home.css).
+   */
+  :root body.activity-stream .logo-and-wordmark .logo {
+    background: var(--newtab-wordmark-color);
+    mask: url("chrome://global/skin/sadim/sadim-mark-white.svg") no-repeat center / contain;
+    inline-size: 41px;
+    block-size: 64px;
+  }
+  /*
+   * The wordmark, plain, in both languages (owner, 2026-12-11): "Sadim" in Sora and «سديم» in IBM Plex Sans Arabic,
+   * set as text in the mark's colour, until the owner draws a wordmark [CONFIRM]. Firefox still decides when the
+   * page is wide enough to show it.
+   */
+  :root body.activity-stream .logo-and-wordmark .wordmark {
+    background: none;
+    inline-size: auto;
+  }
+  :root body.activity-stream .logo-and-wordmark .wordmark::before {
+    content: "Sadim";
+    color: var(--newtab-wordmark-color);
+    font: 600 40px/64px var(--sadim-font);
+  }
+  :root:lang(ar) body.activity-stream .logo-and-wordmark .wordmark::before {
+    content: "سديم";
+    font-weight: 700;
+  }
+
+  /*
+   * The search box is Nour's home box (SaqrCorp/NourSearch f594907, .search-home .search-field): 52 px high, its ends
+   * fully round (half its height), a 1 px line, the raised fill, no shadow. Focus turns the same 1 px line steel
+   * blue, with no ring or glow (owner, 2026-12-11): 7.18:1 against the light box, 5.55:1 against the dark one. The
+   * resting line is the chosen tab's control line, 3:1 or more against the page and the box in both schemes (WCAG 2.2
+   * 1.4.11; docs/design/IDENTITY.md row I26).
+   */
+  :root body.activity-stream .search-wrapper content-search-handoff-ui {
+    --box-shadow-level-3: none;
+    --content-search-handoff-ui-border-radius: 26px;
+    --content-search-handoff-ui-border-width: 1px;
+    --content-search-handoff-ui-background-color: light-dark(#ffffff, #222328);
+    --content-search-handoff-ui-unfocused-border-color: light-dark(#7d848e, #747986);
+    --content-search-handoff-ui-fakefocus-border-color: light-dark(#3a5a7a, #899caf);
+    --content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;
+    --content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;
+  }
+  :root body.activity-stream .search-wrapper :is(content-search-handoff-ui, .search-inner-wrapper) {
+    block-size: 52px;
+  }
+  :root body.activity-stream .search-wrapper .search-inner-wrapper {
+    box-shadow: none;
+  }
+
+  /*
+   * Shortcuts: a 48 px tile, round (home.css). A site's bundled icon fills it; a small favicon sits at 24 px on a flat
+   * tone. The name is under it on one line in Firefox's caption font. Hover tints the whole
+   * shortcut, flat; the square never grows.
+   */
+  :root body.activity-stream .top-site-outer {
+    inline-size: 88px;
+  }
+  /* One column as wide as the shortcut, so a long name stays inside it and ends in an ellipsis */
+  :root body.activity-stream .top-site-outer .top-site-button {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 64px auto;
+    padding-block-end: var(--space-small);
+  }
+  :root body.activity-stream .top-site-outer .tile,
+  :root body.activity-stream .top-site-outer:is(:hover, :focus-within, .active) .tile {
+    inline-size: 48px;
+    block-size: 48px;
+    align-self: center;
+    background: var(--sadim-tile-background);
+    border: 0;
+    box-shadow: none;
+    transition: none;
+  }
+  :root body.activity-stream .top-site-outer .tile .icon-wrapper,
+  :root body.activity-stream .top-site-outer .tile .default-icon {
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 4px;
+  }
+  :root body.activity-stream .top-site-outer .tile .top-site-icon {
+    border-radius: 4px;
+  }
+  :root body.activity-stream .top-site-outer .tile .icon-wrapper:has(> .rich-icon) {
+    inline-size: 48px;
+    block-size: 48px;
+  }
+  :root body.activity-stream .top-site-outer .tile .default-icon {
+    background-size: 24px;
+  }
+  /* A site with no icon yet shows its first letter as plain text, never a coloured disc */
+  :root body.activity-stream .top-site-outer .tile .icon-wrapper.letter-fallback {
+    background-color: transparent !important;
+    border-radius: 4px;
+    color: var(--newtab-text-primary-color);
+  }
+  :root body.activity-stream .top-sites-list:not(.dnd-active) .top-site-outer:is(:hover, :focus-within, .active) {
+    background: var(--newtab-element-hover-color);
+    border-radius: 8px;
+  }
+  :root body.activity-stream .top-site-outer .title {
+    color: var(--newtab-text-primary-color);
+    font-family: var(--sadim-font);
+  }
+  :root body.activity-stream .top-site-outer .title .title-label {
+    display: block;
+    inline-size: auto;
+    padding-inline: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    /* Firefox's two-line clamp (_TopSites.scss) cuts a one-line name without its ellipsis */
+    -webkit-line-clamp: none;
+  }
+  /* The menu button appears at once on hover or focus; Firefox fades it in after a delay */
+  :root body.activity-stream .top-site-outer .context-menu-button {
+    border-radius: 4px;
+    transition: none;
+  }
+}
+
+/*
+ * Settings' and the add-ons manager's section list: the chosen section is Sadim's selection fill inside a 1 px line in
+ * the strong line colour, like the chosen tab, with no bar at its edge (row I21). The fill alone was 1.19:1 against
+ * the page; the line is 4.58:1 on the light page and 4.62:1 on the dark one (WCAG 2.2 1.4.11). The line's variable
+ * is Sadim's (patches/0156); a rule on the element outranks the :host defaults in moz-page-nav-button.css.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  moz-page-nav-button {
+    --page-nav-button-indicator-width: 0px;
+    --page-nav-button-background-color-selected: var(--sadim-selected);
+    --page-nav-button-border-color-selected: var(--sadim-line-strong);
+  }
+}
+
+/*
+ * The first run, about:welcome (owner, 2026-12-11; docs/design/IDENTITY.md row I29): no gradient. The page is the
+ * frame's flat colour and the screen is the page's colour inside a thin muted line, with no shadow; the mark stays
+ * the plain one-colour mark. Text is Sadim's faces, not system-ui. aboutwelcome.css loads after this file, so each
+ * rule starts with ":root body" to outrank its ".onboardingContainer" rules; the page's backdrop is an inline style
+ * built from the two variables set here.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root body .onboardingContainer {
+    --mr-welcome-background-color: var(--sadim-frame);
+    --mr-welcome-background-gradient: none;
+    --mr-smart-window-background-gradient: none;
+    font-family: var(--sadim-font);
+  }
+  /* Firefox darkens a centred screen's page with a 50% scrim, which turned the flat page grey */
+  :root body .onboardingContainer .screen[pos="center"] {
+    background-color: transparent;
+  }
+  :root body .onboardingContainer .main-content {
+    background-color: var(--sadim-page);
+    border: 1px solid var(--sadim-line);
+    box-shadow: none;
+  }
+}
+
+/*
+ * A private window's page, about:privatebrowsing (owner, 2026-12-11; docs/design/IDENTITY.md row I30): like the new
+ * tab, flat. One private tone, #2b203d (the mark's violet #6c4f98 at its hue and saturation, lightness 18%), in both
+ * schemes as Firefox's own page is; no gradient, no boxed card and no wordmark; the plain mark in white (15.25:1).
+ * The search box is the new tab's: 52 px, round, a 1 px line (#9279b9, the violet at 60%: 4.11:1 on the page and
+ * 3.48:1 on the box's #392a51, the violet at 24%), the steel focus line (#899caf: 5.40:1 and 4.58:1), no glow. The
+ * note under it is plain text in #c9bcdc (the violet at 80%: 8.51:1). aboutPrivateBrowsing.css loads after this
+ * file, so each rule starts with ":root.private" to outrank its "html.private" and class rules.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root.private {
+    --background-color-canvas: #2b203d;
+    --link-color: #ececee;
+    --link-color-hover: #ffffff;
+    --link-color-active: #ffffff;
+    background: #2b203d;
+    color: #ececee;
+  }
+  :root.private .logo-and-wordmark .logo {
+    background: #ffffff;
+    mask: url("chrome://global/skin/sadim/sadim-mark-white.svg") no-repeat center / contain;
+    inline-size: 41px;
+    block-size: 64px;
+  }
+  :root.private .logo-and-wordmark .wordmark {
+    display: none;
+  }
+  :root.private content-search-handoff-ui {
+    --box-shadow-level-3: none;
+    --content-search-handoff-ui-border-radius: 26px;
+    --content-search-handoff-ui-border-width: 1px;
+    --content-search-handoff-ui-background-color: #392a51;
+    --content-search-handoff-ui-color: #ececee;
+    --content-search-handoff-ui-fill: #ececee;
+    --content-search-handoff-ui-caret-color: #ececee;
+    --content-search-handoff-ui-unfocused-border-color: #9279b9;
+    --content-search-handoff-ui-fakefocus-border-color: #899caf;
+    --content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;
+    --content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;
+  }
+  :root.private .search-inner-wrapper {
+    block-size: 52px;
+    box-shadow: none;
+  }
+  :root.private .info-border,
+  :root.private .info {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  :root.private .info-border {
+    margin-block-start: var(--space-xxlarge);
+  }
+  :root.private .info {
+    color: #c9bcdc;
+    text-align: center;
+  }
+  :root.private .info h1 {
+    color: #ececee;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root body.activity-stream * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/*
+ * No customize button on the new tab: its choices (shortcuts, sections, wallpaper) are rows in Settings, Home and
+ * startup, and Settings opens only from the main menu (docs/research/README.md, Settings) [CONFIRM].
+ */
+:root body.activity-stream .personalizeButtonWrapper {
+  display: none;
+}

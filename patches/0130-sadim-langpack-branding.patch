@@ -1,0 +1,80 @@
+--- a/toolkit/components/extensions/Extension.sys.mjs
++++ b/toolkit/components/extensions/Extension.sys.mjs
+@@ -4627,6 +4627,16 @@
+   }
+ }
+ 
++// Sadim's English branding, used for every language a language pack adds:
++// brand.properties and brand.ftl (browser/branding/sadim/locales/en-US, in
++// the browser omni.ja) and the product names in brandings.ftl (Sadim Labs,
++// in the toolkit omni.ja).
++const SADIM_BRANDING_CHROME = "resource://app/chrome/en-US/locale/branding/";
++const SADIM_BRANDING_FTL = {
++  app: ["resource://app/localization/en-US/", "branding/brand.ftl"],
++  gre: ["resource://gre/localization/en-US/", "toolkit/branding/brandings.ftl"],
++};
++
+ export class Langpack extends ExtensionData {
+   /**
+    * Set of langpack ids (matching `langpackId`, which is also the
+@@ -4668,7 +4678,16 @@
+ 
+   async startup() {
+     this.chromeRegistryHandle = null;
+-    if (this.startupData.chromeEntries.length) {
++    // Sadim: a language pack from addons.mozilla.org carries Mozilla's
++    // official branding (Firefox, Mozilla). Sadim's own names win: the
++    // pack's branding chrome package is pointed at Sadim's English branding,
++    // and Sadim's brand.ftl is registered ahead of the pack's below.
++    const chromeEntries = this.startupData.chromeEntries.map(entry =>
++      entry[0] == "locale" && entry[1] == "branding"
++        ? [entry[0], entry[1], entry[2], SADIM_BRANDING_CHROME]
++        : entry
++    );
++    if (chromeEntries.length) {
+       const manifestURI = Services.io.newURI(
+         "manifest.json",
+         null,
+@@ -4676,7 +4695,7 @@
+       );
+       this.chromeRegistryHandle = lazy.aomStartup.registerChrome(
+         manifestURI,
+-        this.startupData.chromeEntries
++        chromeEntries
+       );
+     }
+ 
+@@ -4694,6 +4713,21 @@
+         `resource://${langpackId}/${basePath}localization/{locale}/`
+       );
+     });
++    // Sadim: registered last because a metasource tries its newest source
++    // first (l10nregistry-rs MetaSources::filesource), so Sadim's files
++    // answer before the pack's.
++    for (let [name, [root, path]] of Object.entries(SADIM_BRANDING_FTL)) {
++      fileSources.push(
++        new L10nFileSource(
++          `sadim-branding-${name}-${langpackId}`,
++          langpackId,
++          this.startupData.languages,
++          root,
++          {},
++          [root + path]
++        )
++      );
++    }
+ 
+     L10nRegistry.getInstance().registerSources(fileSources);
+ 
+@@ -4715,6 +4749,11 @@
+     const sourcesToRemove = Object.keys(
+       this.startupData.l10nRegistrySources
+     ).map(sourceName => `${sourceName}-${this.startupData.langpackId}`);
++    for (let name of Object.keys(SADIM_BRANDING_FTL)) {
++      sourcesToRemove.push(
++        `sadim-branding-${name}-${this.startupData.langpackId}`
++      );
++    }
+     L10nRegistry.getInstance().removeSources(sourcesToRemove);
+ 
+     if (this.chromeRegistryHandle) {

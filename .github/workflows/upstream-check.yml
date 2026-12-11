@@ -1,0 +1,277 @@
+name: Upstream check
+
+# Every day: is there a newer Firefox ESR point release than upstream.txt?
+# If so, dry-run Sadim's patches and overlays on it (scripts/rebase.sh) and
+# open a tracking issue and a pull request for a person to review and merge
+# (docs/research/firefox-forks.md, "Rebase procedure"). Nothing is built
+# here: a 2 vCPU runner, a few minutes.
+# Mozilla's security releases ship before feature work, within two days
+# (docs/RELEASING.md).
+#
+# On a pull request that changes anything scripts/apply.sh reads, the same dry
+# run checks the pinned version in about a minute, before the 25 to 50 minute
+# builds say the same, and every patch must have its reason in patches/README.md.
+on:
+  schedule:
+    # Daily at 18:30 UTC (owner's decision, 2026-12-10). Mozilla's planned
+    # releases come on Tuesdays (docs/research/firefox-engineering.md
+    # section 5), its unscheduled security releases on any day. A day with
+    # nothing new costs under a minute on a 2 vCPU runner.
+    - cron: "30 18 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: ESR version to check, such as 153.10.0esr (empty means Mozilla's newest on Sadim's ESR line)
+        required: false
+        default: ""
+  pull_request:
+    # Every path except documentation, as in security.yml: scripts/apply.sh
+    # copies branding/, mozconfigs/ and every own-code folder into the tree,
+    # and scripts/check-prefs.py looks for each preference there. Later
+    # patterns win: patches/README.md and brand/sadim/ go back in, since
+    # scripts/check-patches.py and scripts/apply.sh read them.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!brand/**'
+      - '!.agents/**'
+      - '!LICENSE'
+      - patches/README.md
+      - brand/sadim/**
+
+permissions: {}
+
+concurrency:
+  group: upstream-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  patch-reasons:
+    name: Every patch has a reason
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: patches/README.md
+        run: python3 scripts/check-patches.py
+      - name: The rules of scripts/rebase-check.py
+        run: python3 -m unittest discover -s tests/rebase -v
+
+  check:
+    name: Dry-run on Firefox ESR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Reads only: it runs Mozilla's and Sadim's scripts on downloaded source.
+    permissions:
+      contents: read
+    outputs:
+      current: ${{ steps.pick.outputs.current }}
+      target: ${{ steps.pick.outputs.target }}
+      newer: ${{ steps.pick.outputs.newer }}
+      next_major: ${{ steps.pick.outputs.next_major }}
+      result: ${{ steps.dry-run.outputs.result }}
+      report: ${{ steps.dry-run.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pick the version
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os, re, urllib.request
+
+          def parts(v):
+              return tuple(int(x) for x in re.findall(r"\d+", v))
+
+          current = open("upstream.txt").read().strip()
+          major = parts(current)[0]
+          target, next_major = current, ""
+          if os.environ["EVENT"] == "pull_request":
+              pass  # check the pinned version
+          elif os.environ["INPUT_VERSION"].strip():
+              target = os.environ["INPUT_VERSION"].strip()
+          else:
+              url = "https://product-details.mozilla.org/1.0/firefox_versions.json"
+              data = json.load(urllib.request.urlopen(url, timeout=60))
+              esr = [v for v in (data.get("FIREFOX_ESR"), data.get("FIREFOX_ESR_NEXT")) if v]
+              same = [v for v in esr if parts(v)[0] == major]
+              # Sadim's ESR line; once Mozilla ends it, the newest ESR.
+              target = same[0] if same else data["FIREFOX_ESR"]
+              next_major = next((v for v in esr if parts(v)[0] > major), "")
+          if not re.fullmatch(r"\d+\.\d+(\.\d+)?(esr)?", target):
+              raise SystemExit(f"error: '{target}' is not an ESR version")
+          target = target if target.endswith("esr") else target + "esr"
+          newer = parts(target) > parts(current)
+          print(f"current={current}")
+          print(f"target={target}")
+          print(f"newer={'true' if newer else 'false'}")
+          print(f"next_major={next_major}")
+          EOF
+          cat "$GITHUB_OUTPUT"
+
+      - name: Up to date
+        if: github.event_name == 'schedule' && steps.pick.outputs.newer != 'true'
+        env:
+          CURRENT: ${{ steps.pick.outputs.current }}
+          NEXT_MAJOR: ${{ steps.pick.outputs.next_major }}
+        run: |
+          {
+            echo "Sadim is on Firefox $CURRENT, Mozilla's newest on its ESR line."
+            [ -z "$NEXT_MAJOR" ] || echo "Firefox $NEXT_MAJOR is out: the yearly rebase window is open (docs/RELEASING.md)."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry run
+        id: dry-run
+        if: github.event_name != 'schedule' || steps.pick.outputs.newer == 'true'
+        env:
+          TARGET: ${{ steps.pick.outputs.target }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set +e
+          scripts/rebase.sh --report "$RUNNER_TEMP/report.md" "$TARGET"
+          status=$?
+          set -e
+          [ -f "$RUNNER_TEMP/report.md" ] || echo "scripts/rebase.sh wrote no report (exit status $status)" > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "result=$([ "$status" = 0 ] && echo pass || echo fail)" >> "$GITHUB_OUTPUT"
+          # The report goes to the propose job as one line. A pull request or
+          # issue body holds 65,536 characters; the report is a few kilobytes.
+          echo "report=$(head -c 50000 "$RUNNER_TEMP/report.md" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          # On a pull request a failure fails the check; on a schedule the
+          # propose job reports it on the issue and the pull request instead.
+          [ "$EVENT" != pull_request ] || exit "$status"
+
+  propose:
+    name: Open the rebase issue and pull request
+    needs: check
+    if: github.event_name != 'pull_request' && needs.check.outputs.newer == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The only job that writes; it runs no downloaded code and checks out nothing.
+    permissions:
+      contents: write # the rebase branch with upstream.txt bumped
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: upstream-propose
+      cancel-in-progress: false
+    steps:
+      - name: Branch, pull request and issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          CURRENT: ${{ needs.check.outputs.current }}
+          TARGET: ${{ needs.check.outputs.target }}
+          NEXT_MAJOR: ${{ needs.check.outputs.next_major }}
+          RESULT: ${{ needs.check.outputs.result }}
+          REPORT_B64: ${{ needs.check.outputs.report }}
+          SERVER: ${{ github.server_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          branch="upstream/$TARGET"
+          title="Rebase onto Firefox $TARGET"
+          [ "${CURRENT%%.*}" = "${TARGET%%.*}" ] || title="$title (a new ESR line)"
+          report="$(printf '%s' "$REPORT_B64" | base64 -d)"
+
+          # The branch: the default branch plus upstream.txt set to the new version.
+          if ! gh api "repos/$GH_REPO/git/ref/heads/$branch" >/dev/null 2>&1; then
+            base_sha="$(gh api "repos/$GH_REPO/git/ref/heads/$BASE" --jq .object.sha)"
+            gh api "repos/$GH_REPO/git/refs" -X POST -f ref="refs/heads/$branch" -f sha="$base_sha" >/dev/null
+            file_sha="$(gh api "repos/$GH_REPO/contents/upstream.txt?ref=$branch" --jq .sha)"
+            gh api "repos/$GH_REPO/contents/upstream.txt" -X PUT \
+              -f message="build: move to Firefox $TARGET" -f branch="$branch" -f sha="$file_sha" \
+              -f content="$(printf '%s\n' "$TARGET" | base64 -w0)" >/dev/null
+          fi
+
+          if [ "$RESULT" = pass ]; then
+            outcome="Every patch and overlay applies to Firefox $TARGET."
+          else
+            outcome="Some of Sadim's files no longer fit Firefox $TARGET: see the failures below and docs/ENGINEERING.md, \"Refresh a patch\"."
+          fi
+          next=""
+          [ -z "$NEXT_MAJOR" ] || next="Firefox $NEXT_MAJOR is out: the yearly rebase window is open."
+          pr_body="$(cat <<EOF
+          Moves \`upstream.txt\` from Firefox $CURRENT to $TARGET. Opened by the Upstream check workflow ($RUN_URL); a person reviews and merges.
+
+          $outcome $next
+
+          Mozilla's security releases ship before feature work, within two days of Mozilla (docs/RELEASING.md). Builds do not start on their own for a pull request this workflow opens: run **Build Linux** and **Build Windows** on \`$branch\` (Actions, Run workflow), then follow the checklist in docs/RELEASING.md.
+
+          $report
+          EOF
+          )"
+
+          # A pull request from the branch, open, closed or merged, is left as it
+          # is: a person may have pushed fixes, edited it or closed it on purpose.
+          pr="$(gh pr list --head "$branch" --state all --json url --jq '.[0].url // empty' || true)"
+          compare="$SERVER/$GH_REPO/compare/$BASE...$branch"
+          if [ -z "$pr" ]; then
+            draft=()
+            [ "$RESULT" = pass ] || draft=(--draft)
+            # GitHub refuses when the repository does not let Actions create pull
+            # requests (Settings, Actions, General, Workflow permissions; an owner
+            # step in docs/RELEASING.md), and refuses drafts where the plan has
+            # none. Neither fails the run: without a pull request the issue links
+            # the branch.
+            if ! pr="$(gh pr create --base "$BASE" --head "$branch" --title "build: $title" --body "$pr_body" "${draft[@]}" 2>"$RUNNER_TEMP/pr.err")"; then
+              pr=""
+              if [ "${#draft[@]}" -gt 0 ]; then
+                pr="$(gh pr create --base "$BASE" --head "$branch" --title "build: $title" --body "$pr_body" 2>>"$RUNNER_TEMP/pr.err" || true)"
+              fi
+            fi
+            if [ -z "$pr" ]; then
+              echo "::warning title=No pull request::GitHub refused to open one: $(tr '\n' ' ' < "$RUNNER_TEMP/pr.err" | head -c 300). The issue links the branch."
+            fi
+          fi
+          if [ -n "$pr" ]; then
+            where="Pull request: $pr"
+            link="$pr"
+          else
+            where="No pull request could be opened from this workflow. Usually the repository setting \"Allow GitHub Actions to create and approve pull requests\" is off (Settings, Actions, General, Workflow permissions; docs/RELEASING.md). Open one from \`$branch\`: $compare"
+            link="$compare"
+          fi
+
+          issue_body="$(cat <<EOF
+          Firefox $TARGET is out; Sadim is on $CURRENT. $outcome $next
+
+          $where
+
+          - [ ] Read Mozilla's advisory for $TARGET (https://www.mozilla.org/security/advisories/).
+          - [ ] Fix what failed below; each patch keeps its reason in patches/README.md.
+          - [ ] Build Linux and Build Windows pass on \`$branch\`.
+          - [ ] Budgets and smoke list pass (docs/RELEASING.md).
+          - [ ] Merged and released within two days of Mozilla's release.
+
+          $report
+          EOF
+          )"
+          issue="$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n1)"
+          if [ -n "$issue" ]; then
+            # Keep the body a person may have ticked; add the link only when it is missing.
+            body="$(gh issue view "$issue" --json body --jq .body)"
+            case "$body" in
+              *"$link"*) ;;
+              *) gh issue edit "$issue" --body "$(printf '%s\n\n%s\n' "$body" "$where")" >/dev/null ;;
+            esac
+            issue="$SERVER/$GH_REPO/issues/$issue"
+          else
+            issue="$(gh issue create --title "$title" --body "$issue_body")"
+          fi
+          {
+            echo "Tracking issue: $issue"
+            echo
+            echo "$where"
+          } >> "$GITHUB_STEP_SUMMARY"

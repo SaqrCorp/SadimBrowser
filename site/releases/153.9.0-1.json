@@ -1,0 +1,55 @@
+{
+  "version": "153.9.0-1",
+  "esr": "153.9.0",
+  "draft": true,
+  "date": null,
+  "advisory": null,
+  "summary": {
+    "ar": "الإصدار الأول من سديم: وصل ونور، وتبويبات في الأعلى أو في الجانب، ونافذة خاصة عبر تور، وشبكتك الخاصة.",
+    "en": "The first version of Sadim: Wasl and Nour, tabs on top or at the side, a private window with Tor, and your own VPN."
+  },
+  "steps": [
+    {
+      "title": {
+        "ar": "وصل في الشريط الجانبي",
+        "en": "Wasl in the sidebar"
+      },
+      "body": {
+        "ar": "افتح الشريط الجانبي واختر وصل. أرفق الصفحة التي تريد أن تسأل عنها، فلا يقرأ وصل صفحة لم ترفقها.",
+        "en": "Open the sidebar and choose Wasl. Attach the page you want to ask about; Wasl never reads a page you did not attach."
+      },
+      "where": {
+        "ar": "الشريط الجانبي",
+        "en": "The sidebar"
+      }
+    },
+    {
+      "title": {
+        "ar": "تبويبات في الأعلى أو في الجانب",
+        "en": "Tabs on top or at the side"
+      },
+      "body": {
+        "ar": "التبويبات فوق شريط العنوان. شغّل التبويبات العمودية لتنقلها إلى شريط جانبي فيه المساحات والتبويبات المثبّتة والمجلدات.",
+        "en": "Tabs sit above the address bar. Turn on vertical tabs to move them to a sidebar with spaces, pinned tabs and folders."
+      },
+      "where": {
+        "ar": "قائمة التبويب، أو الإعدادات",
+        "en": "The tab menu, or Settings"
+      }
+    },
+    {
+      "title": {
+        "ar": "نافذة خاصة عبر تور",
+        "en": "A private window with Tor"
+      },
+      "body": {
+        "ar": "افتح نافذة خاصة جديدة عبر تور بالاختصار Alt+Shift+N. لا تتصل هذه النافذة بالمواقع إلا عبر شبكة تور.",
+        "en": "Open a new private window with Tor with Alt+Shift+N. The window reaches sites only through the Tor network."
+      },
+      "where": {
+        "ar": "قائمة ملف",
+        "en": "The File menu"
+      }
+    }
+  ]
+}

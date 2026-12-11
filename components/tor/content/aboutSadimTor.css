@@ -1,0 +1,114 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* about:sadim-tor. Laid out like an about:preferences pane: the same
+ * 600 px column, page top space, moz-card sections and design tokens, so it
+ * sits beside Settings without its own look. Logical properties only, so the
+ * page mirrors in Arabic. */
+
+body {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--page-space-block-start) var(--space-xxlarge);
+  padding-inline: var(--space-xxlarge);
+}
+
+main {
+  inline-size: min(100%, 600px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xlarge);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-medium);
+}
+
+h1 {
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+.mark,
+.status-icon {
+  -moz-context-properties: fill;
+  fill: currentColor;
+  flex: none;
+  inline-size: var(--icon-size-large);
+  block-size: var(--icon-size-large);
+}
+
+.mark {
+  color: var(--color-accent-primary);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-large);
+}
+
+.status-icon {
+  color: var(--icon-color);
+}
+
+#status[data-state="connected"] .status-icon {
+  color: var(--icon-color-success);
+}
+
+#status[data-state="error"] .status-icon {
+  color: var(--icon-color-critical);
+}
+
+.status-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+}
+
+.status-text {
+  font-weight: var(--font-weight-bold);
+}
+
+.progress {
+  block-size: 4px;
+  border-radius: var(--border-radius-small);
+  background-color: var(--border-color);
+  overflow: hidden;
+}
+
+#progress-fill {
+  block-size: 100%;
+  inline-size: 0;
+  background-color: var(--color-accent-primary);
+  transition: inline-size 150ms ease-out;
+}
+
+@media (prefers-reduced-motion) {
+  #progress-fill {
+    transition: none;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-medium);
+}
+
+#limits ul {
+  margin: 0;
+  padding-inline-start: var(--space-xlarge);
+  line-height: 1.6;
+}

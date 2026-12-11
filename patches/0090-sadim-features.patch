@@ -1,0 +1,40 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -64,6 +64,7 @@
+     "reportbrokensite",
+     "sadimtor",
+     "resistfingerprinting",
++    "sadimfeatures",
+     "sadimvpn",
+     "screenshots",
+     "search",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -63,6 +63,7 @@
+ category browser-window-delayed-startup moz-src:///browser/components/reportbrokensite/ReportBrokenSite.sys.mjs ReportBrokenSite.init
+ category browser-window-delayed-startup moz-src:///browser/components/search/SearchUIUtils.sys.mjs SearchUIUtils.init
+ category browser-window-delayed-startup resource:///modules/taskbartabs/TaskbarTabsPageAction.sys.mjs TaskbarTabsPageAction.init
++category browser-window-delayed-startup moz-src:///browser/components/sadimfeatures/SadimFeatures.sys.mjs SadimFeatures.init
+ 
+ category browser-window-location-change chrome://browser/content/browser-places.js BookmarkingUI.onLocationChange
+ category browser-window-location-change chrome://browser/content/browser-sitePermissionPanel.js gPermissionPanel.onLocationChange
+--- a/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
++++ b/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
+@@ -12,6 +12,8 @@
+   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+   DevToolsShim: "chrome://devtools-startup/content/DevToolsShim.sys.mjs",
+   ResetProfile: "resource://gre/modules/ResetProfile.sys.mjs",
++  SadimQuickActions:
++    "moz-src:///browser/components/sadimfeatures/SadimQuickActions.sys.mjs",
+   ScreenshotsUtils:
+     "moz-src:///browser/components/screenshots/ScreenshotsUtils.sys.mjs",
+   TranslationsParent: "resource://gre/actors/TranslationsParent.sys.mjs",
+@@ -393,6 +395,8 @@
+         .flat();
+       lazy.ActionsProviderQuickActions.addAction(key, actionData);
+     }
++    // Sadim's actions (browser/components/sadimfeatures).
++    await lazy.SadimQuickActions.load(lazy.ActionsProviderQuickActions);
+   }
+   static async ensureLoaded() {
+     if (!this.#loadedPromise) {

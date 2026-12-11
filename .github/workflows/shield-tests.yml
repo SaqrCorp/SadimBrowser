@@ -1,0 +1,66 @@
+name: SShield tests
+
+# SShield's bundle rules, publishing tools, strings and preferences
+# (tests/shield/, Node's own test runner, no packages) and its engine set over
+# the adblock crate (components/sadimshield/rust/core, cargo test). No browser
+# build: about two minutes.
+on:
+  pull_request:
+    paths:
+      - components/sadimshield/**
+      - shield/**
+      - tests/shield/**
+      - privacy/chrome/sitePanel.js
+      - privacy/locales/**
+      - settings/prefs.js
+      - patches/0160-sadim-shield.patch
+      - .github/workflows/shield-tests.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: shield-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The version build-linux.yml builds Sadim with.
+  RUST_VERSION: 1.94.1
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    name: Rules, engine, strings and preferences
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Bundle rules, tools, strings and preferences
+        run: node --test tests/shield/*.test.mjs
+      - name: Rust
+        # rustup from a pinned, sha256-checked rustup-init when the runner has
+        # none, as the browser builds do.
+        run: |
+          scripts/install-rustup.sh
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt
+          rustup default "$RUST_VERSION"
+      - name: Engine
+        working-directory: components/sadimshield/rust/core
+        # The ffi crate needs Gecko's crates to build, so only its formatting
+        # is checked here; the browser builds compile it. Cargo.lock pins the
+        # crates from crates.io to the versions in Firefox's own Cargo.lock,
+        # and cargo checks each against its crates.io checksum. Inside the
+        # Firefox tree cargo ignores this lock file and uses Firefox's.
+        run: |
+          cargo fmt --check
+          rustfmt --edition 2021 --check ../ffi/src/lib.rs
+          cargo test --locked
+          cargo build --locked --examples

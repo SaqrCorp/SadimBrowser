@@ -1,0 +1,82 @@
+--- a/browser/extensions/newtab/data/content/activity-stream.bundle.js
++++ b/browser/extensions/newtab/data/content/activity-stream.bundle.js
+@@ -218,6 +218,7 @@ for (const type of [
+   "REPORT_CONTENT_OPEN",
+   "REPORT_CONTENT_SUBMIT",
+   "RICH_ICON_MISSING",
++  "SADIM_SPONSORED",
+   "SAVE_SESSION_PERF_DATA",
+   "SCREENSHOT_UPDATED",
+   "SECTIONS_LAYOUT_UPDATE",
+@@ -1951,6 +1952,35 @@ const LinkMenuOptions = {
+     },
+     userEvent: "SHOW_PRIVACY_INFO",
+   }),
++  // Sadim: the sponsored shortcut's menu (sponsored/SadimSponsored.sys.mjs).
++  SadimSponsoredWhy: site => ({
++    id: "sadim-sponsored-menu-why",
++    icon: "info",
++    action: actionCreators.OnlyToMain({
++      type: actionTypes.SADIM_SPONSORED,
++      data: { kind: "why", campaign: site.sadim_campaign },
++    }),
++  }),
++  SadimSponsoredHide: (site, index, eventSource) => ({
++    ...LinkMenuOptions.BlockUrl(site, index, eventSource),
++    id: "sadim-sponsored-menu-hide",
++  }),
++  SadimSponsoredFewer: site => ({
++    id: "sadim-sponsored-menu-fewer",
++    icon: "dismiss",
++    action: actionCreators.OnlyToMain({
++      type: actionTypes.SADIM_SPONSORED,
++      data: { kind: "fewer", campaign: site.sadim_campaign },
++    }),
++  }),
++  SadimSponsoredOff: site => ({
++    id: "sadim-sponsored-menu-off",
++    icon: "dismiss",
++    action: actionCreators.OnlyToMain({
++      type: actionTypes.SADIM_SPONSORED,
++      data: { kind: "off", campaign: site.sadim_campaign },
++    }),
++  }),
+   AboutSponsored: site => ({
+     id: "newtab-menu-show-privacy-info",
+     icon: "info",
+@@ -3030,6 +3060,13 @@ const TOP_SITES_SPOC_CONTEXT_MENU_OPTIONS = [
+   "BlockUrl",
+   "ShowPrivacyInfo",
+ ];
++const SADIM_SPONSORED_CONTEXT_MENU_OPTIONS = [
++  "SadimSponsoredWhy",
++  "Separator",
++  "SadimSponsoredHide",
++  "SadimSponsoredFewer",
++  "SadimSponsoredOff",
++];
+ const TOP_SITES_SPONSORED_POSITION_CONTEXT_MENU_OPTIONS = [
+   "OpenInNewWindow",
+   "OpenInPrivateWindow",
+@@ -8712,7 +8749,9 @@ class TopSiteLink extends (external_React_default()).PureComponent {
+       draggable: true,
+       "data-is-sponsored-link": !!link.sponsored_tile_id,
+       onFocus: this.props.onFocus,
+-      "aria-label": link.isPinned ? undefined : title
++      // Sadim: no aria-label on a sponsored shortcut, so its name includes
++      // the "Sponsored" label below the title.
++      "aria-label": link.isPinned || link.show_sponsored_label ? undefined : title
+     }, isAddButton && {
+       ...addButtonTitlel10n
+     }, !isAddButton && {
+@@ -8944,7 +8983,9 @@ class TopSite extends (external_React_default()).PureComponent {
+     const isContextMenuOpen = props.activeIndex === props.index;
+     const title = link.label || link.title || link.hostname;
+     let menuOptions;
+-    if (link.sponsored_position) {
++    if (link.sadim_campaign) {
++      menuOptions = SADIM_SPONSORED_CONTEXT_MENU_OPTIONS;
++    } else if (link.sponsored_position) {
+       menuOptions = TOP_SITES_SPONSORED_POSITION_CONTEXT_MENU_OPTIONS;
+     } else if (link.searchTopSite) {
+       menuOptions = TOP_SITES_SEARCH_SHORTCUTS_CONTEXT_MENU_OPTIONS;

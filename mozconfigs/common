@@ -1,0 +1,96 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# Options every Sadim build shares. A platform mozconfig sources this file;
+# scripts/apply.sh copies both into the source tree.
+
+ac_add_options --enable-application=browser
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-sadim
+
+# Fetch clang, Wine, Visual Studio files, nasm, node, cbindgen and sccache
+# into ~/.mozbuild, the way `./mach bootstrap` does. Rust comes from rustup.
+ac_add_options --enable-bootstrap
+
+# Compile C, C++ and Rust through sccache when SADIM_SCCACHE is set. The build
+# workflows set it and keep sccache's local cache in Blacksmith's Actions cache
+# between runs (docs/ENGINEERING.md, "Build minutes and sccache"). Mozilla keeps
+# sccache away from builds that use profile data; sccache hashes the profile
+# into the key, so a Linux PGO build gets no wrong hit, only misses in the
+# profile-use pass (docs/research/firefox-engineering.md sections 1.5 and 7.6).
+if [ -n "$SADIM_SCCACHE" ]; then
+  ac_add_options --with-ccache=sccache
+fi
+
+# A release build, without the parts a user never runs.
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --disable-geckodriver
+
+# Sadim's version: sadim/config/version.txt and version_display.txt, which
+# scripts/apply.sh writes from version.txt (scripts/sadim-version.py). The
+# Gecko milestone, the user agent's Firefox/153.0 and add-on compatibility
+# still come from Firefox's own files (docs/RELEASE_ENGINEERING.md, Versions).
+ac_add_options --with-version-file-path=sadim/config
+
+# Sadim's name, branding and identity.
+ac_add_options --with-app-name=sadim
+ac_add_options --with-app-basename=Sadim
+ac_add_options --with-branding=browser/branding/sadim
+# [CONFIRM] reverse-domain id; the owner has no domain for Sadim yet.
+ac_add_options --with-distribution-id=io.github.saqrcorp.sadim
+
+# Mozilla's translations for the built-in locales, from scripts/fetch-l10n.sh.
+# The package carries en-US and Arabic (./mach package-multi-locale); the
+# interface follows the system's language (settings/prefs.js).
+ac_add_options --with-l10n-base="$topsrcdir/l10n-base"
+
+# Debug symbols only for the builds users get (SADIM_SYMBOLS, set by the
+# build workflows for dev, beta and release), so `./mach buildsymbols` can
+# write the symbols the daily crash summary reads. Test builds skip them.
+if [ -z "$SADIM_SYMBOLS" ]; then
+  ac_add_options --disable-debug-symbols
+fi
+
+# Google Safe Browsing (docs/SECURITY.md H1, section 6): release.yml's builds
+# write the SADIM_SAFEBROWSING_KEY repository secret to a file and set
+# SADIM_SAFEBROWSING_KEYFILE; Firefox puts the key into the Safe Browsing
+# addresses, and scripts/apply.sh turns the checks on. Test builds have no
+# key and keep Safe Browsing off (settings/prefs.js). release.yml refuses to
+# build when this option is missing (docs/AUDIT-2026-12.md S4).
+if [ -n "$SADIM_SAFEBROWSING_KEYFILE" ]; then
+  ac_add_options --with-google-safebrowsing-api-keyfile="$SADIM_SAFEBROWSING_KEYFILE"
+fi
+
+# Nothing that reports to Mozilla. MOZILLA_OFFICIAL stays unset, so
+# MOZ_TELEMETRY_REPORTING is off.
+#
+# Crash reports go to Sadim's Worker only, and only when the user ticks
+# "send" (owner, 2026-12-11): patches/0035 to 0037 start the choice unticked,
+# drop the crash ping to Mozilla and send a summary without the memory dump
+# (docs/research/release-engineering/crash-reports.md). The client posts to
+# <url>/submit, so reports reach /crash/submit on the Worker.
+ac_add_options --enable-crashreporter
+ac_add_options --with-crashreporter-url=https://sadimbrowser.sqr.workers.dev/crash
+
+# Updates: Firefox's updater, from Sadim's GitHub Releases, trusting only
+# Sadim's keys (docs/RELEASING-UPDATES.md; docs/research/firefox-engineering.md
+# 7.2, 7.3). The channel is test (pull request and hand builds, whose update
+# file is always empty) unless the build sets SADIM_UPDATE_CHANNEL to dev,
+# beta or release, as release.yml does. patches/0030 points the update URL at
+# the `updates` release, patches/0031 makes every channel compile
+# updates/certs/, which scripts/apply.sh copies in. A build accepts only MARs
+# stamped with its own channel ID, so a release build never takes a dev or
+# beta MAR; a beta build also takes release MARs, so beta users move on to
+# the final release (docs/RELEASE_ENGINEERING.md, Channels).
+sadim_channel="${SADIM_UPDATE_CHANNEL:-test}"
+sadim_accepted="sadim-$sadim_channel"
+if [ "$sadim_channel" = beta ]; then
+  sadim_accepted="sadim-beta,sadim-release"
+fi
+ac_add_options --enable-updater
+ac_add_options --enable-update-channel="$sadim_channel"
+ac_add_options MAR_CHANNEL_ID="sadim-$sadim_channel"
+ac_add_options ACCEPTED_MAR_CHANNEL_IDS="$sadim_accepted"

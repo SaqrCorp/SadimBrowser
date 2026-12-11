@@ -1,0 +1,15 @@
+--- a/browser/components/urlbar/QuickSuggest.sys.mjs
++++ b/browser/components/urlbar/QuickSuggest.sys.mjs
+@@ -663,6 +663,12 @@
+    *   names are relative to `browser.urlbar.`.
+    */
+   intendedDefaultPrefs(region, locale) {
++    // Sadim: Firefox Suggest stays off in every region. Firefox turns it on,
++    // sponsored results included, for English in the US, the UK and more by
++    // setting these prefs on the default branch at run time, over the values
++    // in the branding prefs file. Only the user can turn it on.
++    return { ...this.#unmodifiedDefaultPrefs };
++    // eslint-disable-next-line no-unreachable
+     let regionLocalePrefs = Object.fromEntries(
+       Object.entries(SUGGEST_PREFS)
+         .map(([prefName, { defaultValues }]) => {

@@ -1,0 +1,35 @@
+--- a/browser/base/content/browser-main.js
++++ b/browser/base/content/browser-main.js
+@@ -30,6 +30,8 @@
+   Services.scriptloader.loadSubScript("chrome://browser/content/places/places-menupopup.js", this);
+   Services.scriptloader.loadSubScript("chrome://browser/content/search/autocomplete-popup.js", this);
+   Services.scriptloader.loadSubScript("chrome://browser/content/search/searchbar.js", this);
++  // Sadim: privacy defaults and the site panel's "This site" controls (patches/README.md, 0080).
++  Services.scriptloader.loadSubScript("chrome://browser/content/sadim/privacy/sitePanel.js", this);
+   if (AIWindow.isOpeningAIWindow(window)) {
+     ChromeUtils.importESModule("chrome://browser/content/urlbar/SmartbarInput.mjs", { global: "current" });
+   }
+--- a/browser/base/jar.mn
++++ b/browser/base/jar.mn
+@@ -62,6 +62,8 @@
+         content/browser/browser-toolbarKeyNav.js            (content/browser-toolbarKeyNav.js)
+         content/browser/browser-thumbnails.js               (content/browser-thumbnails.js)
+         content/browser/browser-trustPanel.js               (content/browser-trustPanel.js)
++        content/browser/sadim/privacy/sitePanel.js          (content/sadim/privacy/sitePanel.js)
++        content/browser/sadim/privacy/SadimPrivacy.sys.mjs  (content/sadim/privacy/SadimPrivacy.sys.mjs)
+         content/browser/browser-unified-extensions.js       (content/browser-unified-extensions.js)
+         content/browser/browser-graphics-utils.js           (content/browser-graphics-utils.js)
+         content/browser/browser-webrtc.js                   (content/browser-webrtc.js)
+--- a/browser/themes/shared/jar.inc.mn
++++ b/browser/themes/shared/jar.inc.mn
+@@ -71,6 +71,10 @@
+   skin/classic/browser/controlcenter/mcb-disabled.svg          (../shared/controlcenter/mcb-disabled.svg)
+   skin/classic/browser/controlcenter/etp-milestone.svg         (../shared/controlcenter/etp-milestone.svg)
+   skin/classic/browser/controlcenter/panel.css                 (../shared/controlcenter/panel.css)
++  skin/classic/browser/sadim/privacy-panel.css                 (../shared/sadim/privacy-panel.css)
++  skin/classic/browser/sadim/privacy/shield-check.svg          (../shared/sadim/privacy/shield-check.svg)
++  skin/classic/browser/sadim/privacy/shield-off.svg            (../shared/sadim/privacy/shield-off.svg)
++  skin/classic/browser/sadim/privacy/triangle-exclamation-point.svg (../shared/sadim/privacy/triangle-exclamation-point.svg)
+   skin/classic/browser/controlcenter/tracking-protection.svg   (../shared/controlcenter/tracking-protection.svg)
+   skin/classic/browser/controlcenter/3rdpartycookies-blocked.svg   (../shared/controlcenter/3rdpartycookies-blocked.svg)
+   skin/classic/browser/controlcenter/hero-message-background.svg   (../shared/controlcenter/hero-message-background.svg)

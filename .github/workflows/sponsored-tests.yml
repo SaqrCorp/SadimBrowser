@@ -1,0 +1,40 @@
+name: Sponsored tests
+
+# The sponsored shortcut's rules, strings and preferences (sponsored/tests/),
+# with Node's own test runner: no packages, about half a minute.
+on:
+  pull_request:
+    paths:
+      - sponsored/**
+      - scripts/sponsored-sign.mjs
+      - settings/prefs.js
+      - l10n/**
+      - patches/011*
+      - theme/toolkit/themes/shared/sadim/sponsored.css
+      - .github/workflows/sponsored-tests.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sponsored-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    name: Rules, strings and preferences
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Test
+        run: node --test sponsored/tests/*.test.mjs
+      - name: The test list still verifies
+        run: node scripts/sponsored-sign.mjs verify sponsored/test/campaigns.json --test

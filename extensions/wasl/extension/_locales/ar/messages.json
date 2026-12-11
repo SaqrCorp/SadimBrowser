@@ -1,0 +1,339 @@
+{
+  "extensionName": {
+    "message": "وصل",
+    "description": "The add-on's name"
+  },
+  "extensionDescription": {
+    "message": "وصل، مساعد صقر تك، في الشريط الجانبي لسديم. لا يقرأ صفحة إلا عندما ترفقها.",
+    "description": "The add-on's description"
+  },
+  "signInTitle": {
+    "message": "سجّل الدخول إلى وصل",
+    "description": "Sign-in heading"
+  },
+  "signInIntro": {
+    "message": "المحادثات في هذه اللوحة مؤقتة: لا يحتفظ وصل بشيء منها بعد إغلاق اللوحة.",
+    "description": "Under the sign-in heading"
+  },
+  "email": {
+    "message": "البريد الإلكتروني",
+    "description": "Field label"
+  },
+  "password": {
+    "message": "كلمة المرور",
+    "description": "Field label"
+  },
+  "signIn": {
+    "message": "سجّل الدخول",
+    "description": "Button"
+  },
+  "signingIn": {
+    "message": "جارٍ تسجيل الدخول",
+    "description": "Button while signing in"
+  },
+  "guest": {
+    "message": "تابع كضيف",
+    "description": "Button"
+  },
+  "or": {
+    "message": "أو",
+    "description": "Between sign-in and guest"
+  },
+  "twoFactorTitle": {
+    "message": "أدخل الرمز",
+    "description": "Heading"
+  },
+  "twoFactorIntro": {
+    "message": "أدخل الرمز من تطبيق المصادقة.",
+    "description": "Under the heading"
+  },
+  "code": {
+    "message": "الرمز",
+    "description": "Field label"
+  },
+  "confirm": {
+    "message": "أكّد",
+    "description": "Button"
+  },
+  "back": {
+    "message": "ارجع",
+    "description": "Button"
+  },
+  "serverLabel": {
+    "message": "عنوان الخادم",
+    "description": "Disclosure and field label"
+  },
+  "serverSave": {
+    "message": "استخدم هذا الخادم",
+    "description": "Button"
+  },
+  "serverLocal": {
+    "message": "تستخدم هذه اللوحة $SERVER$.",
+    "description": "Shown when the server is not Wasl's own",
+    "placeholders": {
+      "SERVER": {
+        "content": "$1"
+      }
+    }
+  },
+  "openWebsite": {
+    "message": "افتح موقع وصل",
+    "description": "Button"
+  },
+  "newChat": {
+    "message": "محادثة جديدة",
+    "description": "Button"
+  },
+  "signOut": {
+    "message": "سجّل الخروج",
+    "description": "Button"
+  },
+  "guestSession": {
+    "message": "ضيف",
+    "description": "Who is signed in"
+  },
+  "temporaryChat": {
+    "message": "محادثة مؤقتة",
+    "description": "Under the header"
+  },
+  "emptyTitle": {
+    "message": "اسأل وصل",
+    "description": "Empty chat heading"
+  },
+  "emptyBody": {
+    "message": "لا يرى وصل إلا ما تكتبه هنا والصفحات التي ترفقها.",
+    "description": "Empty chat text"
+  },
+  "attach": {
+    "message": "أرفق هذه الصفحة",
+    "description": "Button"
+  },
+  "attaching": {
+    "message": "جارٍ قراءة الصفحة",
+    "description": "Status"
+  },
+  "attachedPage": {
+    "message": "صفحة مرفقة",
+    "description": "Chip label"
+  },
+  "attachedClipped": {
+    "message": "أُرفقت بداية هذه الصفحة فقط.",
+    "description": "Chip note"
+  },
+  "removeAttachment": {
+    "message": "أزل الصفحة المرفقة",
+    "description": "Button"
+  },
+  "placeholder": {
+    "message": "اكتب رسالة",
+    "description": "Composer placeholder"
+  },
+  "send": {
+    "message": "أرسل",
+    "description": "Button"
+  },
+  "stop": {
+    "message": "أوقف",
+    "description": "Button"
+  },
+  "waiting": {
+    "message": "بانتظار وصل",
+    "description": "Status"
+  },
+  "writing": {
+    "message": "وصل يكتب",
+    "description": "Status"
+  },
+  "details": {
+    "message": "التفاصيل",
+    "description": "Disclosure for technical detail"
+  },
+  "errBadRequest": {
+    "message": "لم يُقبل الطلب.",
+    "description": "Error"
+  },
+  "errUnknownModel": {
+    "message": "هذا النموذج لم يعد متاحًا.",
+    "description": "Error"
+  },
+  "errModelUnreachable": {
+    "message": "تعذّر على وصل الوصول إلى النموذج. أعد المحاولة بعد قليل.",
+    "description": "Error"
+  },
+  "errModelError": {
+    "message": "تعذّر إكمال الإجابة. أعد المحاولة بعد قليل.",
+    "description": "Error"
+  },
+  "errAborted": {
+    "message": "تم الإيقاف.",
+    "description": "Notice"
+  },
+  "errWithheld": {
+    "message": "أُوقفت الإجابة لأنها بدأت تكرّر تعليمات وصل الداخلية. جرّب أن تسأل بطريقة أخرى.",
+    "description": "Error"
+  },
+  "errTooLong": {
+    "message": "هذه الرسالة أطول مما يستطيع النموذج قراءته. اختصرها أو أرفق أقل، ثم أعد المحاولة.",
+    "description": "Error"
+  },
+  "errTooManyRequests": {
+    "message": "رسائل كثيرة في وقت قصير. انتظر بضع دقائق، ثم أعد المحاولة.",
+    "description": "Notice"
+  },
+  "errModelOffline": {
+    "message": "النموذج لا يعمل الآن. أعد المحاولة لاحقًا.",
+    "description": "Notice"
+  },
+  "errModelBusy": {
+    "message": "تعذّر بدء الإجابة لأن الطلب مرتفع الآن. أعد المحاولة بعد قليل.",
+    "description": "Notice"
+  },
+  "errQuota": {
+    "message": "انتهت رسائل اليوم في هذا الحساب.",
+    "description": "Notice"
+  },
+  "errGuestLimit": {
+    "message": "انتهت رسائل الضيف المجانية. سجّل الدخول لمواصلة المحادثة.",
+    "description": "Notice"
+  },
+  "errModerated": {
+    "message": "أزال فحص الأمان في وصل هذه الإجابة. جرّب أن تسأل بطريقة أخرى.",
+    "description": "Error"
+  },
+  "errServiceBusy": {
+    "message": "تعذّر على وصل استقبال هذا الطلب الآن. أعد المحاولة بعد دقيقة.",
+    "description": "Notice"
+  },
+  "errAuthRequired": {
+    "message": "سجّل الدخول إلى وصل من جديد، أو تابع كضيف.",
+    "description": "Error"
+  },
+  "errEmailUnverified": {
+    "message": "أكّد بريدك الإلكتروني أولًا: افتح الرابط الذي أرسله إليك وصل.",
+    "description": "Error"
+  },
+  "errInvalidCredentials": {
+    "message": "البريد الإلكتروني وكلمة المرور غير متطابقين.",
+    "description": "Error"
+  },
+  "errTooManyAttempts": {
+    "message": "محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.",
+    "description": "Error"
+  },
+  "errAccountDisabled": {
+    "message": "عُطِّل هذا الحساب. تواصل مع صقر تك إن كنت ترى أن في ذلك خطأ.",
+    "description": "Error"
+  },
+  "errTurnstileRequired": {
+    "message": "طلب وصل تحققًا أمنيًا لا تستطيع هذه اللوحة عرضه بعد. استخدم موقع وصل حاليًا.",
+    "description": "Error"
+  },
+  "errInvalidCode": {
+    "message": "الرمز غير صحيح، أو انتهت صلاحيته.",
+    "description": "Error"
+  },
+  "errChallengeExpired": {
+    "message": "استغرق تسجيل الدخول وقتًا طويلًا أو محاولات كثيرة. سجّل الدخول من جديد.",
+    "description": "Error"
+  },
+  "errFirebaseUnavailable": {
+    "message": "تسجيل الدخول لا يستجيب الآن. أعد المحاولة بعد دقيقة.",
+    "description": "Error"
+  },
+  "errInvalidToken": {
+    "message": "تعذّر تأكيد تسجيل الدخول. أعد المحاولة.",
+    "description": "Error"
+  },
+  "errAccountLinked": {
+    "message": "هذا البريد الإلكتروني لحساب في وصل يُسجَّل الدخول إليه بطريقة أخرى، مثل Google. هذه الطريقة غير متاحة في هذه اللوحة بعد.",
+    "description": "Error"
+  },
+  "errFeatureOff": {
+    "message": "هذا الخادم لا يقدّم هذه الميزة.",
+    "description": "Error"
+  },
+  "errNotConnected": {
+    "message": "غير متصل بوصل. سجّل الدخول أو تابع كضيف.",
+    "description": "Error"
+  },
+  "errInvalidServer": {
+    "message": "أدخل عنوانًا يبدأ بـ https، مثل https://wasl.sqr.workers.dev. لا يعمل http إلا مع هذا الحاسوب.",
+    "description": "Error"
+  },
+  "errUnreachable": {
+    "message": "تعذّر الوصول إلى وصل. تحقّق من اتصالك وأعد المحاولة.",
+    "description": "Error"
+  },
+  "errTimeout": {
+    "message": "استغرق وصل وقتًا طويلًا في الرد. أعد المحاولة.",
+    "description": "Error"
+  },
+  "errBadResponse": {
+    "message": "أرسل وصل ردًّا لم تستطع هذه اللوحة قراءته.",
+    "description": "Error"
+  },
+  "errIncomplete": {
+    "message": "انقطعت الإجابة قبل أن يُنهيها وصل. أعد المحاولة.",
+    "description": "Error"
+  },
+  "errNotAPage": {
+    "message": "لا يمكن إرفاق إلا صفحات الويب. افتح صفحة، ثم أعد المحاولة.",
+    "description": "Notice"
+  },
+  "errPageUnreadable": {
+    "message": "تعذّر على سديم قراءة هذه الصفحة. أعد تحميلها، ثم أعد المحاولة.",
+    "description": "Error"
+  },
+  "errUnknown": {
+    "message": "حدث خطأ في وصل.",
+    "description": "Error"
+  },
+  "preview": {
+    "message": "معاينة",
+    "description": "Disclosure: the attached text"
+  },
+  "menuSummarise": {
+    "message": "لخّص هذه الصفحة",
+    "description": "Context menu item, under Wasl"
+  },
+  "menuAskPage": {
+    "message": "اسأل عن هذه الصفحة",
+    "description": "Context menu item, under Wasl"
+  },
+  "menuExplain": {
+    "message": "اشرح النص المحدد",
+    "description": "Context menu item on selected text, under Wasl"
+  },
+  "menuTranslate": {
+    "message": "ترجم النص المحدد",
+    "description": "Context menu item on selected text, under Wasl"
+  },
+  "promptSummarise": {
+    "message": "لخّص هذه الصفحة.",
+    "description": "Sent with the page when the user picks Summarise"
+  },
+  "promptExplain": {
+    "message": "اشرح النص المحدد.",
+    "description": "Sent with the selection when the user picks Explain"
+  },
+  "promptTranslate": {
+    "message": "ترجم النص المحدد إلى العربية، أو إلى الإنجليزية إن كان بالعربية.",
+    "description": "Sent with the selection when the user picks Translate"
+  },
+  "attachedSelection": {
+    "message": "نص محدد",
+    "description": "Chip label"
+  },
+  "sentPage": {
+    "message": "أُرسلت الصفحة",
+    "description": "Above a message that went with the page"
+  },
+  "sentSelection": {
+    "message": "أُرسل النص المحدد",
+    "description": "Above a message that went with selected text"
+  },
+  "errNoSelection": {
+    "message": "حدّد نصًا في الصفحة أولًا. لترجمة صفحة كاملة، اختر «ترجم الصفحة» من القائمة الرئيسية.",
+    "description": "Notice"
+  }
+}

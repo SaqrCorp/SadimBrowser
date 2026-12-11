@@ -1,0 +1,40 @@
+--- a/browser/components/tabbrowser/content/opentabs.css
++++ b/browser/components/tabbrowser/content/opentabs.css
+@@ -7,8 +7,9 @@
+ :root {
+   height: 100%;
+   --splitview-opentabs-card-width: 358px;
+-  background: no-repeat light-dark(linear-gradient(#f0ebfd, #f7ebeb), linear-gradient(#332a50, #3f2a2f));
+-  background-attachment: fixed;
++  /* Sadim: the browser's neutral surface instead of a gradient (patches/0096-sadim-splitview-picker.patch). */
++  --splitview-opentabs-background: var(--sadim-sidebar, var(--background-color-canvas));
++  background: var(--splitview-opentabs-background);
+ }
+ 
+ body {
+--- a/browser/components/tabbrowser/content/opentabs-splitview.css
++++ b/browser/components/tabbrowser/content/opentabs-splitview.css
+@@ -5,8 +5,12 @@
+ @import url("chrome://global/skin/in-content/common.css");
+ 
+ moz-card {
+-  --card-padding: var(--space-medium);
+-  --card-border-radius: var(--border-radius-large);
++  /* Sadim: drawn as Firefox's panels are, flat: the panel surface, a hairline edge, the panel radius and padding. */
++  --card-padding: var(--space-xsmall);
++  --card-border-radius: var(--border-radius-medium);
++  --card-background-color: var(--panel-background-color, var(--background-color-box));
++  --card-border-color: var(--border-color-deemphasized);
++  --card-box-shadow: none;
+   margin-block-end: var(--space-xxlarge);
+   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
+   width: var(--splitview-opentabs-card-width);
+@@ -15,7 +19,7 @@
+ }
+ 
+ .sticky-header {
+-  background: linear-gradient(to bottom, light-dark(#f0ebfd, #332a50) 0%, light-dark(#f1ebf8, #342a47) 95%, transparent 100%);
++  background: var(--splitview-opentabs-background);
+   position: sticky;
+   top: 0;
+   z-index: 1;

@@ -1,0 +1,635 @@
+{
+  "version": 1,
+  "sidebar": {
+    "containers": [
+      {
+        "littleBrowser": {
+          "_0": "FIXTURE-LITTLE-ARC"
+        }
+      },
+      {
+        "spaces": [
+          "little-space",
+          {
+            "id": "little-space",
+            "title": "",
+            "profile": {
+              "default": true
+            },
+            "containerIDs": [
+              "unpinned",
+              "little-unpinned"
+            ]
+          }
+        ],
+        "items": [
+          "little-unpinned",
+          {
+            "id": "little-unpinned",
+            "parentID": null,
+            "childrenIds": [],
+            "title": null,
+            "data": {
+              "itemContainer": {
+                "containerType": {
+                  "spaceItems": {
+                    "_0": "little-space"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "topAppsContainerIDs": []
+      },
+      {
+        "global": {}
+      },
+      {
+        "spaces": [
+          "space-0001",
+          {
+            "id": "space-0001",
+            "title": "Work",
+            "profile": {
+              "default": true
+            },
+            "customInfo": {
+              "iconType": {
+                "emoji_v2": "💼",
+                "emoji": 128188
+              },
+              "windowTheme": {
+                "background": {
+                  "single": {
+                    "_0": {
+                      "style": {
+                        "color": {
+                          "_0": {
+                            "blendedSingleColor": {
+                              "_0": {
+                                "color": {
+                                  "red": 0.29,
+                                  "green": 0.8,
+                                  "blue": 0.6,
+                                  "alpha": 1,
+                                  "colorSpace": "extendedSRGB"
+                                },
+                                "translucencyStyle": "light",
+                                "modifiers": {
+                                  "intensityFactor": 0.5,
+                                  "noiseFactor": 0,
+                                  "overlay": "grain"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "isVibrant": false,
+                      "contentOverBackgroundAppearance": "light"
+                    }
+                  }
+                },
+                "primaryColorPalette": {
+                  "midTone": {
+                    "red": 0.29,
+                    "green": 0.8,
+                    "blue": 0.6,
+                    "alpha": 1,
+                    "colorSpace": "extendedSRGB"
+                  }
+                }
+              }
+            },
+            "containerIDs": [
+              "pinned",
+              "container-0002",
+              "unpinned",
+              "container-0020"
+            ],
+            "newContainerIDs": [
+              {
+                "pinned": {}
+              },
+              "container-0002",
+              {
+                "unpinned": {
+                  "_0": {
+                    "shared": {}
+                  }
+                }
+              },
+              "container-0020"
+            ]
+          },
+          "space-0022",
+          {
+            "id": "space-0022",
+            "title": "البحث",
+            "profile": {
+              "default": true
+            },
+            "customInfo": {
+              "iconType": {
+                "emoji_v2": "📚"
+              },
+              "windowTheme": {
+                "background": {
+                  "single": {
+                    "_0": {
+                      "style": {
+                        "color": {
+                          "_0": {
+                            "blendedGradient": {
+                              "_0": {
+                                "baseColors": [
+                                  {
+                                    "red": 0.48,
+                                    "green": 0.7,
+                                    "blue": 1,
+                                    "alpha": 1,
+                                    "colorSpace": "extendedSRGB"
+                                  },
+                                  {
+                                    "red": 0.3,
+                                    "green": 0.4,
+                                    "blue": 0.9,
+                                    "alpha": 1,
+                                    "colorSpace": "extendedSRGB"
+                                  }
+                                ],
+                                "overlayColors": [],
+                                "translucencyStyle": "light",
+                                "modifiers": {
+                                  "intensityFactor": 0.6,
+                                  "noiseFactor": 0.1,
+                                  "overlay": "sand"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "containerIDs": [
+              "pinned",
+              "container-0023",
+              "unpinned",
+              "container-0029"
+            ],
+            "newContainerIDs": [
+              {
+                "pinned": {}
+              },
+              "container-0023",
+              {
+                "unpinned": {
+                  "_0": {
+                    "shared": {}
+                  }
+                }
+              },
+              "container-0029"
+            ]
+          },
+          "space-0030",
+          {
+            "id": "space-0030",
+            "title": "Home",
+            "profile": {
+              "default": true
+            },
+            "customInfo": {
+              "iconType": {
+                "icon": "house"
+              },
+              "windowTheme": {
+                "primaryColorPalette": {
+                  "midTone": {
+                    "red": 0.96,
+                    "green": 0.52,
+                    "blue": 0.83,
+                    "alpha": 1,
+                    "colorSpace": "extendedSRGB"
+                  }
+                }
+              }
+            },
+            "containerIDs": [
+              "pinned",
+              "container-0031",
+              "unpinned",
+              "container-0033"
+            ],
+            "newContainerIDs": [
+              {
+                "pinned": {}
+              },
+              "container-0031",
+              {
+                "unpinned": {
+                  "_0": {
+                    "shared": {}
+                  }
+                }
+              },
+              "container-0033"
+            ]
+          },
+          "space-0034",
+          {
+            "id": "space-0034",
+            "title": "Empty",
+            "profile": {
+              "default": true
+            },
+            "customInfo": {
+              "iconType": {
+                "icon": "star"
+              }
+            },
+            "containerIDs": [
+              "pinned",
+              "container-0035",
+              "unpinned",
+              "container-0036"
+            ],
+            "newContainerIDs": [
+              {
+                "pinned": {}
+              },
+              "container-0035",
+              {
+                "unpinned": {
+                  "_0": {
+                    "shared": {}
+                  }
+                }
+              },
+              "container-0036"
+            ]
+          },
+          "space-0038",
+          {
+            "id": "space-0038",
+            "title": "",
+            "profile": {
+              "default": true
+            },
+            "customInfo": {
+              "windowTheme": {
+                "background": {
+                  "single": {
+                    "_0": {
+                      "style": {
+                        "color": {
+                          "_0": {
+                            "blendedSingleColor": {
+                              "_0": {
+                                "color": {
+                                  "red": 1,
+                                  "green": 0.58,
+                                  "blue": 0.4,
+                                  "alpha": 1,
+                                  "colorSpace": "extendedSRGB"
+                                },
+                                "translucencyStyle": "light",
+                                "modifiers": {
+                                  "intensityFactor": 0.5,
+                                  "noiseFactor": 0,
+                                  "overlay": "grain"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "isVibrant": false,
+                      "contentOverBackgroundAppearance": "light"
+                    }
+                  }
+                },
+                "primaryColorPalette": {
+                  "midTone": {
+                    "red": 1,
+                    "green": 0.58,
+                    "blue": 0.4,
+                    "alpha": 1,
+                    "colorSpace": "extendedSRGB"
+                  }
+                }
+              }
+            },
+            "newContainerIDs": [
+              {
+                "pinned": {}
+              },
+              "container-0039",
+              {
+                "unpinned": {
+                  "_0": {
+                    "shared": {}
+                  }
+                }
+              },
+              "container-0041"
+            ]
+          },
+          "space-0042",
+          {
+            "id": "space-0042",
+            "title": "Side project",
+            "profile": {
+              "custom": {
+                "_0": {
+                  "directoryBasename": "Profile 1"
+                }
+              }
+            },
+            "customInfo": {
+              "iconType": {
+                "emoji_v2": "🚀"
+              },
+              "windowTheme": {
+                "background": {
+                  "single": {
+                    "_0": {
+                      "style": {
+                        "color": {
+                          "_0": {
+                            "blendedSingleColor": {
+                              "_0": {
+                                "color": {
+                                  "red": 0.83,
+                                  "green": 0.56,
+                                  "blue": 1,
+                                  "alpha": 1,
+                                  "colorSpace": "extendedSRGB"
+                                },
+                                "translucencyStyle": "light",
+                                "modifiers": {
+                                  "intensityFactor": 0.5,
+                                  "noiseFactor": 0,
+                                  "overlay": "grain"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "isVibrant": false,
+                      "contentOverBackgroundAppearance": "light"
+                    }
+                  }
+                },
+                "primaryColorPalette": {
+                  "midTone": {
+                    "red": 0.83,
+                    "green": 0.56,
+                    "blue": 1,
+                    "alpha": 1,
+                    "colorSpace": "extendedSRGB"
+                  }
+                }
+              }
+            },
+            "containerIDs": [
+              "pinned",
+              "container-0043",
+              "unpinned",
+              "container-0045"
+            ],
+            "newContainerIDs": [
+              {
+                "pinned": {}
+              },
+              "container-0043",
+              {
+                "unpinned": {
+                  "_0": {
+                    "shared": {}
+                  }
+                }
+              },
+              "container-0045"
+            ]
+          }
+        ],
+        "items": [
+          "container-0002",
+          {
+            "id": "container-0002",
+            "parentID": null,
+            "childrenIds": [
+              "tab-0003",
+              "tab-0004",
+              "folder-0005",
+              "folder-0013",
+              "split-0015",
+              "easel-0018",
+              "tab-0019"
+            ],
+            "title": null,
+            "createdAt": 780000003,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "itemContainer": {
+                "containerType": {
+                  "spaceItems": {
+                    "_0": "space-0001"
+                  }
+                }
+              }
+            }
+          },
+          "tab-0003",
+          {
+            "id": "tab-0003",
+            "parentID": "container-0002",
+            "childrenIds": [],
+            "title": null,
+            "createdAt": 780000004,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "tab": {
+                "savedURL": "https://example.com/mail",
+                "savedTitle": "Inbox",
+                "savedMuteStatus": "allowAudio"
+              }
+            }
+          },
+          "tab-0004",
+          {
+            "id": "tab-0004",
+            "parentID": "container-0002",
+            "childrenIds": [],
+            "title": "Team calendar",
+            "createdAt": 780000005,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "tab": {
+                "savedURL": "https://example.com/calendar",
+                "savedTitle": "Calendar",
+                "savedMuteStatus": "allowAudio"
+              }
+            }
+          },
+          "folder-0005",
+          {
+            "id": "folder-0005",
+            "parentID": "container-0002",
+            "childrenIds": [
+              "tab-0006",
+              "folder-0007"
+            ],
+            "title": "Projects",
+            "createdAt": 780000006,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "list": {}
+            }
+          },
+          "tab-0006",
+          {
+            "id": "tab-0006",
+            "parentID": "folder-0005",
+            "childrenIds": [],
+            "title": null,
+            "createdAt": 780000007,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "tab": {
+                "savedURL": "https://example.com/plan",
+                "savedTitle": "Plan",
+                "savedMuteStatus": "allowAudio"
+              }
+            }
+          },
+          "folder-0007",
+          {
+            "id": "folder-0007",
+            "parentID": "folder-0005",
+            "childrenIds": [
+              "tab-0008",
+              "folder-0009"
+            ],
+            "title": "Sadim",
+            "createdAt": 780000008,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "list": {}
+            }
+          },
+          "tab-0008",
+          {
+            "id": "tab-0008",
+            "parentID": "folder-0007",
+            "childrenIds": [],
+            "title": null,
+            "createdAt": 780000009,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "tab": {
+                "savedURL": "https://example.com/sadim/notes",
+                "savedTitle": "Notes",
+                "savedMuteStatus": "allowAudio"
+              }
+            }
+          },
+          "folder-0009",
+          {
+            "id": "folder-0009",
+            "parentID": "folder-0007",
+            "childrenIds": [
+              "tab-0010",
+              "folder-0011"
+            ],
+            "title": "Research",
+            "createdAt": 780000010,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "list": {}
+            }
+          },
+          "tab-0010",
+          {
+            "id": "tab-0010",
+            "parentID": "folder-0009",
+            "childrenIds": [],
+            "title": null,
+            "createdAt": 780000011,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "tab": {
+                "savedURL": "https://example.com/sadim/research",
+                "savedTitle": "Reading list",
+                "savedMuteStatus": "allowAudio"
+              }
+            }
+          },
+          "folder-0011",
+          {
+            "id": "folder-0011",
+            "parentID": "folder-0009",
+            "childrenIds": [
+              "tab-0012"
+            ],
+            "title": "Arc",
+            "createdAt": 780000012,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "list": {}
+            }
+          },
+          "tab-0012",
+          {
+            "id": "tab-0012",
+            "parentID": "folder-0011",
+            "childrenIds": [],
+            "title": null,
+            "createdAt": 780000013,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "tab": {
+                "savedURL": "https://example.com/sadim/research/arc",
+                "savedTitle": "Arc's sidebar",
+                "savedMuteStatus": "allowAudio"
+              }
+            }
+          },
+          "folder-0013",
+          {
+            "id": "folder-0013",
+            "parentID": "container-0002",
+            "childrenIds": [
+              "tab-0014"
+            ],
+            "title": "Docs",
+            "createdAt": 780000014,
+            "isUnread": false,
+            "originatingDevice": "FIXTURE-DEVICE",
+            "data": {
+              "list": {}
+            }
+          },
+          "tab-0014",
+          {
+            "id": "tab-0014",
+            "parentID": "folder-0013",
+  

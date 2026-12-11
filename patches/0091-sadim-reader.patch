@@ -1,0 +1,45 @@
+--- a/toolkit/components/reader/content/aboutReader.html
++++ b/toolkit/components/reader/content/aboutReader.html
+@@ -21,7 +21,12 @@
+       href="chrome://global/skin/aboutReader.css"
+       type="text/css"
+     />
++    <link
++      rel="stylesheet"
++      href="chrome://global/skin/sadim/reader.css"
++      type="text/css"
++    />
+     <link rel="localization" href="toolkit/about/aboutReader.ftl" />
+     <link rel="localization" href="toolkit/branding/brandings.ftl" />
+     <script
+       type="module"
+--- a/toolkit/components/reader/AboutReader.sys.mjs
++++ b/toolkit/components/reader/AboutReader.sys.mjs
+@@ -13,6 +13,7 @@
+ ChromeUtils.defineESModuleGetters(lazy, {
+   AsyncPrefs: "resource://gre/modules/AsyncPrefs.sys.mjs",
+   NarrateControls: "resource://gre/modules/narrate/NarrateControls.sys.mjs",
++  SadimDates: "moz-src:///browser/components/sadimfeatures/SadimDates.sys.mjs",
+ });
+ 
+ ChromeUtils.defineLazyGetter(
+@@ -1475,6 +1476,9 @@
+       this._readTimeElement.textContent = readingTimeRange;
+     }
+ 
++    // Sadim: the publication date, with the Hijri date (SadimDates.sys.mjs).
++    lazy.SadimDates.showReaderDate(this._doc, article);
++
+     // If a document title was not provided in the constructor, we'll fall back
+     // to using the article title.
+     if (!this._doc.title) {
+--- a/toolkit/themes/shared/desktop-jar.inc.mn
++++ b/toolkit/themes/shared/desktop-jar.inc.mn
+@@ -17,6 +17,7 @@
+   skin/classic/global/aboutNetError.css                    (../../shared/aboutNetError.css)
+   skin/classic/global/aboutNetworking.css                  (../../shared/aboutNetworking.css)
+   skin/classic/global/aboutReader.css                      (../../shared/aboutReader.css)
++  skin/classic/global/sadim/reader.css                     (../../shared/sadim/reader.css)
+   skin/classic/global/aboutLicense.css                     (../../shared/aboutLicense.css)
+   skin/classic/global/aboutSupport.css                     (../../shared/aboutSupport.css)
+   skin/classic/global/alert.css                            (../../shared/alert.css)

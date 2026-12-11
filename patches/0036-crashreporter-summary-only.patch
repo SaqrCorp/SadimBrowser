@@ -1,0 +1,143 @@
+--- a/toolkit/crashreporter/client/app/src/net/http.rs
++++ b/toolkit/crashreporter/client/app/src/net/http.rs
+@@ -140,7 +140,8 @@
+ #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+ #[serde(tag = "type", content = "value")]
+ pub enum MimePartContent<'a> {
+-    /// Send a file's contents.
++    /// Send a file's contents. Sadim sends no file (net/report.rs).
++    #[allow(dead_code)]
+     File(&'a Path),
+     /// Send a specific string as the contents.
+     String(&'a str),
+--- a/toolkit/crashreporter/client/app/src/net/report.rs
++++ b/toolkit/crashreporter/client/app/src/net/report.rs
+@@ -32,7 +32,10 @@
+ /// | `memory_report` | memory file name | memory file contents | derived (probably gzipped json) |
+ pub struct CrashReport<'a> {
+     pub extra: &'a serde_json::Value,
++    // Sadim does not upload these (see send).
++    #[allow(dead_code)]
+     pub dump_file: &'a Path,
++    #[allow(dead_code)]
+     pub memory_file: Option<&'a Path>,
+     pub url: &'a str,
+ }
+@@ -64,28 +67,13 @@
+             }
+             extra_json_data = serde_json::to_string(&extra)?;
+ 
+-            let mut parts = vec![
+-                http::MimePart {
+-                    name: "extra",
+-                    content: http::MimePartContent::String(&extra_json_data),
+-                    filename: Some("extra.json"),
+-                    mime_type: Some("application/json"),
+-                },
+-                http::MimePart {
+-                    name: "upload_file_minidump",
+-                    content: http::MimePartContent::File(self.dump_file),
+-                    filename: None,
+-                    mime_type: None,
+-                },
+-            ];
+-            if let Some(path) = self.memory_file {
+-                parts.push(http::MimePart {
+-                    name: "memory_report",
+-                    content: http::MimePartContent::File(path),
+-                    filename: None,
+-                    mime_type: None,
+-                })
+-            }
++            // Sadim sends the summary only: the minidump and the memory report stay on the device.
++            let parts = vec![http::MimePart {
++                name: "extra",
++                content: http::MimePartContent::String(&extra_json_data),
++                filename: Some("extra.json"),
++                mime_type: Some("application/json"),
++            }];
+ 
+             request = Some(http::RequestBuilder::MimePost { parts }.build(self.url)?);
+         }
+--- a/toolkit/crashreporter/CrashSubmit.sys.mjs
++++ b/toolkit/crashreporter/CrashSubmit.sys.mjs
+@@ -6,6 +6,22 @@
+ const FAILED = "failed";
+ const SUBMITTING = "submitting";
+ 
++// The only annotations Sadim sends: the version, the system and where in
++// Sadim's code the crash happened. The rest stays in the .extra file.
++const SADIM_REPORT_ANNOTATIONS = [
++  "ProductName",
++  "Vendor",
++  "Version",
++  "BuildID",
++  "ReleaseChannel",
++  "OS",
++  "CPUArchitecture",
++  "ProcessType",
++  "StackTraces",
++  "SubmittedFrom",
++  "Throttleable",
++];
++
+ const UUID_REGEX =
+   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ const SUBMISSION_REGEX =
+@@ -148,11 +164,13 @@
+     this.extraKeyVals.Throttleable = this.noThrottle ? "0" : "1";
+ 
+     // add the data, keeping only annotations which are allowed for reports
++    // and on Sadim's list: the version, the system and where it crashed
+     let payload = Object.fromEntries(
+       Object.entries(this.extraKeyVals).filter(
+         ([annotation, _]) =>
+           Services.appinfo.isAnnotationValid(annotation) &&
+-          Services.appinfo.isAnnotationAllowedForReport(annotation)
++          Services.appinfo.isAnnotationAllowedForReport(annotation) &&
++          SADIM_REPORT_ANNOTATIONS.includes(annotation)
+       )
+     );
+     this.submittedExtraKeyVals = payload;
+@@ -161,38 +179,9 @@
+     });
+     formData.append("extra", json);
+ 
+-    // add the minidumps
+-    let promises = [
+-      File.createFromFileName(this.dump, {
+-        type: "application/octet-stream",
+-      }).then(file => {
+-        formData.append("upload_file_minidump", file);
+-      }),
+-    ];
+-
+-    if (this.memory) {
+-      promises.push(
+-        File.createFromFileName(this.memory, {
+-          type: "application/gzip",
+-        }).then(file => {
+-          formData.append("memory_report", file);
+-        })
+-      );
+-    }
+-
+-    if (this.additionalDumps.length) {
+-      let names = [];
+-      for (let i of this.additionalDumps) {
+-        names.push(i.name);
+-        promises.push(
+-          File.createFromFileName(i.dump, {
+-            type: "application/octet-stream",
+-          }).then(file => {
+-            formData.append("upload_file_minidump_" + i.name, file);
+-          })
+-        );
+-      }
+-    }
++    // Sadim sends the summary only: the minidumps and the memory report stay
++    // on the device.
++    let promises = [];
+ 
+     let manager = Services.crashmanager;
+     let submissionID = manager.generateSubmissionID();

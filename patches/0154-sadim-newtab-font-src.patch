@@ -1,0 +1,66 @@
+--- a/browser/extensions/newtab/data/content/remote-renderer-host.html
++++ b/browser/extensions/newtab/data/content/remote-renderer-host.html
+@@ -7,7 +7,7 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; style-src 'unsafe-inline';"
++      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; font-src chrome:; style-src 'unsafe-inline';"
+     />
+     <meta name="color-scheme" content="light dark" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+--- a/browser/extensions/newtab/data/content/abouthomecache/page.html.template
++++ b/browser/extensions/newtab/data/content/abouthomecache/page.html.template
+@@ -22,7 +22,7 @@
+ <html>
+   <head>
+     <meta charset="utf-8">
+-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; style-src 'unsafe-inline';">
++    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; font-src chrome:; style-src 'unsafe-inline';">
+     <meta name="color-scheme" content="light dark">
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+     <title data-l10n-id="newtab-page-title"></title>
+--- a/browser/extensions/newtab/bin/render-activity-stream-html.js
++++ b/browser/extensions/newtab/bin/render-activity-stream-html.js
+@@ -55,7 +55,7 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; style-src 'unsafe-inline';"
++      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; font-src chrome:; style-src 'unsafe-inline';"
+     />
+     <meta name="color-scheme" content="light dark" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+--- a/browser/extensions/newtab/prerendered/activity-stream.html
++++ b/browser/extensions/newtab/prerendered/activity-stream.html
+@@ -10,7 +10,7 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; style-src 'unsafe-inline';"
++      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; font-src chrome:; style-src 'unsafe-inline';"
+     />
+     <meta name="color-scheme" content="light dark" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+--- a/browser/extensions/newtab/prerendered/activity-stream-noscripts.html
++++ b/browser/extensions/newtab/prerendered/activity-stream-noscripts.html
+@@ -10,7 +10,7 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; style-src 'unsafe-inline';"
++      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; font-src chrome:; style-src 'unsafe-inline';"
+     />
+     <meta name="color-scheme" content="light dark" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+--- a/browser/extensions/newtab/prerendered/activity-stream-debug.html
++++ b/browser/extensions/newtab/prerendered/activity-stream-debug.html
+@@ -10,7 +10,7 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; style-src 'unsafe-inline';"
++      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; connect-src https:; img-src https: data: blob: chrome:; media-src chrome:; font-src chrome:; style-src 'unsafe-inline';"
+     />
+     <meta name="color-scheme" content="light dark" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />

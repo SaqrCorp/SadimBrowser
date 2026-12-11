@@ -1,0 +1,13 @@
+{
+  "product": "Sadim",
+  "channels": {
+    "beta": {
+      "halt": false,
+      "targets": {}
+    },
+    "release": {
+      "halt": false,
+      "targets": {}
+    }
+  }
+}

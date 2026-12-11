@@ -1,0 +1,4 @@
+category browser-idle-startup moz-src:///browser/components/sadimperformance/SadimPerformance.sys.mjs SadimPerformance.startupIdle
+category browser-window-delayed-startup moz-src:///browser/components/sadimperformance/SadimPerformance.sys.mjs SadimPerformance.windowDelayedStartup
+category browser-window-unload moz-src:///browser/components/sadimperformance/SadimPerformance.sys.mjs SadimPerformance.windowUnload
+category browser-quit-application-granted moz-src:///browser/components/sadimperformance/SadimPerformance.sys.mjs SadimPerformance.quit

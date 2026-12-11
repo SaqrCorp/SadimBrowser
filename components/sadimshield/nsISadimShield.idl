@@ -1,0 +1,82 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#include "nsISupports.idl"
+
+/**
+ * One compiled set of SShield rules: the lists of a bundle and the
+ * emergency rules. Made by nsISadimShield.compile() off the main thread and
+ * put into use by nsISadimShield.install(); never changed afterwards.
+ */
+[scriptable, builtinclass, uuid(5b0f3f0c-7a3e-4f2b-9d0c-1e6c8a2f4d17)]
+interface nsISadimShieldEngine : nsISupports
+{
+  /**
+   * The decision for one request, as JSON: block, redirect, rewritten, rule,
+   * list, category, emergency. `type` uses the filter-list names (script,
+   * image, document, subdocument, xmlhttprequest, ...). Used for the update
+   * checks before an engine goes into use, and by the rule tester.
+   */
+  AUTF8String checkUrl(in AUTF8String url, in AUTF8String sourceUrl,
+                       in ACString type);
+
+  /**
+   * The cosmetic work for a page, as JSON: hide, procedural, exceptions,
+   * script, generichide.
+   */
+  AUTF8String cosmetic(in AUTF8String url);
+
+  /** Generic hiding selectors for the classes and ids a page uses. */
+  Array<AUTF8String> genericSelectors(in Array<AUTF8String> classes,
+                                      in Array<AUTF8String> ids,
+                                      in Array<AUTF8String> exceptions);
+
+  /** The build's counts, as JSON. */
+  readonly attribute AUTF8String stats;
+};
+
+/**
+ * SShield's engine host, in the parent process. Network requests are
+ * checked in Necko's URL classifier step, before the connection starts
+ * (netwerk/url-classifier/AsyncUrlChannelClassifier.cpp, patches/0160).
+ * docs/SHIELD.md describes the whole feature.
+ */
+[scriptable, builtinclass, uuid(9e8a3b51-2c6d-4e0f-8a71-3d5b6c9e0f42)]
+interface nsISadimShield : nsISupports
+{
+  /**
+   * Compiles lists into an engine on a background thread. The four arrays
+   * run in parallel. `categories` are ads, trackers, harmful, annoyances or
+   * fixes. `trusted` lists may use scriptlets that need trust. `emergency`
+   * is the emergency rules' text and `resources` the stand-ins and
+   * scriptlets as adblock-rust's JSON; either may be empty. `debug` keeps
+   * every rule's text, so the site panel can say which rule acted.
+   *
+   * Resolves with an nsISadimShieldEngine; rejects with the reason.
+   */
+  [implicit_jscontext]
+  Promise compile(in Array<ACString> ids, in Array<ACString> categories,
+                  in Array<AUTF8String> texts, in Array<boolean> trusted,
+                  in AUTF8String emergency, in AUTF8String resources,
+                  in boolean debug);
+
+  /**
+   * Puts an engine into use for every request that starts afterwards.
+   * Requests already being checked finish with the engine they started with.
+   */
+  void install(in nsISadimShieldEngine engine);
+
+  /** Stops checking requests until the next install(). */
+  void uninstall();
+
+  /** The engine in use, or null. */
+  readonly attribute nsISadimShieldEngine current;
+
+  /**
+   * Whether requests are checked at all. Off keeps the installed engine in
+   * memory but checks nothing, so turning SShield back on is instant.
+   * SadimShield.sys.mjs sets it from the sadim.shield.enabled pref.
+   */
+  attribute boolean enabled;
+};

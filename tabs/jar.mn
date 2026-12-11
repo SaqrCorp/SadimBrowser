@@ -1,0 +1,28 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# The tab layouts' styles, Settings module and icons. The icons are Saqr Icons
+# that scripts/sync-icons.mjs writes to theme/browser/themes/shared/sadim/tabs/
+# and scripts/apply.sh copies to browser/themes/shared/sadim/tabs/.
+
+browser.jar:
+  content/browser/sadim/tabs/tabs.css                          (tabs.css)
+  content/browser/preferences/config/sadim-tabs-settings.mjs   (sadim-tabs-settings.mjs)
+  content/browser/sadim/tabs/icons/apple.svg                  (../../themes/shared/sadim/tabs/apple.svg)
+  content/browser/sadim/tabs/icons/briefcase.svg              (../../themes/shared/sadim/tabs/briefcase.svg)
+  content/browser/sadim/tabs/icons/circle-dollar-sign.svg     (../../themes/shared/sadim/tabs/circle-dollar-sign.svg)
+  content/browser/sadim/tabs/icons/circle.svg                 (../../themes/shared/sadim/tabs/circle.svg)
+  content/browser/sadim/tabs/icons/fence.svg                  (../../themes/shared/sadim/tabs/fence.svg)
+  content/browser/sadim/tabs/icons/fingerprint-pattern.svg    (../../themes/shared/sadim/tabs/fingerprint-pattern.svg)
+  content/browser/sadim/tabs/icons/folder-open.svg            (../../themes/shared/sadim/tabs/folder-open.svg)
+  content/browser/sadim/tabs/icons/folder.svg                 (../../themes/shared/sadim/tabs/folder.svg)
+  content/browser/sadim/tabs/icons/gift.svg                   (../../themes/shared/sadim/tabs/gift.svg)
+  content/browser/sadim/tabs/icons/house.svg                  (../../themes/shared/sadim/tabs/house.svg)
+  content/browser/sadim/tabs/icons/paw-print.svg              (../../themes/shared/sadim/tabs/paw-print.svg)
+  content/browser/sadim/tabs/icons/plane.svg                  (../../themes/shared/sadim/tabs/plane.svg)
+  content/browser/sadim/tabs/icons/plus.svg                   (../../themes/shared/sadim/tabs/plus.svg)
+  content/browser/sadim/tabs/icons/shopping-cart.svg          (../../themes/shared/sadim/tabs/shopping-cart.svg)
+  content/browser/sadim/tabs/icons/sofa.svg                   (../../themes/shared/sadim/tabs/sofa.svg)
+  content/browser/sadim/tabs/icons/trees.svg                  (../../themes/shared/sadim/tabs/trees.svg)
+  content/browser/sadim/tabs/icons/utensils.svg               (../../themes/shared/sadim/tabs/utensils.svg)

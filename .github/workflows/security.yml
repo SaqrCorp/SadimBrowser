@@ -1,0 +1,82 @@
+name: Security checks
+
+# The static checks in docs/SECURITY.md: locked preferences, the assistant's
+# page boundary, pinned downloads, workflow permissions, and Mozilla or
+# Firefox names left in Sadim's branding. About a minute; no build.
+on:
+  pull_request:
+    # Every path except documentation, so a new code folder (vpn/, privacy/,
+    # ...) builds without editing this list. Later patterns win: the branding
+    # art's source in docs/design/ and brand/sadim/ goes back in, since the
+    # build checks it.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!brand/**'
+      - '!.agents/**'
+      - '!LICENSE'
+      - docs/design/Branding.svg
+      - brand/sadim/**
+  workflow_dispatch:
+
+# Nothing by default; the job reads the repository only.
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # actionlint 1.7.12; sha256 from its release's checksums file, checked
+  # against a download on 2026-12-10.
+  ACTIONLINT_VERSION: 1.7.12
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+
+jobs:
+  checks:
+    name: Security checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Requirements (tests/security)
+        run: python3 -m unittest discover -s tests/security -v
+
+      - name: Fresh-profile defaults and search engines (tests/defaults, tests/search)
+        run: |
+          python3 -m unittest discover -s tests/defaults -v
+          python3 -m unittest discover -s tests/search -v
+
+      - name: Identity (tests/identity)
+        # No Saqr Tech colour, the bundled faces, the 1 px focus line, the plain mark.
+        run: python3 -m unittest discover -s tests/identity -v
+
+      - name: Mozilla and Firefox names in branding
+        run: scripts/check-names.sh
+
+      - name: Shell scripts
+        run: |
+          command -v shellcheck >/dev/null || {
+            sudo apt-get -o Acquire::Retries=3 update
+            sudo apt-get -o Acquire::Retries=3 install -y shellcheck
+          }
+          shellcheck --version | head -n2
+          shellcheck scripts/*.sh
+
+      - name: Workflows
+        # actionlint also runs shellcheck on every run: block.
+        run: |
+          work="$(mktemp -d)"
+          curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error --retry 3 \
+            --output "$work/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $work/actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf "$work/actionlint.tar.gz" -C "$work" actionlint
+          "$work/actionlint" -version
+          "$work/actionlint"

@@ -1,0 +1,33 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Sadim's Private window with Tor. scripts/apply.sh copies this folder to
+# browser/components/sadimtor/, and patches/0060 adds it to
+# browser/components/moz.build.
+
+EXTRA_JS_MODULES.sadimtor += [
+    "modules/AboutSadimTor.sys.mjs",
+    "modules/TorConfig.sys.mjs",
+    "modules/TorControl.sys.mjs",
+    "modules/TorPaths.sys.mjs",
+    "modules/TorPreferences.sys.mjs",
+    "modules/TorProcess.sys.mjs",
+    "modules/TorStartup.sys.mjs",
+    "modules/TorWindow.sys.mjs",
+]
+
+EXTRA_COMPONENTS += [
+    "SadimTor.manifest",
+]
+
+XPCOM_MANIFESTS += [
+    "components.conf",
+]
+
+JAR_MANIFESTS += ["jar.mn"]
+
+# tor and its pluggable transports, unpacked and checked by
+# scripts/fetch-tor.sh, which writes this file. They land in
+# <install>/browser/tor/.
+include("bundle/bundle.mozbuild")

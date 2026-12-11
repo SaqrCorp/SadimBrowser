@@ -1,0 +1,11 @@
+--- a/toolkit/components/messaging-system/lib/SpecialMessageActions.sys.mjs
++++ b/toolkit/components/messaging-system/lib/SpecialMessageActions.sys.mjs
+@@ -367,6 +367,8 @@
+       "datareporting.policy.dataSubmissionPolicyAcceptedVersion",
+       "datareporting.policy.dataSubmissionPolicyNotifiedTime",
+       "datareporting.policy.minimumPolicyVersion",
++      // Sadim: the first-run page sets the interface language.
++      "intl.locale.requested",
+       "messaging-system.askForFeedback",
+       "browser.toolbars.bookmarks.visibility",
+       "sidebar.verticalTabs",

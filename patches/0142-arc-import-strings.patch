@@ -1,0 +1,11 @@
+--- a/browser/components/migration/MigrationWizardParent.sys.mjs
++++ b/browser/components/migration/MigrationWizardParent.sys.mjs
+@@ -12,6 +12,8 @@
+   return new Localization([
+     "branding/brand.ftl",
+     "browser/migrationWizard.ftl",
++    // Sadim: the Arc importer's name and strings.
++    "browser/sadim/arc-import.ftl",
+   ]);
+ });
+ 

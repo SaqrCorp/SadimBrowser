@@ -1,0 +1,8 @@
+# The tor expert bundle Sadim ships, from the Tor Project's Tor Browser
+# release of the same version. scripts/fetch-tor.sh downloads it, checks the
+# Tor Browser Developers signature (scripts/keys/tor-browser-developers.asc)
+# and these sha256 sums, which match the release's signed
+# sha256sums-signed-build.txt. scripts/check-tor.sh reports a newer release.
+version 16.0.4
+sha256 linux-x86_64 a5ac5838df392c793e98170ff86b4de01d85e9ac11a6471e5c8b6b60c83fc6c7
+sha256 windows-x86_64 a604c095282582fb7a466a47c945715f0ea148cbe8bbfe71a070970c702dbbd9

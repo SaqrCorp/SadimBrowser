@@ -1,0 +1,105 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -86,6 +86,7 @@
+ 
+ DIRS += ["build"]
+ DIRS += ["sadimperformance"]
++DIRS += ["sadimwarnings"]
+ 
+ if CONFIG["MOZ_SELECTABLE_PROFILES"]:
+     DIRS += ["profiles"]
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -7,6 +7,7 @@
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SadimShieldSettingGroup } from "chrome://browser/content/sadimshield/settings.mjs";
++import { safeBrowsingWarningApplies } from "chrome://browser/content/sadimwarnings/rules.mjs";
+ 
+ const XPCOMUtils = ChromeUtils.importESModule(
+   "resource://gre/modules/XPCOMUtils.sys.mjs"
+@@ -2440,11 +2441,14 @@
+         "browser.safebrowsing.downloads.remote.block_potentially_unwanted",
+     },
+     ({ malware, phishing, downloads, unwantedDownloads, uncommonDownloads }) =>
+-      (!malware.value && !malware.locked) ||
+-      (!phishing.value && !phishing.locked) ||
+-      (!downloads.value && !downloads.locked) ||
+-      (!unwantedDownloads.value && !unwantedDownloads.locked) ||
+-      (!uncommonDownloads.value && !uncommonDownloads.locked),
++      safeBrowsingWarningApplies(
++        (!malware.value && !malware.locked) ||
++          (!phishing.value && !phishing.locked) ||
++          (!downloads.value && !downloads.locked) ||
++          (!unwantedDownloads.value && !unwantedDownloads.locked) ||
++          (!uncommonDownloads.value && !uncommonDownloads.locked),
++        Services.urlFormatter.formatURL("%GOOGLE_SAFEBROWSING_API_KEY%")
++      ),
+     true
+   )
+ );
+--- a/browser/components/preferences/widgets/security-privacy/security-privacy-card/security-privacy-card.mjs
++++ b/browser/components/preferences/widgets/security-privacy/security-privacy-card/security-privacy-card.mjs
+@@ -4,6 +4,12 @@
+ 
+ import { html } from "chrome://global/content/vendor/lit.all.mjs";
+ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
++import {
++  UPDATE_ANSWERED_PREF,
++  UPDATE_LINE,
++  updateLine,
++  updateLineIsProblem,
++} from "chrome://browser/content/sadimwarnings/rules.mjs";
+ 
+ const lazy = {};
+ ChromeUtils.defineESModuleGetters(lazy, {
+@@ -43,16 +49,16 @@
+       return true;
+     }
+ 
+-    const okStatuses = [
+-      lazy.AppUpdater.STATUS.NO_UPDATES_FOUND,
+-      lazy.AppUpdater.STATUS.CHECKING,
+-      lazy.AppUpdater.STATUS.NO_UPDATER,
+-      lazy.AppUpdater.STATUS.UPDATE_DISABLED_BY_POLICY,
+-      lazy.AppUpdater.STATUS.OTHER_INSTANCE_HANDLING_UPDATES,
+-      undefined,
+-    ];
++    return !updateLineIsProblem(this.#sadimUpdateLine());
++  }
+ 
+-    return okStatuses.includes(this.appUpdateStatus);
++  // Sadim: a failed check warns only once Sadim's update server has answered this profile.
++  #sadimUpdateLine() {
++    return updateLine(
++      this.appUpdateStatus,
++      lazy.AppUpdater.STATUS,
++      Services.prefs.getBoolPref(UPDATE_ANSWERED_PREF, false)
++    );
+   }
+ 
+   get strictEnabled() {
+@@ -221,7 +227,10 @@
+    * @returns {TemplateResult} the HTML for the "update" bullet of the custom element
+    */
+   buildUpdateElement() {
+-    if (!lazy.AppConstants.MOZ_UPDATER) {
++    if (
++      !lazy.AppConstants.MOZ_UPDATER ||
++      this.#sadimUpdateLine() == UPDATE_LINE.NONE
++    ) {
+       return html``;
+     }
+ 
+--- a/toolkit/mozapps/update/UpdateService.sys.mjs
++++ b/toolkit/mozapps/update/UpdateService.sys.mjs
+@@ -5743,6 +5743,9 @@
+     if (Services.prefs.prefHasUserValue(PREF_APP_UPDATE_BACKGROUNDERRORS)) {
+       Services.prefs.clearUserPref(PREF_APP_UPDATE_BACKGROUNDERRORS);
+     }
++    // Sadim: the update server has answered this profile, so a later failed
++    // check is worth a warning in Settings (browser/components/sadimwarnings).
++    Services.prefs.setBoolPref("sadim.update.serverAnswered", true);
+ 
+     return Object.freeze({
+       checksAllowed: true,

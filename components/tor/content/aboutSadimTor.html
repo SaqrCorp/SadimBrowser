@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title data-l10n-id="sadim-tor-page-title"></title>
+    <link rel="localization" href="browser/sadimTor.ftl" />
+    <link rel="stylesheet" href="chrome://global/skin/in-content/common.css" />
+    <link rel="stylesheet" href="chrome://browser/content/sadimtor/aboutSadimTor.css" />
+    <link rel="icon" href="chrome://browser/content/sadimtor/icons/tor-window.svg" />
+    <!-- Firefox's own controls, as about:preferences uses them. -->
+    <script type="module" src="chrome://global/content/elements/moz-card.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-fieldset.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-radio-group.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-textarea.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-button.mjs"></script>
+    <script type="module" src="chrome://browser/content/sadimtor/aboutSadimTor.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img class="mark" src="chrome://browser/content/sadimtor/icons/tor-window.svg" alt="" />
+        <h1 data-l10n-id="sadim-tor-heading"></h1>
+      </header>
+
+      <p id="intro" data-l10n-id="sadim-tor-intro"></p>
+
+      <moz-card id="status" aria-live="polite" hidden>
+        <div class="status-row">
+          <img id="status-icon" class="status-icon" alt="" />
+          <div class="status-body">
+            <p id="status-text" class="status-text"></p>
+            <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+              <div id="progress-fill"></div>
+            </div>
+            <p id="status-detail" class="text-deemphasized"></p>
+          </div>
+          <moz-button id="retry" hidden data-l10n-id="sadim-tor-retry"></moz-button>
+        </div>
+      </moz-card>
+
+      <div id="open-section" hidden>
+        <moz-button id="open" type="primary" data-l10n-id="sadim-tor-open-button"></moz-button>
+      </div>
+
+      <moz-card id="bridges">
+        <moz-fieldset
+          data-l10n-id="sadim-tor-bridges-group"
+          headinglevel="3"
+          iconsrc="chrome://browser/content/sadimtor/icons/bridge.svg"
+        >
+          <moz-radio-group id="bridge-type" name="type" data-l10n-id="sadim-tor-bridges-choice">
+            <moz-radio value="none" data-l10n-id="sadim-tor-settings-bridges-none"></moz-radio>
+            <moz-radio value="obfs4" data-l10n-id="sadim-tor-settings-bridges-obfs4"></moz-radio>
+            <moz-radio value="snowflake" data-l10n-id="sadim-tor-settings-bridges-snowflake"></moz-radio>
+            <moz-radio value="meek" data-l10n-id="sadim-tor-settings-bridges-meek"></moz-radio>
+            <moz-radio value="custom" data-l10n-id="sadim-tor-settings-bridges-custom">
+              <moz-textarea
+                slot="nested"
+                id="custom"
+                rows="4"
+                spellcheck="false"
+                data-l10n-id="sadim-tor-settings-custom-lines"
+              ></moz-textarea>
+            </moz-radio>
+          </moz-radio-group>
+          <div class="actions">
+            <moz-button id="save" type="primary" data-l10n-id="sadim-tor-bridges-save"></moz-button>
+            <p id="bridges-result" class="text-deemphasized" aria-live="polite"></p>
+          </div>
+        </moz-fieldset>
+      </moz-card>
+
+      <moz-card id="limits">
+        <moz-fieldset data-l10n-id="sadim-tor-limits" headinglevel="3">
+          <ul>
+            <li data-l10n-id="sadim-tor-limits-network"></li>
+            <li data-l10n-id="sadim-tor-limits-signin"></li>
+            <li data-l10n-id="sadim-tor-limits-fingerprint"></li>
+            <li data-l10n-id="sadim-tor-limits-addons"></li>
+          </ul>
+        </moz-fieldset>
+      </moz-card>
+    </main>
+  </body>
+</html>

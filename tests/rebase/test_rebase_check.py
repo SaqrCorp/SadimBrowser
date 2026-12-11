@@ -1,0 +1,121 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""The rules scripts/rebase-check.py applies to l10n/ overlays and prefs.
+
+Each test builds a small fake Firefox tree, so a rule that is too loose (a
+gone string passes) or too strict (a string Sadim adds fails) shows here,
+not on the next ESR rebase. Run: python3 -m unittest discover -s tests/rebase
+"""
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location("rebase_check", REPO / "scripts/rebase-check.py")
+rc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rc)
+
+FTL = "browser/browser/migrationWizard.ftl"
+EN = "browser/locales/en-US/browser/migrationWizard.ftl"
+AR = "l10n-base/ar/browser/browser/migrationWizard.ftl"
+
+
+def write(root, rel, text):
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+class Tree(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.src, self.scratch, self.l10n = root / "src", root / "scratch", root / "l10n"
+        for d in (self.src, self.scratch, self.l10n):
+            d.mkdir()
+        write(self.src, EN, "wizard-title = Import\nwizard-done = Done\n")
+        write(self.src, AR, "wizard-title = استيراد\n")
+
+    def l10n_result(self):
+        report = rc.Report()
+        rc.check_l10n(self.src, report, self.scratch, base=self.l10n)
+        return {check: (status, detail) for check, status, detail in report.rows}, report
+
+
+class L10n(Tree):
+    def test_arabic_message_mozilla_has_not_translated_passes(self):
+        write(self.l10n, f"ar/{FTL}", "wizard-title = استيراد\nwizard-done = تم\n")
+        rows, _ = self.l10n_result()
+        self.assertEqual(rows["`l10n/ar/`"][0], "pass")
+
+    def test_message_gone_from_both_fails(self):
+        write(self.l10n, f"ar/{FTL}", "wizard-gone = قديم\n")
+        rows, report = self.l10n_result()
+        self.assertEqual(rows["`l10n/ar/`"][0], "fail")
+        self.assertIn("wizard-gone", report.notes[0][1])
+
+    def test_arabic_file_mozilla_has_not_translated_passes(self):
+        write(self.src, "browser/locales/en-US/browser/new.ftl", "new-one = New\n")
+        write(self.l10n, "ar/browser/browser/new.ftl", "new-one = جديد\n")
+        rows, _ = self.l10n_result()
+        self.assertEqual(rows["`l10n/ar/`"][0], "pass")
+
+    def test_file_gone_from_both_fails(self):
+        write(self.l10n, "ar/browser/browser/gone.ftl", "gone-one = قديم\n")
+        rows, _ = self.l10n_result()
+        self.assertEqual(rows["`l10n/ar/`"][0], "fail")
+
+    def test_sadim_folder_is_sadims_own(self):
+        write(self.l10n, "en-US/browser/browser/sadim/firstrun.ftl", "sadim-hello = Hello\n")
+        write(self.l10n, "ar/browser/browser/sadim/firstrun.ftl", "sadim-hello = مرحبا\n")
+        rows, _ = self.l10n_result()
+        self.assertEqual(rows["`l10n/en-US/`"][0], "pass")
+        self.assertEqual(rows["`l10n/ar/`"][0], "pass")
+        self.assertIn("1 file of Sadim's own", rows["`l10n/ar/`"][1])
+
+    def test_message_a_patch_adds_to_english_passes(self):
+        write(self.scratch, EN, "wizard-title = Import\nwizard-done = Done\nwizard-arc = Arc\n")
+        write(self.l10n, f"en-US/{FTL}", "wizard-arc = Arc browser\n")
+        write(self.l10n, f"ar/{FTL}", "wizard-arc = متصفح Arc\n")
+        rows, _ = self.l10n_result()
+        self.assertEqual(rows["`l10n/en-US/`"][0], "pass")
+        self.assertEqual(rows["`l10n/ar/`"][0], "pass")
+
+    def test_english_message_no_patch_adds_fails(self):
+        write(self.l10n, f"en-US/{FTL}", "wizard-arc = Arc browser\n")
+        rows, _ = self.l10n_result()
+        self.assertEqual(rows["`l10n/en-US/`"][0], "fail")
+
+
+class Prefs(Tree):
+    def prefs_result(self, *names, own_code=""):
+        prefs = self.l10n / "prefs.js"
+        prefs.write_text("".join(f'pref("{n}", true);\n' for n in names), encoding="utf-8")
+        write(self.scratch, "own/Feature.sys.mjs", own_code)
+        write(self.src, "browser/components/migration/MigratorBase.sys.mjs",
+              'getBoolPref(`browser.migrate.${key}.enabled`, false);\ngetBoolPref("browser.tabs.x");\n')
+        report = rc.Report()
+        rc.check_prefs(self.src, report, prefs=prefs, own=[self.scratch / "own"])
+        return report.rows[0]
+
+    def test_read_by_firefox_or_sadim_passes(self):
+        _, status, detail = self.prefs_result("browser.tabs.x", "sadim.home.clock",
+                                              own_code='getBoolPref("sadim.home.clock")')
+        self.assertEqual(status, "pass")
+        self.assertIn("1 read by Firefox, 1 by Sadim's own code", detail)
+
+    def test_built_name_passes(self):
+        self.assertEqual(self.prefs_result("browser.migrate.arc.enabled")[1], "pass")
+
+    def test_read_nowhere_warns(self):
+        _, status, detail = self.prefs_result("browser.tabs.x", "sadim.gone")
+        self.assertEqual(status, "warn")
+        self.assertIn("1 of 2 names read nowhere", detail)
+
+
+if __name__ == "__main__":
+    unittest.main()

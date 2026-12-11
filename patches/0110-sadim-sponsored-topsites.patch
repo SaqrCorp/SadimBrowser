@@ -1,0 +1,72 @@
+--- a/browser/extensions/newtab/common/Actions.mjs
++++ b/browser/extensions/newtab/common/Actions.mjs
+@@ -145,6 +145,7 @@ for (const type of [
+   "REPORT_CONTENT_OPEN",
+   "REPORT_CONTENT_SUBMIT",
+   "RICH_ICON_MISSING",
++  "SADIM_SPONSORED",
+   "SAVE_SESSION_PERF_DATA",
+   "SCREENSHOT_UPDATED",
+   "SECTIONS_LAYOUT_UPDATE",
+--- a/browser/extensions/newtab/lib/TopSitesFeed.sys.mjs
++++ b/browser/extensions/newtab/lib/TopSitesFeed.sys.mjs
+@@ -40,6 +40,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
+   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+   Region: "resource://gre/modules/Region.sys.mjs",
+   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
++  SadimSponsored: "resource://newtab/lib/SadimSponsored.sys.mjs",
+   Sampling: "resource://gre/modules/components-utils/Sampling.sys.mjs",
+   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+   Screenshots: "resource://newtab/lib/Screenshots.sys.mjs",
+@@ -938,7 +939,12 @@ export class TopSitesFeed {
+     Services.prefs.addObserver(DEFAULT_SITES_OVERRIDE_PREF, this);
+     Services.prefs.addObserver(DEFAULT_SITES_EXPERIMENTS_PREF_BRANCH, this);
+     lazy.NimbusFeatures.newtab.onUpdate(this._nimbusChangeListener);
+-    this.frecencyBoostProvider.init();
++    // Sadim: Mozilla's frecency-boosted sponsors only with share of voice on,
++    // which Sadim never sets. Otherwise their Remote Settings collection
++    // syncs and its sponsors' icons download.
++    if (this._contile.sovEnabled()) {
++      this.frecencyBoostProvider.init();
++    }
+   }
+ 
+   uninit() {
+@@ -1704,6 +1710,16 @@ export class TopSitesFeed {
+       })
+     );
+ 
++    // Sadim: at most one sponsored shortcut from Sadim's signed list, in
++    // place of Mozilla's (sponsored/SadimSponsored.sys.mjs).
++    if (prefValues[SHOW_SPONSORED_PREF]) {
++      const sadimTile = await lazy.SadimSponsored.topSite({
++        sites: [...pinned, ...frecent, ...notBlockedDefaultSites],
++        onUpdate: () => this.refresh({ broadcast: true }),
++      });
++      contileSponsored = sadimTile ? [sadimTile] : [];
++    }
++
+     // Remove any duplicates from frecent and default sites
+     const [
+       ,
+@@ -2375,7 +2391,9 @@ export class TopSitesFeed {
+         this._contile.periodicUpdate();
+         // We don't need to await on this,
+         // we can let this update in the background.
+-        void this.updateFrecencyBoostedSpocs();
++        if (this._contile.sovEnabled()) {
++          void this.updateFrecencyBoostedSpocs();
++        }
+         break;
+       // All these actions mean we need new top sites
+       case at.PLACES_HISTORY_CLEARED:
+@@ -2456,6 +2474,9 @@ export class TopSitesFeed {
+       case at.ADS_UPDATE_TILES:
+         this._contile.refresh();
+         break;
++      case at.SADIM_SPONSORED:
++        lazy.SadimSponsored.onAction(action, this).catch(console.error);
++        break;
+       case at.UNINIT:
+         this.uninit();
+         break;

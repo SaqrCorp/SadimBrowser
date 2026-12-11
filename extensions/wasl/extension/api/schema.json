@@ -1,0 +1,23 @@
+[
+  {
+    "namespace": "sadimWasl",
+    "description": "Sadim's own hook for the Wasl page actions: other parts of the browser frame ask the add-on to act on the current page.",
+    "events": [
+      {
+        "name": "onAction",
+        "type": "function",
+        "description": "The user picked a Wasl page action in the browser frame, for example in the address bar's actions.",
+        "parameters": [
+          {
+            "name": "request",
+            "type": "object",
+            "properties": {
+              "action": { "type": "string", "enum": ["summarise", "translate", "explain-selection", "ask-page"] },
+              "windowId": { "type": "integer" }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

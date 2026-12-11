@@ -1,0 +1,27 @@
+Saqr Icons
+Copyright (c) 2026 Saqr Tech (https://icons.sqr.workers.dev/)
+
+Icon Artwork Provenance:
+- The icon artwork (icons/**) is a restyled derivative of Lucide
+  (https://lucide.dev/): Saqr Icons redraws every icon with a 1.75 stroke,
+  square line caps, and mitered joins. Lucide is licensed under the ISC
+  License, and some Lucide icons are derived from Feather under the MIT
+  License. Both notices are reproduced in full in LICENSE-LUCIDE and must be
+  kept with any copy of the icon artwork.
+
+Licensing Scope:
+- Saqr Tech's modifications to the icon artwork are licensed under Creative
+  Commons Attribution 4.0 International (CC BY 4.0). See LICENSE-CC-BY-4.0.
+  The underlying Lucide and Feather artwork remains under the ISC and MIT
+  terms in LICENSE-LUCIDE.
+- Website source code, build scripts, generators, and package implementation
+  code are licensed under the MIT License. See LICENSE-MIT.
+- Saqr Tech names, logos, and brand marks are not licensed under any of the
+  above. See docs/TRADEMARKS.md.
+
+Attribution Example:
+  Icons provided by Saqr Icons (https://icons.sqr.workers.dev/), based on
+  Lucide (https://lucide.dev/). Licensed under CC BY 4.0 and ISC.
+
+Third-Party Software Dependencies:
+- See docs/DEPENDENCIES.md for all npm packages and their respective licenses.

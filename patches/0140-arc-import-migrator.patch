@@ -1,0 +1,29 @@
+--- a/browser/components/migration/moz.build
++++ b/browser/components/migration/moz.build
+@@ -2,6 +2,9 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
++# Sadim: the Arc importer (arcimport/ in SadimBrowser, copied by scripts/apply.sh).
++DIRS += ["sadim"]
++
+ XPCSHELL_TESTS_MANIFESTS += ["tests/unit/xpcshell.toml"]
+ 
+ MARIONETTE_MANIFESTS += ["tests/marionette/manifest.toml"]
+--- a/browser/components/migration/MigrationUtils.sys.mjs
++++ b/browser/components/migration/MigrationUtils.sys.mjs
+@@ -116,6 +116,14 @@
+     moduleURI: "resource:///modules/ChromeProfileMigrator.sys.mjs",
+     platforms: ["macosx", "win"],
+   },
++  // Sadim: Arc (browser/components/migration/sadim). Linux too, so tests can
++  // point sadim.arcImport.dataDir at a copy of Arc's folder; without it there
++  // is no Arc on Linux and the wizard does not list it.
++  ArcProfileMigrator: {
++    moduleURI:
++      "moz-src:///browser/components/migration/sadim/ArcProfileMigrator.sys.mjs",
++    platforms: ["linux", "macosx", "win"],
++  },
+ 
+   InternalTestingProfileMigrator: {
+     moduleURI: "resource:///modules/InternalTestingProfileMigrator.sys.mjs",

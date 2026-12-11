@@ -1,0 +1,63 @@
+# Unit tests for Sadim's own modules that need no browser: the VPN handler's
+# helpers, the memory and energy savers' rules, Settings' security warnings,
+# quick actions and dates, the tab spaces model, the Arc import, the Tor
+# configuration, and the Arabizi address bar row's held-out score floor, with
+# Node's own test runner and no packages; and the benchmark's logic (tests/bench), which needs selenium.
+name: Unit tests
+
+on:
+  pull_request:
+    paths:
+      - vpn/**
+      - tests/vpn/**
+      - components/**
+      - tests/performance/**
+      - tests/warnings/**
+      - patches/0161-sadim-true-warnings.patch
+      - features/**
+      - tabs/**
+      - arcimport/**
+      - international/browser/components/urlbar/sadim/**
+      - tests/arabizi/**
+      - tests/bench/**
+      - patches/0095-sadim-actions-list.patch
+      - theme/browser/themes/shared/sadim/**
+      - .github/workflows/unit-tests.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: unit-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Unit tests
+        run: >-
+          node --test
+          tests/vpn/*.test.mjs
+          tests/performance/*.test.mjs
+          tests/warnings/*.test.mjs
+          features/tests/*.test.mjs
+          tabs/tests/*.test.mjs
+          arcimport/tests/*.test.mjs
+          components/tor/tests/*.test.mjs
+      - name: Arabizi score floor
+        run: node tests/arabizi/run.mjs
+      - name: Benchmark logic
+        run: |
+          python3 -m venv "$RUNNER_TEMP/bench"
+          "$RUNNER_TEMP/bench/bin/pip" install --quiet -r tests/bench/requirements.txt
+          "$RUNNER_TEMP/bench/bin/python" -m unittest tests/bench/test_bench.py

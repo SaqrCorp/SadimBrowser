@@ -1,0 +1,64 @@
+{
+  "engines": [
+    {
+      "identifier": "nour",
+      "base": {
+        "aliases": ["nour"],
+        "classification": "general",
+        "name": "Nour",
+        "urls": {
+          "search": {
+            "base": "https://search.nourengine.workers.dev/search",
+            "params": [{ "name": "hl", "value": "en" }],
+            "searchTermParamName": "q"
+          },
+          "suggestions": {
+            "base": "https://search.nourengine.workers.dev/api/v1/suggest",
+            "searchTermParamName": "q"
+          }
+        }
+      },
+      "variants": [
+        { "environment": { "allRegionsAndLocales": true, "excludedLocales": ["ar"] } }
+      ]
+    },
+    {
+      "identifier": "nour-ar",
+      "base": {
+        "aliases": ["nour", "نور"],
+        "classification": "general",
+        "name": "نور",
+        "urls": {
+          "search": {
+            "base": "https://search.nourengine.workers.dev/search",
+            "params": [{ "name": "hl", "value": "ar" }],
+            "searchTermParamName": "q"
+          },
+          "suggestions": {
+            "base": "https://search.nourengine.workers.dev/api/v1/suggest",
+            "searchTermParamName": "q"
+          }
+        }
+      },
+      "variants": [{ "environment": { "locales": ["ar"] } }]
+    }
+  ],
+  "globalDefault": "nour",
+  "specificDefaults": [
+    {
+      "default": "ddg",
+      "environment": { "allRegionsAndLocales": true, "excludedLocales": ["en-US", "en-GB", "en-CA", "ar"] }
+    },
+    { "default": "nour-ar", "environment": { "locales": ["ar"] } }
+  ],
+  "order": { "environment": { "allRegionsAndLocales": true }, "order": ["nour", "nour-ar", "ddg"] },
+  "withoutPartnerCodes": ["ddg"],
+  "icons": [
+    {
+      "file": "nour.svg",
+      "mimetype": "image/svg+xml",
+      "imageSize": 16,
+      "engineIdentifiers": ["nour", "nour-ar"]
+    }
+  ]
+}

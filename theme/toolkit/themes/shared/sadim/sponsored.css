@@ -1,0 +1,23 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The label under a sponsored shortcut on the new tab (docs/MONETIZATION.md): plain text on its own line under the
+ * shortcut's name, in the muted colour Firefox uses for secondary text, which tokens.css and content.css set to
+ * Sadim's muted grey. No border, no background, never the accent, no motion. Firefox's own label (_TopSites.scss, .sponsored-label)
+ * is the model; only the colour and the line change. Loaded as chrome://global/skin/sadim/sponsored.css by
+ * tokens-brand.css (patches/0113-sadim-sponsored-style.patch).
+ */
+:root body.activity-stream .top-site-outer .title.sponsored .sponsored-label {
+  display: block;
+  color: var(--newtab-text-secondary-text);
+  font-size: var(--font-size-xsmall);
+}
+
+/* High contrast: the system's text colour */
+@media (forced-colors) {
+  :root body.activity-stream .top-site-outer .title.sponsored .sponsored-label {
+    color: CanvasText;
+  }
+}

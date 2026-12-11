@@ -1,0 +1,111 @@
+--- a/toolkit/crashreporter/client/app/src/settings.rs
++++ b/toolkit/crashreporter/client/app/src/settings.rs
+@@ -6,23 +6,23 @@
+ 
+ #[derive(Debug, serde::Serialize, serde::Deserialize)]
+ pub struct Settings {
+-    /// Whether a crash report should be sent.
+-    #[serde(default = "default_true")]
++    /// Whether a crash report should be sent. Sadim: off until the user ticks it.
++    #[serde(default)]
+     pub submit_report: bool,
+-    /// Whether the URL that was open should be included in a sent report.
+-    #[serde(default = "default_true")]
++    /// Whether the URL that was open should be included in a sent report. Sadim never sends it.
++    #[serde(default)]
+     pub include_url: bool,
+-    /// Whether hardware tests (such as memory tests) are enabled
+-    #[serde(default = "default_true")]
++    /// Whether hardware tests (such as memory tests) are enabled. Sadim: off.
++    #[serde(default)]
+     pub test_hardware: bool,
+ }
+ 
+ impl Default for Settings {
+     fn default() -> Self {
+         Settings {
+-            submit_report: true,
+-            include_url: true,
+-            test_hardware: true,
++            submit_report: false,
++            include_url: false,
++            test_hardware: false,
+         }
+     }
+ }
+@@ -43,7 +43,3 @@
+         serde_json::to_string_pretty(self).unwrap()
+     }
+ }
+-
+-fn default_true() -> bool {
+-    true
+-}
+--- a/toolkit/crashreporter/client/app/src/logic.rs
++++ b/toolkit/crashreporter/client/app/src/logic.rs
+@@ -37,9 +37,25 @@
+     glean_handle: Option<crashping::GleanHandle>,
+ }
+ 
++/// The only annotations Sadim sends: the version, the system and where in Sadim's code the crash
++/// happened. Everything else stays in the .extra file on the device.
++const SADIM_REPORT_ANNOTATIONS: &[&str] = &[
++    "ProductName",
++    "Vendor",
++    "Version",
++    "BuildID",
++    "ReleaseChannel",
++    "OS",
++    "CPUArchitecture",
++    "ProcessType",
++    "StackTraces",
++];
++
+ fn modify_extra_for_report(extra: &mut serde_json::Value) {
+     if let Some(map) = extra.as_object_mut() {
+-        map.retain(|k, _| annotations::send_in_report(k));
++        map.retain(|k, _| {
++            annotations::send_in_report(k) && SADIM_REPORT_ANNOTATIONS.contains(&k.as_str())
++        });
+     }
+ 
+     extra["SubmittedFrom"] = "Client".into();
+@@ -115,7 +131,7 @@
+         self.set_log_file();
+         self.set_extra_context();
+         let hash = self.compute_minidump_hash();
+-        self.send_crash_ping();
++        // Sadim sends no crash ping to Mozilla's telemetry server.
+         self.release_glean_store();
+         if let Err(e) = self.update_events_file(hash.as_deref()) {
+             log::warn!("failed to update events file: {e:#}");
+@@ -179,6 +195,7 @@
+     }
+ 
+     /// Send crash pings to legacy telemetry and Glean.
++    #[allow(dead_code)]
+     fn send_crash_ping(&self) {
+         net::ping::CrashPing {
+             extra: &self.extra,
+--- a/toolkit/crashreporter/client/app/src/ui/mod.rs
++++ b/toolkit/crashreporter/client/app/src/ui/mod.rs
+@@ -277,7 +277,8 @@
+                         {
+                             Label text(config.string("crashreporter-button-details"))
+                         },
+-                        Scroll halign(Alignment::Fill) valign(Alignment::Fill) {
++                        // Sadim sends no comment and no address, so their controls are hidden.
++                        Scroll halign(Alignment::Fill) valign(Alignment::Fill) visible(false) {
+                             TextBox["comment"] placeholder(config.string("crashreporter-comment-prompt"))
+                                 content(comment)
+                                 editable(true)
+@@ -285,7 +286,8 @@
+                                 halign(Alignment::Fill) valign(Alignment::Fill)
+                         },
+                         Checkbox["include-url"] checked(include_address)
+-                            label(config.string("crashreporter-checkbox-include-url")) enabled(&send_report_and_input_enabled),
++                            label(config.string("crashreporter-checkbox-include-url")) enabled(&send_report_and_input_enabled)
++                            visible(false),
+                         Label text(&submit_status_text) margin_top(20),
+                         Progress halign(Alignment::Fill) visible(&progress_visible),
+                     },

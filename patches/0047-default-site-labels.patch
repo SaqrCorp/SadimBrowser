@@ -1,0 +1,27 @@
+--- a/browser/extensions/newtab/lib/TopSitesFeed.sys.mjs
++++ b/browser/extensions/newtab/lib/TopSitesFeed.sys.mjs
+@@ -1773,9 +1773,24 @@
+     // Remove excess items after we inserted sponsored ones.
+     withPinned = withPinned.slice(0, numItems);
+ 
++    // Sadim: the default shortcuts' names in the interface language, from
++    // sadim.newtab.siteLabels ({url: {en, ar}}), so no default shortcut shows
++    // its host name. A name the user gave a shortcut is kept.
++    let siteLabels = {};
++    try {
++      siteLabels = JSON.parse(
++        Services.prefs.getStringPref("sadim.newtab.siteLabels", "{}")
++      );
++    } catch (e) {}
++    const labelLang = Services.locale.appLocaleAsBCP47.split("-")[0];
++
+     // Now, get a tippy top icon, a rich icon, or screenshot for every item
+     for (const link of withPinned) {
+       if (link) {
++        const names = siteLabels[link.url];
++        if (names && !link.label) {
++          link.label = names[labelLang] || names.en;
++        }
+         // If there is a custom screenshot this is the only image we display
+         if (link.customScreenshotURL) {
+           this._fetchScreenshot(link, link.customScreenshotURL, isStartup);

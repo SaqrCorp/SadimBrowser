@@ -1,0 +1,13 @@
+[
+  {
+    "domains": ["wasl.sqr.workers.dev"],
+    "image_url": "images/wasl@2x.png",
+    "favicon_url": "favicons/wasl.png",
+    "background_color": "#14171D"
+  },
+  {
+    "domains": ["search.nourengine.workers.dev"],
+    "image_url": "images/nour@2x.png",
+    "favicon_url": "favicons/nour.png"
+  }
+]
