@@ -1,0 +1,71 @@
+name: Check setup
+
+# Says whether the secrets and variables a release needs are set, and whether
+# the signing key matches the committed certificate. It prints yes or no for
+# each and never prints a value. Nothing is built, signed or published.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  repository:
+    name: Repository secrets and variables
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check
+        env:
+          SAFEBROWSING_KEY: ${{ secrets.SADIM_SAFEBROWSING_KEY }}
+          RELEASE_ENV_PROTECTED: ${{ vars.SADIM_RELEASE_ENV_PROTECTED }}
+        run: |
+          status=0
+          if [ -n "$SAFEBROWSING_KEY" ]; then
+            echo "SADIM_SAFEBROWSING_KEY: set"
+          else
+            echo "::error::SADIM_SAFEBROWSING_KEY is not set (repository secret). A release stops without it."
+            status=1
+          fi
+          if [ "$RELEASE_ENV_PROTECTED" = true ]; then
+            echo "SADIM_RELEASE_ENV_PROTECTED: true"
+          else
+            echo "::error::The repository variable SADIM_RELEASE_ENV_PROTECTED is not true. The release job is skipped without it."
+            status=1
+          fi
+          exit "$status"
+
+  release:
+    name: Release environment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Signing key matches the certificate
+        env:
+          KEY: ${{ secrets.SADIM_MAR_KEY_PRIMARY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::SADIM_MAR_KEY_PRIMARY is not set in the release environment."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.pem"
+          if ! openssl pkey -in "$RUNNER_TEMP/key.pem" -pubout -out "$RUNNER_TEMP/from-key.pem" 2>/dev/null; then
+            rm -f "$RUNNER_TEMP/key.pem"
+            echo "::error::SADIM_MAR_KEY_PRIMARY is set but is not a readable private key. Paste the whole release_primary.key.pem file, including its BEGIN and END lines."
+            exit 1
+          fi
+          rm -f "$RUNNER_TEMP/key.pem"
+          openssl x509 -inform DER -in updates/certs/release_primary.der -noout -pubkey > "$RUNNER_TEMP/from-cert.pem"
+          if cmp -s "$RUNNER_TEMP/from-key.pem" "$RUNNER_TEMP/from-cert.pem"; then
+            echo "SADIM_MAR_KEY_PRIMARY: set, and it matches updates/certs/release_primary.der"
+          else
+            echo "::error::SADIM_MAR_KEY_PRIMARY is a key, but not the one for updates/certs/release_primary.der. Updates signed with it would be refused."
+            exit 1
+          fi
