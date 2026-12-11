@@ -146,7 +146,8 @@
       "optional": true,
       "source": "https://github.com/SaqrCorp/SadimBrowser/tree/main/shield/crawler-worker",
       "licence": "MPL-2.0",
-      "licenceUrl": "https://github.com/SaqrCorp/SadimBrowser/blob/main/LICENSE"
+      "licenceUrl": "https://github.com/SaqrCorp/SadimBrowser/blob/main/LICENSE",
+      "notice": "SShield crawler list. Copyright (c) 2026 Saqr Tech. This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/."
     }
   ]
 }

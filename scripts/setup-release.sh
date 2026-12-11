@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -euo pipefail
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
@@ -36,7 +37,6 @@
 # The private keys stay in <key-directory> (default ~/sadim-keys) apart from
 # the copies in the environment secrets. Afterwards copy that directory to two
 # encrypted places kept apart, then delete it from this computer.
-set -euo pipefail
 
 repo="SaqrCorp/SadimBrowser"
 org="SaqrCorp"
@@ -47,7 +47,7 @@ keys="$HOME/sadim-keys"
 while [ $# -gt 0 ]; do
   case "$1" in
     --safebrowsing) sb_file="${2:?--safebrowsing needs a file}"; shift 2 ;;
-    -h|--help) sed -n '7,37p' "$0"; exit 0 ;;
+    -h|--help) sed -n '7,39p' "$0"; exit 0 ;;
     *) keys="$1"; shift ;;
   esac
 done
