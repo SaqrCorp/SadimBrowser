@@ -4,7 +4,7 @@ name: SShield crawl
 # by hand: it finds new look-alike sites, renders each in a locked-down
 # headless Chromium and judges it. It writes files and nothing else: no list is
 # signed, published or committed here. The owner downloads the artifact,
-# reads crawler-evidence.json and signs with shield/tools/sign.mjs on the
+# reads crawler-evidence.json and signs with the existing signing tool on the
 # machine that holds the key.
 #
 # Deliberately not scheduled. GitHub's terms allow Actions for the project's
