@@ -9,3 +9,8 @@ __pycache__/
 worker/.wrangler/
 worker/node_modules/
 site/dist/
+
+# SShield crawler dependencies
+shield/crawler/node_modules/
+shield/crawler/out/
+shield/crawler/lists/

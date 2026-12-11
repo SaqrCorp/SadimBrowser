@@ -1,0 +1,13 @@
+{
+  "comment": "Newly seen hosts from the lists SShield already ships (docs/SHIELD-DETECTION.md section 6.1). The crawler does not trust a feed: an entry is a candidate to render and score, and a feed entry the crawler finds clean is reported back as a probable false positive. abuse.ch (URLhaus) and OpenPhish are not used: their terms do not allow it (docs/SHIELD.md section 4.3), and feeds.mjs refuses them. Keep this file in step with shield/sources.json.",
+  "feeds": [
+    {
+      "id": "phishing-database",
+      "title": "Phishing.Database, active phishing domains",
+      "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt",
+      "format": "hosts",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/Phishing-Database/Phishing.Database"
+    }
+  ]
+}
