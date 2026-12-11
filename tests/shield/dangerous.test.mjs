@@ -293,5 +293,6 @@ test("the shipped allowlist parses and keeps the shared hosts' users listable", 
   }
   // Sadim's own servers are never blocked whole.
   assert.ok(allowlisted("sadimbrowser.sqr.workers.dev", allow));
+  assert.ok(allowlisted("sadim-shield.sqr.workers.dev", allow));
   assert.throws(() => parseAllowlist("http://x.example/\n"), /bad line/);
 });

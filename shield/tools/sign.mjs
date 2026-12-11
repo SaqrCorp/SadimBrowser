@@ -8,8 +8,9 @@
 //
 //   node shield/tools/sign.mjs keygen <private-key.pem>
 //       Make an Ed25519 key. Prints the public key for PINNED_KEYS in
-//       components/sadimshield/SadimShieldRules.sys.mjs. Keep the private key
-//       off this repository and off the server that serves the bundles.
+//       components/sadimshield/SadimShieldRules.sys.mjs. The private key goes
+//       only into the shield environment's secret SADIM_SHIELD_SIGNING_KEY
+//       (docs/SHIELD.md section 11): never into a file of this repository.
 //   node shield/tools/sign.mjs sign <private-key.pem|--test> <payload.json> <out.json>
 //       Sign a manifest or emergency payload into the envelope Sadim
 //       downloads. --test signs with the public TEST key, which Sadim accepts

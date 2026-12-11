@@ -262,6 +262,7 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 | `fetch.mjs <dir>` | Downloads every list with its last ETag, keeps the old file when a download fails |
 | `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets file (180 resources from uBlock Origin at `107ff911`, 485 KB; verified) |
 | `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse |
+| `previous.mjs <dir>` | Downloads the bundle the server serves now, checks its signature and hashes, for `build.mjs --previous` (the drop guard and the change counts); writes nothing on the first publish |
 | `emergency.mjs <entries.json> <out.json> --serial <n>` | Builds an emergency payload, 72 hours by default |
 | `sign.mjs keygen / sign / verify / test-key` | Ed25519 keys and envelopes, Node's own crypto |
 | `feed.mjs <out.json> <payload.json>...` | Builds the public "SShield updates" feed (section 8) |
@@ -269,19 +270,26 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 ### 6.1 Fetching and the server
 
 One server job fetches the upstream lists, never each browser: list hosts see one request per run, not one per user.
-The job runs `fetch.mjs`, `build.mjs --previous <last output>`, signs on a machine that holds the key, and uploads:
+`.github/workflows/shield-publish.yml` runs every 6 hours on `main`, as often as the browser checks the bundle. Its first job holds no secret: it runs
+`previous.mjs`, `fetch.mjs` and `build.mjs --previous`, and keeps the bundle as an artifact. Its second job runs in
+the `shield` environment: it signs the manifest and the emergency file, checks the result with `sign.mjs verify` and
+`scripts/check-protection.mjs --manifest` (so a bundle that the browser or the release gate would refuse is never
+deployed), checks Cloudflare's free limits (25 MiB a file, 20,000 files), and deploys:
 
 ```
 <server>/manifest.json
 <server>/emergency.json
 <server>/files/<sha256>.txt | .json
-<server>/updates.json
 ```
 
-`<server>` is `sadim.shield.server`, `https://sadimbrowser.sqr.workers.dev/shield/` by default. The browser accepts
+The server is a Cloudflare Worker of its own, `sadim-shield` (`shield/wrangler.toml`): static assets only, no script,
+so it needs no database and does not depend on the site Worker. Static assets are free and not counted against the
+100,000 Worker requests a day. `emergency.json` is signed in every deploy so the 30-minute check never meets a 404: a file still in force is carried over as it is, otherwise an empty one (no rules, 10 days) is signed, which withdraws nothing. A deploy replaces every file, so emergency rules are published by committing them to this job (open, section 11), not by uploading a file. `updates.json` is not published yet, and the bundle carries no resources file.
+
+`<server>` is `sadim.shield.server`, `https://sadim-shield.sqr.workers.dev/` by default. The browser accepts
 only an `https` server, sends no cookies (`credentials: "omit"`), revalidates with `If-None-Match`, gives up after 60
 seconds and never reads more than the limit for the file. Files never change once written, so a new bundle shares
-unchanged lists with the old one. The deploy is not built (section 11).
+unchanged lists with the old one. GitHub stops scheduled workflows in a repository with no activity for 60 days; a bundle older than 7 days fails the release gate, so run the workflow by hand after a quiet spell.
 
 Schedule: the first check runs when the browser is idle after start-up; then every 30 minutes
 (`sadim.shield.emergencyMinutes`, at least 5) the emergency file is checked and, every 6 hours
@@ -290,8 +298,10 @@ Schedule: the first check runs when the browser is idle after start-up; then eve
 ### 6.2 Keys
 
 `PINNED_KEYS` in `SadimShieldRules.sys.mjs` lists the Ed25519 public keys Sadim accepts. It is empty until the owner
-makes the production key with `sign.mjs keygen` (section 11); the private half stays off this repository and off the
-server that serves the bundles.
+makes the production key with `sign.mjs keygen` (section 11). The private half lives only in the `shield`
+environment of this repository (main only) as the secret `SADIM_SHIELD_SIGNING_KEY`, and only
+`shield-publish.yml` reads it: never a file in the repository, never another workflow, never the server that serves
+the bundles (`tests/security` checks the workflows).
 
 The **TEST key** is public on purpose: its private half is SHA-256 of a seed written in the source, so anyone can sign
 test bundles (`sign.mjs sign --test`). Sadim accepts it only when `sadim.shield.testKey` is true, and a build on the `release` update channel
@@ -446,7 +456,7 @@ not committed (images stay out of git, `docs/GALLERY.md`).
 | --- | --- | --- |
 | `cargo test` in `rust/core` | CI (`shield-tests.yml`) and locally | 39 tests: blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, hiding, scriptlet scopes, list index, bad input, dangerous hosts and links, the link hash, the switch, emergency dangerous sites and their exceptions |
 | `cargo fmt --check`, `rustfmt --check rust/ffi/src/lib.rs`, `cargo build --examples` | Same | Formatting, the measurement tools build (`examples/danger.rs`, section 12.4) |
-| `node --test tests/shield/*.test.mjs` | Same | 51 tests: envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
+| `node --test tests/shield/*.test.mjs` | Same | 62 tests: envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, the publish tool and the server's address, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
 | `tests/shield/smoke.py` | Locally, against a built Sadim | End to end in a real build with a local web and a TEST-signed server: install with no restart, blocking, stand-ins, address cleaning, hiding, scriptlets, page loads, the panel, pause and "Keep off", bundle 2, emergency rules and their withdrawal, three refusals, the history, Settings, and the dangerous-site fixture `phish.test` (the page, a subresource with no page, "Continue anyway" for the session, the switch off) |
 | `scripts/check-patches.py` and the patch dry run | CI (`upstream-check.yml`) and locally | 0160 and 0163 apply on ESR 153.9.0 with the other patches |
 | `tests/bench/protection_bench.py --shield-bundle` | By hand | Section 9.2 |
@@ -456,10 +466,25 @@ does not build the browser on pull requests that only change SShield's tests.
 
 ## 11. Open, for the owner
 
-1. **Signing key.** Run `node shield/tools/sign.mjs keygen <file>` on a machine you control, keep the private key off
-   GitHub and off the server, and put the printed public key in `PINNED_KEYS`. Until then SShield ships no lists.
-2. **Server deploy.** A scheduled job (fetch, build, sign, upload) and the `/shield/` path on
-   `sadimbrowser.sqr.workers.dev`. Not built.
+1. **Publish SShield's list** (once; about 15 minutes, no Node needed on your computer):
+   1. Make the key in a GitHub Codespace on this repository (or anywhere with Node 24):
+      `node shield/tools/sign.mjs keygen shield-key.pem`. It prints the public key; copy it. Open `shield-key.pem`,
+      copy the whole file, then delete the file and the Codespace after step 2.
+   2. Settings, Environments, New environment `shield`; under Deployment branches choose Selected branches and add
+      `main`. Add two environment secrets: `SADIM_SHIELD_SIGNING_KEY` (the whole PEM file) and
+      `CLOUDFLARE_API_TOKEN` (a Cloudflare API token with Account, Workers Scripts, Edit).
+   3. Settings, Secrets and variables, Actions, Variables: add `CLOUDFLARE_ACCOUNT_ID`.
+   4. Send the printed public key. It goes in `PINNED_KEYS` (one line in
+      `components/sadimshield/SadimShieldRules.sys.mjs`, and the matching line of `tests/shield/repo.test.mjs`), or
+      open that pull request yourself.
+   5. After that is merged: add the variable `SHIELD_PUBLISH_ENABLED` with the value `true`, then Actions, Publish
+      SShield bundle, Run workflow on `main`. It then runs every 6 hours. (With the variable set earlier, the run stops
+      at "no pinned key verifies this file": nothing is deployed.)
+
+   Until then SShield ships no lists. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
+   and remove the old key after a bundle signed with the new one is live.
+2. **Server.** Built: the Worker `sadim-shield` (`shield/wrangler.toml`), deployed by the workflow above. Open: a way
+   to publish emergency rules through the job, `updates.json` (section 8) and the resources file.
 3. **Lawyer review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
 4. **Peter Lowe's list, OpenPhish and URLhaus**: ask for permission, or leave them out. URLhaus (abuse.ch) is out since
@@ -471,7 +496,7 @@ does not build the browser on pull requests that only change SShield's tests.
    the scriptlet timing gap (5.5), isolated-world scriptlets (5.5), and the tracking protection exception side effect
    (5.1).
 9. **Dangerous sites** (section 12). Decided conservatively until a person changes it: the dangerous lists ship as
-   the compact hashed files of section 12.2 and travel the existing signed update path, rebuilt at most once a day;
+   the compact hashed files of section 12.2 and travel the existing signed update path, rebuilt every 6 hours;
    the package carries no seed list, so a new profile is protected after its first update; the report form is a
    GitHub issue form in this repository, which needs a GitHub account. Open: a form on Sadim's own server instead, a
    smaller 12-digit link hash, diffs instead of whole files, a native reading of the Arabic words of the warning page,
@@ -585,7 +610,7 @@ Limits are in `SadimShieldRules.sys.mjs`: a cleaned dangerous list at most 16 Mi
 MiB (the links file was 65.8 MB), a bundle at most 48 MiB. Every bundle with a changed dangerous list downloads that
 whole file again; the lists change daily, so this is the largest download SShield makes. To keep it small, the links
 file is hashed (a third of the size), files are content addressed so an unchanged list is never fetched again,
-requests revalidate with `If-None-Match`, and the server job rebuilds the dangerous lists at most once a day. Diffs
+requests revalidate with `If-None-Match`, and the server job rebuilds the dangerous lists every 6 hours. Diffs
 and a shorter link hash are open (section 11).
 
 ### 12.5 Release gate
@@ -594,8 +619,8 @@ and a shorter link hash are open (section 11).
 list is live (SShield and its warning on in `settings/prefs.js`; the bundle on SShield's server signed by a key in
 `PINNED_KEYS`, issued in the last 7 days, not expired, with a dangerous list with entries whose file matches its
 hash), or when Google Safe Browsing is built in (`SADIM_SAFEBROWSING_KEY` set and `mozconfigs/common` passing the key
-file). Otherwise it prints every reason and fails. Today neither holds: no key is pinned and no server is deployed,
-so no release can start (as before this change). Tests: `tests/shield/protection.test.mjs`.
+file). Otherwise it prints every reason and fails. Today neither holds: no key is pinned and no bundle is published,
+so no release can start until section 11, item 1, is done. Tests: `tests/shield/protection.test.mjs`.
 
 ### 12.6 Limits
 

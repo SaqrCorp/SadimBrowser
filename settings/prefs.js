@@ -323,7 +323,7 @@ pref("sadim.regional.hijri.enabled", false);
 // bundle's phishing lists gets the deceptive-site page (docs/SHIELD.md 12).
 pref("sadim.shield.enabled", true);
 pref("sadim.shield.level", "standard");
-pref("sadim.shield.server", "https://sadimbrowser.sqr.workers.dev/shield/");
+pref("sadim.shield.server", "https://sadim-shield.sqr.workers.dev/");
 pref("sadim.shield.checkHours", 6);
 pref("sadim.shield.emergencyMinutes", 30);
 pref("sadim.shield.lists.disabled", "");

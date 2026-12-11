@@ -54,6 +54,7 @@ bit.ly
 tinyurl.com
 forms.gle
 sadimbrowser.sqr.workers.dev
+sadim-shield.sqr.workers.dev
 wasl.sqr.workers.dev
 
 # Shared hosts: their users' sites may be listed, the host itself never.

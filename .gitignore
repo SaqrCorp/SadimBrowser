@@ -17,3 +17,7 @@ components/sadimshield/rust/*/target/
 shield/crawler/node_modules/
 shield/crawler/out/
 shield/crawler/lists/
+
+# SShield bundle assembled by .github/workflows/shield-publish.yml
+shield/dist/
+shield/.wrangler/

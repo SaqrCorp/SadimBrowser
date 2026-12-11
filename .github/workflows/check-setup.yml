@@ -35,11 +35,12 @@ jobs:
           else
             # The key is optional while SShield's own dangerous-site list can
             # pass the release gate (scripts/check-protection.mjs). It is an
-            # error only when that list cannot pass either.
+            # error only when that list cannot pass either. The list comes
+            # from the Publish SShield bundle workflow (shield-publish.yml).
             if env -u SAFEBROWSING_KEY node scripts/check-protection.mjs > "$RUNNER_TEMP/protection.txt"; then
-              echo "::notice::SADIM_SAFEBROWSING_KEY is not set. A release does not need it: $(grep '^SShield' "$RUNNER_TEMP/protection.txt")"
+              echo "::notice::SADIM_SAFEBROWSING_KEY is not set. A release does not need it while the Publish SShield bundle workflow keeps SShield's list live: $(grep '^SShield' "$RUNNER_TEMP/protection.txt")"
             else
-              echo "::error::SADIM_SAFEBROWSING_KEY is not set and SShield's dangerous list cannot pass the release gate either, so a release stops."
+              echo "::error::SADIM_SAFEBROWSING_KEY is not set and SShield's dangerous list cannot pass the release gate either, so a release stops. Set up and run the Publish SShield bundle workflow (docs/SHIELD.md section 11)."
               cat "$RUNNER_TEMP/protection.txt"
               status=1
             fi
