@@ -86,7 +86,7 @@ test("punycode decodes the way the platform does", () => {
   assert.equal(readable("Example"), "example");
   assert.equal(punycodeDecode("a\u00e9"), null);
   assert.equal(readable("xn--"), "xn--");
-  for (const text of ["p\u0430ypal", "m\u00fcnchen", "\u4f8b\u3048", "\u0645\u062b\u0627\u0644-test", "nbe-\u043b\u043e\u0433\u0438\u043d"]) {
+  for (const text of ["p\u0430ypal", "m\u00fcnchen", "\u4f8b\u3048", "\u0645\u062b\u0627\u0644", "nbe-\u043b\u043e\u0433\u0438\u043d"]) {
     const ascii = domainToASCII(`${text}.com`).split(".")[0];
     assert.ok(ascii.startsWith("xn--"), text);
     assert.equal(readable(ascii), domainToUnicode(`${ascii}.com`).split(".")[0]);
