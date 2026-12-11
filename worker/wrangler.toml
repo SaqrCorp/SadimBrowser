@@ -19,10 +19,9 @@ directory = "../site/dist"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 
-# Crash summary counts (schema.sql). [CONFIRM] create the database with
-# `npx wrangler d1 create sadim-crashes` and put its id here before the first
-# deploy that carries the crash intake.
+# Crash summary counts (schema.sql). The database was created on the account
+# kimo and schema.sql applied on 2026-12-11.
 [[d1_databases]]
 binding = "CRASHES"
 database_name = "sadim-crashes"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "dccb63cf-26e4-424b-944a-5aef16b9b3cd"
