@@ -7,10 +7,15 @@
 // the reader updated from.
 import { COPY } from "./copy.mjs";
 import { dirOf, esc, fill, otherLang } from "./html.mjs";
+import { icon } from "./icons.mjs";
+import { featurePicture, heroPicture } from "./pictures.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
 
-function layout(lang, { title, description, path, body, assets, script = false }) {
+// The header and footer sit on Sadim's dark stage on every page (site.css,
+// .stage); the home page puts its hero and download sections on it too, and
+// everything else follows the reader's light or dark setting.
+function layout(lang, { title, description, path, body, assets, script = false, wide = false }) {
   const t = COPY[lang];
   const other = otherLang(lang);
   const alt = (l) => `/${l}${path}`;
@@ -19,7 +24,8 @@ function layout(lang, { title, description, path, body, assets, script = false }
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#2b203d">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${SITE}${alt(lang)}">
@@ -31,23 +37,30 @@ function layout(lang, { title, description, path, body, assets, script = false }
 </head>
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
-<header class="bar">
-<div class="wrap bar-inner">
+<header class="bar stage">
+<div class="wrap-wide bar-inner">
 <a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
 <nav>
-<a href="/${lang}/#download">${esc(t.navDownload)}</a>
-<a href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a>
+<a class="nav-more" href="/${lang}/#features">${esc(t.navFeatures)}</a>
+<a class="nav-more" href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a>
 <a href="${alt(other)}" lang="${other}" hreflang="${other}">${esc(t.switchLang)}</a>
+<a class="nav-cta" href="/${lang}/#download">${icon("download")}${esc(t.navDownload)}</a>
 </nav>
 </div>
 </header>
-<main id="main" tabindex="-1">
-<div class="wrap">
-${body}
-</div>
+<main id="main" tabindex="-1"${wide ? ' class="home"' : ""}>
+${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
-<footer class="foot">
-<div class="wrap"><p>${esc(t.footer)}</p></div>
+<footer class="foot stage">
+<div class="wrap-wide foot-inner">
+<p class="brand"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</p>
+<ul class="foot-links">
+<li><a href="/${lang}/#download">${esc(t.navDownload)}</a></li>
+<li><a href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a></li>
+<li><a href="${alt(other)}" lang="${other}" hreflang="${other}">${esc(t.switchLang)}</a></li>
+</ul>
+<p class="foot-text">${esc(t.footer)}</p>
+</div>
 </footer>
 ${script ? `<script src="${assets.js}" defer></script>\n` : ""}</body>
 </html>
@@ -62,58 +75,155 @@ function fileOrder(lang) {
   return (a, b) => (b.label === first) - (a.label === first);
 }
 
-function downloadSection(lang, platforms) {
+function fileList(lang, files) {
   const t = COPY[lang];
-  if (platforms.length === 0) return `<p>${esc(t.notReleased)}</p>`;
-  return platforms
-    .map(({ key, version, files }) => {
-      const items = [...files]
-        .sort(fileOrder(lang))
-        .map(
-          (f) => `<li>
+  const items = [...files]
+    .sort(fileOrder(lang))
+    .map(
+      (f) => `<li>
 <a href="${esc(f.url)}">${esc(t[f.label])}</a> <span class="meta">${esc(fill(t.size, { size: megabytes(f.size) }))}</span>
 <details><summary>${esc(t.checksum)}</summary><code dir="ltr">${esc(f.sha256)}</code></details>
 </li>`,
-        )
-        .join("\n");
-      const note = key === "windows" ? `<p class="meta">${esc(t.unsigned)}</p>` : "";
-      return `<h3>${esc(t[key])}</h3>
-<p class="meta">${esc(fill(t.version, { version }))}</p>
-<ul class="files">
-${items}
-</ul>
-${note}`;
-    })
+    )
     .join("\n");
+  return `<ul class="files">\n${items}\n</ul>`;
 }
 
-export function homePage(lang, { platforms, assets }) {
+// The Windows platform (from the release channel, else the beta channel:
+// downloads.mjs) and the file its big button points at: the installer in the
+// page's language, else the first file the build lists.
+function windowsDownload(lang, platforms) {
+  const windows = platforms.find((p) => p.key === "windows");
+  if (!windows) return null;
+  const file = [...windows.files].sort(fileOrder(lang))[0];
+  return { ...windows, file };
+}
+
+// A beta build says so on its button and beside its version.
+const isRelease = (platform) => platform?.channel === "release";
+const ctaLabel = (t, platform) => (isRelease(platform) ? t.ctaWindowsRelease : t.ctaWindows);
+const versionLine = (t, platform) => fill(isRelease(platform) ? t.version : t.betaVersion, { version: platform.version });
+
+function bigButton(t, windows) {
+  return `<a class="button button-big" href="${esc(windows.file.url)}" data-channel="${windows.channel}">${icon("download")}${esc(ctaLabel(t, windows))}</a>`;
+}
+
+// The planned version's walkthrough, if one is written, else the update log.
+function plannedHref(lang, releases) {
+  const draft = releases.find((r) => r.draft);
+  return draft ? `/${lang}/update-log/${draft.version}/` : `/${lang}/update-log/`;
+}
+
+function heroAction(lang, platforms, releases) {
   const t = COPY[lang];
-  const features = t.features.map(([title, body]) => `<li><h3>${esc(title)}</h3><p>${esc(body)}</p></li>`).join("\n");
-  const cta = platforms.length
-    ? `<a class="button" href="#download">${esc(t.downloadCta)}</a>`
-    : `<p class="meta">${esc(t.notReleased)}</p>`;
-  const body = `<section class="hero">
-<h1>${esc(t.name)}</h1>
-<p class="lead">${esc(t.tagline)}</p>
-${cta}
-</section>
-<section aria-labelledby="features">
-<h2 id="features">${esc(t.featuresTitle)}</h2>
-<ul class="features">
-${features}
-</ul>
-</section>
-<section aria-labelledby="updates">
-<h2 id="updates">${esc(t.updatesTitle)}</h2>
-<p>${esc(t.updatesBody)}</p>
-<p><a href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a></p>
-</section>
-<section id="download" aria-labelledby="download-title">
-<h2 id="download-title">${esc(t.downloadTitle)}</h2>
-${downloadSection(lang, platforms)}
+  const windows = windowsDownload(lang, platforms);
+  if (!windows) {
+    return `<div class="cta-pending">
+<p class="cta-pending-title">${esc(t.pendingTitle)}</p>
+<p><a class="arrow-link" href="${plannedHref(lang, releases)}">${esc(t.pendingPlanned)}</a></p>
+</div>`;
+  }
+  return `<div class="cta">
+${bigButton(t, windows)}
+<p class="meta">${esc(versionLine(t, windows))} · ${esc(t.windows)}</p>
+<p><a class="arrow-link" href="#download">${esc(t.ctaOther)}</a></p>
+</div>`;
+}
+
+function downloadSection(lang, platforms, releases) {
+  const t = COPY[lang];
+  const windows = windowsDownload(lang, platforms);
+  const linux = platforms.find((p) => p.key === "linux");
+  const windowsCard = windows
+    ? `${bigButton(t, windows)}
+<p class="meta">${esc(versionLine(t, windows))}</p>
+<details class="all-files"><summary>${esc(t.allFiles)}</summary>
+${fileList(lang, windows.files)}
+</details>`
+    : `<p class="pending-title">${esc(t.notReleased)}</p>
+<p>${esc(t.pendingBody)}</p>
+<p><a class="arrow-link" href="${plannedHref(lang, releases)}">${esc(t.pendingPlanned)}</a></p>`;
+  const install = windows
+    ? `<div class="dl-block">
+<h3>${esc(t.installTitle)}</h3>
+<ol class="install">
+${t.installSteps.map((step) => `<li>${esc(step)}</li>`).join("\n")}
+</ol>
+<p class="meta">${esc(t.unsigned)}</p>
+</div>`
+    : "";
+  const linuxBlock = linux
+    ? `<h4>${esc(t.linux)}</h4>
+<p class="meta">${esc(versionLine(t, linux))}</p>
+${fileList(lang, linux.files)}`
+    : `<p>${esc(t.otherLinux)}</p>`;
+  return `<section id="download" class="stage download" aria-labelledby="download-title">
+<div class="wrap-wide">
+<h2 id="download-title">${esc(isRelease(windows) ? t.downloadTitleRelease : t.downloadTitle)}</h2>
+${isRelease(windows) ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}
+<div class="dl-grid">
+<div class="dl-card">
+<h3>${esc(t.windows)}</h3>
+${windowsCard}
+</div>
+<div class="dl-side">
+${install}<div class="dl-block">
+<h3>${esc(t.otherTitle)}</h3>
+${linuxBlock}
+<p>${esc(t.otherLater)}</p>
+</div>
+</div>
+</div>
+</div>
 </section>`;
-  return layout(lang, { title: t.title, description: t.description, path: "/", body, assets });
+}
+
+export function homePage(lang, { platforms, releases = [], assets }) {
+  const t = COPY[lang];
+  // Until Windows has a release build, the page is the beta's.
+  const release = isRelease(platforms.find((p) => p.key === "windows"));
+  const features = t.features
+    .map(
+      (f) => `<article class="feature" id="${f.id}">
+<div class="feature-text">
+<h3>${esc(f.title)}</h3>
+<p>${esc(f.body)}</p>
+</div>
+${featurePicture(lang, f.id)}
+</article>`,
+    )
+    .join("\n");
+  const more = [...t.more, [t.updatesTitle, t.updatesBody]]
+    .map(([title, body]) => `<li><h3>${esc(title)}</h3><p>${esc(body)}</p></li>`)
+    .join("\n");
+  const body = `<section class="stage hero" aria-labelledby="hero-title">
+<div class="wrap-wide hero-text">
+${release ? "" : `<p class="channel">${esc(t.channel)}</p>\n`}<h1 id="hero-title">${esc(t.heroTitle)}</h1>
+<p class="lead">${esc(t.heroLead)}</p>
+${heroAction(lang, platforms, releases)}
+</div>
+<div class="wrap-wide hero-shot">
+${heroPicture(lang)}
+</div>
+</section>
+<section id="features" class="features" aria-labelledby="features-title">
+<div class="wrap-wide">
+<h2 id="features-title">${esc(t.featuresTitle)}</h2>
+${features}
+</div>
+</section>
+<section class="more" aria-labelledby="more-title">
+<div class="wrap-wide">
+<h2 id="more-title">${esc(t.moreTitle)}</h2>
+<ul class="more-list">
+${more}
+</ul>
+<p><a class="arrow-link" href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a></p>
+</div>
+</section>
+${downloadSection(lang, platforms, releases)}`;
+  const title = release ? t.titleRelease : t.title;
+  return layout(lang, { title, description: t.description, path: "/", body, assets, wide: true });
 }
 
 function releaseMeta(lang, release) {
@@ -198,7 +308,7 @@ function bilingualPage({ title, block, assets, head = "", attrs = "" }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <title>${esc(title("ar"))} | ${esc(title("en"))}</title>
 <link rel="icon" href="${assets.icon}" type="image/svg+xml">

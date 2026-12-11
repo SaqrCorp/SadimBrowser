@@ -170,8 +170,9 @@ What Sadim does:
 
 Today: the full NSIS installers in English and Arabic and the Windows zip (`build-windows.yml`,
 `scripts/make-installers.sh`), the Linux tar.xz (`build-linux.yml`). The website's Download page lists each file with
-its size and SHA-256, the reader's language first, once a release exists (`site/lib/downloads.mjs`, from the release
-channel's `downloads` in `channels.json`).
+its size and SHA-256, the reader's language first, once a build is published (`site/lib/downloads.mjs`, from `downloads` in `channels.json`: each platform's release
+channel entry, else its beta channel entry, labelled beta), under one button for the Windows installer in the
+reader's language.
 
 **No stub installer now** `[CONFIRM]`. Reasons ([F] "What Sadim takes", [C] "What Sadim takes"):
 
@@ -305,9 +306,20 @@ From [U] "Rules for Sadim":
 ## 12. The website
 
 `site/` builds the website with Node's standard library only (`node site/build.mjs`, output in `site/dist/`, not
-committed): the home page, the update log and one page per release, in Arabic and English, light and dark, with
-Sadim's colours and faces from `theme/toolkit/themes/shared/sadim/`, no third-party request, and a content security
-policy that allows only the site's own files. `site/tests/` checks the pages, both languages' strings, the release
+committed): the home page, the update log and one page per release, in Arabic and English, with Sadim's colours and
+faces from `theme/toolkit/themes/shared/sadim/`, no third-party request, and a content security policy that allows
+only the site's own files. The header, the home page's hero and download sections and the footer sit on a dark violet
+stage (`brand/sadim/sadim-tile-private.svg`'s colour); the rest follows the reader's light or dark setting.
+
+The home page shows the browser (2026-12-11): a window drawn in HTML and CSS (`site/lib/pictures.mjs`) with tabs, the
+address bar on a Nour page, the Wasl panel in the sidebar with a short Arabic exchange, and the site panel with
+SShield; then one section per feature (SShield, Wasl, Arabic, privacy defaults, add-ons), each with its own small
+drawing; then the download section. The drawings use the browser's own icons, inlined from the theme and the Wasl
+add-on (`site/lib/icons.mjs`), and the Sadim, Nour and Wasl marks as CSS images; every word in them is in
+`site/lib/copy.mjs`. The download button links the Windows installer in the reader's language once
+`channels.json` has one: the release channel's, else the beta channel's, which the button and the version line call a
+beta (`site/lib/downloads.mjs`); before that the page says the Windows beta is not out yet and
+links the planned version's notes. `site/tests/` checks the pages, both languages' strings, the pictures, the release
 notes, the downloads and the routing. `deploy-site.yml` deploys it with the Worker (`docs/DEPLOYMENT.md`).
 
 ## 13. UNVERIFIED and open

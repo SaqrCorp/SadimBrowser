@@ -3,9 +3,21 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
- * (docs/design/IDENTITY.md): violet accent, steel focus, 1 px lines, radii 6
- * and 8 px, no shadows, gradients or motion. site/build.mjs puts the
- * @font-face rules above this. */
+ * and brand/sadim/: violet accent, steel focus, 1 px lines, radii 4, 6, 8 and
+ * 12 px (docs/DESIGN.md), no shadows, gradients or decorative motion.
+ * site/build.mjs puts the @font-face rules above this and swaps each
+ * picture it names (url) for the hashed asset.
+ *
+ * The header, the home page's hero and download sections and the footer sit
+ * on the stage: the deep violet of Sadim's private-window tile
+ * (brand/sadim/sadim-tile-private.svg), always dark. Everything else follows
+ * the reader's light or dark setting. Every text colour clears 4.5:1 on the
+ * surface it sits on, and the focus line 3:1:
+ *   on the stage #2b203d: text #ececee 14.4, muted #c6bdd6 8.46,
+ *     accent #a795c1 5.60, focus #899caf 5.40
+ *   on the stage card #35294a: text 11.36, muted 7.43, accent 4.92, focus 4.75
+ *   light page #ffffff: text #14151b, muted #5d6370 6.03, accent #6c4f98 6.54
+ *   dark page #18191c: muted #a8adb6 7.80, accent #a795c1 6.46 */
 
 :root {
   color-scheme: light dark;
@@ -14,14 +26,29 @@
   --on-accent: light-dark(#ffffff, #14151b);
   --focus: light-dark(#3a5a7a, #899caf);
   --page: light-dark(#ffffff, #18191c);
+  --frame: light-dark(#e7e7ee, #11111b);
+  --raised: light-dark(#ffffff, #222328);
   --muted-surface: light-dark(#f1f1f5, #222328);
+  --hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
   --text: light-dark(#14151b, #ececee);
   --text-muted: light-dark(#5d6370, #a8adb6);
   --line: light-dark(#e2e2e8, #2e2f35);
   --line-strong: light-dark(#6f7682, #7d8390);
+  --stage: #2b203d;
+  --stage-raised: #35294a;
+  --stage-muted: #c6bdd6;
+  --stage-line: rgb(255 255 255 / 0.16);
   --font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --space: 8px;
+  --gutter: 24px;
   --measure: 46rem;
+  --wide: 76rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 * {
@@ -40,10 +67,23 @@ body:lang(ar) {
   line-height: 1.75;
 }
 
-.wrap {
+.stage {
+  color-scheme: dark;
+  background: var(--stage);
+  color: var(--text);
+  --text-muted: var(--stage-muted);
+  --line: var(--stage-line);
+}
+
+.wrap,
+.wrap-wide {
   max-width: var(--measure);
   margin-inline: auto;
-  padding-inline: calc(var(--space) * 3);
+  padding-inline: var(--gutter);
+}
+
+.wrap-wide {
+  max-width: var(--wide);
 }
 
 a {
@@ -67,6 +107,7 @@ main:focus,
 
 .skip {
   position: absolute;
+  z-index: 1;
   inset-inline-start: var(--space);
   inset-block-start: -10rem;
 }
@@ -77,8 +118,10 @@ main:focus,
   padding: var(--space);
 }
 
+/* Header */
+
 .bar {
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--stage-line);
 }
 
 .bar-inner {
@@ -86,7 +129,7 @@ main:focus,
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space) calc(var(--space) * 3);
+  gap: 0 calc(var(--space) * 3);
   min-height: 64px;
 }
 
@@ -94,8 +137,10 @@ main:focus,
   display: inline-flex;
   align-items: center;
   gap: var(--space);
+  margin: 0;
   color: var(--text);
   font-weight: 600;
+  font-size: 1.125rem;
   text-decoration: none;
 }
 
@@ -113,13 +158,14 @@ main:focus,
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--space) * 3);
+  align-items: center;
+  gap: 0 calc(var(--space) * 3);
 }
 
 nav a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  line-height: 44px;
   color: var(--text);
   text-decoration: none;
 }
@@ -128,13 +174,44 @@ nav a:hover {
   color: var(--accent);
 }
 
+nav .nav-cta {
+  gap: var(--space);
+  padding-inline: 14px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+nav .nav-cta:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Icons: Saqr Icons inlined by site/lib/icons.mjs, in the text colour. */
+.i {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.flip:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* Type */
+
 main {
   padding-block: calc(var(--space) * 6);
 }
 
+main.home {
+  padding-block: 0;
+}
+
 h1,
 h2,
-h3 {
+h3,
+h4 {
   line-height: 1.3;
   font-weight: 600;
 }
@@ -154,6 +231,11 @@ h3 {
   margin-block: calc(var(--space) * 3) calc(var(--space) / 2);
 }
 
+h4 {
+  font-size: 1rem;
+  margin-block: calc(var(--space) * 2) 0;
+}
+
 p {
   margin-block: 0 calc(var(--space) * 2);
 }
@@ -167,14 +249,20 @@ p {
   font-size: 0.875rem;
 }
 
-.hero h1 {
-  font-size: 2.5rem;
+.arrow-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
 }
+
+/* Buttons */
 
 .button,
 button {
   display: inline-flex;
   align-items: center;
+  gap: var(--space);
   min-height: 44px;
   padding-inline: calc(var(--space) * 2);
   border: 1px solid var(--accent);
@@ -191,6 +279,14 @@ button:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   color: var(--on-accent);
+}
+
+.button-big {
+  min-height: 56px;
+  padding-inline: 22px 26px;
+  border-radius: 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 button.quiet {
@@ -211,7 +307,818 @@ button:disabled {
   cursor: default;
 }
 
-.features,
+/* Home: hero */
+
+.hero {
+  padding-block: 72px 80px;
+  overflow: hidden;
+}
+
+.hero-text {
+  max-width: 50rem;
+  text-align: center;
+}
+
+.channel {
+  display: inline-block;
+  margin-block-end: calc(var(--space) * 3);
+  padding: 2px 12px;
+  border: 1px solid var(--stage-line);
+  border-radius: 6px;
+  color: var(--stage-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.hero h1 {
+  margin-block-end: calc(var(--space) * 2);
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1.1;
+}
+
+.hero h1:not(:lang(ar)) {
+  letter-spacing: -0.02em;
+}
+
+.hero h1:lang(ar) {
+  line-height: 1.3;
+}
+
+.hero .lead {
+  max-width: 40rem;
+  margin-inline: auto;
+  margin-block-end: calc(var(--space) * 4);
+  color: var(--stage-muted);
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+}
+
+.cta .meta {
+  margin-block: 12px 0;
+}
+
+.cta p:last-child,
+.cta-pending p:last-child {
+  margin-block-end: 0;
+}
+
+.cta-pending {
+  display: inline-block;
+  padding: 16px 24px 8px;
+  border: 1px solid var(--stage-line);
+  border-radius: 8px;
+}
+
+.cta-pending-title,
+.pending-title {
+  margin-block-end: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.hero-shot {
+  margin-block-start: 56px;
+}
+
+/* Pictures of the browser. One em is set from the picture's width, so the
+   drawing scales as one piece; nothing inside is a control. */
+
+.pic {
+  container-type: inline-size;
+  line-height: 1.45;
+  text-align: start;
+  user-select: none;
+}
+
+.pic-scale {
+  --pic-w: 84;
+  position: relative;
+  width: calc(var(--pic-w) * 1em);
+  margin-inline: auto;
+  font-size: min(14px, calc(100cqi / var(--pic-w)));
+}
+
+.pic p,
+.pic ul,
+.pic ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pic .i {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.win {
+  width: 80em;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--frame);
+  color: var(--text);
+}
+
+.win-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  height: 2.9em;
+  padding-inline: 0.5em;
+  color: var(--text-muted);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  width: 15em;
+  min-width: 0;
+  height: 2.2em;
+  padding-inline: 0.75em 0.5em;
+  border-radius: 8px;
+}
+
+.tab.is-on {
+  background: var(--page);
+  color: var(--text);
+}
+
+.tab-title {
+  flex: 1;
+  overflow: hidden;
+  font-size: 0.92em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pic .tab-x {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.fav {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.fav-nour,
+.nour-mark {
+  background: currentColor;
+  mask: url("nour.svg") center / contain no-repeat;
+}
+
+.fav-sadim {
+  background: currentColor;
+  mask: url("sadim-mark-white.svg") center / contain no-repeat;
+}
+
+.win-new {
+  margin-inline-start: 0.35em;
+}
+
+.win-caption {
+  display: flex;
+  gap: 1.4em;
+  margin-inline-start: auto;
+  padding-inline: 0.6em;
+}
+
+.win-bar {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  height: 3em;
+  padding-inline: 0.9em;
+  color: var(--text-muted);
+}
+
+.url {
+  display: flex;
+  flex: 0 1 40em;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+  height: 2.25em;
+  margin-inline: auto;
+  padding-inline: 0.35em 0.8em;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.url-id {
+  display: flex;
+  gap: 0.3em;
+  padding: 0.2em 0.35em;
+  border-radius: 4px;
+}
+
+.url-id.is-open {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.url-text {
+  overflow: hidden;
+  font-size: 0.95em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.url-host {
+  color: var(--text);
+}
+
+.url-path {
+  color: var(--text-muted);
+}
+
+.win-body {
+  display: flex;
+  gap: 0.5em;
+  height: 30em;
+  padding: 0 0.5em 0.5em;
+}
+
+.page {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 1.6em 2.2em;
+  border-radius: 8px;
+  background: var(--page);
+}
+
+/* The Wasl panel, after extensions/wasl/extension/panel: flat, the user's
+   message on a tinted block, the composer a 1 px box at 4 px. */
+.wasl {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 23em;
+}
+
+.wasl-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  height: 2.6em;
+  padding-inline: 0.75em;
+}
+
+.wasl-mark {
+  width: 1.75em;
+  height: 1em;
+  background: url("wasl.svg") center / contain no-repeat;
+}
+
+.wasl-name {
+  font-weight: 600;
+}
+
+.wasl-temp {
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.wasl-x {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+}
+
+.wasl-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9em;
+  padding: 0.5em 0.75em;
+  overflow: hidden;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.5em 0.65em;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.chip-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chip-label,
+.chip-host {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.8em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chip-host {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.chip-title {
+  font-weight: 500;
+}
+
+.chip-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--accent);
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.msg {
+  line-height: 1.75;
+}
+
+.msg-user {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 0.45em 0.8em;
+  border-radius: 8px;
+  background: var(--muted-surface);
+}
+
+.wasl-empty {
+  color: var(--text-muted);
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  margin: 0.5em 0.75em 0.75em;
+  padding-block: 0.45em;
+  padding-inline: 0.65em 0.45em;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.composer-text {
+  flex: 1;
+}
+
+.send {
+  display: flex;
+  padding: 0.3em;
+  border-radius: 4px;
+  background: var(--muted-surface);
+  color: var(--text);
+}
+
+/* The Nour page inside the hero's window: Arabic, right to left, whatever
+   the language of the window around it. */
+.nour-head {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-block-end: 1.8em;
+}
+
+.nour-mark {
+  flex: none;
+  width: 2.1em;
+  height: 2.1em;
+}
+
+.nour-box {
+  display: flex;
+  flex: 0 1 27em;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.7em;
+  padding-inline: 1em 0.8em;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+
+.nour-results {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+  max-width: 36em;
+  margin-inline-start: 3.1em;
+}
+
+.nour-results li {
+  display: flex;
+  flex-direction: column;
+}
+
+.r-host {
+  align-self: flex-start;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.r-title {
+  color: var(--accent);
+  font-size: 1.15em;
+  font-weight: 500;
+}
+
+.r-snippet {
+  color: var(--text-muted);
+  line-height: 1.75;
+}
+
+/* The site panel with SShield (components/sadimshield/content/panel.css). */
+.shield {
+  padding: 0.9em 1em;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.shield-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65em;
+}
+
+.pic .shield-icon {
+  width: 1.5em;
+  height: 1.5em;
+  color: var(--accent);
+}
+
+.shield-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.shield-site {
+  font-weight: 600;
+}
+
+.shield-desc {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.shield-counts {
+  margin-block-start: 0.8em;
+  padding-block-start: 0.5em;
+  border-block-start: 1px solid var(--line);
+}
+
+.pic .shield-counts li {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 0.3em;
+}
+
+.count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pic .shield-link {
+  margin-block-start: 0.4em;
+  padding-block-start: 0.5em;
+  border-block-start: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 0.9em;
+  font-weight: 500;
+}
+
+/* A switch, drawn as Sadim draws its toggles: on is the accent, at the
+   inline end, so it moves to the left in Arabic. */
+.toggle {
+  display: flex;
+  flex: none;
+  width: 2.5em;
+  height: 1.45em;
+  padding: 0.22em;
+  border-radius: 6px;
+  background: var(--line-strong);
+}
+
+.toggle span {
+  width: 1em;
+  height: 1em;
+  border-radius: 4px;
+  background: var(--page);
+}
+
+.toggle.is-on {
+  justify-content: flex-end;
+  background: var(--accent);
+}
+
+.toggle.is-on span {
+  background: var(--on-accent);
+}
+
+/* The site panel hangs below the window where the Nour page has no text.
+   That page is Arabic in both languages, so its empty side is its inline
+   end: the window's inline end in Arabic, just past the sidebar in English. */
+.float {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  width: 24em;
+}
+
+.float:dir(ltr) {
+  inset-inline: 25em auto;
+}
+
+.pic-hero .pic-scale {
+  padding-block-end: 7.5em;
+}
+
+/* Home: features */
+
+.features {
+  padding-block: 80px 32px;
+}
+
+.features h2,
+.more h2,
+.download h2 {
+  margin-block: 0 calc(var(--space) * 2);
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 32px 64px;
+  padding-block: 56px;
+  border-block-end: 1px solid var(--line);
+}
+
+.feature:last-child {
+  border-block-end: 0;
+}
+
+.feature:nth-of-type(even) .pic {
+  order: -1;
+}
+
+.feature h3 {
+  margin-block: 0 calc(var(--space) * 2);
+  font-size: clamp(1.375rem, 2.5vw, 1.75rem);
+  line-height: 1.25;
+}
+
+.feature p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1.0625rem;
+}
+
+.feature-text p {
+  max-width: 34rem;
+}
+
+.pic-feature {
+  padding: 40px 32px;
+  border-radius: 12px;
+  background: var(--frame);
+}
+
+.pic-feature .pic-scale {
+  --pic-w: 26;
+  font-size: min(16px, calc(100cqi / var(--pic-w)));
+}
+
+.pic-arabic .pic-scale {
+  --pic-w: 36;
+}
+
+.pic-feature .pic-scale > * {
+  width: 100%;
+}
+
+.card {
+  padding: 1em;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.card-panel {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.card-wasl {
+  padding: 0;
+  overflow: hidden;
+  background: var(--frame);
+  border-color: var(--line-strong);
+}
+
+.card-wasl .wasl {
+  width: auto;
+}
+
+.card-wasl .wasl-thread {
+  padding-block-end: 1.5em;
+}
+
+.pic .card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  margin-block-end: 0.6em;
+  font-weight: 600;
+}
+
+.pic .settings li,
+.pic .addons li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding-block: 0.7em;
+  border-block-start: 1px solid var(--line);
+}
+
+.pic .field {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  margin-block-end: 0.6em;
+  padding: 0.5em 0.65em;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.addon-icon {
+  display: flex;
+  padding: 0.45em;
+  border-radius: 6px;
+  background: var(--muted-surface);
+  color: var(--accent);
+}
+
+.addon-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.addon-name {
+  font-weight: 500;
+}
+
+.addon-desc {
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.win-small {
+  width: 36em;
+}
+
+.win-small .tab {
+  width: 11em;
+}
+
+.win-small .win-body {
+  height: 14em;
+}
+
+.page-menu {
+  padding: 0.6em;
+  background: var(--page);
+}
+
+.pic .menu {
+  width: 15em;
+  margin-inline-start: auto;
+  padding: 0.4em;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.pic .menu li {
+  padding: 0.4em 0.7em;
+  border-radius: 4px;
+}
+
+.pic .menu li:first-child {
+  background: var(--hover);
+}
+
+/* Home: more */
+
+.more {
+  padding-block: 64px 72px;
+  background: var(--muted-surface);
+}
+
+.more-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 8px 40px;
+  margin: calc(var(--space) * 2) 0 calc(var(--space) * 3);
+  padding: 0;
+  list-style: none;
+}
+
+.more-list li {
+  padding-block: 20px 4px;
+  border-block-start: 1px solid var(--line);
+}
+
+.more-list h3 {
+  margin-block-start: 0;
+}
+
+.more-list p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Home: download */
+
+.download {
+  padding-block: 80px;
+}
+
+.download .lead {
+  color: var(--stage-muted);
+}
+
+.dl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px 48px;
+  margin-block-start: 40px;
+}
+
+.dl-card {
+  --text-muted: var(--stage-muted);
+  padding: 32px;
+  border-radius: 12px;
+  background: var(--stage-raised);
+}
+
+.dl-card h3,
+.dl-block h3 {
+  margin-block: 0 calc(var(--space) * 2);
+  font-size: 1.25rem;
+}
+
+.dl-card .meta {
+  margin-block: 12px 0;
+}
+
+.dl-block + .dl-block {
+  margin-block-start: 32px;
+}
+
+.dl-block p {
+  color: var(--stage-muted);
+}
+
+.install {
+  margin: 0 0 calc(var(--space) * 2);
+  padding-inline-start: 1.4em;
+}
+
+.install li {
+  margin-block-end: var(--space);
+}
+
+.all-files {
+  margin-block-start: 24px;
+}
+
+.all-files > summary {
+  padding-block: 10px;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Download files, update log, walkthrough */
+
 .files,
 .log,
 .steps {
@@ -220,24 +1127,25 @@ button:disabled {
   padding: 0;
 }
 
-.features li,
 .log li {
   border-block-start: 1px solid var(--line);
   padding-block: calc(var(--space) * 2) var(--space);
 }
 
-.features h3,
 .log h2 {
   margin-block-start: 0;
-}
-
-.log h2 {
   font-size: 1.125rem;
 }
 
 .files li {
   padding-block: var(--space);
   border-block-start: 1px solid var(--line);
+}
+
+.files a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 details {
@@ -300,11 +1208,43 @@ code {
   display: none;
 }
 
+/* Footer */
+
 .foot {
-  border-block-start: 1px solid var(--line);
-  color: var(--text-muted);
+  border-block-start: 1px solid var(--stage-line);
   font-size: 0.875rem;
-  padding-block: calc(var(--space) * 3);
+  padding-block: 32px 40px;
+}
+
+.foot-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 32px;
+}
+
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foot-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+}
+
+.foot-text {
+  flex-basis: 100%;
+  max-width: 52rem;
+  margin: 8px 0 0;
+  color: var(--stage-muted);
 }
 
 .not-found section + section {
@@ -313,16 +1253,51 @@ code {
   padding-block-start: calc(var(--space) * 2);
 }
 
-@media (max-width: 480px) {
-  .wrap {
-    padding-inline: calc(var(--space) * 2);
+@media (max-width: 860px) {
+  .feature,
+  .dl-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .hero h1 {
-    font-size: 2rem;
+  .feature:nth-of-type(even) .pic {
+    order: 0;
+  }
+
+  .feature {
+    padding-block: 40px;
+  }
+}
+
+/* On a phone the header keeps the language and Download; Features and the
+   update log stay in the footer. */
+@media (max-width: 600px) {
+  nav .nav-more {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --gutter: 16px;
   }
 
   nav {
-    gap: calc(var(--space) * 2);
+    gap: 0 calc(var(--space) * 2);
+  }
+
+  .hero {
+    padding-block: 48px 56px;
+  }
+
+  .hero-shot {
+    margin-block-start: 40px;
+  }
+
+  .pic-feature {
+    padding: 24px 16px;
+  }
+
+  .dl-card {
+    padding: 24px 16px;
   }
 }
