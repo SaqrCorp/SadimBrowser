@@ -98,7 +98,7 @@ test("SShield is on at Standard and talks only to Sadim's server", () => {
   const p = prefs();
   assert.equal(p["sadim.shield.enabled"], true);
   assert.equal(p["sadim.shield.level"], "standard");
-  assert.equal(p["sadim.shield.server"], "https://sadimbrowser.sqr.workers.dev/shield/");
+  assert.equal(p["sadim.shield.server"], "https://sadim-shield.sqr.workers.dev/");
   assert.equal(p["sadim.shield.testKey"], false, "the TEST key is for test profiles only");
   assert.ok(p["sadim.shield.checkHours"] >= 1);
   assert.ok(p["sadim.shield.emergencyMinutes"] >= 15);

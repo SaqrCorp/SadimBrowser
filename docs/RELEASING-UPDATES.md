@@ -137,7 +137,7 @@ fails with "No dangerous-site protection" unless one of these holds:
 1. **SShield's list is live.** `settings/prefs.js` turns on `sadim.shield.enabled` and `sadim.shield.dangerous`, and
    `manifest.json` on SShield's server (`sadim.shield.server`) is signed by a key in `PINNED_KEYS`, issued in the
    last 7 days, not expired, and names a dangerous list with entries whose file matches its hash. Needs SShield's
-   signing key and the server job (`docs/SHIELD.md` section 11, items 1 and 2).
+   signing key and the Publish SShield bundle workflow (`docs/SHIELD.md` section 11, item 1).
 2. **Google Safe Browsing is built in.** The repository secret `SADIM_SAFEBROWSING_KEY` is set and
    `mozconfigs/common` passes the key file. Optional: a release build without it says so in a notice.
 

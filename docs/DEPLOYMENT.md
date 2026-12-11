@@ -21,14 +21,15 @@ Static assets are served before the Worker runs; there is no `run_worker_first`.
 sets the content security policy and cache lifetimes on static responses only, so the Worker sets the same headers on
 the 404 page itself.
 
-## Crash summaries (owner, once, before the first deploy)
+## Crash summaries (owner, once, before the daily record)
 
-From `worker/`, signed in as the `kimo` account (`npx wrangler@4.173.1 login`):
+The database `sadim-crashes` exists on the `kimo` account with `schema.sql` applied (2026-12-11); its id is in
+`worker/wrangler.toml`. To recreate it elsewhere, run `npx wrangler@4.173.1 d1 create sadim-crashes`, put the printed
+id in `worker/wrangler.toml`, then `npx wrangler@4.173.1 d1 execute sadim-crashes --remote --file schema.sql`.
+
+The read token, from `worker/`, signed in as the `kimo` account (`npx wrangler@4.173.1 login`):
 
 ```sh
-npx wrangler@4.173.1 d1 create sadim-crashes
-# put the printed database_id in worker/wrangler.toml and merge it
-npx wrangler@4.173.1 d1 execute sadim-crashes --remote --file schema.sql
 openssl rand -hex 32 > crash-read-token.txt
 npx wrangler@4.173.1 secret put CRASH_READ_TOKEN < crash-read-token.txt
 gh secret set CRASH_READ_TOKEN --repo SaqrCorp/SadimBrowser < crash-read-token.txt
