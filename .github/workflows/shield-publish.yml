@@ -1,9 +1,11 @@
 name: Publish SShield bundle
 
-# Once a day (and by hand), on main only: fetches SShield's lists, builds the
-# bundle, signs its manifest and deploys it to https://sadim-shield.sqr.workers.dev/
-# (shield/wrangler.toml), a static-assets Worker on Cloudflare's free plan that
-# does not depend on the site Worker. The browser and the release gate
+# Every 6 hours, as often as the browser checks (sadim.shield.checkHours), and
+# by hand, on main only: fetches SShield's lists, builds the bundle, signs its
+# manifest and emergency file and deploys them to
+# https://sadim-shield.sqr.workers.dev/ (shield/wrangler.toml), a
+# static-assets Worker on Cloudflare's free plan that does not depend on the
+# site Worker. The browser and the release gate
 # (scripts/check-protection.mjs) read it from there (docs/SHIELD.md sections 6
 # and 11).
 #
@@ -15,7 +17,7 @@ name: Publish SShield bundle
 # SHIELD_PUBLISH_ENABLED is true.
 on:
   schedule:
-    - cron: "17 4 * * *"
+    - cron: "17 0,6,12,18 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -67,13 +69,17 @@ jobs:
         run: node shield/tools/fetch.mjs lists
 
       - name: Build
-        # The serial is the time in seconds, so it only goes up.
+        # The serial is the time in seconds, so it only goes up. An emergency
+        # file in force is carried over; the next step signs it again as is.
         run: |
           args=(--lists lists --out bundle --serial "$(date +%s)")
           if [ -f previous/manifest.payload.json ]; then
             args+=(--previous previous)
           fi
           node shield/tools/build.mjs "${args[@]}"
+          if [ -f previous/emergency.json ]; then
+            cp previous/emergency.json bundle/emergency.carried.json
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -106,8 +112,8 @@ jobs:
           path: bundle
 
       - name: Sign the manifest
-        # Only the signed manifest and the list files go to the server; the
-        # unsigned payload stays here. The key file is readable by this user
+        # Only the signed manifest, the emergency file and the list files go
+        # to the server; the unsigned payloads stay here. The key file is readable by this user
         # only and is deleted when the step ends, and again by the step below.
         env:
           KEY: ${{ secrets.SADIM_SHIELD_SIGNING_KEY }}
@@ -122,6 +128,16 @@ jobs:
           mkdir -p shield/dist
           cp -r bundle/files shield/dist/files
           node shield/tools/sign.mjs sign "$key" bundle/manifest.payload.json shield/dist/manifest.json
+          # emergency.json always exists, so the browser's 30-minute check
+          # never meets a 404. A file in force is served unchanged (already
+          # signed); otherwise an empty one is signed, which withdraws nothing.
+          if [ -f bundle/emergency.carried.json ]; then
+            cp bundle/emergency.carried.json shield/dist/emergency.json
+          else
+            echo '[]' > "$RUNNER_TEMP/emergency-entries.json"
+            node shield/tools/emergency.mjs "$RUNNER_TEMP/emergency-entries.json" "$RUNNER_TEMP/emergency.payload.json" --serial "$(date +%s)" --hours 240
+            node shield/tools/sign.mjs sign "$key" "$RUNNER_TEMP/emergency.payload.json" shield/dist/emergency.json
+          fi
 
       - name: Remove the key file
         if: always()
@@ -133,6 +149,7 @@ jobs:
         # whose file matches its hash. Nothing is deployed if either fails.
         run: |
           node shield/tools/sign.mjs verify shield/dist/manifest.json
+          node shield/tools/sign.mjs verify shield/dist/emergency.json
           node scripts/check-protection.mjs --manifest shield/dist/manifest.json
 
       - name: Cloudflare free limits

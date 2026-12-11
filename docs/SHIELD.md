@@ -270,21 +270,21 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 ### 6.1 Fetching and the server
 
 One server job fetches the upstream lists, never each browser: list hosts see one request per run, not one per user.
-`.github/workflows/shield-publish.yml` runs once a day on `main`. Its first job holds no secret: it runs
+`.github/workflows/shield-publish.yml` runs every 6 hours on `main`, as often as the browser checks the bundle. Its first job holds no secret: it runs
 `previous.mjs`, `fetch.mjs` and `build.mjs --previous`, and keeps the bundle as an artifact. Its second job runs in
-the `shield` environment: it signs the manifest, checks the result with `sign.mjs verify` and
+the `shield` environment: it signs the manifest and the emergency file, checks the result with `sign.mjs verify` and
 `scripts/check-protection.mjs --manifest` (so a bundle that the browser or the release gate would refuse is never
 deployed), checks Cloudflare's free limits (25 MiB a file, 20,000 files), and deploys:
 
 ```
 <server>/manifest.json
+<server>/emergency.json
 <server>/files/<sha256>.txt | .json
 ```
 
 The server is a Cloudflare Worker of its own, `sadim-shield` (`shield/wrangler.toml`): static assets only, no script,
 so it needs no database and does not depend on the site Worker. Static assets are free and not counted against the
-100,000 Worker requests a day. `emergency.json` and `updates.json` are not published by this job yet (the browser
-treats a missing emergency file as none), and the bundle carries no resources file. Both are open (section 11).
+100,000 Worker requests a day. `emergency.json` is signed in every deploy so the 30-minute check never meets a 404: a file still in force is carried over as it is, otherwise an empty one (no rules, 10 days) is signed, which withdraws nothing. A deploy replaces every file, so emergency rules are published by committing them to this job (open, section 11), not by uploading a file. `updates.json` is not published yet, and the bundle carries no resources file.
 
 `<server>` is `sadim.shield.server`, `https://sadim-shield.sqr.workers.dev/` by default. The browser accepts
 only an `https` server, sends no cookies (`credentials: "omit"`), revalidates with `If-None-Match`, gives up after 60
@@ -478,13 +478,13 @@ does not build the browser on pull requests that only change SShield's tests.
       `components/sadimshield/SadimShieldRules.sys.mjs`, and the matching line of `tests/shield/repo.test.mjs`), or
       open that pull request yourself.
    5. After that is merged: add the variable `SHIELD_PUBLISH_ENABLED` with the value `true`, then Actions, Publish
-      SShield bundle, Run workflow on `main`. It then runs every day. (With the variable set earlier, the run stops
+      SShield bundle, Run workflow on `main`. It then runs every 6 hours. (With the variable set earlier, the run stops
       at "no pinned key verifies this file": nothing is deployed.)
 
    Until then SShield ships no lists. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
    and remove the old key after a bundle signed with the new one is live.
-2. **Server.** Built: the Worker `sadim-shield` (`shield/wrangler.toml`), deployed by the workflow above. Open: publish
-   `emergency.json` and `updates.json` (section 8) the same way, and the resources file.
+2. **Server.** Built: the Worker `sadim-shield` (`shield/wrangler.toml`), deployed by the workflow above. Open: a way
+   to publish emergency rules through the job, `updates.json` (section 8) and the resources file.
 3. **Lawyer review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
 4. **Peter Lowe's list, OpenPhish and URLhaus**: ask for permission, or leave them out. URLhaus (abuse.ch) is out since
@@ -496,7 +496,7 @@ does not build the browser on pull requests that only change SShield's tests.
    the scriptlet timing gap (5.5), isolated-world scriptlets (5.5), and the tracking protection exception side effect
    (5.1).
 9. **Dangerous sites** (section 12). Decided conservatively until a person changes it: the dangerous lists ship as
-   the compact hashed files of section 12.2 and travel the existing signed update path, rebuilt at most once a day;
+   the compact hashed files of section 12.2 and travel the existing signed update path, rebuilt every 6 hours;
    the package carries no seed list, so a new profile is protected after its first update; the report form is a
    GitHub issue form in this repository, which needs a GitHub account. Open: a form on Sadim's own server instead, a
    smaller 12-digit link hash, diffs instead of whole files, a native reading of the Arabic words of the warning page,
@@ -610,7 +610,7 @@ Limits are in `SadimShieldRules.sys.mjs`: a cleaned dangerous list at most 16 Mi
 MiB (the links file was 65.8 MB), a bundle at most 48 MiB. Every bundle with a changed dangerous list downloads that
 whole file again; the lists change daily, so this is the largest download SShield makes. To keep it small, the links
 file is hashed (a third of the size), files are content addressed so an unchanged list is never fetched again,
-requests revalidate with `If-None-Match`, and the server job rebuilds the dangerous lists at most once a day. Diffs
+requests revalidate with `If-None-Match`, and the server job rebuilds the dangerous lists every 6 hours. Diffs
 and a shorter link hash are open (section 11).
 
 ### 12.5 Release gate

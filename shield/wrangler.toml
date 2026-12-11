@@ -2,7 +2,8 @@
 # https://sadim-shield.sqr.workers.dev/ (docs/SHIELD.md section 6.1). Assets
 # only, no script, so nothing here can run and nothing depends on the site
 # Worker in worker/. .github/workflows/shield-publish.yml fills ./dist
-# (manifest.json and files/<sha256>.txt) and deploys it once a day.
+# (manifest.json, emergency.json and files/<sha256>.txt) and deploys it every
+# 6 hours.
 name = "sadim-shield"
 compatibility_date = "2026-12-01"
 workers_dev = true

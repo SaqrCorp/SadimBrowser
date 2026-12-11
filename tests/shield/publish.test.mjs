@@ -8,6 +8,7 @@
 // Run: node --test tests/shield/
 
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +16,7 @@ import { join } from "node:path";
 import { TEST_PUBLIC_KEY } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
 import { prefValue } from "../../scripts/check-protection.mjs";
 import { buildManifest } from "../../shield/tools/build.mjs";
+import { buildEmergency } from "../../shield/tools/emergency.mjs";
 import { fetchPrevious } from "../../shield/tools/previous.mjs";
 import { signPayload, testPrivateKey } from "../../shield/tools/sign.mjs";
 
@@ -45,7 +47,7 @@ test("the only dangerous source is Phishing.Database", () => {
 });
 
 /** A server holding one bundle signed with the TEST key, as fetch sees it. */
-function served({ tamper = false, key = testPrivateKey(), now = NOW } = {}) {
+function served({ tamper = false, key = testPrivateKey(), now = NOW, emergency, emergencyKey = key } = {}) {
   const sources = [
     {
       id: "phish",
@@ -68,6 +70,9 @@ function served({ tamper = false, key = testPrivateKey(), now = NOW } = {}) {
   });
   const byPath = new Map(manifest.lists.map(l => [`/${l.path}`, files.get(l.sha256) + (tamper ? "x\n" : "")]));
   byPath.set("/manifest.json", signPayload(key, manifest));
+  if (emergency) {
+    byPath.set("/emergency.json", signPayload(emergencyKey, buildEmergency(emergency.entries, { serial: 3, now: NOW, ...emergency.options })));
+  }
   return {
     manifest,
     fetchImpl: async url => {
@@ -110,6 +115,44 @@ test("an unsigned, wrongly signed or altered bundle is refused", async () => {
     fetchPrevious({ server: "http://shield.test/", dir, keys: KEYS, fetchImpl: served().fetchImpl }),
     /not https/
   );
+});
+
+const RULE = [{ rule: "||bad.example^", reason: { en: "Bad", ar: "سيئ" } }];
+
+test("an emergency file in force with rules is kept for the next deploy", async () => {
+  const { fetchImpl } = served({ emergency: { entries: RULE } });
+  const dir = tmp();
+  await fetchPrevious({ server: "https://shield.test/", dir, keys: KEYS, fetchImpl, now: NOW });
+  assert.match(readFileSync(join(dir, "emergency.json"), "utf8"), /"signature"/);
+});
+
+test("an empty, expired or missing emergency file is not kept", async () => {
+  for (const [emergency, now] of [
+    [{ entries: [] }, NOW],
+    [{ entries: RULE }, NOW + 30 * 86400e3],
+    [undefined, NOW],
+  ]) {
+    const dir = tmp();
+    await fetchPrevious({ server: "https://shield.test/", dir, keys: KEYS, fetchImpl: served({ emergency }).fetchImpl, now });
+    assert.throws(() => readFileSync(join(dir, "emergency.json")), /ENOENT/);
+  }
+});
+
+test("an emergency file not signed by a pinned key is refused", async () => {
+  const emergencyKey = generateKeyPairSync("ed25519").privateKey;
+  const { fetchImpl } = served({ emergency: { entries: RULE }, emergencyKey });
+  await assert.rejects(
+    fetchPrevious({ server: "https://shield.test/", dir: tmp(), keys: KEYS, fetchImpl }),
+    /not signed by a pinned key/
+  );
+});
+
+test("the workflow runs as often as the browser checks, on main", () => {
+  const hours = prefValue(read("settings/prefs.js"), "sadim.shield.checkHours");
+  assert.equal(hours, 6);
+  const workflow = read(".github/workflows/shield-publish.yml");
+  assert.match(workflow, /^    - cron: "17 0,6,12,18 \* \* \*"$/m);
+  assert.match(workflow, /^  workflow_dispatch:$/m);
 });
 
 test("an old bundle can still be the previous one", async () => {

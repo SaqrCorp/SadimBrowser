@@ -5,8 +5,10 @@
 
 // Download the bundle SShield's server serves now, in the folder layout
 // shield/tools/build.mjs reads for --previous (docs/SHIELD.md section 6.1), so
-// the next bundle's change counts and drop guard compare against it. Node
-// only; no packages.
+// the next bundle's change counts and drop guard compare against it. Also
+// keeps the served emergency.json as it is when it is signed by a pinned key,
+// not expired and carries rules, so the next deploy does not withdraw them.
+// Node only; no packages.
 //
 //   node shield/tools/previous.mjs <dir> [server]
 //
@@ -21,6 +23,7 @@ import { dirname, join } from "node:path";
 import {
   LIMITS,
   PINNED_KEYS,
+  parseEmergency,
   parseManifest,
   verifyEnvelope,
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
@@ -45,11 +48,30 @@ async function get(server, path, fetchImpl, maxBytes) {
   return text;
 }
 
+/** The served emergency file's text when it is still in force and has entries, else null. */
+async function carriedEmergency({ server, keys, fetchImpl, now }) {
+  const text = await get(server, "emergency.json", fetchImpl, LIMITS.emergencyBytes * 2);
+  if (text === null) {
+    return null;
+  }
+  const verified = await verifyEnvelope(text.trim(), keys, LIMITS.emergencyBytes * 2);
+  if (!verified) {
+    throw new Error("the served emergency file is not signed by a pinned key");
+  }
+  try {
+    parseEmergency(verified.payload, { now });
+  } catch {
+    return null;
+  }
+  return verified.payload.entries.length ? text : null;
+}
+
 /**
- * Write the served bundle's payload and list files into `dir`.
- * Returns the manifest, or null when the server has no bundle.
+ * Write the served bundle's payload and list files into `dir`, and
+ * emergency.json when one is in force. Returns the manifest, or null when the
+ * server has no bundle.
  */
-export async function fetchPrevious({ server, dir, keys = PINNED_KEYS, fetchImpl = fetch }) {
+export async function fetchPrevious({ server, dir, keys = PINNED_KEYS, fetchImpl = fetch, now = Date.now() }) {
   const envelope = await get(server, "manifest.json", fetchImpl, LIMITS.manifestBytes);
   if (envelope === null) {
     return null;
@@ -73,9 +95,13 @@ export async function fetchPrevious({ server, dir, keys = PINNED_KEYS, fetchImpl
     }
     files.push([list.path, text]);
   }
+  const emergency = await carriedEmergency({ server, keys, fetchImpl, now });
   for (const [path, text] of files) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), text);
+  }
+  if (emergency !== null) {
+    writeFileSync(join(dir, "emergency.json"), emergency);
   }
   writeFileSync(join(dir, "manifest.payload.json"), `${JSON.stringify(manifest, null, 1)}\n`);
   return manifest;
