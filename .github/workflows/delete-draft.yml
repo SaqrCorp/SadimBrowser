@@ -5,13 +5,14 @@ name: Delete draft
 # <branch>") and that draft's tag, if one exists. Owner's decision,
 # 2026-12-10 (docs/SECURITY.md, finding L10).
 #
-# Why pull_request_target: GitHub then runs this file as it is on the base
-# branch, never a copy edited in the pull request, and runs it even when the
-# pull request has a merge conflict. The job checks out nothing and runs no
-# code from the pull request: it makes GitHub API calls, and the branch name
-# reaches the script only through env:, never inside its text.
+# Why pull_request: GitHub refuses the base-branch variant of this trigger on
+# public repositories by default, so every run of it failed to start. A
+# closed pull request from this repository's own branch can only come from
+# someone who may push here anyway, and a fork's never runs (the job's if:). The job checks out nothing and runs no code from the pull
+# request: it makes GitHub API calls, and the branch name reaches the script
+# only through env:, never inside its text.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 # Nothing by default; only the delete job may write.
