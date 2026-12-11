@@ -5,12 +5,14 @@ instead of copying other people's lists. It is public, so each claim says where 
 **verified** (read or run in this repository), **reported** (a source outside this repository, with the address and the
 date it was read), **inference** (my reasoning, not a source) and **UNVERIFIED** (not run).
 
-Status (2026-12-11): the crawler is built in `shield/crawler/` and has never run against the real internet. Its tests
+Status (2026-12-11): the crawler is built in `shield/crawler/` and a second form of it, a Cloudflare Worker, in
+`shield/crawler-worker/` (section 10.4). Neither has run against the real internet. Its tests
 were written and are run by CI (`.github/workflows/shield-crawler-tests.yml`), not by the author. Every number in
 section 10 about hosting is reported from the provider's own page. Section 11 says plainly what this cannot match.
 
 Related: `docs/SHIELD.md` (the blocker and the signed lists), `docs/SHIELD.md` section 12 (the dangerous lists the
-browser already reads), `shield/crawler/README.md` (how to run it).
+browser already reads), `shield/crawler/README.md` (how to run it by hand), `shield/crawler-worker/README.md` (the Worker, and what the owner
+sets up once).
 
 ## 1. What this is, and what it is not
 
@@ -210,13 +212,16 @@ The crawler cannot visit the whole web. It visits what is likely to be new and l
 2. **crt.sh** as a backup, off by default: one query per brand token, a handful per run. crt.sh is rate limited
    (a Sectigo staff post of June 2023: 5 requests a minute per address, 5 concurrent database connections; 502 errors
    are common), so a failure is logged and skipped.
-3. **Feeds.** The hosts that Phishing.Database (MIT) lists as active, only those not seen before. The first read is a
+3. **Feeds.** The hosts that Phishing.Database (MIT) lists as active, only those not seen before. The Worker's feed
+   job also reads its `phishing-domains-NEW-today.txt` (3 hosts when read on 2026-12-11) and a few active hosts as a
+   cross-check. The first read is a
    baseline: everything becomes "seen" and ten sampled hosts are visited as a cross-check. A feed entry is a lead, never
    a verdict: the crawler renders it like any other host, and a clean result is a probable false positive.
-4. **Reports.** The warning page's "report a mistake" and a report of a dangerous site, read from a file as JSON or JSON
-   lines (`{url, type: "dangerous" | "not-dangerous", at}`). A "dangerous" report puts a host in the queue. A
-   "not dangerous" report takes a listed host off the list for 7 days (section 8). One person can neither add a site
-   nor keep one listed.
+4. **Reports.** The warning page's "report a mistake" and a report of a dangerous site. The command line reads them
+   from a file as JSON or JSON lines (`{url, type: "dangerous" | "not-dangerous", at}`). The Worker takes them from its
+   own form (section 10.4): a "dangerous" report puts a host in the queue at high priority, a "mistake" report goes to a
+   list for a person and makes the crawler look again sooner. A "not dangerous" report on the command line takes a
+   listed host off the list for 7 days (section 8). One person can neither add a site nor keep one listed.
 
 Not used, on purpose:
 
@@ -236,6 +241,10 @@ Not used, on purpose:
 A run visits at most `--limit` sites (default 20, never more than 100; the workflow cannot raise it). The queue takes
 second checks of pending hosts first, then reports, then candidates from CT, then feeds, one from each in turn. The
 allowlist and private names are dropped before the queue is built. A run stops at its time budget (30 minutes).
+
+The Worker's queue is a D1 table with one row per host and a priority: a second check of a pending host 1000, a
+"mistake" recheck 900, a report 800, CT and feed candidates 100 plus their look-alike score (0 to 100). A host visited in
+the last 7 days (6 hours for a report) is not queued again, and the queue holds at most 3,000 rows.
 
 ## 7. From signals to a verdict
 
@@ -344,6 +353,10 @@ All in `shield/crawler/src/config.mjs`; none comes from data. The two tests that
 with up to 3 s of settling and 1.5 s of probing. About 6 to 10 seconds a site, so 20 sites in about 3 minutes and 100 in
 about 15, plus about a minute to install Chromium.
 
+For the Worker, one visit is one page load with the crawler's own user agent, up to 12 s to navigate and 1.5 s to
+settle and probe: **inference** 5 to 8 s a site on a live host, with 3 pages open at once in one browser. Most queued
+hosts are dead (phishing is taken down within hours), and a plain HTTP request finds that out at no browser cost.
+
 ### 10.2 Where it can run
 
 All numbers **reported** from the provider's own pages on the date shown.
@@ -353,7 +366,9 @@ All numbers **reported** from the provider's own pages on the date shown.
 | GitHub Actions, public repository | Standard runners are free in public repositories. A job runs up to 6 hours, a workflow run is kept 35 days, the Free plan allows 20 concurrent jobs. Scheduled workflows in a public repository are disabled after 60 days without repository activity; the shortest cron interval is 5 minutes (docs.github.com) | The only free place that runs a full Chromium. See the terms below |
 | Cloudflare Workers, Free | 100,000 requests a day, 10 ms CPU a request and for each Cron Trigger, 50 subrequests, 100 Workers, 5 Cron Triggers, 128 MB, 64 MiB worker size (developers.cloudflare.com/workers/platform/limits, 2026-11-25) | Cannot run a browser. Might read a few log entries; 10 ms of CPU is little for parsing certificates (**inference**) |
 | Cloudflare Workers KV, D1, R2, Free | KV 100,000 reads and 1,000 writes a day, 1 GB; D1 5 million rows read and 100,000 written a day, 5 GB; R2 10 GB a month, 1 million Class A and 10 million Class B operations a month, no egress fee (developers.cloudflare.com/workers/platform/pricing, /r2/pricing, 2026-12-08) | Room to host the lists and the state. Not for crawling |
-| Cloudflare Browser Run (before: Browser Rendering), Free | 10 browser minutes a day, 3 concurrent browsers, 1 new browser every 20 s, 60 s inactivity timeout, REST API 1 request per 10 s, `/crawl` 5 jobs a day of 100 pages (developers.cloudflare.com/browser-run/limits, 2026-12-10). `@cloudflare/playwright` follows Playwright 1.62.1 with Chrome 152 | At about 10 s a site, 10 minutes is about 60 sites a day (**inference**). Requests are always identified as automated and carry headers that cannot be removed, so it can only show the crawler's view of a page, never a visitor's |
+| Cloudflare Browser Run (before: Browser Rendering), Free | 10 browser minutes a day, 3 concurrent browsers, 1 new browser every 20 s, 60 s inactivity timeout (`keepAlive` 10 s to 20 min), REST API 1 request per 10 s, `/crawl` 5 jobs a day of 100 pages; past the day's minutes the answer is `429 Browser time limit exceeded for today`, reset at the UTC day (developers.cloudflare.com/browser-run/limits, 2026-12-11). Time is the browser session's life, so a session is closed as soon as work ends. The Workers binding's `script()` runs a function in an isolated Worker next to the browser, 60 s by default and 120 s at most (developers.cloudflare.com/browser-run, 2026-12-11) | Used by the Worker (section 10.4): the page work runs there, so the Worker's own CPU is not spent on pages. Requests are always identified as automated and carry headers that cannot be removed, so it can only show the crawler's view of a page, never a visitor's. Whether `script()` is open to the Free plan is **UNVERIFIED** |
+| Cloudflare D1, Free | 5 million rows read and 100,000 rows written a day, 5 GB for the account, 500 MB a database, **50 queries per Worker invocation (a `db.batch()` counts as one)**, 100 bound parameters a query; limits reset at 00:00 UTC (developers.cloudflare.com/d1/platform/limits, 2026-12-11) | A run uses about 25 queries (**verified** on a test database: one run of 18 hosts used 24; a test keeps it under 40), and writes about 100 rows |
+| Cloudflare Workers, Free, in detail | 10 ms CPU per HTTP request and per Cron Trigger (time waiting for the network or the database is not counted), 50 subrequests per invocation (a D1 query counts as one), 5 Cron Triggers for the account, 100,000 requests a day, a cron run may last 15 minutes of wall time (developers.cloudflare.com/workers/platform/limits, 2026-12-11) | The Worker uses one Cron Trigger. Certificates are not read in it: parsing them takes CPU that is not there (**inference**, not measured) |
 
 GitHub's terms are the open question. The Additional Products terms (effective 2026-08-27) say Actions on GitHub-hosted
 runners "should not be used for ... any other activity unrelated to the production, testing, deployment, or publication
@@ -389,6 +404,46 @@ visits to third-party sites would come from Cloudflare's addresses and be marked
 One host by hand: `cd shield/crawler && npm ci && npx playwright-core install chromium && node src/cli.mjs analyze
 https://example.org/`.
 
+### 10.4 The Worker: where it runs now
+
+`shield/crawler-worker/` is the crawler as a Cloudflare Worker, `sadim-shield-crawler`, deployed by
+`.github/workflows/shield-crawler-deploy.yml` (off until the repository variable `SHIELD_CRAWLER_ENABLED` is `true`).
+It costs nothing: every number below is a Free plan limit (section 10.2). It runs beside the GitHub workflow of 10.3,
+which stays as the by-hand tool.
+
+- **One Cron Trigger**, every 4 hours (6 runs a day). A run takes a lease in D1 (no two runs overlap), reserves its
+  share of the day's browser time, takes the most urgent hosts, asks each by plain HTTP whether it answers, opens the
+  ones that do in one browser, folds each verdict into the list's life and saves everything in one batch.
+- **A browser-minute counter in D1** (`src/budget.mjs`). The day is the UTC day, as the provider counts it. A run
+  reserves `min(90 s, what is left of the 8 minutes / runs left today)` before it starts and settles the real time
+  after, using the larger of its own clock and the provider's `X-Browser-Ms-Used`. A run that dies keeps its whole slice
+  counted. Eight of the ten free minutes are used, so idle tails and clock differences cannot reach the limit. A `429`
+  from the provider blocks the rest of the day.
+- **Page analysis runs in the browser's Worker.** `build/bundle.mjs` joins `shield/crawler/src/runner.mjs` and every
+  file it imports, with the allowlist, brands and miners, into one function that Browser Run's `script()` runs. The
+  Worker receives a compact verdict (signals and evidence, a few kilobytes), so its 10 ms of CPU go to the database.
+  Nothing is copied: `shield/crawler/src` is the one source, and a test runs the joined script and the modules against
+  the same fixtures in one Chromium and requires identical verdicts.
+- **One load, no cloaking check.** Browser Run marks its requests as automated, so the Worker does one visit as the
+  crawler and has no "visitor" load. The comparison of section 5 stays a command line feature.
+- **Downloads** are recorded by name and address and never read (the context does not accept downloads).
+- **Candidates** come from a GitHub job (`.github/workflows/shield-crawler-feed.yml`, every 6 hours,
+  `shield/crawler-worker/tools/feed.mjs`): the newest entries of a few CT logs, kept if they look like a protected
+  brand, best look-alike first, and Phishing.Database's new hosts. It visits no site. It pushes to `POST /candidates`;
+  the Worker checks each host again with the same guard. The job keeps the logs' positions in the Worker (`/state`).
+- **Reports** (`POST /report`, section 12 decision 7). Turnstile and an Origin check guard it; it fails closed. Host
+  only; 5 reports a day for an address (kept as a keyed hash for two days) and 300 for the form.
+- **Output.** `GET /verdicts.txt` and `/verdicts.json` with a bearer token (`SHIELD_CRAWLER_TOKEN`): only hosts that
+  passed two checks from two runs at least 30 minutes apart and have not expired, still passing the guard. The export is
+  built once a run and stored, so a request reads one row. The Worker never signs and holds no signing key.
+- **Using it.** `shield-publish.yml` needs a source in `shield/sources.json` and the token in the fetch step; the exact
+  lines are in `shield/crawler-worker/README.md`. It was not edited here.
+
+What the limits give (**inference**, not measured, since nothing has run): about 8 minutes a day over 6 runs is 80 s a
+run; a run spends about 12 s on start and overhead, and a live host takes 5 to 8 s with 3 open at once, so roughly 8 to
+12 live hosts a run and **about 40 to 70 a day**; the cap is 18 hosts a run, 108 a day. Rows written a day stay in the low
+thousands against 100,000. Treat all of it as a guess until a week of `GET /status` numbers exists.
+
 ## 11. What a free crawler cannot match
 
 The honest list. Each line says what Google (or another large service) has and what SShield does instead.
@@ -409,10 +464,12 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
 
 ## 12. Decisions left for the owner
 
-1. **Where to run.** GitHub (gray area, section 10.2), a runner the owner controls, or a Cloudflare account (10 browser
-   minutes a day, bot-labelled).
-2. **Whether to schedule it.** The workflow has no schedule. A schedule on a public repository is paused after 60 days
-   without repository activity (reported).
+1. **Where to run.** Built for both: the Worker on Cloudflare (section 10.4, the automatic one, 10 browser minutes a day,
+   bot-labelled) and the by-hand GitHub workflow (gray area, section 10.2). A runner the owner controls would lift both
+   limits.
+2. **Whether to schedule it.** The by-hand workflow has no schedule. The Worker is the scheduled one, and its feed job
+   on GitHub is a schedule too (it reads public CT logs and one feed and visits no site). A schedule on a public
+   repository is paused after 60 days without repository activity (reported).
 3. **The signing key**, which is still not made (`docs/SHIELD.md` section 11). Nothing here ships until it is.
 4. **One allowlist.** Merge `shield/crawler/data/allowlist.json` and `shield/allowlist.txt` into one file and one
    reader after pull request 3 lands.
@@ -420,11 +477,18 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
    the brand's own site before the crawler is trusted. A wrong domain makes a real site a candidate, never a listed
    site (the allowlist and the second check stand between), but it is noise.
 6. **Feeds.** Phishing.Database only, as in the list pipeline. PhishTank is a possible addition (free, rate limited).
-7. **Reports.** The warning page's "report a mistake" opens a GitHub issue (pull request 3). Someone has to turn issues
-   into the report file; nothing does yet.
+7. **Reports.** The warning page's "report a mistake" opens the Worker's report page (`sadim.shield.dangerous.reportURL`),
+   in Arabic and English, with no account. A person is checked with Turnstile; the page takes a bare host and a kind,
+   keeps the host, the kind and the date, and keeps the sender's address only as a keyed hash for about two days. A
+   "dangerous" report is a lead: the crawler visits the host first, and two checks still decide. A "mistake" report
+   never unblocks anything: it goes to `GET /reviews.json` for a person, and the crawler looks again sooner if it holds
+   the host; only two clean checks from two runs release it. The GitHub issue form stays as a second way. Open: who
+   reads `/reviews.json`, and how often.
 8. **Machine learning.** Not started. If it is wanted, the evidence files this crawler writes are the labelled set.
 9. **A CT server.** Self-hosting `certstream-server-go` or `-rust` would give a live stream; it needs a machine that
    runs all day.
+10. **Publishing the Worker's list.** The one-time setup and the lines `shield-publish.yml` needs are in
+    `shield/crawler-worker/README.md`. Until they are added, the Worker's verdicts reach nobody.
 
 ## 13. Tests and what was not verified
 
@@ -434,7 +498,18 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
   end-to-end run through a real headless Chromium with every address served from a fixture.
 - `tests/shield/crawler.test.mjs`: the package is pinned and listed in `docs/DEPENDENCIES.md`, the crawl workflow cannot
   be scheduled or write, the data files are valid, and this document quotes the same numbers as the code.
-- `.github/workflows/shield-crawler-tests.yml` runs both.
+- `shield/crawler-worker/test/` (Node's test runner and `node:sqlite` in place of D1): the browser-minute counter never
+  passes its cap and blocks the day on a 429, the queue's order, dedupe and caps, the two-check lifecycle through the
+  database, the export holding only confirmed and unexpired hosts, token checks, the report form (host only, Turnstile
+  failing closed, per-address and daily limits, a mistake never touching the list), the report page's policy, and the
+  joined browser script against the command line's modules in a real Chromium.
+- `.github/workflows/shield-crawler-tests.yml` runs all of them.
+- **UNVERIFIED** about the Worker: that `script()` is open to the Free plan; whether the isolated Worker that runs the
+  script has a CPU or API limit the joined script exceeds; how Browser Run counts a session's minutes against the
+  counter's numbers (the counter takes the larger of its own clock and `X-Browser-Ms-Used`); which API token permission the browser binding needs; the shape of `wrangler d1 list --json`
+  (the deploy reads `uuid`, `id` or `database_id`); that a download still fires its event with downloads refused; that
+  the Worker's 10 ms of CPU holds with a few dozen rows to read and write a run (the queries are small; nothing was
+  measured); that Turnstile's widget runs under the report page's policy in every browser; and the sites a day.
 - **UNVERIFIED**: the crawler has not visited a real site; the redirect and download tests depend on Chromium's
   behaviour with fulfilled routes, which CI shows; no run of the workflow has happened; the timing in section 10.1 is a
   guess; the brand domains are unchecked (decision 5).
@@ -457,6 +532,7 @@ All opened on or before 2026-12-11.
 - Attacks: Microsoft Security blog on ClickFix (2025-08-21); Rapid7 and SANS on fake updates; Avast on Parrot TDS;
   Proofpoint on SocGholish; Sansec on the SVG onload skimmer; Malwarebytes on the favicon loader; mrd0x and Kaspersky on
   browser in browser; KnowBe4 and StalkPhish on Telegram exfiltration.
-- Hosting: developers.cloudflare.com (Workers limits and pricing, R2 pricing, Browser Run limits, FAQ and request
-  headers); cloudflare.com/terms; docs.github.com (Additional Products terms, Acceptable Use Policies, Actions limits).
+- Hosting: developers.cloudflare.com (Workers limits and pricing, R2 pricing, D1 limits and pricing, Browser Run limits,
+  the Workers binding and its `script()` method, FAQ and request headers, Turnstile server-side validation; read
+  2026-12-11); cloudflare.com/terms; docs.github.com (Additional Products terms, Acceptable Use Policies, Actions limits).
 - Lists: github.com/Phishing-Database/Phishing.Database (MIT); PhishTank and OpenPhish terms; `docs/SHIELD.md` 4.3.

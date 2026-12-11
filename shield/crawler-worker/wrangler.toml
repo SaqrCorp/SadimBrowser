@@ -1,0 +1,42 @@
+# The SShield crawler Worker on Cloudflare Workers' free plan
+# (docs/SHIELD-DETECTION.md section 10.4). Deployed by
+# .github/workflows/shield-crawler-deploy.yml; to run it by hand see
+# shield/crawler-worker/README.md.
+name = "sadim-shield-crawler"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# One Cron Trigger: the account's free plan allows five, and the account's
+# other Workers use some of them. Every 4 hours, six runs a day.
+# The one script Browser Run runs is joined from the command line's own files
+# before every deploy (build/bundle.mjs writes src/generated, which git ignores).
+[build]
+command = "node build/bundle.mjs"
+
+[triggers]
+crons = ["7 */4 * * *"]
+
+# Browser Run: the free plan gives 10 browser minutes a day; the Worker keeps
+# to 8 with a counter in D1 (src/budget.mjs).
+[browser]
+binding = "BROWSER"
+
+# The queue, the visits, the verdicts and the budget counter. The workflow
+# creates the database if it is missing and writes its id here before it
+# deploys (the id is not a secret).
+[[d1_databases]]
+binding = "DB"
+database_name = "sadim-shield-crawler"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# The public key of the report page's Turnstile widget (not a secret). The
+# secret key and the bearer token are Worker secrets: TURNSTILE_SECRET_KEY and
+# SHIELD_CRAWLER_TOKEN. Without them the report form is off and the token
+# endpoints answer 401.
+[vars]
+TURNSTILE_SITE_KEY = ""
+
+[observability]
+enabled = false

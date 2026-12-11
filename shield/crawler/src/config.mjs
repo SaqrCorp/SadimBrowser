@@ -31,6 +31,21 @@ export const LIMITS = Object.freeze({
   batchMax: 100,
 });
 
+/**
+ * What one visit may use in the Cloudflare Worker's browser (runner.mjs,
+ * docs/SHIELD-DETECTION.md section 10.4): the same limits as above, with
+ * shorter times, because a free account has 10 browser minutes a day.
+ */
+export const RUNNER = Object.freeze({
+  ...LIMITS,
+  navigationMs: 12_000,
+  settleMs: 1_500,
+  probeMs: 1_200,
+  siteBudgetMs: 25_000,
+  maxRequests: 200,
+  maxScriptChars: 200_000,
+});
+
 /** How scores turn into a verdict (verdict.mjs). */
 export const SCORING = Object.freeze({
   malicious: 80,

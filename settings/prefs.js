@@ -331,8 +331,10 @@ pref("sadim.shield.testKey", false);
 pref("sadim.shield.dangerous", true);
 // The warning page's "This site is safe: report a mistake" link gets the
 // blocked host appended, nothing else (patches/0163); its "About the list"
-// link is the list's source. The form is an issue form in this repository.
-pref("sadim.shield.dangerous.reportURL", "https://github.com/SaqrCorp/SadimBrowser/issues/new?template=dangerous-site-mistake.yml&site=");
+// link is the list's source. The form is the crawler Worker's report page
+// (shield/crawler-worker, docs/SHIELD-DETECTION.md section 10.4): Arabic and
+// English, no account, a human check, and it keeps the host and nothing else.
+pref("sadim.shield.dangerous.reportURL", "https://sadim-shield-crawler.sqr.workers.dev/report?site=");
 pref("sadim.shield.dangerous.sourceURL", "https://github.com/Phishing-Database/Phishing.Database");
 
 // Performance (components/sadimperformance, docs/research/performance.md).

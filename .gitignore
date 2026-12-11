@@ -21,3 +21,4 @@ shield/crawler/lists/
 # SShield bundle assembled by .github/workflows/shield-publish.yml
 shield/dist/
 shield/.wrangler/
+shield/crawler-worker/src/generated/
