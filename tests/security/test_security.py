@@ -353,8 +353,9 @@ class Workflows(unittest.TestCase):
             self.assertNotIn("pull_request_target", text, f"{wf.name} uses pull_request_target")
 
     def test_delete_draft_runs_no_pull_request_code(self):
-        # delete-draft.yml (R6.3): closed events only, this repository's branches only, no checkout, no action at
-        # all, and it deletes only drafts with the branch's exact name.
+        # delete-draft.yml (R6.3): closed events only, this repository's
+        # branches only, no checkout, no action at all, and it deletes only
+        # drafts with the branch's exact name.
         text = (REPO / ".github/workflows/delete-draft.yml").read_text(encoding="utf-8")
         self.assertRegex(text, r"(?m)^  pull_request:\n    types: \[closed\]$")
         self.assertIn("if: github.event.pull_request.head.repo.full_name == github.repository", text)
