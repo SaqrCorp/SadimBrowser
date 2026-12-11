@@ -260,6 +260,7 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 | Tool | Does |
 | --- | --- |
 | `fetch.mjs <dir>` | Downloads every list with its last ETag, keeps the old file when a download fails |
+| `crawler-list.mjs <dir>` | Fetches SShield's own crawler list with `SHIELD_CRAWLER_TOKEN`, in the publish workflow's `crawler` job; writes an empty file when the crawler is down |
 | `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets file (180 resources from uBlock Origin at `107ff911`, 485 KB; verified) |
 | `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse |
 | `previous.mjs <dir>` | Downloads the bundle the server serves now, checks its signature and hashes, for `build.mjs --previous` (the drop guard and the change counts); writes nothing on the first publish |

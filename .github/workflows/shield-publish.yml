@@ -64,21 +64,7 @@ jobs:
       - name: Fetch
         env:
           SHIELD_CRAWLER_TOKEN: ${{ secrets.SHIELD_CRAWLER_TOKEN }}
-        run: |
-          mkdir -p crawler
-          node --input-type=module -e '
-            import { readFileSync, writeFileSync } from "node:fs";
-            import { fetchList } from "./shield/tools/fetch.mjs";
-            const source = JSON.parse(readFileSync("shield/sources.json", "utf8")).lists.find(s => s.id == "crawler-dangerous");
-            let text = "";
-            try {
-              text = (await fetchList(source)).text;
-              console.log(`${source.id}: ${Buffer.byteLength(text)} bytes`);
-            } catch (e) {
-              console.log(`::warning title=No crawler list::${e.message}; the bundle ships without it.`);
-            }
-            writeFileSync(`crawler/${source.id}.txt`, text);
-          '
+        run: node shield/tools/crawler-list.mjs crawler
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
