@@ -43,13 +43,14 @@
     --sadim-sidebar-inline-size: var(--sadim-sidebar-width, 248px);
     --sadim-toolbox-block-size: var(--sadim-toolbox-height, 76px);
 
-    /* The toolbar sits over the top of the sidebar, as wide as the sidebar. */
+    /* The toolbar sits over the top of the sidebar, as wide as the sidebar. It stacks above the sidebar and the page
+     * (Firefox's toolbox is 0, the sidebar 1, the page 2), or the sidebar takes the clicks on its buttons. */
     #navigator-toolbox {
       position: fixed;
       inset-block-start: 0;
       inset-inline-start: 0;
       inline-size: var(--sadim-sidebar-inline-size);
-      z-index: var(--browser-area-z-index-toolbox, 2);
+      z-index: var(--browser-area-z-index-sidebar-splitter, 3);
       background-color: transparent;
       border-block-end: none;
     }
