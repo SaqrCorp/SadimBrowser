@@ -43,15 +43,21 @@ Worker's `DAILY_CAP` keeps one stack under 1,000 a day.
 
 ## Deploy from CI (the normal way)
 
-`.github/workflows/deploy-site.yml` runs on every push to `main` that changes `site/`, `worker/`, the Sadim mark or the
-bundled faces, and by hand from the Actions tab. It builds the site, runs the site's and the Worker's tests, checks
-the D1 id, then runs `npx wrangler@4.173.1 deploy`. It does nothing until the owner does these steps, once:
+`.github/workflows/deploy-site.yml` runs on every push to `main` that changes `site/`, `worker/`, `updates/`, the
+SShield server address in `settings/prefs.js`, the Sadim mark or the bundled faces; when a release `v*` is published;
+once a day (04:17 UTC); and by hand from the Actions tab. It builds the site with `SITE_LIVE_DATA=1`, which reads the
+published releases from GitHub's API with the job's read-only token and SShield's signed bundle from its server
+(`site/lib/github.mjs`, `site/lib/shield.mjs`; a failed releases request stops the deploy, SShield's figures are
+left out instead). Then it runs the site's and the Worker's tests, checks the D1 id, and runs
+`npx wrangler@4.173.1 deploy`. A run started by a release checks out `main`, not the tag. It does nothing until the
+owner does these steps, once:
 
 1. Cloudflare dashboard, account `kimo`: My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers", and
    add the permission Account, D1, Edit. Limit it to the account `kimo` (Account Resources) and no zones (Zone
    Resources: none needed for workers.dev).
 2. GitHub, repository Settings, Environments, New environment `production`. Deployment branches and tags: Selected,
-   add `main`. Add the environment secret `CLOUDFLARE_API_TOKEN` (the token) and the environment variable
+   add the branch `main` and the tag pattern `v*` (a run started by publishing a release runs on its tag; without
+   the pattern GitHub refuses it, and the daily run picks the release up instead). Add the environment secret `CLOUDFLARE_API_TOKEN` (the token) and the environment variable
    `CLOUDFLARE_ACCOUNT_ID` (the `kimo` account's ID, shown on the account's Workers overview page).
 3. Repository Settings, Secrets and variables, Actions, Variables: add `DEPLOY_ENABLED` with the value `true`.
 4. Actions, Deploy site, Run workflow, on `main`. The site is then at `https://sadimbrowser.sqr.workers.dev/`.

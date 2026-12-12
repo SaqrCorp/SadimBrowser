@@ -20,3 +20,16 @@ export function fill(text, values = {}) {
 
 export const dirOf = (lang) => (lang === "ar" ? "rtl" : "ltr");
 export const otherLang = (lang) => (lang === "ar" ? "en" : "ar");
+
+// Numbers and dates in the page's language, with Latin digits in Arabic as
+// the rest of the site writes them.
+const LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-GB" };
+
+export const formatNumber = (lang, n) => new Intl.NumberFormat(LOCALES[lang]).format(n);
+
+// "2026-12-12" to "12 December 2026" or "12 ديسمبر 2026".
+export function formatDate(lang, iso) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) throw new Error(`not a date: ${iso}`);
+  return new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "long", timeZone: "UTC" }).format(date);
+}

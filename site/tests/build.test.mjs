@@ -9,11 +9,14 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildSite } from "../build.mjs";
+import { rawPublicKey, signPayload, testPrivateKey } from "../../shield/tools/sign.mjs";
+import { buildSite, liveData } from "../build.mjs";
 import { COPY } from "../lib/copy.mjs";
-import { releaseDownloads } from "../lib/downloads.mjs";
-import { esc, fill } from "../lib/html.mjs";
-import { compareReleases, loadReleases, validateRelease } from "../lib/releases.mjs";
+import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
+import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
+import { esc, fill, formatDate } from "../lib/html.mjs";
+import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
+import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
 
 const SITE = fileURLToPath(new URL("..", import.meta.url));
@@ -139,19 +142,78 @@ test("assets are named by their hash and every reference resolves", () => {
   assert.ok(site.list.includes("assets/fonts/IBMPlexSansArabic-OFL.txt"));
 });
 
+// CSS without the rules inside one at-rule block, matched by its braces.
+function without(css, opener) {
+  let out = css;
+  for (let at = out.indexOf(opener); at !== -1; at = out.indexOf(opener)) {
+    let depth = 0;
+    let i = out.indexOf("{", at);
+    for (; i < out.length; i++) {
+      if (out[i] === "{") depth++;
+      else if (out[i] === "}" && --depth === 0) break;
+    }
+    out = out.slice(0, at) + out.slice(i + 1);
+  }
+  return out;
+}
+
 test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
   const site = build("words");
   const served = site.list.filter((p) => /\.(html|css|js)$/.test(p)).map((p) => [p, site.read(p)]);
   for (const [path, body] of served) {
     assert.doesNotMatch(body, /daa842|c0902f|8a6420|14171d|535b68/i, path);
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
-    assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless)\b/i, path);
+    assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless|ultimate)\b/i, path);
     assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
-    // Radii from docs/DESIGN.md: 4, 6 and 8 px, 12 px at most; no pills.
-    assert.doesNotMatch(code, /gradient|box-shadow|border-radius: (?!(?:4|6|8|12)px)/, path);
+    // Radii from docs/DESIGN.md: 4, 6 and 8 px, 12 px at most; no pills, no
+    // shadows. Gradients only in the stage's glow.
+    const noGlow = code.replace(/\.glow(?:-low)? \{[^}]*\}/g, "");
+    assert.doesNotMatch(noGlow, /gradient|box-shadow|border-radius: (?!(?:4|6|8|12)px)/, path);
   }
+});
+
+test("the pitch says what you get, briefly, with no internal terms or other names", () => {
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const pitch = [t.heroTitle, t.heroLead, t.featuresTitle, ...t.features.flatMap((f) => [f.title, f.body]), ...t.more.flat(), t.statsLead];
+    for (const text of pitch) {
+      assert.doesNotMatch(text, /\b(ESR|MAR|telemetry|signing key|Firefox|Mozilla)\b/i, text);
+      assert.doesNotMatch(text, /\b(first|only|revolutionary|world-class|next-generation|game-changing|blazing|ultimate)\b/i, text);
+    }
+    // Feature titles are 2 to 5 words; bodies one or two sentences.
+    for (const f of t.features) {
+      const words = f.title.replace(/[\u2066-\u2069]/g, "").split(/\s+/).filter(Boolean).length;
+      assert.ok(words >= 2 && words <= 5, `${lang} ${f.id}: ${f.title}`);
+      assert.ok(f.body.split(/[.؟?!](?:\s|$)/).filter((x) => x.trim()).length <= 2, `${lang} ${f.id}: ${f.body}`);
+    }
+    for (const [title] of t.more) assert.ok(title.split(/\s+/).length <= 5, title);
+  }
+  // The attribution the licence needs is in the footer.
+  assert.match(COPY.en.footer, /not officially associated with Mozilla/);
+});
+
+test("every motion stops with reduced motion and nothing hides without script", () => {
+  const site = build("motion");
+  const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
+  const still = without(css, "@media (prefers-reduced-motion: no-preference)");
+  assert.doesNotMatch(still, /@keyframes|animation(?:-name)?:/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
+  // A revealed section is hidden only once motion.js has marked the page.
+  for (const [rule] of css.matchAll(/[^{}]*data-reveal[^{}]*\{[^}]*opacity: 0/g)) assert.match(rule, /\.js \[data-reveal\]/, rule);
+  // Animations move opacity, transform, colour, clip-path and visibility only.
+  for (const [, body] of css.matchAll(/@keyframes [\w-]+ \{([\s\S]*?\n {2}\})/g)) {
+    for (const [, prop] of body.matchAll(/([a-z-]+):/g)) {
+      assert.ok(["opacity", "transform", "background", "color", "clip-path", "visibility"].includes(prop), prop);
+    }
+  }
+  const home = site.read("en/index.html");
+  assert.match(home, /<script src="\/assets\/motion\.[0-9a-f]{10}\.js" defer><\/script>/);
+  assert.doesNotMatch(site.read("en/update-log/index.html"), /motion\./);
+  // The hero's numbers and answer are in the HTML; script only animates them.
+  assert.match(home, /<span class="count" data-count="6">6<\/span>/);
+  assert.ok(home.includes(`data-type>${esc("تذكر الصفحة")}`));
 });
 
 test("before a release the site says so and offers no download", () => {
@@ -264,12 +326,12 @@ test("the home page shows the browser: a window picture and one picture per feat
     // Each picture is one image with a label in the page's language.
     assert.ok(home.includes(`role="img" aria-label="${esc(t.shotLabel)}"`), lang);
     for (const feature of t.features) {
-      assert.match(home, new RegExp(`<article class="feature" id="${feature.id}">`), feature.id);
+      assert.match(home, new RegExp(`<article class="feature" id="${feature.id}" data-reveal>`), feature.id);
       assert.ok(home.includes(`role="img" aria-label="${esc(feature.label)}"`), feature.id);
     }
-    // The Wasl exchange and the Nour page are Arabic and marked so on both pages.
-    assert.match(home, /<div class="page nour" lang="ar" dir="rtl">/);
-    assert.match(home, /<p class="msg msg-wasl" lang="ar" dir="rtl">/);
+    // The Wasl exchange and the article are Arabic and marked so on both pages.
+    assert.match(home, /<div class="page article" lang="ar" dir="rtl">/);
+    assert.match(home, /<p class="msg msg-wasl" lang="ar" dir="rtl" data-type>/);
     // The address stays left to right.
     assert.match(home, /<bdi class="url-text" dir="ltr">/);
     // Icons are the browser's own, inlined, hidden from screen readers.
@@ -380,4 +442,257 @@ test("the address the updater opens goes to that release's walkthrough, else to 
 test("fill refuses a missing value", () => {
   assert.equal(fill("{a} and {b}", { a: 1, b: 2 }), "1 and 2");
   assert.throws(() => fill("{a}", {}), /no value for \{a\}/);
+});
+
+// A release as GitHub's API returns it (GET /repos/{owner}/{repo}/releases).
+const REPO_URL = "https://github.com/SaqrCorp/SadimBrowser";
+const ghAsset = (tag, name, size = 98_000_000) => ({
+  name,
+  size,
+  digest: `sha256:${"cd".repeat(32)}`,
+  browser_download_url: `${REPO_URL}/releases/download/${tag}/${name}`,
+});
+const NOTES = "Signed beta build of SaqrCorp/SadimBrowser. Internal.\n\n<!-- edit below -->\n## English\n\n- Reader view reads **Arabic** pages right to left.\n- [Faster](https://example.org) start.\n\n## العربية\n\n- وضع القراءة يقرأ الصفحات العربية من اليمين.\n- بدء أسرع.\n";
+function ghRelease(tag, { prerelease = /b\d+$/.test(tag), draft = false, body = NOTES, date = "2027-01-20T10:00:00Z", assets } = {}) {
+  const v = tag.slice(1);
+  return {
+    tag_name: tag,
+    name: `Sadim ${v}`,
+    draft,
+    prerelease,
+    published_at: draft ? null : date,
+    html_url: `${REPO_URL}/releases/tag/${tag}`,
+    body,
+    assets: assets ?? [
+      ghAsset(tag, `sadim-${v}.en-US.win64.installer.exe`),
+      ghAsset(tag, `sadim-${v}.ar.win64.installer.exe`),
+      ghAsset(tag, `sadim-${v}.en-US.win64.complete.mar`),
+      ghAsset(tag, "SHA256SUMS", 400),
+      ghAsset(tag, `sadim-${v}.en-US.linux-x86_64.tar.xz`, 90_000_000),
+    ],
+  };
+}
+
+test("release notes on GitHub: the two language sections only, as plain lines", () => {
+  assert.deepEqual(parseNotes(NOTES), {
+    en: ["Reader view reads Arabic pages right to left.", "Faster start."],
+    ar: ["وضع القراءة يقرأ الصفحات العربية من اليمين.", "بدء أسرع."],
+  });
+  // One language missing: the site writes its own line instead.
+  assert.equal(parseNotes("## English\n- Only English\n"), null);
+  assert.equal(parseNotes("Signed beta build 153.9.0.1b1."), null);
+  assert.deepEqual(parseNotes("## English\n- <img src=x>A\n## العربية\n- ب").en, ["A"]);
+});
+
+test("only published betas and releases count, newest first", () => {
+  const raws = [
+    ghRelease("v153.9.0.1b1", { date: "2027-01-02T00:00:00Z" }),
+    ghRelease("v153.9.0.1b2", { date: "2027-01-09T00:00:00Z" }),
+    ghRelease("v153.9.0.1", { date: "2027-01-16T00:00:00Z" }),
+    ghRelease("v153.10.0.1b1", { draft: true }),
+    ghRelease("dev", { prerelease: true }),
+    ghRelease("updates", { prerelease: true }),
+    ghRelease("build-iiGreenFOXYT-x", { draft: true }),
+  ];
+  const published = publishedReleases(raws);
+  assert.deepEqual(published.map((r) => [r.version, r.channel, r.date]), [
+    ["153.9.0.1", "release", "2027-01-16"],
+    ["153.9.0.1b2", "beta", "2027-01-09"],
+    ["153.9.0.1b1", "beta", "2027-01-02"],
+  ]);
+  assert.equal(published[0].esr, "153.9.0");
+  assert.equal(published[0].core, "153.9.0.1");
+  assert.equal(published[0].assets[0].sha256, "cd".repeat(32));
+  // An asset outside github.com is not offered.
+  const odd = normalizeRelease({ ...raws[0], assets: [{ ...raws[0].assets[0], browser_download_url: "https://example.org/x.exe" }] });
+  assert.deepEqual(odd.assets, []);
+  assert.ok(compareVersions("153.9.0.1b2", "153.9.0.1") < 0);
+  assert.ok(compareVersions("153.9.0-1", "153.9.0.1b9") > 0);
+  assert.ok(compareVersions("153.10.0.1b1", "153.9.0.1") > 0);
+});
+
+test("the build reads GitHub's releases with the job's token, page by page, and stops on an error", async () => {
+  const calls = [];
+  const page = (n) => Array.from({ length: n }, (_, i) => ghRelease(`v153.9.0.${i + 1}`));
+  const answers = [page(100), page(3)];
+  const fetchImpl = async (url, { headers }) => {
+    calls.push([url, headers.authorization]);
+    return { ok: true, status: 200, json: async () => answers.shift() };
+  };
+  const published = await fetchReleases({ repo: "SaqrCorp/SadimBrowser", token: "t0ken", fetchImpl });
+  assert.equal(published.length, 103);
+  assert.deepEqual(calls, [
+    ["https://api.github.com/repos/SaqrCorp/SadimBrowser/releases?per_page=100&page=1", "Bearer t0ken"],
+    ["https://api.github.com/repos/SaqrCorp/SadimBrowser/releases?per_page=100&page=2", "Bearer t0ken"],
+  ]);
+  await assert.rejects(fetchReleases({ repo: "SaqrCorp/SadimBrowser", fetchImpl: async () => ({ ok: false, status: 403 }) }), /GitHub answered 403/);
+  await assert.rejects(fetchReleases({ repo: "", fetchImpl }), /no repository name/);
+  // A local build reads nothing from the network.
+  assert.deepEqual(await liveData({}), {});
+});
+
+test("a published GitHub release is offered and logged before channels.json is merged", () => {
+  const published = publishedReleases([ghRelease("v153.9.0.1b2")]);
+  const site = build("github-beta", { published });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const home = site.read(`${lang}/index.html`);
+    const installer = lang === "ar" ? "ar" : "en-US";
+    const buttons = [...home.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)];
+    assert.equal(buttons.length, 2, lang);
+    for (const [, url, channel] of buttons) {
+      assert.equal(channel, "beta");
+      assert.equal(url, `${REPO_URL}/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.${installer}.win64.installer.exe`);
+    }
+    // Version and date on the button's line, the checksum from GitHub.
+    assert.ok(home.includes(esc(`${fill(t.betaVersion, { version: "153.9.0.1b2" })} · ${formatDate(lang, "2027-01-20")}`)), lang);
+    assert.ok(home.includes(`<code dir="ltr">${"cd".repeat(32)}</code>`));
+    assert.doesNotMatch(home, /\.mar"|SHA256SUMS/);
+    assert.match(home, /linux-x86_64\.tar\.xz/);
+    // What's new: the beta's notes, newest first, then the planned version.
+    const news = home.slice(home.indexOf('id="whats-new"'), home.indexOf('class="more"'));
+    assert.ok(news.indexOf("153.9.0.1b2") < news.indexOf("153.9.0-1"), lang);
+    assert.ok(news.includes(esc(parseNotes(NOTES)[lang][0])), lang);
+    // Its own page, with its notes and the GitHub release, at the address the updater opens.
+    const page = site.read(`${lang}/update-log/153.9.0.1b2/index.html`);
+    assert.ok(page.includes(esc(parseNotes(NOTES)[lang][1])));
+    assert.ok(page.includes(`href="${REPO_URL}/releases/tag/v153.9.0.1b2"`));
+    assert.ok(page.includes(esc(fill(t.securityBody, { esr: "153.9.0" }))));
+    assert.ok(site.read(`${lang}/update-log/index.html`).includes("153.9.0.1b2"));
+  }
+  assert.match(site.read("update-log/153.9.0.1b2/index.html"), /data-route="release" data-releases="153\.9\.0\.1b2"/);
+  assert.match(site.read("update-log/index.html"), /data-releases="153\.9\.0-1 153\.9\.0\.1b2"/);
+});
+
+test("a release without notes in both languages gets the site's own line", () => {
+  const published = publishedReleases([ghRelease("v153.10.0.1b1", { body: "Signed beta build." })]);
+  const log = updateLog([], published);
+  assert.equal(log[0].items, null);
+  const home = build("github-plain", { published, releases: [] }).read("en/index.html");
+  assert.ok(home.includes(esc(fill(COPY.en.autoSecurity, { esr: "153.10.0" }))));
+});
+
+test("publishing the release build turns the planned notes into a released version", () => {
+  const published = publishedReleases([ghRelease("v153.9.0.1", { date: "2027-02-01T09:00:00Z" }), ghRelease("v153.9.0.1b2")]);
+  const log = updateLog(RELEASES, published);
+  const merged = log.find((e) => e.version === "153.9.0-1");
+  assert.deepEqual([merged.draft, merged.channel, merged.date, merged.aliases], [false, "release", "2027-02-01", ["153.9.0.1"]]);
+  const site = build("github-release", { published });
+  for (const lang of ["ar", "en"]) {
+    const page = site.read(`${lang}/update-log/153.9.0-1/index.html`);
+    assert.ok(!page.includes(esc(COPY[lang].draftNotice)), lang);
+    assert.ok(page.includes(esc(fill(COPY[lang].released, { date: formatDate(lang, "2027-02-01") }))), lang);
+    assert.match(page, /<li class="step" id="step-1">/);
+    // The tag's address (release.yml's details URL) has the same page, pointing home.
+    const alias = site.read(`${lang}/update-log/153.9.0.1/index.html`);
+    assert.match(alias, new RegExp(`<link rel="canonical" href="https://sadimbrowser\\.sqr\\.workers\\.dev/${lang}/update-log/153\\.9\\.0-1/">`));
+    assert.ok(!site.read(`${lang}/update-log/index.html`).includes(esc(COPY[lang].logEmpty)));
+    const home = site.read(`${lang}/index.html`);
+    assert.match(home, /data-channel="release"/);
+    assert.ok(home.includes(esc(COPY[lang].ctaWindowsRelease)));
+  }
+  assert.ok(site.list.includes("update-log/153.9.0.1/index.html"));
+});
+
+test("channels.json and GitHub: the newer build wins, and a halted channel offers nothing", () => {
+  const win = (v) => [download(`sadim-${v}.en-US.win64.installer.exe`), download(`sadim-${v}.ar.win64.installer.exe`)];
+  const published = publishedReleases([ghRelease("v153.9.0.1b2")]);
+  // channels.json has a newer beta than GitHub's newest.
+  const newer = withBuilds(["beta"], win("153.9.0.1b3"), null, { windows: "153.9.0.1b3" });
+  assert.equal(releaseDownloads(newer, published)[0].version, "153.9.0.1b3");
+  // and an older one.
+  const older = withBuilds(["beta"], win("153.9.0.1b1"), null, { windows: "153.9.0.1b1" });
+  assert.equal(releaseDownloads(older, published)[0].version, "153.9.0.1b2");
+  // The owner halted the beta channel: neither place offers it.
+  const halted = structuredClone(older);
+  halted.channels.beta.halt = true;
+  assert.deepEqual(releaseDownloads(halted, published), []);
+  const home = build("halted", { channels: halted, published }).read("en/index.html");
+  assert.doesNotMatch(home, /class="button button-big"/);
+});
+
+test("every system is listed from PLATFORMS: files where there are some, planned where there is no target", () => {
+  assert.deepEqual(PLATFORMS.map((p) => [p.key, Boolean(p.target)]), [["windows", true], ["linux", true], ["macos", false], ["android", false]]);
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const home = build(`platforms-${lang}`).read(`${lang}/index.html`);
+    const list = home.slice(home.indexOf('<ul class="platforms">'), home.indexOf("</ul>", home.indexOf('<ul class="platforms">')));
+    for (const key of ["windows", "linux", "macos", "android"]) assert.ok(list.includes(esc(t[key])), `${lang} ${key}`);
+    assert.equal(list.split(esc(t.platformPlanned)).length - 1, 2, lang);
+    assert.equal(list.split(esc(t.platformPending)).length - 1, 2, lang);
+  }
+});
+
+const NOW = Date.parse("2027-01-20T12:00:00Z");
+function shieldManifest() {
+  const list = (id, category, rules) => ({
+    id,
+    title: id,
+    category,
+    trusted: false,
+    path: `files/${id}.txt`,
+    sha256: "ab".repeat(32),
+    bytes: 1000,
+    rules,
+    licence: "GPL-3.0",
+    licenceUrl: "https://example.org/licence",
+    source: "https://example.org/",
+  });
+  return {
+    format: 1,
+    serial: 7,
+    issued: "2027-01-19T00:00:00.000Z",
+    expires: "2027-02-18T00:00:00.000Z",
+    lists: [list("easylist", "ads", 1000), list("easyprivacy", "trackers", 500), list("ubo-unbreak", "fixes", 70), list("phishing-domains", "dangerous", 2000)],
+    changes: [],
+    canaries: { block: [], allow: [] },
+  };
+}
+
+test("SShield's figures come from a bundle signed by a pinned key, or are left out", async () => {
+  assert.equal(shieldServer(REPO), "https://sadim-shield.sqr.workers.dev/");
+  assert.deepEqual(shieldStats(shieldManifest()), { issued: "2027-01-19", lists: 4, blockRules: 1500, dangerous: 2000 });
+  const key = testPrivateKey();
+  const signed = signPayload(key, shieldManifest());
+  const answer = (text, ok = true) => async () => ({ ok, status: ok ? 200 : 500, text: async () => text });
+  const keys = [rawPublicKey(key)];
+  assert.deepEqual(await fetchShieldStats({ repo: REPO, fetchImpl: answer(signed), keys, now: NOW }), shieldStats(shieldManifest()));
+  // Not signed by a pinned key, out of date, or unreachable: no figures.
+  assert.equal(await fetchShieldStats({ repo: REPO, fetchImpl: answer(signed), now: NOW }), null);
+  assert.equal(await fetchShieldStats({ repo: REPO, fetchImpl: answer(signed), keys, now: Date.parse("2027-03-30T00:00:00Z") }), null);
+  assert.equal(await fetchShieldStats({ repo: REPO, fetchImpl: answer("", false), keys, now: NOW }), null);
+});
+
+test("the home page shows SShield's figures when the build has them, as numbers that count up", () => {
+  const shield = shieldStats(shieldManifest());
+  const site = build("stats", { shield });
+  for (const lang of ["ar", "en"]) {
+    const home = site.read(`${lang}/index.html`);
+    assert.match(home, /<section class="stats" aria-labelledby="stats-title" data-reveal>/);
+    assert.match(home, /<dd data-count="1500">1,500<\/dd>/);
+    assert.match(home, /<dd data-count="2000">2,000<\/dd>/);
+    assert.ok(home.includes(esc(fill(COPY[lang].statLists, { date: formatDate(lang, "2027-01-19") }))));
+  }
+  assert.doesNotMatch(build("no-stats").read("en/index.html"), /class="stats"/);
+});
+
+test("the deploy rebuilds on releases, update files, notes and once a day, with a read-only token", () => {
+  const text = readFileSync(join(REPO, ".github/workflows/deploy-site.yml"), "utf8");
+  assert.match(text, /\n  release:\n    types: \[published\]\n/);
+  assert.match(text, /\n  schedule:\n    - cron: "[^"]+"\n/);
+  for (const path of ["site/**", "updates/**", "settings/prefs.js", "components/sadimshield/SadimShieldRules.sys.mjs"]) {
+    assert.ok(text.includes(`      - ${path}\n`), path);
+  }
+  assert.match(text, /\n    permissions:\n      contents: read\n/);
+  assert.match(text, /SITE_LIVE_DATA: "1"/);
+  assert.match(text, /GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
+  // A run started by a release tag still deploys main's site.
+  assert.match(text, /\n          ref: main\n/);
+  assert.match(text, /startsWith\(github\.event\.release\.tag_name, 'v'\)/);
+});
+
+test("the updater's address for a version routes to that version's page", () => {
+  assert.equal(routeTarget("release", "?lang=ar&from=153.9.0", ["en"], ["153.9.0.1b2"]), "/ar/update-log/153.9.0.1b2/?from=153.9.0");
+  assert.equal(routeTarget("release", "?from=%OLD_VERSION%", ["ar-EG"], ["153.9.0.1"]), "/ar/update-log/153.9.0.1/");
+  assert.equal(routeTarget("release", "", ["en"], ["../x"]), "/en/update-log/");
 });

@@ -311,16 +311,28 @@ faces from `theme/toolkit/themes/shared/sadim/`, no third-party request, and a c
 only the site's own files. The header, the home page's hero and download sections and the footer sit on a dark violet
 stage (`brand/sadim/sadim-tile-private.svg`'s colour); the rest follows the reader's light or dark setting.
 
-The home page shows the browser (2026-12-11): a window drawn in HTML and CSS (`site/lib/pictures.mjs`) with tabs, the
-address bar on a Nour page, the Wasl panel in the sidebar with a short Arabic exchange, and the site panel with
-SShield; then one section per feature (SShield, Wasl, Arabic, privacy defaults, add-ons), each with its own small
-drawing; then the download section. The drawings use the browser's own icons, inlined from the theme and the Wasl
-add-on (`site/lib/icons.mjs`), and the Sadim, Nour and Wasl marks as CSS images; every word in them is in
-`site/lib/copy.mjs`. The download button links the Windows installer in the reader's language once
-`channels.json` has one: the release channel's, else the beta channel's, which the button and the version line call a
-beta (`site/lib/downloads.mjs`); before that the page says the Windows beta is not out yet and
-links the planned version's notes. `site/tests/` checks the pages, both languages' strings, the pictures, the release
-notes, the downloads and the routing. `deploy-site.yml` deploys it with the Worker (`docs/DEPLOYMENT.md`).
+The home page shows the browser (2026-12-11; lively, 2026-12-12): a window drawn in HTML and CSS
+(`site/lib/pictures.mjs`) that plays once on load: tabs slide in, SShield blocks the ads on an Arabic article and its
+counts tick up, and Wasl writes its answer word by word (`site/assets/motion.js`). Then SShield's figures from its
+signed bundle, one section per feature (SShield, Wasl, Arabic, privacy defaults, add-ons) with a short looping demo
+each, "What's new" from the update log, the other features, and the download section. Sections fade in as they come
+into view; the stage glows. With `prefers-reduced-motion` nothing moves, and without script every word and number
+is already in the page. This motion is the website's only (owner, 2026-12-12); `docs/DESIGN.md`'s motion rules still
+bind the browser. The copy (`site/lib/copy.mjs`) says what the reader gets, with no internal terms in the hero and
+features; technical facts are in the download section and the update log, and the Mozilla attribution in the footer.
+
+Everything that changes with a release is data (`site/lib/pages.mjs`). The download button links the Windows
+installer in the reader's language from the newest build of the release channel, else the beta channel, whichever of
+`updates/channels.json` and the published GitHub releases is newer; a channel halted in `channels.json` offers
+nothing (`site/lib/downloads.mjs`). The update log (`updateLog` in `site/lib/releases.mjs`) has one entry per notes
+file in `site/releases/` and per published GitHub release (tag `v<version>`), each with the lines under `## English` and
+`## العربية` in its notes, else its walkthrough's steps, else a security line. Publishing the release build of a
+planned notes file turns it into a released version with GitHub's date, and the tag's version
+(`/update-log/153.9.0.1/`, release.yml's details address) gets the same page. Which systems have files is
+`PLATFORMS` in `downloads.mjs`. Before the first build the page says the Windows beta is on its way and links the
+planned version's notes. `site/tests/` checks the pages, both languages' strings, the pitch's words, the motion
+rules, the pictures, the release notes, the GitHub data, SShield's figures, the downloads and the routing.
+`deploy-site.yml` rebuilds and deploys it on a push, on a published release and daily (`docs/DEPLOYMENT.md`).
 
 ## 13. UNVERIFIED and open
 

@@ -3,10 +3,18 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 // The website's pages as HTML strings. Everything is readable without
-// script; walkthrough.js only pages through the steps and names the version
-// the reader updated from.
+// script: motion.js only animates what is already there (the hero, counters,
+// sections coming into view), and walkthrough.js pages through a release's
+// steps and names the version the reader updated from.
+//
+// What changes with each release is data, never text in this file: the
+// download buttons and versions (downloads.mjs), the update log and the
+// "What's new" cards (releases.mjs updateLog, from site/releases/ and the
+// published GitHub releases), SShield's figures (shield.mjs) and which
+// systems have files (downloads.mjs PLATFORMS).
 import { COPY } from "./copy.mjs";
-import { dirOf, esc, fill, otherLang } from "./html.mjs";
+import { PLATFORMS } from "./downloads.mjs";
+import { dirOf, esc, fill, formatDate, formatNumber, otherLang } from "./html.mjs";
 import { icon } from "./icons.mjs";
 import { featurePicture, heroPicture } from "./pictures.mjs";
 
@@ -15,10 +23,11 @@ export const SITE = "https://sadimbrowser.sqr.workers.dev";
 // The header and footer sit on Sadim's dark stage on every page (site.css,
 // .stage); the home page puts its hero and download sections on it too, and
 // everything else follows the reader's light or dark setting.
-function layout(lang, { title, description, path, body, assets, script = false, wide = false }) {
+function layout(lang, { title, description, path, canonical = path, body, assets, script = false, wide = false }) {
   const t = COPY[lang];
   const other = otherLang(lang);
-  const alt = (l) => `/${l}${path}`;
+  const alt = (l, p = path) => `/${l}${p}`;
+  const scripts = [wide ? assets.motion : null, script ? assets.js : null].filter(Boolean);
   return `<!doctype html>
 <html lang="${lang}" dir="${dirOf(lang)}">
 <head>
@@ -28,13 +37,13 @@ function layout(lang, { title, description, path, body, assets, script = false, 
 <meta name="theme-color" content="#2b203d">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${SITE}${alt(lang)}">
-<link rel="alternate" hreflang="ar" href="${SITE}${alt("ar")}">
-<link rel="alternate" hreflang="en" href="${SITE}${alt("en")}">
-<link rel="alternate" hreflang="x-default" href="${SITE}${alt("en")}">
+<link rel="canonical" href="${SITE}${alt(lang, canonical)}">
+<link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">
+<link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
+<link rel="alternate" hreflang="x-default" href="${SITE}${alt("en", canonical)}">
 <link rel="icon" href="${assets.icon}" type="image/svg+xml">
 <link rel="stylesheet" href="${assets.css}">
-</head>
+${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}</head>
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="bar stage">
@@ -42,6 +51,7 @@ function layout(lang, { title, description, path, body, assets, script = false, 
 <a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
 <nav>
 <a class="nav-more" href="/${lang}/#features">${esc(t.navFeatures)}</a>
+<a class="nav-more" href="/${lang}/#whats-new">${esc(t.navWhatsNew)}</a>
 <a class="nav-more" href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a>
 <a href="${alt(other)}" lang="${other}" hreflang="${other}">${esc(t.switchLang)}</a>
 <a class="nav-cta" href="/${lang}/#download">${icon("download")}${esc(t.navDownload)}</a>
@@ -62,7 +72,7 @@ ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 <p class="foot-text">${esc(t.footer)}</p>
 </div>
 </footer>
-${script ? `<script src="${assets.js}" defer></script>\n` : ""}</body>
+</body>
 </html>
 `;
 }
@@ -79,12 +89,12 @@ function fileList(lang, files) {
   const t = COPY[lang];
   const items = [...files]
     .sort(fileOrder(lang))
-    .map(
-      (f) => `<li>
-<a href="${esc(f.url)}">${esc(t[f.label])}</a> <span class="meta">${esc(fill(t.size, { size: megabytes(f.size) }))}</span>
-<details><summary>${esc(t.checksum)}</summary><code dir="ltr">${esc(f.sha256)}</code></details>
-</li>`,
-    )
+    .map((f) => {
+      const sum = f.sha256 ? `\n<details><summary>${esc(t.checksum)}</summary><code dir="ltr">${esc(f.sha256)}</code></details>` : "";
+      return `<li>
+<a href="${esc(f.url)}">${esc(t[f.label])}</a> <span class="meta">${esc(fill(t.size, { size: megabytes(f.size) }))}</span>${sum}
+</li>`;
+    })
     .join("\n");
   return `<ul class="files">\n${items}\n</ul>`;
 }
@@ -102,47 +112,141 @@ function windowsDownload(lang, platforms) {
 // A beta build says so on its button and beside its version.
 const isRelease = (platform) => platform?.channel === "release";
 const ctaLabel = (t, platform) => (isRelease(platform) ? t.ctaWindowsRelease : t.ctaWindows);
-const versionLine = (t, platform) => fill(isRelease(platform) ? t.version : t.betaVersion, { version: platform.version });
+
+function versionLine(lang, platform) {
+  const t = COPY[lang];
+  const line = fill(isRelease(platform) ? t.version : t.betaVersion, { version: platform.version });
+  return platform.date ? `${line} · ${formatDate(lang, platform.date)}` : line;
+}
 
 function bigButton(t, windows) {
   return `<a class="button button-big" href="${esc(windows.file.url)}" data-channel="${windows.channel}">${icon("download")}${esc(ctaLabel(t, windows))}</a>`;
 }
 
-// The planned version's walkthrough, if one is written, else the update log.
-function plannedHref(lang, releases) {
-  const draft = releases.find((r) => r.draft);
+// The newest planned version's page, if one is written, else the update log.
+function plannedHref(lang, log) {
+  const draft = log.find((r) => r.draft);
   return draft ? `/${lang}/update-log/${draft.version}/` : `/${lang}/update-log/`;
 }
 
-function heroAction(lang, platforms, releases) {
+function heroAction(lang, platforms, log) {
   const t = COPY[lang];
   const windows = windowsDownload(lang, platforms);
   if (!windows) {
     return `<div class="cta-pending">
 <p class="cta-pending-title">${esc(t.pendingTitle)}</p>
-<p><a class="arrow-link" href="${plannedHref(lang, releases)}">${esc(t.pendingPlanned)}</a></p>
+<p class="meta">${esc(t.pendingBody)}</p>
+<p><a class="arrow-link" href="${plannedHref(lang, log)}">${esc(t.pendingPlanned)}</a></p>
 </div>`;
   }
   return `<div class="cta">
 ${bigButton(t, windows)}
-<p class="meta">${esc(versionLine(t, windows))} · ${esc(t.windows)}</p>
+<p class="meta">${esc(versionLine(lang, windows))} · ${esc(t.windows)}</p>
 <p><a class="arrow-link" href="#download">${esc(t.ctaOther)}</a></p>
 </div>`;
 }
 
-function downloadSection(lang, platforms, releases) {
+// SShield's figures from the signed bundle (shield.mjs); none, no section.
+function statsSection(lang, shield) {
+  if (!shield) return "";
+  const t = COPY[lang];
+  const stat = (n, caption) => `<div class="stat">
+<dt>${esc(caption)}</dt>
+<dd data-count="${n}">${esc(formatNumber(lang, n))}</dd>
+</div>`;
+  return `<section class="stats" aria-labelledby="stats-title" data-reveal>
+<div class="wrap-wide">
+<h2 id="stats-title">${esc(t.statsTitle)}</h2>
+<p class="lead">${esc(t.statsLead)}</p>
+<dl class="stat-list">
+${stat(shield.blockRules, t.statBlockRules)}
+${stat(shield.dangerous, t.statDangerous)}
+${stat(shield.lists, fill(t.statLists, { date: formatDate(lang, shield.issued) }))}
+</dl>
+</div>
+</section>`;
+}
+
+// What a version brings, as lines: its GitHub notes, else its walkthrough's
+// step titles, else the security line every version carries.
+export function entryItems(lang, entry) {
+  if (entry.items) return entry.items[lang];
+  if (entry.steps) return entry.steps.map((s) => s.title[lang]);
+  return [fill(COPY[lang].autoSecurity, { esr: entry.esr })];
+}
+
+function channelTag(lang, entry) {
+  const t = COPY[lang];
+  if (entry.draft) return `<span class="tag tag-planned">${esc(t.planned)}</span>`;
+  return entry.channel === "beta" ? `<span class="tag tag-beta">${esc(t.channelBeta)}</span>` : `<span class="tag tag-release">${esc(t.channelRelease)}</span>`;
+}
+
+function releaseMeta(lang, entry) {
+  return entry.draft ? "" : fill(COPY[lang].released, { date: formatDate(lang, entry.date) });
+}
+
+const MAX_CARDS = 3;
+const MAX_CARD_ITEMS = 4;
+
+// Published versions first, newest first, then what is planned.
+function newsSection(lang, log) {
+  if (!log.length) return "";
+  const t = COPY[lang];
+  const cards = [...log.filter((e) => !e.draft), ...log.filter((e) => e.draft)]
+    .slice(0, MAX_CARDS)
+    .map((entry) => {
+      const items = entryItems(lang, entry).slice(0, MAX_CARD_ITEMS).map((item) => `<li>${esc(item)}</li>`).join("\n");
+      const meta = releaseMeta(lang, entry);
+      return `<li class="news-card" data-reveal>
+<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
+<h3><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: entry.version }))}</a></h3>
+${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}<ul class="news-items">
+${items}
+</ul>
+</li>`;
+    })
+    .join("\n");
+  return `<section id="whats-new" class="news" aria-labelledby="news-title">
+<div class="wrap-wide">
+<h2 id="news-title">${esc(t.newTitle)}</h2>
+<ol class="news-list">
+${cards}
+</ol>
+<p><a class="arrow-link" href="/${lang}/update-log/">${esc(t.newAll)}</a></p>
+</div>
+</section>`;
+}
+
+// Every system in PLATFORMS: its build and files, or why there are none.
+function platformList(lang, platforms) {
+  const t = COPY[lang];
+  return PLATFORMS.map((platform) => {
+    const build = platforms.find((p) => p.key === platform.key);
+    const name = t[platform.key];
+    if (platform.key === "windows") {
+      return `<li class="platform"><span class="platform-name">${esc(name)}</span><span class="meta">${esc(build ? versionLine(lang, build) : t.platformPending)}</span></li>`;
+    }
+    if (!build) {
+      return `<li class="platform"><span class="platform-name">${esc(name)}</span><span class="meta">${esc(platform.target ? t.platformPending : t.platformPlanned)}</span></li>`;
+    }
+    return `<li class="platform"><span class="platform-name">${esc(name)}</span><span class="meta">${esc(versionLine(lang, build))}</span>
+${fileList(lang, build.files)}
+</li>`;
+  }).join("\n");
+}
+
+function downloadSection(lang, platforms, log) {
   const t = COPY[lang];
   const windows = windowsDownload(lang, platforms);
-  const linux = platforms.find((p) => p.key === "linux");
   const windowsCard = windows
     ? `${bigButton(t, windows)}
-<p class="meta">${esc(versionLine(t, windows))}</p>
+<p class="meta">${esc(versionLine(lang, windows))}</p>
 <details class="all-files"><summary>${esc(t.allFiles)}</summary>
 ${fileList(lang, windows.files)}
 </details>`
     : `<p class="pending-title">${esc(t.notReleased)}</p>
 <p>${esc(t.pendingBody)}</p>
-<p><a class="arrow-link" href="${plannedHref(lang, releases)}">${esc(t.pendingPlanned)}</a></p>`;
+<p><a class="arrow-link" href="${plannedHref(lang, log)}">${esc(t.pendingPlanned)}</a></p>`;
   const install = windows
     ? `<div class="dl-block">
 <h3>${esc(t.installTitle)}</h3>
@@ -152,16 +256,11 @@ ${t.installSteps.map((step) => `<li>${esc(step)}</li>`).join("\n")}
 <p class="meta">${esc(t.unsigned)}</p>
 </div>`
     : "";
-  const linuxBlock = linux
-    ? `<h4>${esc(t.linux)}</h4>
-<p class="meta">${esc(versionLine(t, linux))}</p>
-${fileList(lang, linux.files)}`
-    : `<p>${esc(t.otherLinux)}</p>`;
   return `<section id="download" class="stage download" aria-labelledby="download-title">
+<div class="glow glow-low" aria-hidden="true"></div>
 <div class="wrap-wide">
 <h2 id="download-title">${esc(isRelease(windows) ? t.downloadTitleRelease : t.downloadTitle)}</h2>
-${isRelease(windows) ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}
-<div class="dl-grid">
+${isRelease(windows) ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}<div class="dl-grid">
 <div class="dl-card">
 <h3>${esc(t.windows)}</h3>
 ${windowsCard}
@@ -169,8 +268,15 @@ ${windowsCard}
 <div class="dl-side">
 ${install}<div class="dl-block">
 <h3>${esc(t.otherTitle)}</h3>
-${linuxBlock}
-<p>${esc(t.otherLater)}</p>
+<ul class="platforms">
+${platformList(lang, platforms)}
+</ul>
+</div>
+<div class="dl-block">
+<h3>${esc(t.techTitle)}</h3>
+<ul class="tech">
+${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
+</ul>
 </div>
 </div>
 </div>
@@ -178,13 +284,13 @@ ${linuxBlock}
 </section>`;
 }
 
-export function homePage(lang, { platforms, releases = [], assets }) {
+export function homePage(lang, { platforms, log = [], shield = null, assets }) {
   const t = COPY[lang];
   // Until Windows has a release build, the page is the beta's.
   const release = isRelease(platforms.find((p) => p.key === "windows"));
   const features = t.features
     .map(
-      (f) => `<article class="feature" id="${f.id}">
+      (f) => `<article class="feature" id="${f.id}" data-reveal>
 <div class="feature-text">
 <h3>${esc(f.title)}</h3>
 <p>${esc(f.body)}</p>
@@ -193,60 +299,60 @@ ${featurePicture(lang, f.id)}
 </article>`,
     )
     .join("\n");
-  const more = [...t.more, [t.updatesTitle, t.updatesBody]]
-    .map(([title, body]) => `<li><h3>${esc(title)}</h3><p>${esc(body)}</p></li>`)
-    .join("\n");
+  const more = t.more.map(([title, body]) => `<li data-reveal><h3>${esc(title)}</h3><p>${esc(body)}</p></li>`).join("\n");
   const body = `<section class="stage hero" aria-labelledby="hero-title">
+<div class="glow" aria-hidden="true"></div>
 <div class="wrap-wide hero-text">
 ${release ? "" : `<p class="channel">${esc(t.channel)}</p>\n`}<h1 id="hero-title">${esc(t.heroTitle)}</h1>
 <p class="lead">${esc(t.heroLead)}</p>
-${heroAction(lang, platforms, releases)}
+${heroAction(lang, platforms, log)}
 </div>
 <div class="wrap-wide hero-shot">
 ${heroPicture(lang)}
 </div>
 </section>
+${statsSection(lang, shield)}
 <section id="features" class="features" aria-labelledby="features-title">
 <div class="wrap-wide">
 <h2 id="features-title">${esc(t.featuresTitle)}</h2>
 ${features}
 </div>
 </section>
+${newsSection(lang, log)}
 <section class="more" aria-labelledby="more-title">
 <div class="wrap-wide">
 <h2 id="more-title">${esc(t.moreTitle)}</h2>
 <ul class="more-list">
 ${more}
 </ul>
-<p><a class="arrow-link" href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a></p>
 </div>
 </section>
-${downloadSection(lang, platforms, releases)}`;
+${downloadSection(lang, platforms, log)}`;
   const title = release ? t.titleRelease : t.title;
   return layout(lang, { title, description: t.description, path: "/", body, assets, wide: true });
-}
-
-function releaseMeta(lang, release) {
-  const t = COPY[lang];
-  return release.draft ? t.planned : fill(t.released, { date: release.date });
 }
 
 function updatedFrom(lang) {
   return `<p class="from" data-updated-from data-template="${esc(COPY[lang].updatedFrom)}" hidden></p>`;
 }
 
-export function logPage(lang, { releases, assets }) {
+function itemList(lang, entry) {
+  return `<ul class="items">\n${entryItems(lang, entry).map((item) => `<li>${esc(item)}</li>`).join("\n")}\n</ul>`;
+}
+
+export function logPage(lang, { log, assets }) {
   const t = COPY[lang];
-  const items = releases
-    .map(
-      (r) => `<li>
-<h2><a href="/${lang}/update-log/${r.version}/">${esc(fill(t.whatsNew, { version: r.version }))}</a></h2>
-<p class="meta">${esc(releaseMeta(lang, r))}</p>
-<p>${esc(r.summary[lang])}</p>
-</li>`,
-    )
+  const items = log
+    .map((entry) => {
+      const meta = releaseMeta(lang, entry);
+      return `<li>
+<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
+<h2><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: entry.version }))}</a></h2>
+${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}${itemList(lang, entry)}
+</li>`;
+    })
     .join("\n");
-  const empty = releases.some((r) => !r.draft) ? "" : `<p>${esc(t.logEmpty)}</p>\n`;
+  const empty = log.some((r) => !r.draft) ? "" : `<p>${esc(t.logEmpty)}</p>\n`;
   const body = `<h1>${esc(t.logTitle)}</h1>
 <p class="lead">${esc(t.logIntro)}</p>
 ${updatedFrom(lang)}
@@ -256,32 +362,27 @@ ${items}
   return layout(lang, { title: `${t.logTitle}: ${t.name}`, description: t.logIntro, path: "/update-log/", body, assets, script: true });
 }
 
-export function releasePage(lang, { release, assets }) {
+// One version's page. A version with a walkthrough (site/releases/) pages its
+// steps; any version lists what it brings and links its GitHub release.
+// `path` is where this copy is written; an alias points its canonical link at
+// the version's own page.
+export function releasePage(lang, { entry, assets, version = entry.version }) {
   const t = COPY[lang];
-  const heading = fill(t.whatsNew, { version: release.version });
-  const steps = release.steps
-    .map(
-      (s, i) => `<li class="step" id="step-${i + 1}">
+  const heading = fill(t.whatsNew, { version: entry.version });
+  const meta = releaseMeta(lang, entry);
+  const notice = entry.draft ? `<p class="notice">${esc(t.draftNotice)}</p>\n` : "";
+  const steps = entry.steps
+    ? `<section class="walkthrough" data-walkthrough data-step-of="${esc(t.stepOf)}" aria-label="${esc(heading)}">
+<ol class="steps">
+${entry.steps
+  .map(
+    (s, i) => `<li class="step" id="step-${i + 1}">
 <h2 tabindex="-1">${esc(s.title[lang])}</h2>
 <p>${esc(s.body[lang])}</p>
 <p class="meta">${esc(fill(t.where, { where: s.where[lang] }))}</p>
 </li>`,
-    )
-    .join("\n");
-  const notice = release.draft ? `<p class="notice">${esc(t.draftNotice)}</p>\n` : "";
-  const security = release.advisory
-    ? `<section aria-labelledby="security">
-<h2 id="security">${esc(t.securityTitle)}</h2>
-<p>${esc(fill(t.securityBody, { esr: release.esr }))} <a href="${esc(release.advisory)}">${esc(t.advisory)}</a></p>
-</section>\n`
-    : "";
-  const body = `${notice}<h1>${esc(heading)}</h1>
-<p class="meta">${esc(releaseMeta(lang, release))}</p>
-${updatedFrom(lang)}
-<p class="lead">${esc(release.summary[lang])}</p>
-<section class="walkthrough" data-walkthrough data-step-of="${esc(t.stepOf)}" aria-label="${esc(heading)}">
-<ol class="steps">
-${steps}
+  )
+  .join("\n")}
 </ol>
 <div class="controls" hidden>
 <button type="button" data-back>${esc(t.back)}</button>
@@ -289,12 +390,26 @@ ${steps}
 <button type="button" data-next>${esc(t.next)}</button>
 <button type="button" class="quiet" data-all>${esc(t.showAll)}</button>
 </div>
-</section>
-${security}<p><a href="/${lang}/update-log/">${esc(t.allVersions)}</a></p>`;
+</section>\n`
+    : "";
+  // GitHub notes list what changed; a walkthrough already does for its own.
+  const items = !entry.steps || entry.items ? `${itemList(lang, entry)}\n` : "";
+  const security = entry.draft
+    ? ""
+    : `<section aria-labelledby="security">
+<h2 id="security">${esc(t.securityTitle)}</h2>
+<p>${esc(fill(t.securityBody, { esr: entry.esr }))}${entry.advisory ? ` <a href="${esc(entry.advisory)}">${esc(t.advisory)}</a>` : ""}</p>
+</section>\n`;
+  const github = entry.url ? `<p><a class="arrow-link" href="${esc(entry.url)}">${esc(t.releaseFiles)}</a></p>\n` : "";
+  const body = `${notice}<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
+<h1>${esc(heading)}</h1>
+${updatedFrom(lang)}
+${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${items}${steps}${security}${github}<p><a href="/${lang}/update-log/">${esc(t.allVersions)}</a></p>`;
   return layout(lang, {
     title: `${heading}: ${t.name}`,
-    description: release.summary[lang],
-    path: `/update-log/${release.version}/`,
+    description: entry.summary?.[lang] ?? entryItems(lang, entry).join(" "),
+    path: `/update-log/${version}/`,
+    canonical: `/update-log/${entry.version}/`,
     body,
     assets,
     script: true,
@@ -335,17 +450,19 @@ export function notFoundPage({ assets }) {
   });
 }
 
-// / and /update-log/: route.js sends the reader on in their language
-// (?lang=, else the browser's); without script, a link in each language.
-export function routePage(kind, { releases, assets }) {
-  const log = kind === "update-log";
-  const versions = releases.map((r) => r.version).join(" ");
+// /, /update-log/ and /update-log/<version>/ (the address release.yml gives
+// the updater): route.js sends the reader on in their language (?lang=,
+// else the browser's); without script, a link in each language.
+export function routePage(kind, { versions = [], version = null, assets }) {
+  const log = kind !== "home";
+  const target = kind === "release" ? `update-log/${version}/` : log ? "update-log/" : "";
+  const data = kind === "release" ? ` data-releases="${esc(version)}"` : kind === "update-log" ? ` data-releases="${esc(versions.join(" "))}"` : "";
   return bilingualPage({
     assets,
-    attrs: ` data-route="${kind}"${log ? ` data-releases="${esc(versions)}"` : ""}`,
+    attrs: ` data-route="${kind}"${data}`,
     head: `<script type="module" src="${assets.route}"></script>\n`,
     title: (lang) => (log ? COPY[lang].logTitle : COPY[lang].name),
     block: (lang, t) => `<h1>${esc(log ? t.logTitle : t.name)}</h1>
-<p><a href="/${lang}/${log ? "update-log/" : ""}">${esc(log ? t.logTitle : t.home)}</a></p>`,
+<p><a href="/${lang}/${target}">${esc(log ? t.logTitle : t.home)}</a></p>`,
   });
 }

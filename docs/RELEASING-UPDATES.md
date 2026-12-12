@@ -186,7 +186,10 @@ version comes from `version.txt` (section 2), and GitHub makes the tag when a dr
    and `release/channels.json` (`scripts/make-update-xml.py write`), deletes the key file, and stages a draft
    prerelease `v153.9.0.1b1` with the installers, signed MARs, symbols, `channels.json` and `SHA256SUMS`.
 5. The update tests run (section 8): Linux and Windows on a beta.
-6. When they pass, publish the draft. The MAR addresses work from this moment.
+6. When they pass, edit the draft's notes: under `## English` and `## العربية`, one line per change users will notice
+   (the draft starts with the security line). Then publish it. The MAR addresses work from this moment, and
+   `deploy-site.yml` rebuilds the website: the download button, the version, the date and the update log take the
+   release and its notes from GitHub (`site/lib/github.mjs`); a notes file of the same number stops being "Planned".
 7. Open a pull request that copies the draft's `channels.json` over `updates/channels.json`. The review is the second
    sign-off. Merging it runs `publish-updates.yml`, which puts the new `beta-*.xml` files on the `updates` prerelease.
 8. After 48 hours with nothing wrong, run Release with channel `release` and repeat steps 4, 6 and 7. The release is

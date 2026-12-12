@@ -7,17 +7,23 @@
 //
 //   node site/build.mjs [out-dir]
 //
-// Pages: /ar/ and /en/ (with the download list from updates/channels.json),
-// /<lang>/update-log/ and one walkthrough per site/releases/<version>.json.
+// Pages: /ar/ and /en/, /<lang>/update-log/ and one page per version, from
+// data only (site/lib/pages.mjs): updates/channels.json and the notes in
+// site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
+// published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs)
+// and SShield's signed bundle (lib/shield.mjs). A failed releases request
+// stops the build; SShield's figures are left out instead.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
+import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { homePage, logPage, notFoundPage, releasePage, routePage } from "./lib/pages.mjs";
-import { loadReleases } from "./lib/releases.mjs";
+import { loadReleases, updateLog } from "./lib/releases.mjs";
+import { fetchShieldStats } from "./lib/shield.mjs";
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO = dirname(SITE_DIR);
@@ -97,6 +103,7 @@ function buildAssets(out) {
     icon,
     css: asset(out, "site.css", `${faces.join("\n")}\n\n${css}`),
     js: asset(out, "walkthrough.js", readFileSync(join(SITE_DIR, "assets/walkthrough.js"))),
+    motion: asset(out, "motion.js", readFileSync(join(SITE_DIR, "assets/motion.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
   };
 }
@@ -105,26 +112,46 @@ export function buildSite({
   out = join(SITE_DIR, "dist"),
   channels = JSON.parse(readFileSync(join(REPO, "updates/channels.json"), "utf8")),
   releases = loadReleases(join(SITE_DIR, "releases")),
+  published = [],
+  shield = null,
 } = {}) {
   rmSync(out, { recursive: true, force: true });
   const assets = buildAssets(out);
-  const platforms = releaseDownloads(channels);
+  const platforms = releaseDownloads(channels, published);
+  const log = updateLog(releases, published);
   for (const lang of LANGS) {
-    write(out, `${lang}/index.html`, homePage(lang, { platforms, releases, assets }));
-    write(out, `${lang}/update-log/index.html`, logPage(lang, { releases, assets }));
-    for (const release of releases) {
-      write(out, `${lang}/update-log/${release.version}/index.html`, releasePage(lang, { release, assets }));
+    write(out, `${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
+    write(out, `${lang}/update-log/index.html`, logPage(lang, { log, assets }));
+    for (const entry of log) {
+      for (const version of [entry.version, ...entry.aliases]) {
+        write(out, `${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }));
+      }
     }
   }
-  write(out, "index.html", routePage("home", { releases, assets }));
-  write(out, "update-log/index.html", routePage("update-log", { releases, assets }));
+  const versions = log.flatMap((entry) => [entry.version, ...entry.aliases]);
+  write(out, "index.html", routePage("home", { assets }));
+  write(out, "update-log/index.html", routePage("update-log", { versions, assets }));
+  for (const version of versions) write(out, `update-log/${version}/index.html`, routePage("release", { version, assets }));
   write(out, "404.html", notFoundPage({ assets }));
   write(out, "_headers", HEADERS);
   write(out, "robots.txt", "User-agent: *\nAllow: /\n");
   return out;
 }
 
+// The data a deploy reads from the network (SITE_LIVE_DATA=1); nothing for a
+// local build, which uses the repository's files only.
+export async function liveData(env = process.env) {
+  if (env.SITE_LIVE_DATA !== "1") return {};
+  const [published, shield] = await Promise.all([
+    fetchReleases({ repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN }),
+    fetchShieldStats({ repo: REPO }),
+  ]);
+  console.log(`${published.length} published releases; SShield figures ${shield ? "from bundle " + shield.issued : "left out"}`);
+  return { published, shield };
+}
+
 if (process.argv[1] && basename(process.argv[1]) === "build.mjs") {
-  const out = buildSite(process.argv[2] ? { out: process.argv[2] } : {});
+  const live = await liveData();
+  const out = buildSite({ ...live, ...(process.argv[2] ? { out: process.argv[2] } : {}) });
   console.log(`Built ${out}`);
 }
