@@ -19,15 +19,18 @@
  * frame, so a reader without motion sees the finished picture.
  *
  * The header, the home page's hero and download sections and the footer sit
- * on the stage: the deep violet of Sadim's private-window tile
- * (brand/sadim/sadim-tile-private.svg), always dark. Everything else follows
- * the reader's light or dark setting. Every text colour clears 4.5:1 on the
+ * on the stage. It follows the reader's light or dark setting like the rest
+ * of the page: in light, a pale violet morning sky with a warm light low on
+ * it; in dark, the deep violet of Sadim's private-window tile
+ * (brand/sadim/sadim-tile-private.svg). Every text colour clears 4.5:1 on the
  * surface it sits on, and the focus line 3:1:
- *   on the stage #2b203d: text #ececee 14.4, muted #c6bdd6 8.46,
+ *   on the light stage #f7f4fc: text #14151b 17.6, muted #545a67 6.55,
+ *     accent #6c4f98 6.17, focus #3a5a7a 6.75
+ *   on the dark stage #2b203d: text #ececee 14.4, muted #c6bdd6 8.46,
  *     accent #a795c1 5.60, focus #899caf 5.40
- *   on the stage card #35294a: text 11.36, muted 7.43, accent 4.92, focus 4.75
+ *   on the dark stage card #35294a: text 11.36, muted 7.43, accent 4.92, focus 4.75
  *   light page #ffffff: text #14151b, muted #5d6370 6.03, accent #6c4f98 6.54
- *   dark page #18191c: muted #a8adb6 7.80, accent #a795c1 6.46 */
+   dark page #18191c: muted #a8adb6 7.80, accent #a795c1 6.46 */
 
 :root {
   color-scheme: light dark;
@@ -44,10 +47,10 @@
   --text-muted: light-dark(#5d6370, #a8adb6);
   --line: light-dark(#e2e2e8, #2e2f35);
   --line-strong: light-dark(#6f7682, #7d8390);
-  --stage: #2b203d;
-  --stage-raised: #35294a;
-  --stage-muted: #c6bdd6;
-  --stage-line: rgb(255 255 255 / 0.16);
+  --stage: light-dark(#f7f4fc, #2b203d);
+  --stage-raised: light-dark(#ffffff, #35294a);
+  --stage-muted: light-dark(#545a67, #c6bdd6);
+  --stage-line: light-dark(rgb(20 21 27 / 0.12), rgb(255 255 255 / 0.16));
   --font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --space: 8px;
   --gutter: 24px;
@@ -85,7 +88,6 @@ body:lang(ar) {
 }
 
 .stage {
-  color-scheme: dark;
   background: var(--stage);
   color: var(--text);
   --text-muted: var(--stage-muted);
@@ -1041,6 +1043,7 @@ button:disabled {
 .dl-card {
   --text-muted: var(--stage-muted);
   padding: 32px;
+  border: 1px solid var(--stage-line);
   border-radius: 12px;
   background: var(--stage-raised);
 }
@@ -1273,22 +1276,23 @@ code {
    then the motion, then the narrow screens.
    ------------------------------------------------------------------------ */
 
-/* The stage's glow: two soft lights in Sadim's violet and steel. */
+/* The stage's glow: soft lights in Sadim's violet and steel, and in light a
+   warm one low on the sky, so the page reads as morning, not night. */
 .glow {
   position: absolute;
   z-index: -1;
   inset: -10%;
   pointer-events: none;
   background:
-    radial-gradient(52rem 30rem at 50% 22%, rgb(167 149 193 / 0.3), rgb(167 149 193 / 0) 70%),
-    radial-gradient(40rem 26rem at 88% 62%, rgb(137 156 175 / 0.22), rgb(137 156 175 / 0) 70%),
-    radial-gradient(36rem 24rem at 10% 70%, rgb(167 149 193 / 0.18), rgb(167 149 193 / 0) 70%);
+    radial-gradient(52rem 30rem at 50% 22%, light-dark(rgb(167 149 193 / 0.34), rgb(167 149 193 / 0.3)), transparent 70%),
+    radial-gradient(40rem 26rem at 88% 62%, light-dark(rgb(255 196 150 / 0.3), rgb(137 156 175 / 0.22)), transparent 70%),
+    radial-gradient(36rem 24rem at 10% 70%, light-dark(rgb(137 180 210 / 0.24), rgb(167 149 193 / 0.18)), transparent 70%);
 }
 
 .glow-low {
   background:
-    radial-gradient(44rem 28rem at 20% 90%, rgb(167 149 193 / 0.26), rgb(167 149 193 / 0) 70%),
-    radial-gradient(36rem 24rem at 85% 30%, rgb(137 156 175 / 0.18), rgb(137 156 175 / 0) 70%);
+    radial-gradient(44rem 28rem at 20% 90%, light-dark(rgb(255 196 150 / 0.3), rgb(167 149 193 / 0.26)), transparent 70%),
+    radial-gradient(36rem 24rem at 85% 30%, light-dark(rgb(167 149 193 / 0.3), rgb(137 156 175 / 0.18)), transparent 70%);
 }
 
 .hero h1 {
