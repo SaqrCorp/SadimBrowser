@@ -144,3 +144,44 @@
 .urlbarView-action-btn[data-action="sadim-sidebar-tabs"]:dir(rtl) > img {
   transform: scaleX(-1);
 }
+
+/*
+ * The address bar's search button menu (patches/0164-sadim-urlbar-default-engine.patch). The current default
+ * engine's row ends with a quiet "Default", in the secondary text colour and a smaller size, so the list still reads
+ * as engines to search with once. "Change default search engine" turns the same menu into the engines with a check
+ * at the end of the default's row, under a heading drawn as Firefox draws the menu's own; each engine keeps its icon
+ * at the start, as in the search view. Generated text is part of the row's name, so a screen reader hears "Default".
+ */
+.searchmode-switcher-panel-list {
+  > panel-item[sadim-default]::part(button)::after {
+    content: var(--sadim-default-marker);
+    flex: none;
+    align-self: center;
+    margin-inline-start: var(--space-large);
+    color: var(--text-color-deemphasized);
+    font-size: var(--font-size-small);
+  }
+
+  > .sadim-default-engine-item[checked]::part(button)::after {
+    content: "";
+    flex: none;
+    align-self: center;
+    inline-size: 16px;
+    block-size: 16px;
+    margin-inline-start: var(--space-large);
+    background: url("chrome://global/skin/icons/check.svg") center / 16px no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  /* A footer action, not an engine: no icon, its words in line with the engines' names. */
+  > .sadim-default-engine-change::part(button) {
+    background-image: none;
+  }
+
+  > .sadim-default-engine-heading {
+    color: var(--text-color-deemphasized);
+    padding: var(--panel-menuitem-padding);
+    margin: var(--panel-menuitem-margin);
+  }
+}

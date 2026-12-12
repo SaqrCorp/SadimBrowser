@@ -12,6 +12,10 @@
  * the picture is fetched at most once a day and kept in the profile, so opening a new tab sends nothing. The weather
  * is one request to Nour's GET /api/v1/here, only while a new tab is visible, cached 30 minutes in the profile, and
  * never in a private or Tor window (weatherPlan in SadimHomeRules.mjs). No geolocation, no other weather service.
+ *
+ * The search engine button at the start of the search box gets the visible engines, their icons (read on the device,
+ * never from the network: engineIconPlan) and the default; the page's pick becomes the default only when it names
+ * one of those engines, and every page hears of a change to the engines from the search service.
  */
 
 import {
@@ -21,7 +25,10 @@ import {
 import {
   LAYOUTS,
   SETTINGS,
+  engineById,
+  engineIconPlan,
   isCity,
+  isEngineIcon,
   isValidFirefoxSetting,
   isValidSetting,
   parseHere,
@@ -37,6 +44,7 @@ import {
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -65,6 +73,10 @@ const NEWS_MIN_INTERVAL = 30 * 60000;
 // After the browser starts, wait before the first daily fetch, so it never competes with the first window.
 const STARTUP_DELAY = 15000;
 const WALLPAPER_PREFIX = "sadim-daily-";
+// The search service's changes that alter the engine menu: the default, an engine added, removed or hidden in
+// Settings (engine-changed), or a new icon.
+const ENGINE_TOPIC = "browser-search-engine-modified";
+const ENGINE_CHANGES = ["engine-default", "engine-added", "engine-removed", "engine-changed", "engine-icon-changed"];
 
 /** A setting's value from its pref, or the default when the pref is missing or invalid. */
 function readSetting(name) {
@@ -109,7 +121,10 @@ export class SadimHomeFeed {
     this.newsFetchedAt = 0;
     this.cities = null;
     this.timer = null;
+    // Engine icons as data: URLs, by the URL the search service gave
+    this.icons = new Map();
     this.onPrefChange = this.onPrefChange.bind(this);
+    this.onEngineChange = this.onEngineChange.bind(this);
   }
 
   get userAgent() {
@@ -125,6 +140,7 @@ export class SadimHomeFeed {
     for (const pref of OBSERVED) {
       Services.prefs.addObserver(pref, this.onPrefChange);
     }
+    Services.obs.addObserver(this.onEngineChange, ENGINE_TOPIC);
     this.image = this.storedImage();
     this.timer = lazy.setTimeout(() => this.refresh(), STARTUP_DELAY);
   }
@@ -133,6 +149,7 @@ export class SadimHomeFeed {
     for (const pref of OBSERVED) {
       Services.prefs.removeObserver(pref, this.onPrefChange);
     }
+    Services.obs.removeObserver(this.onEngineChange, ENGINE_TOPIC);
     lazy.clearTimeout(this.timer);
   }
 
@@ -147,6 +164,75 @@ export class SadimHomeFeed {
       await this.refresh();
       this.broadcast();
     });
+  }
+
+  onEngineChange(subject, topic, data) {
+    if (!ENGINE_CHANGES.includes(data)) {
+      return;
+    }
+    if (data === "engine-icon-changed") {
+      this.icons.clear();
+    }
+    // Adding or removing engines sends several notices together; send one state after them.
+    if (this.enginesPending) {
+      return;
+    }
+    this.enginesPending = true;
+    Services.tm.dispatchToMainThread(() => {
+      this.enginesPending = false;
+      this.broadcast();
+    });
+  }
+
+  /** The visible engines with their icons, and the default's id; none when the search service cannot answer. */
+  async engines() {
+    try {
+      const [visible, current] = await Promise.all([lazy.SearchService.getVisibleEngines(), lazy.SearchService.getDefault()]);
+      const engines = await Promise.all(
+        visible.map(async engine => ({ id: engine.id, name: engine.name, icon: await this.engineIcon(engine) }))
+      );
+      return { engines, defaultId: engineById(engines, current?.id)?.id ?? null };
+    } catch (e) {
+      console.error("Sadim home: search engines", e);
+      return { engines: [], defaultId: null };
+    }
+  }
+
+  /** An engine's icon as a URL the new tab's CSP lets it load (engineIconPlan), or null for the search icon. */
+  async engineIcon(engine) {
+    let url;
+    try {
+      url = await engine.getIconURL(32);
+    } catch (e) {
+      return null;
+    }
+    const plan = engineIconPlan(url);
+    if (plan !== "read") {
+      return plan === "use" ? url : null;
+    }
+    if (!this.icons.has(url)) {
+      this.icons.set(url, this.readIcon(url));
+    }
+    return this.icons.get(url);
+  }
+
+  /** Reads an icon on the device (a blob: of the parent, an add-on's file) into a data: URL. Never the network. */
+  async readIcon(url) {
+    try {
+      const response = await fetch(url);
+      const type = response.headers.get("content-type") ?? "";
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (!isEngineIcon(type, bytes.length)) {
+        return null;
+      }
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 8192) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      return `data:${type.split(";")[0].trim()};base64,${btoa(binary)}`;
+    } catch (e) {
+      return null;
+    }
   }
 
   /**
@@ -208,6 +294,8 @@ export class SadimHomeFeed {
         weather: null,
         here: null,
         news: null,
+        engines: [],
+        defaultId: null,
       };
     }
     const as = name => `browser.newtabpage.activity-stream.${name}`;
@@ -228,6 +316,7 @@ export class SadimHomeFeed {
       weather: null,
       here: null,
       news: null,
+      ...(await this.engines()),
     };
     if (s.background === "daily") {
       out.image = this.image;
@@ -474,6 +563,24 @@ export class SadimHomeFeed {
         break;
       case "protections":
         action._target?.window?.openTrustedLinkIn("about:protections", "tab");
+        break;
+      case "engine": {
+        // Only an engine the search service lists as visible, by its id; the default changes as in Settings, Search.
+        if (this.isPrivate(action._target?.browser)) {
+          break;
+        }
+        const engine = engineById(await lazy.SearchService.getVisibleEngines(), action.data.id);
+        if (engine) {
+          await lazy.SearchService.setDefault(engine, lazy.SearchService.CHANGE_REASON.USER);
+        } else {
+          // The page showed its pick at once; put the real default back.
+          await this.broadcast();
+        }
+        break;
+      }
+      case "searchSettings":
+        // Settings, Search (about:preferences#search), in the tab already open on Settings if there is one.
+        action._target?.window?.openPreferences("paneSearch");
         break;
     }
   }

@@ -107,6 +107,10 @@ sadim-home-ramadan-description = Iftar and suhoor beside the clock during Ramada
 sadim-home-digits = Arabic-Indic digits
 sadim-home-digits-description = ١٢٣ in place of 123 on this page
 sadim-home-more-settings = More new tab settings
+# The search box's engine button and its menu. $engine (String) - the default search engine's name
+sadim-home-engine-button = Search engine: { $engine }
+sadim-home-engine-menu = Default search engine
+sadim-home-engine-settings = Search settings
 
 ## Settings, Home: the same switches as the customise panel.
 

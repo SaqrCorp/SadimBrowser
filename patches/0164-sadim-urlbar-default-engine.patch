@@ -1,0 +1,217 @@
+--- a/browser/components/urlbar/content/SearchModeSwitcher.mjs
++++ b/browser/components/urlbar/content/SearchModeSwitcher.mjs
+@@ -47,6 +47,15 @@
+ const DEFAULT_ENGINE_ICON =
+   "chrome://browser/skin/search-engine-placeholder@2x.png";
+ 
++// Sadim: the default engine picker's strings, from browser/sadim/features.ftl
++// (loaded as optional by SadimFeatures.sys.mjs), in English when a language
++// pack lacks them. Styles: chrome://browser/skin/sadim/features.css.
++const SADIM_DEFAULT_STRINGS = {
++  marker: ["sadim-default-engine-marker", "Default"],
++  change: ["sadim-default-engine-change", "Change default search engine"],
++  heading: ["sadim-default-engine-heading", "Default search engine"],
++};
++
+ /**
+  * Implements the SearchModeSwitcher in the urlbar.
+  */
+@@ -74,6 +83,9 @@
+   // Keep track of the currently selected engine when the user is cycling
+   // through them with Accel+Up/Down.
+   #selectedIndex = 0;
++  // Sadim: the picker's strings and what its view hid, to show again.
++  #sadimStrings = null;
++  #sadimHidden = [];
+ 
+   /**
+    * @param {UrlbarInput} input
+@@ -209,6 +221,7 @@
+       return;
+     }
+     if (event.type == "hidden") {
++      this.#sadimShowSearchView();
+       if (this.#input.document.activeElement == this.#button) {
+         // This moves the focus to the urlbar when the popup is closed.
+         this.#input.focus();
+@@ -313,6 +326,15 @@
+         this.#installOpenSearchEngine(engine);
+         break;
+       }
++      case "sadimchangedefault": {
++        this.#sadimShowDefaultView();
++        break;
++      }
++      case "sadimsetdefault": {
++        this.closePanel();
++        this.#sadimSetDefault(panelItem.dataset.engineId);
++        break;
++      }
+     }
+   }
+ 
+@@ -595,14 +617,25 @@
+     );
+ 
+     await this.#populateEngines();
++    let strings = await this.#sadimGetStrings();
++    let defaultEngine = this.#sadimDefaultEngine();
+     for (let engine of this.#engines) {
+       if (engine.source) {
+         footerSeparator.before(await this.#buildLocalSearchButton(engine));
+       } else if (engine.name) {
+         let menuitem = await this.#buildEngineSearchButton(engine);
++        if (engine.id == defaultEngine?.id) {
++          // Sadim: a quiet "Default" after the name (features.css).
++          menuitem.toggleAttribute("sadim-default", true);
++          menuitem.style.setProperty(
++            "--sadim-default-marker",
++            this.#sadimCSSString(strings.marker)
++          );
++        }
+         installedEngineSeparator.before(menuitem);
+       }
+     }
++    this.#sadimBuildChangeButton(strings.change);
+     this.#buildSettingsButton();
+ 
+     // Add engines that can be installed.
+@@ -686,6 +719,138 @@
+     this.#panelList.appendChild(menuitem);
+   }
+ 
++  /**
++   * Sadim: the default engine picker. "Change default search engine" turns
++   * this menu into the installed engines, the default one checked; picking one
++   * makes it the default and closes the menu, which shows its search view again
++   * when it hides. The button's icon follows through engine-default.
++   *
++   * @returns {Promise<{marker: string, change: string, heading: string}>}
++   */
++  async #sadimGetStrings() {
++    let keys = Object.keys(SADIM_DEFAULT_STRINGS);
++    let values = [];
++    try {
++      values = await this.#input.document.l10n.formatValues(
++        keys.map(key => ({ id: SADIM_DEFAULT_STRINGS[key][0] }))
++      );
++    } catch (ex) {
++      console.error(ex);
++    }
++    this.#sadimStrings = Object.fromEntries(
++      keys.map((key, i) => {
++        let [id, fallback] = SADIM_DEFAULT_STRINGS[key];
++        return [key, values?.[i] && values[i] != id ? values[i] : fallback];
++      })
++    );
++    return this.#sadimStrings;
++  }
++
++  /** The engine this window searches with: the private default in a private window when it is separate. */
++  #sadimDefaultEngine() {
++    return lazy.UrlbarSearchUtils.getDefaultEngine(
++      lazy.PrivateBrowsingUtils.isWindowPrivate(this.#input.window)
++    );
++  }
++
++  #sadimCSSString(text) {
++    return `"${String(text)
++      .replace(/["\\]/g, "\\$&")
++      .replace(/[\n\r\f]/g, " ")}"`;
++  }
++
++  #sadimBuildChangeButton(label) {
++    let menuitem = this.#createButton(undefined, label);
++    menuitem.classList.add("sadim-default-engine-change");
++    menuitem.setAttribute("closemenu", "none");
++    menuitem.dataset.action = "sadimchangedefault";
++    this.#addCommandListeners(menuitem);
++    this.#panelList.appendChild(menuitem);
++  }
++
++  async #sadimShowDefaultView() {
++    let list = this.#panelList;
++    let doc = this.#input.document;
++    let strings = this.#sadimStrings ?? (await this.#sadimGetStrings());
++    let current = this.#sadimDefaultEngine();
++    let items = [];
++    for (let engine of await lazy.SearchService.getVisibleEngines()) {
++      let item = this.#createButton(await engine.getIconURL(), engine.name);
++      item.classList.add("sadim-default-engine-item");
++      item.setAttribute("title", engine.name);
++      // checked before type, so the button's aria-checked is right at once.
++      item.toggleAttribute("checked", engine.id == current?.id);
++      item.setAttribute("type", "checkbox");
++      item.dataset.engineId = engine.id;
++      item.dataset.action = "sadimsetdefault";
++      this.#addCommandListeners(item);
++      items.push(item);
++    }
++    if (!list.open || list.querySelector(".sadim-default-engine-item")) {
++      return;
++    }
++    // The search view's items go (each opening builds them again), so no
++    // hidden item answers an access key; the rest is hidden until it closes.
++    for (let item of list.querySelectorAll("panel-item")) {
++      item.remove();
++    }
++    for (let node of list.children) {
++      if (!node.hidden) {
++        node.hidden = true;
++        this.#sadimHidden.push(node);
++      }
++    }
++    let heading = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
++    heading.id = `sadim-default-engine-heading-${this.#input.sapName}`;
++    heading.className = "sadim-default-engine-heading";
++    heading.setAttribute("role", "heading");
++    heading.textContent = strings.heading;
++    list.setAttribute("aria-labelledby", heading.id);
++    list.prepend(heading, ...items);
++    let focus = items.find(item => item.checked) ?? items[0];
++    if (focus) {
++      list.focusWalker.currentNode = focus;
++      focus.focus();
++    }
++  }
++
++  #sadimShowSearchView() {
++    let list = this.#panelList;
++    for (let node of list.querySelectorAll(
++      ".sadim-default-engine-heading, .sadim-default-engine-item"
++    )) {
++      node.remove();
++    }
++    for (let node of this.#sadimHidden) {
++      node.hidden = false;
++    }
++    this.#sadimHidden = [];
++    if (list.getAttribute("aria-labelledby")?.startsWith("sadim-")) {
++      list.removeAttribute("aria-labelledby");
++    }
++  }
++
++  async #sadimSetDefault(engineId) {
++    let engine = lazy.SearchService.getEngineById(engineId);
++    if (!engine) {
++      return;
++    }
++    let reason = lazy.SearchService.CHANGE_REASON.USER;
++    try {
++      if (
++        lazy.PrivateBrowsingUtils.isWindowPrivate(this.#input.window) &&
++        lazy.UrlbarSearchUtils.separatePrivateDefaultUIEnabled &&
++        lazy.UrlbarSearchUtils.separatePrivateDefault
++      ) {
++        await lazy.SearchService.setDefaultPrivate(engine, reason);
++      } else {
++        await lazy.SearchService.setDefault(engine, reason);
++      }
++    } catch (ex) {
++      console.error(ex);
++    }
++  }
++
+   async #buildEngineSearchButton(engine) {
+     let icon = await engine.getIconURL();
+     let menuitem = this.#createButton(icon, engine.name);

@@ -76,3 +76,14 @@ sadim-reader-published = Published { $date }
 #   $date (String): the date in the Gregorian calendar, for example "December 10, 2026".
 #   $hijri (String): the same date in the Hijri calendar, for example "Rajab 1, 1448 AH".
 sadim-reader-published-hijri = Published { $date }, { $hijri }
+
+## Address bar: the search button's menu, where the user picks an engine for
+## one search or changes the default engine
+## (patches/0164-sadim-urlbar-default-engine.patch).
+
+# Shown after the name of the engine that searches by default.
+sadim-default-engine-marker = Default
+# Near the end of the menu, above the settings item; it turns the menu into a list of engines to pick the default from.
+sadim-default-engine-change = Change default search engine
+# The heading of that list.
+sadim-default-engine-heading = Default search engine

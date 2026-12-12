@@ -81,7 +81,8 @@ is instant. Firefox's own motion stays where it follows this rule. The full tabl
 What Sadim's own code does now: on hover or focus a new tab shortcut only takes the hover colour, at once; its tile
 does not grow, lift or gain a shadow (Firefox's hover shadow and Nova growth are removed), and its menu button
 and pin appear at once instead of Firefox's delayed fade. The new tab's customise panel opens with a 150 ms opacity
-change and a 4 px move, only when reduced motion is off, and closes at once; nothing else on the new tab moves. The
+change and a 4 px move, only when reduced motion is off, and closes at once; the search box's engine menu opens and
+closes the same way; nothing else on the new tab moves. The
 Wasl panel has no motion (its loading icon is still, beside the words). Firefox's panels and menus open as Firefox opens them.
 
 ## Address bar
@@ -91,7 +92,9 @@ Wasl panel has no motion (its loading icon is still, beside the words). Firefox'
 - A connection problem is words ("Not secure", «غير آمن») beside an icon, never colour alone.
 - Suggestions: Firefox's order and rules (history and bookmarks on the device, then the engine's suggestions after
   the second character). The engine is Nour, so typed text goes to Saqr Tech's search, as it would to any default
-  engine; the switch is in Settings, Search. No trending searches in an empty address bar.
+  engine. The default engine changes in the address bar itself: the unified search button's menu marks the default
+  and ends with "Change default search engine", which turns the menu into the engine list with a check on the
+  default (`patches/0164`); Settings, Search has the same switch. No trending searches in an empty address bar.
 
 ## Wasl panel
 
@@ -158,6 +161,7 @@ the same spec:
 | Mark | On by default (`browser.newtabpage.activity-stream.hideLogo` false, "Sadim mark" in the panel). The plain one-colour mark (a mask of `sadim-mark-white.svg` painted in `--newtab-wordmark-color`): black on light, white on dark and on the picture; no tile, gradient or background; 64 px high, centred. The wordmark beside it in the same colour: "Sadim" in Sora SemiBold, «سديم» in IBM Plex Sans Arabic Bold until the owner draws an Arabic wordmark `[CONFIRM]`. The new tab's tab icon is the same plain mark (`patches/0153`) |
 | Greeting | "Good morning", "Good afternoon", "Good evening" by the hour («صباح الخير», «مساء الخير»), Firefox's heading font, white on the picture; hidden in private windows |
 | Search box | 584 px wide (`--sadim-search`), 52 px, fully round, page-raised fill, a 1 px line (`#e6e6e2` light, `#2e2f35` dark), no shadow. Focus: the line turns steel (`--sadim-focus`), still 1 px, no ring or glow |
+| Search engine button | Inside the search box at its inline start, where Firefox draws the engine's icon: the default engine's icon (20 px) and a 16 px chevron on a 32 px button with an 8 px radius, the hover tint on hover. It opens a menu under it (8 px radius, 1 px line, the page's surface, no shadow) titled "Default search engine": each visible engine with its icon, a check in the accent on the default, then "Search settings". Picking an engine makes it the default everywhere, as Settings, Search does. Arrow keys, Home, End and a first letter move as in a native menu; Escape closes it and returns focus to the button. Hidden in private and Tor windows. Icons reach the page only as `data:` images read by the parent, so the page asks the network for nothing (`homepage/lib/SadimHome.mjs`) |
 | Shortcut | 88 px wide. A 48 px circle (owner, 2026-12-11; it was a square at 8 px radius) on a flat tone (`#ebebe8` light, `#222328` dark): a bundled icon sits in it at 32 px, a small favicon at 24 px; a site with no icon shows its first letter as plain text, never a coloured disc. No border, no shadow, no growth on hover (`homepage/lib/home.css`) |
 | Label | Sora (IBM Plex Sans Arabic in Arabic), the primary text colour, one line, cut with an ellipsis |
 | Hover and focus | The whole shortcut takes a flat tint (`rgb(20 21 27 / 0.05)` light, `rgb(255 255 255 / 0.06)` dark) at 8 px; keyboard focus is a 1 px steel outline (`--sadim-focus`) | The concept's nebula photo is not shipped: its licence is unknown and this document allows no gradients.
