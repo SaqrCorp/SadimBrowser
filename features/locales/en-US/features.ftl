@@ -87,3 +87,62 @@ sadim-default-engine-marker = Default
 sadim-default-engine-change = Change default search engine
 # The heading of that list.
 sadim-default-engine-heading = Default search engine
+
+## Address bar: SShield's button at the end of the field, and the line under
+## the list that says what Enter does (SadimUrlbar.sys.mjs). The term
+## -sshield-brand is in browser/sadim/shield.ftl.
+
+# The SShield button's tooltip and its name for screen readers.
+# Variables:
+#   $count (Number): how many requests SShield stopped on this page.
+sadim-urlbar-shield =
+    .tooltiptext =
+        { $count ->
+            [0] { -sshield-brand } is on. Nothing stopped on this page yet
+            [one] { -sshield-brand } stopped { $count } request on this page
+           *[other] { -sshield-brand } stopped { $count } requests on this page
+        }
+    .aria-label =
+        { $count ->
+            [0] { -sshield-brand } is on. Nothing stopped on this page yet
+            [one] { -sshield-brand } stopped { $count } request on this page
+           *[other] { -sshield-brand } stopped { $count } requests on this page
+        }
+# The same button when SShield is turned off on this site.
+sadim-urlbar-shield-site-off =
+    .tooltiptext = { -sshield-brand } is off on this site
+    .aria-label = { -sshield-brand } is off on this site
+# The same button when SShield is turned off everywhere, or has no lists yet.
+sadim-urlbar-shield-off =
+    .tooltiptext = { -sshield-brand } is off
+    .aria-label = { -sshield-brand } is off
+# The word beside the shield while SShield is off. Keep it short.
+sadim-urlbar-shield-off-label =
+    .value = Off
+# The button's right-click menu. A checkbox: hides or shows the number beside the shield.
+sadim-urlbar-shield-show-count =
+    .label = Show the count
+sadim-urlbar-shield-settings =
+    .label = { -sshield-brand } settings
+
+## The line under the address bar's list. Keys keep their Latin names.
+
+sadim-urlbar-key-enter = Enter
+sadim-urlbar-key-alt-enter = Alt+Enter
+# Variables:
+#   $engine (String): the search engine's name, for example "Nour".
+sadim-urlbar-enter-search = Search with { $engine }
+# The chosen row picks an engine for the next search instead of searching now.
+# Variables:
+#   $engine (String): the search engine's name.
+sadim-urlbar-enter-search-mode = Search only with { $engine }
+# Variables:
+#   $host (String): the site the row opens, for example "example.com".
+sadim-urlbar-enter-visit = Open { $host }
+sadim-urlbar-enter-open = Open the page
+sadim-urlbar-enter-switch = Go to the open tab
+sadim-urlbar-enter-action = Run the action
+# After Alt+Enter: Enter with Alt opens the row in a new tab.
+sadim-urlbar-enter-newtab = New tab
+# After the ">" and F2 keys: both open the list of actions.
+sadim-urlbar-enter-actions = Actions

@@ -151,12 +151,12 @@ const ADDON_ICONS = ['arrow-up', 'file-text', 'info', 'loader', 'log-out', 'pape
  * None in the menu points a direction, so none mirrors. Sorted by name.
  */
 for (const name of [
-  'app-window', // Address bar action: end split view; main menu: New window
+  'app-window', // Address bar action: end split view; main menu: New window; address bar list: an open tab (urlbar.css)
   'book-open-text', // Address bar action: reader view
   'bookmark', // Main menu: Bookmarks
   'calendar-days', // Address bar action: Hijri date settings
   'circle-question-mark', // Main menu: Help
-  'clock', // Main menu: History
+  'clock', // Main menu: History; address bar list: a row from history (urlbar.css)
   'columns-2', // Address bar action: split view
   'copy-x', // Address bar action: close duplicate tabs
   'download', // Main menu: Downloads
@@ -167,6 +167,7 @@ for (const name of [
   'key-round', // Main menu: Passwords
   'languages', // Address bar action: translate this page; main menu: Translate page
   'layers', // Main menu: Tab groups
+  'lock-open', // Address bar: the site button on a page that is not secure (urlbar.css)
   'panel-left', // Address bar actions: tabs in the sidebar; mirrored right to left
   'panel-top', // Address bar action: tabs above the address bar
   'plus', // Main menu: New tab
@@ -177,8 +178,11 @@ for (const name of [
   'scan-search', // Address bar action: search open tabs
   'search', // Address bar action: search settings; main menu: Find in page
   'settings', // Main menu: Settings
-  'shield', // Address bar action: privacy settings
+  'shield', // Address bar action: privacy settings; the SShield button in the address bar (urlbar.css)
   'shield-half', // Address bar action: new Tor window
+  'shield-off', // Address bar: the SShield button while SShield is off for the site or everywhere (urlbar.css)
+  'sliders-horizontal', // Address bar: the site button (site details and permissions), in place of a lock (urlbar.css)
+  'star', // Address bar list: a bookmarked row (urlbar.css)
   'venetian-mask', // Main menu: New private window
   'wrench', // Main menu: More tools
 ]) {

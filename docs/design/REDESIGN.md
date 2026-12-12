@@ -164,3 +164,31 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 9. Round 3: the address bar, "the Sadim field" (2026-12-12)
+
+Owner decision: Sadim gets its own shapes and components where Firefox's do not serve it, starting with the address
+bar. Research, with every source and date: `docs/research/urlbar.md`.
+
+| Change | Why | Where |
+| --- | --- | --- |
+| The site button is Saqr Icons' sliders on a secure page and an open lock with "Not secure" in a capsule on one that is not | Only 11% read the lock right (Chromium, 2023); Firefox's shield with a check reads as "safe" (Mozilla Connect) | `urlbar.css` |
+| The SShield button at the end of the field: the shield and the page's count, nothing at 0, "99+" above 99, the struck shield and "Off" / «متوقف» when SShield is off on the site or everywhere, hidden off the web. A click opens the site panel under it; right click hides the count or opens SShield's settings | SShield is Sadim's own; Brave's badge rules, and its users asked to hide the count | `features/SadimUrlbar.sys.mjs`, `urlbar.css`, `patches/0165` |
+| The list: each favicon in a 28 px tile (8 px round), a glyph before the host for history (clock), bookmark (star) and open tab (window), the host muted, no dash between title and host, group labels named for their content at full contrast | Titles lead, hosts support (NN/g, Chromium guidelines); no dash anywhere in Sadim | `urlbar.css`, `l10n/*/browser/browser/browser.ftl` |
+| The first row shows the default engine's mark (Nour's by default) when it searches | Firefox shows a magnifier there; the mark says where the words go | `SadimUrlbar.sys.mjs` (`--sadim-engine-icon`) |
+| The Enter line under the list: what Enter does with the chosen row ("Search with Nour", "Open example.com", "Go to the open tab", "Run the action"), Alt+Enter for a new tab, and ">" or F2 for the actions | People press Enter on a completion they did not mean; the actions were hard to find | `SadimUrlbar.sys.mjs`, `urlbar.css` |
+| The field opens in place, without Firefox's scale animation; under the pointer at rest it takes the hover tone | A bar that jumps on open; a control should look like one before it is clicked | `urlbar.css` |
+| Words: "History, bookmarks and tabs", "Actions", "Go to open tab", "Not secure"; Arabic «ابحث في نور أو اكتب عنوانًا» | Labels say what is there; sentence case; Arabic in Sadim's own voice | `l10n/` overlays |
+
+How it was checked, on the Linux test build 153.9.0.1a0 repacked with these files, under Xvfb with openbox, in English
+and Arabic, light and dark: the count on a news page (8 requests stopped, matching SShield's record: 3 ads, 5
+trackers), 0 on example.com, Off after pausing SShield on the site; the site panel opening under the button; the
+menu; the results list with search, open tab, history and bookmark rows; F2 pressed as a real key opening the actions
+list; "Ask Wasl about this page" from that list opening Wasl in the sidebar; "Open a new Tor window" starting the
+separate Tor instance (its profile was created; the Tor network itself was not reached in the sandbox). Contrast,
+measured from the tokens: the count 12.9:1 (light) and 14.3:1 (dark) on its capsule, "Off" 5.34:1 and 8.58:1, hosts
+and group labels 6.85:1 and 7.80:1, keys 14.2:1 and 16.4:1. Motion: one 150 ms colour change on the button, none with
+reduced motion. Unit tests: `features/tests/urlbar.test.mjs`.
+
+Not done in this round: the list that opens when the empty field is clicked (top sites) still shows; the engine menu
+(`patches/0164`) cuts "Change default search engine" at its width.

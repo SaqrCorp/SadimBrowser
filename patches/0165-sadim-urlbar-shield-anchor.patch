@@ -1,0 +1,24 @@
+--- a/browser/base/content/browser-trustPanel.js
++++ b/browser/base/content/browser-trustPanel.js
+@@ -306,7 +306,9 @@
+     }
+   }
+ 
+-  async showPopup({ event, reason }) {
++  // Sadim: `anchor` opens the panel under another button, SShield's in the
++  // address bar (features/SadimUrlbar.sys.mjs; patches/README.md, 0165).
++  async showPopup({ event, reason, anchor = null }) {
+     this.#initializePopup();
+ 
+     // Kick off background determination of QWAC status.
+@@ -330,8 +332,8 @@
+ 
+     this.#openingReason = reason;
+ 
+-    PanelMultiView.openPopup(this.#popup, this.#anchor(), {
+-      position: "bottomleft topleft",
++    PanelMultiView.openPopup(this.#popup, anchor ?? this.#anchor(), {
++      position: anchor ? "bottomright topright" : "bottomleft topleft",
+       triggerEvent: event,
+     });
+ 

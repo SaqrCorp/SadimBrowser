@@ -16,6 +16,8 @@
  *   opens. Firefox does not use F2. about:keyboard lists only the keys
  *   Firefox names in CustomKeysParent.sys.mjs, so it does not offer F2 yet.
  *
+ * - the address bar's SShield button, Enter line and engine mark
+ *   (SadimUrlbar.sys.mjs);
  * - a check, when the address bar gets focus, of whether the page has selected
  *   text, so Wasl's selection actions show only then.
  *
@@ -30,6 +32,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   SadimQuickActions:
     "moz-src:///browser/components/sadimfeatures/SadimQuickActions.sys.mjs",
+  SadimUrlbar: "moz-src:///browser/components/sadimfeatures/SadimUrlbar.sys.mjs",
 });
 
 export const ACTIONS_KEY = "VK_F2";
@@ -49,6 +52,8 @@ export const SadimFeatures = {
     );
     // Actions offered by other features appear once their window hook exists.
     lazy.SadimQuickActions.refresh();
+    // The address bar's SShield button and the line under its list.
+    lazy.SadimUrlbar.init(win);
   },
 
   addKeys(win) {

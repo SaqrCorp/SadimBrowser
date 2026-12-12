@@ -12,6 +12,7 @@ MOZ_SRC_FILES += [
     "SadimDates.sys.mjs",
     "SadimFeatures.sys.mjs",
     "SadimQuickActions.sys.mjs",
+    "SadimUrlbar.sys.mjs",
 ]
 
 with Files("**"):

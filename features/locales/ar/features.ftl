@@ -83,3 +83,68 @@ sadim-default-engine-marker = الافتراضي
 sadim-default-engine-change = تغيير محرك البحث الافتراضي
 # عنوان تلك القائمة.
 sadim-default-engine-heading = اختر محرك البحث الافتراضي
+
+## شريط العنوان: زر SShield في آخر الحقل، والسطر أسفل القائمة الذي يقول ما
+## يفعله Enter (SadimUrlbar.sys.mjs). المصطلح -sshield-brand في
+## browser/sadim/shield.ftl، وفيه علامتا العزل.
+
+# تلميح زر SShield واسمه لقارئ الشاشة.
+# Variables:
+#   $count (Number): عدد الطلبات التي أوقفها SShield في هذه الصفحة.
+sadim-urlbar-shield =
+    .tooltiptext =
+        { $count ->
+            [zero] { -sshield-brand } يعمل، ولم يوقف شيئًا في هذه الصفحة بعد
+            [one] أوقف { -sshield-brand } طلبًا واحدًا في هذه الصفحة
+            [two] أوقف { -sshield-brand } طلبين في هذه الصفحة
+            [few] أوقف { -sshield-brand } { "\u2068" }{ $count }{ "\u2069" } طلبات في هذه الصفحة
+            [many] أوقف { -sshield-brand } { "\u2068" }{ $count }{ "\u2069" } طلبًا في هذه الصفحة
+           *[other] أوقف { -sshield-brand } { "\u2068" }{ $count }{ "\u2069" } طلب في هذه الصفحة
+        }
+    .aria-label =
+        { $count ->
+            [zero] { -sshield-brand } يعمل، ولم يوقف شيئًا في هذه الصفحة بعد
+            [one] أوقف { -sshield-brand } طلبًا واحدًا في هذه الصفحة
+            [two] أوقف { -sshield-brand } طلبين في هذه الصفحة
+            [few] أوقف { -sshield-brand } { "\u2068" }{ $count }{ "\u2069" } طلبات في هذه الصفحة
+            [many] أوقف { -sshield-brand } { "\u2068" }{ $count }{ "\u2069" } طلبًا في هذه الصفحة
+           *[other] أوقف { -sshield-brand } { "\u2068" }{ $count }{ "\u2069" } طلب في هذه الصفحة
+        }
+# الزر نفسه حين يكون SShield متوقفًا في هذا الموقع.
+sadim-urlbar-shield-site-off =
+    .tooltiptext = { -sshield-brand } متوقف في هذا الموقع
+    .aria-label = { -sshield-brand } متوقف في هذا الموقع
+# الزر نفسه حين يكون SShield متوقفًا في كل المواقع، أو بلا قوائم بعد.
+sadim-urlbar-shield-off =
+    .tooltiptext = { -sshield-brand } متوقف
+    .aria-label = { -sshield-brand } متوقف
+# الكلمة بجانب الدرع ما دام SShield متوقفًا. اجعلها قصيرة.
+sadim-urlbar-shield-off-label =
+    .value = متوقف
+# قائمة الزر عند النقر بالزر الأيمن. خانة اختيار تُخفي العدد بجانب الدرع أو تُظهره.
+sadim-urlbar-shield-show-count =
+    .label = اعرض العدد
+sadim-urlbar-shield-settings =
+    .label = إعدادات { -sshield-brand }
+
+## السطر أسفل قائمة شريط العنوان. تبقى أسماء المفاتيح بالحروف اللاتينية.
+
+sadim-urlbar-key-enter = Enter
+sadim-urlbar-key-alt-enter = Alt+Enter
+# Variables:
+#   $engine (String): اسم محرك البحث، مثل «نور».
+sadim-urlbar-enter-search = ابحث في { "\u2068" }{ $engine }{ "\u2069" }
+# الصف المختار يختار محركًا للبحث التالي بدل أن يبحث الآن.
+# Variables:
+#   $engine (String): اسم محرك البحث.
+sadim-urlbar-enter-search-mode = ابحث في { "\u2068" }{ $engine }{ "\u2069" } وحده
+# Variables:
+#   $host (String): الموقع الذي يفتحه الصف، مثل «example.com».
+sadim-urlbar-enter-visit = افتح { "\u2068" }{ $host }{ "\u2069" }
+sadim-urlbar-enter-open = افتح الصفحة
+sadim-urlbar-enter-switch = انتقل إلى التبويب المفتوح
+sadim-urlbar-enter-action = نفّذ الإجراء
+# بعد Alt+Enter: الضغط على Enter مع Alt يفتح الصف في تبويب جديد.
+sadim-urlbar-enter-newtab = تبويب جديد
+# بعد المفتاحين ">" وF2: كلاهما يفتح قائمة الإجراءات.
+sadim-urlbar-enter-actions = الإجراءات
