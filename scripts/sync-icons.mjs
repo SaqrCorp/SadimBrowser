@@ -178,13 +178,13 @@ for (const name of [
   'scan-search', // Address bar action: search open tabs
   'search', // Address bar action: search settings; main menu: Find in page
   'settings', // Main menu: Settings
-  'shield', // Address bar action: privacy settings; the SShield button in the address bar (urlbar.css)
+  'shield', // Address bar action: privacy settings
   'shield-half', // Address bar action: new Tor window
-  'shield-off', // Address bar: the SShield button while SShield is off for the site or everywhere (urlbar.css)
   'sliders-horizontal', // Address bar: the site button (site details and permissions), in place of a lock (urlbar.css)
   'star', // Address bar list: a bookmarked row (urlbar.css)
   'venetian-mask', // Main menu: New private window
   'wrench', // Main menu: More tools
+  'x', // Address bar list: remove a past search or a visited page from history (urlbar.css, patch 0166)
 ]) {
   ICONS[`${FEATURE_ICONS}/${name}.svg`] = name;
 }

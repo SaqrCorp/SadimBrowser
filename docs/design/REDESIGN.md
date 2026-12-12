@@ -173,7 +173,7 @@ bar. Research, with every source and date: `docs/research/urlbar.md`.
 | Change | Why | Where |
 | --- | --- | --- |
 | The site button is Saqr Icons' sliders on a secure page and an open lock with "Not secure" in a capsule on one that is not | Only 11% read the lock right (Chromium, 2023); Firefox's shield with a check reads as "safe" (Mozilla Connect) | `urlbar.css` |
-| The SShield button at the end of the field: the shield and the page's count, nothing at 0, "99+" above 99, the struck shield and "Off" / «متوقف» when SShield is off on the site or everywhere, hidden off the web. A click opens the site panel under it; right click hides the count or opens SShield's settings | SShield is Sadim's own; Brave's badge rules, and its users asked to hide the count | `features/SadimUrlbar.sys.mjs`, `urlbar.css`, `patches/0165` |
+| The SShield button at the end of the field: SShield's mark (section 10) and the page's count, nothing at 0, "99+" above 99, "Off" / «متوقف» when SShield is off on the site or everywhere, hidden off the web. A click opens the site panel under it; right click hides the count or opens SShield's settings | SShield is Sadim's own; Brave's badge rules, and its users asked to hide the count | `features/SadimUrlbar.sys.mjs`, `urlbar.css`, `patches/0165` |
 | The list: each favicon in a 28 px tile (8 px round), a glyph before the host for history (clock), bookmark (star) and open tab (window), the host muted, no dash between title and host, group labels named for their content at full contrast | Titles lead, hosts support (NN/g, Chromium guidelines); no dash anywhere in Sadim | `urlbar.css`, `l10n/*/browser/browser/browser.ftl` |
 | The first row shows the default engine's mark (Nour's by default) when it searches | Firefox shows a magnifier there; the mark says where the words go | `SadimUrlbar.sys.mjs` (`--sadim-engine-icon`) |
 | The Enter line under the list: what Enter does with the chosen row ("Search with Nour", "Open example.com", "Go to the open tab", "Run the action"), Alt+Enter for a new tab, and ">" or F2 for the actions | People press Enter on a completion they did not mean; the actions were hard to find | `SadimUrlbar.sys.mjs`, `urlbar.css` |
@@ -192,3 +192,19 @@ reduced motion. Unit tests: `features/tests/urlbar.test.mjs`.
 
 Not done in this round: the list that opens when the empty field is clicked (top sites) still shows; the engine menu
 (`patches/0164`) cuts "Change default search engine" at its width.
+
+## 10. Round 3, follow-up: SShield's mark and the remove button (2026-12-12)
+
+Owner request: the address bar uses SShield's own branding, and a past search can be removed from history with an
+"x".
+
+| Change | Why | Where |
+| --- | --- | --- |
+| The SShield button and the site panel's SShield heading show SShield's gold mark, copied unchanged from SaqrCorp/SShield-Extended `brand/sshield-icon.svg` at `5ece7f2`. It replaces Saqr Icons' shield and, when SShield is off, the struck shield: the mark may not be struck or greyed, so "Off" / «متوقف» carries that state | SShield is its own Saqr Tech product with its own mark; SShield's `TRADEMARK.md` says the logo files are used as they are. The owner's request overrides the "Sadim's colours only" rule for this mark, as for Wasl's (`.agents/memory/sshield-mark.md`) | `components/sadimshield/content/sshield-icon.svg`, `jar.mn`, `panel.js`, `panel.css`, `urlbar.css`, `tests/identity/test_identity.py` |
+| In light the mark sits on a 22 px ink disc (`--sadim-text`), the mark itself 16 px; in dark it stands alone | Measured: the gold is 1.44:1 on the light field, 1.68:1 on the deck, 1.85:1 on the page and 1.31:1 on the count's capsule, under the 3:1 a control's icon needs. On the ink it is 9.85:1, and the disc is 14.19:1 on the light field. In dark the gold is 10.45:1 on the field, 8.91:1 on the deck, 9.5:1 on the page, 9.15:1 on the capsule. SShield's own light logo pairs the same gold with ink | `urlbar.css`, `panel.css` |
+| A visible "x" at the inline end of every past search and visited page row in the list. It removes the search from search history or the page from browsing history, and the row goes while the list stays open. Shift+Delete and "Remove from history" in the row's menu still work. Not on bookmarks, open tabs, Nour's suggestions, actions or the first row. Named "Remove from search history" / «إزالة من سجل البحث» and "Remove from history" / «إزالة من سجل التصفح»; it mirrors in Arabic | Firefox's way (the row menu under the pointer, or Shift+Delete) is hidden; Chrome's address bar has a remove button on history suggestions | `patches/0166`, `urlbar.css`, Saqr Icons' `x`, `features/locales/*/features.ftl` |
+
+The "x" reuses Firefox's code: it is one more row button with the menu's own `dismiss` command, so the provider that
+made the row removes the entry (form history, recent searches, Places, input history). Saqr Icons' struck shield,
+which only the button used, is gone from `theme/`.
+

@@ -94,6 +94,17 @@ IBM Plex Sans Arabic, in `theme/toolkit/themes/shared/sadim/fonts/`, is a font, 
 The Sadim mark (`brand/sadim/`, `branding/sadim/`) and the Wasl mark are Saqr Tech brand marks and are not covered
 by these licences.
 
+## SShield's mark
+
+`components/sadimshield/content/sshield-icon.svg` is SShield's own mark, shown on the address bar's SShield button and
+before SShield's name in the site panel (owner, 2026-12-12). It is a byte for byte copy of `brand/sshield-icon.svg` in
+SaqrCorp/SShield-Extended at commit `5ece7f2020123b4f895d448b93a59e7cf3303a58` (SHA-256
+`332571859373de0d88ab89dac376042b8a2706fc916f2b9316582088c47c37b7`, checked by `tests/identity/test_identity.py`). It is
+a Saqr Tech brand mark, not covered by the icon licences above; SShield's `TRADEMARK.md` says its logo files are used
+as they are, so it is never redrawn or recoloured here. Where its gold is under 3:1 (the light theme), the CSS puts it
+on an ink disc instead. To update it, copy the file again from a newer SShield commit and change the hash and this
+paragraph together.
+
 ## Site icons on the new tab and in search
 
 `newtab/tippytop/` and `search/nour.svg` are not interface icons: they are sites' own marks, shown where Firefox shows

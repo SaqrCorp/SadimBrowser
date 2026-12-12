@@ -16,9 +16,25 @@
   margin-inline: var(--panel-menuitem-margin-inline);
   padding-inline: var(--panel-menuitem-padding-inline);
 
-  > .trustpanel-header {
-    margin: 0;
+  > #sadim-shield-heading {
+    gap: 8px;
+
+    > .trustpanel-header {
+      margin: 0;
+    }
   }
+}
+
+/* SShield's own mark before its name, as SShield publishes it (sshield-icon.svg, never recoloured: SShield's
+   TRADEMARK.md). In light it sits on an ink disc, as in the address bar (theme/.../sadim/urlbar.css): the gold is
+   under 3:1 on the light panel and 9.85:1 on the ink. */
+#sadim-shield-mark {
+  box-sizing: border-box;
+  inline-size: 22px;
+  block-size: 22px;
+  padding: 3px;
+  border-radius: 999px;
+  background-color: light-dark(var(--sadim-text), transparent);
 }
 
 :is(#sadim-shield-separator, #sadim-shield-section, #sadim-shield-actions)[hidden],

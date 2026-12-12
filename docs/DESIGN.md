@@ -97,11 +97,12 @@ Wasl panel has no motion (its loading icon is still, beside the words). Firefox'
   default (`patches/0164`); Settings, Search has the same switch. No trending searches in an empty address bar.
 - The site button is sliders on a secure page and an open lock with "Not secure" on one that is not; never a check
   mark, which reads as a verdict on the site.
-- SShield's button sits at the end of the field: the shield and how many requests it stopped on the page, no figures
-  at 0, "99+" above 99, "Off" when SShield is off. The count can be hidden from the button's menu. It opens the site
-  panel.
+- SShield's button sits at the end of the field: SShield's own gold mark, unchanged (on an ink disc in light, where
+  the gold alone is under 3:1), and how many requests it stopped on the page, no figures at 0, "99+" above 99, "Off"
+  when SShield is off. The count can be hidden from the button's menu. It opens the site panel.
 - Rows: the favicon in a 28 px tile, the title first, the host muted after a gap (no dash), a small glyph for where the
-  row comes from. Group labels name what is in the group.
+  row comes from. Group labels name what is in the group. A past search or a visited page has an "x" at its end that
+  removes it from history (`patches/0166`).
 - The line under the list says what Enter does with the chosen row, and that ">" or F2 open the actions.
 - The field opens in place; no animation grows it. Round 3 in `docs/design/REDESIGN.md`; research in
   `docs/research/urlbar.md`.

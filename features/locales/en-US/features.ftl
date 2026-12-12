@@ -146,3 +146,16 @@ sadim-urlbar-enter-action = Run the action
 sadim-urlbar-enter-newtab = New tab
 # After the ">" and F2 keys: both open the list of actions.
 sadim-urlbar-enter-actions = Actions
+
+## Address bar list: the button at the end of a past search or a visited page
+## (patches/0166-sadim-urlbar-remove-button.patch). Its tooltip and its name
+## for screen readers.
+
+# On a past search: removes the search from search history.
+sadim-urlbar-remove-search =
+    .title = Remove from search history
+    .aria-label = Remove from search history
+# On a visited page: removes the page from browsing history.
+sadim-urlbar-remove-page =
+    .title = Remove from history
+    .aria-label = Remove from history

@@ -10,7 +10,8 @@
  *
  * - The site button: Saqr Icons' sliders on a secure page, as Chrome's tune icon (only 11% of people read the lock
  *   right, blog.chromium.org, 2023-05), and an open lock with the words "Not secure" in a capsule on a page that is not.
- * - The SShield button at the inline end: the shield and the page's count in a neutral capsule, as Brave's badge.
+ * - The SShield button at the inline end: SShield's own gold mark (owner, 2026-12-12; the file is SShield's, unchanged)
+ *   and the page's count in a neutral capsule, as Brave's badge.
  * - The list: each favicon in a 28 px tile, a small glyph before the host saying where the row comes from (history,
  *   bookmark, open tab), the host muted rather than in the link colour, no dash between title and host, group labels
  *   in the muted colour at full opacity, and the line under the list.
@@ -52,7 +53,7 @@
   background-color: color-mix(in srgb, var(--sadim-frame) 70%, var(--sadim-hover));
 }
 
-/* SShield's button: the shield, and the count beside it in a neutral capsule once something is stopped. */
+/* SShield's button: SShield's mark, and the count beside it in a neutral capsule once something is stopped. */
 #sadim-shield-button {
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
@@ -64,11 +65,18 @@
   margin-inline-start: 2px;
   color: inherit;
 
+  /* The mark as SShield publishes it (components/sadimshield/content/sshield-icon.svg): never recoloured or
+     redrawn (SShield's TRADEMARK.md). Its gold is 10.45:1 on the dark field but 1.44:1 on the light one, under the
+     3:1 a control's icon needs, so in light it sits on an ink disc, as SShield's own light logo pairs the gold with
+     ink: gold on the disc 9.85:1, the disc on the light field 14.19:1. */
   > .urlbar-icon {
-    inline-size: 16px;
-    block-size: 16px;
-    padding: 0;
-    list-style-image: url(chrome://browser/skin/sadim/icons/shield.svg);
+    box-sizing: border-box;
+    inline-size: 22px;
+    block-size: 22px;
+    padding: 3px;
+    border-radius: 999px;
+    background-color: light-dark(var(--sadim-text), transparent);
+    list-style-image: url(chrome://browser/content/sadimshield/sshield-icon.svg);
   }
 
   > label {
@@ -94,14 +102,11 @@
     color: var(--sadim-text);
   }
 
-  /* Off: the struck shield and the word, in the muted colour (5.34:1 on the light field, 8.58:1 on the dark), no capsule. */
+  /* Off: the mark stays as it is (it may not be greyed or struck), and the word says Off, in the muted colour
+     (5.34:1 on the light field, 8.58:1 on the dark), no capsule. */
   &[state="off"] {
     padding-inline: 6px 8px;
     color: var(--sadim-text-muted);
-
-    > .urlbar-icon {
-      list-style-image: url(chrome://browser/skin/sadim/icons/shield-off.svg);
-    }
   }
 
   &:hover {
@@ -213,6 +218,23 @@
     color: var(--sadim-text-muted);
     opacity: 1;
     font-weight: var(--sadim-weight-medium);
+  }
+
+  /* The remove button at rest, in the muted colour (6.85:1 on the light list, 7.80:1 on the dark one). */
+  .urlbarView-row:not([selected]) > .urlbarView-row-buttons > .urlbarView-button-sadim-remove:not(:hover) {
+    color: var(--sadim-text-muted);
+  }
+}
+
+/* The remove button on a past search or a visited page (patches/0166-sadim-urlbar-remove-button.patch): Saqr Icons'
+   x at 16 px in Firefox's round row button, always shown rather than only under the pointer, at the row's inline end.
+   It removes the entry as the result menu's "Remove from history" does; Shift+Delete still works. */
+.urlbarView-button-sadim-remove {
+  background-image: url(chrome://browser/skin/sadim/icons/x.svg);
+  fill: currentColor;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 150ms ease-out, color 150ms ease-out;
   }
 }
 

@@ -51,6 +51,15 @@ WASL = [
     "newtab/tippytop/sites.json",
 ]
 
+# SShield keeps its own mark (owner, 2026-12-12): the address bar's SShield
+# button and the site panel's SShield section show SShield's gold mark, copied
+# unchanged from SaqrCorp/SShield-Extended brand/sshield-icon.svg at 5ece7f2
+# (SShield's TRADEMARK.md: its logo files are used as they are). Like Wasl's,
+# it is another Saqr Tech product's own look, not Sadim's.
+SSHIELD = ["components/sadimshield/content/sshield-icon.svg"]
+SSHIELD_MARK_SHA256 = "332571859373de0d88ab89dac376042b8a2706fc916f2b9316582088c47c37b7"
+SSHIELD_GOLD = (0xE5, 0xB9, 0x43)
+
 TEXT = {".css", ".svg", ".mjs", ".js", ".json", ".py", ".sh", ".xml", ".nsi", ".ftl", ".html", ".patch", ".mn", ".inc"}
 
 
@@ -60,7 +69,7 @@ def shipped_files():
         files = [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.is_file())
         for f in files:
             rel = f.relative_to(REPO).as_posix()
-            if f.suffix in TEXT and rel not in WASL and "/tests/" not in f"/{rel}":
+            if f.suffix in TEXT and rel not in WASL + SSHIELD and "/tests/" not in f"/{rel}":
                 yield rel, f
 
 
@@ -282,6 +291,32 @@ class NebulaHeader(unittest.TestCase):
     def test_menu_button_is_the_mark(self):
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertRegex(css, r"#PanelUI-menu-button \.toolbarbutton-icon \{\s*list-style-image: url\(\"chrome://global/skin/sadim/sadim-mark-auto\.svg\"\)")
+
+
+class SShieldMark(unittest.TestCase):
+    """SShield's mark is SShield's file, unchanged, and its gold stays in that file."""
+
+    def test_mark_is_sshields_file_unchanged(self):
+        import hashlib
+
+        data = (REPO / SSHIELD[0]).read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), SSHIELD_MARK_SHA256)
+
+    def test_gold_only_in_the_mark(self):
+        hits = [rel for rel, f in shipped_files() if re.search(r"e5b943", f.read_text(encoding="utf-8", errors="replace"), re.I)]
+        self.assertEqual(hits, [])
+
+    def test_mark_reads_on_light(self):
+        # In light the mark sits on an ink disc (--sadim-text): the gold alone is under 3:1 on the light field.
+        light_text, dark_text = token("--sadim-text")
+        light_frame, dark_frame = token("--sadim-frame")
+        self.assertLess(contrast(SSHIELD_GOLD, light_frame), 3)
+        self.assertGreaterEqual(contrast(SSHIELD_GOLD, light_text), 3)
+        self.assertGreaterEqual(contrast(light_text, light_frame), 3)
+        self.assertGreaterEqual(contrast(SSHIELD_GOLD, dark_frame), 3)
+        for rel in ("theme/browser/themes/shared/sadim/urlbar.css", "components/sadimshield/content/panel.css"):
+            css = (REPO / rel).read_text(encoding="utf-8")
+            self.assertIn("background-color: light-dark(var(--sadim-text), transparent);", css, rel)
 
 
 if __name__ == "__main__":

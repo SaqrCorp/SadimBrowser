@@ -148,3 +148,15 @@ sadim-urlbar-enter-action = نفّذ الإجراء
 sadim-urlbar-enter-newtab = تبويب جديد
 # بعد المفتاحين ">" وF2: كلاهما يفتح قائمة الإجراءات.
 sadim-urlbar-enter-actions = الإجراءات
+
+## قائمة شريط العنوان: الزر في آخر بحث سابق أو صفحة زرتها
+## (patches/0166-sadim-urlbar-remove-button.patch). تلميحه واسمه لقارئات الشاشة.
+
+# على بحث سابق: يزيل البحث من سجل البحث.
+sadim-urlbar-remove-search =
+    .title = إزالة من سجل البحث
+    .aria-label = إزالة من سجل البحث
+# على صفحة زرتها: يزيل الصفحة من سجل التصفح.
+sadim-urlbar-remove-page =
+    .title = إزالة من سجل التصفح
+    .aria-label = إزالة من سجل التصفح
