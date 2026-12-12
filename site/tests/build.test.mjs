@@ -109,8 +109,23 @@ test("every page exists in Arabic and English with its language and direction", 
       assert.match(html, /<link rel="alternate" hreflang="en" href="https:\/\/sadimbrowser\.sqr\.workers\.dev\/en\//, page);
     }
   }
-  assert.ok(site.list.includes("404.html"));
   assert.ok(site.list.includes("_headers"));
+});
+
+test("the missing page exists once per language and speaks only that language", () => {
+  const site = build("not-found");
+  assert.ok(!site.list.includes("404.html"));
+  for (const [lang, other] of [["ar", "en"], ["en", "ar"]]) {
+    const html = site.read(`${lang}/404.html`);
+    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.match(html, new RegExp(`<a href="/${lang}/">`));
+    assert.doesNotMatch(html, new RegExp(`lang="${other}"|href="/${other}/`));
+  }
+  assert.match(site.read("ar/404.html"), /الصفحة غير موجودة/);
+  assert.doesNotMatch(site.read("ar/404.html"), /Page not found/);
+  assert.match(site.read("en/404.html"), /Page not found/);
+  assert.doesNotMatch(site.read("en/404.html"), /الصفحة غير موجودة/);
 });
 
 test("the site loads nothing from another origin and has no inline script or style", () => {

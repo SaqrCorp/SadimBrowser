@@ -9,8 +9,11 @@
 // runs for the website only when no asset matches the path, and answers with
 // the 404 page.
 
-// site/dist/404.html; static assets serve it at /404 (html_handling
-// "auto-trailing-slash" redirects /404.html there).
+// site/dist/<lang>/404.html, one per language; static assets serve them at
+// /ar/404 and /en/404 (html_handling "auto-trailing-slash" drops the .html).
+const LANGS = ["ar", "en"];
+// As site/assets/route.js: English when nothing else decides.
+const DEFAULT_LANG = "en";
 // The site's _headers rules cover only responses served straight from the
 // assets, so the Worker sets them on the 404 page it returns.
 const PAGE_HEADERS = {
@@ -19,13 +22,34 @@ const PAGE_HEADERS = {
   "referrer-policy": "strict-origin-when-cross-origin",
   // A missing page stays missing; let browsers and Cloudflare keep the answer.
   "cache-control": "public, max-age=3600",
+  // A path with no language gets the page the browser's languages pick.
+  vary: "Accept-Language",
 };
+
+// The language of the missing page: the path's own (/ar/..., /en/..., the
+// language the reader is reading the site in), else the first of Arabic and
+// English in the browser's languages by weight, else English. Never both.
+export function pageLang(request) {
+  const first = new URL(request.url).pathname.split("/")[1];
+  if (LANGS.includes(first)) return first;
+  const asked = (request.headers.get("accept-language") ?? "")
+    .split(",")
+    .map((part, order) => {
+      const [tag = "", ...params] = part.trim().toLowerCase().split(";");
+      const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
+      const weight = q === undefined ? 1 : Number(q.slice(2));
+      return { lang: tag.split(/[-_]/)[0], weight: Number.isFinite(weight) ? weight : 0, order };
+    })
+    .filter((a) => a.weight > 0 && LANGS.includes(a.lang))
+    .sort((a, b) => b.weight - a.weight || a.order - b.order);
+  return asked[0]?.lang ?? DEFAULT_LANG;
+}
 
 export async function site(request, env) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed\n", { status: 405, headers: { allow: "GET, HEAD" } });
   }
-  const page = await env.ASSETS.fetch(new Request(new URL("/404", request.url)));
+  const page = await env.ASSETS.fetch(new Request(new URL(`/${pageLang(request)}/404`, request.url)));
   const headers = new Headers(page.headers);
   for (const [name, value] of Object.entries(PAGE_HEADERS)) headers.set(name, value);
   return new Response(request.method === "HEAD" ? null : page.body, { status: 404, headers });

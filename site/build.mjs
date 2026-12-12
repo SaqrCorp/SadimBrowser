@@ -124,6 +124,7 @@ export function buildSite({
   for (const lang of LANGS) {
     write(out, `${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
     write(out, `${lang}/update-log/index.html`, logPage(lang, { log, assets }));
+    write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
     for (const entry of log) {
       for (const version of [entry.version, ...entry.aliases]) {
         write(out, `${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }));
@@ -134,7 +135,6 @@ export function buildSite({
   write(out, "index.html", routePage("home", { assets }));
   write(out, "update-log/index.html", routePage("update-log", { versions, assets }));
   for (const version of versions) write(out, `update-log/${version}/index.html`, routePage("release", { version, assets }));
-  write(out, "404.html", notFoundPage({ assets }));
   write(out, "_headers", HEADERS);
   write(out, "robots.txt", "User-agent: *\nAllow: /\n");
   return out;
