@@ -165,6 +165,7 @@ for (const name of [
   'globe-lock', // Main menu: New Tor window
   'house', // Address bar action: home settings
   'key-round', // Main menu: Passwords
+  'keyboard', // First run: the Actions row, F2 (settings/firstrun.json)
   'languages', // Address bar action: translate this page; main menu: Translate page
   'layers', // Main menu: Tab groups
   'panel-left', // Address bar actions: tabs in the sidebar; mirrored right to left

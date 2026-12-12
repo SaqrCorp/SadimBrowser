@@ -3,31 +3,71 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # Sadim's first-run screens on about:welcome (settings/firstrun.json),
-# loaded by patches/0025-firstrun-strings.patch. [CONFIRM] native review.
+# loaded by patches/0025-firstrun-strings.patch. Written in Arabic, not
+# translated from ../../../../en-US/browser/browser/sadim/firstrun.ftl. Sadim
+# says «تبويب» for tab. SShield stays in Latin letters (owner, 2026-12-11).
+# [CONFIRM] native review.
 
-## Screen 1: language
+## On every screen
+
+sadim-firstrun-continue = تابِع
+sadim-firstrun-skip = تخطَّ
+sadim-firstrun-skip-setup = تخطَّ الإعداد
+sadim-firstrun-steps =
+    .aria-label = الخطوة { $current } من { $total }
+
+## Language
 
 sadim-firstrun-welcome-title = مرحبًا بك في { -brand-short-name }
 sadim-firstrun-welcome-subtitle = اختر لغة القوائم والصفحات. يمكنك تغييرها لاحقًا من الإعدادات.
 
-## Screen 2: tabs
+## Import from another browser
+
+sadim-firstrun-import-title = انقل علاماتك وكلمات السر
+sadim-firstrun-import-subtitle = اختر المتصفح وما تريد نقله منه. من Arc تنتقل مساحاتك وتبويباتك المثبتة أيضًا.
+
+## Tabs
 
 sadim-firstrun-tabs-title = أين تريد التبويبات؟
-sadim-firstrun-tabs-subtitle = يمكنك نقلها لاحقًا من الإعدادات.
-sadim-firstrun-tabs-side = على الجانب
+sadim-firstrun-tabs-subtitle = يمكنك التبديل في أي وقت من قائمة التبويب أو من الإعدادات.
 sadim-firstrun-tabs-top = في الأعلى
-sadim-firstrun-continue = تابِع
-sadim-firstrun-skip = تخطَّ
+sadim-firstrun-tabs-side = في شريط جانبي مع المساحات
 
-## Screen 3: default browser
+## SShield
+
+sadim-firstrun-shield-title = يحظر { -brand-short-name } الإعلانات وأدوات التتبع بـ SShield
+sadim-firstrun-shield-subtitle = ‏SShield مدمج في المتصفح ويعمل الآن، وينبّهك قبل أن يُفتح موقع خطر. اختر مقدار ما يحظره.
+sadim-firstrun-shield-standard = قياسي
+sadim-firstrun-shield-standard-body = الإعلانات وأدوات التتبع والمواقع الضارة. موصى به.
+sadim-firstrun-shield-strict = صارم
+sadim-firstrun-shield-strict-body = وأيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة. قد تتعطل بعض المواقع.
+
+## Default browser
 
 sadim-firstrun-default-title = أتريد أن يكون { -brand-short-name } متصفحك المبدئي؟
-sadim-firstrun-default-subtitle = ستُفتح في { -brand-short-name } الروابط التي تفتحها من التطبيقات الأخرى.
+sadim-firstrun-default-subtitle = ستُفتح في { -brand-short-name } الروابط التي تفتحها من التطبيقات الأخرى. لن يسألك { -brand-short-name } مرة أخرى.
 sadim-firstrun-default-button = اجعله المتصفح المبدئي
 sadim-firstrun-not-now = ليس الآن
 
-## Screen 4: ready
+## Ready
 
 sadim-firstrun-ready-title = { -brand-short-name } جاهز
-sadim-firstrun-ready-subtitle = وصل، المساعد، في الشريط الجانبي: اضغط Ctrl+Alt+W. لا يرى الصفحة إلا حين تسمح له بالتصفح. لا يرسل { -brand-short-name } أي بيانات عن الاستخدام.
+sadim-firstrun-ready-subtitle = لا يرسل { -brand-short-name } أي بيانات عن الاستخدام. أربعة أشياء لتجربتها:
+sadim-firstrun-ready-wasl = وصل، المساعد، في الشريط الجانبي
+sadim-firstrun-ready-wasl-how =
+    { PLATFORM() ->
+        [macos] اضغط Cmd+Option+W. لا يقرأ الصفحة إلا حين تسمح له.
+       *[other] اضغط Ctrl+Alt+W. لا يقرأ الصفحة إلا حين تسمح له.
+    }
+sadim-firstrun-ready-nour = ابحث بنور
+sadim-firstrun-ready-nour-how = اكتب في شريط العنوان. نور هو محرك البحث المبدئي.
+sadim-firstrun-ready-tor = نافذة خاصة عبر تور
+sadim-firstrun-ready-tor-how =
+    { PLATFORM() ->
+        [macos] اضغط Cmd+Option+N، أو افتحها من القائمة.
+       *[other] اضغط Alt+Shift+N، أو افتحها من القائمة.
+    }
+sadim-firstrun-ready-actions = الإجراءات
+sadim-firstrun-ready-actions-how = اضغط F2 للبحث في التبويبات والإعدادات والأدوات.
 sadim-firstrun-start = ابدأ التصفح
+sadim-firstrun-open-wasl = افتح وصل

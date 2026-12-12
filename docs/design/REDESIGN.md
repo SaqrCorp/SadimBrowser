@@ -164,3 +164,46 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 9. Round 3: first-run welcome (2026-12-12)
+
+The owner asked for a welcome that is Sadim's own: one decision per screen, every step skippable, nothing ticked for
+the user, import (with Arc), the tab layout, the default asked once, SShield and Wasl named plainly, and the last
+step landing on the new tab. The research behind each choice, with sources, is `docs/research/welcome.md`.
+
+| Screen | Shown when | What it does |
+| --- | --- | --- |
+| Language | No language chosen yet | Arabic or English; the choice switches the interface at once (`patches/0024`) |
+| Import | Firefox's embedded wizard is on | Firefox's import wizard, which lists Arc beside other browsers (`arcimport/`); Arc brings spaces, pinned tabs and tab groups |
+| Tabs | Always | At the top (the default) or in a sidebar with spaces; the choice applies at once |
+| SShield | SShield is on | Standard (the default) or Strict (`sadim.shield.level`, allowed by `patches/0024`) |
+| Default browser | Sadim is not the default | Make default or Not now, equal weight; the line says Sadim will not ask again (`browser.shell.checkDefaultBrowser` stays false) |
+| Ready | Always | Four things with the one way to reach each: Wasl (Ctrl+Alt+W), Nour, a private window with Tor (Alt+Shift+N; Cmd+Option+N on macOS), Actions (F2). Start browsing lands on the new tab; Open Wasl opens the Wasl sidebar there |
+
+Every screen but the last has Skip (the next step) and Skip setup (top corner, straight to the new tab). There are no
+checkboxes. The two single choices start on what a fresh profile already has, so Continue changes nothing the user
+did not pick. `tests/defaults` (`FirstRunWelcome`) checks all of this, that every string exists in both languages,
+and that the Tor line matches the key in `patches/0061`.
+
+The look ("the trail"):
+
+| Element | Shape |
+| --- | --- |
+| Page | The Nebula header turned into a page: the ground in the frame tone, the step on one panel in the page tone at 24 px (round 1 had no panel; a tone, not a card). No shadow, line or gradient |
+| Steps | Short strokes slanted like the mark's foot stroke: steel for done, violet for the step on screen, hollow for steps to come, so state reads by shape as well as colour. Mirrored right to left |
+| Mark | 48 px, never mirrored (Firefox mirrors its logo in right-to-left) |
+| Tab layouts | Two drawings in the Nebula tones (`settings/firstrun-art/`), inlined as data addresses by `scripts/apply.sh`; the sidebar drawing mirrors right to left |
+| Ready rows | Saqr Icons (`wasl`, `search`, `globe-lock`, `keyboard`, the last added to `scripts/sync-icons.mjs`) in the accent on its tint, in two columns, one on a narrow window |
+| Motion | None: Firefox redraws each step and `browser.aboutwelcome.transitions` stays off |
+
+Deliberate exception: inside Import, Firefox's wizard ticks the data types (for Arc: bookmarks and spaces) once the
+user has picked a browser. It is not a consent and nothing moves until the user presses Import,
+so it stays; unticking is one click per type.
+
+How it was checked: a Linux test build of this branch's sources, walked in English and Arabic, light and dark, every
+screen screenshotted (the PR has them). On the build: the Arc importer read a fixture profile (28 bookmarks, 5 spaces,
+7 pinned tabs, 7 tabs in 3 tab groups); picking the sidebar switched the window to vertical tabs with spaces; Strict
+set `sadim.shield.level` to `strict`; Start browsing landed on `about:home` with "Search with Nour"; Open Wasl opened
+the Wasl sidebar; Ctrl+Alt+W toggled it; F2 opened Actions; the Tor key in the build is Alt+Shift+N (the first draft
+said Ctrl+Alt+N, which is the macOS chord). Not checked here: the Tor window itself (no network in the sandbox to
+start tor), Set default on a desktop, Windows and macOS, and Arc on a real Arc profile.

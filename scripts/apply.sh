@@ -142,11 +142,18 @@ cp "$repo/settings/prefs.js" "$branding/pref/firefox-branding.js"
 
 echo "First run: settings/firstrun.json"
 # The first-run screens (about:welcome) as one preference string, appended to
-# the branding prefs. JSON that does not parse fails here.
-python3 - "$repo/settings/firstrun.json" >> "$branding/pref/firefox-branding.js" <<'EOF'
-import json, sys
-screens = json.load(open(sys.argv[1], encoding="utf-8"))
+# the branding prefs. JSON that does not parse fails here. Round 3 (docs/design/REDESIGN.md): each
+# "sadim-art:<name>.svg" address becomes the SVG in settings/firstrun-art/ as a data: address, which
+# about:welcome's img-src allows, so the art needs no jar manifest line; a name with no file fails here.
+python3 - "$repo/settings/firstrun.json" "$repo/settings/firstrun-art" >> "$branding/pref/firefox-branding.js" <<'EOF'
+import json, re, sys, urllib.parse
+from pathlib import Path
+screens = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 value = json.dumps(screens, ensure_ascii=True, separators=(",", ":"))
+def art(m):
+    svg = re.sub(r"<!--.*?-->\s*", "", (Path(sys.argv[2]) / m.group(1)).read_text(encoding="utf-8"), flags=re.S)
+    return json.dumps("data:image/svg+xml," + urllib.parse.quote(" ".join(svg.split()), safe=" =:/;,"))[1:-1]
+value = re.sub(r"sadim-art:([a-z0-9-]+\.svg)", art, value)
 print()
 print("// Sadim's first-run screens, from settings/firstrun.json (scripts/apply.sh).")
 print(f"pref(\"browser.aboutwelcome.screens\", {json.dumps(value)});")

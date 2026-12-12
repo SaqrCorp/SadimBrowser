@@ -11,6 +11,9 @@
       "subtitle": {
         "string_id": "sadim-firstrun-welcome-subtitle"
       },
+      "steps_indicator": {
+        "string_id": "sadim-firstrun-steps"
+      },
       "tiles": [
         {
           "type": "single-select",
@@ -78,6 +81,14 @@
           "string_id": "sadim-firstrun-skip"
         },
         "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button_top": {
+        "label": {
+          "string_id": "sadim-firstrun-skip-setup"
+        },
+        "action": {
           "dismiss": true
         }
       }
@@ -94,6 +105,9 @@
       },
       "subtitle": {
         "string_id": "sadim-firstrun-welcome-subtitle"
+      },
+      "steps_indicator": {
+        "string_id": "sadim-firstrun-steps"
       },
       "tiles": [
         {
@@ -162,6 +176,58 @@
           "string_id": "sadim-firstrun-skip"
         },
         "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button_top": {
+        "label": {
+          "string_id": "sadim-firstrun-skip-setup"
+        },
+        "action": {
+          "dismiss": true
+        }
+      }
+    }
+  },
+  {
+    "id": "SADIM_FIRSTRUN_IMPORT",
+    "targeting": "useEmbeddedMigrationWizard",
+    "content": {
+      "position": "center",
+      "logo": {},
+      "title": {
+        "string_id": "sadim-firstrun-import-title"
+      },
+      "subtitle": {
+        "string_id": "sadim-firstrun-import-subtitle"
+      },
+      "steps_indicator": {
+        "string_id": "sadim-firstrun-steps"
+      },
+      "tiles": {
+        "type": "migration-wizard"
+      },
+      "migrate_start": {
+        "action": {}
+      },
+      "migrate_close": {
+        "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-skip"
+        },
+        "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button_top": {
+        "label": {
+          "string_id": "sadim-firstrun-skip-setup"
+        },
+        "action": {
           "dismiss": true
         }
       }
@@ -178,6 +244,9 @@
       "subtitle": {
         "string_id": "sadim-firstrun-tabs-subtitle"
       },
+      "steps_indicator": {
+        "string_id": "sadim-firstrun-steps"
+      },
       "tiles": [
         {
           "type": "single-select",
@@ -188,14 +257,10 @@
               "label": {
                 "string_id": "sadim-firstrun-tabs-top"
               },
-              "style": {
-                "width": "128px",
-                "paddingBlock": "12px 4px"
-              },
               "icon": {
-                "background": "center / contain no-repeat url('chrome://browser/content/preferences/browser-layout-horizontal.svg')",
-                "width": "81px",
-                "height": "63px"
+                "background": "center / contain no-repeat url('sadim-art:layout-top.svg')",
+                "width": "112px",
+                "height": "80px"
               },
               "action": {
                 "type": "SET_PREF",
@@ -212,14 +277,10 @@
               "label": {
                 "string_id": "sadim-firstrun-tabs-side"
               },
-              "style": {
-                "width": "128px",
-                "paddingBlock": "12px 4px"
-              },
               "icon": {
-                "background": "center / contain no-repeat url('chrome://browser/content/preferences/browser-layout-vertical.svg')",
-                "width": "81px",
-                "height": "63px"
+                "background": "center / contain no-repeat url('sadim-art:layout-side.svg')",
+                "width": "112px",
+                "height": "80px"
               },
               "action": {
                 "type": "SET_PREF",
@@ -247,6 +308,107 @@
           "string_id": "sadim-firstrun-skip"
         },
         "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button_top": {
+        "label": {
+          "string_id": "sadim-firstrun-skip-setup"
+        },
+        "action": {
+          "dismiss": true
+        }
+      }
+    }
+  },
+  {
+    "id": "SADIM_FIRSTRUN_SHIELD",
+    "targeting": "'sadim.shield.enabled'|preferenceValue",
+    "content": {
+      "position": "center",
+      "logo": {},
+      "title": {
+        "string_id": "sadim-firstrun-shield-title"
+      },
+      "subtitle": {
+        "string_id": "sadim-firstrun-shield-subtitle"
+      },
+      "steps_indicator": {
+        "string_id": "sadim-firstrun-steps"
+      },
+      "tiles": [
+        {
+          "type": "single-select",
+          "selected": "standard",
+          "data": [
+            {
+              "id": "standard",
+              "label": {
+                "string_id": "sadim-firstrun-shield-standard"
+              },
+              "body": {
+                "string_id": "sadim-firstrun-shield-standard-body"
+              },
+              "icon": {
+                "width": "0px",
+                "height": "0px"
+              },
+              "action": {
+                "type": "SET_PREF",
+                "data": {
+                  "pref": {
+                    "name": "sadim.shield.level",
+                    "value": "standard"
+                  }
+                }
+              }
+            },
+            {
+              "id": "strict",
+              "label": {
+                "string_id": "sadim-firstrun-shield-strict"
+              },
+              "body": {
+                "string_id": "sadim-firstrun-shield-strict-body"
+              },
+              "icon": {
+                "width": "0px",
+                "height": "0px"
+              },
+              "action": {
+                "type": "SET_PREF",
+                "data": {
+                  "pref": {
+                    "name": "sadim.shield.level",
+                    "value": "strict"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "primary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-continue"
+        },
+        "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-skip"
+        },
+        "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button_top": {
+        "label": {
+          "string_id": "sadim-firstrun-skip-setup"
+        },
+        "action": {
           "dismiss": true
         }
       }
@@ -264,6 +426,9 @@
       "subtitle": {
         "string_id": "sadim-firstrun-default-subtitle"
       },
+      "steps_indicator": {
+        "string_id": "sadim-firstrun-steps"
+      },
       "primary_button": {
         "label": {
           "string_id": "sadim-firstrun-default-button"
@@ -280,6 +445,14 @@
         "action": {
           "navigate": true
         }
+      },
+      "secondary_button_top": {
+        "label": {
+          "string_id": "sadim-firstrun-skip-setup"
+        },
+        "action": {
+          "dismiss": true
+        }
       }
     }
   },
@@ -294,11 +467,77 @@
       "subtitle": {
         "string_id": "sadim-firstrun-ready-subtitle"
       },
+      "steps_indicator": {
+        "string_id": "sadim-firstrun-steps"
+      },
+      "tiles": [
+        {
+          "type": "confirmation-checklist",
+          "data": {
+            "items": [
+              {
+                "icon": {
+                  "background": "var(--sadim-selected) url('chrome://browser/skin/sadim/wasl.svg') center / 20px no-repeat"
+                },
+                "text": {
+                  "string_id": "sadim-firstrun-ready-wasl"
+                },
+                "subtext": {
+                  "string_id": "sadim-firstrun-ready-wasl-how"
+                }
+              },
+              {
+                "icon": {
+                  "background": "var(--sadim-selected) url('chrome://browser/skin/sadim/icons/search.svg') center / 20px no-repeat"
+                },
+                "text": {
+                  "string_id": "sadim-firstrun-ready-nour"
+                },
+                "subtext": {
+                  "string_id": "sadim-firstrun-ready-nour-how"
+                }
+              },
+              {
+                "icon": {
+                  "background": "var(--sadim-selected) url('chrome://browser/skin/sadim/icons/globe-lock.svg') center / 20px no-repeat"
+                },
+                "text": {
+                  "string_id": "sadim-firstrun-ready-tor"
+                },
+                "subtext": {
+                  "string_id": "sadim-firstrun-ready-tor-how"
+                }
+              },
+              {
+                "icon": {
+                  "background": "var(--sadim-selected) url('chrome://browser/skin/sadim/icons/keyboard.svg') center / 20px no-repeat"
+                },
+                "text": {
+                  "string_id": "sadim-firstrun-ready-actions"
+                },
+                "subtext": {
+                  "string_id": "sadim-firstrun-ready-actions-how"
+                }
+              }
+            ]
+          }
+        }
+      ],
       "primary_button": {
         "label": {
           "string_id": "sadim-firstrun-start"
         },
         "action": {
+          "dismiss": true
+        }
+      },
+      "secondary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-open-wasl"
+        },
+        "action": {
+          "type": "OPEN_SIDEBAR",
+          "data": "wasl_sadim-sidebar-action",
           "dismiss": true
         }
       }

@@ -1,0 +1,22 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- First run, tab layout: tabs at the top, drawn in Sadim's own shapes (docs/design/REDESIGN.md, round 3). The
+     Nebula header's three tones from tokens.css: the frame behind the tabs, the deck (the chosen tab joined to the
+     toolbar, its top corners round) and the page as a rounded panel. The chosen tab's dot is the mark's violet.
+     scripts/apply.sh inlines this file as a data: address into the first-run screens. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 68">
+  <style>
+    .frame { fill: #e3e2ec } .deck { fill: #f4f3f8 } .page { fill: #ffffff } .ink { fill: #535b68; fill-opacity: 0.45 } .mark { fill: #6c4f98 }
+    @media (prefers-color-scheme: dark) { .frame { fill: #0d0d16 } .deck { fill: #1e1e2a } .page { fill: #18191c } .ink { fill: #a8adb6 } .mark { fill: #a795c1 } }
+  </style>
+  <rect class="frame" width="96" height="68" rx="8" />
+  <path class="deck" d="M6 15V8a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v7z" />
+  <circle class="mark" cx="11.5" cy="9.5" r="1.75" />
+  <rect class="ink" x="15" y="8.5" width="15" height="2" rx="1" />
+  <rect class="ink" x="42" y="8.5" width="14" height="2" rx="1" />
+  <rect class="ink" x="62" y="8.5" width="12" height="2" rx="1" />
+  <path class="deck" d="M0 15h96v45a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" />
+  <rect class="frame" x="22" y="18" width="52" height="6" rx="3" />
+  <rect class="page" x="4" y="27" width="88" height="37" rx="5" />
+</svg>
