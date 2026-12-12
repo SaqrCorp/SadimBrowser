@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { brands } from "../src/data.mjs";
 import { QUEUE } from "../src/limits.mjs";
 import { parseCandidates } from "../src/candidates.mjs";
-import { chunks, ctItems, feedItems, main } from "../tools/feed.mjs";
+import { chunks, ctItems, feedItems, healthProblem, main, restingLogs, sampleSize } from "../tools/feed.mjs";
 import { NOW } from "./helpers.mjs";
 
 test("certificate names become candidates: look-alikes only, the best first, capped", () => {
@@ -27,7 +27,7 @@ test("certificate names become candidates: look-alikes only, the best first, cap
   assert.equal(ctItems(names.concat(names), brands.brands, 0).length, 0);
 });
 
-test("a feed of new hosts is taken in order, a feed of all active hosts only as a small cross-check", () => {
+test("a feed of new hosts is taken in order, a feed of all active hosts only as a cross-check", () => {
   const entries = Array.from({ length: 500 }, (_, i) => ({ host: `site${i}.example`, url: `https://site${i}.example/` }));
   const fresh = feedItems(entries, "phishing-database-new", NOW);
   assert.equal(fresh.length, 40);
@@ -37,6 +37,30 @@ test("a feed of new hosts is taken in order, a feed of all active hosts only as 
   assert.deepEqual(a, feedItems(entries, "phishing-database", NOW + 60_000), "the same within the hour");
   assert.ok(a.every(i => i.source == "feed:phishing-database" && i.score == 0));
   assert.notDeepEqual(a, feedItems(entries, "phishing-database", NOW + 3 * 3_600_000));
+  assert.equal(feedItems(entries, "phishing-database", NOW, 30).length, 30);
+});
+
+test("the cross-check grows with the room in the queue, within bounds", () => {
+  assert.equal(sampleSize(0, 10), 60, "an empty queue takes the most");
+  assert.equal(sampleSize(170, 10), 20);
+  assert.equal(sampleSize(500, 0), 5, "a full queue still cross-checks a few");
+  assert.equal(sampleSize(undefined, 0), 5, "no status: the old small sample");
+});
+
+test("a log that answered 429 rests until its time is up", () => {
+  const resting = restingLogs({ "https://a.example/": NOW + 1, "https://b.example/": NOW - 1 }, NOW);
+  assert.deepEqual([...resting], ["https://a.example/"]);
+  assert.equal(restingLogs(undefined, NOW).size, 0);
+});
+
+test("the job fails when the Worker stopped running or its runs fail", () => {
+  const at = new Date(NOW - 3_600_000).toISOString();
+  assert.equal(healthProblem({ lastRun: { at, outcome: "ok" } }, NOW), null);
+  assert.equal(healthProblem({ lastRun: { at, outcome: "nothing-to-visit" } }, NOW), null);
+  assert.match(healthProblem({ lastRun: { at, outcome: "browser-failed", message: "500" } }, NOW), /failed: browser-failed \(500\)/);
+  assert.match(healthProblem({ lastRun: { at: new Date(NOW - 9 * 3_600_000).toISOString(), outcome: "ok" } }, NOW), /9 hours ago/);
+  assert.match(healthProblem({ lastRun: null }, NOW), /never finished/);
+  assert.match(healthProblem(null, NOW), /did not answer/);
 });
 
 test("pushes are cut to the Worker's limits", () => {

@@ -14,7 +14,7 @@ rest of the bundle, as it does for every other list.
 flowchart LR
   A[feed job on GitHub: CT look-alikes, new phishing hosts] -->|POST /candidates| Q[(D1 queue)]
   R[report page: POST /report] -->|dangerous: priority 800| Q
-  C[cron, every 4 hours] --> Q
+  C[cron, every 2 hours] --> Q
   Q --> P[plain HTTP check: does it answer?]
   P --> B[Browser Run: one browser script, judged inside]
   B --> L[two checks 30 minutes apart, from two runs]

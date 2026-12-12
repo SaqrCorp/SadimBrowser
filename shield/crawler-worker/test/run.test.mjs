@@ -138,6 +138,32 @@ test("repeated browser failures back the crawler off", async () => {
   const next = await runOnce({ db, browser: broken, now: now - 4 * HOUR, fetchImpl: alive(), runId: "rx" });
   assert.equal(next.outcome, "backoff");
   assert.equal(broken.calls.length, RUN.failuresBeforeBackoff);
+  assert.equal(JSON.parse(db.one("SELECT value FROM meta WHERE key = 'last_run'").value).outcome, "backoff", "/status shows why nothing ran");
+});
+
+test("a host that keeps failing in the browser leaves the queue after its last try", async () => {
+  const db = makeDb();
+  await seed(db, ["crashes.example"]);
+  const broken = fakeBrowser(() => new Response("boom", { status: 500 }));
+  let now = NOW;
+  for (let i = 0; i < RUN.attemptsMax; i++) {
+    db.sqlite.prepare("DELETE FROM meta WHERE key IN ('failures', 'backoff_until')").run();
+    assert.equal((await runOnce({ db, browser: broken, now, fetchImpl: alive(), runId: `r${i}` })).outcome, "browser-failed");
+    now += 5 * HOUR;
+  }
+  assert.equal(db.one("SELECT COUNT(*) AS n FROM queue").n, 0);
+});
+
+test("a quiet notice survives a later visit that changes nothing", async () => {
+  const db = makeDb();
+  await seed(db, ["odd.example"]);
+  const suspicious = fakeBrowser(code => ({ results: targetsOf(code).map(t => result(t.host, "suspicious", { score: 40 })), usedMs: 5_000 }));
+  await runOnce({ db, browser: suspicious, now: NOW, fetchImpl: alive(), runId: "r1" });
+  assert.equal(db.one("SELECT COUNT(*) AS n FROM notices").n, 1);
+  await enqueue(db, [{ host: "odd.example", url: "https://odd.example/", source: "ct", priority: 150, recentMs: 0 }], NOW + HOUR);
+  const unsure = fakeBrowser(code => ({ results: targetsOf(code).map(t => ({ ...result(t.host), result: { verdict: "clean", score: 0, high: false, status: "inconclusive", signals: [] } })), usedMs: 5_000 }));
+  await runOnce({ db, browser: unsure, now: NOW + 2 * HOUR, fetchImpl: alive(), runId: "r2" });
+  assert.equal(db.one("SELECT COUNT(*) AS n FROM notices").n, 1, "an inconclusive visit keeps it");
 });
 
 test("a Worker without the browser binding fails cleanly", async () => {

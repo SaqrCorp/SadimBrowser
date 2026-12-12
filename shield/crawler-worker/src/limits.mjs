@@ -27,7 +27,7 @@ export const BUDGET = Object.freeze({
   // 8 of the 10 free minutes: the other 2 cover the idle tail of a session, a run killed half way and the clock difference with the provider.
   dailyCapMs: 8 * 60_000,
   // The cron expression in wrangler.toml fires every CRON_EVERY_HOURS hours, so a day has 24 / that many runs.
-  cronEveryHours: 4,
+  cronEveryHours: 2,
   // A run is not worth starting with less than this (the session's start-up alone takes seconds).
   minSliceMs: 25_000,
   // No run reserves more than this, so one run cannot eat the day.

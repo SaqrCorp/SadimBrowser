@@ -17,6 +17,8 @@ export const LIMITS = Object.freeze({
   settleMs: 3_000,
   probeMs: 1_500,
   siteBudgetMs: 60_000,
+  // After a site's budget, how long the runner still waits for response bodies being read.
+  drainMs: 3_000,
   maxRequests: 300,
   maxScripts: 60,
   maxScriptChars: 400_000,
@@ -93,6 +95,13 @@ export const CT = Object.freeze({
   entriesPerLog: 2_000,
   logsPerRun: 3,
   requestTimeoutMs: 15_000,
+  // The Worker's feed job runs on GitHub, where reading is cheap: more logs, more
+  // entries, each log stopped after its time share.
+  feedLogsPerRun: 6,
+  feedEntriesPerLog: 20_000,
+  feedMsPerLog: 40_000,
+  // A log that answers 429 is left alone this long (or as long as its Retry-After says, if longer).
+  rateLimitedMs: 3 * 3_600_000,
   crtShPerBrandTimeoutMs: 20_000,
   // A candidate must look at least this much like a brand to be crawled.
   minLookalikeScore: 25,

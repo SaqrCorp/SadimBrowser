@@ -23,9 +23,19 @@ export async function loadState(db, hosts) {
   if (!hosts.length) {
     return state;
   }
-  const rows = await db.prepare(`SELECT host, data FROM entries WHERE host IN (${marks(hosts.length)})`).bind(...hosts).all();
+  // Notices too: a later visit that changes nothing must not delete one (noticeStatement saves what the state holds).
+  const [rows, notices] = await Promise.all([
+    db.prepare(`SELECT host, data FROM entries WHERE host IN (${marks(hosts.length)})`).bind(...hosts).all(),
+    db.prepare(`SELECT host, data FROM notices WHERE host IN (${marks(hosts.length)})`).bind(...hosts).all(),
+  ]);
   for (const r of rows.results ?? []) {
     state.entries[r.host] = safeJson(r.data, null);
+  }
+  for (const r of notices.results ?? []) {
+    const watch = safeJson(r.data, null);
+    if (watch) {
+      state.watch[r.host] = watch;
+    }
   }
   return state;
 }
@@ -56,7 +66,8 @@ export function noticeStatement(db, state, host, now) {
 /** Entries that want another look: pending ones (their second check) and confirmed ones in the last half of their life. */
 export async function dueEntries(db, now) {
   const rows = await db
-    .prepare("SELECT host, status, data FROM entries WHERE status = 'pending' OR (status = 'confirmed' AND expires < ?1) LIMIT 200")
+    // Pending second checks first: they decide what gets listed; refreshes of listed hosts can wait a run.
+    .prepare("SELECT host, status, data FROM entries WHERE status = 'pending' OR (status = 'confirmed' AND expires < ?1) ORDER BY status = 'pending' DESC, expires LIMIT 200")
     .bind(now + (LIFECYCLE.ttlDays * DAY) / 2)
     .all();
   return (rows.results ?? []).map(r => {

@@ -43,6 +43,11 @@ async function takeLease(db, now) {
 
 const releaseLease = db => db.prepare("UPDATE meta SET value = '0' WHERE key = 'lease'").run();
 
+/** After a failed visit: another try an hour per attempt later, or off the queue once it has had RUN.attemptsMax. */
+export function failedStatement(db, item, now) {
+  return item.attempts >= RUN.attemptsMax ? dropStatements(db, [item.host])[0] : retryStatement(db, item.host, now + (item.attempts + 1) * HOUR);
+}
+
 /**
  * @param {{db: object, browser: object, now?: number, fetchImpl?: Function, runId?: string}} deps
  * @returns {Promise<object>} A summary of the run, also kept as the `last_run` row.
@@ -57,7 +62,8 @@ export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch
 
   const backoff = Number(await getMeta(db, "backoff_until")) || 0;
   if (now < backoff) {
-    return { ...summary, outcome: "backoff", until: new Date(backoff).toISOString() };
+    // Kept as the last run too, so /status shows why nothing was visited.
+    return await finish("backoff", { until: new Date(backoff).toISOString() });
   }
   if (!(await takeLease(db, now))) {
     return { ...summary, outcome: "busy" };
@@ -124,11 +130,14 @@ export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch
     const answer = await visitInBrowser(browser, batch.map(b => ({ host: b.host, url: b.url, source: b.source, meta: b.meta })), { sliceMs: reservation.ms });
     usedMs = answer.usedMs;
     if (!answer.ok) {
-      await db.batch(batch.map(b => retryStatement(db, b.host, now + (b.attempts + 1) * HOUR)));
       if (answer.dayLimit) {
+        // The provider's limit, not the hosts': all of them wait for tomorrow.
+        await db.batch(batch.map(b => retryStatement(db, b.host, now + (b.attempts + 1) * HOUR)));
         await blockToday(db, now);
         return await finish("day-limit", { message: answer.message });
       }
+      // A host that has now failed RUN.attemptsMax runs leaves the queue, so one bad site cannot block it.
+      await db.batch(batch.map(b => failedStatement(db, b, now)));
       const failures = (Number(await getMeta(db, "failures")) || 0) + 1;
       const next = [setMetaStatement(db, "failures", failures)];
       if (failures >= RUN.failuresBeforeBackoff) {
@@ -170,7 +179,7 @@ export async function record(db, batch, results, runId, now) {
     }
     if (r.skipped || r.error || !r.result) {
       // Not looked at (out of time) or the visit crashed: another try, later.
-      statements.push(r.skipped ? retryStatement(db, item.host, now) : retryStatement(db, item.host, now + (item.attempts + 1) * HOUR));
+      statements.push(r.skipped ? retryStatement(db, item.host, now) : failedStatement(db, item, now));
       r.skipped ? stats.skipped++ : stats.failed++;
       continue;
     }

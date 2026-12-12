@@ -74,11 +74,12 @@ test("the day is the UTC day the provider counts in", () => {
   assert.equal(dayKey(Date.parse("2026-12-12T00:00:00Z")), "2026-12-12");
 });
 
-test("six runs a day, each an even share, and a quiet run's time rolls over", () => {
-  assert.equal(24 / BUDGET.cronEveryHours, 6);
-  assert.equal(runsLeftToday(Date.parse("2026-12-11T00:07:00Z")), 6);
-  assert.equal(runsLeftToday(Date.parse("2026-12-11T20:07:00Z")), 1);
-  assert.equal(sliceFor(BUDGET.dailyCapMs, 6), 80_000);
+test("twelve runs a day, each an even share, and a quiet run's time rolls over", () => {
+  assert.equal(24 / BUDGET.cronEveryHours, 12);
+  assert.equal(runsLeftToday(Date.parse("2026-12-11T00:07:00Z")), 12);
+  assert.equal(runsLeftToday(Date.parse("2026-12-11T22:07:00Z")), 1);
+  assert.equal(sliceFor(BUDGET.dailyCapMs, 12), 40_000);
+  assert.ok(sliceFor(BUDGET.dailyCapMs, 12) >= BUDGET.minSliceMs, "an even share is still worth a run");
   // Runs that use nothing leave the whole day for the next ones, up to the cap on one run.
   assert.equal(sliceFor(BUDGET.dailyCapMs, 2), BUDGET.maxSliceMs);
   assert.equal(sliceFor(0, 3), 0);

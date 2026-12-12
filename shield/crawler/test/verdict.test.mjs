@@ -82,6 +82,9 @@ test("a visit that could not load never confirms anything", () => {
   assert.equal(r.verdict, "suspicious");
   assert.equal(r.high, false);
   assert.equal(judge(cap({ error: "dns", text: "" }), ctx()).status, "inconclusive");
+  // Chrome's error page has text; a site that was not reached is not clean.
+  assert.equal(judge(cap({ error: "net::ERR_CONNECTION_REFUSED", text: "This site can't be reached" }), ctx()).status, "inconclusive");
+  assert.equal(judge(cap({ finalUrl: "chrome-error://chromewebdata/", text: "This site can't be reached" }), ctx()).status, "inconclusive");
 });
 
 test("a signal that throws is recorded and skipped, not fatal", () => {

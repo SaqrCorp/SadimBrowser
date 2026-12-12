@@ -5,7 +5,9 @@ name: SShield crawler feed
 # run, too little to read certificates, so this job does the reading: the
 # newest entries of a few Certificate Transparency logs (names that look like a
 # protected brand) and Phishing.Database's new hosts. It visits no site, signs
-# nothing and writes nothing to the repository.
+# nothing and writes nothing to the repository. Every 3 hours, so the Worker
+# (every 2 hours) never waits long for hosts; a log that answers 429 rests for
+# 3 hours, and the job fails when the Worker stopped running or its runs fail.
 #
 # Off until the owner sets the repository variable SHIELD_CRAWLER_ENABLED to
 # true and adds SHIELD_CRAWLER_TOKEN to the `shield` environment. A scheduled
@@ -13,7 +15,7 @@ name: SShield crawler feed
 # activity (GitHub's documentation).
 on:
   schedule:
-    - cron: "37 */6 * * *"
+    - cron: "37 */3 * * *"
   workflow_dispatch:
 
 permissions: {}
