@@ -113,10 +113,12 @@ test("the hello says whether the tab is visible, so a preloaded hidden tab never
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.weather", false\);$/m);
 });
 
-test("the style sheet's shade is the one the contrast test checks, and no tint covers the whole picture", () => {
+test("the style sheet's shade is the one the contrast test checks, as pills: no tint over the whole picture, no glow", () => {
   assert.match(css, new RegExp(`--sadim-shade: rgb\\(${SHADE.color.join(" ")} / ${SHADE.alpha}\\);`));
   assert.doesNotMatch(css, /\.sadim-background::(before|after)/);
-  assert.match(css, /background: radial-gradient\(closest-side, var\(--sadim-shade\) 70%, transparent\);/);
+  // Wasl has no glow (owner, 2026-12-12): the mark and the greeting sit on a pill of the shade, not a blurred ellipse
+  assert.doesNotMatch(css, /radial-gradient/);
+  assert.match(css, /body\.sadim-image \.sadim-greeting \{\s*box-sizing: border-box;\s*border-radius: var\(--sadim-radius-pill\);\s*background: var\(--sadim-shade\);/);
 });
 
 test("the clock and weather cards: the tints the contrast test checks, blur on the picture only, under the search box", () => {
@@ -125,15 +127,15 @@ test("the clock and weather cards: the tints the contrast test checks, blur on t
   // The one glass blur on the page, owner-approved for these two cards only (docs/design/IDENTITY.md, New tab)
   const blurs = [...css.matchAll(/backdrop-filter: ([^;]+);/g)].map(m => m[1]);
   assert.deepEqual(blurs, ["blur(14px) saturate(1.3)", "none"]);
-  assert.match(css, /body\.sadim-image \.sadim-widgets > :is\(\.sadim-clock, \.sadim-weather\) \{\s*border-color: rgb\(255 255 255 \/ 0\.22\);\s*background: var\(--sadim-card-tint\);\s*backdrop-filter: blur/);
+  assert.match(css, /body\.sadim-image \.sadim-widgets > :is\(\.sadim-clock, \.sadim-weather\) \{\s*background: var\(--sadim-card-tint\);\s*backdrop-filter: blur/);
   const page = read("homepage/lib/SadimHome.mjs");
   assert.match(page, /box\.after\(widgets, switches\)/);
   assert.match(page, /topbar\.append\(gear\)/);
 });
 
-test("the cards' sizes are Nour's home cards at f594907, and together they are the search box's width", () => {
+test("the cards: Nour's sizes on Wasl's surface (a tone, no line, 24 px), together the search box's width", () => {
   const tokens = {
-    "radius-card": "16px",
+    "radius-card": "24px",
     "card-big": "28px",
     "card-words": "16px",
     "card-sub": "14px",
@@ -148,7 +150,8 @@ test("the cards' sizes are Nour's home cards at f594907, and together they are t
   assert.match(rule, /gap: var\(--sadim-space-3\);/);
   assert.match(rule, /flex: 0 1 calc\(\(100% - var\(--sadim-space-3\)\) \/ 2\);/);
   assert.match(rule, /padding: var\(--sadim-space-3\) var\(--sadim-space-4\);/);
-  assert.match(rule, /border: 1px solid /);
+  assert.match(rule, /border: 0;/);
+  assert.match(rule, /background: var\(--sadim-tone\);/);
   assert.match(rule, /border-radius: var\(--sadim-radius-card\);/);
   assert.match(rule, /align-items: stretch;/);
   assert.match(css, /--sadim-search: 584px;/);
@@ -213,16 +216,22 @@ test("Shortcuts and News are buttons that say open or closed, name their section
   assert.doesNotMatch(css, /\.sadim-switch:dir\(rtl\) \.sadim-icon/);
 });
 
-test("the design system: sizes and spaces from the tokens on a 4 px grid, one type scale, no pills", () => {
+test("the design system: sizes and spaces from the tokens on a 4 px grid, one type scale, pills from one token", () => {
   const tokens = css.slice(0, css.indexOf("/* The plain page"));
   for (const [, name, value] of tokens.matchAll(/--sadim-(space-\d+|type-[a-z-]+|radius[a-z-]*|icon|control): (\d+)px;/g)) {
     // Font sizes follow the scale; every line height, space and size sits on the grid
-    if (!/^type-[a-z]+$/.test(name)) {
+    if (!/^type-[a-z]+$/.test(name) && name !== "radius-pill") {
       assert.equal(Number(value) % 4, 0, name);
     }
   }
   const rules = css.slice(css.indexOf("/* The plain page"));
   // Outside the tokens, no font size, line height, gap, margin or padding is a raw length
   assert.doesNotMatch(rules, /(font-size|line-height|gap|margin[a-z-]*|padding[a-z-]*):[^;]*\d(px|rem|em)\b/);
+  // Every control is a pill (Wasl's rule), always through --sadim-radius-pill
   assert.doesNotMatch(css, /border-radius:\s*(999|100)\d*px/);
+  assert.match(css, /--sadim-radius-pill: 999px;/);
+  for (const control of ["sadim-gear", "sadim-switch", "sadim-credit-button", "sadim-engine"]) {
+    const rule = css.slice(css.indexOf(`.${control} {`), css.indexOf("}", css.indexOf(`.${control} {`)));
+    assert.match(rule, /border-radius: var\(--sadim-radius-pill\);/, control);
+  }
 });

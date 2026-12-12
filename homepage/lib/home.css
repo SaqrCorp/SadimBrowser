@@ -4,9 +4,11 @@
 
 /*
  * Sadim's home page (SadimHome.mjs), loaded by the new tab after Firefox's activity-stream.css (patches/0121) from
- * chrome://newtab/content/sadim/. The design system (docs/DESIGN.md, Home page): one type scale, a 4 px grid, flat
- * (no shadow, box, pill or gradient), logical properties only, so Arabic mirrors the layout and the order of the
- * shortcuts and nothing else: no icon or picture is flipped. Every size and space below comes from the tokens here.
+ * chrome://newtab/content/sadim/. The design follows Wasl's (SaqrCorp/Wasl docs/UI_PRINCIPLES.md, owner 2026-12-12;
+ * docs/design/REDESIGN.md): one type scale, a 4 px grid, surfaces set apart by tone and never by a line or a shadow,
+ * controls as pills, cards on the 24 px radius, no glow or gradient, logical properties only, so Arabic mirrors the
+ * layout and the order of the shortcuts and nothing else: no icon or picture is flipped. Every size and space below
+ * comes from the tokens here.
  */
 
 /* On :root, because the blocks sit inside Firefox's content column and the tint also covers Firefox's shortcuts. */
@@ -29,10 +31,12 @@
   --sadim-space-8: 32px;
   --sadim-space-12: 48px;
   --sadim-space-16: 64px;
-  --sadim-radius: 8px;
-  --sadim-radius-small: 4px;
-  /* The clock and weather cards, as Nour's home cards at f594907 (docs/design/IDENTITY.md, New tab) */
-  --sadim-radius-card: 16px;
+  /* Wasl's radius scale: 8 px for rows inside a menu, 12 px for menus and panels, 24 px for cards, a pill for every
+     control (the gear, the switches, the info button) */
+  --sadim-radius: 12px;
+  --sadim-radius-small: 8px;
+  --sadim-radius-pill: 999px;
+  --sadim-radius-card: 24px;
   --sadim-card-big: 28px;
   --sadim-card-words: 16px;
   --sadim-card-sub: 14px;
@@ -46,6 +50,9 @@
   /* The soft shade behind the mark and the greeting only, a neutral near-black at 0.62 at its core: white on it is
      5.6:1 even on a white picture (SadimHomeRules.mjs SHADE; docs/design/IDENTITY.md row I22) */
   --sadim-shade: rgb(10 11 14 / 0.62);
+  /* The tone of a card and a chip on the plain page: one step off the page, no line (Wasl's tonal surfaces) */
+  --sadim-tone: light-dark(#f1f1f5, #222328);
+  --sadim-tone-hover: light-dark(#e7e7ee, #2a2b30);
   /*
    * The tint of every block on the picture (the clock and weather cards, the switches, the buttons, the shortcuts, the
    * blocks and the news), darker than Nour's --hw-tint now that no tint covers the whole picture: over a pure white
@@ -111,23 +118,23 @@
   pointer-events: none;
 }
 /*
- * The shade: an ellipse round the mark and round the greeting, at the shade's full strength over the words and
- * fading to nothing at its edge, so no line or box shows. It is the element's own size plus a margin, so a longer greeting
- * in Arabic gets a wider shade.
+ * On a picture the mark and the greeting each sit on a pill of the shade (white on it is 5.6:1 even on a white
+ * picture), the same calm shape as every other control there. No blurred ellipse: Wasl has no glow
+ * (owner, 2026-12-12; docs/design/REDESIGN.md).
  */
 body.sadim-image #root .logo-and-wordmark,
 body.sadim-image .sadim-greeting {
-  position: relative;
-  isolation: isolate;
+  box-sizing: border-box;
+  border-radius: var(--sadim-radius-pill);
+  background: var(--sadim-shade);
 }
-body.sadim-image #root .logo-and-wordmark::after,
-body.sadim-image .sadim-greeting::before {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--sadim-space-12)) calc(-1 * var(--sadim-space-16) - var(--sadim-space-8));
-  z-index: -1;
-  background: radial-gradient(closest-side, var(--sadim-shade) 70%, transparent);
-  pointer-events: none;
+body.sadim-image #root .logo-and-wordmark {
+  justify-self: center;
+  inline-size: fit-content;
+  padding: var(--sadim-space-2) var(--sadim-space-6);
+}
+body.sadim-image .sadim-greeting {
+  padding: var(--sadim-space-1) var(--sadim-space-6);
 }
 body.activity-stream.sadim-image {
   background-color: #191929;
@@ -163,7 +170,7 @@ body.activity-stream.sadim-image {
   block-size: var(--sadim-control);
   padding: 0;
   border: 0;
-  border-radius: var(--sadim-radius-small);
+  border-radius: var(--sadim-radius-pill);
   background: transparent;
   color: var(--sadim-text-secondary);
 }
@@ -209,12 +216,9 @@ body.sadim-image #root .top-site-outer.add-button .title {
 body.sadim-image :is(.sadim-gear, .sadim-credit-button, .sadim-switch, .sadim-credit-text) {
   background: var(--sadim-card-tint);
 }
-body.sadim-image .sadim-switch {
-  padding-inline: var(--sadim-space-2);
-}
 body.sadim-image .sadim-credit-text {
-  padding: var(--sadim-space-1) var(--sadim-space-2);
-  border-radius: var(--sadim-radius-small);
+  padding: var(--sadim-space-1) var(--sadim-space-3);
+  border-radius: var(--sadim-radius-pill);
 }
 body.sadim-image :is(.sadim-cards > .sadim-card, .sadim-news),
 body.sadim-image #root main.content section.top-sites {
@@ -287,21 +291,22 @@ body.activity-stream #root main.content > .sadim-greeting {
 .sadim-switches {
   display: flex;
   justify-content: center;
-  gap: var(--sadim-space-6);
+  gap: var(--sadim-space-2);
 }
 /*
- * A text switch, as Nour's: the word and a chevron, secondary until open, no border, fill or pill. The chevron turns
- * half round while its section shows (aria-expanded), in 150 ms, at once with reduced motion. The chevron is symmetric, so Arabic does not mirror it.
+ * A switch is a small tonal pill, as Wasl's starting points under its composer: the word and a chevron, secondary
+ * until open. The chevron turns half round while its section shows (aria-expanded), in 150 ms, at once with reduced
+ * motion. The chevron is symmetric, so Arabic does not mirror it.
  */
 .sadim-switch {
   display: inline-flex;
   align-items: center;
   gap: var(--sadim-space-1);
   min-block-size: var(--sadim-control);
-  padding: 0 var(--sadim-space-1);
+  padding: 0 var(--sadim-space-2) 0 var(--sadim-space-3);
   border: 0;
-  border-radius: var(--sadim-radius-small);
-  background: none;
+  border-radius: var(--sadim-radius-pill);
+  background: var(--sadim-tone);
   color: var(--sadim-text-secondary);
   font: inherit;
   font-size: var(--sadim-card-sub);
@@ -316,6 +321,7 @@ body.activity-stream #root main.content > .sadim-greeting {
   color: var(--sadim-text);
 }
 .sadim-switch:hover {
+  background: var(--sadim-tone-hover);
   color: var(--sadim-text);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -360,7 +366,7 @@ body.sadim-image .sadim-engine-picker {
   padding-block: 0;
   padding-inline: var(--sadim-space-2) var(--sadim-space-1);
   border: 0;
-  border-radius: var(--sadim-radius);
+  border-radius: var(--sadim-radius-pill);
   background: transparent;
   color: var(--sadim-engine-ink);
 }
@@ -469,9 +475,9 @@ img.sadim-engine-icon {
 
 /*
  * The clock and the weather: two cards side by side under the search box, together as wide as the box, the same
- * height (owner, 2026-12-11). Every size, tint, blur, line and space is Nour's home card at SaqrCorp/NourSearch
- * f594907 (.hw in worker/public/home.css): 12 px apart, 12 by 16 px inside, a 16 px radius, a 1 px line, the time and
- * temperature at 28 px, the day period and the sky at 16 px, the other lines at 14 px. Either card alone keeps one
+ * height (owner, 2026-12-11). Sizes and spaces are Nour's home card at SaqrCorp/NourSearch f594907 (.hw in
+ * worker/public/home.css), on Wasl's surface (owner, 2026-12-12): one tone off the page, no line, a 24 px radius; the time and
+ * temperature at 28 px, the day period and the sky at 16 px, the other lines at 14 px. Either card alone is at least one
  * card's width, centred, at the same height. Nothing moves on load (docs/design/IDENTITY.md, New tab).
  */
 .sadim-widgets {
@@ -490,9 +496,9 @@ img.sadim-engine-icon {
   align-content: start;
   gap: var(--sadim-card-gap);
   padding: var(--sadim-space-3) var(--sadim-space-4);
-  border: 1px solid light-dark(#e6e6e2, #2e2f35);
+  border: 0;
   border-radius: var(--sadim-radius-card);
-  background: light-dark(#f7f7f5, #111214);
+  background: var(--sadim-tone);
   color: var(--sadim-text);
   text-align: start;
   line-height: var(--sadim-card-leading);
@@ -501,6 +507,13 @@ img.sadim-engine-icon {
     var(--sadim-card-big) * 1.15 + 2 * var(--sadim-card-sub) * var(--sadim-card-leading) + 2 * var(--sadim-card-gap) +
       2 * var(--sadim-space-3) + 2px
   );
+}
+.sadim-widgets > :is(.sadim-clock, .sadim-weather):only-child,
+.sadim-widgets > :is(.sadim-clock, .sadim-weather):has(~ [hidden]),
+.sadim-widgets > [hidden] + :is(.sadim-clock, .sadim-weather) {
+  /* A card alone grows to its longest line (a long date in Arabic), never under the pair's width or past the box */
+  flex: 0 1 auto;
+  min-inline-size: calc((100% - var(--sadim-space-3)) / 2);
 }
 .sadim-widgets p {
   margin: 0;
@@ -551,11 +564,10 @@ img.sadim-engine-icon {
 }
 /*
  * On a picture each card is Nour's dark glass: the picture blurred behind it, its own dark tint (darker than Nour's,
- * row I22), a thin light line, white text. The blur is the one exception to "no glass blur", for these two cards only
+ * row I22), white text, no line. The blur is the one exception to "no glass blur", for these two cards only
  * (owner, 2026-12-11).
  */
 body.sadim-image .sadim-widgets > :is(.sadim-clock, .sadim-weather) {
-  border-color: rgb(255 255 255 / 0.22);
   background: var(--sadim-card-tint);
   backdrop-filter: blur(14px) saturate(1.3);
   color: #ffffff;
@@ -639,7 +651,7 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   block-size: var(--sadim-control);
   padding: 0;
   border: 0;
-  border-radius: var(--sadim-radius-small);
+  border-radius: var(--sadim-radius-pill);
   background: transparent;
   color: var(--sadim-text-secondary);
 }

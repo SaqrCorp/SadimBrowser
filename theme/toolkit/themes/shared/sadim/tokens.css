@@ -182,15 +182,18 @@
     --border-color-selected: var(--sadim-accent);
     --icon-color: var(--sadim-text-muted);
 
-    /* Buttons: violet primary, quiet tonal secondary, on Firefox's own radius */
+    /* Buttons as Wasl's (owner, 2026-12-12; docs/design/REDESIGN.md): pills, the primary in ink (the text colour,
+       17.9:1 on white with white words), a quiet tonal secondary. Violet stays the one accent, for links, the chosen
+       control and progress, so it marks one thing at a time. */
+    --button-border-radius: 999px;
     --button-background-color: var(--sadim-muted);
     --button-background-color-hover: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
     --button-background-color-active: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
     --button-text-color: var(--sadim-text);
-    --button-background-color-primary: var(--sadim-accent);
-    --button-background-color-primary-hover: var(--sadim-accent-hover);
-    --button-background-color-primary-active: var(--sadim-accent-active);
-    --button-text-color-primary: var(--sadim-on-accent);
+    --button-background-color-primary: var(--sadim-text);
+    --button-background-color-primary-hover: color-mix(in srgb, var(--sadim-text), var(--sadim-page) 16%);
+    --button-background-color-primary-active: color-mix(in srgb, var(--sadim-text), var(--sadim-page) 28%);
+    --button-text-color-primary: var(--sadim-page);
     --button-text-color-primary-hover: var(--button-text-color-primary);
     --button-text-color-primary-active: var(--button-text-color-primary);
     --button-border-color-primary: transparent;
@@ -241,18 +244,18 @@
 
   /*
    * Menus and panels (docs/design/IDENTITY.md row I11): Sadim's raised surface and line in place of the system's
-   * Menu, MenuText and ThreeDShadow, an 8 px radius, rows inset 4 px with a 4 px radius and a neutral hover, as in
-   * Chrome, Edge and Arc. macOS keeps its native menus.
+   * Menu, MenuText and ThreeDShadow, Wasl's 12 px radius, rows inset 4 px with an 8 px radius and a neutral hover
+   * (owner, 2026-12-12; docs/design/REDESIGN.md). macOS keeps its native menus.
    */
   @media not (-moz-platform: macos) {
     :root:not([lwtheme]) :is(menupopup, panel):where(:not([type="arrow"])) {
       --panel-background-color: var(--sadim-raised);
       --panel-text-color: var(--sadim-text);
       --panel-border-color: var(--sadim-line);
-      --panel-border-radius: 8px;
-      --menuitem-border-radius: 4px;
+      --panel-border-radius: 12px;
+      --menuitem-border-radius: 8px;
       --menuitem-margin: 0 4px;
-      --menuitem-padding: 6px 10px;
+      --menuitem-padding: 8px 10px;
     }
     :root:not([lwtheme]) :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
       color: var(--sadim-text);

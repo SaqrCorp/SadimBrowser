@@ -22,6 +22,17 @@ pref("startup.homepage_override_url", "");
 pref("startup.homepage_welcome_url", "about:welcome");
 pref("startup.homepage_welcome_url.additional", "");
 pref("browser.aboutwelcome.enabled", true);
+// Ask once. The first run already asks to make Sadim the default browser, so
+// no second dialog asks at every start (browser.shell.checkDefaultBrowser,
+// BrowserGlue), and none of Firefox's own messages run: the app menu's "make
+// it your primary browser" card with Mozilla's fox, feature recommendations
+// and add-on recommendations all need cfr.features or cfr.addons
+// (OnboardingMessageProvider.sys.mjs at ESR 153.9.0), and remote messages
+// come from Mozilla's servers (owner, 2026-12-12; docs/design/REDESIGN.md).
+pref("browser.shell.checkDefaultBrowser", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
+pref("messaging-system.rsexperimentloader.enabled", false);
 // No motion on the first run: with this on, about:welcome brings each screen
 // in with a staggered 0.6 s fade, scale and slide (aboutwelcome.css, the
 // transition-in rules) and takes it out the same way. Nothing there shows
@@ -59,11 +70,12 @@ pref("browser.tabs.fadeOutUnloadedTabs", true);
 // (docs/research/browser-ux-feedback.md, B1).
 pref("browser.compactmode.show", true);
 
-// Wasl in the sidebar (docs/ARCHITECTURE.md section 5). Firefox's chatbot
-// sidebar shows the Wasl web app: patches/0003 adds Wasl to Firefox's provider
-// list and only Wasl is listed. It stays beside the built-in Wasl add-on
-// (extensions/wasl/) because the add-on cannot sign in to Wasl yet; it goes
-// once Wasl's tab-handoff sign-in lands (.agents/memory/assistant-is-wasl.md).
+// Wasl in the sidebar (docs/ARCHITECTURE.md section 5): one Wasl. Firefox's
+// chatbot sidebar shows the Wasl web app, which signs in like the website:
+// patches/0003 adds Wasl to Firefox's provider list and only Wasl is listed.
+// The separate Wasl panel add-on, with its own sign-in that could not reach
+// Wasl's bot check, was a second Wasl in the sidebar and is gone
+// (owner, 2026-12-12; docs/design/REDESIGN.md).
 // Ctrl+Alt+X opens this entry, Firefox's own key. The shortcuts that send
 // selected text or the page are off, so Wasl sees only what the user types or
 // attaches in Wasl itself.
@@ -390,7 +402,7 @@ pref("browser.sadim.kids.enabled", false);
 // weather. Nothing under the search box: the shortcuts and the news are off,
 // behind two quiet switches under it and in the customise panel, and stay as
 // the user leaves them. Privacy stats and the regional blocks are off.
-pref("sadim.home.background", "daily");
+pref("sadim.home.background", "plain");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("sadim.home.clock", true);
