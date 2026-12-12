@@ -15,6 +15,15 @@ on:
       - worker/**
       - brand/sadim/sadim-mark*.svg
       - theme/toolkit/themes/shared/sadim/fonts/**
+      # The home page's drawings of the browser inline these icons and marks
+      # (site/lib/icons.mjs, CSS_IMAGES in site/build.mjs).
+      - theme/browser/themes/shared/icons/**
+      - theme/browser/themes/shared/identity-block/**
+      - theme/browser/themes/shared/sadim/icons/**
+      - theme/browser/themes/shared/sadim/privacy/**
+      - theme/toolkit/themes/shared/icons/**
+      - extensions/wasl/extension/icons/**
+      - search/nour.svg
       - .github/workflows/deploy-site.yml
   workflow_dispatch:
 

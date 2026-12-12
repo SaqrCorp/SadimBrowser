@@ -44,14 +44,22 @@ const download = (name, size = 98_000_000) => ({
   sha256: "ab".repeat(32),
 });
 
-function withRelease(windows, linux) {
+// channels.json as release.yml records a build (make-update-xml.py write
+// --channels ... --channel beta [--channel release] --download ...): a beta
+// goes into the beta channel only, a release into beta and release.
+function withBuilds(channelNames, windows, linux, versions = {}) {
   const config = structuredClone(CHANNELS);
-  const slot = (downloads, displayVersion = "153.10.0-1") => ({ current: { displayVersion, downloads }, previous: null });
-  config.channels.release.targets = {};
-  if (windows) config.channels.release.targets["WINNT_x86_64-msvc-x64"] = slot(windows);
-  if (linux) config.channels.release.targets["Linux_x86_64-gcc3"] = slot(linux, "153.10.0-2");
+  const slot = (downloads, displayVersion) => ({ current: { displayVersion, downloads }, previous: null });
+  for (const name of channelNames) {
+    config.channels[name].targets = {};
+    if (windows) config.channels[name].targets["WINNT_x86_64-msvc-x64"] = slot(windows, versions.windows ?? "153.10.0-1");
+    if (linux) config.channels[name].targets["Linux_x86_64-gcc3"] = slot(linux, versions.linux ?? "153.10.0-2");
+  }
   return config;
 }
+
+const withRelease = (windows, linux) => withBuilds(["beta", "release"], windows, linux);
+const withBeta = (windows, linux) => withBuilds(["beta"], windows, linux);
 
 const release = (overrides = {}) => ({
   version: "153.10.0-1",
@@ -67,9 +75,19 @@ const release = (overrides = {}) => ({
   ...overrides,
 });
 
+// The keys and list lengths of a string tree, with every leaf as "".
+function shape(value) {
+  if (typeof value === "string") return "";
+  if (Array.isArray(value)) return value.map(shape);
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape(v)]).sort(([a], [b]) => a.localeCompare(b)));
+}
+
 test("both languages have the same strings", () => {
-  assert.deepEqual(Object.keys(COPY.ar).sort(), Object.keys(COPY.en).sort());
-  assert.equal(COPY.ar.features.length, COPY.en.features.length);
+  assert.deepEqual(shape(COPY.ar), shape(COPY.en));
+  assert.deepEqual(
+    COPY.ar.features.map((f) => f.id),
+    COPY.en.features.map((f) => f.id),
+  );
   for (const [key, value] of Object.entries(COPY.en)) {
     const placeholders = (s) => JSON.stringify(s).match(/\{\w+\}/g)?.sort() ?? [];
     assert.deepEqual(placeholders(COPY.ar[key]), placeholders(value), key);
@@ -129,8 +147,10 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
     assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless)\b/i, path);
     assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
+    assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
-    assert.doesNotMatch(code, /gradient|box-shadow|border-radius: (?!6px|8px)/, path);
+    // Radii from docs/DESIGN.md: 4, 6 and 8 px, 12 px at most; no pills.
+    assert.doesNotMatch(code, /gradient|box-shadow|border-radius: (?!(?:4|6|8|12)px)/, path);
   }
 });
 
@@ -139,8 +159,13 @@ test("before a release the site says so and offers no download", () => {
   for (const lang of ["ar", "en"]) {
     const home = site.read(`${lang}/index.html`);
     assert.ok(home.includes(esc(COPY[lang].notReleased)));
-    assert.doesNotMatch(home, /class="button"/);
-    assert.doesNotMatch(home, /\.exe|\.tar\.xz/);
+    assert.ok(home.includes(esc(COPY[lang].pendingTitle)));
+    assert.doesNotMatch(home, /class="button/);
+    assert.doesNotMatch(home, /\.exe|\.tar\.xz|\.zip/);
+    // The pending notice points at the planned version's walkthrough.
+    assert.ok(home.includes(`href="/${lang}/update-log/153.9.0-1/"`));
+    // The header's Download still goes to the download section, which says why there is no file.
+    assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/#download"`));
   }
 });
 
@@ -156,7 +181,15 @@ test("a release lists each file with its size and checksum, the page's language 
   assert.ok(ar.indexOf(".ar.win64.installer.exe") < ar.indexOf(".en-US.win64.installer.exe"));
   assert.ok(en.indexOf(".en-US.win64.installer.exe") < en.indexOf(".ar.win64.installer.exe"));
   assert.ok(en.indexOf(".win64.installer.exe") < en.indexOf(".win64.zip"));
-  assert.match(en, /class="button" href="#download"/);
+  // The hero's button is the Windows installer in the page's language; a
+  // release build is not called a beta.
+  assert.match(en, /<a class="button button-big" href="[^"]+\.en-US\.win64\.installer\.exe" data-channel="release">/);
+  assert.match(ar, /<a class="button button-big" href="[^"]+\.ar\.win64\.installer\.exe" data-channel="release">/);
+  assert.ok(en.includes(esc(COPY.en.ctaWindowsRelease)));
+  assert.doesNotMatch(en, new RegExp(esc(COPY.en.ctaWindows)));
+  assert.doesNotMatch(en, /<p class="channel">/);
+  assert.match(en, new RegExp(`<title>${esc(COPY.en.titleRelease)}</title>`));
+  assert.doesNotMatch(en, new RegExp(esc(COPY.en.pendingTitle)));
   assert.match(en, /98\.0 MB/);
   assert.match(ar, /120\.0 م\.ب/);
   assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
@@ -164,9 +197,94 @@ test("a release lists each file with its size and checksum, the page's language 
   assert.ok(en.includes(esc(COPY.en.unsigned)));
 });
 
+test("before a release the beta build is offered and labelled beta", () => {
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe")];
+  const site = build("beta", { channels: withBeta(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const home = site.read(`${lang}/index.html`);
+    const installer = lang === "ar" ? "ar" : "en-US";
+    // Two buttons, the hero's and the download section's, both the beta.
+    const buttons = [...home.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)];
+    assert.equal(buttons.length, 2, lang);
+    for (const [, url, channel] of buttons) {
+      assert.equal(channel, "beta");
+      assert.ok(url.endsWith(`.${installer}.win64.installer.exe`), url);
+    }
+    assert.ok(home.includes(esc(t.ctaWindows)), lang);
+    assert.ok(home.includes(esc(fill(t.betaVersion, { version: "153.10.0-1" }))), lang);
+    assert.ok(home.includes(esc(fill(t.betaVersion, { version: "153.10.0-2" }))), lang);
+    assert.ok(home.includes(esc(t.downloadTitle)), lang);
+    assert.match(home, /<p class="channel">/);
+    assert.match(home, new RegExp(`<title>${esc(t.title)}</title>`));
+    assert.ok(!home.includes(esc(t.pendingTitle)), lang);
+    assert.ok(!home.includes(esc(t.ctaWindowsRelease)), lang);
+  }
+  assert.match(COPY.en.ctaWindows, /beta/);
+});
+
+test("each platform prefers its release build to its beta build", () => {
+  const win = (v) => [download(`sadim-${v}.en-US.win64.installer.exe`), download(`sadim-${v}.ar.win64.installer.exe`)];
+  const linux = (v) => [download(`sadim-${v}.en-US.linux-x86_64.tar.xz`)];
+  // A newer beta on top of a release: release.yml records the release in
+  // both channels, then a later beta replaces the beta channel's entry.
+  const config = withBuilds(["release"], win("153.10.0"), null, { windows: "153.10.0-1" });
+  const beta = withBuilds(["beta"], win("153.11.0"), linux("153.11.0"), { windows: "153.11.0-1", linux: "153.11.0-1" });
+  config.channels.beta = beta.channels.beta;
+  assert.deepEqual(
+    releaseDownloads(config).map(({ key, channel, version }) => ({ key, channel, version })),
+    [
+      { key: "windows", channel: "release", version: "153.10.0-1" },
+      { key: "linux", channel: "beta", version: "153.11.0-1" },
+    ],
+  );
+  const en = build("prefer", { channels: config }).read("en/index.html");
+  assert.match(en, /href="[^"]+sadim-153\.10\.0\.en-US\.win64\.installer\.exe" data-channel="release"/);
+  assert.doesNotMatch(en, /153\.11\.0\.en-US\.win64/);
+  assert.ok(en.includes(esc(fill(COPY.en.betaVersion, { version: "153.11.0-1" }))));
+  // Only beta: the beta channel; neither: nothing.
+  assert.deepEqual(releaseDownloads(withBeta(win("153.10.0"), null)).map((p) => p.channel), ["beta"]);
+  assert.deepEqual(releaseDownloads(withBuilds([], null, null)), []);
+});
+
+test("a release with only a Linux package keeps the Windows notice and lists the package", () => {
+  const site = build("linux-only", { channels: withRelease(null, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
+  const en = site.read("en/index.html");
+  assert.ok(en.includes(esc(COPY.en.pendingTitle)));
+  assert.doesNotMatch(en, /class="button/);
+  assert.match(en, /linux-x86_64\.tar\.xz/);
+});
+
+test("the home page shows the browser: a window picture and one picture per feature", () => {
+  const site = build("home");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const home = site.read(`${lang}/index.html`);
+    assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
+    // Each picture is one image with a label in the page's language.
+    assert.ok(home.includes(`role="img" aria-label="${esc(t.shotLabel)}"`), lang);
+    for (const feature of t.features) {
+      assert.match(home, new RegExp(`<article class="feature" id="${feature.id}">`), feature.id);
+      assert.ok(home.includes(`role="img" aria-label="${esc(feature.label)}"`), feature.id);
+    }
+    // The Wasl exchange and the Nour page are Arabic and marked so on both pages.
+    assert.match(home, /<div class="page nour" lang="ar" dir="rtl">/);
+    assert.match(home, /<p class="msg msg-wasl" lang="ar" dir="rtl">/);
+    // The address stays left to right.
+    assert.match(home, /<bdi class="url-text" dir="ltr">/);
+    // Icons are the browser's own, inlined, hidden from screen readers.
+    for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
+    assert.doesNotMatch(home, /context-fill/);
+    assert.match(home, /<p class="channel">/);
+    assert.match(home, /<section id="download"/);
+  }
+  assert.doesNotMatch(site.read("en/index.html"), /\bfirst\b/i);
+});
+
 test("a download with a name the page cannot label stops the build", () => {
   assert.throws(() => releaseDownloads(withRelease([download("sadim.msi")])), /no label for the download sadim\.msi/);
   assert.deepEqual(releaseDownloads(withRelease(null, null)), []);
+  assert.throws(() => releaseDownloads(withBeta([download("sadim.msi")])), /no label for the download sadim\.msi/);
   assert.deepEqual(releaseDownloads({ channels: {} }), []);
 });
 

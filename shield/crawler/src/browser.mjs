@@ -22,10 +22,12 @@ import { lookup } from "node:dns/promises";
 import { chromium } from "playwright-core";
 import { BOT_USER_AGENT, LIMITS } from "./config.mjs";
 import { extractPage, installHooks } from "./collector.mjs";
-import { hostOf, registrableDomain } from "./domain.mjs";
+import { clickAndProbe } from "./interact.mjs";
+import { assemble, botView, emptyHooks, mergeHooks } from "./capture.mjs";
+import { hostOf } from "./domain.mjs";
 import { isPrivateAddress } from "./guard.mjs";
 
-const TEST_PAN = "4111111111111111";
+export { botView };
 
 export async function launchBrowser() {
   return chromium.launch({
@@ -71,35 +73,6 @@ export function makeNetworkPolicy(resolve = host => lookup(host, { all: true }))
     }
     return verdicts.get(host);
   };
-}
-
-function emptyHooks() {
-  return {
-    clipboard: [],
-    decoded: [],
-    canvas: [],
-    fontsUsed: 0,
-    wasm: [],
-    workers: [],
-    rtc: 0,
-    audio: 0,
-    hardwareReads: 0,
-    battery: 0,
-    opens: [],
-    writes: [],
-    dynamicScripts: [],
-    submitsBlocked: 0,
-  };
-}
-
-function mergeHooks(into, from) {
-  for (const [k, v] of Object.entries(from ?? {})) {
-    if (Array.isArray(v)) {
-      into[k] = [...(into[k] ?? []), ...v].slice(0, 100);
-    } else if (typeof v == "number") {
-      into[k] = Math.max(into[k] ?? 0, v);
-    }
-  }
 }
 
 async function readHooks(page) {
@@ -325,54 +298,11 @@ export async function captureSite(browser, url, options = {}) {
       capture.error ??= "no-document";
     }
 
-    // One interaction a lure asks for, only when the page's own words ask for it.
-    if (mode == "full" && interact && dom && /not a robot|verify you are human|human verification|captcha|verification steps|press\s+(win|windows)|ctrl\s*\+\s*v/i.test(dom.text)) {
-      const candidates = dom.clickables.filter(c => !c.inForm && /verify|human|robot|captcha|continue|fix|i'?m not|i am not|allow/i.test(c.text)).slice(0, LIMITS.maxClicks);
-      for (const c of candidates) {
-        state.firstClickAt ??= since();
-        state.clicks.push(c.text);
-        await page.mouse.click(c.x, c.y).catch(() => {});
-        await page.waitForTimeout(800).catch(() => {});
-      }
-      if (candidates.length) {
-        dom = (await page.evaluate(extractPage, LIMITS).catch(() => null)) ?? dom;
-      }
-    }
-
-    // One marker typed into one field, never submitted. A script that sends it away is a keylogger.
-    const probeResult = { done: false, needles: [], hits: [] };
-    if (mode == "full" && probe && dom?.inputs.some(i => i.visible && /^(text|email|tel|password|search|number)$/.test(i.type))) {
-      const cardIndex = dom.inputs.findIndex(i => i.visible && (/^cc-/.test(i.autocomplete) || /card|cc-?num|cvv|cvc|pan/i.test(`${i.name} ${i.id} ${i.placeholder}`)));
-      const index = cardIndex >= 0 ? cardIndex : dom.inputs.findIndex(i => i.visible && /^(text|email|tel|password|search)$/.test(i.type));
-      if (index >= 0) {
-        const marker = `sshp${randomBytes(4).toString("hex")}`;
-        const text = cardIndex >= 0 ? TEST_PAN : marker;
-        const focused = await page.evaluate(i => {
-          const el = document.querySelectorAll("input,textarea")[i];
-          if (!el) {
-            return false;
-          }
-          el.focus();
-          return true;
-        }, index).catch(() => false);
-        if (focused) {
-          const from = state.requests.length;
-          await page.keyboard.type(text, { delay: 15 }).catch(() => {});
-          await page.keyboard.press("Tab").catch(() => {});
-          await page.waitForTimeout(LIMITS.probeMs).catch(() => {});
-          probeResult.done = true;
-          probeResult.kind = cardIndex >= 0 ? "card" : "text";
-          probeResult.needles = [text];
-          const encoded = [text, encodeURIComponent(text), Buffer.from(text).toString("base64").replace(/=+$/, "")];
-          for (const r of state.requests.slice(from)) {
-            const where = encoded.some(n => r.url.includes(n)) ? "url" : encoded.some(n => r.postData.includes(n)) ? "body" : null;
-            if (where) {
-              probeResult.hits.push({ url: r.url.slice(0, 300), host: r.host, method: r.method, where });
-            }
-          }
-        }
-      }
-    }
+    // The two things a visit may do besides look: click a "prove you are human"
+    // button and type one marker into one field (interact.mjs, shared with the Worker's browser).
+    const acted = mode == "full" ? await clickAndProbe(page, dom, state, { limits: LIMITS, interact, probe, since, marker: `sshp${randomBytes(4).toString("hex")}` }) : { dom, probe: { done: false, needles: [], hits: [] } };
+    dom = acted.dom;
+    const probeResult = acted.probe;
 
     capture.hooks = await readHooks(page);
     capture.dom = dom;
@@ -403,87 +333,6 @@ export async function captureSite(browser, url, options = {}) {
   }
 
   return assemble(capture, state, since());
-}
-
-// ---- Assembling the capture ------------------------------------------------
-
-function assemble(capture, state, ms) {
-  const finalUrl = capture.finalUrl ?? capture.url;
-  const finalHost = hostOf(finalUrl) ?? hostOf(capture.url);
-  const pageDomain = registrableDomain(finalHost ?? "");
-  const dom = capture.dom ?? { title: "", lang: "", dir: "", text: "", inputs: [], forms: [], images: [], icons: [], iframes: [], links: [], scripts: [], metaRefresh: "", bitb: [], clickables: [] };
-  const hooks = capture.hooks ?? emptyHooks();
-  const dynamic = new Map(hooks.dynamicScripts.filter(s => s.src).map(s => [s.src, s.dynamic]));
-
-  const requests = state.requests.map(r => ({ ...r, thirdParty: Boolean(r.host) && registrableDomain(r.host) != pageDomain }));
-
-  const scripts = [
-    ...dom.scripts.filter(s => !s.src && s.length).map(s => ({ src: "", host: finalHost, inline: true, dynamic: false, thirdParty: false, bytes: s.length, text: s.text })),
-    ...state.scriptBodies.map(s => {
-      const host = hostOf(s.src);
-      return { src: s.src, host, inline: false, dynamic: dynamic.get(s.src) ?? false, thirdParty: Boolean(host) && registrableDomain(host) != pageDomain, bytes: s.bytes, sha256: s.sha256, text: s.text };
-    }),
-  ];
-
-  // The order the browser went through: HTTP redirects, then each document it ended up in.
-  const chain = [];
-  for (const step of state.navLog) {
-    const last = chain[chain.length - 1];
-    if (!last || last.url != step.url || step.kind == "http") {
-      chain.push(step);
-    }
-  }
-
-  return {
-    ...capture,
-    host: hostOf(capture.url),
-    finalHost,
-    pageDomain,
-    finalUrl,
-    title: dom.title,
-    lang: dom.lang,
-    text: dom.text,
-    inputs: dom.inputs,
-    forms: dom.forms,
-    images: dom.images,
-    icons: dom.icons,
-    iframes: dom.iframes,
-    links: dom.links,
-    metaRefresh: dom.metaRefresh,
-    bitb: dom.bitb,
-    scripts,
-    requests,
-    refused: state.refused,
-    responses: state.responses.length,
-    assets: state.assets,
-    chain,
-    hooks,
-    probe: capture.probe ?? { done: false, needles: [], hits: [] },
-    downloads: state.downloads,
-    popups: state.popups,
-    dialogs: state.dialogs,
-    clicks: state.clicks,
-    ms,
-    dom: undefined,
-  };
-}
-
-/** What the cloaking check keeps from the second, crawler-labelled visit. */
-export function botView(capture) {
-  return {
-    finalUrl: capture.finalUrl,
-    finalHost: capture.finalHost,
-    pageDomain: capture.pageDomain,
-    status: capture.status,
-    error: capture.error,
-    title: capture.title,
-    text: capture.text.slice(0, 3_000),
-    textLength: capture.text.length,
-    hasPassword: capture.inputs.some(i => i.type == "password"),
-    forms: capture.forms.length,
-    downloads: capture.downloads.length,
-    hops: capture.chain.length,
-  };
 }
 
 /**

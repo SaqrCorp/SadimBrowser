@@ -67,8 +67,17 @@ function asset(out, name, bytes) {
   return `/assets/${file}`;
 }
 
+// Pictures site.css names by file name (url("…")), from the repository's
+// brand and product files: the Sadim mark and Nour's mark are painted as masks
+// in the colour around them; the Wasl mark keeps its own colours, as the Wasl
+// panel does (docs/DESIGN.md).
+const CSS_IMAGES = {
+  "sadim-mark-white.svg": "brand/sadim/sadim-mark-white.svg",
+  "nour.svg": "search/nour.svg",
+  "wasl.svg": "extensions/wasl/extension/icons/wasl.svg",
+};
+
 function buildAssets(out) {
-  const mark = asset(out, "sadim-mark-white.svg", readFileSync(join(REPO, "brand/sadim/sadim-mark-white.svg")));
   const icon = asset(out, "sadim-tile-small.svg", readFileSync(join(REPO, "brand/sadim/sadim-tile-small.svg")));
   const faces = FACES.map((face) => {
     const url = asset(out, `fonts/${face.file}`, readFileSync(join(FONTS, face.file)));
@@ -76,8 +85,14 @@ function buildAssets(out) {
     return `@font-face {\n  font-family: "${face.family}";\n  font-weight: ${face.weight};\n  font-display: swap;\n  src: url("${url}") format("woff2");\n  unicode-range: ${face.range};${extra}\n}`;
   });
   for (const licence of LICENCES) write(out, `assets/fonts/${licence}`, readFileSync(join(FONTS, licence)));
-  const css = readFileSync(join(SITE_DIR, "assets/site.css"), "utf8").replace('url("sadim-mark-white.svg")', `url("${mark}")`);
-  if (!css.includes(mark)) throw new Error("site.css no longer masks sadim-mark-white.svg");
+  let css = readFileSync(join(SITE_DIR, "assets/site.css"), "utf8");
+  for (const [name, path] of Object.entries(CSS_IMAGES)) {
+    const ref = `url("${name}")`;
+    if (!css.includes(ref)) throw new Error(`site.css no longer uses ${name}; drop it from CSS_IMAGES`);
+    css = css.replaceAll(ref, `url("${asset(out, name, readFileSync(join(REPO, path)))}")`);
+  }
+  const unknown = css.match(/url\("(?!\/assets\/)[^"]+"\)/);
+  if (unknown) throw new Error(`site.css names ${unknown[0]}, which is not in CSS_IMAGES`);
   return {
     icon,
     css: asset(out, "site.css", `${faces.join("\n")}\n\n${css}`),
@@ -95,7 +110,7 @@ export function buildSite({
   const assets = buildAssets(out);
   const platforms = releaseDownloads(channels);
   for (const lang of LANGS) {
-    write(out, `${lang}/index.html`, homePage(lang, { platforms, assets }));
+    write(out, `${lang}/index.html`, homePage(lang, { platforms, releases, assets }));
     write(out, `${lang}/update-log/index.html`, logPage(lang, { releases, assets }));
     for (const release of releases) {
       write(out, `${lang}/update-log/${release.version}/index.html`, releasePage(lang, { release, assets }));

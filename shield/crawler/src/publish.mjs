@@ -7,7 +7,7 @@
 // (shield/tools/build.mjs for a list, emergency.mjs for fast entries, sign.mjs
 // for both) do the rest on the machine that holds the key.
 
-import { listed } from "./store.mjs";
+import { listed } from "./lifecycle.mjs";
 
 export const LIST_ID = "crawler-dangerous";
 

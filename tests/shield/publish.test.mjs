@@ -37,13 +37,50 @@ test("the server the browser and the gate read is the shield Worker", () => {
   assert.doesNotMatch(config, /d1_databases|kv_namespaces|r2_buckets/);
 });
 
-test("the only dangerous source is Phishing.Database", () => {
+test("the dangerous sources are Phishing.Database and SShield's own crawler", () => {
   const sources = JSON.parse(read("shield/sources.json")).lists;
   const dangerous = sources.filter(s => s.category == "dangerous");
-  assert.ok(dangerous.length > 0);
+  assert.ok(dangerous.some(s => s.url.startsWith("https://raw.githubusercontent.com/Phishing-Database/")));
   for (const s of dangerous) {
-    assert.match(s.url, /^https:\/\/raw\.githubusercontent\.com\/Phishing-Database\/Phishing\.Database\//, s.id);
+    assert.match(
+      s.url,
+      /^https:\/\/(raw\.githubusercontent\.com\/Phishing-Database\/Phishing\.Database\/|sadim-shield-crawler\.sqr\.workers\.dev\/verdicts\.txt$)/,
+      s.id
+    );
   }
+  // The crawler's list adds to the others: a crawler that is down never stops
+  // a publish.
+  const crawler = dangerous.find(s => s.id == "crawler-dangerous");
+  assert.equal(crawler.optional, true);
+  assert.equal(crawler.tokenEnv, "SHIELD_CRAWLER_TOKEN");
+});
+
+test("an empty optional list is left out of the bundle, and a filled one ships", () => {
+  const source = (id, extra = {}) => ({
+    id,
+    title: id,
+    category: "dangerous",
+    trusted: false,
+    entries: "hosts",
+    source: "https://lists.example/",
+    licence: "MIT",
+    licenceUrl: "https://lists.example/LICENSE",
+    ...extra,
+  });
+  const build = crawlerText =>
+    buildManifest({
+      sources: [source("phish"), source("crawler", { optional: true })],
+      texts: new Map([
+        ["phish", "bad.example\n"],
+        ["crawler", crawlerText],
+      ]),
+      canaries: { block: [], allow: [] },
+      now: NOW,
+      serial: 1,
+      allowlist: ALLOW,
+    }).manifest.lists.map(l => l.id);
+  assert.deepEqual(build(""), ["phish"]);
+  assert.deepEqual(build("worse.example\n"), ["phish", "crawler"]);
 });
 
 /** A server holding one bundle signed with the TEST key, as fetch sees it. */

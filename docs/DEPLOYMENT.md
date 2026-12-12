@@ -1,7 +1,7 @@
 # Deployment
 
 How Sadim's website and crash summary intake reach `https://sadimbrowser.sqr.workers.dev`. Status, 2026-12-11:
-written and tested, not deployed. Updates are not here: Sadim's updater reads static files on GitHub Releases
+deployed from `main` by `deploy-site.yml`. Updates are not here: Sadim's updater reads static files on GitHub Releases
 (`docs/RELEASING-UPDATES.md`). Why it is built this way: `docs/RELEASE_ENGINEERING.md` sections 4 and 10.
 
 ## What is deployed

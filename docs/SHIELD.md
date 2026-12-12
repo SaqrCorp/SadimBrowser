@@ -260,6 +260,7 @@ decide as stated) and `changes` (per list, rules added and removed and up to fiv
 | Tool | Does |
 | --- | --- |
 | `fetch.mjs <dir>` | Downloads every list with its last ETag, keeps the old file when a download fails |
+| `crawler-list.mjs <dir>` | Fetches SShield's own crawler list with `SHIELD_CRAWLER_TOKEN`, in the publish workflow's `crawler` job; writes an empty file when the crawler is down |
 | `resources.mjs <uBlock checkout> <out.json>` | Builds the stand-ins and scriptlets file (180 resources from uBlock Origin at `107ff911`, 485 KB; verified) |
 | `build.mjs --lists <dir> --out <dir>` | Builds the manifest payload and `files/<sha256>.txt`, refuses what Sadim would refuse |
 | `previous.mjs <dir>` | Downloads the bundle the server serves now, checks its signature and hashes, for `build.mjs --previous` (the drop guard and the change counts); writes nothing on the first publish |
@@ -456,7 +457,7 @@ not committed (images stay out of git, `docs/GALLERY.md`).
 | --- | --- | --- |
 | `cargo test` in `rust/core` | CI (`shield-tests.yml`) and locally | 42 tests: blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, hiding, scriptlet scopes, list index, bad input, dangerous hosts and links, URL expressions (the vectors shared with the Node suite), the link hash, the switch, emergency dangerous sites and their exceptions |
 | `cargo fmt --check`, `rustfmt --check rust/ffi/src/lib.rs`, `cargo build --examples` | Same | Formatting, the measurement tools build (`examples/danger.rs`, section 12.4) |
-| `node --test tests/shield/*.test.mjs` | Same | 81 tests: envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, the publish tool and the server's address, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); URL expressions and the cleaner's directory rule; the look-alike matcher and the brand data (`lookalike.test.mjs`: homoglyphs, punycode, embedded domains, typosquats, the quiet cases, the verified and unverified lists, the generated brand file in step with its generator); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
+| `node --test tests/shield/*.test.mjs` | Same | 91 tests: envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, the publish tool and the server's address, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); URL expressions and the cleaner's directory rule; the look-alike matcher and the brand data (`lookalike.test.mjs`: homoglyphs, punycode, embedded domains, typosquats, the quiet cases, the verified and unverified lists, the generated brand file in step with its generator); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
 | `tests/shield/smoke.py` | Locally, against a built Sadim | End to end in a real build with a local web and a TEST-signed server: install with no restart, blocking, stand-ins, address cleaning, hiding, scriptlets, page loads, the panel, pause and "Keep off", bundle 2, emergency rules and their withdrawal, three refusals, the history, Settings, and the dangerous-site fixture `phish.test` (the page, a subresource with no page, "Continue anyway" for the session, the switch off) |
 | `scripts/check-patches.py` and the patch dry run | CI (`upstream-check.yml`) and locally | 0160 and 0163 apply on ESR 153.9.0 with the other patches |
 | `tests/bench/protection_bench.py --shield-bundle` | By hand | Section 9.2 |
@@ -466,20 +467,26 @@ does not build the browser on pull requests that only change SShield's tests.
 
 ## 11. Open, for the owner
 
-1. **Publish SShield's list** (once; about 15 minutes, no Node needed on your computer):
-   1. Make the key in a GitHub Codespace on this repository (or anywhere with Node 24):
-      `node shield/tools/sign.mjs keygen shield-key.pem`. It prints the public key; copy it. Open `shield-key.pem`,
-      copy the whole file, then delete the file and the Codespace after step 2.
-   2. Settings, Environments, New environment `shield`; under Deployment branches choose Selected branches and add
-      `main`. Add two environment secrets: `SADIM_SHIELD_SIGNING_KEY` (the whole PEM file) and
-      `CLOUDFLARE_API_TOKEN` (a Cloudflare API token with Account, Workers Scripts, Edit).
-   3. Settings, Secrets and variables, Actions, Variables: add `CLOUDFLARE_ACCOUNT_ID`.
-   4. Send the printed public key. It goes in `PINNED_KEYS` (one line in
-      `components/sadimshield/SadimShieldRules.sys.mjs`, and the matching line of `tests/shield/repo.test.mjs`), or
-      open that pull request yourself.
-   5. After that is merged: add the variable `SHIELD_PUBLISH_ENABLED` with the value `true`, then Actions, Publish
-      SShield bundle, Run workflow on `main`. It then runs every 6 hours. (With the variable set earlier, the run stops
-      at "no pinned key verifies this file": nothing is deployed.)
+1. **Publish SShield's list** (once, about 15 minutes, one command; it also makes the update signing keys):
+   1. Cloudflare, account `kimo`: My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers". Add the
+      permissions Account, D1, Edit; Account, Browser Rendering, Edit; Account, Turnstile, Edit. Account Resources:
+      only `kimo`. Copy the token.
+   2. On this repository's GitHub page: Code, Codespaces, Create codespace on main. In its terminal:
+
+      ```sh
+      unset GITHUB_TOKEN && gh auth login -h github.com -s admin:org
+      scripts/setup-release.sh
+      ```
+
+      Paste the token when it asks. The script creates the `shield` environment (main only) and the `release`
+      environment (you as reviewer), makes SShield's signing key and the update (MAR) keys, sets every secret and
+      variable (`SADIM_SHIELD_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, the Turnstile widget and
+      its secret, `SHIELD_CRAWLER_TOKEN`, `SHIELD_PUBLISH_ENABLED`, `SHIELD_CRAWLER_ENABLED`), deploys the crawler,
+      and opens one pull request that pins the public keys.
+   3. Merge that pull request, then Actions, Publish SShield bundle, Run workflow on `main`. It then runs every 6
+      hours. (Runs before the merge stop at "not signed by a pinned key": nothing is deployed.)
+   4. Download the `~/sadim-keys` folder from the Codespace (right-click, Download) to two encrypted places, then
+      delete the Codespace.
 
    Until then SShield ships no lists. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
    and remove the old key after a bundle signed with the new one is live.
@@ -497,9 +504,10 @@ does not build the browser on pull requests that only change SShield's tests.
    (5.1).
 9. **Dangerous sites** (section 12). Decided conservatively until a person changes it: the dangerous lists ship as
    the compact hashed files of section 12.2 and travel the existing signed update path, rebuilt every 6 hours;
-   the package carries no seed list, so a new profile is protected after its first update; the report form is a
-   GitHub issue form in this repository, which needs a GitHub account. Open: a form on Sadim's own server instead, a
-   smaller 12-digit link hash, diffs instead of whole files, a native reading of the Arabic words of the warning page,
+   the package carries no seed list, so a new profile is protected after its first update; the report form is the
+   crawler Worker's page (`shield/crawler-worker`, no account, a Turnstile check, host only), with the GitHub issue
+   form kept as a second way. Open: a smaller 12-digit link hash, diffs instead of whole files, a native reading of
+   the Arabic words of the warning page,
    and the Tor window on a build.
 
 ## 12. Dangerous sites
@@ -587,8 +595,9 @@ Each dangerous list's manifest entry carries `dropped`, the count of each reason
   `sadimshield`, so Firefox shows its deceptive-site page. `patches/0163-sadim-dangerous-page.patch` gives that page
   SShield's words (`sadim-shield-dangerous-page-*` in `shield.ftl`), in English and Arabic, light and dark, right to
   left in Arabic, as Firefox's page already supports. "Go back" is the main button. "See details" shows the site's
-  host, "This site is safe: report a mistake" (a GitHub form, `sadim.shield.dangerous.reportURL`, given the host only,
-  never the address or its query) and "continue anyway". No badge, no count, no claim beyond what the list is.
+  host, "This site is safe: report a mistake" (the crawler Worker's report page in Arabic and English, no account,
+  `sadim.shield.dangerous.reportURL`, given the host only, never the address or its query; a report is read by a person
+  and unblocks nothing by itself) and "continue anyway". No badge, no count, no claim beyond what the list is.
   The page keeps Firefox's red (#a4000f, white text at 8.12:1): `theme/toolkit/themes/shared/sadim/content.css` sets
   it again for about:blocked, because Sadim's tokens outranked `blockedSite.css` and drew every earlier build's
   warning as a plain white or dark page.

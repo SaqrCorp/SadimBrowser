@@ -112,13 +112,14 @@ test("a stale, expired, empty, unsigned or altered list fails with no key", asyn
   }
 });
 
-test("the shipped preferences turn SShield and its warning on, and no key is pinned yet", async () => {
+test("the shipped preferences turn SShield and its warning on, and the gate needs the pinned key's signature", async () => {
   const prefs = readFileSync(new URL("../../settings/prefs.js", import.meta.url), "utf8");
   assert.equal(prefValue(prefs, "sadim.shield.enabled"), true);
   assert.equal(prefValue(prefs, "sadim.shield.dangerous"), true);
   assert.match(prefValue(prefs, "sadim.shield.server"), /^https:\/\//);
-  // Until the production key is pinned, only the Safe Browsing key passes.
+  // With the shipped PINNED_KEYS (empty until scripts/setup-release.sh pins
+  // the production key) an unsigned manifest never passes.
   const r = await checkProtection({ key: "", mozconfig: MOZCONFIG, prefsText: prefs, read: async () => "" });
   assert.equal(r.ok, false);
-  assert.match(r.sshield.reason, /PINNED_KEYS/);
+  assert.match(r.sshield.reason, /PINNED_KEYS|not signed by a pinned key/);
 });

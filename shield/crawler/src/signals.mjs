@@ -400,7 +400,7 @@ export function executableDownload(cap, ctx) {
       s += c.double ? 15 : 0;
       s += FAKE_UPDATE.test(cap.text) ? 10 : 0;
       score = Math.max(score, s);
-      evidence.push(`${d.afterClick ? "after a click on the page's own button" : "with no click"}, the page started a download of ${c.kinds.join(" and ")} (sha256 ${String(d.sha256).slice(0, 16)}...)`);
+      evidence.push(`${d.afterClick ? "after a click on the page's own button" : "with no click"}, the page started a download of ${c.kinds.join(" and ")}${d.sha256 ? ` (sha256 ${String(d.sha256).slice(0, 16)}...)` : ""}`);
       if (c.mismatch) {
         evidence.push(`the file name says a document but the first bytes say a program`);
       }

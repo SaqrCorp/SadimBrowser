@@ -1,0 +1,15 @@
+{
+  "name": "sshield-crawler-worker",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "description": "SShield's crawler on a Cloudflare Worker (Browser Run, D1, one Cron Trigger). No packages: wrangler is run with npx at a pinned version.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "bundle": "node build/bundle.mjs",
+    "test": "node build/bundle.mjs && node --test test/*.test.mjs"
+  }
+}

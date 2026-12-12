@@ -513,8 +513,17 @@ class Workflows(unittest.TestCase):
 
     def test_cloudflare_token_only_in_deploys(self):
         for wf in self.files:
-            if wf.name not in ("deploy-site.yml", "shield-publish.yml"):
+            if wf.name not in ("deploy-site.yml", "shield-publish.yml", "shield-crawler-deploy.yml"):
                 self.assertNotRegex(wf.read_text(encoding="utf-8"), r"CLOUDFLARE_API_TOKEN", wf.name)
+
+    def test_crawler_worker_deploy_holds_no_signing_key(self):
+        # The crawler Worker only finds and judges sites; the list is signed by
+        # shield-publish.yml. Its deploy and feed workflows run in the same
+        # `shield` environment as the signing key, so neither may name it.
+        for name in ("shield-crawler-deploy.yml", "shield-crawler-feed.yml"):
+            text = (REPO / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertNotIn("SADIM_SHIELD_SIGNING_KEY", text, name)
+            self.assertNotIn("sign.mjs", text, name)
 
     def test_publish_skips_forks(self):
         for name in ("build-linux.yml", "build-windows.yml"):

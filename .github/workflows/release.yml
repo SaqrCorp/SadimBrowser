@@ -116,9 +116,12 @@ jobs:
     needs: check
     uses: ./.github/workflows/build-windows.yml
     # The called workflow's publish job asks for write access; it is skipped
-    # for release builds, and the build job keeps read-only access.
+    # for release builds, and the build job keeps read-only access. A caller
+    # must grant every permission a called job asks for, even a skipped one,
+    # or the run fails at startup: the publish job also reads pull requests.
     permissions:
       contents: write
+      pull-requests: read
     with:
       channel: ${{ needs.check.outputs.channel }}
       version: ${{ needs.check.outputs.version }}
@@ -130,6 +133,7 @@ jobs:
     uses: ./.github/workflows/build-linux.yml
     permissions:
       contents: write
+      pull-requests: read
     with:
       channel: ${{ needs.check.outputs.channel }}
       version: ${{ needs.check.outputs.version }}

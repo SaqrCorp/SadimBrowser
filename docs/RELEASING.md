@@ -22,11 +22,15 @@ adapts and leaves out": rebase procedure, patch-set discipline) and `docs/resear
 
 ## Before the first public release
 
-- [ ] **No public release until Sadim has its own Google Safe Browsing key and agreement** (secret
-  `SADIM_SAFEBROWSING_KEY`). Google's terms bar commercial use of Safe Browsing without a separate agreement, and
-  without the key there are no phishing or malware warnings. The reasoning is `docs/SECURITY.md`, H1 (security pull
-  request #15); the release workflow refuses to publish without the secret (updater pull request #16). Owner's
-  decision, 2026-12-10.
+- [ ] **No public release without dangerous-site protection.** SShield's own list is the protection (owner's decision,
+  2026-12-11, replacing the 2026-12-10 requirement of a Google Safe Browsing key and agreement): `release.yml`'s first
+  job runs `scripts/check-protection.mjs`, which passes when a dangerous list signed by a pinned key is live and at
+  most 7 days old. Google Safe Browsing (`SADIM_SAFEBROWSING_KEY`) stays optional, for once its terms allow commercial
+  use. Set up with `scripts/setup-release.sh` (`docs/SHIELD.md` section 11, item 1), which also makes the update
+  signing keys. Reasoning: `docs/SECURITY.md`, H1.
+- [ ] **Windows code signing.** Installers are unsigned, so Windows SmartScreen warns. Free route for an MPL-2.0
+  project: SignPath Foundation (`docs/ARCHITECTURE.md` section 13), an application the owner submits once there is a
+  release.
 
 ## Owner steps
 

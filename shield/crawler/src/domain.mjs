@@ -8,8 +8,11 @@
 // this file keeps the multi-label suffixes that matter for Egypt and the Gulf
 // plus the shared hosts where one customer must never speak for the platform.
 
-import { domainToASCII, domainToUnicode } from "node:url";
 import { SCORING } from "./config.mjs";
+
+// No Node-only import here: the Worker (shield/crawler-worker) runs this file
+// too, so names are made ASCII with the URL class and decoded with the small
+// punycode reader below (RFC 3492).
 
 // Suffixes of two labels under which a company registers a name.
 const SECOND_LEVEL = new Set(
@@ -103,8 +106,86 @@ export function normalizeHost(input) {
   if (isIp(host)) {
     return host;
   }
-  const ascii = domainToASCII(host);
+  const ascii = toAscii(host);
   return ascii && /^[a-z0-9.-]+$/.test(ascii) && ascii.includes(".") ? ascii : null;
+}
+
+function toAscii(host) {
+  if (/[\s/\\?#@%]/.test(host)) {
+    return "";
+  }
+  try {
+    return new URL(`http://${host}/`).hostname;
+  } catch {
+    return "";
+  }
+}
+
+const BASE = 36;
+const T_MIN = 1;
+const T_MAX = 26;
+
+function adapt(delta, count, first) {
+  let d = first ? Math.floor(delta / 700) : delta >> 1;
+  d += Math.floor(d / count);
+  let k = 0;
+  while (d > ((BASE - T_MIN) * T_MAX) >> 1) {
+    d = Math.floor(d / (BASE - T_MIN));
+    k += BASE;
+  }
+  return k + Math.floor(((BASE - T_MIN + 1) * d) / (d + 38));
+}
+
+/** Decode one punycode label ("xn--" already removed). Returns "" when it is not valid. */
+function punycodeDecode(input) {
+  const out = [];
+  const cut = input.lastIndexOf("-");
+  for (let i = 0; i < Math.max(cut, 0); i++) {
+    if (input.charCodeAt(i) >= 0x80) {
+      return "";
+    }
+    out.push(input.charCodeAt(i));
+  }
+  let n = 128;
+  let bias = 72;
+  let i = 0;
+  for (let p = cut > 0 ? cut + 1 : 0; p < input.length; ) {
+    const old = i;
+    for (let w = 1, k = BASE; ; k += BASE) {
+      if (p >= input.length) {
+        return "";
+      }
+      const c = input.charCodeAt(p++);
+      const digit = c >= 48 && c <= 57 ? c - 22 : c >= 97 && c <= 122 ? c - 97 : c >= 65 && c <= 90 ? c - 65 : BASE;
+      if (digit >= BASE) {
+        return "";
+      }
+      i += digit * w;
+      const t = k <= bias ? T_MIN : k >= bias + T_MAX ? T_MAX : k - bias;
+      if (digit < t) {
+        break;
+      }
+      w *= BASE - t;
+    }
+    bias = adapt(i - old, out.length + 1, old == 0);
+    n += Math.floor(i / (out.length + 1));
+    i %= out.length + 1;
+    if (n > 0x10ffff) {
+      return "";
+    }
+    out.splice(i++, 0, n);
+  }
+  try {
+    return String.fromCodePoint(...out);
+  } catch {
+    return "";
+  }
+}
+
+/** A label as a reader sees it: "xn--" labels decoded, everything else as it is. */
+export function toUnicodeLabel(label) {
+  const l = String(label).toLowerCase();
+  return (l.startsWith("xn--") && punycodeDecode(l.slice(4))) || l;
 }
 
 export function hostOf(url) {
@@ -201,7 +282,7 @@ export function isMixedScript(label) {
 
 /** What a reader sees: punycode decoded, letters of other scripts folded to Latin look-alikes, then digit and pair folds. */
 export function skeleton(label) {
-  const decoded = domainToUnicode(label.toLowerCase()) || label.toLowerCase();
+  const decoded = toUnicodeLabel(label);
   let out = "";
   for (const ch of decoded.normalize("NFD").replace(/\p{M}/gu, "")) {
     out += CONFUSABLES.get(ch) ?? ch;
@@ -265,7 +346,7 @@ export function lookalike(host, brand) {
   if (!s || s.ip || isOfficial(host, brand)) {
     return null;
   }
-  const label = domainToUnicode(s.label) || s.label;
+  const label = toUnicodeLabel(s.label);
   const parts = label.split("-").filter(Boolean);
   const sub = s.sub.join(".");
   const tokens = brand.tokens.map(t => t.toLowerCase());
