@@ -248,7 +248,7 @@ export const COPY = {
       {
         id: "wasl",
         title: "An assistant on the side",
-        body: "Open the sidebar and ask Wasl about the page you are reading. It sees only what you attach, and chats are temporary by default.",
+        body: "Open the sidebar and ask Wasl about the page you are reading. It sees what you attach and nothing else, and chats are temporary by default.",
         label: "The Wasl panel in the sidebar: an attached page, and a question being typed in the message box.",
       },
       {
@@ -303,7 +303,7 @@ export const COPY = {
 
     downloadTitle: "Try the beta",
     downloadTitleRelease: "Get Sadim",
-    downloadLead: "Windows comes first. The other systems are listed below.",
+    downloadLead: "The beta starts on Windows. The other systems are listed below.",
     notReleased: "Sadim has no release yet.",
     version: "Version {version}",
     betaVersion: "Beta, version {version}",

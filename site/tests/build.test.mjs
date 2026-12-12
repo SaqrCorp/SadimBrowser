@@ -213,7 +213,7 @@ test("every motion stops with reduced motion and nothing hides without script", 
   assert.doesNotMatch(site.read("en/update-log/index.html"), /motion\./);
   // The hero's numbers and answer are in the HTML; script only animates them.
   assert.match(home, /<span class="count" data-count="6">6<\/span>/);
-  assert.ok(home.includes(`data-type>${esc("تذكر الصفحة")}`));
+  assert.ok(home.includes(`data-type>${esc(DEMO.en.answer)}`));
 });
 
 test("before a release the site says so and offers no download", () => {
