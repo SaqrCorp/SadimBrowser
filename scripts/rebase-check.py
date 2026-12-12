@@ -26,6 +26,10 @@ lists all the work a rebase needs:
    in it that Sadim does not replace are listed.
 7. scripts/apply.sh itself runs on the tree (the authority; it changes the
    tree, so it runs last).
+8. After it, every file a jar.mn marks preprocessed (*) still has a directive:
+   Mozilla's preprocessor fails a file with none, and the build stops with no
+   message an hour in (a whole-file copy such as settings/default-bookmarks.html
+   can drop Firefox's first line).
 
 Usage: rebase-check.py <firefox-source> [--report FILE] [--title TEXT]
        [--platform linux-x86_64]
@@ -281,9 +285,53 @@ def run_apply(src, platform, report):
     tail = "\n".join(out.splitlines()[-25:])
     if run.returncode == 0:
         report.add("`scripts/apply.sh`", "pass", f"ran on the tree ({platform})")
+        return True
     else:
         errors = [l for l in out.splitlines() if l.startswith("error") or "FAILED" in l or "Reversed" in l]
         report.add("`scripts/apply.sh`", "fail", errors[0] if errors else f"exit status {run.returncode}", tail)
+        return False
+
+
+DIRECTIVE = re.compile(r"(filter|unfilter|define|undef|if|ifdef|ifndef|elif|elifdef|elifndef|else|endif"
+                       r"|include|includesubst|expand|literal|error)\b")
+JAR_ENTRY = re.compile(r"\*\+?\s+(?P<output>[\w.\-/+@]+)\s*(\((?P<locale>%?)(?P<source>[\w.\-/@*]+)\))?\s*$")
+
+
+def preprocessed_without_directive(src):
+    """Files a jar.mn marks preprocessed (*) that hold no directive, as
+    mozbuild/jar.py reads them: the source in parentheses, else the output's
+    name, beside the jar.mn or from the top with a leading slash; CSS files
+    take % as the marker. Locale and wildcard entries are skipped."""
+    bad = []
+    for mn in sorted(src.rglob("jar.mn")):
+        rel = mn.relative_to(src)
+        if rel.parts[0].startswith("obj") or "tests" in rel.parts:
+            continue
+        for line in mn.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = JAR_ENTRY.match(line.strip())
+            if not m or m.group("locale"):
+                continue
+            name = m.group("source") or Path(m.group("output")).name
+            if "*" in name:
+                continue
+            path = src / name[1:] if name.startswith("/") else mn.parent / name
+            if not path.is_file():
+                continue
+            marker = "%" if name.endswith(".css") else "#"
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            if not any(l.startswith(marker) and DIRECTIVE.match(l[1:]) for l in lines):
+                bad.append(f"{rel}: {path.relative_to(src)}")
+    return bad
+
+
+def check_preprocessed(src, report):
+    bad = preprocessed_without_directive(src)
+    if bad:
+        report.add("Preprocessed files", "fail", f"{plural(len(bad), 'file')} with no directive",
+                   "Mozilla's preprocessor fails these; keep a directive such as #filter substitution:\n"
+                   + "\n".join(bad))
+    else:
+        report.add("Preprocessed files", "pass", "every file a jar.mn preprocesses has a directive")
 
 
 def main():
@@ -303,7 +351,8 @@ def main():
         check_l10n(src, report, scratch)
     check_prefs(src, report)
     check_branding(src, report)
-    run_apply(src, a.platform, report)
+    if run_apply(src, a.platform, report):
+        check_preprocessed(src, report)
     text = report.markdown(a.title)
     if a.report:
         a.report.write_text(text, encoding="utf-8")

@@ -119,3 +119,20 @@ class Prefs(Tree):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Preprocessed(Tree):
+    def test_file_without_directive_fails(self):
+        write(self.src, "browser/base/jar.mn", "browser.jar:\n*  content/browser/bm.html (content/bm.html)\n")
+        write(self.src, "browser/base/content/bm.html", "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n")
+        self.assertEqual(rc.preprocessed_without_directive(self.src),
+                         ["browser/base/jar.mn: browser/base/content/bm.html"])
+
+    def test_directive_or_css_marker_passes(self):
+        write(self.src, "browser/base/jar.mn",
+              "browser.jar:\n*  content/browser/bm.html (content/bm.html)\n*  skin/a.css (/toolkit/a.css)\n"
+              "   content/browser/plain.html (content/plain.html)\n")
+        write(self.src, "browser/base/content/bm.html", "#filter substitution\n<html>\n")
+        write(self.src, "toolkit/a.css", "%include b.css\n")
+        write(self.src, "browser/base/content/plain.html", "<html>\n")
+        self.assertEqual(rc.preprocessed_without_directive(self.src), [])
