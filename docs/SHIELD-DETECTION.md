@@ -415,7 +415,7 @@ https://example.org/`.
 It costs nothing: every number below is a Free plan limit (section 10.2). It runs beside the GitHub workflow of 10.3,
 which stays as the by-hand tool.
 
-- **One Cron Trigger**, every 2 hours (12 runs a day, so a host's second check comes sooner). A run takes a lease in D1 (no two runs overlap), reserves its
+- **One Cron Trigger**, every 2 hours (12 runs a day), so a host's second check comes sooner. A run takes a lease in D1 (no two runs overlap), reserves its
   share of the day's browser time, takes the most urgent hosts, asks each by plain HTTP whether it answers, opens the
   ones that do in one browser, folds each verdict into the list's life and saves everything in one batch.
 - **A browser-minute counter in D1** (`src/budget.mjs`). The day is the UTC day, as the provider counts it. A run
