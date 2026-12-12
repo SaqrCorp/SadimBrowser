@@ -20,14 +20,17 @@ import { featurePicture, heroPicture } from "./pictures.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
 
-// The header and footer sit on Sadim's dark stage on every page (site.css,
-// .stage); the home page puts its hero and download sections on it too, and
-// everything else follows the reader's light or dark setting.
+// The header and footer sit on Sadim's stage on every page (site.css,
+// .stage), as do the home page's hero and download sections. All of it
+// follows the reader's light or dark setting, or the header's theme button
+// once they press it (prefs.js); the button is hidden without script.
 function layout(lang, { title, description, path, canonical = path, body, assets, script = false, wide = false }) {
   const t = COPY[lang];
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
   const scripts = [wide ? assets.motion : null, script ? assets.js : null].filter(Boolean);
+  const switchLang = (cls) =>
+    `<a class="${cls}" href="${alt(other)}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("languages")}<span class="lang-name">${esc(t.switchLang)}</span></a>`;
   return `<!doctype html>
 <html lang="${lang}" dir="${dirOf(lang)}">
 <head>
@@ -42,6 +45,7 @@ function layout(lang, { title, description, path, canonical = path, body, assets
 <link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
 <link rel="alternate" hreflang="x-default" href="${SITE}${alt("en", canonical)}">
 <link rel="icon" href="${assets.icon}" type="image/svg+xml">
+<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}</head>
 <body>
@@ -49,13 +53,16 @@ ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}</head
 <header class="bar stage">
 <div class="wrap-wide bar-inner">
 <a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
-<nav>
-<a class="nav-more" href="/${lang}/#features">${esc(t.navFeatures)}</a>
-<a class="nav-more" href="/${lang}/#whats-new">${esc(t.navWhatsNew)}</a>
-<a class="nav-more" href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a>
-<a href="${alt(other)}" lang="${other}" hreflang="${other}">${esc(t.switchLang)}</a>
-<a class="nav-cta" href="/${lang}/#download">${icon("download")}${esc(t.navDownload)}</a>
+<nav class="bar-nav">
+<a href="/${lang}/#features">${esc(t.navFeatures)}</a>
+<a href="/${lang}/#whats-new">${esc(t.navWhatsNew)}</a>
+<a href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a>
 </nav>
+<div class="bar-tools">
+${switchLang("tool lang-switch")}
+<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
+<a class="nav-cta" href="/${lang}/#download">${icon("download")}${esc(t.navDownload)}</a>
+</div>
 </div>
 </header>
 <main id="main" tabindex="-1"${wide ? ' class="home"' : ""}>
@@ -63,12 +70,25 @@ ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
 <footer class="foot stage">
 <div class="wrap-wide foot-inner">
+<div class="foot-brand">
 <p class="brand"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</p>
+<p class="foot-about">${esc(t.description)}</p>
+</div>
+<div class="foot-col">
+<h2 class="foot-head">${esc(t.footSite)}</h2>
 <ul class="foot-links">
-<li><a href="/${lang}/#download">${esc(t.navDownload)}</a></li>
+<li><a href="/${lang}/#features">${esc(t.navFeatures)}</a></li>
+<li><a href="/${lang}/#whats-new">${esc(t.navWhatsNew)}</a></li>
 <li><a href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a></li>
-<li><a href="${alt(other)}" lang="${other}" hreflang="${other}">${esc(t.switchLang)}</a></li>
+<li><a href="/${lang}/#download">${esc(t.navDownload)}</a></li>
 </ul>
+</div>
+<div class="foot-col">
+<h2 class="foot-head">${esc(t.footLanguage)}</h2>
+<ul class="foot-links">
+<li>${switchLang("lang-switch")}</li>
+</ul>
+</div>
 <p class="foot-text">${esc(t.footer)}</p>
 </div>
 </footer>
@@ -427,6 +447,7 @@ function bilingualPage({ title, block, assets, head = "", attrs = "" }) {
 <meta name="robots" content="noindex">
 <title>${esc(title("ar"))} | ${esc(title("en"))}</title>
 <link rel="icon" href="${assets.icon}" type="image/svg+xml">
+<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 ${head}</head>
 <body>

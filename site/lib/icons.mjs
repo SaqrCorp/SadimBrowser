@@ -35,6 +35,10 @@ const FILES = {
   file: "extensions/wasl/extension/icons/file-text.svg",
   eye: "theme/toolkit/themes/shared/icons/eye.svg",
   download: "theme/browser/themes/shared/sadim/icons/download.svg",
+  languages: "theme/browser/themes/shared/sadim/icons/languages.svg",
+  // The theme switch: the home page's own copies (homepage/lib/icons/).
+  sun: "homepage/lib/icons/sun.svg",
+  moon: "homepage/lib/icons/moon.svg",
 };
 
 const cache = new Map();

@@ -37,6 +37,9 @@ export const COPY = {
     navDownload: "نزّل سديم",
     navUpdateLog: "سجل التحديثات",
     switchLang: "English",
+    themeDark: "الوضع الداكن",
+    footSite: "الموقع",
+    footLanguage: "اللغة",
 
     channel: "نسخة تجريبية",
     heroTitle: "تصفّح أسرع وأنظف، بالعربي",
@@ -203,6 +206,9 @@ export const COPY = {
     navDownload: "Get Sadim",
     navUpdateLog: "Update log",
     switchLang: "العربية",
+    themeDark: "Dark theme",
+    footSite: "Site",
+    footLanguage: "Language",
 
     channel: "Beta",
     heroTitle: "A calmer, faster web.",

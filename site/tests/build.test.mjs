@@ -415,8 +415,11 @@ test("the bare site and the post-update address are static pages that route in t
   assert.match(root, /href="\/ar\/"[\s\S]*href="\/en\/"/);
 });
 
-test("language: ?lang= wins, then the browser's languages in order, then English", () => {
+test("language: ?lang= wins, then the reader's stored choice, then the browser's languages in order, then English", () => {
   const p = (q) => new URLSearchParams(q);
+  assert.equal(pickLang(p("lang=en"), ["ar"], "ar"), "en");
+  assert.equal(pickLang(p(""), ["en"], "ar"), "ar");
+  assert.equal(pickLang(p(""), ["ar"], "fr"), "ar");
   assert.equal(pickLang(p("lang=ar"), ["en"]), "ar");
   assert.equal(pickLang(p("lang=ar-EG"), []), "ar");
   assert.equal(pickLang(p("lang=de"), ["ar-SA", "en"]), "ar");
@@ -439,6 +442,32 @@ test("the address the updater opens goes to that release's walkthrough, else to 
   for (const [search, target] of cases) assert.equal(routeTarget("update-log", search, ["en"], releases), target, search);
   assert.equal(routeTarget("home", "?lang=ar-EG", ["en"], releases), "/ar/");
   assert.equal(routeTarget("home", "", ["ar"], releases), "/ar/");
+  assert.equal(routeTarget("home", "", ["en"], releases, "ar"), "/ar/");
+});
+
+test("the header: site links, the language, a theme button that needs script, and Download", () => {
+  const site = build("header");
+  for (const lang of ["ar", "en"]) {
+    const other = lang === "ar" ? "en" : "ar";
+    for (const page of [`${lang}/index.html`, `${lang}/update-log/index.html`]) {
+      const html = site.read(page);
+      // The stored theme is set before the first paint: a blocking script, ahead of the styles.
+      assert.match(html, /<script src="\/assets\/prefs\.[0-9a-f]{10}\.js"><\/script>\n<link rel="stylesheet"/, page);
+      const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+      assert.ok(header.includes(`hreflang="${other}" data-lang-switch>`), page);
+      assert.ok(header.includes(`<span class="lang-name">${esc(COPY[lang].switchLang)}</span>`), page);
+      // Hidden until prefs.js can make it work.
+      assert.match(header, new RegExp(`<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(COPY[lang].themeDark)}"[^>]* hidden>`), page);
+      assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/#download"`), page);
+      const footer = html.slice(html.indexOf("<footer"));
+      assert.ok(footer.includes(`hreflang="${other}" data-lang-switch>`), page);
+    }
+  }
+  // The bare pages honour the stored theme too.
+  assert.match(site.read("index.html"), /<script src="\/assets\/prefs\.[0-9a-f]{10}\.js"><\/script>/);
+  const css = site.read(site.list.find((f) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(f)));
+  assert.match(css, /:root\[data-theme="dark"\] \{\n {2}color-scheme: dark;/);
+  assert.match(css, /:root\[data-theme="light"\] \{\n {2}color-scheme: light;/);
 });
 
 test("fill refuses a missing value", () => {
