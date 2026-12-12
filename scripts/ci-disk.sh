@@ -11,6 +11,10 @@
 # free space. /mnt is bind-mounted at the source folder's path, so the
 # workflows' relative paths (../out, ../scripts) stay as they are.
 #
+# Builds users get (SADIM_SYMBOLS) carry debug information, and the Linux one
+# links with LTO; on the runner's 16 GB of memory that ran out and the runner
+# was lost mid-build, so those builds also get a 16 GB swap file there.
+#
 # Usage: scripts/ci-disk.sh <source folder>
 # Writes MOZBUILD_STATE_PATH and SADIM_SPACE (where sccache keeps its
 # .cache/sccache) to $GITHUB_ENV when it is set.
@@ -44,6 +48,13 @@ else
   space="$HOME"
 fi
 mkdir -p "$space/.mozbuild" "$space/.cache/sccache"
+if [ -n "${SADIM_SYMBOLS:-}" ]; then
+  sudo fallocate -l 16G "$space/swapfile"
+  sudo chmod 600 "$space/swapfile"
+  sudo mkswap "$space/swapfile" > /dev/null
+  sudo swapon "$space/swapfile"
+  free -h
+fi
 echo "Build space: $space, $(df -h --output=avail "$space" | tail -n 1 | tr -d ' ') free"
 
 if [ -n "${GITHUB_ENV:-}" ]; then
