@@ -575,7 +575,7 @@ button:disabled {
   min-width: 0;
   height: 2.5em;
   padding-inline: 0.75em 0.5em;
-  border-radius: 10px 10px 0 0;
+  border-radius: 8px 8px 0 0;
 }
 
 .tab.is-on {
@@ -639,7 +639,7 @@ button:disabled {
   height: 2.25em;
   margin-inline: auto;
   padding-inline: 0.35em 0.8em;
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--frame);
 }
 

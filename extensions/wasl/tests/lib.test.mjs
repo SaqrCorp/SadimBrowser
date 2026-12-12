@@ -291,7 +291,7 @@ test('verifiers and states are base64url from getRandomValues, of the lengths RF
 
 test('the challenge is base64url(SHA-256(verifier)) without padding', async () => {
   // RFC 7636 appendix B.
-  assert.equal(await challengeFor('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'), 'E9Melhoa2OwvFrEMTJguCHaoeK1t5URWbuGJSstw-cM');
+  assert.equal(await challengeFor('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
   await assert.rejects(challengeFor('too-short'), { code: 'bad_request' });
 });
 
