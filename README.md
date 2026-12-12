@@ -1,40 +1,123 @@
-# Sadim (سديم)
+<p align="center">
+  <a href="https://sadimbrowser.sqr.workers.dev/">
+    <img src="branding/sadim/default128.png" alt="" width="96" height="96">
+  </a>
+</p>
 
-Sadim is Saqr Tech's web browser, built on Firefox ESR, in Arabic and English, with Wasl (وصل) as its assistant.
-It has no release yet. How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+<h1 align="center">Sadim · سديم</h1>
 
-سديم متصفح ويب من صقر تك، مبني على Firefox ESR، بالعربية والإنجليزية، ومساعده وصل. لم يصدر بعد.
+<p align="center">
+  A web browser from Saqr Tech, in Arabic and English, built on Firefox ESR.<br>
+  <bdi>متصفح ويب من صقر تك، بالعربية والإنجليزية، مبني على Firefox ESR.</bdi>
+</p>
 
-## Installation
+<p align="center">
+  <a href="https://sadimbrowser.sqr.workers.dev/en/"><strong>Website and download</strong></a> ·
+  <a href="https://sadimbrowser.sqr.workers.dev/ar/"><strong>الموقع والتنزيل</strong></a> ·
+  <a href="https://sadimbrowser.sqr.workers.dev/en/update-log/">Update log</a> ·
+  <a href="LICENSE">MPL-2.0</a>
+</p>
 
-Test builds only, on the draft release **Test build: &lt;branch&gt;** (people with write access). Steps, silent
-options and uninstalling: [docs/INSTALL.md](docs/INSTALL.md).
+[العربية](#بالعربية)
 
-| System | File | Notes |
-| --- | --- | --- |
-| Windows x64, English | `sadim-<version>.en-US.win64.installer.exe` | Per user, no administrator rights; unsigned |
-| Windows x64, Arabic | `sadim-<version>.ar.win64.installer.exe` | Same, with the installer in Arabic |
-| Windows x64 | `sadim-<version>.en-US.win64.zip` | No installer; both languages |
-| Linux x64 | `sadim-<version>.en-US.linux-x86_64.tar.xz` | Both languages; menu entry and icons inside |
+## What it is
 
-## التثبيت
+- **SShield** blocks ads and trackers before a page loads ([docs/SHIELD.md](docs/SHIELD.md)).
+- **Arabic in every menu**, written natively, with a right-to-left layout; the interface follows the system
+  language until you pick one.
+- **Wasl**, Saqr Tech's assistant, in the sidebar when you want it. It sees a page only when you attach it.
+- **Nour**, Saqr Tech's search engine, is the default search.
+- History, bookmarks and settings stay on your device. Telemetry is off.
 
-بناءات تجريبية فقط، على المسودة **Test build: &lt;الفرع&gt;** (لمن له صلاحية الكتابة). الخطوات والإزالة في
-[docs/INSTALL.md](docs/INSTALL.md#تثبيت-سديم).
+Sadim is in beta. Builds are not signed yet, so Windows SmartScreen warns once before the installer runs.
 
-## Website and updates
+## Download
 
-Sadim updates itself from this repository's GitHub Releases. Its website, with the downloads and the update log,
-will be at `https://sadimbrowser.sqr.workers.dev`, built from `site/` and served by the Worker in `worker/`, which
-also receives the crash summaries users choose to send; it is not deployed yet. How releases reach users:
-[docs/RELEASE_ENGINEERING.md](docs/RELEASE_ENGINEERING.md); deploying: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Get it from the [website](https://sadimbrowser.sqr.workers.dev/en/#download): an installer for Windows 10 and 11
+(64-bit, per user, no administrator rights) and an archive for Linux x64. Every file is listed with its size and
+SHA-256. Installing, silent options and uninstalling: [docs/INSTALL.md](docs/INSTALL.md). Sadim updates itself
+from this repository's [releases](https://github.com/SaqrCorp/SadimBrowser/releases).
 
-## الموقع والتحديثات
+## Build from source
 
-يحدّث سديم نفسه من إصدارات هذا المستودع على GitHub. وسيكون موقعه، وفيه التنزيلات وسجل التحديثات، في
-`https://sadimbrowser.sqr.workers.dev`، يُبنى من `site/` وتقدّمه الخدمة في `worker/`، وهي التي تستقبل ملخّصات الأعطال
-التي يختار المستخدم إرسالها. لم يُنشر بعد.
+Sadim is Firefox ESR (the version in [`upstream.txt`](upstream.txt)) plus the patches, branding, settings,
+strings and components in this repository. A build needs Linux, about 40 GB of free disk and a few hours:
+
+```sh
+scripts/fetch-source.sh engine          # Mozilla's source, signature and checksum checked
+scripts/fetch-l10n.sh engine ar
+scripts/apply.sh engine linux-x86_64    # or windows-x86_64 (cross-compiled from Linux)
+cd engine && ./mach configure && ./mach build && ./mach package-multi-locale --locales en-US ar
+```
+
+What each step does: [docs/ENGINEERING.md](docs/ENGINEERING.md). How it fits together:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How releases and updates reach users:
+[docs/RELEASE_ENGINEERING.md](docs/RELEASE_ENGINEERING.md).
+
+## Repository layout
+
+| Path | What it holds |
+| --- | --- |
+| `patches/` | Changes to Firefox's source, each with its reason in `patches/README.md` |
+| `branding/`, `brand/`, `theme/` | Sadim's name, artwork, icons and styles |
+| `settings/`, `l10n/`, `international/` | Default preferences and the English and Arabic strings |
+| `components/`, `features/`, `tabs/`, `privacy/`, `vpn/`, `sponsored/`, `homepage/`, `newtab/`, `search/` | Sadim's own parts of the browser |
+| `extensions/wasl/` | The Wasl panel, a built-in add-on |
+| `shield/` | SShield's lists, crawler and signing tools |
+| `updates/` | The update channels and certificates |
+| `site/`, `worker/` | The website and the Cloudflare Worker that serves it and receives opt-in crash summaries |
+| `scripts/`, `mozconfigs/`, `packaging/` | Build scripts and settings |
+| `tests/`, `docs/` | Tests and documentation |
+
+## Contributing
+
+Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before opening a pull request. Report security problems privately
+as described in [SECURITY.md](.github/SECURITY.md), never in a public issue. Questions: [SUPPORT.md](.github/SUPPORT.md).
+Everyone taking part follows the [Code of Conduct](.github/CODE_OF_CONDUCT.md); decisions are made as described in
+[GOVERNANCE.md](.github/GOVERNANCE.md).
 
 ## Licence
 
-Mozilla Public License 2.0 ([LICENSE](LICENSE)). Sadim is not officially associated with Mozilla.
+Sadim's code is under the [Mozilla Public License 2.0](LICENSE), the same licence as Firefox. Third-party parts
+keep their own licences: the full list ships with the browser and is in
+[licenses/sadim-licenses.html](licenses/sadim-licenses.html); icon notices are in
+[docs/ICON-LICENSES.md](docs/ICON-LICENSES.md) and dependencies in [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
+
+Firefox and Mozilla are trademarks of the Mozilla Foundation. Sadim is not officially associated with Mozilla and
+does not use its names or logos. The names Sadim, Saqr Tech, Wasl and Nour and their marks are Saqr Tech's and are
+not licensed under the MPL.
+
+---
+
+## بالعربية
+
+سديم متصفح ويب من صقر تك، مبني على Firefox ESR.
+
+- **SShield** يحجب الإعلانات وأدوات التتبع قبل أن تُحمَّل الصفحة.
+- **العربية في كل قائمة**، مكتوبة بالعربية من الأصل، والواجهة من اليمين إلى اليسار. تتبع الواجهة لغة النظام حتى تختار لغتك.
+- **وصل**، مساعد صقر تك، في الشريط الجانبي متى احتجته، ولا يرى صفحة إلا إذا أرفقتها له.
+- **نور**، محرك بحث صقر تك، هو البحث الافتراضي.
+- سجلّك وعلاماتك وإعداداتك تبقى على جهازك، وجمع بيانات الاستخدام مطفأ.
+
+سديم في مرحلته التجريبية. الملفات غير موقّعة بعد، لذا يحذّرك ويندوز مرة واحدة قبل تشغيل المثبّت.
+
+### التنزيل
+
+من [الموقع](https://sadimbrowser.sqr.workers.dev/ar/#download): مثبّت لويندوز 10 و11 (64&nbsp;بت، للمستخدم الحالي
+بلا صلاحيات المدير)، وأرشيف للينكس. بجانب كل ملف حجمه وبصمته SHA-256. خطوات التثبيت والإزالة في
+[docs/INSTALL.md](docs/INSTALL.md#تثبيت-سديم). ويحدّث سديم نفسه من [إصدارات هذا المستودع](https://github.com/SaqrCorp/SadimBrowser/releases).
+
+### البناء من المصدر
+
+يحتاج البناء إلى لينكس وقرابة 40 جيجابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه، وشرح كل خطوة في
+[docs/ENGINEERING.md](docs/ENGINEERING.md).
+
+### المساهمة
+
+اقرأ [CONTRIBUTING.md](.github/CONTRIBUTING.md) قبل فتح طلب دمج. أبلغ عن الثغرات الأمنية سرًّا كما في
+[SECURITY.md](.github/SECURITY.md)، لا في بلاغ عام.
+
+### الترخيص
+
+شيفرة سديم مرخّصة برخصة موزيلا العامة 2.0 ([LICENSE](LICENSE))، وهي رخصة Firefox نفسها. وللمكوّنات الأخرى رخصها، وقائمتها في
+[licenses/sadim-licenses.html](licenses/sadim-licenses.html). سديم غير تابع لموزيلا رسميًا، ولا يستخدم اسم Firefox أو شعاراته.

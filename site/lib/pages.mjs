@@ -19,6 +19,7 @@ import { icon } from "./icons.mjs";
 import { featurePicture, heroPicture } from "./pictures.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
+export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
 
 // The header and footer sit on Sadim's stage on every page (site.css,
 // .stage), as do the home page's hero and download sections. All of it
@@ -143,6 +144,9 @@ function bigButton(t, windows) {
   return `<a class="button button-big" href="${esc(windows.file.url)}" data-channel="${windows.channel}">${icon("download")}${esc(ctaLabel(t, windows))}</a>`;
 }
 
+// Sadim is open source: the code sits one click from the main button.
+const sourceButton = (t) => `<a class="button button-big button-source" href="${SOURCE}" rel="noopener">${esc(t.ctaSource)}</a>`;
+
 // The newest planned version's page, if one is written, else the update log.
 function plannedHref(lang, log) {
   const draft = log.find((r) => r.draft);
@@ -157,10 +161,11 @@ function heroAction(lang, platforms, log) {
 <p class="cta-pending-title">${esc(t.pendingTitle)}</p>
 <p class="meta">${esc(t.pendingBody)}</p>
 <p><a class="arrow-link" href="${plannedHref(lang, log)}">${esc(t.pendingPlanned)}</a></p>
+<p>${sourceButton(t)}</p>
 </div>`;
   }
   return `<div class="cta">
-${bigButton(t, windows)}
+<div class="cta-buttons">${bigButton(t, windows)}${sourceButton(t)}</div>
 <p class="meta">${esc(versionLine(lang, windows))} · ${esc(t.windows)}</p>
 <p><a class="arrow-link" href="#download">${esc(t.ctaOther)}</a></p>
 </div>`;
