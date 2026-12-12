@@ -22,6 +22,16 @@ URL = "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1/sad
 DETAILS = "https://sadimbrowser.sqr.workers.dev/update-log/153.9.0.1/"
 
 
+def empty_channels(path=None):
+    """The committed channels.json with no build in it, written to `path` when given."""
+    config = json.loads((REPO / "updates" / "channels.json").read_text())
+    for channel in config["channels"].values():
+        channel["targets"] = {}
+    if path:
+        path.write_text(json.dumps(config))
+    return config
+
+
 class MakeUpdateXmlTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -89,7 +99,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
 
     def test_channels_json_records_current_and_previous(self):
         channels = self.tmp / "channels.json"
-        shutil.copy(REPO / "updates" / "channels.json", channels)
+        empty_channels(channels)
         args = ["--channel-id", "sadim-release", "--url", URL, "--display-version", "153.9.0.1", "--details-url", DETAILS,
                 "--channels", str(channels), "--channel", "release", "--target", "Linux_x86_64-gcc3", "--output", str(self.tmp / "x.xml")]
         self.assertEqual(self.run_script("write", "--mar", str(self.mar), *args).returncode, 0)
@@ -118,7 +128,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
         self.assertFalse(any(c["halt"] for c in config["channels"].values()))
 
     def test_validate_rejects_rollout_unknown_targets_and_http(self):
-        config = json.loads((REPO / "updates" / "channels.json").read_text())
+        config = empty_channels()
         c = copy.deepcopy(config)
         c["channels"]["release"]["rollout"] = 25
         with self.assertRaisesRegex(ValueError, "other than halt"):
@@ -157,7 +167,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
 
     def test_one_release_recorded_in_two_channels(self):
         channels = self.tmp / "channels.json"
-        shutil.copy(REPO / "updates" / "channels.json", channels)
+        empty_channels(channels)
         r = self.run_script(
             "write", "--mar", str(self.mar), "--channel-id", "sadim-release", "--url", URL, "--display-version", "153.9.0.1",
             "--details-url", DETAILS, "--open-url", "https://sadimbrowser.sqr.workers.dev/update-log/153.9.0.1/",
@@ -173,7 +183,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
 
     def test_downloads_are_recorded_with_size_and_sha256(self):
         channels = self.tmp / "channels.json"
-        shutil.copy(REPO / "updates" / "channels.json", channels)
+        empty_channels(channels)
         installer = self.tmp / "sadim-153.9.0.ar.win64.installer.exe"
         installer.write_bytes(b"MZ installer")
         r = self.run_script(
@@ -192,7 +202,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
         self.assertNotIn("installer", (self.tmp / "x.xml").read_text())
 
     def test_validate_rejects_bad_downloads(self):
-        config = json.loads((REPO / "updates" / "channels.json").read_text())
+        config = empty_channels()
         good = {"name": "a.exe", "url": "https://x/a.exe", "size": 1, "sha256": "ab" * 32}
         release = {"appVersion": "153.9.0", "displayVersion": "x", "buildID": "20261202012535", "detailsURL": DETAILS,
                    "url": URL, "size": 1, "hashFunction": "sha512", "hashValue": "aa"}
@@ -208,7 +218,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
 
     def test_halt_changes_one_channel_and_validates(self):
         channels = self.tmp / "channels.json"
-        shutil.copy(REPO / "updates" / "channels.json", channels)
+        empty_channels(channels)
         r = self.run_script("halt", "--channels", str(channels), "--channel", "release", "on")
         self.assertEqual(r.returncode, 0, r.stderr)
         data = json.loads(channels.read_text())["channels"]
@@ -223,7 +233,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
 
     def test_manifests_cover_every_channel_and_target(self):
         channels = self.tmp / "channels.json"
-        shutil.copy(REPO / "updates" / "channels.json", channels)
+        empty_channels(channels)
         args = ["--channel-id", "sadim-release", "--url", URL, "--display-version", "153.9.0.1", "--details-url", DETAILS,
                 "--channels", str(channels), "--channel", "beta", "--channel", "release", "--target", "Linux_x86_64-gcc3",
                 "--output", str(self.tmp / "x.xml")]
@@ -246,7 +256,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
         self.assertIn("153.9.0", (out / "beta-Linux_x86_64-gcc3.xml").read_text())
 
     def test_validate_rejects_bad_halt_and_open_url(self):
-        config = json.loads((REPO / "updates" / "channels.json").read_text())
+        config = empty_channels()
         for bad in (None, 0, "false"):
             c = copy.deepcopy(config)
             c["channels"]["beta"]["halt"] = bad
