@@ -8,6 +8,11 @@
 
 . "$topsrcdir/mozconfig-common"
 
+# Debug builds users get carry line tables only (mozconfigs/common).
+if [ -n "$SADIM_SYMBOLS" ]; then
+  export MOZ_DEBUG_FLAGS="-Z7 -gline-tables-only"
+fi
+
 ac_add_options --target=x86_64-pc-windows-msvc
 
 # Ship the MSVC runtime DLLs next to sadim.exe, found in the bootstrapped
