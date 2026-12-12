@@ -11,8 +11,8 @@ name: Deploy site
 # - when a release is published: release.yml stages each beta or release as a
 #   draft, and publishing it is when the website should offer it. Only tags
 #   v<version> count, not the rolling dev build or the update files. Such a
-#   run starts at the tag, so the checkout below takes main; the `production`
-#   environment must allow the tag pattern v* (docs/DEPLOYMENT.md);
+#   run starts at the tag, which the `production` environment refuses (it
+#   allows main only), so the relay job starts this workflow again on main;
 # - once a day, so SShield's figures stay current and anything the other
 #   triggers missed is picked up;
 # - by hand from the Actions tab.
@@ -61,10 +61,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  relay:
+    # A published release: run the deploy on main, where the environment allows it.
     if: >-
       vars.DEPLOY_ENABLED == 'true' &&
-      (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v'))
+      github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+    name: Deploy from main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the deploy on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-site.yml --ref main -R "$GITHUB_REPOSITORY"
+
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name != 'release'
     name: Build and deploy
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -74,7 +88,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A release run starts at its tag; the site is always main's.
+          # The site is always main's.
           ref: main
           persist-credentials: false
 

@@ -56,8 +56,8 @@ owner does these steps, once:
    add the permission Account, D1, Edit. Limit it to the account `kimo` (Account Resources) and no zones (Zone
    Resources: none needed for workers.dev).
 2. GitHub, repository Settings, Environments, New environment `production`. Deployment branches and tags: Selected,
-   add the branch `main` and the tag pattern `v*` (a run started by publishing a release runs on its tag; without
-   the pattern GitHub refuses it, and the daily run picks the release up instead). Add the environment secret `CLOUDFLARE_API_TOKEN` (the token) and the environment variable
+   add the branch `main` only (a run started by publishing a release runs on its tag, so its relay job starts the
+   deploy again on `main`). Add the environment secret `CLOUDFLARE_API_TOKEN` (the token) and the environment variable
    `CLOUDFLARE_ACCOUNT_ID` (the `kimo` account's ID, shown on the account's Workers overview page).
 3. Repository Settings, Secrets and variables, Actions, Variables: add `DEPLOY_ENABLED` with the value `true`.
 4. Actions, Deploy site, Run workflow, on `main`. The site is then at `https://sadimbrowser.sqr.workers.dev/`.

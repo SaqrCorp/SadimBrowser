@@ -28,7 +28,7 @@ const SSHIELD_AR = "\u2068SShield\u2069";
 export const COPY = {
   ar: {
     name: "سديم",
-    title: "سديم: تصفّح أسرع وأنظف بالعربي، النسخة التجريبية لويندوز",
+    title: "سديم: تصفّح أسرع وأنظف بالعربي، النسخة التجريبية لويندوز ولينكس",
     titleRelease: "سديم: تصفّح أسرع وأنظف بالعربي",
     description: "سديم متصفح سريع يحمي خصوصيتك: يحجب الإعلانات وأدوات التتبع قبل أن تصل إليك، ويتكلم العربية في كل قائمة، ووصل جاهز في الشريط الجانبي متى احتجته.",
     skip: "انتقل إلى المحتوى",
@@ -137,7 +137,7 @@ export const COPY = {
 
     downloadTitle: "جرّب النسخة التجريبية",
     downloadTitleRelease: "نزّل سديم",
-    downloadLead: "ويندوز أولًا، وبقية الأنظمة في القائمة أدناه.",
+    downloadLead: "النسخة التجريبية لويندوز ولينكس، وبقية الأنظمة في القائمة أدناه.",
     notReleased: "لم يصدر سديم بعد.",
     version: "الإصدار \u2066{version}\u2069",
     betaVersion: "نسخة تجريبية، الإصدار \u2066{version}\u2069",
@@ -194,7 +194,7 @@ export const COPY = {
   },
   en: {
     name: "Sadim",
-    title: "Sadim: a fast, private web browser. Beta for Windows",
+    title: "Sadim: a fast, private web browser. Beta for Windows and Linux",
     titleRelease: "Sadim: a fast, private web browser",
     description: "Sadim is a fast, private web browser. It blocks ads and trackers before pages load, keeps your history on your device, and works in English and Arabic.",
     skip: "Skip to content",
@@ -303,7 +303,7 @@ export const COPY = {
 
     downloadTitle: "Try the beta",
     downloadTitleRelease: "Get Sadim",
-    downloadLead: "The beta starts on Windows. The other systems are listed below.",
+    downloadLead: "The beta is for Windows and Linux. The other systems are listed below.",
     notReleased: "Sadim has no release yet.",
     version: "Version {version}",
     betaVersion: "Beta, version {version}",
