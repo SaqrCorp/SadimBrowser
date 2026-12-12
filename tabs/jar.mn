@@ -19,6 +19,7 @@ browser.jar:
   content/browser/sadim/tabs/icons/folder.svg                 (../../themes/shared/sadim/tabs/folder.svg)
   content/browser/sadim/tabs/icons/gift.svg                   (../../themes/shared/sadim/tabs/gift.svg)
   content/browser/sadim/tabs/icons/house.svg                  (../../themes/shared/sadim/tabs/house.svg)
+  content/browser/sadim/tabs/icons/layers.svg                 (../../themes/shared/sadim/tabs/layers.svg)
   content/browser/sadim/tabs/icons/paw-print.svg              (../../themes/shared/sadim/tabs/paw-print.svg)
   content/browser/sadim/tabs/icons/plane.svg                  (../../themes/shared/sadim/tabs/plane.svg)
   content/browser/sadim/tabs/icons/plus.svg                   (../../themes/shared/sadim/tabs/plus.svg)
@@ -26,3 +27,4 @@ browser.jar:
   content/browser/sadim/tabs/icons/sofa.svg                   (../../themes/shared/sadim/tabs/sofa.svg)
   content/browser/sadim/tabs/icons/trees.svg                  (../../themes/shared/sadim/tabs/trees.svg)
   content/browser/sadim/tabs/icons/utensils.svg               (../../themes/shared/sadim/tabs/utensils.svg)
+  content/browser/sadim/tabs/icons/x.svg                      (../../themes/shared/sadim/tabs/x.svg)

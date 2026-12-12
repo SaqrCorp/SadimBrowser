@@ -42,3 +42,21 @@ sadim-space-menu-edit =
 sadim-space-menu-remove =
     .label = أزِل المساحة
     .accesskey = ز
+
+## مجموعات التبويبات
+
+# ثلاثة تبويبات أو أكثر من الموقع نفسه
+sadim-tabs-context-group-site =
+    .label =
+        { $tabCount ->
+            [few] اجمع { $tabCount } تبويبات من { $site }
+            [many] اجمع { $tabCount } تبويبًا من { $site }
+           *[other] اجمع { $tabCount } تبويب من { $site }
+        }
+    .accesskey = ج
+
+## العرض المنقسم: زر أسفل الجانب المختار
+
+sadim-split-close =
+    .title = أغلق هذا الجانب
+    .aria-label = أغلق هذا الجانب

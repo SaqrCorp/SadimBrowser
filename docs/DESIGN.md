@@ -35,11 +35,12 @@ rebuilt (direction A "Inset", `docs/design/IDENTITY.md`). Firefox's own pages (s
 (`docs/ARCHITECTURE.md` section 1).
 
 - **One toolbar row** on desktop: the sidebar button, back, forward, reload, the address bar between Firefox's two
-  springs, downloads (once there is one), extensions, the menu (`browser.uiCustomization.state` in
-  `settings/prefs.js`). Settings opens from the main menu only. Tabs start above the address bar; one switch moves
+  springs, Tab groups (open and saved groups, put there once per profile by `tabs/SadimTabGroups.sys.mjs`),
+  downloads (once there is one), extensions, the menu (`browser.uiCustomization.state` in `settings/prefs.js`). Settings opens from the main menu only. Tabs start above the address bar; one switch moves
   them into Firefox's sidebar at the inline start, laid out like Arc, with history, bookmarks and Wasl below them
   (owner, 2026-12-11; `docs/research/tab-layouts.md`, #29, which replaces #17's vertical default). Tab groups in the
-  sidebar show the folder icon (owner, 2026-12-11).
+  sidebar show the folder icon (owner, 2026-12-11). Groups and split view are Firefox's, with Brave's keys and a
+  few additions (`docs/research/tab-groups.md`, "What Sadim does").
 - **Surfaces by tone, not lines.** The chrome is one neutral surface a step from the page; the active tab takes the
   page's surface, as in Wasl's sidebar rows.
 - **Colours from Sadim's mark, never Saqr Tech's** (owner, 2026-12-11; `.agents/memory/no-saqr-colours.md`): violet

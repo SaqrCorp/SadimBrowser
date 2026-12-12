@@ -227,6 +227,7 @@ for (const name of [
   'folder-open', // An open tab group in the sidebar
   'gift', // Space icon: "gift"
   'house', // The main space
+  'layers', // The Tab groups toolbar button: open and saved groups
   'paw-print', // Space icon: "pet"
   'plane', // Space icon: "vacation"
   'plus', // Add a space
@@ -234,6 +235,7 @@ for (const name of [
   'sofa', // Space icon: "chill"
   'trees', // Space icon: "tree"
   'utensils', // Space icon: "food"
+  'x', // Close the chosen side of a split view
 ]) {
   ICONS[`${TABS_ICONS}/${name}.svg`] = name;
 }

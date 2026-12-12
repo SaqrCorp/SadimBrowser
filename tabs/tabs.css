@@ -16,6 +16,9 @@
  * (SadimTabs.sys.mjs sets [sadim-compact-shown]). The sidebar is on the inline start: left in English, right in
  * Arabic, because Firefox places it with logical order.
  *
+ * Both layouts: Firefox's tab groups and split view, with the state of tabs picked by Ctrl or Shift made plain, a
+ * split view two tabs wide in the strip and a close button on the chosen side of a split (SadimTabGroups.sys.mjs).
+ *
  * Rules (docs/design/SYSTEM.md): one type scale (Firefox's --font-size-*), weights 400 and 500, a 4 px grid
  * (Firefox's --space-*), the radii of docs/design/IDENTITY.md row I4, Firefox's own controls, no shadows, pills or gradients,
  * the selected item marked by tone, logical properties only. The only motion is the compact sidebar opening from
@@ -312,4 +315,77 @@
 #sadim-spaces-add > .sadim-space-icon,
 .sadim-space[data-user-context-id="0"] > .sadim-space-icon {
   fill: var(--toolbox-text-color);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Tab groups and split view, both layouts (SadimTabGroups.sys.mjs; docs/research/tab-groups.md). Firefox draws the
+ * groups, the editor and the split view; these rules mark what it leaves faint.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+/* The Tab groups button (open and saved groups) takes Saqr Icons' layers. */
+:root #tab-groups-button {
+  list-style-image: url("chrome://browser/content/sadim/tabs/icons/layers.svg");
+}
+
+/* Tabs selected with Ctrl or Shift and a click: Firefox draws a 1 px line only. Each also takes a tint of the focus
+ * colour, the state "picked for the next action", so a row of picked tabs reads at a glance in both layouts. The
+ * current tab keeps the deck's tone and its line. Text stays on Firefox's tab colours: 4.5:1 or more on the tint in
+ * light and dark. High contrast keeps Firefox's look. */
+@media not (forced-colors) {
+  :root:not([lwtheme]) .tabbrowser-tab[multiselected]:not([selected]) > .tab-stack > .tab-background {
+    background-color: color-mix(in srgb, var(--sadim-focus) 18%, transparent);
+    outline: 1px solid var(--sadim-focus);
+    outline-offset: -1px;
+  }
+}
+
+/* A split view in the tab strip is one capsule holding both tabs. Firefox lets it grow only to one tab's width, so
+ * each title shows a few letters; it may grow to two tabs' width, as two tabs side by side would. */
+#tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper {
+  flex-grow: 200;
+  max-width: calc(var(--tab-max-width) * 2);
+}
+
+/* The close button on the chosen side of a split view, where Firefox shows the other side's address: the same
+ * corner, surface, line and size as Firefox's address strip (split-view-footer), so the two read as a pair. */
+.sadim-split-close {
+  display: none;
+}
+
+#tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected > .browserContainer > .browserStack > .sadim-split-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  margin: 0;
+  padding: var(--space-xxsmall) var(--space-xsmall);
+  appearance: none;
+  border: 0 solid var(--sadim-line, var(--border-color));
+  border-block-start-width: 1px;
+  border-inline-start-width: 1px;
+  border-start-start-radius: var(--border-radius-medium);
+  border-end-end-radius: var(--border-radius-medium);
+  background-color: var(--sadim-raised, var(--background-color-box));
+  color: var(--sadim-text-muted, var(--text-color-deemphasized));
+
+  &:hover {
+    background-color: var(--button-background-color-ghost-hover);
+    color: var(--sadim-text, var(--text-color));
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: -2px;
+  }
+
+  > img {
+    inline-size: 16px;
+    block-size: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
 }

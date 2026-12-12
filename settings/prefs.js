@@ -66,6 +66,12 @@ pref("browser.tabs.groups.enabled", true);
 pref("browser.tabs.groups.smart.userEnabled", false);
 pref("browser.ai.control.smartTabGroups", "blocked");
 pref("browser.tabs.splitView.enabled", true);
+// Tab groups (docs/research/tab-groups.md, "What Sadim does"): Firefox's Tab
+// groups button and app menu item list open and saved groups, the one place to
+// reopen a saved group; tabs/SadimTabGroups.sys.mjs puts the button on the
+// toolbar once. Split view is a plain menu item, without Firefox's "New" badge.
+pref("browser.tabs.groups.alternateMenu", true);
+pref("browser.tabs.splitview.hasUsed", true);
 // Unload unused tabs when memory runs low on every platform (Firefox does it
 // on Windows and macOS only).
 pref("browser.tabs.unloadOnLowMemory", true);
