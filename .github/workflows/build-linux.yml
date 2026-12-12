@@ -108,7 +108,10 @@ permissions: {}
 concurrency:
   # A run that will not build (no "build" label, or another label added) gets a
   # group of its own, so it never cancels a build already running.
-  group: build-linux-${{ github.ref }}${{ github.event_name == 'pull_request' && (!contains(github.event.pull_request.labels.*.name, 'build') || (github.event.action == 'labeled' && github.event.label.name != 'build')) && format('-idle-{0}', github.run_id) || '' }}
+  # The workflow's name keeps a Release run's build (a call from release.yml)
+  # apart from a push build on the same branch, which cancelled it on
+  # 2026-12-12 (run 48926711694).
+  group: build-linux-${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && (!contains(github.event.pull_request.labels.*.name, 'build') || (github.event.action == 'labeled' && github.event.label.name != 'build')) && format('-idle-{0}', github.run_id) || '' }}
   # A newer push to a pull request makes the older build moot.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
