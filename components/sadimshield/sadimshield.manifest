@@ -1,0 +1,3 @@
+category browser-before-ui-startup moz-src:///browser/components/sadimshield/SadimShield.sys.mjs SadimShield.init
+category browser-idle-startup moz-src:///browser/components/sadimshield/SadimShield.sys.mjs SadimShield.startupIdle
+category browser-quit-application-granted moz-src:///browser/components/sadimshield/SadimShield.sys.mjs SadimShield.quit

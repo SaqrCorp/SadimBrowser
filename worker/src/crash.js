@@ -1,0 +1,184 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+// Sadim's crash summary intake (owner, 2026-12-11). A user who ticks "send"
+// in the crash window or on the tab crash page posts a summary here:
+// Firefox's crash report form with one part, `extra`, already reduced on the
+// device to Sadim's list of annotations (patches/0035 to 0037). The Worker
+// checks it, keeps the crashing thread's first frames as module, debug ID and
+// offset, and adds one to a count per day in D1. It stores no address, no
+// identifier and no request detail; the CrashID it answers with is random and
+// not kept. crash-summary.yml reads the day's counts with a token, names the
+// functions from the release's symbols and commits the public record
+// (docs/research/release-engineering/crash-reports.md, Design).
+
+// Larger bodies are not a summary: the client sends no dump.
+export const MAX_BODY = 256 * 1024;
+// Frames kept from the crashing thread, enough for a signature.
+export const MAX_FRAMES = 40;
+// One stack counts at most this often a day, so a loop of posts cannot fill
+// D1's free daily writes (100,000 rows).
+export const DAILY_CAP = 1000;
+export const CHANNELS = ["dev", "beta", "release"];
+
+const VERSION = /^\d+\.\d+\.\d+\.\d+(?:a\d+|b\d+)?$/;
+const BUILD_ID = /^\d{14}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const HEX = /^0x[0-9a-f]{1,16}$/i;
+const NAME = /^[A-Za-z0-9_.+-]{1,128}$/;
+const SHORT = /^[A-Za-z0-9_. ()/-]{1,64}$/;
+
+const TEXT = { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" };
+
+// Firefox's collector protocol: 200 with CrashID=bp-<uuid> means received;
+// anything else, and the report stays pending on the device.
+function discarded(reason, status = 400) {
+  return new Response(`Discarded=${reason}\n`, { status, headers: TEXT });
+}
+
+function short(value) {
+  return typeof value === "string" && SHORT.test(value) ? value : "";
+}
+
+// The crashing thread's frames as "debug_file|debug_id|0xoffset", or "?" for
+// a frame outside any module. Base addresses, the crash address, other
+// threads and unloaded modules are dropped here.
+export function crashFrames(stackTraces) {
+  let st;
+  try {
+    st = JSON.parse(stackTraces);
+  } catch {
+    return null;
+  }
+  if (!st || typeof st !== "object" || !Array.isArray(st.threads) || !Array.isArray(st.modules)) return null;
+  const thread = st.threads[st.crash_thread];
+  if (!thread || !Array.isArray(thread.frames)) return null;
+  const frames = [];
+  for (const frame of thread.frames.slice(0, MAX_FRAMES)) {
+    const module = Number.isInteger(frame?.module_index) ? st.modules[frame.module_index] : undefined;
+    if (!module || !HEX.test(frame.ip ?? "") || !HEX.test(module.base_address ?? "")) {
+      frames.push("?");
+      continue;
+    }
+    const file = NAME.test(module.debug_file ?? "") ? module.debug_file : "";
+    const id = /^[0-9A-F]{33,40}$/.test(module.debug_id ?? "") ? module.debug_id : "";
+    const offset = BigInt(frame.ip) - BigInt(module.base_address);
+    if (!file || !id || offset < 0n) {
+      frames.push("?");
+      continue;
+    }
+    frames.push(`${file}|${id}|0x${offset.toString(16)}`);
+  }
+  if (!frames.length) return null;
+  return { frames, crashType: short(st.crash_type) };
+}
+
+async function sha256(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The summary as it will be counted, or a reason to discard it.
+export function summary(extra) {
+  if (!extra || typeof extra !== "object") return { error: "extra" };
+  if (extra.ProductName !== "Sadim") return { error: "product" };
+  if (!CHANNELS.includes(extra.ReleaseChannel)) return { error: "channel" };
+  if (!VERSION.test(extra.Version ?? "")) return { error: "version" };
+  if (!BUILD_ID.test(extra.BuildID ?? "")) return { error: "buildid" };
+  const stack = crashFrames(extra.StackTraces);
+  if (!stack) return { error: "stack" };
+  return {
+    version: extra.Version,
+    buildId: extra.BuildID,
+    channel: extra.ReleaseChannel,
+    os: short(extra.OS),
+    arch: short(extra.CPUArchitecture),
+    // The client drops ProcessType for the main process (net/report.rs).
+    process: short(extra.ProcessType) || "main",
+    crashType: stack.crashType,
+    frames: stack.frames,
+  };
+}
+
+const UPSERT = `INSERT INTO crash_counts
+  (day, version, build_id, channel, os, arch, process, crash_type, frames_key, frames, count)
+  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1)
+  ON CONFLICT (day, build_id, channel, os, arch, process, crash_type, frames_key)
+  DO UPDATE SET count = count + 1 WHERE count < ${DAILY_CAP}`;
+
+async function submit(request, env, now) {
+  if (request.method !== "POST") {
+    return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "POST" } });
+  }
+  const length = Number(request.headers.get("content-length") ?? "0");
+  if (length > MAX_BODY) return discarded("post_body_too_large", 413);
+  const body = await request.arrayBuffer();
+  if (body.byteLength > MAX_BODY) return discarded("post_body_too_large", 413);
+  let form;
+  try {
+    form = await new Request(request.url, { method: "POST", headers: request.headers, body }).formData();
+  } catch {
+    return discarded("form");
+  }
+  // A dump means a client Sadim did not build; Sadim's sends `extra` only.
+  for (const name of form.keys()) {
+    if (name !== "extra") return discarded("part");
+  }
+  const part = form.get("extra");
+  if (part === null) return discarded("extra");
+  let extra;
+  try {
+    extra = JSON.parse(typeof part === "string" ? part : await part.text());
+  } catch {
+    return discarded("extra");
+  }
+  const s = summary(extra);
+  if (s.error) return discarded(s.error);
+  const day = now.toISOString().slice(0, 10);
+  const frames = JSON.stringify(s.frames);
+  const key = await sha256(frames);
+  await env.CRASHES.prepare(UPSERT)
+    .bind(day, s.version, s.buildId, s.channel, s.os, s.arch, s.process, s.crashType, key, frames)
+    .run();
+  return new Response(`CrashID=bp-${crypto.randomUUID()}\n`, { headers: TEXT });
+}
+
+function sameToken(given, expected) {
+  if (!expected || typeof given !== "string" || given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+// The day's counts for crash-summary.yml, behind CRASH_READ_TOKEN (a Worker
+// secret and a repository secret). Counts include frames, so they are not public
+// until the summary names the functions.
+async function aggregate(request, env) {
+  if (request.method !== "GET") {
+    return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET" } });
+  }
+  const auth = request.headers.get("authorization") ?? "";
+  if (!sameToken(auth.replace(/^Bearer /, ""), env.CRASH_READ_TOKEN)) {
+    return new Response("Unauthorized\n", { status: 401, headers: TEXT });
+  }
+  const day = new URL(request.url).searchParams.get("day") ?? "";
+  if (!DAY.test(day)) return new Response("day=YYYY-MM-DD\n", { status: 400, headers: TEXT });
+  const { results } = await env.CRASHES.prepare(
+    `SELECT version, build_id, channel, os, arch, process, crash_type, frames, count
+     FROM crash_counts WHERE day = ?1 ORDER BY count DESC`,
+  )
+    .bind(day)
+    .all();
+  const rows = results.map((r) => ({ ...r, frames: JSON.parse(r.frames) }));
+  return new Response(JSON.stringify({ day, rows }), {
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
+export function crash(request, env, now = new Date()) {
+  const path = new URL(request.url).pathname;
+  if (path === "/crash/submit") return submit(request, env, now);
+  if (path === "/crash/aggregate") return aggregate(request, env);
+  return new Response("Not found\n", { status: 404, headers: TEXT });
+}

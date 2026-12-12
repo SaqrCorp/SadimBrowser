@@ -1,0 +1,291 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * SShield's part of the site panel (Firefox's trust panel): one switch
+ * for this site, what SShield stopped on this page by category, and the hosts
+ * it stopped. Loaded into every browser window by browser-main.js
+ * (patches/0160-sadim-shield.patch), after privacy/chrome/sitePanel.js;
+ * strings in browser/sadim/shield.ftl. docs/SHIELD.md section 7.
+ *
+ * Turning the switch off pauses SShield on the site for an hour and reloads.
+ * A bar then asks whether the site works now: "No" turns SShield back on,
+ * since SShield was not the cause. While paused, the panel says until when
+ * and offers to keep it off.
+ */
+
+"use strict";
+
+// eslint-disable-next-line no-unused-vars
+var gSadimShieldPanel = {
+  MODULE: "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs",
+  STYLE: "chrome://browser/content/sadimshield/panel.css",
+  CATEGORIES: ["ads", "trackers", "harmful", "annoyances", "fixes", "dangerous"],
+  HOSTS_SHOWN: 8,
+
+  _built: false,
+
+  init() {
+    let { SadimShield } = ChromeUtils.importESModule(this.MODULE);
+    this.shield = SadimShield;
+    window.windowUtils.loadSheetUsingURIString(this.STYLE, window.windowUtils.AUTHOR_SHEET);
+    window.addEventListener("popupshowing", this, true);
+    Services.obs.addObserver(this, "sadim-shield-counted");
+    window.addEventListener("unload", () => Services.obs.removeObserver(this, "sadim-shield-counted"), {
+      once: true,
+    });
+  },
+
+  observe(subject, topic, data) {
+    // Keep an open panel's counts current.
+    let panel = this._el("trustpanel-popup");
+    if (
+      this._built &&
+      panel?.state == "open" &&
+      data == String(gBrowser.selectedBrowser.browserId)
+    ) {
+      this.update();
+    }
+  },
+
+  handleEvent(event) {
+    if (event.type == "popupshowing" && event.target.id == "trustpanel-popup") {
+      this._build();
+      this.update();
+    } else if (event.type == "toggle") {
+      this._onToggle(event.target);
+    } else if (event.type == "command") {
+      this._onCommand(event.currentTarget.id);
+    }
+  },
+
+  _el(id) {
+    return document.getElementById(id);
+  },
+
+  _build() {
+    if (this._built) {
+      return;
+    }
+    let anchor = this._el("trustpanel-toggle-section");
+    if (!anchor) {
+      return;
+    }
+    MozXULElement.insertFTLIfNeeded("browser/sadim/shield.ftl");
+    let rows = this.CATEGORIES.map(
+      c => `<html:div class="sadim-shield-count" data-category="${c}" hidden="true">
+              <html:span class="sadim-shield-count-label" data-l10n-id="sadim-shield-category-${c}"/>
+              <html:span class="sadim-shield-count-value"/>
+            </html:div>`
+    ).join("");
+    anchor.after(
+      MozXULElement.parseXULToFragment(`
+        <toolbarseparator id="sadim-shield-separator"/>
+        <vbox id="sadim-shield-section" role="group" aria-labelledby="sadim-shield-header">
+          <label id="sadim-shield-header" class="trustpanel-header" role="heading" aria-level="2"
+                 data-l10n-id="sadim-shield-header"/>
+          <html:moz-toggle id="sadim-shield-site" data-l10n-id="sadim-shield-site-on"
+                           data-l10n-attrs="label, description"/>
+          <html:p id="sadim-shield-note" class="sadim-shield-note"/>
+          <html:div id="sadim-shield-counts" role="list">${rows}</html:div>
+          <html:ul id="sadim-shield-hosts" data-l10n-id="sadim-shield-hosts" data-l10n-attrs="aria-label"/>
+        </vbox>
+        <vbox id="sadim-shield-actions">
+          <toolbarbutton id="sadim-shield-keep-off" class="subviewbutton"
+                         data-l10n-id="sadim-shield-keep-off" hidden="true"/>
+          <toolbarbutton id="sadim-shield-settings" class="subviewbutton"
+                         data-l10n-id="sadim-shield-settings"/>
+        </vbox>`)
+    );
+    for (let row of this._el("sadim-shield-counts").children) {
+      row.setAttribute("role", "listitem");
+    }
+    this._el("sadim-shield-site").addEventListener("toggle", this);
+    for (let id of ["sadim-shield-keep-off", "sadim-shield-settings"]) {
+      this._el(id).addEventListener("command", this);
+    }
+    this._built = true;
+  },
+
+  _applies(browser) {
+    let principal = browser.contentPrincipal;
+    let scheme = principal?.isContentPrincipal ? principal.URI?.scheme : "";
+    return scheme == "http" || scheme == "https";
+  },
+
+  _note(l10nId, args) {
+    let note = this._el("sadim-shield-note");
+    if (!l10nId) {
+      note.removeAttribute("data-l10n-id");
+      note.textContent = "";
+      note.hidden = true;
+      return;
+    }
+    note.hidden = false;
+    document.l10n.setAttributes(note, l10nId, args);
+  },
+
+  update() {
+    if (!this._built) {
+      return;
+    }
+    let browser = gBrowser.selectedBrowser;
+    let applies = this._applies(browser);
+    for (let id of ["sadim-shield-separator", "sadim-shield-section", "sadim-shield-actions"]) {
+      this._el(id).hidden = !applies;
+    }
+    if (!applies) {
+      return;
+    }
+    let toggle = this._el("sadim-shield-site");
+    let keepOff = this._el("sadim-shield-keep-off");
+    keepOff.hidden = true;
+    this._showCounts(null);
+
+    if (!Services.prefs.getBoolPref("sadim.shield.enabled", true)) {
+      toggle.hidden = true;
+      this._note("sadim-shield-off-everywhere");
+      return;
+    }
+    toggle.hidden = false;
+    if (!this.shield.active) {
+      toggle.disabled = true;
+      toggle.pressed = true;
+      this._note("sadim-shield-no-lists");
+      return;
+    }
+    toggle.disabled = false;
+    let { off, until } = this.shield.siteState(browser.contentPrincipal);
+    toggle.pressed = !off;
+    if (off) {
+      document.l10n.setAttributes(toggle, "sadim-shield-site-off");
+      if (until) {
+        this._note("sadim-shield-paused-until", { time: until });
+        keepOff.hidden = false;
+      } else {
+        this._note("sadim-shield-off-here");
+      }
+      return;
+    }
+    document.l10n.setAttributes(
+      toggle,
+      this.shield.level == "strict" ? "sadim-shield-site-on-strict" : "sadim-shield-site-on"
+    );
+    this._showCounts(this.shield.record(browser));
+  },
+
+  _showCounts(record) {
+    let counts = this._el("sadim-shield-counts");
+    let hosts = this._el("sadim-shield-hosts");
+    hosts.replaceChildren();
+    let total = 0;
+    for (let row of counts.children) {
+      let n = record?.counts[row.dataset.category] ?? 0;
+      total += n;
+      row.hidden = n == 0;
+      // Fluent formats the number for the reader's locale.
+      document.l10n.setAttributes(row.lastElementChild, "sadim-shield-count", { count: n });
+    }
+    counts.hidden = !record || total == 0;
+    if (!record) {
+      return;
+    }
+    if (total + record.other == 0) {
+      this._note("sadim-shield-nothing");
+      hosts.hidden = true;
+      return;
+    }
+    this._note(null);
+    let top = [...record.hosts].sort((a, b) => b[1] - a[1]).slice(0, this.HOSTS_SHOWN);
+    for (let [host] of top) {
+      let li = document.createElementNS("http://www.w3.org/1999/xhtml", "li");
+      // Host names stay left to right inside Arabic text.
+      li.setAttribute("dir", "ltr");
+      li.textContent = host;
+      hosts.append(li);
+    }
+    hosts.hidden = top.length == 0;
+  },
+
+  _hidePanel() {
+    PanelMultiView.hidePopup(this._el("trustpanel-popup"));
+  },
+
+  _onToggle(toggle) {
+    let browser = gBrowser.selectedBrowser;
+    let principal = browser.contentPrincipal;
+    try {
+      if (toggle.pressed) {
+        this.shield.resumeSite(principal);
+      } else {
+        this.shield.pauseSite(principal);
+      }
+    } catch (e) {
+      console.error("SShield: could not change the site setting", e);
+      toggle.pressed = !toggle.pressed;
+      this._note("sadim-shield-save-error");
+      return;
+    }
+    this.shield.forgetTab(browser);
+    this._hidePanel();
+    if (toggle.pressed) {
+      this._reload(browser);
+    } else {
+      // The bar first, so it is there to outlive the reload.
+      this._askWorking(browser, principal).finally(() => this._reload(browser));
+    }
+  },
+
+  _reload(browser) {
+    browser.reloadWithFlags(
+      Ci.nsIWebNavigation.LOAD_FLAGS_BYPASS_CACHE | Ci.nsIWebNavigation.LOAD_FLAGS_BYPASS_PROXY
+    );
+  },
+
+  /** After turning SShield off on a site: did that fix it? */
+  async _askWorking(browser, principal) {
+    let box = gBrowser.getNotificationBox(browser);
+    box.getNotificationWithValue("sadim-shield-working")?.close();
+    let bar = await box.appendNotification(
+      "sadim-shield-working",
+      {
+        label: { "l10n-id": "sadim-shield-working" },
+        priority: box.PRIORITY_INFO_LOW,
+      },
+      [
+        { "l10n-id": "sadim-shield-working-yes", callback: () => false },
+        {
+          "l10n-id": "sadim-shield-working-no",
+          callback: () => {
+            this.shield.resumeSite(principal);
+            this._reload(browser);
+            return false;
+          },
+        },
+      ]
+    );
+    // A bar goes away when the page changes; this one stays through the
+    // reload that follows it and goes with the next page.
+    bar.persistence = 1;
+  },
+
+  _onCommand(id) {
+    let browser = gBrowser.selectedBrowser;
+    if (id == "sadim-shield-keep-off") {
+      try {
+        this.shield.pauseSite(browser.contentPrincipal, { always: true });
+      } catch (e) {
+        console.error("SShield: could not change the site setting", e);
+        this._note("sadim-shield-save-error");
+        return;
+      }
+      this.update();
+    } else if (id == "sadim-shield-settings") {
+      this._hidePanel();
+      openPreferences("privacy-sadimShield");
+    }
+  },
+};
+
+gSadimShieldPanel.init();

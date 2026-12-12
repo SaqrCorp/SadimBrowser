@@ -1,0 +1,56 @@
+Sadim VPN handler: build the component in browser/components/sadimvpn
+(copied there by scripts/apply.sh), start its channel filter before the
+first window and its toolbar button with it, stop it at quit, and package
+the WireGuard bridge.
+
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -64,6 +64,7 @@
+     "reportbrokensite",
+     "sadimtor",
+     "resistfingerprinting",
++    "sadimvpn",
+     "screenshots",
+     "search",
+     "sessionstore",
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -21,6 +21,8 @@
+ category browser-before-ui-startup resource:///modules/AboutHomeStartupCache.sys.mjs AboutHomeStartupCache.init
+ category browser-before-ui-startup resource:///modules/AccountsGlue.sys.mjs AccountsGlue.init
+ category browser-before-ui-startup moz-src:///browser/modules/ObserverForwarder.sys.mjs ObserverForwarder.init
++# Sadim: the VPN channel filter, before the first window restores any tab.
++category browser-before-ui-startup moz-src:///browser/components/sadimvpn/SadimVPN.sys.mjs SadimVPN.init
+ 
+ # Browser window lifecycle consumers
+ category browser-window-before-initial-xul-layout-document-preparation chrome://browser/content/browser-customization.js AutoHideMenubar.init
+@@ -113,6 +115,7 @@
+ category browser-first-window-ready moz-src:///browser/components/protections/ContentBlockingPrefs.sys.mjs ContentBlockingPrefs.init
+ category browser-first-window-ready resource://gre/modules/CaptchaDetectionPingUtils.sys.mjs CaptchaDetectionPingUtils.init
+ category browser-first-window-ready moz-src:///browser/components/ipprotection/IPProtectionHelpers.sys.mjs IPProtectionActivator.init
++category browser-first-window-ready moz-src:///browser/components/sadimvpn/SadimVPNUI.sys.mjs SadimVPNUI.init
+ category browser-first-window-ready moz-src:///browser/components/customizableui/SearchWidgetTracker.sys.mjs SearchWidgetTracker.init
+ #ifdef MOZ_SANDBOX
+ #ifdef XP_LINUX
+@@ -156,6 +159,7 @@
+ category browser-quit-application-granted resource:///modules/BrowserUsageTelemetry.sys.mjs BrowserUsageTelemetry.uninit
+ category browser-quit-application-granted moz-src:///browser/components/places/Interactions.sys.mjs Interactions.uninit
+ category browser-quit-application-granted moz-src:///browser/components/pagedata/PageDataService.sys.mjs PageDataService.uninit
++category browser-quit-application-granted moz-src:///browser/components/sadimvpn/SadimVPN.sys.mjs SadimVPN.uninit
+ category browser-quit-application-granted resource://gre/modules/PageThumbs.sys.mjs PageThumbs.uninit
+ category browser-quit-application-granted resource://gre/modules/NewTabUtils.sys.mjs NewTabUtils.uninit
+ category browser-quit-application-granted resource://normandy/Normandy.sys.mjs Normandy.uninit
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -418,6 +418,11 @@
+ ;
+ @BINPATH@/pingsender@BIN_SUFFIX@
+ 
++; [ Sadim VPN: the WireGuard bridge and its licence ]
++;
++@BINPATH@/sadim-wireproxy@BIN_SUFFIX@
++@BINPATH@/LICENSE-wireproxy
++
+ ; [ Native Messaging Host Proxy ]
+ ;
+ #if defined(XP_WIN) || defined(XP_MACOSX)

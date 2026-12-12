@@ -1,0 +1,30 @@
+--- a/browser/components/migration/ChromeMigrationUtils.sys.mjs
++++ b/browser/components/migration/ChromeMigrationUtils.sys.mjs
+@@ -271,6 +271,19 @@
+ 
+     const SUB_DIRECTORIES = {
+       win: {
++        // Sadim: Arc's MSIX package folder. The family name is the one in
++        // Arc's group policy article (docs/research/arc-import.md).
++        Arc: [
++          [
++            "LocalAppData",
++            "Packages",
++            "TheBrowserCompany.Arc_ttt1ap7aakyb4",
++            "LocalCache",
++            "Local",
++            "Arc",
++            "User Data",
++          ],
++        ],
+         Brave: [
+           ["LocalAppData", "BraveSoftware", "Brave-Browser", "User Data"],
+         ],
+@@ -286,6 +299,7 @@
+         Vivaldi: [["LocalAppData", "Vivaldi", "User Data"]],
+       },
+       macosx: {
++        Arc: [["ULibDir", "Application Support", "Arc", "User Data"]],
+         Brave: [
+           ["ULibDir", "Application Support", "BraveSoftware", "Brave-Browser"],
+         ],

@@ -1,0 +1,12 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# When Settings warns about security: only when the warning is true for this
+# user. scripts/apply.sh copies this folder to browser/components/sadimwarnings,
+# and patches/0161 lists it in browser/components/moz.build.
+
+with Files("**"):
+    BUG_COMPONENT = ("Firefox", "Settings UI")
+
+JAR_MANIFESTS += ["jar.mn"]

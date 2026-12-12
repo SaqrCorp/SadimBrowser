@@ -1,0 +1,471 @@
+name: Build Linux
+
+# Builds Sadim for Linux x64 natively from the Firefox ESR source in
+# upstream.txt, and puts the tar.xz on the branch's draft release
+# (publish-draft.yml).
+# A pull request builds only while it carries the "build" label: adding the
+# label starts a build, and each push while it is on builds again. A pull
+# request from a fork never builds. A push to main and a run by hand always
+# build.
+# Runner: GitHub's ubuntu-24.04 (free for a public repository: 4 vCPU, 16 GB,
+# a 6-hour job limit) unless the repository variable SADIM_RUNNER, or the
+# "runner" input of a run by hand or of release.yml, says "blacksmith"
+# (blacksmith-8vcpu-ubuntu-2404); docs/ARCHITECTURE.md section 11.
+# The branding art and Saqr Icons checks run once, in build-windows.yml, on
+# every push.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    # Every path except documentation, so a new code folder (vpn/, privacy/,
+    # ...) builds without editing this list. Later patterns win: the branding
+    # art's source in docs/design/ and brand/sadim/ goes back in, since the
+    # build checks it.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!brand/**'
+      - '!.agents/**'
+      - '!LICENSE'
+      # The website, the crash report Worker and the update data are not in
+      # the browser: they deploy with deploy-site.yml and publish-updates.yml
+      # and test in updates.yml.
+      - '!site/**'
+      - '!worker/**'
+      - '!updates/channels.json'
+      - docs/design/Branding.svg
+      - brand/sadim/**
+  push:
+    branches: [main]
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!brand/**'
+      - '!.agents/**'
+      - '!LICENSE'
+      - '!site/**'
+      - '!worker/**'
+      - '!updates/channels.json'
+      - docs/design/Branding.svg
+      - brand/sadim/**
+  # Run it by hand on any branch: Actions, Build Linux, Run workflow.
+  workflow_dispatch:
+    inputs:
+      sccache:
+        description: "sccache: on (restore and save the cache), cold (start empty, then save), off (compile without it, to time a build)"
+        type: choice
+        options: ["on", "cold", "off"]
+        default: "on"
+      runner:
+        description: "Runner: github (ubuntu-24.04) or blacksmith (blacksmith-8vcpu-ubuntu-2404)"
+        type: choice
+        options: ["github", "blacksmith"]
+        default: "github"
+  # release.yml builds the dev, beta and release channels with it, by hand on main.
+  workflow_call:
+    inputs:
+      channel:
+        description: Update channel to build (test, dev, beta or release)
+        type: string
+        default: test
+      runner:
+        description: "Runner: github or blacksmith; empty uses the SADIM_RUNNER variable, else github"
+        type: string
+        default: ""
+      version:
+        description: Version from scripts/sadim-version.py plan; empty for a test build
+        type: string
+        default: ""
+      optimize:
+        description: Profile-guided and link-time optimisation (mozconfigs/linux-x86_64); release.yml sets it
+        type: boolean
+        default: false
+    secrets:
+      safebrowsing_key:
+        # release.yml passes its Safe Browsing repository secret under this
+        # name. Only a build with a version reads it, and no repository secret
+        # has this name, so a pull request build gets nothing.
+        description: Google Safe Browsing API key, for release.yml's builds only
+        required: false
+    outputs:
+      file:
+        description: Package file name in the handed-over out/ folder
+        value: ${{ jobs.build.outputs.file }}
+      mar:
+        description: Unsigned complete MAR file name in out/
+        value: ${{ jobs.build.outputs.mar }}
+      symbols:
+        description: Crash report symbols zip in out/ (dev, beta and release builds); empty for a test build
+        value: ${{ jobs.build.outputs.symbols }}
+      cache-key:
+        description: Actions cache key the build job saved out/ under
+        value: ${{ jobs.build.outputs.cache-key }}
+
+# Nothing by default; each job asks for what it needs (docs/SECURITY.md, CI).
+permissions: {}
+
+concurrency:
+  # A run that will not build (no "build" label, or another label added) gets a
+  # group of its own, so it never cancels a build already running.
+  # The workflow's name keeps a Release run's build (a call from release.yml)
+  # apart from a push build on the same branch, which cancelled it on
+  # 2026-12-12 (run 48926711694).
+  group: build-linux-${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && (!contains(github.event.pull_request.labels.*.name, 'build') || (github.event.action == 'labeled' && github.event.label.name != 'build')) && format('-idle-{0}', github.run_id) || '' }}
+  # A newer push to a pull request makes the older build moot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The Rust Mozilla builds Firefox 153 with (taskcluster/kinds/toolchain/rust.yml).
+  RUST_VERSION: 1.94.1
+  # Read by mozconfigs/common: the update channel and MAR channel ID
+  # (sadim-<channel>). Pull request and hand builds are test builds, whose
+  # update file is always empty, so they never replace themselves.
+  SADIM_UPDATE_CHANNEL: ${{ inputs.channel || 'test' }}
+  # Read by scripts/apply.sh: the version stamped into the build
+  # (scripts/sadim-version.py); empty means version.txt plus a0.
+  SADIM_VERSION: ${{ inputs.version }}
+  # Read by mozconfigs/common: debug symbols for the builds users get, so a
+  # crash summary can be read (docs/RELEASE_ENGINEERING.md, Crash reports).
+  # Test builds skip them.
+  SADIM_SYMBOLS: ${{ (inputs.channel || 'test') != 'test' && '1' || '' }}
+  # Read by mozconfigs/linux-x86_64: PGO and LTO for the builds users get only.
+  SADIM_OPTIMIZE: ${{ inputs.optimize && '1' || '' }}
+
+jobs:
+  build:
+    name: Linux x64
+    # Two gates for a pull request. The label gate: it builds only while
+    # labelled "build", and another label added later does not build again.
+    # The fork gate: a pull request from a fork never builds, labelled or not.
+    if: >-
+      (github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'build') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'build'))) &&
+      (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    # Mozilla's toolchains are untested on Ubuntu 26.04 (docs/ARCHITECTURE.md section 11).
+    runs-on: ${{ (inputs.runner || vars.SADIM_RUNNER || 'github') == 'blacksmith' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    outputs:
+      files: ${{ steps.package.outputs.files }}
+      # The run attempt is in the key, so a full rerun hands over its own
+      # package, while rerunning only a failed publish reuses this output.
+      cache-key: ${{ steps.handoff.outputs.key }}
+      file: ${{ steps.package.outputs.file }}
+      mar: ${{ steps.mar.outputs.file }}
+      symbols: ${{ steps.symbols.outputs.file }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing here pushes: no token left in .git/config for a build script to read.
+          persist-credentials: false
+
+      - name: Runner
+        # A GitHub-hosted runner has about 14 GB free on /, so scripts/ci-disk.sh
+        # deletes the SDKs a build never uses and puts the source, the
+        # toolchains and sccache on its largest volume. RUNNER_KIND keeps each
+        # runner's caches apart.
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
+            echo "RUNNER_KIND=github" >> "$GITHUB_ENV"
+            scripts/ci-disk.sh engine
+          else
+            {
+              echo "RUNNER_KIND=blacksmith"
+              echo "SADIM_SPACE=$HOME"
+              # Where mach keeps bootstrapped toolchains; cached below.
+              echo "MOZBUILD_STATE_PATH=$HOME/.mozbuild"
+            } >> "$GITHUB_ENV"
+            df -h / "$HOME"
+          fi
+          nproc
+          free -h
+
+      - name: System packages
+        # Xvfb and the GTK, D-Bus and sound libraries let the profile-guided
+        # build's training run start the instrumented browser.
+        if: inputs.optimize
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y xvfb libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libx11-xcb1
+
+      - name: Rust
+        # rustup from a pinned, sha256-checked rustup-init when the runner has
+        # none; never a script piped into a shell.
+        run: |
+          scripts/install-rustup.sh
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          rustc --version
+          cargo --version
+
+      - name: Cache scope
+        # Every cache key below starts with a hash of the branch name, so a
+        # branch restores only caches its own builds saved, never main's or
+        # another pull request's (owner's decision, 2026-12-10; docs/SECURITY.md
+        # R6.6). A fixed-length hash, so no branch name is a prefix of another.
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: echo "CACHE_SCOPE=$(printf '%s' "$BRANCH" | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+
+      - name: Restore toolchains
+        # A build for release.yml (dev, beta or release, the only builds with
+        # a version) compiles from nothing: no toolchain or object a branch's
+        # build could have saved reaches the signed package (docs/SECURITY.md
+        # M6; docs/AUDIT-2026-12.md S2).
+        if: inputs.version == ''
+        id: toolchains
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MOZBUILD_STATE_PATH }}
+          key: mozbuild-linux64-${{ env.CACHE_SCOPE }}-${{ env.RUNNER_KIND }}-${{ hashFiles('upstream.txt', 'mozconfigs/**') }}
+
+      - name: sccache settings
+        # Compile through sccache (mozconfigs/common); its local cache is kept
+        # between runs in the Actions cache. On by default; run by hand
+        # with sccache "cold" or "off" to time a build (docs/ENGINEERING.md,
+        # "Build minutes and sccache").
+        if: inputs.sccache != 'off' && inputs.version == ''
+        run: |
+          {
+            echo "SADIM_SCCACHE=1"
+            echo "SCCACHE_DIR=$SADIM_SPACE/.cache/sccache"
+            echo "SCCACHE_CACHE_SIZE=8G"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$SADIM_SPACE/.cache/sccache"
+
+      - name: Restore sccache
+        if: inputs.sccache != 'off' && inputs.sccache != 'cold' && inputs.version == ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: sccache-linux64-${{ env.CACHE_SCOPE }}-${{ env.RUNNER_KIND }}-${{ inputs.optimize && 'pgo' || 'plain' }}-${{ github.run_id }}
+          # The newest cache from this branch's earlier runs; objects are keyed by their inputs.
+          restore-keys: sccache-linux64-${{ env.CACHE_SCOPE }}-${{ env.RUNNER_KIND }}-${{ inputs.optimize && 'pgo' || 'plain' }}-
+
+      - name: Fetch and verify the Firefox source
+        run: scripts/fetch-source.sh engine
+
+      - name: Fetch Mozilla's Arabic translation
+        run: scripts/fetch-l10n.sh engine ar
+
+      - name: Safe Browsing key
+        # release.yml's builds only: mozconfigs/common passes this file to
+        # configure and scripts/apply.sh turns Safe Browsing on
+        # (docs/SECURITY.md H1, section 6). The key ships in the browser, as in
+        # every browser; the secret keeps it out of the repository. Optional
+        # since 2026-12-11: SShield's own list is the dangerous-site
+        # protection, and release.yml's first job already checked that one of
+        # the two is there (scripts/check-protection.mjs).
+        if: inputs.version != ''
+        env:
+          KEY: ${{ secrets.safebrowsing_key }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice title=No Safe Browsing key::This build has no Google Safe Browsing; SShield's dangerous-site list is its phishing protection (docs/SECURITY.md H1)."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$KEY" > "$RUNNER_TEMP/sb-gapi.data"
+          echo "SADIM_SAFEBROWSING_KEYFILE=$RUNNER_TEMP/sb-gapi.data" >> "$GITHUB_ENV"
+
+      - name: Apply Sadim's files
+        run: scripts/apply.sh engine linux-x86_64
+
+      - name: Build ID
+        # One build ID for the whole job. Without it, packaging regenerates
+        # application.ini and platform.ini with a later ID than the one
+        # compiled into the binaries, so the update server and the client
+        # would disagree on which build is installed and offer it again
+        # (found on the Linux build, 2026-12-10).
+        run: echo "MOZ_BUILD_DATE=$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_ENV"
+
+      - name: Configure
+        # Also bootstraps clang, the sysroot, sccache and the other toolchains
+        # into ~/.mozbuild on a cache miss.
+        working-directory: engine
+        run: |
+          mkdir -p "$MOZBUILD_STATE_PATH"
+          ./mach configure
+
+      - name: Save toolchains
+        # Saved right after configure, so a failed compile still keeps them.
+        if: inputs.version == '' && steps.toolchains.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MOZBUILD_STATE_PATH }}
+          key: ${{ steps.toolchains.outputs.cache-primary-key }}
+
+      - name: Build
+        # With SADIM_OPTIMIZE (release.yml only), MOZ_PGO=1 and LTO
+        # (mozconfigs/linux-x86_64): mach builds an instrumented Sadim, runs it
+        # on Mozilla's profile pages under Xvfb, then builds again with the
+        # profile and links with LTO, as Mozilla's own Linux builds are made.
+        # Test builds compile once, without either.
+        working-directory: engine
+        run: |
+          if [ -n "$SADIM_OPTIMIZE" ]; then
+            xvfb-run --auto-servernum ./mach build
+          else
+            ./mach build
+          fi
+
+      - name: sccache stats
+        # Hits and misses in the log and the step summary;
+        # stopping the server also flushes the cache before it is saved.
+        if: always() && inputs.sccache != 'off' && inputs.version == ''
+        run: |
+          sccache="$MOZBUILD_STATE_PATH/sccache/sccache"
+          [ -x "$sccache" ] || exit 0
+          {
+            echo "### sccache"
+            echo
+            echo "Cache directory: $(du -sh "$SCCACHE_DIR" | cut -f1)"
+            echo
+            echo '```'
+            "$sccache" --stop-server || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save sccache
+        if: always() && inputs.sccache != 'off' && inputs.version == '' && steps.toolchains.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: sccache-linux64-${{ env.CACHE_SCOPE }}-${{ env.RUNNER_KIND }}-${{ inputs.optimize && 'pgo' || 'plain' }}-${{ github.run_id }}
+
+      - name: Package
+        id: package
+        working-directory: engine
+        # English and Arabic in one package; the interface follows the system.
+        run: |
+          ./mach package-multi-locale --locales en-US ar
+          archive="$(ls obj-sadim/dist/sadim-*.linux-x86_64.tar.xz)"
+          mkdir -p ../out
+          # Add the desktop entry and the icons in the hicolor theme's layout,
+          # so the menu entry needs two copies (docs/INSTALL.md).
+          repack="$(mktemp -d)"
+          tar -xJf "$archive" -C "$repack"
+          cp ../packaging/linux/sadim.desktop "$repack/sadim/"
+          for n in 16 22 24 32 48 64 128 256; do
+            mkdir -p "$repack/sadim/icons/hicolor/${n}x${n}/apps"
+            cp "../branding/sadim/default$n.png" "$repack/sadim/icons/hicolor/${n}x${n}/apps/sadim.png"
+          done
+          XZ_OPT='-T0 -9' tar -cJf "../out/$(basename "$archive")" -C "$repack" sadim
+          rm -rf "$repack"
+          archive="../out/$(basename "$archive")"
+          # file: the package, for the Update file step and release.yml; files:
+          # everything publish-draft.yml puts on the draft release.
+          echo "file=$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          echo "files=$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Sadim for Linux x64"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Firefox source | $(cat ../upstream.txt) |"
+            echo "| Archive | \`$(basename "$archive")\`, $(du -h "$archive" | cut -f1) |"
+            echo "| Toolchains in ~/.mozbuild | $(du -sh "$MOZBUILD_STATE_PATH" | cut -f1) |"
+            echo "| Object directory | $(du -sh obj-sadim | cut -f1) |"
+            echo "| Toolchain cache | ${{ steps.toolchains.outputs.cache-hit == 'true' && 'restored' || 'cold' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update file
+        # A complete MAR of the package for Firefox's updater, stamped with this
+        # build's MAR channel ID. Builds never hold the signing key: release.yml
+        # signs it in a run by hand on main (docs/RELEASING-UPDATES.md).
+        id: mar
+        working-directory: engine
+        env:
+          FILE: ${{ steps.package.outputs.file }}
+        run: |
+          if [ -z "$FILE" ] || [ ! -f "$GITHUB_WORKSPACE/out/$FILE" ]; then
+            echo "::error title=No package::The Package step's file output is '$FILE', which names no file in out/; the Update file step needs it."
+            exit 1
+          fi
+          base="${FILE%.zip}"
+          base="${base%.tar.*}"
+          mar="$base.complete.mar"
+          ./mach repackage mar --input "$GITHUB_WORKSPACE/out/$FILE" --mar obj-sadim/dist/host/bin/mar \
+            --output "$GITHUB_WORKSPACE/out/$mar" --arch x86_64 --mar-channel-id "sadim-$SADIM_UPDATE_CHANNEL"
+          obj-sadim/dist/host/bin/mar -T "$GITHUB_WORKSPACE/out/$mar" | sed -n 1,12p
+          info="$(python3 ../scripts/make-update-xml.py info --mar "$GITHUB_WORKSPACE/out/$mar" --channel-id "sadim-$SADIM_UPDATE_CHANNEL")"
+          echo "$info"
+          mar_id="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["buildID"])' <<<"$info")"
+          if [ "$mar_id" != "$MOZ_BUILD_DATE" ] || ! grep -q -a -F "$MOZ_BUILD_DATE" obj-sadim/dist/bin/libxul.so; then
+            echo "::error title=Build ID mismatch::The MAR's application.ini says $mar_id; the build ID is $MOZ_BUILD_DATE, and libxul.so must hold it. Clients would be offered this build again after installing it."
+            exit 1
+          fi
+          echo "file=$mar" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Update file not signed::Signing skipped: $mar is unsigned because builds never get the MAR signing key. release.yml signs in a run on main once the SADIM_MAR_KEY_PRIMARY secret exists."
+          {
+            echo
+            echo "### Update file"
+            echo
+            echo "\`$mar\`, $(du -h "$GITHUB_WORKSPACE/out/$mar" | cut -f1), MAR channel sadim-$SADIM_UPDATE_CHANNEL, unsigned."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Resources
+        # Disk and memory at the end of the build, for docs/ARCHITECTURE.md
+        # section 11. memory.peak is the job's cgroup, page cache included.
+        if: always()
+        run: |
+          df -h / "$SADIM_SPACE"
+          group="/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)"
+          peak="$(cat "$group/memory.peak" 2>/dev/null || echo unknown)"
+          {
+            echo "### Resources ($RUNNER_KIND)"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| CPUs, memory | $(nproc), $(free -h | awk '/^Mem:/ {print $2}') |"
+            echo "| Free on the build space | $(df -h --output=avail "$SADIM_SPACE" | tail -n 1 | tr -d ' ') |"
+            echo "| Source and object directory | $(du -sh engine 2>/dev/null | cut -f1) |"
+            echo "| Toolchains | $(du -sh "$MOZBUILD_STATE_PATH" 2>/dev/null | cut -f1) |"
+            echo "| sccache | $(du -sh "$SADIM_SPACE/.cache/sccache" 2>/dev/null | cut -f1) |"
+            echo "| Peak memory of the job's cgroup (bytes) | $peak |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Crash report symbols
+        # Dev, beta and release builds only (SADIM_SYMBOLS): Breakpad symbols
+        # for every binary, which release.yml attaches to the release so the
+        # daily crash summary can name functions (crash-summary.yml). The
+        # device never gets them and sends none.
+        id: symbols
+        if: env.SADIM_SYMBOLS == '1'
+        working-directory: engine
+        run: |
+          ./mach buildsymbols
+          zip="$(ls obj-sadim/dist/*.crashreporter-symbols.zip)"
+          cp "$zip" "$GITHUB_WORKSPACE/out/"
+          echo "file=$(basename "$zip")" >> "$GITHUB_OUTPUT"
+          echo "Symbols: \`$(basename "$zip")\`, $(du -h "$zip" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Key for the handoff
+        id: handoff
+        run: echo "key=sadim-linux64-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+
+      - name: Hand the archive to the publish job
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: out
+          key: ${{ steps.handoff.outputs.key }}
+
+  publish:
+    needs: build
+    # Only this repository's branches get a draft release: a pull request from
+    # a fork never receives a token that can write. Beta and release builds go
+    # to release.yml's signing job instead of a test draft.
+    if: (inputs.channel || 'test') == 'test' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: ./.github/workflows/publish-draft.yml
+    permissions:
+      contents: write
+      pull-requests: read
+    with:
+      cache-key: ${{ needs.build.outputs.cache-key }}
+      files: ${{ needs.build.outputs.files }}

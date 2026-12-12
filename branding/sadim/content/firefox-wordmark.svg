@@ -1,0 +1,9 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Wordmark set in the system font by scripts/make-branding-art.py. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 99" fill="context-fill #14151B">
+  <text x="0" y="78" textLength="250" lengthAdjust="spacingAndGlyphs"
+        font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="88"
+        font-weight="600">Sadim</text>
+</svg>

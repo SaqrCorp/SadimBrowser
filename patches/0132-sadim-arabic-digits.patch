@@ -1,0 +1,18 @@
+--- a/intl/locale/LocaleService.cpp
++++ b/intl/locale/LocaleService.cpp
+@@ -523,6 +523,15 @@
+   }
+ 
+   if (LocaleService::LanguagesMatch(appLocale, regionalPrefsLocales[0])) {
++    // Sadim: an Arabic interface keeps Western digits in dates and numbers
++    // unless the user turns on Arabic-Indic digits in Settings, Regional.
++    // Many Arabic system locales (ar-EG, ar-SA) use Arabic-Indic digits; the
++    // app locale "ar" uses Western ones (CLDR).
++    if (LocaleService::LanguagesMatch(appLocale, "ar"_ns) &&
++        !Preferences::GetBool("sadim.regional.arabicIndicDigits", false)) {
++      GetAppLocalesAsBCP47(aRetVal);
++      return NS_OK;
++    }
+     aRetVal = regionalPrefsLocales.Clone();
+     return NS_OK;
+   }

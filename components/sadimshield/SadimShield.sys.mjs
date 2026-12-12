@@ -1,0 +1,506 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * SShield in the parent process: its preferences, its update schedule,
+ * what it stopped on each tab, and the per-site switch. docs/SHIELD.md.
+ *
+ * Network blocking runs in C++ (SadimShield.cpp, called from Necko's URL
+ * classifier). This module gives that service its engine, keeps it up to
+ * date, and registers the window actor that hides page elements and runs
+ * stand-in scripts (SadimShieldParent/Child.sys.mjs), and a second actor
+ * that warns on look-alike sign-in pages (SadimShieldLoginParent/Child, section
+ * 12.7 of docs/SHIELD.md), which needs no lists.
+ *
+ * What it sends: a GET of the manifest every few hours and of the emergency
+ * file every half hour, to sadim.shield.server, with no cookies, no referrer
+ * and no identifier; an ETag makes an unchanged file a 304. Lists download
+ * only when a new bundle names them.
+ */
+
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+import { SadimShieldStore } from "moz-src:///browser/components/sadimshield/SadimShieldStore.sys.mjs";
+import { SadimShieldUpdater } from "moz-src:///browser/components/sadimshield/SadimShieldBundle.sys.mjs";
+import {
+  CATEGORIES,
+  LEVELS,
+  siteOf,
+} from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  clearInterval: "resource://gre/modules/Timer.sys.mjs",
+  setInterval: "resource://gre/modules/Timer.sys.mjs",
+});
+XPCOMUtils.defineLazyServiceGetter(
+  lazy,
+  "service",
+  "@saqrtech/sadim-shield;1",
+  Ci.nsISadimShield
+);
+
+export const PREFS = Object.freeze({
+  enabled: "sadim.shield.enabled",
+  level: "sadim.shield.level",
+  server: "sadim.shield.server",
+  checkHours: "sadim.shield.checkHours",
+  emergencyMinutes: "sadim.shield.emergencyMinutes",
+  disabledLists: "sadim.shield.lists.disabled",
+  // Settings' "Warn me about dangerous sites" (docs/SHIELD.md section 12).
+  dangerous: "sadim.shield.dangerous",
+  // Settings' "Warn me about look-alike sign-in pages" (section 12.7).
+  lookalike: "sadim.shield.lookalike",
+  testKey: "sadim.shield.testKey",
+  bucket: "sadim.shield.bucket",
+});
+
+// The permission the per-site switch sets. SadimShield.cpp reads the same
+// name: DENY_ACTION means SShield is off on that site.
+export const SITE_PERMISSION = "sadim-shield";
+export const PAUSE_MS = 60 * 60 * 1000;
+// A site the person chose to trust after a look-alike warning; ALLOW_ACTION.
+export const LOOKALIKE_PERMISSION = "sadim-shield-lookalike";
+
+const ACTOR = "SadimShield";
+const LOGIN_ACTOR = "SadimShieldLogin";
+const RECENT_MAX = 50;
+
+function prefs() {
+  const level = Services.prefs.getStringPref(PREFS.level, "standard");
+  return {
+    enabled: Services.prefs.getBoolPref(PREFS.enabled, true),
+    level: LEVELS[level] ? level : "standard",
+    server: Services.prefs.getStringPref(PREFS.server, ""),
+    disabled: Services.prefs
+      .getStringPref(PREFS.disabledLists, "")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean),
+    dangerous: Services.prefs.getBoolPref(PREFS.dangerous, true),
+    // The TEST key's private half is public, so a release build never
+    // accepts it, whatever the preference says (docs/SECURITY.md R8.2).
+    testKey:
+      AppConstants.MOZ_UPDATE_CHANNEL != "release" &&
+      Services.prefs.getBoolPref(PREFS.testKey, false),
+    bucket: bucket(),
+    // Rule texts are kept so the site panel can say which rule acted and
+    // which list it came from (about 5 MB more, docs/SHIELD.md section 9).
+    debug: true,
+  };
+}
+
+/** The profile's fixed rollout number, 0 to 99, chosen once. */
+function bucket() {
+  let value = Services.prefs.getIntPref(PREFS.bucket, -1);
+  if (value < 0 || value > 99) {
+    value = Math.floor(Math.random() * 100);
+    Services.prefs.setIntPref(PREFS.bucket, value);
+  }
+  return value;
+}
+
+/** One tab's record: what SShield did on the page it shows. */
+function emptyRecord(innerWindowId) {
+  return {
+    innerWindowId,
+    counts: Object.fromEntries(CATEGORIES.map(c => [c, 0])),
+    other: 0,
+    hosts: new Map(),
+    recent: [],
+  };
+}
+
+class Shield {
+  #started = false;
+  #store = null;
+  #updater = null;
+  #timer = null;
+  // browserId -> record of the page in that tab.
+  #tabs = new Map();
+  #actorRegistered = false;
+  #loginRegistered = false;
+
+  get updater() {
+    return this.#updater;
+  }
+
+  get store() {
+    return this.#store;
+  }
+
+  /** Called before the first window opens (browser-before-ui-startup). */
+  init() {
+    if (this.#started) {
+      return;
+    }
+    this.#started = true;
+    this.#store = new SadimShieldStore();
+    this.#updater = new SadimShieldUpdater({
+      store: this.#store,
+      service: lazy.service,
+      settings: prefs,
+    });
+    Services.obs.addObserver(this, "sadim-shield-acted");
+    Services.obs.addObserver(this, "sadim-shield-installed");
+    Services.prefs.addObserver("sadim.shield.", this);
+    this.#applyEnabled();
+    this.#updater
+      .loadSaved()
+      .catch(e => console.warn("SShield: saved rules not loaded:", e.message));
+  }
+
+  /** Called when the browser is idle after startup: start checking. */
+  startupIdle() {
+    this.init();
+    this.#schedule();
+    this.#tick();
+  }
+
+  quit() {
+    if (this.#timer) {
+      lazy.clearInterval(this.#timer);
+      this.#timer = null;
+    }
+  }
+
+  #applyEnabled() {
+    const { enabled } = prefs();
+    lazy.service.enabled = enabled;
+    if (enabled && lazy.service.current) {
+      this.#registerActor();
+    } else {
+      this.#unregisterActor();
+    }
+    this.#applyLookalike();
+  }
+
+  /**
+   * The look-alike warning needs no lists: it runs from the brand list that
+   * ships with the browser, so its actor does not wait for a bundle.
+   */
+  #applyLookalike() {
+    if (prefs().enabled && Services.prefs.getBoolPref(PREFS.lookalike, true)) {
+      this.#registerLoginActor();
+    } else {
+      this.#unregisterLoginActor();
+    }
+  }
+
+  #registerLoginActor() {
+    if (this.#loginRegistered) {
+      return;
+    }
+    ChromeUtils.registerWindowActor(LOGIN_ACTOR, {
+      parent: {
+        esModuleURI: "moz-src:///browser/components/sadimshield/SadimShieldLoginParent.sys.mjs",
+      },
+      child: {
+        esModuleURI: "moz-src:///browser/components/sadimshield/SadimShieldLoginChild.sys.mjs",
+        events: { DOMContentLoaded: {} },
+      },
+      matches: ["http://*/*", "https://*/*"],
+      allFrames: false,
+      messageManagerGroups: ["browsers"],
+    });
+    this.#loginRegistered = true;
+  }
+
+  #unregisterLoginActor() {
+    if (this.#loginRegistered) {
+      ChromeUtils.unregisterWindowActor(LOGIN_ACTOR);
+      this.#loginRegistered = false;
+    }
+  }
+
+  #registerActor() {
+    if (this.#actorRegistered) {
+      return;
+    }
+    ChromeUtils.registerWindowActor(ACTOR, {
+      parent: {
+        esModuleURI: "moz-src:///browser/components/sadimshield/SadimShieldParent.sys.mjs",
+      },
+      child: {
+        esModuleURI: "moz-src:///browser/components/sadimshield/SadimShieldChild.sys.mjs",
+        events: { DOMDocElementInserted: { capture: true }, DOMContentLoaded: {} },
+      },
+      matches: ["http://*/*", "https://*/*"],
+      allFrames: true,
+      messageManagerGroups: ["browsers"],
+    });
+    this.#actorRegistered = true;
+  }
+
+  #unregisterActor() {
+    if (this.#actorRegistered) {
+      ChromeUtils.unregisterWindowActor(ACTOR);
+      this.#actorRegistered = false;
+    }
+  }
+
+  #schedule() {
+    const minutes = Math.max(5, Services.prefs.getIntPref(PREFS.emergencyMinutes, 30));
+    if (this.#timer) {
+      lazy.clearInterval(this.#timer);
+    }
+    this.#timer = lazy.setInterval(() => this.#tick(), minutes * 60 * 1000);
+  }
+
+  /** One scheduled check: the emergency file always, the bundle when due. */
+  async #tick() {
+    const { enabled, server } = prefs();
+    // No signing key yet means nothing could verify: fetch nothing.
+    if (!enabled || !server || !this.#updater.canVerify) {
+      return;
+    }
+    const hours = Math.max(1, Services.prefs.getIntPref(PREFS.checkHours, 6));
+    const state = await this.#store.state();
+    try {
+      if (!this.#updater.installed || Date.now() - state.lastCheck >= hours * 3600e3) {
+        await this.#updater.checkBundle();
+      }
+      await this.#updater.checkEmergency();
+    } catch {
+      // Logged and saved by the updater; the engine in use stays.
+    }
+    Services.obs.notifyObservers(null, "sadim-shield-checked");
+  }
+
+  /** Settings' "Check now". */
+  async checkNow() {
+    const bundle = await this.#updater.checkBundle({ force: true });
+    const emergency = await this.#updater.checkEmergency({ force: true });
+    Services.obs.notifyObservers(null, "sadim-shield-checked");
+    return { bundle, emergency };
+  }
+
+  /** Settings' "Reset SShield": forget every saved file and download again. */
+  async reset() {
+    lazy.service.uninstall();
+    await this.#store.clear();
+    await this.#updater.loadSaved();
+    return this.checkNow();
+  }
+
+  observe(subject, topic, data) {
+    switch (topic) {
+      case "sadim-shield-acted":
+        this.#count(subject, data);
+        break;
+      case "sadim-shield-installed":
+        this.#applyEnabled();
+        break;
+      case "nsPref:changed":
+        if (data == PREFS.enabled) {
+          this.#applyEnabled();
+        } else if (data == PREFS.lookalike) {
+          this.#applyLookalike();
+        } else if (
+          data == PREFS.level ||
+          data == PREFS.disabledLists ||
+          data == PREFS.dangerous
+        ) {
+          // A different set of lists: compile again from the saved files.
+          this.#updater
+            .loadSaved()
+            .catch(e => console.warn("SShield: rules not rebuilt:", e.message));
+        } else if (data == PREFS.emergencyMinutes) {
+          this.#schedule();
+        }
+        break;
+    }
+  }
+
+  #count(subject, data) {
+    let channel, note;
+    try {
+      channel = subject.QueryInterface(Ci.nsIChannel);
+      note = JSON.parse(data);
+    } catch {
+      return;
+    }
+    const top = channel.loadInfo.browsingContext?.top;
+    if (!top) {
+      return;
+    }
+    const isPage = channel.loadInfo.externalContentPolicyType == Ci.nsIContentPolicy.TYPE_DOCUMENT;
+    // A blocked page load has no window of its own yet; count it on the
+    // page that will show the warning.
+    const innerWindowId = isPage ? 0 : top.currentWindowGlobal?.innerWindowId ?? 0;
+    let record = this.#tabs.get(top.browserId);
+    if (!record || (record.innerWindowId != innerWindowId && !isPage)) {
+      record = emptyRecord(innerWindowId);
+      this.#tabs.set(top.browserId, record);
+    }
+    if (note.category && note.category in record.counts) {
+      record.counts[note.category]++;
+    } else {
+      record.other++;
+    }
+    const host = channel.URI.host;
+    record.hosts.set(host, (record.hosts.get(host) ?? 0) + 1);
+    record.recent.unshift({
+      host,
+      action: note.action,
+      category: note.category ?? null,
+      list: note.list ?? null,
+      rule: note.rule ?? null,
+      emergency: !!note.emergency,
+    });
+    record.recent.length = Math.min(record.recent.length, RECENT_MAX);
+    Services.obs.notifyObservers(null, "sadim-shield-counted", String(top.browserId));
+  }
+
+  /**
+   * What SShield did on the page a browser shows: counts per category, hosts
+   * and the last rules. Counts from an earlier page in the tab are dropped.
+   */
+  record(browser) {
+    const record = this.#tabs.get(browser.browserId);
+    const innerWindowId = browser.browsingContext?.currentWindowGlobal?.innerWindowId;
+    if (!record || (record.innerWindowId && record.innerWindowId != innerWindowId)) {
+      return emptyRecord(innerWindowId);
+    }
+    return record;
+  }
+
+  forgetTab(browser) {
+    this.#tabs.delete(browser.browserId);
+  }
+
+  /** Whether SShield works at all: on, with lists installed. */
+  get active() {
+    return prefs().enabled && !!lazy.service.current;
+  }
+
+  get level() {
+    return prefs().level;
+  }
+
+  /** The principal the per-site switch is stored on: the site's origin. */
+  #sitePrincipal(principal) {
+    const site = siteOf(principal?.URI?.spec ?? "");
+    if (!site) {
+      return null;
+    }
+    return Services.scriptSecurityManager.createContentPrincipal(
+      Services.io.newURI(site),
+      principal.originAttributes
+    );
+  }
+
+  /**
+   * Whether SShield is off on a site, and until when.
+   *
+   * @returns {{off: boolean, until: number}} until is 0 for "until turned
+   *   back on".
+   */
+  siteState(principal) {
+    const site = this.#sitePrincipal(principal);
+    if (!site) {
+      return { off: false, until: 0 };
+    }
+    const perm = Services.perms.getPermissionObject(site, SITE_PERMISSION, true);
+    if (perm?.capability != Ci.nsIPermissionManager.DENY_ACTION) {
+      return { off: false, until: 0 };
+    }
+    const timed = perm.expireType == Ci.nsIPermissionManager.EXPIRE_TIME;
+    return { off: true, until: timed ? perm.expireTime : 0 };
+  }
+
+  /**
+   * Turn SShield off on a site, for an hour or until turned back on. A private
+   * window's choice ends with the private session.
+   */
+  pauseSite(principal, { always = false } = {}) {
+    const site = this.#sitePrincipal(principal);
+    if (!site) {
+      throw new Error("SShield works on web pages only");
+    }
+    const isPrivate = site.originAttributes.privateBrowsingId > 0;
+    if (always) {
+      Services.perms.addFromPrincipal(
+        site,
+        SITE_PERMISSION,
+        Ci.nsIPermissionManager.DENY_ACTION,
+        isPrivate ? Ci.nsIPermissionManager.EXPIRE_SESSION : Ci.nsIPermissionManager.EXPIRE_NEVER
+      );
+    } else {
+      Services.perms.addFromPrincipal(
+        site,
+        SITE_PERMISSION,
+        Ci.nsIPermissionManager.DENY_ACTION,
+        Ci.nsIPermissionManager.EXPIRE_TIME,
+        Date.now() + PAUSE_MS
+      );
+    }
+  }
+
+  /** Whether the look-alike warning is on: SShield on, and its own switch. */
+  get lookalikeOn() {
+    return prefs().enabled && Services.prefs.getBoolPref(PREFS.lookalike, true);
+  }
+
+  /** Has the person chosen to trust this site after a look-alike warning? */
+  lookalikeTrusted(principal) {
+    const site = this.#sitePrincipal(principal);
+    if (!site) {
+      return false;
+    }
+    const perm = Services.perms.getPermissionObject(site, LOOKALIKE_PERMISSION, true);
+    return perm?.capability == Ci.nsIPermissionManager.ALLOW_ACTION;
+  }
+
+  /** Stop warning about this site. A private window's choice ends with the private session. */
+  trustLookalike(principal) {
+    const site = this.#sitePrincipal(principal);
+    if (!site) {
+      return;
+    }
+    Services.perms.addFromPrincipal(
+      site,
+      LOOKALIKE_PERMISSION,
+      Ci.nsIPermissionManager.ALLOW_ACTION,
+      site.originAttributes.privateBrowsingId > 0
+        ? Ci.nsIPermissionManager.EXPIRE_SESSION
+        : Ci.nsIPermissionManager.EXPIRE_NEVER
+    );
+  }
+
+  resumeSite(principal) {
+    const site = this.#sitePrincipal(principal);
+    if (site) {
+      Services.perms.removeFromPrincipal(site, SITE_PERMISSION);
+    }
+  }
+
+  /** The update history, newest first, for Settings and the update log. */
+  async history() {
+    return (await this.#store.state()).history;
+  }
+
+  async status() {
+    const state = await this.#store.state();
+    const installed = this.#updater.installed;
+    let stats = null;
+    try {
+      stats = installed ? JSON.parse(installed.engine.stats) : null;
+    } catch {}
+    return {
+      enabled: prefs().enabled,
+      level: prefs().level,
+      serial: installed?.manifest.serial ?? 0,
+      issued: installed?.manifest.issued ?? "",
+      expired: installed ? Date.parse(installed.manifest.expires) < Date.now() : false,
+      emergencySerial: installed?.emergency?.serial ?? 0,
+      lists: installed?.manifest.lists ?? [],
+      lastCheck: state.lastCheck,
+      lastError: state.lastError,
+      stats,
+    };
+  }
+}
+
+export const SadimShield = new Shield();

@@ -1,0 +1,153 @@
+{
+  "comment": "The lists SShield ships, in compile order (docs/SHIELD.md section 4). Each is a separate data file in the bundle, never compiled into the browser. category decides the level: standard compiles ads, trackers, harmful and fixes; strict adds annoyances. dangerous lists (hosts or links, see entries) have their own switch and are cleaned by shield/tools/dangerous.mjs before they ship (docs/SHIELD.md section 12); notice is carried in each cleaned file. trusted lists may use scriptlets that need trust. Licences checked 2026-12-11 (docs/SHIELD.md section 4.2). Lists whose data comes from abuse.ch or OpenPhish are refused by shield/tools/build.mjs (docs/SHIELD.md section 4.3).",
+  "lists": [
+    {
+      "id": "easylist",
+      "title": "EasyList",
+      "category": "ads",
+      "trusted": false,
+      "url": "https://easylist.to/easylist/easylist.txt",
+      "source": "https://easylist.to/",
+      "licence": "GPL-3.0-or-later (dual licensed with CC BY-SA 3.0)",
+      "licenceUrl": "https://easylist.to/pages/licence.html"
+    },
+    {
+      "id": "easyprivacy",
+      "title": "EasyPrivacy",
+      "category": "trackers",
+      "trusted": false,
+      "url": "https://easylist.to/easylist/easyprivacy.txt",
+      "source": "https://easylist.to/",
+      "licence": "GPL-3.0-or-later (dual licensed with CC BY-SA 3.0)",
+      "licenceUrl": "https://easylist.to/pages/licence.html"
+    },
+    {
+      "id": "liste-ar",
+      "title": "Liste AR",
+      "category": "ads",
+      "trusted": false,
+      "url": "https://raw.githubusercontent.com/easylist/listear/master/Liste_AR.txt",
+      "source": "https://github.com/easylist/listear",
+      "licence": "CC BY-SA 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "id": "ubo-filters",
+      "title": "uAssets filters",
+      "category": "ads",
+      "trusted": true,
+      "url": "https://ublockorigin.github.io/uAssetsCDN/filters/filters.min.txt",
+      "source": "https://github.com/uBlockOrigin/uAssets",
+      "licence": "GPL-3.0",
+      "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "ubo-privacy",
+      "title": "uAssets privacy",
+      "category": "trackers",
+      "trusted": true,
+      "url": "https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt",
+      "source": "https://github.com/uBlockOrigin/uAssets",
+      "licence": "GPL-3.0",
+      "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "ubo-badware",
+      "title": "uAssets badware risks",
+      "category": "harmful",
+      "trusted": true,
+      "url": "https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt",
+      "source": "https://github.com/uBlockOrigin/uAssets",
+      "licence": "GPL-3.0",
+      "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "ubo-resource-abuse",
+      "title": "uAssets resource abuse",
+      "category": "harmful",
+      "trusted": true,
+      "url": "https://ublockorigin.github.io/uAssetsCDN/filters/resource-abuse.txt",
+      "source": "https://github.com/uBlockOrigin/uAssets",
+      "licence": "GPL-3.0",
+      "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "ubo-unbreak",
+      "title": "uAssets unbreak",
+      "category": "fixes",
+      "trusted": true,
+      "url": "https://ublockorigin.github.io/uAssetsCDN/filters/unbreak.min.txt",
+      "source": "https://github.com/uBlockOrigin/uAssets",
+      "licence": "GPL-3.0",
+      "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "ubo-quick-fixes",
+      "title": "uAssets quick fixes",
+      "category": "fixes",
+      "trusted": true,
+      "url": "https://ublockorigin.github.io/uAssetsCDN/filters/quick-fixes.min.txt",
+      "source": "https://github.com/uBlockOrigin/uAssets",
+      "licence": "GPL-3.0",
+      "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "ubo-cookies",
+      "title": "uAssets cookie notices",
+      "category": "annoyances",
+      "trusted": true,
+      "url": "https://ublockorigin.github.io/uAssetsCDN/filters/annoyances-cookies.txt",
+      "source": "https://github.com/uBlockOrigin/uAssets",
+      "licence": "GPL-3.0",
+      "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "ubo-annoyances",
+      "title": "uAssets other annoyances",
+      "category": "annoyances",
+      "trusted": true,
+      "url": "https://ublockorigin.github.io/uAssetsCDN/filters/annoyances-others.txt",
+      "source": "https://github.com/uBlockOrigin/uAssets",
+      "licence": "GPL-3.0",
+      "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "phishing-domains",
+      "title": "Phishing.Database domains",
+      "category": "dangerous",
+      "trusted": false,
+      "entries": "hosts",
+      "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt",
+      "source": "https://github.com/Phishing-Database/Phishing.Database",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/Phishing-Database/Phishing.Database/blob/master/LICENSE",
+      "notice": "MIT License. Copyright (c) 2018-2025 Mitchell Krog - github.com/mitchellkrogza\nCopyright (c) 2018-2025 Nissar Chababy - github.com/funilrys\nCopyright (c) 2018-2025 Phishing.Database Contributors - github.com/Phishing-Database\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "id": "phishing-links",
+      "title": "Phishing.Database links",
+      "category": "dangerous",
+      "trusted": false,
+      "entries": "links",
+      "url": "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-links-ACTIVE.txt",
+      "source": "https://github.com/Phishing-Database/Phishing.Database",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/Phishing-Database/Phishing.Database/blob/master/LICENSE",
+      "notice": "MIT License. Copyright (c) 2018-2025 Mitchell Krog - github.com/mitchellkrogza\nCopyright (c) 2018-2025 Nissar Chababy - github.com/funilrys\nCopyright (c) 2018-2025 Phishing.Database Contributors - github.com/Phishing-Database\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "id": "crawler-dangerous",
+      "title": "SShield crawler",
+      "category": "dangerous",
+      "trusted": false,
+      "entries": "hosts",
+      "url": "https://sadim-shield-crawler.sqr.workers.dev/verdicts.txt",
+      "tokenEnv": "SHIELD_CRAWLER_TOKEN",
+      "optional": true,
+      "source": "https://github.com/SaqrCorp/SadimBrowser/tree/main/shield/crawler-worker",
+      "licence": "MPL-2.0",
+      "licenceUrl": "https://github.com/SaqrCorp/SadimBrowser/blob/main/LICENSE",
+      "notice": "SShield crawler list. Copyright (c) 2026 Saqr Tech. This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/."
+    }
+  ]
+}

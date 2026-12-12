@@ -1,0 +1,66 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * SShield's section of the site panel (content/panel.js). Plain rows on
+ * the panel's surface with Firefox's panel spacing, as the "This site"
+ * section (theme/browser/themes/shared/sadim/privacy-panel.css). Logical
+ * properties only, so it mirrors in Arabic. No motion: the panel's own open
+ * and close are the only movement.
+ */
+
+#sadim-shield-section {
+  gap: var(--space-small);
+  margin-block: var(--space-large);
+  margin-inline: var(--panel-menuitem-margin-inline);
+  padding-inline: var(--panel-menuitem-padding-inline);
+
+  > .trustpanel-header {
+    margin: 0;
+  }
+}
+
+:is(#sadim-shield-separator, #sadim-shield-section, #sadim-shield-actions)[hidden],
+:is(#sadim-shield-note, #sadim-shield-counts, #sadim-shield-hosts, .sadim-shield-count)[hidden] {
+  display: none;
+}
+
+.sadim-shield-note {
+  margin: 0;
+  color: var(--text-color-deemphasized);
+}
+
+#sadim-shield-counts {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: var(--space-small);
+}
+
+.sadim-shield-count {
+  display: flex;
+  justify-content: space-between;
+  padding-block: var(--space-xsmall);
+  border-block-end: 1px solid var(--panel-separator-color);
+}
+
+.sadim-shield-count-value {
+  font-variant-numeric: tabular-nums;
+}
+
+#sadim-shield-hosts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-color-deemphasized);
+  font-size: var(--font-size-small);
+
+  > li {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    /* Each host is left to right (dir="ltr"), but lines up with the
+       panel's start edge in Arabic too. */
+    text-align: match-parent;
+  }
+}

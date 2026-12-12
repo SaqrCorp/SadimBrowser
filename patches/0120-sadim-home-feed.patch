@@ -1,0 +1,51 @@
+--- a/browser/extensions/newtab/addon-jar.mn
++++ b/browser/extensions/newtab/addon-jar.mn
+@@ -22,6 +22,9 @@
+   builtin-addons/newtab/data/content/bundled-renderer.css (./data/content/bundled-renderer.css)
+   builtin-addons/newtab/data/css/activity-stream.css (./css/activity-stream.css)
+   builtin-addons/newtab/data/css/nova/activity-stream.css (./css/nova/activity-stream.css)
++# Sadim: the home page's blocks (homepage/lib/, copied to sadim/ by scripts/apply.sh), at
++# chrome://newtab/content/sadim/ for the page and resource://newtab/data/sadim/ for the parent.
++  builtin-addons/newtab/data/sadim/ (./sadim/*)
+   builtin-addons/newtab/prerendered/activity-stream.html (./prerendered/activity-stream.html)
+ #ifndef RELEASE_OR_BETA
+   builtin-addons/newtab/prerendered/activity-stream-debug.html (./prerendered/activity-stream-debug.html)
+--- a/browser/extensions/newtab/webext-glue/moz.build
++++ b/browser/extensions/newtab/webext-glue/moz.build
+@@ -47,6 +47,12 @@
+ FINAL_TARGET_FILES.data.css += [
+     "../css/activity-stream.css",
+ ]
++# Sadim: the home page's blocks (homepage/lib/, copied to newtab/sadim/ by
++# scripts/apply.sh), at chrome://newtab/content/sadim/ for the page and
++# resource://newtab/data/sadim/ for the parent.
++FINAL_TARGET_FILES.data.sadim += [
++    "../sadim/**",
++]
+ FINAL_TARGET_FILES.data.css["nova"] += [
+     "../css/nova/activity-stream.css",
+ ]
+--- a/browser/extensions/newtab/lib/ActivityStream.sys.mjs
++++ b/browser/extensions/newtab/lib/ActivityStream.sys.mjs
+@@ -56,6 +56,8 @@
+   TopStoriesFeed: "resource://newtab/lib/TopStoriesFeed.sys.mjs",
+   WallpaperFeed: "resource://newtab/lib/Wallpapers/WallpaperFeed.sys.mjs",
+   WeatherFeed: "resource://newtab/lib/WeatherFeed.sys.mjs",
++  // Sadim: the home page's blocks (patches/0120).
++  SadimHomeFeed: "resource://newtab/data/sadim/SadimHomeFeed.sys.mjs",
+ });
+ 
+ XPCOMUtils.defineLazyServiceGetter(
+@@ -2044,6 +2046,12 @@
+     value: true,
+   },
+   {
++    name: "sadimhome",
++    factory: () => new lazy.SadimHomeFeed(),
++    title: "Sadim: the picture of the day, weather, tracker count and news on the home page",
++    value: true,
++  },
++  {
+     name: "adsfeed",
+     factory: () => new lazy.AdsFeed(),
+     title: "Handles fetching and caching ads data",

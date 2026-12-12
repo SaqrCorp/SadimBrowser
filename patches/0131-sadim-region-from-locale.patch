@@ -1,0 +1,58 @@
+--- a/toolkit/modules/Region.sys.mjs
++++ b/toolkit/modules/Region.sys.mjs
+@@ -187,6 +187,19 @@
+     }
+     let promises = [];
+     this.#home = Services.prefs.getCharPref(REGION_PREF, null);
++    if (!this.#home) {
++      // Sadim: the home region comes from the system's regional settings or
++      // the interface language, never from a network lookup
++      // (browser.region.network.url is empty). It is set on the default
++      // branch, so it follows the system again at every start until the user
++      // picks a region.
++      this.#home = this.#sadimLocaleRegion();
++      if (this.#home) {
++        Services.prefs
++          .getDefaultBranch(null)
++          .setCharPref(REGION_PREF, this.#home);
++      }
++    }
+     if (this.#home) {
+       // On startup, ensure the Glean probe knows the home region from preferences.
+       Glean.region.homeRegion.set(this.#home);
+@@ -200,6 +213,35 @@
+   }
+ 
+   /**
++   * Sadim: the region of the system's first regional settings locale, or of
++   * its first language when there are none, or of the app locale. A locale
++   * without a region gets its likely one ("ar" gives EG, "fr" gives FR).
++   *
++   * @returns {?string}
++   */
++  #sadimLocaleRegion() {
++    let osPrefs = Cc["@mozilla.org/intl/ospreferences;1"].getService(
++      Ci.mozIOSPreferences
++    );
++    for (let tag of [
++      ...osPrefs.regionalPrefsLocales,
++      ...osPrefs.systemLocales,
++      Services.locale.appLocaleAsBCP47,
++    ]) {
++      try {
++        let locale = new Intl.Locale(tag);
++        let region = locale.region ?? locale.maximize().region;
++        if (region && /^[A-Z]{2}$/.test(region)) {
++          return region;
++        }
++      } catch (e) {
++        log.warn("No region in locale", tag, e);
++      }
++    }
++    return null;
++  }
++
++  /**
+    * Get the region we currently consider the users home.
+    *
+    * @returns {?string}

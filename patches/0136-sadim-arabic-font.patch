@@ -1,0 +1,14 @@
+--- a/browser/fonts/moz.build
++++ b/browser/fonts/moz.build
+@@ -5,3 +5,11 @@
+ if CONFIG["MOZ_WIDGET_TOOLKIT"] in ("windows", "gtk"):
+     DIST_SUBDIR = ""
+     FINAL_TARGET_FILES.fonts += ["TwemojiMozilla.ttf"]
++    # Sadim: IBM Plex Sans Arabic for Arabic pages (font.name-list.*.ar in
++    # Sadim's preferences), copied into sadim/ by scripts/apply.sh. Only font
++    # files go here, because Windows reads every file in fonts/ as a font; its
++    # licence (OFL) ships in omni.ja with the theme's copy of the same files.
++    FINAL_TARGET_FILES.fonts += [
++        "sadim/IBMPlexSansArabic-Bold.ttf",
++        "sadim/IBMPlexSansArabic-Regular.ttf",
++    ]

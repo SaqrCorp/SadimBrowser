@@ -1,0 +1,15 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Settings, Languages: the Regional group and the language pack offer
+# (international/ in SadimBrowser),
+# copied here by scripts/apply.sh and listed in
+# browser/components/preferences/moz.build by
+# patches/0134-sadim-settings-regional.patch.
+
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "LanguageOffer.sys.mjs",
+]

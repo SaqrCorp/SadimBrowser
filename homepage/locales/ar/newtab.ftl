@@ -1,0 +1,143 @@
+
+## سديم: كتل الصفحة الرئيسية ولوحة التخصيص (homepage/، docs/research/home-page.md).
+## يُلحق scripts/apply.sh هذا الملف بـ browser/newtab/newtab.ftl.
+
+sadim-home-customise = خصّص التبويب الجديد
+sadim-home-clock-label = الوقت والتاريخ
+sadim-home-cards-label = بطاقاتك
+# $author (String) - المصوّر أو الفنان كما تسمّيه ويكيميديا كومنز
+sadim-home-credit-by = تصوير { $author }
+sadim-home-credit-separator = {"، "}
+sadim-home-credit-unknown = مصوّر لم يُذكر اسمه
+sadim-home-credit-source = ويكيميديا كومنز
+sadim-home-credit-label = عن هذه الصورة
+sadim-home-greeting-morning = صباح الخير
+sadim-home-greeting-afternoon = مساء الخير
+sadim-home-greeting-evening = مساء الخير
+# $time (String) - وقت من اليوم، مثل 5:42 م
+sadim-home-iftar = الإفطار { $time }
+sadim-home-suhoor = ينتهي السحور { $time }
+sadim-home-ramadan-city = اختر مدينة لتظهر مواعيد الإفطار والسحور
+sadim-home-stats-title = الخصوصية هذا الأسبوع
+sadim-home-stats-blocked = متتبِّعات محجوبة
+sadim-home-stats-open = افتح لوحة الحماية
+sadim-home-weather-title = الطقس
+sadim-home-weather-clear = صحو
+sadim-home-weather-partly = غائم جزئيًا
+sadim-home-weather-cloudy = غائم
+sadim-home-weather-fog = ضباب
+sadim-home-weather-rain = مطر
+sadim-home-weather-snow = ثلج
+sadim-home-weather-thunder = عواصف رعدية
+# $high (String) و $low (String) - درجتا حرارة، مثل 21°C
+sadim-home-weather-range = العظمى { $high }، الصغرى { $low }
+sadim-home-weather-change = تغيير
+sadim-home-choose-city = اختر مدينة
+sadim-home-prayer-title = مواقيت الصلاة
+sadim-home-prayer-fajr = الفجر
+sadim-home-prayer-sunrise = الشروق
+sadim-home-prayer-dhuhr = الظهر
+sadim-home-prayer-asr = العصر
+sadim-home-prayer-maghrib = المغرب
+sadim-home-prayer-isha = العشاء
+# $degrees (String) - زاوية من الشمال الجغرافي
+sadim-home-qibla = القبلة { $degrees }° من الشمال
+sadim-home-news-title = أخبار من نور
+sadim-home-city-label = المدينة
+sadim-home-city-placeholder = ابحث عن مدينة
+sadim-home-city-results = المدن
+# $city (String) - المدينة المختارة
+sadim-home-city-current = { $city }
+sadim-home-city-clear = أزِل
+sadim-home-city-none = لم تختر مدينة بعد. يُعرض الطقس للمكان الذي تتصل منه كما يراه نور، أما مواقيت الصلاة فتحتاج إلى مدينة.
+sadim-home-city-source = قائمة المدن من GeoNames محفوظة في سديم، والبحث فيها لا يرسل شيئًا.
+sadim-home-panel-title = خصّص التبويب الجديد
+sadim-home-panel-close = أغلق
+sadim-home-layout = التخطيط
+sadim-home-layout-focused = مركّز
+sadim-home-layout-focused-description = البحث والساعة والطقس في صفحة سادة
+sadim-home-layout-inspirational = ملهم
+sadim-home-layout-inspirational-description = صورة اليوم والساعة والطقس والبحث
+sadim-home-layout-informational = معلوماتي
+sadim-home-layout-informational-description = يضيف إحصاءات الخصوصية والأخبار
+sadim-home-layout-custom = مخصّص: اختياراتك أنت من المفاتيح أدناه.
+sadim-home-background = الخلفية
+sadim-home-background-daily = صورة اليوم
+sadim-home-background-daily-description = من ويكيميديا كومنز، تُجلب مرة في اليوم
+sadim-home-background-plain = سادة
+sadim-home-background-sadim = سديم
+sadim-home-blocks = في هذه الصفحة
+sadim-home-mark = شعار سديم
+sadim-home-shortcuts = الاختصارات
+sadim-home-shortcuts-rows = صفوف الاختصارات
+sadim-home-sponsored = اختصار مموّل
+sadim-home-clock = الساعة والتاريخ
+sadim-home-stats = إحصاءات الخصوصية
+sadim-home-stats-description = المتتبِّعات التي حجبها سديم هذا الأسبوع، محسوبة على هذا الجهاز
+sadim-home-weather = الطقس
+sadim-home-weather-description = يطلب التبويب الجديد الطقس من نور. يرى نور عنوان اتصالك كما يراه أي موقع، ولا يحتفظ بشيء. لا يظهر في النوافذ الخاصة.
+sadim-home-units = الحرارة
+sadim-home-units-c = مئوية
+sadim-home-units-f = فهرنهايت
+sadim-home-news = الأخبار
+sadim-home-news-description = أخبار اليوم من نور بلغة الواجهة
+sadim-home-regional = إقليمي
+sadim-home-hijri = التاريخ الهجري
+sadim-home-prayer = مواقيت الصلاة والقبلة
+sadim-home-prayer-description = تُحسب على هذا الجهاز للمدينة التي تختارها
+sadim-home-method = طريقة الحساب
+sadim-home-method-auto = الطريقة الرسمية في بلد المدينة
+sadim-home-method-UmmAlQura = أم القرى، مكة المكرمة
+sadim-home-method-Egyptian = الهيئة المصرية العامة للمساحة
+sadim-home-method-MuslimWorldLeague = رابطة العالم الإسلامي
+sadim-home-method-NorthAmerica = الجمعية الإسلامية لأمريكا الشمالية (ISNA)
+sadim-home-method-Karachi = جامعة العلوم الإسلامية، كراتشي
+sadim-home-method-Dubai = دبي (الإمارات)
+sadim-home-method-Qatar = قطر
+sadim-home-method-Kuwait = الكويت
+sadim-home-method-MoonsightingCommittee = لجنة رؤية الهلال
+sadim-home-method-Singapore = سنغافورة وماليزيا وإندونيسيا
+sadim-home-method-Turkey = رئاسة الشؤون الدينية، تركيا
+sadim-home-method-Tehran = جامعة طهران
+sadim-home-madhab = وقت العصر
+sadim-home-madhab-shafi = الجمهور (الشافعي والمالكي والحنبلي)
+sadim-home-madhab-hanafi = الحنفي
+sadim-home-ramadan = مواعيد رمضان
+sadim-home-ramadan-description = الإفطار والسحور بجانب الساعة في رمضان
+sadim-home-digits = الأرقام العربية المشرقية
+sadim-home-digits-description = ١٢٣ بدل 123 في هذه الصفحة
+sadim-home-more-settings = المزيد من إعدادات التبويب الجديد
+# The search box's engine button and its menu. $engine (String) - the default search engine's name
+sadim-home-engine-button = محرك البحث: { $engine }
+sadim-home-engine-menu = محرك البحث الافتراضي
+sadim-home-engine-settings = إعدادات البحث
+
+## الإعدادات، الصفحة الرئيسية: المفاتيح نفسها التي في لوحة التخصيص.
+
+home-prefs-sadim-background =
+    .label = الخلفية
+home-prefs-sadim-background-daily =
+    .label = صورة اليوم
+home-prefs-sadim-background-plain =
+    .label = سادة
+home-prefs-sadim-background-sadim =
+    .label = سديم
+home-prefs-sadim-clock =
+    .label = الساعة والتاريخ
+home-prefs-sadim-stats =
+    .label = إحصاءات الخصوصية
+    .description = المتتبِّعات التي حجبها سديم هذا الأسبوع، محسوبة على هذا الجهاز
+home-prefs-sadim-weather =
+    .label = الطقس
+    .description = يطلب التبويب الجديد الطقس من نور. يرى نور عنوان اتصالك كما يراه أي موقع، ولا يحتفظ بشيء.
+home-prefs-sadim-news =
+    .label = أخبار من نور
+home-prefs-sadim-hijri =
+    .label = التاريخ الهجري
+home-prefs-sadim-prayer =
+    .label = مواقيت الصلاة والقبلة
+    .description = تُحسب على هذا الجهاز لمدينة تختارها في التبويب الجديد
+home-prefs-sadim-ramadan =
+    .label = مواعيد رمضان
+home-prefs-sadim-digits =
+    .label = الأرقام العربية المشرقية في التبويب الجديد

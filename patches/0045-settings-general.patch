@@ -1,0 +1,31 @@
+--- a/browser/components/preferences/config/account-sync.mjs
++++ b/browser/components/preferences/config/account-sync.mjs
+@@ -819,7 +819,7 @@
+   }),
+   accountDisabled: {
+     inProgress: true,
+-    hidden: accountsEnabled,
++    hidden: true,
+     items: [
+       {
+         id: "fxaAccountDisabled",
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -413,7 +413,7 @@
+   },
+   sync: {
+     l10nId: "account-sync-section",
+-    iconSrc: "chrome://browser/skin/fxa/avatar-empty.svg",
++    iconSrc: "chrome://global/skin/icons/settings.svg",
+     groupIds: [
+       "defaultBrowserSync",
+       "accountDisabled",
+@@ -549,7 +549,7 @@
+   let categorySync = document.getElementById("category-sync");
+   if (redesignEnabled) {
+     categorySync.setAttribute("data-l10n-id", "pane-account-sync-title2");
+-    categorySync.iconSrc = "chrome://browser/skin/fxa/avatar-empty.svg";
++    categorySync.iconSrc = "chrome://global/skin/icons/settings.svg";
+     categorySync.hidden = false;
+   } else if (accountsEnabled) {
+     categorySync.hidden = false;

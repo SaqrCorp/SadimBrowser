@@ -1,0 +1,40 @@
+Sadim VPN handler: a VPN section in Settings, after Privacy and security.
+
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -459,6 +459,13 @@
+     module: "chrome://browser/content/preferences/config/translations.mjs",
+     visible: () => srdSectionEnabled("translations"),
+   },
++  // Sadim: the VPN section (browser/components/sadimvpn).
++  sadimVpn: {
++    l10nId: "sadim-vpn-pane-header",
++    iconSrc: "chrome://browser/skin/sadimvpn/shield.svg",
++    groupIds: ["sadimVpnConnections", "sadimVpnRules", "sadimVpnProtection"],
++    module: "chrome://browser/content/sadimvpn/settings.mjs",
++  },
+   containers: {
+     parent: srdSectionEnabled("tabsBrowsing") ? "tabsBrowsing" : "general",
+     l10nId: "containers-section-header2",
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -52,6 +52,7 @@
+   <link rel="localization" href="preview/smartTabGroups.ftl"/>
+   <link rel="localization" href="preview/privacyPreferences.ftl"/>
+   <link rel="localization" href="browser/ipProtection.ftl"/>
++  <link rel="localization" href="browser/sadim-vpn.ftl"/>
+   <link rel="localization" href="preview/aiFeatures.ftl"/>
+ 
+   <!-- Links below are only used for search-l10n-ids into subdialogs -->
+@@ -139,6 +140,11 @@
+         iconsrc="chrome://browser/skin/preferences/category-privacy-security.svg"
+         data-l10n-id="pane-privacy-title3">
+       </html:moz-page-nav-button>
++      <html:moz-page-nav-button id="category-sadim-vpn"
++        view="paneSadimVpn"
++        iconsrc="chrome://browser/skin/sadimvpn/shield.svg"
++        data-l10n-id="sadim-vpn-pane-title">
++      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-passwords-autofill"
+         view="panePasswordsAutofill"
+         iconsrc="chrome://browser/skin/login.svg"

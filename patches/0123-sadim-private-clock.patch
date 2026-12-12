@@ -1,0 +1,70 @@
+--- a/browser/components/privatebrowsing/content/aboutPrivateBrowsing.html
++++ b/browser/components/privatebrowsing/content/aboutPrivateBrowsing.html
+@@ -71,6 +71,8 @@
+       </div>
+     </div>
+     <div class="showPrivate showSearch container">
++      <!-- Sadim: the clock, the one block of Sadim's new tab a private window shows (patches/0123). -->
++      <time id="sadim-private-clock" class="sadim-private-clock"></time>
+       <div class="logo-and-wordmark">
+         <div id="about-private-browsing-logo" class="logo"></div>
+         <div class="wordmark"></div>
+--- a/browser/components/privatebrowsing/content/aboutPrivateBrowsing.js
++++ b/browser/components/privatebrowsing/content/aboutPrivateBrowsing.js
+@@ -239,6 +239,28 @@
+     return;
+   }
+ 
++  // Sadim: the clock, the only block of Sadim's new tab in a private window
++  // (patches/0123). Worked out on the device; nothing is fetched. Western
++  // digits unless Settings, Regional chose Arabic-Indic ones.
++  const clock = document.getElementById("sadim-private-clock");
++  const digits = RPMGetBoolPref("sadim.regional.arabicIndicDigits", false)
++    ? "arab"
++    : "latn";
++  document.l10n.ready.then(() => {
++    // The page's language, which Fluent sets once it has translated the page.
++    const format = new Intl.DateTimeFormat(document.documentElement.lang, {
++      timeStyle: "short",
++      numberingSystem: digits,
++    });
++    const tick = () => {
++      const now = new Date();
++      clock.textContent = format.format(now);
++      clock.dateTime = now.toISOString();
++      setTimeout(tick, 60000 - (now.getTime() % 60000) + 50);
++    };
++    tick();
++  });
++
+   // The default info content is already in the markup, but we need to use JS to
+   // set up the learn more link, since it's dynamically generated.
+   const linkEl = document.getElementById("private-browsing-myths");
+--- a/browser/components/privatebrowsing/content/aboutPrivateBrowsing.css
++++ b/browser/components/privatebrowsing/content/aboutPrivateBrowsing.css
+@@ -6,3 +6,14 @@
+ html.normal .showPrivate {
+   display: none !important;
+ }
++
++/* Sadim: the clock above the mark (patches/0123), in the new tab's display size, with even-width digits */
++.sadim-private-clock {
++  display: block;
++  margin-block-end: var(--space-large);
++  font-size: 32px;
++  line-height: 40px;
++  font-weight: 600;
++  font-variant-numeric: tabular-nums;
++  text-align: center;
++}
+--- a/toolkit/modules/RemotePageAccessManager.sys.mjs
++++ b/toolkit/modules/RemotePageAccessManager.sys.mjs
+@@ -167,7 +167,7 @@
+       RPMRemoveMessageListener: ["*"],
+       RPMGetFormatURLPref: ["app.support.baseURL"],
+       RPMIsWindowPrivate: ["*"],
+-      RPMGetBoolPref: ["browser.nova.enabled"],
++      RPMGetBoolPref: ["browser.nova.enabled", "sadim.regional.arabicIndicDigits"],
+     },
+     "about:deleteprofile": {
+       RPMSendQuery: ["Profiles:GetDeleteProfileContent"],

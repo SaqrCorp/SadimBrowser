@@ -1,0 +1,15 @@
+Sadim: list the Private window with Tor group in Settings, Privacy and
+security. Reason in patches/README.md.
+
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -390,6 +390,9 @@
+       "securityPrivacyWarnings",
+       "etpStatus",
+       "ipprotection",
++      // Sadim: Private window with Tor, registered by
++      // browser/components/sadimtor/modules/TorPreferences.sys.mjs.
++      "sadimTor",
+       "cookiesAndSiteData2",
+       "history2",
+       "nonTechnicalPrivacy2",

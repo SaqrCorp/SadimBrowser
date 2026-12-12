@@ -1,0 +1,109 @@
+# Sites SShield's dangerous lists may never block whole (docs/SHIELD.md 12.2).
+# Read by shield/tools/dangerous.mjs when it cleans the dangerous sources.
+#
+# A plain host: that host, every host under it and every parent of it are
+# never blocked whole. Exact links on them (a phishing form on a site
+# builder, for example) are still kept.
+# A host starting with ".": a shared host whose users get their own
+# subdomains. The shared host and its parents are never blocked whole; its
+# users' subdomains may be listed.
+#
+# Kept by hand, not from a ranking list: the public rankings mix inputs under
+# licences that forbid commercial use (docs/SHIELD.md 12.2). Add a site only
+# when a mistake report or the build log shows it was listed whole.
+
+# Large real sites that public reports name whole by mistake, or whose
+# own subdomains carry user content.
+google.com
+youtube.com
+gmail.com
+microsoft.com
+live.com
+outlook.com
+office.com
+microsoftonline.com
+onedrive.com
+apple.com
+icloud.com
+amazon.com
+facebook.com
+instagram.com
+whatsapp.com
+x.com
+twitter.com
+linkedin.com
+github.com
+gitlab.com
+paypal.com
+dropbox.com
+wikipedia.org
+wikimedia.org
+mozilla.org
+cloudflare.com
+yahoo.com
+bing.com
+baidu.com
+yandex.ru
+zoom.us
+adobe.com
+docusign.net
+docusign.com
+telegram.org
+t.me
+bit.ly
+tinyurl.com
+forms.gle
+sadimbrowser.sqr.workers.dev
+sadim-shield.sqr.workers.dev
+wasl.sqr.workers.dev
+
+# Shared hosts: their users' sites may be listed, the host itself never.
+.duckdns.org
+.googleusercontent.com
+.bc.googleusercontent.com
+.sharepoint.com
+.storage.googleapis.com
+.firebasestorage.googleapis.com
+.appspot.com
+.pages.dev
+.webflow.io
+.vercel.app
+.weeblysite.com
+.000webhostapp.com
+.github.io
+.weebly.com
+.r2.dev
+.web.app
+.glitch.me
+.netlify.app
+.workers.dev
+.dweb.link
+.my.id
+.godaddysites.com
+.square.site
+.gitbook.io
+.firebaseapp.com
+.repl.co
+.blogspot.com
+.wixsite.com
+.plesk.page
+.pantheonsite.io
+.cf-ipfs.com
+.amazonaws.com
+.ddns.net
+.herokuapp.com
+.azurewebsites.net
+.web.core.windows.net
+.blob.core.windows.net
+.ngrok.io
+.ngrok-free.app
+.onrender.com
+.fly.dev
+.surge.sh
+.wordpress.com
+.tumblr.com
+.myshopify.com
+.ipfs.io
+.translate.goog
+# Listed whole on 2026-12-11; registrations under it belong to others.
+.in.mt

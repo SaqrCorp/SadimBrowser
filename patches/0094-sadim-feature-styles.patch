@@ -1,0 +1,9 @@
+--- a/browser/themes/shared/jar.inc.mn
++++ b/browser/themes/shared/jar.inc.mn
+@@ -359,3 +359,6 @@
+   skin/classic/browser/illustrations/market-opt-in.svg         (../shared/illustrations/market-opt-in.svg)
+   skin/classic/browser/illustrations/tab-groups.svg            (../shared/illustrations/tab-groups.svg)
+   skin/classic/browser/illustrations/yelpRealtime-opt-in.svg   (../shared/illustrations/yelpRealtime-opt-in.svg)
++
++  skin/classic/browser/sadim/features.css                      (../shared/sadim/features.css)
++  skin/classic/browser/sadim/icons/                            (../shared/sadim/icons/*.svg)

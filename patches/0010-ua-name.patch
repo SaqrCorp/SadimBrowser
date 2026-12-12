@@ -1,0 +1,12 @@
+--- a/browser/moz.configure
++++ b/browser/moz.configure
+@@ -16,6 +16,9 @@
+ # Include the DevTools client, not just the server (which is the default)
+ imply_option("MOZ_DEVTOOLS", "all")
+ imply_option("BROWSER_CHROME_URL", "chrome://browser/content/browser.xhtml")
++# Sadim: the user agent says Firefox/<version>, as Firefox ESR's does
++# (patches/README.md, 0010).
++imply_option("MOZ_APP_UA_NAME", "Firefox")
+ 
+ 
+ with only_when(target_has_linux_kernel & compile_environment):

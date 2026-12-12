@@ -1,0 +1,270 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Sadim's design tokens over Firefox's. Loaded as chrome://global/skin/sadim/tokens.css by Firefox's two
+ * token roots (tokens-platform.css for the browser frame, tokens-brand.css for Firefox's own pages and the new
+ * tab), through patches/0002-sadim-theme.patch.
+ *
+ * Firefox defines its tokens inside cascade layers. These rules are not in a layer, so they win over every
+ * layered value without !important (the new tab's unlayered :root.nova-tokens block is matched with one more
+ * class), and a user theme (:root[lwtheme]) or high contrast mode
+ * (forced-colors, prefers-contrast) still gets Firefox's own values.
+ *
+ * Colours are Sadim's own, from the Sadim mark in docs/design/Branding.svg (row 1): its gradient runs from steel
+ * blue #3A5A7A to violet #6C4F98, and the mark itself is used plain, white or black. Violet is the one accent (links,
+ * chosen controls, primary buttons); steel blue is the focus line; the frame is the mark's midpoint mixed into white
+ * or black. No Saqr Tech colour is used (.agents/memory/no-saqr-colours.md); docs/design/IDENTITY.md section 6 lists
+ * every value with its contrast.
+ *
+ * Type is the Saqr Tech pair the other products use: Sora for Latin, IBM Plex Sans Arabic for Arabic, bundled in
+ * omni.ja and loaded from chrome://, never from the network. One UI size and one small size; the Arabic face is
+ * scaled so its letter body matches Sora's x-height (IDENTITY.md section 7).
+ */
+
+/* Sora 5.3.1 and IBM Plex Sans Arabic 5.3.1 (Fontsource, SIL OFL 1.1: fonts/Sora-OFL.txt and
+   fonts/IBMPlexSansArabic-OFL.txt) */
+@font-face {
+  font-family: "Sora";
+  font-weight: 400;
+  src: url("chrome://global/skin/sadim/fonts/sora-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 500;
+  src: url("chrome://global/skin/sadim/fonts/sora-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 600 700;
+  src: url("chrome://global/skin/sadim/fonts/sora-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 400;
+  src: url("chrome://global/skin/sadim/fonts/sora-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 500;
+  src: url("chrome://global/skin/sadim/fonts/sora-latin-ext-500-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 600 700;
+  src: url("chrome://global/skin/sadim/fonts/sora-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/*
+ * IBM Plex Sans Arabic's letter body (ه, ص, م: 410 units) is 0.77 of Sora's x-height (534 units), so at one font
+ * size Arabic would read a size smaller. size-adjust: 130% makes the two equal; the ascent and descent are set so
+ * the line box stays Sora's (0.97 and 0.29 of the size, after the 130%), and rows keep their height in Arabic.
+ */
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 400;
+  src: url("chrome://global/skin/sadim/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 130%;
+  ascent-override: 75%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 500;
+  src: url("chrome://global/skin/sadim/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 130%;
+  ascent-override: 75%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 600 700;
+  src: url("chrome://global/skin/sadim/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  size-adjust: 130%;
+  ascent-override: 75%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+/* Type tokens, in every theme and contrast mode: the face is not a colour */
+:root,
+:host(.anonymous-content-host) {
+  --sadim-font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* One UI size and one small size, the same in both languages (the Arabic face carries its own scale) */
+  --sadim-text-ui: 13px;
+  --sadim-text-small: 12px;
+  --sadim-weight-medium: 500;
+  --font-weight-heading: var(--sadim-weight-medium);
+  --button-font-weight: var(--sadim-weight-medium);
+}
+/* Firefox's pages size their text from --font-size-root (15 px); the new tab keeps its own scale (homepage/lib/home.css) */
+:root:not(:has(> body.activity-stream)),
+:host(.anonymous-content-host) {
+  --font-size-root: var(--sadim-text-ui);
+  --font-size-small: var(--sadim-text-small);
+}
+
+/*
+ * The faces on the whole chrome and on Firefox's own pages. Firefox gives the root, menus, panels, tooltips and form
+ * controls a system font (font: message-box, menu, caption, -moz-field); the family is replaced here and everything
+ * inside inherits it. Monospace text (about:config values, code) keeps its family: it is set on those elements, not
+ * on the ones listed. Menus, panels and tooltips also take the UI size, where Firefox would take the system's.
+ */
+:root,
+:is(menupopup, menulist, menubar, panel, tooltip, panel-list, input, textarea, select, button) {
+  font-family: var(--sadim-font) !important;
+}
+:is(menupopup, menulist, menubar, panel, tooltip) {
+  font-size: var(--sadim-text-ui) !important;
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]),
+  /* The new tab page sets its own tokens on :root.nova-tokens after this file loads; one more class wins. */
+  :root.nova-tokens:not([lwtheme]),
+  :host(.anonymous-content-host) {
+    /* The accent: violet on light (6.54:1 on white), violet mixed 40% into white on dark (6.46:1 on the page) */
+    --sadim-accent: light-dark(#6c4f98, #a795c1);
+    --sadim-accent-hover: light-dark(#5b4183, #b6a7cc);
+    --sadim-accent-active: light-dark(#4b356d, #c4b9d6);
+    --sadim-on-accent: light-dark(#ffffff, #14151b);
+    /* The focus line: steel blue, quieter than the accent (6.07:1 on the light frame, 6.64:1 on the dark one) */
+    --sadim-focus: light-dark(#3a5a7a, #899caf);
+    --sadim-page: light-dark(#ffffff, #18191c);
+    /* The header in three tones, as Wasl's panels sit on their ground (owner, 2026-12-12; docs/design/REDESIGN.md,
+       round 2): the frame behind the tabs, the deck (the toolbar, the chosen tab and the ground around the page) one
+       step lighter, the page. Each is the mark's midpoint #535489 mixed into white or black. */
+    --sadim-frame: light-dark(#e3e2ec, #0d0d16);
+    --sadim-deck: light-dark(#f4f3f8, #1e1e2a);
+    --sadim-sidebar: var(--sadim-deck);
+    --sadim-raised: light-dark(#ffffff, #222328);
+    --sadim-muted: light-dark(#f1f1f5, #2a2b30);
+    --sadim-hover: light-dark(rgb(20 21 27 / 0.05), rgb(255 255 255 / 0.06));
+    --sadim-active: light-dark(rgb(20 21 27 / 0.09), rgb(255 255 255 / 0.1));
+    --sadim-selected: light-dark(rgb(108 79 152 / 0.12), rgb(167 149 193 / 0.18));
+    --sadim-text: light-dark(#14151b, #ececee);
+    --sadim-text-muted: light-dark(#535b68, #a8adb6);
+    --sadim-line: light-dark(#e2e2e8, #2e2f35);
+    --sadim-line-strong: light-dark(#6f7682, #7d8390); /* 3:1 on every surface (docs/design/SYSTEM.md section 1; owner, 2026-12-11) */
+    --sadim-danger: light-dark(#b42318, #f97066);
+    --sadim-success: light-dark(#0f7b47, #32d583);
+
+    /* Accent: violet for the few things that act or are chosen */
+    --color-accent-primary: var(--sadim-accent);
+    --color-accent-primary-hover: var(--sadim-accent-hover);
+    --color-accent-primary-active: var(--sadim-accent-active);
+    --color-accent-primary-selected: var(--sadim-accent);
+    --color-accent-attention: var(--sadim-accent);
+    --text-color-accent-primary-selected: var(--sadim-on-accent);
+    --focus-outline-color: var(--sadim-focus);
+    --link-color: var(--sadim-accent);
+    --link-color-hover: var(--sadim-accent-hover);
+    --link-color-active: var(--sadim-accent-active);
+
+    /* Surfaces and text */
+    --background-color-canvas: var(--sadim-page);
+    --background-color-box: var(--sadim-raised);
+    --background-color-box-info: var(--sadim-muted);
+    --background-color-list-item-hover: var(--sadim-hover);
+    --text-color: var(--sadim-text);
+    --text-color-deemphasized: var(--sadim-text-muted);
+    --border-color: var(--sadim-line-strong);
+    --border-color-deemphasized: var(--sadim-line);
+    --border-color-interactive: var(--sadim-line-strong);
+    --border-color-selected: var(--sadim-accent);
+    --icon-color: var(--sadim-text-muted);
+
+    /* Buttons as Wasl's (owner, 2026-12-12; docs/design/REDESIGN.md): pills, the primary in ink (the text colour,
+       17.9:1 on white with white words), a quiet tonal secondary. Violet stays the one accent, for links, the chosen
+       control and progress, so it marks one thing at a time. */
+    --button-border-radius: 999px;
+    --button-background-color: var(--sadim-muted);
+    --button-background-color-hover: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
+    --button-background-color-active: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
+    --button-text-color: var(--sadim-text);
+    --button-background-color-primary: var(--sadim-text);
+    --button-background-color-primary-hover: color-mix(in srgb, var(--sadim-text), var(--sadim-page) 16%);
+    --button-background-color-primary-active: color-mix(in srgb, var(--sadim-text), var(--sadim-page) 28%);
+    --button-text-color-primary: var(--sadim-page);
+    --button-text-color-primary-hover: var(--button-text-color-primary);
+    --button-text-color-primary-active: var(--button-text-color-primary);
+    --button-border-color-primary: transparent;
+
+    /* Inputs, cards, panels and menus */
+    --input-text-background-color: var(--sadim-raised);
+    --input-text-color: var(--sadim-text);
+    --input-border-color: var(--sadim-line-strong);
+    --card-background-color: var(--sadim-raised);
+    --card-border-color: var(--sadim-line);
+    --panel-background-color: var(--sadim-raised);
+    --panel-text-color: var(--sadim-text);
+    --panel-border-color: var(--sadim-line);
+
+    /* Address bar results: a flat neutral row under the pointer and the accent's tint when selected, never the
+       system's selection colour (Firefox uses it with the native theme on Linux) */
+    --urlbarview-background-color-hover: var(--sadim-hover);
+    --urlbarview-background-color-selected: var(--sadim-selected);
+    --urlbarview-text-color-selected: var(--sadim-text);
+
+    /* The header: tabs on the frame, the toolbar and the chosen tab on the deck */
+    --toolbox-background-color: var(--sadim-frame);
+    --toolbox-background-color-inactive: var(--sadim-frame);
+    --toolbox-text-color: var(--sadim-text);
+    --toolbox-text-color-inactive: var(--sadim-text-muted);
+    --toolbar-background-color: var(--sadim-deck);
+    --toolbar-text-color: var(--sadim-text);
+    --toolbarbutton-icon-fill: var(--sadim-text);
+    --toolbarbutton-icon-fill-attention: var(--sadim-accent);
+    --toolbarbutton-icon-fill-attention-text: var(--sadim-on-accent);
+    /* The address field is the frame's tone set into the deck; focused, it rises to the page's */
+    --toolbar-field-background-color: var(--sadim-frame);
+    --toolbar-field-background-color-focus: var(--sadim-page);
+    --toolbar-field-border-color: transparent;
+    --toolbar-field-border-color-focus: var(--sadim-focus);
+    --toolbar-field-text-color: var(--sadim-text);
+    --toolbar-field-text-color-focus: var(--sadim-text);
+    --sidebar-background-color: var(--sadim-sidebar);
+    --sidebar-text-color: var(--sadim-text);
+    --sidebar-border-color: transparent;
+
+    --tab-background-color-selected: var(--sadim-deck);
+    --tab-background-color-hover: color-mix(in srgb, var(--sadim-deck) 55%, var(--sadim-frame));
+    --tab-selected-textcolor: var(--sadim-text);
+    --tab-loading-fill: var(--sadim-accent);
+    --tab-attention-dot-color: var(--sadim-accent);
+
+    --urlbar-box-background-color: var(--sadim-active);
+  }
+
+  /*
+   * Menus and panels (docs/design/IDENTITY.md row I11): Sadim's raised surface and line in place of the system's
+   * Menu, MenuText and ThreeDShadow, Wasl's 12 px radius, rows inset 4 px with an 8 px radius and a neutral hover
+   * (owner, 2026-12-12; docs/design/REDESIGN.md). macOS keeps its native menus.
+   */
+  @media not (-moz-platform: macos) {
+    :root:not([lwtheme]) :is(menupopup, panel):where(:not([type="arrow"])) {
+      --panel-background-color: var(--sadim-raised);
+      --panel-text-color: var(--sadim-text);
+      --panel-border-color: var(--sadim-line);
+      --panel-border-radius: 12px;
+      --menuitem-border-radius: 8px;
+      --menuitem-margin: 0 4px;
+      --menuitem-padding: 8px 10px;
+    }
+    :root:not([lwtheme]) :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
+      color: var(--sadim-text);
+      background-color: var(--sadim-active);
+    }
+  }
+}

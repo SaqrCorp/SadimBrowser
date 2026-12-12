@@ -1,0 +1,31 @@
+--- a/toolkit/components/search/SearchUtils.sys.mjs
++++ b/toolkit/components/search/SearchUtils.sys.mjs
+@@ -172,7 +172,7 @@
+    *
+    * @readonly
+    */
+-  SETTINGS_KEY: "search-config-v2",
++  SETTINGS_KEY: "sadim-search-config-v2",
+ 
+   /**
+    * This is the Remote Settings key that we use to get the search engine
+@@ -180,7 +180,7 @@
+    *
+    * @readonly
+    */
+-  SETTINGS_OVERRIDES_KEY: "search-config-overrides-v2",
++  SETTINGS_OVERRIDES_KEY: "sadim-search-config-overrides-v2",
+ 
+   /**
+    * Topic used for observer events involving the service itself.
+--- a/toolkit/components/search/ConfigSearchEngine.sys.mjs
++++ b/toolkit/components/search/ConfigSearchEngine.sys.mjs
+@@ -84,7 +84,7 @@
+   #pendingUpdatesMap = new Map();
+ 
+   constructor() {
+-    this.#iconCollection = lazy.RemoteSettings("search-config-icons");
++    this.#iconCollection = lazy.RemoteSettings("sadim-search-config-icons");
+     this.#iconCollection.on("sync", this._onIconListUpdated.bind(this));
+   }
+ 

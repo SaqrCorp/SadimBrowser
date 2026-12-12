@@ -1,0 +1,11 @@
+--- a/browser/components/DefaultBrowserCheck.sys.mjs
++++ b/browser/components/DefaultBrowserCheck.sys.mjs
+@@ -217,7 +217,7 @@
+             promptCount
+           );
+         }
+-        if (!AppConstants.RELEASE_OR_BETA && promptCount > 3) {
++        if (promptCount > 2) {
+           willPrompt = false;
+         }
+       }

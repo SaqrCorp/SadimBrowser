@@ -1,0 +1,35 @@
+# Store and check out text files with LF line endings, except where noted below.
+* text=auto eol=lf
+
+# Explicitly binary: never mangle
+*.png  binary
+*.ico  binary
+*.icns binary
+*.bmp  binary
+*.jpg  binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+*.otf  binary
+*.eot  binary
+*.pdf  binary
+*.zip  binary
+*.gz   binary
+*.tar  binary
+*.exe  binary
+*.dll  binary
+*.so   binary
+*.dylib binary
+*.pyd  binary
+*.pyc  binary
+
+# SVG is XML text.
+*.svg  text eol=lf
+
+# Windows batch files need CRLF to run reliably under cmd.exe.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Model and tokenizer artefacts
+*.model       binary
+*.safetensors binary

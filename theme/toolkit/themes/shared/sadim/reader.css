@@ -1,0 +1,76 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Sadim's reader view, loaded after Firefox's aboutReader.css (chrome://global/skin/sadim/reader.css,
+ * patches/0091-sadim-reader.patch). The light and dark themes take Sadim's surfaces and violet links; sepia, gray,
+ * contrast, custom colours and high contrast mode keep Firefox's. Arabic articles are set in IBM Plex Sans Arabic
+ * (loaded by tokens.css), a step larger and with more line space, without italics (docs/DESIGN.md, Checklist).
+ */
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  body:is(.light, .dark):not(.hcm) {
+    --main-background: var(--sadim-page);
+    --main-foreground: var(--sadim-text);
+    --primary-color: var(--sadim-accent);
+    --link-foreground: var(--sadim-accent);
+    --outline-focus-color: var(--sadim-focus);
+    --selected-background: var(--sadim-selected);
+    --icon-fill: var(--sadim-text-muted);
+    --toolbar-border: var(--sadim-line);
+    --toolbar-button-background-hover: var(--sadim-hover);
+    --toolbar-button-background-active: var(--sadim-active);
+    --toolbar-button-foreground-active: var(--sadim-accent);
+    --popup-background: var(--sadim-raised);
+    --popup-border: var(--sadim-line);
+  }
+}
+
+/* Arabic articles in the sans-serif setting (the default); a serif choice stays the user's. Firefox 153 sets the
+   font type as --font-family on the root's style attribute (AboutReader._setFontTypeSelector), not as a class. */
+:root[style*="--font-family: sans-serif;"] .container:lang(ar),
+:root[style*="--font-family: sans-serif;"] .container:lang(ar) .domain {
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+/* Arabic reads better a step larger and never tighter than Latin text (Wasl's --text-read-rtl). The size and
+   spacing the user picks still apply: these scale them. */
+.container:lang(ar) {
+  font-size: calc(var(--font-size) * 1.1);
+  line-height: calc(var(--line-height) * 1.125);
+}
+
+.container:lang(ar) .credits {
+  font-style: normal;
+}
+
+/* The publication date (features/SadimDates.sys.mjs), above the reading time. */
+.sadim-reader-date {
+  display: block;
+  margin-block-end: 4px;
+  /* Aligned with the article, like the reading time below it. */
+  text-align: match-parent;
+}
+
+/* Both lines are in the interface language, which can differ from the article's: each is its own bidi run, so an
+   English line beside an Arabic article (or the reverse) keeps its word and number order. Their dir attribute
+   already isolates them; this keeps it so if a page or a later Firefox drops the attribute. */
+.sadim-reader-date,
+.reader-estimated-time {
+  unicode-bidi: isolate;
+}
+
+.sadim-reader-date:lang(ar) {
+  font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+/* No motion in the reader (docs/design/SYSTEM.md, Motion: no fades on content being read; hover colours instant or
+   100 ms). Firefox fades the page's colours over 0.4 s when the theme changes, fades the toolbar's edge and buttons
+   over 250 ms as the page scrolls, and slides the toolbar's width over 250 ms (aboutReader.css). */
+body.loaded,
+.toolbar,
+.toolbar .toolbar-button,
+.toolbar-container.transition-location {
+  transition: none;
+}

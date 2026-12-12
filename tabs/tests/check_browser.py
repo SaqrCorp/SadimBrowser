@@ -1,0 +1,213 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""
+Checks the tab layouts, the switches, spaces and compact mode in a running
+Sadim build, through WebDriver with system access (geckodriver
+--allow-system-access). Each check prints PASS or FAIL; the exit code is the
+number of failures.
+
+  python3 tabs/tests/check_browser.py --binary <sadim>/sadim --geckodriver <path>
+
+Needs the selenium package and a display (Xvfb). It uses a new temporary
+profile and changes nothing else.
+"""
+import argparse
+import sys
+import time
+
+from selenium import webdriver
+from selenium.webdriver.firefox.options import Options
+from selenium.webdriver.firefox.service import Service
+
+failures = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + (f": {detail}" if detail and not ok else ""))
+    if not ok:
+        failures.append(name)
+
+
+def chrome(d, script, *args):
+    with d.context(d.CONTEXT_CHROME):
+        return d.execute_script(script, *args)
+
+
+def wait(d, script, timeout=5):
+    end = time.time() + timeout
+    while time.time() < end:
+        if chrome(d, script):
+            return True
+        time.sleep(0.1)
+    return False
+
+
+SPACES_MODULE = "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs"
+
+
+def run(d, spaces_module=SPACES_MODULE):
+    """Runs every check in a browser window that has Sadim's tab code loaded."""
+    chrome(d, "window.SadimSpaces = ChromeUtils.importESModule(arguments[0]).SadimSpaces", spaces_module)
+    # 1. The default: tabs above the address bar.
+    check("horizontal by default", chrome(d, "return !Services.prefs.getBoolPref('sidebar.verticalTabs')"))
+    check(
+        "the tab list is in the tab strip",
+        chrome(d, "return gBrowser.tabContainer.closest('#TabsToolbar') != null && !document.getElementById('TabsToolbar').collapsed"),
+    )
+
+    # 2. The tab context menu switches to the sidebar layout and back.
+    def menu_label():
+        return chrome(
+            d,
+            """let m=document.getElementById('tabContextMenu');
+               TabContextMenu.contextTab=gBrowser.selectedTab;
+               m.dispatchEvent(new Event('popupshowing'));
+               let i=document.getElementById('context_sadimToggleVerticalTabs');
+               return i && document.l10n.getAttributes(i).id;""",
+        )
+
+    check("menu offers turning vertical tabs on", menu_label() == "sadim-tabs-context-vertical-on", menu_label())
+    chrome(d, "document.getElementById('context_sadimToggleVerticalTabs').doCommand()")
+    check("menu turns vertical tabs on", wait(d, "return gBrowser.tabContainer.verticalMode"))
+    check("menu offers turning them off", menu_label() == "sadim-tabs-context-vertical-off", menu_label())
+
+    # 3. The sidebar layout: the address field above the tabs, beside the page.
+    wait(d, "return document.getElementById('sidebar-container').hasAttribute('sidebar-launcher-expanded')")
+    time.sleep(0.5)
+    rects = chrome(
+        d,
+        """let r=id=>document.getElementById(id).getBoundingClientRect();
+           let u=r('urlbar-container'), s=r('sidebar-container'), t=r('tabbrowser-tabbox'), tabs=r('tabbrowser-tabs');
+           // The page panel sits --sadim-inset in from the window (browser.css, row I2).
+           return {u:[u.left,u.right,u.bottom], s:[s.left,s.right], t:[t.left,t.top], tabsTop: tabs.top, rtl: window.RTL_UI,
+                   inset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sadim-inset')) || 0};""",
+    )
+    u, s, t = rects["u"], rects["s"], rects["t"]
+    check("address field inside the sidebar", u[0] >= s[0] - 1 and u[1] <= s[1] + 1, str(rects))
+    check("address field above the tabs", u[2] <= rects["tabsTop"] + 1, str(rects))
+    check("page starts at the top of the window", t[1] <= rects["inset"] + 1, str(rects))
+    side_ok = s[0] > t[0] if rects["rtl"] else s[1] <= t[0] + 8
+    check("sidebar on the inline-start side", side_ok, str(rects))
+    check(
+        "spaces switcher shown",
+        chrome(d, "let b=document.getElementById('sadim-spaces'); return !!b && b.getBoundingClientRect().height > 0"),
+    )
+
+    # 4. Spaces: a new space shows only its own tabs and the main pinned tabs.
+    ids = chrome(
+        d,
+        """let main=gBrowser.selectedTab;
+           let pin=gBrowser.addTrustedTab('about:robots'); gBrowser.pinTab(pin);
+           let id=SadimSpaces.add({name:'Work', color:'green', icon:'briefcase'});
+           SadimSpaces.switchTo(window, id);
+           return {id, main: gBrowser.tabs.indexOf(main), pin: gBrowser.tabs.indexOf(pin)};""",
+    )
+    space = ids["id"]
+    state = chrome(
+        d,
+        """let [id, mi, pi]=arguments;
+           return {active: SadimSpaces.activeSpace(window), mainHidden: gBrowser.tabs[mi].hidden,
+                   pinShown: !gBrowser.tabs[pi].hidden, sel: gBrowser.selectedTab.userContextId,
+                   visible: gBrowser.visibleTabs.length,
+                   buttons: document.querySelectorAll('#sadim-spaces button[data-user-context-id]').length};""",
+        space, ids["main"], ids["pin"],
+    )
+    check("switching selects the space", state["active"] == space, str(state))
+    check("other spaces' tabs hidden", state["mainHidden"], str(state))
+    check("main pinned tabs stay", state["pinShown"], str(state))
+    check("an empty space opens a tab in its container", state["sel"] == space, str(state))
+    check("one button per space", state["buttons"] == 2, str(state))
+    opened = chrome(d, "BrowserCommands.openTab(); return true")
+    check(
+        "a new tab opens in the space",
+        opened and wait(d, f"return gBrowser.selectedTab.userContextId == {space} && gBrowser.visibleTabs.length == 3"),
+        str(chrome(d, "return [gBrowser.selectedTab.userContextId, gBrowser.visibleTabs.length]")),
+    )
+    t0 = time.time()
+    chrome(d, "SadimSpaces.switchTo(window, 0)")
+    elapsed = time.time() - t0
+    back = chrome(d, "return {active: SadimSpaces.activeSpace(window), hidden: gBrowser.tabs.filter(t=>t.hidden).length}")
+    check("switching back to main", back["active"] == 0 and back["hidden"] == 2, str(back))
+    check("switching is instant (under 200 ms round trip)", elapsed < 0.2, f"{elapsed:.3f}s")
+    chrome(d, "SadimSpaces.step(window, 1)")
+    check("Ctrl+Alt+PageDown's step goes to the next space", chrome(d, "return SadimSpaces.activeSpace(window)") == space)
+    chrome(d, "SadimSpaces.remove(arguments[0])", space)
+    check(
+        "removing a space shows its tabs in main",
+        wait(d, "return SadimSpaces.activeSpace(window)==0 && gBrowser.tabs.every(t=>!t.hidden)"),
+    )
+
+    # 5. Compact mode: hidden, back at the edge or with focus, hidden again.
+    chrome(d, "Services.prefs.setBoolPref('sadim.tabs.compact', true); gBrowser.selectedBrowser.focus()")
+    time.sleep(0.6)
+    offscreen = chrome(
+        d,
+        """let s=document.getElementById('sidebar-container').getBoundingClientRect();
+           let t=document.getElementById('tabbrowser-tabbox').getBoundingClientRect();
+           return {s:[s.left,s.right], t:[t.left,t.right], w: innerWidth,
+                   inset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sadim-inset')) || 0};""",
+    )
+    check(
+        "compact: sidebar out of the window",
+        offscreen["s"][1] <= 1 or offscreen["s"][0] >= offscreen["w"] - 1,
+        str(offscreen),
+    )
+    edge = offscreen["inset"] + 1
+    check(
+        "compact: page fills the window",
+        offscreen["t"][0] <= edge and offscreen["t"][1] >= offscreen["w"] - edge,
+        str(offscreen),
+    )
+    chrome(d, "gURLBar.focus()")
+    check("compact: focus in the address field shows it", wait(d, "return document.documentElement.hasAttribute('sadim-compact-shown')"))
+    chrome(d, "gBrowser.selectedBrowser.focus()")
+    check(
+        "compact: focus back on the page hides it",
+        wait(d, "return !document.documentElement.hasAttribute('sadim-compact-shown')", 2),
+    )
+    edge = chrome(
+        d,
+        """let e=document.getElementById('sadim-compact-edge').getBoundingClientRect();
+           return [e.left, e.width, e.height];""",
+    )
+    check("compact: edge strip at the window's edge", edge[1] > 0 and edge[2] > 0, str(edge))
+    chrome(
+        d,
+        """let e=document.getElementById('sadim-compact-edge');
+           e.dispatchEvent(new MouseEvent('mouseenter'));""",
+    )
+    check("compact: pointer at the edge shows it", wait(d, "return document.documentElement.hasAttribute('sadim-compact-shown')"))
+    chrome(d, "Services.prefs.setBoolPref('sadim.tabs.compact', false)")
+    check("compact off: shown attribute cleared", wait(d, "return !document.documentElement.hasAttribute('sadim-compact-shown')"))
+
+    # 6. Back to horizontal: everything shows again.
+    chrome(d, "Services.prefs.setBoolPref('sidebar.verticalTabs', false)")
+    check("back to horizontal", wait(d, "return !gBrowser.tabContainer.verticalMode && gBrowser.tabs.every(t=>!t.hidden)"))
+    toolbar = chrome(d, "return document.getElementById('navigator-toolbox').getBoundingClientRect().width")
+    check("toolbar spans the window again", toolbar >= chrome(d, "return innerWidth") - 1, str(toolbar))
+    return len(failures)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--binary", required=True)
+    parser.add_argument("--geckodriver", default="geckodriver")
+    parser.add_argument("--locale", default="en-US")
+    args = parser.parse_args()
+    options = Options()
+    options.binary_location = args.binary
+    options.set_preference("intl.locale.requested", args.locale)
+    options.set_preference("browser.aboutwelcome.enabled", False)
+    service = Service(args.geckodriver, service_args=["--allow-system-access"])
+    d = webdriver.Firefox(options=options, service=service)
+    try:
+        d.set_window_rect(0, 0, 1440, 900)
+        time.sleep(2)
+        sys.exit(run(d))
+    finally:
+        d.quit()
+
+
+if __name__ == "__main__":
+    main()

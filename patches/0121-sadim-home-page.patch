@@ -1,0 +1,106 @@
+--- a/browser/extensions/newtab/bin/render-activity-stream-html.js
++++ b/browser/extensions/newtab/bin/render-activity-stream-html.js
+@@ -77,6 +77,8 @@
+       rel="stylesheet"
+       href="chrome://newtab/content/css/activity-stream.css"
+     />
++    <!-- Sadim: the home page's blocks (patches/0121). -->
++    <link rel="stylesheet" href="chrome://newtab/content/sadim/home.css" />
+   </head>
+   <body class="activity-stream">
+     <div id="root"></div>${options.noscripts ? "" : scriptRender}
+@@ -150,6 +152,11 @@
+       type="module"
+       src="chrome://global/content/elements/moz-checkbox.mjs"
+     ></script>
++    <script
++      async
++      type="module"
++      src="chrome://newtab/content/sadim/SadimHome.mjs"
++    ></script>
+   </body>
+ </html>
+ `.trimLeft();
+--- a/browser/extensions/newtab/data/content/abouthomecache/page.html.template
++++ b/browser/extensions/newtab/data/content/abouthomecache/page.html.template
+@@ -33,6 +33,7 @@
+     <link rel="localization" href="toolkit/global/mozMessageBar.ftl" />
+     <link rel="stylesheet" href="chrome://global/skin/design-system/tokens-brand.css">
+     <link rel="stylesheet" href="chrome://newtab/content/css/activity-stream.css" />
++    <link rel="stylesheet" href="chrome://newtab/content/sadim/home.css" />
+   </head>
+   <!-- Cached: {{ CACHE_TIME }} -->
+   <body class="activity-stream">
+@@ -60,5 +61,6 @@
+     <script async type="module" src="chrome://global/content/elements/panel-list.js"></script>
+     <script async type="module" src="chrome://global/content/elements/moz-support-link.mjs"></script>
+     <script async type="module" src="chrome://global/content/elements/moz-checkbox.mjs"></script>
++    <script async type="module" src="chrome://newtab/content/sadim/SadimHome.mjs"></script>
+   </body>
+ </html>
+--- a/browser/extensions/newtab/prerendered/activity-stream-debug.html
++++ b/browser/extensions/newtab/prerendered/activity-stream-debug.html
+@@ -32,6 +32,8 @@
+       rel="stylesheet"
+       href="chrome://newtab/content/css/activity-stream.css"
+     />
++    <!-- Sadim: the home page's blocks (patches/0121). -->
++    <link rel="stylesheet" href="chrome://newtab/content/sadim/home.css" />
+   </head>
+   <body class="activity-stream">
+     <div id="root"></div>
+@@ -109,5 +111,10 @@
+       type="module"
+       src="chrome://global/content/elements/moz-checkbox.mjs"
+     ></script>
++    <script
++      async
++      type="module"
++      src="chrome://newtab/content/sadim/SadimHome.mjs"
++    ></script>
+   </body>
+ </html>
+--- a/browser/extensions/newtab/prerendered/activity-stream-noscripts.html
++++ b/browser/extensions/newtab/prerendered/activity-stream-noscripts.html
+@@ -32,6 +32,8 @@
+       rel="stylesheet"
+       href="chrome://newtab/content/css/activity-stream.css"
+     />
++    <!-- Sadim: the home page's blocks (patches/0121). -->
++    <link rel="stylesheet" href="chrome://newtab/content/sadim/home.css" />
+   </head>
+   <body class="activity-stream">
+     <div id="root"></div>
+@@ -105,5 +107,10 @@
+       type="module"
+       src="chrome://global/content/elements/moz-checkbox.mjs"
+     ></script>
++    <script
++      async
++      type="module"
++      src="chrome://newtab/content/sadim/SadimHome.mjs"
++    ></script>
+   </body>
+ </html>
+--- a/browser/extensions/newtab/prerendered/activity-stream.html
++++ b/browser/extensions/newtab/prerendered/activity-stream.html
+@@ -32,6 +32,8 @@
+       rel="stylesheet"
+       href="chrome://newtab/content/css/activity-stream.css"
+     />
++    <!-- Sadim: the home page's blocks (patches/0121). -->
++    <link rel="stylesheet" href="chrome://newtab/content/sadim/home.css" />
+   </head>
+   <body class="activity-stream">
+     <div id="root"></div>
+@@ -109,5 +111,10 @@
+       type="module"
+       src="chrome://global/content/elements/moz-checkbox.mjs"
+     ></script>
++    <script
++      async
++      type="module"
++      src="chrome://newtab/content/sadim/SadimHome.mjs"
++    ></script>
+   </body>
+ </html>

@@ -1,0 +1,30 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Sadim
+Name[ar]=سديم
+GenericName=Web Browser
+GenericName[ar]=متصفح ويب
+Comment=Browse the web
+Comment[ar]=تصفّح الويب
+Keywords=Internet;WWW;Browser;Web;
+Keywords[ar]=إنترنت;WWW;متصفح;ويب;
+Exec=sadim %u
+Terminal=false
+X-MultipleArgs=false
+Icon=sadim
+StartupWMClass=sadim
+StartupNotify=true
+Categories=Network;WebBrowser;
+MimeType=application/json;application/pdf;application/rdf+xml;application/rss+xml;application/x-xpinstall;application/xhtml+xml;application/xml;audio/flac;audio/ogg;audio/webm;image/avif;image/gif;image/jpeg;image/png;image/svg+xml;image/webp;text/html;text/xml;video/ogg;video/webm;x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/mailto;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Name[ar]=نافذة جديدة
+Exec=sadim --new-window %u
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Name[ar]=نافذة خاصة جديدة
+Exec=sadim --private-window %u

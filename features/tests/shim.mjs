@@ -1,0 +1,38 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+/**
+ * Just enough of Firefox's module globals (ChromeUtils, Services, Ci) for the
+ * features' modules to load in Node. Lazy getters read from `stubs`, which a
+ * test fills in. Node's ICU (78.3 in Node 24) is the version Firefox ESR 153
+ * ships, so date formatting matches.
+ */
+
+export const stubs = {};
+export const prefs = new Map();
+
+globalThis.ChromeUtils = {
+  defineESModuleGetters(target, modules) {
+    for (let name of Object.keys(modules)) {
+      Object.defineProperty(target, name, { get: () => stubs[name], configurable: true });
+    }
+  },
+  defineLazyGetter(target, name, make) {
+    Object.defineProperty(target, name, { get: () => stubs[name] ?? make(), configurable: true });
+  },
+};
+
+globalThis.Services = {
+  prefs: {
+    getBoolPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
+  },
+  locale: {
+    regionalPrefsLocales: ['en-US'],
+    appLocaleAsBCP47: 'en-US',
+    isAppLocaleRTL: false,
+  },
+  tm: { dispatchToMainThread: (fn) => fn() },
+};
+
+globalThis.Ci = { nsIDOMWindowUtils: { AUTHOR_SHEET: 2 } };

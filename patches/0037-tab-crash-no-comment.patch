@@ -1,0 +1,24 @@
+--- a/browser/base/content/aboutTabCrashed.js
++++ b/browser/base/content/aboutTabCrashed.js
+@@ -184,8 +184,9 @@
+    *        True if the crash report form should be shown
+    */
+   showCrashReportUI(shouldShow) {
++    // Sadim sends no comment and no address, so their controls stay hidden.
+     let options = document.getElementById("options");
+-    options.hidden = !shouldShow;
++    options.hidden = true;
+   },
+ 
+   /**
+--- a/browser/base/content/aboutTabCrashed.xhtml
++++ b/browser/base/content/aboutTabCrashed.xhtml
+@@ -66,7 +66,7 @@
+           <span data-l10n-id="crashed-send-report-2"></span>
+         </label>
+ 
+-        <ul id="options">
++        <ul id="options" hidden="true">
+           <li>
+             <textarea
+               id="comments"

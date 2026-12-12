@@ -1,0 +1,205 @@
+--- a/netwerk/url-classifier/AsyncUrlChannelClassifier.cpp
++++ b/netwerk/url-classifier/AsyncUrlChannelClassifier.cpp
+@@ -11,6 +11,7 @@
+ #include "mozilla/FlowMarkers.h"
+ #include "mozilla/Maybe.h"
+ #include "mozilla/PerfStats.h"
++#include "mozilla/SadimShield.h"
+ #include "mozilla/ProfilerMarkers.h"
+ #include "mozilla/TimeStamp.h"
+ #include "mozilla/glean/UrlClassifierMetrics.h"
+@@ -974,7 +975,15 @@
+     contentClassifierRequest.emplace(aChannel);
+   }
+ 
+-  if (!task && !(contentClassifier && contentClassifier->IsInitialized())) {
++  // SShield (docs/SHIELD.md) is checked with the blocking pass, for
++  // first- and third-party requests and page loads alike.
++  Maybe<SadimShieldRequest> sadimShieldRequest;
++  if (aPerformBlocking) {
++    sadimShieldRequest = SadimShieldService::MakeRequest(aChannel);
++  }
++
++  if (!task && !(contentClassifier && contentClassifier->IsInitialized()) &&
++      sadimShieldRequest.isNothing()) {
+     return NS_ERROR_FAILURE;
+   }
+ 
+@@ -1021,6 +1030,7 @@
+       [aPerformAnnotations, aPerformBlocking, task, workerClassifier,
+        eventPriority, outerStartTime,
+        contentClassifierRequest = std::move(contentClassifierRequest),
++       sadimShieldRequest = std::move(sadimShieldRequest),
+        contentClassifier, callbackFromFeature = std::move(callbackFromFeature),
+        channel = nsCOMPtr<nsIChannel>(aChannel)]() mutable -> void {
+         MOZ_ASSERT(!NS_IsMainThread());
+@@ -1034,6 +1044,11 @@
+           workerStartTime = TimeStamp::Now();
+         }
+ 
++        SadimShieldResult sadimShieldResult;
++        if (sadimShieldRequest.isSome()) {
++          SadimShieldService::Classify(*sadimShieldRequest, sadimShieldResult);
++        }
++
+         ContentClassifierResult cancelResult;
+         ContentClassifierResult annotateResult;
+ 
+@@ -1067,10 +1082,22 @@
+                 "AntiTrackingChannelClassifierUtils::CheckChannelHelper - "
+                 "return",
+                 [aPerformBlocking, task, channel, outerStartTime,
++                 sadimShieldResult = std::move(sadimShieldResult),
+                  cancelResult = std::move(cancelResult),
+                  annotateResult = std::move(annotateResult),
+                  callbackFromFeature = std::move(callbackFromFeature),
+                  contentClassifier]() -> void {
++                  if (sadimShieldResult.mFlags &&
++                      SadimShieldService::Apply(channel, sadimShieldResult)) {
++                    // Stopped or redirected by SShield. The callback
++                    // must still run; the channel knows it was cancelled.
++                    if (task) {
++                      task->CompleteClassification();
++                    } else {
++                      callbackFromFeature();
++                    }
++                    return;
++                  }
+                   if (contentClassifier) {
+                     ChannelBlockDecision cancelAction =
+                         contentClassifier->MaybeCancelChannel(channel,
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -101,6 +101,9 @@
+ # Sadim: the tab layouts and spaces (tabs/ in SadimBrowser).
+ DIRS += ["sadimtabs"]
+ 
++# SShield, the content blocker (components/sadimshield in SadimBrowser).
++DIRS += ["sadimshield"]
++
+ XPIDL_SOURCES += [
+     "nsIBrowserHandler.idl",
+ ]
+--- a/toolkit/library/rust/shared/Cargo.toml
++++ b/toolkit/library/rust/shared/Cargo.toml
+@@ -123,6 +123,8 @@
+ 
+ adblock = { version = "0.12.1", features = ["full-regex-handling", "single-thread"], default-features = false }
+ content_classifier_engine = { path = "../../../components/content-classifier/content_classifier_engine" }
++# SShield (docs/SHIELD.md in SadimBrowser), over the same adblock crate.
++sadim_shield_ffi = { path = "../../../../browser/components/sadimshield/rust/ffi" }
+ 
+ libz-rs-sys = { version = "0.6", features = ["custom-prefix"], optional = true }
+ zlib-rs = { version = "0.6", features = ["avx512"], optional = true }
+--- a/toolkit/library/rust/shared/lib.rs
++++ b/toolkit/library/rust/shared/lib.rs
+@@ -157,6 +157,7 @@
+ 
+ extern crate adblock;
+ extern crate content_classifier_engine;
++extern crate sadim_shield_ffi;
+ 
+ #[cfg(feature = "libz-rs-sys")]
+ extern crate libz_rs_sys;
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2983,6 +2983,7 @@
+  "rure",
+  "rusqlite 0.37.0",
+  "rust_minidump_writer_linux",
++ "sadim_shield_ffi",
+  "shell_windows",
+  "signature_cache",
+  "ssl_tokens_cache",
+@@ -7073,6 +7074,27 @@
+ checksum = "7b4b9743ed687d4b4bcedf9ff5eaa7398495ae14e61cba0a295704edbc7decde"
+ 
+ [[package]]
++name = "sadim_shield_core"
++version = "0.1.0"
++dependencies = [
++ "adblock",
++ "serde",
++ "serde_json",
++ "sha2",
++]
++
++[[package]]
++name = "sadim_shield_ffi"
++version = "0.1.0"
++dependencies = [
++ "nserror",
++ "nsstring",
++ "sadim_shield_core",
++ "serde_json",
++ "thin-vec",
++]
++
++[[package]]
+ name = "same-file"
+ version = "1.0.6"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+--- a/browser/base/content/browser-main.js
++++ b/browser/base/content/browser-main.js
+@@ -32,6 +32,8 @@
+   Services.scriptloader.loadSubScript("chrome://browser/content/search/searchbar.js", this);
+   // Sadim: privacy defaults and the site panel's "This site" controls (patches/README.md, 0080).
+   Services.scriptloader.loadSubScript("chrome://browser/content/sadim/privacy/sitePanel.js", this);
++  // SShield's part of the site panel (patches/README.md, 0160).
++  Services.scriptloader.loadSubScript("chrome://browser/content/sadimshield/panel.js", this);
+   if (AIWindow.isOpeningAIWindow(window)) {
+     ChromeUtils.importESModule("chrome://browser/content/urlbar/SmartbarInput.mjs", { global: "current" });
+   }
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -390,6 +390,9 @@
+       "securityPrivacyStatus",
+       "securityPrivacyWarnings",
+       "etpStatus",
++      // SShield, registered by config/privacy.mjs from
++      // browser/components/sadimshield/content/settings.mjs.
++      "sadimShield",
+       "ipprotection",
+       // Sadim: Private window with Tor, registered by
+       // browser/components/sadimtor/modules/TorPreferences.sys.mjs.
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -6,6 +6,7 @@
+ 
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
++import { SadimShieldSettingGroup } from "chrome://browser/content/sadimshield/settings.mjs";
+ 
+ const XPCOMUtils = ChromeUtils.importESModule(
+   "resource://gre/modules/XPCOMUtils.sys.mjs"
+@@ -534,6 +535,7 @@
+ }
+ 
+ SettingGroupManager.registerGroups({
++  sadimShield: SadimShieldSettingGroup,
+   httpsOnly: {
+     l10nId: "httpsonly-group",
+     supportPage: "https-only-prefs",
+--- a/browser/components/preferences/dialogs/permissions.js
++++ b/browser/components/preferences/dialogs/permissions.js
+@@ -57,6 +57,10 @@
+     window: "sadim-memory-saver-exceptions-window",
+     description: "sadim-memory-saver-exceptions-desc",
+   },
++  "sadim-shield": {
++    window: "sadim-shield-exceptions-window",
++    description: "sadim-shield-exceptions-desc",
++  },
+ };
+ 
+ function Permission(principal, type, capability) {
+--- a/browser/components/preferences/dialogs/permissions.xhtml
++++ b/browser/components/preferences/dialogs/permissions.xhtml
+@@ -38,6 +38,7 @@
+       />
+       <html:link rel="localization" href="browser/ipProtection.ftl" />
+       <html:link rel="localization" href="browser/sadim/performance.ftl" />
++      <html:link rel="localization" href="browser/sadim/shield.ftl" />
+     </linkset>
+ 
+     <script src="chrome://browser/content/preferences/dialogs/permissions.js" />

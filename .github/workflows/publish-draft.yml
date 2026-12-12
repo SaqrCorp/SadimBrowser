@@ -1,0 +1,110 @@
+name: Publish draft
+
+# Called by the build workflows. Puts the built packages (an archive, and on
+# Windows the installers) on a draft release named after the branch, so they
+# can be downloaded from the Releases page.
+#
+# Why not an Actions artifact: artifact storage on GitHub Free for
+# organizations is 500 MB, shared by every private repository in the org,
+# and it is full. Release files do not count against it: each must be under
+# 2 GiB, with no limit on the total (docs.github.com, "About releases").
+# A draft release is seen only by people with write access and makes no tag.
+#
+# The build job has a read-only token; it hands the package over through the
+# Actions cache, and only this job, which runs no build code, can write.
+on:
+  workflow_call:
+    inputs:
+      cache-key:
+        description: Actions cache key the build job saved the package under
+        required: true
+        type: string
+      files:
+        description: File names of the packages inside out/, separated by spaces
+        required: true
+        type: string
+
+# Nothing by default; only the publish job may write (docs/SECURITY.md, CI).
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      # To see whether the pull request closed while it was building.
+      pull-requests: read
+    # One writer per branch at a time, so two builds never make two drafts.
+    concurrency:
+      group: publish-draft-${{ github.head_ref || github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Restore the package
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: out
+          key: ${{ inputs.cache-key }}
+          fail-on-cache-miss: true
+
+      - name: Upload to the branch's draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          FILES: ${{ inputs.files }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # The file names come from the build job; accept only package names.
+          for file in $FILES; do
+            [[ "$file" =~ ^sadim-[A-Za-z0-9._-]+\.(zip|tar\.xz|tar\.bz2|installer\.exe)$ ]] \
+              || { echo "error: unexpected package name '$file'" >&2; exit 1; }
+          done
+          # delete-draft.yml removes a pull request's draft when it closes; a
+          # build that finishes after that must not make a new one.
+          # The state is read on its own line so a failing gh api stops the job.
+          if [ -n "$PR_NUMBER" ]; then
+            state="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq .state)"
+            if [ "$state" != "open" ]; then
+              echo "Pull request #$PR_NUMBER is closed; nothing published."
+              exit 0
+            fi
+          fi
+          tag="build-${BRANCH//\//-}"
+          name="Test build: $BRANCH"
+          notes="Test build of \`$BRANCH\` at $SHA, from $RUN_URL. Not a release: unsigned, for testing only."
+          # A draft reports an "untagged-..." tag_name, so find it by its name.
+          # The filter reads the name from the environment, never from its own
+          # text, so a branch name cannot change the query.
+          export RELEASE_NAME="$name"
+          ids="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .name == env.RELEASE_NAME) | .id')"
+          id="${ids%%$'\n'*}"
+          if [ -z "$id" ]; then
+            id="$(gh api "repos/$GH_REPO/releases" -X POST \
+              -f tag_name="$tag" -f target_commitish="$SHA" -f name="$name" \
+              -f body="$notes" -F draft=true -F prerelease=true --jq .id)"
+          else
+            gh api "repos/$GH_REPO/releases/$id" -X PATCH -f target_commitish="$SHA" -f body="$notes" >/dev/null
+          fi
+          {
+            echo "### Download"
+            echo
+            echo "On the draft release **Test build: $BRANCH** (Releases page, visible to people with write access):"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          for file in $FILES; do
+            [ -f "out/$file" ] || { echo "error: no out/$file" >&2; exit 1; }
+            # Replace an older file of the same name. The filter reads the name
+            # from the environment, never from its own text.
+            export ASSET_NAME="$file"
+            old="$(gh api "repos/$GH_REPO/releases/$id/assets" --jq '.[] | select(.name == env.ASSET_NAME) | .id')"
+            [ -z "$old" ] || gh api "repos/$GH_REPO/releases/assets/$old" -X DELETE
+            url="$(gh api "https://uploads.github.com/repos/$GH_REPO/releases/$id/assets?name=$file" \
+              -X POST -H "Content-Type: application/octet-stream" --input "out/$file" --jq .browser_download_url)"
+            echo "- \`$file\`: $url" >> "$GITHUB_STEP_SUMMARY"
+          done

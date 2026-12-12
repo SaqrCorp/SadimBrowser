@@ -1,0 +1,16 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# The WireGuard bridge (wireproxy), downloaded here and checked against
+# vpn/wireproxy.json by scripts/apply.sh, with its ISC licence, which asks that
+# the notice travel with every copy. browser/moz.build sets DIST_SUBDIR to
+# "browser"; these go next to the browser's own programs instead, where
+# package-manifest.in (patches/0070) and SadimVPNBridge.sys.mjs look for them.
+DIST_SUBDIR = ""
+
+FINAL_TARGET_FILES += ["LICENSE-wireproxy"]
+if CONFIG["OS_ARCH"] == "WINNT":
+    FINAL_TARGET_FILES += ["sadim-wireproxy.exe"]
+else:
+    FINAL_TARGET_FILES += ["sadim-wireproxy"]

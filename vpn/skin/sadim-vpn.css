@@ -1,0 +1,117 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The VPN button and its panel (vpn/SadimVPNUI.sys.mjs), loaded into each
+ * browser window. Colours come from Sadim's tokens (theme/.../sadim/tokens.css)
+ * with Firefox's as the fallback, so a user theme or high contrast mode keeps
+ * its own colours. */
+
+#sadim-vpn-button {
+  list-style-image: url("chrome://browser/skin/sadimvpn/shield.svg");
+}
+
+#sadim-vpn-button[sadimvpn-status="connecting"] {
+  list-style-image: url("chrome://browser/skin/sadimvpn/shield-ellipsis.svg");
+}
+
+#sadim-vpn-button[sadimvpn-status="on"] {
+  list-style-image: url("chrome://browser/skin/sadimvpn/shield-check.svg");
+
+  > .toolbarbutton-icon {
+    fill: var(--sadim-success, var(--icon-color-success));
+  }
+}
+
+#sadim-vpn-button[sadimvpn-status="failed"] {
+  list-style-image: url("chrome://browser/skin/sadimvpn/shield-x.svg");
+
+  > .toolbarbutton-icon {
+    fill: var(--sadim-danger, var(--icon-color-critical));
+  }
+}
+
+#PanelUI-sadim-vpn {
+  width: 22em;
+}
+
+.sadim-vpn-body {
+  gap: var(--space-medium);
+  padding: var(--space-medium) var(--space-large);
+}
+
+.sadim-vpn-status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-medium);
+
+  p {
+    margin: 0;
+  }
+}
+
+.sadim-vpn-status-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: url("chrome://browser/skin/sadimvpn/shield.svg") center / 24px no-repeat;
+  -moz-context-properties: fill;
+  fill: var(--icon-color);
+}
+
+.sadim-vpn-status[status="connecting"] > .sadim-vpn-status-icon {
+  background-image: url("chrome://browser/skin/sadimvpn/shield-ellipsis.svg");
+}
+
+.sadim-vpn-status[status="on"] > .sadim-vpn-status-icon {
+  background-image: url("chrome://browser/skin/sadimvpn/shield-check.svg");
+  fill: var(--sadim-success, var(--icon-color-success));
+}
+
+.sadim-vpn-status[status="failed"] > .sadim-vpn-status-icon {
+  background-image: url("chrome://browser/skin/sadimvpn/shield-x.svg");
+  fill: var(--sadim-danger, var(--icon-color-critical));
+}
+
+.sadim-vpn-status-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xsmall);
+  min-width: 0;
+}
+
+.sadim-vpn-status-title {
+  font-weight: var(--font-weight-bold);
+}
+
+.sadim-vpn-status-detail,
+.sadim-vpn-status-reason,
+.sadim-vpn-note,
+.sadim-vpn-empty > p {
+  color: var(--text-color-deemphasized);
+  margin: 0;
+}
+
+.sadim-vpn-reconnect {
+  margin-block-start: var(--space-xsmall);
+}
+
+.sadim-vpn-choices,
+.sadim-vpn-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-medium);
+}
+
+.sadim-vpn-empty > moz-button {
+  align-self: flex-start;
+}
+
+@media (forced-colors) {
+  #sadim-vpn-button > .toolbarbutton-icon,
+  .sadim-vpn-status > .sadim-vpn-status-icon {
+    fill: currentColor;
+  }
+}

@@ -1,0 +1,124 @@
+name: Deploy site
+
+# Builds the website (site/) and deploys it with the crash summary intake
+# (worker/) to sadimbrowser.sqr.workers.dev on Cloudflare Workers' free plan.
+# The site is built from data, so it follows Sadim's releases with no edit
+# (docs/RELEASE_ENGINEERING.md section 12). It runs:
+#
+# - on a push to main that changes the site, the Worker, the files the site
+#   reads (updates/channels.json, the notes in site/releases/, SShield's
+#   server address in settings/prefs.js) or what its drawings inline;
+# - when a release is published: release.yml stages each beta or release as a
+#   draft, and publishing it is when the website should offer it. Only tags
+#   v<version> count, not the rolling dev build or the update files. Such a
+#   run starts at the tag, which the `production` environment refuses (it
+#   allows main only), so the relay job starts this workflow again on main;
+# - once a day, so SShield's figures stay current and anything the other
+#   triggers missed is picked up;
+# - by hand from the Actions tab.
+#
+# The build reads the published releases from GitHub's API with this job's
+# token, which is read-only (contents: read), and SShield's signed bundle
+# (site/lib/github.mjs, site/lib/shield.mjs). Channels change only through a
+# push to updates/channels.json on main (publish-updates.yml), which the push
+# trigger covers.
+#
+# Off until the owner sets the repository variable DEPLOY_ENABLED to true and
+# adds the CLOUDFLARE_API_TOKEN secret and CLOUDFLARE_ACCOUNT_ID variable to
+# the `production` environment, and creates the D1 database whose id
+# worker/wrangler.toml names (docs/DEPLOYMENT.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - worker/**
+      - updates/**
+      - settings/prefs.js
+      - components/sadimshield/SadimShieldRules.sys.mjs
+      - brand/sadim/sadim-mark*.svg
+      - theme/toolkit/themes/shared/sadim/fonts/**
+      # The home page's drawings of the browser inline these icons and marks
+      # (site/lib/icons.mjs, CSS_IMAGES in site/build.mjs).
+      - theme/browser/themes/shared/icons/**
+      - theme/browser/themes/shared/identity-block/**
+      - theme/browser/themes/shared/sadim/icons/**
+      - theme/browser/themes/shared/sadim/privacy/**
+      - theme/toolkit/themes/shared/icons/**
+      - extensions/wasl/extension/icons/**
+      - search/nour.svg
+      - .github/workflows/deploy-site.yml
+  release:
+    types: [published]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  relay:
+    # A published release: run the deploy on main, where the environment allows it.
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
+    name: Deploy from main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the deploy on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-site.yml --ref main -R "$GITHUB_REPOSITORY"
+
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name != 'release'
+    name: Build and deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The site is always main's.
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Build the site
+        env:
+          SITE_LIVE_DATA: "1"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node site/build.mjs
+
+      - name: Test
+        run: |
+          node --test site/tests/*.test.mjs
+          (cd worker && node --test)
+
+      - name: Crash database
+        # The crash intake needs its D1 database; a deploy with the
+        # placeholder id would fail at Cloudflare with a less clear message.
+        run: |
+          if grep -q '^database_id = "00000000-0000-0000-0000-000000000000"' worker/wrangler.toml; then
+            echo "::error title=No crash database::worker/wrangler.toml still has the placeholder D1 id. Create the database and apply worker/schema.sql as docs/DEPLOYMENT.md, Crash summaries, describes, then commit its id."
+            exit 1
+          fi
+
+      - name: Deploy
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.173.1 deploy

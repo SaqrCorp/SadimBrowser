@@ -1,0 +1,77 @@
+name: Publish update files
+
+# Writes every channel's and target's update file (<channel>-<BUILD_TARGET>.xml)
+# from updates/channels.json and puts them on the `updates` prerelease, where
+# every Sadim build looks (patches/0030). Runs on each push to main that
+# changes channels.json, so a release reaches users only through a reviewed
+# pull request (docs/RELEASING-UPDATES.md).
+#
+# Stop a channel at once: Actions, Publish update files, Run workflow, with
+# halt set. Its files become <updates/> within seconds, with no review. Then
+# open a pull request that sets "halt": true for it in channels.json, or the
+# next merge that changes channels.json publishes the release again.
+# Dev's files are written by release.yml; halt dev here to empty them.
+on:
+  push:
+    branches: [main]
+    paths:
+      - updates/channels.json
+      - scripts/make-update-xml.py
+      - .github/workflows/publish-updates.yml
+  workflow_dispatch:
+    inputs:
+      halt:
+        description: "Channel to stop at once (none: publish channels.json as it is)"
+        type: choice
+        options: [none, release, beta, dev, all]
+        default: none
+
+permissions: {}
+
+concurrency:
+  group: publish-updates
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Write the update files
+        env:
+          HALT: ${{ inputs.halt || 'none' }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Publish update files from main only; this run is on $GITHUB_REF."
+            exit 1
+          fi
+          halt=()
+          case "$HALT" in
+            none) ;;
+            all) halt=(--halt release --halt beta --halt dev) ;;
+            *) halt=(--halt "$HALT") ;;
+          esac
+          python3 scripts/make-update-xml.py manifests --channels updates/channels.json --out "$RUNNER_TEMP/files" "${halt[@]}"
+          {
+            echo "### Update files (halt: $HALT)"
+            echo
+            for f in "$RUNNER_TEMP"/files/*.xml; do
+              echo "- \`$(basename "$f")\`: $(grep -o 'appVersion="[^"]*" buildID="[^"]*"' "$f" || echo 'no update')"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to the updates prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view updates >/dev/null 2>&1 || gh release create updates --prerelease --target "$GITHUB_SHA" \
+            --title "Update files" --notes "Read by Sadim's updater (patches/0030). Written by release.yml and publish-updates.yml only."
+          gh release upload updates "$RUNNER_TEMP"/files/*.xml --clobber

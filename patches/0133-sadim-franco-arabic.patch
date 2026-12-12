@@ -1,0 +1,26 @@
+--- a/browser/components/urlbar/UrlbarProvidersManager.sys.mjs
++++ b/browser/components/urlbar/UrlbarProvidersManager.sys.mjs
+@@ -211,6 +211,13 @@
+       "moz-src:///browser/components/urlbar/UrlbarProviderUnitConversion.sys.mjs",
+     supportedSAPs: ["searchbar", "urlbar"],
+   },
++  // Sadim: Franco-Arabic help, off by default (Settings, Regional).
++  {
++    name: "UrlbarProviderArabizi",
++    module:
++      "moz-src:///browser/components/urlbar/sadim/UrlbarProviderArabizi.sys.mjs",
++    supportedSAPs: ["urlbar"],
++  },
+ ];
+ 
+ // List of available local muxers, each is implemented in its own jsm module.
+--- a/browser/components/urlbar/moz.build
++++ b/browser/components/urlbar/moz.build
+@@ -6,6 +6,7 @@
+     BUG_COMPONENT = ("Firefox", "Address Bar")
+ 
+ DIRS += [
++    "sadim",
+     "unitconverters",
+ ]
+ 

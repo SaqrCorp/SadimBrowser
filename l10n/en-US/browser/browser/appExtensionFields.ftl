@@ -1,0 +1,8 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# The built-in colourful theme in Add-ons and themes and Customize toolbar: its name without Firefox's
+# (docs/design/REDESIGN.md, round 2).
+
+extension-firefox-alpenglow-name = Alpenglow

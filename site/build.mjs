@@ -1,0 +1,159 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+// Builds Sadim's website into site/dist/ for Workers static assets
+// (updates/worker/wrangler.toml). Node 24, no packages.
+//
+//   node site/build.mjs [out-dir]
+//
+// Pages: /ar/ and /en/, /<lang>/update-log/ and one page per version, from
+// data only (site/lib/pages.mjs): updates/channels.json and the notes in
+// site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
+// published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs)
+// and SShield's signed bundle (lib/shield.mjs). A failed releases request
+// stops the build; SShield's figures are left out instead.
+// Asset names carry a hash of their bytes, so they can be cached for a year.
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { releaseDownloads } from "./lib/downloads.mjs";
+import { fetchReleases } from "./lib/github.mjs";
+import { LANGS } from "./lib/html.mjs";
+import { homePage, logPage, notFoundPage, releasePage, routePage } from "./lib/pages.mjs";
+import { loadReleases, updateLog } from "./lib/releases.mjs";
+import { fetchShieldStats } from "./lib/shield.mjs";
+
+const SITE_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO = dirname(SITE_DIR);
+const FONTS = join(REPO, "theme/toolkit/themes/shared/sadim/fonts");
+
+// The faces and ranges of theme/toolkit/themes/shared/sadim/tokens.css.
+const LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
+const LATIN_EXT = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF";
+const ARABIC = "U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC";
+// IBM Plex Sans Arabic's letters are 0.77 of Sora's x-height; 130% evens them (tokens.css).
+const ARABIC_METRICS = "size-adjust: 130%; ascent-override: 75%; descent-override: 22%; line-gap-override: 0%;";
+const FACES = [
+  ...[400, 500, 600].flatMap((w) => [
+    { family: "Sora", weight: w === 600 ? "600 700" : w, file: `sora-latin-${w}-normal.woff2`, range: LATIN },
+    { family: "Sora", weight: w === 600 ? "600 700" : w, file: `sora-latin-ext-${w}-normal.woff2`, range: LATIN_EXT },
+    { family: "IBM Plex Sans Arabic", weight: w === 600 ? "600 700" : w, file: `ibm-plex-sans-arabic-arabic-${w}-normal.woff2`, range: ARABIC, extra: ARABIC_METRICS },
+  ]),
+];
+const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt"];
+
+const HEADERS = `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+`;
+
+function hashed(name, bytes) {
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10);
+  const dot = name.lastIndexOf(".");
+  return `${name.slice(0, dot)}.${hash}${name.slice(dot)}`;
+}
+
+function write(out, path, content) {
+  const file = join(out, path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, content);
+}
+
+// Copies one asset under /assets/ with a hashed name; returns its address.
+function asset(out, name, bytes) {
+  const file = hashed(name, bytes);
+  write(out, `assets/${file}`, bytes);
+  return `/assets/${file}`;
+}
+
+// Pictures site.css names by file name (url("…")), from the repository's
+// brand and product files: the Sadim mark in its gradient, lifted on a dark
+// page; Nour's mark painted as a mask in the colour around it; the Wasl mark in
+// its own colours, as the Wasl panel does (docs/DESIGN.md).
+const CSS_IMAGES = {
+  "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
+  "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
+  "nour.svg": "search/nour.svg",
+  "wasl.svg": "extensions/wasl/extension/icons/wasl.svg",
+};
+
+function buildAssets(out) {
+  const icon = asset(out, "sadim-mark-auto.svg", readFileSync(join(REPO, "brand/sadim/sadim-mark-auto.svg")));
+  const faces = FACES.map((face) => {
+    const url = asset(out, `fonts/${face.file}`, readFileSync(join(FONTS, face.file)));
+    const extra = face.extra ? `\n  ${face.extra}` : "";
+    return `@font-face {\n  font-family: "${face.family}";\n  font-weight: ${face.weight};\n  font-display: swap;\n  src: url("${url}") format("woff2");\n  unicode-range: ${face.range};${extra}\n}`;
+  });
+  for (const licence of LICENCES) write(out, `assets/fonts/${licence}`, readFileSync(join(FONTS, licence)));
+  let css = readFileSync(join(SITE_DIR, "assets/site.css"), "utf8");
+  for (const [name, path] of Object.entries(CSS_IMAGES)) {
+    const ref = `url("${name}")`;
+    if (!css.includes(ref)) throw new Error(`site.css no longer uses ${name}; drop it from CSS_IMAGES`);
+    css = css.replaceAll(ref, `url("${asset(out, name, readFileSync(join(REPO, path)))}")`);
+  }
+  const unknown = css.match(/url\("(?!\/assets\/)[^"]+"\)/);
+  if (unknown) throw new Error(`site.css names ${unknown[0]}, which is not in CSS_IMAGES`);
+  return {
+    icon,
+    css: asset(out, "site.css", `${faces.join("\n")}\n\n${css}`),
+    js: asset(out, "walkthrough.js", readFileSync(join(SITE_DIR, "assets/walkthrough.js"))),
+    motion: asset(out, "motion.js", readFileSync(join(SITE_DIR, "assets/motion.js"))),
+    route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
+    prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
+  };
+}
+
+export function buildSite({
+  out = join(SITE_DIR, "dist"),
+  channels = JSON.parse(readFileSync(join(REPO, "updates/channels.json"), "utf8")),
+  releases = loadReleases(join(SITE_DIR, "releases")),
+  published = [],
+  shield = null,
+} = {}) {
+  rmSync(out, { recursive: true, force: true });
+  const assets = buildAssets(out);
+  const platforms = releaseDownloads(channels, published);
+  const log = updateLog(releases, published);
+  for (const lang of LANGS) {
+    write(out, `${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
+    write(out, `${lang}/update-log/index.html`, logPage(lang, { log, assets }));
+    for (const entry of log) {
+      for (const version of [entry.version, ...entry.aliases]) {
+        write(out, `${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }));
+      }
+    }
+  }
+  const versions = log.flatMap((entry) => [entry.version, ...entry.aliases]);
+  write(out, "index.html", routePage("home", { assets }));
+  write(out, "update-log/index.html", routePage("update-log", { versions, assets }));
+  for (const version of versions) write(out, `update-log/${version}/index.html`, routePage("release", { version, assets }));
+  write(out, "404.html", notFoundPage({ assets }));
+  write(out, "_headers", HEADERS);
+  write(out, "robots.txt", "User-agent: *\nAllow: /\n");
+  return out;
+}
+
+// The data a deploy reads from the network (SITE_LIVE_DATA=1); nothing for a
+// local build, which uses the repository's files only.
+export async function liveData(env = process.env) {
+  if (env.SITE_LIVE_DATA !== "1") return {};
+  const [published, shield] = await Promise.all([
+    fetchReleases({ repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN }),
+    fetchShieldStats({ repo: REPO }),
+  ]);
+  console.log(`${published.length} published releases; SShield figures ${shield ? "from bundle " + shield.issued : "left out"}`);
+  return { published, shield };
+}
+
+if (process.argv[1] && basename(process.argv[1]) === "build.mjs") {
+  const live = await liveData();
+  const out = buildSite({ ...live, ...(process.argv[2] ? { out: process.argv[2] } : {}) });
+  console.log(`Built ${out}`);
+}

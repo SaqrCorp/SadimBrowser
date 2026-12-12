@@ -1,0 +1,35 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The ".onion available" button in the address bar (TorStartup.sys.mjs),
+ * loaded into every browser window: the accent text token on the address bar,
+ * no fill of its own. */
+
+#sadim-onion-button {
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  align-items: center;
+  gap: 4px;
+  inline-size: auto !important;
+  padding-inline: 8px !important;
+  margin-inline: 2px;
+  color: var(--sadim-accent, #6c4f98);
+}
+
+#sadim-onion-button[hidden] {
+  display: none;
+}
+
+#sadim-onion-button > .urlbar-icon {
+  inline-size: 16px;
+  block-size: 16px;
+  padding: 0;
+}
+
+#sadim-onion-button > label {
+  margin: 0;
+  font-size: 0.9em;
+  font-weight: 600;
+  white-space: nowrap;
+}

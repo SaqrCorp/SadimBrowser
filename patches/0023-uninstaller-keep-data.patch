@@ -1,0 +1,139 @@
+--- a/browser/installer/windows/nsis/uninstaller.nsi
++++ b/browser/installer/windows/nsis/uninstaller.nsi
+@@ -56,6 +56,9 @@
+ Var InstalledBuildID
+ Var ShouldPromptForRefresh
+ Var RefreshRequested
++; Sadim: "1" when the user asked to delete their browsing data too.
++Var DeleteData
++Var DeleteDataField
+ ; AddTaskbarSC is defined here in order to silence warnings from inside
+ ; MigrateTaskBarShortcut and is not intended to be used here.
+ ; See Bug 1329869 for more.
+@@ -194,7 +197,7 @@
+ !insertmacro MUI_UNPAGE_WELCOME
+ 
+ ; Custom Uninstall Confirm Page
+-UninstPage custom un.preConfirm
++UninstPage custom un.preConfirm un.leaveConfirm
+ 
+ ; Remove Files Page
+ !insertmacro MUI_UNPAGE_INSTFILES
+@@ -210,15 +213,6 @@
+ ################################################################################
+ # Helper Functions
+ 
+-Function un.Survey
+-  ; We can't actually call ExecInExplorer here because it's going to have to
+-  ; make some marshalled COM calls and those are not allowed from within a
+-  ; synchronous message handler (where we currently are); we'll be thrown
+-  ; RPC_E_CANTCALLOUT_ININPUTSYNCCALL if we try. So all we can do is record
+-  ; that we need to make the call later, which we'll do from un.onGUIEnd.
+-  StrCpy $ShouldOpenSurvey "1"
+-FunctionEnd
+-
+ ; This function is used to uninstall the maintenance service if the
+ ; application currently being uninstalled is the last application to use the
+ ; maintenance service.
+@@ -703,6 +697,17 @@
+   ; Remove the installation directory if it is empty
+   RmDir "$INSTDIR"
+ 
++  ; Sadim keeps the user's profiles and caches unless they ticked "Also delete
++  ; my browsing data" or ran the uninstaller with /DeleteData. The folders are
++  ; the ones MOZ_APP_VENDOR and MOZ_APP_BASENAME name for every profile.
++  ${If} $DeleteData == "1"
++    SetShellVarContext current
++    RmDir /r /REBOOTOK "$APPDATA\${AppVendor}\${AppName}"
++    RmDir /r /REBOOTOK "$LOCALAPPDATA\${AppVendor}\${AppName}"
++    RmDir "$APPDATA\${AppVendor}"
++    RmDir "$LOCALAPPDATA\${AppVendor}"
++  ${EndIf}
++
+   ; If firefox.exe was successfully deleted yet we still need to restart to
+   ; remove other files create a dummy firefox.exe.moz-delete to prevent the
+   ; installer from allowing an install without restart when it is required
+@@ -968,6 +973,22 @@
+     WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Settings" NumFields "3"
+   ${EndIf}
+ 
++  ; Sadim: the browsing data stays unless the user ticks this box, which
++  ; starts unticked.
++  ${If} "$TmpVal" == "true"
++    StrCpy $DeleteDataField "4"
++  ${Else}
++    StrCpy $DeleteDataField "3"
++  ${EndIf}
++  WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Field $DeleteDataField" Type   "checkbox"
++  WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Field $DeleteDataField" Text   "$(SADIM_UN_DELETE_DATA)"
++  WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Field $DeleteDataField" Left   "0"
++  WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Field $DeleteDataField" Right  "-1"
++  WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Field $DeleteDataField" Top    "55"
++  WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Field $DeleteDataField" Bottom "80"
++  WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Field $DeleteDataField" State  "$DeleteData"
++  WriteINIStr "$PLUGINSDIR\unconfirm.ini" "Settings" NumFields "$DeleteDataField"
++
+   !insertmacro MUI_HEADER_TEXT "$(UN_CONFIRM_PAGE_TITLE)" ""
+ 
+   ; The Summary custom page has a textbox that will automatically receive
+@@ -982,6 +1003,10 @@
+ 
+ ; Sadim sends no uninstall ping, so there is nothing to do on success.
+ 
++Function un.leaveConfirm
++  ${MUI_INSTALLOPTIONS_READ} $DeleteData "unconfirm.ini" "Field $DeleteDataField" "State"
++FunctionEnd
++
+ Function un.preFinish
+   ; Need to give the survey (readme) checkbox a few extra DU's of height
+   ; to accommodate a potentially multi-line label. If the reboot flag is set,
+@@ -1047,6 +1072,17 @@
+   StrCpy $LANGUAGE 0
+   StrCpy $ShouldOpenSurvey "0"
+ 
++  ; Sadim: keep the browsing data unless /DeleteData is given (for silent
++  ; uninstalls) or the user ticks the box on the confirm page.
++  StrCpy $DeleteData "0"
++  ${GetParameters} $0
++  ClearErrors
++  ${GetOptions} "$0" "/DeleteData" $1
++  ${IfNot} ${Errors}
++    StrCpy $DeleteData "1"
++  ${EndIf}
++  ClearErrors
++
+   ${un.UninstallUnOnInitCommon}
+ 
+   ; setup the application model id registration value
+@@ -1058,12 +1094,10 @@
+   Pop $1
+   GetFullPathName $1 $1
+ 
+-  ; If there is an existing default profile, offer profile refresh.
++  ; Sadim offers no profile refresh: Mozilla's offer links to Mozilla's help
++  ; site, and the confirm page offers to delete the browsing data instead.
+   StrCpy $ShouldPromptForRefresh "0"
+   StrCpy $RefreshRequested "0"
+-  ${If} $1 != ""
+-    StrCpy $ShouldPromptForRefresh "1"
+-  ${EndIf}
+ 
+   ; Load version info for uninstall ping (sent after uninstall is complete)
+   ReadINIStr $InstalledVersion "$INSTDIR\application.ini" "App" "Version"
+--- a/browser/installer/windows/nsis/uninstaller_helpers.nsh
++++ b/browser/installer/windows/nsis/uninstaller_helpers.nsh
+@@ -289,6 +289,14 @@
+         StrCpy $R1 "$\"$EXEDIR\uninstaller.exe$\""
+       ${EndIf}
+ 
++      ; Sadim: hand /DeleteData on to the uninstaller, which deletes the
++      ; browsing data only when it is given or the user ticks the box.
++      ClearErrors
++      ${GetOptions} "$R0" "/DeleteData" $R2
++      ${IfNot} ${Errors}
++        StrCpy $R1 "$R1 /DeleteData"
++      ${EndIf}
++
+       ; When the uninstaller is launched it copies itself to the temp directory
+       ; so it won't be in use so it can delete itself.
+       ExecWait $R1

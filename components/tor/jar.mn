@@ -1,0 +1,12 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+browser.jar:
+    content/browser/sadimtor/aboutSadimTor.html    (content/aboutSadimTor.html)
+    content/browser/sadimtor/aboutSadimTor.mjs     (content/aboutSadimTor.mjs)
+    content/browser/sadimtor/aboutSadimTor.css     (content/aboutSadimTor.css)
+    content/browser/sadimtor/onion-button.css      (content/onion-button.css)
+    content/browser/sadimtor/tor-window.css        (content/tor-window.css)
+    content/browser/sadimtor/tor-window-prefs.js   (profile/tor-window-prefs.js)
+    content/browser/sadimtor/icons/                (content/icons/*.svg)

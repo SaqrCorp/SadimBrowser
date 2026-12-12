@@ -1,0 +1,40 @@
+Sadim VPN handler: the network error page shows its VPN state when a
+Sadim VPN connection is in use, not only for Firefox's IP Protection.
+
+--- a/toolkit/content/aboutNetErrorHelpers.mjs
++++ b/toolkit/content/aboutNetErrorHelpers.mjs
+@@ -39,10 +39,12 @@
+ // the File menu. gOffline is true for both that case and when there's no
+ // network connectivity.
+ export let gOffline = gErrorCode === "netOffline" || gNoConnectivity;
+-export const VPN_ACTIVE = RPMGetBoolPref(
+-  "browser.ipProtection.userEnabled",
+-  false
+-);
++// Sadim: also true while any scope uses a Sadim VPN connection
++// (browser/components/sadimvpn), so a page its kill switch blocks shows the
++// VPN error instead of "proxy refused".
++export const VPN_ACTIVE =
++  RPMGetBoolPref("browser.ipProtection.userEnabled", false) ||
++  RPMGetBoolPref("sadim.vpn.active", false);
+ 
+ export function isCaptive() {
+   return searchParams.get("captive") == "true";
+--- a/toolkit/modules/RemotePageAccessManager.sys.mjs
++++ b/toolkit/modules/RemotePageAccessManager.sys.mjs
+@@ -51,6 +51,7 @@
+         "security.certerrors.felt-privacy-v1",
+         "browser.ipProtection.userEnabled",
+         "browser.netError.illustration.enabled",
++        "sadim.vpn.active",
+       ],
+       RPMGetIntPref: [
+         "security.dialog_enable_delay",
+@@ -130,6 +131,7 @@
+         "security.certerrors.felt-privacy-v1",
+         "browser.ipProtection.userEnabled",
+         "browser.netError.illustration.enabled",
++        "sadim.vpn.active",
+       ],
+       RPMGetHostForDisplay: ["*"],
+       RPMGetInnermostAsciiHost: ["*"],

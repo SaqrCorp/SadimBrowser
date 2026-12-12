@@ -1,0 +1,2 @@
+category browser-before-ui-startup resource:///modules/sadimtor/TorStartup.sys.mjs TorStartup.init
+category browser-window-delayed-startup resource:///modules/sadimtor/TorStartup.sys.mjs TorStartup.onWindow

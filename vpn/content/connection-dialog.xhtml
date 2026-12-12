@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+
+<!-- Add or edit one VPN connection: a WireGuard file or a proxy. Opened from
+   - Settings, VPN (vpn/content/settings.mjs). -->
+
+<?csp default-src chrome:; img-src chrome:; style-src chrome: 'unsafe-inline'; ?>
+
+<window
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml"
+  data-l10n-attrs="title"
+  persist="width height"
+>
+  <dialog
+    id="sadim-vpn-dialog"
+    buttons="accept,cancel"
+    data-l10n-id="sadim-vpn-dialog-buttons"
+    data-l10n-attrs="buttonlabelaccept, buttonaccesskeyaccept"
+  >
+    <linkset>
+      <html:link rel="stylesheet" href="chrome://global/skin/global.css" />
+      <html:link
+        rel="stylesheet"
+        href="chrome://browser/content/sadimvpn/connection-dialog.css"
+      />
+      <html:link rel="localization" href="branding/brand.ftl" />
+      <html:link rel="localization" href="browser/sadim-vpn.ftl" />
+    </linkset>
+
+    <!-- A classic script, as in Firefox's own dialogs: a module script inside
+       - <dialog> did not run. -->
+    <script src="chrome://browser/content/sadimvpn/connection-dialog.js" />
+    <script type="module" src="chrome://global/content/elements/moz-button.mjs" />
+    <script type="module" src="chrome://global/content/elements/moz-input-text.mjs" />
+    <script type="module" src="chrome://global/content/elements/moz-input-number.mjs" />
+    <script type="module" src="chrome://global/content/elements/moz-input-password.mjs" />
+    <script type="module" src="chrome://global/content/elements/moz-select.mjs" />
+    <script type="module" src="chrome://global/content/elements/moz-message-bar.mjs" />
+
+    <html:form id="sadim-vpn-form" novalidate="">
+      <html:moz-input-text id="name" name="name" data-l10n-id="sadim-vpn-dialog-name" />
+
+      <html:section id="wireguard" hidden="">
+        <html:p class="field-label" data-l10n-id="sadim-vpn-dialog-file-label"></html:p>
+        <html:moz-button id="file-button" data-l10n-id="sadim-vpn-dialog-file-button" />
+        <html:p id="file-summary" class="field-note" aria-live="polite"></html:p>
+      </html:section>
+
+      <html:section id="proxy" hidden="">
+        <html:moz-select id="kind" name="kind" data-l10n-id="sadim-vpn-dialog-kind">
+          <html:moz-option value="socks5" data-l10n-id="sadim-vpn-dialog-kind-socks5" />
+          <html:moz-option value="http" data-l10n-id="sadim-vpn-dialog-kind-http" />
+          <html:moz-option value="https" data-l10n-id="sadim-vpn-dialog-kind-https" />
+        </html:moz-select>
+        <html:div class="host-port">
+          <html:moz-input-text id="host" name="host" dir="ltr" data-l10n-id="sadim-vpn-dialog-host" />
+          <html:moz-input-number id="port" name="port" dir="ltr" min="1" max="65535" data-l10n-id="sadim-vpn-dialog-port" />
+        </html:div>
+        <html:moz-input-text id="username" name="username" dir="ltr" data-l10n-id="sadim-vpn-dialog-username" />
+        <html:moz-input-password id="password" name="password" dir="ltr" data-l10n-id="sadim-vpn-dialog-password" />
+        <html:p id="http-note" class="field-note" data-l10n-id="sadim-vpn-dialog-http-note" hidden=""></html:p>
+      </html:section>
+
+      <html:moz-message-bar id="problems" type="error" hidden="" />
+      <html:moz-message-bar id="warnings" type="warning" hidden="" />
+    </html:form>
+  </dialog>
+</window>

@@ -1,0 +1,501 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/**
+ * Spaces: separate sets of tabs in one window, switched from the bottom of the
+ * sidebar. A space is a Firefox container listed in sadim.spaces.ids; the main
+ * space is every other tab. The rules are in SadimTabsModel.sys.mjs; the
+ * reasons in docs/research/tab-layouts.md, section 5.
+ *
+ * A window shows only its space's tabs (and the main space's pinned tabs): the
+ * others are hidden with gBrowser.hideTab, which also keeps them out of
+ * Ctrl+Tab, Ctrl+1 to 8 and the tab strip, and they stay loaded or unloaded as
+ * they were. Switching is instant: tabs are hidden and shown in one pass, with
+ * no animation. Spaces apply only with vertical tabs and sadim.spaces.enabled;
+ * otherwise every tab shows.
+ *
+ * Other code uses the profile-wide functions; the Arc importer
+ * (arcimport/SadimArcWorkspaces.sys.mjs) calls adopt:
+ *   SadimSpaces.add({ name, icon, color }) -> userContextId   a new space
+ *   SadimSpaces.adopt(userContextId)                          an existing container becomes a space
+ *   SadimSpaces.switchTo(window, userContextId)               show a space in a window
+ *   SadimSpaces.list()                                        the spaces, main first
+ */
+
+import {
+  HIDDEN_BY,
+  MAIN_SPACE,
+  MAIN_SPACE_ICON,
+  NEW_SPACE_ICON,
+  PREFS,
+  TAB_SPACE_KEY,
+  WINDOW_SPACE_KEY,
+  iconFor,
+  nextColor,
+  parseSpaceIds,
+  planSwitch,
+  serializeSpaceIds,
+  showsIn,
+  spaceOf,
+  stepSpace,
+} from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
+
+const lazy = {};
+
+ChromeUtils.defineESModuleGetters(lazy, {
+  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  ContextualIdentityService:
+    "resource://gre/modules/ContextualIdentityService.sys.mjs",
+  PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
+});
+
+const ICON_URL = name => `chrome://browser/content/sadim/tabs/icons/${name}.svg`;
+const CONTAINER_TOPICS = [
+  "contextual-identity-created",
+  "contextual-identity-updated",
+  "contextual-identity-deleted",
+];
+
+/** Windows set up by initWindow, with what each needs to tear down. */
+const gWindows = new Map();
+
+function readIds() {
+  const service = lazy.ContextualIdentityService;
+  return parseSpaceIds(Services.prefs.getStringPref(PREFS.spaceIds, "")).filter(
+    id => !!service.getPublicIdentityFromId(id)
+  );
+}
+
+function writeIds(ids) {
+  Services.prefs.setStringPref(PREFS.spaceIds, serializeSpaceIds(ids));
+}
+
+function enabled() {
+  return (
+    Services.prefs.getBoolPref(PREFS.verticalTabs, false) &&
+    Services.prefs.getBoolPref(PREFS.spacesEnabled, true)
+  );
+}
+
+function tabInfo(win, tab) {
+  return {
+    id: tab,
+    userContextId: tab.userContextId,
+    recordedSpace: lazy.SessionStore.getCustomTabValue(tab, TAB_SPACE_KEY),
+    pinned: tab.pinned,
+    selected: tab.selected,
+    hidden: tab.hidden,
+    hiddenBy: lazy.SessionStore.getCustomTabValue(tab, "hiddenBy") || null,
+    lastAccessed: tab.lastAccessed,
+  };
+}
+
+export const SadimSpaces = {
+  /**
+   * The spaces in order, the main space first.
+   *
+   * @returns {Array<{userContextId: number, name: string|null, color: string|null, icon: string}>}
+   *   name is null for the main space, whose name is a string in the
+   *   interface language (sadim-space-main); icon is a Saqr Icon name.
+   */
+  list() {
+    const service = lazy.ContextualIdentityService;
+    return [
+      { userContextId: MAIN_SPACE, name: null, color: null, icon: MAIN_SPACE_ICON },
+      ...readIds().map(id => {
+        const identity = service.getPublicIdentityFromId(id);
+        return {
+          userContextId: id,
+          name: service.getUserContextLabel(id),
+          color: identity.color,
+          icon: iconFor(identity.icon),
+        };
+      }),
+    ];
+  },
+
+  /**
+   * A new space: a new container, added at the end of the list.
+   *
+   * @param {{name: string, icon?: string, color?: string}} options icon and
+   *   color are Firefox container names; a colour no space uses is picked when
+   *   none is given.
+   * @returns {number} The space's userContextId.
+   */
+  add({ name, icon = NEW_SPACE_ICON, color }) {
+    const used = this.list()
+      .map(space => space.color)
+      .filter(Boolean);
+    const identity = lazy.ContextualIdentityService.create(
+      name,
+      icon,
+      color ?? nextColor(used)
+    );
+    this.adopt(identity.userContextId);
+    return identity.userContextId;
+  },
+
+  /**
+   * Makes an existing container a space, at the end of the list. Its tabs, in
+   * every window, move to it. Adopting a space again changes nothing.
+   *
+   * @param {number} userContextId
+   */
+  adopt(userContextId) {
+    if (!lazy.ContextualIdentityService.getPublicIdentityFromId(userContextId)) {
+      throw new Error(`No container ${userContextId}`);
+    }
+    const ids = readIds();
+    if (!ids.includes(userContextId)) {
+      writeIds([...ids, userContextId]);
+    }
+  },
+
+  /**
+   * Stops a container being a space. Its container and tabs stay; the tabs
+   * show in the main space.
+   *
+   * @param {number} userContextId
+   */
+  remove(userContextId) {
+    writeIds(readIds().filter(id => id != userContextId));
+  },
+
+  /** @returns {number} The space a window shows. */
+  activeSpace(win) {
+    const ids = readIds();
+    const value = Number(
+      lazy.SessionStore.getCustomWindowValue(win, WINDOW_SPACE_KEY) || MAIN_SPACE
+    );
+    return ids.includes(value) ? value : MAIN_SPACE;
+  },
+
+  /**
+   * Shows a space in a window: its tabs and the main space's pinned tabs. When
+   * the selected tab is not in it, its most recent tab is selected, or a new
+   * tab opens in it. Instant, with no animation.
+   *
+   * @param {Window} win
+   * @param {number} userContextId MAIN_SPACE or a space's container.
+   */
+  switchTo(win, userContextId) {
+    const ids = readIds();
+    const target = ids.includes(userContextId) ? userContextId : MAIN_SPACE;
+    lazy.SessionStore.setCustomWindowValue(win, WINDOW_SPACE_KEY, String(target));
+    this.apply(win);
+  },
+
+  /** Moves a window to the next (delta 1) or previous (delta -1) space. */
+  step(win, delta) {
+    this.switchTo(win, stepSpace(readIds(), this.activeSpace(win), delta));
+  },
+
+  /**
+   * Brings a window's tabs in line with its space, or shows every tab Sadim
+   * hid when spaces are off.
+   */
+  apply(win) {
+    const gBrowser = win.gBrowser;
+    if (!gWindows.has(win)) {
+      return;
+    }
+    const ids = readIds();
+    if (!enabled()) {
+      gBrowser.sadimSpaceUserContextId = undefined;
+      for (const tab of gBrowser.tabs) {
+        if (
+          tab.hidden &&
+          lazy.SessionStore.getCustomTabValue(tab, "hiddenBy") === HIDDEN_BY
+        ) {
+          gBrowser.showTab(tab);
+        }
+      }
+      this.render(win);
+      return;
+    }
+    const target = this.activeSpace(win);
+    // New tabs opened in no other way join this space's container
+    // (patches/0151-sadim-tabs-new-tab-space.patch).
+    gBrowser.sadimSpaceUserContextId = target || undefined;
+    const plan = planSwitch(
+      gBrowser.tabs.map(tab => tabInfo(win, tab)),
+      target,
+      ids
+    );
+    const state = gWindows.get(win);
+    state.switching = true;
+    try {
+      for (const tab of plan.show) {
+        gBrowser.showTab(tab);
+      }
+      if (plan.select) {
+        gBrowser.selectedTab = plan.select;
+      } else if (plan.needsNewTab) {
+        gBrowser.selectedTab = this.openTabIn(win, target);
+      }
+      for (const tab of plan.hide) {
+        gBrowser.hideTab(tab, HIDDEN_BY);
+      }
+    } finally {
+      state.switching = false;
+    }
+    this.render(win);
+  },
+
+  openTabIn(win, userContextId) {
+    const tab = win.gBrowser.addTrustedTab(win.BROWSER_NEW_TAB_URL, {
+      userContextId,
+      inBackground: false,
+      skipAnimation: true,
+    });
+    lazy.SessionStore.setCustomTabValue(tab, TAB_SPACE_KEY, String(userContextId));
+    return tab;
+  },
+
+  /** Sets up the switcher and the tab listeners in a browser window. */
+  initWindow(win) {
+    if (
+      gWindows.has(win) ||
+      lazy.PrivateBrowsingUtils.isWindowPrivate(win) ||
+      !win.toolbar.visible
+    ) {
+      return;
+    }
+    const gBrowser = win.gBrowser;
+    const state = { switching: false };
+    gWindows.set(win, state);
+
+    this.buildSwitcher(win);
+
+    const onTabOpen = event => {
+      const tab = event.target;
+      if (!enabled()) {
+        return;
+      }
+      // A tab in a space's container is in that space; any other new tab is in
+      // the window's space. Session restore replaces this value with the one it saved.
+      const ids = readIds();
+      const space = ids.includes(tab.userContextId)
+        ? tab.userContextId
+        : this.activeSpace(win);
+      lazy.SessionStore.setCustomTabValue(tab, TAB_SPACE_KEY, String(space));
+      if (!showsIn(tabInfo(win, tab), this.activeSpace(win), ids) && !tab.selected) {
+        gBrowser.hideTab(tab, HIDDEN_BY);
+      }
+    };
+    const onTabSelect = event => {
+      if (state.switching || !enabled()) {
+        return;
+      }
+      // A tab chosen from elsewhere (all tabs list, tab search, another window)
+      // brings its space with it.
+      const tab = event.target;
+      const ids = readIds();
+      const active = this.activeSpace(win);
+      if (!showsIn(tabInfo(win, tab), active, ids)) {
+        this.switchTo(win, spaceOf(tabInfo(win, tab), ids));
+      }
+    };
+    const onTabClose = event => {
+      if (state.switching || !enabled() || event.detail?.adoptedBy) {
+        return;
+      }
+      // Closing a space's last tab leaves the space open with a new tab, as in
+      // Arc, rather than jumping to another space.
+      const closing = event.target;
+      const ids = readIds();
+      const active = this.activeSpace(win);
+      const info = tabInfo(win, closing);
+      if (closing.pinned || spaceOf(info, ids) !== active) {
+        return;
+      }
+      const left = gBrowser.tabs.some(
+        tab =>
+          tab != closing &&
+          !tab.closing &&
+          !tab.pinned &&
+          spaceOf(tabInfo(win, tab), ids) === active
+      );
+      if (!left && gBrowser.tabs.length > 1) {
+        win.setTimeout(() => {
+          if (!win.closed && gWindows.has(win)) {
+            gBrowser.selectedTab = this.openTabIn(win, active);
+          }
+        }, 0);
+      }
+    };
+    const onRestored = () => this.apply(win);
+    gBrowser.tabContainer.addEventListener("TabOpen", onTabOpen);
+    gBrowser.tabContainer.addEventListener("TabSelect", onTabSelect);
+    gBrowser.tabContainer.addEventListener("TabClose", onTabClose);
+    win.addEventListener("SSWindowRestored", onRestored);
+
+    const onChange = () => {
+      this.buildSwitcher(win);
+      this.apply(win);
+    };
+    const prefs = [PREFS.spaceIds, PREFS.verticalTabs, PREFS.spacesEnabled];
+    for (const pref of prefs) {
+      Services.prefs.addObserver(pref, onChange);
+    }
+    for (const topic of CONTAINER_TOPICS) {
+      Services.obs.addObserver(onChange, topic);
+    }
+
+    win.addEventListener(
+      "unload",
+      () => {
+        gWindows.delete(win);
+        for (const pref of prefs) {
+          Services.prefs.removeObserver(pref, onChange);
+        }
+        for (const topic of CONTAINER_TOPICS) {
+          Services.obs.removeObserver(onChange, topic);
+        }
+      },
+      { once: true }
+    );
+
+    this.apply(win);
+  },
+
+  /**
+   * The switcher: one button per space at the bottom of the sidebar, with the
+   * space's Saqr Icon in its colour and its name as the button's name, then a
+   * button that adds a space. Right-click a space to edit or remove it.
+   */
+  buildSwitcher(win) {
+    const doc = win.document;
+    const container = doc.getElementById("sidebar-container");
+    if (!container) {
+      return;
+    }
+    let bar = doc.getElementById("sadim-spaces");
+    if (!bar) {
+      bar = doc.createElement("div");
+      bar.id = "sadim-spaces";
+      bar.setAttribute("role", "toolbar");
+      doc.l10n.setAttributes(bar, "sadim-spaces-toolbar");
+      bar.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (!button) {
+          return;
+        }
+        if (button.id == "sadim-spaces-add") {
+          this.addFromSwitcher(win).catch(console.error);
+        } else {
+          this.switchTo(win, Number(button.dataset.userContextId));
+        }
+      });
+      bar.addEventListener("contextmenu", event => {
+        const button = event.target.closest("button.sadim-space[data-user-context-id]");
+        event.preventDefault();
+        if (button && Number(button.dataset.userContextId) !== MAIN_SPACE) {
+          this.openSpaceMenu(win, button, event);
+        }
+      });
+      container.append(bar);
+    }
+    bar.hidden = !Services.prefs.getBoolPref(PREFS.spacesEnabled, true);
+    const buttons = this.list().map(space => {
+      const button = doc.createElement("button");
+      button.className = "sadim-space";
+      button.dataset.userContextId = String(space.userContextId);
+      if (space.color) {
+        button.classList.add(`identity-color-${space.color}`);
+      }
+      if (space.name === null) {
+        doc.l10n.setAttributes(button, "sadim-space-main");
+      } else {
+        doc.l10n.setAttributes(button, "sadim-space-button", { name: space.name });
+      }
+      const icon = doc.createElement("img");
+      icon.className = "sadim-space-icon";
+      icon.setAttribute("src", ICON_URL(space.icon));
+      icon.setAttribute("alt", "");
+      button.append(icon);
+      return button;
+    });
+    const add = doc.createElement("button");
+    add.id = "sadim-spaces-add";
+    add.className = "sadim-space";
+    doc.l10n.setAttributes(add, "sadim-spaces-add");
+    const addIcon = doc.createElement("img");
+    addIcon.className = "sadim-space-icon";
+    addIcon.setAttribute("src", ICON_URL("plus"));
+    addIcon.setAttribute("alt", "");
+    add.append(addIcon);
+    bar.replaceChildren(...buttons, add);
+    this.render(win);
+  },
+
+  /** Marks the window's space in the switcher. */
+  render(win) {
+    const bar = win.document.getElementById("sadim-spaces");
+    if (!bar) {
+      return;
+    }
+    const active = this.activeSpace(win);
+    for (const button of bar.querySelectorAll("button[data-user-context-id]")) {
+      const selected = Number(button.dataset.userContextId) === active;
+      button.toggleAttribute("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+  },
+
+  async addFromSwitcher(win) {
+    const [name] = await win.document.l10n.formatValues([
+      { id: "sadim-space-new-name", args: { number: readIds().length + 1 } },
+    ]);
+    const id = this.add({ name });
+    this.switchTo(win, id);
+    this.editSpace(win, id);
+  },
+
+  /** Firefox's container dialog: the space's name, colour and icon. */
+  editSpace(win, userContextId) {
+    const service = lazy.ContextualIdentityService;
+    const identity = service.getPublicIdentityFromId(userContextId);
+    if (!identity) {
+      return;
+    }
+    win.openDialog(
+      "chrome://browser/content/preferences/dialogs/containers.xhtml",
+      "_blank",
+      "chrome,modal,centerscreen,resizable=no",
+      {
+        userContextId,
+        identity: { ...identity, name: service.getUserContextLabel(userContextId) },
+      }
+    );
+  },
+
+  openSpaceMenu(win, button, event) {
+    const doc = win.document;
+    let menu = doc.getElementById("sadim-space-menu");
+    if (!menu) {
+      menu = doc.createXULElement("menupopup");
+      menu.id = "sadim-space-menu";
+      const edit = doc.createXULElement("menuitem");
+      edit.id = "sadim-space-menu-edit";
+      doc.l10n.setAttributes(edit, "sadim-space-menu-edit");
+      const remove = doc.createXULElement("menuitem");
+      remove.id = "sadim-space-menu-remove";
+      doc.l10n.setAttributes(remove, "sadim-space-menu-remove");
+      menu.append(edit, remove);
+      menu.addEventListener("command", ({ target }) => {
+        const id = Number(menu.dataset.userContextId);
+        if (target.id == "sadim-space-menu-edit") {
+          this.editSpace(win, id);
+        } else if (target.id == "sadim-space-menu-remove") {
+          this.remove(id);
+        }
+      });
+      doc.getElementById("mainPopupSet").append(menu);
+    }
+    menu.dataset.userContextId = button.dataset.userContextId;
+    menu.openPopupAtScreen(event.screenX, event.screenY, true, event);
+  },
+};

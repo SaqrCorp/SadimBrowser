@@ -1,0 +1,25 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+#
+# Linux x64, built natively. --enable-bootstrap fetches Mozilla's clang and
+# Debian sysroot, so the binary does not depend on the runner's libraries.
+
+. "$topsrcdir/mozconfig-common"
+
+# Debug builds users get carry line tables only (mozconfigs/common).
+if [ -n "$SADIM_SYMBOLS" ]; then
+  export MOZ_DEBUG_FLAGS="-gdwarf-4 -gline-tables-only"
+fi
+
+# Profile-guided and link-time optimisation for the builds users get, as
+# Mozilla's Linux release builds (build/mozconfig.common, taskcluster
+# use-pgo), so Sadim is not slower than the Firefox ESR it is built from.
+# Only when SADIM_OPTIMIZE is set: release.yml sets it for dev, beta and
+# release builds, and the build runs under Xvfb for the profiling run. Test
+# builds skip both, which roughly halves their compile time
+# (docs/RELEASE_ENGINEERING.md, Build cost).
+if [ -n "$SADIM_OPTIMIZE" ]; then
+  ac_add_options MOZ_PGO=1
+  ac_add_options --enable-lto=cross
+fi

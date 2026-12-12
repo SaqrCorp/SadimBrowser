@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Sadim's built-in Wasl panel. scripts/apply.sh copies this folder to browser/extensions/wasl, and
+# patches/0041-wasl-builtin-addon.patch lists it in browser/extensions/moz.build.
+
+JAR_MANIFESTS += ["jar.mn"]
+
+with Files("**"):
+    BUG_COMPONENT = ("Firefox", "General")

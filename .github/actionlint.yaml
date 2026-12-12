@@ -1,0 +1,5 @@
+# actionlint settings for .github/workflows/security.yml.
+# Blacksmith's runner labels, so actionlint does not report them as unknown.
+self-hosted-runner:
+  labels:
+    - blacksmith-*

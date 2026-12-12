@@ -1,0 +1,35 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+export const LANGS = ["ar", "en"];
+
+const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+export function esc(value) {
+  return String(value).replace(/[&<>"']/g, (c) => ENTITIES[c]);
+}
+
+// Fills {name} in a string from `values`; every placeholder must be given.
+export function fill(text, values = {}) {
+  return text.replace(/\{(\w+)\}/g, (_, name) => {
+    if (!Object.hasOwn(values, name)) throw new Error(`no value for {${name}} in "${text}"`);
+    return values[name];
+  });
+}
+
+export const dirOf = (lang) => (lang === "ar" ? "rtl" : "ltr");
+export const otherLang = (lang) => (lang === "ar" ? "en" : "ar");
+
+// Numbers and dates in the page's language, with Latin digits in Arabic as
+// the rest of the site writes them.
+const LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-GB" };
+
+export const formatNumber = (lang, n) => new Intl.NumberFormat(LOCALES[lang]).format(n);
+
+// "2026-12-12" to "12 December 2026" or "12 ديسمبر 2026".
+export function formatDate(lang, iso) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) throw new Error(`not a date: ${iso}`);
+  return new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: "long", timeZone: "UTC" }).format(date);
+}

@@ -1,0 +1,18 @@
+[package]
+name = "sadim_shield_ffi"
+version = "0.1.0"
+authors = ["Saqr Tech"]
+license = "MPL-2.0"
+edition = "2021"
+description = "C functions over sadim_shield_core for Gecko (SadimShield.cpp); built only inside a Firefox tree, as part of gkrust"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+sadim_shield_core = { path = "../core" }
+nserror = { path = "../../../../../xpcom/rust/nserror" }
+nsstring = { path = "../../../../../xpcom/rust/nsstring" }
+serde_json = "1"
+thin-vec = { version = "0.2.1", features = ["gecko-ffi"] }

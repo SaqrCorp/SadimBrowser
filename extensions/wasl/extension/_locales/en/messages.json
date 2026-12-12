@@ -1,0 +1,585 @@
+{
+  "extensionName": {
+    "message": "Wasl",
+    "description": "The add-on's name"
+  },
+  "extensionDescription": {
+    "message": "Wasl, Saqr Tech's assistant, in Sadim's sidebar. It reads a page only when you attach it or let it browse.",
+    "description": "The add-on's description"
+  },
+  "commandOpen": {
+    "message": "Open Wasl in the sidebar",
+    "description": "The keyboard shortcut's name in the add-ons manager"
+  },
+  "signInTitle": {
+    "message": "Sign in to use Wasl",
+    "description": "Signed-out heading"
+  },
+  "signInBody": {
+    "message": "Chats here are temporary: Wasl keeps nothing of them after you close the panel.",
+    "description": "Under the signed-out heading"
+  },
+  "continueWithWasl": {
+    "message": "Continue with Wasl",
+    "description": "The one sign-in button"
+  },
+  "signInNote": {
+    "message": "This opens Wasl's website, where you can use Google or your email. If you are already signed in there, it is one click.",
+    "description": "Under the sign-in button"
+  },
+  "connectWaiting": {
+    "message": "Waiting for you in the Wasl tab",
+    "description": "While the sign-in waits on Wasl's website"
+  },
+  "cancel": {
+    "message": "Cancel",
+    "description": "Button"
+  },
+  "serverLabel": {
+    "message": "Server",
+    "description": "Disclosure for developers"
+  },
+  "serverField": {
+    "message": "Server address",
+    "description": "Field label"
+  },
+  "serverSave": {
+    "message": "Use this server",
+    "description": "Button"
+  },
+  "serverLocal": {
+    "message": "This panel uses $SERVER$.",
+    "description": "In the header when the server is not Wasl's own",
+    "placeholders": {
+      "SERVER": {
+        "content": "$1"
+      }
+    }
+  },
+  "openWasl": {
+    "message": "Open Wasl",
+    "description": "Account menu item: opens Wasl's website in a tab"
+  },
+  "newChat": {
+    "message": "New chat",
+    "description": "Button"
+  },
+  "signOut": {
+    "message": "Sign out",
+    "description": "Account menu item"
+  },
+  "account": {
+    "message": "Account",
+    "description": "The account button and menu"
+  },
+  "hello": {
+    "message": "Hello, $NAME$",
+    "description": "Empty chat greeting with the account's name",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "helloNoName": {
+    "message": "Hello",
+    "description": "Empty chat greeting when the account has no name"
+  },
+  "emptyBody": {
+    "message": "Wasl sees only what you write here, the pages you attach and the tab you let it browse.",
+    "description": "Empty chat text"
+  },
+  "suggestSummarise": {
+    "message": "Summarise this page",
+    "description": "Suggestion on an empty chat: reads the page and sends"
+  },
+  "suggestExplain": {
+    "message": "Explain the selection",
+    "description": "Suggestion on an empty chat: reads the selection and sends"
+  },
+  "suggestFind": {
+    "message": "Find on this page",
+    "description": "Suggestion on an empty chat: reads the page and waits for what to find"
+  },
+  "promptSummarise": {
+    "message": "Summarise this page.",
+    "description": "Sent with the page for Summarise"
+  },
+  "promptExplain": {
+    "message": "Explain the selected text.",
+    "description": "Sent with the selection for Explain"
+  },
+  "promptFind": {
+    "message": "Find on this page: ",
+    "description": "Put in the box for Find on this page; the user finishes it"
+  },
+  "promptTranslate": {
+    "message": "Translate the selected text into English, or into Arabic if it is in English.",
+    "description": "Sent with the selection for Translate"
+  },
+  "attach": {
+    "message": "Attach this page",
+    "description": "Button"
+  },
+  "attaching": {
+    "message": "Reading the page",
+    "description": "Status"
+  },
+  "attachedPage": {
+    "message": "Attached page",
+    "description": "Chip label"
+  },
+  "attachedSelection": {
+    "message": "Selected text",
+    "description": "Chip label"
+  },
+  "attachedClipped": {
+    "message": "Only the start of this page is attached.",
+    "description": "Chip note"
+  },
+  "removeAttachment": {
+    "message": "Remove the attached page",
+    "description": "Button"
+  },
+  "preview": {
+    "message": "Preview",
+    "description": "Disclosure: the attached text"
+  },
+  "sentPage": {
+    "message": "Page sent",
+    "description": "Above a message that went with the page"
+  },
+  "sentSelection": {
+    "message": "Selection sent",
+    "description": "Above a message that went with selected text"
+  },
+  "placeholder": {
+    "message": "Write a message",
+    "description": "Composer placeholder"
+  },
+  "send": {
+    "message": "Send",
+    "description": "Button"
+  },
+  "stop": {
+    "message": "Stop",
+    "description": "Button"
+  },
+  "waiting": {
+    "message": "Waiting for Wasl",
+    "description": "Status"
+  },
+  "writing": {
+    "message": "Wasl is writing",
+    "description": "Status"
+  },
+  "browseLabel": {
+    "message": "Let Wasl browse",
+    "description": "The browse switch in the composer"
+  },
+  "browseOff": {
+    "message": "Off: Wasl sees only what you write and attach.",
+    "description": "Under the composer while browse mode is off"
+  },
+  "browseOn": {
+    "message": "On for this chat: Wasl can read this tab, and asks before it opens, clicks, types or scrolls. It turns off when you close the panel or start a new chat.",
+    "description": "Under the composer while browse mode is on"
+  },
+  "stepWaiting": {
+    "message": "Waiting for you to run or skip the step",
+    "description": "Status while a step waits for Run or Skip"
+  },
+  "stepWorking": {
+    "message": "Running the step",
+    "description": "Status and step line while a step runs"
+  },
+  "stepRun": {
+    "message": "Run",
+    "description": "Button on a step card"
+  },
+  "stepSkip": {
+    "message": "Skip",
+    "description": "Button on a step card"
+  },
+  "stepSkipped": {
+    "message": "Skipped",
+    "description": "Beside a step the user skipped"
+  },
+  "stepFailed": {
+    "message": "Did not run: $WHY$",
+    "description": "A step that could not run, with the reason",
+    "placeholders": {
+      "WHY": {
+        "content": "$1"
+      }
+    }
+  },
+  "itemNumber": {
+    "message": "item $N$",
+    "description": "A numbered link, button or field with no label",
+    "placeholders": {
+      "N": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepAskOpen": {
+    "message": "Wasl wants to open $HOST$",
+    "description": "Step card",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepAskClick": {
+    "message": "Wasl wants to click “$TARGET$”",
+    "description": "Step card",
+    "placeholders": {
+      "TARGET": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepAskType": {
+    "message": "Wasl wants to type “$TEXT$” into “$TARGET$”",
+    "description": "Step card",
+    "placeholders": {
+      "TEXT": {
+        "content": "$1"
+      },
+      "TARGET": {
+        "content": "$2"
+      }
+    }
+  },
+  "stepAskTypeSubmit": {
+    "message": "Wasl wants to type “$TEXT$” into “$TARGET$” and send the form",
+    "description": "Step card",
+    "placeholders": {
+      "TEXT": {
+        "content": "$1"
+      },
+      "TARGET": {
+        "content": "$2"
+      }
+    }
+  },
+  "stepAskScroll": {
+    "message": "Wasl wants to scroll $WHERE$",
+    "description": "Step card, with scrollDown, scrollUp, scrollTop or scrollBottom",
+    "placeholders": {
+      "WHERE": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepAskBack": {
+    "message": "Wasl wants to go back one page",
+    "description": "Step card"
+  },
+  "stepUnknown": {
+    "message": "Wasl asked for a step Sadim does not have",
+    "description": "A step Sadim does not have"
+  },
+  "scrollDown": {
+    "message": "down",
+    "description": "Where a scroll goes"
+  },
+  "scrollUp": {
+    "message": "up",
+    "description": "Where a scroll goes"
+  },
+  "scrollTop": {
+    "message": "to the top",
+    "description": "Where a scroll goes"
+  },
+  "scrollBottom": {
+    "message": "to the bottom",
+    "description": "Where a scroll goes"
+  },
+  "stepRead": {
+    "message": "Read the page: $TITLE$",
+    "description": "Step line after a read",
+    "placeholders": {
+      "TITLE": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepFinding": {
+    "message": "Looking for “$TEXT$” on the page",
+    "description": "Step line while finding",
+    "placeholders": {
+      "TEXT": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepFound": {
+    "message": "Looked for “$TEXT$” on the page",
+    "description": "Step line after finding",
+    "placeholders": {
+      "TEXT": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepOpened": {
+    "message": "Opened $HOST$",
+    "description": "Step line after opening",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepClicked": {
+    "message": "Clicked “$TARGET$”",
+    "description": "Step line after a click",
+    "placeholders": {
+      "TARGET": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepTyped": {
+    "message": "Typed into “$TARGET$”",
+    "description": "Step line after typing",
+    "placeholders": {
+      "TARGET": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepTypedSent": {
+    "message": "Typed into “$TARGET$” and sent the form",
+    "description": "Step line after typing and sending",
+    "placeholders": {
+      "TARGET": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepScrolled": {
+    "message": "Scrolled $WHERE$",
+    "description": "Step line after scrolling",
+    "placeholders": {
+      "WHERE": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepWentBack": {
+    "message": "Went back one page",
+    "description": "Step line after going back"
+  },
+  "whyNotAPage": {
+    "message": "Wasl can act only on web pages.",
+    "description": "Why a step did not run"
+  },
+  "whyUnreadable": {
+    "message": "Sadim could not reach the page. Reload it and try again.",
+    "description": "Why a step did not run"
+  },
+  "whyChanged": {
+    "message": "The page changed since Wasl read it.",
+    "description": "Why a step did not run"
+  },
+  "whyNotFound": {
+    "message": "Nothing on the page matches.",
+    "description": "Why a step did not run"
+  },
+  "whyNotAField": {
+    "message": "That is not a field Wasl can type into.",
+    "description": "Why a step did not run"
+  },
+  "whyPassword": {
+    "message": "Wasl never types passwords. Type it yourself.",
+    "description": "Why a step did not run"
+  },
+  "whySensitiveForm": {
+    "message": "This form asks for a password or payment details, so sending it is left to you.",
+    "description": "Why a step did not run"
+  },
+  "whyNoForm": {
+    "message": "That field is not part of a form.",
+    "description": "Why a step did not run"
+  },
+  "whyFileInput": {
+    "message": "Wasl never opens a file picker.",
+    "description": "Why a step did not run"
+  },
+  "whyNoHistory": {
+    "message": "There is no earlier page in this tab.",
+    "description": "Why a step did not run"
+  },
+  "whyBadUrl": {
+    "message": "Only http and https addresses can be opened.",
+    "description": "Why a step did not run"
+  },
+  "whyUnknown": {
+    "message": "Sadim does not have that step.",
+    "description": "Why a step did not run"
+  },
+  "tryAgain": {
+    "message": "Try again",
+    "description": "Button in a notice"
+  },
+  "details": {
+    "message": "Technical details",
+    "description": "Disclosure for technical detail"
+  },
+  "menuSummarise": {
+    "message": "Summarise this page",
+    "description": "Context menu item, under Wasl"
+  },
+  "menuAskPage": {
+    "message": "Ask about this page",
+    "description": "Context menu item, under Wasl"
+  },
+  "menuExplain": {
+    "message": "Explain the selection",
+    "description": "Context menu item on selected text, under Wasl"
+  },
+  "menuTranslate": {
+    "message": "Translate the selection",
+    "description": "Context menu item on selected text, under Wasl"
+  },
+  "errBadRequest": {
+    "message": "The request was not accepted.",
+    "description": "Error"
+  },
+  "errUnknownModel": {
+    "message": "This model is no longer available.",
+    "description": "Error"
+  },
+  "errModelUnreachable": {
+    "message": "Wasl could not reach the model. Try again in a moment.",
+    "description": "Error"
+  },
+  "errModelError": {
+    "message": "The answer could not be finished. Try again in a moment.",
+    "description": "Error"
+  },
+  "errAborted": {
+    "message": "Stopped. What arrived is kept.",
+    "description": "Notice"
+  },
+  "errWithheld": {
+    "message": "The answer was stopped because it started repeating Wasl's internal instructions. Try asking another way.",
+    "description": "Error"
+  },
+  "errTooLong": {
+    "message": "This message is too long for the model. Shorten it or attach less, then try again.",
+    "description": "Error"
+  },
+  "errTooManyRequests": {
+    "message": "Too many messages in a short time. Wait a few minutes, then try again.",
+    "description": "Notice"
+  },
+  "errModelOffline": {
+    "message": "The model is not running right now. Try again later.",
+    "description": "Notice"
+  },
+  "errModelBusy": {
+    "message": "The answer could not start because demand is high right now. Try again in a moment.",
+    "description": "Notice"
+  },
+  "errQuota": {
+    "message": "You have used today's messages on this account.",
+    "description": "Notice"
+  },
+  "errModerated": {
+    "message": "Wasl's safety check removed this answer. Try asking another way.",
+    "description": "Error"
+  },
+  "errServiceBusy": {
+    "message": "Wasl could not take this request right now. Try again in a minute.",
+    "description": "Notice"
+  },
+  "errAuthRequired": {
+    "message": "Your Wasl session ended. Choose Continue with Wasl to sign in again.",
+    "description": "Error"
+  },
+  "errEmailUnverified": {
+    "message": "Confirm your email address first: open the link Wasl sent you.",
+    "description": "Error"
+  },
+  "errAccountDisabled": {
+    "message": "This account has been disabled. Contact Saqr Tech if you think this is a mistake.",
+    "description": "Error"
+  },
+  "errInvalidCode": {
+    "message": "The sign-in did not finish: its code expired or was already used. Choose Continue with Wasl to try again.",
+    "description": "Error: the sign-in's one-time code was refused"
+  },
+  "errConnectDenied": {
+    "message": "You chose Cancel on Wasl's website, so Sadim is not signed in.",
+    "description": "Notice: the user chose Cancel on Wasl's website"
+  },
+  "errConnectClosed": {
+    "message": "The Wasl tab was closed before the sign-in finished.",
+    "description": "Notice"
+  },
+  "errConnectTimeout": {
+    "message": "The sign-in waited 10 minutes and stopped. Choose Continue with Wasl to start again.",
+    "description": "Notice"
+  },
+  "errConnectFailed": {
+    "message": "The sign-in could not be confirmed. Choose Continue with Wasl to try again.",
+    "description": "Error"
+  },
+  "errFeatureOff": {
+    "message": "This server does not offer that.",
+    "description": "Error"
+  },
+  "errNotConnected": {
+    "message": "You are not signed in to Wasl. Choose Continue with Wasl to sign in.",
+    "description": "Error"
+  },
+  "errInvalidServer": {
+    "message": "Enter an https address, such as https://wasl.sqr.workers.dev. Plain http works only for this computer.",
+    "description": "Error"
+  },
+  "errUnreachable": {
+    "message": "Could not reach Wasl. Check your connection and try again.",
+    "description": "Error"
+  },
+  "errTimeout": {
+    "message": "Wasl took too long to answer. Try again.",
+    "description": "Error"
+  },
+  "errBadResponse": {
+    "message": "Wasl sent an answer this panel could not read.",
+    "description": "Error"
+  },
+  "errIncomplete": {
+    "message": "The answer ended before Wasl finished it. What arrived is kept.",
+    "description": "Error"
+  },
+  "errNotAPage": {
+    "message": "Only web pages can be read. Open a page, then try again.",
+    "description": "Notice"
+  },
+  "errPageUnreadable": {
+    "message": "Sadim could not read this page. Reload it, then try again.",
+    "description": "Error"
+  },
+  "errNoSelection": {
+    "message": "Select text on the page first. To translate a whole page, choose Translate page in the main menu.",
+    "description": "Notice"
+  },
+  "errBrowseOff": {
+    "message": "Browsing was turned off, so Wasl's next step did not run.",
+    "description": "Notice"
+  },
+  "errTooManySteps": {
+    "message": "Wasl reached six steps for this message. Send another message to go on.",
+    "description": "Notice"
+  },
+  "errUnknown": {
+    "message": "Something went wrong with Wasl. Try again.",
+    "description": "Error"
+  }
+}

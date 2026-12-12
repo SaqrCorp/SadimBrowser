@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Installed from resource://builtin-addons/wasl/ and listed in built_in_addons.json by
+# toolkit/mozapps/extensions/gen_built_in_addons.py, like Firefox's own built-in add-ons.
+
+browser.jar:
+    builtin-addons/wasl/ (extension/**)

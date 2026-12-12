@@ -1,0 +1,48 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The VPN connection dialog (connection-dialog.xhtml). */
+
+#sadim-vpn-dialog {
+  width: 32em;
+}
+
+#sadim-vpn-form,
+#wireguard,
+#proxy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-large);
+}
+
+#wireguard,
+#proxy {
+  gap: var(--space-medium);
+}
+
+#wireguard[hidden],
+#proxy[hidden] {
+  display: none;
+}
+
+#file-button {
+  align-self: flex-start;
+}
+
+.field-label {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.field-note {
+  margin: 0;
+  color: var(--text-color-deemphasized);
+  overflow-wrap: anywhere;
+}
+
+.host-port {
+  display: grid;
+  grid-template-columns: 1fr 7em;
+  gap: var(--space-medium);
+}

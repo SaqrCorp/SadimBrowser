@@ -1,0 +1,82 @@
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -77,6 +77,10 @@
+ ; are a member of the Administrators group.
+ !define NONADMIN_ELEVATE
+ 
++; Sadim installs for the current user only and never asks for elevation. An
++; empty ElevateUAC turns every elevation call in common.nsh into nothing.
++!define ElevateUAC ""
++
+ !define AbortSurveyURL "http://www.kampyle.com/feedback_form/ff-feedback-form.php?site_code=8166124&form_id=12116&url="
+ 
+ ; Other included files may depend upon these includes!
+@@ -157,11 +161,8 @@
+ 
+ Name "${BrandFullName}"
+ OutFile "setup.exe"
+-!ifdef HAVE_64BIT_BUILD
+-  InstallDir "$PROGRAMFILES64\${BrandFullName}\"
+-!else
+-  InstallDir "$PROGRAMFILES32\${BrandFullName}\"
+-!endif
++; The per-user programs folder, which needs no administrator rights.
++InstallDir "$LOCALAPPDATA\Programs\${BrandFullName}\"
+ ShowInstDetails nevershow
+ 
+ ################################################################################
+@@ -425,23 +426,10 @@
+   ${RegCleanUninstall}
+   ${UpdateProtocolHandlers}
+ 
+-  ClearErrors
+-  WriteRegStr HKLM "Software\Mozilla" "${BrandShortName}InstallerTest" "Write Test"
+-  ${If} ${Errors}
+-    StrCpy $RegHive "HKCU"
+-  ${Else}
+-    SetShellVarContext all  ; Set SHCTX to HKLM
+-    DeleteRegValue HKLM "Software\Mozilla" "${BrandShortName}InstallerTest"
+-    StrCpy $RegHive "HKLM"
+-    ${RegCleanMain} "Software\Mozilla"
+-    ${RegCleanUninstall}
+-    ${UpdateProtocolHandlers}
+-
+-    ReadRegStr $0 HKLM "Software\mozilla.org\Mozilla" "CurrentVersion"
+-    ${If} "$0" != "${GREVersion}"
+-      WriteRegStr HKLM "Software\mozilla.org\Mozilla" "CurrentVersion" "${GREVersion}"
+-    ${EndIf}
+-  ${EndIf}
++  ; Every key goes to HKCU, even when the installer happens to run elevated:
++  ; the files are in this user's folder, so machine-wide keys would point other
++  ; users at a folder they cannot read.
++  StrCpy $RegHive "HKCU"
+ 
+   ${RemoveDeprecatedKeys}
+   ${Set32to64DidMigrateReg}
+--- a/browser/installer/windows/nsis/uninstaller.nsi
++++ b/browser/installer/windows/nsis/uninstaller.nsi
+@@ -40,6 +40,11 @@
+ ; prevents compiling of the reg write logging.
+ !define NO_LOG
+ 
++; Sadim installs for the current user only, so its uninstaller never asks for
++; elevation either. Empty defines turn every elevation call into nothing.
++!define ElevateUAC ""
++!define un.ElevateUAC ""
++
+ !define MaintUninstallKey \
+  "Software\Microsoft\Windows\CurrentVersion\Uninstall\MozillaMaintenanceService"
+ 
+@@ -143,11 +148,7 @@
+ 
+ Name "${BrandFullName}"
+ OutFile "helper.exe"
+-!ifdef HAVE_64BIT_BUILD
+-  InstallDir "$PROGRAMFILES64\${BrandFullName}\"
+-!else
+-  InstallDir "$PROGRAMFILES32\${BrandFullName}\"
+-!endif
++InstallDir "$LOCALAPPDATA\Programs\${BrandFullName}\"
+ ShowUnInstDetails nevershow
+ 
+ !define URLUninstallSurvey "https://qsurvey.mozilla.com/s3/FF-Desktop-Post-Uninstall?channel=${UpdateChannel}&version=${AppVersion}&osversion="

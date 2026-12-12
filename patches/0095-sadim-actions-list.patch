@@ -1,0 +1,86 @@
+--- a/browser/components/urlbar/UrlbarProviderActionsSearchMode.sys.mjs
++++ b/browser/components/urlbar/UrlbarProviderActionsSearchMode.sys.mjs
+@@ -21,9 +21,20 @@
+ ChromeUtils.defineESModuleGetters(lazy, {
+   ActionsProviderQuickActions:
+     "moz-src:///browser/components/urlbar/ActionsProviderQuickActions.sys.mjs",
++  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
++  SadimActionsList:
++    "moz-src:///browser/components/sadimfeatures/SadimActionsList.sys.mjs",
+   UrlbarResult: "chrome://browser/content/urlbar/UrlbarResult.mjs",
+ });
+ 
++// Sadim: whether an action can run now; the list shows only those.
++function isRunnable(action) {
++  return (
++    !("isActive" in action && !action.isActive()) &&
++    (action.isVisible?.() ?? true)
++  );
++}
++
+ /**
+  * A provider that lets the user view all available actions while in searchMode.
+  */
+@@ -45,17 +56,30 @@
+    * @param {UrlbarQueryContext} queryContext
+    * @param {(provider: UrlbarProvider, result: UrlbarResult) => void} addCallback
+    *   Callback invoked by the provider to add a new result.
++   * @param {UrlbarController} controller
++   *   The controller of the address bar that runs the query.
+    */
+-  async startQuery(queryContext, addCallback) {
++  async startQuery(queryContext, addCallback, controller) {
++    // Sadim: each new list, or each letter typed, starts at the top.
++    controller?.view?.panel
++      .querySelector(".urlbarView-results")
++      ?.scrollTo(0, 0);
+     let input = queryContext.trimmedLowerCaseSearchString;
+     let results = await lazy.ActionsProviderQuickActions.getActions({
+       input,
+       includesExactMatch: true,
+     });
++    // Sadim: a plain list in groups, without the actions that cannot run now.
++    results = lazy.SadimActionsList.orderActions(
++      [...results].filter(key =>
++        isRunnable(lazy.ActionsProviderQuickActions.getAction(key))
++      )
++    );
+     results.forEach(resultKey => {
+       let result = new lazy.UrlbarResult({
+         type: UrlbarUtils.RESULT_TYPE.DYNAMIC,
+         source: UrlbarUtils.RESULT_SOURCE.ACTIONS,
++        rowLabel: lazy.SadimActionsList.groupLabel(resultKey),
+         payload: {
+           key: resultKey,
+           dynamicType: DYNAMIC_TYPE_NAME,
+@@ -105,6 +129,12 @@
+               name: `label`,
+               tag: "span",
+             },
++            // Sadim: the action's keyboard shortcut, at the row's end.
++            {
++              name: "shortcut",
++              tag: "span",
++              classList: ["urlbarView-sadim-shortcut"],
++            },
+           ],
+         },
+       ],
+@@ -118,6 +148,17 @@
+       label: {
+         l10n: { id: action.label },
+       },
++      shortcut: {
++        textContent: lazy.SadimActionsList.actionShortcut(
++          result.payload.key,
++          lazy.BrowserWindowTracker.getTopWindow()
++        ),
++      },
+     };
+   }
++
++  // Sadim: the list scrolls, so keep the selected action in view.
++  onBeforeSelection(_result, element) {
++    element?.scrollIntoView({ block: "nearest" });
++  }
+ }

@@ -1,0 +1,23 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Sadim's memory saver and energy saver. scripts/apply.sh copies this folder
+# to browser/components/sadimperformance, and patches/0100 lists it in
+# browser/components/moz.build. Laid out like browser/components/tabnotes.
+
+with Files("**"):
+    BUG_COMPONENT = ("Firefox", "Tabbed Browser")
+
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "SadimEnergySaver.sys.mjs",
+    "SadimMemorySaver.sys.mjs",
+    "SadimPerformance.sys.mjs",
+    "SadimPerformanceRules.sys.mjs",
+]
+
+EXTRA_COMPONENTS += [
+    "sadimperformance.manifest",
+]

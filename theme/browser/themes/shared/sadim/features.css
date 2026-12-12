@@ -1,0 +1,187 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Sadim's features in the browser window: the address bar's actions and split view. Loaded into each browser
+ * window by features/SadimFeatures.sys.mjs (chrome://browser/skin/sadim/features.css, registered by
+ * patches/0094-sadim-feature-styles.patch). Sizes come from the address bar's own row variables, so the actions
+ * sit in Firefox's list as its other results do; colours are tokens, and a user theme and high contrast mode keep
+ * Firefox's colours, as in tokens.css. Logical properties only, so everything mirrors in Arabic.
+ */
+
+/*
+ * The list of actions (">" or F2): one action per row, in groups under Firefox's own row headings
+ * (features/SadimActionsList.sys.mjs, patches/0095-sadim-actions-list.patch), the name at the start and the
+ * shortcut at the end. About eight rows show; the rest scroll. No icons: Firefox's other rows in this list have none.
+ */
+.urlbarView-results[actionmode] {
+  white-space: normal;
+  max-height: calc(8 * var(--urlbarView-row-min-height) + 2 * var(--urlbarView-labeled-row-margin-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  > .urlbarView-row {
+    display: flex;
+
+    > .urlbarView-row-inner {
+      padding: 0;
+    }
+
+    /* A group's first row: keep its heading in view when the row scrolls in. */
+    &[label] .urlbarView-action-btn {
+      scroll-margin-block-start: var(--urlbarView-labeled-row-margin-top);
+    }
+  }
+
+  .urlbarView-action-btn {
+    flex: 1;
+    display: flex;
+    /* As Firefox's rows: the name and the shortcut share a baseline. */
+    align-items: baseline;
+    gap: var(--space-large);
+    min-height: var(--urlbarView-row-inner-min-height);
+    margin: 0;
+    padding-block: var(--urlbarView-row-padding-block);
+    padding-inline: var(--urlbarView-row-padding-inline);
+    border: none;
+    border-radius: var(--urlbar-inner-border-radius);
+    font-size: inherit;
+    font-weight: normal;
+
+    > img {
+      display: none;
+    }
+  }
+
+  /* The name takes the row, which puts the shortcut at the end in either direction. */
+  .urlbarView-dynamic-actions-label {
+    flex: 1;
+  }
+}
+
+.urlbarView-sadim-shortcut {
+  font-size: var(--urlbarView-small-font-size);
+  /* "Ctrl+Shift+Y" reads left to right in Arabic too, as in Firefox's menus. */
+  direction: ltr;
+  unicode-bidi: isolate;
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) {
+    /* Rows: no fill at rest; the pointer and the selection get the flat backgrounds Firefox's other rows use. */
+    .urlbarView-results[actionmode] .urlbarView-action-btn {
+      background-color: transparent;
+      color: inherit;
+
+      &:hover {
+        background-color: var(--urlbarview-background-color-hover);
+      }
+
+      &[selected],
+      &:hover:active {
+        outline: none;
+        background-color: var(--urlbarview-background-color-selected);
+        color: var(--urlbarview-text-color-selected);
+      }
+    }
+
+    .urlbarView-sadim-shortcut {
+      color: var(--urlbarView-secondary-text-color);
+    }
+
+    /* An action found by typing ("Press tab to select"): a plain flat button with a hairline edge, not a pill.
+       Tab group buttons keep their group colour. */
+    .urlbarView-results:not([actionmode]) .urlbarView-action-btn:not([data-action^="tabgroup-"]) {
+      border-color: var(--border-color-deemphasized);
+      border-radius: var(--border-radius-small);
+      background-color: transparent;
+      font-weight: normal;
+
+      &:hover {
+        background-color: var(--urlbarview-background-color-hover);
+      }
+
+      &[selected],
+      &:hover:active {
+        outline: none;
+        border-color: transparent;
+        background-color: var(--urlbarview-background-color-selected);
+        color: var(--urlbarview-text-color-selected);
+      }
+    }
+
+    /* Split view: the chosen panel and the splitter under the pointer take the violet accent; the other panel's
+       address strip sits on the page surface instead of the system's dialog colours. */
+    #tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected > .browserContainer {
+      outline-color: var(--sadim-accent);
+    }
+
+    #tabbrowser-tabpanels[splitview] .split-view-splitter:is(:hover, :active) {
+      background-color: var(--sadim-accent);
+    }
+
+    split-view-footer {
+      background-color: var(--sadim-raised);
+      color: var(--sadim-text-muted);
+      border-color: var(--sadim-line);
+    }
+  }
+}
+
+/* Split view: the splitter's hover colour changes at once, in every theme and motion setting. Firefox fades it over
+   0.5 s (content-area.css, under browser.nova.enabled); hover colours are instant or 100 ms (docs/design/SYSTEM.md,
+   Motion). */
+#tabbrowser-tabpanels[splitview] .split-view-splitter {
+  transition: none;
+}
+
+/* The sidebar is at the inline start, so the "tabs in the sidebar" icon points to the right in Arabic. */
+.urlbarView-action-btn[data-action="sadim-sidebar-tabs"]:dir(rtl) > img {
+  transform: scaleX(-1);
+}
+
+/*
+ * The address bar's search button menu (patches/0164-sadim-urlbar-default-engine.patch). The current default
+ * engine's row ends with a quiet "Default", in the secondary text colour and a smaller size, so the list still reads
+ * as engines to search with once. "Change default search engine" turns the same menu into the engines with a check
+ * at the end of the default's row, under a heading drawn as Firefox draws the menu's own; each engine keeps its icon
+ * at the start, as in the search view. Generated text is part of the row's name, so a screen reader hears "Default".
+ */
+.searchmode-switcher-panel-list {
+  > panel-item[sadim-default]::part(button)::after {
+    content: var(--sadim-default-marker);
+    flex: none;
+    align-self: center;
+    margin-inline-start: var(--space-large);
+    color: var(--text-color-deemphasized);
+    font-size: var(--font-size-small);
+  }
+
+  > .sadim-default-engine-item[checked]::part(button)::after {
+    content: "";
+    flex: none;
+    align-self: center;
+    inline-size: 16px;
+    block-size: 16px;
+    margin-inline-start: var(--space-large);
+    background: url("chrome://global/skin/icons/check.svg") center / 16px no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  /* A footer action, not an engine: no icon, its words in line with the engines' names. */
+  > .sadim-default-engine-change::part(button) {
+    background-image: none;
+  }
+
+  > .sadim-default-engine-heading {
+    color: var(--text-color-deemphasized);
+    padding: var(--panel-menuitem-padding);
+    margin: var(--panel-menuitem-margin);
+  }
+}

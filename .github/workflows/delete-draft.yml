@@ -1,0 +1,72 @@
+name: Delete draft
+
+# When a pull request from this repository closes, merged or not, delete the
+# draft test build publish-draft.yml made for its branch ("Test build:
+# <branch>") and that draft's tag, if one exists. Owner's decision,
+# 2026-12-10 (docs/SECURITY.md, finding L10).
+#
+# Why pull_request: GitHub refuses the base-branch variant of this trigger on
+# public repositories by default, so every run of it failed to start. A
+# closed pull request from this repository's own branch can only come from
+# someone who may push here anyway, and a fork's never runs (the job's if:). The job checks out nothing and runs no code from the pull
+# request: it makes GitHub API calls, and the branch name reaches the script
+# only through env:, never inside its text.
+on:
+  pull_request:
+    types: [closed]
+
+# Nothing by default; only the delete job may write.
+permissions: {}
+
+jobs:
+  delete:
+    name: Delete the branch's draft build
+    # A fork's branch never had a draft here; its name could match one of ours.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    # The publish job's group: a publish that is running finishes first, and
+    # one that starts later sees the closed pull request and stops.
+    concurrency:
+      group: publish-draft-${{ github.event.pull_request.head.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Delete the draft release and its tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          # The same name and tag publish-draft.yml gives the draft.
+          export RELEASE_NAME="Test build: $BRANCH"
+          export TAG="build-${BRANCH//\//-}"
+          # Only drafts with exactly this name; a published release is never touched.
+          ids="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .name == env.RELEASE_NAME) | .id')"
+          if [ -z "$ids" ]; then
+            echo "No draft named '$RELEASE_NAME'."
+          fi
+          for id in $ids; do
+            gh api -X DELETE "repos/$GH_REPO/releases/$id"
+            echo "Deleted draft release $id ('$RELEASE_NAME')."
+          done
+          # A draft makes no tag, so there is usually none. Delete the tag only
+          # if no release, draft or published, still uses it.
+          if ! [[ "$TAG" =~ ^build-[A-Za-z0-9._-]+$ ]]; then
+            echo "Tag '$TAG' has unusual characters; left alone."
+            exit 0
+          fi
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            echo "No tag $TAG."
+            exit 0
+          fi
+          users="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == env.TAG) | .id')"
+          if [ -n "$users" ]; then
+            echo "Tag $TAG is used by release $users; left alone."
+          else
+            gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$TAG"
+            echo "Deleted tag $TAG."
+          fi

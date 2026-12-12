@@ -1,0 +1,18 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Sadim's features (features/ in SadimBrowser), copied here by scripts/apply.sh
+# and listed in browser/components/moz.build by patches/0090-sadim-features.patch.
+
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "SadimActionsList.sys.mjs",
+    "SadimDates.sys.mjs",
+    "SadimFeatures.sys.mjs",
+    "SadimQuickActions.sys.mjs",
+]
+
+with Files("**"):
+    BUG_COMPONENT = ("Firefox", "General")

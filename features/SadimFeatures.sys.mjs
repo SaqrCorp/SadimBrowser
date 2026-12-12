@@ -1,0 +1,76 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/**
+ * Sets up Sadim's features in each browser window, from the
+ * browser-window-delayed-startup category (BrowserComponents.manifest,
+ * patches/0090-sadim-features.patch):
+ *
+ * - the strings (browser/sadim/features.ftl, optional so a language pack
+ *   without them keeps the window in its language), which the address bar
+ *   uses to label Sadim's actions;
+ * - the styles (chrome://browser/skin/sadim/features.css): action buttons,
+ *   split view;
+ * - F2, which opens the address bar's list of actions, the same list ">"
+ *   opens. Firefox does not use F2. about:keyboard lists only the keys
+ *   Firefox names in CustomKeysParent.sys.mjs, so it does not offer F2 yet.
+ *
+ * - a check, when the address bar gets focus, of whether the page has selected
+ *   text, so Wasl's selection actions show only then.
+ *
+ * Nothing here listens to web pages: the key belongs to the window, and the
+ * actions run only when the user picks one.
+ */
+
+import { FEATURES_FTL } from "./SadimDates.sys.mjs";
+
+const lazy = {};
+
+ChromeUtils.defineESModuleGetters(lazy, {
+  SadimQuickActions:
+    "moz-src:///browser/components/sadimfeatures/SadimQuickActions.sys.mjs",
+});
+
+export const ACTIONS_KEY = "VK_F2";
+// UrlbarShared.RESTRICT_TOKENS.ACTION: the address bar's actions mode.
+const ACTIONS_TOKEN = ">";
+
+export const SadimFeatures = {
+  init(win) {
+    win.document.l10n.addResourceIds([FEATURES_FTL]);
+    win.windowUtils.loadSheetUsingURIString(
+      "chrome://browser/skin/sadim/features.css",
+      Ci.nsIDOMWindowUtils.AUTHOR_SHEET
+    );
+    this.addKeys(win);
+    win.gURLBar.inputField.addEventListener("focus", () =>
+      lazy.SadimQuickActions.checkSelection(win)
+    );
+    // Actions offered by other features appear once their window hook exists.
+    lazy.SadimQuickActions.refresh();
+  },
+
+  addKeys(win) {
+    let doc = win.document;
+    if (doc.getElementById("sadimKeyset")) {
+      return;
+    }
+    let keyset = doc.createXULElement("keyset");
+    keyset.id = "sadimKeyset";
+    let key = doc.createXULElement("key");
+    key.id = "key_sadimActions";
+    key.setAttribute("keycode", ACTIONS_KEY);
+    key.addEventListener("command", () => this.openActions(win));
+    keyset.append(key);
+    // A <keyset> added after load counts only once inserted beside the main one (bug 832984).
+    let mainKeyset = doc.getElementById("mainKeyset");
+    mainKeyset.parentNode.insertBefore(keyset, mainKeyset);
+  },
+
+  async openActions(win) {
+    // Before the address bar takes focus, so the list knows about a selection.
+    await lazy.SadimQuickActions.checkSelection(win);
+    win.gURLBar.search(ACTIONS_TOKEN, { searchModeEntry: "shortcut" });
+  },
+};

@@ -1,0 +1,307 @@
+[
+  {
+    "id": "SADIM_FIRSTRUN_LANGUAGE_AR",
+    "targeting": "localeLanguageCode == 'ar' && !('intl.locale.requested'|preferenceValue)",
+    "content": {
+      "position": "center",
+      "logo": {},
+      "title": {
+        "string_id": "sadim-firstrun-welcome-title"
+      },
+      "subtitle": {
+        "string_id": "sadim-firstrun-welcome-subtitle"
+      },
+      "tiles": [
+        {
+          "type": "single-select",
+          "selected": "ar",
+          "data": [
+            {
+              "id": "ar",
+              "label": {
+                "raw": "العربية"
+              },
+              "style": {
+                "width": "128px",
+                "paddingBlock": "10px"
+              },
+              "icon": {
+                "width": "0px",
+                "height": "0px"
+              },
+              "action": {
+                "type": "SET_PREF",
+                "data": {
+                  "pref": {
+                    "name": "intl.locale.requested",
+                    "value": "ar"
+                  }
+                }
+              }
+            },
+            {
+              "id": "en-US",
+              "label": {
+                "raw": "English"
+              },
+              "style": {
+                "width": "128px",
+                "paddingBlock": "10px"
+              },
+              "icon": {
+                "width": "0px",
+                "height": "0px"
+              },
+              "action": {
+                "type": "SET_PREF",
+                "data": {
+                  "pref": {
+                    "name": "intl.locale.requested",
+                    "value": "en-US"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "primary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-continue"
+        },
+        "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-skip"
+        },
+        "action": {
+          "dismiss": true
+        }
+      }
+    }
+  },
+  {
+    "id": "SADIM_FIRSTRUN_LANGUAGE",
+    "targeting": "localeLanguageCode != 'ar' && !('intl.locale.requested'|preferenceValue)",
+    "content": {
+      "position": "center",
+      "logo": {},
+      "title": {
+        "string_id": "sadim-firstrun-welcome-title"
+      },
+      "subtitle": {
+        "string_id": "sadim-firstrun-welcome-subtitle"
+      },
+      "tiles": [
+        {
+          "type": "single-select",
+          "selected": "en-US",
+          "data": [
+            {
+              "id": "ar",
+              "label": {
+                "raw": "العربية"
+              },
+              "style": {
+                "width": "128px",
+                "paddingBlock": "10px"
+              },
+              "icon": {
+                "width": "0px",
+                "height": "0px"
+              },
+              "action": {
+                "type": "SET_PREF",
+                "data": {
+                  "pref": {
+                    "name": "intl.locale.requested",
+                    "value": "ar"
+                  }
+                }
+              }
+            },
+            {
+              "id": "en-US",
+              "label": {
+                "raw": "English"
+              },
+              "style": {
+                "width": "128px",
+                "paddingBlock": "10px"
+              },
+              "icon": {
+                "width": "0px",
+                "height": "0px"
+              },
+              "action": {
+                "type": "SET_PREF",
+                "data": {
+                  "pref": {
+                    "name": "intl.locale.requested",
+                    "value": "en-US"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "primary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-continue"
+        },
+        "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-skip"
+        },
+        "action": {
+          "dismiss": true
+        }
+      }
+    }
+  },
+  {
+    "id": "SADIM_FIRSTRUN_TABS",
+    "content": {
+      "position": "center",
+      "logo": {},
+      "title": {
+        "string_id": "sadim-firstrun-tabs-title"
+      },
+      "subtitle": {
+        "string_id": "sadim-firstrun-tabs-subtitle"
+      },
+      "tiles": [
+        {
+          "type": "single-select",
+          "selected": "top",
+          "data": [
+            {
+              "id": "top",
+              "label": {
+                "string_id": "sadim-firstrun-tabs-top"
+              },
+              "style": {
+                "width": "128px",
+                "paddingBlock": "12px 4px"
+              },
+              "icon": {
+                "background": "center / contain no-repeat url('chrome://browser/content/preferences/browser-layout-horizontal.svg')",
+                "width": "81px",
+                "height": "63px"
+              },
+              "action": {
+                "type": "SET_PREF",
+                "data": {
+                  "pref": {
+                    "name": "sidebar.verticalTabs",
+                    "value": false
+                  }
+                }
+              }
+            },
+            {
+              "id": "side",
+              "label": {
+                "string_id": "sadim-firstrun-tabs-side"
+              },
+              "style": {
+                "width": "128px",
+                "paddingBlock": "12px 4px"
+              },
+              "icon": {
+                "background": "center / contain no-repeat url('chrome://browser/content/preferences/browser-layout-vertical.svg')",
+                "width": "81px",
+                "height": "63px"
+              },
+              "action": {
+                "type": "SET_PREF",
+                "data": {
+                  "pref": {
+                    "name": "sidebar.verticalTabs",
+                    "value": true
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "primary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-continue"
+        },
+        "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-skip"
+        },
+        "action": {
+          "dismiss": true
+        }
+      }
+    }
+  },
+  {
+    "id": "SADIM_FIRSTRUN_DEFAULT",
+    "targeting": "!isDefaultBrowser",
+    "content": {
+      "position": "center",
+      "logo": {},
+      "title": {
+        "string_id": "sadim-firstrun-default-title"
+      },
+      "subtitle": {
+        "string_id": "sadim-firstrun-default-subtitle"
+      },
+      "primary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-default-button"
+        },
+        "action": {
+          "type": "SET_DEFAULT_BROWSER",
+          "navigate": true
+        }
+      },
+      "secondary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-not-now"
+        },
+        "action": {
+          "navigate": true
+        }
+      }
+    }
+  },
+  {
+    "id": "SADIM_FIRSTRUN_READY",
+    "content": {
+      "position": "center",
+      "logo": {},
+      "title": {
+        "string_id": "sadim-firstrun-ready-title"
+      },
+      "subtitle": {
+        "string_id": "sadim-firstrun-ready-subtitle"
+      },
+      "primary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-start"
+        },
+        "action": {
+          "dismiss": true
+        }
+      }
+    }
+  }
+]

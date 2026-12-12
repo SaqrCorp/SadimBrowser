@@ -1,0 +1,19 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Sadim's VPN handler. scripts/apply.sh copies vpn/ here, to
+# browser/components/sadimvpn/, and patches/0070 adds it to the build.
+
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "SadimVPN.sys.mjs",
+    "SadimVPNBridge.sys.mjs",
+    "SadimVPNConfig.sys.mjs",
+    "SadimVPNStore.sys.mjs",
+    "SadimVPNUI.sys.mjs",
+]
+
+# The WireGuard bridge and its licence (bin/moz.build).
+DIRS += ["bin"]

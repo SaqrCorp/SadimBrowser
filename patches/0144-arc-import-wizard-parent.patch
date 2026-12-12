@@ -1,0 +1,46 @@
+--- a/browser/components/migration/MigrationWizardParent.sys.mjs
++++ b/browser/components/migration/MigrationWizardParent.sys.mjs
+@@ -537,10 +537,13 @@
+                 value: success
+                   ? lazy.MigrationWizardConstants.PROGRESS_VALUE.SUCCESS
+                   : lazy.MigrationWizardConstants.PROGRESS_VALUE.WARNING,
+-                message: await this.#getStringForImportQuantity(
+-                  migrationDetails.key,
+-                  foundResourceTypeName
+-                ),
++                // Sadim: Arc's spaces bring their own line (arcimport/).
++                message:
++                  details?.message ??
++                  (await this.#getStringForImportQuantity(
++                    migrationDetails.key,
++                    foundResourceTypeName
++                  )),
+               };
+             }
+             this.sendAsyncMessage("UpdateProgress", {
+@@ -667,10 +670,13 @@
+     hasPermissions = true,
+     permissionsPath
+   ) {
+-    let [profileMigrationData, lastModifiedDate] = await Promise.all([
+-      migrator.getMigrateData(profileObj),
+-      migrator.getLastUsedDate(),
+-    ]);
++    let [profileMigrationData, lastModifiedDate, arcPreview] =
++      await Promise.all([
++        migrator.getMigrateData(profileObj),
++        migrator.getLastUsedDate(),
++        // Sadim: the counts shown beside Arc's spaces (arcimport/).
++        hasPermissions ? migrator.getArcPreview?.(profileObj) : null,
++      ]);
+ 
+     let availableResourceTypes = [];
+ 
+@@ -724,6 +730,7 @@
+       lastModifiedDate,
+       hasPermissions,
+       permissionsPath,
++      arcPreview: arcPreview ?? null,
+     };
+   }
+ 

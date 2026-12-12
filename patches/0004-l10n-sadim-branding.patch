@@ -1,0 +1,15 @@
+--- a/browser/locales/l10n.toml
++++ b/browser/locales/l10n.toml
+@@ -133,6 +133,12 @@
+     reference = "browser/branding/official/locales/en-US/**"
+     l10n = "{l}browser/branding/official/**"
+ 
++# Sadim: its brand names per locale (scripts/apply.sh copies them into
++# l10n-base), merged like the official branding's.
++[[paths]]
++    reference = "browser/branding/sadim/locales/en-US/**"
++    l10n = "{l}browser/branding/sadim/**"
++
+ # This file was removed in bug 1948916. In order to keep this file in
+ # repositories, we need to preserve this entry until esr115 becomes
+ # unsupported.

@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in SadimBrowser does not work as expected.
+title: 'bug: '
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Search [existing issues](https://github.com/SaqrCorp/SadimBrowser/issues?q=is%3Aissue) first.
+        **Security problems must not be reported here.** Follow [SECURITY.md](https://github.com/SaqrCorp/SadimBrowser/blob/main/.github/SECURITY.md) instead.
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.1.0 or abc1234
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, browser or runtime, and their versions.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Include error messages, logs or screenshots. Remove personal data and secrets.
+    validations:
+      required: true

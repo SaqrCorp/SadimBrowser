@@ -1,0 +1,55 @@
+{
+  "block": [
+    {
+      "list": "easylist",
+      "url": "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+      "source": "https://example.com/",
+      "type": "script"
+    },
+    {
+      "list": "easyprivacy",
+      "url": "https://www.google-analytics.com/analytics.js",
+      "source": "https://example.com/",
+      "type": "script"
+    },
+    {
+      "list": "easyprivacy",
+      "url": "https://connect.facebook.net/en_US/fbevents.js",
+      "source": "https://example.org/",
+      "type": "script"
+    },
+    {
+      "list": "liste-ar",
+      "url": "https://news.example/ar/ads/top.js",
+      "source": "https://news.example/",
+      "type": "script"
+    }
+  ],
+  "allow": [
+    {
+      "url": "https://example.com/",
+      "source": "https://example.com/",
+      "type": "document"
+    },
+    {
+      "url": "https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js",
+      "source": "https://example.com/",
+      "type": "script"
+    },
+    {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Example.jpg",
+      "source": "https://ar.wikipedia.org/",
+      "type": "image"
+    },
+    {
+      "url": "https://www.google.com/search?q=sadim",
+      "source": "https://www.google.com/",
+      "type": "document"
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/ibmplexsansarabic/v12/font.woff2",
+      "source": "https://example.com/",
+      "type": "font"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+--- a/toolkit/content/widgets/moz-page-nav/moz-page-nav-button.css
++++ b/toolkit/content/widgets/moz-page-nav/moz-page-nav-button.css
+@@ -89,6 +89,7 @@
+   &[selected] {
+     color: var(--page-nav-button-indicator-color);
+     background-color: var(--page-nav-button-background-color-selected);
++    box-shadow: inset 0 0 0 1px var(--page-nav-button-border-color-selected, transparent);
+     font-weight: var(--font-weight-semibold);
+ 
+     @media (prefers-contrast) {

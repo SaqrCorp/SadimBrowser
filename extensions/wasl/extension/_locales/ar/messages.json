@@ -1,0 +1,585 @@
+{
+  "extensionName": {
+    "message": "وصل",
+    "description": "The add-on's name"
+  },
+  "extensionDescription": {
+    "message": "وصل، مساعد صقر تك، في الشريط الجانبي لسديم. لا يقرأ صفحة إلا عندما ترفقها أو تسمح له بالتصفح.",
+    "description": "The add-on's description"
+  },
+  "commandOpen": {
+    "message": "افتح وصل في الشريط الجانبي",
+    "description": "The keyboard shortcut's name in the add-ons manager"
+  },
+  "signInTitle": {
+    "message": "سجّل الدخول لاستخدام وصل",
+    "description": "Signed-out heading"
+  },
+  "signInBody": {
+    "message": "المحادثات هنا مؤقتة: لا يحتفظ وصل بشيء منها بعد إغلاق اللوحة.",
+    "description": "Under the signed-out heading"
+  },
+  "continueWithWasl": {
+    "message": "تابع عبر وصل",
+    "description": "The one sign-in button"
+  },
+  "signInNote": {
+    "message": "يفتح هذا موقع وصل، وفيه يمكنك استخدام Google أو بريدك الإلكتروني. إن كنت قد سجّلت الدخول هناك، فهي نقرة واحدة.",
+    "description": "Under the sign-in button"
+  },
+  "connectWaiting": {
+    "message": "بانتظارك في تبويب وصل",
+    "description": "While the sign-in waits on Wasl's website"
+  },
+  "cancel": {
+    "message": "ألغِ",
+    "description": "Button"
+  },
+  "serverLabel": {
+    "message": "الخادم",
+    "description": "Disclosure for developers"
+  },
+  "serverField": {
+    "message": "عنوان الخادم",
+    "description": "Field label"
+  },
+  "serverSave": {
+    "message": "استخدم هذا الخادم",
+    "description": "Button"
+  },
+  "serverLocal": {
+    "message": "تستخدم هذه اللوحة $SERVER$.",
+    "description": "In the header when the server is not Wasl's own",
+    "placeholders": {
+      "SERVER": {
+        "content": "$1"
+      }
+    }
+  },
+  "openWasl": {
+    "message": "افتح وصل",
+    "description": "Account menu item: opens Wasl's website in a tab"
+  },
+  "newChat": {
+    "message": "ابدأ محادثة جديدة",
+    "description": "Button"
+  },
+  "signOut": {
+    "message": "سجّل الخروج",
+    "description": "Account menu item"
+  },
+  "account": {
+    "message": "الحساب",
+    "description": "The account button and menu"
+  },
+  "hello": {
+    "message": "أهلًا يا $NAME$",
+    "description": "Empty chat greeting with the account's name",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "helloNoName": {
+    "message": "أهلًا بك",
+    "description": "Empty chat greeting when the account has no name"
+  },
+  "emptyBody": {
+    "message": "لا يرى وصل إلا ما تكتبه هنا، والصفحات التي ترفقها، والتبويب الذي تسمح له بتصفّحه.",
+    "description": "Empty chat text"
+  },
+  "suggestSummarise": {
+    "message": "لخّص هذه الصفحة",
+    "description": "Suggestion on an empty chat: reads the page and sends"
+  },
+  "suggestExplain": {
+    "message": "اشرح النص المحدد",
+    "description": "Suggestion on an empty chat: reads the selection and sends"
+  },
+  "suggestFind": {
+    "message": "ابحث في هذه الصفحة",
+    "description": "Suggestion on an empty chat: reads the page and waits for what to find"
+  },
+  "promptSummarise": {
+    "message": "لخّص هذه الصفحة.",
+    "description": "Sent with the page for Summarise"
+  },
+  "promptExplain": {
+    "message": "اشرح النص المحدد.",
+    "description": "Sent with the selection for Explain"
+  },
+  "promptFind": {
+    "message": "ابحث في هذه الصفحة عن: ",
+    "description": "Put in the box for Find on this page; the user finishes it"
+  },
+  "promptTranslate": {
+    "message": "ترجم النص المحدد إلى العربية، أو إلى الإنجليزية إن كان بالعربية.",
+    "description": "Sent with the selection for Translate"
+  },
+  "attach": {
+    "message": "أرفق هذه الصفحة",
+    "description": "Button"
+  },
+  "attaching": {
+    "message": "جارٍ قراءة الصفحة",
+    "description": "Status"
+  },
+  "attachedPage": {
+    "message": "صفحة مرفقة",
+    "description": "Chip label"
+  },
+  "attachedSelection": {
+    "message": "نص محدد",
+    "description": "Chip label"
+  },
+  "attachedClipped": {
+    "message": "أُرفقت بداية هذه الصفحة فقط.",
+    "description": "Chip note"
+  },
+  "removeAttachment": {
+    "message": "أزل الصفحة المرفقة",
+    "description": "Button"
+  },
+  "preview": {
+    "message": "معاينة",
+    "description": "Disclosure: the attached text"
+  },
+  "sentPage": {
+    "message": "أُرسلت الصفحة",
+    "description": "Above a message that went with the page"
+  },
+  "sentSelection": {
+    "message": "أُرسل النص المحدد",
+    "description": "Above a message that went with selected text"
+  },
+  "placeholder": {
+    "message": "اكتب رسالة",
+    "description": "Composer placeholder"
+  },
+  "send": {
+    "message": "أرسل",
+    "description": "Button"
+  },
+  "stop": {
+    "message": "أوقف",
+    "description": "Button"
+  },
+  "waiting": {
+    "message": "بانتظار وصل",
+    "description": "Status"
+  },
+  "writing": {
+    "message": "وصل يكتب",
+    "description": "Status"
+  },
+  "browseLabel": {
+    "message": "اسمح لوصل بالتصفح",
+    "description": "The browse switch in the composer"
+  },
+  "browseOff": {
+    "message": "متوقف: لا يرى وصل إلا ما تكتبه وما ترفقه.",
+    "description": "Under the composer while browse mode is off"
+  },
+  "browseOn": {
+    "message": "يعمل في هذه المحادثة: يستطيع وصل قراءة هذا التبويب، ويستأذنك قبل أن يفتح أو ينقر أو يكتب أو يمرّر. يتوقف حين تغلق اللوحة أو تبدأ محادثة جديدة.",
+    "description": "Under the composer while browse mode is on"
+  },
+  "stepWaiting": {
+    "message": "بانتظار أن تشغّل الخطوة أو تتخطاها",
+    "description": "Status while a step waits for Run or Skip"
+  },
+  "stepWorking": {
+    "message": "جارٍ تنفيذ الخطوة",
+    "description": "Status and step line while a step runs"
+  },
+  "stepRun": {
+    "message": "شغّل",
+    "description": "Button on a step card"
+  },
+  "stepSkip": {
+    "message": "تخطَّ",
+    "description": "Button on a step card"
+  },
+  "stepSkipped": {
+    "message": "تُخطّيت",
+    "description": "Beside a step the user skipped"
+  },
+  "stepFailed": {
+    "message": "لم تُنفَّذ: $WHY$",
+    "description": "A step that could not run, with the reason",
+    "placeholders": {
+      "WHY": {
+        "content": "$1"
+      }
+    }
+  },
+  "itemNumber": {
+    "message": "العنصر $N$",
+    "description": "A numbered link, button or field with no label",
+    "placeholders": {
+      "N": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepAskOpen": {
+    "message": "يريد وصل فتح $HOST$",
+    "description": "Step card",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepAskClick": {
+    "message": "يريد وصل النقر على «$TARGET$»",
+    "description": "Step card",
+    "placeholders": {
+      "TARGET": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepAskType": {
+    "message": "يريد وصل كتابة «$TEXT$» في «$TARGET$»",
+    "description": "Step card",
+    "placeholders": {
+      "TEXT": {
+        "content": "$1"
+      },
+      "TARGET": {
+        "content": "$2"
+      }
+    }
+  },
+  "stepAskTypeSubmit": {
+    "message": "يريد وصل كتابة «$TEXT$» في «$TARGET$» ثم إرسال النموذج",
+    "description": "Step card",
+    "placeholders": {
+      "TEXT": {
+        "content": "$1"
+      },
+      "TARGET": {
+        "content": "$2"
+      }
+    }
+  },
+  "stepAskScroll": {
+    "message": "يريد وصل تمرير الصفحة $WHERE$",
+    "description": "Step card, with scrollDown, scrollUp, scrollTop or scrollBottom",
+    "placeholders": {
+      "WHERE": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepAskBack": {
+    "message": "يريد وصل الرجوع صفحة واحدة",
+    "description": "Step card"
+  },
+  "stepUnknown": {
+    "message": "طلب وصل خطوة لا يعرفها سديم",
+    "description": "A step Sadim does not have"
+  },
+  "scrollDown": {
+    "message": "إلى الأسفل",
+    "description": "Where a scroll goes"
+  },
+  "scrollUp": {
+    "message": "إلى الأعلى",
+    "description": "Where a scroll goes"
+  },
+  "scrollTop": {
+    "message": "إلى أولها",
+    "description": "Where a scroll goes"
+  },
+  "scrollBottom": {
+    "message": "إلى آخرها",
+    "description": "Where a scroll goes"
+  },
+  "stepRead": {
+    "message": "قرأ الصفحة: $TITLE$",
+    "description": "Step line after a read",
+    "placeholders": {
+      "TITLE": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepFinding": {
+    "message": "جارٍ البحث عن «$TEXT$» في الصفحة",
+    "description": "Step line while finding",
+    "placeholders": {
+      "TEXT": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepFound": {
+    "message": "بحث عن «$TEXT$» في الصفحة",
+    "description": "Step line after finding",
+    "placeholders": {
+      "TEXT": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepOpened": {
+    "message": "فتح $HOST$",
+    "description": "Step line after opening",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepClicked": {
+    "message": "نقر على «$TARGET$»",
+    "description": "Step line after a click",
+    "placeholders": {
+      "TARGET": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepTyped": {
+    "message": "كتب في «$TARGET$»",
+    "description": "Step line after typing",
+    "placeholders": {
+      "TARGET": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepTypedSent": {
+    "message": "كتب في «$TARGET$» وأرسل النموذج",
+    "description": "Step line after typing and sending",
+    "placeholders": {
+      "TARGET": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepScrolled": {
+    "message": "مرّر الصفحة $WHERE$",
+    "description": "Step line after scrolling",
+    "placeholders": {
+      "WHERE": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepWentBack": {
+    "message": "رجع صفحة واحدة",
+    "description": "Step line after going back"
+  },
+  "whyNotAPage": {
+    "message": "لا يعمل وصل إلا على صفحات الويب.",
+    "description": "Why a step did not run"
+  },
+  "whyUnreadable": {
+    "message": "تعذّر على سديم الوصول إلى الصفحة. أعد تحميلها ثم أعد المحاولة.",
+    "description": "Why a step did not run"
+  },
+  "whyChanged": {
+    "message": "تغيّرت الصفحة بعد أن قرأها وصل.",
+    "description": "Why a step did not run"
+  },
+  "whyNotFound": {
+    "message": "لا شيء في الصفحة يطابق ذلك.",
+    "description": "Why a step did not run"
+  },
+  "whyNotAField": {
+    "message": "هذا ليس حقلًا يستطيع وصل الكتابة فيه.",
+    "description": "Why a step did not run"
+  },
+  "whyPassword": {
+    "message": "لا يكتب وصل كلمات المرور أبدًا. اكتبها بنفسك.",
+    "description": "Why a step did not run"
+  },
+  "whySensitiveForm": {
+    "message": "يطلب هذا النموذج كلمة مرور أو بيانات دفع، لذا يُترك إرساله لك.",
+    "description": "Why a step did not run"
+  },
+  "whyNoForm": {
+    "message": "هذا الحقل ليس جزءًا من نموذج.",
+    "description": "Why a step did not run"
+  },
+  "whyFileInput": {
+    "message": "لا يفتح وصل نافذة اختيار الملفات أبدًا.",
+    "description": "Why a step did not run"
+  },
+  "whyNoHistory": {
+    "message": "لا توجد صفحة سابقة في هذا التبويب.",
+    "description": "Why a step did not run"
+  },
+  "whyBadUrl": {
+    "message": "لا يمكن فتح إلا العناوين التي تبدأ بـ http أو https.",
+    "description": "Why a step did not run"
+  },
+  "whyUnknown": {
+    "message": "لا تتوفر هذه الخطوة في سديم.",
+    "description": "Why a step did not run"
+  },
+  "tryAgain": {
+    "message": "أعد المحاولة",
+    "description": "Button in a notice"
+  },
+  "details": {
+    "message": "التفاصيل التقنية",
+    "description": "Disclosure for technical detail"
+  },
+  "menuSummarise": {
+    "message": "لخّص هذه الصفحة",
+    "description": "Context menu item, under Wasl"
+  },
+  "menuAskPage": {
+    "message": "اسأل عن هذه الصفحة",
+    "description": "Context menu item, under Wasl"
+  },
+  "menuExplain": {
+    "message": "اشرح النص المحدد",
+    "description": "Context menu item on selected text, under Wasl"
+  },
+  "menuTranslate": {
+    "message": "ترجم النص المحدد",
+    "description": "Context menu item on selected text, under Wasl"
+  },
+  "errBadRequest": {
+    "message": "لم يُقبل الطلب.",
+    "description": "Error"
+  },
+  "errUnknownModel": {
+    "message": "هذا النموذج لم يعد متاحًا.",
+    "description": "Error"
+  },
+  "errModelUnreachable": {
+    "message": "تعذّر على وصل الوصول إلى النموذج. أعد المحاولة بعد قليل.",
+    "description": "Error"
+  },
+  "errModelError": {
+    "message": "تعذّر إكمال الإجابة. أعد المحاولة بعد قليل.",
+    "description": "Error"
+  },
+  "errAborted": {
+    "message": "أُوقفت الإجابة، وما وصل منها محفوظ.",
+    "description": "Notice"
+  },
+  "errWithheld": {
+    "message": "أُوقفت الإجابة لأنها بدأت تكرّر تعليمات وصل الداخلية. جرّب أن تسأل بطريقة أخرى.",
+    "description": "Error"
+  },
+  "errTooLong": {
+    "message": "هذه الرسالة أطول مما يستطيع النموذج قراءته. اختصرها أو أرفق أقل، ثم أعد المحاولة.",
+    "description": "Error"
+  },
+  "errTooManyRequests": {
+    "message": "رسائل كثيرة في وقت قصير. انتظر بضع دقائق، ثم أعد المحاولة.",
+    "description": "Notice"
+  },
+  "errModelOffline": {
+    "message": "النموذج لا يعمل الآن. أعد المحاولة لاحقًا.",
+    "description": "Notice"
+  },
+  "errModelBusy": {
+    "message": "تعذّر بدء الإجابة لأن الطلب مرتفع الآن. أعد المحاولة بعد قليل.",
+    "description": "Notice"
+  },
+  "errQuota": {
+    "message": "انتهت رسائل اليوم في هذا الحساب.",
+    "description": "Notice"
+  },
+  "errModerated": {
+    "message": "أزال فحص الأمان في وصل هذه الإجابة. جرّب أن تسأل بطريقة أخرى.",
+    "description": "Error"
+  },
+  "errServiceBusy": {
+    "message": "تعذّر على وصل استقبال هذا الطلب الآن. أعد المحاولة بعد دقيقة.",
+    "description": "Notice"
+  },
+  "errAuthRequired": {
+    "message": "انتهت جلستك في وصل. اختر «تابع عبر وصل» لتسجيل الدخول من جديد.",
+    "description": "Error"
+  },
+  "errEmailUnverified": {
+    "message": "أكّد بريدك الإلكتروني أولًا: افتح الرابط الذي أرسله إليك وصل.",
+    "description": "Error"
+  },
+  "errAccountDisabled": {
+    "message": "عُطِّل هذا الحساب. تواصل مع صقر تك إن كنت ترى أن في ذلك خطأ.",
+    "description": "Error"
+  },
+  "errInvalidCode": {
+    "message": "لم يكتمل تسجيل الدخول: انتهت صلاحية رمزه أو استُخدم من قبل. اختر «تابع عبر وصل» لإعادة المحاولة.",
+    "description": "Error: the sign-in's one-time code was refused"
+  },
+  "errConnectDenied": {
+    "message": "اخترت «ألغِ» في موقع وصل، لذا لم يُسجَّل الدخول في سديم.",
+    "description": "Notice: the user chose Cancel on Wasl's website"
+  },
+  "errConnectClosed": {
+    "message": "أُغلق تبويب وصل قبل أن يكتمل تسجيل الدخول.",
+    "description": "Notice"
+  },
+  "errConnectTimeout": {
+    "message": "انتظر تسجيل الدخول ١٠ دقائق ثم توقّف. اختر «تابع عبر وصل» للبدء من جديد.",
+    "description": "Notice"
+  },
+  "errConnectFailed": {
+    "message": "تعذّر تأكيد تسجيل الدخول. اختر «تابع عبر وصل» لإعادة المحاولة.",
+    "description": "Error"
+  },
+  "errFeatureOff": {
+    "message": "هذا الخادم لا يقدّم هذه الميزة.",
+    "description": "Error"
+  },
+  "errNotConnected": {
+    "message": "لم تسجّل الدخول إلى وصل. اختر «تابع عبر وصل» لتسجيل الدخول.",
+    "description": "Error"
+  },
+  "errInvalidServer": {
+    "message": "أدخل عنوانًا يبدأ بـ https، مثل https://wasl.sqr.workers.dev. لا يعمل http إلا مع هذا الحاسوب.",
+    "description": "Error"
+  },
+  "errUnreachable": {
+    "message": "تعذّر الوصول إلى وصل. تحقّق من اتصالك وأعد المحاولة.",
+    "description": "Error"
+  },
+  "errTimeout": {
+    "message": "استغرق وصل وقتًا طويلًا في الرد. أعد المحاولة.",
+    "description": "Error"
+  },
+  "errBadResponse": {
+    "message": "أرسل وصل ردًّا لم تستطع هذه اللوحة قراءته.",
+    "description": "Error"
+  },
+  "errIncomplete": {
+    "message": "انقطعت الإجابة قبل أن يُنهيها وصل، وما وصل منها محفوظ.",
+    "description": "Error"
+  },
+  "errNotAPage": {
+    "message": "لا يمكن قراءة إلا صفحات الويب. افتح صفحة، ثم أعد المحاولة.",
+    "description": "Notice"
+  },
+  "errPageUnreadable": {
+    "message": "تعذّر على سديم قراءة هذه الصفحة. أعد تحميلها، ثم أعد المحاولة.",
+    "description": "Error"
+  },
+  "errNoSelection": {
+    "message": "حدّد نصًا في الصفحة أولًا. لترجمة صفحة كاملة، اختر «ترجم الصفحة» من القائمة الرئيسية.",
+    "description": "Notice"
+  },
+  "errBrowseOff": {
+    "message": "أُوقف التصفح، لذا لم تُنفَّذ خطوة وصل التالية.",
+    "description": "Notice"
+  },
+  "errTooManySteps": {
+    "message": "بلغ وصل ست خطوات لهذه الرسالة. أرسل رسالة أخرى للمتابعة.",
+    "description": "Notice"
+  },
+  "errUnknown": {
+    "message": "حدث خطأ في وصل. أعد المحاولة.",
+    "description": "Error"
+  }
+}

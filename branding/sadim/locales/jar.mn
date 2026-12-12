@@ -1,0 +1,14 @@
+#filter substitution
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Sadim's brand names per locale, as Mozilla's official branding does: "%"
+# reads <l10n-base>/<locale>/browser/branding/sadim/, where scripts/apply.sh
+# copies branding/sadim/locales/<locale>/, and falls back to en-US.
+[localization] @AB_CD@.jar:
+  branding                                          (%*.ftl)
+
+@AB_CD@.jar:
+% locale branding @AB_CD@ %locale/branding/
+  locale/branding/brand.properties (%brand.properties)

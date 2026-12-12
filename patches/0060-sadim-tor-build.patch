@@ -1,0 +1,26 @@
+Sadim: build the Private window with Tor (browser/components/sadimtor/) and
+package the bundled tor under browser/tor/. Reason in patches/README.md.
+
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -62,6 +62,7 @@
+     "protocolhandler",
+     "qrcode",
+     "reportbrokensite",
++    "sadimtor",
+     "resistfingerprinting",
+     "screenshots",
+     "search",
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -211,6 +211,10 @@
+ @RESPATH@/modules/*
+ @RESPATH@/moz-src/*
+ @RESPATH@/browser/actors/*
++
++; Sadim: tor and its pluggable transports for the Private window with Tor
++; (browser/components/sadimtor/bundle/, from scripts/fetch-tor.sh)
++@RESPATH@/browser/tor/*
+ @RESPATH@/actors/*
+ 
+ ; ANGLE GLES-on-D3D rendering library

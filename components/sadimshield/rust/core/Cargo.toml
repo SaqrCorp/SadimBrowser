@@ -1,0 +1,25 @@
+[package]
+name = "sadim_shield_core"
+version = "0.1.0"
+authors = ["Saqr Tech"]
+license = "MPL-2.0"
+edition = "2021"
+description = "SShield's engine set over Brave's adblock-rust, without XPCOM, so it can be tested with cargo test"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# The adblock crate Firefox ESR 153 already vendors (third_party/rust/adblock,
+# audited in supply-chain/), with the features gkrust-shared builds it with.
+# Firefox's own content classifier uses the same copy, so Sadim adds no crate
+# to the tree (docs/SHIELD.md section 4). No `addr`: the domain resolver is
+# Gecko's public suffix list. `single-thread` means an engine is used by one
+# thread at a time; ../ffi holds each engine behind a lock.
+adblock = { version = "=0.12.1", default-features = false, features = ["full-regex-handling", "single-thread"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The dangerous lists' link hashes (src/danger.rs). Firefox ESR 153 vendors
+# sha2 0.10.8 (third_party/rust/sha2), so this adds no crate to the tree.
+sha2 = { version = "=0.10.8", default-features = false }

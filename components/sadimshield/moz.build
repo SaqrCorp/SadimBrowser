@@ -1,0 +1,66 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# SShield, the content blocker built into Sadim (docs/SHIELD.md).
+# scripts/apply.sh copies this folder to browser/components/sadimshield, and
+# patches/0160 lists it in browser/components/moz.build, adds the Rust crate
+# in rust/ffi to gkrust and calls the service from Necko's URL classifier.
+
+with Files("**"):
+    BUG_COMPONENT = ("Firefox", "Protections UI")
+
+XPIDL_SOURCES += [
+    "nsISadimShield.idl",
+]
+
+XPIDL_MODULE = "sadimshield"
+
+UNIFIED_SOURCES += [
+    "SadimShield.cpp",
+]
+
+EXPORTS.mozilla += [
+    "SadimShield.h",
+]
+
+LOCAL_INCLUDES += [
+    "/netwerk/url-classifier",
+]
+
+XPCOM_MANIFESTS += [
+    "components.conf",
+]
+
+if CONFIG["COMPILE_ENVIRONMENT"]:
+    CbindgenHeader(
+        "sadim_shield_ffi.h",
+        inputs=["/browser/components/sadimshield/rust/ffi"],
+    )
+    EXPORTS.mozilla += [
+        "!sadim_shield_ffi.h",
+    ]
+
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "SadimShield.sys.mjs",
+    "SadimShieldBrands.sys.mjs",
+    "SadimShieldBundle.sys.mjs",
+    "SadimShieldChild.sys.mjs",
+    "SadimShieldLoginChild.sys.mjs",
+    "SadimShieldLoginParent.sys.mjs",
+    "SadimShieldLookalike.sys.mjs",
+    "SadimShieldParent.sys.mjs",
+    "SadimShieldProcedural.sys.mjs",
+    "SadimShieldRules.sys.mjs",
+    "SadimShieldStore.sys.mjs",
+]
+
+EXTRA_COMPONENTS += [
+    "sadimshield.manifest",
+]
+
+FINAL_LIBRARY = "xul"
+
+include("/ipc/chromium/chromium-config.mozbuild")

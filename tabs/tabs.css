@@ -1,0 +1,315 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Sadim's two tab layouts (docs/research/tab-layouts.md). Imported by Sadim's browser.css, so it applies from the
+ * window's first paint.
+ *
+ * Horizontal (the default, sidebar.verticalTabs false): Firefox's tab strip above the address bar, with the few
+ * rules below that keep it flat.
+ *
+ * Sidebar (sidebar.verticalTabs true): Firefox's vertical tabs, laid out like Arc. The toolbar with the address
+ * field moves to the top of the sidebar (sadim.tabs.addressInSidebar), pinned tabs are a grid of icons, tab groups
+ * read as folders and the spaces switcher sits at the bottom (SadimSpaces.sys.mjs). In compact mode
+ * (sadim.tabs.compact) the sidebar leaves the window and comes back over the page from its edge
+ * (SadimTabs.sys.mjs sets [sadim-compact-shown]). The sidebar is on the inline start: left in English, right in
+ * Arabic, because Firefox places it with logical order.
+ *
+ * Rules (docs/design/SYSTEM.md): one type scale (Firefox's --font-size-*), weights 400 and 500, a 4 px grid
+ * (Firefox's --space-*), the radii of docs/design/IDENTITY.md row I4, Firefox's own controls, no shadows, pills or gradients,
+ * the selected item marked by tone, logical properties only. The only motion is the compact sidebar opening from
+ * its edge (200 ms, decelerating) and closing to it (150 ms, accelerating), position only, instant with reduced
+ * motion; hover colours change at once, and switching spaces, menus and tab rows have no motion. High contrast and
+ * user themes keep Firefox's colours: every colour here is a Firefox token, which those modes set.
+ */
+
+/* Both layouts: no shadow under the selected tab; it stands apart by tone. Same selector as tokens.css, later. */
+:root:not([lwtheme]) {
+  --tab-box-shadow: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * The sidebar layout. It holds while the sidebar is shown and expanded; collapsed to icons, while customizing or
+ * in full screen, the toolbar goes back above the page.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+@media -moz-pref("sidebar.verticalTabs") and -moz-pref("sadim.tabs.addressInSidebar") {
+  :root:not([customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) {
+    /* Set by SadimTabs.sys.mjs from the sidebar's and the toolbar's sizes; the fallbacks hold until it runs. */
+    --sadim-sidebar-inline-size: var(--sadim-sidebar-width, 248px);
+    --sadim-toolbox-block-size: var(--sadim-toolbox-height, 76px);
+
+    /* The toolbar sits over the top of the sidebar, as wide as the sidebar. */
+    #navigator-toolbox {
+      position: fixed;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      inline-size: var(--sadim-sidebar-inline-size);
+      z-index: var(--browser-area-z-index-toolbox, 2);
+      background-color: transparent;
+      border-block-end: none;
+    }
+
+    &:has(#sidebar-container[sidebar-positionend]) #navigator-toolbox {
+      inset-inline-start: auto;
+      inset-inline-end: 0;
+    }
+
+    #sidebar-container {
+      padding-block-start: var(--sadim-toolbox-block-size);
+    }
+
+    /* Two rows: the buttons, then the address field across the sidebar. */
+    #nav-bar {
+      background-color: transparent;
+      border-block-start: none;
+      padding-inline: var(--space-small);
+      flex-wrap: wrap;
+      row-gap: var(--space-xsmall);
+    }
+
+    /* Its buttons and the address field lay out in the toolbar itself, so the field can take a row of its own. */
+    #nav-bar-customization-target {
+      display: contents;
+    }
+
+    #urlbar-container {
+      order: 1;
+      flex-basis: 100%;
+      margin-inline: 0;
+      min-width: 0;
+    }
+
+    /* Only the buttons and the address field: the spacer that centres the address bar has nothing to centre. */
+    #nav-bar-customization-target > toolbarspring,
+    #vertical-spacer {
+      display: none;
+    }
+
+    /* While open, the address field and its list move over the page, clear of the tab column
+     * (docs/research/usable-browser-checklist.md row 70), as Arc's and Zen's do. Firefox shows it in the top layer, placed from the window's start. */
+    #urlbar[breakout][breakout-extend] {
+      inset-inline-start: calc(var(--sadim-sidebar-inline-size) + var(--space-large));
+      width: min(75rem, 100vw - var(--sadim-sidebar-inline-size) - 2 * var(--space-large));
+    }
+
+    &:has(#sidebar-container[sidebar-positionend]) #urlbar[breakout][breakout-extend] {
+      inset-inline-start: var(--space-large);
+    }
+
+    /* The page sits beside the sidebar with no line or shadow between them. */
+    #tabbrowser-tabbox {
+      --content-area-shadow: none;
+    }
+
+    /* Pinned tabs: a grid of icons, quiet until hovered, the chosen one on the page's tone. */
+    #pinned-tabs-container[orient="vertical"] .tabbrowser-tab:not(:hover) > .tab-stack > .tab-background:not([selected], [multiselected]) {
+      background-color: transparent;
+    }
+
+    #vertical-pinned-tabs-splitter {
+      border-block-start-color: transparent;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Compact mode: the sidebar and its toolbar leave the window; the page fills it. SadimTabs.sys.mjs shows them over
+ * the page when the pointer reaches the edge or focus moves into them (Ctrl+L, F6, the keyboard shortcut), and
+ * hides them when the pointer and focus leave.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+@media -moz-pref("sidebar.verticalTabs") and -moz-pref("sadim.tabs.addressInSidebar") and -moz-pref("sadim.tabs.compact") {
+  :root:not([customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) {
+    #navigator-toolbox,
+    #sidebar-container {
+      position: fixed;
+      inset-block: 0 auto;
+      inset-inline-start: 0;
+      inline-size: var(--sadim-sidebar-inline-size);
+      z-index: var(--browser-area-z-index-sidebar-expand-on-hover, 3);
+      background-color: var(--toolbox-background-color);
+      translate: calc(-100% - 1px) 0;
+
+      &:-moz-locale-dir(rtl) {
+        translate: calc(100% + 1px) 0;
+      }
+    }
+
+    #navigator-toolbox {
+      z-index: calc(var(--browser-area-z-index-sidebar-expand-on-hover, 3) + 1);
+    }
+
+    #sidebar-container {
+      block-size: 100%;
+      border-inline-end: 1px solid var(--chrome-content-separator-color, var(--border-color-deemphasized));
+    }
+
+    &:has(#sidebar-container[sidebar-positionend]) :is(#navigator-toolbox, #sidebar-container) {
+      inset-inline-start: auto;
+      inset-inline-end: 0;
+      translate: calc(100% + 1px) 0;
+
+      &:-moz-locale-dir(rtl) {
+        translate: calc(-100% - 1px) 0;
+      }
+    }
+
+    &:has(#sidebar-container[sidebar-positionend]) #sidebar-container {
+      border-inline-end: none;
+      border-inline-start: 1px solid var(--chrome-content-separator-color, var(--border-color-deemphasized));
+    }
+
+    &[sadim-compact-shown] :is(#navigator-toolbox, #sidebar-container) {
+      translate: 0 0;
+    }
+
+    /* SYSTEM.md section 5: open 200 ms with --ease-enter, close 150 ms with --ease-exit, position only. A transition
+     * applies on the way to the state that names it. */
+    @media (prefers-reduced-motion: no-preference) {
+      :is(#navigator-toolbox, #sidebar-container) {
+        transition: translate 150ms cubic-bezier(0.3, 0, 1, 1);
+      }
+
+      &[sadim-compact-shown] :is(#navigator-toolbox, #sidebar-container) {
+        transition: translate 200ms cubic-bezier(0, 0, 0, 1);
+      }
+    }
+
+    #sidebar-launcher-splitter {
+      display: none;
+    }
+
+    #sadim-compact-edge {
+      display: block;
+    }
+  }
+}
+
+/* The strip at the window's edge that brings the compact sidebar back. Shown only in compact mode, above the page. */
+#sadim-compact-edge {
+  display: none;
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--space-xsmall);
+  z-index: var(--browser-area-z-index-sidebar-expand-on-hover, 3);
+
+  &[positionend] {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Tab groups in the sidebar read as folders: a folder icon in the group's colour and the name in bold, no filled
+ * label, an 8 px row. Collapsing a folder is instant, as Firefox's vertical tab rows are.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+@media -moz-pref("sidebar.verticalTabs") {
+  #tabbrowser-tabs[orient="vertical"][expanded] tab-group > .tab-group-label-container .tab-group-label {
+    background-color: transparent;
+    color: var(--toolbox-text-color);
+    outline-color: transparent;
+    padding-inline-start: calc(var(--space-small) + 16px + var(--space-small));
+    background-image: url("chrome://browser/content/sadim/tabs/icons/folder-open.svg");
+    background-repeat: no-repeat;
+    background-position: var(--space-small) center;
+    background-size: 16px;
+    -moz-context-properties: fill;
+    fill: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
+    font-weight: var(--font-weight-bold);
+    border-radius: var(--border-radius-medium);
+    text-align: start;
+    max-width: none;
+  }
+
+  #tabbrowser-tabs[orient="vertical"][expanded] tab-group > .tab-group-label-container .tab-group-label:hover {
+    background-color: var(--tab-background-color-hover);
+  }
+
+  #tabbrowser-tabs[orient="vertical"][expanded] tab-group[collapsed] > .tab-group-label-container .tab-group-label {
+    background-image: url("chrome://browser/content/sadim/tabs/icons/folder.svg");
+  }
+
+  #tabbrowser-tabs[orient="vertical"][expanded] tab-group > .tab-group-label-container .tab-group-label:-moz-locale-dir(rtl) {
+    background-position: right var(--space-small) center;
+  }
+
+  /* A group whose tabs are all in other spaces is not shown in this one. */
+  tab-group:not(:has(.tabbrowser-tab:not([hidden]))) {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
+ * each icon in its colour, the chosen one on the selected tab's tone; a button to add a space. Shown only with
+ * vertical tabs. Switching is instant.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+#sadim-spaces {
+  display: none;
+}
+
+@media -moz-pref("sidebar.verticalTabs") {
+  #sidebar-container {
+    flex-direction: column;
+
+    > sidebar-main {
+      flex: 1;
+      min-block-size: 0;
+    }
+  }
+
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-spaces:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-xsmall);
+    padding: var(--space-small);
+  }
+}
+
+.sadim-space {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-item-large, 32px);
+  min-block-size: var(--size-item-large, 32px);
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: var(--border-radius-medium);
+  background-color: transparent;
+  color: var(--toolbox-text-color);
+  transition: none;
+
+  &:hover {
+    background-color: var(--button-background-color-ghost-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset, 2px);
+  }
+
+  &[selected] {
+    background-color: var(--tab-background-color-selected);
+  }
+
+  > .sadim-space-icon {
+    inline-size: 16px;
+    block-size: 16px;
+    -moz-context-properties: fill;
+    fill: var(--identity-icon-color, currentColor);
+  }
+}
+
+#sadim-spaces-add > .sadim-space-icon,
+.sadim-space[data-user-context-id="0"] > .sadim-space-icon {
+  fill: var(--toolbox-text-color);
+}

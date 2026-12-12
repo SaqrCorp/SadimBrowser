@@ -1,0 +1,3270 @@
+{
+ "comment": "Protected brands (docs/SHIELD-DETECTION.md section 5.1). domains: the brand's own sites; a host outside them that resembles a token is a lookalike candidate. tokens: ASCII words a lookalike domain would contain (a token of 4 letters or fewer matches only as a whole word). names: written names to look for in page text, in English and Arabic. A wrong or missing official domain makes a real site a candidate, never a blocked site: the allowlist and the second check stand between a candidate and the list. Maintainers confirm each domain against the brand's own site before adding it. verified: domains confirmed on a date, with the page that shows it and the evidence (an official website entry on Wikidata, or a TLS certificate issued to the organisation, and an answer from the brand's own server). unverified: domains kept so a real site is never a candidate, but not yet confirmed. domains is both lists together. The browser's look-alike warning (shield/tools/brands.mjs) uses only brands with at least one verified domain.",
+ "brands": [
+  {
+   "id": "nbe",
+   "name": "National Bank of Egypt",
+   "names": [
+    "National Bank of Egypt",
+    "NBE",
+    "البنك الأهلي المصري"
+   ],
+   "domains": [
+    "nbe.com.eg"
+   ],
+   "verified": [
+    {
+     "domain": "nbe.com.eg",
+     "source": "https://www.nbe.com.eg/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: National Bank of Egypt"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "nbe",
+    "nationalbankofegypt",
+    "nbeegypt"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "banquemisr",
+   "name": "Banque Misr",
+   "names": [
+    "Banque Misr",
+    "بنك مصر"
+   ],
+   "domains": [
+    "banquemisr.com"
+   ],
+   "verified": [
+    {
+     "domain": "banquemisr.com",
+     "source": "https://banquemisr.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Banque Misr"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "banquemisr",
+    "misrbank"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "cib",
+   "name": "Commercial International Bank",
+   "names": [
+    "Commercial International Bank",
+    "CIB Egypt",
+    "البنك التجاري الدولي"
+   ],
+   "domains": [
+    "cibeg.com"
+   ],
+   "verified": [
+    {
+     "domain": "cibeg.com",
+     "source": "https://www.cibeg.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "cibeg",
+    "cibegypt"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "qnbalahli",
+   "name": "QNB Alahli",
+   "names": [
+    "QNB Alahli",
+    "QNB الأهلي"
+   ],
+   "domains": [
+    "qnb.com.eg",
+    "qnbalahli.com"
+   ],
+   "verified": [
+    {
+     "domain": "qnb.com.eg",
+     "source": "https://www.qnb.com.eg/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "qnbalahli.com",
+     "source": "https://www.qnb.com.eg/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "qnbalahli"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "banqueducaire",
+   "name": "Banque du Caire",
+   "names": [
+    "Banque du Caire",
+    "بنك القاهرة"
+   ],
+   "domains": [
+    "bdc.com.eg"
+   ],
+   "verified": [
+    {
+     "domain": "bdc.com.eg",
+     "source": "https://www.bdc.com.eg/bdcwebsite/home.html",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Banque Du Caire"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "banqueducaire",
+    "bdcegypt"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "alexbank",
+   "name": "Alexbank",
+   "names": [
+    "Alexbank",
+    "بنك الإسكندرية"
+   ],
+   "domains": [
+    "alexbank.com"
+   ],
+   "verified": [
+    {
+     "domain": "alexbank.com",
+     "source": "https://www.alexbank.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Bank of Alexandria"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "alexbank"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "egyptpost",
+   "name": "Egypt Post",
+   "names": [
+    "Egypt Post",
+    "البريد المصري"
+   ],
+   "domains": [
+    "egyptpost.gov.eg",
+    "egyptpost.org"
+   ],
+   "verified": [
+    {
+     "domain": "egyptpost.gov.eg",
+     "source": "https://egyptpost.gov.eg/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Egypt Post"
+    },
+    {
+     "domain": "egyptpost.org",
+     "source": "https://egyptpost.gov.eg/",
+     "date": "2026-12-11",
+     "evidence": "redirects to egyptpost.gov.eg"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "egyptpost"
+   ],
+   "category": "government",
+   "region": "eg"
+  },
+  {
+   "id": "vodafoneegypt",
+   "name": "Vodafone Egypt",
+   "names": [
+    "Vodafone Egypt",
+    "فودافون مصر",
+    "Vodafone Cash",
+    "فودافون كاش"
+   ],
+   "domains": [
+    "vodafone.com.eg"
+   ],
+   "verified": [
+    {
+     "domain": "vodafone.com.eg",
+     "source": "https://web.vodafone.com.eg/en/home",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Vodafone Group Services Limited"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "vodafone",
+    "vodafonecash"
+   ],
+   "category": "telecom",
+   "region": "eg"
+  },
+  {
+   "id": "orangeegypt",
+   "name": "Orange Egypt",
+   "names": [
+    "Orange Egypt",
+    "أورنج مصر"
+   ],
+   "domains": [
+    "orange.eg"
+   ],
+   "verified": [
+    {
+     "domain": "orange.eg",
+     "source": "https://www.orange.eg/ar/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "orangeegypt",
+    "orangecash"
+   ],
+   "category": "telecom",
+   "region": "eg"
+  },
+  {
+   "id": "etisalategypt",
+   "name": "e& Egypt",
+   "names": [
+    "e& Egypt",
+    "Etisalat Misr",
+    "اتصالات مصر"
+   ],
+   "domains": [
+    "eand.com.eg",
+    "etisalat.com.eg",
+    "etisalat.eg",
+    "eandegypt.com"
+   ],
+   "verified": [
+    {
+     "domain": "eand.com.eg",
+     "source": "https://www.etisalat.com.eg/portal/index.html",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "etisalat.com.eg",
+     "source": "https://www.etisalat.com.eg/portal/index.html",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "etisalat.eg",
+     "source": "https://www.etisalat.com.eg/portal/index.html",
+     "date": "2026-12-11",
+     "evidence": "redirects to etisalat.com.eg"
+    }
+   ],
+   "unverified": [
+    "eandegypt.com"
+   ],
+   "tokens": [
+    "etisalat",
+    "etisalatmisr"
+   ],
+   "category": "telecom",
+   "region": "eg"
+  },
+  {
+   "id": "weegypt",
+   "name": "WE Telecom Egypt",
+   "names": [
+    "WE Telecom Egypt",
+    "المصرية للاتصالات"
+   ],
+   "domains": [
+    "te.eg",
+    "mywe.eg"
+   ],
+   "verified": [
+    {
+     "domain": "te.eg",
+     "source": "https://te.eg/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [
+    "mywe.eg"
+   ],
+   "tokens": [
+    "telecomegypt"
+   ],
+   "category": "telecom",
+   "region": "eg"
+  },
+  {
+   "id": "fawry",
+   "name": "Fawry",
+   "names": [
+    "Fawry",
+    "فوري"
+   ],
+   "domains": [
+    "fawry.com",
+    "fawrypay.com"
+   ],
+   "verified": [
+    {
+     "domain": "fawry.com",
+     "source": "https://www.fawry.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [
+    "fawrypay.com"
+   ],
+   "tokens": [
+    "fawry",
+    "fawrypay"
+   ],
+   "category": "payments",
+   "region": "eg"
+  },
+  {
+   "id": "instapay",
+   "name": "InstaPay",
+   "names": [
+    "InstaPay",
+    "انستاباي"
+   ],
+   "domains": [
+    "instapay.eg",
+    "ipn.eg"
+   ],
+   "verified": [
+    {
+     "domain": "instapay.eg",
+     "source": "https://www.instapay.eg/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Egyptian Banks Company for Technological Advancement SAE"
+    },
+    {
+     "domain": "ipn.eg",
+     "source": "https://ipn.eg/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Egyptian Banks Company for Technological Advancement SAE"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "instapay"
+   ],
+   "category": "payments",
+   "region": "eg"
+  },
+  {
+   "id": "etatax",
+   "name": "Egyptian Tax Authority",
+   "names": [
+    "Egyptian Tax Authority",
+    "مصلحة الضرائب المصرية"
+   ],
+   "domains": [
+    "eta.gov.eg",
+    "incometax.gov.eg"
+   ],
+   "verified": [
+    {
+     "domain": "eta.gov.eg",
+     "source": "https://eta.gov.eg/ar/home",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [
+    "incometax.gov.eg"
+   ],
+   "tokens": [
+    "etagov",
+    "egypttax"
+   ],
+   "category": "government",
+   "region": "eg"
+  },
+  {
+   "id": "egyptgov",
+   "name": "Egypt Government Services",
+   "names": [
+    "Egypt Government Services",
+    "بوابة مصر الرقمية"
+   ],
+   "domains": [
+    "digital.gov.eg",
+    "egypt.gov.eg"
+   ],
+   "verified": [],
+   "unverified": [
+    "digital.gov.eg",
+    "egypt.gov.eg"
+   ],
+   "tokens": [
+    "egyptgov",
+    "digitalegypt"
+   ],
+   "category": "government",
+   "region": "eg"
+  },
+  {
+   "id": "jumia",
+   "name": "Jumia",
+   "names": [
+    "Jumia"
+   ],
+   "domains": [
+    "jumia.com",
+    "jumia.com.eg"
+   ],
+   "verified": [],
+   "unverified": [
+    "jumia.com",
+    "jumia.com.eg"
+   ],
+   "tokens": [
+    "jumia"
+   ],
+   "category": "retail",
+   "region": "eg"
+  },
+  {
+   "id": "talabat",
+   "name": "Talabat",
+   "names": [
+    "Talabat",
+    "طلبات"
+   ],
+   "domains": [
+    "talabat.com"
+   ],
+   "verified": [],
+   "unverified": [
+    "talabat.com"
+   ],
+   "tokens": [
+    "talabat"
+   ],
+   "category": "retail",
+   "region": "gulf"
+  },
+  {
+   "id": "noon",
+   "name": "Noon",
+   "names": [
+    "Noon",
+    "نون"
+   ],
+   "domains": [
+    "noon.com"
+   ],
+   "verified": [],
+   "unverified": [
+    "noon.com"
+   ],
+   "tokens": [
+    "noonshop",
+    "noonegypt"
+   ],
+   "category": "retail",
+   "region": "gulf"
+  },
+  {
+   "id": "careem",
+   "name": "Careem",
+   "names": [
+    "Careem",
+    "كريم"
+   ],
+   "domains": [
+    "careem.com"
+   ],
+   "verified": [],
+   "unverified": [
+    "careem.com"
+   ],
+   "tokens": [
+    "careem"
+   ],
+   "category": "mobility",
+   "region": "gulf"
+  },
+  {
+   "id": "uber",
+   "name": "Uber",
+   "names": [
+    "Uber"
+   ],
+   "domains": [
+    "uber.com"
+   ],
+   "verified": [
+    {
+     "domain": "uber.com",
+     "source": "https://www.uber.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Uber Technologies, Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "uber"
+   ],
+   "category": "mobility",
+   "region": "global"
+  },
+  {
+   "id": "alrajhi",
+   "name": "Al Rajhi Bank",
+   "names": [
+    "Al Rajhi Bank",
+    "مصرف الراجحي"
+   ],
+   "domains": [
+    "alrajhibank.com.sa"
+   ],
+   "verified": [
+    {
+     "domain": "alrajhibank.com.sa",
+     "source": "https://alrajhibank.com.sa/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: ALRAJHI BANKING AND INVESTMENT CORPORATION"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "alrajhi",
+    "alrajhibank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "snb",
+   "name": "Saudi National Bank",
+   "names": [
+    "Saudi National Bank",
+    "البنك الأهلي السعودي",
+    "SNB"
+   ],
+   "domains": [
+    "alahli.com"
+   ],
+   "verified": [
+    {
+     "domain": "alahli.com",
+     "source": "https://www.alahli.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: The Saudi National Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "alahli",
+    "saudinationalbank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "stc",
+   "name": "stc",
+   "names": [
+    "stc",
+    "STC Pay",
+    "الاتصالات السعودية"
+   ],
+   "domains": [
+    "stc.com.sa",
+    "stcpay.com.sa"
+   ],
+   "verified": [
+    {
+     "domain": "stc.com.sa",
+     "source": "https://www.stc.com.sa/ar/personal/home.html",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [
+    "stcpay.com.sa"
+   ],
+   "tokens": [
+    "stcpay",
+    "stcsa"
+   ],
+   "category": "telecom",
+   "region": "sa"
+  },
+  {
+   "id": "mobily",
+   "name": "Mobily",
+   "names": [
+    "Mobily",
+    "موبايلي"
+   ],
+   "domains": [
+    "mobily.com.sa"
+   ],
+   "verified": [
+    {
+     "domain": "mobily.com.sa",
+     "source": "https://www.mobily.com.sa/web/ar/home/personal",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "mobily"
+   ],
+   "category": "telecom",
+   "region": "sa"
+  },
+  {
+   "id": "zain",
+   "name": "Zain",
+   "names": [
+    "Zain",
+    "زين"
+   ],
+   "domains": [
+    "sa.zain.com",
+    "zain.com",
+    "kw.zain.com"
+   ],
+   "verified": [
+    {
+     "domain": "sa.zain.com",
+     "source": "https://sa.zain.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Mobile Telecommunications Company Saudi Arabia"
+    },
+    {
+     "domain": "zain.com",
+     "source": "https://zain.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Mobile Telecommunications Co. KSCP"
+    }
+   ],
+   "unverified": [
+    "kw.zain.com"
+   ],
+   "tokens": [
+    "zainksa",
+    "zainkw"
+   ],
+   "category": "telecom",
+   "region": "gulf"
+  },
+  {
+   "id": "absher",
+   "name": "Absher",
+   "names": [
+    "Absher",
+    "أبشر"
+   ],
+   "domains": [
+    "absher.sa",
+    "moi.gov.sa"
+   ],
+   "verified": [
+    {
+     "domain": "absher.sa",
+     "source": "https://www.absher.sa/portal/landing.html?v=1",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: National Information Center"
+    }
+   ],
+   "unverified": [
+    "moi.gov.sa"
+   ],
+   "tokens": [
+    "absher"
+   ],
+   "category": "government",
+   "region": "sa"
+  },
+  {
+   "id": "nafath",
+   "name": "Nafath",
+   "names": [
+    "Nafath",
+    "نفاذ"
+   ],
+   "domains": [
+    "iam.gov.sa",
+    "nafath.sa"
+   ],
+   "verified": [
+    {
+     "domain": "iam.gov.sa",
+     "source": "https://www.iam.gov.sa/idpinit/process?lang=ar",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: National Information Center"
+    }
+   ],
+   "unverified": [
+    "nafath.sa"
+   ],
+   "tokens": [
+    "nafath"
+   ],
+   "category": "government",
+   "region": "sa"
+  },
+  {
+   "id": "tawakkalna",
+   "name": "Tawakkalna",
+   "names": [
+    "Tawakkalna",
+    "توكلنا"
+   ],
+   "domains": [
+    "tawakkalna.sdaia.gov.sa"
+   ],
+   "verified": [
+    {
+     "domain": "tawakkalna.sdaia.gov.sa",
+     "source": "https://tawakkalna.sdaia.gov.sa/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Saudi Data and Artificial Intelligence Authority"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "tawakkalna"
+   ],
+   "category": "government",
+   "region": "sa"
+  },
+  {
+   "id": "zatca",
+   "name": "ZATCA",
+   "names": [
+    "ZATCA",
+    "هيئة الزكاة والضريبة والجمارك"
+   ],
+   "domains": [
+    "zatca.gov.sa"
+   ],
+   "verified": [],
+   "unverified": [
+    "zatca.gov.sa"
+   ],
+   "tokens": [
+    "zatca"
+   ],
+   "category": "government",
+   "region": "sa"
+  },
+  {
+   "id": "emiratesnbd",
+   "name": "Emirates NBD",
+   "names": [
+    "Emirates NBD",
+    "الإمارات دبي الوطني"
+   ],
+   "domains": [
+    "emiratesnbd.com",
+    "emiratesnbd.com.eg"
+   ],
+   "verified": [
+    {
+     "domain": "emiratesnbd.com",
+     "source": "https://www.emiratesnbd.com/en",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Emirates NBD Bank (P.J.S.C)"
+    },
+    {
+     "domain": "emiratesnbd.com.eg",
+     "source": "https://www.emiratesnbd.com.eg/en",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Emirates NBD Bank (P.J.S.C)"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "emiratesnbd"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "adcb",
+   "name": "Abu Dhabi Commercial Bank",
+   "names": [
+    "Abu Dhabi Commercial Bank",
+    "ADCB"
+   ],
+   "domains": [
+    "adcb.com"
+   ],
+   "verified": [
+    {
+     "domain": "adcb.com",
+     "source": "https://www.adcb.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Abu Dhabi Commercial Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "adcb"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "fab",
+   "name": "First Abu Dhabi Bank",
+   "names": [
+    "First Abu Dhabi Bank",
+    "FAB",
+    "بنك أبوظبي الأول"
+   ],
+   "domains": [
+    "bankfab.com"
+   ],
+   "verified": [
+    {
+     "domain": "bankfab.com",
+     "source": "https://www.bankfab.com/en-ae/personal",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: FIRST ABU DHABI BANK PJSC"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "bankfab",
+    "firstabudhabibank"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "mashreq",
+   "name": "Mashreq",
+   "names": [
+    "Mashreq",
+    "بنك المشرق"
+   ],
+   "domains": [
+    "mashreq.com"
+   ],
+   "verified": [
+    {
+     "domain": "mashreq.com",
+     "source": "https://www.mashreq.com/en/uae/neo/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: MASHREQBANK PSC"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "mashreq"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "eand",
+   "name": "e& (Etisalat UAE)",
+   "names": [
+    "e& (Etisalat UAE)",
+    "اتصالات"
+   ],
+   "domains": [
+    "eand.ae",
+    "eand.com",
+    "etisalat.ae"
+   ],
+   "verified": [
+    {
+     "domain": "eand.ae",
+     "source": "https://www.eand.ae/en/index.html",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Emirates Telecommunications Corporation"
+    },
+    {
+     "domain": "eand.com",
+     "source": "https://www.eand.com/en/index.html",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Emirates Telecommunications Corporation"
+    },
+    {
+     "domain": "etisalat.ae",
+     "source": "https://www.eand.ae/en/index.html",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Emirates Telecommunications Corporation"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "etisalatuae",
+    "eandae"
+   ],
+   "category": "telecom",
+   "region": "ae"
+  },
+  {
+   "id": "du",
+   "name": "du",
+   "names": [
+    "du",
+    "دو"
+   ],
+   "domains": [
+    "du.ae"
+   ],
+   "verified": [
+    {
+     "domain": "du.ae",
+     "source": "https://www.du.ae/personal",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: EMIRATES INTEGRATED TELECOMMUNICATIONS COMPANY P.J.S.C."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "duuae"
+   ],
+   "category": "telecom",
+   "region": "ae"
+  },
+  {
+   "id": "uaepass",
+   "name": "UAE PASS",
+   "names": [
+    "UAE PASS",
+    "الهوية الرقمية"
+   ],
+   "domains": [
+    "uaepass.ae"
+   ],
+   "verified": [],
+   "unverified": [
+    "uaepass.ae"
+   ],
+   "tokens": [
+    "uaepass"
+   ],
+   "category": "government",
+   "region": "ae"
+  },
+  {
+   "id": "emirates",
+   "name": "Emirates",
+   "names": [
+    "Emirates",
+    "طيران الإمارات"
+   ],
+   "domains": [
+    "emirates.com"
+   ],
+   "verified": [
+    {
+     "domain": "emirates.com",
+     "source": "https://www.emirates.com/error/accessrestricted.html?refid=18.6af7d517.1797028367.a4977c33",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Emirates"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "emirates"
+   ],
+   "category": "travel",
+   "region": "ae"
+  },
+  {
+   "id": "etihad",
+   "name": "Etihad Airways",
+   "names": [
+    "Etihad Airways",
+    "الاتحاد للطيران"
+   ],
+   "domains": [
+    "etihad.com"
+   ],
+   "verified": [
+    {
+     "domain": "etihad.com",
+     "source": "https://www.etihad.com/en-us/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Etihad Airways PJSC"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "etihad"
+   ],
+   "category": "travel",
+   "region": "ae"
+  },
+  {
+   "id": "kfh",
+   "name": "Kuwait Finance House",
+   "names": [
+    "Kuwait Finance House",
+    "بيت التمويل الكويتي"
+   ],
+   "domains": [
+    "kfh.com"
+   ],
+   "verified": [
+    {
+     "domain": "kfh.com",
+     "source": "https://kfh.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Kuwait Finance House KSCP"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "kfhonline",
+    "kuwaitfinance"
+   ],
+   "category": "bank",
+   "region": "kw"
+  },
+  {
+   "id": "nbk",
+   "name": "National Bank of Kuwait",
+   "names": [
+    "National Bank of Kuwait",
+    "بنك الكويت الوطني"
+   ],
+   "domains": [
+    "nbk.com"
+   ],
+   "verified": [
+    {
+     "domain": "nbk.com",
+     "source": "https://nbk.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: National Bank of Kuwait K.S.C."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "nbkonline",
+    "nationalbankkuwait"
+   ],
+   "category": "bank",
+   "region": "kw"
+  },
+  {
+   "id": "qnb",
+   "name": "QNB",
+   "names": [
+    "QNB",
+    "بنك قطر الوطني"
+   ],
+   "domains": [
+    "qnb.com"
+   ],
+   "verified": [
+    {
+     "domain": "qnb.com",
+     "source": "https://www.qnb.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Qatar National Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "qnbbank",
+    "qnbonline"
+   ],
+   "category": "bank",
+   "region": "qa"
+  },
+  {
+   "id": "ooredoo",
+   "name": "Ooredoo",
+   "names": [
+    "Ooredoo",
+    "أوريدو"
+   ],
+   "domains": [
+    "ooredoo.com",
+    "ooredoo.qa"
+   ],
+   "verified": [
+    {
+     "domain": "ooredoo.com",
+     "source": "https://www.ooredoo.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Ooredoo Q. P.s.c"
+    },
+    {
+     "domain": "ooredoo.qa",
+     "source": "https://www.ooredoo.qa/web/en/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Ooredoo Q. P.s.c"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "ooredoo"
+   ],
+   "category": "telecom",
+   "region": "gulf"
+  },
+  {
+   "id": "paypal",
+   "name": "PayPal",
+   "names": [
+    "PayPal"
+   ],
+   "domains": [
+    "paypal.com",
+    "paypal.me"
+   ],
+   "verified": [
+    {
+     "domain": "paypal.com",
+     "source": "https://www.paypal.com/us/home",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: PayPal, Inc."
+    },
+    {
+     "domain": "paypal.me",
+     "source": "https://www.paypal.com/paypalme/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: PayPal, Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "paypal"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "visa",
+   "name": "Visa",
+   "names": [
+    "Visa"
+   ],
+   "domains": [
+    "visa.com"
+   ],
+   "verified": [
+    {
+     "domain": "visa.com",
+     "source": "https://www.visa.com/en-us",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "visacard",
+    "visaverify"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "mastercard",
+   "name": "Mastercard",
+   "names": [
+    "Mastercard"
+   ],
+   "domains": [
+    "mastercard.com"
+   ],
+   "verified": [
+    {
+     "domain": "mastercard.com",
+     "source": "https://www.mastercard.com/us/en.html",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: MasterCard International Incorporated"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "mastercard"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "westernunion",
+   "name": "Western Union",
+   "names": [
+    "Western Union"
+   ],
+   "domains": [
+    "westernunion.com"
+   ],
+   "verified": [
+    {
+     "domain": "westernunion.com",
+     "source": "https://www.westernunion.com/us/en/home.html",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Western Union Holdings Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "westernunion"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "wise",
+   "name": "Wise",
+   "names": [
+    "Wise"
+   ],
+   "domains": [
+    "wise.com"
+   ],
+   "verified": [
+    {
+     "domain": "wise.com",
+     "source": "https://wise.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: WISE PAYMENTS LIMITED"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "wiseapp"
+   ],
+   "category": "payments",
+   "region": "global"
+  },
+  {
+   "id": "revolut",
+   "name": "Revolut",
+   "names": [
+    "Revolut"
+   ],
+   "domains": [
+    "revolut.com"
+   ],
+   "verified": [
+    {
+     "domain": "revolut.com",
+     "source": "https://www.revolut.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "revolut"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "hsbc",
+   "name": "HSBC",
+   "names": [
+    "HSBC"
+   ],
+   "domains": [
+    "hsbc.com",
+    "hsbc.com.eg"
+   ],
+   "verified": [
+    {
+     "domain": "hsbc.com",
+     "source": "https://www.hsbc.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: HSBC Group Management Services Limited"
+    },
+    {
+     "domain": "hsbc.com.eg",
+     "source": "https://www.hsbc.com.eg/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: HSBC Group Management Services Limited"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "hsbc"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "citi",
+   "name": "Citibank",
+   "names": [
+    "Citibank"
+   ],
+   "domains": [
+    "citi.com",
+    "citibank.com"
+   ],
+   "verified": [
+    {
+     "domain": "citi.com",
+     "source": "https://www.citi.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "citibank.com",
+     "source": "https://www.citi.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "citibank"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "chase",
+   "name": "Chase",
+   "names": [
+    "Chase"
+   ],
+   "domains": [
+    "chase.com",
+    "jpmorganchase.com"
+   ],
+   "verified": [
+    {
+     "domain": "chase.com",
+     "source": "https://www.chase.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: JPMorgan Chase & Co."
+    },
+    {
+     "domain": "jpmorganchase.com",
+     "source": "https://www.jpmorganchase.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: JPMorgan Chase & Co."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "chasebank"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "wellsfargo",
+   "name": "Wells Fargo",
+   "names": [
+    "Wells Fargo"
+   ],
+   "domains": [
+    "wellsfargo.com"
+   ],
+   "verified": [
+    {
+     "domain": "wellsfargo.com",
+     "source": "https://www.wellsfargo.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Wells Fargo & Company"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "wellsfargo"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "bankofamerica",
+   "name": "Bank of America",
+   "names": [
+    "Bank of America"
+   ],
+   "domains": [
+    "bankofamerica.com"
+   ],
+   "verified": [
+    {
+     "domain": "bankofamerica.com",
+     "source": "https://www.bankofamerica.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Bank of America Corporation"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "bankofamerica"
+   ],
+   "category": "bank",
+   "region": "global"
+  },
+  {
+   "id": "binance",
+   "name": "Binance",
+   "names": [
+    "Binance",
+    "باينانس"
+   ],
+   "domains": [
+    "binance.com",
+    "binance.me"
+   ],
+   "verified": [
+    {
+     "domain": "binance.com",
+     "source": "https://www.binance.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Binance Holdings Limited"
+    }
+   ],
+   "unverified": [
+    "binance.me"
+   ],
+   "tokens": [
+    "binance"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "coinbase",
+   "name": "Coinbase",
+   "names": [
+    "Coinbase"
+   ],
+   "domains": [
+    "coinbase.com"
+   ],
+   "verified": [
+    {
+     "domain": "coinbase.com",
+     "source": "https://www.coinbase.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "coinbase"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "metamask",
+   "name": "MetaMask",
+   "names": [
+    "MetaMask"
+   ],
+   "domains": [
+    "metamask.com",
+    "metamask.io"
+   ],
+   "verified": [
+    {
+     "domain": "metamask.com",
+     "source": "https://metamask.com/",
+     "date": "2026-12-11",
+     "evidence": "metamask.io redirects here"
+    },
+    {
+     "domain": "metamask.io",
+     "source": "https://metamask.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "metamask"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "trustwallet",
+   "name": "Trust Wallet",
+   "names": [
+    "Trust Wallet"
+   ],
+   "domains": [
+    "trustwallet.com"
+   ],
+   "verified": [
+    {
+     "domain": "trustwallet.com",
+     "source": "https://trustwallet.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "trustwallet"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "ledger",
+   "name": "Ledger",
+   "names": [
+    "Ledger"
+   ],
+   "domains": [
+    "ledger.com"
+   ],
+   "verified": [
+    {
+     "domain": "ledger.com",
+     "source": "https://www.ledger.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "ledgerlive",
+    "ledgerwallet"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "trezor",
+   "name": "Trezor",
+   "names": [
+    "Trezor"
+   ],
+   "domains": [
+    "trezor.io"
+   ],
+   "verified": [],
+   "unverified": [
+    "trezor.io"
+   ],
+   "tokens": [
+    "trezor"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "phantom",
+   "name": "Phantom",
+   "names": [
+    "Phantom"
+   ],
+   "domains": [
+    "phantom.app"
+   ],
+   "verified": [],
+   "unverified": [
+    "phantom.app"
+   ],
+   "tokens": [
+    "phantomwallet"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "opensea",
+   "name": "OpenSea",
+   "names": [
+    "OpenSea"
+   ],
+   "domains": [
+    "opensea.io"
+   ],
+   "verified": [
+    {
+     "domain": "opensea.io",
+     "source": "https://opensea.io/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "opensea"
+   ],
+   "category": "crypto",
+   "region": "global"
+  },
+  {
+   "id": "google",
+   "name": "Google",
+   "names": [
+    "Google",
+    "Gmail"
+   ],
+   "domains": [
+    "gmail.com",
+    "google.com",
+    "youtube.com",
+    "googleusercontent.com"
+   ],
+   "verified": [
+    {
+     "domain": "gmail.com",
+     "source": "https://accounts.google.com/v3/signin/identifier?continue=https://mail.google.com/mail/u/0/&emr=1&followup=https://mail.google.com/mail/u/0/&osid=1&passive=1209600&service=mail&flowName=GlifWebSignIn&flowEntry=ServiceLogin&dsh=S-1558609356:1797028714595323",
+     "date": "2026-12-11",
+     "evidence": "redirects to google.com"
+    },
+    {
+     "domain": "google.com",
+     "source": "https://www.google.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "youtube.com",
+     "source": "https://www.youtube.com/",
+     "date": "2026-12-11",
+     "evidence": "linked from google.com"
+    }
+   ],
+   "unverified": [
+    "googleusercontent.com"
+   ],
+   "tokens": [
+    "google",
+    "gmail"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "microsoft",
+   "name": "Microsoft",
+   "names": [
+    "Microsoft",
+    "Outlook",
+    "Office 365",
+    "Microsoft 365"
+   ],
+   "domains": [
+    "cloud.microsoft",
+    "live.com",
+    "microsoft.com",
+    "office.com",
+    "office365.com",
+    "outlook.com",
+    "microsoftonline.com"
+   ],
+   "verified": [
+    {
+     "domain": "cloud.microsoft",
+     "source": "https://m365.cloud.microsoft/",
+     "date": "2026-12-11",
+     "evidence": "office.com redirects here"
+    },
+    {
+     "domain": "live.com",
+     "source": "https://outlook.live.com/mail/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Microsoft Corporation"
+    },
+    {
+     "domain": "microsoft.com",
+     "source": "https://www.microsoft.com/en-us",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Microsoft Corporation"
+    },
+    {
+     "domain": "office.com",
+     "source": "https://m365.cloud.microsoft/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Microsoft Corporation"
+    },
+    {
+     "domain": "office365.com",
+     "source": "https://office365.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Microsoft Corporation"
+    },
+    {
+     "domain": "outlook.com",
+     "source": "https://outlook.live.com/mail/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Microsoft Corporation"
+    }
+   ],
+   "unverified": [
+    "microsoftonline.com"
+   ],
+   "tokens": [
+    "microsoft",
+    "outlook",
+    "office365",
+    "onedrive"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "apple",
+   "name": "Apple",
+   "names": [
+    "Apple",
+    "iCloud",
+    "Apple ID"
+   ],
+   "domains": [
+    "apple.com",
+    "icloud.com"
+   ],
+   "verified": [
+    {
+     "domain": "apple.com",
+     "source": "https://www.apple.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Apple Inc."
+    },
+    {
+     "domain": "icloud.com",
+     "source": "https://www.icloud.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Apple Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "appleid",
+    "icloud"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "amazon",
+   "name": "Amazon",
+   "names": [
+    "Amazon",
+    "أمازون"
+   ],
+   "domains": [
+    "amazon.co.uk",
+    "amazon.com",
+    "amazon.de",
+    "amazon.sa",
+    "amazon.ae",
+    "amazon.eg"
+   ],
+   "verified": [
+    {
+     "domain": "amazon.co.uk",
+     "source": "https://www.amazon.co.uk/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "amazon.com",
+     "source": "https://www.amazon.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "amazon.de",
+     "source": "https://www.amazon.de/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "amazon.sa",
+     "source": "https://www.amazon.sa/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [
+    "amazon.ae",
+    "amazon.eg"
+   ],
+   "tokens": [
+    "amazon"
+   ],
+   "category": "retail",
+   "region": "global"
+  },
+  {
+   "id": "facebook",
+   "name": "Facebook",
+   "names": [
+    "Facebook",
+    "Meta",
+    "فيسبوك"
+   ],
+   "domains": [
+    "facebook.com",
+    "fb.com",
+    "messenger.com",
+    "meta.com"
+   ],
+   "verified": [
+    {
+     "domain": "facebook.com",
+     "source": "https://www.facebook.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Meta Platforms, Inc."
+    },
+    {
+     "domain": "fb.com",
+     "source": "https://fb.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Meta Platforms, Inc."
+    },
+    {
+     "domain": "messenger.com",
+     "source": "https://www.messenger.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Meta Platforms, Inc."
+    },
+    {
+     "domain": "meta.com",
+     "source": "https://www.meta.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Meta Platforms, Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "facebook"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "instagram",
+   "name": "Instagram",
+   "names": [
+    "Instagram",
+    "انستغرام"
+   ],
+   "domains": [
+    "instagram.com"
+   ],
+   "verified": [
+    {
+     "domain": "instagram.com",
+     "source": "https://www.instagram.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Meta Platforms, Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "instagram"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "whatsapp",
+   "name": "WhatsApp",
+   "names": [
+    "WhatsApp",
+    "واتساب"
+   ],
+   "domains": [
+    "wa.me",
+    "whatsapp.com",
+    "whatsapp.net"
+   ],
+   "verified": [
+    {
+     "domain": "wa.me",
+     "source": "https://api.whatsapp.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Meta Platforms, Inc."
+    },
+    {
+     "domain": "whatsapp.com",
+     "source": "https://www.whatsapp.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Meta Platforms, Inc."
+    },
+    {
+     "domain": "whatsapp.net",
+     "source": "https://www.whatsapp.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Meta Platforms, Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "whatsapp"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "x",
+   "name": "X",
+   "names": [
+    "X",
+    "Twitter"
+   ],
+   "domains": [
+    "twitter.com",
+    "x.com"
+   ],
+   "verified": [
+    {
+     "domain": "twitter.com",
+     "source": "https://x.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "x.com",
+     "source": "https://x.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "twitter"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "linkedin",
+   "name": "LinkedIn",
+   "names": [
+    "LinkedIn"
+   ],
+   "domains": [
+    "linkedin.com"
+   ],
+   "verified": [
+    {
+     "domain": "linkedin.com",
+     "source": "https://www.linkedin.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Linkedin Corporation"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "linkedin"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "tiktok",
+   "name": "TikTok",
+   "names": [
+    "TikTok"
+   ],
+   "domains": [
+    "tiktok.com"
+   ],
+   "verified": [
+    {
+     "domain": "tiktok.com",
+     "source": "https://www.tiktok.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "tiktok"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "telegram",
+   "name": "Telegram",
+   "names": [
+    "Telegram",
+    "تيليجرام"
+   ],
+   "domains": [
+    "t.me",
+    "telegram.me",
+    "telegram.org"
+   ],
+   "verified": [
+    {
+     "domain": "t.me",
+     "source": "https://telegram.org/",
+     "date": "2026-12-11",
+     "evidence": "redirects to telegram.org"
+    },
+    {
+     "domain": "telegram.me",
+     "source": "https://telegram.org/",
+     "date": "2026-12-11",
+     "evidence": "redirects to telegram.org"
+    },
+    {
+     "domain": "telegram.org",
+     "source": "https://telegram.org/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "telegram"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "discord",
+   "name": "Discord",
+   "names": [
+    "Discord"
+   ],
+   "domains": [
+    "discord.com",
+    "discord.gg"
+   ],
+   "verified": [
+    {
+     "domain": "discord.com",
+     "source": "https://discord.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    },
+    {
+     "domain": "discord.gg",
+     "source": "https://discord.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "discord"
+   ],
+   "category": "social",
+   "region": "global"
+  },
+  {
+   "id": "netflix",
+   "name": "Netflix",
+   "names": [
+    "Netflix"
+   ],
+   "domains": [
+    "netflix.com"
+   ],
+   "verified": [
+    {
+     "domain": "netflix.com",
+     "source": "https://www.netflix.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Netflix"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "netflix"
+   ],
+   "category": "streaming",
+   "region": "global"
+  },
+  {
+   "id": "spotify",
+   "name": "Spotify",
+   "names": [
+    "Spotify"
+   ],
+   "domains": [
+    "spotify.com"
+   ],
+   "verified": [
+    {
+     "domain": "spotify.com",
+     "source": "https://open.spotify.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Spotify AB"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "spotify"
+   ],
+   "category": "streaming",
+   "region": "global"
+  },
+  {
+   "id": "steam",
+   "name": "Steam",
+   "names": [
+    "Steam"
+   ],
+   "domains": [
+    "steamcommunity.com",
+    "steampowered.com"
+   ],
+   "verified": [
+    {
+     "domain": "steamcommunity.com",
+     "source": "https://steamcommunity.com/",
+     "date": "2026-12-11",
+     "evidence": "linked from steampowered.com"
+    },
+    {
+     "domain": "steampowered.com",
+     "source": "https://store.steampowered.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "steampowered",
+    "steamcommunity"
+   ],
+   "category": "gaming",
+   "region": "global"
+  },
+  {
+   "id": "roblox",
+   "name": "Roblox",
+   "names": [
+    "Roblox"
+   ],
+   "domains": [
+    "roblox.com"
+   ],
+   "verified": [
+    {
+     "domain": "roblox.com",
+     "source": "https://www.roblox.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Roblox Corporation"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "roblox"
+   ],
+   "category": "gaming",
+   "region": "global"
+  },
+  {
+   "id": "dhl",
+   "name": "DHL",
+   "names": [
+    "DHL"
+   ],
+   "domains": [
+    "dhl.com"
+   ],
+   "verified": [
+    {
+     "domain": "dhl.com",
+     "source": "https://www.dhl.com/us-en/home.html?locale=true",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Deutsche Post AG"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "dhl"
+   ],
+   "category": "delivery",
+   "region": "global"
+  },
+  {
+   "id": "fedex",
+   "name": "FedEx",
+   "names": [
+    "FedEx"
+   ],
+   "domains": [
+    "fedex.com"
+   ],
+   "verified": [
+    {
+     "domain": "fedex.com",
+     "source": "https://www.fedex.com/global/choose-location.html",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: FedEx Corporation"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "fedex"
+   ],
+   "category": "delivery",
+   "region": "global"
+  },
+  {
+   "id": "ups",
+   "name": "UPS",
+   "names": [
+    "UPS"
+   ],
+   "domains": [
+    "ups.com"
+   ],
+   "verified": [
+    {
+     "domain": "ups.com",
+     "source": "https://www.ups.com/sa/ar/home",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "upsdelivery"
+   ],
+   "category": "delivery",
+   "region": "global"
+  },
+  {
+   "id": "aramex",
+   "name": "Aramex",
+   "names": [
+    "Aramex",
+    "أرامكس"
+   ],
+   "domains": [
+    "aramex.com"
+   ],
+   "verified": [
+    {
+     "domain": "aramex.com",
+     "source": "https://www.aramex.com/ae/en",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "aramex"
+   ],
+   "category": "delivery",
+   "region": "gulf"
+  },
+  {
+   "id": "dropbox",
+   "name": "Dropbox",
+   "names": [
+    "Dropbox"
+   ],
+   "domains": [
+    "dropbox.com"
+   ],
+   "verified": [
+    {
+     "domain": "dropbox.com",
+     "source": "https://www.dropbox.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Dropbox, Inc"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "dropbox"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "adobe",
+   "name": "Adobe",
+   "names": [
+    "Adobe"
+   ],
+   "domains": [
+    "adobe.com"
+   ],
+   "verified": [
+    {
+     "domain": "adobe.com",
+     "source": "https://www.adobe.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Adobe Inc"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "adobe"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "docusign",
+   "name": "DocuSign",
+   "names": [
+    "DocuSign"
+   ],
+   "domains": [
+    "docusign.com",
+    "docusign.net"
+   ],
+   "verified": [
+    {
+     "domain": "docusign.com",
+     "source": "https://www.docusign.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: DocuSign, Inc."
+    },
+    {
+     "domain": "docusign.net",
+     "source": "https://www.docusign.net/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: DocuSign, Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "docusign"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "zoom",
+   "name": "Zoom",
+   "names": [
+    "Zoom"
+   ],
+   "domains": [
+    "zoom.com",
+    "zoom.us"
+   ],
+   "verified": [
+    {
+     "domain": "zoom.com",
+     "source": "https://www.zoom.com/",
+     "date": "2026-12-11",
+     "evidence": "zoom.us redirects here"
+    },
+    {
+     "domain": "zoom.us",
+     "source": "https://www.zoom.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Zoom Communications, Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "zoomus"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "github",
+   "name": "GitHub",
+   "names": [
+    "GitHub"
+   ],
+   "domains": [
+    "github.com"
+   ],
+   "verified": [
+    {
+     "domain": "github.com",
+     "source": "https://github.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "github"
+   ],
+   "category": "service",
+   "region": "global"
+  },
+  {
+   "id": "booking",
+   "name": "Booking.com",
+   "names": [
+    "Booking.com"
+   ],
+   "domains": [
+    "booking.com"
+   ],
+   "verified": [
+    {
+     "domain": "booking.com",
+     "source": "https://www.booking.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Booking.com BV"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "booking"
+   ],
+   "category": "travel",
+   "region": "global"
+  },
+  {
+   "id": "airbnb",
+   "name": "Airbnb",
+   "names": [
+    "Airbnb"
+   ],
+   "domains": [
+    "airbnb.com"
+   ],
+   "verified": [
+    {
+     "domain": "airbnb.com",
+     "source": "https://www.airbnb.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Airbnb, Inc."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "airbnb"
+   ],
+   "category": "travel",
+   "region": "global"
+  },
+  {
+   "id": "faisalbank",
+   "name": "Faisal Islamic Bank of Egypt",
+   "names": [
+    "Faisal Islamic Bank of Egypt",
+    "بنك فيصل الإسلامي المصري"
+   ],
+   "domains": [
+    "faisalbank.com.eg"
+   ],
+   "verified": [
+    {
+     "domain": "faisalbank.com.eg",
+     "source": "https://www.faisalbank.com.eg/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "faisalbank",
+    "faisalislamicbank"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "aaib",
+   "name": "Arab African International Bank",
+   "names": [
+    "Arab African International Bank",
+    "AAIB",
+    "البنك العربي الأفريقي الدولي"
+   ],
+   "domains": [
+    "aaib.com"
+   ],
+   "verified": [
+    {
+     "domain": "aaib.com",
+     "source": "https://aaib.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Arab African International Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "aaib",
+    "arabafricanbank"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "scbank",
+   "name": "Suez Canal Bank",
+   "names": [
+    "Suez Canal Bank",
+    "بنك قناة السويس"
+   ],
+   "domains": [
+    "scbank.com.eg"
+   ],
+   "verified": [
+    {
+     "domain": "scbank.com.eg",
+     "source": "https://scbank.com.eg/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Suez Canal Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "scbank",
+    "suezcanalbank"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "caeg",
+   "name": "Credit Agricole Egypt",
+   "names": [
+    "Credit Agricole Egypt",
+    "كريدي أجريكول مصر"
+   ],
+   "domains": [
+    "ca-egypt.com"
+   ],
+   "verified": [
+    {
+     "domain": "ca-egypt.com",
+     "source": "https://www.ca-egypt.com/en/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Credit Agricole SA"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "caegypt",
+    "creditagricoleegypt"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "hdb",
+   "name": "Housing and Development Bank",
+   "names": [
+    "Housing and Development Bank",
+    "HDB",
+    "بنك التعمير والإسكان"
+   ],
+   "domains": [
+    "hdb-egy.com"
+   ],
+   "verified": [
+    {
+     "domain": "hdb-egy.com",
+     "source": "https://www.hdb-egy.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "hdbegy",
+    "hdbegypt"
+   ],
+   "category": "bank",
+   "region": "eg"
+  },
+  {
+   "id": "egyptair",
+   "name": "EgyptAir",
+   "names": [
+    "EgyptAir",
+    "مصر للطيران"
+   ],
+   "domains": [
+    "egyptair.com"
+   ],
+   "verified": [
+    {
+     "domain": "egyptair.com",
+     "source": "https://www.egyptair.com/Pages/variant.aspx",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: EgyptAir Holding Company"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "egyptair"
+   ],
+   "category": "travel",
+   "region": "eg"
+  },
+  {
+   "id": "nosi",
+   "name": "National Organization for Social Insurance",
+   "names": [
+    "National Organization for Social Insurance",
+    "NOSI",
+    "الهيئة القومية للتأمين الاجتماعي"
+   ],
+   "domains": [
+    "nosi.gov.eg"
+   ],
+   "verified": [
+    {
+     "domain": "nosi.gov.eg",
+     "source": "https://www.nosi.gov.eg/ar/Pages/HomePage/Home.aspx",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "nosi",
+    "nosiegypt"
+   ],
+   "category": "government",
+   "region": "eg"
+  },
+  {
+   "id": "riyadbank",
+   "name": "Riyad Bank",
+   "names": [
+    "Riyad Bank",
+    "بنك الرياض"
+   ],
+   "domains": [
+    "riyadbank.com"
+   ],
+   "verified": [
+    {
+     "domain": "riyadbank.com",
+     "source": "https://www.riyadbank.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Riyad Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "riyadbank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "alinma",
+   "name": "Alinma Bank",
+   "names": [
+    "Alinma Bank",
+    "مصرف الإنماء"
+   ],
+   "domains": [
+    "alinma.com"
+   ],
+   "verified": [
+    {
+     "domain": "alinma.com",
+     "source": "https://alinma.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Alinma Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "alinma",
+    "alinmabank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "anb",
+   "name": "Arab National Bank",
+   "names": [
+    "Arab National Bank",
+    "ANB",
+    "البنك العربي الوطني"
+   ],
+   "domains": [
+    "anb.com.sa"
+   ],
+   "verified": [
+    {
+     "domain": "anb.com.sa",
+     "source": "https://anb.com.sa/web/anb",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Arab National Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "anb",
+    "arabnationalbank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "bsf",
+   "name": "Banque Saudi Fransi",
+   "names": [
+    "Banque Saudi Fransi",
+    "BSF",
+    "البنك السعودي الفرنسي"
+   ],
+   "domains": [
+    "bsf.sa",
+    "alfransi.com.sa"
+   ],
+   "verified": [
+    {
+     "domain": "bsf.sa",
+     "source": "https://bsf.sa/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Banque Saudi Fransi"
+    },
+    {
+     "domain": "alfransi.com.sa",
+     "source": "https://alfransi.com.sa/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Banque Saudi Fransi"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "bsf",
+    "alfransi",
+    "banquesaudifransi"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "sab",
+   "name": "Saudi Awwal Bank",
+   "names": [
+    "Saudi Awwal Bank",
+    "SAB",
+    "SABB",
+    "البنك السعودي الأول"
+   ],
+   "domains": [
+    "sab.com",
+    "sabb.com"
+   ],
+   "verified": [
+    {
+     "domain": "sab.com",
+     "source": "https://www.sab.com/en/personal/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Saudi Awwal Bank"
+    },
+    {
+     "domain": "sabb.com",
+     "source": "https://www.sab.com/en/personal/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Saudi Awwal Bank"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "sabb",
+    "saudiawwalbank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "baj",
+   "name": "Bank Aljazira",
+   "names": [
+    "Bank Aljazira",
+    "بنك الجزيرة"
+   ],
+   "domains": [
+    "bankaljazira.com",
+    "baj.com.sa"
+   ],
+   "verified": [
+    {
+     "domain": "bankaljazira.com",
+     "source": "https://bankaljazira.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [
+    "baj.com.sa"
+   ],
+   "tokens": [
+    "bankaljazira",
+    "aljazirabank"
+   ],
+   "category": "bank",
+   "region": "sa"
+  },
+  {
+   "id": "spl",
+   "name": "Saudi Post",
+   "names": [
+    "Saudi Post",
+    "SPL",
+    "البريد السعودي"
+   ],
+   "domains": [
+    "splonline.com.sa",
+    "spl.com.sa"
+   ],
+   "verified": [
+    {
+     "domain": "splonline.com.sa",
+     "source": "https://splonline.com.sa/en/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Saudi Post"
+    }
+   ],
+   "unverified": [
+    "spl.com.sa"
+   ],
+   "tokens": [
+    "splonline",
+    "saudipost"
+   ],
+   "category": "service",
+   "region": "sa"
+  },
+  {
+   "id": "se",
+   "name": "Saudi Electricity Company",
+   "names": [
+    "Saudi Electricity Company",
+    "السعودية للكهرباء"
+   ],
+   "domains": [
+    "se.com.sa"
+   ],
+   "verified": [
+    {
+     "domain": "se.com.sa",
+     "source": "https://www.se.com.sa/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "saudielectricity",
+    "saudielectric"
+   ],
+   "category": "service",
+   "region": "sa"
+  },
+  {
+   "id": "rakbank",
+   "name": "RAKBANK",
+   "names": [
+    "RAKBANK",
+    "راك بنك"
+   ],
+   "domains": [
+    "rakbank.ae"
+   ],
+   "verified": [
+    {
+     "domain": "rakbank.ae",
+     "source": "https://www.rakbank.ae/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "rakbank"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "cbd",
+   "name": "Commercial Bank of Dubai",
+   "names": [
+    "Commercial Bank of Dubai",
+    "CBD",
+    "بنك دبي التجاري"
+   ],
+   "domains": [
+    "cbd.ae"
+   ],
+   "verified": [
+    {
+     "domain": "cbd.ae",
+     "source": "https://www.cbd.ae/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Commercial Bank of Dubai(PSC)"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "cbdbank",
+    "commercialbankofdubai"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "dib",
+   "name": "Dubai Islamic Bank",
+   "names": [
+    "Dubai Islamic Bank",
+    "DIB",
+    "بنك دبي الإسلامي"
+   ],
+   "domains": [
+    "dib.ae",
+    "dubaiislamicbank.ae"
+   ],
+   "verified": [
+    {
+     "domain": "dib.ae",
+     "source": "https://dib.ae/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Dubai Islamic Bank (Public Joint Stock Company)"
+    }
+   ],
+   "unverified": [
+    "dubaiislamicbank.ae"
+   ],
+   "tokens": [
+    "dubaiislamicbank",
+    "dibbank"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "emiratesislamic",
+   "name": "Emirates Islamic",
+   "names": [
+    "Emirates Islamic",
+    "الإمارات الإسلامي"
+   ],
+   "domains": [
+    "emiratesislamic.ae"
+   ],
+   "verified": [
+    {
+     "domain": "emiratesislamic.ae",
+     "source": "https://www.emiratesislamic.ae/en",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Emirates NBD Bank (P.J.S.C)"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "emiratesislamic"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "adib",
+   "name": "Abu Dhabi Islamic Bank",
+   "names": [
+    "Abu Dhabi Islamic Bank",
+    "ADIB",
+    "مصرف أبوظبي الإسلامي"
+   ],
+   "domains": [
+    "adib.ae",
+    "adib.eg"
+   ],
+   "verified": [
+    {
+     "domain": "adib.ae",
+     "source": "https://www.adib.ae/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Abu Dhabi Islamic Bank PJSC"
+    },
+    {
+     "domain": "adib.eg",
+     "source": "https://adib.eg/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Abu Dhabi Islamic Bank - Egypt"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "adib",
+    "abudhabiislamicbank"
+   ],
+   "category": "bank",
+   "region": "ae"
+  },
+  {
+   "id": "icp",
+   "name": "Federal Authority for Identity and Citizenship",
+   "names": [
+    "Federal Authority for Identity and Citizenship",
+    "ICP",
+    "الهيئة الاتحادية للهوية والجنسية"
+   ],
+   "domains": [
+    "icp.gov.ae"
+   ],
+   "verified": [
+    {
+     "domain": "icp.gov.ae",
+     "source": "https://icp.gov.ae/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Federal Authority for Identity Citizenship Customs Port Security"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "icpuae",
+    "icpgov"
+   ],
+   "category": "government",
+   "region": "ae"
+  },
+  {
+   "id": "rta",
+   "name": "Roads and Transport Authority",
+   "names": [
+    "Roads and Transport Authority",
+    "RTA",
+    "هيئة الطرق والمواصلات"
+   ],
+   "domains": [
+    "rta.ae"
+   ],
+   "verified": [
+    {
+     "domain": "rta.ae",
+     "source": "https://rta.ae/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Roads and Transport Authority"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "rta",
+    "rtadubai"
+   ],
+   "category": "government",
+   "region": "ae"
+  },
+  {
+   "id": "dewa",
+   "name": "Dubai Electricity and Water Authority",
+   "names": [
+    "Dubai Electricity and Water Authority",
+    "DEWA",
+    "هيئة كهرباء ومياه دبي"
+   ],
+   "domains": [
+    "dewa.gov.ae"
+   ],
+   "verified": [
+    {
+     "domain": "dewa.gov.ae",
+     "source": "https://dewa.gov.ae/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Dubai Electricity and Water Authority"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "dewa",
+    "dewadubai"
+   ],
+   "category": "service",
+   "region": "ae"
+  },
+  {
+   "id": "dubaipolice",
+   "name": "Dubai Police",
+   "names": [
+    "Dubai Police",
+    "شرطة دبي"
+   ],
+   "domains": [
+    "dubaipolice.gov.ae"
+   ],
+   "verified": [
+    {
+     "domain": "dubaipolice.gov.ae",
+     "source": "https://www.dubaipolice.gov.ae/app/home",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: Dubai Police"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "dubaipolice"
+   ],
+   "category": "government",
+   "region": "ae"
+  },
+  {
+   "id": "emiratespost",
+   "name": "Emirates Post",
+   "names": [
+    "Emirates Post",
+    "بريد الإمارات"
+   ],
+   "domains": [
+    "emiratespost.ae"
+   ],
+   "verified": [
+    {
+     "domain": "emiratespost.ae",
+     "source": "https://emiratespost.ae/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "emiratespost"
+   ],
+   "category": "service",
+   "region": "ae"
+  },
+  {
+   "id": "bankmuscat",
+   "name": "Bank Muscat",
+   "names": [
+    "Bank Muscat",
+    "بنك مسقط"
+   ],
+   "domains": [
+    "bankmuscat.com",
+    "bankmuscat.om"
+   ],
+   "verified": [
+    {
+     "domain": "bankmuscat.com",
+     "source": "https://www.bankmuscat.om/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: BANK MUSCAT SAOG"
+    },
+    {
+     "domain": "bankmuscat.om",
+     "source": "https://www.bankmuscat.om/",
+     "date": "2026-12-11",
+     "evidence": "bankmuscat.com redirects here"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "bankmuscat"
+   ],
+   "category": "bank",
+   "region": "om"
+  },
+  {
+   "id": "nbb",
+   "name": "National Bank of Bahrain",
+   "names": [
+    "National Bank of Bahrain",
+    "NBB",
+    "بنك البحرين الوطني"
+   ],
+   "domains": [
+    "nbbonline.com"
+   ],
+   "verified": [
+    {
+     "domain": "nbbonline.com",
+     "source": "https://nbbonline.com/",
+     "date": "2026-12-11",
+     "evidence": "Wikidata official website; certificate organisation: National Bank Of Bahrain B.S.C."
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "nbbonline",
+    "nationalbankofbahrain"
+   ],
+   "category": "bank",
+   "region": "bh"
+  },
+  {
+   "id": "arabbank",
+   "name": "Arab Bank",
+   "names": [
+    "Arab Bank",
+    "البنك العربي"
+   ],
+   "domains": [
+    "arabbank.com"
+   ],
+   "verified": [
+    {
+     "domain": "arabbank.com",
+     "source": "https://www.arabbank.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Arab Bank PLC"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "arabbank"
+   ],
+   "category": "bank",
+   "region": "jo"
+  },
+  {
+   "id": "bankofpalestine",
+   "name": "Bank of Palestine",
+   "names": [
+    "Bank of Palestine",
+    "بنك فلسطين"
+   ],
+   "domains": [
+    "bankofpalestine.com"
+   ],
+   "verified": [
+    {
+     "domain": "bankofpalestine.com",
+     "source": "https://www.bankofpalestine.com/",
+     "date": "2026-12-11",
+     "evidence": "certificate organisation: Bank Of Palestine"
+    }
+   ],
+   "unverified": [],
+   "tokens": [
+    "bankofpalestine"
+   ],
+   "category": "bank",
+   "region": "ps"
+  }
+ ]
+}

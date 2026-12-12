@@ -1,0 +1,533 @@
+name: Build Windows
+
+# Cross-compiles Sadim for Windows x64 on Linux from the Firefox ESR source in
+# upstream.txt, makes the English and Arabic installers, and puts the zip and
+# the installers on the branch's draft release (publish-draft.yml).
+# A pull request builds only while it carries the "build" label: adding the
+# label starts a build, and each push while it is on builds again. A pull
+# request from a fork never builds. A push to main and a run by hand always
+# build.
+# Runner: GitHub's ubuntu-24.04 (free for a public repository: 4 vCPU, 16 GB,
+# a 6-hour job limit) unless the repository variable SADIM_RUNNER, or the
+# "runner" input of a run by hand or of release.yml, says "blacksmith"
+# (blacksmith-8vcpu-ubuntu-2404); docs/ARCHITECTURE.md section 11.
+# The generated files job is cheap and runs on every push either way.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    # Every path except documentation, so a new code folder (vpn/, privacy/,
+    # ...) builds without editing this list. Later patterns win: the branding
+    # art's source in docs/design/ and brand/sadim/ goes back in, since the
+    # build checks it.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!brand/**'
+      - '!.agents/**'
+      - '!LICENSE'
+      # The website, the crash report Worker and the update data are not in
+      # the browser: they deploy with deploy-site.yml and publish-updates.yml
+      # and test in updates.yml.
+      - '!site/**'
+      - '!worker/**'
+      - '!updates/channels.json'
+      - docs/design/Branding.svg
+      - brand/sadim/**
+  push:
+    branches: [main]
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**/*.md'
+      - '!brand/**'
+      - '!.agents/**'
+      - '!LICENSE'
+      - '!site/**'
+      - '!worker/**'
+      - '!updates/channels.json'
+      - docs/design/Branding.svg
+      - brand/sadim/**
+  # Run it by hand on any branch: Actions, Build Windows, Run workflow.
+  workflow_dispatch:
+    inputs:
+      sccache:
+        description: "sccache: on (restore and save the cache), cold (start empty, then save), off (compile without it, to time a build)"
+        type: choice
+        options: ["on", "cold", "off"]
+        default: "on"
+      runner:
+        description: "Runner: github (ubuntu-24.04) or blacksmith (blacksmith-8vcpu-ubuntu-2404)"
+        type: choice
+        options: ["github", "blacksmith"]
+        default: "github"
+  # release.yml builds the dev, beta and release channels with it, by hand on main.
+  workflow_call:
+    inputs:
+      channel:
+        description: Update channel to build (test, dev, beta or release)
+        type: string
+        default: test
+      runner:
+        description: "Runner: github or blacksmith; empty uses the SADIM_RUNNER variable, else github"
+        type: string
+        default: ""
+      version:
+        description: Version from scripts/sadim-version.py plan; empty for a test build
+        type: string
+        default: ""
+    secrets:
+      safebrowsing_key:
+        # release.yml passes its Safe Browsing repository secret under this
+        # name. Only a build with a version reads it, and no repository secret
+        # has this name, so a pull request build gets nothing.
+        description: Google Safe Browsing API key, for release.yml's builds only
+        required: false
+    outputs:
+      file:
+        description: Package file name in the handed-over out/ folder
+        value: ${{ jobs.build.outputs.file }}
+      mar:
+        description: Unsigned complete MAR file name in out/
+        value: ${{ jobs.build.outputs.mar }}
+      files:
+        description: The zip and the two installers in out/, separated by spaces
+        value: ${{ jobs.build.outputs.files }}
+      symbols:
+        description: Crash report symbols zip in out/ (dev, beta and release builds); empty for a test build
+        value: ${{ jobs.build.outputs.symbols }}
+      cache-key:
+        description: Actions cache key the build job saved out/ under
+        value: ${{ jobs.build.outputs.cache-key }}
+
+# Nothing by default; each job asks for what it needs (docs/SECURITY.md, CI).
+permissions: {}
+
+concurrency:
+  # A run that will not build (no "build" label, or another label added) gets a
+  # group of its own, so it never cancels a build already running.
+  # The workflow's name keeps a Release run's build (a call from release.yml)
+  # apart from a push build on the same branch, which cancelled it on
+  # 2026-12-12 (run 48926711694).
+  group: build-windows-${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && (!contains(github.event.pull_request.labels.*.name, 'build') || (github.event.action == 'labeled' && github.event.label.name != 'build')) && format('-idle-{0}', github.run_id) || '' }}
+  # A newer push to a pull request makes the older build moot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The Rust Mozilla builds Firefox 153 with (taskcluster/kinds/toolchain/rust.yml).
+  RUST_VERSION: 1.94.1
+  # Read by mozconfigs/common: the update channel and MAR channel ID
+  # (sadim-<channel>). Pull request and hand builds are test builds, whose
+  # update file is always empty, so they never replace themselves.
+  SADIM_UPDATE_CHANNEL: ${{ inputs.channel || 'test' }}
+  # Read by scripts/apply.sh: the version stamped into the build
+  # (scripts/sadim-version.py); empty means version.txt plus a0.
+  SADIM_VERSION: ${{ inputs.version }}
+  # Read by mozconfigs/common: debug symbols for the builds users get, so a
+  # crash summary can be read (docs/RELEASE_ENGINEERING.md, Crash reports).
+  # Test builds skip them.
+  SADIM_SYMBOLS: ${{ (inputs.channel || 'test') != 'test' && '1' || '' }}
+
+jobs:
+  generated:
+    name: Generated files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Branding art
+        # Regenerates brand/sadim/ and branding/sadim/ from docs/design/Branding.svg
+        # and fails if they differ from what is committed: rerun the script and
+        # commit its output.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r scripts/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" -B scripts/make-branding-art.py
+          git status --porcelain -- brand/sadim branding/sadim
+          git diff --quiet --exit-code -- brand/sadim branding/sadim
+          test -z "$(git ls-files --others --exclude-standard -- brand/sadim branding/sadim)"
+
+      - name: Saqr Icons
+        # Refetches theme/, the Wasl panel's and the home page's icons from Saqr Icons at the
+        # pinned commit and fails if they differ from what is committed, or if a
+        # name is missing upstream.
+        run: |
+          node scripts/sync-icons.mjs
+          git status --porcelain -- theme extensions/wasl/extension/icons homepage/lib/icons
+          git diff --quiet --exit-code -- theme extensions/wasl/extension/icons homepage/lib/icons
+          test -z "$(git ls-files --others --exclude-standard -- theme extensions/wasl/extension/icons homepage/lib/icons)"
+
+  build:
+    name: Windows x64
+    needs: generated
+    # Two gates for a pull request. The label gate: it builds only while
+    # labelled "build", and another label added later does not build again.
+    # The fork gate: a pull request from a fork never builds, labelled or not.
+    if: >-
+      (github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'build') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'build'))) &&
+      (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    # Mozilla's toolchains are untested on Ubuntu 26.04 (docs/ARCHITECTURE.md section 11).
+    runs-on: ${{ (inputs.runner || vars.SADIM_RUNNER || 'github') == 'blacksmith' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    outputs:
+      files: ${{ steps.installers.outputs.files }}
+      # The run attempt is in the key, so a full rerun hands over its own
+      # package, while rerunning only a failed publish reuses this output.
+      cache-key: ${{ steps.handoff.outputs.key }}
+      file: ${{ steps.package.outputs.file }}
+      mar: ${{ steps.mar.outputs.file }}
+      symbols: ${{ steps.symbols.outputs.file }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing here pushes: no token left in .git/config for a build script to read.
+          persist-credentials: false
+
+      - name: Runner
+        # A GitHub-hosted runner has about 14 GB free on /, so scripts/ci-disk.sh
+        # deletes the SDKs a build never uses and puts the source, the
+        # toolchains and sccache on its largest volume. RUNNER_KIND keeps each
+        # runner's caches apart.
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
+            echo "RUNNER_KIND=github" >> "$GITHUB_ENV"
+            scripts/ci-disk.sh engine
+          else
+            {
+              echo "RUNNER_KIND=blacksmith"
+              echo "SADIM_SPACE=$HOME"
+              # Where mach keeps bootstrapped toolchains; cached below.
+              echo "MOZBUILD_STATE_PATH=$HOME/.mozbuild"
+            } >> "$GITHUB_ENV"
+            df -h / "$HOME"
+          fi
+          nproc
+          free -h
+
+      - name: System packages
+        # msiextract unpacks the Visual Studio and Windows SDK files for get_vs.py.
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y msitools
+
+      - name: Rust
+        # rustup from a pinned, sha256-checked rustup-init when the runner has
+        # none; never a script piped into a shell.
+        run: |
+          scripts/install-rustup.sh
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target x86_64-pc-windows-msvc
+          rustup default "$RUST_VERSION"
+          rustc --version
+          cargo --version
+
+      - name: Cache scope
+        # Every cache key below starts with a hash of the branch name, so a
+        # branch restores only caches its own builds saved, never main's or
+        # another pull request's (owner's decision, 2026-12-10; docs/SECURITY.md
+        # R6.6). A fixed-length hash, so no branch name is a prefix of another.
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: echo "CACHE_SCOPE=$(printf '%s' "$BRANCH" | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+
+      - name: Restore toolchains
+        # A build for release.yml (dev, beta or release, the only builds with
+        # a version) compiles from nothing: no toolchain or object a branch's
+        # build could have saved reaches the signed package (docs/SECURITY.md
+        # M6; docs/AUDIT-2026-12.md S2).
+        if: inputs.version == ''
+        id: toolchains
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MOZBUILD_STATE_PATH }}
+          key: mozbuild-win64-${{ env.CACHE_SCOPE }}-${{ env.RUNNER_KIND }}-${{ hashFiles('upstream.txt', 'mozconfigs/**') }}
+
+      - name: sccache settings
+        # Compile through sccache (mozconfigs/common); its local cache is kept
+        # between runs in the Actions cache. On by default; run by hand
+        # with sccache "cold" or "off" to time a build (docs/ENGINEERING.md,
+        # "Build minutes and sccache").
+        if: inputs.sccache != 'off' && inputs.version == ''
+        run: |
+          {
+            echo "SADIM_SCCACHE=1"
+            echo "SCCACHE_DIR=$SADIM_SPACE/.cache/sccache"
+            echo "SCCACHE_CACHE_SIZE=8G"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$SADIM_SPACE/.cache/sccache"
+
+      - name: Restore sccache
+        if: inputs.sccache != 'off' && inputs.sccache != 'cold' && inputs.version == ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: sccache-win64-${{ env.CACHE_SCOPE }}-${{ env.RUNNER_KIND }}-${{ github.run_id }}
+          # The newest cache from any earlier run; objects are keyed by their inputs.
+          restore-keys: sccache-win64-${{ env.CACHE_SCOPE }}-${{ env.RUNNER_KIND }}-
+
+      - name: Fetch and verify the Firefox source
+        run: scripts/fetch-source.sh engine
+
+      - name: Fetch Mozilla's Arabic translation
+        run: scripts/fetch-l10n.sh engine ar
+
+      - name: Safe Browsing key
+        # release.yml's builds only: mozconfigs/common passes this file to
+        # configure and scripts/apply.sh turns Safe Browsing on
+        # (docs/SECURITY.md H1, section 6). The key ships in the browser, as in
+        # every browser; the secret keeps it out of the repository. Optional
+        # since 2026-12-11: SShield's own list is the dangerous-site
+        # protection, and release.yml's first job already checked that one of
+        # the two is there (scripts/check-protection.mjs).
+        if: inputs.version != ''
+        env:
+          KEY: ${{ secrets.safebrowsing_key }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice title=No Safe Browsing key::This build has no Google Safe Browsing; SShield's dangerous-site list is its phishing protection (docs/SECURITY.md H1)."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$KEY" > "$RUNNER_TEMP/sb-gapi.data"
+          echo "SADIM_SAFEBROWSING_KEYFILE=$RUNNER_TEMP/sb-gapi.data" >> "$GITHUB_ENV"
+
+      - name: Apply Sadim's files
+        run: scripts/apply.sh engine windows-x86_64
+
+      - name: Build ID
+        # One build ID for the whole job. Without it, packaging regenerates
+        # application.ini and platform.ini with a later ID than the one
+        # compiled into the binaries, so the update server and the client
+        # would disagree on which build is installed and offer it again
+        # (found on the Linux build, 2026-12-10).
+        run: echo "MOZ_BUILD_DATE=$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_ENV"
+
+      - name: Configure
+        # Also bootstraps clang, Wine, the Visual Studio files and the other
+        # toolchains into ~/.mozbuild on a cache miss.
+        working-directory: engine
+        run: |
+          mkdir -p "$MOZBUILD_STATE_PATH"
+          ./mach configure
+
+      - name: Save toolchains
+        # Saved right after configure, so a failed compile still keeps them.
+        if: inputs.version == '' && steps.toolchains.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.MOZBUILD_STATE_PATH }}
+          key: ${{ steps.toolchains.outputs.cache-primary-key }}
+
+      - name: Build
+        working-directory: engine
+        run: ./mach build
+
+      - name: sccache stats
+        # Hits and misses in the log and the step summary;
+        # stopping the server also flushes the cache before it is saved.
+        if: always() && inputs.sccache != 'off' && inputs.version == ''
+        run: |
+          sccache="$MOZBUILD_STATE_PATH/sccache/sccache"
+          [ -x "$sccache" ] || exit 0
+          {
+            echo "### sccache"
+            echo
+            echo "Cache directory: $(du -sh "$SCCACHE_DIR" | cut -f1)"
+            echo
+            echo '```'
+            "$sccache" --stop-server || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save sccache
+        if: always() && inputs.sccache != 'off' && inputs.version == '' && steps.toolchains.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: sccache-win64-${{ env.CACHE_SCOPE }}-${{ env.RUNNER_KIND }}-${{ github.run_id }}
+
+      - name: Package
+        id: package
+        working-directory: engine
+        # English and Arabic in one package; the interface follows the system.
+        run: |
+          ./mach package-multi-locale --locales en-US ar
+          zip="$(ls obj-sadim/dist/sadim-*.win64.zip)"
+          mkdir -p ../out
+          cp "$zip" ../out/
+          echo "file=$(basename "$zip")" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Sadim for Windows x64"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Firefox source | $(cat ../upstream.txt) |"
+            echo "| Zip | \`$(basename "$zip")\`, $(du -h "$zip" | cut -f1) |"
+            echo "| Toolchains in ~/.mozbuild | $(du -sh "$MOZBUILD_STATE_PATH" | cut -f1) |"
+            echo "| Object directory | $(du -sh obj-sadim | cut -f1) |"
+            echo "| Toolchain cache | ${{ steps.toolchains.outputs.cache-hit == 'true' && 'restored' || 'cold' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update file
+        # A complete MAR of the package for Firefox's updater, stamped with this
+        # build's MAR channel ID. Builds never hold the signing key: release.yml
+        # signs it in a run by hand on main (docs/RELEASING-UPDATES.md).
+        id: mar
+        working-directory: engine
+        env:
+          FILE: ${{ steps.package.outputs.file }}
+        run: |
+          if [ -z "$FILE" ] || [ ! -f "$GITHUB_WORKSPACE/out/$FILE" ]; then
+            echo "::error title=No package::The Package step's file output is '$FILE', which names no file in out/; the Update file step needs it."
+            exit 1
+          fi
+          base="${FILE%.zip}"
+          base="${base%.tar.*}"
+          mar="$base.complete.mar"
+          ./mach repackage mar --input "$GITHUB_WORKSPACE/out/$FILE" --mar obj-sadim/dist/host/bin/mar \
+            --output "$GITHUB_WORKSPACE/out/$mar" --arch x86_64 --mar-channel-id "sadim-$SADIM_UPDATE_CHANNEL"
+          obj-sadim/dist/host/bin/mar -T "$GITHUB_WORKSPACE/out/$mar" | sed -n 1,12p
+          info="$(python3 ../scripts/make-update-xml.py info --mar "$GITHUB_WORKSPACE/out/$mar" --channel-id "sadim-$SADIM_UPDATE_CHANNEL")"
+          echo "$info"
+          mar_id="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["buildID"])' <<<"$info")"
+          if [ "$mar_id" != "$MOZ_BUILD_DATE" ] || ! grep -q -a -F "$MOZ_BUILD_DATE" obj-sadim/dist/bin/xul.dll; then
+            echo "::error title=Build ID mismatch::The MAR's application.ini says $mar_id; the build ID is $MOZ_BUILD_DATE, and xul.dll must hold it. Clients would be offered this build again after installing it."
+            exit 1
+          fi
+          echo "file=$mar" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Update file not signed::Signing skipped: $mar is unsigned because builds never get the MAR signing key. release.yml signs in a run on main once the SADIM_MAR_KEY_PRIMARY secret exists."
+          {
+            echo
+            echo "### Update file"
+            echo
+            echo "\`$mar\`, $(du -h "$GITHUB_WORKSPACE/out/$mar" | cut -f1), MAR channel sadim-$SADIM_UPDATE_CHANNEL, unsigned."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Installers
+        id: installers
+        # A per-user installer in English and one in Arabic, from the zip
+        # (scripts/make-installers.sh). Each must stay within 10% of Mozilla's
+        # own ESR installer in the same language, plus the measured growth
+        # below.
+        env:
+          PACKAGE: ${{ steps.package.outputs.file }}
+          # Bytes: firefox-153.9.0esr win64 "Firefox Setup 153.9.0esr.exe"
+          # from archive.mozilla.org, en-US and ar, plus 10%. The English
+          # budget is raised by 48,203 bytes (0.05%), from 99,191,963 to
+          # 99,240,166. On 2026-12-11 the main build failed this check: its
+          # package archive was 99,108,504 bytes, and the installer is the
+          # archive plus 131,662 bytes of stub and setup.exe (the difference
+          # on the last green build, 97,871,594 less its 97,739,932 archive),
+          # so about 99,240,166 bytes. The archive had grown by 1,368,572
+          # bytes (1.4%) and gained three files since that green build, when
+          # the crash reporter (patches 0035 to 0037) and SShield's code were
+          # built in. Mozilla's own installer ships the crash reporter too.
+          # No single file was measured. That estimate was 14,322 bytes
+          # short: the first main build after it (run 48899829409, commit
+          # 9e2452d) made a 99,254,488-byte English installer, so the budget
+          # is that measured size, 0.06% above the 10% line. The Arabic
+          # installer stays inside its budget.
+          # Raised by 20,000 bytes (0.02%), to 99,274,488, for SShield's
+          # look-alike warning (pull request 10: two actors, a matcher, a
+          # generated brand list of about 19 KB, strings in two languages).
+          # Its Windows build measured 99,259,738 bytes, 5,250 over the
+          # budget above, so the new one leaves about 14,750 bytes of room.
+          BUDGET_EN_US: 99274488
+          BUDGET_AR: 100395134
+        run: |
+          scripts/make-installers.sh engine "out/$PACKAGE" out > "$RUNNER_TEMP/installers.txt"
+          over=0
+          {
+            echo "### Installers"
+            echo
+            echo "| Installer | Bytes | Budget | |"
+            echo "| --- | --- | --- | --- |"
+            while read -r file bytes; do
+              case "$file" in
+                *.en-US.*) budget=$BUDGET_EN_US ;;
+                *.ar.*) budget=$BUDGET_AR ;;
+                *) echo "unknown installer $file" >&2; exit 1 ;;
+              esac
+              if [ "$bytes" -le "$budget" ]; then
+                verdict=within
+              else
+                verdict="**over**"
+                over=1
+                echo "::error title=Installer over budget::$file is $bytes bytes, $((bytes - budget)) over its budget of $budget." >&2
+              fi
+              echo "| \`$file\` | $bytes | $budget | $verdict |"
+            done < "$RUNNER_TEMP/installers.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "files=$PACKAGE $(cut -d' ' -f1 "$RUNNER_TEMP/installers.txt" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+          if [ "$over" = 1 ]; then echo "error: an installer is over its size budget" >&2; exit 1; fi
+
+      - name: Resources
+        # Disk and memory at the end of the build, for docs/ARCHITECTURE.md
+        # section 11. memory.peak is the job's cgroup, page cache included.
+        if: always()
+        run: |
+          df -h / "$SADIM_SPACE"
+          group="/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)"
+          peak="$(cat "$group/memory.peak" 2>/dev/null || echo unknown)"
+          {
+            echo "### Resources ($RUNNER_KIND)"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| CPUs, memory | $(nproc), $(free -h | awk '/^Mem:/ {print $2}') |"
+            echo "| Free on the build space | $(df -h --output=avail "$SADIM_SPACE" | tail -n 1 | tr -d ' ') |"
+            echo "| Source and object directory | $(du -sh engine 2>/dev/null | cut -f1) |"
+            echo "| Toolchains | $(du -sh "$MOZBUILD_STATE_PATH" 2>/dev/null | cut -f1) |"
+            echo "| sccache | $(du -sh "$SADIM_SPACE/.cache/sccache" 2>/dev/null | cut -f1) |"
+            echo "| Peak memory of the job's cgroup (bytes) | $peak |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Crash report symbols
+        # Dev, beta and release builds only (SADIM_SYMBOLS): Breakpad symbols
+        # for every binary, which release.yml attaches to the release so the
+        # daily crash summary can name functions (crash-summary.yml). The
+        # device never gets them and sends none.
+        id: symbols
+        if: env.SADIM_SYMBOLS == '1'
+        working-directory: engine
+        run: |
+          ./mach buildsymbols
+          zip="$(ls obj-sadim/dist/*.crashreporter-symbols.zip)"
+          cp "$zip" "$GITHUB_WORKSPACE/out/"
+          echo "file=$(basename "$zip")" >> "$GITHUB_OUTPUT"
+          echo "Symbols: \`$(basename "$zip")\`, $(du -h "$zip" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Key for the handoff
+        id: handoff
+        run: echo "key=sadim-win64-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+
+      - name: Hand the zip and installers to the publish job
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: out
+          key: ${{ steps.handoff.outputs.key }}
+
+  publish:
+    needs: build
+    # Only this repository's branches get a draft release: a pull request from
+    # a fork never receives a token that can write. Beta and release builds go
+    # to release.yml's signing job instead of a test draft.
+    if: (inputs.channel || 'test') == 'test' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    uses: ./.github/workflows/publish-draft.yml
+    permissions:
+      contents: write
+      pull-requests: read
+    with:
+      cache-key: ${{ needs.build.outputs.cache-key }}
+      files: ${{ needs.build.outputs.files }}

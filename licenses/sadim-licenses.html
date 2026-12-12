@@ -1,0 +1,191 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/.  -->
+
+<!-- Sadim's additions to about:license. scripts/apply.sh copies this file to
+   - toolkit/content/sadim-licenses.html and the notices it includes to
+   - toolkit/content/sadim-licenses/; patches/0162-sadim-licenses.patch
+   - includes it in license.html, so about:license lists it and the texts
+   - are packaged with the page. A line that starts with a hash would be read
+   - as a preprocessor directive, so none may. tests/security AboutLicense checks this. -->
+
+    <hr>
+
+    <h1><a id="sadim-additions"></a>Sadim additions</h1>
+
+    <p>Sadim adds the following to Firefox. Each is credited here with its
+    licence, and the notices that a licence asks to travel with every copy are
+    reproduced in full. The list of what Sadim adds is kept in
+    <code>docs/DEPENDENCIES.md</code> and <code>docs/ICON-LICENSES.md</code>
+    in <a href="https://github.com/SaqrCorp/SadimBrowser">Sadim's source</a>.</p>
+
+    <ul>
+      <li><a href="about:license#sadim-saqr-icons">Saqr Icons</a> (CC BY 4.0)</li>
+      <li><a href="about:license#sadim-lucide">Lucide and Feather</a> (ISC and MIT)</li>
+      <li><a href="about:license#sadim-fonts">Sora and IBM Plex Sans Arabic</a> (SIL Open Font License 1.1)</li>
+      <li><a href="about:license#sadim-wireproxy">wireproxy and its Go modules</a> (ISC and others)</li>
+      <li><a href="about:license#sadim-tor">The Tor bundle</a></li>
+      <li><a href="about:license#sadim-adhan">adhan</a> (MIT)</li>
+      <li><a href="about:license#sadim-geonames">GeoNames</a> (CC BY 4.0)</li>
+      <li><a href="about:license#sadim-shield-lists">SShield's filter lists</a></li>
+    </ul>
+
+    <h2><a id="sadim-saqr-icons"></a>Saqr Icons</h2>
+
+    <p>Icons provided by Saqr Icons (<a href="https://icons.sqr.workers.dev/">https://icons.sqr.workers.dev/</a>),
+    based on Lucide (<a href="https://lucide.dev/">https://lucide.dev/</a>).
+    Licensed under CC BY 4.0 and ISC. Saqr Tech's changes to the artwork are
+    licensed under
+    <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>;
+    the changes are a 1.75 stroke, square line caps and mitred joins. Saqr
+    Icons' notice, then the licence text:</p>
+
+    <pre>
+#include sadim-licenses/NOTICE
+    </pre>
+    <hr>
+    <pre>
+#include sadim-licenses/LICENSE-CC-BY-4.0
+    </pre>
+
+    <h2><a id="sadim-lucide"></a>Lucide and Feather</h2>
+
+    <p>The icon artwork is a restyled derivative of Lucide
+    (<a href="https://lucide.dev/">https://lucide.dev/</a>), under the ISC
+    License. Some Lucide icons derive from Feather
+    (<a href="https://feathericons.com/">https://feathericons.com/</a>), under
+    the MIT License. Both notices:</p>
+
+    <pre>
+#include sadim-licenses/LICENSE-LUCIDE
+    </pre>
+
+    <h2><a id="sadim-fonts"></a>Sora and IBM Plex Sans Arabic</h2>
+
+    <p>Sora (copyright 2019 The Sora Project Authors,
+    <a href="https://github.com/sora-xor/sora-font">https://github.com/sora-xor/sora-font</a>) and
+    IBM Plex Sans Arabic (copyright 2017 IBM Corp., with Reserved Font Name
+    "Plex", <a href="https://github.com/IBM/plex">https://github.com/IBM/plex</a>)
+    are licensed under the SIL Open Font License, Version 1.1.</p>
+
+    <pre>
+#include sadim-licenses/Sora-OFL.txt
+    </pre>
+    <hr>
+    <pre>
+#include sadim-licenses/IBMPlexSansArabic-OFL.txt
+    </pre>
+
+    <h2><a id="sadim-wireproxy"></a>wireproxy and its Go modules</h2>
+
+    <p>Sadim's VPN runs the user's WireGuard file through wireproxy
+    (<a href="https://github.com/windtf/wireproxy">https://github.com/windtf/wireproxy</a>),
+    shipped next to the browser as <code>sadim-wireproxy</code>, under the ISC
+    License:</p>
+
+    <pre>
+Copyright (c) 2026 Tsz Fung Wong &lt;im@windtfw.com&gt;
+
+Permission to use, copy, modify, and distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+    </pre>
+
+    <p>wireproxy is written in Go and has its Go modules compiled in:
+    wireguard-go, gVisor, golang.org/x and go-socks5. Each is under its own
+    licence, named in wireproxy's <code>go.mod</code> and in the module's own
+    repository.</p>
+
+    <h2><a id="sadim-tor"></a>The Tor bundle</h2>
+
+    <p>The Private window with Tor runs the Tor Project's expert bundle from
+    Tor Browser, unchanged: tor (<a href="https://www.torproject.org/">https://www.torproject.org/</a>),
+    lyrebird with the Snowflake code inside it, OpenSSL and libevent. Their
+    licences are BSD-3-Clause for tor's source (this build also reports being covered by the
+    GNU General Public License), BSD-2-Clause and BSD-3-Clause for lyrebird,
+    Apache-2.0 for OpenSSL and BSD-3-Clause for libevent. The bundle's own licence
+    texts are installed with it, in the <code>docs</code> folder of its
+    <code>tor</code> folder inside Sadim's install.</p>
+
+    <h2><a id="sadim-adhan"></a>adhan</h2>
+
+    <p>The new tab computes prayer times with adhan
+    (<a href="https://github.com/batoulapps/adhan-js">https://github.com/batoulapps/adhan-js</a>),
+    unchanged, under the MIT License:</p>
+
+    <pre>
+#include sadim-licenses/adhan-LICENSE.txt
+    </pre>
+
+    <h2><a id="sadim-geonames"></a>GeoNames</h2>
+
+    <p>The new tab's city picker uses data from GeoNames
+    (<a href="https://www.geonames.org/">https://www.geonames.org/</a>): the
+    cities15000 and alternate names files, reduced to capitals and places of
+    100,000 people or more. GeoNames data is licensed under
+    <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>
+    (full text above, under Saqr Icons). Sadim changed the data by selecting
+    and reformatting it.</p>
+
+    <h2><a id="sadim-shield-lists"></a>SShield's filter lists</h2>
+
+    <p>SShield, Sadim's content blocker, downloads these lists as signed
+    bundles. The lists are data, never compiled into Sadim. Each stays under
+    its own licence; the lists are not changed beyond being combined into a
+    bundle, except the dangerous-site lists (the two Phishing.Database lists
+    and SShield's own crawler list), which are cleaned and shortened as
+    docs/SHIELD.md section 12.2 describes.</p>
+
+    <ul>
+      <li>EasyList: <a href="https://easylist.to/">https://easylist.to/</a>. Licence: GPL-3.0-or-later (dual licensed with CC BY-SA 3.0)
+          (<a href="https://easylist.to/pages/licence.html">licence terms</a>).</li>
+      <li>EasyPrivacy: <a href="https://easylist.to/">https://easylist.to/</a>. Licence: GPL-3.0-or-later (dual licensed with CC BY-SA 3.0)
+          (<a href="https://easylist.to/pages/licence.html">licence terms</a>).</li>
+      <li>Liste AR: <a href="https://github.com/easylist/listear">https://github.com/easylist/listear</a>. Licence: CC BY-SA 3.0
+          (<a href="https://creativecommons.org/licenses/by-sa/3.0/">licence terms</a>).</li>
+      <li>uAssets filters: <a href="https://github.com/uBlockOrigin/uAssets">https://github.com/uBlockOrigin/uAssets</a>. Licence: GPL-3.0
+          (<a href="https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE">licence terms</a>).</li>
+      <li>uAssets privacy: <a href="https://github.com/uBlockOrigin/uAssets">https://github.com/uBlockOrigin/uAssets</a>. Licence: GPL-3.0
+          (<a href="https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE">licence terms</a>).</li>
+      <li>uAssets badware risks: <a href="https://github.com/uBlockOrigin/uAssets">https://github.com/uBlockOrigin/uAssets</a>. Licence: GPL-3.0
+          (<a href="https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE">licence terms</a>).</li>
+      <li>uAssets resource abuse: <a href="https://github.com/uBlockOrigin/uAssets">https://github.com/uBlockOrigin/uAssets</a>. Licence: GPL-3.0
+          (<a href="https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE">licence terms</a>).</li>
+      <li>uAssets unbreak: <a href="https://github.com/uBlockOrigin/uAssets">https://github.com/uBlockOrigin/uAssets</a>. Licence: GPL-3.0
+          (<a href="https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE">licence terms</a>).</li>
+      <li>uAssets quick fixes: <a href="https://github.com/uBlockOrigin/uAssets">https://github.com/uBlockOrigin/uAssets</a>. Licence: GPL-3.0
+          (<a href="https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE">licence terms</a>).</li>
+      <li>uAssets cookie notices: <a href="https://github.com/uBlockOrigin/uAssets">https://github.com/uBlockOrigin/uAssets</a>. Licence: GPL-3.0
+          (<a href="https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE">licence terms</a>).</li>
+      <li>uAssets other annoyances: <a href="https://github.com/uBlockOrigin/uAssets">https://github.com/uBlockOrigin/uAssets</a>. Licence: GPL-3.0
+          (<a href="https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE">licence terms</a>).</li>
+      <li>Phishing.Database domains: <a href="https://github.com/Phishing-Database/Phishing.Database">https://github.com/Phishing-Database/Phishing.Database</a>. Licence: MIT
+          (<a href="https://github.com/Phishing-Database/Phishing.Database/blob/master/LICENSE">licence terms</a>).</li>
+      <li>Phishing.Database links: <a href="https://github.com/Phishing-Database/Phishing.Database">https://github.com/Phishing-Database/Phishing.Database</a>. Licence: MIT
+          (<a href="https://github.com/Phishing-Database/Phishing.Database/blob/master/LICENSE">licence terms</a>).</li>
+      <li>SShield crawler: <a href="https://github.com/SaqrCorp/SadimBrowser/tree/main/shield/crawler-worker">https://github.com/SaqrCorp/SadimBrowser/tree/main/shield/crawler-worker</a>. Licence: MPL-2.0
+          (<a href="https://github.com/SaqrCorp/SadimBrowser/blob/main/LICENSE">licence terms</a>).</li>
+      <li>uBlock Origin's resources (stand-in files and scriptlets):
+          <a href="https://github.com/gorhill/uBlock">https://github.com/gorhill/uBlock</a>.
+          Licence: GPL-3.0
+          (<a href="https://github.com/gorhill/uBlock/blob/master/LICENSE.txt">licence terms</a>).</li>
+    </ul>
+
+    <p>Phishing.Database's licence notice:</p>
+
+    <pre>MIT License.
+Copyright (c) 2018-2025 Mitchell Krog - github.com/mitchellkrogza
+Copyright (c) 2018-2025 Nissar Chababy - github.com/funilrys
+Copyright (c) 2018-2025 Phishing.Database Contributors - github.com/Phishing-Database
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the &quot;Software&quot;), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
+

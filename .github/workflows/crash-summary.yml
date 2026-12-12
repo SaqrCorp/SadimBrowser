@@ -1,0 +1,116 @@
+name: Crash summary
+
+# Once a day: reads yesterday's crash summary counts from the Worker
+# (/crash/aggregate, behind the CRASH_READ_TOKEN secret), names the functions
+# from the crash report symbols on each release, and commits the public record
+# crashes/YYYY-MM-DD.json to the crash-data branch [CONFIRM]
+# (scripts/crash-summary.py; docs/RELEASE_ENGINEERING.md, Crash reports).
+# Off until the owner sets the repository variable CRASH_SUMMARY_ENABLED to
+# true and adds the CRASH_READ_TOKEN secret, the same value as the Worker's.
+# Run it by hand for another day: Actions, Crash summary, Run workflow.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Day to summarise, YYYY-MM-DD (default: yesterday, UTC)"
+        type: string
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: crash-summary
+  cancel-in-progress: false
+
+jobs:
+  summary:
+    if: vars.CRASH_SUMMARY_ENABLED == 'true'
+    name: Summarise
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Day
+        env:
+          DAY: ${{ inputs.day }}
+        run: |
+          day="${DAY:-$(date -u -d yesterday +%Y-%m-%d)}"
+          if ! [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::Day must be YYYY-MM-DD; got '$day'."
+            exit 1
+          fi
+          echo "DAY=$day" >> "$GITHUB_ENV"
+
+      - name: Counts from the Worker
+        env:
+          TOKEN: ${{ secrets.CRASH_READ_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error title=No token::Set the CRASH_READ_TOKEN secret to the Worker's value (docs/DEPLOYMENT.md, Crash summaries)."
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer $TOKEN" \
+            "https://sadimbrowser.sqr.workers.dev/crash/aggregate?day=$DAY" -o "$RUNNER_TEMP/counts.json"
+          echo "Rows: $(jq '.rows | length' "$RUNNER_TEMP/counts.json")"
+
+      - name: Symbols
+        # Each release carries its builds' symbols (release.yml). The rolling
+        # dev prerelease has only the newest dev build's; older dev frames
+        # stay unnamed.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/symbols"
+          python3 scripts/crash-summary.py tags --input "$RUNNER_TEMP/counts.json" | while read -r tag; do
+            gh release download "$tag" --pattern '*.crashreporter-symbols.zip' --dir "$RUNNER_TEMP/symbols" --clobber \
+              || echo "::warning::No symbols on release $tag; its frames stay unnamed."
+          done
+          ls -la "$RUNNER_TEMP/symbols"
+
+      - name: Summarise
+        run: |
+          python3 scripts/crash-summary.py summarise --input "$RUNNER_TEMP/counts.json" \
+            --symbols "$RUNNER_TEMP/symbols" --output "$RUNNER_TEMP/out/crashes/$DAY.json"
+          {
+            echo "### Crash summary $DAY"
+            echo
+            echo '```json'
+            head -c 20000 "$RUNNER_TEMP/out/crashes/$DAY.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit to crash-data
+        # Only the public record is committed: signature, version, channel,
+        # system and count. The frames and build IDs stay in D1.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/crash-data"
+          url="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code --heads "$url" crash-data >/dev/null; then
+            git clone --quiet --depth 1 --branch crash-data "$url" "$dir"
+          else
+            git init --quiet "$dir"
+            git -C "$dir" checkout --quiet --orphan crash-data
+            git -C "$dir" remote add origin "$url"
+          fi
+          mkdir -p "$dir/crashes"
+          cp "$RUNNER_TEMP/out/crashes/$DAY.json" "$dir/crashes/"
+          cd "$dir"
+          git add crashes
+          if git diff --cached --quiet; then
+            echo "No change for $DAY."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Crash summary for $DAY"
+          git push --quiet origin crash-data

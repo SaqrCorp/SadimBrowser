@@ -1,0 +1,37 @@
+--- a/toolkit/components/mozintl/mozIntl.sys.mjs
++++ b/toolkit/components/mozintl/mozIntl.sys.mjs
+@@ -1070,7 +1070,15 @@
+       class MozDateTimeFormat extends DateTimeFormat {
+         constructor(locales, options, ...args) {
+           let resolvedLocales = DateTimeFormat.supportedLocalesOf(locales);
+-          if (options) {
++          if (Services.prefs.getBoolPref("sadim.regional.hijri.enabled", false)) {
++            // Sadim: the Hijri calendar (Umm al-Qura) for every date Firefox
++            // formats here. The OS date pattern is Gregorian, so it is not used.
++            options = {
++              calendar: "islamic-umalqura",
++              ...options,
++              pattern: undefined,
++            };
++          } else if (options) {
+             if (!locales && (options.dateStyle || options.timeStyle)) {
+               options.pattern = osPrefs.getDateTimePattern(
+                 getDateTimePatternStyle(options.dateStyle),
+--- a/toolkit/mozapps/downloads/DownloadUtils.sys.mjs
++++ b/toolkit/mozapps/downloads/DownloadUtils.sys.mjs
+@@ -360,11 +360,12 @@
+         weekday: "long",
+       });
+     } else {
+-      // Show month/day
+-      dateTimeCompact = aDate.toLocaleString(undefined, {
++      // Show month/day. Sadim: through mozIntl, so it follows the Hijri
++      // dates setting like the full date below.
++      dateTimeCompact = new Services.intl.DateTimeFormat(undefined, {
+         month: "long",
+         day: "numeric",
+-      });
++      }).format(aDate);
+     }
+ 
+     const dtOptions = { dateStyle: "long", timeStyle: "short" };

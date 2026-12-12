@@ -1,0 +1,44 @@
+name: SShield crawler feed
+
+# Finds hosts for the crawler Worker to visit and sends them to its queue
+# (docs/SHIELD-DETECTION.md section 10.4). A free Worker has 10 ms of CPU a
+# run, too little to read certificates, so this job does the reading: the
+# newest entries of a few Certificate Transparency logs (names that look like a
+# protected brand) and Phishing.Database's new hosts. It visits no site, signs
+# nothing and writes nothing to the repository.
+#
+# Off until the owner sets the repository variable SHIELD_CRAWLER_ENABLED to
+# true and adds SHIELD_CRAWLER_TOKEN to the `shield` environment. A scheduled
+# workflow in a public repository is paused after 60 days without repository
+# activity (GitHub's documentation).
+on:
+  schedule:
+    - cron: "37 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: shield-crawler-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    if: vars.SHIELD_CRAWLER_ENABLED == 'true'
+    name: Push candidates to the Worker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: shield
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Find and push
+        env:
+          SHIELD_CRAWLER_TOKEN: ${{ secrets.SHIELD_CRAWLER_TOKEN }}
+        run: node shield/crawler-worker/tools/feed.mjs

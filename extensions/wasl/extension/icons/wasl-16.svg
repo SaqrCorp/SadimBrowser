@@ -1,0 +1,17 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- The Wasl mark at 16 px, for the sidebar's Wasl entries: the shape copied from SaqrCorp/Wasl
+     apps/web/src/components/WaslMark.tsx (BUBBLE, EYES), never redrawn, in one colour. Firefox draws it in the
+     sidebar's icon colour (context-fill), as it draws the icons beside it; at 16 px the two golds read as two
+     squares. The gold mark at full size is extensions/wasl/extension/icons/wasl.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 90 52" width="16" height="16" fill="context-fill" fill-opacity="context-fill-opacity">
+  <defs>
+    <clipPath id="bubble">
+      <path d="M13.115 1A1 1 0 0 1 14.115 0H86.4A1 1 0 0 1 87.4 1V48.6A1 1 0 0 1 86.4 49.6H1.173C.161 49.6-.211 48.27.654 47.745L12.634 40.468C12.933 40.287 13.115 39.963 13.115 39.613Z"/>
+    </clipPath>
+  </defs>
+  <path fill="none" stroke="context-fill" stroke-opacity="context-fill-opacity" stroke-width="6.4" clip-path="url(#bubble)" d="M13.115 1A1 1 0 0 1 14.115 0H86.4A1 1 0 0 1 87.4 1V48.6A1 1 0 0 1 86.4 49.6H1.173C.161 49.6-.211 48.27.654 47.745L12.634 40.468C12.933 40.287 13.115 39.963 13.115 39.613Z"/>
+  <rect x="32.1" y="9.7" width="10.8" height="24.2" rx="2.2"/>
+  <rect x="67.8" y="9.7" width="10.8" height="24.2" rx="2.2"/>
+</svg>

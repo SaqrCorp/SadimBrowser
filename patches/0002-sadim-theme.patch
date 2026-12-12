@@ -1,0 +1,54 @@
+--- a/toolkit/themes/shared/design-system/dist/tokens-brand.css
++++ b/toolkit/themes/shared/design-system/dist/tokens-brand.css
+@@ -6,6 +6,8 @@
+  * and run `mach buildtokens` to see your changes. */
+ 
+ @import url("chrome://global/skin/design-system/tokens-shared.css");
++@import url("chrome://global/skin/sadim/tokens.css");
++@import url("chrome://global/skin/sadim/content.css");
+ 
+ @layer tokens-foundation-brand {
+   :root,
+--- a/toolkit/themes/shared/design-system/dist/tokens-platform.css
++++ b/toolkit/themes/shared/design-system/dist/tokens-platform.css
+@@ -6,6 +6,7 @@
+  * and run `mach buildtokens` to see your changes. */
+ 
+ @import url("chrome://global/skin/design-system/tokens-shared.css");
++@import url("chrome://global/skin/sadim/tokens.css");
+ 
+ @layer tokens-foundation {
+   :root,
+--- a/browser/themes/shared/browser-shared.css
++++ b/browser/themes/shared/browser-shared.css
+@@ -34,6 +34,7 @@
+ @import url("chrome://browser/skin/customizableui/customizeMode.css");
+ @import url("chrome://browser/skin/UITour.css");
+ @import url("chrome://browser/skin/formautofill-notification.css");
++@import url("chrome://browser/skin/sadim/browser.css");
+ 
+ :root,
+ body {
+--- a/toolkit/themes/shared/desktop-jar.inc.mn
++++ b/toolkit/themes/shared/desktop-jar.inc.mn
+@@ -35,6 +35,9 @@
+   skin/classic/global/design-system/tokens-brand.css       (../../shared/design-system/dist/tokens-brand.css)
+   skin/classic/global/design-system/tokens-platform.css    (../../shared/design-system/dist/tokens-platform.css)
+   skin/classic/global/design-system/tokens-shared.css      (../../shared/design-system/dist/tokens-shared.css)
++  skin/classic/global/sadim/tokens.css                     (../../shared/sadim/tokens.css)
++  skin/classic/global/sadim/content.css                    (../../shared/sadim/content.css)
++  skin/classic/global/sadim/fonts/IBMPlexSansArabic-OFL.txt    (../../shared/sadim/fonts/IBMPlexSansArabic-OFL.txt)
+   skin/classic/global/error-pages.css                      (../../shared/error-pages.css)
+   skin/classic/global/findbar.css                          (../../shared/findbar.css)
+   skin/classic/global/global-shared.css                    (../../shared/global-shared.css)
+--- a/browser/themes/shared/jar.inc.mn
++++ b/browser/themes/shared/jar.inc.mn
+@@ -27,6 +27,8 @@
+   skin/classic/browser/sanitizeDialog_v2.css                   (../shared/sanitizeDialog_v2.css)
+   skin/classic/browser/setDesktopBackground.css                (../shared/setDesktopBackground.css)
+   skin/classic/browser/sidebar.css                             (../shared/sidebar.css)
++  skin/classic/browser/sadim/browser.css                       (../shared/sadim/browser.css)
++  skin/classic/browser/sadim/wasl.svg                          (../shared/sadim/wasl.svg)
+   skin/classic/browser/smartbar.css                            (../shared/smartbar.css)
+   skin/classic/browser/toolbarbuttons.css                      (../shared/toolbarbuttons.css)
+   skin/classic/browser/toolbarbutton-icons.css                 (../shared/toolbarbutton-icons.css)

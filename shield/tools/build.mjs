@@ -1,0 +1,287 @@
+#!/usr/bin/env node
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// Build an unsigned SShield bundle from downloaded lists
+// (docs/SHIELD.md section 6). Node only; no packages.
+//
+//   node shield/tools/build.mjs --lists <dir> --out <dir>
+//       [--sources shield/sources.json] [--canaries shield/canaries.json]
+//       [--previous <dir>] [--resources <file>] [--serial <n>]
+//       [--days <n>] [--rollout <percent>] [--allowlist shield/allowlist.txt]
+//
+// <lists>/<id>.txt holds each list of sources.json (shield/tools/fetch.mjs
+// writes them). The output folder gets files/<sha256>.txt for every list, the
+// resources file if given, and manifest.payload.json, which
+// shield/tools/sign.mjs signs. --previous is the last published output
+// folder: the change counts and the drop guard compare against it, and the
+// serial goes up by one from it.
+//
+// Sources of category "dangerous" are cleaned first by
+// shield/tools/dangerous.mjs against the allowlist; each such list's entry
+// in the manifest says how many lines it dropped and why, and the build
+// prints the same counts (docs/SHIELD.md section 12).
+//
+// It refuses a bundle Sadim would refuse: a list that lost more than 30% of
+// its rules, a file over the size limits, a malformed manifest. It also refuses
+// a list whose URL is on abuse.ch or OpenPhish (docs/SHIELD.md section 4.3).
+
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  FORMAT,
+  LIMITS,
+  parseManifest,
+  shrunkLists,
+} from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+import { cleanDangerous, parseAllowlist } from "./dangerous.mjs";
+import { refusedHost } from "./fetch.mjs";
+
+const DAY = 86400e3;
+
+/**
+ * Throw when a list URL is on a host Sadim does not use (the list is in
+ * REFUSED_HOSTS of fetch.mjs: abuse.ch, openphish.com and Google Safe
+ * Browsing's host, each with its subdomains).
+ *
+ * @param {string} id The list's id, for the message.
+ * @param {string} url The list's URL.
+ */
+export function refuseListUrl(id, url) {
+  const refused = refusedHost(url);
+  if (refused) {
+    throw new Error(`list ${id}: ${new URL(url).hostname} is not allowed (${refused}, docs/SHIELD.md section 4.3)`);
+  }
+}
+
+/** A list's rules: its lines without comments, blank lines or headers. */
+export function ruleLines(text) {
+  const rules = new Set();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("!") || line.startsWith("[")) {
+      continue;
+    }
+    // Hosts-file comments; cosmetic rules start with ## or #@# and stay.
+    if (/^#(?![#@?$%])/.test(line)) {
+      continue;
+    }
+    rules.add(line);
+  }
+  return rules;
+}
+
+/** The site a rule names, for the update log, or null. */
+export function ruleDomain(rule) {
+  let m = /^@?@?\|\|([a-z0-9.-]+\.[a-z]{2,})[\^/$]/i.exec(rule);
+  if (m) {
+    return m[1].toLowerCase();
+  }
+  m = /^([a-z0-9.-]+\.[a-z]{2,})(?:,[^#]*)?#[@?$%]?#/i.exec(rule);
+  if (m) {
+    return m[1].toLowerCase();
+  }
+  m = /^(?:(?:0\.0\.0\.0|127\.0\.0\.1)\s+)?([a-z0-9_.-]+\.[a-z]{2,})$/i.exec(rule);
+  return m ? m[1].toLowerCase() : null;
+}
+
+/**
+ * What changed in one list: rule counts, and the sites the new rules name
+ * most often.
+ */
+export function diffRules(before, after, maxDomains = 10) {
+  let removed = 0;
+  for (const rule of before) {
+    if (!after.has(rule)) {
+      removed++;
+    }
+  }
+  let added = 0;
+  const domains = new Map();
+  for (const rule of after) {
+    if (!before.has(rule)) {
+      added++;
+      const domain = ruleDomain(rule);
+      if (domain) {
+        domains.set(domain, (domains.get(domain) ?? 0) + 1);
+      }
+    }
+  }
+  const top = [...domains].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return { added, removed, domains: top.slice(0, maxDomains).map(([d]) => d) };
+}
+
+const sha256 = data => createHash("sha256").update(data).digest("hex");
+
+/**
+ * Make the manifest payload. Pure apart from the inputs given.
+ *
+ * @param {object} o
+ * @param {object[]} o.sources Entries of sources.json.
+ * @param {Map<string, string>} o.texts List id to its text.
+ * @param {object|null} o.previous {manifest, texts: Map} of the last bundle.
+ * @param {string|null} o.resources The resources file's text.
+ * @param {object} o.canaries {block: [], allow: []}
+ * @param {object} o.allowlist parseAllowlist's result, for dangerous sources.
+ * @param {number} o.now
+ * @returns {{manifest: object, files: Map<string, string>}} files: sha256 to text.
+ */
+export function buildManifest({
+  sources,
+  texts,
+  previous = null,
+  resources = null,
+  canaries,
+  now = Date.now(),
+  serial,
+  days = 30,
+  rollout,
+  allowlist = { whole: new Set(), shared: new Set(), above: new Set() },
+}) {
+  const files = new Map();
+  const lists = [];
+  const changes = [];
+  const cleaned = cleanDangerous(
+    sources.filter(s => s.category == "dangerous"),
+    texts,
+    allowlist
+  );
+  for (const source of sources) {
+    if (source.url) {
+      refuseListUrl(source.id, source.url);
+    }
+    const text = cleaned.get(source.id)?.text ?? texts.get(source.id);
+    if (text === undefined) {
+      throw new Error(`list ${source.id} was not downloaded`);
+    }
+    const bytes = Buffer.byteLength(text);
+    const limit = source.category == "dangerous" ? LIMITS.dangerousListBytes : LIMITS.listBytes;
+    if (bytes > limit) {
+      throw new Error(`list ${source.id} is over ${limit} bytes`);
+    }
+    const hash = sha256(text);
+    const rules = ruleLines(text);
+    // An optional source (the crawler's list) that is empty this time, because
+    // it could not be read or has nothing yet, is left out of the bundle:
+    // the browser refuses a list with no rules.
+    if (source.optional && !rules.size) {
+      continue;
+    }
+    files.set(hash, text);
+    lists.push({
+      id: source.id,
+      title: source.title,
+      category: source.category,
+      trusted: source.trusted === true,
+      path: `files/${hash}.txt`,
+      sha256: hash,
+      bytes,
+      rules: rules.size,
+      licence: source.licence,
+      licenceUrl: source.licenceUrl,
+      source: source.source,
+      ...(source.upstreamVersion ? { upstreamVersion: source.upstreamVersion } : {}),
+      ...(cleaned.has(source.id) ? { dropped: cleaned.get(source.id).dropped } : {}),
+    });
+    const before = previous?.texts.get(source.id);
+    if (before !== undefined) {
+      changes.push({ list: source.id, ...diffRules(ruleLines(before), rules) });
+    } else {
+      changes.push({ list: source.id, added: rules.size, removed: 0, domains: [] });
+    }
+  }
+  const manifest = {
+    format: FORMAT,
+    serial: serial ?? (previous ? previous.manifest.serial + 1 : 1),
+    issued: new Date(now).toISOString(),
+    expires: new Date(now + days * DAY).toISOString(),
+    lists,
+    changes,
+    canaries,
+  };
+  if (rollout !== undefined) {
+    manifest.rollout = rollout;
+  }
+  if (resources !== null) {
+    const hash = sha256(resources);
+    files.set(hash, resources);
+    manifest.resources = {
+      path: `files/${hash}.json`,
+      sha256: hash,
+      bytes: Buffer.byteLength(resources),
+    };
+  }
+  parseManifest(manifest, { now });
+  const shrunk = shrunkLists(previous?.manifest, manifest);
+  if (shrunk.length) {
+    throw new Error(`lost more than ${LIMITS.maxRuleDrop * 100}% of their rules: ${shrunk.join(", ")}`);
+  }
+  return { manifest, files };
+}
+
+function args(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    if (!argv[i].startsWith("--") || argv[i + 1] === undefined) {
+      throw new Error(`bad argument ${argv[i]}`);
+    }
+    out[argv[i].slice(2)] = argv[i + 1];
+  }
+  return out;
+}
+
+function readPrevious(dir) {
+  const manifest = JSON.parse(readFileSync(join(dir, "manifest.payload.json"), "utf8"));
+  const texts = new Map();
+  for (const list of manifest.lists) {
+    texts.set(list.id, readFileSync(join(dir, list.path), "utf8"));
+  }
+  return { manifest, texts };
+}
+
+function main(argv) {
+  const a = args(argv);
+  if (!a.lists || !a.out) {
+    throw new Error("--lists <dir> --out <dir> are required");
+  }
+  const sources = JSON.parse(readFileSync(a.sources ?? "shield/sources.json", "utf8")).lists;
+  const texts = new Map(sources.map(s => [s.id, readFileSync(join(a.lists, `${s.id}.txt`), "utf8")]));
+  const { manifest, files } = buildManifest({
+    sources,
+    texts,
+    previous: a.previous ? readPrevious(a.previous) : null,
+    resources: a.resources ? readFileSync(a.resources, "utf8") : null,
+    canaries: JSON.parse(readFileSync(a.canaries ?? "shield/canaries.json", "utf8")),
+    serial: a.serial ? Number(a.serial) : undefined,
+    days: a.days ? Number(a.days) : 30,
+    rollout: a.rollout ? Number(a.rollout) : undefined,
+    allowlist: parseAllowlist(readFileSync(a.allowlist ?? "shield/allowlist.txt", "utf8")),
+  });
+  mkdirSync(join(a.out, "files"), { recursive: true });
+  for (const entry of [...manifest.lists, ...(manifest.resources ? [manifest.resources] : [])]) {
+    const path = join(a.out, entry.path);
+    if (!existsSync(path)) {
+      writeFileSync(path, files.get(entry.sha256));
+    }
+  }
+  writeFileSync(join(a.out, "manifest.payload.json"), `${JSON.stringify(manifest, null, 1)}\n`);
+  for (const c of manifest.changes) {
+    console.log(`${c.list}: +${c.added} -${c.removed}`);
+  }
+  for (const list of manifest.lists.filter(l => l.dropped)) {
+    const why = Object.entries(list.dropped).map(([k, v]) => `${k} ${v}`);
+    console.log(`${list.id}: kept ${list.rules}, ${list.bytes} bytes; dropped ${why.join(", ")}`);
+  }
+  console.log(`bundle ${manifest.serial}: ${manifest.lists.length} lists`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  try {
+    main(process.argv.slice(2));
+  } catch (e) {
+    console.error(`error: ${e.message}`);
+    process.exit(1);
+  }
+}

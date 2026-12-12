@@ -1,0 +1,20 @@
+{
+  "comment": "The WireGuard bridge Sadim ships (vpn/SadimVPNBridge.sys.mjs). scripts/apply.sh downloads the archive for the build's platform, checks its sha256 and extracts the one program. To update: read the release notes, download both archives, check them against the release's checksums.txt, then change version, urls and sha256 together.",
+  "project": "https://github.com/windtf/wireproxy",
+  "license": "ISC",
+  "version": "v1.1.3",
+  "platforms": {
+    "linux-x86_64": {
+      "url": "https://github.com/windtf/wireproxy/releases/download/v1.1.3/wireproxy_linux_amd64.tar.gz",
+      "sha256": "e88c1d090740373fc606c1bafd81d9a5eadc642cce5667616e20e9d7a444f51c",
+      "member": "wireproxy",
+      "target": "sadim-wireproxy"
+    },
+    "windows-x86_64": {
+      "url": "https://github.com/windtf/wireproxy/releases/download/v1.1.3/wireproxy_windows_amd64.tar.gz",
+      "sha256": "bce041ea9fe0f8a3351301dcbe29cdf6a523bb25cf9c62f17ebb5699a8051d0f",
+      "member": "wireproxy.exe",
+      "target": "sadim-wireproxy.exe"
+    }
+  }
+}
