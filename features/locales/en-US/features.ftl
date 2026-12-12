@@ -87,3 +87,79 @@ sadim-default-engine-marker = Default
 sadim-default-engine-change = Change default search engine
 # The heading of that list.
 sadim-default-engine-heading = Default search engine
+
+## Settings: Sadim's own section for SShield, and "Built into Sadim", the first
+## card of General: one tile per feature Sadim adds, with its state now
+## (features/sadim-overview.mjs, patches/0185-sadim-settings-pages.patch).
+
+# The section in the Settings rail. SShield is the name of Sadim's blocker.
+sadim-shield-pane-title = SShield
+    .title = SShield
+sadim-shield-pane-header =
+    .heading = SShield
+sadim-overview-group =
+    .label = Built into { -brand-short-name }
+    .description = What { -brand-short-name } adds, and how each is set now. Each opens in one click.
+# Variables:
+#   $state (String): "off", or SShield's level: "standard" or "strict".
+sadim-overview-shield =
+    .label = SShield
+    .description =
+        { $state ->
+            [off] Off
+            [strict] On, strict
+           *[standard] On, standard
+        }
+# Variables:
+#   $state (String): "on" or "off".
+sadim-overview-vpn =
+    .label = VPN
+    .description =
+        { $state ->
+            [on] On
+           *[off] Off. Uses your own WireGuard or proxy
+        }
+sadim-overview-tor =
+    .label = Private window with Tor
+    .description = A new window that reaches sites through Tor
+sadim-overview-wasl =
+    .label = Wasl
+    .description = Open it in the sidebar (Ctrl+Alt+W)
+# Variables:
+#   $engine (String): the name of the default search engine, for example "Nour".
+sadim-overview-search =
+    .label = Search engine
+    .description = { $engine }
+# Variables:
+#   $layout (String): "top" or "sidebar".
+sadim-overview-tabs =
+    .label = Tab layout
+    .description =
+        { $layout ->
+            [sidebar] Tabs in the sidebar
+           *[top] Tabs above the address bar
+        }
+# Variables:
+#   $state (String): "both", "memory", "energy" or "off".
+sadim-overview-savers =
+    .label = Memory and energy savers
+    .description =
+        { $state ->
+            [both] Both on
+            [memory] Memory saver on
+            [energy] Energy saver on
+           *[off] Both off
+        }
+# Variables:
+#   $on (Number): how many of Hijri dates, prayer times and Arabic-Indic digits are on.
+sadim-overview-regional =
+    .label = Regional
+    .description =
+        { $on ->
+            [0] Hijri dates, prayer times, digits: all off
+            [one] One of three on
+           *[other] { $on } of three on
+        }
+sadim-overview-actions =
+    .label = Quick actions
+    .description = Press F2, or type > in the address bar

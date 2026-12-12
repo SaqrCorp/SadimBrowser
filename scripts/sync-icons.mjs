@@ -86,6 +86,9 @@ const ICONS = {
   'browser/themes/shared/identity-block/tracking-protection-disabled.svg': 'shield-off', // tracking protection off for a site
   'browser/themes/shared/identity-block/tracking-protection.svg': 'shield', // Tracking protection
   'browser/themes/shared/migration/progress-mask.svg': 'clock', // Import wizard: the still icon while a resource imports (patches/0145)
+  'browser/themes/shared/preferences/category-accessibility.svg': 'accessibility', // Settings rail: Accessibility
+  'browser/themes/shared/preferences/category-privacy-security.svg': 'lock', // Settings rail: Privacy and security
+  'browser/themes/shared/preferences/category-search.svg': 'search', // Settings rail: Search
   'layout/style/res/close-12.svg': 'x', // Close tab
   'toolkit/themes/shared/extensions/extension.svg': 'puzzle', // Extensions button
   'toolkit/themes/shared/icons/arrow-down.svg': 'arrow-down', // Panel and list arrows
@@ -154,19 +157,23 @@ for (const name of [
   'app-window', // Address bar action: end split view; main menu: New window
   'book-open-text', // Address bar action: reader view
   'bookmark', // Main menu: Bookmarks
-  'calendar-days', // Address bar action: Hijri date settings
+  'calendar-days', // Address bar action: Hijri date settings; Settings, Built into Sadim: Regional
   'circle-question-mark', // Main menu: Help
   'clock', // Main menu: History
   'columns-2', // Address bar action: split view
+  'command', // Settings, Built into Sadim: Quick actions
   'copy-x', // Address bar action: close duplicate tabs
   'download', // Main menu: Downloads
   'flag', // Main menu: Report broken site
+  'gauge', // Settings, Built into Sadim: memory and energy savers
   'globe', // Address bar action: language settings; the Settings Regional group
-  'globe-lock', // Main menu: New Tor window
+  'globe-lock', // Main menu: New Tor window; Settings, Built into Sadim: Tor
   'house', // Address bar action: home settings
   'key-round', // Main menu: Passwords
   'languages', // Address bar action: translate this page; main menu: Translate page
   'layers', // Main menu: Tab groups
+  'layout-panel-top', // Settings rail: Tabs and browsing
+  'network', // Settings rail and Built into Sadim: VPN
   'panel-left', // Address bar actions: tabs in the sidebar; mirrored right to left
   'panel-top', // Address bar action: tabs above the address bar
   'plus', // Main menu: New tab
@@ -178,6 +185,7 @@ for (const name of [
   'search', // Address bar action: search settings; main menu: Find in page
   'settings', // Main menu: Settings
   'shield', // Address bar action: privacy settings
+  'shield-check', // Settings rail and Built into Sadim: SShield
   'shield-half', // Address bar action: new Tor window
   'venetian-mask', // Main menu: New private window
   'wrench', // Main menu: More tools

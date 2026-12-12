@@ -283,7 +283,7 @@ var gSadimShieldPanel = {
       this.update();
     } else if (id == "sadim-shield-settings") {
       this._hidePanel();
-      openPreferences("privacy-sadimShield");
+      openPreferences("sadimShield");
     }
   },
 };

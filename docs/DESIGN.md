@@ -208,6 +208,12 @@ Each section is Firefox's own config, with Firefox's controls (see "Firefox's co
 line is plain: "Sadim is not your default browser." «سديم ليس متصفحك المبدئي.» The default browser question appears
 at most twice, with "always check" unticked.
 
+Since round 3 (`docs/design/REDESIGN.md`, section 9) Settings has Sadim's own shapes: three tones with no outlines,
+the rail in three groups with the chosen section as a solid violet pill, SShield as its own section, and "Built into
+Sadim" at the top of General, a tile per Sadim feature with its state and one click to it. about:addons,
+about:protections, about:logins, about:downloads, about:sadim-tor and the error pages share those tones
+(`theme/toolkit/themes/shared/sadim/pages.css`).
+
 ## Words
 
 From Wasl's `docs/VOICE.md`, plus browser terms:

@@ -164,3 +164,43 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 9. Round 3: Settings and the built-in pages in Sadim's own shapes (2026-12-12)
+
+The owner asked for Settings and the other built-in pages redesigned in Sadim's own style, with Sadim's main features
+in view and one click away. The owner decided Sadim gets its own shapes here, not Firefox's with Sadim's colours.
+
+What changed (`patches/0185-sadim-settings-pages.patch`, `theme/browser/themes/shared/sadim/settings.css`,
+`theme/toolkit/themes/shared/sadim/pages.css`, `features/sadim-overview.mjs`):
+
+| Change | Why | Where |
+| --- | --- | --- |
+| Three tones, as Wasl's panels: the canvas (the rail and the space round the cards), the cards one step lighter, rows and tiles a half step off the card. No outlines; the only lines are hairlines between rows of one list and the control line round a field | Firefox drew a line round every card and box, so a page of twenty settings was twenty frames | `settings.css` |
+| The rail in three groups: everyday (General, Home and startup, Search, Tabs and browsing, Appearance), protection (SShield, Privacy and security, VPN, Passwords and autofill, Permissions and data), the rest (Downloads, Languages, Accessibility). SShield is its own section, out of Privacy | Edge and Chrome group the rail; SShield was a group halfway down Privacy, two scrolls from the rail | `patches/0185` (`preferences.xhtml`, `preferences.js`) |
+| The chosen section is a solid violet pill (`--sadim-accent`) with its words in `--sadim-on-accent`; hover is a step of tone. This supersedes IDENTITY row I21 (the 1 px line round the selection fill) in Settings and about:addons | One solid shape says where you are; the line round a tint was a second mark for one state | `settings.css`, `pages.css`, `docs/design/IDENTITY.md` |
+| "Built into Sadim", the first card of General: nine tiles, each with its state now and one click to it. SShield (on or off, Standard or Strict), VPN, Private window with Tor, Wasl (opens the sidebar; Ctrl+Alt+W), Search engine (the default's name, Nour), Tab layout, Memory and energy savers, Regional (Hijri dates, prayer times, digits), Quick actions (opens F2's list). Tor and Wasl tiles show only where the feature exists | Edge's landing panel of common settings; Opera's Easy setup; the owner's "visible and one click away" | `features/sadim-overview.mjs`, `features/locales/*/features.ftl` |
+| Find in Settings is a 44 px pill on the card tone; a found setting has the steel focus line round its card | The research's first mistake to avoid: a found setting with no marker | `settings.css` |
+| The visual pickers (tab layout, appearance) have no line at rest; the chosen one takes the accent tint and a 2 px accent line, as the first run's tiles | Matches the first run, so the same choice looks the same in both places | `settings.css` |
+| about:addons: Settings' rail and pill, a pill search, cards with no line, a turned-off add-on drawn at full strength (its switch says it is off) | 60% opacity took a turned-off add-on's name under 4.5:1 | `pages.css` |
+| about:protections, about:logins, about:downloads, about:sadim-tor: the same canvas and card tones and 20 px cards | Brave brought History, Bookmarks and Downloads to its Settings design so the pages read as one product | `pages.css` |
+| Error pages (connection, certificate): the error is one card, 24 px round, at most 640 px wide, on the canvas; Firefox's fox illustration is off (`browser.netError.illustration.enabled`) | The fox is Firefox's; a card keeps the error and its buttons together | `pages.css`, `settings/prefs.js` |
+| Two of Firefox's strings on these pages lose their dash: the system theme is "System theme (automatic)" «سمة النظام (تلقائية)», and a download's size, site and time are parted by a middle dot | Sadim's words use no dashes; the dot is what Sadim's other lists use | `l10n/*/browser/browser/appExtensionFields.ftl`, `l10n/*/browser/chrome/browser/downloads/downloads.properties` |
+| Icons: the three Settings icons Sadim draws itself and the new feature icons come from Saqr Icons (`scripts/sync-icons.mjs`, pinned) | Saqr Icons only | `theme/browser/themes/shared/preferences/`, `theme/browser/themes/shared/sadim/icons/` |
+
+The site panel's "SShield settings" and `tests/shield/smoke.py` now open `openPreferences("sadimShield")`; the old
+`privacy-sadimShield` address had no other caller.
+
+Every rule sits under `@media not ((forced-colors) or (prefers-contrast))` and `:not([lwtheme])`, so high contrast and
+user themes keep Firefox's look. Logical properties only, so the pages mirror in Arabic. The round adds no motion of its own: hover
+is a change of tone, and under reduced motion every change is instant.
+
+Sources: `docs/research/settings-pages.md` (40 sources; the ones that shaped this round: Firefox 152's Settings
+redesign [1][2], Edge's grouped rail and landing panel [17], Brave's built-in pages on its Settings tokens [9], the
+macOS search problems [22][25][26], Microsoft's settings guidelines [29][30], NN/g on toggles [32]).
+
+How it was checked: on the Linux build of origin/main with this round's files repacked into its `omni.ja` files,
+English and Arabic, light and dark, each item framed and put on a 2x2 board in the pull request. Each tile was clicked
+and opened its place (SShield's section, the Wasl sidebar, the Tor window, the address bar's quick actions). Contrast in
+`tests/identity` (`SettingsPages`): body and muted text 4.5:1 or more on the canvas, card, row and row hover in both
+schemes; the pill's words 4.5:1 or more on it and the pill 3:1 or more against the canvas; the pages share Settings'
+tones.

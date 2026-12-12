@@ -284,5 +284,56 @@ class NebulaHeader(unittest.TestCase):
         self.assertRegex(css, r"#PanelUI-menu-button \.toolbarbutton-icon \{\s*list-style-image: url\(\"chrome://global/skin/sadim/sadim-mark-auto\.svg\"\)")
 
 
+def pair(path, name):
+    """A light-dark() pair from a sheet; var(--sadim-x) on either side reads that token from tokens.css."""
+    css = (REPO / path).read_text(encoding="utf-8")
+    found = re.search(rf"{name}: light-dark\(([^,]+), ([^)]+\)?)\);", css)
+    if not found:
+        raise AssertionError(f"{name} is not a light-dark() pair in {path}")
+    out = []
+    for scheme, value in enumerate(found.groups()):
+        ref = re.fullmatch(r"var\((--sadim-[a-z-]+)\)", value.strip())
+        out.append(token(ref.group(1))[scheme] if ref else tuple(int(value[i : i + 2], 16) for i in (1, 3, 5)))
+    return tuple(out)
+
+
+class SettingsPages(unittest.TestCase):
+    """Round 3 (owner, 2026-12-12): Settings and the built-in pages in Sadim's own shapes (patches/0185)."""
+
+    SETTINGS = "theme/browser/themes/shared/sadim/settings.css"
+    PAGES = "theme/toolkit/themes/shared/sadim/pages.css"
+
+    def test_text_reads_on_every_tone(self):
+        for name in ("canvas", "card", "row", "row-hover"):
+            ground = pair(self.SETTINGS, f"--sadim-settings-{name}")
+            for scheme, back in enumerate(ground):
+                for ink in ("--sadim-text", "--sadim-text-muted"):
+                    self.assertGreaterEqual(contrast(token(ink)[scheme], back), 4.5, (name, ink, scheme))
+
+    def test_tones_step_apart(self):
+        canvas, card, row = (pair(self.SETTINGS, f"--sadim-settings-{n}") for n in ("canvas", "card", "row"))
+        for scheme in (0, 1):
+            self.assertGreater(contrast(canvas[scheme], card[scheme]), 1.05, scheme)
+            self.assertGreater(contrast(card[scheme], row[scheme]), 1.03, scheme)
+
+    def test_chosen_section_is_a_solid_pill(self):
+        css = (REPO / self.SETTINGS).read_text(encoding="utf-8")
+        self.assertIn("--page-nav-button-background-color-selected: var(--sadim-accent);", css)
+        canvas = pair(self.SETTINGS, "--sadim-settings-canvas")
+        for scheme, (accent, ink) in enumerate(zip(token("--sadim-accent"), token("--sadim-on-accent"))):
+            self.assertGreaterEqual(contrast(ink, accent), 4.5, scheme)
+            self.assertGreaterEqual(contrast(accent, canvas[scheme]), 3, scheme)
+
+    def test_pages_share_the_settings_tones(self):
+        for name in ("canvas", "card", "row", "row-hover", "hairline"):
+            self.assertEqual(pair(self.PAGES, f"--sadim-pages-{name}"), pair(self.SETTINGS, f"--sadim-settings-{name}"))
+
+    def test_sheets_are_linked_by_the_patch(self):
+        added = "\n".join(added_lines(REPO / "patches/0185-sadim-settings-pages.patch"))
+        self.assertIn("chrome://browser/skin/sadim/settings.css", added)
+        self.assertIn("pages.css", added)
+        self.assertIn('id="category-sadim-shield"', added)
+
+
 if __name__ == "__main__":
     unittest.main()

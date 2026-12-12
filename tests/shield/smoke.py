@@ -414,7 +414,7 @@ def run(args):
               and ("bundle", 2) in kinds and ("emergency", 3) in kinds, kinds)
 
         # 9. Settings: the link the panel uses opens the group, drawn in full.
-        chrome(d, "openPreferences('privacy-sadimShield');")
+        chrome(d, "openPreferences('sadimShield');")
         labels = "return (() => {const doc = gBrowser.selectedBrowser.contentDocument;" \
                  "const g = doc?.querySelector('setting-group[groupid=sadimShield]');" \
                  "if (!g || g.hidden) return null;" \

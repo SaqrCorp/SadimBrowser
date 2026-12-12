@@ -100,6 +100,11 @@ deck's tone and joins the toolbar, so the two read as one shape. I6: the address
 with no line at rest, rising to the page's tone with the steel line when focused. The line of I24 remains only round
 the open address list (I25), where it sits on the deck and the raised list.
 
+Round 3 (owner, 2026-12-12; `docs/design/REDESIGN.md`, section 9) replaces I21 in Settings and about:addons: the
+chosen section is a solid violet pill (`--sadim-accent`) with its words in `--sadim-on-accent`, not the selection fill
+inside a 1 px line. The pill stands 3:1 or more against the canvas and its words 4.5:1 or more on it, in both schemes
+(`tests/identity`, `SettingsPages`). Other pages that use `moz-page-nav` keep I21's line from `content.css`.
+
 ## 5. New tab
 
 Owner decisions of 2026-12-11. The new tab and Nour's home (SaqrCorp/NourSearch #49 at f594907) read as one family.

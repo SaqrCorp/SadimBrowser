@@ -560,3 +560,8 @@ pref("sadim.spaces.enabled", true);
 pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 // The containers that are spaces, in order (tabs/SadimSpaces.sys.mjs).
 pref("sadim.spaces.ids", "");
+// Round 3, Settings and built-in pages (docs/design/REDESIGN.md): the error
+// pages show no mascot. Firefox's illustrations are its fox (Kit), which is
+// Mozilla's character, not Sadim's; with them off Firefox centres the text,
+// which theme/toolkit/themes/shared/sadim/pages.css sets on one card.
+pref("browser.netError.illustration.enabled", false);

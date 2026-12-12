@@ -4,3 +4,4 @@
 
 browser.jar:
   content/browser/preferences/config/sadim-regional.mjs  (sadim-regional.mjs)
+  content/browser/preferences/config/sadim-overview.mjs  (sadim-overview.mjs)

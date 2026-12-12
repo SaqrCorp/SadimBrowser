@@ -1,0 +1,265 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Settings (about:preferences) in Sadim's own shapes (owner, 2026-12-12; docs/design/REDESIGN.md, round 3). Linked
+ * last by preferences.xhtml (patches/0185-sadim-settings-pages.patch), so it wins every tie with Firefox's sheets.
+ *
+ * The page is three tones, as Wasl's panels sit on their ground: the canvas (the section rail and the space around
+ * the cards), the cards one step lighter, and the rows inside a card a half step off the card. Nothing is set apart
+ * by an outline: the only lines are the hairlines between rows of one list, and the control line round a field.
+ * The chosen section in the rail is the one solid violet shape on the page. Sadim's own sections open from the top
+ * of General as status tiles ("Built into Sadim", features/sadim-overview.mjs), one click each.
+ *
+ * Everything here sits under the same guard as tokens.css: a user theme and high contrast keep Firefox's look.
+ * Logical properties only, so the page mirrors in Arabic. Motion is colour only, and none with reduced motion.
+ */
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root#preferences-root:not([lwtheme]) {
+    /* The canvas: the header's deck tone on light; on dark a step below the cards */
+    --sadim-settings-canvas: light-dark(var(--sadim-deck), #131319);
+    --sadim-settings-card: light-dark(#ffffff, #1e1e2a);
+    /* A row or tile inside a card, and its hover: a half step of tone, never a line */
+    --sadim-settings-row: light-dark(#f6f5fa, #262634);
+    --sadim-settings-row-hover: light-dark(#eeedf4, #2d2d3c);
+    --sadim-settings-row-active: light-dark(#e6e4ee, #343445);
+    --sadim-settings-hairline: light-dark(#e7e6ee, #2e2e3c);
+
+    --background-color-canvas: var(--sadim-settings-canvas);
+    --card-background-color: var(--sadim-settings-card);
+    --card-border-color: transparent;
+    --card-border: 0 solid transparent;
+    --card-border-radius: 20px;
+    --card-box-shadow: none;
+    --card-box-shadow-hover: none;
+    --card-padding-inline: 20px;
+    --card-padding-block: 18px;
+    /* The content column: wide enough for a row and its control on one line, centred in the space beside the rail */
+    --page-main-content-width: 720px;
+    --page-space-block-start: 32px;
+    --sadim-settings-column: 720px;
+
+    background-color: var(--sadim-settings-canvas);
+  }
+
+  :root#preferences-root:not([lwtheme]) body {
+    background-color: var(--sadim-settings-canvas);
+  }
+
+  /* The content column, centred beside the rail, at most 720 px; Firefox pins it 600 px wide to the rail's edge */
+  :root#preferences-root:not([lwtheme]) .main-content {
+    align-items: center;
+    padding-block-start: 0;
+  }
+  :root#preferences-root:not([lwtheme]) .pane-container {
+    inline-size: min(100%, var(--sadim-settings-column));
+    margin-inline-start: 0;
+  }
+
+  /*
+   * The section rail: no line beside it, no logo tile. Each section is a row of 40 px with its Saqr Icons icon; the
+   * hover is a step of tone; the chosen one is a solid violet pill with its words in white (6.54:1; dark: #14151b on
+   * #a795c1, 7.4:1). The pill itself stands 5.9:1 against the light canvas and 7.1:1 against the dark one, so the
+   * state is found without the colour of the words (WCAG 2.2 1.4.11). It replaces the 1 px line of row I21.
+   */
+  :root#preferences-root:not([lwtheme]) #categories {
+    --page-nav-border-color: transparent;
+    --page-nav-margin-block-start: 32px;
+    --page-nav-margin-inline-start: 24px;
+    --page-nav-button-gap: 2px;
+    --page-nav-hr-background-color: var(--sadim-settings-hairline);
+    background-color: var(--sadim-settings-canvas);
+  }
+  :root#preferences-root:not([lwtheme]) moz-page-nav-button {
+    --page-nav-button-border-radius: 999px;
+    --page-nav-button-padding: 10px 14px;
+    --page-nav-button-text-color: var(--sadim-text);
+    --page-nav-button-text-color-hover: var(--sadim-text);
+    --page-nav-button-text-color-active: var(--sadim-text);
+    --page-nav-button-background-color-hover: var(--sadim-hover);
+    --page-nav-button-background-color-active: var(--sadim-active);
+    --page-nav-button-background-color-selected: var(--sadim-accent);
+    --page-nav-button-border-color-selected: transparent;
+    --page-nav-button-indicator-color: var(--sadim-on-accent);
+    --page-nav-button-indicator-width: 0px;
+  }
+  /* A separator in the rail is space and a hairline, with room around it */
+  :root#preferences-root:not([lwtheme]) #categories > .nav-separator {
+    margin-block: 8px;
+    margin-inline: 14px;
+    border: 0;
+    border-block-start: 1px solid var(--sadim-settings-hairline);
+  }
+
+  /*
+   * Search at the top of every section: a 44 px pill on the card tone with the control line (3.77:1 on white,
+   * docs/design/IDENTITY.md row I26), the steel focus line inside it. It stays at the top while the page scrolls,
+   * on the canvas.
+   */
+  :root#preferences-root:not([lwtheme]) #search-container {
+    background-color: var(--sadim-settings-canvas);
+    padding-block: 32px 16px;
+  }
+  :root#preferences-root:not([lwtheme]) #searchInput {
+    --input-text-min-height: 44px;
+    --input-text-border-radius: 999px;
+    --input-text-background-color: var(--sadim-settings-card);
+    --input-text-border-color: var(--sadim-control-line, light-dark(#7d848e, #747986));
+    --input-text-border: 1px solid var(--input-text-border-color);
+    --input-text-icon-size: 16px;
+    --focus-outline-offset: -1px;
+    --focus-outline-width: 1px;
+  }
+
+  /*
+   * Headings: the section's name is the page's one large line (Firefox's heading size), with its icon at 20 px and
+   * its description muted under it at the body size; a card's name is 15 px, weight 600.
+   */
+  :root#preferences-root:not([lwtheme]) setting-pane moz-page-header {
+    --icon-size: 20px;
+    margin-block-end: 4px;
+  }
+  :root#preferences-root:not([lwtheme]) setting-group moz-fieldset::part(label) {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  :root#preferences-root:not([lwtheme]) setting-group moz-fieldset {
+    --fieldset-font-size: 15px;
+  }
+  :root#preferences-root:not([lwtheme]) setting-pane section {
+    gap: 12px;
+  }
+  :root#preferences-root:not([lwtheme]) setting-group[data-category] {
+    margin-block-end: 12px;
+  }
+
+  /*
+   * Rows: a list of rows (moz-box-group) has no outline round it and a hairline between rows, inset from the card's
+   * edge as macOS and Windows 11 group them; a row that stands alone (a box button or link, such as "Import data")
+   * is a tonal row on the 12 px radius with its chevron at the inline end. Hover is a step of tone.
+   */
+  :root#preferences-root:not([lwtheme]) moz-box-group {
+    --box-border-color: transparent;
+    --box-border-radius: 14px;
+    background-color: var(--sadim-settings-row);
+  }
+  :root#preferences-root:not([lwtheme]) :is(moz-box-item, moz-box-button, moz-box-link) {
+    --box-border-color: var(--sadim-settings-hairline);
+    --box-border-radius: 14px;
+    --box-padding: 12px 16px;
+    --box-button-background-color: var(--sadim-settings-row);
+    --box-button-background-color-hover: var(--sadim-settings-row-hover);
+    --box-button-background-color-active: var(--sadim-settings-row-active);
+    --box-button-text-color: var(--sadim-text);
+    --box-button-text-color-hover: var(--sadim-text);
+    --box-button-text-color-active: var(--sadim-text);
+    --box-label-font-weight: 500;
+  }
+  /* A row on its own: no line at all, the row's tone */
+  :root#preferences-root:not([lwtheme]) :is(moz-box-item, moz-box-button, moz-box-link):not(moz-box-group *) {
+    --box-border-color: transparent;
+    background-color: var(--sadim-settings-row);
+    border-radius: 14px;
+  }
+
+  /* Selects and plain buttons inside a card sit on the row tone, not an outline */
+  :root#preferences-root:not([lwtheme]) moz-select {
+    --select-border: 1px solid transparent;
+    --select-border-radius: 999px;
+    --select-background-color: var(--sadim-settings-row);
+    --select-background-color-hover: var(--sadim-settings-row-hover);
+  }
+
+  /*
+   * Pictured choices (the tab layout, Tabs and browsing): a tile on the row tone with no line; the chosen one takes
+   * the accent's tint and a 2 px accent line, as the first run's tiles do (content.css), so it is found by its line
+   * and not by the tint alone.
+   */
+  :root#preferences-root:not([lwtheme]) moz-visual-picker-item {
+    --visual-picker-item-border-color: transparent;
+    --visual-picker-item-border-radius: 18px;
+    --visual-picker-item-border-width-checked: 2px;
+    --border-color-selected: var(--sadim-accent);
+    --background-color-box: var(--sadim-settings-row);
+    --button-background-color-hover: var(--sadim-settings-row-hover);
+    --button-background-color-active: var(--sadim-settings-row-active);
+  }
+  :root#preferences-root:not([lwtheme]) moz-visual-picker-item[checked] {
+    --background-color-box: var(--sadim-selected);
+    --button-background-color-hover: var(--sadim-selected);
+  }
+
+  /* Firefox's message bars (a setting another program controls, a restart needed) take the row tone, no line */
+  :root#preferences-root:not([lwtheme]) moz-message-bar {
+    --message-bar-border-color: transparent;
+    --message-bar-border-radius: 14px;
+    --message-bar-background-color: var(--sadim-settings-row);
+  }
+
+  /* A setting found by a link (#privacy-...) or by search: the steel focus line round its card */
+  :root#preferences-root:not([lwtheme]) .spotlight {
+    outline: 2px solid var(--sadim-focus);
+    outline-offset: 2px;
+  }
+
+  /* The default browser card's notice: the row tone, not a grey box */
+  :root#preferences-root:not([lwtheme]) setting-group[groupid="defaultBrowserSync"] :is(moz-box-item, moz-message-bar, moz-promo) {
+    --promo-border: 0 solid transparent;
+    --promo-background-color: var(--sadim-settings-row);
+    --promo-border-radius: 14px;
+  }
+
+  /*
+   * "Built into Sadim" (features/sadim-overview.mjs), the first card of General: Sadim's own features as tiles in a
+   * grid, two or three to a row, each its icon, its name, and one line saying its state now ("On,
+   * standard", "Not set up", "Nour"). The card itself is the canvas, so the tiles read as one control centre rather
+   * than a list of settings. A tile is a button: Enter or a click opens its section, or the feature itself (Wasl,
+   * the Tor window).
+   */
+  :root#preferences-root:not([lwtheme]) setting-group[groupid="sadimOverview"] {
+    --card-background-color: transparent;
+    --card-padding-inline: 0;
+    --card-padding-block: 0;
+  }
+  :root#preferences-root:not([lwtheme]) setting-group[groupid="sadimOverview"] moz-fieldset::part(inputs) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+    gap: 8px;
+    margin-block-start: 8px;
+  }
+  :root#preferences-root:not([lwtheme]) setting-group[groupid="sadimOverview"] setting-control {
+    display: block;
+    margin: 0;
+  }
+  :root#preferences-root:not([lwtheme]) setting-group[groupid="sadimOverview"] moz-box-button {
+    --box-border: 0 solid transparent;
+    --box-border-radius: 18px;
+    --box-padding: 14px 16px;
+    --box-icon-size: 20px;
+    /* The trailing arrow: a tile is a whole button, so it has none (--icon-size is only the arrow's size here) */
+    --icon-size: 0px;
+    --box-icon-start-fill: var(--sadim-text);
+    --box-icon-start-stroke: var(--sadim-text);
+    --box-button-background-color: var(--sadim-settings-card);
+    --box-button-background-color-hover: var(--sadim-settings-row-hover);
+    --box-button-background-color-active: var(--sadim-settings-row-active);
+    --box-label-font-weight: 600;
+    block-size: 100%;
+    background-color: var(--sadim-settings-card);
+    border-radius: 18px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root#preferences-root * {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}
+
+/* Arabic: never tighter than 1.6, and descriptions at the 13 px body size, not Firefox's 12 */
+:root#preferences-root:dir(rtl) :is(moz-box-item, moz-box-button, moz-box-link, moz-toggle, moz-checkbox, moz-radio) {
+  line-height: 1.6;
+}

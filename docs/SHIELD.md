@@ -348,10 +348,10 @@ hour and reloads; a notification bar then asks "Is the site working now?". "No, 
 reloads, since SShield was not the cause; the bar stays through the reload. While paused, the panel says until when
 and offers "Keep SShield off on this site".
 
-**Settings**, Privacy and Security, group "SShield": the on and off checkbox, Standard or Strict, a status row ("Lists
+**Settings**, its own section "SShield" (second group of the rail, round 3; `patches/0185`): the on and off checkbox, Standard or Strict, a status row ("Lists
 from <date>", with "The last check failed" or "These lists are old" when so), "Check now", and "Sites where SShield is
-off", which opens Firefox's permissions dialog filtered to `sadim-shield`. `openPreferences("privacy-sadimShield")`
-opens it.
+off", which opens Firefox's permissions dialog filtered to `sadim-shield`. `openPreferences("sadimShield")`
+opens it, as do the site panel's "SShield settings" and the SShield tile at the top of General.
 
 Screenshots, English and Arabic, are in the pull request (the repository keeps images out of git,
 `docs/GALLERY.md`). Arabic writes the name as the Latin «SShield» between Unicode isolates, with no translation (owner, 2026-12-11; the

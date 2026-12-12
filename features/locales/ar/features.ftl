@@ -83,3 +83,68 @@ sadim-default-engine-marker = الافتراضي
 sadim-default-engine-change = تغيير محرك البحث الافتراضي
 # عنوان تلك القائمة.
 sadim-default-engine-heading = اختر محرك البحث الافتراضي
+
+## الإعدادات: قسم SShield الخاص بسديم، وبطاقة «مدمج في سديم» أول بطاقات
+## «عام»: مربع لكل ميزة يضيفها سديم مع حالتها الآن
+## (features/sadim-overview.mjs، patches/0185-sadim-settings-pages.patch).
+
+# القسم في شريط أقسام الإعدادات. SShield اسم أداة الحظر في سديم.
+sadim-shield-pane-title = SShield
+    .title = SShield
+sadim-shield-pane-header =
+    .heading = SShield
+sadim-overview-group =
+    .label = مدمج في { -brand-short-name }
+    .description = ما يضيفه { -brand-short-name }، وحالة كل ميزة الآن. تفتح كل منها بنقرة واحدة.
+sadim-overview-shield =
+    .label = SShield
+    .description =
+        { $state ->
+            [off] متوقف
+            [strict] مفعّل، صارم
+           *[standard] مفعّل، قياسي
+        }
+sadim-overview-vpn =
+    .label = VPN
+    .description =
+        { $state ->
+            [on] مفعّل
+           *[off] متوقف. يستخدم WireGuard أو الوكيل الخاص بك
+        }
+sadim-overview-tor =
+    .label = نافذة خاصة عبر تور
+    .description = نافذة جديدة تصل إلى المواقع عبر تور
+sadim-overview-wasl =
+    .label = وصل
+    .description = افتحه في الشريط الجانبي (Ctrl+Alt+W)
+sadim-overview-search =
+    .label = محرك البحث
+    .description = { $engine }
+sadim-overview-tabs =
+    .label = تخطيط التبويبات
+    .description =
+        { $layout ->
+            [sidebar] التبويبات في الشريط الجانبي
+           *[top] التبويبات فوق شريط العنوان
+        }
+sadim-overview-savers =
+    .label = موفّر الذاكرة والطاقة
+    .description =
+        { $state ->
+            [both] كلاهما مفعّل
+            [memory] موفّر الذاكرة مفعّل
+            [energy] موفّر الطاقة مفعّل
+           *[off] كلاهما متوقف
+        }
+sadim-overview-regional =
+    .label = إقليمي
+    .description =
+        { $on ->
+            [0] التاريخ الهجري ومواقيت الصلاة والأرقام: كلها متوقفة
+            [one] خيار واحد من ثلاثة مفعّل
+            [two] خياران من ثلاثة مفعّلان
+           *[other] { $on } من ثلاثة مفعّلة
+        }
+sadim-overview-actions =
+    .label = الإجراءات السريعة
+    .description = اضغط F2، أو اكتب > في شريط العنوان

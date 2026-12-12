@@ -1,0 +1,200 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The built-in pages in Settings' shapes (owner, 2026-12-12; docs/design/REDESIGN.md, round 3): about:addons,
+ * about:protections, about:logins, about:downloads, the connection and certificate error pages, and about:sadim-tor.
+ * Settings itself is theme/browser/themes/shared/sadim/settings.css; the private window's page and the new tab are
+ * content.css.
+ *
+ * Imported by tokens-brand.css beside content.css (patches/0185-sadim-settings-pages.patch), so it reaches every page
+ * that loads Firefox's tokens, the browser window included. Every rule is therefore scoped to one page by a
+ * stylesheet only that page links (":has(link[href=...])", the pattern content.css uses for about:blocked), and the
+ * scoped selector outranks tokens.css's ":root:not([lwtheme])".
+ *
+ * The same three tones as Settings: the canvas, cards one step lighter, rows half a step off the card. No outline
+ * sets a card apart and no card has a shadow; a page's one solid violet shape is its chosen section or its main
+ * button. A user theme and high contrast keep Firefox's look. Logical properties only, so each page mirrors in
+ * Arabic.
+ */
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]):is(
+      :has(link[href="chrome://mozapps/content/extensions/aboutaddons.css"]),
+      :has(link[href="chrome://browser/content/protections.css"]),
+      :has(link[href="chrome://browser/content/aboutlogins/aboutLogins.css"]),
+      :has(link[href="chrome://browser/content/downloads/contentAreaDownloadsView.css"]),
+      :has(link[href="chrome://global/skin/aboutNetError.css"]),
+      :has(link[href="chrome://browser/content/sadimtor/aboutSadimTor.css"])
+    ) {
+    --sadim-pages-canvas: light-dark(var(--sadim-deck), #131319);
+    --sadim-pages-card: light-dark(#ffffff, #1e1e2a);
+    --sadim-pages-row: light-dark(#f6f5fa, #262634);
+    --sadim-pages-row-hover: light-dark(#eeedf4, #2d2d3c);
+    --sadim-pages-hairline: light-dark(#e7e6ee, #2e2e3c);
+
+    --background-color-canvas: var(--sadim-pages-canvas);
+    --background-color-box: var(--sadim-pages-card);
+    --card-background-color: var(--sadim-pages-card);
+    --card-border-color: transparent;
+    --card-border-radius: 20px;
+    --card-box-shadow: none;
+    --card-box-shadow-hover: none;
+    --border-color: var(--sadim-pages-hairline);
+    background-color: var(--sadim-pages-canvas);
+  }
+
+  /*
+   * about:addons: the rail is Settings' rail (a 40 px row per section, the chosen one a solid violet pill with white
+   * words), the add-ons are cards with no line, and a turned-off add-on is drawn at full strength with its switch
+   * saying it is off, because 60% opacity took its name under 4.5:1.
+   */
+  :root:not([lwtheme]):has(link[href="chrome://mozapps/content/extensions/aboutaddons.css"]) {
+    & #sidebar {
+      background-color: var(--sadim-pages-canvas);
+    }
+    /* No line between the rail and the list: the canvas runs under both, as in Settings */
+    & moz-page-nav {
+      --page-nav-border-color: transparent;
+    }
+    & search-addons > moz-input-search {
+      --input-text-border-radius: 999px;
+      --input-text-min-height: 36px;
+      --input-text-background-color: var(--sadim-pages-card);
+    }
+    & moz-page-nav-button {
+      --page-nav-button-border-radius: 999px;
+      --page-nav-button-padding: 10px 14px;
+      --page-nav-button-text-color: var(--sadim-text);
+      --page-nav-button-text-color-hover: var(--sadim-text);
+      --page-nav-button-background-color-hover: var(--sadim-hover);
+      --page-nav-button-background-color-active: var(--sadim-active);
+      --page-nav-button-background-color-selected: var(--sadim-accent);
+      --page-nav-button-border-color-selected: transparent;
+      --page-nav-button-indicator-color: var(--sadim-on-accent);
+      --page-nav-button-indicator-width: 0px;
+    }
+    & :is(.sticky-container, .main-search, .main-heading) {
+      background-color: var(--sadim-pages-canvas);
+    }
+    & .addon.card {
+      border: 0;
+      padding: 18px 20px;
+      margin-block-end: 8px;
+    }
+    & addon-card:not([expanded]) > .addon.card:hover {
+      background-color: var(--sadim-pages-row-hover);
+    }
+    & addon-list:not([type="theme"])
+      addon-card:not([expanded]):not([panelopen])
+      > .addon.card[active="false"]:not(:focus-within):not(:hover) {
+      opacity: 1;
+    }
+    & .card-heading-icon {
+      border-radius: 10px;
+    }
+    & .category-badge {
+      background-color: var(--sadim-accent);
+      color: var(--sadim-on-accent);
+    }
+  }
+
+  /* about:protections: the report's cards on the canvas, no line, the 20 px radius */
+  :root:not([lwtheme]):has(link[href="chrome://browser/content/protections.css"]) {
+    & .card {
+      border: 0;
+      border-radius: 20px;
+    }
+    & :is(#report-content, body) {
+      background-color: var(--sadim-pages-canvas);
+    }
+  }
+
+  /*
+   * about:logins: the list is a column on the canvas with no line beside it; each saved login a row on the row tone
+   * when it is chosen, as Settings' rows are. The chosen login keeps a 4 px accent edge (Firefox's), so it is found
+   * without colour of the words alone.
+   */
+  :root:not([lwtheme]):has(link[href="chrome://browser/content/aboutlogins/aboutLogins.css"]) {
+    & header {
+      background-color: var(--sadim-pages-canvas);
+    }
+    & login-item {
+      background-color: var(--sadim-pages-card);
+      border-radius: 20px;
+      margin: 0 16px 16px;
+    }
+  }
+
+  /*
+   * about:downloads (the page, not the Library window): each download a row on the card tone, 14 px round, with
+   * space between, so the list reads as Settings' rows rather than a table.
+   */
+  :root:not([lwtheme]):has(link[href="chrome://browser/content/downloads/contentAreaDownloadsView.css"]) {
+    & #downloadsListBox {
+      background-color: transparent;
+      border: 0;
+      padding: 16px 24px;
+    }
+    & #downloadsListBox > richlistitem {
+      background-color: var(--sadim-pages-card);
+      border: 0;
+      border-radius: 14px;
+      margin-block-end: 6px;
+      padding-inline: 8px;
+    }
+    & #downloadsListBox > richlistitem:hover {
+      background-color: var(--sadim-pages-row-hover);
+    }
+    & #downloadsListBox > richlistitem[selected] {
+      background-color: var(--sadim-selected);
+      color: var(--sadim-text);
+    }
+  }
+
+  /*
+   * The connection and certificate error pages: the text on one card in the middle of the canvas, 640 px at most,
+   * its buttons pills (tokens.css draws the primary one in ink), and no mascot: Firefox's fox illustrations are off
+   * (browser.netError.illustration.enabled, settings/prefs.js). The title stays the page's one large line.
+   */
+  :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) {
+    & body {
+      background-color: var(--sadim-pages-canvas);
+    }
+    /* Firefox 153's error page is one net-error-card (shadow DOM); the card is drawn on its host */
+    & net-error-card {
+      background-color: var(--sadim-pages-card);
+      border-radius: 24px;
+      padding: 32px 36px;
+      box-sizing: border-box;
+      width: min(100%, 640px);
+    }
+    & body > .container {
+      background-color: var(--sadim-pages-card);
+      border-radius: 24px;
+      padding: 32px 36px;
+      max-inline-size: 600px;
+    }
+    & :is(.button-container, #netErrorButtonContainer) button {
+      border-radius: 999px;
+    }
+    & #advancedPanelContainer > #badCertAdvancedPanel {
+      background-color: var(--sadim-pages-row);
+      border: 0;
+      border-radius: 16px;
+      box-shadow: none;
+    }
+  }
+
+  /* about:sadim-tor: its sections are moz-cards on the canvas, as in Settings */
+  :root:not([lwtheme]):has(link[href="chrome://browser/content/sadimtor/aboutSadimTor.css"]) body {
+    background-color: var(--sadim-pages-canvas);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(link[href="chrome://mozapps/content/extensions/aboutaddons.css"]) .addon.card {
+    transition: none;
+  }
+}
