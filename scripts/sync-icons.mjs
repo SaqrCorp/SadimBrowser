@@ -188,10 +188,11 @@ for (const name of [
 
 /**
  * The home page's icons (homepage/, the new tab's blocks), in currentColor for CSS masks: the customise button, the
- * privacy card, the weather conditions, the picture's info button, the qibla needle and the Shortcuts and News
- * switches' chevron. Sorted by name.
+ * privacy card, the weather conditions, the picture's info button, the qibla needle, the Shortcuts and News
+ * switches' chevron, and the search engine button's fallback icon and its menu's check. Sorted by name.
  */
 const HOME_ICONS = [
+  'check',
   'chevron-down',
   'cloud',
   'cloud-fog',
@@ -203,6 +204,7 @@ const HOME_ICONS = [
   'info',
   'moon',
   'navigation-2',
+  'search',
   'settings',
   'shield-check',
   'sun',

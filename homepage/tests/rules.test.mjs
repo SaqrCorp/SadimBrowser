@@ -13,6 +13,11 @@ import {
   SETTINGS,
   HERE_CACHE_MS,
   cleanWikimediaURL,
+  ENGINE_ICON_BYTES,
+  engineById,
+  engineIconPlan,
+  isEngineIcon,
+  menuMove,
   contrast,
   freshCache,
   greetingOf,
@@ -259,4 +264,50 @@ test("the picture of the day is asked for at the screen's width, never wider tha
   }
   assert.equal(new URL(potdQueryURL("2026-12-11", potdWidth(1366))).searchParams.get("iiurlwidth"), "1280");
   assert.equal(new URL(potdQueryURL("2026-12-11")).searchParams.get("iiurlwidth"), "1920");
+});
+
+test("the page may make only a listed engine the default", () => {
+  const engines = [{ id: "ddg", name: "DuckDuckGo" }, { id: "wiki", name: "Wikipedia" }];
+  assert.equal(engineById(engines, "wiki")?.name, "Wikipedia");
+  for (const id of ["", "bing", null, 7, "x".repeat(201), undefined]) {
+    assert.equal(engineById(engines, id), null, String(id));
+  }
+  assert.equal(engineById(null, "ddg"), null);
+});
+
+test("engine icons reach the page as data: images only, and never from the network", () => {
+  assert.equal(engineIconPlan("data:image/png;base64,AAAA"), "use");
+  assert.equal(engineIconPlan("data:image/svg+xml,%3Csvg%3E"), "use");
+  assert.equal(engineIconPlan(`data:image/png;base64,${"A".repeat(ENGINE_ICON_BYTES * 2)}`), null);
+  assert.equal(engineIconPlan("data:text/html,<p>"), null);
+  for (const url of ["blob:moz-extension://x/y", "moz-extension://x/icon.png", "chrome://browser/skin/search.svg", "resource://search-extensions/icon.ico"]) {
+    assert.equal(engineIconPlan(url), "read", url);
+  }
+  for (const url of ["https://example.com/favicon.ico", "http://example.com/i.png", "javascript:alert(1)", "", null, undefined]) {
+    assert.equal(engineIconPlan(url), null, String(url));
+  }
+  assert.equal(isEngineIcon("image/png", 1024), true);
+  assert.equal(isEngineIcon("image/svg+xml; charset=utf-8", 1024), true);
+  assert.equal(isEngineIcon("text/html", 1024), false);
+  assert.equal(isEngineIcon("image/png", 0), false);
+  assert.equal(isEngineIcon("image/png", ENGINE_ICON_BYTES + 1), false);
+});
+
+test("the engine menu's keys move as a native menu's, in both directions", () => {
+  const names = ["Google", "DuckDuckGo", "ويكيبيديا", "أمازون", "Search settings"];
+  assert.equal(menuMove("ArrowDown", -1, 5, names), 0);
+  assert.equal(menuMove("ArrowDown", 4, 5, names), 0);
+  assert.equal(menuMove("ArrowUp", -1, 5, names), 4);
+  assert.equal(menuMove("ArrowUp", 0, 5, names), 4);
+  assert.equal(menuMove("Home", 3, 5, names), 0);
+  assert.equal(menuMove("End", 1, 5, names), 4);
+  assert.equal(menuMove("d", 0, 5, names), 1);
+  assert.equal(menuMove("G", 1, 5, names), 0);
+  assert.equal(menuMove("و", -1, 5, names), 2);
+  assert.equal(menuMove("ا", 0, 5, names), 3);
+  assert.equal(menuMove("z", 0, 5, names), -1);
+  assert.equal(menuMove("ArrowLeft", 2, 5, names), -1);
+  assert.equal(menuMove("ArrowRight", 2, 5, names), -1);
+  assert.equal(menuMove("Enter", 2, 5, names), -1);
+  assert.equal(menuMove("ArrowDown", -1, 0, []), -1);
 });

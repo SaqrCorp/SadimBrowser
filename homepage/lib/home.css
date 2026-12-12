@@ -61,6 +61,9 @@
   /* Sadim's accent and focus line, from tokens.css (the mark's violet and steel blue) */
   --sadim-accent: light-dark(#6c4f98, #a795c1);
   --sadim-focus: light-dark(#3a5a7a, #899caf);
+  /* The search engine button's chevron and hover on Firefox's search box */
+  --sadim-engine-ink: light-dark(#4a4d55, #c2c5cc);
+  --sadim-engine-hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
 }
 :root:dir(rtl) {
   --sadim-card-leading: 1.8;
@@ -319,6 +322,149 @@ body.activity-stream #root main.content > .sadim-greeting {
   .sadim-switch .sadim-icon {
     transition: rotate 150ms ease-out;
   }
+}
+
+/*
+ * The search engine button (SadimHome.mjs renderEngine): the default engine's icon and a small chevron where Firefox
+ * draws the engine's icon, at the inline start of the search box, so the box reads as before with a control in it.
+ * Firefox's icon is hidden, and its words and caret move 16 px along to make room: the box's start padding is twice
+ * --space-xlarge, its only use of that token. On the picture the box is always light, so the button is too.
+ */
+body.activity-stream #root .search-wrapper .search-inner-wrapper {
+  position: relative;
+}
+.search-inner-wrapper:has(> .sadim-engine-picker:not([hidden])) content-search-handoff-ui {
+  --content-search-handoff-ui-engine-icon: none;
+  --space-xlarge: var(--sadim-space-8);
+}
+.sadim-engine-picker {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--sadim-space-2);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+}
+body.sadim-image .sadim-engine-picker {
+  color-scheme: light;
+}
+.sadim-engine-picker[hidden],
+.sadim-engine-menu[hidden] {
+  display: none;
+}
+.sadim-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sadim-space-1);
+  block-size: var(--sadim-control);
+  padding-block: 0;
+  padding-inline: var(--sadim-space-2) var(--sadim-space-1);
+  border: 0;
+  border-radius: var(--sadim-radius);
+  background: transparent;
+  color: var(--sadim-engine-ink);
+}
+.sadim-engine:hover,
+.sadim-engine[aria-expanded="true"] {
+  background: var(--sadim-engine-hover);
+}
+.sadim-engine:focus-visible,
+.sadim-engine-item:focus-visible {
+  outline: 2px solid var(--sadim-focus);
+  outline-offset: -2px;
+}
+img.sadim-engine-icon {
+  flex: none;
+  inline-size: var(--sadim-icon);
+  block-size: var(--sadim-icon);
+  object-fit: contain;
+}
+.sadim-engine-chevron,
+.sadim-engine-menu {
+  --sadim-icon: 16px;
+}
+/*
+ * The menu drops from the button as a native menu does: Firefox's menu shape (8 px radius, a 1 px line, the page's
+ * surface, no shadow), the engines with their icons, a check at the inline end of the default in the accent, then
+ * Search settings in line with the names. It opens with a 150 ms opacity and 4 px move and closes at once; instant
+ * with reduced motion.
+ */
+.sadim-engine-menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--sadim-space-1));
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  min-inline-size: 240px;
+  max-inline-size: min(320px, calc(100vw - 2 * var(--sadim-space-6)));
+  max-block-size: min(400px, 60vh);
+  overflow-y: auto;
+  padding: var(--sadim-space-1);
+  border: 1px solid var(--sadim-line);
+  border-radius: var(--sadim-radius);
+  background: var(--sadim-surface);
+  color: var(--sadim-text);
+  font-size: var(--sadim-type-body);
+  line-height: var(--sadim-type-body-line);
+  opacity: 0;
+  translate: 0 -4px;
+}
+.sadim-engine-menu.sadim-open {
+  opacity: 1;
+  translate: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sadim-engine-menu.sadim-open {
+    transition: opacity 150ms ease-out, translate 150ms ease-out;
+  }
+}
+.sadim-engine-menu-title {
+  margin: 0;
+  padding-block: var(--sadim-space-1);
+  padding-inline: var(--sadim-space-3);
+  color: var(--sadim-text-secondary);
+  font-size: var(--sadim-type-caption);
+  line-height: var(--sadim-type-caption-line);
+}
+.sadim-engine-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sadim-space-3);
+  inline-size: 100%;
+  min-block-size: var(--sadim-control);
+  padding-block: var(--sadim-space-1);
+  padding-inline: var(--sadim-space-3);
+  border: 0;
+  border-radius: var(--sadim-radius-small);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.sadim-engine-item:is(:hover, :focus-visible) {
+  background: var(--sadim-hover);
+}
+.sadim-engine-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sadim-engine-check {
+  visibility: hidden;
+  color: var(--sadim-accent);
+}
+.sadim-engine-item[aria-checked="true"] .sadim-engine-check {
+  visibility: visible;
+}
+/* No icon for Search settings; its words start where the engines' names do. */
+.sadim-engine-settings {
+  padding-inline-start: calc(2 * var(--sadim-space-3) + var(--sadim-space-4));
+}
+.sadim-engine-separator {
+  block-size: 1px;
+  margin-block: var(--sadim-space-1);
+  background: var(--sadim-line);
 }
 
 /*
@@ -737,5 +883,25 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   body.sadim-image .sadim-widgets > :is(.sadim-clock, .sadim-weather) {
     border-color: CanvasText;
     backdrop-filter: none;
+  }  .sadim-engine-menu {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .sadim-engine,
+  .sadim-engine-item {
+    color: ButtonText;
+  }
+  .sadim-engine:hover,
+  .sadim-engine[aria-expanded="true"],
+  .sadim-engine-item:is(:hover, :focus-visible) {
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+  .sadim-engine-check {
+    color: inherit;
+  }
+  .sadim-engine-separator {
+    background: CanvasText;
   }
 }

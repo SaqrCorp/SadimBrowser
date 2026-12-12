@@ -494,3 +494,74 @@ export function keepFocus(doc, parts, redraw) {
     part.querySelectorAll(FOCUSABLE)[index]?.focus();
   }
 }
+
+/**
+ * The search engine button at the start of the search box and its menu (SadimHome.mjs). The parent sets as default
+ * only an engine from the search service's own list of visible engines, found by its id; whatever else the page
+ * sends changes nothing. `engines` is that list (objects with an `id`).
+ */
+export function engineById(engines, id) {
+  if (typeof id !== "string" || !id || id.length > 200 || !Array.isArray(engines)) {
+    return null;
+  }
+  return engines.find(engine => engine?.id === id) ?? null;
+}
+
+/** The largest icon passed to the page, in bytes; a bigger one shows the search icon instead. */
+export const ENGINE_ICON_BYTES = 32768;
+
+/**
+ * How the parent passes an engine's icon to the page under about:newtab's Content Security Policy, whose img-src is
+ * https: data: blob: chrome: (patches/0154): a data: image as it is ("use"); a blob:, moz-extension:, chrome: or
+ * resource: one read in the parent and passed as data: ("read"), since the page can load neither the parent's blob:
+ * nor an add-on's files; anything else, an https: icon among them, not at all (null), so the page never asks the
+ * network for an icon.
+ */
+export function engineIconPlan(url) {
+  if (typeof url !== "string") {
+    return null;
+  }
+  if (/^data:image\/[a-z0-9.+-]+[;,]/i.test(url)) {
+    return url.length <= Math.ceil(ENGINE_ICON_BYTES * 4 / 3) + 100 ? "use" : null;
+  }
+  return /^(blob|moz-extension|chrome|resource):/i.test(url) ? "read" : null;
+}
+
+/** Whether bytes read for an icon may go to the page: an image type and at most ENGINE_ICON_BYTES. */
+export function isEngineIcon(type, size) {
+  return /^image\/[a-z0-9.+-]+$/i.test(String(type ?? "").split(";")[0].trim()) && size > 0 && size <= ENGINE_ICON_BYTES;
+}
+
+/**
+ * The engine menu's keys, as a native menu's (WAI-ARIA menu pattern): ArrowDown and ArrowUp move one item and wrap,
+ * Home and End go to the first and last, and a letter goes to the next item whose name starts with it (case, accents
+ * and Arabic letter forms folded). The menu is a column, so ArrowLeft and ArrowRight move nothing in either direction
+ * and Arabic needs no swap. `index` is the focused item, -1 for none; the result is the item to focus, or -1 for a key
+ * the menu leaves alone.
+ */
+export function menuMove(key, index, count, names = []) {
+  if (!(count > 0)) {
+    return -1;
+  }
+  switch (key) {
+    case "ArrowDown":
+      return index < 0 ? 0 : (index + 1) % count;
+    case "ArrowUp":
+      return index < 0 ? count - 1 : (index - 1 + count) % count;
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+  }
+  const letter = typeof key === "string" && [...key].length === 1 ? fold(key) : "";
+  if (!letter) {
+    return -1;
+  }
+  for (let step = 1; step <= count; step++) {
+    const i = (((index + step) % count) + count) % count;
+    if (fold(names[i] ?? "").startsWith(letter)) {
+      return i;
+    }
+  }
+  return -1;
+}

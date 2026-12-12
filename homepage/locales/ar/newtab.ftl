@@ -107,6 +107,10 @@ sadim-home-ramadan-description = الإفطار والسحور بجانب الس
 sadim-home-digits = الأرقام العربية المشرقية
 sadim-home-digits-description = ١٢٣ بدل 123 في هذه الصفحة
 sadim-home-more-settings = المزيد من إعدادات التبويب الجديد
+# The search box's engine button and its menu. $engine (String) - the default search engine's name
+sadim-home-engine-button = محرك البحث: { $engine }
+sadim-home-engine-menu = محرك البحث الافتراضي
+sadim-home-engine-settings = إعدادات البحث
 
 ## الإعدادات، الصفحة الرئيسية: المفاتيح نفسها التي في لوحة التخصيص.
 

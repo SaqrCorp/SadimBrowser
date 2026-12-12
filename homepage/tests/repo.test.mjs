@@ -14,6 +14,7 @@ const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].m
 const en = ids(read("homepage/locales/en-US/newtab.ftl"));
 const ar = ids(read("homepage/locales/ar/newtab.ftl"));
 const page = read("homepage/lib/SadimHome.mjs");
+const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
 // The style sheet without its comments, which name what it leaves out.
 const css = read("homepage/lib/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -62,13 +63,26 @@ test("every icon the page names is a generated Saqr Icon", () => {
   }
 });
 
-test("no animation but the panel's 150 ms opening and the switches' 150 ms chevron, none with reduced motion", () => {
+test("no animation but the panel's and the engine menu's 150 ms opening and the switches' 150 ms chevron, none with reduced motion", () => {
   // One gradient only: the soft shade behind the mark and the greeting (owner, 2026-12-11; row I22)
   assert.doesNotMatch(css.replace("radial-gradient(closest-side, var(--sadim-shade) 70%, transparent)", ""), /@keyframes|animation|box-shadow:\s*[^n]|gradient|scale\(/);
   const transitions = [...css.matchAll(/transition:([^;]+);/g)].map(m => m[1].trim());
-  assert.deepEqual(transitions.filter(t => t !== "none"), ["rotate 150ms ease-out", "opacity 150ms ease-out, translate 150ms ease-out"]);
+  assert.deepEqual(transitions.filter(t => t !== "none"), [
+    "rotate 150ms ease-out",
+    "opacity 150ms ease-out, translate 150ms ease-out",
+    "opacity 150ms ease-out, translate 150ms ease-out",
+  ]);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-switch \.sadim-icon \{\s*transition: rotate 150ms/);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-panel\.sadim-open \{\s*transition/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-engine-menu\.sadim-open \{\s*transition/);
+});
+
+test("the search box's engine button is a menu button, hidden in private windows, and its icons come only as data:", () => {
+  assert.match(page, /"aria-haspopup": "menu"/);
+  assert.match(page, /role: "menuitemradio"/);
+  assert.match(feed, /news: null,\s*engines: \[\],\s*defaultId: null,/);
+  assert.match(feed, /case "engine": \{[^}]*this\.isPrivate\(/);
+  assert.match(feed, /engineIconPlan\(/);
 });
 
 test("the page never fetches: only the parent feed talks to the network", () => {

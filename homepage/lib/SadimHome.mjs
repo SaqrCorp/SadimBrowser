@@ -7,18 +7,28 @@
  * the picture of the day behind everything, the customise button at the top, the greeting above Firefox's search box,
  * the clock and the weather from Nour as two cards under it, two quiet switches (shortcuts and news), the cards
  * (privacy stats, prayer times and qibla), the news list, the picture's credit behind an info button and the customise
- * panel. Firefox's React page keeps the Sadim mark, the search box and the shortcuts; this module adds its own
- * elements beside them and never edits Firefox's, except one id on the shortcuts' section for its switch's
- * aria-controls.
+ * panel, and the search engine button at the start of the search box, where Firefox draws the engine's icon, with
+ * its menu of engines. Firefox's React page keeps the Sadim mark, the search box and the shortcuts; this module adds
+ * its own elements beside them (the engine button inside the search box's wrapper, over the icon) and never edits
+ * Firefox's, except one id on the shortcuts' section for its switch's aria-controls.
  *
  * It runs in the new tab's content process and only talks to SadimHomeFeed in the parent, through the page's own
  * activity-stream channel. Nothing here fetches from the network.
  *
- * Motion (docs/DESIGN.md, Motion): nothing animates on load. The panel opens from its button with a 150 ms opacity
- * and 4 px move, and closes at once; instant with reduced motion.
+ * Motion (docs/DESIGN.md, Motion): nothing animates on load. The panel and the engine menu open from their buttons
+ * with a 150 ms opacity and 4 px move, and close at once; instant with reduced motion.
  */
 
-import { LAYOUTS, PRAYER_METHODS, greetingOf, keepFocus, layoutOf, methodFor, toFahrenheit } from "./SadimHomeRules.mjs";
+import {
+  LAYOUTS,
+  PRAYER_METHODS,
+  greetingOf,
+  keepFocus,
+  layoutOf,
+  menuMove,
+  methodFor,
+  toFahrenheit,
+} from "./SadimHomeRules.mjs";
 import {
   PRAYERS,
   formatGregorian,
@@ -45,6 +55,9 @@ const state = {
   here: null,
   news: null,
   private: false,
+  // The visible search engines ({ id, name, icon }) and the default's id, from the parent
+  engines: [],
+  defaultId: null,
   cities: [],
   query: "",
 };
@@ -133,6 +146,30 @@ const creditButton = el("button", {
 const creditText = el("p", { class: "sadim-credit-text", id: "sadim-credit-text" });
 const credit = el("div", { class: "sadim-credit" }, creditButton, creditText);
 const panel = el("dialog", { class: "sadim-panel" });
+const engineButton = el("button", {
+  class: "sadim-engine",
+  type: "button",
+  "aria-haspopup": "menu",
+  "aria-expanded": "false",
+  "aria-controls": "sadim-engine-menu",
+  onclick: () => (engineMenu.hidden ? openEngineMenu() : closeEngineMenu(true)),
+  onkeydown: e => {
+    // Enter and Space open it as the button's click; ArrowDown too, as a native menu button.
+    if (e.key === "ArrowDown" && engineMenu.hidden) {
+      e.preventDefault();
+      openEngineMenu();
+    }
+  },
+});
+const engineMenu = el("div", {
+  class: "sadim-engine-menu",
+  id: "sadim-engine-menu",
+  role: "menu",
+  "aria-labelledby": "sadim-engine-menu-title",
+  hidden: true,
+  onkeydown: e => engineMenuKey(e),
+});
+const enginePicker = el("div", { class: "sadim-engine-picker", hidden: true }, engineButton, engineMenu);
 
 // The background: the picture of the day, Sadim's own picture, or the page's plain surface.
 
@@ -318,6 +355,139 @@ function renderWeather() {
   );
 }
 
+/**
+ * The search engine button: the default engine's icon and a small chevron at the start of the search box, where
+ * Firefox draws the engine's icon (home.css hides Firefox's and moves its words along). It opens a menu of the visible
+ * engines, a check on the default, and Search settings. Picking an engine makes it the default for every window, as
+ * Settings, Search does. Hidden in a private or Tor window, and when the search service gives no default.
+ */
+function renderEngine() {
+  const engines = state.private ? [] : state.engines ?? [];
+  const current = engines.find(engine => engine.id === state.defaultId) ?? null;
+  enginePicker.hidden = !current;
+  if (!current) {
+    closeEngineMenu(false);
+    return;
+  }
+  const label = t("sadim-home-engine-button", { engine: current.name });
+  engineButton.setAttribute("aria-label", label);
+  engineButton.title = label;
+  engineButton.replaceChildren(engineIcon(current), icon("chevron-down", "sadim-engine-chevron"));
+  if (!engineMenu.hidden) {
+    renderEngineMenu();
+  }
+}
+
+/** The engine's own icon, or the search icon when it has none the page may show. */
+function engineIcon(engine) {
+  return engine.icon
+    ? el("img", { class: "sadim-engine-icon", src: engine.icon, alt: "", draggable: "false" })
+    : icon("search", "sadim-engine-icon");
+}
+
+function menuItems() {
+  return [...engineMenu.querySelectorAll('[role="menuitemradio"], [role="menuitem"]')];
+}
+
+function renderEngineMenu() {
+  const focused = engineMenu.contains(document.activeElement) ? menuItems().indexOf(document.activeElement) : -1;
+  engineMenu.replaceChildren(
+    el("p", { class: "sadim-engine-menu-title", id: "sadim-engine-menu-title", "aria-hidden": "true", text: t("sadim-home-engine-menu") }),
+    ...(state.engines ?? []).map(engine =>
+      el(
+        "button",
+        {
+          class: "sadim-engine-item",
+          type: "button",
+          role: "menuitemradio",
+          "aria-checked": String(engine.id === state.defaultId),
+          tabindex: "-1",
+          onclick: () => pickEngine(engine.id),
+        },
+        engineIcon(engine),
+        el("span", { class: "sadim-engine-name", text: engine.name }),
+        icon("check", "sadim-engine-check")
+      )
+    ),
+    el("div", { class: "sadim-engine-separator", role: "separator" }),
+    el(
+      "button",
+      {
+        class: "sadim-engine-item sadim-engine-settings",
+        type: "button",
+        role: "menuitem",
+        tabindex: "-1",
+        onclick: () => {
+          closeEngineMenu(true);
+          send({ kind: "searchSettings" });
+        },
+      },
+      el("span", { class: "sadim-engine-name", text: t("sadim-home-engine-settings") })
+    )
+  );
+  if (focused >= 0) {
+    menuItems()[Math.min(focused, menuItems().length - 1)]?.focus();
+  }
+}
+
+/** Opens the menu under its button, the default engine focused, so the arrows start from the current choice. */
+function openEngineMenu() {
+  renderEngineMenu();
+  engineMenu.hidden = false;
+  engineButton.setAttribute("aria-expanded", "true");
+  engineMenu.classList.remove("sadim-open");
+  // The opening state is drawn first, then the open one, so the 150 ms opacity and move run once.
+  requestAnimationFrame(() => requestAnimationFrame(() => engineMenu.classList.add("sadim-open")));
+  const items = menuItems();
+  (items.find(item => item.getAttribute("aria-checked") === "true") ?? items[0])?.focus();
+}
+
+function closeEngineMenu(returnFocus) {
+  if (engineMenu.hidden) {
+    return;
+  }
+  engineMenu.hidden = true;
+  engineMenu.classList.remove("sadim-open");
+  engineButton.setAttribute("aria-expanded", "false");
+  if (returnFocus) {
+    engineButton.focus();
+  }
+}
+
+/** Arrows, Home, End and a first letter move (menuMove); Escape closes and returns focus; Tab closes and moves on. */
+function engineMenuKey(e) {
+  if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    closeEngineMenu(true);
+    return;
+  }
+  if (e.key === "Tab") {
+    // Back to the button first, so Tab moves on from it, as from a native menu
+    closeEngineMenu(true);
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) {
+    return;
+  }
+  const items = menuItems();
+  const next = menuMove(e.key, items.indexOf(document.activeElement), items.length, items.map(item => item.textContent));
+  if (next >= 0) {
+    e.preventDefault();
+    items[next].focus();
+  }
+}
+
+function pickEngine(id) {
+  closeEngineMenu(true);
+  if (id !== state.defaultId) {
+    // Shown at once; the parent's state follows when the search service has made it the default.
+    state.defaultId = id;
+    renderEngine();
+    send({ kind: "engine", id });
+  }
+}
+
 /** The greeting above the search box, by the hour on this device. */
 function renderGreeting() {
   greeting.textContent = t(`sadim-home-greeting-${greetingOf(new Date().getHours())}`);
@@ -433,6 +603,12 @@ function place() {
   }
   if (box && (box.nextElementSibling !== widgets || widgets.nextElementSibling !== switches)) {
     box.after(widgets, switches);
+  }
+  // Inside the search box's wrapper, which React renders empty and Firefox's search element is added to, so the
+  // button sits over the box's start and follows it when the box sticks to the top.
+  const inner = box?.querySelector(".search-inner-wrapper");
+  if (inner && enginePicker.parentNode !== inner) {
+    inner.append(enginePicker);
   }
   const anchor = content.querySelector(":scope > .top-sites, :scope > section.top-sites, :scope > div:has(> .top-sites)");
   const shortcuts = content.querySelector("section.top-sites");
@@ -680,6 +856,7 @@ function render() {
   renderWeather();
   renderGreeting();
   renderSwitches();
+  renderEngine();
   renderCards();
   place();
 }
@@ -701,6 +878,9 @@ async function start() {
   creditButton.setAttribute("aria-label", t("sadim-home-credit-label"));
   creditButton.title = t("sadim-home-credit-label");
   creditButton.append(icon("info"));
+  // The engine menu closes on a click outside it or when focus leaves it, as a native menu does.
+  document.addEventListener("pointerdown", e => !enginePicker.contains(e.target) && closeEngineMenu(false));
+  enginePicker.addEventListener("focusout", e => e.relatedTarget && !enginePicker.contains(e.relatedTarget) && closeEngineMenu(false));
   creditButton.addEventListener("focus", () => creditButton.matches(":focus-visible") && toggleCredit(true));
   credit.addEventListener("keydown", e => e.key === "Escape" && toggleCredit(false));
   credit.addEventListener("focusout", e => !credit.contains(e.relatedTarget) && toggleCredit(false));
@@ -817,6 +997,9 @@ const STRING_IDS = [
   "sadim-home-digits",
   "sadim-home-digits-description",
   "sadim-home-more-settings",
+  "sadim-home-engine-button",
+  "sadim-home-engine-menu",
+  "sadim-home-engine-settings",
 ];
 
 // Listen before anything else, so a reply is never missed. The page's first hello can reach the parent before the
