@@ -322,12 +322,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PRERELEASE: ${{ needs.check.outputs.prerelease }}
+        # The notes end with the two sections the website shows on its update
+        # log once the release is published (site/lib/github.mjs): edit them
+        # before publishing. The first line stays internal.
         run: |
           flags=(--draft --target "$GITHUB_SHA" --title "Sadim $VERSION")
           [ "$PRERELEASE" = true ] && flags+=(--prerelease)
-          gh release create "$TAG" "${flags[@]}" \
-            --notes "Signed $CHANNEL build $VERSION of $GITHUB_REPOSITORY@$GITHUB_SHA. Publish only after the update tests pass, then merge channels.json into updates/channels.json; publish-updates.yml puts the update files online (docs/RELEASING-UPDATES.md)." \
-            release/*
+          esr="$(cut -d. -f1-3 <<<"$VERSION")"
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            echo "Signed $CHANNEL build $VERSION of $GITHUB_REPOSITORY@$GITHUB_SHA. Publish only after the update tests pass, then merge channels.json into updates/channels.json; publish-updates.yml puts the update files online (docs/RELEASING-UPDATES.md)."
+            echo
+            echo "<!-- The website lists the lines below on its update log once this release is published. Write what changed for users, one line each, in both languages. -->"
+            echo "## English"
+            echo
+            echo "- Includes the security fixes in Firefox ESR $esr."
+            echo
+            echo "## العربية"
+            echo
+            echo "- يتضمن إصلاحات الأمان في Firefox ESR $esr."
+          } > "$notes"
+          gh release create "$TAG" "${flags[@]}" --notes-file "$notes" release/*
 
       - name: Publish the dev build
         # Dev: the rolling `dev` prerelease is replaced, then its update files.

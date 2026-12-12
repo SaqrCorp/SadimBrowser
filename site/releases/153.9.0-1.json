@@ -5,8 +5,8 @@
   "date": null,
   "advisory": null,
   "summary": {
-    "ar": "الإصدار الأول من سديم: وصل ونور، وتبويبات في الأعلى أو في الجانب، ونافذة خاصة عبر تور، وشبكتك الخاصة.",
-    "en": "The first version of Sadim: Wasl and Nour, tabs on top or at the side, a private window with Tor, and your own VPN."
+    "ar": "وصل ونور في متصفح واحد، وتبويبات في الأعلى أو في الجانب، ونافذة خاصة عبر تور، وشبكتك الخاصة.",
+    "en": "Wasl and Nour in one browser, tabs on top or at the side, a private window with Tor, and your own VPN."
   },
   "steps": [
     {

@@ -47,17 +47,75 @@ export function validateRelease(release, file = "release") {
   return release;
 }
 
+// Sadim's version names, as the notes files (153.9.0-1) and release.yml's
+// tags (153.9.0.1, a beta 153.9.0.1b2) write them, to numbers to compare. A
+// beta comes before the release of the same number, as Firefox orders them.
 function versionKey(version) {
-  const [esr, build] = version.split("-");
-  return [...esr.split(".").map(Number), Number(build)];
+  const match = /^(\d+(?:[.-]\d+)*)(?:b(\d+))?$/.exec(version);
+  if (!match) throw new Error(`not a Sadim version: ${version}`);
+  return { parts: match[1].split(/[.-]/).map(Number), beta: match[2] ? Number(match[2]) : Number.POSITIVE_INFINITY };
+}
+
+// Negative when a is older than b.
+export function compareVersions(a, b) {
+  const ka = versionKey(a);
+  const kb = versionKey(b);
+  for (let i = 0; i < Math.max(ka.parts.length, kb.parts.length); i++) {
+    const d = (ka.parts[i] ?? 0) - (kb.parts[i] ?? 0);
+    if (d) return d;
+  }
+  return ka.beta === kb.beta ? 0 : ka.beta < kb.beta ? -1 : 1;
 }
 
 // Newest first.
 export function compareReleases(a, b) {
-  const ka = versionKey(a.version);
-  const kb = versionKey(b.version);
-  for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i];
-  return 0;
+  return compareVersions(b.version, a.version);
+}
+
+// The notes file 153.9.0-1 and the tag v153.9.0.1 name the same build.
+const coreOf = (version) => version.replace(/-(\d+)$/, ".$1");
+
+// The update log: one entry per notes file (site/releases/) and per published
+// GitHub release (github.mjs), newest first. A published release build takes
+// over the notes file of its number: the planned version becomes released,
+// with GitHub's date and notes, at no extra edit. Its tag's version is kept
+// as an alias, the address release.yml gives the updater.
+export function updateLog(local, published = []) {
+  const entries = local.map((r) => ({
+    version: r.version,
+    aliases: [],
+    channel: r.draft ? null : "release",
+    draft: r.draft,
+    date: r.date,
+    esr: r.esr,
+    summary: r.summary,
+    steps: r.steps,
+    advisory: r.advisory,
+    items: null,
+    url: null,
+  }));
+  for (const g of published) {
+    const same = entries.find((e) => e.steps && coreOf(e.version) === g.core);
+    if (same && g.channel === "release") {
+      Object.assign(same, { draft: false, channel: "release", date: same.date ?? g.date, items: g.notes, url: g.url });
+      same.aliases.push(g.version);
+      continue;
+    }
+    entries.push({
+      version: g.version,
+      aliases: [],
+      channel: g.channel,
+      draft: false,
+      date: g.date,
+      esr: g.esr,
+      summary: null,
+      steps: null,
+      advisory: null,
+      items: g.notes,
+      url: g.url,
+    });
+  }
+  return entries.sort(compareReleases);
 }
 
 export function loadReleases(dir) {
