@@ -657,6 +657,24 @@ test("channels.json and GitHub: the newer build wins, and a halted channel offer
   assert.doesNotMatch(home, /class="button button-big"/);
 });
 
+test("with GitHub's releases read, a channels.json build is offered only once its release is published", () => {
+  const files = (v) => [`sadim-${v}.en-US.win64.installer.exe`, `sadim-${v}.ar.win64.installer.exe`].map((name) => ({
+    ...download(name),
+    url: `${REPO_URL}/releases/download/v${v}/${name}`,
+  }));
+  const channels = withBuilds(["beta"], files("153.9.0.1b1"), null, { windows: "153.9.0.1b1" });
+  // Not published (a draft, or no release at all): nothing to download, and the page says the beta is on its way.
+  assert.deepEqual(releaseDownloads(channels, [], { checked: true }), []);
+  const home = build("unpublished", { channels, published: [], checked: true }).read("en/index.html");
+  assert.doesNotMatch(home, /data-channel=|\.exe"/);
+  assert.ok(home.includes(esc(COPY.en.pendingTitle)));
+  // Published: channels.json's build is offered.
+  const published = publishedReleases([ghRelease("v153.9.0.1b1", { assets: [] })]);
+  assert.deepEqual(releaseDownloads(channels, published, { checked: true }).map((p) => [p.key, p.version]), [["windows", "153.9.0.1b1"]]);
+  // A local build that has not read GitHub trusts channels.json as before.
+  assert.equal(releaseDownloads(channels, []).length, 1);
+});
+
 test("every system is listed from PLATFORMS: files where there are some, planned where there is no target", () => {
   assert.deepEqual(PLATFORMS.map((p) => [p.key, Boolean(p.target)]), [["windows", true], ["linux", true], ["macos", false], ["android", false]]);
   for (const lang of ["ar", "en"]) {

@@ -12,7 +12,8 @@
 // site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
 // published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs)
 // and SShield's signed bundle (lib/shield.mjs). A failed releases request
-// stops the build; SShield's figures are left out instead.
+// stops the build; SShield's figures are left out instead. With the releases
+// read, a channels.json build is offered only once its release is published.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -115,11 +116,12 @@ export function buildSite({
   channels = JSON.parse(readFileSync(join(REPO, "updates/channels.json"), "utf8")),
   releases = loadReleases(join(SITE_DIR, "releases")),
   published = [],
+  checked = false,
   shield = null,
 } = {}) {
   rmSync(out, { recursive: true, force: true });
   const assets = buildAssets(out);
-  const platforms = releaseDownloads(channels, published);
+  const platforms = releaseDownloads(channels, published, { checked });
   const log = updateLog(releases, published);
   for (const lang of LANGS) {
     write(out, `${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
@@ -149,7 +151,7 @@ export async function liveData(env = process.env) {
     fetchShieldStats({ repo: REPO }),
   ]);
   console.log(`${published.length} published releases; SShield figures ${shield ? "from bundle " + shield.issued : "left out"}`);
-  return { published, shield };
+  return { published, checked: true, shield };
 }
 
 if (process.argv[1] && basename(process.argv[1]) === "build.mjs") {
