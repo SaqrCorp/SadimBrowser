@@ -44,7 +44,7 @@ export const RESERVED_IDS = Object.freeze(["emergency", "emergency-dangerous"]);
 // Ed25519 public keys (raw, base64) whose bundles Sadim accepts. Empty until
 // the owner makes the signing key (docs/SHIELD.md section 11): with no key
 // no bundle verifies, and SShield says it has no lists yet.
-export const PINNED_KEYS = Object.freeze([]);
+export const PINNED_KEYS = Object.freeze(["myqBM2PFZZqmMxoXoJkGwJt2v+AqPxOT6gKuCO8Cdb8="]);
 
 // The TEST key. Its private half is SHA-256 of TEST_KEY_SEED, written here on
 // purpose so anyone can sign test bundles (shield/tools/sign.mjs test-key).
