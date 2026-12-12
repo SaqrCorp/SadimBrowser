@@ -24,7 +24,9 @@ const REPO = join(SITE, "..");
 const tmp = mkdtempSync(join(tmpdir(), "sadim-site-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
+// The committed channels.json with no build in it: the site before any release.
 const CHANNELS = JSON.parse(readFileSync(join(REPO, "updates/channels.json"), "utf8"));
+for (const channel of Object.values(CHANNELS.channels)) channel.targets = {};
 const RELEASES = loadReleases(join(SITE, "releases"));
 
 function files(dir) {
@@ -615,7 +617,7 @@ test("every system is listed from PLATFORMS: files where there are some, planned
   assert.deepEqual(PLATFORMS.map((p) => [p.key, Boolean(p.target)]), [["windows", true], ["linux", true], ["macos", false], ["android", false]]);
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
-    const home = build(`platforms-${lang}`).read(`${lang}/index.html`);
+    const home = build(`platforms-${lang}`, { channels: CHANNELS }).read(`${lang}/index.html`);
     const list = home.slice(home.indexOf('<ul class="platforms">'), home.indexOf("</ul>", home.indexOf('<ul class="platforms">')));
     for (const key of ["windows", "linux", "macos", "android"]) assert.ok(list.includes(esc(t[key])), `${lang} ${key}`);
     assert.equal(list.split(esc(t.platformPlanned)).length - 1, 2, lang);
