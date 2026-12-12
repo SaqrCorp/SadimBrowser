@@ -186,15 +186,17 @@
 }
 
 /*
- * The first run, about:welcome (owner, 2026-12-11; docs/design/IDENTITY.md row I29): no gradient. The page is the
- * frame's flat colour and the screen is the page's colour inside a thin muted line, with no shadow; the mark stays
- * the plain one-colour mark. Text is Sadim's faces, not system-ui. aboutwelcome.css loads after this file, so each
- * rule starts with ":root body" to outrank its ".onboardingContainer" rules; the page's backdrop is an inline style
- * built from the two variables set here.
+ * The first run, about:welcome, as Wasl's welcome (owner, 2026-12-12; docs/design/REDESIGN.md; docs/design/IDENTITY.md
+ * row I29): a quiet full page in the page's colour, no card, line, shadow or gradient, one decision per screen
+ * (settings/firstrun.json). Each choice is a tonal tile on the 24 px radius; the chosen one takes the accent's tint and
+ * a 2 px accent line, the one thing in violet. The primary button is ink and a pill (tokens.css). The mark stays the
+ * plain one-colour mark; text is Sadim's faces, not system-ui. aboutwelcome.css loads after this file, so each rule
+ * starts with ":root body" to outrank its ".onboardingContainer" rules; the page's backdrop is an inline style built
+ * from the two variables set here.
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root body .onboardingContainer {
-    --mr-welcome-background-color: var(--sadim-frame);
+    --mr-welcome-background-color: var(--sadim-page);
     --mr-welcome-background-gradient: none;
     --mr-smart-window-background-gradient: none;
     font-family: var(--sadim-font);
@@ -204,9 +206,40 @@
     background-color: transparent;
   }
   :root body .onboardingContainer .main-content {
-    background-color: var(--sadim-page);
-    border: 1px solid var(--sadim-line);
+    background-color: transparent;
+    border: 0;
     box-shadow: none;
+  }
+  /* No ring round the whole group on hover; the keyboard's focus is the steel line on the tile itself */
+  :root body .onboardingContainer .tiles-single-select-section:is(:hover, :active, :focus-within) {
+    outline: none;
+  }
+  :root body .onboardingContainer .tiles-single-select-section.single-select .select-item {
+    border: 0;
+    border-radius: 24px;
+    background-color: var(--sadim-muted);
+  }
+  :root body .onboardingContainer .tiles-single-select-section.single-select .select-item:hover {
+    background-color: color-mix(in srgb, var(--sadim-muted), currentColor 6%);
+  }
+  :root body .onboardingContainer .tiles-single-select-section.single-select .select-item:has(.selected) {
+    border: 0;
+    border-radius: 24px;
+    background-color: var(--sadim-selected);
+    box-shadow: inset 0 0 0 2px var(--sadim-accent);
+  }
+  :root body .onboardingContainer .tiles-single-select-section.single-select .select-item:has(.input:focus-visible) {
+    outline: 2px solid var(--sadim-focus);
+    outline-offset: 2px;
+  }
+  :root body .onboardingContainer .tiles-single-select-section.single-select .select-item:has(.input:focus):not(:has(.input:focus-visible)) {
+    outline: none;
+  }
+  /* Arabic body text at Wasl's 17 px and 1.8 line height (Wasl docs/UI_PRINCIPLES.md) */
+  /* Sadim ships English and Arabic only, so a right-to-left page is the Arabic one; the page sets dir, not lang */
+  :root body .onboardingContainer:is(:lang(ar), :dir(rtl)) :is(.welcome-text h2, .select-item .text) {
+    font-size: 17px;
+    line-height: 1.8;
   }
 }
 

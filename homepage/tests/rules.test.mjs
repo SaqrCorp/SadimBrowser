@@ -39,8 +39,8 @@ import {
 
 const defaults = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.default]));
 
-test("defaults are the same everywhere: the picture, the clock and the weather on, nothing else", () => {
-  assert.equal(defaults.background, "daily");
+test("defaults are the same everywhere: the plain page, the clock and the weather on, nothing else", () => {
+  assert.equal(defaults.background, "plain");
   assert.equal(defaults.clock, true);
   assert.equal(defaults.weather, true);
   for (const name of ["stats", "news", "hijri", "prayer", "ramadan"]) {
@@ -48,7 +48,7 @@ test("defaults are the same everywhere: the picture, the clock and the weather o
   }
   assert.equal(defaults.digits, false);
   assert.equal(defaults.city, "");
-  assert.equal(layoutOf(defaults), "inspirational");
+  assert.equal(layoutOf(defaults), "focused");
 });
 
 test("layouts never turn on a regional block", () => {

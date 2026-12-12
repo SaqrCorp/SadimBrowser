@@ -35,13 +35,14 @@
   :root:not([lwtheme]) {
     /* One frame tone behind the tabs and the toolbar (row I1); repeated here, after the platform's browser.css */
     --toolbar-background-color: var(--sadim-frame);
-    /* Controls 6 px, popups 8 px, the page panel 8 px: an inner radius never larger than its container (row I4) */
-    --toolbarbutton-border-radius: 6px;
-    --tab-border-radius: 6px;
-    --panel-border-radius: 8px;
+    /* Wasl's shapes (owner, 2026-12-12; docs/design/REDESIGN.md): toolbar buttons are pills, a tab 8 px, popups
+       12 px and the page panel 12 px, so an inner radius is never larger than its container (row I4) */
+    --toolbarbutton-border-radius: 999px;
+    --tab-border-radius: 8px;
+    --panel-border-radius: 12px;
     /* The page panel (row I2) */
-    --sadim-inset: 6px;
-    --sadim-panel-radius: 8px;
+    --sadim-inset: 8px;
+    --sadim-panel-radius: 12px;
     /* The line around the chosen tab and the address field, 3:1 or more against the frame it sits on (WCAG 1.4.11;
        rows I24 and I25): 3.07:1 on the light frame and 3.77:1 on the raised fill, 4.31:1 and 3.60:1 in dark.
        Half way, as before, it was 1.58:1 on the light frame (docs/design/IDENTITY.md section 6). */
@@ -54,10 +55,11 @@
     --tab-block-margin: 4px;
   }
 
-  /* The address field on the raised tone inside a 1 px line (row I6) */
+  /* The address field: a pill on the raised tone inside a 1 px line (row I6), as Wasl's composer; open, its list
+     takes the 12 px of every popup so the pill does not stretch round a tall panel */
   :root:not([lwtheme]) #urlbar {
     --urlbar-background-border: 1px solid var(--sadim-control-line);
-    --urlbar-background-border-radius: 6px;
+    --urlbar-background-border-radius: 999px;
     --urlbar-background-background-color: var(--sadim-raised);
     /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
        the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (docs/design/IDENTITY.md section 6) */
@@ -65,6 +67,10 @@
     /* Open, the field and its list are one panel inside the same line, not Firefox's panel border, 1.2:1 on the
        page (row I25) */
     --urlbar-background-border-breakout: 1px solid var(--sadim-control-line);
+
+    &[breakout-extend] {
+      --urlbar-background-border-radius: 16px;
+    }
   }
   /* The placeholder in the muted text colour, 6.85:1 on the light field and 6.96:1 on the dark one (row I25).
      Firefox fades the text colour to 69% instead. */
@@ -94,12 +100,12 @@
     box-shadow: none;
   }
 
-  /* The page is a panel set into the frame: a 6 px inset, an 8 px radius and a 1 px line (row I2), as in Edge,
-     Opera, Vivaldi and Zen. Full screen gives the page the whole screen. */
+  /* The page is a panel set into the frame: an 8 px inset and a 12 px radius (row I2), as in Edge, Opera, Vivaldi
+     and Zen, set apart from the frame by its tone alone, as Wasl's panels (no line). Full screen gives the page the
+     whole screen. */
   :root:not([lwtheme], [inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox {
     margin: 0 var(--sadim-inset) var(--sadim-inset);
     border-radius: var(--sadim-panel-radius);
-    outline: 1px solid var(--sadim-line);
     overflow: clip;
 
     /* With the address bar in the sidebar no toolbar sits above the page, so it is inset at the top too */
@@ -193,7 +199,7 @@
 /*
  * No "Ask Wasl" item in the page, selection and tab context menus. Firefox builds them for the chatbot sidebar
  * (nsContextMenu.sys.mjs, #context-ask-chat; tabbrowser, #context_askChat) without reading browser.ml.chat.menu,
- * which settings/prefs.js turns off. Sadim's own Wasl page actions replace them (extensions/wasl/, menus API).
+ * which settings/prefs.js turns off, so Wasl sees only what the user types in Wasl itself.
  */
 #context-ask-chat,
 #context_askChat {

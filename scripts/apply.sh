@@ -340,24 +340,10 @@ for site in json.loads((ours / "sites.json").read_text()):
 (theirs / "top_sites.json").write_text(json.dumps(sites, indent=2) + "\n")
 PY
 
-echo "Built-in add-ons: extensions/"
-# Sadim's own add-ons (the Wasl panel), installed like Firefox's from the omni
-# jar and listed in browser/extensions/moz.build by patches/0041. The panel
-# carries the Arabic font itself: an add-on page cannot load chrome:// files.
-for dir in "$repo"/extensions/*/; do
-  name="$(basename "$dir")"
-  target="$src/browser/extensions/$name"
-  [ ! -e "$target" ] || { echo "error: extensions/$name would replace a Firefox add-on" >&2; exit 1; }
-  mkdir -p "$target"
-  cp "$dir/moz.build" "$dir/jar.mn" "$target/"
-  cp -R "$dir/extension" "$target/extension"
-  # The licence and notice ship inside the add-on, as Apache-2.0 asks.
-  for f in LICENSE NOTICE; do [ ! -f "$dir/$f" ] || cp "$dir/$f" "$target/extension/$f"; done
-  echo "  $name"
-done
-mkdir -p "$src/browser/extensions/wasl/extension/fonts"
-# Only the Arabic face the panel already uses (extensions/wasl/extension/panel/panel.css): Wasl keeps its own look.
-cp "$repo"/theme/toolkit/themes/shared/sadim/fonts/IBMPlexSansArabic-* "$src/browser/extensions/wasl/extension/fonts/"
+# extensions/wasl (the Wasl panel add-on) is not built: Wasl lives in the
+# chatbot sidebar, the web app that signs in like the website, so there is one
+# Wasl in Sadim (docs/design/REDESIGN.md). patches/0041, which listed it in
+# browser/extensions/moz.build, is gone with it.
 
 echo "Home page: homepage/"
 # The new tab's blocks (docs/research/home-page.md). The files go to

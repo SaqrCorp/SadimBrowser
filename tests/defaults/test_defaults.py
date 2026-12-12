@@ -59,6 +59,18 @@ class FreshProfile(unittest.TestCase):
                 self.assertEqual(tile["data"][0]["id"], "top", screen["id"])
                 self.assertIs(choices["top"]["action"]["data"]["pref"]["value"], False)
 
+    def test_first_run_is_one_decision_per_screen(self):
+        screens = json.loads((REPO / "settings/firstrun.json").read_text(encoding="utf-8"))
+        for screen in screens:
+            self.assertLessEqual(len(screen["content"].get("tiles", []) or []), 1, screen["id"])
+
+    def test_ask_once_and_no_mozilla_messages(self):
+        # The first run asks for the default browser; nothing asks again, and Firefox's promos stay off.
+        self.assertIs(self.prefs["browser.shell.checkDefaultBrowser"], False)
+        self.assertIs(self.prefs["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features"], False)
+        self.assertIs(self.prefs["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons"], False)
+        self.assertIs(self.prefs["messaging-system.rsexperimentloader.enabled"], False)
+
     def test_no_empty_bookmarks_toolbar(self):
         self.assertEqual(self.prefs["browser.toolbars.bookmarks.visibility"], "never")
 
@@ -72,8 +84,8 @@ class FreshProfile(unittest.TestCase):
         self.assertFalse([s for s in sites if "aljazeera.net" in s["domains"]])
 
     def test_new_tab_hero(self):
-        # The picture of the day, the mark, the clock and the weather on; shortcuts and news off.
-        self.assertEqual(self.prefs["sadim.home.background"], "daily")
+        # The plain page, the mark, the clock and the weather on; shortcuts and news off (owner, 2026-12-12).
+        self.assertEqual(self.prefs["sadim.home.background"], "plain")
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.hideLogo"], False)
         self.assertIs(self.prefs["sadim.home.clock"], True)
         self.assertIs(self.prefs["sadim.home.weather"], True)

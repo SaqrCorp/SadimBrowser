@@ -26,13 +26,13 @@ export const PRAYER_METHODS = [
 
 /**
  * The settings the page may change: the pref behind each, its type and its allowed values. A value outside this list
- * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11): the
- * picture of the day behind the Sadim mark, the search box, a greeting, the clock and the weather from Nour; the
+ * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11; the
+ * plain page since 2026-12-12): the Sadim mark, a greeting, the search box, the clock and the weather from Nour; the
  * shortcuts, the news and every other block are off. The regional ones share the sadim.regional. branch with Settings,
  * Regional, so one switch is one pref wherever it is shown.
  */
 export const SETTINGS = {
-  background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "daily" },
+  background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "plain" },
   clock: { pref: "sadim.home.clock", type: "boolean", default: true },
   stats: { pref: "sadim.home.stats", type: "boolean", default: false },
   weather: { pref: "sadim.home.weather", type: "boolean", default: true },
@@ -62,9 +62,9 @@ export function isValidFirefoxSetting(name, value) {
   return !!rule && typeof value === rule.type && (!rule.oneOf || rule.oneOf.includes(value));
 }
 
-/** The three layouts, as values of the settings they set; a mix of them is "custom". The default is "inspirational". */
+/** The three layouts, as values of the settings they set; a mix of them is "custom". The default is "focused". */
 export const LAYOUTS = {
-  focused: { background: "plain", clock: false, stats: false, weather: false, news: false },
+  focused: { background: "plain", clock: true, stats: false, weather: true, news: false },
   inspirational: { background: "daily", clock: true, stats: false, weather: true, news: false },
   informational: { background: "daily", clock: true, stats: true, weather: true, news: true },
 };

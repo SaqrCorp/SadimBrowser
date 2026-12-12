@@ -100,7 +100,8 @@ Wasl panel has no motion (its loading icon is still, beside the words). Firefox'
 
 - Opens in the sidebar, on the sidebar's side: the inline start by default (left in English, right in Arabic), or
   wherever the user moved the sidebar (owner, 2026-12-10). 360 to 480 px wide, resizable; a bottom sheet on a phone.
-  It is Firefox's sidebar showing the built-in Wasl add-on (`docs/ARCHITECTURE.md` section 5).
+  It is Firefox's chatbot sidebar showing the Wasl web app; the built-in add-on is not built since 2026-12-12
+  (`docs/ARCHITECTURE.md` section 5, `docs/design/REDESIGN.md`). The points below describe the add-on's panel.
 - Uses Wasl's chat view: answer as plain text in one column, actions on hover. Flat, like Firefox's own sidebar
   panels (owner, 2026-12-11): buttons on Firefox's 4 px radius, never pills; no shadows; the user's message on a
   flat tinted block at 8 px; the composer a 1 px box at 4 px with a square-ish send button; keyboard focus a 2 px

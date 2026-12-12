@@ -1,10 +1,15 @@
-# Wasl panel (built-in add-on)
+# Wasl panel (not built)
 
-The Wasl panel in Sadim's sidebar: sign in to Wasl, attach the current page, ask, and read the streamed answer. The
-page's context menu has Wasl's page actions: Summarise and Ask on a page, Explain and Translate on selected text.
-It is a WebExtension (`wasl@sadim`) packaged in the omni jar as a built-in add-on by `scripts/apply.sh` and
-`patches/0041-wasl-builtin-addon.patch`. Built-in add-ons skip Mozilla's signature; every other add-on still needs
-it (`xpinstall.signatures.required` stays true).
+**Not part of Sadim since 2026-12-12.** It was a second Wasl in the sidebar beside the chatbot sidebar's Wasl, with
+its own sign-in that could not pass Wasl's bot check. Sadim now has one Wasl: the chatbot sidebar, which shows the Wasl
+web app and signs in like the website (`settings/prefs.js`, `patches/0003-wasl-provider.patch`,
+`docs/design/REDESIGN.md`). `scripts/apply.sh` no longer copies this folder and nothing lists it in
+`browser/extensions/moz.build`. The code and its tests stay for the day Wasl's tab-handoff sign-in lands; the site's
+drawings and `scripts/sync-icons.mjs` still read `extension/icons/`.
+
+It was the Wasl panel in Sadim's sidebar: sign in to Wasl, attach the current page, ask, and read the streamed answer,
+with Wasl's page actions in the page's context menu (Summarise and Ask on a page, Explain and Translate on selected
+text). A WebExtension (`wasl@sadim`), packaged then in the omni jar as a built-in add-on.
 
 ## Licence
 

@@ -53,7 +53,8 @@ Where Sadim's own work goes, in order of preference. The patch set stays small b
 costs:
 
 1. Preferences and enterprise policies (`settings/`): no source patch.
-2. Built-in add-ons packed into the omni jar (`extensions/`), on WebExtension APIs. The Wasl panel lives here.
+2. Built-in add-ons packed into the omni jar (`extensions/`), on WebExtension APIs. None ships today: the Wasl add-on is not built
+   since 2026-12-12 (section 5).
 3. Branding files (`branding/sadim/`).
 4. Patches to Firefox's front end (`patches/`), each with a one-line reason in `patches/README.md`.
 5. Patches to C++ or Rust only with the owner's decision: they break artifact builds (section 11) and grow every
@@ -75,7 +76,7 @@ Sadim (Firefox ESR source, rebranded)
   parent process        browser chrome: tabs, address bar, sidebar, settings, profiles, navigation.
                         Not sandboxed. Firefox crashes on purpose if web content tries to load here.
   web content processes sandboxed; with Fission, one pool per site (remote type webIsolated=<site>)
-  extension process     background pages and extension pages: the built-in Wasl add-on and user add-ons
+  extension process     background pages and extension pages: user add-ons
   GPU, media decoding (RDD), socket and utility processes, as in Firefox
 ```
 
@@ -140,6 +141,12 @@ The Tauri-only modules in the earlier plan (`tabs/`, `reader/`, `blocker/`, `sto
 `desktopGuards.ts`, `tauri-plugin-updater`) are dropped: Firefox does that work.
 
 ## 5. Wasl in the side panel
+
+**Since 2026-12-12 there is one Wasl** (owner; `docs/design/REDESIGN.md`): Firefox's chatbot sidebar showing the
+Wasl web app (`patches/0003-wasl-provider.patch`, `browser.ml.chat.*` in `settings/prefs.js`), which signs in like the
+website and opens with Ctrl+Alt+X. The built-in add-on described below and in the security rules of section 2 is no
+longer built (`patches/0041` and `0155` removed); `extensions/wasl/` stays in the tree for its tests and the site's
+icons. Read the rest of this section as the add-on's design, kept for history.
 
 The panel is a built-in WebExtension in the omni jar (`extensions/wasl/`), using `sidebarAction`. Built-in add-ons
 skip signature checks (`builtinPackage()` returns `SIGNEDSTATE_NOT_REQUIRED` in Firefox's add-on code), so it needs no
@@ -267,7 +274,7 @@ Tool descriptions are written for the model and stay English in every interface 
 
 | Setting | Default | Note |
 | --- | --- | --- |
-| Assistant | Off until the user opens the panel; off in private windows | The built-in Wasl add-on, and Wasl's web app in Firefox's chatbot sidebar with the selection and page shortcuts off until the add-on can sign in (section 5) |
+| Assistant | Off until the user opens the panel; off in private windows | Wasl's web app in Firefox's chatbot sidebar, with the selection and page shortcuts off (section 5) |
 | Page context | Never sent unless attached | Chip shows the exact text (Preview); the add-on reads only http and https pages |
 | Assistant chats | Temporary | Decided 2026-12-09; saving to the Wasl account is an opt-in setting |
 | Mozilla telemetry, studies, crash reports | Built out | Section 3 |
@@ -538,7 +545,7 @@ patches/            Firefox front-end patches; patches/README.md gives each one'
 branding/sadim/     icons, brand.ftl in English and Arabic, installer art
 settings/           prefs.js (defaults) and locked-prefs.js (locks); no policies.json (docs/SECURITY.md section 5)
 l10n/en-US/, l10n/ar/  Sadim's Fluent string overlays, at their firefox-l10n paths
-extensions/wasl/    built-in Wasl add-on: background (Wasl client), sidebar (React panel), i18n
+extensions/wasl/    the Wasl add-on, not built since 2026-12-12 (section 5); its tests and icons stay
 catalogue/          the add-ons catalogue site, Arabic and English `[CONFIRM]` here or its own repository
 updates/            update.xml templates per channel
 tests/              the 50-site list, prompt-injection pages, smoke list, add-on tests
