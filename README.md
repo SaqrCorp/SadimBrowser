@@ -7,8 +7,8 @@
 <h1 align="center">Sadim · سديم</h1>
 
 <p align="center">
-  A web browser from Saqr Tech, in Arabic and English, built on Firefox ESR.<br>
-  <bdi>متصفح ويب من صقر تك، بالعربية والإنجليزية، مبني على Firefox ESR.</bdi>
+  Pages load. Ads don't.<br>
+  <bdi>الصفحة تحضر، والإعلان يُحظر.</bdi>
 </p>
 
 <p align="center">
@@ -22,11 +22,14 @@
 
 ## What it is
 
-- **SShield** blocks ads and trackers before a page loads ([docs/SHIELD.md](docs/SHIELD.md)).
-- **Arabic in every menu**, written natively, with a right-to-left layout; the interface follows the system
-  language until you pick one.
-- **Wasl**, Saqr Tech's assistant, in the sidebar when you want it. It sees a page only when you attach it.
-- **Nour**, Saqr Tech's search engine, is the default search.
+Sadim is a web browser by Saqr Tech, built on Firefox ESR.
+
+- **SShield** stops ads and trackers before a page loads. Built in, nothing to install
+  ([docs/SHIELD.md](docs/SHIELD.md)).
+- **Wasl** waits in the sidebar. Attach a page, ask, get an answer. It sees the pages you attach and nothing else.
+- **Nour** is the default search, with suggestions as you type.
+- **Right to left, throughout.** Every menu in English and in Arabic; the interface follows the system language
+  until you pick one.
 - History, bookmarks and settings stay on your device. Telemetry is off.
 
 Sadim is in beta. Builds are not signed yet, so Windows SmartScreen warns once before the installer runs.
@@ -91,13 +94,13 @@ not licensed under the MPL.
 
 ## بالعربية
 
-سديم متصفح ويب من صقر تك، مبني على Firefox ESR.
+سديم متصفّح ويب من صقر تك، مبني على Firefox ESR.
 
-- **SShield** يحجب الإعلانات وأدوات التتبع قبل أن تُحمَّل الصفحة.
-- **العربية في كل قائمة**، مكتوبة بالعربية من الأصل، والواجهة من اليمين إلى اليسار. تتبع الواجهة لغة النظام حتى تختار لغتك.
-- **وصل**، مساعد صقر تك، في الشريط الجانبي متى احتجته، ولا يرى صفحة إلا إذا أرفقتها له.
-- **نور**، محرك بحث صقر تك، هو البحث الافتراضي.
-- سجلّك وعلاماتك وإعداداتك تبقى على جهازك، وجمع بيانات الاستخدام مطفأ.
+- **SShield** يحجب الإعلانات وأدوات التتبّع قبل أن تُحمَّل الصفحة. جزء من المتصفح نفسه، فلا شيء تثبّته.
+- **وصل** في الشريط الجانبي: أرفق صفحة واسأل، فيصلك الجواب. لا يرى صفحة لم ترفقها.
+- **نور** محرّك البحث الافتراضي، يقترح عليك وأنت تكتب. ابحث على نور.
+- **من اليمين، كما ينبغي.** كل قائمة بالعربية وبالإنجليزية، والواجهة تتبع لغة النظام حتى تختار لغتك.
+- سجلّك وإشاراتك المرجعية وإعداداتك على جهازك، وجمع بيانات الاستخدام مطفأ.
 
 سديم في مرحلته التجريبية. الملفات غير موقّعة بعد، لذا يحذّرك ويندوز مرة واحدة قبل تشغيل المثبّت.
 
