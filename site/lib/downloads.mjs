@@ -57,10 +57,14 @@ function labelled(files, { strict }) {
 // The channels the site offers, in order of preference.
 export const CHANNELS = ["release", "beta"];
 
-// channels.json's build of one channel and target, or null.
-function fromChannels(channels, channel, target) {
+// channels.json's build of one channel and target, or null. When the build
+// has read GitHub's releases (`checked`), a build counts only once its release
+// is published: its files are on that release, so before then every link
+// would answer 404.
+function fromChannels(channels, channel, target, published, checked) {
   const current = channels.channels?.[channel]?.targets?.[target]?.current;
   if (!current?.downloads?.length) return null;
+  if (checked && !published.some((r) => r.channel === channel && r.version === current.displayVersion)) return null;
   return { version: current.displayVersion, date: null, files: labelled(current.downloads, { strict: true }) };
 }
 
@@ -80,11 +84,11 @@ function fromGithub(published, channel, platform) {
 // one entry per platform that has files in the release or the beta channel;
 // empty before the first build is published. Each platform names its own
 // channel and version: a respin may reach one platform first.
-export function releaseDownloads(channels, published = []) {
+export function releaseDownloads(channels, published = [], { checked = false } = {}) {
   return PLATFORMS.filter((p) => p.target).flatMap((platform) => {
     for (const channel of CHANNELS) {
       if (channels.channels?.[channel]?.halt === true) continue;
-      const found = [fromChannels(channels, channel, platform.target), fromGithub(published, channel, platform)]
+      const found = [fromChannels(channels, channel, platform.target, published, checked), fromGithub(published, channel, platform)]
         .filter(Boolean)
         .sort((a, b) => compareVersions(b.version, a.version) || Boolean(b.date) - Boolean(a.date))[0];
       if (found) return [{ key: platform.key, channel, ...found }];
