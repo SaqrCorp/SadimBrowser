@@ -122,7 +122,12 @@ export async function fetchJson(url, { timeoutMs = CT.requestTimeoutMs } = {}) {
     redirect: "follow",
   });
   if (!res.ok) {
-    throw new Error(`${url}: HTTP ${res.status}`);
+    const err = new Error(`${url}: HTTP ${res.status}`);
+    err.status = res.status;
+    // Retry-After in seconds (RFC 9110 section 10.2.3); a date form is read as unknown.
+    const after = Number(res.headers.get("retry-after"));
+    err.retryAfterMs = Number.isFinite(after) && after > 0 ? after * 1000 : null;
+    throw err;
   }
   return res.json();
 }
@@ -157,10 +162,12 @@ export function pickLogs(logs, count, seed) {
 
 /**
  * Read the newest entries of one log, from the checkpoint when there is one.
+ * `deadline` (a Date.now() value) stops paging in time, keeping what was read,
+ * so a slow log cannot eat a whole run.
  *
  * @returns {{names: {name: string, notBefore: string | null, log: string}[], next: number, size: number}}
  */
-export async function scanLog(log, { checkpoint, entries = CT.entriesPerLog, get = fetchJson } = {}) {
+export async function scanLog(log, { checkpoint, entries = CT.entriesPerLog, deadline = null, get = fetchJson, clock = Date.now } = {}) {
   const sth = await get(`${log.url}ct/v1/get-sth`);
   const last = sth.tree_size - 1;
   if (!Number.isInteger(last) || last < 0) {
@@ -170,7 +177,7 @@ export async function scanLog(log, { checkpoint, entries = CT.entriesPerLog, get
   let start = Math.max(checkpoint ?? 0, last - entries + 1, 0);
   const names = [];
   let read = 0;
-  while (start <= last && read < entries) {
+  while (start <= last && read < entries && (deadline == null || clock() < deadline)) {
     const end = Math.min(last, start + 255);
     let page;
     try {

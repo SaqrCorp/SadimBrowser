@@ -68,9 +68,12 @@ test("the job's certificate positions are kept, as whole numbers only", async ()
   const env = { DB: db, SHIELD_CRAWLER_TOKEN: TOKEN };
   const put = body => handle(req("/state", { method: "PUT", body: JSON.stringify(body) }), env, { now: NOW });
   assert.equal((await put({ ctCheckpoints: { "https://log.example/": 1234 } })).status, 200);
-  assert.deepEqual(await (await handle(req("/state"), env, { now: NOW })).json(), { ctCheckpoints: { "https://log.example/": 1234 } });
+  assert.deepEqual(await (await handle(req("/state"), env, { now: NOW })).json(), { ctCheckpoints: { "https://log.example/": 1234 }, ctBackoff: {} });
+  assert.equal((await put({ ctCheckpoints: { "https://log.example/": 1300 }, ctBackoff: { "https://slow.example/": NOW + 1000 } })).status, 200);
+  assert.deepEqual(await (await handle(req("/state"), env, { now: NOW })).json(), { ctCheckpoints: { "https://log.example/": 1300 }, ctBackoff: { "https://slow.example/": NOW + 1000 } });
   assert.equal((await put({ ctCheckpoints: { x: "a" } })).status, 400);
   assert.equal((await put({ ctCheckpoints: [1] })).status, 400);
+  assert.equal((await put({ ctCheckpoints: {}, ctBackoff: { x: -1 } })).status, 400);
 });
 
 test("/status is public and names no host", async () => {

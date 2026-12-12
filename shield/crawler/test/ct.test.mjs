@@ -134,6 +134,17 @@ test("a rate limit halfway keeps what was read; nothing read is an error", async
   await assert.rejects(scanLog({ url: "https://a.example.test/log/" }, { entries: 50, get: failing }), /429/);
 });
 
+test("a deadline stops paging in time and keeps what was read", async () => {
+  const entry = { leaf_input: leaf(0, der), extra_data: "" };
+  let t = 0;
+  const get = async url => (url.endsWith("get-sth") ? { tree_size: 1000 } : { entries: [entry, entry] });
+  // The clock moves 10 ms before each page; a deadline at 30 allows two pages.
+  const clock = () => (t += 10);
+  const r = await scanLog({ url: "https://a.example.test/log/" }, { entries: 1000, deadline: 30, get, clock });
+  assert.equal(r.names.length, 2 * 2 * 3);
+  assert.equal(r.next, 4);
+});
+
 test("crt.sh rows keep only the recent window", async () => {
   const get = async () => [
     { name_value: "www.paypa1-login.test\nmail.paypa1-login.test", not_before: "2026-12-10T10:00:00" },

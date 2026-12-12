@@ -415,7 +415,7 @@ https://example.org/`.
 It costs nothing: every number below is a Free plan limit (section 10.2). It runs beside the GitHub workflow of 10.3,
 which stays as the by-hand tool.
 
-- **One Cron Trigger**, every 4 hours (6 runs a day). A run takes a lease in D1 (no two runs overlap), reserves its
+- **One Cron Trigger**, every 2 hours (12 runs a day), so a host's second check comes sooner. A run takes a lease in D1 (no two runs overlap), reserves its
   share of the day's browser time, takes the most urgent hosts, asks each by plain HTTP whether it answers, opens the
   ones that do in one browser, folds each verdict into the list's life and saves everything in one batch.
 - **A browser-minute counter in D1** (`src/budget.mjs`). The day is the UTC day, as the provider counts it. A run
@@ -431,10 +431,13 @@ which stays as the by-hand tool.
 - **One load, no cloaking check.** Browser Run marks its requests as automated, so the Worker does one visit as the
   crawler and has no "visitor" load. The comparison of section 5 stays a command line feature.
 - **Downloads** are recorded by name and address and never read (the context does not accept downloads).
-- **Candidates** come from a GitHub job (`.github/workflows/shield-crawler-feed.yml`, every 6 hours,
-  `shield/crawler-worker/tools/feed.mjs`): the newest entries of a few CT logs, kept if they look like a protected
-  brand, best look-alike first, and Phishing.Database's new hosts. It visits no site. It pushes to `POST /candidates`;
-  the Worker checks each host again with the same guard. The job keeps the logs' positions in the Worker (`/state`).
+- **Candidates** come from a GitHub job (`.github/workflows/shield-crawler-feed.yml`, every 3 hours,
+  `shield/crawler-worker/tools/feed.mjs`): the newest entries of up to 6 CT logs (20,000 entries or 40 s each), kept if
+  they look like a protected brand, best look-alike first, and Phishing.Database's new hosts. A sample of its active
+  hosts is added too, from 5 to 60, larger when the Worker's queue has room (`GET /status`). It visits no site. It
+  pushes to `POST /candidates`; the Worker checks each host again with the same guard. The job keeps the logs'
+  positions and, for a log that answered `429`, when it may be read again (3 hours later) in the Worker (`/state`).
+  The job fails, so GitHub mails the owner, when the Worker's last run is over 7 hours old or failed.
 - **Reports** (`POST /report`, section 12 decision 7). Turnstile and an Origin check guard it; it fails closed. Host
   only; 5 reports a day for an address (kept as a keyed hash for two days) and 300 for the form.
 - **Output.** `GET /verdicts.txt` and `/verdicts.json` with a bearer token (`SHIELD_CRAWLER_TOKEN`): only hosts that

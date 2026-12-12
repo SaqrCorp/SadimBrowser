@@ -68,7 +68,9 @@ export function judge(cap, ctx) {
     signals: signals.sort((a, b) => b.score - a.score),
     privacy: privacy(cap, ctx),
   };
-  if (cap.error == "dns" || cap.error == "timeout" || cap.error == "budget" || cap.error == "crash" || (cap.error && !cap.text)) {
+  // A network failure shows Chrome's own error page, which has text: never read it as a clean site.
+  const unreached = /^net::/.test(cap.error ?? "") || /^chrome-error:/.test(cap.finalUrl ?? "");
+  if (cap.error == "dns" || cap.error == "timeout" || cap.error == "budget" || cap.error == "crash" || unreached || (cap.error && !cap.text)) {
     result.status = "inconclusive";
     result.reason = cap.error;
     result.verdict = verdict == "malicious" ? "suspicious" : verdict;

@@ -218,7 +218,10 @@ export async function captureOne(browser, url, { fixtures, meta = {}, limits = R
         }, limits.siteBudgetMs);
       }),
     ]);
-    await Promise.allSettled(pending);
+    // Bodies still being read get a short wait, never an open-ended one.
+    let drain;
+    await Promise.race([Promise.allSettled(pending), new Promise(resolve => (drain = setTimeout(resolve, limits.drainMs)))]);
+    clearTimeout(drain);
   } finally {
     clearTimeout(timer);
     await context.close().catch(() => {});

@@ -137,6 +137,8 @@ test("the address is kept only as a keyed hash, for two days", async () => {
   assert.notEqual(await limitKey("another-secret", "198.51.100.7", "2026-12-11"), rows[0].who, "keyed with the secret");
   assert.notEqual(await limitKey(SECRET, "198.51.100.7", "2026-12-12"), rows[0].who, "a new key each day");
   assert.equal(await limitKey(SECRET, "2001:db8:1:2:aaaa::1", "d"), await limitKey(SECRET, "2001:db8:1:2:bbbb::9", "d"), "an IPv6 network, not one address");
+  assert.equal(await limitKey(SECRET, "2001:db8::1", "d"), await limitKey(SECRET, "2001:DB8:0:0:ffff::2", "d"), "a shortened address counts as its network");
+  assert.notEqual(await limitKey(SECRET, "2001:db8::1", "d"), await limitKey(SECRET, "2001:db8:0:1::1", "d"));
   // Nothing in the database holds the address, a path or a query.
   const dump = JSON.stringify([db.list("SELECT * FROM queue"), db.list("SELECT * FROM report_limits"), db.list("SELECT * FROM report_days"), db.list("SELECT * FROM reviews")]);
   assert.doesNotMatch(dump, /198\.51\.100/);

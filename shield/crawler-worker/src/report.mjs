@@ -53,10 +53,20 @@ export async function verifyTurnstile(secret, token, expectedHostname, fetchImpl
   }
 }
 
+/** An IPv6 address's /64, written out in full, so 2001:db8::1 and 2001:db8:0:0::2 count as one network. */
+export function network64(address) {
+  const [head, tail] = address.toLowerCase().split("::");
+  const groups = s => (s ? s.split(":") : []);
+  const h = groups(head);
+  const t = tail === undefined ? [] : groups(tail);
+  const all = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t];
+  return all.slice(0, 4).map(g => (Number.parseInt(g, 16) || 0).toString(16)).join(":");
+}
+
 /** The key a day's count is kept under: a keyed hash of the address (an IPv6 address by its /64) and the day. Never the address. */
 export async function limitKey(secret, address, day) {
   const a = String(address ?? "");
-  const network = a.includes(":") ? a.split(":").slice(0, 4).join(":") : a;
+  const network = a.includes(":") ? network64(a) : a;
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(`report-limit|${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${day}|${network}`)));
   return [...mac.slice(0, 16)].map(b => b.toString(16).padStart(2, "0")).join("");

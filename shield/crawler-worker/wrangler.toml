@@ -8,14 +8,14 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 # One Cron Trigger: the account's free plan allows five, and the account's
-# other Workers use some of them. Every 4 hours, six runs a day.
+# other Workers use some of them. Every 2 hours, twelve runs a day.
 # The one script Browser Run runs is joined from the command line's own files
 # before every deploy (build/bundle.mjs writes src/generated, which git ignores).
 [build]
 command = "node build/bundle.mjs"
 
 [triggers]
-crons = ["7 */4 * * *"]
+crons = ["7 */2 * * *"]
 
 # Browser Run: the free plan gives 10 browser minutes a day; the Worker keeps
 # to 8 with a counter in D1 (src/budget.mjs).

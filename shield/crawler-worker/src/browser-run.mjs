@@ -9,7 +9,8 @@
 // only a small JSON result comes back, so the Worker's 10 ms of CPU is not
 // spent on pages.
 
-import { BUDGET, RUN } from "./limits.mjs";
+import { RUNNER } from "../../crawler/src/config.mjs";
+import { RUN } from "./limits.mjs";
 import { RUNNER_SOURCE } from "./generated/runner-source.mjs";
 
 /** The provider's "you used today's browser minutes" answer (HTTP 429). */
@@ -33,9 +34,10 @@ export async function visitInBrowser(binding, targets, { sliceMs }) {
     // The Worker has no browser binding, or this plan's binding has no script().
     return { ok: false, status: 0, dayLimit: false, message: "the Browser Run binding has no script() method", usedMs: 0 };
   }
-  // No page starts when its own budget would run past this; the script's timeout is a little longer.
-  const windowMs = Math.max(10_000, sliceMs - BUDGET.overheadMs - 25_000);
+  // No page starts later than a whole site's budget (and the runner's last wait) before the script's timeout,
+  // so one slow site cannot time the script out and lose every result of the run.
   const timeoutMs = Math.min(120_000, Math.max(20_000, sliceMs - 5_000));
+  const windowMs = Math.max(5_000, timeoutMs - RUNNER.siteBudgetMs - RUNNER.drainMs - 2_000);
   let sessionId = null;
   try {
     const response = await binding.script(sourceFor(targets, windowMs), { library: "playwright", timeout: timeoutMs, keepAlive: 10_000 });
