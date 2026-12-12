@@ -436,7 +436,8 @@ ${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${ite
   });
 }
 
-// A page with one block per language, for addresses that have no language.
+// A page with one block per language, for the addresses that pick a language
+// in the browser (routePage).
 function bilingualPage({ title, block, assets, head = "", attrs = "" }) {
   return `<!doctype html>
 <html lang="ar" dir="rtl"${attrs}>
@@ -461,14 +462,32 @@ ${LANG_ORDER.map((lang) => `<section lang="${lang}" dir="${dirOf(lang)}">\n${blo
 
 const LANG_ORDER = ["ar", "en"];
 
-export function notFoundPage({ assets }) {
-  return bilingualPage({
-    assets,
-    title: (lang) => COPY[lang].notFoundTitle,
-    block: (lang, t) => `<h1>${esc(t.notFoundTitle)}</h1>
+// A missing page, in one language: site/dist/<lang>/404.html. The Worker
+// answers a path no asset matches with the one in the reader's language
+// (worker/src/site.js).
+export function notFoundPage(lang, { assets }) {
+  const t = COPY[lang];
+  return `<!doctype html>
+<html lang="${lang}" dir="${dirOf(lang)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex">
+<title>${esc(t.notFoundTitle)} | ${esc(t.name)}</title>
+<link rel="icon" href="${assets.icon}" type="image/svg+xml">
+<script src="${assets.prefs}"></script>
+<link rel="stylesheet" href="${assets.css}">
+</head>
+<body>
+<main id="main" class="wrap not-found">
+<h1>${esc(t.notFoundTitle)}</h1>
 <p>${esc(t.notFoundBody)}</p>
-<p><a href="/${lang}/">${esc(t.home)}</a></p>`,
-  });
+<p><a href="/${lang}/">${esc(t.home)}</a></p>
+</main>
+</body>
+</html>
+`;
 }
 
 // /, /update-log/ and /update-log/<version>/ (the address release.yml gives

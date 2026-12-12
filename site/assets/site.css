@@ -1362,12 +1362,6 @@ code {
   }
 }
 
-.not-found section + section {
-  border-block-start: 1px solid var(--line);
-  margin-block-start: calc(var(--space) * 4);
-  padding-block-start: calc(var(--space) * 2);
-}
-
 @media (max-width: 860px) {
   .feature,
   .dl-grid {
