@@ -422,12 +422,16 @@ pref("browser.sadim.kids.enabled", false);
 // behind the Sadim mark, a greeting, the search box, the clock and the
 // weather. Nothing under the search box: the shortcuts and the news are off,
 // behind two quiet switches under it and in the customise panel, and stay as
-// the user leaves them. Privacy stats and the regional blocks are off.
+// the user leaves them. The regional blocks are off.
+// Round 3, new tab (docs/design/REDESIGN.md): the four top blocks. The
+// protection pair (sadim.home.stats) is on by default and counts on this
+// device only; the greeting's name (sadim.home.name) is empty until typed.
 pref("sadim.home.background", "plain");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("sadim.home.clock", true);
-pref("sadim.home.stats", false);
+pref("sadim.home.stats", true);
+pref("sadim.home.name", "");
 pref("sadim.home.weather", true);
 pref("sadim.home.weather.units", "c");
 pref("sadim.home.news", false);

@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Sadim's home page blocks, in the parent process: the picture of the day, the weather, the tracker count, the
+ * Sadim's home page blocks, in the parent process: the picture of the day, the weather, the protection blocks, the
  * news list and the city search. Registered as the activity-stream feed "sadimhome" (patches/0120); the page
  * (SadimHome.mjs) talks to it with SADIM_HOME actions and gets SADIM_HOME_STATE back.
  *
@@ -12,6 +12,12 @@
  * the picture is fetched at most once a day and kept in the profile, so opening a new tab sends nothing. The weather
  * is one request to Nour's GET /api/v1/here, only while a new tab is visible, cached 30 minutes in the profile, and
  * never in a private or Tor window (weatherPlan in SadimHomeRules.mjs). No geolocation, no other weather service.
+ *
+ * The protection blocks (SadimHomeProtection.mjs) read SShield's state and its per-site exceptions, Firefox's own
+ * protection log (TrackingDBService, as about:protections does) and a small ledger this feed keeps in the profile
+ * (sadim-home-protection.json): SShield's decisions counted by local day for seven days, and by site for today only.
+ * Nothing in it leaves the device; private windows and the Tor window are never counted, and clearing history
+ * clears today's sites.
  *
  * The search engine button at the start of the search box gets the visible engines, their icons (read on the device,
  * never from the network: engineIconPlan) and the default; the page's pick becomes the default only when it names
@@ -40,10 +46,20 @@ import {
   searchCities,
   weatherPlan,
 } from "resource://newtab/data/sadim/SadimHomeRules.mjs";
+import {
+  dayKey,
+  emptyLedger,
+  ledgerAdd,
+  protectionView,
+  readLedger,
+  readNote,
+  siteOf,
+} from "resource://newtab/data/sadim/SadimHomeProtection.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+  SadimShield: "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -67,6 +83,18 @@ const HERE_CACHE_PREF = "sadim.home.here.cache";
 const HERE_FIXTURE_PREF = "sadim.home.here.testFile";
 // The Tor window's own profile sets this (components/tor/profile/tor-window-prefs.js).
 const TOR_PREF = "sadim.tor.window.instance";
+// SShield: its on and off switch, its per-site permission (components/sadimshield/SadimShield.sys.mjs SITE_PERMISSION)
+// and the notifications it sends when it acts on a request and when an update check ends.
+const SHIELD_ENABLED_PREF = "sadim.shield.enabled";
+const SHIELD_PERMISSION = "sadim-shield";
+const SHIELD_ACTED = "sadim-shield-acted";
+const SHIELD_CHECKED = "sadim-shield-checked";
+const SHIELD_INSTALLED = "sadim-shield-installed";
+const PURGE_TOPIC = "browser:purge-session-history";
+const LEDGER_FILE = "sadim-home-protection.json";
+const LEDGER_SAVE_MS = 3000;
+// Decisions that arrive before the ledger is read from the profile wait here, up to this many.
+const LEDGER_QUEUE_MAX = 5000;
 const OBSERVED = [...new Set(Object.values(SETTINGS).map(rule => rule.pref))];
 const DAY = 86400000;
 const NEWS_MIN_INTERVAL = 30 * 60000;
@@ -90,6 +118,9 @@ function readSetting(name) {
     if (rule.type === "city") {
       const city = raw ? JSON.parse(raw) : "";
       return isCity(city) ? city : "";
+    }
+    if (rule.type === "name") {
+      return isValidSetting(name, raw) ? raw : "";
     }
     return isValidSetting(name, raw) ? raw : rule.default;
   } catch (e) {
@@ -125,6 +156,13 @@ export class SadimHomeFeed {
     this.icons = new Map();
     this.onPrefChange = this.onPrefChange.bind(this);
     this.onEngineChange = this.onEngineChange.bind(this);
+    this.onShield = this.onShield.bind(this);
+    // The protection ledger, read from the profile at init; decisions wait in the queue until then
+    this.ledger = null;
+    this.queue = [];
+    this.saveTimer = null;
+    // The principal of each site where SShield is off, by its name, from the last state: "resume" accepts only these
+    this.exceptionPrincipals = new Map();
   }
 
   get userAgent() {
@@ -141,6 +179,11 @@ export class SadimHomeFeed {
       Services.prefs.addObserver(pref, this.onPrefChange);
     }
     Services.obs.addObserver(this.onEngineChange, ENGINE_TOPIC);
+    Services.prefs.addObserver(SHIELD_ENABLED_PREF, this.onPrefChange);
+    for (const topic of [SHIELD_ACTED, SHIELD_CHECKED, SHIELD_INSTALLED, PURGE_TOPIC, "perm-changed"]) {
+      Services.obs.addObserver(this.onShield, topic);
+    }
+    this.loadLedger();
     this.image = this.storedImage();
     this.timer = lazy.setTimeout(() => this.refresh(), STARTUP_DELAY);
   }
@@ -150,7 +193,161 @@ export class SadimHomeFeed {
       Services.prefs.removeObserver(pref, this.onPrefChange);
     }
     Services.obs.removeObserver(this.onEngineChange, ENGINE_TOPIC);
+    Services.prefs.removeObserver(SHIELD_ENABLED_PREF, this.onPrefChange);
+    for (const topic of [SHIELD_ACTED, SHIELD_CHECKED, SHIELD_INSTALLED, PURGE_TOPIC, "perm-changed"]) {
+      Services.obs.removeObserver(this.onShield, topic);
+    }
     lazy.clearTimeout(this.timer);
+    if (this.saveTimer) {
+      lazy.clearTimeout(this.saveTimer);
+      this.saveLedger();
+    }
+  }
+
+  // The protection ledger (SadimHomeProtection.mjs), in the profile.
+
+  get ledgerPath() {
+    return PathUtils.join(PathUtils.profileDir, LEDGER_FILE);
+  }
+
+  async loadLedger() {
+    const today = dayKey(Date.now());
+    let saved = null;
+    try {
+      saved = await IOUtils.readJSON(this.ledgerPath);
+    } catch (e) {
+      // No file yet, or a broken one: a fresh start
+    }
+    this.ledger = readLedger(saved, today);
+    for (const entry of this.queue.splice(0)) {
+      ledgerAdd(this.ledger, entry);
+    }
+  }
+
+  saveLedgerSoon() {
+    if (!this.saveTimer) {
+      this.saveTimer = lazy.setTimeout(() => {
+        this.saveTimer = null;
+        this.saveLedger();
+      }, LEDGER_SAVE_MS);
+    }
+  }
+
+  saveLedger() {
+    if (this.ledger) {
+      IOUtils.writeJSON(this.ledgerPath, this.ledger, { tmpPath: `${this.ledgerPath}.tmp` }).catch(e =>
+        console.error("Sadim home: protection ledger", e)
+      );
+    }
+  }
+
+  /** SShield acted on a request, finished an update check, a site's switch changed, or history was cleared. */
+  onShield(subject, topic, data) {
+    switch (topic) {
+      case SHIELD_ACTED:
+        this.count(subject, data);
+        break;
+      case PURGE_TOPIC:
+        // Today's sites are a little history: clearing history clears them. The day counts stay.
+        if (this.ledger) {
+          this.ledger.sites.list = {};
+          this.saveLedger();
+        }
+        break;
+      case "perm-changed":
+        try {
+          if (subject.QueryInterface(Ci.nsIPermission).type === SHIELD_PERMISSION) {
+            this.onPrefChange();
+          }
+        } catch (e) {
+          // "cleared" comes with no permission
+          this.onPrefChange();
+        }
+        break;
+      case SHIELD_CHECKED:
+      case SHIELD_INSTALLED:
+        this.onPrefChange();
+        break;
+    }
+  }
+
+  /** One SShield decision into the ledger, under the site of its tab; never for a private or Tor window. */
+  count(subject, data) {
+    if (Services.prefs.getBoolPref(TOR_PREF, false) || lazy.PrivateBrowsingUtils.permanentPrivateBrowsing) {
+      return;
+    }
+    const note = readNote(data);
+    let channel;
+    try {
+      channel = subject.QueryInterface(Ci.nsIChannel);
+    } catch (e) {
+      return;
+    }
+    if (!note || channel.loadInfo.originAttributes?.privateBrowsingId > 0) {
+      return;
+    }
+    let host = null;
+    try {
+      // A stopped page load names its own site; anything else, the page in the tab it was for
+      host =
+        channel.loadInfo.externalContentPolicyType == Ci.nsIContentPolicy.TYPE_DOCUMENT
+          ? channel.URI.host
+          : channel.loadInfo.browsingContext?.top?.currentWindowGlobal?.documentURI?.host;
+    } catch (e) {
+      // An address with no host (data:, about:)
+    }
+    const entry = { today: dayKey(Date.now()), note, site: host };
+    if (this.ledger) {
+      ledgerAdd(this.ledger, entry);
+      this.saveLedgerSoon();
+    } else if (this.queue.length < LEDGER_QUEUE_MAX) {
+      this.queue.push(entry);
+    }
+  }
+
+  /** Sites where SShield is off, outside private windows, with the end of a pause or 0; remembers their principals. */
+  shieldExceptions() {
+    const now = Date.now();
+    const out = [];
+    this.exceptionPrincipals = new Map();
+    for (const perm of Services.perms.getAllByTypes([SHIELD_PERMISSION])) {
+      try {
+        const timed = perm.expireType == Ci.nsIPermissionManager.EXPIRE_TIME;
+        if (perm.capability != Ci.nsIPermissionManager.DENY_ACTION || perm.principal.privateBrowsingId > 0) {
+          continue;
+        }
+        if (timed && perm.expireTime <= now) {
+          continue;
+        }
+        const site = siteOf(perm.principal.host);
+        if (site) {
+          out.push({ site, until: timed ? perm.expireTime : 0 });
+          this.exceptionPrincipals.set(site, perm.principal);
+        }
+      } catch (e) {
+        // A principal with no host
+      }
+    }
+    return out;
+  }
+
+  /** Everything the two protection blocks draw. Each source that fails is left out; the rest still shows. */
+  async protection() {
+    const now = Date.now();
+    const today = dayKey(now);
+    const [status, trackingRows] = await Promise.all([
+      lazy.SadimShield.status().catch(() => null),
+      lazy.TrackingDBService.getEventsByDateRange(now - 7 * DAY, now)
+        .then(rows => rows.map(row => ({ type: row.getResultByName("type"), count: row.getResultByName("count") })))
+        .catch(() => []),
+    ]);
+    return protectionView({
+      ledger: this.ledger ?? emptyLedger(today),
+      today,
+      status,
+      trackingRows,
+      exceptions: this.shieldExceptions(),
+    });
   }
 
   onPrefChange() {
@@ -284,13 +481,13 @@ export class SadimHomeFeed {
     if (this.isPrivate(browser)) {
       // The clock only: every other block is off and nothing from the network is shown.
       const clockOnly = Object.fromEntries(Object.keys(SETTINGS).map(name => [name, readSetting(name)]));
-      Object.assign(clockOnly, { background: "plain", stats: false, weather: false, news: false, prayer: false, ramadan: false });
+      Object.assign(clockOnly, { background: "plain", stats: false, weather: false, news: false, prayer: false, ramadan: false, name: "" });
       return {
         settings: clockOnly,
         private: true,
         firefox: { mark: false, topsites: false, rows: 1, sponsored: false, sponsoredAvailable: false },
         image: null,
-        stats: null,
+        protection: null,
         weather: null,
         here: null,
         news: null,
@@ -312,7 +509,7 @@ export class SadimHomeFeed {
           !!Services.prefs.getStringPref("browser.sadim.sponsored.testFile", ""),
       },
       image: null,
-      stats: null,
+      protection: null,
       weather: null,
       here: null,
       news: null,
@@ -322,7 +519,10 @@ export class SadimHomeFeed {
       out.image = this.image;
     }
     if (s.stats) {
-      out.stats = await this.stats();
+      out.protection = await this.protection().catch(e => {
+        console.error("Sadim home: protection", e);
+        return null;
+      });
     }
     const plan = this.weatherPlan(s, false);
     if (plan.show) {
@@ -468,23 +668,6 @@ export class SadimHomeFeed {
     }
   }
 
-  // Trackers blocked in the last seven days, from the log about:protections reads.
-
-  async stats() {
-    try {
-      const to = Date.now();
-      const rows = await lazy.TrackingDBService.getEventsByDateRange(to - 7 * DAY, to);
-      let blocked = 0;
-      for (const row of rows) {
-        blocked += row.getResultByName("count");
-      }
-      return { blocked };
-    } catch (e) {
-      console.error("Sadim home: tracker count", e);
-      return null;
-    }
-  }
-
   // City search, on the device.
 
   async searchCities(query) {
@@ -564,6 +747,30 @@ export class SadimHomeFeed {
       case "protections":
         action._target?.window?.openTrustedLinkIn("about:protections", "tab");
         break;
+      case "shield": {
+        // The protection blocks' actions; none from a private or Tor window, whose page does not show them
+        if (this.isPrivate(action._target?.browser)) {
+          break;
+        }
+        const { op, site } = action.data;
+        if (op === "on") {
+          Services.prefs.setBoolPref(SHIELD_ENABLED_PREF, true);
+        } else if (op === "check") {
+          // The page shows "Checking" until the state after the check arrives
+          await lazy.SadimShield.checkNow().catch(e => console.error("Sadim home: SShield check", e));
+          await this.broadcast();
+        } else if (op === "settings") {
+          action._target?.window?.openPreferences("privacy-sadimShield");
+        } else if (op === "resume" && typeof site === "string") {
+          // Only a site the page was shown as off: never an address the page makes up
+          const principal = this.exceptionPrincipals.get(site);
+          if (principal) {
+            // SShield's own call, the one its toolbar panel's switch makes
+            lazy.SadimShield.resumeSite(principal);
+          }
+        }
+        break;
+      }
       case "engine": {
         // Only an engine the search service lists as visible, by its id; the default changes as in Settings, Search.
         if (this.isPrivate(action._target?.browser)) {

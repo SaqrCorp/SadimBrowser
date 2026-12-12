@@ -182,9 +182,10 @@ else is off until the user turns it on, with one click on the page or in the cus
 | Block | Default | What it shows |
 | --- | --- | --- |
 | Background | Picture of the day | Wikimedia Commons' picture of the day (landscape only), fetched once a day by the parent process; its title, author, licence and source open from the info button at the bottom inline end. No veil covers the picture: a soft shade, `rgb(10 11 14 / 0.62)` at its core, sits behind the mark and the greeting only, and every other text or button on it sits on the card tint `rgb(10 11 14 / 0.7)`; text on the picture is white (5.58:1 or more measured on a white picture; `docs/design/IDENTITY.md`, row I22). Plain is the page colour (`#ffffff`, `#18191c` dark); Sadim is a flat `#191929`, the mark's colours at 30% over black (`wallpaper.svg`). Until the day's picture is saved, and offline, the page shows the Sadim picture. The mark above the search box is white on a picture |
-| Clock and date | On | Time, the Gregorian date, and the Hijri date when that regional row is on, top inline start. The only block in a private or Tor window |
-| Privacy | Off | Trackers Sadim blocked this week, counted on this device, and no time figure; opens `about:protections` |
-| Weather | On | Beside the clock: icon, temperature, condition, place, high and low, and a "Change" link to the city picker. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
+| Greeting | On | Top inline end: good morning, afternoon or evening, with the name typed in Customize (`sadim.home.name`, empty by default, kept on the device) |
+| Clock and date | On | Under the greeting: time, the Gregorian date, and the Hijri date when that regional row is on. The only block in a private or Tor window |
+| Protection | On (round 3) | Two blocks at the top inline start (`homepage/lib/SadimHomeProtection.mjs`). SShield: its state, level and lists' date, one button when a state needs one (Turn on, Check for updates), Settings, and the sites where it is off with Turn back on. Today on your sites: what SShield stopped today by kind, the three sites with the most, seven days as bars, Firefox's other tracking protection this week, and "Full report" (`about:protections`). Counted on this device in `sadim-home-protection.json`, seven days; never a private or Tor window; no time or data estimate (`docs/research/newtab.md`) |
+| Weather | On | In the clock's block: icon, temperature, condition, place, high and low, and a "Change" link to the city picker. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
 | News | Off | Headlines from Nour (`sadim.home.news.endpoint` `[CONFIRM]`) in the interface language; hidden when empty |
 | Prayer times and qibla | Off | Worked out on the device for the chosen city (adhan, `homepage/lib/adhan.mjs`), the qibla as a still needle |
 | Ramadan times | Off | Suhoor and iftar under the clock, only in Ramadan |
@@ -193,9 +194,9 @@ else is off until the user turns it on, with one click on the page or in the cus
 Regional rows (Hijri, prayer, Ramadan, digits) are off by default in every region, MENA included (owner,
 2026-12-11), and use the `sadim.regional.*` prefs shared with the Regional Settings section.
 
-The gear at the top inline end opens the customise panel, a `<dialog>` under the button with Firefox's own controls
+The gear at the bottom inline start (round 3) opens the customise panel, a `<dialog>` above the button with Firefox's own controls
 (`moz-radio-group`, `moz-toggle`, `moz-select`, `moz-input-search`): Layout (Focused: search on the plain page;
-Inspirational, the default: the picture, the clock and the weather; Informational: adds privacy and news), Background, the blocks,
+Inspirational: the same on the picture; Informational: adds news), Background, your name, the blocks,
 the regional rows and the city. A layout never changes a regional row. Firefox's own customise button is hidden;
 the same rows are in Settings, Home, and its "Choose a wallpaper" link opens this panel (`about:home#sadim-customize`).
 No prompt, nag, upsell or assistant appears on the page.

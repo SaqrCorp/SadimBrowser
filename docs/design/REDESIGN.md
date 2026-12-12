@@ -164,3 +164,36 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 9. Round 3: new tab (2026-12-12)
+
+The owner asked for four blocks at the top of the new tab, two columns of two: the greeting (with the name when one
+is known) over the time, date and weather, and two blocks of Sadim's own protection that a person can act on, not a
+copy of Brave's counters. Research, sources and the ranking of new tab elements: `docs/research/newtab.md`.
+
+| Change | Why | Where |
+| --- | --- | --- |
+| Four cards at the top, two columns of 400 px: greeting over the day at the inline end, SShield over "Today on your sites" at the inline start. In Arabic the grid mirrors, so the greeting is at the top left and SShield at the top right. Below 736 px wide, one column with the greeting first | The owner's layout; Wasl's surface (a tone, no line, 24 px radius) | `homepage/lib/home.css` (`.sadim-top`), `SadimHome.mjs` |
+| The clock and weather cards under the search box are gone, with their blur | Wasl has no glass; the day now sits under the greeting | `home.css`, `docs/design/IDENTITY.md` section 5 |
+| SShield block: state in words with its icon (on, off, no lists, lists out of date, last check failed), level and the lists' date, one ink pill when a state needs something (Turn on, Check for updates), Settings, and the sites where SShield is off with how long and Turn back on | Control restores trust (Bemmann 2022, Herder 2020); 69% turn a blocker off per site and need an easy undo (Nisenoff 2023); list age is otherwise invisible | `SadimHomeProtection.mjs` (`shieldState`, `SHIELD_ACTION`, `sortExceptions`), `SadimHomeFeed.sys.mjs` (`case "shield"`) |
+| "Today on your sites": SShield's stops today by kind, the three sites with the most, seven days as bars, Firefox's other tracking protection this week, Full report | Categories over counts (Schaub 2016); a time frame, no lifetime total (NN/g); personal views change intent (Weinshel 2019) | `SadimHomeProtection.mjs` (ledger, `protectionView`), profile file `sadim-home-protection.json` |
+| No time saved or data saved | Brave's own figure is count times 50 ms, which Brave calls naive; derived numbers cost trust (Herder 2020) | `homepage/tests/protection.test.mjs` fails on those words |
+| Firefox's trackers row is left out while SShield works | On ESR 153 `STATE_REPLACED_TRACKING_CONTENT` is recorded as trackers (Bug 2035421), so the row holds SShield's own blocks; and it counts per origin, not per request | `trackingCounts` |
+| The greeting takes an optional name, typed in Customize, kept on the device (`sadim.home.name`) | The owner's brief; Momentum's greeting is the one place a name shows | `SadimHomeRules.mjs` (`isName`, `cleanName`), `settings/prefs.js` |
+| The gear moved to the bottom inline start, the panel rises from it | The top is the four blocks' alone | `home.css` |
+| Nova's two empty grid rows above the search box are skipped | Firefox keeps them for side widgets Sadim leaves off; with them the search box fell below a laptop's first screen | `home.css` |
+| Protection is on by default (`sadim.home.stats`); Shortcuts, News and the regional rows stay off | The owner's brief; feeds are disliked, defaults are what most people see | `settings/prefs.js` |
+
+What the new tab surfaces, and what it leaves to the sidebar and menu:
+
+- On the page: SShield (state, the one action, per-site exceptions, Settings, the report), Nour (search and the engine
+  button), the regional rows (Hijri date, prayer times and qibla, off by default, in Customize).
+- Not on the page: Wasl (sidebar, `Ctrl+Alt+W`) and the Tor window (menu, `Ctrl+Alt+N`). A new tab is a way to get
+  somewhere; a launcher for every feature is the cognitive load Chromium's own design asks to avoid.
+
+How it was checked: `node --test homepage/tests/*.test.mjs`, `tests/identity`, `scripts/check-patches.py`; then the
+test build of main (95d68e5) with this branch's `homepage/` and strings packed into its `omni.ja`, under Xvfb with
+Marionette, English and Arabic, light and dark. Real sites were opened so SShield counted real requests; SShield was
+turned off on two sites through its own `pauseSite`. On that build: Turn back on removed the site's permission; Turn on
+set `sadim.shield.enabled`; Check for updates ran SShield's check; Full report opened `about:protections`; SShield
+settings opened Settings, Privacy; a typed name reached the greeting.

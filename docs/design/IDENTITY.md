@@ -104,20 +104,22 @@ the open address list (I25), where it sits on the deck and the raised list.
 
 Owner decisions of 2026-12-11. The new tab and Nour's home (SaqrCorp/NourSearch #49 at f594907) read as one family.
 
-### Clock and weather cards
+### The top blocks
 
-Two cards side by side under the search box, together exactly its width (`--sadim-search`, 584 px), the same height,
-12 px apart. They replace the clock and weather that sat as plain text in the top corner. Every value is copied from
-Nour's home card (`.hw`, `worker/public/home.css` at f594907):
+Round 3 (2026-12-12, `docs/design/REDESIGN.md` section 9): four cards at the top in two columns of two, each column
+400 px (`--sadim-column`). The greeting over the day (time, date, weather) at the inline end; SShield over "Today on
+your sites" at the inline start. Grid columns follow the writing direction, so Arabic mirrors. They replace the clock
+and weather cards that sat under the search box. Type sizes are still Nour's home card (`.hw`, `worker/public/home.css`
+at f594907); the surface is Wasl's, a tone with no line and no blur:
 
 | Property | Nour f594907 | Sadim |
 | --- | --- | --- |
 | Tint on a picture | `--hw-tint: rgb(10 11 14 / 0.62)` | `--sadim-card-tint: rgb(10 11 14 / 0.7)`, darker, since no veil covers the picture (row I22) |
-| Blur | `blur(14px) saturate(1.3)` | the same |
-| Border | 1 px `rgb(255 255 255 / 0.22)` | the same |
-| Radius | `--radius-lg` 16 px | `--sadim-radius-card` 16 px |
-| Padding | 12 px by 16 px (8 by 12 px on a phone) | the same (below 736 px wide) |
-| Gap between cards | 12 px (8 px on a phone) | the same |
+| Blur | `blur(14px) saturate(1.3)` | none since round 3: Wasl has no glass |
+| Border | 1 px `rgb(255 255 255 / 0.22)` | none since round 3; a 1 px CanvasText line in forced colours only |
+| Radius | `--radius-lg` 16 px | `--sadim-radius-card` 24 px, Wasl's card |
+| Padding | 12 px by 16 px (8 by 12 px on a phone) | 16 by 24 px (12 by 16 px below 736 px wide) |
+| Gap between cards | 12 px (8 px on a phone) | 12 px between rows, 24 px between columns |
 | Gap between lines | 0.125rem, 2 px | `--sadim-card-gap` 2 px |
 | Time, temperature | 1.75rem (28 px), weight 600, line height 1.15, tabular figures | `--sadim-card-big` 28 px, the same |
 | Day period, sky | `--text-md` 16 px, weight 500 | `--sadim-card-words` 16 px |
@@ -135,7 +137,7 @@ the pixels that differ are the glyphs (`measure.py` in the PR's capture notes).
 | Text | Computed, white picture | Measured, white picture | Measured, the photo (worst / median) |
 | --- | --- | --- | --- |
 | Mark and wordmark, in the shade | 5.6:1 | 5.58:1 | 5.63:1 / 9.29:1 to 11.9:1 (English), 6.01:1 / 8.52:1 to 9.12:1 (Arabic) |
-| Greeting, in the shade | 5.6:1 | 5.58:1 | 5.60:1 / 14.8:1 (English), 6.21:1 / 12.7:1 (Arabic) |
+| Greeting, in the shade (round 2; on the card tint since round 3, as card text) | 5.6:1 | 5.58:1 | 5.60:1 / 14.8:1 (English), 6.21:1 / 12.7:1 (Arabic) |
 | Card text, white | 7.5:1 | 7.58:1 | 9.69:1 / 10.3:1 (English), 10.2:1 / 16.0:1 (Arabic) |
 | Card secondary text, 0.86 white | 6.1:1 | 6.13:1 | 7.60:1 / 8.04:1 (English), 8.04:1 / 9.38:1 (Arabic) |
 | Shortcuts and News switches, the gear | 7.5:1 | 7.58:1 | 8.59:1 / 8.62:1 or more |

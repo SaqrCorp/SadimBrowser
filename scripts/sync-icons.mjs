@@ -206,6 +206,8 @@ const HOME_ICONS = [
   'search',
   'settings',
   'shield-check',
+  'shield-exclamation-point',
+  'shield-off',
   'sun',
 ];
 
