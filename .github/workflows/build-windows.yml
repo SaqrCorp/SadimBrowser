@@ -431,8 +431,13 @@ jobs:
           # the crash reporter (patches 0035 to 0037) and SShield's code were
           # built in. Mozilla's own installer ships the crash reporter too.
           # No single file was measured. The Arabic installer stays inside
-          # its budget.
-          BUDGET_EN_US: 99240166
+          # its budget. Raised again by 40,000 bytes (0.04%), to 99,280,166,
+          # for SShield's look-alike warning (pull request 10: two actors, a
+          # matcher, a generated brand list of about 19 KB, and strings in
+          # two languages). On 2026-12-12 its Windows build measured
+          # 99,259,738 bytes, 19,572 over the old budget, so the new one
+          # leaves about 20,000 bytes of room.
+          BUDGET_EN_US: 99280166
           BUDGET_AR: 100395134
         run: |
           scripts/make-installers.sh engine "out/$PACKAGE" out > "$RUNNER_TEMP/installers.txt"
