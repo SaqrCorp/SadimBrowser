@@ -45,8 +45,12 @@ JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
     "SadimShield.sys.mjs",
+    "SadimShieldBrands.sys.mjs",
     "SadimShieldBundle.sys.mjs",
     "SadimShieldChild.sys.mjs",
+    "SadimShieldLoginChild.sys.mjs",
+    "SadimShieldLoginParent.sys.mjs",
+    "SadimShieldLookalike.sys.mjs",
     "SadimShieldParent.sys.mjs",
     "SadimShieldProcedural.sys.mjs",
     "SadimShieldRules.sys.mjs",

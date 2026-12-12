@@ -23,6 +23,7 @@ Preferences.addAll([
   { id: "sadim.shield.enabled", type: "bool" },
   { id: "sadim.shield.level", type: "string" },
   { id: "sadim.shield.dangerous", type: "bool" },
+  { id: "sadim.shield.lookalike", type: "bool" },
 ]);
 
 Preferences.addSetting({
@@ -42,6 +43,15 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "sadimShieldDangerous",
   pref: "sadim.shield.dangerous",
+  deps: ["sadimShieldEnabled"],
+  disabled: ({ sadimShieldEnabled }) => !sadimShieldEnabled.value,
+});
+
+// On by default. Off, a page that asks for a password or a card number on an
+// address imitating a known brand gets no bar. The check is local.
+Preferences.addSetting({
+  id: "sadimShieldLookalike",
+  pref: "sadim.shield.lookalike",
   deps: ["sadimShieldEnabled"],
   disabled: ({ sadimShieldEnabled }) => !sadimShieldEnabled.value,
 });
@@ -191,6 +201,7 @@ export const SadimShieldSettingGroup = {
           ],
         },
         { id: "sadimShieldDangerous", l10nId: "sadim-shield-dangerous" },
+        { id: "sadimShieldLookalike", l10nId: "sadim-shield-lookalike" },
       ],
     },
     {

@@ -455,9 +455,9 @@ not committed (images stay out of git, `docs/GALLERY.md`).
 
 | Check | Runs | Covers |
 | --- | --- | --- |
-| `cargo test` in `rust/core` | CI (`shield-tests.yml`) and locally | 39 tests: blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, hiding, scriptlet scopes, list index, bad input, dangerous hosts and links, the link hash, the switch, emergency dangerous sites and their exceptions |
+| `cargo test` in `rust/core` | CI (`shield-tests.yml`) and locally | 42 tests: blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, hiding, scriptlet scopes, list index, bad input, dangerous hosts and links, URL expressions (the vectors shared with the Node suite), the link hash, the switch, emergency dangerous sites and their exceptions |
 | `cargo fmt --check`, `rustfmt --check rust/ffi/src/lib.rs`, `cargo build --examples` | Same | Formatting, the measurement tools build (`examples/danger.rs`, section 12.4) |
-| `node --test tests/shield/*.test.mjs` | Same | 62 tests: envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, the publish tool and the server's address, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
+| `node --test tests/shield/*.test.mjs` | Same | 91 tests: envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, the publish tool and the server's address, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); URL expressions and the cleaner's directory rule; the look-alike matcher and the brand data (`lookalike.test.mjs`: homoglyphs, punycode, embedded domains, typosquats, the quiet cases, the verified and unverified lists, the generated brand file in step with its generator); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
 | `tests/shield/smoke.py` | Locally, against a built Sadim | End to end in a real build with a local web and a TEST-signed server: install with no restart, blocking, stand-ins, address cleaning, hiding, scriptlets, page loads, the panel, pause and "Keep off", bundle 2, emergency rules and their withdrawal, three refusals, the history, Settings, and the dangerous-site fixture `phish.test` (the page, a subresource with no page, "Continue anyway" for the session, the switch off) |
 | `scripts/check-patches.py` and the patch dry run | CI (`upstream-check.yml`) and locally | 0160 and 0163 apply on ESR 153.9.0 with the other patches |
 | `tests/bench/protection_bench.py --shield-bundle` | By hand | Section 9.2 |
@@ -550,17 +550,21 @@ The server job cleans the two files with `shield/tools/dangerous.mjs` before the
 
 - **Hosts**: lower case, punycode, no trailing dot. Dropped: invalid lines, IP addresses (they move between owners),
   single labels, allowlisted hosts, duplicates, and hosts under another listed host (the parent covers them).
-- **Links**: parsed as the browser writes an address (WHATWG URL: punycode host, default port dropped, path escaped),
-  then reduced to a key: host, path and query, no scheme, no fragment, a bare `/` dropped. Dropped: anything but
-  http and https, links on a listed host, the bare root of an allowlisted host, duplicates. Each kept link is written
-  as `=` and the first 16 hex digits of SHA-256 of its key, so the list carries no address and is a third the size.
-  `rust/core/src/danger.rs` makes the same key and hash from the page being opened (`787dfc968ff5bde6` for
-  `a.example/x` in both test suites).
+- **Links**: parsed as the browser writes an address (WHATWG URL: punycode host, path escaped), then reduced to a
+  key: host, path and query, no scheme, no port, no user, no fragment, runs of `/` made one, a bare `/` dropped (so
+  `https://a.example:8443?x` is `a.example/?x`). Dropped: anything but http and https, links on a listed host, on an
+  allowlisted host the root and a top-level directory (`a.example/view/`), because the browser matches a listed
+  directory for everything under it (12.3; the reason is still counted as `allowlistedRoot`), duplicates. Each kept
+  link is written as `=` and the first 16 hex digits of SHA-256 of its key, so the list carries no address and is a
+  third the size. `rust/core/src/danger.rs` makes the same key and hash from the page being opened (`787dfc968ff5bde6`
+  for `a.example/x` in both test suites). The key's format did not change; the port and the repeated slashes are the
+  only differences from the first version, which no list has shipped with.
 - **Allowlist**: `shield/allowlist.txt`, kept by hand. A plain host (google.com, microsoft.com and other large sites)
   is never blocked whole, nor anything under it, nor its parents. A host starting with `.` is a shared host whose
   users get their own subdomains (github.io, pages.dev, 000webhostapp.com, sharepoint.com and the rest of the shared
   hosts the list names most): the shared host and its parents are never blocked whole, its users' sites may be.
-  Exact links stay on both kinds, so a phishing form on a site builder is still caught.
+  Exact links stay on both kinds, so a phishing form on a site builder is still caught. The cleaner's directory rule
+  (above) keeps one phishing directory from naming a whole large site.
 
 Each dangerous list's manifest entry carries `dropped`, the count of each reason, and the build prints it. Measured on
 2026-12-11 (verified: `node shield/tools/dangerous.mjs` on that day's files):
@@ -573,9 +577,16 @@ Each dangerous list's manifest entry carries `dropped`, the count of each reason
 ### 12.3 In the browser
 
 - **Lookup.** `DangerSet` keeps each host and link as a 64-bit hash in a sorted array with its list's index. A page
-  load is looked up by its host, each parent of its host, then its link key. Only top-level page loads: a script,
-  image or frame from a listed host gets no warning page (`Shield::check`, `RequestType::Document`). The addresses
-  never leave the device.
+  load is looked up by its host and each parent of its host, then by every URL expression of its address: the
+  expressions Google's Safe Browsing document sets out for URL hashing (https://developers.google.com/safe-browsing/v4/urls-hashing).
+  The port, user and fragment are left out. Host strings: the exact host and up to four suffixes of it from its last
+  five labels, never a label alone; an IP address only itself. Path strings: the exact path with its query, the exact
+  path, then up to four prefixes from the root, each ending at a `/`. At most 30 expressions, each one SHA-256. So a
+  listed `a.example/x/` names `a.example/x/y/z?q=1`, and a listed `a.example/x?q=1` names that page only
+  (`url_expressions` in `danger.rs` and `urlExpressions` in `shield/tools/dangerous.mjs`; both run
+  `tests/shield/vectors/url-expressions.json`, which holds Google's own examples). Only top-level page loads: a
+  script, image or frame from a listed host gets no warning page (`Shield::check`, `RequestType::Document`). The
+  addresses never leave the device.
 - **Order.** The emergency layer first: an emergency block names a page, or an emergency exception
   (`@@||host^` or `@@||host^$document`) undoes a dangerous match within minutes; then the dangerous lists; then the
   filter lists. Urgent dangerous sites travel in the emergency file's `dangerous` text (a host, or a link's `=` hash;
@@ -636,8 +647,60 @@ so no release can start until section 11, item 1, is done. Tests: `tests/shield/
 - SShield off for a site, or off entirely, also turns its dangerous-site warning off there.
 - The list is public reports: it misses new sites, and it can name a safe one (hence the report link and the
   emergency exception).
-- A link is matched exactly; the same phishing page at another path or with another query is not.
+- A link names its own page, or its directory and what is under it down to four path prefixes. The same page at an
+  unrelated path or with another query is not matched, and a directory more than four levels deep is not named from
+  its parent.
+- URL expressions are made from the address as the browser parses it. Safe Browsing's repeated percent-unescape and
+  its removal of dots from the path are not done, so an address written with `%2e` or `%2F` escapes is matched as
+  written. The port is ignored on purpose, as Safe Browsing ignores it.
+- The lookup costs up to 30 SHA-256 per page load where it cost one. Not measured again: the figure in 12.4 is for
+  the old single hash and is UNVERIFIED for this one.
 - A new profile has no list until its first download: the package carries no seed list, so the download stays the
   one the signed update path makes.
 - After "Continue anyway", Firefox's notification bar shows Firefox's own words for a deceptive site, with no report
   button (its report address comes from Google's provider, which SShield is not).
+
+### 12.7 Look-alike sign-in pages
+
+Safe Browsing also warns on pages that imitate a brand but are on no list yet. SShield does the part that needs no
+list and no request: when a top-level page shows a visible password field or a card-number field, the browser
+compares the page's host with a list of brands that ships with it. On a match a bar appears above the page with "Go
+back" and "I trust this site". Nothing is sent, nothing is logged, and no list has to be installed.
+
+- **Where.** `SadimShieldLoginChild.sys.mjs` looks for the fields (`input[type=password]`, `autocomplete` `cc-number`,
+  `cc-csc`, `cc-exp`, or a text field named like a card number) at `DOMContentLoaded` and then, for 20 seconds, when
+  the page changes (a throttled `MutationObserver`). It sends one bare message. `SadimShieldLoginParent.sys.mjs`
+  reads the address from the window itself, so a page cannot name another host, and asks `SadimShieldLookalike.sys.mjs`.
+  The actor is registered for top-level pages when SShield and `sadim.shield.lookalike` are on, apart from the cosmetic
+  actor: it does not wait for a bundle. Frames are not watched.
+- **What it names**, for a host that is not a brand's own, not on the allowed list and not under a site the person
+  trusts: the brand's domain left of the real one (`paypal.com.example.net`); a homoglyph (`paypa1`, Cyrillic or
+  Greek letters, punycode decoded, `rn` for `m`); the brand split by hyphens (`wells-fargo`); the brand's word as a
+  hyphen part (`nbe-login`, `secure-paypal`); a token of nine letters or more inside a longer word; a token of eight or
+  more with one slip (two from twelve). It does not name a brand's label under another suffix (`paypal.example`):
+  too many real regional sites do that.
+- **Data.** `shield/tools/brands.mjs` writes `SadimShieldBrands.sys.mjs` from `shield/crawler/data/brands.json` and the
+  allowlists (`node shield/tools/brands.mjs`; `--check` fails when the file is old, and a test runs the same
+  comparison). A brand is in only when one of its domains is verified (below). Every domain of a brand, verified or
+  not, counts as its own, so a real site is never named. Words that are also ordinary words (`uber`, `booking`,
+  `adib`, `dewa`, `emirates` and a few more, `EXCLUDED_TOKENS`) are left out. The crawler keeps its own, stricter
+  copy of the matching in `shield/crawler/src/domain.mjs` because that file needs Node's URL parser and its own
+  suffix table; the browser uses `Services.eTLD`.
+- **Verified.** A domain is `verified` in `brands.json` on a date, with the page that shows it and the evidence: the
+  domain is the official website on the brand's Wikidata entry, or the TLS certificate is issued to the organisation
+  (an organisation-validated certificate names it), and the domain's own server answered. A domain linked or
+  redirected from a verified one counts. A domain with neither anchor is `unverified`: kept, so a real site is never a
+  candidate, but not checked. Four domains of the first list were wrong and are gone: `snb.com.sa` (an unrelated
+  company; the Saudi National Bank is `alahli.com`), `ta.sa` (a personal site; Tawakkalna is
+  `tawakkalna.sdaia.gov.sa`), `nbk.com.eg` (a link shortener's page) and `ube.com.eg` (does not resolve; the bank's
+  Wikidata entry names `theubeg.com`, unverified). Checked on 2026-12-11 from one server in a data centre, so sites
+  that block such addresses (several challenge pages) are verified by a certificate or Wikidata and an answer, or left
+  unverified.
+- **Settings.** "Warn me about look-alike sign-in pages" (`sadim.shield.lookalike`, on by default) under SShield's
+  switch. "I trust this site" stores the permission `sadim-shield-lookalike` for the site's origin (the private session
+  only, in a private window). There is no list of these sites in Settings yet; "Forget about this site" clears it.
+- **Limits.** A homoglyph the table does not list is missed, and so is a brand that is not in the list: the list
+  carries about a hundred. A brand's own site that the data does not name can be warned about by mistake (the person can
+  trust it, and a pull request can add the domain). Only login and card fields start a check: a page that asks for
+  an account number in a plain field gets no bar. Not measured: the cost of the field scan on a large page
+  (UNVERIFIED; capped at 300 inputs per pass).

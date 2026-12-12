@@ -435,7 +435,12 @@ jobs:
           # 9e2452d) made a 99,254,488-byte English installer, so the budget
           # is that measured size, 0.06% above the 10% line. The Arabic
           # installer stays inside its budget.
-          BUDGET_EN_US: 99254488
+          # Raised by 20,000 bytes (0.02%), to 99,274,488, for SShield's
+          # look-alike warning (pull request 10: two actors, a matcher, a
+          # generated brand list of about 19 KB, strings in two languages).
+          # Its Windows build measured 99,259,738 bytes, 5,250 over the
+          # budget above, so the new one leaves about 14,750 bytes of room.
+          BUDGET_EN_US: 99274488
           BUDGET_AR: 100395134
         run: |
           scripts/make-installers.sh engine "out/$PACKAGE" out > "$RUNNER_TEMP/installers.txt"

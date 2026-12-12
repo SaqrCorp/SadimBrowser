@@ -61,6 +61,8 @@ test("every string is used, and every string the code asks for exists", () => {
     "components/sadimshield/content/panel.js",
     "components/sadimshield/content/settings.mjs",
     "components/sadimshield/SadimShield.sys.mjs",
+    // The look-alike bar's words are set where the bar is built.
+    "components/sadimshield/SadimShieldLoginParent.sys.mjs",
     // The exceptions dialog's entry is in the patch to permissions.js.
     "patches/0160-sadim-shield.patch",
     // The dangerous-site page's words are set by the patch to BlockedSiteChild.
@@ -125,6 +127,21 @@ test("every pinned key is an Ed25519 public key, and never the TEST key", () => 
     assert.equal(Buffer.from(key, "base64").length, 32, key);
     assert.notEqual(key, test);
   }
+});
+
+test("the look-alike warning is on, local, and registered apart from the lists", () => {
+  assert.equal(prefs()["sadim.shield.lookalike"], true);
+  const shield = read("components/sadimshield/SadimShield.sys.mjs");
+  // Its actor does not wait for a bundle, and covers top-level pages only.
+  assert.match(shield, /registerWindowActor\(LOGIN_ACTOR, \{[\s\S]*?allFrames: false/);
+  assert.match(shield, /#applyLookalike\(\) \{\s*if \(prefs\(\)\.enabled && Services\.prefs\.getBoolPref\(PREFS\.lookalike, true\)\)/);
+  assert.match(read("components/sadimshield/content/settings.mjs"), /id: "sadimShieldLookalike", l10nId: "sadim-shield-lookalike"/);
+  // No request of its own: the files that do the check never fetch.
+  for (const file of ["SadimShieldLoginChild", "SadimShieldLoginParent", "SadimShieldLookalike"]) {
+    assert.doesNotMatch(read(`components/sadimshield/${file}.sys.mjs`), /fetch\(|XMLHttpRequest|sendBeacon|Telemetry|ChromeUtils\.import.*Http/, file);
+  }
+  // The child sends a bare message: the parent reads the address itself.
+  assert.match(read("components/sadimshield/SadimShieldLoginChild.sys.mjs"), /sendAsyncMessage\("Lookalike"\)/);
 });
 
 test("a release build never accepts the TEST key", () => {

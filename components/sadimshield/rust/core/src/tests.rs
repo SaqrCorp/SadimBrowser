@@ -817,16 +817,16 @@ fn only_dangerous_lists_still_build() {
 }
 
 #[test]
-fn link_keys_drop_scheme_fragment_user_and_a_bare_slash() {
+fn link_keys_drop_scheme_fragment_user_port_and_a_bare_slash() {
     assert_eq!(link_key("https://A.Example/").as_deref(), Some("a.example"));
     assert_eq!(link_key("http://a.example").as_deref(), Some("a.example"));
     assert_eq!(
         link_key("https://u:p@a.example:8443/P?q=1#f").as_deref(),
-        Some("a.example:8443/P?q=1")
+        Some("a.example/P?q=1")
     );
     assert_eq!(
         link_key("https://a.example?q").as_deref(),
-        Some("a.example?q")
+        Some("a.example/?q")
     );
     assert_eq!(link_key("ftp://a.example/x"), None);
     assert_eq!(link_key("https:///x"), None);
@@ -841,4 +841,102 @@ fn link_hash_is_the_first_8_bytes_of_sha256() {
         format!("{:016x}", link_hash("a.example/x")),
         "787dfc968ff5bde6"
     );
+}
+
+/// The cases tests/shield/dangerous.test.mjs runs too, so the two
+/// implementations cannot drift apart.
+fn vectors() -> serde_json::Value {
+    serde_json::from_str(include_str!(
+        "../../../../../tests/shield/vectors/url-expressions.json"
+    ))
+    .expect("vectors")
+}
+
+fn strings(value: &serde_json::Value) -> Vec<String> {
+    value
+        .as_array()
+        .expect("an array")
+        .iter()
+        .map(|s| s.as_str().expect("a string").to_owned())
+        .collect()
+}
+
+#[test]
+fn url_expressions_are_host_suffixes_by_path_prefixes() {
+    let v = vectors();
+    let cases = v["expressions"].as_array().expect("cases");
+    assert!(cases.len() > 20);
+    for case in cases {
+        let url = case["url"].as_str().expect("url");
+        let got = url_expressions(url);
+        assert_eq!(got, strings(&case["expressions"]), "{url}");
+        assert!(got.len() <= MAX_EXPRESSIONS, "{url}");
+        let mut unique = got.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), got.len(), "{url} has no repeats");
+    }
+    assert_eq!(MAX_EXPRESSIONS, 30);
+    assert_eq!(
+        link_key("http://a.b.c/1/2.html?param=1").as_deref(),
+        Some("a.b.c/1/2.html?param=1")
+    );
+    for case in v["hashes"].as_array().expect("hashes") {
+        let key = case["key"].as_str().expect("key");
+        assert_eq!(
+            format!("={:016x}", link_hash(key)),
+            case["line"].as_str().expect("line"),
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn a_listed_link_or_directory_is_matched_under_other_queries_hosts_and_files() {
+    let v = vectors();
+    let lookup = &v["lookup"];
+    let text = format!(
+        "{}\n{}\n",
+        strings(&lookup["hosts"]).join("\n"),
+        strings(&lookup["lines"]).join("\n")
+    );
+    let set = DangerSet::build([("phish", text.as_str())]);
+    for hit in lookup["hits"].as_array().expect("hits") {
+        let (url, host) = (hit["url"].as_str().unwrap(), hit["host"].as_str().unwrap());
+        let found = set
+            .find(host, url)
+            .unwrap_or_else(|| panic!("{url} should match"));
+        assert_eq!(found.list, "phish", "{url}");
+        assert_eq!(found.entry, hit["entry"].as_str().unwrap(), "{url}");
+    }
+    for miss in lookup["misses"].as_array().expect("misses") {
+        let (url, host) = (
+            miss["url"].as_str().unwrap(),
+            miss["host"].as_str().unwrap(),
+        );
+        assert!(set.find(host, url).is_none(), "{url} should load");
+    }
+}
+
+#[test]
+fn a_listed_page_is_stopped_under_another_query_by_the_engine() {
+    let text = format!("{}\n", link_line("https://drop.example/a/b/c.php"));
+    let s = shield(&[list("p", Category::Dangerous, &text)], &[]);
+    for url in [
+        "https://drop.example/a/b/c.php",
+        "https://drop.example/a/b/c.php?id=9",
+        "http://www.drop.example/a/b/c.php?id=9#top",
+    ] {
+        let v = s.check_url(url, url, "document");
+        assert!(v.block, "{url}");
+        assert_eq!(v.rule.as_deref(), Some("link"));
+        assert_eq!(v.category, Some(Category::Dangerous));
+    }
+    // A script or image from the listed page's host is still not looked up.
+    let v = s.check_url(
+        "https://drop.example/a/b/c.php",
+        "https://news.example.com/",
+        "script",
+    );
+    assert!(!v.block);
 }

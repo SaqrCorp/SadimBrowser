@@ -28,7 +28,7 @@ use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
 mod danger;
-pub use danger::{link_hash, link_key, DangerMatch, DangerSet};
+pub use danger::{link_hash, link_key, url_expressions, DangerMatch, DangerSet, MAX_EXPRESSIONS};
 
 /// The bit that lets a list use scriptlets marked "requires trust" (uBlock
 /// Origin's `requiresTrust`, adblock-rust's permission mask). Only lists the
@@ -60,7 +60,7 @@ pub enum Category {
     Harmful,
     Annoyances,
     Fixes,
-    /// Phishing sites from public reports: hosts and exact links, matched
+    /// Phishing sites from public reports: hosts and links, matched
     /// only for page loads, which get the deceptive-site page.
     Dangerous,
 }
@@ -163,7 +163,7 @@ pub struct BuildStats {
     pub emergency_rules: usize,
     /// The compiled engine's size in bytes (adblock-rust's flatbuffer).
     pub engine_bytes: usize,
-    /// Hosts and exact links in the dangerous lists.
+    /// Hosts and links (hashed URL expressions) in the dangerous lists.
     pub dangerous_hosts: usize,
     pub dangerous_links: usize,
 }

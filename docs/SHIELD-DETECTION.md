@@ -157,9 +157,13 @@ Notes on the table:
   Egypt. Chromium (`docs/idn.md`) and Firefox (IDN display algorithm) apply their own rules to how an address is shown;
   this signal is about the registered name, not the display.
 - **5.2** needs both a credential field and the brand's name in the title or first lines. A payment network's name in
-  the lead of a checkout page does not count: it is on every shop. The brand list (`data/brands.json`, 88 brands: Egypt,
-  Saudi Arabia, the Emirates, Kuwait, Qatar, and global banks, wallets, mail, shops, delivery and games) says where each
-  brand's real sites are; a maintainer has to confirm each domain before it is added.
+  the lead of a checkout page does not count: it is on every shop. The brand list (`data/brands.json`, 117 brands:
+  Egypt, Saudi Arabia, the Emirates, Kuwait, Qatar, Oman, Bahrain, Jordan, Palestine, and global banks, wallets, mail,
+  shops, delivery and games) says where each brand's real sites are. Each domain is `verified` (checked on a date,
+  with the page and the evidence: the brand's Wikidata website entry or a TLS certificate issued to the organisation,
+  and an answer from the site) or `unverified` (kept so a real site is never a candidate; 150 and 27 domains on
+  2026-12-11). The browser's look-alike warning (`docs/SHIELD.md` 12.7) uses the same list, brands with a verified
+  domain only.
 - **5.3** `input-leak` is the strongest evidence the crawler can get without a tester: it types a marker (or a test
   card number, `4111111111111111`, when the field looks like a card field) into one field, never submits, and watches
   the network. If the text leaves for an unknown site, a script is reading what visitors type. A tracker or the page's
@@ -456,6 +460,8 @@ The honest list. Each line says what Google (or another large service) has and w
 | Referrer-aware visits (the ad or mail click that leads to a page) | Many kits only show the attack to a visitor who came from a particular link | Not covered (section 5, designed). **inference** |
 | Models trained on large labelled sets (client-side phishing detection, visual similarity, Gemini Nano on Enhanced) | Catches attacks no rule names | Rules only. A reader can check every decision; a rule only catches what its writer thought of |
 | Human review at scale | Fewer false listings | Two independent checks, expiry and an allowlist; a person signs every list |
+| URL expressions: every host suffix and path prefix of a page looked up in the list | A listed directory or a listed page under another query is caught | Done on this device for the dangerous lists (`docs/SHIELD.md` 12.3): up to 30 hashes per page load. Not done: Safe Browsing's repeated percent-unescape |
+| Client-side checks on the page (a login or card field on an address that imitates a brand) | Catches imitations on no list yet | Done for the address only, on this device, with no request and no log: a bar over the page (`docs/SHIELD.md` 12.7). Not done: reading the page's content or its look, and brands outside the list of about a hundred |
 | Real-time checks of every page load | Closes the window between a site going live and a list update; the majority of phishing sites live under 10 minutes (Google, 2024) | Cannot match. A 6-hour bundle and 30-minute emergency rules are the floor; most short-lived sites will be gone before they are listed |
 
 What this means in practice: the crawler's best catches are the slower, broader attacks (look-alike sites that live for
@@ -473,9 +479,13 @@ phishing pages, cloaked pages and anything behind a login. Run beside the list, 
 3. **The signing key**, which is still not made (`docs/SHIELD.md` section 11). Nothing here ships until it is.
 4. **One allowlist.** Merge `shield/crawler/data/allowlist.json` and `shield/allowlist.txt` into one file and one
    reader after pull request 3 lands.
-5. **Brand domains.** Each domain in `data/brands.json` was written from public knowledge and must be confirmed against
-   the brand's own site before the crawler is trusted. A wrong domain makes a real site a candidate, never a listed
-   site (the allowlist and the second check stand between), but it is noise.
+5. **Brand domains.** On 2026-12-11 each domain in `data/brands.json` was checked against Wikidata, the site's TLS
+   certificate and the site itself, from one data-centre address. 150 are `verified`; 27 stay `unverified` (the site
+   blocks that address or no second source names it) and need a person to confirm them against the brand's own site,
+   as do the 9 brands with no verified domain (`egyptgov`, `jumia`, `talabat`, `noon`, `careem`, `zatca`, `uaepass`,
+   `trezor`, `phantom`). Four domains were wrong and were removed (`docs/SHIELD.md`
+   12.7). A wrong domain makes a real site a candidate, never a listed site (the allowlist and the second check stand
+   between), but it is noise.
 6. **Feeds.** Phishing.Database only, as in the list pipeline. PhishTank is a possible addition (free, rate limited).
 7. **Reports.** The warning page's "report a mistake" opens the Worker's report page (`sadim.shield.dangerous.reportURL`),
    in Arabic and English, with no account. A person is checked with Turnstile; the page takes a bare host and a kind,

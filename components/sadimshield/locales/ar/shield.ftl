@@ -152,3 +152,22 @@ sadim-shield-dangerous-page-details = <span data-l10n-name='sitename'>{ $sitenam
 #   $sitename (string) - The blocked site's host, for example example.com
 sadim-shield-dangerous-page-details-no-override = <span data-l10n-name='sitename'>{ $sitename }</span> في قائمة { -sshield-brand } للمواقع الخطرة. تأتي القائمة من بلاغات عامة، فقد تخطئ، وقد تفوتها مواقع جديدة. <a data-l10n-name='report_detection'>هذا الموقع آمن: أبلغ عن خطأ</a>.
 sadim-shield-dangerous-page-learn-more = القائمة هي { "\u2068" }Phishing.Database{ "\u2069" }، ويتحقّق منها { -brand-short-name } على هذا الجهاز: لا تُرسَل العناوين التي تفتحها إلى أي مكان لفحصها. <a data-l10n-name='learn_more_link'>عن القائمة</a>
+
+## صفحات تسجيل الدخول المقلِّدة (docs/SHIELD.md section 12.7): مفتاح الإعدادات
+## والشريط الذي يظهر فوق صفحة تطلب كلمة سر أو رقم بطاقة على عنوان يقلّد علامة
+## معروفة. يجري الفحص على هذا الجهاز.
+
+sadim-shield-lookalike =
+    .label = نبّهني إلى صفحات تسجيل الدخول المقلِّدة
+    .description = عندما تطلب صفحة كلمة سر أو رقم بطاقة على عنوان يقلّد مصرفًا أو خدمة أو متجرًا معروفًا، يعرض { -sshield-brand } شريطًا أولًا. يجري الفحص على هذا الجهاز من قائمة تأتي مع { -brand-short-name }: لا يُرسَل شيء إلى أي مكان. وقد يخطئ، وقد تفوته مقلِّدات.
+
+# Variables:
+#   $brand (string) - The brand the address imitates, for example PayPal
+#   $domain (string) - The page's own host, for example paypa1.com
+sadim-shield-lookalike-bar = العنوان { "\u2068" }{ $domain }{ "\u2069" } ليس عنوانًا لـ{ "\u2068" }{ $brand }{ "\u2069" } لكنه يشبهه، وتطلب هذه الصفحة كلمة سر أو رقم بطاقة. تحقّق من العنوان قبل أن تكتب أي شيء.
+sadim-shield-lookalike-back =
+    .label = رجوع
+    .accesskey = ر
+sadim-shield-lookalike-trust =
+    .label = أثق بهذا الموقع
+    .accesskey = ث

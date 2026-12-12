@@ -157,8 +157,9 @@ class AssistantBoundary(unittest.TestCase):
         ("extensions/wasl/extension/manifest.json", "experiment_apis"):
             "window.SadimWasl in the parent; it answers the built-in add-on only (docs/SECURITY.md R2)",
         ("components/sadimshield/SadimShield.sys.mjs", "registerWindowActor"):
-            "SShield's actor: its parent answers only its own child, read-only, for the frame's own document address, "
-            "names clipped to 1,000 (docs/SECURITY.md R8.4)",
+            "SShield's actors: the cosmetic parent answers only its own child, read-only, for the frame's own document "
+            "address, names clipped to 1,000; the look-alike child sends a bare message and its parent reads the "
+            "address itself (docs/SECURITY.md R8.4)",
     }
     # Sadim's own code copied into the tree by scripts/apply.sh, beside the patches.
     CODE = ("arcimport", "components", "extensions", "features", "homepage", "international", "privacy",

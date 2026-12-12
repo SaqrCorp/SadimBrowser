@@ -144,3 +144,22 @@ sadim-shield-dangerous-page-details = <span data-l10n-name='sitename'>{ $sitenam
 #   $sitename (string) - The blocked site's host, for example example.com
 sadim-shield-dangerous-page-details-no-override = <span data-l10n-name='sitename'>{ $sitename }</span> is on { -sshield-brand }'s list of dangerous sites. The list comes from public reports, so it can be wrong, and it can miss new sites. <a data-l10n-name='report_detection'>This site is safe: report a mistake</a>.
 sadim-shield-dangerous-page-learn-more = The list is Phishing.Database, and { -brand-short-name } checks it on this device: the addresses you open are not sent anywhere to be checked. <a data-l10n-name='learn_more_link'>About the list</a>
+
+## Look-alike sign-in pages (docs/SHIELD.md section 12.7): the Settings switch
+## and the bar over a page that asks for a password or a card number on an
+## address that imitates a well known brand. The check runs on this device.
+
+sadim-shield-lookalike =
+    .label = Warn me about look-alike sign-in pages
+    .description = When a page asks for a password or a card number on an address that imitates a well known bank, service or shop, { -sshield-brand } shows a bar first. The check runs on this device, from a list that comes with { -brand-short-name }: nothing is sent anywhere. It can be wrong, and it can miss imitations.
+
+# Variables:
+#   $brand (string) - The brand the address imitates, for example PayPal
+#   $domain (string) - The page's own host, for example paypa1.com
+sadim-shield-lookalike-bar = { $domain } is not a { $brand } address, but it looks like one, and this page asks for a password or a card number. Check the address before you type anything.
+sadim-shield-lookalike-back =
+    .label = Go back
+    .accesskey = B
+sadim-shield-lookalike-trust =
+    .label = I trust this site
+    .accesskey = T
