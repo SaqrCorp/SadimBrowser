@@ -447,7 +447,11 @@ jobs:
           # (release run 48997858879, 153.9.0.1b1, beta channel, no build
           # cache) made a 99,384,832-byte English installer. The budget is that
           # measured size, about 10.2% above Mozilla's installer.
-          BUDGET_EN_US: 99384832
+          # Raised by 20,000 bytes (0.02%), to 99,404,832: the second beta
+          # (release run 49011030794) shipped the same browser files and made
+          # a 99,387,816-byte installer, 2,984 bytes over. Release builds are
+          # not byte-identical, so the budget keeps room for that noise.
+          BUDGET_EN_US: 99404832
           BUDGET_AR: 100395134
         run: |
           scripts/make-installers.sh engine "out/$PACKAGE" out > "$RUNNER_TEMP/installers.txt"
