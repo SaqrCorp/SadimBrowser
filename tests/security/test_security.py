@@ -340,6 +340,13 @@ class Workflows(unittest.TestCase):
                 self.assertIn("git push --quiet origin crash-data", text)
                 self.assertEqual(text.count("git push"), 1)
                 self.assertEqual(writes, ["contents"], wf.name)
+            elif wf.name == "deploy-site.yml":
+                # The relay job only starts this workflow on main for a published
+                # release; the deploy job keeps a read-only token.
+                self.assertEqual(writes, ["actions"], wf.name)
+                self.assertIn("    permissions:\n      actions: write\n    steps:\n      - name: Start the deploy on main\n", text)
+                self.assertIn('run: gh workflow run deploy-site.yml --ref main -R "$GITHUB_REPOSITORY"\n', text)
+                self.assertEqual(text.count("actions: write"), 1)
             else:
                 self.assertEqual(writes, [], f"{wf.name} asks for write access")
 

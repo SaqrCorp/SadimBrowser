@@ -688,9 +688,11 @@ test("the deploy rebuilds on releases, update files, notes and once a day, with 
   assert.match(text, /\n    permissions:\n      contents: read\n/);
   assert.match(text, /SITE_LIVE_DATA: "1"/);
   assert.match(text, /GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
-  // A run started by a release tag still deploys main's site.
+  // A published release starts the deploy again on main, the only ref production allows.
   assert.match(text, /\n          ref: main\n/);
   assert.match(text, /startsWith\(github\.event\.release\.tag_name, 'v'\)/);
+  assert.match(text, /gh workflow run deploy-site\.yml --ref main/);
+  assert.match(text, /if: vars\.DEPLOY_ENABLED == 'true' && github\.event_name != 'release'\n/);
 });
 
 test("the updater's address for a version routes to that version's page", () => {
