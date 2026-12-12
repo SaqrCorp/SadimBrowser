@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Every number the crawler Worker keeps itself to, in one place
-// (docs/SHIELD-DETECTION.md section 10.4). The provider's free limits are in
+// (docs/DETECTION.md section 10.4). The provider's free limits are in
 // FREE, as read from the provider's pages on the date given there; everything
 // else is a choice that stays well inside them.
 

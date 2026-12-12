@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The detection signals (docs/SHIELD-DETECTION.md section 5). Each takes a
+// The detection signals (docs/DETECTION.md section 5). Each takes a
 // capture (browser.mjs) and returns null or
 //
 //   { id, strength, score, blocking, evidence: string[] }

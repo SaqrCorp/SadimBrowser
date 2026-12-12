@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Discovery from Certificate Transparency (docs/SHIELD-DETECTION.md section
+// Discovery from Certificate Transparency (docs/DETECTION.md section
 // 6.1): read the newest entries of public logs (RFC 6962), take the names a
 // new certificate covers and keep those that look like a protected brand.
 // Node only; the certificate parts it needs are read with a small DER reader.

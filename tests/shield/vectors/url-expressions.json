@@ -1,5 +1,5 @@
 {
-  "comment": "Shared by tests/shield/dangerous.test.mjs and components/sadimshield/rust/core/src/tests.rs. expressions: the URL expressions of an address, in order, a bare root written as the host (the first three come from developers.google.com/safe-browsing/v4/urls-hashing). hashes: the line a list writes for an expression. lookup: a list of hosts and of links (addresses a list builder hashes into lines), the page loads it must stop (hits, with what they match) and let through (misses).",
+  "comment": "Shared by test/dangerous.test.mjs and engine/src/tests.rs. expressions: the URL expressions of an address, in order, a bare root written as the host (the first three come from developers.google.com/safe-browsing/v4/urls-hashing). hashes: the line a list writes for an expression. lookup: a list of hosts and of links (addresses a list builder hashes into lines), the page loads it must stop (hits, with what they match) and let through (misses).",
   "expressions": [
     {
       "url": "http://a.b.c/1/2.html?param=1",

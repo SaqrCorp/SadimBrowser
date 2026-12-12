@@ -6,7 +6,7 @@
 // Make an unsigned emergency rules payload (docs/SHIELD.md section 6.3).
 // Node only; no packages.
 //
-//   node shield/tools/emergency.mjs <entries.json> <out.json> --serial <n> [--hours <n>] [--rollout <percent>]
+//   node tools/emergency.mjs <entries.json> <out.json> --serial <n> [--hours <n>] [--rollout <percent>]
 //
 // entries.json: [{"rule": "||bad.example^", "reason": {"en": "...", "ar": "..."}}].
 // An entry may name a dangerous site instead of a rule: {"dangerous":
@@ -19,7 +19,7 @@
 // bundle should carry any rule that must stay.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { FORMAT, parseEmergency } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+import { FORMAT, parseEmergency } from "../lib/rules.mjs";
 import { cleanHost, linkHash, linkKey, normalLink } from "./dangerous.mjs";
 
 /** A dangerous entry as a list line: a host, or a link's "=" hash. */

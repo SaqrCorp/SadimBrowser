@@ -27,7 +27,7 @@ test("the page is a plain form with no script of ours; the only script is Turnst
   assert.doesNotMatch(html, /<script[^>]*>[^<]+</, "no inline script");
   assert.doesNotMatch(html, /\son[a-z]+=|\sstyle=/, "no inline handlers or styles");
   const outside = [...html.matchAll(/\b(?:src|href|action)="(https?:\/\/[^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(outside.sort(), ["https://challenges.cloudflare.com/turnstile/v0/api.js", "https://github.com/SaqrCorp/SadimBrowser"]);
+  assert.deepEqual(outside.sort(), ["https://challenges.cloudflare.com/turnstile/v0/api.js", "https://github.com/SaqrCorp/SShield-Extended"]);
   assert.match(html, /<noscript>/);
   assert.match(html, /data-action="report"/);
 });

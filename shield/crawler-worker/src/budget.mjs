@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The daily browser-minute counter (docs/SHIELD-DETECTION.md section 10.4).
+// The daily browser-minute counter (docs/DETECTION.md section 10.4).
 //
 // The free plan gives 10 browser minutes a day and answers 429 after that. The
 // counter keeps the crawler at BUDGET.dailyCapMs (8 minutes) by reserving the

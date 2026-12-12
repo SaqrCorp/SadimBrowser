@@ -6,18 +6,18 @@
 // Keys and signatures for SShield's bundles and emergency rules
 // (docs/SHIELD.md section 6). Node's own crypto only; no packages.
 //
-//   node shield/tools/sign.mjs keygen <private-key.pem>
+//   node tools/sign.mjs keygen <private-key.pem>
 //       Make an Ed25519 key. Prints the public key for PINNED_KEYS in
-//       components/sadimshield/SadimShieldRules.sys.mjs. The private key goes
+//       lib/rules.mjs. The private key goes
 //       only into the shield environment's secret SADIM_SHIELD_SIGNING_KEY
 //       (docs/SHIELD.md section 11): never into a file of this repository.
-//   node shield/tools/sign.mjs sign <private-key.pem|--test> <payload.json> <out.json>
+//   node tools/sign.mjs sign <private-key.pem|--test> <payload.json> <out.json>
 //       Sign a manifest or emergency payload into the envelope Sadim
 //       downloads. --test signs with the public TEST key, which Sadim accepts
 //       only with sadim.shield.testKey set.
-//   node shield/tools/sign.mjs verify <envelope.json> [--test]
+//   node tools/sign.mjs verify <envelope.json> [--test]
 //       Check the signature and the payload as Sadim would, now.
-//   node shield/tools/sign.mjs test-key
+//   node tools/sign.mjs test-key
 //       Print the TEST key's public half.
 
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
@@ -30,7 +30,7 @@ import {
   parseEmergency,
   parseManifest,
   verifyEnvelope,
-} from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+} from "../lib/rules.mjs";
 
 // PKCS #8 header for a raw 32-byte Ed25519 seed (RFC 8410).
 const PKCS8_ED25519 = Buffer.from("302e020100300506032b657004220420", "hex");

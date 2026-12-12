@@ -644,7 +644,7 @@ fn base64(text: &str) -> String {
 
 // Dangerous sites (docs/SHIELD.md section 12).
 
-/// The line shield/tools/dangerous.mjs writes for a link.
+/// The line tools/dangerous.mjs writes for a link.
 fn link_line(url: &str) -> String {
     format!("={:016x}", link_hash(&link_key(url).expect("a link")))
 }
@@ -835,7 +835,7 @@ fn link_keys_drop_scheme_fragment_user_port_and_a_bare_slash() {
 
 #[test]
 fn link_hash_is_the_first_8_bytes_of_sha256() {
-    // `printf 'a.example/x' | sha256sum`; tests/shield/dangerous.test.mjs
+    // `printf 'a.example/x' | sha256sum`; test/dangerous.test.mjs
     // checks the build tool writes the same.
     assert_eq!(
         format!("{:016x}", link_hash("a.example/x")),
@@ -843,7 +843,7 @@ fn link_hash_is_the_first_8_bytes_of_sha256() {
     );
 }
 
-/// The cases tests/shield/dangerous.test.mjs runs too, so the two
+/// The cases test/dangerous.test.mjs runs too, so the two
 /// implementations cannot drift apart.
 fn vectors() -> serde_json::Value {
     serde_json::from_str(include_str!(

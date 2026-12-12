@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// What the crawler hands on (docs/SHIELD-DETECTION.md section 8.3). It never
+// What the crawler hands on (docs/DETECTION.md section 8.3). It never
 // signs and never uploads: it writes files, and the existing tools
-// (shield/tools/build.mjs for a list, emergency.mjs for fast entries, sign.mjs
+// (tools/build.mjs for a list, emergency.mjs for fast entries, sign.mjs
 // for both) do the rest on the machine that holds the key.
 
 import { listed } from "./lifecycle.mjs";
@@ -13,7 +13,7 @@ export const LIST_ID = "crawler-dangerous";
 
 /**
  * The listed hosts, one per line, in the format SShield's dangerous lists use
- * (`entries: "hosts"` in shield/sources.json, read by shield/tools/dangerous.mjs):
+ * (`entries: "hosts"` in sources.json, read by tools/dangerous.mjs):
  * a bare host, which covers that host and every host under it. Lines starting
  * with "#" are comments. Hosts only, never a path: an entry must not be wider
  * than what the crawler judged.
@@ -62,7 +62,7 @@ export function renderNotices(state, now) {
 }
 
 /**
- * Entries for shield/tools/emergency.mjs: the newest confirmations, with their reasons in both languages.
+ * Entries for tools/emergency.mjs: the newest confirmations, with their reasons in both languages.
  * `dangerous` entries get the dangerous-site warning page; `rule` entries are
  * plain blocking rules, for a build whose emergency tool has no dangerous kind.
  */

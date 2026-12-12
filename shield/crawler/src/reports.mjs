@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Reports from the warning page's form (docs/SHIELD-DETECTION.md section 6.1).
+// Reports from the warning page's form (docs/DETECTION.md section 6.1).
 // A report is a lead, never evidence: a "dangerous" report only puts a site in
 // the queue, and a "not dangerous" report takes a listed site off the list for
 // a while (store.mjs). One person cannot add a site to the list or keep one on it.

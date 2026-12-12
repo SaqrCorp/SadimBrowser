@@ -7,7 +7,7 @@
 // lists name, in the adblock crate's format (docs/SHIELD.md section 6).
 // Node only; no packages.
 //
-//   node shield/tools/resources.mjs <uBlock checkout> <out.json>
+//   node tools/resources.mjs <uBlock checkout> <out.json>
 //
 // The checkout is https://github.com/gorhill/uBlock at a tag. Stand-ins come
 // from src/js/redirect-resources.js and src/web_accessible_resources/; the
@@ -35,7 +35,7 @@ const MIME = {
 };
 
 // adblock's PermissionMask bit for scriptlets only trusted lists may use
-// (TRUSTED in components/sadimshield/rust/core/src/lib.rs).
+// (TRUSTED in engine/src/lib.rs).
 const TRUSTED = 1;
 
 const base64 = data => Buffer.from(data).toString("base64");

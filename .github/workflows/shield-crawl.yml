@@ -73,7 +73,7 @@ jobs:
       - name: Fetch SShield's tracker lists
         # Only for the privacy readout; the crawl runs without them if this fails.
         continue-on-error: true
-        run: node shield/tools/fetch.mjs shield/crawler/lists
+        run: node shield/tools/fetch.mjs shield/crawler/lists shield/sources.json
       - name: Crawl
         working-directory: shield/crawler
         env:

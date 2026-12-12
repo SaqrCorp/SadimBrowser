@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Discovery from the lists SShield already ships (docs/SHIELD-DETECTION.md
+// Discovery from the lists SShield already ships (docs/DETECTION.md
 // section 6.1): which hosts are new since the last run. The crawler treats a
 // feed entry as a lead to render and score, never as a verdict.
 
