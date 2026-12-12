@@ -191,11 +191,12 @@ test("the new tab's wordmark shows in both languages, plain: Sadim and «سدي�
   assert.doesNotMatch(content, /activity-stream[^{]*\.wordmark \{\s*display: none;/);
 });
 
-test("the private window's page has the plain mark and no wordmark (docs/design/IDENTITY.md row I30)", () => {
+test("the private window's page has the lifted gradient mark and no wordmark (docs/design/IDENTITY.md row I30)", () => {
   const content = read("theme/toolkit/themes/shared/sadim/content.css");
   assert.match(content, /:root\.private \.logo-and-wordmark \.wordmark \{\s*display: none;/);
   const hidden = [...content.matchAll(/([^{}]*)\.wordmark \{\s*display: none;/g)].map((m) => m[1].trim());
   assert.deepEqual(hidden, [":root.private .logo-and-wordmark"]);
+  assert.match(content, /:root\.private \.logo-and-wordmark \.logo \{\s*background: url\("chrome:\/\/global\/skin\/sadim\/sadim-mark-dark\.svg"\)/);
 });
 
 test("the Arabic search box says «ابحث في نور أو أدخل عنوانًا»", () => {

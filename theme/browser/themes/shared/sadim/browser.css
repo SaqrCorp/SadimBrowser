@@ -33,19 +33,21 @@
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]) {
-    /* One frame tone behind the tabs and the toolbar (row I1); repeated here, after the platform's browser.css */
-    --toolbar-background-color: var(--sadim-frame);
+    /* The header "Nebula" (owner, 2026-12-12; docs/design/REDESIGN.md, round 2): the tabs on the frame, the toolbar
+       one tone lighter on the deck, and the chosen tab in the deck's tone joined to it, so the tab and the toolbar
+       read as one shape. It replaces row I1's one frame tone and row I3's outlined tab; repeated here, after the
+       platform's browser.css */
+    --toolbar-background-color: var(--sadim-deck);
     /* Wasl's shapes (owner, 2026-12-12; docs/design/REDESIGN.md): toolbar buttons are pills, a tab 8 px, popups
        12 px and the page panel 12 px, so an inner radius is never larger than its container (row I4) */
     --toolbarbutton-border-radius: 999px;
-    --tab-border-radius: 8px;
+    --tab-border-radius: 10px;
     --panel-border-radius: 12px;
     /* The page panel (row I2) */
     --sadim-inset: 8px;
     --sadim-panel-radius: 12px;
-    /* The line around the chosen tab and the address field, 3:1 or more against the frame it sits on (WCAG 1.4.11;
-       rows I24 and I25): 3.07:1 on the light frame and 3.77:1 on the raised fill, 4.31:1 and 3.60:1 in dark.
-       Half way, as before, it was 1.58:1 on the light frame (docs/design/IDENTITY.md section 6). */
+    /* The line round the open address list (row I25). The chosen tab and the resting field have no line any more:
+       they stand apart by tone, at the owner's request (round 2, replacing row I24). */
     --sadim-control-line: color-mix(in srgb, var(--sadim-line-strong) 90%, var(--sadim-raised));
   }
 
@@ -55,12 +57,13 @@
     --tab-block-margin: 4px;
   }
 
-  /* The address field: a pill on the raised tone inside a 1 px line (row I6), as Wasl's composer; open, its list
-     takes the 12 px of every popup so the pill does not stretch round a tall panel */
+  /* The address field: a pill in the frame's tone set into the deck, with no line at rest (round 2, replacing row
+     I6's line), as Wasl's composer sits on its panel; open, its list takes the 12 px of every popup so the pill does
+     not stretch round a tall panel */
   :root:not([lwtheme]) #urlbar {
-    --urlbar-background-border: 1px solid var(--sadim-control-line);
+    --urlbar-background-border: 1px solid transparent;
     --urlbar-background-border-radius: 999px;
-    --urlbar-background-background-color: var(--sadim-raised);
+    --urlbar-background-background-color: var(--sadim-frame);
     /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
        the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (docs/design/IDENTITY.md section 6) */
     --urlbar-background-outline-focused: none;
@@ -114,18 +117,27 @@
     }
   }
 
-  /* The chosen tab is raised and outlined, so it stands apart from the frame in dark mode too (row I3), the line
-     at 3:1 or more against the strip (row I24) */
+  /* The chosen tab: no outline, the deck's tone, its top corners round and its foot joined to the toolbar, so the
+     tab grows out of the toolbar (round 2, replacing rows I3 and I24). The other tabs are the frame itself and take
+     a half step of the deck's tone under the pointer. Each tab keeps its 4 px of frame above. */
   :root:not([lwtheme]) .tab-background {
     --tab-selected-shadow: none;
-    --tab-selected-outline-color: var(--sadim-control-line);
+    --tab-selected-outline-color: transparent;
+    --tab-hover-outline-color: transparent;
     /* On the element, so macOS's native-theme value on :root does not win */
-    --tab-background-color-selected: var(--sadim-raised);
+    --tab-background-color-selected: var(--sadim-deck);
+  }
+  :root:not([lwtheme]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab > .tab-stack > .tab-background {
+    margin-block-end: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
 
-    &:is([selected], [multiselected]) {
-      outline: 1px solid var(--tab-selected-outline-color);
-      outline-offset: -1px;
-    }
+  /* The menu button is Sadim's mark in its colours, where Firefox draws three lines (round 2); the gradient lifts in
+     dark mode so it holds its contrast on the dark deck */
+  :root:not([lwtheme]) #PanelUI-menu-button .toolbarbutton-icon {
+    list-style-image: url("chrome://global/skin/sadim/sadim-mark-auto.svg");
+    -moz-context-properties: none;
   }
 }
 
@@ -203,5 +215,16 @@
  */
 #context-ask-chat,
 #context_askChat {
+  display: none !important;
+}
+
+/*
+ * No Mozilla service links in the Help menu and its copy in the main menu (round 2): "Share ideas and feedback"
+ * opens Mozilla's ideas site and "Switching to a new device" a Firefox page. Firefox has no pref for either.
+ */
+#feedbackPage,
+#appMenu_feedbackPage,
+#helpSwitchDevice,
+#appMenu_helpSwitchDevice {
   display: none !important;
 }

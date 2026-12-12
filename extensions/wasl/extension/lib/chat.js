@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // Ported from SaqrCorp/twlm-playground src-tauri/src/wasl/chat.rs (Apache-2.0).
-// Changed for Sadim: rewritten in JavaScript over fetch; no app tools yet (docs/ARCHITECTURE.md section 5).
+// Changed for Sadim: rewritten in JavaScript over fetch; Sadim's app tools (lib/browse.js) when browse mode is on.
 
 /**
  * One streamed answer from `POST /api/chat`. The request is a temporary chat (`temporary: true`) with no
  * personalization, memory, project, time zone or region, so the server keeps nothing of it and learns nothing
  * the user did not type or attach. A run ends at `done` or `error`, when the user stops it, or after
  * IDLE_TIMEOUT_MS without a byte from the server.
+ *
+ * With browse mode on, the request also declares Sadim's app tools (`appTools`). A follow-up after a tool ran
+ * carries its result (`clientResult`, with the step id in the `x-wasl-resume` header) and, from the second
+ * follow-up on, the earlier results in order (`appSteps`), as Wasl's contract asks.
  */
 
+import { APP_TOOL_LIMITS, CLIENT_RESULT_CHARS } from './browse.js';
 import { jsonOrError, requestInit } from './client.js';
 import { waslError } from './errors.js';
 import { SseParser } from './sse.js';
@@ -38,10 +43,39 @@ export function validate(params) {
   if (messages.reduce((sum, turn) => sum + turn.text.length, 0) > MAX_REQUEST_CHARS) return 'The request is too long.';
   if (locale !== 'en' && locale !== 'ar') return 'Unknown locale.';
   if (chatId !== undefined && (typeof chatId !== 'string' || !chatId || chatId.length > 100)) return 'Invalid chat id.';
+  const { appTools, appSteps, clientResult } = params;
+  if (appTools !== undefined && (!Array.isArray(appTools) || !appTools.length || appTools.length > APP_TOOL_LIMITS.tools)) {
+    return 'Invalid app tools.';
+  }
+  if (appSteps !== undefined) {
+    if (!appTools || !Array.isArray(appSteps) || !appSteps.length || appSteps.length > APP_TOOL_LIMITS.steps - 1) return 'Invalid app steps.';
+    if (!appSteps.every(isStep)) return 'Invalid app steps.';
+  }
+  if (clientResult !== undefined) {
+    if (!appTools || !isStep(clientResult) || typeof clientResult.stepId !== 'string' || !clientResult.stepId || clientResult.stepId.length > 64) {
+      return 'Invalid tool result.';
+    }
+  }
+  if (appSteps !== undefined && clientResult === undefined) return 'Earlier steps come with a result.';
   return null;
 }
 
-/** The request body: always temporary, never web search, never personal data. */
+/** One tool call that ran: the call as Wasl sent it, whether it worked, and what the model reads. */
+function isStep(step) {
+  return (
+    Boolean(step) &&
+    typeof step.call?.name === 'string' &&
+    step.call.name.startsWith('app_') &&
+    step.call.args !== null &&
+    typeof step.call.args === 'object' &&
+    !Array.isArray(step.call.args) &&
+    typeof step.ok === 'boolean' &&
+    typeof step.output === 'string' &&
+    step.output.length <= CLIENT_RESULT_CHARS
+  );
+}
+
+/** The request body: always temporary, never web search, never personal data; app tools only when the caller passes them. */
 export function chatBody(params) {
   const body = {
     model: params.model,
@@ -51,6 +85,14 @@ export function chatBody(params) {
     temporary: true,
   };
   if (params.chatId) body.chatId = params.chatId;
+  if (params.appTools) body.appTools = params.appTools;
+  if (params.appSteps?.length) {
+    body.appSteps = params.appSteps.map(({ call, ok, output }) => ({ call: { name: call.name, args: call.args }, ok, output }));
+  }
+  if (params.clientResult) {
+    const { stepId, call, ok, output } = params.clientResult;
+    body.clientResult = { stepId, call: { name: call.name, args: call.args }, ok, output };
+  }
   return body;
 }
 
@@ -84,7 +126,14 @@ export async function streamChat(fetchFn, server, token, params, onEvent, signal
     try {
       response = await fetchFn(
         `${server}/api/chat`,
-        requestInit({ method: 'POST', body: chatBody(params), token, accept: 'text/event-stream', signal: controller.signal }),
+        requestInit({
+          method: 'POST',
+          body: chatBody(params),
+          token,
+          accept: 'text/event-stream',
+          signal: controller.signal,
+          resume: params.clientResult?.stepId,
+        }),
       );
     } catch (error) {
       throw reason ?? waslError('unreachable', `Could not reach the server: ${error?.message ?? error}`);

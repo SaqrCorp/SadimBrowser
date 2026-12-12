@@ -11,90 +11,96 @@
     <script type="module" src="panel.js"></script>
   </head>
   <body hidden>
-    <!-- The sidebar's own header already names Wasl; this bar says who is signed in and where chats go. -->
     <header class="bar">
-      <div class="bar-text">
-        <p class="small" id="who"></p>
-        <p class="muted small" id="server-note" dir="auto"></p>
-      </div>
+      <img class="mark" src="../icons/wasl.svg" alt="" />
+      <p class="bar-note" id="server-note" dir="auto" hidden></p>
+      <span class="spacer"></span>
       <button type="button" class="icon-button" id="new-chat" data-i18n-label="newChat" hidden><span class="icon" data-icon="square-pen"></span></button>
-      <button type="button" class="icon-button" id="sign-out" data-i18n-label="signOut" hidden><span class="icon" data-icon="log-out"></span></button>
+      <button type="button" class="avatar" id="account" popovertarget="account-menu" aria-haspopup="menu" data-i18n-label="account" hidden><span id="avatar-letter" aria-hidden="true"></span></button>
     </header>
 
+    <div id="account-menu" class="menu" popover role="menu" data-i18n-label="account">
+      <div class="menu-who">
+        <p class="menu-name" id="menu-name" dir="auto"></p>
+        <p class="menu-email" id="menu-email" dir="ltr"></p>
+      </div>
+      <button type="button" class="menu-item" id="open-wasl" role="menuitem"><span data-i18n="openWasl"></span></button>
+      <button type="button" class="menu-item" id="sign-out" role="menuitem"><span class="icon" data-icon="log-out"></span><span data-i18n="signOut"></span></button>
+    </div>
+
     <main id="main">
-      <!-- Signed out -->
-      <section id="sign-in" class="view" hidden>
+      <!-- Signed out: one decision -->
+      <section id="signed-out" class="view center" hidden>
         <img class="mark large" src="../icons/wasl.svg" alt="" />
-        <h2 data-i18n="signInTitle"></h2>
-        <p class="muted" data-i18n="signInIntro"></p>
-        <form id="sign-in-form" class="stack">
-          <label><span data-i18n="email"></span><input type="email" name="email" autocomplete="username" required dir="ltr" /></label>
-          <label><span data-i18n="password"></span><input type="password" name="password" autocomplete="current-password" required dir="ltr" /></label>
-          <button type="submit" class="primary" data-i18n="signIn"></button>
-        </form>
-        <p class="or muted small" data-i18n="or"></p>
-        <button type="button" class="secondary" id="guest" data-i18n="guest"></button>
-        <details class="server">
+        <h1 data-i18n="signInTitle"></h1>
+        <p class="lead" data-i18n="signInBody"></p>
+        <button type="button" class="primary wide" id="connect" data-i18n="continueWithWasl"></button>
+        <div id="connect-wait" class="wait" role="status" hidden>
+          <p class="status-line"><span class="icon" data-icon="loader"></span><span data-i18n="connectWaiting"></span></p>
+          <button type="button" class="tonal" id="connect-cancel" data-i18n="cancel"></button>
+        </div>
+        <p class="note" data-i18n="signInNote"></p>
+        <details class="server" id="server">
           <summary data-i18n="serverLabel"></summary>
-          <form id="server-form" class="stack">
-            <input type="url" name="server" dir="ltr" required data-i18n-label="serverLabel" />
-            <button type="submit" class="secondary" data-i18n="serverSave"></button>
+          <form id="server-form" class="server-form">
+            <input type="url" name="server" dir="ltr" required data-i18n-label="serverField" />
+            <button type="submit" class="tonal" data-i18n="serverSave"></button>
           </form>
         </details>
-      </section>
-
-      <!-- Second factor -->
-      <section id="two-factor" class="view" hidden>
-        <h2 data-i18n="twoFactorTitle"></h2>
-        <p class="muted" data-i18n="twoFactorIntro"></p>
-        <form id="two-factor-form" class="stack">
-          <label><span data-i18n="code"></span><input name="code" inputmode="numeric" autocomplete="one-time-code" required dir="ltr" /></label>
-          <button type="submit" class="primary" data-i18n="confirm"></button>
-          <button type="button" class="secondary" id="two-factor-back" data-i18n="back"></button>
-        </form>
       </section>
 
       <!-- Signed in -->
       <section id="chat" class="view" hidden>
         <div id="empty" class="empty">
           <img class="mark large" src="../icons/wasl.svg" alt="" />
-          <h2 data-i18n="emptyTitle"></h2>
-          <p class="muted" data-i18n="emptyBody"></p>
+          <h1 id="hello" dir="auto"></h1>
+          <p class="lead" data-i18n="emptyBody"></p>
+          <div class="suggestions">
+            <button type="button" class="pill" id="suggest-summarise" data-i18n="suggestSummarise"></button>
+            <button type="button" class="pill" id="suggest-explain" data-i18n="suggestExplain"></button>
+            <button type="button" class="pill" id="suggest-find" data-i18n="suggestFind"></button>
+          </div>
         </div>
-        <ol id="messages" class="messages" aria-live="polite"></ol>
+        <ol id="messages" class="messages"></ol>
       </section>
 
-      <div id="notice" class="notice" role="status" hidden>
+      <div id="notice" class="notice" hidden>
         <span class="icon" data-icon="info"></span>
-        <div>
+        <div class="notice-body">
           <p id="notice-text"></p>
-          <button type="button" class="link" id="notice-website" data-i18n="openWebsite" hidden></button>
-          <details id="notice-details" hidden><summary data-i18n="details"></summary><p class="small" dir="ltr" id="notice-detail"></p></details>
+          <button type="button" class="tonal" id="notice-retry" data-i18n="tryAgain" hidden></button>
+          <details id="notice-details" hidden><summary data-i18n="details"></summary><p dir="ltr" id="notice-detail"></p></details>
         </div>
       </div>
     </main>
 
     <footer id="composer" class="composer" hidden>
-      <p id="status" class="status muted small" hidden><span class="icon" data-icon="loader"></span><span id="status-text"></span></p>
+      <p id="status" class="status-line" role="status" hidden><span class="icon" data-icon="loader"></span><span id="status-text"></span></p>
       <div id="chip" class="chip" hidden>
         <span class="icon" data-icon="file-text"></span>
         <div class="chip-text">
-          <span class="small muted" id="chip-kind"></span>
-          <strong id="chip-title"></strong>
-          <span class="small muted" id="chip-host" dir="ltr"></span>
-          <span class="small muted" id="chip-clipped" data-i18n="attachedClipped" hidden></span>
-          <details class="preview"><summary class="small" data-i18n="preview"></summary><p id="chip-text" dir="auto"></p></details>
+          <span class="chip-kind" id="chip-kind"></span>
+          <strong id="chip-title" dir="auto"></strong>
+          <span class="chip-host" id="chip-host" dir="ltr"></span>
+          <span class="chip-kind" id="chip-clipped" data-i18n="attachedClipped" hidden></span>
+          <details class="preview"><summary data-i18n="preview"></summary><p id="chip-text" dir="auto"></p></details>
         </div>
         <button type="button" class="icon-button" id="chip-remove" data-i18n-label="removeAttachment"><span class="icon" data-icon="x"></span></button>
       </div>
-      <form id="composer-form">
-        <textarea id="input" rows="2" data-i18n-placeholder="placeholder" data-i18n-label="placeholder"></textarea>
+      <form id="composer-form" class="composer-box">
+        <textarea id="input" rows="1" dir="auto" data-i18n-placeholder="placeholder" data-i18n-label="placeholder"></textarea>
         <div class="composer-row">
-          <button type="button" class="ghost" id="attach"><span class="icon" data-icon="paperclip"></span><span data-i18n="attach"></span></button>
+          <button type="button" class="icon-button" id="attach" data-i18n-label="attach"><span class="icon" data-icon="paperclip"></span></button>
+          <button type="button" class="switch" id="browse" role="switch" aria-checked="false" aria-describedby="browse-hint">
+            <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+            <span data-i18n="browseLabel"></span>
+          </button>
+          <span class="spacer"></span>
           <button type="submit" class="send" id="send" data-i18n-label="send"><span class="icon" data-icon="arrow-up"></span></button>
           <button type="button" class="send" id="stop" data-i18n-label="stop" hidden><span class="icon" data-icon="square"></span></button>
         </div>
       </form>
+      <p id="browse-hint" class="hint"></p>
     </footer>
   </body>
 </html>

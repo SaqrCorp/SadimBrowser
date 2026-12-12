@@ -74,17 +74,18 @@ function asset(out, name, bytes) {
 }
 
 // Pictures site.css names by file name (url("…")), from the repository's
-// brand and product files: the Sadim mark and Nour's mark are painted as masks
-// in the colour around them; the Wasl mark keeps its own colours, as the Wasl
-// panel does (docs/DESIGN.md).
+// brand and product files: the Sadim mark in its gradient, lifted on a dark
+// page; Nour's mark painted as a mask in the colour around it; the Wasl mark in
+// its own colours, as the Wasl panel does (docs/DESIGN.md).
 const CSS_IMAGES = {
-  "sadim-mark-white.svg": "brand/sadim/sadim-mark-white.svg",
+  "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
+  "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
   "nour.svg": "search/nour.svg",
   "wasl.svg": "extensions/wasl/extension/icons/wasl.svg",
 };
 
 function buildAssets(out) {
-  const icon = asset(out, "sadim-tile-small.svg", readFileSync(join(REPO, "brand/sadim/sadim-tile-small.svg")));
+  const icon = asset(out, "sadim-mark-auto.svg", readFileSync(join(REPO, "brand/sadim/sadim-mark-auto.svg")));
   const faces = FACES.map((face) => {
     const url = asset(out, `fonts/${face.file}`, readFileSync(join(FONTS, face.file)));
     const extra = face.extra ? `\n  ${face.extra}` : "";

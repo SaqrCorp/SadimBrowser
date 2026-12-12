@@ -39,7 +39,7 @@
     --newtab-element-hover-color: light-dark(rgb(20 21 27 / 0.05), rgb(255 255 255 / 0.06));
     --newtab-element-active-color: light-dark(rgb(20 21 27 / 0.09), rgb(255 255 255 / 0.1));
     --newtab-button-focus-border: light-dark(#3a5a7a, #899caf);
-    /* The mark and the wordmark: one plain colour, black on light, white on dark (owner, 2026-12-11) */
+    /* The wordmark: one plain colour, black on light, white on dark (owner, 2026-12-11) */
     --newtab-wordmark-color: light-dark(#000000, #ffffff);
     --newtab-section-card-box-shadow-color: transparent;
     /* A shortcut's square: a flat step of tone off the page, no line and no shadow */
@@ -47,15 +47,19 @@
   }
 
   /*
-   * The Sadim mark, plain: one colour, no tile, gradient or background (owner, 2026-12-11). The white mark
-   * (brand/sadim/, copied in by scripts/apply.sh) is used only as a mask, so the shape is painted in the wordmark's
-   * colour: black on light, white on dark and on the picture (homepage/lib/home.css).
+   * The Sadim mark: the gradient mark alone, no tile or background (owner, 2026-12-12), from brand/sadim/ (copied in
+   * by scripts/apply.sh). On a dark page and on the picture (homepage/lib/home.css) its stops are lifted
+   * (sadim-mark-dark.svg) so it keeps its contrast.
    */
   :root body.activity-stream .logo-and-wordmark .logo {
-    background: var(--newtab-wordmark-color);
-    mask: url("chrome://global/skin/sadim/sadim-mark-white.svg") no-repeat center / contain;
+    background: url("chrome://global/skin/sadim/sadim-mark.svg") no-repeat center / contain;
     inline-size: 41px;
     block-size: 64px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root body.activity-stream .logo-and-wordmark .logo {
+      background-image: url("chrome://global/skin/sadim/sadim-mark-dark.svg");
+    }
   }
   /*
    * The wordmark, plain, in both languages (owner, 2026-12-11): "Sadim" in Sora and «سديم» in IBM Plex Sans Arabic,
@@ -262,8 +266,7 @@
     color: #ececee;
   }
   :root.private .logo-and-wordmark .logo {
-    background: #ffffff;
-    mask: url("chrome://global/skin/sadim/sadim-mark-white.svg") no-repeat center / contain;
+    background: url("chrome://global/skin/sadim/sadim-mark-dark.svg") no-repeat center / contain;
     inline-size: 41px;
     block-size: 64px;
   }

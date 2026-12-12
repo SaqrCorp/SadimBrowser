@@ -162,28 +162,38 @@ class FocusLine(unittest.TestCase):
             self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;", css, path)
 
 
-class PlainMark(unittest.TestCase):
-    """The new tab's mark and its tab icon: one colour, no tile, gradient or background."""
+class GradientMark(unittest.TestCase):
+    """The Sadim mark is the gradient mark alone, with no tile, everywhere (owner, 2026-12-12)."""
 
-    def test_new_tab_mark_is_one_colour(self):
+    def test_new_tab_mark_is_the_gradient_mark(self):
         css = (REPO / "theme/toolkit/themes/shared/sadim/content.css").read_text(encoding="utf-8")
-        self.assertNotIn("sadim-mark.svg", css)
-        self.assertIn('mask: url("chrome://global/skin/sadim/sadim-mark-white.svg")', css)
+        self.assertIn('background: url("chrome://global/skin/sadim/sadim-mark.svg")', css)
+        self.assertIn('url("chrome://global/skin/sadim/sadim-mark-dark.svg")', css)
+        self.assertNotIn("sadim-mark-white.svg", css)
+        self.assertNotIn("mask:", css.split(".logo-and-wordmark .logo {", 1)[1].split("}", 1)[0])
 
-    def test_tab_icon_is_the_plain_mark(self):
-        mark = (REPO / "brand/sadim/sadim-mark-plain.svg").read_text(encoding="utf-8")
-        self.assertIn('fill="context-fill"', mark)
-        self.assertNotIn("Gradient", mark)
+    def test_tab_icon_is_the_auto_mark(self):
         added = "\n".join(added_lines(REPO / "patches/0153-sadim-newtab-tab-icon.patch"))
         self.assertNotIn("icon32.png", added)
-        self.assertGreaterEqual(added.count("chrome://global/skin/sadim/sadim-mark-plain.svg"), 8)
+        self.assertGreaterEqual(added.count("chrome://global/skin/sadim/sadim-mark-auto.svg"), 8)
 
-    def test_in_app_mark_follows_the_scheme(self):
+    def test_in_app_mark_is_a_gradient_that_follows_the_scheme(self):
         mark = (REPO / "brand/sadim/sadim-mark-auto.svg").read_text(encoding="utf-8")
         self.assertIn("prefers-color-scheme: dark", mark)
-        self.assertNotIn("Gradient", mark)
+        self.assertIn("linearGradient", mark)
+        self.assertEqual((REPO / "branding/sadim/content/about-logo.svg").read_text(encoding="utf-8"), mark)
         apply = (REPO / "scripts/apply.sh").read_text(encoding="utf-8")
         self.assertIn('scripts/plain-mark.py" "$src"', apply)
+
+    def test_no_tile_files_remain(self):
+        for name in ("sadim-tile-small.svg", "sadim-tile-private.svg", "sadim-mark-plain.svg"):
+            self.assertFalse((REPO / "brand/sadim" / name).exists(), name)
+
+    def test_app_icon_has_an_alpha_channel(self):
+        # PNG colour type 6 (RGBA): the mark sits on a transparent ground, not a tile.
+        for name in ("default256.png", "default16.png", "PrivateBrowsing_150.png"):
+            data = (REPO / "branding/sadim" / name).read_bytes()
+            self.assertEqual(data[25], 6, name)
 
 
 def token(name):
@@ -215,9 +225,10 @@ class Critique(unittest.TestCase):
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertIn("--sadim-control-line: color-mix(in srgb, var(--sadim-line-strong) 90%, var(--sadim-raised));", css)
         self.assertIn("--urlbar-background-border-breakout: 1px solid var(--sadim-control-line);", css)
+        # The line now rounds only the open address list, which sits on the deck over the raised list (round 2)
         line = [mix(s, r, 0.9) for s, r in zip(token("--sadim-line-strong"), token("--sadim-raised"))]
-        for scheme, (edge, frame, raised) in enumerate(zip(line, token("--sadim-frame"), token("--sadim-raised"))):
-            self.assertGreaterEqual(contrast(edge, frame), 3, scheme)
+        for scheme, (edge, deck, raised) in enumerate(zip(line, token("--sadim-deck"), token("--sadim-raised"))):
+            self.assertGreaterEqual(contrast(edge, deck), 3, scheme)
             self.assertGreaterEqual(contrast(edge, raised), 3, scheme)
 
     def test_settings_selection_has_a_3_to_1_edge(self):
@@ -239,14 +250,38 @@ class Critique(unittest.TestCase):
         prefs = (REPO / "settings/prefs.js").read_text(encoding="utf-8")
         self.assertIn('pref("browser.preferences.aiControls", false);', prefs)
 
-    def test_chatbot_entry_has_its_own_icon(self):
-        patch = (REPO / "patches/0003-wasl-provider.patch").read_text(encoding="utf-8")
-        self.assertIn("chrome://browser/skin/sadim/icons/message-square-text.svg", patch)
-        self.assertTrue((REPO / "theme/browser/themes/shared/sadim/icons/message-square-text.svg").exists())
+    def test_one_wasl_entry_with_the_wasl_mark(self):
+        # Round 2: the chatbot entry and its icon patch are gone; the Wasl panel's button is the Wasl mark, at 20 px.
+        self.assertFalse((REPO / "patches/0003-wasl-provider.patch").exists())
+        manifest = (REPO / "extensions/wasl/extension/manifest.json").read_text(encoding="utf-8")
+        self.assertRegex(manifest, r'"default_icon": "icons/wasl-16\.svg"')
+        patch = (REPO / "patches/0155-sadim-sidebar-wasl-icon.patch").read_text(encoding="utf-8")
+        self.assertIn('moz-button[view="wasl_sadim-sidebar-action"]', patch)
+        self.assertIn("--icon-size: 20px;", patch)
 
     def test_arabic_tab_hint(self):
         ftl = (REPO / "l10n/ar/browser/browser/browser.ftl").read_text(encoding="utf-8")
         self.assertIn("press-tab-label = اضغط على مفتاح Tab لتحديد:", ftl)
+
+
+class NebulaHeader(unittest.TestCase):
+    """Round 2 (owner, 2026-12-12): no outline on the chosen tab, joined to the toolbar in the deck's tone."""
+
+    def test_tab_has_no_outline(self):
+        css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
+        self.assertIn("--tab-selected-outline-color: transparent;", css)
+        self.assertIn("--tab-background-color-selected: var(--sadim-deck);", css)
+        self.assertNotRegex(css, r"outline: 1px solid var\(--tab-selected-outline-color\)")
+
+    def test_tones_step_apart(self):
+        for frame, deck, text in zip(token("--sadim-frame"), token("--sadim-deck"), token("--sadim-text")):
+            self.assertGreater(contrast(frame, deck), 1.1)
+            self.assertGreaterEqual(contrast(text, frame), 4.5)
+            self.assertGreaterEqual(contrast(text, deck), 4.5)
+
+    def test_menu_button_is_the_mark(self):
+        css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"#PanelUI-menu-button \.toolbarbutton-icon \{\s*list-style-image: url\(\"chrome://global/skin/sadim/sadim-mark-auto\.svg\"\)")
 
 
 if __name__ == "__main__":

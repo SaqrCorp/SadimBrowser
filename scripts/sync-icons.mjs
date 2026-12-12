@@ -167,7 +167,6 @@ for (const name of [
   'key-round', // Main menu: Passwords
   'languages', // Address bar action: translate this page; main menu: Translate page
   'layers', // Main menu: Tab groups
-  'message-square-text', // Sidebar: the chatbot entry (Wasl's web app), set apart from the Wasl panel's mark (row I17)
   'panel-left', // Address bar actions: tabs in the sidebar; mirrored right to left
   'panel-top', // Address bar action: tabs above the address bar
   'plus', // Main menu: New tab

@@ -43,7 +43,7 @@ sequenceDiagram
   4.7). System add-on updates are off: they come from Mozilla's server and need Mozilla's signature.
 - **About and the manual download** link to the website: `app.update.url.details` is
   `https://sadimbrowser.sqr.workers.dev/update-log/?lang=%LOCALE%` and `app.update.url.manual` is
-  `.../download/?lang=%LOCALE%`.
+  `.../?lang=%LOCALE%#download`.
 
 `settings/prefs.js` becomes `firefox-branding.js`, which Firefox reads after `firefox.js`, so its values win: Firefox
 sorts `defaults/preferences/*.js` and reads them in reverse order (`modules/libpref/Preferences.cpp:5328` to `5331`

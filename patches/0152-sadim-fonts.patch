@@ -14,7 +14,7 @@
 +  skin/classic/global/sadim/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2 (../../shared/sadim/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2)
 +  skin/classic/global/sadim/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2 (../../shared/sadim/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2)
 +  skin/classic/global/sadim/fonts/Sora-OFL.txt (../../shared/sadim/fonts/Sora-OFL.txt)
-+  skin/classic/global/sadim/sadim-mark-plain.svg           (../../shared/sadim/sadim-mark-plain.svg)
++  skin/classic/global/sadim/sadim-mark-auto.svg            (../../shared/sadim/sadim-mark-auto.svg)
    skin/classic/global/menu.css                             (../../shared/menu.css)
    skin/classic/global/menulist.css                         (../../shared/menulist.css)
    skin/classic/global/notification.css                     (../../shared/notification.css)

@@ -2,23 +2,23 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""Point Firefox's in-app uses of the app tile at the plain Sadim mark.
+"""Point Firefox's in-app uses of the app icon at the Sadim mark's SVG.
 
-Inside the browser the Sadim mark is plain, one colour, never the gradient tile
-(owner, 2026-12-11; docs/design/IDENTITY.md row I20). Firefox draws its logo
+Inside the browser the Sadim mark is the gradient mark alone, never on a tile
+(owner, 2026-12-12; docs/design/REDESIGN.md, round 2). Firefox draws its logo
 from chrome://branding/content/icon16.png to icon128.png (the app icon, which
 the operating system also uses) and about-logo.png in the address bar, Settings,
 dialogs, about: pages and their tab icons. This script rewrites those addresses
-in Firefox's source to chrome://branding/content/about-logo.svg, the plain mark
-that is black on a light page and white on a dark one
-(scripts/make-branding-art.py, auto_mark).
+in Firefox's source to chrome://branding/content/about-logo.svg, the gradient
+mark that takes lifted stops on a dark page (scripts/make-branding-art.py,
+auto_mark), so it stays sharp and keeps its contrast in both schemes.
 
 The files are listed, so a rebase that moves one fails here instead of shipping
 the tile, and a new use of a branding PNG that is not listed fails too. Left
 alone, with the reason:
 - browser/components/qrcode/QRCodeWorker.worker.mjs draws about-logo@2x.png on a
-  canvas in a worker, which takes no SVG; that PNG is the black mark, as a QR
-  code is black on white.
+  canvas in a worker, which takes no SVG; that PNG is the gradient mark, for a
+  QR code on white.
 - browser/components/backup/BackupService.sys.mjs puts the app icon in the
   backup's archive page, read outside Sadim, where the app icon names the app.
 - Storybook stories and tests are not shipped.

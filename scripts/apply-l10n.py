@@ -13,7 +13,9 @@ One exception: a message Mozilla's translators have not translated yet, which
 Firefox would show in English, is added at the end of the file when en-US has
 the same id.
 
-Overlays are Fluent (.ftl) or, for the Windows installer, .properties files.
+Overlays are Fluent (.ftl) or, for the Windows installer and the browser's
+load error dialogs (browser/chrome/overrides/appstrings.properties),
+.properties files.
 A .properties overlay may also add keys that start with SADIM_, Sadim's own
 installer strings; any other new key is an error.
 

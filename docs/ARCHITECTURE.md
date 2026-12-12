@@ -53,8 +53,8 @@ Where Sadim's own work goes, in order of preference. The patch set stays small b
 costs:
 
 1. Preferences and enterprise policies (`settings/`): no source patch.
-2. Built-in add-ons packed into the omni jar (`extensions/`), on WebExtension APIs. None ships today: the Wasl add-on is not built
-   since 2026-12-12 (section 5).
+2. Built-in add-ons packed into the omni jar (`extensions/`), on WebExtension APIs. The Wasl panel lives here
+   (section 5).
 3. Branding files (`branding/sadim/`).
 4. Patches to Firefox's front end (`patches/`), each with a one-line reason in `patches/README.md`.
 5. Patches to C++ or Rust only with the owner's decision: they break artifact builds (section 11) and grow every
@@ -76,7 +76,7 @@ Sadim (Firefox ESR source, rebranded)
   parent process        browser chrome: tabs, address bar, sidebar, settings, profiles, navigation.
                         Not sandboxed. Firefox crashes on purpose if web content tries to load here.
   web content processes sandboxed; with Fission, one pool per site (remote type webIsolated=<site>)
-  extension process     background pages and extension pages: user add-ons
+  extension process     background pages and extension pages: the built-in Wasl add-on and user add-ons
   GPU, media decoding (RDD), socket and utility processes, as in Firefox
 ```
 
@@ -117,7 +117,7 @@ equally prominently that it is not officially associated with Mozilla (`docs/RES
 | Remote Settings (add-on blocklist and other lists) | Synced from Mozilla's servers | Kept for the add-on blocklist; whether Mozilla allows forks to use it is UNVERIFIED, LibreWolf does |
 | Web push | Mozilla's push server | Kept, as LibreWolf does; permission UNVERIFIED |
 | Search | Mozilla's search config with partner codes, from Remote Settings | Sadim's own list (Nour first, then DuckDuckGo, Google, Bing, Brave) with no partner codes; not pulled from Mozilla's config (how to stop the Remote Settings download: UNVERIFIED, M2) |
-| Firefox's AI chatbot sidebar (`browser.ml.chat.*`) | On, with outside providers | Shows Wasl only: `patches/0003-wasl-provider.patch` adds Wasl to the provider list and `browser.ml.chat.providers` lists nothing else; it goes when the built-in add-on can sign in (section 5) |
+| Firefox's AI chatbot sidebar (`browser.ml.chat.*`) | On, with outside providers | Off (`browser.ml.chat.enabled` false), with no provider set; the built-in Wasl add-on is the one assistant (section 5) |
 | Other AI features (smart tab groups, link preview key points, smart window) | Mozilla's model hub and LLM proxy | Blocked with `browser.ai.control.*`; the new tab's weather card (Mozilla's Merino) off |
 | New tab shortcuts | Mozilla's list from Remote Settings, including "Add-ons for Firefox" | Sadim's own list (`browser.newtabpage.activity-stream.default.sites`), Remote Settings off for it |
 
@@ -142,11 +142,12 @@ The Tauri-only modules in the earlier plan (`tabs/`, `reader/`, `blocker/`, `sto
 
 ## 5. Wasl in the side panel
 
-**Since 2026-12-12 there is one Wasl** (owner; `docs/design/REDESIGN.md`): Firefox's chatbot sidebar showing the
-Wasl web app (`patches/0003-wasl-provider.patch`, `browser.ml.chat.*` in `settings/prefs.js`), which signs in like the
-website and opens with Ctrl+Alt+X. The built-in add-on described below and in the security rules of section 2 is no
-longer built (`patches/0041` and `0155` removed); `extensions/wasl/` stays in the tree for its tests and the site's
-icons. Read the rest of this section as the add-on's design, kept for history.
+**One Wasl: the built-in add-on** (redesign round 2, 2026-12-12; `docs/design/REDESIGN.md`). Round 1 had stopped
+building the add-on and kept Firefox's chatbot sidebar showing the Wasl web app; round 2 builds the add-on again
+(`patches/0041`, `0155`, `scripts/apply.sh`), turns the chatbot sidebar off (`browser.ml.chat.enabled` false, no
+provider, `patches/0003` removed), signs in through Wasl's website ("Continue with Wasl", below) and opens with
+Ctrl+Alt+W. Ctrl+Alt+X stays Firefox's chatbot key even with the chatbot off, so an add-on cannot take it
+(`extensions/wasl/README.md`, "Shortcut").
 
 The panel is a built-in WebExtension in the omni jar (`extensions/wasl/`), using `sidebarAction`. Built-in add-ons
 skip signature checks (`builtinPackage()` returns `SIGNEDSTATE_NOT_REQUIRED` in Firefox's add-on code), so it needs no
@@ -187,14 +188,15 @@ sequenceDiagram
   a system message.
 - **Allowances.** Each assistant message is one Wasl message against the guest or account daily allowance; a chain
   of up to six app tools is one message.
-- **Sign-in.** Wasl's sign-in and guest session send a Cloudflare Turnstile token, and Wasl requires it: on
-  2026-12-10 `POST /api/auth/login`, `/api/auth/firebase` and `/api/guest/session` with `client: "desktop"` and no
-  token all answered `turnstile_required`. An add-on page cannot run Turnstile (MV2 pages load no remote script, and
-  the widget checks the page's host), so the panel sends no token and, when Wasl asks for one, says so and offers
-  Wasl's website. Until Wasl accepts the panel another way (a sign-in on Wasl's site in a tab that hands the session
-  to the add-on, or a desktop client allowance) `[CONFIRM]` with the Wasl repository, the M1 chatbot sidebar stays
-  as the working way to use Wasl. The tab-handoff sign-in is follow-up work on the Wasl side; the chatbot entry goes
-  once it lands.
+- **Sign-in: Continue with Wasl (2026-12-12).** An add-on page cannot run Turnstile, which Wasl's password and guest
+  sign-ins require, so the panel signs in through Wasl's website with a PKCE handoff: the background opens
+  `<wasl>/connect?client=sadim&state=...&code_challenge=...&code_challenge_method=S256` in a tab, Wasl's website signs
+  the user in (Google or email, with its own bot check) and asks to allow Sadim, and the tab ends on
+  `<wasl>/connect/done#code=...&state=...`. The background watches only that tab, checks the state, closes the tab
+  and trades the code and its verifier at `POST <wasl>/api/auth/connect/token` for `{ account, token }`; the token
+  is sent as a bearer token from then on, and Sign out calls `/api/auth/logout`. The verifier and state never leave
+  the background's memory. Wasl's side of it is being added (2026-12-12); the details are in
+  `extensions/wasl/README.md`.
 - **The add-on (2026-12-10).** `extensions/wasl/` ports twlm-playground's Wasl client (`src-tauri/src/wasl/`) and
   assistant panel (`src/features/assistant/`) to a Manifest V2 WebExtension, under Apache-2.0 with its `NOTICE`.
   `background.js` is the only part that touches the network, reads a tab or holds the token; it answers one
@@ -207,7 +209,10 @@ sequenceDiagram
   follow the playground's: no cookies, no redirects followed, 10 s to connect, 120 s idle, 32 MiB per answer,
   `temporary: true`, `webSearch: false`, model `auto`. `incognito` is `not_allowed`, so the panel never sees a private
   window. `extensions/wasl/tests/` checks each of these rules on every pull request (`addon-tests.yml`). Not ported
-  yet: app tools and action cards (section 6), saved chats.
+  yet: saved chats.
+- **Let Wasl browse (2026-12-12).** A switch in the composer, off by default, on for one chat only, off again on a
+  new chat and when the panel closes. While it is on, chat requests declare Sadim's app tools (section 6); a reading
+  step runs at once and shows as a line, and any step that changes the page waits for Run on its card.
 - **Page actions (2026-12-10).** The page's context menu has a Wasl submenu (the `menus` API): Summarise this page
   and Ask about this page on a page, Explain and Translate on selected text (`docs/research/ai-page-actions.md`). A
   click opens the panel and reads that tab's page or selection, nothing else; the panel shows what was read and
@@ -218,14 +223,9 @@ sequenceDiagram
   are privileged, so it needs no flag). Sadim's address bar actions call it (pull request 19, `SadimQuickActions`).
   The hook is on the chrome window object, which no page or content script can reach, and returns nothing.
   Firefox's own "Ask Wasl" chatbot items are hidden in `browser.css`.
-- **First step, M1 (2026-12-10), kept until the add-on signs in (2026-12-11):** Firefox's AI chatbot sidebar shows
-  Wasl's web app (`https://wasl.sqr.workers.dev/` `[CONFIRM]` the address). `patches/0003-wasl-provider.patch` adds
-  Wasl, with its mark, to Firefox's provider list and `browser.ml.chat.providers` hides the others. The sidebar loads
-  the provider in a separate content process as a top-level page, so Wasl's `x-frame-options: DENY` does not block it
-  (checked on a stock ESR 153.9.0 with the patch: Wasl's home opened in the panel). The shortcuts that send selected
-  text or the page are off, so Wasl sees only what the user types. Ctrl+Alt+X (Control+X on macOS), Firefox's chatbot
-  key, opens this entry. So the sidebar has two Wasl entries, the chatbot's and the add-on's, until Wasl's
-  tab-handoff sign-in lands; then the chatbot entry and the patch go (`.agents/memory/assistant-is-wasl.md`).
+- **The chatbot sidebar, M1 (2026-12-10) to round 2 (2026-12-12), history:** Firefox's AI chatbot sidebar showed
+  Wasl's web app through `patches/0003-wasl-provider.patch`, opened with Ctrl+Alt+X, while the add-on could not sign
+  in. With "Continue with Wasl" the chatbot sidebar is off and the patch is gone, so the sidebar has one Wasl entry.
 - **Placement.** Firefox's sidebar holds the panels, and the vertical tabs when they are on, at the inline start
   (`sidebar.position_start`: left in English, right in Arabic), and a user can move it to the end in its settings.
   The owner's concept shows the assistant at the end and the tabs at the start; two sidebars need a patch to Firefox's
@@ -237,6 +237,15 @@ Wasl allows up to 12 app tools per request, named `app_...`, at most 12 properti
 per message (`APP_TOOL_LIMITS`). Wasl checks each proposed call against its schema, has it reviewed when a TWLM tool
 caller is configured, passes it through the leak guard, and never runs it. Sadim asks the user, runs it, and sends
 `clientResult`.
+
+**Built (2026-12-12), behind "Let Wasl browse":** `app_read_page` (title, address, visible text and a numbered list of
+up to 40 links, buttons and fields; runs at once), `app_find_on_page` (runs at once), `app_open_url`, `app_click`
+(by number from the last read, or by visible text), `app_type` (into a numbered field; never a password field, and
+never sends a form with a password or payment field), `app_scroll` and `app_back`, each of the last five only after
+Run. They act on the active tab of the panel's window, in http and https pages only, through
+`scripting.executeScript` with a function (`extensions/wasl/extension/lib/page.js`), `tabs.update` and `tabs.goBack`.
+The table below is the wider plan; where it differs (a new tab for `app_open_tab`, the agent container for clicks),
+the built tools follow the owner's round 2 request and the plan is still open.
 
 | Tool | What it does | Runs without a click? | Gecko API | Milestone |
 | --- | --- | --- | --- | --- |
@@ -274,7 +283,7 @@ Tool descriptions are written for the model and stay English in every interface 
 
 | Setting | Default | Note |
 | --- | --- | --- |
-| Assistant | Off until the user opens the panel; off in private windows | Wasl's web app in Firefox's chatbot sidebar, with the selection and page shortcuts off (section 5) |
+| Assistant | Off until the user opens the panel; off in private windows | The built-in Wasl add-on; "Let Wasl browse" off until the user turns it on for a chat (section 5) |
 | Page context | Never sent unless attached | Chip shows the exact text (Preview); the add-on reads only http and https pages |
 | Assistant chats | Temporary | Decided 2026-12-09; saving to the Wasl account is an opt-in setting |
 | Mozilla telemetry, studies, crash reports | Built out | Section 3 |
@@ -545,7 +554,7 @@ patches/            Firefox front-end patches; patches/README.md gives each one'
 branding/sadim/     icons, brand.ftl in English and Arabic, installer art
 settings/           prefs.js (defaults) and locked-prefs.js (locks); no policies.json (docs/SECURITY.md section 5)
 l10n/en-US/, l10n/ar/  Sadim's Fluent string overlays, at their firefox-l10n paths
-extensions/wasl/    the Wasl add-on, not built since 2026-12-12 (section 5); its tests and icons stay
+extensions/wasl/    built-in Wasl add-on: background (Wasl client, sign-in, browse steps), sidebar panel, i18n, tests
 catalogue/          the add-ons catalogue site, Arabic and English `[CONFIRM]` here or its own repository
 updates/            update.xml templates per channel
 tests/              the 50-site list, prompt-injection pages, smoke list, add-on tests

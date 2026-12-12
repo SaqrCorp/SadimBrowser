@@ -142,9 +142,12 @@
     /* The focus line: steel blue, quieter than the accent (6.07:1 on the light frame, 6.64:1 on the dark one) */
     --sadim-focus: light-dark(#3a5a7a, #899caf);
     --sadim-page: light-dark(#ffffff, #18191c);
-    /* The frame: the mark's midpoint #535489 at 14% over white, at 20% over black */
-    --sadim-frame: light-dark(#e7e7ee, #11111b);
-    --sadim-sidebar: var(--sadim-frame);
+    /* The header in three tones, as Wasl's panels sit on their ground (owner, 2026-12-12; docs/design/REDESIGN.md,
+       round 2): the frame behind the tabs, the deck (the toolbar, the chosen tab and the ground around the page) one
+       step lighter, the page. Each is the mark's midpoint #535489 mixed into white or black. */
+    --sadim-frame: light-dark(#e3e2ec, #0d0d16);
+    --sadim-deck: light-dark(#f4f3f8, #1e1e2a);
+    --sadim-sidebar: var(--sadim-deck);
     --sadim-raised: light-dark(#ffffff, #222328);
     --sadim-muted: light-dark(#f1f1f5, #2a2b30);
     --sadim-hover: light-dark(rgb(20 21 27 / 0.05), rgb(255 255 255 / 0.06));
@@ -214,18 +217,19 @@
     --urlbarview-background-color-selected: var(--sadim-selected);
     --urlbarview-text-color-selected: var(--sadim-text);
 
-    /* The frame: tabs and toolbar on the tinted frame, the chosen tab and the page raised */
+    /* The header: tabs on the frame, the toolbar and the chosen tab on the deck */
     --toolbox-background-color: var(--sadim-frame);
     --toolbox-background-color-inactive: var(--sadim-frame);
     --toolbox-text-color: var(--sadim-text);
     --toolbox-text-color-inactive: var(--sadim-text-muted);
-    --toolbar-background-color: var(--sadim-frame);
+    --toolbar-background-color: var(--sadim-deck);
     --toolbar-text-color: var(--sadim-text);
     --toolbarbutton-icon-fill: var(--sadim-text);
     --toolbarbutton-icon-fill-attention: var(--sadim-accent);
     --toolbarbutton-icon-fill-attention-text: var(--sadim-on-accent);
-    --toolbar-field-background-color: var(--sadim-raised);
-    --toolbar-field-background-color-focus: var(--sadim-raised);
+    /* The address field is the frame's tone set into the deck; focused, it rises to the page's */
+    --toolbar-field-background-color: var(--sadim-frame);
+    --toolbar-field-background-color-focus: var(--sadim-page);
     --toolbar-field-border-color: transparent;
     --toolbar-field-border-color-focus: var(--sadim-focus);
     --toolbar-field-text-color: var(--sadim-text);
@@ -234,7 +238,8 @@
     --sidebar-text-color: var(--sadim-text);
     --sidebar-border-color: transparent;
 
-    --tab-background-color-selected: var(--sadim-raised);
+    --tab-background-color-selected: var(--sadim-deck);
+    --tab-background-color-hover: color-mix(in srgb, var(--sadim-deck) 55%, var(--sadim-frame));
     --tab-selected-textcolor: var(--sadim-text);
     --tab-loading-fill: var(--sadim-accent);
     --tab-attention-dot-color: var(--sadim-accent);

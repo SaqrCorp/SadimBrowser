@@ -74,7 +74,7 @@ decision and, where noted, a contract.
 | Option | What it needs | Notes |
 | --- | --- | --- |
 | Search revenue through Nour | Nour's own ads or a search partner contract | The usual way browsers earn; Sadim's default engine is already Nour |
-| A paid Wasl plan inside the sidebar | Wasl's plans (`docs/BUSINESS_PLAN.md` in SaqrCorp/Wasl), payments on | No Sadim code: the sidebar is the Wasl web app |
+| A paid Wasl plan inside the sidebar | Wasl's plans (`docs/BUSINESS_PLAN.md` in SaqrCorp/Wasl), payments on | Bought on Wasl's website; the panel's account menu opens it (Open Wasl) |
 | Sponsored new tab cards | Wasl's Spotlight rules: same card for everyone in a country and language, nothing about the user sent | Off by default until the owner decides |
 | Donations and sponsors | A donation page on the website | Lowest effort |
 | Affiliate search shortcuts | A partner programme per shop | Must be labelled |
@@ -84,3 +84,83 @@ decision and, where noted, a contract.
 1. Installer icon and `branding/sadim` icons (with the `build` label, one build).
 2. Hijri date and prayer times on the new tab, Arabic default, with screenshots.
 3. Command palette polish and `about:sadim`.
+
+## 6. Round 2: no Firefox branding (2026-12-12)
+
+The owner's request: "remove anything Firefox related and replace everything with a Sadim-branded, improved
+version". Audited on the 153.9.0.1b1 beta's `omni.ja` files (English and Arabic), against the current `l10n/` and
+`settings/prefs.js`. Mozilla stays named where Mozilla is the actor or in a legal notice (`trademarkInfo`, about:license,
+about:rights, the quarantined sites and abuse reports, the certificate store, add-on policies, addons.mozilla.org), and
+the user agent keeps "Firefox" (`patches/0010`).
+
+Strings (`l10n/en-US` and `l10n/ar`): the About dialog's line with the Mozilla Foundation donation and "get involved"
+links now says Sadim is open source under the MPL 2.0, with no link; the intercepted-connection error page no longer says
+Sadim is "backed by the non-profit Mozilla"; the Alpenglow theme drops "Firefox" (Arabic «شفق»); the Recommended
+badge says Mozilla recommends, not Firefox; the load error dialogs (`appstrings.properties`) say Sadim; about:policies
+names Sadim Screenshots; the add-engine and no-proxy examples use Wikipedia and example.com; Mozilla's onboarding thanks
+no longer say "backed by the Mozilla Foundation".
+
+Turned off (`settings/prefs.js`, checked in `tests/defaults`): the about:protections card "Sadim Browser for Android and
+iOS" (Firefox's app store links); the site panel's data breach card with Mozilla's fox and Mozilla Monitor's "Start free
+scan", and its Settings switch; Monitor, Relay and VPN in the account menu; the unticked "Suggest Firefox Relay email
+masks" in Settings (Relay is now unavailable, not only disabled); ASRouter's local and remote message sources, which
+still showed the fox on the tab group and profile tips; and a backup's archive page now links to Sadim's
+site, not firefox.com, on the release and beta channels.
+
+Replaced in the build (`scripts/apply.sh`): the default bookmarks are Sadim's empty list (`settings/default-bookmarks.html`;
+Firefox's put a "Mozilla Firefox" folder of Mozilla links in every new profile); the Firefox logo in a window (Settings,
+Home), the Lockwise logo (about:protections) and the fox on an empty about:logins are the gradient mark. Hidden
+(`browser.css`): Help's "Share ideas and feedback" (ideas.mozilla.org) and "Switching to a new device".
+
+Left (`omni.ja` paths):
+
+| Item | Where it shows | What it needs |
+| --- | --- | --- |
+| Help menu: Get Help (support.mozilla.org) and Report broken site (webcompat.com, since upload is off) | Help menu, the app menu's Help, the protections panel | Sadim's own help site first; Mozilla's help still describes these features |
+| `content/browser/asrouter/assets/smiling-fox-icon.svg`, `fox-with-*.svg`, `activity-stream/data/content/assets/fox-doodle-*`, `br-*-fox-*.svg` | Mozilla's tips and onboarding; now unreachable with the message sources off | Nothing while the sources stay off |
+| `skin/classic/browser/fxa/avatar-fox*.svg`, `preferences/mozilla-logo.svg`, `relay-logo.svg`, `monitor-logo.svg`, `vpn-logo.svg`, `content/browser/logos/{monitor,relay,vpn,send,fxa-logo}.svg`, `controlcenter/assets/fox-concern.svg`, `privatebrowsing/fox-tail.svg` | Hidden: accounts, More from Mozilla, the protections cards, the breach card and the Nova private page are off | Nothing while those stay off |
+| `aboutRobots-icon.png`, about:mozilla, `global/content/ml/mozilla-logo.webp` | about:robots, about:mozilla, the model hub page | Mozilla's own pages; kept |
+| DevTools: 16 lines in 6 files name Firefox (the Firefox Profiler, remote debugging) | DevTools | Left as Mozilla's tools |
+
+Help and support links: every "Learn more" link and Help, Get Help go to `app.support.baseURL`
+(`https://support.mozilla.org/1/firefox/%VERSION%/%OS%/%LOCALE%/`); Share ideas and feedback goes to
+`app.feedback.baseURL` (`https://ideas.mozilla.org/`). about:protections has its own `browser.contentblocking.report.*.url`
+links to support.mozilla.org, the location and VR permission prompts link to mozilla.org
+(`browser.geolocation.warning.infoURL`, `browser.xr.warning.infoURL`, `browser.lna.warning.infoURL`), the deceptive site
+page links to support.mozilla.org in its markup, and a backup's archive page links to the `firefox-backup` help article.
+None is changed: Sadim has no help site yet `[CONFIRM]` with the owner. Fixed: `app.update.url.manual` pointed at
+`/download/`, which the site does not have (404); it is now `/?lang=%LOCALE%#download`, and the bare site keeps the
+fragment when it picks the language (`site/assets/route.js`).
+
+## 7. Round 2: Wasl panel (2026-12-12)
+
+Round 1 kept Firefox's chatbot sidebar as the one Wasl because the add-on could not pass Wasl's bot check. Round 2
+reverses that: the built-in Wasl add-on is the one Wasl, and the chatbot sidebar is off.
+
+| Change | Where |
+| --- | --- |
+| The add-on is built again; its sidebar button is the Wasl mark at 20 px | `patches/0041`, `patches/0155`, `scripts/apply.sh` ("Built-in add-ons") |
+| The chatbot sidebar is off, with no provider, so there is no second Wasl entry | `settings/prefs.js` (`browser.ml.chat.enabled` false), `patches/0003` removed |
+| Ctrl+Alt+W opens the panel. Ctrl+Alt+X stays Firefox's chatbot key even with the chatbot off (`viewGenaiChatSidebarKb` in `browser.xhtml`), so no add-on can take it | `extensions/wasl/extension/manifest.json` (`commands`) |
+| Sign-in is one button, "Continue with Wasl": Wasl's website in a tab (Google or email, its own bot check), then back with a PKCE code. No password form, second factor or guest | `extensions/wasl/extension/lib/auth.js` |
+| "Let Wasl browse": a per-chat switch, off by default; Wasl's app tools read the open tab at once and ask Run before opening, clicking, typing, scrolling or going back | `extensions/wasl/extension/lib/browse.js`, `lib/page.js`, `background.js` |
+| The panel follows Wasl's rules: tonal surfaces, pills, 8/12/24/28 radii, gold accent, ink primary buttons, Arabic 17 px at 1.8, 44 px touch targets, reduced motion, light and dark | `extensions/wasl/extension/panel/` |
+
+The first run's last screen names Ctrl+Alt+W and says Wasl sees a page only with browsing on
+(`sadim-firstrun-ready-subtitle`). Wasl's side of the sign-in (`/connect`, `/api/auth/connect/token`) is being added
+in SaqrCorp/Wasl (PR #206); until it is deployed the panel can sign in only to a gateway that has it.
+
+## 8. Round 2: logo and header (2026-12-12)
+
+The owner asked for the logo without its tile everywhere, tabs with no outline and a header of Sadim's own.
+
+| Change | Where |
+| --- | --- |
+| The logo is the gradient mark alone on every surface: app and installer icons, the About dialog, the new tab, the tab icon, the menu button, the website. A lifted gradient (steel `#899CAF` to lilac `#A795C1`) on dark grounds; private windows use their own gradient. No tile ships; the owner's tiles stay in `brand/sadim/` as references | `scripts/make-branding-art.py`, `brand/sadim/`, `branding/sadim/`, `patches/0048`, `0152`, `0153`, `theme/toolkit/themes/shared/sadim/content.css`, `site/` |
+| Header "Nebula": three tones, the tab strip on the frame (`#e3e2ec` / `#0d0d16`), the toolbar and the chosen tab on the deck one step lighter (`#f4f3f8` / `#1e1e2a`), the page. The chosen tab has no outline; its top corners are round (10 px) and its foot joins the toolbar, so the two read as one shape. Other tabs are the frame and take a half step of the deck under the pointer | `tokens.css` (`--sadim-deck`), `browser.css` |
+| The address field is a pill in the frame's tone with no line at rest; focused, the page's tone and the steel line | `browser.css` |
+| The menu button is the mark, where Firefox draws three lines | `browser.css` (`#PanelUI-menu-button`) |
+
+This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
+(`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
+keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.

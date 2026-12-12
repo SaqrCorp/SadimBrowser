@@ -2,8 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* The dialog follows the system's theme, with the plain mark (about-logo.svg),
- * black on light and white on dark (docs/design/IDENTITY.md row I20). */
+/* The dialog follows the system's theme, with the gradient mark (about-logo.svg),
+ * its stops lifted on dark (docs/design/REDESIGN.md, round 2). */
 
 #rightBox {
   background-size: auto 44px;

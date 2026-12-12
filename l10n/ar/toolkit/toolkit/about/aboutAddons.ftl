@@ -6,3 +6,6 @@
 # -vendor-short-name is Saqr Tech in Sadim.
 
 addon-detail-quarantined-domains-help = عند السماح بالامتداد، سيكون له حق الوصول إلى المواقع المقيدة بواسطة Mozilla. السماح فقط إذا كنت تثق بهذا الامتداد.
+# Mozilla's Arabic says «فايرفوكس» here; Mozilla runs the recommended extensions programme. [CONFIRM] native review.
+addon-badge-recommended4 =
+    .title = لا توصي Mozilla إلا بالإضافات التي تستوفي معايير الأمان والأداء

@@ -29,5 +29,5 @@ sadim-firstrun-not-now = ليس الآن
 ## Screen 4: ready
 
 sadim-firstrun-ready-title = { -brand-short-name } جاهز
-sadim-firstrun-ready-subtitle = وصل، المساعد، في الشريط الجانبي: اضغط Ctrl+Alt+X. لا يرى إلا ما تكتبه له. لا يرسل { -brand-short-name } أي بيانات عن الاستخدام.
+sadim-firstrun-ready-subtitle = وصل، المساعد، في الشريط الجانبي: اضغط Ctrl+Alt+W. لا يرى الصفحة إلا حين تسمح له بالتصفح. لا يرسل { -brand-short-name } أي بيانات عن الاستخدام.
 sadim-firstrun-start = ابدأ التصفح

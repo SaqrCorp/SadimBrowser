@@ -64,12 +64,42 @@ class FreshProfile(unittest.TestCase):
         for screen in screens:
             self.assertLessEqual(len(screen["content"].get("tiles", []) or []), 1, screen["id"])
 
+    def test_one_wasl_the_panel_add_on(self):
+        # Round 2 (docs/design/REDESIGN.md): the built-in Wasl panel is the one Wasl; Firefox's chatbot sidebar is
+        # off and names no provider, so the sidebar has no second Wasl entry.
+        self.assertIs(self.prefs["browser.ml.chat.enabled"], False)
+        self.assertNotIn("browser.ml.chat.provider", self.prefs)
+        self.assertNotIn("browser.ml.chat.providers", self.prefs)
+        self.assertFalse((REPO / "patches/0003-wasl-provider.patch").exists())
+        self.assertTrue((REPO / "patches/0041-wasl-builtin-addon.patch").exists())
+        manifest = json.loads((REPO / "extensions/wasl/extension/manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["commands"]["_execute_sidebar_action"]["suggested_key"]["default"], "Ctrl+Alt+W")
+
     def test_ask_once_and_no_mozilla_messages(self):
         # The first run asks for the default browser; nothing asks again, and Firefox's promos stay off.
         self.assertIs(self.prefs["browser.shell.checkDefaultBrowser"], False)
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features"], False)
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons"], False)
         self.assertIs(self.prefs["messaging-system.rsexperimentloader.enabled"], False)
+        for provider in ("onboarding", "cfr"):
+            config = json.loads(self.prefs[f"browser.newtabpage.activity-stream.asrouter.providers.{provider}"])
+            self.assertEqual(config["id"], provider)
+            self.assertIs(config["enabled"], False, provider)
+
+    def test_no_mozilla_service_promos(self):
+        # Round 2, no Firefox branding (docs/design/REDESIGN.md): Mozilla's services stay out of sight.
+        self.assertIs(self.prefs["browser.contentblocking.report.show_mobile_app"], False)
+        self.assertIs(self.prefs["browser.urlbar.trustPanel.breachAlerts.featureGate"], False)
+        self.assertIs(self.prefs["browser.urlbar.trustPanel.breachAlerts"], False)
+        self.assertIs(self.prefs["identity.fxaccounts.toolbar.pxiToolbarEnabled"], False)
+        self.assertIs(self.prefs["identity.fxaccounts.enabled"], False)
+        self.assertIs(self.prefs["browser.preferences.moreFromMozilla"], False)
+        # Empty, so Relay is not even "available" (LoginHelper OptInFeature): no Settings row.
+        self.assertEqual(self.prefs["signon.firefoxRelay.feature"], "")
+        for channel in ("release", "beta"):
+            link = self.prefs[f"browser.backup.template.fallback-download.{channel}"]
+            self.assertNotIn("firefox.com", link)
+            self.assertTrue(link.startswith("https://sadimbrowser."), link)
 
     def test_no_empty_bookmarks_toolbar(self):
         self.assertEqual(self.prefs["browser.toolbars.bookmarks.visibility"], "never")

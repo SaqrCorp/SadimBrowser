@@ -6,8 +6,8 @@
  var gPageIcons = {
 -  "about:home": "chrome://branding/content/icon32.png",
 -  "about:newtab": "chrome://branding/content/icon32.png",
-+  "about:home": "chrome://global/skin/sadim/sadim-mark-plain.svg",
-+  "about:newtab": "chrome://global/skin/sadim/sadim-mark-plain.svg",
++  "about:home": "chrome://global/skin/sadim/sadim-mark-auto.svg",
++  "about:newtab": "chrome://global/skin/sadim/sadim-mark-auto.svg",
    "about:opentabs": "chrome://branding/content/icon32.png",
    "about:welcome": "chrome://branding/content/icon32.png",
    "about:privatebrowsing": "chrome://browser/skin/privatebrowsing/favicon.svg",
@@ -19,8 +19,8 @@
    const FAVICON_DEFAULTS = {
 -    "about:newtab": "chrome://branding/content/icon32.png",
 -    "about:home": "chrome://branding/content/icon32.png",
-+    "about:newtab": "chrome://global/skin/sadim/sadim-mark-plain.svg",
-+    "about:home": "chrome://global/skin/sadim/sadim-mark-plain.svg",
++    "about:newtab": "chrome://global/skin/sadim/sadim-mark-auto.svg",
++    "about:home": "chrome://global/skin/sadim/sadim-mark-auto.svg",
      "about:welcome": "chrome://branding/content/icon32.png",
      "about:privatebrowsing":
        "chrome://browser/skin/privatebrowsing/favicon.svg",
@@ -33,7 +33,7 @@
 -      type="image/png"
 -      href="chrome://branding/content/icon32.png"
 +      type="image/svg+xml"
-+      href="chrome://global/skin/sadim/sadim-mark-plain.svg"
++      href="chrome://global/skin/sadim/sadim-mark-auto.svg"
      />
      <link rel="localization" href="branding/brand.ftl" />
      <link rel="localization" href="toolkit/branding/brandings.ftl" />
@@ -44,7 +44,7 @@
      <meta name="viewport" content="width=device-width, initial-scale=1" />
      <title data-l10n-id="newtab-page-title"></title>
 -    <link rel="icon" type="image/png" href="chrome://branding/content/icon32.png"/>
-+    <link rel="icon" type="image/svg+xml" href="chrome://global/skin/sadim/sadim-mark-plain.svg"/>
++    <link rel="icon" type="image/svg+xml" href="chrome://global/skin/sadim/sadim-mark-auto.svg"/>
      <link rel="localization" href="branding/brand.ftl" />
      <link rel="localization" href="toolkit/branding/brandings.ftl" />
      <link rel="localization" href="browser/newtab/newtab.ftl" />
@@ -57,7 +57,7 @@
 -      type="image/png"
 -      href="chrome://branding/content/icon32.png"
 +      type="image/svg+xml"
-+      href="chrome://global/skin/sadim/sadim-mark-plain.svg"
++      href="chrome://global/skin/sadim/sadim-mark-auto.svg"
      />
      <link rel="localization" href="branding/brand.ftl" />
      <link rel="localization" href="toolkit/branding/brandings.ftl" />
@@ -70,7 +70,7 @@
 -      type="image/png"
 -      href="chrome://branding/content/icon32.png"
 +      type="image/svg+xml"
-+      href="chrome://global/skin/sadim/sadim-mark-plain.svg"
++      href="chrome://global/skin/sadim/sadim-mark-auto.svg"
      />
      <link rel="localization" href="branding/brand.ftl" />
      <link rel="localization" href="toolkit/branding/brandings.ftl" />
@@ -83,7 +83,7 @@
 -      type="image/png"
 -      href="chrome://branding/content/icon32.png"
 +      type="image/svg+xml"
-+      href="chrome://global/skin/sadim/sadim-mark-plain.svg"
++      href="chrome://global/skin/sadim/sadim-mark-auto.svg"
      />
      <link rel="localization" href="branding/brand.ftl" />
      <link rel="localization" href="toolkit/branding/brandings.ftl" />
@@ -96,7 +96,7 @@
 -      type="image/png"
 -      href="chrome://branding/content/icon32.png"
 +      type="image/svg+xml"
-+      href="chrome://global/skin/sadim/sadim-mark-plain.svg"
++      href="chrome://global/skin/sadim/sadim-mark-auto.svg"
      />
      <link rel="localization" href="branding/brand.ftl" />
      <link rel="localization" href="toolkit/branding/brandings.ftl" />

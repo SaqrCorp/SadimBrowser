@@ -117,7 +117,7 @@ What this costs and what it gives up:
   checks a day per install, a large user base may meet one. If it does, the same files can move to Cloudflare R2 or
   the Worker's static assets with a new `patches/0030` shipped before the move.
 
-`app.update.url.manual` is `https://sadimbrowser.sqr.workers.dev/download/?lang=%LOCALE%` and
+`app.update.url.manual` is `https://sadimbrowser.sqr.workers.dev/?lang=%LOCALE%#download` and
 `app.update.url.details` is `.../update-log/?lang=%LOCALE%`, both static pages on the website.
 
 ## 5. Stop and roll back
@@ -310,7 +310,8 @@ committed): the home page, the update log and one page per release, in Arabic an
 faces from `theme/toolkit/themes/shared/sadim/`, no third-party request, and a content security policy that allows
 only the site's own files. The header, the home page's hero and download sections and the footer sit on a dark violet
 stage that follows the reader's light or dark setting: a pale violet sky with a warm light in light mode, the deep
-violet of `brand/sadim/sadim-tile-private.svg` in dark (2026-12-12).
+violet in dark (2026-12-12). The mark is the gradient one with no tile, lifted on a dark page, and the window
+picture draws round 2's header: the chosen tab and the toolbar in one tone, no lines.
 
 The home page shows the browser (2026-12-11; lively, 2026-12-12): a window drawn in HTML and CSS
 (`site/lib/pictures.mjs`) that plays once on load: tabs slide in, SShield blocks the ads on an article in the page's language and its

@@ -33,6 +33,13 @@ pref("browser.shell.checkDefaultBrowser", false);
 pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
 pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
 pref("messaging-system.rsexperimentloader.enabled", false);
+// Firefox's message sources off (round 2, docs/design/REDESIGN.md): the local
+// one still shows Mozilla's fox on the tab group and profile tips
+// (FeatureCalloutMessages.sys.mjs, groups []) and offers Firefox's infobars;
+// the remote one is Mozilla's live feed of messages. The first run
+// is about:welcome's screens pref and does not read either.
+pref("browser.newtabpage.activity-stream.asrouter.providers.onboarding", "{\"id\":\"onboarding\",\"type\":\"local\",\"localProvider\":\"OnboardingMessageProvider\",\"enabled\":false,\"exclude\":[]}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "{\"id\":\"cfr\",\"enabled\":false,\"type\":\"remote-settings\",\"collection\":\"cfr\",\"updateCycleInMs\":3600000}");
 // No motion on the first run: with this on, about:welcome brings each screen
 // in with a staggered 0.6 s fade, scale and slide (aboutwelcome.css, the
 // transition-in rules) and takes it out the same way. Nothing there shows
@@ -70,18 +77,15 @@ pref("browser.tabs.fadeOutUnloadedTabs", true);
 // (docs/research/browser-ux-feedback.md, B1).
 pref("browser.compactmode.show", true);
 
-// Wasl in the sidebar (docs/ARCHITECTURE.md section 5): one Wasl. Firefox's
-// chatbot sidebar shows the Wasl web app, which signs in like the website:
-// patches/0003 adds Wasl to Firefox's provider list and only Wasl is listed.
-// The separate Wasl panel add-on, with its own sign-in that could not reach
-// Wasl's bot check, was a second Wasl in the sidebar and is gone
-// (owner, 2026-12-12; docs/design/REDESIGN.md).
-// Ctrl+Alt+X opens this entry, Firefox's own key. The shortcuts that send
-// selected text or the page are off, so Wasl sees only what the user types or
-// attaches in Wasl itself.
-pref("browser.ml.chat.enabled", true);
-pref("browser.ml.chat.provider", "https://wasl.sqr.workers.dev/");
-pref("browser.ml.chat.providers", "wasl");
+// Wasl in the sidebar (docs/ARCHITECTURE.md section 5): one Wasl, the built-in
+// Wasl panel add-on (extensions/wasl/, patches/0041), which signs in through
+// Wasl's website ("Continue with Wasl") and opens with Ctrl+Alt+W. Firefox's
+// chatbot sidebar is off and lists no provider, so the sidebar has no second
+// Wasl entry (redesign round 2, docs/design/REDESIGN.md). Its Ctrl+Alt+X key
+// stays in Firefox's keyset and does nothing while this is off. The chatbot's
+// page and shortcut prefs stay off (and locked, settings/locked-prefs.js) in
+// case someone turns it back on.
+pref("browser.ml.chat.enabled", false);
 pref("browser.ml.chat.hideLocalhost", true);
 pref("browser.ml.chat.shortcuts", false);
 pref("browser.ml.chat.page", false);
@@ -94,7 +98,7 @@ pref("browser.ai.control.linkPreviewKeyPoints", "blocked");
 // No "AI controls" section in Settings (docs/design/IDENTITY.md row I23): it
 // shows Mozilla's fox and offers Claude, ChatGPT, Copilot, Gemini and Le Chat,
 // none of which Sadim lists. The pref only hides the section; the chatbot
-// entry above keeps working and the sidebar's Customize still removes it.
+// sidebar is off above.
 pref("browser.preferences.aiControls", false);
 
 // Updates: Firefox's updater reads static update files from Sadim's GitHub
@@ -102,10 +106,10 @@ pref("browser.preferences.aiControls", false);
 // (docs/RELEASING-UPDATES.md). This file replaces Mozilla's branding prefs,
 // so the update timings Firefox keeps there are set here, with the values of
 // Mozilla's release branding: check every 6 hours, ask after 8 days, badge
-// the menu 4 days after an update is ready. The manual download page and the
-// release notes are on Sadim's site (site/, worker/); Firefox fills %LOCALE%
-// and the site answers in Arabic or English.
-pref("app.update.url.manual", "https://sadimbrowser.sqr.workers.dev/download/?lang=%LOCALE%");
+// the menu 4 days after an update is ready. The manual download and the
+// release notes are on Sadim's site (site/); Firefox fills %LOCALE%, the bare
+// site picks Arabic or English and keeps the #download fragment.
+pref("app.update.url.manual", "https://sadimbrowser.sqr.workers.dev/?lang=%LOCALE%#download");
 pref("app.update.url.details", "https://sadimbrowser.sqr.workers.dev/update-log/?lang=%LOCALE%");
 pref("app.update.interval", 21600);
 pref("app.update.promptWaitTime", 691200);
@@ -212,9 +216,26 @@ pref("browser.vpn_promo.enabled", false);
 pref("browser.promo.pin.enabled", false);
 pref("browser.promo.cookiebanners.enabled", false);
 pref("browser.contentblocking.report.hide_vpn_banner", true);
+// about:protections: no "Sadim Browser for Android and iOS" card; it links to
+// Firefox's app store pages, and Sadim has no mobile app (protections.mjs).
+pref("browser.contentblocking.report.show_mobile_app", false);
+// The site panel: no data breach card with Mozilla's fox and a "Start free
+// scan" button for Mozilla Monitor, and no switch for it in Settings
+// (browser-trustPanel.js, config/privacy.mjs).
+pref("browser.urlbar.trustPanel.breachAlerts.featureGate", false);
+pref("browser.urlbar.trustPanel.breachAlerts", false);
+// The account menu: no Mozilla Monitor, Relay and VPN entries (browser-sync.js).
+pref("identity.fxaccounts.toolbar.pxiToolbarEnabled", false);
+// A backup's archive page links a reader without Sadim to Sadim's site, not to
+// firefox.com (BackupService.resolveDownloadLink reads the pref of the build's
+// update channel; other channels fall back to firefox.com).
+pref("browser.backup.template.fallback-download.release", "https://sadimbrowser.sqr.workers.dev/");
+pref("browser.backup.template.fallback-download.beta", "https://sadimbrowser.sqr.workers.dev/");
 
-// Passwords stay on the device. Relay masks need a Mozilla account.
-pref("signon.firefoxRelay.feature", "disabled");
+// Passwords stay on the device. Relay masks need a Mozilla account. Empty, not
+// "disabled": "disabled" still counts as available and Settings shows an
+// unticked "Suggest Firefox Relay email masks" (LoginHelper OptInFeature).
+pref("signon.firefoxRelay.feature", "");
 
 // Add-ons come from addons.mozilla.org and must carry Mozilla's signature.
 pref("xpinstall.signatures.required", true);

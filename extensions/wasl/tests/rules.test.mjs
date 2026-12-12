@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// The panel's rules (docs/ARCHITECTURE.md sections 2 and 4): a web page can never call the add-on, a page is
-// read only when the user attaches it, the token stays in the background, and every string exists in English
-// and Arabic. Run: node --test extensions/wasl/tests/
+// The panel's rules (README "Rules the code keeps"; docs/ARCHITECTURE.md sections 2, 4 and 5): a web page can never
+// call the add-on, a page is read only when the user asks, browse mode's tools go to Wasl only while the user has
+// it on and anything that changes a page waits for Run, the token and the sign-in's secrets stay in the background,
+// and every string exists in English and Arabic. Run: node --test extensions/wasl/tests/
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 
@@ -23,6 +24,16 @@ const manifest = JSON.parse(read('manifest.json'));
 const sources = readdirSync(root, { recursive: true })
   .filter((file) => /\.(js|html)$/.test(file))
   .map((file) => ({ file, text: code(file) }));
+const background = code('background.js');
+/** One function's source in background.js, from its declaration to the next top-level one. */
+function fn(name) {
+  const start = background.search(new RegExp(`^(async )?function ${name}\\(`, 'm'));
+  assert.ok(start >= 0, `no function ${name}`);
+  const rest = background.slice(start + 1);
+  const next = rest.search(/^(async )?function |^browser\.|^const |^let /m);
+  return background.slice(start, next === -1 ? undefined : start + 1 + next);
+}
+const count = (text, pattern) => (text.match(pattern) ?? []).length;
 
 test('the manifest opens no channel from a page', () => {
   for (const key of ['content_scripts', 'externally_connectable', 'web_accessible_resources', 'user_scripts', 'content_security_policy']) {
@@ -40,14 +51,21 @@ test('the manifest opens no channel from a page', () => {
   });
   assert.equal(manifest.optional_permissions, undefined);
   assert.equal(manifest.browser_specific_settings.gecko.id, 'wasl@sadim');
-  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(manifest.version, '2.0.0');
   assert.equal(manifest.background.type, 'module');
   assert.equal(manifest.sidebar_action.default_panel, 'panel/panel.html');
 });
 
+test('the one shortcut opens the panel, on a key Sadim leaves free', () => {
+  // Ctrl+Alt+X is Firefox's chatbot key (viewGenaiChatSidebarKb in browser.xhtml), kept even with the chatbot off;
+  // Ctrl+Alt+C, U, R, N, Z and PageUp/PageDown are taken too (README, "Shortcut").
+  assert.deepEqual(Object.keys(manifest.commands), ['_execute_sidebar_action']);
+  assert.deepEqual(manifest.commands._execute_sidebar_action.suggested_key, { default: 'Ctrl+Alt+W' });
+});
+
 test('no code listens to other extensions or pages', () => {
   for (const { file, text } of sources) {
-    for (const banned of ['onMessageExternal', 'onConnectExternal', 'window.addEventListener(\'message\'', 'addEventListener("message"', 'postMessage(\'*\'', 'runtime.onMessage']) {
+    for (const banned of ['onMessageExternal', 'onConnectExternal', "window.addEventListener('message'", 'addEventListener("message"', "postMessage('*'", 'runtime.onMessage']) {
       assert.ok(!text.includes(banned), `${file} uses ${banned}`);
     }
   }
@@ -64,20 +82,110 @@ test('the background answers only its own panel in the sidebar', () => {
   assert.ok(!isPanelSender(undefined, 'wasl@sadim', panel));
 });
 
-test('a page is read in one place only, and only when the user asks', () => {
-  const uses = sources.filter(({ text }) => /executeScript|tabs\.query|insertCSS|captureVisibleTab|captureTab/.test(text));
+test('a page is read or changed in the background only, by a function and never a string of code', () => {
+  const uses = sources.filter(({ text }) => /executeScript|tabs\.(query|update|goBack|remove|create)|insertCSS|captureVisibleTab|captureTab/.test(text));
   assert.deepEqual(uses.map(({ file }) => file), ['background.js']);
-  const background = code('background.js');
-  assert.equal(background.match(/executeScript/g).length, 1);
-  assert.equal(background.match(/tabs\.query/g).length, 1);
-  const readTab = background.slice(background.indexOf('async function readTab('), background.indexOf('async function attach('));
-  assert.ok(readTab.includes('executeScript'));
-  // readTab runs from the Attach request and from runAction; runAction from a menu click or the frame's hook.
-  assert.equal(background.match(/readTab\(/g).length, 3);
-  assert.equal(background.match(/attach\(request\.windowId\)/g).length, 1);
-  assert.equal(background.match(/runAction\(/g).length, 3);
+  assert.equal(count(background, /executeScript/g), 2);
+  assert.ok(!/executeScript\(\{[^}]*\bcode\s*:/.test(background), 'no string code');
+  assert.ok(!/tabs\.executeScript/.test(background));
+  assert.ok(fn('readTab').includes('executeScript'));
+  assert.ok(fn('inPage').includes('executeScript({ target: { tabId: tab.id }, func: pageTool, args: [op, args] })'));
+  // tabs.update and goBack only as browse steps, after Run.
+  assert.equal(count(background, /tabs\.update\(/g), 1);
+  assert.equal(count(background, /tabs\.goBack\(/g), 1);
+  assert.ok(fn('runTool').includes('tabs.update('));
+  assert.ok(fn('runTool').includes('tabs.goBack('));
+});
+
+test('Attach, a suggestion and a page action read only on the user\'s request', () => {
+  // readTab runs from the Attach request (and the suggestions, which use it) and from runAction.
+  assert.equal(count(background, /readTab\(/g), 3);
+  assert.equal(count(background, /return attach\(request\.windowId/g), 1);
+  assert.equal(count(background, /runAction\(/g), 3);
   assert.match(background, /menus\.onClicked\.addListener\(\(info, tab\) => \{[\s\S]*?runAction\(info\.menuItemId, tab\.windowId, tab, info\.selectionText\)/);
   assert.match(background, /sadimWasl\?\.onAction\.addListener\(\(\{ action, windowId \}\) => runAction\(action, windowId\)\)/);
+  assert.match(fn('readTab'), /isAttachable\(tab\.url\)/);
+  assert.match(fn('readTab'), /auth\.isConnectPage\(tab\.url, server\)/);
+});
+
+test('app tools go to Wasl only while the user has browse mode on for this chat', () => {
+  // One place adds them, behind the per-chat switch; nothing else names appTools.
+  assert.equal(count(background, /appTools/g), 1);
+  assert.match(fn('chat'), /const browse = isBrowsing\(ctx, request\.chatId\);[\s\S]*if \(browse\) base\.appTools = APP_TOOLS;/);
+  assert.match(fn('isBrowsing'), /ctx\.browse\.chatId === chatId/);
+  // The switch is per panel: a new panel starts off, and closing it turns it off.
+  assert.match(background, /const ctx = \{ runs: new Map\(\), browse: null, lastRead: null \};/);
+  assert.match(background, /onDisconnect\.addListener\(\(\) => \{[\s\S]*?ctx\.browse = null;/);
+  // A tool call in a chat without browse mode, or after it was switched off, never runs.
+  assert.match(fn('chat'), /if \(!browse\) throw waslError\('bad_response'/);
+  assert.match(fn('chat'), /if \(!isBrowsing\(ctx, request\.chatId\)\) throw waslError\('browse_off'/);
+  assert.match(fn('chat'), /APP_TOOL_LIMITS\.steps\) throw waslError\('too_many_steps'/);
+});
+
+test('a step that changes anything waits for Run; only the two reading steps run without it', () => {
+  const step = fn('runStep');
+  const press = step.indexOf('if (needsPress(checked.name))');
+  const wait = step.indexOf('await waitForPress(run, call.stepId)');
+  const runs = step.indexOf('runTool(checked');
+  assert.ok(press > 0 && wait > press && runs > wait, 'needsPress, then waitForPress, then runTool');
+  assert.equal(count(background, /runTool\(/g), 2, 'runTool is called from runStep only');
+  assert.equal(count(background, /runStep\(/g), 2, 'runStep is called from chat only');
+  assert.match(step, /if \(!pressed\) \{[\s\S]*?failureOutput\('skipped'\)/);
+  // The panel's answer counts only for the step that waits.
+  assert.match(background, /if \(waiting && waiting\.stepId === request\.stepId\) waiting\.resolve\(request\.run === true\);/);
+  const browse = read('lib/browse.js');
+  assert.match(browse, /export const READ_TOOLS = new Set\(\['app_read_page', 'app_find_on_page'\]\);/);
+  assert.match(browse, /export function needsPress\(name\) \{\n\s*return !READ_TOOLS\.has\(name\);/);
+});
+
+test('page code runs only in web pages, never on Wasl\'s connect pages or the sign-in tab', () => {
+  const tool = fn('runTool');
+  assert.ok(tool.indexOf('if (!isBrowsable(tab, server))') < tool.indexOf('inPage('), 'checked before any page code');
+  assert.match(tool, /connecting && tab\.id === connecting\.tabId/);
+  assert.match(tool, /auth\.isConnectPage\(tab\.url \?\? '', server\)/);
+  const browse = code('lib/browse.js');
+  assert.match(browse, /if \(!tab \|\| tab\.incognito\) return false;/);
+  assert.match(browse, /url\.protocol !== 'http:' && url\.protocol !== 'https:'/);
+});
+
+test('the page code never types a password, never sends a form with a password or payment field, never opens a file picker', () => {
+  const page = code('lib/page.js');
+  assert.match(page, /if \(type === 'password'\) return 'password field';/);
+  assert.match(page, /if \(kind === 'password field' \|\| isSensitiveField\(el\)\) return fail\(kind === 'password field' \? 'password' : 'sensitive_form'\);/);
+  assert.match(page, /if \(sensitiveForm\(form\)\) return fail\('sensitive_form'\);/);
+  assert.match(page, /if \(submits && sensitiveForm\(formOf\(el\)\)\) return fail\('sensitive_form'\);/);
+  assert.match(page, /if \(kind === 'file field'\) return fail\('file_input'\);/);
+  assert.match(page, /cc-\|current-password\|new-password\|one-time-code/);
+  // The one place a value is read is a button input's own label.
+  assert.equal(count(page, /\bel\.value\b/g), 2, 'el.value: a button label, and the typed text');
+  assert.match(page, /if \(!text && kind === 'button' && tagOf\(el\) === 'input'\) text = el\.value \|\| '';/);
+});
+
+test('the token and the sign-in secrets stay in the background, and go only to the Wasl address', () => {
+  // The view the panel gets names who is signed in, never the token, verifier or state.
+  assert.match(fn('view'), /const connection = session \? \{ email: session\.email \?\? '', name: session\.name \?\? '' \} : null;/);
+  assert.ok(!/token|verifier|state\.state/.test(fn('view')));
+  // The verifier and state live in the in-memory flow only.
+  assert.ok(!/storage\.(local|session|sync)\.set\([^)]*(verifier|state:)/.test(background));
+  assert.equal(count(background, /storage\.session/g), 0);
+  // Every request is to the server the session belongs to, through client.js (no cookies, no redirects).
+  assert.equal(count(background, /\bfetch\(/g), 1);
+  assert.match(background, /const fetchFn = \(\.\.\.args\) => fetch\(\.\.\.args\);/);
+  const client = code('lib/client.js');
+  assert.match(client, /credentials: 'omit',/);
+  assert.match(client, /redirect: 'manual',/);
+  // The sign-in reads only its own tab's address, and only the done page on the Wasl address.
+  assert.match(fn('startConnect'), /if \(connecting !== flow \|\| tabId !== flow\.tabId\) return;/);
+  assert.match(fn('startConnect'), /browser\.tabs\.onUpdated\.addListener\(onUpdated, \{ tabId: tab\.id, properties: \['url'\] \}\);/);
+  assert.match(code('lib/auth.js'), /url\.startsWith\(`\$\{server\}\/connect\/done#`\)/);
+});
+
+test('no password, second factor or guest sign-in is left', () => {
+  for (const { file, text } of sources) {
+    for (const gone of ['type="password"', 'secondFactor', 'startGuest', '/api/auth/login', '/api/guest', 'identitytoolkit', 'turnstile']) {
+      assert.ok(!text.toLowerCase().includes(gone.toLowerCase()), `${file} still has ${gone}`);
+    }
+  }
 });
 
 test('the frame hook lives on browser windows only and returns nothing to its caller', () => {
@@ -90,10 +198,10 @@ test('the frame hook lives on browser windows only and returns nothing to its ca
   assert.equal(schema[0].functions, undefined, 'the add-on calls nothing in the frame');
 });
 
-test('the panel never touches the network, the token or a page', () => {
+test('the panel never touches the network, the token, a tab or a page', () => {
   for (const file of ['panel/panel.js', 'panel/panel.html']) {
     const text = code(file);
-    for (const banned of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'token', 'storage.', 'scripting', 'innerHTML', 'insertAdjacentHTML', 'eval(']) {
+    for (const banned of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'token', 'verifier', 'storage.', 'scripting', 'tabs.', 'innerHTML', 'insertAdjacentHTML', 'eval(']) {
       assert.ok(!text.includes(banned), `${file} uses ${banned}`);
     }
   }
@@ -104,24 +212,49 @@ test('the lib modules use no browser API, so tests can run them', () => {
   for (const file of readdirSync(resolve(root, 'lib'))) assert.ok(!read(`lib/${file}`).includes('browser.'), file);
 });
 
+test('the panel follows Wasl\'s look: logical properties, tonal surfaces, pills, reduced motion', () => {
+  const css = read('panel/panel.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/(^|[\s;{])(margin|padding|border)-(left|right|top|bottom)\s*:/m.test(css), 'logical properties only');
+  assert.ok(!/(^|[\s;{])(left|right|top|bottom)\s*:/m.test(css), 'logical insets only');
+  assert.ok(!/text-align:\s*(left|right)/.test(css));
+  assert.ok(!/gradient\(/.test(css), 'no gradients');
+  assert.ok(!/(^|[\s;{])border(-block|-inline)?(-start|-end)?\s*:\s*1px solid var/m.test(css), 'no dividing lines');
+  assert.match(css, /--radius-sm: 8px;[\s\S]*--radius-md: 12px;[\s\S]*--radius-lg: 24px;[\s\S]*--radius-xl: 28px;/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(css, /:root:lang\(ar\) \{[\s\S]*?--text-read: 17px;[\s\S]*?--leading-read: 1\.8;/);
+  assert.match(css, /@media \(pointer: coarse\)/);
+  assert.match(css, /light-dark\(/);
+  assert.match(css, /:focus-visible \{\n\s*outline: 2px solid var\(--gold-text\);/);
+});
+
 test('every string exists in English and Arabic, in house style', () => {
   const en = JSON.parse(read('_locales/en/messages.json'));
   const ar = JSON.parse(read('_locales/ar/messages.json'));
   assert.deepEqual(Object.keys(ar).sort(), Object.keys(en).sort());
-  const used = new Set([
+  const panel = code('panel/panel.js');
+  /** Keys the code asks for by name: t('key'), data-i18n, getMessage and the manifest. */
+  const named = new Set([
     ...[...read('panel/panel.html').matchAll(/data-i18n(?:-label|-placeholder)?="([^"]+)"/g)].map((m) => m[1]),
-    ...[...read('panel/panel.js').matchAll(/\bt\('([A-Za-z]+)'/g)].map((m) => m[1]),
+    ...[...panel.matchAll(/\bt\('([A-Za-z]+)'/g)].map((m) => m[1]),
     ...[...read('background.js').matchAll(/getMessage\('([A-Za-z]+)'/g)].map((m) => m[1]),
     ...[...read('manifest.json').matchAll(/__MSG_([A-Za-z]+)__/g)].map((m) => m[1]),
     ...Object.values(ERROR_KEYS),
     'errUnknown',
   ]);
-  for (const key of used) assert.ok(en[key], `missing ${key}`);
-  for (const key of Object.keys(en)) assert.ok(used.has(key), `unused ${key}`);
+  for (const key of named) assert.ok(en[key], `missing ${key}`);
+  // Keys from the panel's tables (status words, scroll words, reasons) appear in it as quoted names.
+  const quoted = new Set([...panel.matchAll(/'([a-z][A-Za-z]+)'/g)].map((m) => m[1]));
+  for (const key of Object.keys(en)) assert.ok(named.has(key) || quoted.has(key), `unused ${key}`);
+  for (const [key, { message, placeholders }] of Object.entries(en)) {
+    const names = [...message.matchAll(/\$([A-Z]+)\$/g)].map((m) => m[1]).sort();
+    assert.deepEqual([...ar[key].message.matchAll(/\$([A-Z]+)\$/g)].map((m) => m[1]).sort(), names, `${key}: placeholders`);
+    assert.deepEqual(Object.keys(placeholders ?? {}).sort(), [...new Set(names)].sort(), `${key}: placeholder list`);
+    assert.deepEqual(ar[key].placeholders, placeholders, `${key}: same placeholders`);
+  }
   for (const [key, { message }] of [...Object.entries(en), ...Object.entries(ar)]) {
     assert.ok(!/[\u2013\u2014]/.test(message), `${key} has a dash`);
     assert.ok(!/لسان|ألسنة/.test(message), `${key} calls a tab «لسان»`);
-    assert.ok(!/Firefox|Mozilla/.test(message), `${key} names Mozilla`);
+    assert.ok(!/Firefox|Mozilla|Chrome|ChatGPT|Claude|Gemini|Copilot/.test(message), `${key} names another product`);
   }
   for (const [key, { message }] of Object.entries(ar)) {
     assert.ok(!/\b(tab|page|Wasl|the)\b/i.test(message.replace(/https?:\/\/\S+/g, '')), `${key}: English left in Arabic`);
@@ -132,7 +265,13 @@ test('the 16 px Wasl mark is the theme copy, and every panel icon is a generated
   assert.equal(read('icons/wasl-16.svg'), readFileSync(resolve(repo, 'theme/browser/themes/shared/sadim/wasl.svg'), 'utf8'));
   const sync = readFileSync(resolve(repo, 'scripts/sync-icons.mjs'), 'utf8');
   const listed = JSON.parse(/const ADDON_ICONS = (\[[^\]]*\])/.exec(sync)[1].replaceAll("'", '"'));
-  const used = new Set([...read('panel/panel.html').matchAll(/data-icon="([^"]+)"/g), ...read('panel/panel.js').matchAll(/dataset\.icon = '([^']+)'/g)].map((m) => m[1]));
+  const used = new Set(
+    [
+      ...read('panel/panel.html').matchAll(/data-icon="([^"]+)"/g),
+      ...read('panel/panel.js').matchAll(/dataset\.icon = '([^']+)'/g),
+      ...read('panel/panel.js').matchAll(/'(loader|info|file-text)'/g),
+    ].map((m) => m[1]),
+  );
   for (const name of used) {
     assert.ok(listed.includes(name), `${name} is not in ADDON_ICONS`);
     assert.match(read(`icons/${name}.svg`), /Saqr Icons/);

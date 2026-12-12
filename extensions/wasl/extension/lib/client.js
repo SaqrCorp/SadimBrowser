@@ -8,14 +8,18 @@ import { fromResponse, waslError } from './errors.js';
 export const MAX_JSON_BYTES = 1024 * 1024;
 export const REQUEST_TIMEOUT_MS = 30_000;
 
+/** The header that names the ticket of a follow-up carrying a tool's result (Wasl's CLIENT_RESUME_HEADER). */
+export const RESUME_HEADER = 'x-wasl-resume';
+
 /**
  * Every request leaves with no cookies and without following redirects: a redirect could carry the bearer
- * token to another host.
+ * token to another host. `resume` is the step id a follow-up names in RESUME_HEADER.
  */
-export function requestInit({ method = 'GET', body, token, accept = 'application/json', signal } = {}) {
+export function requestInit({ method = 'GET', body, token, accept = 'application/json', signal, resume } = {}) {
   const headers = { Accept: accept };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (typeof resume === 'string' && resume) headers[RESUME_HEADER] = resume;
   return {
     method,
     headers,

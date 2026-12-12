@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "__MSG_extensionName__",
   "description": "__MSG_extensionDescription__",
-  "version": "1.1.1",
+  "version": "2.0.0",
   "default_locale": "en",
   "browser_specific_settings": {
     "gecko": {
@@ -29,6 +29,14 @@
     "default_panel": "panel/panel.html",
     "default_icon": "icons/wasl-16.svg",
     "open_at_install": false
+  },
+  "commands": {
+    "_execute_sidebar_action": {
+      "suggested_key": {
+        "default": "Ctrl+Alt+W"
+      },
+      "description": "__MSG_commandOpen__"
+    }
   },
   "icons": {
     "48": "icons/wasl.svg"

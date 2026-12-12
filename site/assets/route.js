@@ -53,5 +53,6 @@ if (typeof document !== "undefined") {
   } catch {
     // Storage is off: the browser's languages decide.
   }
-  location.replace(routeTarget(root.dataset.route, location.search, navigator.languages ?? [], releases, stored));
+  // The fragment goes along, so the updater's /?lang=…#download lands on the download section.
+  location.replace(routeTarget(root.dataset.route, location.search, navigator.languages ?? [], releases, stored) + location.hash);
 }

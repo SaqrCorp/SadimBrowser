@@ -6,5 +6,5 @@
 
 community-exp = { -brand-short-name } من صنع { -vendor-short-name }، مبنيّ على الشيفرة المصدرية لـ Mozilla Firefox التي يطوّرها <label data-l10n-name="community-exp-creditsLink">مجتمعٌ عالميّ</label>.
 community-2 = { -brand-short-name } من صنع { -vendor-short-name }، مبنيّ على الشيفرة المصدرية لـ Mozilla Firefox التي يطوّرها <label data-l10n-name="community-creditsLink">مجتمعٌ عالميّ</label>.
-helpus = Firefox من صنع Mozilla. يمكنك <label data-l10n-name="helpus-donateLink">التبرّع لمؤسسة Mozilla</label> أو <label data-l10n-name="helpus-getInvolvedLink">المشاركة في Firefox</label>.
+helpus = { -brand-short-name } مفتوح المصدر، برخصة Mozilla العامة 2.0، وهي رخصة Firefox نفسها.
 bottom-links-privacy = إعدادات الخصوصية

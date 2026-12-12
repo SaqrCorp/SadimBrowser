@@ -192,14 +192,17 @@ class AssistantBoundary(unittest.TestCase):
         stale = {k for k in self.ALLOWED if not k[0].endswith(".patch")} - seen
         self.assertEqual(stale, set(), "ALLOWED names a use that is gone; remove it")
 
-    def test_wasl_provider_is_https_and_matches_prefs(self):
-        patch = (REPO / "patches/0003-wasl-provider.patch").read_text(encoding="utf-8")
-        urls = re.findall(r'^\+\s*"(https?://[^"]+)",\s*$', patch, re.M)
-        self.assertEqual(len(urls), 1, "0003 adds exactly one provider")
-        self.assertTrue(urls[0].startswith("https://"), urls[0])
-        provider = prefs("settings/prefs.js")["browser.ml.chat.provider"][0].strip('"')
-        self.assertEqual(provider, urls[0])
-        self.assertEqual(prefs("settings/prefs.js")["browser.ml.chat.providers"][0], '"wasl"')
+    def test_wasl_address_is_https_and_the_chatbot_is_off(self):
+        # R2.2: the one assistant is the Wasl add-on, whose default address is HTTPS; Firefox's chatbot sidebar is
+        # off and names no provider, so no second assistant page loads in the sidebar.
+        address = (REPO / "extensions/wasl/extension/lib/address.js").read_text(encoding="utf-8")
+        server = re.search(r"export const DEFAULT_SERVER = '([^']+)';", address).group(1)
+        self.assertTrue(server.startswith("https://"), server)
+        defaults = prefs("settings/prefs.js")
+        self.assertEqual(defaults["browser.ml.chat.enabled"][0], "false")
+        self.assertNotIn("browser.ml.chat.provider", defaults)
+        self.assertNotIn("browser.ml.chat.providers", defaults)
+        self.assertFalse((REPO / "patches/0003-wasl-provider.patch").exists())
 
 
 class BuildInputs(unittest.TestCase):

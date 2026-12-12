@@ -9,7 +9,9 @@ community-exp = { -brand-short-name } is made by { -vendor-short-name } from Moz
 
 community-2 = { -brand-short-name } is made by { -vendor-short-name } from Mozilla Firefox source code, the work of a <label data-l10n-name="community-creditsLink">global community</label>.
 
-helpus = Firefox is made by Mozilla. You can <label data-l10n-name="helpus-donateLink">donate to the Mozilla Foundation</label> or <label data-l10n-name="helpus-getInvolvedLink">get involved with Firefox</label>.
+# No link to the Mozilla Foundation's donation page or Firefox's contribute page: a message without the two
+# named labels drops them from the dialog (owner, 2026-12-12; docs/design/REDESIGN.md, round 2).
+helpus = { -brand-short-name } is open source, under the Mozilla Public License 2.0, the same license as Firefox.
 
 # patches/0040-about-dialog-links.patch drops Mozilla's terms of use link and points this one at Sadim's own
 # privacy settings.

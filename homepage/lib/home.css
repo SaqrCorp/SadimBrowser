@@ -249,9 +249,12 @@ body.sadim-image :is(.sadim-gear, .sadim-credit-button, .sadim-switch):hover {
   --content-search-handoff-ui-color: #14151b;
   --content-search-handoff-ui-fill: #14151b;
 }
-/* On the picture the plain Sadim mark and the wordmark are white, as on dark (content.css paints the mark in this colour) */
+/* On the picture the wordmark is white and the mark takes its lifted stops, as on dark (content.css) */
 body.sadim-image #root .logo-and-wordmark {
   --newtab-wordmark-color: #ffffff;
+}
+body.sadim-image #root .logo-and-wordmark .logo {
+  background-image: url("chrome://global/skin/sadim/sadim-mark-dark.svg");
 }
 
 /*

@@ -209,11 +209,12 @@ echo "Theme: theme/**/sadim/"
   cp "$repo/theme/$f" "$src/$f"
   echo "  ${f#./}"
 done
-# The Sadim mark for the new tab (content.css) and its tab icon, from
+# The Sadim mark for the new tab (content.css, the gradient mark and its
+# lifted copy for dark pages) and its tab icon (the auto mark), from
 # brand/sadim/, never a copy kept by hand; registered by
-# patches/0048-newtab-mark.patch and, the plain mark, by
+# patches/0048-newtab-mark.patch and, the auto mark, by
 # patches/0152-sadim-fonts.patch.
-for f in sadim-mark-white.svg sadim-mark-plain.svg; do
+for f in sadim-mark.svg sadim-mark-dark.svg sadim-mark-auto.svg; do
   target="$src/toolkit/themes/shared/sadim/$f"
   [ ! -e "$target" ] || { echo "error: toolkit/themes/shared/sadim/$f would replace a Firefox file" >&2; exit 1; }
   cp "$repo/brand/sadim/$f" "$target"
@@ -292,10 +293,30 @@ for dir in "$repo"/arcimport/locales/*/; do
 done
 # --- end of Arc import --------------------------------------------------------
 
-echo "Illustrations: the plain Sadim mark for Mozilla's mascot"
+echo "Default bookmarks: none"
+# Firefox puts a "Mozilla Firefox" folder of Mozilla links in every new
+# profile, with no pref to skip it; Sadim's file has the same heading and no
+# bookmarks (docs/design/REDESIGN.md, round 2).
+target="$src/browser/base/content/default-bookmarks.html"
+[ -f "$target" ] || { echo "error: Firefox no longer has browser/base/content/default-bookmarks.html" >&2; exit 1; }
+cp "$repo/settings/default-bookmarks.html" "$target"
+
+echo "Firefox art: the Sadim mark"
+# Firefox's logo in a window (Settings, Home), Lockwise's logo (about:protections'
+# passwords card) and the fox on an empty about:logins. The gradient mark takes
+# their place (docs/design/REDESIGN.md, round 2).
+for f in browser/themes/shared/icons/window-firefox.svg browser/base/content/logos/lockwise.svg \
+  toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg; do
+  target="$src/$f"
+  [ -f "$target" ] || { echo "error: Firefox no longer has $f" >&2; exit 1; }
+  cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target"
+  echo "  $f"
+done
+
+echo "Illustrations: the Sadim mark for Mozilla's mascot"
 # Firefox shows its fox mascot (Kit, a Mozilla mark) in Settings' default
-# browser card and the PDF viewer's promo. The plain mark takes its place, black
-# on light and white on dark, with no tile (docs/design/IDENTITY.md row I20).
+# browser card and the PDF viewer's promo. The gradient mark takes its place,
+# with lifted stops on a dark page and no tile (docs/design/REDESIGN.md, round 2).
 for f in kit-happy kit-concerned kit-in-circle; do
   target="$src/toolkit/themes/shared/illustrations/$f.svg"
   [ -f "$target" ] || { echo "error: Firefox no longer has illustrations/$f.svg" >&2; exit 1; }
@@ -304,13 +325,13 @@ for f in kit-happy kit-concerned kit-in-circle; do
 done
 echo "Mark: Firefox's in-app uses of the app tile"
 # The address bar, Settings, dialogs and about: pages draw the app icon; they
-# get the plain mark instead (scripts/plain-mark.py, row I20).
+# get the gradient mark instead (scripts/plain-mark.py).
 python3 "$repo/scripts/plain-mark.py" "$src"
 # Settings' About and language sections and the sidebar's promo show Firefox's
-# logo as a one-colour icon. The Sadim mark takes its place, in the icon colour.
+# logo as an icon. The Sadim gradient mark takes its place.
 target="$src/browser/themes/shared/sidebar/firefox.svg"
 [ -f "$target" ] || { echo "error: Firefox no longer has browser/themes/shared/sidebar/firefox.svg" >&2; exit 1; }
-cp "$repo/brand/sadim/sadim-mark-plain.svg" "$target"
+cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target"
 echo "  sidebar/firefox.svg"
 
 echo "Search: search/"
@@ -340,10 +361,25 @@ for site in json.loads((ours / "sites.json").read_text()):
 (theirs / "top_sites.json").write_text(json.dumps(sites, indent=2) + "\n")
 PY
 
-# extensions/wasl (the Wasl panel add-on) is not built: Wasl lives in the
-# chatbot sidebar, the web app that signs in like the website, so there is one
-# Wasl in Sadim (docs/design/REDESIGN.md). patches/0041, which listed it in
-# browser/extensions/moz.build, is gone with it.
+echo "Built-in add-ons: extensions/"
+# Sadim's own add-ons (the Wasl panel, the one Wasl in Sadim), installed like
+# Firefox's from the omni jar and listed in browser/extensions/moz.build by
+# patches/0041. The panel carries the Arabic font itself: an add-on page cannot
+# load chrome:// files.
+for dir in "$repo"/extensions/*/; do
+  name="$(basename "$dir")"
+  target="$src/browser/extensions/$name"
+  [ ! -e "$target" ] || { echo "error: extensions/$name would replace a Firefox add-on" >&2; exit 1; }
+  mkdir -p "$target"
+  cp "$dir/moz.build" "$dir/jar.mn" "$target/"
+  cp -R "$dir/extension" "$target/extension"
+  # The licence and notice ship inside the add-on, as Apache-2.0 asks.
+  for f in LICENSE NOTICE; do [ ! -f "$dir/$f" ] || cp "$dir/$f" "$target/extension/$f"; done
+  echo "  $name"
+done
+mkdir -p "$src/browser/extensions/wasl/extension/fonts"
+# Only the Arabic face the panel uses (extensions/wasl/extension/panel/panel.css): Wasl keeps its own look.
+cp "$repo"/theme/toolkit/themes/shared/sadim/fonts/IBMPlexSansArabic-* "$src/browser/extensions/wasl/extension/fonts/"
 
 echo "Home page: homepage/"
 # The new tab's blocks (docs/research/home-page.md). The files go to

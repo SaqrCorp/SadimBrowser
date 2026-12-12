@@ -6,7 +6,8 @@
  * The one error shape the background hands to the panel: `{ code, message, status?, resetsAt?, retryAfterMs? }`.
  * `code` is a Wasl gateway code passed through unchanged, or one of the add-on's own: `not_connected`,
  * `invalid_server`, `unreachable`, `timeout`, `bad_response`, `incomplete`, `aborted`, `http_error`,
- * `not_a_page`, `page_unreadable`, `no_selection`. The panel turns the code into a sentence in the user's
+ * `not_a_page`, `page_unreadable`, `no_selection`, the sign-in's `connect_denied`, `connect_closed`,
+ * `connect_timeout`, `connect_state`, `connect_failed`, and browse mode's `browse_off` and `too_many_steps`. The panel turns the code into a sentence in the user's
  * language and keeps `message` as technical detail.
  */
 
@@ -53,23 +54,17 @@ export const ERROR_KEYS = {
   model_offline: 'errModelOffline',
   model_busy: 'errModelBusy',
   quota_exceeded: 'errQuota',
-  guest_limit: 'errGuestLimit',
   moderated: 'errModerated',
   service_busy: 'errServiceBusy',
   auth_required: 'errAuthRequired',
   email_unverified: 'errEmailUnverified',
-  invalid_credentials: 'errInvalidCredentials',
-  too_many_attempts: 'errTooManyAttempts',
   account_disabled: 'errAccountDisabled',
-  turnstile_required: 'errTurnstileRequired',
-  turnstile_failed: 'errTurnstileRequired',
-  turnstile_unavailable: 'errTurnstileRequired',
   invalid_code: 'errInvalidCode',
-  challenge_expired: 'errChallengeExpired',
-  firebase_unverified: 'errEmailUnverified',
-  firebase_unavailable: 'errFirebaseUnavailable',
-  invalid_token: 'errInvalidToken',
-  account_linked: 'errAccountLinked',
+  connect_denied: 'errConnectDenied',
+  connect_closed: 'errConnectClosed',
+  connect_timeout: 'errConnectTimeout',
+  connect_state: 'errConnectFailed',
+  connect_failed: 'errConnectFailed',
   feature_off: 'errFeatureOff',
   accounts_off: 'errFeatureOff',
   not_connected: 'errNotConnected',
@@ -81,6 +76,8 @@ export const ERROR_KEYS = {
   not_a_page: 'errNotAPage',
   page_unreadable: 'errPageUnreadable',
   no_selection: 'errNoSelection',
+  browse_off: 'errBrowseOff',
+  too_many_steps: 'errTooManySteps',
 };
 
 /**
@@ -93,9 +90,32 @@ export const CALM_CODES = new Set([
   'service_busy',
   'too_many_requests',
   'quota_exceeded',
-  'guest_limit',
   'aborted',
+  'connect_denied',
+  'connect_closed',
+  'connect_timeout',
+  'browse_off',
+  'not_a_page',
+  'no_selection',
 ]);
+
+/** Codes where sending the same message again cannot work, so the notice offers no Try again (docs/VOICE.md). */
+export const NO_RETRY_CODES = new Set([
+  'quota_exceeded',
+  'too_long',
+  'not_connected',
+  'auth_required',
+  'email_unverified',
+  'account_disabled',
+  'aborted',
+  'not_a_page',
+  'no_selection',
+  'connect_denied',
+]);
+
+export function canRetry(code) {
+  return !NO_RETRY_CODES.has(code);
+}
 
 export function messageKey(code) {
   return Object.hasOwn(ERROR_KEYS, code) ? ERROR_KEYS[code] : 'errUnknown';

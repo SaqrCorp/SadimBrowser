@@ -1,102 +1,147 @@
 // SPDX-License-Identifier: Apache-2.0
-// Ported from SaqrCorp/twlm-playground src-tauri/src/wasl/auth.rs (Apache-2.0).
-// Changed for Sadim: rewritten in JavaScript over fetch; no Turnstile token, which an add-on page cannot get.
+// Part of Sadim's Wasl panel (SaqrCorp/SadimBrowser), under the same licence as the port it extends.
 
 /**
- * Sign-in, two-step verification, guest sessions and sign-out against a Wasl gateway, as a desktop client
- * (`client: "desktop"`, bearer tokens). When the server publishes a Firebase config, the email and password
- * are first checked with Firebase's REST API and the ID token is exchanged at `/api/auth/firebase`; if
- * Firebase does not know them, they go to `/api/auth/login`. A server that asks for its security check
- * answers `turnstile_required`, which the panel explains (docs/ARCHITECTURE.md section 5).
+ * "Continue with Wasl": the panel signs in through Wasl's own website, with a PKCE handoff (RFC 7636), so Wasl's
+ * website runs its own sign-in (Google or email) and its own bot check, and the add-on never sees a password.
+ *
+ * 1. The background makes a verifier and a state, and keeps both in memory only.
+ * 2. It opens `<wasl>/connect?client=sadim&state=...&code_challenge=...&code_challenge_method=S256` in a tab.
+ * 3. The user signs in there if needed and presses Allow or Cancel. The page ends on `<wasl>/connect/done#code=...&state=...`
+ *    or `<wasl>/connect/done#error=access_denied&state=...`.
+ * 4. The background reads that fragment (connectResult), checks the state, closes the tab, and trades the code and
+ *    the verifier for a session token at `POST <wasl>/api/auth/connect/token` (exchangeCode).
+ *
+ * Nothing here uses a browser API, so the tests run it in Node.
  */
 
-import { readCapped, requestInit, requestJson } from './client.js';
+import { requestJson } from './client.js';
 import { waslError } from './errors.js';
 
-const FIREBASE_SIGN_IN = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword';
+/** The connect page's client name, which Wasl's website shows on its consent screen. */
+export const CONNECT_CLIENT = 'sadim';
+/** How long the background waits for the user on Wasl's website. */
+export const CONNECT_TIMEOUT_MS = 10 * 60_000;
+/** 32 random bytes: a 43-character verifier, the shortest RFC 7636 allows and 256 bits of chance. */
+const VERIFIER_BYTES = 32;
+/** 24 random bytes: a 32-character state. */
+const STATE_BYTES = 24;
+const MAX_CODE_CHARS = 512;
+const MAX_TOKEN_CHARS = 512;
 
-const badResponse = (what) => waslError('bad_response', `The server's ${what} answer had an unexpected shape.`);
+/** Bytes as base64url without padding (RFC 4648 section 5). */
+export function base64url(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 
-/** A LoginResponse: a session, or the challenge for a second factor. */
-export function finish(answer) {
-  const challenge = answer?.twoFactor?.challenge;
-  if (typeof challenge === 'string' && challenge) {
-    return { status: 'two_factor', challenge, expiresAt: answer.twoFactor.expiresAt };
+function randomText(bytes, cryptoImpl) {
+  const buffer = new Uint8Array(bytes);
+  cryptoImpl.getRandomValues(buffer);
+  return base64url(buffer);
+}
+
+/** A PKCE code verifier: 43 characters of base64url from crypto.getRandomValues. */
+export function makeVerifier(cryptoImpl = globalThis.crypto) {
+  return randomText(VERIFIER_BYTES, cryptoImpl);
+}
+
+/** The state that ties the connect page's answer to this request: 32 random base64url characters. */
+export function makeState(cryptoImpl = globalThis.crypto) {
+  return randomText(STATE_BYTES, cryptoImpl);
+}
+
+/** RFC 7636 verifier: 43 to 128 characters of [A-Za-z0-9-._~]. */
+export function isVerifier(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9._~-]{43,128}$/.test(value);
+}
+
+/** S256: base64url(SHA-256(verifier)) without padding. */
+export async function challengeFor(verifier, cryptoImpl = globalThis.crypto) {
+  if (!isVerifier(verifier)) throw waslError('bad_request', 'The code verifier must be 43 to 128 base64url characters.');
+  const digest = await cryptoImpl.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return base64url(new Uint8Array(digest));
+}
+
+/** The page on Wasl's website that signs the user in and asks them to allow Sadim. */
+export function connectUrl(server, state, challenge) {
+  const query = new URLSearchParams({ client: CONNECT_CLIENT, state, code_challenge: challenge, code_challenge_method: 'S256' });
+  return `${server}/connect?${query}`;
+}
+
+/** Where the connect page ends, with the answer in the fragment. `server` is an origin without a trailing slash. */
+export function isConnectDone(url, server) {
+  return typeof url === 'string' && typeof server === 'string' && url.startsWith(`${server}/connect/done#`);
+}
+
+/** Wasl's own connect pages, where the add-on never runs page code. */
+export function isConnectPage(url, server) {
+  if (typeof url !== 'string' || typeof server !== 'string') return false;
+  const base = `${server}/connect`;
+  return url === base || (url.startsWith(base) && /^[/?#]/.test(url.slice(base.length)));
+}
+
+/** Equal strings, compared without stopping at the first difference. */
+function sameText(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/**
+ * The connect page's answer, read from the done address's fragment: `{ code }` when the user allowed Sadim, or an
+ * error shape: `connect_denied` (Cancel), `connect_state` (an answer to another request), `connect_failed` (anything
+ * else). The fragment never reaches a server, so the code is not in Wasl's or anyone's request logs.
+ */
+export function connectResult(url, server, expectedState) {
+  if (!isConnectDone(url, server)) return { error: waslError('connect_failed', 'Not the connect page.') };
+  const params = new URLSearchParams(url.slice(url.indexOf('#') + 1));
+  if (!sameText(params.get('state') ?? '', expectedState)) {
+    return { error: waslError('connect_state', 'The connect page answered another request.') };
   }
+  const error = params.get('error');
+  if (error === 'access_denied') return { error: waslError('connect_denied', 'The user chose Cancel on the connect page.') };
+  if (error) return { error: waslError('connect_failed', `The connect page answered ${error.slice(0, 64)}.`) };
+  const code = params.get('code') ?? '';
+  if (!code || code.length > MAX_CODE_CHARS || !/^[A-Za-z0-9._~-]+$/.test(code)) {
+    return { error: waslError('connect_failed', 'The connect page gave no usable code.') };
+  }
+  return { code };
+}
+
+/** A token answer: `{ account: { email, name? }, token }`. */
+export function sessionFrom(answer) {
   const token = answer?.token;
   const email = answer?.account?.email;
-  if (typeof token !== 'string' || !token || token.length > 512 || typeof email !== 'string') throw badResponse('sign-in');
-  const name = typeof answer.account.name === 'string' ? answer.account.name : '';
-  return { status: 'signed_in', session: { kind: 'account', token, email, name } };
+  if (typeof token !== 'string' || !token || token.length > MAX_TOKEN_CHARS || typeof email !== 'string') {
+    throw waslError('bad_response', "The server's sign-in answer had an unexpected shape.");
+  }
+  const name = typeof answer.account.name === 'string' ? answer.account.name.slice(0, 200) : '';
+  return { kind: 'account', token, email: email.slice(0, 320), name };
 }
 
-async function firebaseIdToken(fetchFn, apiKey, email, password) {
-  if (typeof apiKey !== 'string' || !apiKey || apiKey.length > 100 || !/^[\w-]+$/.test(apiKey)) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
-  let response;
-  let value = null;
+/**
+ * Trade the one-time code and the verifier for a session token. No cookies, no redirects (client.js), so the
+ * answer can only come from the Wasl address. A 400 or 401 is an expired, used or wrong code: `invalid_code`.
+ */
+export async function exchangeCode(fetchFn, server, code, codeVerifier) {
+  if (!isVerifier(codeVerifier)) throw waslError('bad_request', 'No code verifier.');
+  let answer;
   try {
-    response = await fetchFn(
-      `${FIREBASE_SIGN_IN}?key=${apiKey}`,
-      requestInit({ method: 'POST', body: { email, password, returnSecureToken: true }, signal: controller.signal }),
-    );
-    value = JSON.parse((await readCapped(response, 256 * 1024)) || 'null');
-  } catch {
-    // Firebase unreachable or unreadable: the Wasl password path may still work.
-    if (!response?.ok) return null;
-  } finally {
-    clearTimeout(timer);
+    answer = await requestJson(fetchFn, `${server}/api/auth/connect/token`, { method: 'POST', body: { code, codeVerifier } });
+  } catch (error) {
+    if (error?.status === 400 || error?.status === 401) {
+      throw waslError('invalid_code', String(error.message ?? ''), { status: error.status });
+    }
+    throw error;
   }
-  if (response.ok) {
-    if (typeof value?.idToken !== 'string') throw waslError('bad_response', 'Firebase answered without an ID token.');
-    return value.idToken;
-  }
-  const reason = String(value?.error?.message ?? '');
-  if (reason.startsWith('TOO_MANY_ATTEMPTS_TRY_LATER')) throw waslError('too_many_attempts', `Firebase: ${reason}`);
-  if (reason.startsWith('USER_DISABLED')) throw waslError('account_disabled', `Firebase: ${reason}`);
-  return null;
+  return sessionFrom(answer);
 }
 
-export async function signIn(fetchFn, server, email, password) {
-  email = String(email ?? '').trim();
-  password = String(password ?? '');
-  if (!email || !password || email.length > 320 || password.length > 1024) {
-    throw waslError('invalid_credentials', 'Enter an email address and a password.');
-  }
-  const info = await requestJson(fetchFn, `${server}/api/info`);
-  const idToken = await firebaseIdToken(fetchFn, info?.firebase?.apiKey, email, password);
-  if (idToken) {
-    const answer = await requestJson(fetchFn, `${server}/api/auth/firebase`, {
-      method: 'POST',
-      body: { idToken, intent: 'login', client: 'desktop' },
-    });
-    return finish(answer);
-  }
-  const answer = await requestJson(fetchFn, `${server}/api/auth/login`, {
-    method: 'POST',
-    body: { email, password, client: 'desktop' },
-  });
-  return finish(answer);
-}
-
-export async function secondFactor(fetchFn, server, challenge, code) {
-  const answer = await requestJson(fetchFn, `${server}/api/auth/login/2fa`, {
-    method: 'POST',
-    body: { challenge, code: String(code ?? '').replace(/\s/g, '') },
-  });
-  return finish(answer);
-}
-
-export async function startGuest(fetchFn, server) {
-  const status = await requestJson(fetchFn, `${server}/api/guest/session`, { method: 'POST', body: { client: 'desktop' } });
-  const token = status?.token;
-  if (typeof token !== 'string' || !token.startsWith('guest.') || token.length > 512) throw badResponse('guest session');
-  return { kind: 'guest', token, expiresAt: Number.isSafeInteger(status.expiresAt) ? status.expiresAt : undefined };
-}
-
-/** End the session on the server, best effort. */
+/** End the session on the server, best effort: the add-on forgets the token either way. */
 export async function signOut(fetchFn, server, session) {
-  if (session?.kind !== 'account') return;
+  if (session?.kind !== 'account' || !session.token) return;
   await requestJson(fetchFn, `${server}/api/auth/logout`, { method: 'POST', body: {}, token: session.token }).catch(() => {});
 }

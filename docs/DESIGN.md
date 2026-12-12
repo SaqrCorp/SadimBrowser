@@ -100,17 +100,25 @@ Wasl panel has no motion (its loading icon is still, beside the words). Firefox'
 
 - Opens in the sidebar, on the sidebar's side: the inline start by default (left in English, right in Arabic), or
   wherever the user moved the sidebar (owner, 2026-12-10). 360 to 480 px wide, resizable; a bottom sheet on a phone.
-  It is Firefox's chatbot sidebar showing the Wasl web app; the built-in add-on is not built since 2026-12-12
-  (`docs/ARCHITECTURE.md` section 5, `docs/design/REDESIGN.md`). The points below describe the add-on's panel.
-- Uses Wasl's chat view: answer as plain text in one column, actions on hover. Flat, like Firefox's own sidebar
-  panels (owner, 2026-12-11): buttons on Firefox's 4 px radius, never pills; no shadows; the user's message on a
-  flat tinted block at 8 px; the composer a 1 px box at 4 px with a square-ish send button; keyboard focus a 2 px
-  gold outline, the composer's a gold border.
+  It is the built-in Wasl add-on, the one Wasl in Sadim; Firefox's chatbot sidebar is off (redesign round 2,
+  `docs/ARCHITECTURE.md` section 5, `docs/design/REDESIGN.md`). Ctrl+Alt+W opens and closes it.
+- Follows Wasl's own rules (round 2, 2026-12-12, replacing the flat Firefox look of 2026-12-11): tonal surfaces with
+  no dividing lines, pill buttons, radii of 8, 12, 24 and 28 px, Wasl's gold as the one accent (send, the account,
+  focus, the browse switch when on), ink primary buttons, no gradient or glow. Answers as plain text, the user's
+  message in a tonal bubble, words fading in as they stream (not with reduced motion). Arabic message text 17 px at
+  1.8; 44 px touch targets through `::before` on a touch screen; a 2 px gold focus ring. Light and dark follow the
+  system.
+- **Screens:** signed out is one decision, "Continue with Wasl" (ink pill), with a line saying it opens Wasl's
+  website where Google or email works, and one click when already signed in there; the server field is folded under
+  "Server". An empty chat shows the Wasl mark, "Hello, <name>" and three pills: Summarise this page, Explain the
+  selection, Find on this page. The header has the Wasl mark, New chat and the account (name, Open Wasl, Sign out).
+- **Let Wasl browse** is a switch in the composer row with a line under the composer saying what it does; off by
+  default, on for one chat.
 - **The page chip** is the one new element: the page's title and host, a remove button, and a preview of the exact
   text that will be sent. No chip, no page context.
-- **Action cards** follow the playground's `ActionCard`: one sentence that says what will happen with the real
-  values ("Close 4 tabs: …", «أغلق ٤ تبويبات: …»), then Run and Dismiss. Arabic buttons are imperative verbs
-  («شغّل», «تجاهل»). After it runs, the card says what happened and offers Undo when it can.
+- **Step cards** follow the playground's `ActionCard`: one sentence that says what will happen with the real
+  values ("Wasl wants to open example.com", «يريد وصل فتح example.com»), then Run and Skip («شغّل»، «تخطَّ»). After it
+  runs, the card becomes a line that says what happened; a reading step is only that line.
 - Work in progress is an icon and words ("Reading the page", «جارٍ قراءة الصفحة»), never a spinner alone.
 - **Page actions** sit in the page's context menu under one Wasl submenu: "Summarise this page" «لخّص هذه الصفحة» and
   "Ask about this page" «اسأل عن هذه الصفحة» on a page; "Explain the selection" «اشرح النص المحدد» and "Translate the
@@ -119,15 +127,13 @@ Wasl panel has no motion (its loading icon is still, beside the words). Firefox'
   says what went with it: "Page sent" «أُرسلت الصفحة» or "Selection sent" «أُرسل النص المحدد», with the page's
   title. Firefox's "Ask Wasl" chatbot items are hidden, so Wasl appears once in the menu.
 
-What ships now (`extensions/wasl/`, 2026-12-10): sign-in (email and password, a second factor, guest), an empty
-chat that says Wasl sees only what the user writes and attaches, the page chip with a Preview of the exact text,
-"Waiting for Wasl" and "Wasl is writing" as icon and words, Stop, New chat, and notices that follow Wasl's error
-sentences: calm ones (busy, allowance spent, stopped) in the text colour, errors in the danger colour, always with
-the info icon, never an alarm icon. A failed question goes back into the box with its page, ready to send again.
-The panel's own bar names only who is signed in and "Temporary chat": Firefox's sidebar header already says
-Wasl. Action cards wait for the app tools (M4). The panel sits wherever the sidebar is (inline start by default,
-so right in Arabic) and keeps its content usable at 390 px; the browser window cannot be narrower than about
-640 px.
+What ships now (`extensions/wasl/` 2.0.0, 2026-12-12): Continue with Wasl, the empty chat with its greeting and three
+suggestions, the page chip with a Preview of the exact text, "Waiting for Wasl" and "Wasl is writing" as icon and
+words, Stop, New chat, the account menu, Let Wasl browse with its step lines and cards, and notices in Wasl's words on
+the tonal surface with the info icon, never a danger colour (Wasl's rule 11), with Try again when sending again can
+work. A failed question goes back into the box with its page, ready to send again. The panel sits wherever the
+sidebar is (inline start by default, so right in Arabic) and keeps its content usable at 320 px; the browser window
+cannot be narrower than about 640 px.
 
 ## Add-ons catalogue
 
@@ -159,7 +165,7 @@ the same spec:
 
 | Part | Spec |
 | --- | --- |
-| Mark | On by default (`browser.newtabpage.activity-stream.hideLogo` false, "Sadim mark" in the panel). The plain one-colour mark (a mask of `sadim-mark-white.svg` painted in `--newtab-wordmark-color`): black on light, white on dark and on the picture; no tile, gradient or background; 64 px high, centred. The wordmark beside it in the same colour: "Sadim" in Sora SemiBold, «سديم» in IBM Plex Sans Arabic Bold until the owner draws an Arabic wordmark `[CONFIRM]`. The new tab's tab icon is the same plain mark (`patches/0153`) |
+| Mark | On by default (`browser.newtabpage.activity-stream.hideLogo` false, "Sadim mark" in the panel). The gradient mark with no tile or background (`sadim-mark.svg`, and `sadim-mark-dark.svg` in dark mode, on the picture and in private windows; owner, 2026-12-12); 64 px high, centred. The wordmark beside it in the text colour: "Sadim" in Sora SemiBold, «سديم» in IBM Plex Sans Arabic Bold until the owner draws an Arabic wordmark `[CONFIRM]`. The new tab's tab icon is the same mark (`sadim-mark-auto.svg`, `patches/0153`) |
 | Greeting | "Good morning", "Good afternoon", "Good evening" by the hour («صباح الخير», «مساء الخير»), Firefox's heading font, white on the picture; hidden in private windows |
 | Search box | 584 px wide (`--sadim-search`), 52 px, fully round, page-raised fill, a 1 px line (`#e6e6e2` light, `#2e2f35` dark), no shadow. Focus: the line turns steel (`--sadim-focus`), still 1 px, no ring or glow |
 | Search engine button | Inside the search box at its inline start, where Firefox draws the engine's icon: the default engine's icon (20 px) and a 16 px chevron on a 32 px button with an 8 px radius, the hover tint on hover. It opens a menu under it (8 px radius, 1 px line, the page's surface, no shadow) titled "Default search engine": each visible engine with its icon, a check in the accent on the default, then "Search settings". Picking an engine makes it the default everywhere, as Settings, Search does. Arrow keys, Home, End and a first letter move as in a native menu; Escape closes it and returns focus to the button. Hidden in private and Tor windows. Icons reach the page only as `data:` images read by the parent, so the page asks the network for nothing (`homepage/lib/SadimHome.mjs`) |
@@ -219,6 +225,9 @@ From Wasl's `docs/VOICE.md`, plus browser terms:
 | Search engine | search engine | محرك البحث | |
 | Add-on | add-on | إضافة `[CONFIRM]` | extension (in UI) |
 | Sadim, Nour, Wasl | Sadim, Nour, Wasl | سديم، نور، وصل | Latin names inside Arabic text |
+| Firefox's features that carried its name (`l10n/*/toolkit/toolkit/branding/brandings.ftl`) | Sadim View, Sadim Home, Sadim Suggest, Sadim Labs, Sadim Screenshots, Sadim Translations | واجهة عرض سديم، شاشة بداية سديم، اقتراحات سديم، مختبرات سديم، لقطات سديم، ترجمات سديم | Firefox View, Firefox Home and the rest |
+| The colourful built-in theme | Alpenglow | شفق | Firefox Alpenglow |
+| Mozilla's own services (Mozilla account, Sync, Relay, Monitor, VPN, Pocket, Fakespot) | not shown; their names stay Mozilla's where a string still names them | | calling them Sadim's |
 
 ## Concepts
 

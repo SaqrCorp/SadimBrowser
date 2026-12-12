@@ -29,5 +29,5 @@ sadim-firstrun-not-now = Not now
 ## Screen 4: ready
 
 sadim-firstrun-ready-title = { -brand-short-name } is ready
-sadim-firstrun-ready-subtitle = Wasl, the assistant, is in the sidebar: press Ctrl+Alt+X. It sees only what you type to it. { -brand-short-name } sends no usage data.
+sadim-firstrun-ready-subtitle = Wasl, the assistant, is in the sidebar: press Ctrl+Alt+W. It sees a page only when you turn on browsing. { -brand-short-name } sends no usage data.
 sadim-firstrun-start = Start browsing

@@ -6,3 +6,7 @@
 
 # Used as help text part of the quarantined domains UI controls row.
 addon-detail-quarantined-domains-help = When allowed, the extension will have access to sites restricted by Mozilla. Allow only if you trust this extension.
+
+# The Recommended badge on an add-on: Mozilla runs the recommended extensions programme on addons.mozilla.org.
+addon-badge-recommended4 =
+  .title = Mozilla recommends only extensions that meet standards for security and performance

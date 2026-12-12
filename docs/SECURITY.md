@@ -16,8 +16,8 @@ to the research", Security and correctness), [firefox-forks.md](research/firefox
 | Asset | Where it lives | Why it matters |
 | --- | --- | --- |
 | The user's browsing: pages, history, cookies, passwords, form data | The profile (`%APPDATA%\SaqrTech\Sadim` on Windows) and the content processes | The reason to use a browser; never leaves the device unless the user sends it |
-| What the user tells or shows the assistant | The Wasl panel; Wasl's gateway | Only what the user attaches or types may reach Wasl (R1) |
-| The Wasl session token | Wasl's web app today; the Wasl add-on from M4 | Grants the user's Wasl account and allowance |
+| What the user tells or shows the assistant | The Wasl panel; Wasl's gateway | Only what the user attaches, types or lets Wasl browse may reach Wasl (R1) |
+| The Wasl session token | The Wasl add-on's background (since 2026-12-12) | Grants the user's Wasl account and allowance |
 | The browser's privileged code | The parent process, the omni jar, `browser/branding/sadim/pref/` | Runs with the user's full rights; a page must never reach it (R2) |
 | Add-on integrity | Mozilla's signature on every add-on | An add-on can read every site it has permission for (R3) |
 | The build and its inputs | Mozilla's source tarball, toolchains, this repository, CI caches | Everything users run comes from here (R5, R6) |
@@ -57,12 +57,12 @@ flowchart LR
   adds no window actor, message listener, `about:` page or Experiment API that a page can reach. SShield's
   window actor runs in every web frame but listens to trusted events only (the actor default), and its parent answers
   from the frame's own document address, never an address the child sends (R8.4).
-- **The Wasl sidebar (M1).** Firefox's chatbot sidebar is a privileged page (`chrome://browser/content/genai/chat.html`)
-  that holds a separate remote `<browser type="content">` loading `https://wasl.sqr.workers.dev/`
-  (`browser/components/genai/chat.js`, `renderChat()`): a top-level page in its own content process
-  (`webIsolated=https://sqr.workers.dev`), with `disableglobalhistory`. Wasl's web app cannot read other tabs or call
-  the sidebar; it sees what the user types into it. It stays beside the built-in Wasl add-on until Wasl's tab-handoff
-  sign-in lets the add-on sign in, then goes (L6, L7).
+- **The Wasl sidebar (since 2026-12-12).** The one Wasl is the built-in add-on (`extensions/wasl/`): its panel is an
+  extension page with no network access, and its background, in the extension process, holds the token and talks
+  to Wasl. It signs in through Wasl's website in a tab ("Continue with Wasl", PKCE): the code comes back in the done
+  page's fragment, is bound to a verifier only the background holds, and is traded once for a token. Firefox's
+  chatbot sidebar, which loaded Wasl's web app in its own content process (M1 to round 1), is off with no provider
+  set (L6, L7).
 - **Built-in branding prefs.** `browser/branding/sadim/pref/firefox-branding.js` (Sadim's defaults followed by the
   locks) loads after Firefox's own defaults. A locked value ignores user values from `prefs.js`, `user.js` and
   experiments.
@@ -87,7 +87,8 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 
 | ID | Requirement | Check |
 | --- | --- | --- |
-| R1.1 | No page content, address or selection is sent to Wasl unless the user picked it in that moment: the Wasl add-on's attach button or shortcut (M4), or the "Ask Wasl" item on a selection in the context menu (M1). Opening the panel, switching tabs, selecting text or loading a page sends nothing | M1: `LockedPrefs.test_required_locks` (`browser.ml.chat.page`, `.menu`, `.shortcuts`, `.shortcuts.smartwindow` locked false); M4: the add-on's tests below |
+| R1.1 | No page content, address or selection is sent to Wasl unless the user picked it in that moment: the Wasl add-on's attach button, a suggestion or page action the user picked, or a reading step while the user has "Let Wasl browse" on for that chat (R1.6). Opening the panel, switching tabs, selecting text or loading a page sends nothing | `LockedPrefs.test_required_locks` (the chatbot's `browser.ml.chat.page`, `.menu`, `.shortcuts`, `.shortcuts.smartwindow` locked false); `extensions/wasl/tests/` |
+| R1.6 | Browse mode: Sadim's app tools go to Wasl only while the user has the switch on for that chat (off by default, off on a new chat and when the panel closes); a step that opens, clicks, types, scrolls or goes back runs only after the user presses Run; page code runs only in http and https pages, never in private windows or Wasl's sign-in pages; it never types into a password field or sends a form with a password or payment field; at most six steps per message | `extensions/wasl/tests/rules.test.mjs`, `background.test.mjs`, `lib.test.mjs` |
 | R1.2 | Firefox's other page assistants stay off and locked: smart window, page assist | `LockedPrefs.test_required_locks` |
 | R1.3 | (M4) The Wasl add-on calls `scripting.executeScript` only for a tab id in its attached set; the set starts empty, gains a tab only from the attach control, and empties on a new chat, on closing the panel and when the tab navigates to another site | Unit test in `extensions/wasl/` with a mocked `scripting` API: no call without an attach event; a call with a stale tab id fails |
 | R1.4 | (M4) The chip shows exactly the text that will be sent, and the request body contains that text and nothing more from the page | Unit test comparing the chip text with the request body |
@@ -98,7 +99,7 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 | ID | Requirement | Check |
 | --- | --- | --- |
 | R2.1 | No Sadim patch or copied-in file adds a window actor, message listener, `contentaccessible` package, `exportFunction`, `wrappedJSObject`, Experiment API or `URI_SAFE_FOR_UNTRUSTED_CONTENT` `about:` page. One that needs it is listed in the test's allowlist with its reason; a window actor only when its parent answers only its own child, read-only, with bounded inputs and the address from the actor's manager (SShield's, R8.4) | `AssistantBoundary.test_patches_open_no_page_to_chrome_path`, `test_sadim_code_opens_no_page_to_chrome_path` |
-| R2.2 | The assistant's address is HTTPS and is the one address in Sadim's provider list | `AssistantBoundary.test_wasl_provider_is_https_and_matches_prefs` |
+| R2.2 | The assistant's address is HTTPS, and Firefox's chatbot sidebar is off with no provider, so it is the only assistant page | `AssistantBoundary.test_wasl_address_is_https_and_the_chatbot_is_off` |
 | R2.3 | (M4) The Wasl add-on has no `externally_connectable`, no `runtime.onMessageExternal`, and no content script that listens to page messages; its `runtime.onMessage` handler drops any sender with a `tab` or a `url` outside the add-on | Manifest test, and a unit test sending a message with a page sender |
 | R2.4 | (M4) The Wasl session token is sent only to the Wasl gateway's origin and never to a content script | Unit test on the fetch wrapper |
 
@@ -283,8 +284,8 @@ No Critical finding.
 | L3 | `scripts/fetch-l10n.sh` left its temporary checkout behind when a step failed | **Fixed**: removed on exit by a trap |
 | L4 | No check stopped a Mozilla or Firefox name from entering Sadim's branding | **Fixed**: `scripts/check-names.sh` (R7.1) |
 | L5 | Nothing checked that a pref Sadim sets still exists after a rebase; a renamed pref makes a lock silently do nothing | **Fixed**: `scripts/check-prefs.py` runs in `scripts/apply.sh` and fails the build |
-| L6 | The context menu's "Ask Wasl" item on a selection (shown whenever a chatbot provider is set, `GenAI.sys.mjs` `canShowChatEntrypoint`) sends the selected text to Wasl in the address (`?q=`), so it can appear in Wasl's request logs. The user picks it, so it meets R1.1 | **Open**, mitigated: `browser.css` hides the item (`#context-ask-chat`, `#context_askChat`), so it cannot be picked; the add-on sends attached text in a POST body. Gone when the chatbot entry goes, after Wasl's tab-handoff sign-in |
-| L7 | Firefox's `GenAI` window actor runs in every web frame while a provider is set, and sends the current selection to the parent process on mouseup; the parent drops it because shortcuts are locked off. Its events are trusted-only (actor default), so a page cannot trigger it | **Accepted**: the data stays in the browser. Gone when the add-on replaces the chatbot sidebar, after Wasl's tab-handoff sign-in |
+| L6 | The context menu's "Ask Wasl" item on a selection (shown whenever a chatbot provider is set, `GenAI.sys.mjs` `canShowChatEntrypoint`) sends the selected text to Wasl in the address (`?q=`), so it can appear in Wasl's request logs. The user picks it, so it meets R1.1 | **Fixed** (2026-12-12): the chatbot sidebar is off and no provider is set (`settings/prefs.js`), the condition the item needs; `browser.css` still hides it. The add-on sends attached text in a POST body |
+| L7 | Firefox's `GenAI` window actor runs in every web frame while a provider is set, and sends the current selection to the parent process on mouseup; the parent drops it because shortcuts are locked off. Its events are trusted-only (actor default), so a page cannot trigger it | **Fixed** (2026-12-12): the chatbot sidebar is off and no provider is set, so the actor's condition is not met; not yet checked on a round 2 build `[CONFIRM]` |
 | L8 | A page can tell Sadim from Firefox by loading `chrome://branding/content/about-logo.png`, which is web-accessible in every Firefox build (`contentaccessible=yes` in the branding `jar.mn`) | **Accepted**: the same signal every Firefox fork gives |
 | L9 | In a per-user install the install folder is writable by the user's own programs, which could add `distribution/policies.json` (root certificates, proxy, force-installed signed add-ons) | **Accepted**: such a program can already rewrite the browser's files (section 2). A per-machine install removes it |
 | L10 | Old draft releases from merged or closed branches stay on the Releases page; publishing one by mistake would make a public release and tag of an unsigned build | **Fixed**, owner's decision, 2026-12-10: `delete-draft.yml` deletes the draft named "Test build: <branch>" and its tag, if no release uses the tag, when the branch's pull request closes, merged or not; `publish-draft.yml` publishes nothing for a closed pull request. It runs on `pull_request` closed events, because GitHub refuses `pull_request_target` on public repositories by default. Drafts made before it, or by a hand-run build of a branch with no pull request, are deleted by hand |
@@ -299,8 +300,8 @@ No Critical finding.
 - `patches/0001-app-vendor.patch`: changes the vendor string only; profiles move to `SaqrTech/Sadim`.
 - `patches/0002-sadim-theme.patch`: CSS imports and `jar.mn` lines under `chrome://global/skin/` and
   `chrome://browser/skin/`, neither of which is web-accessible; no script.
-- `patches/0003-wasl-provider.patch`: adds one HTTPS provider with a `chrome://` icon to `GenAI.sys.mjs`'s map; no
-  new code path. The provider page runs as content (section 3).
+- `patches/0041-wasl-builtin-addon.patch`: one `DIRS` entry, so the Wasl add-on is packaged; no code.
+- `patches/0155-sadim-sidebar-wasl-icon.patch`: one CSS rule in `sidebar-main.css`; no script.
 - `patches/0004-l10n-sadim-branding.patch`: a path entry in `l10n.toml`.
 - `settings/prefs.js`: every value lowers data sent or turns off a Mozilla service, except Safe Browsing (H1). All 80
   names exist in ESR 153.9.0 (`scripts/check-prefs.py`).

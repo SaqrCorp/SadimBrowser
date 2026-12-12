@@ -21,8 +21,8 @@
  * The header, the home page's hero and download sections and the footer sit
  * on the stage. It follows the reader's light or dark setting like the rest
  * of the page: in light, a pale violet morning sky with a warm light low on
- * it; in dark, the deep violet of Sadim's private-window tile
- * (brand/sadim/sadim-tile-private.svg). Every text colour clears 4.5:1 on the
+ * it; in dark, a deep violet from the private mark's gradient
+ * (brand/sadim/sadim-mark-private.svg). Every text colour clears 4.5:1 on the
  * surface it sits on, and the focus line 3:1:
  *   on the light stage #f7f4fc: text #14151b 17.6, muted #545a67 6.55,
  *     accent #6c4f98 6.17, focus #3a5a7a 6.75
@@ -39,7 +39,8 @@
   --on-accent: light-dark(#ffffff, #14151b);
   --focus: light-dark(#3a5a7a, #899caf);
   --page: light-dark(#ffffff, #18191c);
-  --frame: light-dark(#e7e7ee, #11111b);
+  --frame: light-dark(#e3e2ec, #0d0d16);
+  --deck: light-dark(#f4f3f8, #1e1e2a);
   --raised: light-dark(#ffffff, #222328);
   --muted-surface: light-dark(#f1f1f5, #222328);
   --hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
@@ -186,8 +187,24 @@ html {
 .mark {
   width: 16px;
   height: 25px;
-  background: currentColor;
-  mask: url("sadim-mark-white.svg") center / contain no-repeat;
+}
+
+/* Sadim's mark in its own gradient, as the browser shows it: the deeper one on
+   a light page, the lifted one on a dark page, whether the reader's system or
+   the theme button chose dark. */
+.mark,
+.fav-sadim {
+  background: url("sadim-mark.svg") center / contain no-repeat;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.mark, .fav-sadim) {
+    background-image: url("sadim-mark-dark.svg");
+  }
+}
+
+:root[data-theme="dark"] :is(.mark, .fav-sadim) {
+  background-image: url("sadim-mark-dark.svg");
 }
 
 .bar-nav {
@@ -538,9 +555,12 @@ button:disabled {
   color: var(--text);
 }
 
+/* The window as the browser draws it: tabs on the frame, the chosen tab and
+   the toolbar on the deck as one shape, no lines (docs/design/REDESIGN.md,
+   round 2) */
 .win-tabs {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.25em;
   height: 2.9em;
   padding-inline: 0.5em;
@@ -553,13 +573,13 @@ button:disabled {
   gap: 0.55em;
   width: 15em;
   min-width: 0;
-  height: 2.2em;
+  height: 2.5em;
   padding-inline: 0.75em 0.5em;
-  border-radius: 8px;
+  border-radius: 10px 10px 0 0;
 }
 
 .tab.is-on {
-  background: var(--page);
+  background: var(--deck);
   color: var(--text);
 }
 
@@ -587,18 +607,15 @@ button:disabled {
   mask: url("nour.svg") center / contain no-repeat;
 }
 
-.fav-sadim {
-  background: currentColor;
-  mask: url("sadim-mark-white.svg") center / contain no-repeat;
-}
-
 .win-new {
+  align-self: center;
   margin-inline-start: 0.35em;
 }
 
 .win-caption {
   display: flex;
   gap: 1.4em;
+  align-self: center;
   margin-inline-start: auto;
   padding-inline: 0.6em;
 }
@@ -609,6 +626,7 @@ button:disabled {
   gap: 1em;
   height: 3em;
   padding-inline: 0.9em;
+  background: var(--deck);
   color: var(--text-muted);
 }
 
@@ -621,8 +639,8 @@ button:disabled {
   height: 2.25em;
   margin-inline: auto;
   padding-inline: 0.35em 0.8em;
-  border-radius: 8px;
-  background: var(--raised);
+  border-radius: 999px;
+  background: var(--frame);
 }
 
 .url-id {
@@ -657,6 +675,7 @@ button:disabled {
   gap: 0.5em;
   height: 30em;
   padding: 0 0.5em 0.5em;
+  background: var(--deck);
 }
 
 .page {
@@ -664,7 +683,7 @@ button:disabled {
   min-width: 0;
   overflow: hidden;
   padding: 1.6em 2.2em;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--page);
 }
 
