@@ -4,8 +4,8 @@
 
 /*
  * SShield's rules for bundles, with no browser API in them, so the
- * browser (SadimShieldBundle.sys.mjs) and the publishing tools (shield/tools/)
- * run the same file, and Node tests it (tests/shield/). docs/SHIELD.md
+ * browser (SadimShieldBundle.sys.mjs) and the publishing tools (tools/)
+ * run the same file, and Node tests it (test/). docs/SHIELD.md
  * section 6 describes the formats.
  *
  * A bundle is a signed manifest plus the files it names. The manifest names
@@ -47,7 +47,7 @@ export const RESERVED_IDS = Object.freeze(["emergency", "emergency-dangerous"]);
 export const PINNED_KEYS = Object.freeze(["myqBM2PFZZqmMxoXoJkGwJt2v+AqPxOT6gKuCO8Cdb8="]);
 
 // The TEST key. Its private half is SHA-256 of TEST_KEY_SEED, written here on
-// purpose so anyone can sign test bundles (shield/tools/sign.mjs test-key).
+// purpose so anyone can sign test bundles (tools/sign.mjs test-key).
 // Sadim accepts it only when sadim.shield.testKey is true, which no release
 // profile sets.
 export const TEST_KEY_SEED = "Sadim TEST shield key, never for production";
@@ -57,7 +57,7 @@ export const LIMITS = Object.freeze({
   manifestBytes: 256 * 1024,
   emergencyBytes: 64 * 1024,
   listBytes: 8 * 1024 * 1024,
-  // A dangerous list after shield/tools/dangerous.mjs cleaned it: about
+  // A dangerous list after tools/dangerous.mjs cleaned it: about
   // 11 MB of hosts and 9.4 MB of link hashes on 2026-12-11 (docs/SHIELD.md
   // section 12.4).
   dangerousListBytes: 16 * 1024 * 1024,

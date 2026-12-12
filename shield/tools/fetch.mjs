@@ -3,10 +3,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Download the lists of shield/sources.json into a folder, as <id>.txt, for
-// shield/tools/build.mjs. Node only; no packages.
+// Download the lists of sources.json into a folder, as <id>.txt, for
+// tools/build.mjs. Node only; no packages.
 //
-//   node shield/tools/fetch.mjs <dir> [shield/sources.json]
+//   node tools/fetch.mjs <dir> [sources.json]
 //
 // One server job fetches each list, never each browser (docs/SHIELD.md 6.1).
 // It sends the last ETag of each list (<dir>/etags.json), so an unchanged
@@ -16,9 +16,9 @@
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { LIMITS } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+import { LIMITS } from "../lib/rules.mjs";
 
-const USER_AGENT = "SadimShieldBundler/1 (+https://github.com/SaqrCorp/SadimBrowser)";
+const USER_AGENT = "SShieldBundler/1 (+https://github.com/SaqrCorp/SShield-Extended)";
 
 // Hosts whose lists SShield never ships, matched on the list address's host
 // (docs/SHIELD.md 4.2 and 12.1): abuse.ch's feeds (URLhaus and the rest) are
@@ -57,7 +57,7 @@ export async function fetchList(source, etag = "", fetchImpl = fetch, env = proc
     throw new Error(`${source.id}: lists from ${refusedHost(source.url)} are not shipped`);
   }
   // A source behind a bearer token names the environment variable that holds it
-  // (the crawler Worker's /verdicts.txt, shield/crawler-worker/README.md). The
+  // (the crawler Worker's /verdicts.txt, crawler-worker/README.md). The
   // token is never written to the source file or the log.
   const token = source.tokenEnv ? (env[source.tokenEnv] ?? "") : "";
   if (source.tokenEnv && !token) {
@@ -75,7 +75,7 @@ export async function fetchList(source, etag = "", fetchImpl = fetch, env = proc
   }
   const text = await response.text();
   // A dangerous source is cleaned and hashed before it ships, so it may be
-  // larger as downloaded (shield/tools/dangerous.mjs).
+  // larger as downloaded (tools/dangerous.mjs).
   const limit = source.category == "dangerous" ? LIMITS.dangerousSourceBytes : LIMITS.listBytes;
   if (Buffer.byteLength(text) > limit) {
     throw new Error(`${source.id}: over ${limit} bytes`);
@@ -87,7 +87,7 @@ export async function fetchList(source, etag = "", fetchImpl = fetch, env = proc
   return { text, etag: response.headers.get("etag") ?? "" };
 }
 
-async function main([dir, sourcesFile = "shield/sources.json"]) {
+async function main([dir, sourcesFile = "sources.json"]) {
   if (!dir) {
     throw new Error("fetch.mjs <dir> [sources.json]");
   }

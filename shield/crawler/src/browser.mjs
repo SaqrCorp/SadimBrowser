@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// One visit to one site in a locked-down headless browser (docs/SHIELD-DETECTION.md
+// One visit to one site in a locked-down headless browser (docs/DETECTION.md
 // section 4). The result is a plain object, a "capture", that signals.mjs
 // reads; nothing here decides anything.
 //

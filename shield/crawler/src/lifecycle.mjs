@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // What the crawler remembers between runs, and the rules for when a host may
-// be on the list (docs/SHIELD-DETECTION.md section 8):
+// be on the list (docs/DETECTION.md section 8):
 //
 //   pending     one run saw it as malicious with high confidence. It waits.
 //   confirmed   a second run, later and apart from the first, saw it again.
@@ -13,7 +13,7 @@
 //
 // Every function takes the time as an argument and changes the state it is
 // given; nothing reads a clock or a file. No Node-only import: the Worker
-// (shield/crawler-worker) runs this file too, and store.mjs adds the file
+// (crawler-worker) runs this file too, and store.mjs adds the file
 // reading and writing for the command line.
 
 import { LIFECYCLE } from "./config.mjs";

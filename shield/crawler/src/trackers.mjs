@@ -3,9 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // SShield's own tracker lists as a set of hosts, to count how many a page
-// talks to (docs/SHIELD-DETECTION.md section 5.10). The lists are the ones
-// shield/sources.json names in the "trackers" category, fetched by
-// shield/tools/fetch.mjs into a folder as <id>.txt.
+// talks to (docs/DETECTION.md section 5.10). The lists are the ones
+// sources.json names in the "trackers" category, fetched by
+// tools/fetch.mjs into a folder as <id>.txt.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

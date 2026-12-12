@@ -7,9 +7,21 @@ what is still open. Claims are labelled **verified** (run or read in this reposi
 (someone else's number or statement, with its source) or **UNVERIFIED**.
 
 Status (2026-12-11): built on branch `iiGreenFOXYT/sadim-shield`, on top of the combined pull request #31. It builds and
-passes its end-to-end test on Linux x64 (verified, section 10). Windows is not compiled yet (UNVERIFIED). It ships no
-lists until the owner makes the signing key (section 11): with no pinned key, nothing verifies, so nothing is fetched
-and SShield says it has no lists yet.
+passes its end-to-end test on Linux x64 (verified, section 10). Windows is not compiled yet (UNVERIFIED). Since
+2026-12-12 the signing key is pinned in `PINNED_KEYS` and `shield-publish.yml` publishes a signed bundle every six hours
+to `https://sadim-shield.sqr.workers.dev/manifest.json` (verified: it answers 200 with a signed manifest).
+
+## 0. Where SShield lives
+
+SShield's code and lists live in [SaqrCorp/SShield-Extended](https://github.com/SaqrCorp/SShield-Extended) (MPL-2.0).
+Sadim keeps a copy at the commit pinned in `shield/upstream.json`, written by `node scripts/sync-sshield.mjs`:
+`shield/` (tools, crawler, crawler Worker, lists, `server.json`), the engine in `components/sadimshield/rust/core`,
+the four shared modules `SadimShield{Rules,Brands,Lookalike,Procedural}.sys.mjs` and `tests/shield/vectors`. Change
+those files in SShield-Extended, then run `node scripts/sync-sshield.mjs <commit>`; `shield-tests.yml` fails when the
+copy differs (`--check`). The browser's own parts (the C++ service, the FFI crate, the store, updater, window actor,
+Settings and strings) stay here. The browser's defaults for the server and the check times equal `shield/server.json`
+(a test in `tests/shield/repo.test.mjs`). Until the publishing secrets move to SShield-Extended's `shield`
+environment, this repository's `shield-publish.yml` and crawler workflows keep publishing the lists from the copy.
 
 ## 1. What it does
 
@@ -679,8 +691,8 @@ back" and "I trust this site". Nothing is sent, nothing is logged, and no list h
   hyphen part (`nbe-login`, `secure-paypal`); a token of nine letters or more inside a longer word; a token of eight or
   more with one slip (two from twelve). It does not name a brand's label under another suffix (`paypal.example`):
   too many real regional sites do that.
-- **Data.** `shield/tools/brands.mjs` writes `SadimShieldBrands.sys.mjs` from `shield/crawler/data/brands.json` and the
-  allowlists (`node shield/tools/brands.mjs`; `--check` fails when the file is old, and a test runs the same
+- **Data.** In SShield-Extended, `tools/brands.mjs` writes `lib/brands.mjs` from `crawler/data/brands.json` and the
+  allowlists (`node tools/brands.mjs`; the sync copies it to `SadimShieldBrands.sys.mjs`; `--check` fails when the file is old, and a test runs the same
   comparison). A brand is in only when one of its domains is verified (below). Every domain of a brand, verified or
   not, counts as its own, so a real site is never named. Words that are also ordinary words (`uber`, `booking`,
   `adib`, `dewa`, `emirates` and a few more, `EXCLUDED_TOKENS`) are left out. The crawler keeps its own, stricter

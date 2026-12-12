@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The two functions that run inside a page (docs/SHIELD-DETECTION.md section
+// The two functions that run inside a page (docs/DETECTION.md section
 // 4.2). Playwright serialises them, so each must stand alone: no imports, no
 // names from this file.
 //

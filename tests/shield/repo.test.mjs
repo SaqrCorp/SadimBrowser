@@ -227,3 +227,23 @@ test("the component is wired into the build", () => {
   assert.match(manifest, /browser-before-ui-startup/);
   assert.match(manifest, /browser-quit-application-granted/);
 });
+
+test("the browser's SShield defaults are SShield-Extended's server.json", () => {
+  const server = JSON.parse(read("shield/server.json"));
+  const prefs = read("settings/prefs.js");
+  const pref = name => {
+    const m = new RegExp(`^pref\\("${name.replace(/\./g, "\\.")}", (.+)\\);$`, "m").exec(prefs);
+    assert.ok(m, `${name} is set in settings/prefs.js`);
+    return JSON.parse(m[1]);
+  };
+  assert.equal(pref("sadim.shield.server"), server.server);
+  assert.equal(pref("sadim.shield.checkHours"), server.checkHours);
+  assert.equal(pref("sadim.shield.emergencyMinutes"), server.emergencyMinutes);
+  assert.equal(pref("sadim.shield.dangerous.reportURL"), server.reportURL);
+});
+
+test("the SShield copy is pinned to a full SShield-Extended commit", () => {
+  const pin = JSON.parse(read("shield/upstream.json"));
+  assert.equal(pin.repository, "SaqrCorp/SShield-Extended");
+  assert.match(pin.commit, /^[0-9a-f]{40}$/);
+});

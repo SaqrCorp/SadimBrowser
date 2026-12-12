@@ -1,5 +1,5 @@
 {
-  "comment": "Browser cryptominer signatures (docs/SHIELD-DETECTION.md section 5.9). strings: words in script text that only a miner has. poolHosts: pool and proxy names that appear in request hosts or WebSocket targets; the list is short on purpose, SShield's harmful lists carry the long tail.",
+  "comment": "Browser cryptominer signatures (docs/DETECTION.md section 5.9). strings: words in script text that only a miner has. poolHosts: pool and proxy names that appear in request hosts or WebSocket targets; the list is short on purpose, SShield's harmful lists carry the long tail.",
   "strings": [
     "coinhive", "coin-hive", "cryptonight", "cryptoloot", "crypto-loot", "webminer", "deepminer", "minero.cc", "authedmine",
     "stratum+tcp", "stratum+ssl", "xmrig", "randomx", "jsecoin", "coinimp", "papoto", "monerominer", "webmr.js"

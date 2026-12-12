@@ -1,0 +1,157 @@
+#!/usr/bin/env node
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// SShield lives in SaqrCorp/SShield-Extended. This copies it into Sadim at the
+// commit pinned in shield/upstream.json (docs/SHIELD.md, "Where SShield
+// lives"). Node 24 and tar; no packages.
+//
+//   node scripts/sync-sshield.mjs            write the copy
+//   node scripts/sync-sshield.mjs --check    exit 1 if the copy differs
+//   node scripts/sync-sshield.mjs <commit>   pin a new commit, then write
+//
+// It owns every file it writes: shield/ (all but upstream.json), the engine
+// in components/sadimshield/rust/core, the four shared modules
+// SadimShield{Rules,Brands,Lookalike,Procedural}.sys.mjs and
+// tests/shield/vectors. Change those in SShield-Extended, never here.
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PIN = "shield/upstream.json";
+
+// Upstream path prefix -> Sadim path prefix. Anything upstream not listed here
+// (docs, its own tests and workflows, licence files) stays there.
+export const TREES = [
+  ["engine/", "components/sadimshield/rust/core/"],
+  ["test/vectors/", "tests/shield/vectors/"],
+  ["lib/", "shield/lib/"],
+  ["tools/", "shield/tools/"],
+  ["crawler/", "shield/crawler/"],
+  ["crawler-worker/", "shield/crawler-worker/"],
+  ["sources.json", "shield/sources.json"],
+  ["allowlist.txt", "shield/allowlist.txt"],
+  ["canaries.json", "shield/canaries.json"],
+  ["server.json", "shield/server.json"],
+  ["wrangler.toml", "shield/wrangler.toml"],
+];
+
+// The shared modules the browser loads under its own names.
+export const MODULES = { rules: "Rules", brands: "Brands", lookalike: "Lookalike", procedural: "Procedural" };
+
+// Folders whose every file this script owns; a file there that upstream no
+// longer has is removed.
+const OWNED = ["components/sadimshield/rust/core/", "tests/shield/vectors/", "shield/"];
+
+const VECTORS_UP = `    serde_json::from_str(include_str!("../../test/vectors/url-expressions.json")).expect("vectors")`;
+const VECTORS_HERE = `    serde_json::from_str(include_str!(
+        "../../../../../tests/shield/vectors/url-expressions.json"
+    ))
+    .expect("vectors")`;
+
+/** Upstream files (path -> text) to Sadim files (path -> text). */
+export function mapFiles(upstream) {
+  const out = new Map();
+  for (const [path, text] of upstream) {
+    for (const [from, to] of TREES) {
+      if (path == from || (from.endsWith("/") && path.startsWith(from))) {
+        out.set(to + path.slice(from.length), path == "engine/src/tests.rs" ? engineTests(text) : text);
+      }
+    }
+    const lib = /^lib\/([a-z]+)\.mjs$/.exec(path);
+    if (lib && MODULES[lib[1]]) {
+      out.set(`components/sadimshield/SadimShield${MODULES[lib[1]]}.sys.mjs`, browserModule(text));
+    }
+  }
+  return out;
+}
+
+/** The engine's tests read the shared vectors from where Sadim keeps them. */
+export function engineTests(text) {
+  if (!text.includes(VECTORS_UP)) throw new Error("engine/src/tests.rs: the vectors include moved; update sync-sshield.mjs");
+  return text.replace(VECTORS_UP, VECTORS_HERE);
+}
+
+/** lib/<name>.mjs imports its siblings as ./<name>.mjs; the browser's copies are SadimShield<Name>.sys.mjs. */
+export function browserModule(text) {
+  return text.replace(/(from\s+["'])\.\/([a-z]+)\.mjs(["'])/g, (whole, open, name, close) => {
+    if (!MODULES[name]) throw new Error(`lib imports ./${name}.mjs, which has no browser name`);
+    return `${open}./SadimShield${MODULES[name]}.sys.mjs${close}`;
+  });
+}
+
+function download(repository, commit) {
+  if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repository)) throw new Error(`bad repository ${repository}`);
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`pin a full commit, not ${commit}`);
+  const dir = mkdtempSync(join(tmpdir(), "sshield-"));
+  const url = `https://codeload.github.com/${repository}/tar.gz/${commit}`;
+  const curl = spawnSync("curl", ["-fsSL", "--retry", "3", url], { maxBuffer: 1 << 28 });
+  if (curl.status != 0) throw new Error(`${url}: ${curl.stderr}`);
+  const tar = spawnSync("tar", ["-xz", "--strip-components=1", "-C", dir], { input: curl.stdout });
+  if (tar.status != 0) throw new Error(`tar: ${tar.stderr}`);
+  const files = new Map();
+  for (const path of walk(dir)) files.set(relative(dir, path).split("\\").join("/"), readFileSync(path, "utf8"));
+  rmSync(dir, { recursive: true, force: true });
+  return files;
+}
+
+function* walk(dir) {
+  for (const name of readdirSync(dir).sort()) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) yield* walk(path);
+    else yield path;
+  }
+}
+
+function owned() {
+  const paths = [];
+  for (const dir of OWNED) {
+    if (!existsSync(join(ROOT, dir))) continue;
+    for (const path of walk(join(ROOT, dir))) {
+      const rel = relative(ROOT, path).split("\\").join("/");
+      if (rel != PIN && !rel.startsWith("components/sadimshield/rust/core/target/")) paths.push(rel);
+    }
+  }
+  return paths;
+}
+
+function main(args) {
+  const check = args.includes("--check");
+  const pin = JSON.parse(readFileSync(join(ROOT, PIN), "utf8"));
+  const commit = args.find(a => !a.startsWith("--"));
+  if (commit && check) throw new Error("--check takes no commit");
+  if (commit) {
+    pin.commit = commit;
+    writeFileSync(join(ROOT, PIN), `${JSON.stringify(pin, null, 2)}\n`);
+  }
+  const want = mapFiles(download(pin.repository, pin.commit));
+  const differ = [];
+  for (const [path, text] of want) {
+    const file = join(ROOT, path);
+    const have = existsSync(file) ? readFileSync(file, "utf8") : null;
+    if (have == text) continue;
+    differ.push(`${have == null ? "missing" : "differs"}: ${path}`);
+    if (!check) {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, text);
+    }
+  }
+  for (const path of owned()) {
+    if (want.has(path)) continue;
+    differ.push(`not upstream: ${path}`);
+    if (!check) rmSync(join(ROOT, path));
+  }
+  if (check && differ.length) {
+    console.error(`SShield differs from ${pin.repository} at ${pin.commit}. Change it there, then run node scripts/sync-sshield.mjs <commit>.`);
+    for (const line of differ) console.error(`  ${line}`);
+    process.exit(1);
+  }
+  console.log(`${check ? "Matches" : "Synced"} ${pin.repository} at ${pin.commit}${differ.length && !check ? ` (${differ.length} files changed)` : ""}.`);
+}
+
+if (process.argv[1] == fileURLToPath(import.meta.url)) main(process.argv.slice(2));

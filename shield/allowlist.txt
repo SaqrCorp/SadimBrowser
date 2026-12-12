@@ -1,5 +1,5 @@
 # Sites SShield's dangerous lists may never block whole (docs/SHIELD.md 12.2).
-# Read by shield/tools/dangerous.mjs when it cleans the dangerous sources.
+# Read by tools/dangerous.mjs when it cleans the dangerous sources.
 #
 # A plain host: that host, every host under it and every parent of it are
 # never blocked whole. Exact links on them (a phishing form on a site

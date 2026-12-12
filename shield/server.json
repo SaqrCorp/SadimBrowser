@@ -1,0 +1,7 @@
+{
+  "comment": "Where SShield's signed bundles are served and how often a client checks. Every client (the Sadim browser first) reads its defaults from here; tools/previous.mjs and the tests do too. docs/SHIELD.md section 6.",
+  "server": "https://sadim-shield.sqr.workers.dev/",
+  "checkHours": 6,
+  "emergencyMinutes": 30,
+  "reportURL": "https://sadim-shield-crawler.sqr.workers.dev/report?site="
+}

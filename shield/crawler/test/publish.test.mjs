@@ -67,7 +67,7 @@ test("emergency entries name the dangerous-site page, or a plain rule on request
   assert.match(out.emergency[0].reason.en, /confirmed bad\.example|confirmed worse\.example/);
   assert.match(out.emergency[0].reason.ar, /[\u0600-\u06ff]/);
   assert.equal(emergencyEntries(out.entries, { max: 1 }).length, 1);
-  // The rule form is what shield/tools/emergency.mjs accepts on every build.
+  // The rule form is what tools/emergency.mjs accepts on every build.
   const rules = buildOutputs(stateWith("bad.example", "worse.example"), guard, now, { emergencyForm: "rule" }).emergency;
   const payload = buildEmergency(rules, { serial: 1, now });
   assert.equal(payload.entries.length, 2);

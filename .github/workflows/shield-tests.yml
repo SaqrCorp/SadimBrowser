@@ -16,6 +16,7 @@ on:
       - patches/0160-sadim-shield.patch
       - patches/0163-sadim-dangerous-page.patch
       - scripts/check-protection.mjs
+      - scripts/sync-sshield.mjs
       - mozconfigs/common
       - .github/workflows/shield-tests.yml
   workflow_dispatch:
@@ -44,6 +45,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+      - name: Copy matches SShield-Extended
+        # shield/upstream.json pins the commit; change SShield there, then sync.
+        run: node scripts/sync-sshield.mjs --check
       - name: Bundle rules, tools, strings and preferences
         run: node --test tests/shield/*.test.mjs
       - name: Rust
