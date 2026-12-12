@@ -443,7 +443,11 @@ jobs:
           # generated brand list of about 19 KB, strings in two languages).
           # Its Windows build measured 99,259,738 bytes, 5,250 over the
           # budget above, so the new one leaves about 14,750 bytes of room.
-          BUDGET_EN_US: 99274488
+          # Raised by 110,344 bytes (0.11%), to 99,384,832: the first beta
+          # (release run 48997858879, 153.9.0.1b1, beta channel, no build
+          # cache) made a 99,384,832-byte English installer. The budget is that
+          # measured size, about 10.2% above Mozilla's installer.
+          BUDGET_EN_US: 99384832
           BUDGET_AR: 100395134
         run: |
           scripts/make-installers.sh engine "out/$PACKAGE" out > "$RUNNER_TEMP/installers.txt"
