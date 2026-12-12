@@ -223,6 +223,7 @@ html {
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.4;
+  white-space: nowrap;
   text-decoration: none;
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
@@ -256,6 +257,7 @@ html {
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.4;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   transition: background-color 150ms ease-out, border-color 150ms ease-out;
@@ -308,6 +310,7 @@ html {
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.4;
+  white-space: nowrap;
   text-decoration: none;
   transition: background-color 150ms ease-out;
 }
@@ -477,7 +480,7 @@ button:disabled {
 }
 
 .hero h1:lang(ar) {
-  line-height: 1.3;
+  line-height: 1.45;
 }
 
 .hero .lead {
@@ -488,8 +491,31 @@ button:disabled {
   font-size: clamp(1.0625rem, 2vw, 1.25rem);
 }
 
+.cta-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.button-source {
+  border-color: var(--stage-line);
+  background: transparent;
+  color: var(--text);
+}
+
+.button-source:hover {
+  border-color: var(--text-muted);
+  background: var(--hover);
+  color: var(--text);
+}
+
 .cta .meta {
   margin-block: 12px 0;
+}
+
+.nobreak {
+  white-space: nowrap;
 }
 
 .cta p:last-child,
@@ -1378,9 +1404,11 @@ code {
 }
 
 /* On a narrow screen the header keeps the language, the theme and
-   Download; the site's links stay in the footer. On a phone the language
-   button shows its icon, and its name stays for screen readers. */
-@media (max-width: 760px) {
+   Download; the site's links stay in the footer. The Arabic links are wider
+   than the English ones, so they leave below 900 px, before they would wrap.
+   On a phone the language button shows its icon, and its name stays for
+   screen readers; on the narrowest phones Download drops its icon too. */
+@media (max-width: 900px) {
   .bar-nav {
     display: none;
   }
@@ -1402,6 +1430,16 @@ code {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav-cta .i {
+    display: none;
+  }
+
+  .nav-cta {
+    padding-inline: 12px;
   }
 }
 
@@ -1724,7 +1762,7 @@ code {
 
 .news-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
   gap: 20px;
   margin: 0 0 calc(var(--space) * 2);
   padding: 0;
@@ -2311,6 +2349,31 @@ code {
   .stats {
     padding-block: 48px 8px;
   }
+}
+
+/* Arabic letters reach higher and lower than Latin ones, so wrapped Arabic
+   lines need more room than the tight Latin heading and button values, or
+   the lines touch. */
+h1:lang(ar),
+h2:lang(ar),
+h3:lang(ar),
+h4:lang(ar),
+.features h2:lang(ar),
+.more h2:lang(ar),
+.download h2:lang(ar),
+.news h2:lang(ar),
+.stats h2:lang(ar),
+.feature h3:lang(ar),
+.pic .art-title:lang(ar) {
+  line-height: 1.45;
+}
+
+.button:lang(ar),
+.nav-cta:lang(ar),
+.bar-nav a:lang(ar),
+.pic :is(.shield-desc, .chip-preview, .addon-desc, .ad-tag):lang(ar),
+.wasl-empty:lang(ar) {
+  line-height: 1.6;
 }
 
 /* With reduced motion every change is instant, hover colours included. */

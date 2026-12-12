@@ -239,13 +239,29 @@ test("before a release the site says so and offers no download", () => {
     const home = site.read(`${lang}/index.html`);
     assert.ok(home.includes(esc(COPY[lang].notReleased)));
     assert.ok(home.includes(esc(COPY[lang].pendingTitle)));
-    assert.doesNotMatch(home, /class="button/);
+    assert.doesNotMatch(home, /data-channel=/);
     assert.doesNotMatch(home, /\.exe|\.tar\.xz|\.zip/);
     // The pending notice points at the planned version's walkthrough.
     assert.ok(home.includes(`href="/${lang}/update-log/153.9.0-1/"`));
     // The header's Download still goes to the download section, which says why there is no file.
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/#download"`));
   }
+});
+
+test("the hero links the source code on GitHub after its main button, with or without a release", () => {
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe")];
+  const sites = [build("source-none", { channels: CHANNELS }), build("source-beta", { channels: withBeta(windows, []) })];
+  for (const site of sites) {
+    for (const lang of ["ar", "en"]) {
+      const home = site.read(`${lang}/index.html`);
+      const source = `<a class="button button-big button-source" href="https://github.com/SaqrCorp/SadimBrowser" rel="noopener">${esc(COPY[lang].ctaSource)}</a>`;
+      assert.equal(home.split(source).length, 2, lang);
+      const download = home.indexOf("data-channel=");
+      if (download !== -1) assert.ok(download < home.indexOf(source), lang);
+    }
+  }
+  // "64 بت" never splits across lines.
+  assert.ok(COPY.ar.windows.endsWith("64\u00a0بت"));
 });
 
 test("a release lists each file with its size and checksum, the page's language first", () => {
@@ -330,7 +346,7 @@ test("a release with only a Linux package keeps the Windows notice and lists the
   const site = build("linux-only", { channels: withRelease(null, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
   const en = site.read("en/index.html");
   assert.ok(en.includes(esc(COPY.en.pendingTitle)));
-  assert.doesNotMatch(en, /class="button/);
+  assert.doesNotMatch(en, /data-channel=/);
   assert.match(en, /linux-x86_64\.tar\.xz/);
 });
 
