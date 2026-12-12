@@ -52,6 +52,13 @@ ac_add_options --with-l10n-base="$topsrcdir/l10n-base"
 # write the symbols the daily crash summary reads. Test builds skip them.
 if [ -z "$SADIM_SYMBOLS" ]; then
   ac_add_options --disable-debug-symbols
+else
+  # Line tables and function names only, which is what a crash summary reads.
+  # Full debug information (Rust's debuginfo=2 for gkrust, full CodeView for
+  # xul.dll) ran GitHub's 16 GB runner out of memory: the Windows beta build
+  # lost its runner twice, in Release runs 48908047585 and 48935567622.
+  # rust.mk puts these RUSTFLAGS after configure's -Cdebuginfo=2, so they win.
+  export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-Cdebuginfo=1"
 fi
 
 # Google Safe Browsing (docs/SECURITY.md H1, section 6): release.yml's builds
