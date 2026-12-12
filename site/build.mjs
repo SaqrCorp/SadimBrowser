@@ -105,6 +105,7 @@ function buildAssets(out) {
     js: asset(out, "walkthrough.js", readFileSync(join(SITE_DIR, "assets/walkthrough.js"))),
     motion: asset(out, "motion.js", readFileSync(join(SITE_DIR, "assets/motion.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
+    prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
   };
 }
 

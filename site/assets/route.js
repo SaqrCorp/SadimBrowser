@@ -24,17 +24,18 @@ function siteLang(tag) {
 }
 
 // ?lang= first (Sadim fills it with its interface language), then the
+// language the reader last picked on the site (prefs.js stores it), then the
 // browser's languages in order, then English.
-export function pickLang(params, languages = []) {
-  return [params.get("lang"), ...languages].map(siteLang).find(Boolean) ?? DEFAULT_LANG;
+export function pickLang(params, languages = [], stored = null) {
+  return [params.get("lang"), stored, ...languages].map(siteLang).find(Boolean) ?? DEFAULT_LANG;
 }
 
 // Where /?…, /update-log/?… and /update-log/<version>/?… go. `releases`
 // lists the versions that have a page (for "release", the page's own
 // version); an unknown `to` goes to the list of versions.
-export function routeTarget(kind, search, languages, releases) {
+export function routeTarget(kind, search, languages, releases, stored = null) {
   const params = new URLSearchParams(search);
-  const lang = pickLang(params, languages);
+  const lang = pickLang(params, languages, stored);
   if (kind !== "update-log" && kind !== "release") return `/${lang}/`;
   const from = params.get("from") ?? "";
   const to = kind === "release" ? releases[0] ?? "" : params.get("to") ?? "";
@@ -46,5 +47,11 @@ export function routeTarget(kind, search, languages, releases) {
 if (typeof document !== "undefined") {
   const root = document.documentElement;
   const releases = (root.dataset.releases ?? "").split(" ").filter(Boolean);
-  location.replace(routeTarget(root.dataset.route, location.search, navigator.languages ?? [], releases));
+  let stored = null;
+  try {
+    stored = localStorage.getItem("sadim-lang");
+  } catch {
+    // Storage is off: the browser's languages decide.
+  }
+  location.replace(routeTarget(root.dataset.route, location.search, navigator.languages ?? [], releases, stored));
 }
