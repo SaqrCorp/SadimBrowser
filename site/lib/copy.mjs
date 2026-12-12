@@ -71,7 +71,7 @@ export const COPY = {
     statDangerous: "موقع ورابط خطِر ينبّهك سديم قبل فتحه",
     statLists: "قائمة، آخر تحديث {date}",
 
-    featuresTitle: "كل ما تحتاجه، جاهز من أول تشغيل",
+    featuresTitle: "ما يقدمه لك سديم",
     features: [
       {
         id: "shield",
@@ -86,12 +86,6 @@ export const COPY = {
         label: "لوحة وصل في الشريط الجانبي: صفحة مرفقة، وسؤال يُكتب في خانة الرسالة.",
       },
       {
-        id: "arabic",
-        title: "عربي في كل تفصيلة",
-        body: "اختر العربية فتنساب النافذة كلها من اليمين إلى اليسار: التبويبات والقوائم والشريط الجانبي والإعدادات. وحتى المثبّت يكلّمك بالعربية.",
-        label: "نافذة سديم بالعربية: التبويبات تبدأ من اليمين، وشريط العنوان يبقى من اليسار إلى اليمين، وقائمة عربية يتنقل التحديد بين عناصرها.",
-      },
-      {
         id: "privacy",
         title: "خصوصيتك مفعّلة من البداية",
         body: "حماية صارمة من التتبع، واتصال HTTPS في كل نافذة، ورفض تلقائي للافتات ملفات تعريف الارتباط. وسجلك وإشاراتك المرجعية وكلمات مرورك تبقى على جهازك.",
@@ -102,6 +96,12 @@ export const COPY = {
         title: "إضافات تثق بها",
         body: "أضف الأدوات التي تعرفها من موقع الإضافات. لا تُثبَّت إضافة إلا إن كانت موقّعة، وهذا الفحص لا يُطفأ.",
         label: "صفحة الإضافات في سديم: خانة بحث وثلاث إضافات مثبّتة، تُشغَّل كل منها بمفتاحها.",
+      },
+      {
+        id: "arabic",
+        title: "بالعربية أو بالإنجليزية",
+        body: "بالعربية تنساب النافذة كلها من اليمين إلى اليسار: التبويبات والقوائم والشريط الجانبي والإعدادات، وحتى المثبّت. وإن فضّلت الإنجليزية فهي كاملة كذلك.",
+        label: "نافذة سديم بالعربية: التبويبات تبدأ من اليمين، وشريط العنوان يبقى من اليسار إلى اليمين، وقائمة عربية يتنقل التحديد بين عناصرها.",
       },
     ],
     privacyCardTitle: "الخصوصية والأمان",
@@ -125,7 +125,7 @@ export const COPY = {
       ["تبويبات على راحتك", "اتركها في الأعلى، أو انقلها بمفتاح واحد إلى شريط جانبي فيه المساحات والمجلدات."],
       ["نافذة عبر تور", "افتح نافذة خاصة لا تصل إلى المواقع إلا عبر شبكة تور."],
       ["شبكتك الخاصة", "أضف ملف WireGuard أو خادمًا وكيلًا، واختر أين يعمل: المتصفح كله أو حاوية أو نافذة واحدة."],
-      ["ذاكرة أخف", "التبويبات التي لم تفتحها منذ مدة ترتاح، وتعود فور أن تختارها."],
+      ["ذاكرة أخف", "التبويبات التي لم تفتحها منذ مدة تنام، وتصحو فور أن تعود إليها."],
       ["محدّث دائمًا", "يحدّث سديم نفسه في الخلفية، ويعرض لك الجديد بعد كل تحديث."],
     ],
 
@@ -135,9 +135,9 @@ export const COPY = {
     channelRelease: "إصدار",
     autoSecurity: "يتضمن أحدث إصلاحات الأمان في المحرّك \u2066{esr}\u2069.",
 
-    downloadTitle: "جرّب سديم قبل الجميع",
+    downloadTitle: "جرّب النسخة التجريبية",
     downloadTitleRelease: "نزّل سديم",
-    downloadLead: "النسخة التجريبية تبدأ على ويندوز.",
+    downloadLead: "ويندوز أولًا، وبقية الأنظمة في القائمة أدناه.",
     notReleased: "لم يصدر سديم بعد.",
     version: "الإصدار \u2066{version}\u2069",
     betaVersion: "نسخة تجريبية، الإصدار \u2066{version}\u2069",
@@ -194,9 +194,9 @@ export const COPY = {
   },
   en: {
     name: "Sadim",
-    title: "Sadim beta for Windows: fast, private browsing in Arabic and English",
-    titleRelease: "Sadim: fast, private browsing in Arabic and English",
-    description: "Sadim is a fast, private web browser. Ads and trackers are gone before they load, Arabic runs through every menu, and Wasl waits in the sidebar when you want a hand.",
+    title: "Sadim: a fast, private web browser. Beta for Windows",
+    titleRelease: "Sadim: a fast, private web browser",
+    description: "Sadim is a fast, private web browser. It blocks ads and trackers before pages load, keeps your history on your device, and works in English and Arabic.",
     skip: "Skip to content",
     navFeatures: "Features",
     navWhatsNew: "What's new",
@@ -205,15 +205,15 @@ export const COPY = {
     switchLang: "العربية",
 
     channel: "Beta",
-    heroTitle: "Browse fast. Stay private.",
-    heroLead: "Ads and trackers gone before they load. Arabic in every menu. Wasl in your sidebar whenever you want a hand.",
+    heroTitle: "A calmer, faster web.",
+    heroLead: "Sadim blocks ads and trackers before pages load, keeps your history on your device, and has an assistant in the sidebar for when you want one.",
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
     ctaOther: "Other systems and all files",
-    pendingTitle: "The Windows beta is on its way",
-    pendingBody: "The download button lands right here the day it ships.",
+    pendingTitle: "The Windows beta is almost ready",
+    pendingBody: "The download button appears here when it is out.",
     pendingPlanned: "See what's in it",
-    shotLabel: "A Sadim window: tabs open one by one, SShield blocks two ads on an article about Arabic calligraphy and its counter goes up, and Wasl in the sidebar writes an Arabic answer about the attached page.",
+    shotLabel: "A Sadim window: tabs open one by one, SShield blocks two ads on an article about seeing the Milky Way and its counter goes up, and Wasl in the sidebar answers a question about the attached page.",
     chrome: {
       wasl: "Wasl",
       temporaryChat: "Temporary chat",
@@ -232,42 +232,42 @@ export const COPY = {
     },
 
     statsTitle: "SShield today",
-    statsLead: "Live numbers from the signed block lists every copy of Sadim downloads, refreshed each time this site is published.",
+    statsLead: "Numbers from the signed block lists every copy of Sadim downloads, updated each time this site is published.",
     statBlockRules: "rules that block ads and trackers",
     statDangerous: "dangerous sites and links Sadim warns you about",
     statLists: "lists, updated {date}",
 
-    featuresTitle: "Everything you need, ready from day one",
+    featuresTitle: "What Sadim does for you",
     features: [
       {
         id: "shield",
-        title: "Ads gone. Trackers too.",
-        body: "SShield is part of Sadim, so there is nothing to install. It stops ads, trackers and dangerous sites before they load, and if a site acts up, one switch turns it off there.",
+        title: "No ads, no trackers",
+        body: "SShield is built in, so there is nothing to install. It stops ads, trackers and dangerous sites before they load, and one switch turns it off for a site that breaks.",
         label: "A page whose three ads disappear one after another, above the site panel: the switch SShield on this site is on, with counts of the ads and trackers it blocked.",
       },
       {
         id: "wasl",
-        title: "Help when you ask",
-        body: "Open the sidebar and ask Wasl about the page in front of you. It sees what you attach and nothing else, and your chats are temporary.",
+        title: "An assistant on the side",
+        body: "Open the sidebar and ask Wasl about the page you are reading. It sees only what you attach, and chats are temporary by default.",
         label: "The Wasl panel in the sidebar: an attached page, and a question being typed in the message box.",
       },
       {
-        id: "arabic",
-        title: "Arabic, all the way",
-        body: "Switch to Arabic and the whole window flows right to left: tabs, menus, the sidebar and Settings. Even the installer speaks Arabic.",
-        label: "A Sadim window in Arabic: tabs start on the right, the address bar stays left to right, and the highlight moves through an Arabic menu.",
-      },
-      {
         id: "privacy",
-        title: "Private from the start",
-        body: "Strict tracking protection, HTTPS in every window and cookie banners turned down, all switched on for you. Your history, bookmarks and passwords stay on your device.",
+        title: "Private by default",
+        body: "Strict tracking protection, HTTPS in every window and cookie banners declined for you, all on from the start. Your history, bookmarks and passwords stay on your device.",
         label: "Sadim's privacy settings, switching on one after another.",
       },
       {
         id: "addons",
-        title: "Add-ons you can trust",
-        body: "Bring the tools you already use from the add-ons site. Every add-on must be signed before it installs, and that check stays on.",
+        title: "Your add-ons, checked",
+        body: "Install the extensions you already use. Each one must be signed before it installs, and that check cannot be turned off.",
         label: "Sadim's add-ons page: a search box and three installed add-ons, each switched on in turn.",
+      },
+      {
+        id: "arabic",
+        title: "English or Arabic, both complete",
+        body: "Sadim is fully in English, and fully in Arabic if you switch: then the whole window, Settings and even the installer run right to left.",
+        label: "A Sadim window in Arabic: tabs start on the right, the address bar stays left to right, and the highlight moves through an Arabic menu.",
       },
     ],
     privacyCardTitle: "Privacy and Security",
@@ -285,14 +285,14 @@ export const COPY = {
       ["Password manager", "Fills in the passwords you saved."],
     ],
 
-    moreTitle: "And there's more",
+    moreTitle: "Also in Sadim",
     more: [
-      ["Search with Nour", "Nour is your default search, with suggestions as you type. Prefer another engine? Pick it in Settings."],
+      ["Search with Nour", "Nour is the default search engine, with suggestions as you type. You can switch to another engine in Settings."],
       ["Tabs your way", "Keep tabs on top, or flip them to a sidebar with spaces and folders in one click."],
       ["Tor in a window", "Open a private window that reaches sites through the Tor network."],
       ["Bring your VPN", "Add a WireGuard file or a proxy and choose where it applies: everywhere, one container or one window."],
-      ["Lighter on memory", "Tabs you have not touched in a while rest, and wake up the moment you come back."],
-      ["Always up to date", "Sadim updates itself in the background and shows you what's new after each update."],
+      ["Lighter on memory", "Tabs you have not used in a while go to sleep, and wake the moment you come back."],
+      ["Stays up to date", "Sadim updates itself in the background and shows what changed after each update."],
     ],
 
     newTitle: "What's new in Sadim",
@@ -301,9 +301,9 @@ export const COPY = {
     channelRelease: "Release",
     autoSecurity: "Brings the latest security fixes to the engine ({esr}).",
 
-    downloadTitle: "Try Sadim early",
+    downloadTitle: "Try the beta",
     downloadTitleRelease: "Get Sadim",
-    downloadLead: "The beta starts on Windows.",
+    downloadLead: "Windows comes first. The other systems are listed below.",
     notReleased: "Sadim has no release yet.",
     version: "Version {version}",
     betaVersion: "Beta, version {version}",
@@ -360,24 +360,39 @@ export const COPY = {
   },
 };
 
-// What the pictures of the browser show inside a page: an Arabic article on
-// a made-up site (.example, a name reserved for examples) with two ads, and a
-// short exchange with Wasl about it. It stays Arabic on both pages because
-// Arabic is what the pictures demonstrate; the English page marks it
-// lang="ar" dir="rtl" and describes it in English (shotLabel).
+// What the pictures of the browser show inside a page: an article on a
+// made-up site (.example, a name reserved for examples) with two ads, and a
+// short exchange with Wasl about it, in the page's language. The Arabic
+// feature's picture stays Arabic on both pages, since Arabic is what it shows.
 export const DEMO = {
-  query: "الخط العربي",
-  host: "majalla.example",
-  path: "/khatt-arabi",
-  articleTitle: "الخط العربي: فن الحرف",
-  byline: "مجلة الفنون · 6 دقائق قراءة",
-  paragraphs: [
-    "الخط العربي فن كتابة الحروف العربية وتجويدها، ومن أشهر أنواعه النسخ والثلث والرقعة والديواني والكوفي.",
-    "الثلث من أصعب الخطوط العربية، ويكثر في عناوين الكتب وزخارف المساجد.",
-    "أما الرقعة فخط سريع الكتابة بسيط الحروف، وهو الأكثر استعمالًا في الكتابة اليومية.",
-  ],
-  question: "ما أنواع الخط المذكورة في هذه الصفحة؟",
-  answer: "تذكر الصفحة خمسة أنواع: النسخ والثلث والرقعة والديواني والكوفي. والرقعة أكثرها استعمالًا في الكتابة اليومية، والثلث أصعبها.",
+  ar: {
+    query: "الخط العربي",
+    host: "majalla.example",
+    path: "/khatt-arabi",
+    articleTitle: "الخط العربي: فن الحرف",
+    byline: "مجلة الفنون · 6 دقائق قراءة",
+    paragraphs: [
+      "الخط العربي فن كتابة الحروف العربية وتجويدها، ومن أشهر أنواعه النسخ والثلث والرقعة والديواني والكوفي.",
+      "الثلث من أصعب الخطوط العربية، ويكثر في عناوين الكتب وزخارف المساجد.",
+      "أما الرقعة فخط سريع الكتابة بسيط الحروف، وهو الأكثر استعمالًا في الكتابة اليومية.",
+    ],
+    question: "ما أنواع الخط المذكورة في هذه الصفحة؟",
+    answer: "تذكر الصفحة خمسة أنواع: النسخ والثلث والرقعة والديواني والكوفي. والرقعة أكثرها استعمالًا في الكتابة اليومية، والثلث أصعبها.",
+  },
+  en: {
+    query: "Seeing the Milky Way",
+    host: "skyguide.example",
+    path: "/milky-way",
+    articleTitle: "How to see the Milky Way",
+    byline: "Sky Guide · 5 min read",
+    paragraphs: [
+      "The Milky Way is easiest to see on a moonless night, far from city lights, between spring and early autumn.",
+      "Give your eyes about twenty minutes in the dark, and look for a faint band of light running across the sky.",
+      "A phone on a small stand with an exposure of a few seconds can show more than your eyes do.",
+    ],
+    question: "When is the best time to look?",
+    answer: "On a moonless night between spring and early autumn, away from city lights. The page also says to give your eyes about twenty minutes to adjust.",
+  },
   // How many of each the hero's site panel counts once its ads are blocked.
   counts: { ads: 6, trackers: 4 },
   // The Arabic window in the Arabic feature's picture.

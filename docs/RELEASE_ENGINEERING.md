@@ -309,12 +309,13 @@ From [U] "Rules for Sadim":
 committed): the home page, the update log and one page per release, in Arabic and English, with Sadim's colours and
 faces from `theme/toolkit/themes/shared/sadim/`, no third-party request, and a content security policy that allows
 only the site's own files. The header, the home page's hero and download sections and the footer sit on a dark violet
-stage (`brand/sadim/sadim-tile-private.svg`'s colour); the rest follows the reader's light or dark setting.
+stage that follows the reader's light or dark setting: a pale violet sky with a warm light in light mode, the deep
+violet of `brand/sadim/sadim-tile-private.svg` in dark (2026-12-12).
 
 The home page shows the browser (2026-12-11; lively, 2026-12-12): a window drawn in HTML and CSS
-(`site/lib/pictures.mjs`) that plays once on load: tabs slide in, SShield blocks the ads on an Arabic article and its
+(`site/lib/pictures.mjs`) that plays once on load: tabs slide in, SShield blocks the ads on an article in the page's language and its
 counts tick up, and Wasl writes its answer word by word (`site/assets/motion.js`). Then SShield's figures from its
-signed bundle, one section per feature (SShield, Wasl, Arabic, privacy defaults, add-ons) with a short looping demo
+signed bundle, one section per feature (SShield, Wasl, privacy defaults, add-ons, English and Arabic) with a short looping demo
 each, "What's new" from the update log, the other features, and the download section. Sections fade in as they come
 into view; the stage glows. With `prefers-reduced-motion` nothing moves, and without script every word and number
 is already in the page. This motion is the website's only (owner, 2026-12-12); `docs/DESIGN.md`'s motion rules still

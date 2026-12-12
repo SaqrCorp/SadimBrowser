@@ -21,8 +21,8 @@ import { COPY, DEMO } from "./copy.mjs";
 import { dirOf, esc } from "./html.mjs";
 import { icon } from "./icons.mjs";
 
-// Arabic content inside a picture on either page.
-const ar = (text, cls = "") => `<span${cls ? ` class="${cls}"` : ""} lang="ar" dir="rtl">${esc(text)}</span>`;
+// Page content inside a picture, in the language of the page around it.
+const say = (lang, text, cls = "") => `<span${cls ? ` class="${cls}"` : ""} lang="${lang}" dir="${dirOf(lang)}">${esc(text)}</span>`;
 
 function picture(cls, label, inner) {
   return `<div class="pic ${cls}" role="img" aria-label="${esc(label)}">
@@ -32,8 +32,9 @@ ${inner}
 </div>`;
 }
 
-function address() {
-  return `<bdi class="url-text" dir="ltr"><span class="url-host">${esc(DEMO.host)}</span><span class="url-path">${esc(DEMO.path)}</span></bdi>`;
+function address(lang) {
+  const d = DEMO[lang];
+  return `<bdi class="url-text" dir="ltr"><span class="url-host">${esc(d.host)}</span><span class="url-path">${esc(d.path)}</span></bdi>`;
 }
 
 function tabs(lang, { titles = null } = {}) {
@@ -47,27 +48,28 @@ ${icon("plus", "win-new")}
 </div>`;
   }
   return `<div class="win-tabs">
-<span class="tab is-on">${icon("globe", "fav")}${ar(DEMO.query, "tab-title")}${icon("close", "tab-x")}</span>
-<span class="tab"><span class="fav fav-nour"></span>${ar(DEMO.query, "tab-title")}</span>
+<span class="tab is-on">${icon("globe", "fav")}${say(lang, DEMO[lang].query, "tab-title")}${icon("close", "tab-x")}</span>
+<span class="tab"><span class="fav fav-nour"></span>${say(lang, DEMO[lang].query, "tab-title")}</span>
 <span class="tab"><span class="fav fav-sadim"></span><span class="tab-title">${esc(t.logTitle)}</span></span>
 ${icon("plus", "win-new")}
 <span class="win-caption">${icon("minus")}${icon("square")}${icon("close")}</span>
 </div>`;
 }
 
-function toolbar({ shieldOpen = false } = {}) {
+function toolbar(lang, { shieldOpen = false } = {}) {
   return `<div class="win-bar">
 ${icon("sidebar", "bar-extra")}${icon("back", "flip")}${icon("forward", "flip bar-extra")}${icon("reload", "bar-extra")}
-<span class="url"><span class="url-id${shieldOpen ? " is-open" : ""}">${icon("tracking")}${icon("lock")}</span>${address()}</span>
+<span class="url"><span class="url-id${shieldOpen ? " is-open" : ""}">${icon("tracking")}${icon("lock")}</span>${address(lang)}</span>
 ${icon("puzzle", "bar-extra")}${icon("menu")}
 </div>`;
 }
 
 function waslPanel(lang, { chat = true, typing = false } = {}) {
   const c = COPY[lang].chrome;
+  const d = DEMO[lang];
   const thread = chat
-    ? `<p class="msg msg-user" lang="ar" dir="rtl">${esc(DEMO.question)}</p>
-<p class="msg msg-wasl" lang="ar" dir="rtl" data-type>${esc(DEMO.answer)}</p>`
+    ? `<p class="msg msg-user">${esc(d.question)}</p>
+<p class="msg msg-wasl" data-type>${esc(d.answer)}</p>`
     : `<p class="wasl-empty">${esc(c.emptyBody)}</p>`;
   const composer = typing
     ? `<span class="composer-text"><span class="typed">${esc(c.ask)}</span></span>`
@@ -75,28 +77,27 @@ function waslPanel(lang, { chat = true, typing = false } = {}) {
   return `<div class="wasl">
 <div class="wasl-head"><span class="wasl-mark"></span><span class="wasl-name">${esc(c.wasl)}</span><span class="wasl-temp">${esc(c.temporaryChat)}</span>${icon("close", "wasl-x")}</div>
 <div class="wasl-thread">
-<div class="chip">${icon("file")}<span class="chip-text"><span class="chip-label">${esc(c.attached)}</span>${ar(DEMO.query, "chip-title")}<bdi class="chip-host" dir="ltr">${esc(DEMO.host)}</bdi></span><span class="chip-preview">${icon("eye")}${esc(c.preview)}</span></div>
+<div class="chip">${icon("file")}<span class="chip-text"><span class="chip-label">${esc(c.attached)}</span>${say(lang, d.query, "chip-title")}<bdi class="chip-host" dir="ltr">${esc(d.host)}</bdi></span><span class="chip-preview">${icon("eye")}${esc(c.preview)}</span></div>
 ${thread}
 </div>
 <div class="composer">${icon("paperclip")}${composer}<span class="send">${icon("send")}</span></div>
 </div>`;
 }
 
-// An ad slot on the Arabic page, drawn as boxes, that SShield blocks in the
-// motion; its "Blocked" mark is the browser's, in the reader's language.
+// An ad slot on the page, drawn as boxes, that SShield blocks in the motion.
 function ad(lang, cls) {
   const c = COPY[lang].chrome;
-  return `<div class="ad ${cls}"><span class="ad-label">${esc(COPY.ar.chrome.ad)}</span><span class="ad-art"></span><span class="ad-art ad-art-2"></span><span class="ad-tag" lang="${lang}" dir="${dirOf(lang)}">${icon("shieldCheck")}${esc(c.blocked)}</span></div>`;
+  return `<div class="ad ${cls}"><span class="ad-label">${esc(c.ad)}</span><span class="ad-art"></span><span class="ad-art ad-art-2"></span><span class="ad-tag">${icon("shieldCheck")}${esc(c.blocked)}</span></div>`;
 }
 
-// The article in the hero's window: Arabic, right to left, whatever the
-// language of the window around it. Its ads sit over the page, as sticky
-// ads do, so blocking them moves nothing.
+// The article in the hero's window, in the page's language. Its ads sit over
+// the page, as sticky ads do, so blocking them moves nothing.
 function articlePage(lang) {
-  const paragraphs = DEMO.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("\n");
-  return `<div class="page article" lang="ar" dir="rtl">
-<p class="art-title">${esc(DEMO.articleTitle)}</p>
-<p class="art-byline">${esc(DEMO.byline)}</p>
+  const d = DEMO[lang];
+  const paragraphs = d.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("\n");
+  return `<div class="page article" lang="${lang}" dir="${dirOf(lang)}">
+<p class="art-title">${esc(d.articleTitle)}</p>
+<p class="art-byline">${esc(d.byline)}</p>
 <div class="art-body">
 ${paragraphs}
 </div>
@@ -131,7 +132,7 @@ export function heroPicture(lang) {
     t.shotLabel,
     `<div class="win">
 ${tabs(lang)}
-${toolbar({ shieldOpen: true })}
+${toolbar(lang, { shieldOpen: true })}
 <div class="win-body">
 ${waslPanel(lang)}
 ${articlePage(lang)}
@@ -145,7 +146,7 @@ function arabicWindow() {
   const items = DEMO.arMenu.map((item) => `<li>${esc(item)}</li>`).join("");
   return `<div class="win win-small" lang="ar" dir="rtl">
 ${tabs("ar", { titles: DEMO.arTabs })}
-${toolbar()}
+${toolbar("ar")}
 <div class="win-body"><div class="page page-menu"><ul class="menu loop">${items}</ul></div></div>
 </div>`;
 }

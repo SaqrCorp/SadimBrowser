@@ -11,7 +11,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { rawPublicKey, signPayload, testPrivateKey } from "../../shield/tools/sign.mjs";
 import { buildSite, liveData } from "../build.mjs";
-import { COPY } from "../lib/copy.mjs";
+import { COPY, DEMO } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate } from "../lib/html.mjs";
@@ -329,9 +329,9 @@ test("the home page shows the browser: a window picture and one picture per feat
       assert.match(home, new RegExp(`<article class="feature" id="${feature.id}" data-reveal>`), feature.id);
       assert.ok(home.includes(`role="img" aria-label="${esc(feature.label)}"`), feature.id);
     }
-    // The Wasl exchange and the article are Arabic and marked so on both pages.
-    assert.match(home, /<div class="page article" lang="ar" dir="rtl">/);
-    assert.match(home, /<p class="msg msg-wasl" lang="ar" dir="rtl" data-type>/);
+    // The article and the Wasl exchange are in the page's language.
+    assert.ok(home.includes(`<div class="page article" lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), lang);
+    assert.ok(home.includes(`<p class="msg msg-wasl" data-type>${esc(DEMO[lang].answer)}</p>`), lang);
     // The address stays left to right.
     assert.match(home, /<bdi class="url-text" dir="ltr">/);
     // Icons are the browser's own, inlined, hidden from screen readers.
