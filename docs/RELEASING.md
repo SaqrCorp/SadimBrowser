@@ -29,8 +29,25 @@ adapts and leaves out": rebase procedure, patch-set discipline) and `docs/resear
   use. Set up with `scripts/setup-release.sh` (`docs/SHIELD.md` section 11, item 1), which also makes the update
   signing keys. Reasoning: `docs/SECURITY.md`, H1.
 - [ ] **Windows code signing.** Installers are unsigned, so Windows SmartScreen warns. Free route for an MPL-2.0
-  project: SignPath Foundation (`docs/ARCHITECTURE.md` section 13), an application the owner submits once there is a
-  release.
+  project: SignPath Foundation (`docs/ARCHITECTURE.md` section 13, terms at https://signpath.org/terms). Done in the
+  repository: the "Code signing policy" section of `README.md` (roles, manual approval, CI-only builds) and
+  `docs/PRIVACY.md`. The owner's steps, in order:
+  1. Publish the first beta (`v153.9.0.1b1`): SignPath signs only projects already released in the form to be signed.
+  2. Turn on two-factor authentication for every member of the SaqrCorp organization (Settings, Authentication
+     security, require it).
+  3. Apply at https://signpath.org/apply as Saqr Tech, naming this repository, the download page
+     (`https://sadimbrowser.sqr.workers.dev/en/#download`) and `docs/PRIVACY.md`.
+  4. When granted: add the line "Free code signing provided by SignPath.io, certificate by SignPath Foundation" to the
+     README section and to the site's download section in both languages, store the SignPath token as a secret of the
+     `release` environment, and add SignPath's `submit-signing-request` action to `release.yml` after the build,
+     before the MARs are made, so the installers and `sadim.exe` inside the MAR are signed.
+
+  Risks SignPath may raise: its terms allow a modified upstream build only when the project is visibly a fork, and
+  this repository applies patches to Mozilla's source tarball instead of being a GitHub fork of Firefox; the built-in
+  Wasl add-on (Apache-2.0) talks to the proprietary Wasl service; SignPath also asks that the privacy policy be shown
+  at install, which the first-run screens (`settings/firstrun.json`) do not do yet. Signing does not end SmartScreen's
+  warning at once: reputation builds as signed downloads grow. The paid alternative is Microsoft's Trusted Signing,
+  about 10 USD a month.
 
 ## Owner steps
 
