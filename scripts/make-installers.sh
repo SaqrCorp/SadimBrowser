@@ -32,6 +32,7 @@ base="$(basename "$zip" .zip)"
 version="${base#sadim-}"
 version="${version%%.en-US.win64}"
 sfx="other-licenses/7zstub/firefox/7zSD.Win32.sfx"
+scripts="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -45,8 +46,12 @@ installer() {
   local locale="$1" title="$2" package="$3"
   local exe="$out/sadim-$version.$locale.win64.installer.exe"
   tag "$title" "$locale"
+  # Sadim's self-extractor: Sadim's icon, file details and words in place of
+  # Firefox's (scripts/sadim-sfx.py; docs/RELEASE_ENGINEERING.md section 7).
+  python3 "$scripts/sadim-sfx.py" "$src/$sfx" "$src/browser/branding/sadim/firefox.ico" "$locale" \
+    "$work/$locale.sfx"
   (cd "$src" && ./mach repackage installer -o "$exe" --package-name sadim --package "$package" \
-    --tag "$work/$locale.tag" --setupexe "$inst/instgen-$locale/setup.exe" --sfx-stub "$sfx" --use-upx) >&2
+    --tag "$work/$locale.tag" --setupexe "$inst/instgen-$locale/setup.exe" --sfx-stub "$work/$locale.sfx" --use-upx) >&2
   echo "$(basename "$exe") $(stat -c %s "$exe")"
 }
 

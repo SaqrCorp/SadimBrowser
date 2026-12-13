@@ -1,0 +1,17 @@
+--- a/layout/base/nsCSSFrameConstructor.cpp
++++ b/layout/base/nsCSSFrameConstructor.cpp
+@@ -1577,8 +1577,13 @@
+ 
+     case Type::MozLabelContent: {
+       nsAutoString accesskey;
++      // Sadim: no underline under a letter in a right-to-left interface. A
++      // line under one Arabic letter cuts through the joined word and reads as
++      // a mark of its own; the key still works (docs/design/REDESIGN.md,
++      // round 3).
+       if (!aOriginatingElement.GetAttr(nsGkAtoms::accesskey, accesskey) ||
+-          accesskey.IsEmpty() || !LookAndFeel::GetMenuAccessKey()) {
++          accesskey.IsEmpty() || !LookAndFeel::GetMenuAccessKey() ||
++          intl::LocaleService::GetInstance()->IsAppLocaleRTL()) {
+         // Easy path: just return a regular value attribute content.
+         nsCOMPtr<nsIContent> content;
+         NS_NewAttributeContent(mDocument->NodeInfoManager(), kNameSpaceID_None,

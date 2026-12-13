@@ -83,8 +83,12 @@ var gSadimShieldPanel = {
       MozXULElement.parseXULToFragment(`
         <toolbarseparator id="sadim-shield-separator"/>
         <vbox id="sadim-shield-section" role="group" aria-labelledby="sadim-shield-header">
-          <label id="sadim-shield-header" class="trustpanel-header" role="heading" aria-level="2"
-                 data-l10n-id="sadim-shield-header"/>
+          <hbox id="sadim-shield-heading" align="center">
+            <image id="sadim-shield-mark" role="presentation"
+                   src="chrome://browser/content/sadimshield/sshield-icon.svg"/>
+            <label id="sadim-shield-header" class="trustpanel-header" role="heading" aria-level="2"
+                   data-l10n-id="sadim-shield-header"/>
+          </hbox>
           <html:moz-toggle id="sadim-shield-site" data-l10n-id="sadim-shield-site-on"
                            data-l10n-attrs="label, description"/>
           <html:p id="sadim-shield-note" class="sadim-shield-note"/>
@@ -283,7 +287,7 @@ var gSadimShieldPanel = {
       this.update();
     } else if (id == "sadim-shield-settings") {
       this._hidePanel();
-      openPreferences("privacy-sadimShield");
+      openPreferences("sadimShield");
     }
   },
 };

@@ -11,7 +11,7 @@
 # (scripts/fetch-l10n.sh), then dry-runs every patch, the theme/ and l10n/
 # overlays and scripts/apply.sh on it (scripts/rebase-check.py). Nothing is
 # built. The procedure around it is in docs/RELEASING.md; the method follows
-# docs/research/firefox-forks.md, "Rebase procedure".
+# SadimBrowser-internal/docs/research/firefox-forks.md, "Rebase procedure".
 #
 # Usage: scripts/rebase.sh [--report FILE] [--source DIR] <esr-version>
 #   esr-version  153.10.0esr or 153.10.0

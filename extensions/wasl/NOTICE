@@ -31,11 +31,6 @@ Saqr Icons
   License: CC BY 4.0, with Lucide's ISC and Feather's MIT notices
            (extension/icons/LICENSE-CC-BY-4.0, LICENSE-LUCIDE, NOTICE)
 
-IBM Plex Sans Arabic
-  Files:   extension/fonts/ (copied in by scripts/apply.sh from
-           theme/toolkit/themes/shared/sadim/fonts/)
-  License: SIL Open Font License 1.1 (IBMPlexSansArabic-OFL.txt)
-
 Trademarks
 ----------
 

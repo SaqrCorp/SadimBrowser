@@ -4,15 +4,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Download the bundle SShield's server serves now, in the folder layout
-// shield/tools/build.mjs reads for --previous (docs/SHIELD.md section 6.1), so
+// tools/build.mjs reads for --previous (docs/SHIELD.md section 6.1), so
 // the next bundle's change counts and drop guard compare against it. Also
 // keeps the served emergency.json as it is when it is signed by a pinned key,
 // not expired and carries rules, so the next deploy does not withdraw them.
 // Node only; no packages.
 //
-//   node shield/tools/previous.mjs <dir> [server]
+//   node tools/previous.mjs <dir> [server]
 //
-// <server> is sadim.shield.server of settings/prefs.js by default. Nothing is
+// <server> is the "server" of server.json by default. Nothing is
 // written when the server has no bundle yet (the first publish). A manifest
 // that is not signed by a pinned key, or a file that does not match its hash,
 // is an error: the next bundle must not build on it.
@@ -26,8 +26,7 @@ import {
   parseEmergency,
   parseManifest,
   verifyEnvelope,
-} from "../../components/sadimshield/SadimShieldRules.sys.mjs";
-import { prefValue } from "../../scripts/check-protection.mjs";
+} from "../lib/rules.mjs";
 
 async function get(server, path, fetchImpl, maxBytes) {
   const url = new URL(path, server).href;
@@ -107,7 +106,7 @@ export async function fetchPrevious({ server, dir, keys = PINNED_KEYS, fetchImpl
   return manifest;
 }
 
-async function main([dir, server = prefValue(readFileSync("settings/prefs.js", "utf8"), "sadim.shield.server")]) {
+async function main([dir, server = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8")).server]) {
   if (!dir || !server) {
     throw new Error("previous.mjs <dir> [server]");
   }

@@ -2,9 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The visit as the Cloudflare Worker runs it (docs/SHIELD-DETECTION.md section
+// The visit as the Cloudflare Worker runs it (docs/DETECTION.md section
 // 10.4). The Worker hands Browser Run's /script one script that holds this
-// file and the files it imports (shield/crawler-worker/build/bundle.mjs joins them),
+// file and the files it imports (crawler-worker/build/bundle.mjs joins them),
 // so the whole analysis happens inside the browser's own runtime: the capture
 // is built, the signals and the verdict run, and only a small result comes
 // back. The Worker's 10 ms of CPU per run goes to the database, not to pages.
@@ -250,7 +250,7 @@ export function compactResult(verdict) {
  *
  * @param {object} browser A Playwright browser.
  * @param {{host: string, url: string, source?: string, meta?: object}[]} targets
- * @param {{brands: {brands: object[]}, allowlist: object, miners: object}} data The files of shield/crawler/data.
+ * @param {{brands: {brands: object[]}, allowlist: object, miners: object}} data The files of crawler/data.
  * @param {{deadlineAt?: number, concurrency?: number, fixtures?: Function}} [options] No visit starts after `deadlineAt` (a time in ms).
  * @returns {Promise<{host: string, url: string, finalUrl?: string, ms?: number, skipped?: boolean, error?: string, result?: object}[]>}
  */

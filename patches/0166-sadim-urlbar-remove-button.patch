@@ -1,0 +1,49 @@
+--- a/browser/components/urlbar/content/UrlbarView.mjs
++++ b/browser/components/urlbar/content/UrlbarView.mjs
+@@ -1788,6 +1788,11 @@
+       return true;
+     }
+ 
++    // Sadim: the remove button comes and goes with the row (patches/README.md, 0166).
++    if (this.#sadimRemovable(newResult) != item._buttons.has("sadim-remove")) {
++      return true;
++    }
++
+     if (
+       oldResult.payload.buttons?.length != newResult.payload.buttons?.length ||
+       !lazy.ObjectUtils.deepEqual(
+@@ -1856,6 +1861,34 @@
+             },
+       });
+     }
++
++    // Sadim: a visible remove button at the row's inline end on a past search
++    // or a visited page. It runs the result menu's own dismiss command, so the
++    // provider removes the entry and the row goes without closing the list
++    // (patches/README.md, 0166).
++    if (this.#sadimRemovable(result)) {
++      this.#addRowButton(item, {
++        name: "sadim-remove",
++        command: RESULT_MENU_COMMANDS.DISMISS,
++        l10n: {
++          id:
++            result.type == lazy.UrlbarUtils.RESULT_TYPE.SEARCH
++              ? "sadim-urlbar-remove-search"
++              : "sadim-urlbar-remove-page",
++        },
++      });
++    }
++  }
++
++  // Sadim: rows from history that Firefox can remove from it (form history and
++  // Places set isBlockable on them). Never bookmarks, open tabs, suggestions,
++  // actions or the first row.
++  #sadimRemovable(result) {
++    return (
++      result.source == lazy.UrlbarUtils.RESULT_SOURCE.HISTORY &&
++      !!result.payload.isBlockable &&
++      !result.heuristic
++    );
+   }
+ 
+   #addRowButton(

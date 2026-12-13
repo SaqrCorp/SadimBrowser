@@ -16,7 +16,7 @@ frames in Sadim's own code, and writes crashes/YYYY-MM-DD.json:
 A module Sadim has no symbols for is a system or third-party library. Its
 name says what else is installed on the user's machine, so it shows as
 "<other module>" unless SHOW_MODULE_AT or more reports share that row
-[CONFIRM] (docs/research/release-engineering/crash-reports.md, Public record).
+[CONFIRM] (SadimBrowser-internal/docs/research/release-engineering/crash-reports.md, Public record).
 
 Usage:
   crash-summary.py summarise --input counts.json --symbols DIR --output FILE

@@ -8,14 +8,19 @@
 //
 // In every Sadim process: the "New private window with Tor" command (menus and
 // Alt+Shift+N, added by patches/0061), the Onion-Location button and the
-// Settings group. In the Tor window's process only: tor itself, the Tor
-// toolbar badge, and holding page loads until tor is ready.
+// Settings group. In a normal window, an onion address opens about:sadim-tor
+// with the one button that opens it in a Tor window. In the Tor window's
+// process only: tor itself, the Tor indicator before the address bar and its
+// panel (the site's circuit, New circuit for this site, New identity), and
+// holding page loads until tor is ready. A site's onion address opens only
+// when the user presses ".onion available" (docs/research/tor-window.md 7).
 
 import { TorWindow } from "resource:///modules/sadimtor/TorWindow.sys.mjs";
 import { onionLocation, isOnionHost } from "resource:///modules/sadimtor/TorConfig.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  TorIndicator: "resource:///modules/sadimtor/TorIndicator.sys.mjs",
   TorPaths: "resource:///modules/sadimtor/TorPaths.sys.mjs",
   TorPreferences: "resource:///modules/sadimtor/TorPreferences.sys.mjs",
   TorProcess: "resource:///modules/sadimtor/TorProcess.sys.mjs",
@@ -65,7 +70,7 @@ export const TorStartup = {
         break;
       case "sadim-tor-status":
         for (let win of Services.wm.getEnumerator("navigator:browser")) {
-          this._updateBadge(win);
+          lazy.TorIndicator.update(win);
         }
         break;
       case "quit-application":
@@ -100,14 +105,18 @@ export const TorStartup = {
         }
         if (browser == win.gBrowser.selectedBrowser) {
           this._updateOnionButton(win);
-          this._updateBadge(win);
+          if (TorWindow.isTorInstance) {
+            lazy.TorIndicator.update(win);
+          }
         }
       },
     };
     win.gBrowser.addTabsProgressListener(listener);
     win.gBrowser.tabContainer.addEventListener("TabSelect", () => {
       this._updateOnionButton(win);
-      this._updateBadge(win);
+      if (TorWindow.isTorInstance) {
+        lazy.TorIndicator.update(win);
+      }
     });
 
     if (TorWindow.isTorInstance) {
@@ -116,7 +125,7 @@ export const TorStartup = {
         "chrome://browser/content/sadimtor/tor-window.css",
         win.windowUtils.AUTHOR_SHEET
       );
-      this._addBadge(win);
+      lazy.TorIndicator.add(win);
     }
   },
 
@@ -165,25 +174,13 @@ export const TorStartup = {
     }
   },
 
+  // The tab shows about:sadim-tor with the address and one button, in place
+  // of a DNS error or a bar over the last page. The address is only shown
+  // and handed to TorWindow.open, which accepts http and https.
   _offerTorWindow(win, browser, url) {
-    let box = win.gBrowser.getNotificationBox(browser);
-    let id = "sadim-tor-onion-blocked";
-    box.getNotificationWithValue(id)?.close();
-    box.appendNotification(
-      id,
-      {
-        label: { "l10n-id": "sadim-tor-onion-blocked" },
-        image: ICONS + "onion.svg",
-        priority: box.PRIORITY_INFO_HIGH,
-      },
-      [
-        {
-          "l10n-id": "sadim-tor-onion-open",
-          callback: () => {
-            TorWindow.open(url).catch(e => console.error("Sadim Tor:", e));
-          },
-        },
-      ]
+    browser.loadURI(
+      Services.io.newURI("about:sadim-tor?onion=" + encodeURIComponent(url)),
+      { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }
     );
   },
 
@@ -248,8 +245,11 @@ export const TorStartup = {
         return;
       }
       if (TorWindow.isTorInstance) {
-        win.gBrowser.selectedBrowser.loadURI(Services.io.newURI(entry.onion), {
-          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+        let browser = win.gBrowser.selectedBrowser;
+        browser.loadURI(Services.io.newURI(entry.onion), {
+          triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal(
+            browser.browsingContext.originAttributes
+          ),
         });
       } else {
         TorWindow.open(entry.onion).catch(e => console.error("Sadim Tor:", e));
@@ -270,46 +270,6 @@ export const TorStartup = {
     }
     let entry = onionFor.get(win.gBrowser.selectedBrowser);
     button.hidden = !entry;
-  },
-
-  // The Tor window's toolbar badge, before the address bar. It opens the
-  // connection page and turns into "Onion site" on onion addresses.
-  _addBadge(win) {
-    let doc = win.document;
-    let navBar = doc.getElementById("nav-bar");
-    let target = doc.getElementById("nav-bar-customization-target");
-    if (!navBar || !target || doc.getElementById("sadim-tor-badge")) {
-      return;
-    }
-    let badge = doc.createXULElement("toolbarbutton");
-    badge.id = "sadim-tor-badge";
-    badge.className = "toolbarbutton-1";
-    badge.setAttribute("image", ICONS + "tor-window.svg");
-    badge.setAttribute("showlabel", "true");
-    badge.addEventListener("command", () => {
-      win.openTrustedLinkIn("about:sadim-tor", "tab");
-    });
-    navBar.insertBefore(badge, target);
-    this._updateBadge(win);
-  },
-
-  _updateBadge(win) {
-    let badge = win.document.getElementById("sadim-tor-badge");
-    if (!badge) {
-      return;
-    }
-    let host = "";
-    try {
-      host = win.gBrowser.currentURI.host;
-    } catch (e) {}
-    let onion = isOnionHost(host);
-    badge.setAttribute("image", ICONS + (onion ? "onion.svg" : "tor-window.svg"));
-    badge.setAttribute("state", lazy.TorProcess.status.state);
-    badge.toggleAttribute("onion", onion);
-    win.document.l10n.setAttributes(
-      badge,
-      onion ? "sadim-tor-indicator-onion" : "sadim-tor-indicator"
-    );
   },
 };
 

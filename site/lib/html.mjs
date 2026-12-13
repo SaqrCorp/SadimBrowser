@@ -27,6 +27,10 @@ const LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-GB" };
 
 export const formatNumber = (lang, n) => new Intl.NumberFormat(LOCALES[lang]).format(n);
 
+// A version as the site shows it: Sadim's own number, never the "esr" the
+// build's display version ends in (owner, 2026-12-13).
+export const showVersion = (version) => String(version).replace(/esr$/i, "");
+
 // "2026-12-12" to "12 December 2026" or "12 ديسمبر 2026".
 export function formatDate(lang, iso) {
   const date = new Date(`${iso}T00:00:00Z`);

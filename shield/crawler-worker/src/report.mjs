@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // POST /report: a person tells SShield that a site is dangerous, or that its
-// warning is a mistake, with no GitHub account (docs/SHIELD-DETECTION.md
+// warning is a mistake, with no GitHub account (docs/DETECTION.md
 // decision 7 and section 10.4).
 //
 //   - The form (or a JSON body) names the host only. A full address, a path, a query, a port or

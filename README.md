@@ -72,6 +72,19 @@ What each step does: [docs/ENGINEERING.md](docs/ENGINEERING.md). How it fits tog
 | `scripts/`, `mozconfigs/`, `packaging/` | Build scripts and settings |
 | `tests/`, `docs/` | Tests and documentation |
 
+## Code signing policy
+
+Windows signing is to come from [SignPath Foundation](https://signpath.org), which signs open-source projects at no
+cost, once it accepts Sadim. Until then, installers are unsigned. Once it is, every Windows file is signed under these rules:
+
+- Every signed file is built by GitHub Actions from this repository's `main` branch
+  ([`release.yml`](.github/workflows/release.yml)); nothing built elsewhere is signed.
+- Each release is approved by hand before it is signed.
+- Roles: committers and reviewers are the [maintainers](.github/GOVERNANCE.md#maintainers); approvers are the
+  maintainers listed there with release rights ([@iiGreenFOXYT](https://github.com/iiGreenFOXYT)). Every member
+  uses two-factor authentication.
+- Privacy: [docs/PRIVACY.md](docs/PRIVACY.md) lists everything Sadim sends and how to turn it off.
+
 ## Contributing
 
 Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before opening a pull request. Report security problems privately
@@ -114,6 +127,17 @@ not licensed under the MPL.
 
 يحتاج البناء إلى لينكس وقرابة 40 جيجابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه، وشرح كل خطوة في
 [docs/ENGINEERING.md](docs/ENGINEERING.md).
+
+### سياسة توقيع الشيفرة
+
+سيأتي توقيع ملفات ويندوز من [SignPath Foundation](https://signpath.org)، وهي توقّع المشاريع مفتوحة المصدر بلا مقابل،
+حين تقبل سديم. وحتى ذلك الحين تبقى المثبّتات غير موقّعة. وبعد قبوله يُوقَّع كل ملف لويندوز بهذه القواعد:
+
+- يُبنى كل ملف موقَّع في GitHub Actions من فرع `main` في هذا المستودع ([`release.yml`](.github/workflows/release.yml))، ولا يُوقَّع ما بُني في مكان آخر.
+- يُوافَق على كل إصدار يدويًا قبل توقيعه.
+- الأدوار: المساهمون والمراجعون هم [المشرفون](.github/GOVERNANCE.md#maintainers)، والموافقون هم المشرفون المخوّلون بالإصدار
+  ([@iiGreenFOXYT](https://github.com/iiGreenFOXYT)). ويستخدم كل عضو التحقق بخطوتين.
+- الخصوصية: [docs/PRIVACY.md](docs/PRIVACY.md#سياسة-الخصوصية-في-سديم) يذكر كل ما يرسله سديم وكيف توقفه.
 
 ### المساهمة
 

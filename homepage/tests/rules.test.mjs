@@ -24,6 +24,9 @@ import {
   hereURL,
   isValidFirefoxSetting,
   isValidSetting,
+  cleanName,
+  isName,
+  NAME_MAX,
   layoutOf,
   over,
   parseHere,
@@ -39,11 +42,14 @@ import {
 
 const defaults = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.default]));
 
-test("defaults are the same everywhere: the plain page, the clock and the weather on, nothing else", () => {
+test("defaults are the same everywhere: the plain page, the day, the weather and protection on, nothing else", () => {
   assert.equal(defaults.background, "plain");
   assert.equal(defaults.clock, true);
   assert.equal(defaults.weather, true);
-  for (const name of ["stats", "news", "hijri", "prayer", "ramadan"]) {
+  // The two protection blocks at the top are on (round 3); the greeting has no name until one is typed
+  assert.equal(defaults.stats, true);
+  assert.equal(defaults.name, "");
+  for (const name of ["news", "hijri", "prayer", "ramadan"]) {
     assert.equal(defaults[name], false, name);
   }
   assert.equal(defaults.digits, false);
@@ -310,4 +316,18 @@ test("the engine menu's keys move as a native menu's, in both directions", () =>
   assert.equal(menuMove("ArrowRight", 2, 5, names), -1);
   assert.equal(menuMove("Enter", 2, 5, names), -1);
   assert.equal(menuMove("ArrowDown", -1, 0, []), -1);
+});
+
+test("the greeting's name: letters in any script, no controls or bidi marks, at most 32 characters", () => {
+  for (const ok of ["", "Ahmed", "أحمد", "Anne-Marie", "O'Neil", "D. Smith", "李"]) {
+    assert.ok(isName(ok), ok);
+    assert.ok(isValidSetting("name", ok), ok);
+  }
+  for (const bad of [" Ahmed", "Ahmed ", "a\u202Eb", "<b>", "x".repeat(NAME_MAX + 1), 7, null]) {
+    assert.ok(!isName(bad), String(bad));
+  }
+  assert.equal(cleanName("  Ahmed \u202E  Ali\n"), "Ahmed Ali");
+  assert.equal(cleanName("<script>"), "script");
+  assert.equal([...cleanName("ب".repeat(50))].length, NAME_MAX);
+  assert.equal(cleanName(undefined), "");
 });

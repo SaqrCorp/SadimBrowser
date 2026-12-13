@@ -164,7 +164,10 @@ def check_l10n(src, report, scratch, base=REPO / "l10n"):
     l10n_root = src / "l10n-base"
 
     def ids_of(path):
-        return tool.entries(path.read_text(encoding="utf-8").splitlines()) if path.is_file() else {}
+        if not path.is_file():
+            return {}
+        read = tool.properties if path.suffix == ".properties" else tool.entries
+        return read(path.read_text(encoding="utf-8").splitlines())
 
     def english(rel):
         """The en-US original after Sadim's patches: the scratch copy when a patch touched it."""
@@ -183,7 +186,7 @@ def check_l10n(src, report, scratch, base=REPO / "l10n"):
                        f"run scripts/fetch-l10n.sh <source> {locale}")
             continue
         own = 0
-        for overlay in sorted(locale_dir.rglob("*.ftl")):
+        for overlay in sorted(p for p in locale_dir.rglob("*") if p.suffix in (".ftl", ".properties")):
             rel = overlay.relative_to(locale_dir)
             if "sadim" in rel.parts:
                 own += 1  # Sadim's own file, copied whole (scripts/apply-l10n.py)
@@ -197,9 +200,10 @@ def check_l10n(src, report, scratch, base=REPO / "l10n"):
                 problems.append(f"{rel}: no original at {target.relative_to(src)}")
                 continue
             have = {ident for o in originals for ident in ids_of(o)}
-            for ident in tool.entries(overlay.read_text(encoding="utf-8").splitlines()):
+            for ident in ids_of(overlay):
                 ids += 1
-                if ident not in have:
+                # SADIM_ keys are Sadim's own installer strings (scripts/apply-l10n.py)
+                if ident not in have and not ident.startswith("SADIM_"):
                     problems.append(f"{rel}: '{ident}' is no longer in {' or '.join(shown(o) for o in originals)}")
         if problems:
             report.add(f"`l10n/{locale}/`", "fail", f"{plural(len(problems), 'original')} gone",
@@ -210,7 +214,7 @@ def check_l10n(src, report, scratch, base=REPO / "l10n"):
             report.add(f"`l10n/{locale}/`", "pass", f"{ids} messages, each still in Firefox{mine}")
         if locale == "ar":
             unknown = set()
-            for path in sorted((l10n_root / locale).rglob("*.ftl")):
+            for path in sorted(p for pattern in tool.TAB_FILES for p in (l10n_root / locale).rglob(pattern)):
                 for word in tool.TAB_WORD.findall(path.read_text(encoding="utf-8")):
                     if tool.tab_word(word) is None:
                         unknown.add(word)
@@ -251,6 +255,9 @@ def check_prefs(src, report, prefs=REPO / "settings/prefs.js", own=None):
     for name_re, template in BUILT_NAMES.items():
         if template in firefox:
             firefox |= {n for n in names if re.fullmatch(name_re, n)}
+    # A system colour pref ("ui.accentcolor") has a dark-scheme twin with ".dark"
+    # appended, which nsXPLookAndFeel GetColorFromPref builds at run time.
+    firefox |= {n for n in names if n.startswith("ui.") and n.endswith(".dark") and n[: -len(".dark")] in firefox}
     rest = [n for n in names if n not in firefox]
     sadim = grep_names(rest, own if own is not None else [REPO / d for d in OWN_CODE])
     missing = [n for n in rest if n not in sadim]

@@ -1,0 +1,501 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The browser's own surfaces outside the toolbar, the tabs and Firefox's pages, in Sadim's shapes (owner,
+ * 2026-12-12; docs/design/REDESIGN.md, round 4): notification bars, prompts on the address bar, the find bar, the
+ * extensions panel with nothing in it, the screenshots buttons, window dialogs, Page Info, the Library's lists,
+ * picture-in-picture and the notification window.
+ *
+ * Loaded as chrome://global/skin/sadim/surfaces.css by tokens-platform.css (patches/0186-sadim-surfaces.patch), so it
+ * reaches every window that loads global.css: the main window, dialogs, Page Info, the Library, the notification
+ * window, the picture-in-picture player and the shadow trees that link global.css (the screenshots buttons). Firefox's
+ * pages load tokens-brand.css instead and take content.css.
+ *
+ * The rules follow Wasl's design language: surfaces are told apart by tone, not lines; buttons are pills, the primary
+ * one in steel (owner, 2026-12-13); radii are 8, 12, 24 and 28 px; no gradient, glow or coloured side stripe. Colours are tokens.css's
+ * (violet #6c4f98 and steel #3a5a7a, neutral greys), never a Saqr Tech colour. Each rule sits behind the same guard
+ * as tokens.css, so a user theme (lwtheme) and high contrast keep Firefox's own look; layouts use logical properties.
+ */
+
+/*
+ * Arabic text that wraps. IBM Plex Sans Arabic is scaled to 130% with its ascent and descent cut to Sora's
+ * (tokens.css), so at Firefox's line-height: normal two wrapped Arabic lines touch or overlap: the letters reach past
+ * the line box. Wrapped text gets 1.6, the height Sadim's pages already use (content.css). Single-line text (labels,
+ * a description with a value or that crops) keeps its height, so rows do not grow. This is outside the colour guard:
+ * the face is the same in every theme and contrast mode, and so is the overlap.
+ */
+:root:is(:-moz-locale-dir(rtl), :lang(ar)) {
+  :where(description, p):not([value], [crop]),
+  .popup-notification-description,
+  #infoTitle,
+  #infoBody,
+  .alertText,
+  notification-message,
+  moz-message-bar {
+    line-height: 1.6;
+  }
+}
+/* The screenshots buttons' two-line labels, in their shadow tree, where :root is out of reach */
+:host(screenshots-buttons:dir(rtl)) :is(#visible-page, #full-page) {
+  line-height: 1.6;
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  /*
+   * Primary buttons are steel (owner, 2026-12-13): the mark's steel #3a5a7a with white words on light (7.18:1), the
+   * steel mixed 40% into white with the page's dark words on dark (6.45:1); hover and press step 14% and 26% away from
+   * the page. The steel is set on every window this file reaches and made the primary on the surfaces this file
+   * draws: dialogs in their own window (sadim/dialog.css takes it through the <dialog> host) and inside a tab, the
+   * prompts on the address bar, the notification bars, the extensions panel's "Discover extensions" and the
+   * screenshots buttons. The screenshots host sets the
+   * steel itself, as its other rules here do, so a user theme does not leave its primary button without a colour.
+   */
+  :root:not([lwtheme]),
+  :host(screenshots-buttons) {
+    --sadim-steel: light-dark(#3a5a7a, #899caf);
+    --sadim-steel-hover: light-dark(#324d69, #9aaaba);
+    --sadim-steel-active: light-dark(#2b435a, #a8b6c4);
+    --sadim-on-steel: light-dark(#ffffff, #14151b);
+  }
+  :root:not([lwtheme]):is([subdialog], #commonDialogWindow),
+  :root:not([lwtheme]) :is(popupnotification, notification-message, #unified-extensions-discover-extensions),
+  :host(screenshots-buttons) {
+    --button-background-color-primary: var(--sadim-steel);
+    --button-background-color-primary-hover: var(--sadim-steel-hover);
+    --button-background-color-primary-active: var(--sadim-steel-active);
+    --button-text-color-primary: var(--sadim-on-steel);
+    --button-text-color-primary-hover: var(--sadim-on-steel);
+    --button-text-color-primary-active: var(--sadim-on-steel);
+  }
+
+  /*
+   * Notification bars over the page and over the whole window. Firefox draws a 2 px stripe in a violet, pink and
+   * orange gradient down the start edge, a shadow, a line and a blue or yellow icon. Sadim's bar is the raised tone
+   * on the deck, with no stripe, shadow or line, a 12 px radius, the muted icon (red only when critical) and the
+   * page's 8 px inset. Rules on the host from this side outrank infobar.css's :host rules.
+   */
+  :root:not([lwtheme]) notification-message:is(.infobar, [message-bar-type="infobar"]) {
+    --info-bar-background-color: var(--sadim-raised);
+    --info-bar-text-color: var(--sadim-text);
+    --message-bar-border-color: transparent;
+    --message-bar-border-radius: 12px;
+    --message-bar-icon-color: var(--sadim-text-muted);
+    box-shadow: none;
+    margin: 0 8px 8px;
+
+    &:first-of-type {
+      margin-block-start: 8px;
+    }
+
+    &[type="critical"] {
+      --message-bar-icon-color: var(--sadim-danger);
+    }
+
+    &::before {
+      display: none;
+    }
+  }
+
+  /*
+   * Prompts on the address bar (location, camera, add-ons). Firefox gives them the system's caption font, which
+   * replaces Sadim's face and size; the checkbox's words are faded with opacity, which also fades the box. Here the
+   * words are the muted text colour and the box stays whole.
+   */
+  :root:not([lwtheme]) popupnotification {
+    font-family: var(--sadim-font);
+    font-size: var(--sadim-text-ui);
+  }
+  :root:not([lwtheme]) .popup-notification-checkbox > .checkbox-label-box > .checkbox-label {
+    opacity: 1;
+    color: var(--sadim-text-muted);
+  }
+
+  /*
+   * The find bar: on the deck with no line above it; the field a pill in the frame's tone with no line, as the
+   * address field is; focused, it rises to the page's tone with a 1 px steel line. Not found is a red tint and the
+   * match flash a violet one, never Firefox's yellow. Round buttons.
+   */
+  :root:not([lwtheme]) findbar {
+    border-block-start: none;
+    background-color: var(--sadim-deck);
+    color: var(--sadim-text);
+  }
+  :root:not([lwtheme]) .findbar-textbox {
+    background-color: var(--sadim-frame);
+    color: var(--sadim-text);
+    border-color: transparent;
+    border-radius: 999px;
+    padding-inline: 12px;
+
+    &:focus {
+      background-color: var(--sadim-page);
+      border-color: var(--sadim-focus);
+      outline: none;
+      box-shadow: none;
+    }
+
+    &[status="notfound"] {
+      background-color: color-mix(in srgb, var(--sadim-danger) 16%, var(--sadim-page));
+    }
+
+    &[flash="true"] {
+      background-color: color-mix(in srgb, var(--sadim-accent) 20%, var(--sadim-page));
+    }
+  }
+  :root:not([lwtheme]) :is(.findbar-find-previous, .findbar-find-next, .close-icon.findbar-closebutton) {
+    border-radius: 999px;
+
+    &:not([disabled]):hover {
+      background-color: var(--sadim-hover);
+    }
+
+    &:not([disabled]):hover:active {
+      background-color: var(--sadim-active);
+    }
+  }
+
+  /*
+   * The extensions panel with no extension: Saqr Icons' puzzle (scripts/sync-icons.mjs) in the muted colour at
+   * 32 px, where Firefox shows a coloured picture.
+   */
+  :root:not([lwtheme]) #unified-extensions-empty-state > img {
+    width: 32px;
+    height: 32px;
+    margin-block: 16px 4px;
+    -moz-context-properties: fill;
+    fill: var(--sadim-text-muted);
+  }
+
+  /* The private window's mark: Saqr Icons' mask in the toolbar's text colour, where Firefox has a purple badge */
+  :root:not([lwtheme]) .private-browsing-indicator-icon {
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  /*
+   * The two screenshots buttons. This sheet is linked inside their shadow tree (through global.css), so the rules
+   * name the host. The pill radius would turn the two tall buttons into circles: they take 12 px inside the 24 px
+   * card (12 px inner radius plus the 12 px padding), and the icons are 32 px, not Firefox's 46 px.
+   */
+  :host(screenshots-buttons) {
+    border-radius: 24px;
+  }
+  :host(screenshots-buttons) :is(#visible-page, #full-page) {
+    border-radius: 12px;
+    background-size: 32px 32px;
+    background-position: center 12px;
+    padding-block-start: 52px;
+  }
+
+  /*
+   * Window dialogs (a confirmation that opens as its own window, not inside the tab): the page's raised tone where
+   * Firefox has the system's dialog grey, and Saqr Icons in place of the system's stock icons. The buttons live in
+   * the dialog's shadow tree and take sadim/dialog.css (patches/0186-sadim-surfaces.patch).
+   */
+  :root:not([lwtheme]):not([subdialog])#commonDialogWindow {
+    background-color: var(--sadim-raised);
+    color: var(--sadim-text);
+
+    #iconContainer {
+      width: 40px;
+      height: auto;
+    }
+
+    #infoIcon {
+      width: 24px;
+      height: 24px;
+      margin: 0;
+      -moz-context-properties: fill;
+      fill: var(--sadim-text-muted);
+
+      &.message-icon {
+        list-style-image: url("chrome://global/skin/icons/info.svg");
+      }
+      &.question-icon {
+        list-style-image: url("chrome://global/skin/icons/help.svg");
+      }
+      &.alert-icon {
+        list-style-image: url("chrome://global/skin/icons/warning.svg");
+      }
+      &.error-icon {
+        list-style-image: url("chrome://global/skin/icons/error.svg");
+        fill: var(--sadim-danger);
+      }
+      &.authentication-icon {
+        list-style-image: url("chrome://global/skin/icons/security.svg");
+      }
+    }
+  }
+
+  /*
+   * Checkboxes and radio buttons in the windows this file owns: a window dialog, Page Info, the prompts on the
+   * address bar and the find bar. Firefox draws them with the system's toolkit (a blue box on Linux). Here they are
+   * a 4 px box and a circle with the strong line at rest, violet when on, as form-controls.md draws a page's.
+   */
+  :root:not([lwtheme]):is(#commonDialogWindow:not([subdialog]), [windowtype="Browser:page-info"]),
+  :root:not([lwtheme]) :is(popupnotification, findbar) {
+    checkbox > .checkbox-check,
+    :not(#viewGroup) > radio > .radio-check {
+      appearance: none;
+      box-sizing: border-box;
+      width: 16px;
+      height: 16px;
+      margin-inline-end: 6px;
+      border: 1px solid var(--sadim-line-strong);
+      background-color: var(--sadim-raised);
+    }
+
+    checkbox > .checkbox-check {
+      border-radius: 4px;
+    }
+
+    checkbox[checked] > .checkbox-check {
+      border-color: var(--sadim-accent);
+      background-color: var(--sadim-accent);
+      list-style-image: url("chrome://global/skin/icons/check.svg");
+      -moz-context-properties: fill;
+      fill: var(--sadim-on-accent);
+    }
+
+    :not(#viewGroup) > radio > .radio-check {
+      border-radius: 50%;
+    }
+
+    :not(#viewGroup) > radio[selected] > .radio-check {
+      border: 5px solid var(--sadim-accent);
+      background-color: var(--sadim-on-accent);
+    }
+
+    :is(checkbox, radio):focus-visible > :is(.checkbox-check, .radio-check) {
+      outline: 2px solid var(--sadim-focus);
+      outline-offset: 1px;
+    }
+
+    :is(checkbox, radio)[disabled] > :is(.checkbox-check, .radio-check) {
+      opacity: 0.4;
+    }
+  }
+
+  /*
+   * Page Info: the page's tone, the section switch on the deck with no line under it, Saqr Icons where Firefox has a
+   * coloured picture sprite, the chosen section in the accent's tint instead of the system's selection blue, rows of
+   * permissions told apart by space, not dotted lines, and pill buttons.
+   */
+  :root:not([lwtheme])[windowtype="Browser:page-info"] {
+    background-color: var(--sadim-page);
+    color: var(--sadim-text);
+
+    #topBar {
+      border-block-end: none;
+      background-color: var(--sadim-deck);
+      color: var(--sadim-text);
+      padding-block: 6px;
+    }
+
+    #viewGroup > radio {
+      margin-inline: 2px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      color: var(--sadim-text);
+
+      &:hover {
+        background-color: var(--sadim-hover);
+      }
+
+      &[selected] {
+        background-color: var(--sadim-selected);
+        color: var(--sadim-text);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--sadim-focus);
+        outline-offset: -2px;
+      }
+    }
+
+    #viewGroup:focus-visible > radio[focused="true"] > .radio-label-box {
+      outline: none;
+    }
+
+    #viewGroup .radio-icon {
+      width: 24px;
+      height: 24px;
+      margin-block-end: 4px;
+      background-image: none;
+      -moz-context-properties: fill;
+      fill: currentColor;
+    }
+    #generalTab .radio-icon {
+      list-style-image: url("chrome://global/skin/icons/info.svg");
+    }
+    #mediaTab .radio-icon {
+      list-style-image: url("chrome://browser/skin/sadim/icons/image.svg");
+    }
+    #permTab .radio-icon {
+      list-style-image: url("chrome://browser/skin/permissions.svg");
+    }
+    #securityTab .radio-icon {
+      list-style-image: url("chrome://global/skin/icons/security.svg");
+    }
+
+    #permList,
+    #imagecontainerbox {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      background-color: var(--sadim-deck);
+      color: var(--sadim-text);
+    }
+
+    .permission {
+      padding: 8px 12px;
+      border-block-end: none;
+
+      &:hover {
+        background-color: var(--sadim-hover);
+        color: var(--sadim-text);
+      }
+    }
+
+    button {
+      appearance: none;
+      min-height: 28px;
+      margin: 4px;
+      padding: 4px 14px;
+      border: none;
+      border-radius: 999px;
+      background-color: var(--button-background-color);
+      color: var(--button-text-color);
+      font-weight: var(--button-font-weight);
+
+      &:not([disabled]):hover {
+        background-color: var(--button-background-color-hover);
+      }
+
+      &:not([disabled]):hover:active {
+        background-color: var(--button-background-color-active);
+      }
+
+      &[disabled] {
+        opacity: 0.4;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--sadim-focus);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  /*
+   * Lists drawn as trees in the Library and Page Info: the chosen row in the accent's tint with the text colour,
+   * where Firefox uses the system's selection blue and a yellow dotted focus line; the focused row has a steel line.
+   */
+  :root:not([lwtheme]):is(#places, [windowtype="Browser:page-info"]) treechildren {
+    &::-moz-tree-row(selected),
+    &::-moz-tree-row(selected, focus) {
+      background-color: var(--sadim-selected);
+    }
+
+    &::-moz-tree-row(current, focus),
+    &::-moz-tree-row(selected, current, focus) {
+      outline-color: var(--sadim-focus);
+    }
+
+    &::-moz-tree-image(selected),
+    &::-moz-tree-twisty(selected),
+    &::-moz-tree-cell-text(selected),
+    &::-moz-tree-image(selected, focus),
+    &::-moz-tree-twisty(selected, focus),
+    &::-moz-tree-cell-text(selected, focus) {
+      color: var(--sadim-text);
+    }
+
+    &::-moz-tree-cell-text(primary, dropOn) {
+      background-color: var(--sadim-selected);
+      color: var(--sadim-text);
+    }
+  }
+
+  /*
+   * Picture-in-picture. The player is dark in both schemes, so the values are tokens.css's dark ones. A flat scrim
+   * under the controls where Firefox has a black gradient, round buttons, and the two corner buttons on a dark
+   * glassless disc with a white icon, where Firefox puts a black icon on white.
+   */
+  :root:not([lwtheme])[windowtype="Toolkit:PictureInPicture"] {
+    #controls-bottom-gradient {
+      background: rgb(13 13 22 / 0.6);
+    }
+
+    .control-button {
+      border-radius: 999px;
+
+      &:hover:enabled {
+        background-color: rgb(255 255 255 / 0.16);
+      }
+    }
+
+    #close,
+    #unpip {
+      --close-btn-fill-color: #ececee;
+      background-color: rgb(13 13 22 / 0.6);
+
+      &:is(:hover, :focus-visible) {
+        background-color: rgb(13 13 22 / 0.8);
+      }
+    }
+
+    #controls button:focus-visible,
+    #controls input:focus-visible {
+      outline: 2px solid #899caf;
+      outline-offset: 2px;
+      box-shadow: none;
+    }
+
+    .control-item:is(:focus-visible, :hover)::after {
+      background: #222328;
+      color: #ececee;
+      border-radius: 8px;
+    }
+
+    .box {
+      background-color: #222328;
+      border-radius: 12px;
+    }
+
+    #audio-scrubber::-moz-range-track {
+      background-color: rgb(255 255 255 / 0.3);
+    }
+  }
+
+  /*
+   * The notification window Sadim draws when the system's notifications are off. It is a window on the desktop, so it
+   * keeps a quiet edge; inside, the raised tone and Sadim's text colours replace the system's dialog grey.
+   */
+  :root:not([lwtheme])#alertNotification {
+    #alertBox {
+      border-color: var(--sadim-line);
+      background-color: var(--sadim-raised);
+      color: var(--sadim-text);
+    }
+
+    #alertSourceLabel {
+      color: var(--sadim-text-muted);
+    }
+
+    #alertSettings {
+      &:hover,
+      &[open] {
+        fill: currentColor;
+        background-color: var(--sadim-hover);
+      }
+
+      &[open],
+      &:hover:active {
+        background-color: var(--sadim-active);
+      }
+    }
+  }
+}

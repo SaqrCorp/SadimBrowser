@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The two safety nets (docs/SHIELD-DETECTION.md section 8): the list of hosts
+// The two safety nets (docs/DETECTION.md section 8): the list of hosts
 // that may never be blocked, and the check that keeps the crawler's own
 // browser away from the runner's network.
 

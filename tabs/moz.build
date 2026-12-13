@@ -10,6 +10,7 @@ JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
     "SadimSpaces.sys.mjs",
+    "SadimTabGroups.sys.mjs",
     "SadimTabs.sys.mjs",
     "SadimTabsModel.sys.mjs",
 ]

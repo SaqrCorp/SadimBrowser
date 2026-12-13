@@ -13,7 +13,7 @@
 //! - a host, such as `login-example.net`: the host and every host under it;
 //! - `=` and 16 hex digits: the first 8 bytes of SHA-256 of one URL
 //!   expression ([`link_key`] and [`url_expressions`]), for a link on a host
-//!   the list does not name whole. shield/tools/dangerous.mjs writes the same
+//!   the list does not name whole. tools/dangerous.mjs writes the same
 //!   hash.
 //!
 //! Lines starting with `#` or `!` are comments. Anything else is skipped.
@@ -178,8 +178,8 @@ fn path_strings<'a>(path: &'a str, query: Option<&'a str>) -> Vec<(&'a str, Opti
 /// [`MAX_EXPRESSIONS`]. `a.b.c/1/2.html?q` gives `a.b.c/1/2.html?q`,
 /// `a.b.c/1/2.html`, `a.b.c`, `a.b.c/1/`, then the same four on `b.c`. The
 /// scheme, user, port and fragment are left out. Empty for anything but http
-/// and https. tests/shield/vectors/url-expressions.json has the shared cases,
-/// and shield/tools/dangerous.mjs `urlExpressions` makes the same list.
+/// and https. test/vectors/url-expressions.json has the shared cases,
+/// and tools/dangerous.mjs `urlExpressions` makes the same list.
 ///
 /// Not done: Safe Browsing's repeated percent-unescape, so a link written
 /// with extra escapes names a different path than its plain form. Gecko's

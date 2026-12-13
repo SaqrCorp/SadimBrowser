@@ -1,0 +1,207 @@
+--- a/browser/components/preferences/config/account-sync.mjs
++++ b/browser/components/preferences/config/account-sync.mjs
+@@ -18,6 +18,8 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++// Sadim: Built into Sadim, the first group of General (patches/0185-sadim-settings-pages.patch).
++import "chrome://browser/content/preferences/config/sadim-overview.mjs";
+ 
+ const { SCOPE_APP_SYNC } = ChromeUtils.importESModule(
+   "resource://gre/modules/FxAccountsCommon.sys.mjs"
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -390,9 +390,8 @@ const CONFIG_PANES = Object.freeze({
+       "securityPrivacyStatus",
+       "securityPrivacyWarnings",
+       "etpStatus",
+-      // SShield, registered by config/privacy.mjs from
+-      // browser/components/sadimshield/content/settings.mjs.
+-      "sadimShield",
++      // Sadim: SShield has its own section, sadimShield below
++      // (patches/0185-sadim-settings-pages.patch).
+       "ipprotection",
+       // Sadim: Private window with Tor, registered by
+       // browser/components/sadimtor/modules/TorPreferences.sys.mjs.
+@@ -422,6 +421,10 @@ const CONFIG_PANES = Object.freeze({
+     l10nId: "account-sync-section",
+     iconSrc: "chrome://global/skin/icons/settings.svg",
+     groupIds: [
++      // Sadim: Built into Sadim, one tile per Sadim feature with its state
++      // (browser/components/preferences/config/sadim-overview.mjs, imported
++      // by account-sync.mjs; patches/0185-sadim-settings-pages.patch).
++      "sadimOverview",
+       "defaultBrowserSync",
+       "accountDisabled",
+       "account",
+@@ -451,7 +454,7 @@ const CONFIG_PANES = Object.freeze({
+       "performance",
+       "recommendations",
+     ],
+-    iconSrc: "chrome://global/skin/icons/cursor-arrow.svg",
++    iconSrc: "chrome://browser/skin/sadim/icons/layout-panel-top.svg",
+     module: "chrome://browser/content/preferences/config/tabs-browsing.mjs",
+     visible: () => srdSectionEnabled("tabsBrowsing"),
+   },
+@@ -466,10 +469,19 @@ const CONFIG_PANES = Object.freeze({
+     module: "chrome://browser/content/preferences/config/translations.mjs",
+     visible: () => srdSectionEnabled("translations"),
+   },
++  // Sadim: SShield's own section, its group registered by config/privacy.mjs
++  // from browser/components/sadimshield/content/settings.mjs
++  // (patches/0185-sadim-settings-pages.patch).
++  sadimShield: {
++    l10nId: "sadim-shield-pane-header",
++    iconSrc: "chrome://browser/skin/sadim/icons/shield-check.svg",
++    groupIds: ["sadimShield"],
++    module: "chrome://browser/content/preferences/config/privacy.mjs",
++  },
+   // Sadim: the VPN section (browser/components/sadimvpn).
+   sadimVpn: {
+     l10nId: "sadim-vpn-pane-header",
+-    iconSrc: "chrome://browser/skin/sadimvpn/shield.svg",
++    iconSrc: "chrome://browser/skin/sadim/icons/network.svg",
+     groupIds: ["sadimVpnConnections", "sadimVpnRules", "sadimVpnProtection"],
+     module: "chrome://browser/content/sadimvpn/settings.mjs",
+   },
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -38,6 +38,8 @@
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-group.css" />
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
+   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
++  <!-- Sadim: Settings in Sadim's own shapes, last so it wins ties (patches/0185-sadim-settings-pages.patch) -->
++  <link rel="stylesheet" href="chrome://browser/skin/sadim/settings.css" />
+ 
+   <link rel="localization" href="branding/brand.ftl"/>
+   <link rel="localization" href="browser/browser.ftl"/>
+@@ -75,6 +77,8 @@
+   <link rel="localization" href="security/certificates/deviceManager.ftl"/>
+   <link rel="localization" href="toolkit/updates/history.ftl"/>
+   <link rel="localization" href="toolkit/global/profileSelection.ftl"/>
++  <!-- Sadim: the SShield section and Built into Sadim (patches/0185-sadim-settings-pages.patch) -->
++  <link rel="localization" href="browser/sadim/features.ftl"/>
+ 
+   <link rel="shortcut icon" href="chrome://global/skin/icons/settings.svg"/>
+ 
+@@ -125,6 +129,7 @@
+         iconsrc="chrome://browser/skin/preferences/category-sync.svg"
+         data-l10n-id="pane-sync-title3">
+       </html:moz-page-nav-button>
++      <!-- Sadim: the rail in three groups: everyday, protection, the rest (patches/0185-sadim-settings-pages.patch) -->
+       <html:moz-page-nav-button id="category-home"
+         view="paneHome"
+         iconsrc="chrome://browser/skin/home.svg"
+@@ -135,6 +140,22 @@
+         iconsrc="chrome://browser/skin/preferences/category-search.svg"
+         data-l10n-id="pane-search-title2">
+       </html:moz-page-nav-button>
++      <html:moz-page-nav-button id="category-tabs-browsing"
++        view="paneTabsBrowsing"
++        iconsrc="chrome://browser/skin/sadim/icons/layout-panel-top.svg"
++        data-l10n-id="pane-tabs-browsing-title2">
++      </html:moz-page-nav-button>
++      <html:moz-page-nav-button id="category-appearance"
++        view="paneAppearance"
++        iconsrc="chrome://global/skin/icons/eye.svg"
++        data-l10n-id="pane-appearance-title">
++      </html:moz-page-nav-button>
++      <html:hr class="nav-separator" id="nav-separator" role="presentation" />
++      <html:moz-page-nav-button id="category-sadim-shield"
++        view="paneSadimShield"
++        iconsrc="chrome://browser/skin/sadim/icons/shield-check.svg"
++        data-l10n-id="sadim-shield-pane-title">
++      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-privacy"
+         view="panePrivacy"
+         iconsrc="chrome://browser/skin/preferences/category-privacy-security.svg"
+@@ -142,7 +163,7 @@
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-sadim-vpn"
+         view="paneSadimVpn"
+-        iconsrc="chrome://browser/skin/sadimvpn/shield.svg"
++        iconsrc="chrome://browser/skin/sadim/icons/network.svg"
+         data-l10n-id="sadim-vpn-pane-title">
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-passwords-autofill"
+@@ -150,42 +171,32 @@
+         iconsrc="chrome://browser/skin/login.svg"
+         data-l10n-id="pane-passwords-autofill-title2">
+       </html:moz-page-nav-button>
+-      <html:moz-page-nav-button id="category-appearance"
+-        view="paneAppearance"
+-        iconsrc="chrome://global/skin/icons/eye.svg"
+-        data-l10n-id="pane-appearance-title">
++      <html:moz-page-nav-button id="category-permissions-data"
++        view="panePermissionsData"
++        iconsrc="chrome://browser/skin/permissions.svg"
++        data-l10n-id="pane-permissions-data-title2">
+       </html:moz-page-nav-button>
++      <html:hr class="nav-separator" role="presentation" />
+       <html:moz-page-nav-button id="category-downloads"
+         view="paneDownloads"
+         iconsrc="chrome://browser/skin/downloads/downloads.svg"
+         data-l10n-id="pane-downloads-title2">
+       </html:moz-page-nav-button>
+-      <html:moz-page-nav-button id="category-tabs-browsing"
+-        view="paneTabsBrowsing"
+-        iconsrc="chrome://global/skin/icons/cursor-arrow.svg"
+-        data-l10n-id="pane-tabs-browsing-title2">
++      <html:moz-page-nav-button id="category-languages"
++        view="paneLanguages"
++        iconsrc="chrome://browser/skin/translations.svg"
++        data-l10n-id="pane-languages-title2">
+       </html:moz-page-nav-button>
+-      <html:hr class="nav-separator" id="nav-separator" role="presentation" />
+       <html:moz-page-nav-button id="category-accessibility"
+         view="paneAccessibility"
+         iconsrc="chrome://browser/skin/preferences/category-accessibility.svg"
+         data-l10n-id="pane-accessibility-title">
+       </html:moz-page-nav-button>
+-      <html:moz-page-nav-button id="category-languages"
+-        view="paneLanguages"
+-        iconsrc="chrome://browser/skin/translations.svg"
+-        data-l10n-id="pane-languages-title2">
+-      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-ai-features"
+         view="paneAi"
+         iconsrc="chrome://global/skin/icons/highlights.svg"
+         data-l10n-id="pane-ai-controls-title2">
+       </html:moz-page-nav-button>
+-      <html:moz-page-nav-button id="category-permissions-data"
+-        view="panePermissionsData"
+-        iconsrc="chrome://browser/skin/permissions.svg"
+-        data-l10n-id="pane-permissions-data-title2">
+-      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-experimental"
+         hidden="true"
+         view="paneExperimental"
+--- a/browser/themes/shared/jar.inc.mn
++++ b/browser/themes/shared/jar.inc.mn
+@@ -365,5 +365,6 @@
+   skin/classic/browser/illustrations/yelpRealtime-opt-in.svg   (../shared/illustrations/yelpRealtime-opt-in.svg)
+ 
+   skin/classic/browser/sadim/features.css                      (../shared/sadim/features.css)
++  skin/classic/browser/sadim/settings.css                      (../shared/sadim/settings.css)
+   skin/classic/browser/sadim/urlbar.css                        (../shared/sadim/urlbar.css)
+   skin/classic/browser/sadim/icons/                            (../shared/sadim/icons/*.svg)
+--- a/toolkit/themes/shared/design-system/dist/tokens-brand.css
++++ b/toolkit/themes/shared/design-system/dist/tokens-brand.css
+@@ -9,6 +9,7 @@
+ @import url("chrome://global/skin/sadim/tokens.css");
+ @import url("chrome://global/skin/sadim/content.css");
+ @import url("chrome://global/skin/sadim/sponsored.css");
++@import url("chrome://global/skin/sadim/pages.css");
+ 
+ @layer tokens-foundation-brand {
+   :root,
+--- a/toolkit/themes/shared/desktop-jar.inc.mn
++++ b/toolkit/themes/shared/desktop-jar.inc.mn
+@@ -39,6 +39,7 @@
+   skin/classic/global/sadim/tokens.css                     (../../shared/sadim/tokens.css)
+   skin/classic/global/sadim/sponsored.css                  (../../shared/sadim/sponsored.css)
+   skin/classic/global/sadim/content.css                    (../../shared/sadim/content.css)
++  skin/classic/global/sadim/pages.css                      (../../shared/sadim/pages.css)
+   skin/classic/global/sadim/fonts/IBMPlexSansArabic-OFL.txt    (../../shared/sadim/fonts/IBMPlexSansArabic-OFL.txt)
+   skin/classic/global/sadim/sadim-mark.svg                 (../../shared/sadim/sadim-mark.svg)
+   skin/classic/global/sadim/sadim-mark-dark.svg            (../../shared/sadim/sadim-mark-dark.svg)

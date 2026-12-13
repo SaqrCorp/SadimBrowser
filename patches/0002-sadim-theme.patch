@@ -43,11 +43,12 @@
    skin/classic/global/global-shared.css                    (../../shared/global-shared.css)
 --- a/browser/themes/shared/jar.inc.mn
 +++ b/browser/themes/shared/jar.inc.mn
-@@ -27,6 +27,8 @@
+@@ -27,6 +27,9 @@
    skin/classic/browser/sanitizeDialog_v2.css                   (../shared/sanitizeDialog_v2.css)
    skin/classic/browser/setDesktopBackground.css                (../shared/setDesktopBackground.css)
    skin/classic/browser/sidebar.css                             (../shared/sidebar.css)
 +  skin/classic/browser/sadim/browser.css                       (../shared/sadim/browser.css)
++  skin/classic/browser/sadim/notifications.css                 (../shared/sadim/notifications.css)
 +  skin/classic/browser/sadim/wasl.svg                          (../shared/sadim/wasl.svg)
    skin/classic/browser/smartbar.css                            (../shared/smartbar.css)
    skin/classic/browser/toolbarbuttons.css                      (../shared/toolbarbuttons.css)

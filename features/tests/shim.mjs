@@ -26,8 +26,10 @@ globalThis.ChromeUtils = {
 globalThis.Services = {
   prefs: {
     getBoolPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
+    getCharPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
   },
   locale: {
+    appLocalesAsBCP47: ['en-US'],
     regionalPrefsLocales: ['en-US'],
     appLocaleAsBCP47: 'en-US',
     isAppLocaleRTL: false,

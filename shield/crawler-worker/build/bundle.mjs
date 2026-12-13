@@ -3,15 +3,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Joins shield/crawler/src/runner.mjs and every file it imports, with the
+// Joins crawler/src/runner.mjs and every file it imports, with the
 // crawler's data files, into the one function Browser Run's /script runs
-// (docs/SHIELD-DETECTION.md section 10.4). The signals, the verdict rules, the
+// (docs/DETECTION.md section 10.4). The signals, the verdict rules, the
 // allowlist and the brand list are the command line's own files, not copies:
 // this script reads them and writes src/generated/runner-source.mjs, which the
 // Worker sends to the browser.
 //
-//   node shield/crawler-worker/build/bundle.mjs          write the file
-//   node shield/crawler-worker/build/bundle.mjs --check  fail if the file is out of date
+//   node crawler-worker/build/bundle.mjs          write the file
+//   node crawler-worker/build/bundle.mjs --check  fail if the file is out of date
 //
 // No package: the files use plain `import { a } from "./x.mjs"` and
 // `export function|const|class`, which this reads. A file with a Node-only
@@ -106,14 +106,14 @@ export function bundle({ srcDir = SRC, dataDir = DATA, entry = ENTRY } = {}) {
 }
 
 export function render() {
-  return `// Made by shield/crawler-worker/build/bundle.mjs from shield/crawler/src and shield/crawler/data. Do not edit.\n// The Worker replaces __INPUT__ with the targets of one run and sends this to Browser Run.\nexport const RUNNER_SOURCE = ${JSON.stringify(bundle())};\n`;
+  return `// Made by crawler-worker/build/bundle.mjs from crawler/src and crawler/data. Do not edit.\n// The Worker replaces __INPUT__ with the targets of one run and sends this to Browser Run.\nexport const RUNNER_SOURCE = ${JSON.stringify(bundle())};\n`;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const text = render();
   if (process.argv.includes("--check")) {
     if (!existsSync(OUT) || readFileSync(OUT, "utf8") != text) {
-      console.error("error: shield/crawler-worker/src/generated/runner-source.mjs is out of date; run node shield/crawler-worker/build/bundle.mjs");
+      console.error("error: crawler-worker/src/generated/runner-source.mjs is out of date; run node crawler-worker/build/bundle.mjs");
       process.exit(1);
     }
     console.log("runner-source.mjs is up to date");

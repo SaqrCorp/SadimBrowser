@@ -73,7 +73,7 @@ ${siteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"
 <body>
 <main>
 ${body}
-<footer><a href="https://github.com/SaqrCorp/SadimBrowser" rel="noreferrer noopener">${both("الشيفرة مفتوحة المصدر", "Open source")}</a></footer>
+<footer><a href="https://github.com/SaqrCorp/SShield-Extended" rel="noreferrer noopener">${both("الشيفرة مفتوحة المصدر", "Open source")}</a></footer>
 </main>
 </body>
 </html>

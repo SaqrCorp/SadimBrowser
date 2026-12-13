@@ -2,7 +2,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at http://mozilla.org/MPL/2.0/.
 --
--- The crawler Worker's state in D1 (docs/SHIELD-DETECTION.md section 10.4).
+-- The crawler Worker's state in D1 (docs/DETECTION.md section 10.4).
 -- Apply with `npx wrangler d1 migrations apply sadim-shield-crawler --remote`
 -- (the deploy workflow does it). Times are milliseconds since the epoch.
 -- Rows written a day stay in the low thousands: the free plan allows 100,000.
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS visits (
 CREATE INDEX IF NOT EXISTS visits_host ON visits (host, at);
 CREATE INDEX IF NOT EXISTS visits_at ON visits (at);
 
--- The list's life (shield/crawler/src/lifecycle.mjs): pending, confirmed,
+-- The list's life (crawler/src/lifecycle.mjs): pending, confirmed,
 -- released, cleared, review. `data` is the entry as the lifecycle keeps it:
 -- its checks, evidence and sources. Only `confirmed` and unexpired rows are exported.
 CREATE TABLE IF NOT EXISTS entries (

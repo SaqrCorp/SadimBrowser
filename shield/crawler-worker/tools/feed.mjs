@@ -6,10 +6,10 @@
 // Run by .github/workflows/shield-crawler-feed.yml every few hours. It finds
 // candidate hosts and pushes them to the crawler Worker's queue; it visits
 // nothing. Reading certificates takes more CPU than a free Worker has (10 ms
-// a run), so this job does it (docs/SHIELD-DETECTION.md section 10.4):
+// a run), so this job does it (docs/DETECTION.md section 10.4):
 //
 //   - Certificate Transparency: the newest entries of a few logs, names that
-//     look like a protected brand (shield/crawler/src/ct.mjs, the command
+//     look like a protected brand (crawler/src/ct.mjs, the command
 //     line's own reader), the best look-alikes first. Each log gets a time
 //     share; a log that answers 429 is left alone for a few hours;
 //   - Phishing.Database: the hosts it lists as new today, and some of its
@@ -20,7 +20,7 @@
 // Last, it reads the Worker's /status and fails the job when the Worker has
 // not run for too long or its runs fail, so GitHub tells the owner.
 //
-//   SHIELD_CRAWLER_TOKEN=... node shield/crawler-worker/tools/feed.mjs [--url <worker address>] [--dry-run]
+//   SHIELD_CRAWLER_TOKEN=... node crawler-worker/tools/feed.mjs [--url <worker address>] [--dry-run]
 //
 // The log positions are kept in the Worker (GET and PUT /state), so a run
 // continues where the last one stopped.

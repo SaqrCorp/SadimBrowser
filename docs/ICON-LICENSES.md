@@ -54,7 +54,7 @@ direction (back, forward).
    for Sadim's other pages (search choice, the catalogue) get their own output when those pages land.
 3. Run `node scripts/sync-icons.mjs`. It needs network access to GitHub.
 4. Commit the script and the regenerated `theme/`, `extensions/wasl/extension/icons/` and `homepage/lib/icons/`
-   files together. Never edit them by hand (the Wasl mark is hand-kept there: `wasl.svg`, the gold mark, and
+   files together. Never edit them by hand (the Wasl mark is hand-kept there: `wasl.svg`, the mark in Sadim's steel and violet, and
    `wasl-16.svg`, a copy of the theme's one-colour 16 px mark).
 
 Since 2026-12-11 (`docs/design/IDENTITY.md` row I13) `ICONS` covers every icon the toolbar, the main menu, the
@@ -94,11 +94,22 @@ IBM Plex Sans Arabic, in `theme/toolkit/themes/shared/sadim/fonts/`, is a font, 
 The Sadim mark (`brand/sadim/`, `branding/sadim/`) and the Wasl mark are Saqr Tech brand marks and are not covered
 by these licences.
 
+## SShield's mark
+
+`components/sadimshield/content/sshield-icon.svg` is SShield's own mark, shown on the address bar's SShield button and
+before SShield's name in the site panel (owner, 2026-12-12). It is a byte for byte copy of `brand/sshield-icon.svg` in
+SaqrCorp/SShield-Extended at commit `5ece7f2020123b4f895d448b93a59e7cf3303a58` (SHA-256
+`332571859373de0d88ab89dac376042b8a2706fc916f2b9316582088c47c37b7`, checked by `tests/identity/test_identity.py`). It is
+a Saqr Tech brand mark, not covered by the icon licences above; SShield's `TRADEMARK.md` says its logo files are used
+as they are, so it is never redrawn or recoloured here. Where its gold is under 3:1 (the light theme), the CSS puts it
+on an ink disc instead. To update it, copy the file again from a newer SShield commit and change the hash and this
+paragraph together.
+
 ## Site icons on the new tab and in search
 
 `newtab/tippytop/` and `search/nour.svg` are not interface icons: they are sites' own marks, shown where Firefox shows
 a site's icon (a new tab shortcut, the search engine). They are bundled so that no default tile is a letter, a host
-name or a screenshot, and so Firefox never loads a site in a hidden tab to picture it (`docs/research/content-and-ranking.md`
+name or a screenshot, and so Firefox never loads a site in a hidden tab to picture it (`SadimBrowser-internal/docs/research/content-and-ranking.md`
 section 3).
 
 | File | Site | Taken from (2026-12-10) | Owner |

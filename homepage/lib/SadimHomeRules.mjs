@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * The rules of Sadim's home page (docs/research/home-page.md), shared by the parent feed (SadimHomeFeed.sys.mjs),
+ * The rules of Sadim's home page (SadimBrowser-internal/docs/research/home-page.md), shared by the parent feed (SadimHomeFeed.sys.mjs),
  * the page (SadimHome.mjs) and the tests (homepage/tests/). No browser API here, so Node runs it as is.
  */
 
@@ -27,18 +27,22 @@ export const PRAYER_METHODS = [
 /**
  * The settings the page may change: the pref behind each, its type and its allowed values. A value outside this list
  * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11; the
- * plain page since 2026-12-12): the Sadim mark, a greeting, the search box, the clock and the weather from Nour; the
- * shortcuts, the news and every other block are off. The regional ones share the sadim.regional. branch with Settings,
+ * plain page since 2026-12-12; the four top blocks since round 3, 2026-12-12): the greeting, the date with the weather
+ * from Nour, and the two protection blocks at the top, the Sadim mark and the search box under them; the shortcuts,
+ * the news and every other block are off. The name in the greeting is empty until the person types one. The regional ones share the sadim.regional. branch with Settings,
  * Regional, so one switch is one pref wherever it is shown.
  */
 export const SETTINGS = {
   background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "plain" },
   clock: { pref: "sadim.home.clock", type: "boolean", default: true },
-  stats: { pref: "sadim.home.stats", type: "boolean", default: false },
+  // The two protection blocks at the top (SadimHomeProtection.mjs), on by default since round 3
+  stats: { pref: "sadim.home.stats", type: "boolean", default: true },
   weather: { pref: "sadim.home.weather", type: "boolean", default: true },
   units: { pref: "sadim.home.weather.units", type: "string", oneOf: ["c", "f"], default: "c" },
   news: { pref: "sadim.home.news", type: "boolean", default: false },
   city: { pref: "sadim.home.city", type: "city", default: "" },
+  // The name the greeting uses, typed in the customise panel and kept in this profile only
+  name: { pref: "sadim.home.name", type: "name", default: "" },
   hijri: { pref: "sadim.regional.hijri.enabled", type: "boolean", default: false },
   prayer: { pref: "sadim.regional.prayer.enabled", type: "boolean", default: false },
   method: { pref: "sadim.regional.prayer.method", type: "string", oneOf: PRAYER_METHODS, default: "auto" },
@@ -62,10 +66,35 @@ export function isValidFirefoxSetting(name, value) {
   return !!rule && typeof value === rule.type && (!rule.oneOf || rule.oneOf.includes(value));
 }
 
+/** Longest name the greeting shows, in characters. */
+export const NAME_MAX = 32;
+
+/**
+ * A name for the greeting: up to NAME_MAX characters of letters, marks, digits, spaces and a few joiners (hyphen,
+ * apostrophe, full stop), no control or bidi characters, no leading or trailing space. Empty is allowed (no name).
+ */
+export function isName(value) {
+  return (
+    typeof value === "string" &&
+    [...value].length <= NAME_MAX &&
+    value === value.trim() &&
+    /^[\p{L}\p{M}\p{N} '\u2019.-]*$/u.test(value)
+  );
+}
+
+/** What the person typed, made into a name isName accepts: trimmed, inner runs of space made one, cut to NAME_MAX. */
+export function cleanName(value) {
+  if (typeof value !== "string") {
+    return "";
+  }
+  const kept = value.replace(/[^\p{L}\p{M}\p{N} '\u2019.-]/gu, "").replace(/\s+/g, " ").trim();
+  return [...kept].slice(0, NAME_MAX).join("").trim();
+}
+
 /** The three layouts, as values of the settings they set; a mix of them is "custom". The default is "focused". */
 export const LAYOUTS = {
-  focused: { background: "plain", clock: true, stats: false, weather: true, news: false },
-  inspirational: { background: "daily", clock: true, stats: false, weather: true, news: false },
+  focused: { background: "plain", clock: true, stats: true, weather: true, news: false },
+  inspirational: { background: "daily", clock: true, stats: true, weather: true, news: false },
   informational: { background: "daily", clock: true, stats: true, weather: true, news: true },
 };
 
@@ -107,6 +136,9 @@ export function isValidSetting(name, value) {
   }
   if (rule.type === "city") {
     return value === "" || isCity(value);
+  }
+  if (rule.type === "name") {
+    return isName(value);
   }
   if (typeof value !== rule.type) {
     return false;

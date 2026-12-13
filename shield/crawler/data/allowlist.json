@@ -1,5 +1,5 @@
 {
- "comment": "Sites the crawler never lists (docs/SHIELD-DETECTION.md section 8). A host whose registrable domain is here, or is a sub-domain of one, can never get a malicious verdict, so a bug in a signal cannot block them. Every brand's own domains (brands.json) count too. neverBlockSuffixes: nothing under these is listed without a person. Hosting platforms (github.io, pages.dev) are not here as wholes: one customer's site is judged alone. Edit by pull request.",
+ "comment": "Sites the crawler never lists (docs/DETECTION.md section 8). A host whose registrable domain is here, or is a sub-domain of one, can never get a malicious verdict, so a bug in a signal cannot block them. Every brand's own domains (brands.json) count too. neverBlockSuffixes: nothing under these is listed without a person. Hosting platforms (github.io, pages.dev) are not here as wholes: one customer's site is judged alone. Edit by pull request.",
  "domains": [
   "absher.sa",
   "adcb.com",

@@ -2,96 +2,157 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* about:sadim-tor. Laid out like an about:preferences pane: the same
- * 600 px column, page top space, moz-card sections and design tokens, so it
- * sits beside Settings without its own look. Logical properties only, so the
- * page mirrors in Arabic. */
+/* about:sadim-tor in Sadim's own shapes (docs/design/REDESIGN.md, round 4):
+ * the same three tones as Settings and the other built-in pages, which
+ * theme/toolkit/themes/shared/sadim/pages.css gives them on
+ * iiGreenFOXYT/settings-redesign (#41): the canvas, cards one step lighter
+ * with no outline and a 20 px radius, rows half a step off the card. The
+ * values below are that file's, so the page looks the same with or without
+ * it. One solid violet shape per screen: the main button (tokens.css draws
+ * the primary button). States are words first; colour only repeats them.
+ * Logical properties only, so the page mirrors in Arabic. Contrast of every
+ * pair is checked in tests/identity (TorWindowPage). */
+
+:root {
+  --tor-canvas: light-dark(#f4f3f8, #131319);
+  --tor-card: light-dark(#ffffff, #1e1e2a);
+  --tor-row: light-dark(#f6f5fa, #262634);
+  --tor-hairline: light-dark(#e7e6ee, #2e2e3c);
+  --tor-text: light-dark(#14151b, #ececee);
+  --tor-muted: light-dark(#535b68, #a8adb6);
+  --tor-steel: light-dark(#3a5a7a, #899caf);
+  --tor-violet: light-dark(#6c4f98, #a795c1);
+  --tor-success: light-dark(#0f7b47, #32d583);
+  --tor-track: light-dark(#d9d7e3, #3a3a4a);
+
+  --background-color-canvas: var(--tor-canvas);
+  --card-background-color: var(--tor-card);
+  --card-border-color: transparent;
+  --card-border-radius: 20px;
+  --card-box-shadow: none;
+  --card-box-shadow-hover: none;
+  --border-color: var(--tor-hairline);
+}
 
 body {
   display: flex;
   justify-content: center;
-  padding-block: var(--page-space-block-start) var(--space-xxlarge);
-  padding-inline: var(--space-xxlarge);
+  margin: 0;
+  padding-block: 48px 64px;
+  padding-inline: 24px;
+  background-color: var(--tor-canvas);
+  color: var(--tor-text);
 }
 
 main {
-  inline-size: min(100%, 600px);
+  inline-size: min(100%, 640px);
   display: flex;
   flex-direction: column;
-  gap: var(--space-xlarge);
-}
-
-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-medium);
-}
-
-h1 {
-  margin: 0;
-}
-
-p {
-  margin: 0;
-}
-
-.mark,
-.status-icon {
-  -moz-context-properties: fill;
-  fill: currentColor;
-  flex: none;
-  inline-size: var(--icon-size-large);
-  block-size: var(--icon-size-large);
-}
-
-.mark {
-  color: var(--color-accent-primary);
+  gap: 16px;
 }
 
 [hidden] {
   display: none !important;
 }
 
-.status-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-large);
+h1,
+h2,
+h3,
+p {
+  margin: 0;
 }
 
-.status-icon {
-  color: var(--icon-color);
+h1 {
+  font-size: 1.6em;
+  font-weight: 600;
 }
 
-#status[data-state="connected"] .status-icon {
-  color: var(--icon-color-success);
+h2 {
+  font-size: 1.15em;
+  font-weight: 600;
 }
 
-#status[data-state="error"] .status-icon {
-  color: var(--icon-color-critical);
-}
-
-.status-body {
-  flex: 1;
+.page-head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-small);
+  gap: 8px;
+  padding-inline: 4px;
+  margin-block-end: 8px;
 }
 
-.status-text {
-  font-weight: var(--font-weight-bold);
+.lede,
+.note,
+.panel-text p,
+.panel > p {
+  color: var(--tor-muted);
+  line-height: 1.55;
+}
+
+/* Arabic reads at a looser line (Wasl's rule 3). */
+:root:lang(ar) :is(.lede, .note, .panel-text p, .panel > p, li) {
+  line-height: 1.8;
+}
+
+/* A panel is a card drawn by this page: the connection, the language
+ * question and the onion address. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 20px;
+  background-color: var(--tor-card);
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.panel-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+/* The state's icon on the row tone, a 40 px circle. */
+.state-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  background-color: var(--tor-row);
+  color: var(--tor-steel);
+}
+
+.state-mark > img {
+  -moz-context-properties: fill, stroke;
+  fill: currentColor;
+  stroke: currentColor;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+#connection[data-state="connected"] .state-mark {
+  color: var(--tor-success);
 }
 
 .progress {
-  block-size: 4px;
-  border-radius: var(--border-radius-small);
-  background-color: var(--border-color);
+  block-size: 6px;
+  border-radius: 3px;
+  background-color: var(--tor-track);
   overflow: hidden;
 }
 
 #progress-fill {
   block-size: 100%;
   inline-size: 0;
-  background-color: var(--color-accent-primary);
+  border-radius: 3px;
+  background-color: var(--tor-violet);
   transition: inline-size 150ms ease-out;
 }
 
@@ -103,12 +164,60 @@ p {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-medium);
+  gap: 8px;
 }
 
-#limits ul {
-  margin: 0;
-  padding-inline-start: var(--space-xlarge);
+.actions:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background-color: var(--tor-row);
+}
+
+/* An onion address is 56 letters long: it wraps anywhere, left to right. */
+.address {
+  font-family: monospace;
+  font-size: 0.95em;
+  color: var(--tor-text);
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+moz-card {
+  padding: 24px;
+}
+
+moz-fieldset {
+  --fieldset-gap: 16px;
+}
+
+#security-note:empty {
+  display: none;
+}
+
+.promises {
+  display: grid;
+  gap: 24px;
+}
+
+.promises ul {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
   line-height: 1.6;
+}
+
+.promises li + li {
+  margin-block-start: 6px;
+}
+
+#bridges-result:empty {
+  display: none;
 }

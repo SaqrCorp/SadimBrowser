@@ -27,7 +27,7 @@
  */
 
 // Letters of other scripts that look like a Latin letter (the crawler's table,
-// shield/crawler/src/domain.mjs; a copy, because that file needs Node).
+// crawler/src/domain.mjs; a copy, because that file needs Node).
 const CONFUSABLES = new Map(
   Object.entries({
     "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x",

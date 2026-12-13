@@ -7,7 +7,7 @@
  * functions of plain values. No Gecko service is used here, so
  * tests/performance/rules.test.mjs runs these under Node, and the browser
  * modules (SadimMemorySaver.sys.mjs, SadimEnergySaver.sys.mjs) only gather
- * the values and act on the answer. docs/research/performance.md explains
+ * the values and act on the answer. SadimBrowser-internal/docs/research/performance.md explains
  * each choice.
  */
 

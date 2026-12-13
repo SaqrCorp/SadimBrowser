@@ -10,11 +10,17 @@
 //     tor/           tor's data: guards and consensus, kept so the entry
 //                    guards stay the same between sessions, as tor intends
 //     bridges.json   the bridge choice, shared by Settings and about:sadim-tor
+//     settings.json  the security level and the other Tor window choices,
+//                    shared the same way (TorConfig.normalizeSettings)
 //
 // The bundled tor sits in the browser app folder, <install>/browser/tor/.
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-import { BRIDGE_TYPES, parseBridgeLines } from "resource:///modules/sadimtor/TorConfig.sys.mjs";
+import {
+  BRIDGE_TYPES,
+  normalizeSettings,
+  parseBridgeLines,
+} from "resource:///modules/sadimtor/TorConfig.sys.mjs";
 
 const IS_WIN = AppConstants.platform == "win";
 
@@ -34,6 +40,7 @@ function layout(root) {
     profile: PathUtils.join(root, "profile"),
     data,
     bridges: PathUtils.join(root, "bridges.json"),
+    settings: PathUtils.join(root, "settings.json"),
     portFile: PathUtils.join(data, "control-port"),
     cookie: PathUtils.join(data, "control_auth_cookie"),
     empty: PathUtils.join(data, "torrc-empty"),
@@ -92,5 +99,30 @@ export const TorPaths = {
     await IOUtils.writeJSON(path, { type: choice.type, custom }, {
       tmpPath: path + ".tmp",
     });
+  },
+
+  /**
+   * @param {string} path
+   * @returns {Promise<object>} normalized, see TorConfig.DEFAULT_SETTINGS
+   */
+  async readSettings(path) {
+    try {
+      return normalizeSettings(await IOUtils.readJSON(path));
+    } catch (e) {
+      return normalizeSettings(null);
+    }
+  },
+
+  /**
+   * Save some settings, keeping the others.
+   *
+   * @param {string} path
+   * @param {object} changes
+   */
+  async writeSettings(path, changes) {
+    let settings = normalizeSettings({ ...(await this.readSettings(path)), ...changes });
+    await IOUtils.makeDirectory(PathUtils.parent(path));
+    await IOUtils.writeJSON(path, settings, { tmpPath: path + ".tmp" });
+    return settings;
   },
 };

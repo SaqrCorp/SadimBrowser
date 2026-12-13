@@ -3,15 +3,18 @@
 Chrome code for the features Sadim adds to Firefox. `scripts/apply.sh` copies `moz.build`, `jar.mn` and the `.mjs`
 files to `browser/components/sadimfeatures/` in the Firefox tree, and the Fluent files to
 `browser/locales/en-US/browser/sadim/features.ftl` and `l10n-base/<locale>/browser/browser/sadim/features.ftl`.
-Research, choices and what was deferred: `docs/research/unique-features.md`.
+Research, choices and what was deferred: `SadimBrowser-internal/docs/research/unique-features.md`.
 
 | File | What it does |
 | --- | --- |
 | `SadimFeatures.sys.mjs` | Runs for every browser window at delayed startup (`patches/0090`): adds `features.ftl` as an optional Fluent resource, loads `chrome://browser/skin/sadim/features.css`, adds the F2 key (`key_sadimActions`), and refreshes the actions |
 | `SadimQuickActions.sys.mjs` | Sadim's address bar actions, added to Firefox's quick actions provider from `QuickActionsLoaderDefault.load()` (`patches/0090`); removes Firefox's help and Labs actions |
 | `SadimActionsList.sys.mjs` | The list ">" and F2 open: the groups (Tabs, Page, Sadim, Settings) and their order, each group's heading, and each action's shortcut from its Firefox `<key>`; called by Firefox's actions-mode provider (`patches/0095`) |
+| `SadimUrlbar.sys.mjs` | The address bar's own parts (round 3, `docs/design/REDESIGN.md`): the SShield button at the end of the field, SShield's own mark (`components/sadimshield/content/sshield-icon.svg`) with the page's count (none at 0, "99+" above 99, "Off" when SShield is off; right click hides the count, `sadim.urlbar.shieldCount`), which opens the site panel under it (`patches/0165`); the line under the list that says what Enter does; the default engine's mark on the first row (`--sadim-engine-icon`). Styles in `theme/browser/themes/shared/sadim/urlbar.css` |
 | `SadimDates.sys.mjs` | Hijri date helpers and the publication date line in reader view (`patches/0091`); the Hijri date only with the preference on. `FEATURES_FTL`, the optional Fluent resource every Sadim document adds |
-| `sadim-regional.mjs` | The Settings, Languages, Regional group («إقليمي», group id `sadimRegional`) with Hijri dates, `sadim.regional.hijri.enabled`, off by default (`patches/0093`). Other regional features join this group with `sadim.regional.*` preferences |
+| `SadimLayout.sys.mjs` | Retype in Arabic and Retype in English: the Arabic (101) and US key maps, when to offer a change, and the context menu item `context-sadim-layout` on a text field, added to every window by `SadimFeatures.init`. `sadim.regional.layoutFix.enabled`, on by default (owner, 2026-12-13) |
+| `SadimLayoutChild.sys.mjs`, `SadimLayoutParent.sys.mjs` | The `SadimLayout` window actor: reads the field the menu opened on and replaces the text with the editor's `insertText`, so Undo restores it |
+| `sadim-regional.mjs` | The Settings, Languages, Regional group («إقليمي», group id `sadimRegional`) with Hijri dates, `sadim.regional.hijri.enabled`, and Retype in Arabic and English, `sadim.regional.layoutFix.enabled`; Hijri dates off and Retype on by default (`patches/0093`). Other regional features join this group with `sadim.regional.*` preferences |
 | `moz.build`, `jar.mn` | Register the modules (`moz-src:///browser/components/sadimfeatures/`) and the Settings file |
 | `locales/en-US/features.ftl`, `locales/ar/features.ftl` | Every string, English and Arabic; the Arabic word lists also carry the English words |
 | `tests/` | Node unit tests for the parts that need no browser |
@@ -35,6 +38,24 @@ while it is enabled: `components/tor/modules/TorStartup.sys.mjs` disables it in 
 `SadimQuickActions.refresh()` runs for every new window. A feature that sets its hook later in a window's life
 calls `SadimQuickActions.refresh()` itself. An action's `isVisible` checks for the hook on the top window, so a build
 without the feature shows nothing broken.
+
+## Retype in Arabic and English
+
+Text typed with the wrong keyboard layout on ("lvpfh" for «مرحبا», «اثممخ» for "hello") is rewritten as if the other
+layout had been on, from the page's context menu on a text field. The item shows the start of the result, for example
+"Retype in Arabic: مرحبا", and appears only when there is something to change:
+
+- With text selected, the selection; with nothing selected, the whole input or text area, or in an editable area such
+  as a chat box, the run of text around the caret.
+- Arabic to English for everyone, when every Arabic character comes from a key of the Arabic (101) layout (Persian
+  and Urdu letters stop it) and, for unselected text, the result reads like English words.
+- English to Arabic only for people who read Arabic (an Arabic interface, system region or page language) and, for
+  unselected text, when a word holds a key that types an Arabic letter (a semicolon, a bracket, a backtick or a comma) or has three letters and no vowel.
+- Never in a password field, and never in the address bar.
+
+The key maps are Windows' and Linux's Arabic (101) layout; the Mac's Arabic layout places some letters elsewhere.
+«لا» is one key (B) and also G then H; it becomes "gh" after i or u at the end of a word or before t (night, though),
+"b" elsewhere. Nothing leaves the device.
 
 ## Tests
 

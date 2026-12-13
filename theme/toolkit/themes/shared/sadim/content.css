@@ -16,8 +16,50 @@
 :root body {
   font-family: var(--sadim-font);
 }
+/*
+ * Arabic is drawn in IBM Plex Sans Arabic at size-adjust 130% (tokens.css), so 13 px text is set at about 17 px:
+ * 1.6 of 13 px left wrapped Settings descriptions touching (owner, 2026-12-13). Arabic needs a line of 1.6 to 1.8
+ * of the size it is drawn at; 2.2 of the font size is 1.7 of that.
+ */
 :root:dir(rtl) body {
-  line-height: 1.6;
+  line-height: 2.2;
+}
+
+/*
+ * Prompts: an alert, a confirm or the request for English pages (commonDialog.xhtml) in a tab or window dialog box
+ * (theme/browser/themes/shared/sadim/notifications.css draws the box). SubDialog adds in-content/common.css to the
+ * document and the dialog's shadow root loads it too, so this file reaches both: the message wraps at Arabic's line
+ * height, and the buttons are the notification bars' pills, 32 px at 0 16px, the primary in steel. In Arabic the
+ * buttons' labels are drawn without the access key's underline, which falls on a letter's joining stroke («نعم»
+ * read as «يعم»); the key itself keeps working.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  #commonDialogWindow[subdialog] #infoBody {
+    line-height: 1.5;
+  }
+  #commonDialogWindow[subdialog]:-moz-locale-dir(rtl) #infoBody {
+    line-height: 1.8;
+  }
+  :host(#commonDialog) {
+    --button-background-color-primary: var(--sadim-primary);
+    --button-background-color-primary-hover: var(--sadim-primary-hover);
+    --button-background-color-primary-active: var(--sadim-primary-active);
+    --button-text-color-primary: var(--sadim-on-primary);
+    --button-text-color-primary-hover: var(--sadim-on-primary);
+    --button-text-color-primary-active: var(--sadim-on-primary);
+    --focus-outline-width: 1px;
+    --focus-outline: 1px solid var(--sadim-focus);
+    --focus-outline-offset: 2px;
+  }
+  :host(#commonDialog) button[dlgtype] {
+    min-height: 32px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-weight: var(--sadim-weight-medium);
+  }
+}
+:host(#commonDialog:-moz-locale-dir(rtl)) button[dlgtype] .button-text[value]::before {
+  content: attr(value);
 }
 
 /*
@@ -193,7 +235,7 @@
  * The first run, about:welcome, as Wasl's welcome (owner, 2026-12-12; docs/design/REDESIGN.md; docs/design/IDENTITY.md
  * row I29): a quiet full page in the page's colour, no card, line, shadow or gradient, one decision per screen
  * (settings/firstrun.json). Each choice is a tonal tile on the 24 px radius; the chosen one takes the accent's tint and
- * a 2 px accent line, the one thing in violet. The primary button is ink and a pill (tokens.css). The mark stays the
+ * a 2 px accent line, the one thing in violet. The primary button is steel and a pill (tokens.css; owner, 2026-12-13). The mark stays the
  * plain one-colour mark; text is Sadim's faces, not system-ui. aboutwelcome.css loads after this file, so each rule
  * starts with ":root body" to outrank its ".onboardingContainer" rules; the page's backdrop is an inline style built
  * from the two variables set here.
@@ -245,7 +287,161 @@
     font-size: 17px;
     line-height: 1.8;
   }
+
+  /*
+   * Round 3, Sadim's own shapes (owner, 2026-12-12; docs/design/REDESIGN.md, round 3; docs/research/welcome.md).
+   * The page is the browser's Nebula header turned into a page: the ground in the frame tone, each step on one panel
+   * in the page tone at Wasl's 24 px panel radius, as the page sits in the deck. No card shadow, line or gradient.
+   * "The trail": the steps are short strokes slanted like the mark's foot stroke (docs/design/Branding.svg), steel
+   * for the steps done, violet for the one on screen, the strong line for the ones to come; it mirrors right to left
+   * as the mark's stroke would read. Firefox redraws the whole screen on each step, so nothing animates.
+   */
+  :root body .onboardingContainer {
+    --mr-welcome-background-color: var(--sadim-frame);
+  }
+  :root body .onboardingContainer .screen[pos="center"] .section-main {
+    inline-size: min(600px, calc(100vw - 32px));
+  }
+  :root body .onboardingContainer .screen[pos="center"] .main-content {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: 32px 36px 24px;
+    border-radius: 24px;
+    background-color: var(--sadim-page);
+  }
+  :root body .onboardingContainer .brand-logo {
+    block-size: 48px;
+    margin-block-end: 4px;
+    /* Firefox mirrors its logo right to left; the Sadim mark has one direction */
+    transform: none;
+  }
+  :root body .onboardingContainer .welcome-text :is(h1, h2) {
+    color: var(--sadim-text);
+  }
+  :root body .onboardingContainer .welcome-text h2 {
+    color: var(--sadim-text-muted);
+  }
+  :root body .onboardingContainer .steps {
+    gap: 6px;
+  }
+  :root body .onboardingContainer .steps .indicator {
+    inline-size: 22px;
+    block-size: 6px;
+    margin: 0;
+    border: 0;
+    border-radius: 2px;
+    /* Steps to come are hollow, so done, here and to come differ in shape as well as colour */
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--sadim-line-strong);
+    opacity: 1;
+    transform: skewX(-30deg);
+  }
+  :root body .onboardingContainer:dir(rtl) .steps .indicator {
+    transform: skewX(30deg);
+  }
+  :root body .onboardingContainer .steps .indicator.complete {
+    background: var(--sadim-focus);
+    box-shadow: none;
+  }
+  :root body .onboardingContainer .steps .indicator.current {
+    background: var(--sadim-accent);
+    box-shadow: none;
+  }
+  /* "Skip setup" at the top of each step: quiet text in the corner of the ground, always in the same place */
+  :root body .onboardingContainer .secondary-cta.top {
+    position: fixed;
+    inset-block-start: 12px;
+    inset-inline-end: 16px;
+  }
+  :root body .onboardingContainer .screen .secondary-cta.top button {
+    color: var(--sadim-text-muted);
+  }
+  :root body .onboardingContainer .screen .secondary-cta.top button:hover {
+    color: var(--sadim-text);
+  }
+  /* The tab layouts: the art draws the tones, the tile stays the tonal tile */
+  :root body .onboardingContainer .SADIM_FIRSTRUN_TABS .select-item {
+    min-inline-size: 168px;
+    padding: 16px 12px 10px;
+    gap: 10px;
+  }
+  :root body .onboardingContainer:dir(rtl) .SADIM_FIRSTRUN_TABS .select-item .icon.side {
+    transform: scaleX(-1);
+  }
+  /* SShield's two levels: a name and one line each, read from the start edge */
+  :root body .onboardingContainer .SADIM_FIRSTRUN_SHIELD .select-item {
+    inline-size: 236px;
+    align-items: start;
+    padding: 16px 18px;
+    text-align: start;
+  }
+  :root body .onboardingContainer .SADIM_FIRSTRUN_SHIELD .select-item .label-text {
+    font-weight: var(--sadim-weight-medium);
+  }
+  :root body .onboardingContainer .SADIM_FIRSTRUN_SHIELD .select-item .body-text {
+    color: var(--sadim-text-muted);
+    font-size: var(--sadim-text-ui);
+    line-height: 1.5;
+  }
+  /* The import wizard sits on the panel without a box of its own */
+  :root body .onboardingContainer .SADIM_FIRSTRUN_IMPORT migration-wizard {
+    box-sizing: border-box;
+    inline-size: min(100%, 440px);
+    max-inline-size: 100%;
+    margin-inline: auto;
+  }
+  /* Ready: four rows, each a feature and the one way to reach it; the icon in the accent on its tint */
+  :root body .onboardingContainer .confirmation-checklist-section {
+    margin: 4px 0 12px;
+  }
+  /* Two columns of two on the panel, so the four fit above the buttons; one column when the window is narrow.
+     The container in each selector outranks Firefox's flex rules for the rows (four classes deep). */
+  :root body .onboardingContainer .confirmation-checklist-section .confirmation-checklist-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+  }
+  @media (max-width: 640px) {
+    :root body .onboardingContainer .confirmation-checklist-section .confirmation-checklist-container {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  :root body .onboardingContainer .confirmation-checklist-container .confirmation-checklist-item {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 6px 12px;
+    margin: 0;
+    text-align: start;
+  }
+  :root body .onboardingContainer .confirmation-checklist-container .confirmation-checklist-icon-wrapper {
+    display: contents;
+  }
+  :root body .onboardingContainer .confirmation-checklist-container .confirmation-checklist-icon {
+    grid-row: 1;
+    align-self: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: 12px;
+    background-color: var(--sadim-selected);
+    -moz-context-properties: fill;
+    fill: var(--sadim-accent);
+  }
+  :root body .onboardingContainer .confirmation-checklist-container .confirmation-checklist-text {
+    grid-column: 2;
+    align-self: center;
+    margin: 0;
+    color: var(--sadim-text);
+    font-weight: var(--sadim-weight-medium);
+  }
+  :root body .onboardingContainer .confirmation-checklist-container .confirmation-checklist-subtext {
+    grid-column: 2;
+    margin: 0;
+    font-size: var(--sadim-text-ui);
+    line-height: 1.5;
+    color: var(--sadim-text-muted);
+  }
 }
+/* Reduced motion: the welcome's own transitions are already off (browser.aboutwelcome.transitions); nothing above moves */
 
 /*
  * A private window's page, about:privatebrowsing (owner, 2026-12-11; docs/design/IDENTITY.md row I30): like the new
@@ -319,7 +515,7 @@
 
 /*
  * No customize button on the new tab: its choices (shortcuts, sections, wallpaper) are rows in Settings, Home and
- * startup, and Settings opens only from the main menu (docs/research/README.md, Settings) [CONFIRM].
+ * startup, and Settings opens only from the main menu (SadimBrowser-internal/docs/research/README.md, Settings) [CONFIRM].
  */
 :root body.activity-stream .personalizeButtonWrapper {
   display: none;
@@ -343,5 +539,251 @@
     --button-background-color-primary: white;
     --button-background-color-primary-hover: rgba(255, 255, 255, 0.8);
     --button-background-color-primary-active: rgba(255, 255, 255, 0.7);
+  }
+}
+
+/*
+ * The connection and certificate error pages (about:neterror, about:certerror), the VPN kill switch's page among them
+ * (vpn/, patches/0071): the words on one card in the middle of the canvas, with the plain Sadim mark at its top where
+ * Firefox drew its fox. The same card as Settings' other pages (docs/design/REDESIGN.md, round 3): the canvas, a card
+ * one step lighter with a 24 px radius and at most 640 px wide, no line or shadow round it (the words, not the edge,
+ * show where it is), pill buttons. The primary button is steel with its words (7.18:1 light, 6.45:1 dark; owner,
+ * 2026-12-13: primary buttons are steel everywhere) and the secondary the muted tone with the 1 px control line
+ * (4.58:1 and 4.33:1 against the card, 3.92:1 or more on the details' row tone), since the muted fill alone is 1.1:1.
+ * Focus is the 1 px steel line (IDENTITY.md row I10). tests/identity/test_errorpages.py checks every pair.
+ *
+ * Firefox 153 draws the page as one net-error-card element whose text and buttons are in its shadow DOM. That shadow
+ * root links aboutNetError.css, which imports error-pages.css, info-pages.css, common.css, common-shared.css and
+ * tokens-brand.css, so this file is loaded inside it too: the ":host(net-error-card)" rules below match only there.
+ * The ":root:has(link[...])" rules match only the page itself, which links aboutNetError.css. The card's colours are
+ * set on the page's root and reach the shadow DOM by inheritance. Firefox's illustrations (its fox, Kit) are also
+ * turned off by browser.netError.illustration.enabled = false (settings/prefs.js); the shadow rule hides them if a
+ * profile turns the pref back on.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) {
+    /* The same three tones as Settings' pages (theme/toolkit/themes/shared/sadim/pages.css in round 3) */
+    --sadim-errpage-canvas: light-dark(#f4f3f8, #131319);
+    --sadim-errpage-card: light-dark(#ffffff, #1e1e2a);
+    --sadim-errpage-row: light-dark(#f6f5fa, #262634);
+
+    --background-color-canvas: var(--sadim-errpage-canvas);
+    --background-color-box: var(--sadim-errpage-card);
+    --background-color-box-info: var(--sadim-errpage-row);
+    --border-color: var(--sadim-line);
+
+    /* Buttons: the primary in steel, the secondary tonal with the control line, both pills */
+    --button-border-radius: 999px;
+    --button-background-color-primary: var(--sadim-primary);
+    --button-background-color-primary-hover: var(--sadim-primary-hover);
+    --button-background-color-primary-active: var(--sadim-primary-active);
+    --button-text-color-primary: var(--sadim-on-primary);
+    --button-text-color-primary-hover: var(--sadim-on-primary);
+    --button-text-color-primary-active: var(--sadim-on-primary);
+    --button-border-color-primary: transparent;
+    --button-background-color: var(--sadim-muted);
+    --button-text-color: var(--sadim-text);
+    --button-border-color: var(--sadim-line-strong);
+
+    /* Links in the accent, never Firefox's blue; focus is a 1 px steel line */
+    --link-color: var(--sadim-accent);
+    --link-color-hover: var(--sadim-accent-hover);
+    --link-color-active: var(--sadim-accent-active);
+    --focus-outline-color: var(--sadim-focus);
+    --focus-outline-width: 1px;
+    --focus-outline-offset: 2px;
+    --link-focus-outline-offset: 2px;
+
+    background-color: var(--sadim-errpage-canvas);
+    color: var(--sadim-text);
+
+    & body {
+      background-color: var(--sadim-errpage-canvas);
+      color: var(--sadim-text);
+    }
+
+    /* Firefox 153's page: the card is drawn on the net-error-card host; its first line is the mark */
+    & net-error-card {
+      box-sizing: border-box;
+      inline-size: min(100%, 640px);
+      min-inline-size: 0;
+      margin-block-start: 96px;
+      margin-block-end: 48px;
+      padding: 32px 36px;
+      border-radius: 24px;
+      background-color: var(--sadim-errpage-card);
+    }
+    & net-error-card::before,
+    & body > .container::before {
+      content: "";
+      display: block;
+      inline-size: 25px;
+      block-size: 40px;
+      margin-block-end: 20px;
+      background: url("chrome://global/skin/sadim/sadim-mark.svg") no-repeat center / contain;
+    }
+
+    /* The older page, which Firefox still shows for a few errors (a DNS over HTTPS only failure): the same card */
+    & body > .container {
+      box-sizing: border-box;
+      inline-size: min(100%, 640px);
+      min-inline-size: 0;
+      padding: 32px 36px;
+      border-radius: 24px;
+      background-color: var(--sadim-errpage-card);
+    }
+    & body > .container .title {
+      background-image: none !important;
+      margin-inline-start: 0;
+      padding-inline-start: 0;
+      padding-block-start: 0;
+      min-block-size: 0;
+    }
+    & :is(.button-container, #netErrorButtonContainer) button {
+      border-radius: 999px;
+    }
+    & :is(.button-container, #netErrorButtonContainer) button:not(.primary) {
+      border: 1px solid var(--sadim-line-strong);
+    }
+    /* Arabic on the older page: the same room as on the card (rule C, below) */
+    & body > .container:dir(rtl) {
+      line-height: 2.1;
+    }
+    & :is(.button-container, #netErrorButtonContainer) button:dir(rtl) {
+      line-height: 2.2;
+      padding-block: 6px;
+    }
+    & .advanced-panel-container {
+      position: static;
+    }
+    & :is(#badCertAdvancedPanel, .trr-message-container) {
+      background-color: var(--sadim-errpage-row);
+      border: 0;
+      border-radius: 16px;
+      box-shadow: none;
+    }
+    & #advancedPanelButtonContainer {
+      background-color: transparent;
+    }
+  }
+  /* Under 960 px Firefox pads the page 75 px on each side (error-pages.css); the card's own padding is enough */
+  @media (max-width: 959px) {
+    :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) {
+      & body {
+        padding-inline: 16px;
+      }
+      & :is(net-error-card, body > .container) {
+        margin-block-start: 48px;
+        padding: 24px;
+      }
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) :is(net-error-card, body > .container)::before {
+      background-image: url("chrome://global/skin/sadim/sadim-mark-dark.svg");
+    }
+  }
+
+  /* Inside net-error-card's shadow DOM: no illustration, the text as wide as the card, Sadim's quieter details */
+  :host(net-error-card) .img-container {
+    display: none;
+  }
+  :host(net-error-card) .felt-privacy-container {
+    display: block;
+  }
+  :host(net-error-card) .felt-privacy-container > .container {
+    inline-size: auto;
+  }
+  :host(net-error-card) h1 {
+    margin-block: 0 12px;
+    line-height: 1.3;
+  }
+  :host(net-error-card) h3 {
+    margin-block-start: 24px;
+  }
+  :host(net-error-card) moz-button-group {
+    margin-block-start: 24px;
+  }
+  /*
+   * Arabic (rule C). IBM Plex Sans Arabic is drawn at size-adjust 130% (tokens.css), so a 13 px line holds letters
+   * about 16.9 px tall. Body text, headings and wrapped lines on the card take 2.1 of the font size, 1.62 of the
+   * letters (body's 2 was 1.54, and the title's 1.3 was 1.0, too tight if it wraps). A button's label takes 2.2
+   * (1.69 of the letters) with 6 px above and below, so the damma over «عُد» and the descenders keep about 11 px from
+   * the pill's edges (measured in a build, 2026-12-13).
+   */
+  :host(net-error-card) .container:dir(rtl),
+  :host(net-error-card) h1:dir(rtl) {
+    line-height: 2.1;
+  }
+  :host(net-error-card) moz-button:dir(rtl) {
+    --button-padding: 6px 16px;
+    line-height: 2.2;
+  }
+  /*
+   * Narrow windows: a button's words stay on one line and the buttons wrap onto a new row instead, so no pill turns
+   * into a two-line bubble; a long error code breaks rather than running past the card's edge (Firefox sets it
+   * nowrap).
+   */
+  :host(net-error-card) moz-button-group {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  @media (min-width: 480px) {
+    :host(net-error-card) moz-button {
+      white-space: nowrap;
+    }
+  }
+  :host(net-error-card) :is(p, li, a) {
+    overflow-wrap: break-word;
+  }
+  :host(net-error-card) #errorCode {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* The error code and the time are reference lines, in the muted text colour */
+  :host(net-error-card) p:is([data-l10n-id="fp-cert-error-code"], [data-l10n-id="fp-datetime"]) {
+    color: var(--sadim-text-muted);
+  }
+  /* Details (Firefox's "Advanced") on the row tone inside the card, as a group of rows in Settings */
+  :host(net-error-card) .advanced-container {
+    margin-block-start: 24px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    background-color: var(--sadim-errpage-row);
+  }
+  :host(net-error-card) .advanced-container > h2 {
+    margin-block-start: 0;
+  }
+  :host(net-error-card) #certificateErrorDebugInformation {
+    margin-block-start: 16px;
+    border: 0;
+    border-radius: 16px;
+  }
+}
+
+/*
+ * about:processes draws two emoji as icons: a gear as the title of its actions column and an hourglass before a
+ * process that does not answer. Saqr Icons take their place (docs/design/REDESIGN.md, round 4): the gear's text is
+ * hidden and the column shows Settings' icon, and the hourglass is Saqr Icons' (scripts/sync-icons.mjs). The column
+ * keeps its "Actions" title for screen readers. tests/identity/test_emoji.py keeps emoji out of Sadim's own files.
+ */
+:root:has(link[href="chrome://global/content/aboutProcesses.css"]) {
+  #column-kill {
+    color: transparent;
+    background: url("chrome://global/skin/icons/settings.svg") center / 16px no-repeat;
+    -moz-context-properties: fill;
+    fill: var(--text-color-deemphasized);
+  }
+
+  .process.hung > :first-child > :not(.twisty)::before {
+    content: "";
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-inline-end: 4px;
+    vertical-align: text-bottom;
+    background: url("chrome://browser/skin/sadim/icons/hourglass.svg") center / 16px no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
   }
 }

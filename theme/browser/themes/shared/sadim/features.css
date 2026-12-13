@@ -13,16 +13,24 @@
 /*
  * The list of actions (">" or F2): one action per row, in groups under Firefox's own row headings
  * (features/SadimActionsList.sys.mjs, patches/0095-sadim-actions-list.patch), the name at the start and the
- * shortcut at the end. About eight rows show; the rest scroll. No icons: Firefox's other rows in this list have none.
+ * shortcut at the end. Seven rows and two headings show; the rest scroll. No icons: Firefox's other rows in this list
+ * have none.
+ *
+ * The height ends on a row's edge, so no row shows cut at the bottom (it did, in both languages): a row is its minimum
+ * height plus Firefox's transparent gutter border above and below (view-proton.css), which the old sum left out. The
+ * gutter is set to a whole 1px here, since Firefox's 0.125rem is snapped to device pixels and would not add up.
+ * SadimActionsList.watchListHeight() then trims the height to whole rows as they are drawn, which also covers a short
+ * window and the Arabic face loading late.
  */
 .urlbarView-results[actionmode] {
   white-space: normal;
-  max-height: calc(8 * var(--urlbarView-row-min-height) + 2 * var(--urlbarView-labeled-row-margin-top));
+  max-height: calc(7 * (var(--urlbarView-row-min-height) + 2px) + 2 * var(--urlbarView-labeled-row-margin-top));
   overflow-y: auto;
   overscroll-behavior: contain;
 
   > .urlbarView-row {
     display: flex;
+    border-width: 1px;
 
     > .urlbarView-row-inner {
       padding: 0;
@@ -184,4 +192,23 @@
     padding: var(--panel-menuitem-padding);
     margin: var(--panel-menuitem-margin);
   }
+
+  /* No words cut at the menu's edge: a long engine name or "Change default search engine" wraps onto a second line
+     instead of ending in "..." (Firefox's panel-item clips its label). */
+  > panel-item::part(label) {
+    white-space: normal;
+    text-overflow: clip;
+  }
+}
+
+/* Arabic needs a taller line than Latin, so a wrapped name's two lines do not touch. */
+.searchmode-switcher-panel-list:-moz-locale-dir(rtl) > panel-item::part(label) {
+  line-height: 1.7;
+}
+
+/* Address bar rows: a middle dot between a result and its action ("face · Search with Nour") in place of Firefox's
+   em dash, which Sadim's text rules out. Only the character changes; Firefox's rule that makes it transparent on
+   switch-to-tab rows, so screen readers still pause there, stays. */
+.urlbarView-title-separator::before {
+  content: "\00B7";
 }

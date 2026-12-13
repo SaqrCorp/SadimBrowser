@@ -47,10 +47,12 @@ export class SadimShieldLoginParent extends JSWindowActorParent {
     }
     const hit = lazy.matcher.check(uri.host);
     const browser = context.embedderElement;
-    if (!hit || !browser?.ownerGlobal?.gBrowser) {
+    // Firefox ESR 153 names an element's window documentGlobal; ownerGlobal is
+    // gone, and reading it gave undefined, so the bar never showed.
+    const win = browser?.documentGlobal;
+    if (!hit || !win?.gBrowser) {
       return;
     }
-    const win = browser.ownerGlobal;
     const box = win.gBrowser.getNotificationBox(browser);
     if (box.getNotificationWithValue(BAR)) {
       return;

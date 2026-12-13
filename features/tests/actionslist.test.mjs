@@ -110,3 +110,12 @@ test('the patch asks this module for the order, the headings and the shortcuts',
   }
   assert.match(read('features/moz.build'), /"SadimActionsList\.sys\.mjs"/);
 });
+
+test('fitRows keeps whole rows only', async () => {
+  const { fitRows } = await import('../SadimActionsList.sys.mjs');
+  const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({ top: i * 36, bottom: (i + 1) * 36 }));
+  assert.equal(fitRows(rows, 300), 288, 'eight 36 px Arabic rows, not eight and a third');
+  assert.equal(fitRows(rows.slice(0, 3), 300), null, 'every row fits: no trim');
+  assert.equal(fitRows([], 300), null);
+  assert.equal(fitRows([{ top: 0, bottom: 400 }, { top: 400, bottom: 430 }], 300), null, 'a row taller than the budget');
+});

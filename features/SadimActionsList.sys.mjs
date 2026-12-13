@@ -177,7 +177,91 @@ export function actionShortcut(key, win) {
 }
 
 /**
+ * The height the list of actions takes: whole rows only, never a row cut by
+ * the list's bottom edge (owner, 2026-12-13). Arabic rows are taller than
+ * English ones, so a fixed number of rows cannot be written in CSS.
+ *
+ * @param {Array<{top: number, bottom: number}>} rows Each row's edges, in
+ *   pixels from the top of the list's content.
+ * @param {number} budget The most the list may take.
+ * @returns {number|null} The height to set, or null when every row fits.
+ */
+export function fitRows(rows, budget) {
+  if (!rows.length || rows.at(-1).bottom <= budget) {
+    return null;
+  }
+  let fit = 0;
+  for (let { bottom } of rows) {
+    if (bottom > budget) {
+      break;
+    }
+    fit = bottom;
+  }
+  return fit || null;
+}
+
+/**
+ * Keeps a window's list of actions to whole rows while it is in actions mode.
+ *
+ * @param {Window} win A browser window.
+ */
+export function watchListHeight(win) {
+  let list = win.gURLBar?.view?.panel?.querySelector(".urlbarView-results");
+  if (!list) {
+    return;
+  }
+  let fit = () => {
+    if (!list.hasAttribute("actionmode")) {
+      list.style.removeProperty("max-height");
+      return;
+    }
+    // About eight rows of the address bar, or less on a short window.
+    let budget = Math.min(440, Math.round(win.innerHeight * 0.6));
+    let top = list.getBoundingClientRect().top - list.scrollTop;
+    let rows = [...list.children]
+      .filter(row => !row.hidden && row.getClientRects().length)
+      .map(row => {
+        let r = row.getBoundingClientRect();
+        return { top: r.top - top, bottom: r.bottom - top };
+      });
+    let height = fitRows(rows, budget) ?? budget;
+    // Rows are measured from the list's border edge, max-height sets its
+    // content box, and the list scrolls inside its padding box: take off the
+    // top edge and the bottom padding so the next row does not show.
+    let cs = win.getComputedStyle(list);
+    if (cs.boxSizing != "border-box") {
+      height -= parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    }
+    let value = `${Math.max(0, height)}px`;
+    if (list.style.maxHeight != value) {
+      list.style.maxHeight = value;
+    }
+  };
+  // The list stops growing once its height is set, so a row that grows (the
+  // Arabic face loading) is watched itself, and a row that gains a group label,
+  // whose margin moves the rows below it, by its attributes.
+  let rowSizes = new win.ResizeObserver(fit);
+  let watchRows = () => {
+    rowSizes.disconnect();
+    rowSizes.observe(list);
+    for (let row of list.children) {
+      rowSizes.observe(row);
+    }
+    fit();
+  };
+  // The budget follows the window's height.
+  win.addEventListener("resize", fit);
+  new win.MutationObserver(watchRows).observe(list, {
+    attributes: true,
+    attributeFilter: ["actionmode", "label", "hidden"],
+    childList: true,
+    subtree: true,
+  });
+  watchRows();
+}
+
+/**
  * What the address bar's actions-mode provider calls. Its lazy module getter
  * reads the export named after the module.
  */
-export const SadimActionsList = { orderActions, groupLabel, actionShortcut };
+export const SadimActionsList = { orderActions, groupLabel, actionShortcut, watchListHeight };

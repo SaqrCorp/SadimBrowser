@@ -8,7 +8,7 @@
  * (browser/components/migration/tests/unit/test_Arc_spaces.js, MPL-2.0), the
  * synthetic fixture of krystianslowik/arkt
  * (Tests/ArcImportTests/Fixtures/StorableSidebar-synthetic.json, MIT) and the
- * writer in AdamEXu/arc-alive (ArcSidebar.swift, MIT): docs/research/arc-import.md.
+ * writer in AdamEXu/arc-alive (ArcSidebar.swift, MIT): SadimBrowser-internal/docs/research/arc-import.md.
  * No real person's data: every title is made up and every address is a public
  * page or example.com.
  */

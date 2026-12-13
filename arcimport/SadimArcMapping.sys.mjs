@@ -12,7 +12,7 @@
  * container, and each top-level pinned folder becomes a collapsed tab group of
  * the space's colour. The full folder tree, at any depth, is also imported as
  * bookmarks by ArcMigrationUtils.convertSidebarToBookmarks.
- * Reasons: docs/research/arc-import.md, section 6.
+ * Reasons: SadimBrowser-internal/docs/research/arc-import.md, section 6.
  */
 
 import {

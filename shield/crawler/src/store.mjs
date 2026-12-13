@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The crawler's state file (docs/SHIELD-DETECTION.md section 8.2): reading and
+// The crawler's state file (docs/DETECTION.md section 8.2): reading and
 // writing state.json. The rules of the list's life are in lifecycle.mjs, which
 // is re-exported here so the command line and the tests keep one import.
 

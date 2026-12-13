@@ -16,7 +16,7 @@
 // read, a channels.json build is offered only once its release is published.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
@@ -85,10 +85,19 @@ const CSS_IMAGES = {
   "wasl.svg": "extensions/wasl/extension/icons/wasl.svg",
 };
 
+// SShield's own mark, in its gold (an owner exception, like Wasl's), comes
+// with pull request #39. Until that file is in the repository, site.css's
+// reference to it becomes `none` and the pictures draw the shield-check icon
+// in its place (site/lib/scenes.mjs).
+const OPTIONAL_CSS_IMAGES = {
+  "sshield-icon.svg": "components/sadimshield/content/sshield-icon.svg",
+};
+
 function buildAssets(out) {
   const icon = asset(out, "sadim-mark-auto.svg", readFileSync(join(REPO, "brand/sadim/sadim-mark-auto.svg")));
+  const urls = {};
   const faces = FACES.map((face) => {
-    const url = asset(out, `fonts/${face.file}`, readFileSync(join(FONTS, face.file)));
+    const url = (urls[face.file] = asset(out, `fonts/${face.file}`, readFileSync(join(FONTS, face.file))));
     const extra = face.extra ? `\n  ${face.extra}` : "";
     return `@font-face {\n  font-family: "${face.family}";\n  font-weight: ${face.weight};\n  font-display: swap;\n  src: url("${url}") format("woff2");\n  unicode-range: ${face.range};${extra}\n}`;
   });
@@ -99,6 +108,13 @@ function buildAssets(out) {
     if (!css.includes(ref)) throw new Error(`site.css no longer uses ${name}; drop it from CSS_IMAGES`);
     css = css.replaceAll(ref, `url("${asset(out, name, readFileSync(join(REPO, path)))}")`);
   }
+  const optional = {};
+  for (const [name, path] of Object.entries(OPTIONAL_CSS_IMAGES)) {
+    const ref = `url("${name}")`;
+    if (!css.includes(ref)) throw new Error(`site.css no longer uses ${name}; drop it from OPTIONAL_CSS_IMAGES`);
+    optional[name] = existsSync(join(REPO, path));
+    css = css.replaceAll(ref, optional[name] ? `url("${asset(out, name, readFileSync(join(REPO, path)))}")` : "none");
+  }
   const unknown = css.match(/url\("(?!\/assets\/)[^"]+"\)/);
   if (unknown) throw new Error(`site.css names ${unknown[0]}, which is not in CSS_IMAGES`);
   return {
@@ -108,6 +124,13 @@ function buildAssets(out) {
     motion: asset(out, "motion.js", readFileSync(join(SITE_DIR, "assets/motion.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
+    sshieldMark: optional["sshield-icon.svg"],
+    // The home page's heading wraps differently in a fallback face, so its
+    // faces are fetched with the styles, not after them.
+    headingFonts: {
+      ar: [urls["ibm-plex-sans-arabic-arabic-600-normal.woff2"], urls["sora-latin-600-normal.woff2"]],
+      en: [urls["sora-latin-600-normal.woff2"]],
+    },
   };
 }
 

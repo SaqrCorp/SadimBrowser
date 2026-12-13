@@ -4,13 +4,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Clean SShield's dangerous sources into the lists Sadim compiles
-// (docs/SHIELD.md section 12). Node only; no packages. shield/tools/build.mjs
+// (docs/SHIELD.md section 12). Node only; no packages. tools/build.mjs
 // calls cleanDangerous for every source of category "dangerous"; run alone,
 // it prints what it would keep and drop:
 //
-//   node shield/tools/dangerous.mjs <hosts.txt> [<links.txt>] [--allowlist shield/allowlist.txt]
+//   node tools/dangerous.mjs <hosts.txt> [<links.txt>] [--allowlist allowlist.txt]
 //
-// A cleaned list has one entry a line, as components/sadimshield/rust/core/
+// A cleaned list has one entry a line, as engine/
 // src/danger.rs reads it: a host (that host and every host under it), or "="
 // and 16 hex digits, the first 8 bytes of SHA-256 of one link's key
 // (linkKey). Links travel as hashes: the browser hashes the page it opens
@@ -29,7 +29,7 @@ export const HOST_DROPS = Object.freeze(["invalid", "ip", "topDomain", "allowlis
 export const LINK_DROPS = Object.freeze(["invalid", "coveredByHost", "allowlistedRoot", "duplicate"]);
 
 /**
- * shield/allowlist.txt: `whole` hosts are never blocked whole, nor anything
+ * allowlist.txt: `whole` hosts are never blocked whole, nor anything
  * under them, nor their parents; `shared` hosts and their parents are never
  * blocked whole, but their users' subdomains may be. `above` holds the
  * parents of both.
@@ -207,7 +207,7 @@ function pathStrings(path, query) {
  * exact path and query first; at most MAX_EXPRESSIONS. A bare "/" path with
  * no query is dropped, so the root of a.b is "a.b". Scheme, user, port and
  * fragment are left out. Empty for anything but http and https. This is
- * danger.rs url_expressions; tests/shield/vectors/url-expressions.json holds
+ * danger.rs url_expressions; test/vectors/url-expressions.json holds
  * the cases both suites run. Not done: the repeated percent-unescape.
  */
 export function urlExpressions(url) {
@@ -450,7 +450,7 @@ export function cleanDangerous(sources, texts, allow) {
 }
 
 function main(argv) {
-  let allowFile = "shield/allowlist.txt";
+  let allowFile = "allowlist.txt";
   const files = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] == "--allowlist") {
@@ -460,7 +460,7 @@ function main(argv) {
     }
   }
   if (!files.length || files.length > 2) {
-    throw new Error("dangerous.mjs <hosts.txt> [<links.txt>] [--allowlist shield/allowlist.txt]");
+    throw new Error("dangerous.mjs <hosts.txt> [<links.txt>] [--allowlist allowlist.txt]");
   }
   const allow = parseAllowlist(readFileSync(allowFile, "utf8"));
   const sources = files.map((file, i) => ({

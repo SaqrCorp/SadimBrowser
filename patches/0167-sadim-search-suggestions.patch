@@ -1,0 +1,37 @@
+--- a/toolkit/components/search/SearchSuggestionController.sys.mjs
++++ b/toolkit/components/search/SearchSuggestionController.sys.mjs
+@@ -12,6 +12,8 @@
+   ConfigSearchEngine:
+     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
+   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
++  SadimSuggestions:
++    "moz-src:///browser/components/sadimfeatures/SadimSuggestions.sys.mjs",
+   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+   SearchUtils: "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
+   logConsole: () =>
+@@ -612,6 +614,25 @@
+     // Remove the search string from the server results since it is no longer
+     // needed.
+     let results = serverResults.slice(1) || [];
++    // Sadim: no adult terms, and Sadim's own searches while its name is typed
++    // (SadimSuggestions.sys.mjs). A changed list drops the rich data, which is
++    // matched to the engine's list by position.
++    // A failure here keeps the engine's list rather than losing it.
++    try {
++      let engineList = Array.isArray(results[0]) ? results[0] : [];
++      let refined = lazy.SadimSuggestions.refine(
++        context.searchString,
++        engineList
++      );
++      if (
++        refined.length != engineList.length ||
++        refined.some((s, i) => s !== engineList[i])
++      ) {
++        results = [refined];
++      }
++    } catch (ex) {
++      console.error(ex);
++    }
+     resolve({ result: results });
+   }
+ 

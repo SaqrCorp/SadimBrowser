@@ -4,7 +4,7 @@
 
 /*
  * Sadim's privacy defaults and per-site rules, shared by every window
- * (docs/research/privacy-security.md). scripts/apply.sh copies this file to
+ * (SadimBrowser-internal/docs/research/privacy-security.md). scripts/apply.sh copies this file to
  * browser/base/content/sadim/privacy/ and patches/0080 packages it as
  * chrome://browser/content/sadim/privacy/SadimPrivacy.sys.mjs.
  *

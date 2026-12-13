@@ -10,7 +10,7 @@
  * icon and its own cookies) that the user made a space, listed in order in
  * sadim.spaces.ids. The main space is every tab outside those containers; it
  * has no container and is always first. Why this model and not Zen's
- * workspaces or Firefox profiles: docs/research/tab-layouts.md, section 5.
+ * workspaces or Firefox profiles: SadimBrowser-internal/docs/research/tab-layouts.md, section 5.
  *
  * Which space a tab is in:
  * 1. the space whose container the tab is in: every tab opened in a space
@@ -259,4 +259,175 @@ export function layoutOf({ verticalTabs, visibility = "always-show", addressInSi
 export function atRevealEdge(clientX, width, { rtl, positionEnd, edge = 4 }) {
   const atLeft = rtl === positionEnd;
   return atLeft ? clientX <= edge : clientX >= width - 1 - edge;
+}
+
+/* ---------------------------------------------------------------------------
+ * Tab groups and split view (SadimTabGroups.sys.mjs). Firefox's own groups,
+ * editor, saved groups and split view do the work; these are the rules for
+ * what Sadim adds: the keys, "Group tabs from this site" and the split key.
+ * Why each: docs/research/tab-groups.md, "What Sadim does".
+ * ------------------------------------------------------------------------ */
+
+/** The modifiers of every tab group key: Alt+Shift, as Brave's group keys. */
+export const GROUP_KEY_MODIFIERS = "alt,shift";
+
+/**
+ * Sadim's tab group keys, each Alt+Shift and a letter. C, W, X and Z are
+ * Brave's (new tab in group, close group, next and previous group). Brave's
+ * new group key, P, is Firefox's Profiles menu, so a new group is G. The rest
+ * are Sadim's: R rename and recolour (the editor), U fold or unfold, D split.
+ */
+export const GROUP_KEYS = Object.freeze([
+  { id: "key_sadimGroupNew", key: "G", action: "newGroup" },
+  { id: "key_sadimGroupNewTab", key: "C", action: "newTabInGroup" },
+  { id: "key_sadimGroupClose", key: "W", action: "closeGroup" },
+  { id: "key_sadimGroupNext", key: "X", action: "nextGroup" },
+  { id: "key_sadimGroupPrevious", key: "Z", action: "previousGroup" },
+  { id: "key_sadimGroupEdit", key: "R", action: "editGroup" },
+  { id: "key_sadimGroupFold", key: "U", action: "foldGroup" },
+  { id: "key_sadimSplit", key: "D", action: "split" },
+]);
+
+/**
+ * Alt+Shift letters already taken in a browser window. N opens a private
+ * window with Tor (patches/0061-sadim-tor-menu.patch). The rest open Firefox's
+ * menu bar menus, even with Shift and even while the menu bar is hidden: File,
+ * Edit, View, History (S), Bookmarks, Profiles (P), Tools and Help.
+ */
+export const TAKEN_ALT_SHIFT_KEYS = Object.freeze(["N", "F", "E", "V", "S", "B", "P", "T", "H"]);
+
+/**
+ * The group a "next group" or "previous group" key goes to: the one after (or
+ * before) the current tab's group in the window, or the first one after (or
+ * before) the current tab when it is in no group. It wraps around the ends.
+ *
+ * @param {Array<{id: any, index: number}>} groups The window's groups, in tab strip order, each with its first tab's index.
+ * @param {{group: any, index: number}} current The current tab's group (or null) and index.
+ * @param {1|-1} step
+ * @returns {any} A group id, or null when the window has no group to go to.
+ */
+export function stepGroup(groups, current, step) {
+  const others = groups.filter(group => group.id !== current.group);
+  if (!others.length) {
+    return null;
+  }
+  const at = current.group === null ? -1 : groups.findIndex(group => group.id === current.group);
+  if (at >= 0) {
+    return groups[(at + step + groups.length) % groups.length].id;
+  }
+  const ahead = step > 0 ? groups.find(group => group.index > current.index) : groups.findLast(group => group.index < current.index);
+  return (ahead ?? (step > 0 ? groups[0] : groups.at(-1))).id;
+}
+
+/** The fewest tabs from one site that "Group tabs from this site" offers to group. */
+export const SITE_GROUP_MIN = 3;
+
+/**
+ * The site a tab is on, for grouping by site: the host of a web address
+ * without a leading "www.", or null for anything else (new tab, about:,
+ * file:, add-on pages), which no site group takes.
+ *
+ * @param {string} url
+ * @returns {string|null}
+ */
+export function siteOf(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) {
+    return null;
+  }
+  return parsed.hostname.replace(/^www\./, "");
+}
+
+/**
+ * Whether a tab can join a group Sadim suggests: not pinned (Firefox never
+ * groups pinned tabs), not in a group already, not hidden (another space's).
+ */
+function suggestible(tab) {
+  return !tab.pinned && !tab.grouped && !tab.hidden;
+}
+
+/**
+ * What "Group tabs from this site" offers for the tab the menu opened on:
+ * every tab of the window from the same site that is not pinned, grouped or
+ * hidden, when there are at least `min`. A split view moves as one: it joins
+ * only when both its tabs are from the site. Nothing is ever grouped without
+ * the user choosing the item.
+ *
+ * @param {Array<{id: any, url: string, pinned?: boolean, grouped?: boolean,
+ *   hidden?: boolean, splitId?: any}>} tabs The window's tabs, in order.
+ * @param {any} contextId The tab the menu opened on.
+ * @param {number} [min]
+ * @returns {{site: string, tabs: any[]}|null} The site and the tab ids, in order.
+ */
+export function siteGroupSuggestion(tabs, contextId, min = SITE_GROUP_MIN) {
+  const context = tabs.find(tab => tab.id === contextId);
+  const site = context && suggestible(context) ? siteOf(context.url) : null;
+  if (!site) {
+    return null;
+  }
+  const fromSite = tab => suggestible(tab) && siteOf(tab.url) === site;
+  const splits = new Map();
+  for (const tab of tabs) {
+    if (tab.splitId !== null && tab.splitId !== undefined) {
+      splits.set(tab.splitId, [...(splits.get(tab.splitId) ?? []), tab]);
+    }
+  }
+  const members = tabs.filter(
+    tab =>
+      fromSite(tab) &&
+      (tab.splitId === null || tab.splitId === undefined || splits.get(tab.splitId).every(fromSite))
+  );
+  if (members.length < min || !members.includes(context)) {
+    return null;
+  }
+  return { site, tabs: members.map(tab => tab.id) };
+}
+
+/**
+ * What the split key (Alt+Shift+D) does for the selected tabs:
+ * - "separate": the current tab is in a split view, which goes back to two tabs;
+ * - "split": exactly two tabs are selected, neither pinned nor in a split view,
+ *   and they open side by side, as Firefox's "Open in split view" does;
+ * - "pick": one tab is selected, so Firefox's "Add split view" opens a new tab
+ *   beside it to pick the other side;
+ * - null: nothing to do (pinned tabs, or three tabs and more).
+ *
+ * @param {Array<{pinned?: boolean, splitId?: any}>} selected The selected tabs; the current tab first.
+ * @returns {"separate"|"split"|"pick"|null}
+ */
+export function splitKeyAction(selected) {
+  const [current] = selected;
+  if (!current) {
+    return null;
+  }
+  const inSplit = tab => tab.splitId !== null && tab.splitId !== undefined;
+  if (inSplit(current)) {
+    return "separate";
+  }
+  if (selected.some(tab => tab.pinned || inSplit(tab))) {
+    return null;
+  }
+  if (selected.length === 2) {
+    return "split";
+  }
+  return selected.length === 1 ? "pick" : null;
+}
+
+/**
+ * What closing a group (Alt+Shift+W) does. A group that can be saved closes
+ * and stays in Tab groups, to reopen later, as Firefox's "Save and close
+ * group" does: a key never loses a group. A group that cannot be saved (a
+ * private window, or only new tabs) closes as one closed group, which
+ * Ctrl+Shift+T and History bring back.
+ *
+ * @param {{privateWindow: boolean, saveable: boolean}} group
+ * @returns {"save"|"close"}
+ */
+export function closeGroupAction({ privateWindow, saveable }) {
+  return !privateWindow && saveable ? "save" : "close";
 }

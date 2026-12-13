@@ -1,7 +1,7 @@
 # The SShield crawler Worker on Cloudflare Workers' free plan
-# (docs/SHIELD-DETECTION.md section 10.4). Deployed by
+# (docs/DETECTION.md section 10.4). Deployed by
 # .github/workflows/shield-crawler-deploy.yml; to run it by hand see
-# shield/crawler-worker/README.md.
+# crawler-worker/README.md.
 name = "sadim-shield-crawler"
 main = "src/index.mjs"
 compatibility_date = "2026-12-01"

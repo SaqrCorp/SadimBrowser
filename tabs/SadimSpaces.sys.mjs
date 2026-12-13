@@ -6,7 +6,7 @@
  * Spaces: separate sets of tabs in one window, switched from the bottom of the
  * sidebar. A space is a Firefox container listed in sadim.spaces.ids; the main
  * space is every other tab. The rules are in SadimTabsModel.sys.mjs; the
- * reasons in docs/research/tab-layouts.md, section 5.
+ * reasons in SadimBrowser-internal/docs/research/tab-layouts.md, section 5.
  *
  * A window shows only its space's tabs (and the main space's pinned tabs): the
  * others are hidden with gBrowser.hideTab, which also keeps them out of

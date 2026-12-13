@@ -1,0 +1,242 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Sadim's notification surfaces in the browser window: the bars above the page, the permission panels under the
+ * address bar, the frame of a prompt that a page or a tab asks, and the private window's badge. Imported by
+ * browser.css before any rule (chrome://browser/skin/sadim/notifications.css). Colours are tokens.css's, the shapes
+ * Wasl's (owner, 2026-12-12; docs/design/REDESIGN.md): a raised surface with a 1 px hairline in --sadim-line, a 12 px
+ * radius where a surface floats, pill buttons with the primary in steel, a round close button and a 1 px focus
+ * line in --sadim-focus. Logical properties only, so every rule mirrors in Arabic. A user theme, forced colours and
+ * high contrast keep Firefox's look. No Saqr Tech colour (.agents/memory/no-saqr-colours.md).
+ */
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  /*
+   * Notification bars: notification-message, a moz-message-bar with a shadow root (notificationbox.js), in the
+   * window's top box and in the tab's box (#notifications-toolbar). The shadow root reads custom properties and
+   * inherited text styles from the host, and a rule on the host outranks its own :host rules, so everything is set
+   * here on the host. The buttons are light-DOM children and take ordinary rules.
+   */
+  :root:not([lwtheme]) notification-message {
+    /* The surface floats on the deck between the toolbar and the page: raised, a hairline, 12 px, no shadow */
+    --info-bar-background-color: var(--sadim-raised);
+    --info-bar-text-color: var(--sadim-text);
+    --message-bar-text-color: var(--sadim-text);
+    --message-bar-border-color: var(--sadim-line);
+    --message-bar-border-width: 1px;
+    --message-bar-border-radius: 12px;
+    --message-bar-container-padding-inline: 12px 8px;
+    --message-bar-container-min-height: 40px;
+    --message-bar-actions-gap: 8px;
+    /* The icon in Sadim's colours, never Firefox blue: the accent for information, the danger and success tones */
+    --icon-color-information: var(--sadim-accent);
+    --icon-color-critical: var(--sadim-danger);
+    --icon-color-success: var(--sadim-success);
+    --link-color: var(--sadim-accent);
+    --link-color-hover: var(--sadim-accent-hover);
+    --link-color-active: var(--sadim-accent-active);
+    /* The close button (moz-button, ghost and icon) is round and takes a neutral fill under the pointer */
+    --button-border-radius: 999px;
+    --button-background-color-ghost: transparent;
+    --button-background-color-ghost-hover: var(--sadim-hover);
+    --button-background-color-ghost-active: var(--sadim-active);
+    --button-text-color-ghost: var(--sadim-text-muted);
+    --button-text-color-ghost-hover: var(--sadim-text);
+    --button-text-color-ghost-active: var(--sadim-text);
+    --focus-outline-width: 1px;
+    --focus-outline: 1px solid var(--sadim-focus);
+    --focus-outline-offset: 2px;
+
+    /* An extension or feature that picks its own bar colour keeps it */
+    background-color: var(--info-bar-background-color-configurable, var(--sadim-raised));
+    color: var(--sadim-text);
+    border: 1px solid var(--sadim-line);
+    border-radius: 12px;
+    box-shadow: none;
+    margin: 0 var(--sadim-inset, 8px) var(--sadim-inset, 8px);
+    font-size: var(--sadim-text-ui);
+    line-height: 1.5;
+
+    &:first-of-type {
+      margin-block-start: 2px;
+    }
+
+    /* Firefox's gradient strip at the bar's start edge */
+    &::before {
+      display: none;
+    }
+
+    /* Arabic wraps over as many lines as it needs, never touching: IBM Plex Sans Arabic is drawn at 130%
+       (tokens.css), so 1.8 of the 13 px size is about 1.4 of the letters' own height */
+    &:-moz-locale-dir(rtl) {
+      line-height: 1.8;
+    }
+  }
+
+  /* The bar's buttons: Sadim's pills, 32 px tall at 0 16px, never cut (they keep their whole width and the row
+     wraps under the message instead) */
+  :root:not([lwtheme]) notification-message .notification-button {
+    appearance: none;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    min-width: max-content;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 16px;
+    border: none;
+    border-radius: 999px;
+    background-color: var(--sadim-muted);
+    color: var(--sadim-text);
+    font-size: var(--sadim-text-ui);
+    font-weight: var(--sadim-weight-medium);
+    line-height: 1.5;
+
+    &:not([disabled]):hover {
+      background-color: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
+    }
+    &:not([disabled]):hover:active {
+      background-color: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
+    }
+    &:focus-visible {
+      outline: 1px solid var(--sadim-focus);
+      outline-offset: 2px;
+    }
+
+    &:is(.primary, [default]) {
+      background-color: var(--sadim-primary);
+      color: var(--sadim-on-primary);
+
+      &:not([disabled]):hover {
+        background-color: var(--sadim-primary-hover);
+      }
+      &:not([disabled]):hover:active {
+        background-color: var(--sadim-primary-active);
+      }
+    }
+  }
+
+  /*
+   * Permission and other popup notifications (PopupNotifications, #notification-popup): the panel on Sadim's raised
+   * surface with its hairline and 12 px radius (Linux draws square popups when the desktop has no compositor), the
+   * question at the medium weight, and the button group (moz-button, a split button for the secondary action with
+   * its dropmarker) at Sadim's sizes.
+   */
+  :root:not([lwtheme]) #notification-popup {
+    --panel-background-color: var(--sadim-raised);
+    --panel-text-color: var(--sadim-text);
+    --panel-border-color: var(--sadim-line);
+    --panel-border-radius: 12px;
+  }
+
+  :root:not([lwtheme]) popupnotification {
+    font: inherit;
+    font-size: var(--sadim-text-ui);
+    line-height: 1.5;
+
+    &:-moz-locale-dir(rtl) {
+      line-height: 1.8;
+    }
+
+    .popup-notification-description {
+      font-weight: var(--sadim-weight-medium);
+    }
+
+    .popup-notification-icon {
+      -moz-context-properties: fill, fill-opacity, stroke;
+      fill: var(--sadim-text-muted);
+      stroke: var(--sadim-text-muted);
+    }
+
+    .popup-notification-closebutton {
+      border-radius: 999px;
+    }
+
+    :is(.popup-notification-primary-button, .popup-notification-secondary-button) {
+      --button-min-height: 32px;
+      --button-padding: 0 16px;
+      --button-border-radius: 999px;
+      --button-font-size: var(--sadim-text-ui);
+      --button-font-weight: var(--sadim-weight-medium);
+      --button-background-color: var(--sadim-muted);
+      --button-background-color-hover: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
+      --button-background-color-active: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
+      --button-text-color: var(--sadim-text);
+      --focus-outline-width: 1px;
+      --focus-outline: 1px solid var(--sadim-focus);
+      --focus-outline-offset: 2px;
+      flex-shrink: 0;
+    }
+
+    /* The primary action in steel (owner, 2026-12-13) */
+    .popup-notification-primary-button {
+      --button-background-color-primary: var(--sadim-primary);
+      --button-background-color-primary-hover: var(--sadim-primary-hover);
+      --button-background-color-primary-active: var(--sadim-primary-active);
+      --button-text-color-primary: var(--sadim-on-primary);
+      --button-text-color-primary-hover: var(--sadim-on-primary);
+      --button-text-color-primary-active: var(--sadim-on-primary);
+      --button-border-color-primary: transparent;
+    }
+
+    /* The dropmarker of the split secondary button: the same pill's end, narrower */
+    .popup-notification-secondary-button::part(chevron-button) {
+      padding-inline: 10px;
+    }
+  }
+
+  /*
+   * The frame of a prompt shown inside the window or a tab (SubDialog's .dialogBox): an alert or a confirm from a
+   * page, and the request for English pages in a window with resistFingerprinting (patches/0063). 12 px and the
+   * hairline in place of Firefox's 4 px and its card line; its contents take Sadim's tokens through the in-content
+   * sheet SubDialog adds (theme/toolkit/themes/shared/sadim/content.css, "Prompts").
+   */
+  :root:not([lwtheme]) .dialogBox:not(.spotlightBox) {
+    border-radius: 12px;
+    outline: 1px solid var(--sadim-line);
+    background-color: var(--sadim-raised);
+  }
+
+  /*
+   * The private window's badge at the end of the tab strip: Saqr Icons' venetian-mask in one colour, the text's,
+   * where Firefox draws a purple disc with a white mask that reads as an emoji. The label takes the same colour.
+   */
+  :root:not([lwtheme]) .private-browsing-indicator-icon {
+    list-style-image: url("chrome://browser/skin/sadim/icons/venetian-mask.svg");
+    -moz-context-properties: fill, fill-opacity;
+    fill: currentColor;
+    fill-opacity: 1;
+  }
+  :root:not([lwtheme]) .private-browsing-indicator-with-label {
+    color: var(--sadim-text);
+    gap: 6px;
+
+    > .private-browsing-indicator-label {
+      margin: 0;
+      font-weight: var(--sadim-weight-medium);
+    }
+  }
+}
+
+/*
+ * Arabic has no access keys to underline (owner, 2026-12-13, rule C): the underline lands on a letter's joining
+ * stroke and reads as a dot or a different letter («نعم» as «يعم»). The keys themselves keep working.
+ * - The bars' XUL buttons draw their label from its value (content: -moz-label-content, which underlines the key);
+ *   the value alone has no underline.
+ * - A text label marks the key with span.accesskey.
+ * - A panel's moz-button draws its label in its own shadow root, where only the label's part is reachable, and
+ *   PopupNotifications refuses an action without a key. The underline's offset is inherited, so it moves 2em under
+ *   the baseline, past the label's box, which clips it; the 0.5em clip margin keeps Arabic's lower marks.
+ */
+notification-message:-moz-locale-dir(rtl) .notification-button .button-text[value]::before {
+  content: attr(value);
+}
+:root:-moz-locale-dir(rtl) :is(notification-message, popupnotification) span.accesskey {
+  text-decoration: none;
+}
+:root:-moz-locale-dir(rtl) popupnotification moz-button::part(moz-button-label) {
+  text-underline-offset: 2em;
+  overflow: clip;
+  overflow-clip-margin: 0.5em;
+}

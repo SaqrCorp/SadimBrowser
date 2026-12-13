@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # The crash reporter window says what a report holds. patches/0035 and 0036 make it a summary, sent only when the
-# user ticks the box (docs/research/release-engineering/crash-reports.md).
+# user ticks the box (SadimBrowser-internal/docs/research/release-engineering/crash-reports.md).
 
 crashreporter-plea = You can send { -brand-short-name } a crash summary so the cause can be found and fixed.
 

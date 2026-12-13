@@ -49,3 +49,23 @@ sadim-space-menu-edit =
 sadim-space-menu-remove =
     .label = Remove space
     .accesskey = R
+
+## Tab groups (SadimTabGroups.sys.mjs). Firefox's own group strings are
+## rewritten in l10n/en-US/browser/browser/tabbrowser.ftl.
+
+# In the tab menu when three tabs or more are from the same site as the tab
+# right-clicked. Choosing it makes a group of them, named after the site; the
+# group editor opens on it, to rename or cancel it. Title case, as the menu's
+# other items.
+# Variables:
+#   $tabCount (Number) - how many tabs, 3 or more.
+#   $site (String) - the site, such as example.com.
+sadim-tabs-context-group-site =
+    .label = Group { $tabCount } Tabs from { $site }
+    .accesskey = f
+
+## Split view: a button at the foot of the chosen side
+
+sadim-split-close =
+    .title = Close this side
+    .aria-label = Close this side

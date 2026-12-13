@@ -1,0 +1,320 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The Sadim field: the address bar's own shapes (round 3, docs/design/REDESIGN.md; research in
+ * docs/research/urlbar.md). Imported by browser.css, so it applies from the first paint; registered by
+ * patches/0094-sadim-feature-styles.patch. The SShield button and the line under the list are built by
+ * features/SadimUrlbar.sys.mjs.
+ *
+ * - The site button: Saqr Icons' sliders on a secure page, as Chrome's tune icon (only 11% of people read the lock
+ *   right, blog.chromium.org, 2023-05), and an open lock with the words "Not secure" in a capsule on a page that is not.
+ * - The SShield button at the inline end: SShield's own gold mark (owner, 2026-12-12; the file is SShield's, unchanged)
+ *   and the page's count in a neutral capsule, as Brave's badge.
+ * - The list: each favicon in a 28 px tile, a small glyph before the host saying where the row comes from (history,
+ *   bookmark, open tab), the host muted rather than in the link colour, no dash between title and host, group labels
+ *   in the muted colour at full opacity, and the line under the list.
+ *
+ * Colours are tokens (chrome://global/skin/sadim/tokens.css); a user theme keeps Firefox's look, as in browser.css.
+ * Radii are Wasl's: 8 (tiles, keys), 12 (rows' outer shape set by browser.css), 999 (capsules). Motion is one
+ * 150 ms colour change, none with reduced motion. Logical properties only, so everything mirrors in Arabic.
+ */
+
+/* Site button: sliders on a secure page, the open lock and the words on one that is not. Firefox's warning,
+   breach and file states keep their icons. */
+@media -moz-pref("browser.urlbar.trustPanel.featureGate") {
+  :root:not([lwtheme]) #trust-icon-container {
+    &.secure:not(.breached, .warning, .file) {
+      list-style-image: url(chrome://browser/skin/sadim/icons/sliders-horizontal.svg);
+    }
+
+    &.insecure:not(.breached, .warning, .file) {
+      list-style-image: url(chrome://browser/skin/sadim/icons/lock-open.svg);
+      gap: 4px;
+      padding-inline: 8px 10px;
+      border-radius: 999px;
+    }
+
+    > #trust-icon {
+      fill: currentColor;
+    }
+  }
+}
+
+/* The field: open in place, without Firefox's 150 ms scale from 98% (people read it as the bar jumping;
+   docs/research/urlbar.md, "Mistakes to avoid"). */
+#urlbar[breakout-extend] > .urlbar-background {
+  animation: none !important;
+}
+
+/* The field under the pointer at rest takes the hover tone, so it reads as a control before it is clicked. */
+:root:not([lwtheme]) #urlbar:not([focused], [open]):hover > .urlbar-background {
+  background-color: color-mix(in srgb, var(--sadim-frame) 70%, var(--sadim-hover));
+}
+
+/* SShield's button: SShield's mark, and the count beside it in a neutral capsule once something is stopped. */
+#sadim-shield-button {
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  gap: 4px;
+  inline-size: auto !important;
+  min-inline-size: var(--urlbar-basic-component-size);
+  padding-inline: 6px;
+  border-radius: 999px;
+  margin-inline-start: 2px;
+  color: inherit;
+
+  /* The mark as SShield publishes it (components/sadimshield/content/sshield-icon.svg): never recoloured or
+     redrawn (SShield's TRADEMARK.md). Its gold is 10.45:1 on the dark field but 1.44:1 on the light one, under the
+     3:1 a control's icon needs, so in light it sits on an ink disc, as SShield's own light logo pairs the gold with
+     ink: gold on the disc 9.85:1, the disc on the light field 14.19:1. */
+  > .urlbar-icon {
+    box-sizing: border-box;
+    inline-size: 22px;
+    block-size: 22px;
+    padding: 3px;
+    border-radius: 999px;
+    background-color: light-dark(var(--sadim-text), transparent);
+    list-style-image: url(chrome://browser/content/sadimshield/sshield-icon.svg);
+  }
+
+  > label {
+    margin: 0;
+    font-size: var(--sadim-text-small);
+    font-weight: var(--sadim-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    line-height: 1;
+  }
+
+  > #sadim-shield-tally:not([value]),
+  > #sadim-shield-tally[value=""],
+  > label[hidden] {
+    display: none;
+  }
+
+  /* With a count: the capsule in the hover tone, the figures in the text colour (Brave's badge is white on grey;
+     here the figures are 12.9:1 on the light capsule and 14.3:1 on the dark one). */
+  &[counted] {
+    padding-inline: 6px 8px;
+    background-color: var(--sadim-hover);
+    color: var(--sadim-text);
+  }
+
+  /* Off: the mark stays as it is (it may not be greyed or struck), and the word says Off, in the muted colour
+     (5.34:1 on the light field, 8.58:1 on the dark), no capsule. */
+  &[state="off"] {
+    padding-inline: 6px 8px;
+    color: var(--sadim-text-muted);
+  }
+
+  &:hover {
+    background-color: var(--urlbar-box-background-color-hover, var(--sadim-hover));
+  }
+
+  &:hover:active,
+  &[open] {
+    background-color: var(--urlbar-box-background-color-active, var(--sadim-active));
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--sadim-focus);
+    outline-offset: 1px;
+  }
+
+  &[hidden],
+  .urlbar-input-container[pageproxystate="invalid"] > #page-action-buttons > & {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 150ms ease-out;
+  }
+}
+
+/* The button's menu: Saqr Icons' gear before "SShield settings". */
+#sadim-shield-button-settings {
+  --menuitem-icon: url(chrome://browser/skin/sadim/icons/settings.svg);
+}
+
+/* The private window badge at the end of the toolbar (vertical tabs, the Tor window): Saqr Icons' mask in the text
+   colour (scripts/sync-icons.mjs replaces Firefox's purple disc, which read as an emoji). */
+.private-browsing-indicator-icon {
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+/* The list. Rows keep Firefox's structure; only their parts change. */
+:root:not([lwtheme]) {
+  /* No dash between a row's title and its host: a gap does the same work (there is no dash anywhere in Sadim).
+     Firefox pulls the hidden dash back by its width on open tab rows; with no dash there is nothing to pull. */
+  .urlbarView-title-separator::before {
+    content: "" !important;
+    margin: 0 0.35em !important;
+  }
+
+  /* The favicon in a 28 px tile in the frame's tone, 8 px round. */
+  .urlbarView-row:not([rich-suggestion], [type="tip"], [dynamicType]) {
+    --urlbarView-favicon-width: 28px;
+
+    > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-favicon {
+      box-sizing: border-box;
+      padding: 6px;
+      border-radius: 8px;
+      background-color: var(--sadim-frame);
+      background-size: 16px;
+      background-position: center;
+    }
+
+    /* Firefox's small pin badge, moved to the tile's corner. */
+    > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-type-icon {
+      margin-top: 18px;
+      margin-inline-start: calc(var(--urlbarView-icon-margin-start) + 18px);
+    }
+
+    /* A bookmark says so with the glyph before its host instead. */
+    &[type="bookmark"]:not([pinned]) > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-type-icon {
+      display: none;
+    }
+  }
+
+  /* The row Enter takes when it searches: the default engine's mark (Nour's by default), set by SadimUrlbar. */
+  .urlbarView-row[sadim-heuristic][type="search"] > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-favicon {
+    content: var(--sadim-engine-icon, none);
+  }
+
+  /* The host in the muted colour, not the link colour: the title is what people read (NN/g; Chrome's URL display
+     guidelines put the site, not the path, first). 6.85:1 on the light list, 7.80:1 on the dark one. */
+  .urlbarView-row:not([selected]) .urlbarView-url {
+    color: var(--sadim-text-muted);
+  }
+
+  /* Where a row comes from, as a 12 px glyph before its host: history, bookmark, an open tab. */
+  .urlbarView-row:is([type="history"], [type="adaptive-history"], [type="bookmark"]) .urlbarView-url::before {
+    content: "";
+    display: inline-block;
+    inline-size: 12px;
+    block-size: 12px;
+    margin-inline-end: 4px;
+    vertical-align: -1px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+  .urlbarView-row:is([type="history"], [type="adaptive-history"]) .urlbarView-url::before {
+    background-image: url(chrome://browser/skin/sadim/icons/clock.svg);
+  }
+  .urlbarView-row[type="bookmark"] .urlbarView-url::before {
+    background-image: url(chrome://browser/skin/sadim/icons/star.svg);
+  }
+  /* An open tab: Firefox's capsule, as a pill with Saqr Icons' window at 12 px (Firefox sizes its icon by the
+     favicon's width, which the tile makes 28 px). */
+  .urlbarView-row[type="switchtab"] > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-action.urlbarView-switchToTab {
+    padding-inline: 24px 10px;
+    border-radius: 999px;
+    background-image: url(chrome://browser/skin/sadim/icons/app-window.svg);
+    background-size: 12px;
+    background-position: 8px center;
+    fill: currentColor;
+
+    &:-moz-locale-dir(rtl) {
+      background-position-x: right 8px;
+    }
+  }
+
+  /* Group labels ("History, bookmarks and tabs", "Actions"): the muted colour at full opacity, 6.85:1 and 7.80:1, not
+     Firefox's text colour at 60%. Vivaldi labels its groups the same way. */
+  .urlbarView-row[label]::before {
+    color: var(--sadim-text-muted);
+    opacity: 1;
+    font-weight: var(--sadim-weight-medium);
+  }
+
+  /* The remove button at rest, in the muted colour (6.85:1 on the light list, 7.80:1 on the dark one). */
+  .urlbarView-row:not([selected]) > .urlbarView-row-buttons > .urlbarView-button-sadim-remove:not(:hover) {
+    color: var(--sadim-text-muted);
+  }
+}
+
+/* The remove button on a past search or a visited page (patches/0166-sadim-urlbar-remove-button.patch): Saqr Icons'
+   x at 16 px in Firefox's round row button, always shown rather than only under the pointer, at the row's inline end.
+   It removes the entry as the result menu's "Remove from history" does; Shift+Delete still works. */
+.urlbarView-button-sadim-remove {
+  background-image: url(chrome://browser/skin/sadim/icons/x.svg);
+  fill: currentColor;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+}
+
+/* The line under the list: what Enter does with the chosen row, Alt+Enter, and where the actions are. */
+.sadim-urlbar-enter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-inline: calc(-1 * var(--urlbarView-results-padding));
+  padding-block: 6px;
+  padding-inline: calc(var(--urlbarView-results-padding) + var(--urlbarView-row-padding-inline));
+  border-block-start: 1px solid var(--urlbarview-separator-color);
+  color: var(--sadim-text-muted, var(--urlbarView-secondary-text-color));
+  font-size: var(--sadim-text-small, var(--urlbarView-small-font-size));
+  white-space: nowrap;
+
+  /* Only while the list shows rows, and never in the search bar. */
+  #urlbar:is(:not([open]), [noresults]) &,
+  #searchbar-new & {
+    display: none;
+  }
+
+  > span,
+  > span > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-inline-size: 0;
+  }
+
+  /* At the end even when nothing is chosen and the start is empty. */
+  > .sadim-urlbar-enter-more {
+    gap: 16px;
+    margin-inline-start: auto;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+.sadim-urlbar-enter-what {
+  color: var(--sadim-text, inherit);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A key: Latin in both languages, so set left to right in its own run. */
+.sadim-urlbar-key {
+  direction: ltr;
+  unicode-bidi: isolate;
+  min-inline-size: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--sadim-line-strong, currentColor);
+  border-radius: 8px;
+  background-color: var(--sadim-frame, transparent);
+  color: var(--sadim-text, inherit);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* High contrast mode: the system's colours for the keys. */
+@media (forced-colors: active) {
+  .sadim-urlbar-key {
+    border-color: CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+}

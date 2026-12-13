@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// node shield/tools/crawler-list.mjs <dir>
+// node tools/crawler-list.mjs <dir>
 // Fetches SShield's own crawler list (the source crawler-dangerous) with the
 // token in SHIELD_CRAWLER_TOKEN into <dir>/crawler-dangerous.txt, for
 // shield-publish.yml's crawler job. It never fails the publish: a crawler

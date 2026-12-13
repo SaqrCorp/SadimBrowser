@@ -72,6 +72,9 @@ def main():
     prefs = {path: read_prefs(path) for path in sys.argv[2:]}
     wanted = {name for found in prefs.values() for name, *_ in found}
     known = known_names(src, wanted)
+    # A system colour pref ("ui.accentcolor") has a dark-scheme twin with ".dark"
+    # appended, which Firefox builds at run time (nsXPLookAndFeel GetColorFromPref).
+    known |= {n for n in wanted if n.startswith("ui.") and n.endswith(".dark") and n[: -len(".dark")] in known}
     missing = [(path, n, name) for path, found in prefs.items() for name, _, _, n in found if name not in known]
     for path, n, name in missing:
         print(f"error: {path}:{n}: {name} is not a preference in this Firefox source", file=sys.stderr)

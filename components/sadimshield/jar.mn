@@ -6,3 +6,6 @@ browser.jar:
   content/browser/sadimshield/panel.js       (content/panel.js)
   content/browser/sadimshield/panel.css      (content/panel.css)
   content/browser/sadimshield/settings.mjs   (content/settings.mjs)
+# SShield's own mark, copied unchanged from SaqrCorp/SShield-Extended
+# brand/sshield-icon.svg at 5ece7f2 (docs/ICON-LICENSES.md).
+  content/browser/sadimshield/sshield-icon.svg (content/sshield-icon.svg)

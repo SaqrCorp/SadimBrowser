@@ -3,6 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # The built-in colourful theme in Add-ons and themes and Customize toolbar: its name without Firefox's
-# (docs/design/REDESIGN.md, round 2).
+# (docs/design/REDESIGN.md, round 2). The system theme's name without Firefox's dash (round 3).
 
 extension-firefox-alpenglow-name = Alpenglow
+extension-default-theme-name-auto = System theme (automatic)

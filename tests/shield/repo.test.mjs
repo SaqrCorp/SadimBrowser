@@ -117,8 +117,8 @@ test("the module's preference names match prefs.js", () => {
 
 test("every pinned key is an Ed25519 public key, and never the TEST key", () => {
   const rules = read("components/sadimshield/SadimShieldRules.sys.mjs");
-  // scripts/setup-release.sh pins the production key (docs/SHIELD.md 6.2);
-  // until then the list is empty and a build verifies nothing.
+  // scripts/setup-release.sh pinned the production key on 2026-12-12
+  // (docs/SHIELD.md 6.2).
   const m = /^export const PINNED_KEYS = Object\.freeze\(\[(.*)\]\);$/m.exec(rules);
   assert.ok(m, "PINNED_KEYS is one line");
   const keys = m[1] ? JSON.parse(`[${m[1]}]`) : [];
@@ -142,6 +142,33 @@ test("the look-alike warning is on, local, and registered apart from the lists",
   }
   // The child sends a bare message: the parent reads the address itself.
   assert.match(read("components/sadimshield/SadimShieldLoginChild.sys.mjs"), /sendAsyncMessage\("Lookalike"\)/);
+  // ESR 153 has no Element.ownerGlobal (it is documentGlobal): reading it gave
+  // undefined and the bar never showed (feature audit, 2026-12-12).
+  const parent = read("components/sadimshield/SadimShieldLoginParent.sys.mjs");
+  assert.doesNotMatch(parent, /\.ownerGlobal\b/);
+  assert.match(parent, /browser\?\.documentGlobal/);
+  // "is not a Absher address": no article before a brand name in English.
+  const en = read("components/sadimshield/locales/en-US/shield.ftl");
+  assert.doesNotMatch(en, /sadim-shield-lookalike-bar = [^\n]*\ban? \{ \$brand \}/);
+});
+
+test("no Sadim chrome module reads Element.ownerGlobal, which ESR 153 removed", () => {
+  const files = [];
+  const walk = dir => {
+    for (const entry of readdirSync(new URL(`../../${dir}`, import.meta.url), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory() && entry.name != "tests" && entry.name != "rust") {
+        walk(path);
+      } else if (/\.(sys\.)?mjs$|\.js$/.test(entry.name)) {
+        files.push(path);
+      }
+    }
+  };
+  for (const dir of ["components", "features", "tabs", "privacy", "vpn", "arcimport", "international", "homepage", "extensions", "sponsored"]) {
+    walk(dir);
+  }
+  const offenders = files.filter(path => /\.ownerGlobal\b/.test(read(path)));
+  assert.deepEqual(offenders, []);
 });
 
 test("a release build never accepts the TEST key", () => {
@@ -226,4 +253,24 @@ test("the component is wired into the build", () => {
   const manifest = read("components/sadimshield/sadimshield.manifest");
   assert.match(manifest, /browser-before-ui-startup/);
   assert.match(manifest, /browser-quit-application-granted/);
+});
+
+test("the browser's SShield defaults are SShield-Extended's server.json", () => {
+  const server = JSON.parse(read("shield/server.json"));
+  const prefs = read("settings/prefs.js");
+  const pref = name => {
+    const m = new RegExp(`^pref\\("${name.replace(/\./g, "\\.")}", (.+)\\);$`, "m").exec(prefs);
+    assert.ok(m, `${name} is set in settings/prefs.js`);
+    return JSON.parse(m[1]);
+  };
+  assert.equal(pref("sadim.shield.server"), server.server);
+  assert.equal(pref("sadim.shield.checkHours"), server.checkHours);
+  assert.equal(pref("sadim.shield.emergencyMinutes"), server.emergencyMinutes);
+  assert.equal(pref("sadim.shield.dangerous.reportURL"), server.reportURL);
+});
+
+test("the SShield copy is pinned to a full SShield-Extended commit", () => {
+  const pin = JSON.parse(read("shield/upstream.json"));
+  assert.equal(pin.repository, "SaqrCorp/SShield-Extended");
+  assert.match(pin.commit, /^[0-9a-f]{40}$/);
 });

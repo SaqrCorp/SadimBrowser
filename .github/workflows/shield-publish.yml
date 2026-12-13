@@ -107,13 +107,14 @@ jobs:
         # Browsing. The crawler's list comes from the crawler job, which holds
         # its token; fetch.mjs keeps that file. Without it (crawler down or not
         # set up) the list is empty and build.mjs leaves it out.
-        run: node shield/tools/fetch.mjs lists
+        run: node shield/tools/fetch.mjs lists shield/sources.json
 
       - name: Build
         # The serial is the time in seconds, so it only goes up. An emergency
         # file in force is carried over; the next step signs it again as is.
         run: |
-          args=(--lists lists --out bundle --serial "$(date +%s)")
+          args=(--lists lists --out bundle --serial "$(date +%s)"
+            --sources shield/sources.json --canaries shield/canaries.json --allowlist shield/allowlist.txt)
           if [ -f previous/manifest.payload.json ]; then
             args+=(--previous previous)
           fi

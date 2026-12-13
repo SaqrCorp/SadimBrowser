@@ -1,7 +1,7 @@
 # SShield's signed bundles as a static site on Cloudflare Workers' free plan:
 # https://sadim-shield.sqr.workers.dev/ (docs/SHIELD.md section 6.1). Assets
-# only, no script, so nothing here can run and nothing depends on the site
-# Worker in worker/. .github/workflows/shield-publish.yml fills ./dist
+# only, no script, so nothing here can run and nothing depends on another
+# Worker. .github/workflows/shield-publish.yml fills ./dist
 # (manifest.json, emergency.json and files/<sha256>.txt) and deploys it every
 # 6 hours.
 name = "sadim-shield"

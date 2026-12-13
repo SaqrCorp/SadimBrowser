@@ -6,20 +6,20 @@
 // Build an unsigned SShield bundle from downloaded lists
 // (docs/SHIELD.md section 6). Node only; no packages.
 //
-//   node shield/tools/build.mjs --lists <dir> --out <dir>
-//       [--sources shield/sources.json] [--canaries shield/canaries.json]
+//   node tools/build.mjs --lists <dir> --out <dir>
+//       [--sources sources.json] [--canaries canaries.json]
 //       [--previous <dir>] [--resources <file>] [--serial <n>]
-//       [--days <n>] [--rollout <percent>] [--allowlist shield/allowlist.txt]
+//       [--days <n>] [--rollout <percent>] [--allowlist allowlist.txt]
 //
-// <lists>/<id>.txt holds each list of sources.json (shield/tools/fetch.mjs
+// <lists>/<id>.txt holds each list of sources.json (tools/fetch.mjs
 // writes them). The output folder gets files/<sha256>.txt for every list, the
 // resources file if given, and manifest.payload.json, which
-// shield/tools/sign.mjs signs. --previous is the last published output
+// tools/sign.mjs signs. --previous is the last published output
 // folder: the change counts and the drop guard compare against it, and the
 // serial goes up by one from it.
 //
 // Sources of category "dangerous" are cleaned first by
-// shield/tools/dangerous.mjs against the allowlist; each such list's entry
+// tools/dangerous.mjs against the allowlist; each such list's entry
 // in the manifest says how many lines it dropped and why, and the build
 // prints the same counts (docs/SHIELD.md section 12).
 //
@@ -35,7 +35,7 @@ import {
   LIMITS,
   parseManifest,
   shrunkLists,
-} from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+} from "../lib/rules.mjs";
 import { cleanDangerous, parseAllowlist } from "./dangerous.mjs";
 import { refusedHost } from "./fetch.mjs";
 
@@ -246,18 +246,18 @@ function main(argv) {
   if (!a.lists || !a.out) {
     throw new Error("--lists <dir> --out <dir> are required");
   }
-  const sources = JSON.parse(readFileSync(a.sources ?? "shield/sources.json", "utf8")).lists;
+  const sources = JSON.parse(readFileSync(a.sources ?? "sources.json", "utf8")).lists;
   const texts = new Map(sources.map(s => [s.id, readFileSync(join(a.lists, `${s.id}.txt`), "utf8")]));
   const { manifest, files } = buildManifest({
     sources,
     texts,
     previous: a.previous ? readPrevious(a.previous) : null,
     resources: a.resources ? readFileSync(a.resources, "utf8") : null,
-    canaries: JSON.parse(readFileSync(a.canaries ?? "shield/canaries.json", "utf8")),
+    canaries: JSON.parse(readFileSync(a.canaries ?? "canaries.json", "utf8")),
     serial: a.serial ? Number(a.serial) : undefined,
     days: a.days ? Number(a.days) : 30,
     rollout: a.rollout ? Number(a.rollout) : undefined,
-    allowlist: parseAllowlist(readFileSync(a.allowlist ?? "shield/allowlist.txt", "utf8")),
+    allowlist: parseAllowlist(readFileSync(a.allowlist ?? "allowlist.txt", "utf8")),
   });
   mkdirSync(join(a.out, "files"), { recursive: true });
   for (const entry of [...manifest.lists, ...(manifest.resources ? [manifest.resources] : [])]) {
