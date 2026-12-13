@@ -248,11 +248,21 @@ export function forgetKey() {
 }
 
 // Wasl runs on the same Cloudflare account, where a fetch from one Worker to
-// another's workers.dev address is refused (error 1042), so the key comes
-// through the WASL service binding when there is one.
+// another's workers.dev address is refused (error 1042). Wasl reaches this
+// Worker through its own SADIM binding, and a call back to Wasl inside that
+// request does not arrive, so the key is pinned in WASL_WAITLIST_KEY
+// (wrangler.toml; it is public). Without it the key comes through the WASL
+// service binding, or a public fetch.
 async function waslKey(nowMs, env) {
   if (keyCache && keyCache.until > nowMs) return keyCache.key;
   try {
+    if (env?.WASL_WAITLIST_KEY) {
+      const raw = fromBase64url(String(env.WASL_WAITLIST_KEY).trim());
+      if (raw.length !== 32) throw new Error("WASL_WAITLIST_KEY is not a 32-byte key");
+      const key = await crypto.subtle.importKey("raw", raw, { name: "Ed25519" }, false, ["verify"]);
+      keyCache = { key, until: nowMs + KEY_TTL };
+      return key;
+    }
     const get = env?.WASL ? (url, init) => env.WASL.fetch(url, init) : fetch;
     const res = await get(WASL_KEY_URL, { redirect: "error", signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
