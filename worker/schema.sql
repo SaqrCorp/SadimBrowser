@@ -2,9 +2,12 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at http://mozilla.org/MPL/2.0/.
 --
--- Sadim's tables in D1. Apply with
--- `npx wrangler d1 execute sadim-crashes --remote --file schema.sql`; every
--- statement is IF NOT EXISTS, so running it again is safe.
+-- Sadim's tables in D1. deploy-site.yml applies this file on every deploy,
+-- before the Worker goes live (`npx wrangler d1 execute sadim-crashes --remote
+-- --file schema.sql`), so it must stay safe to run again: every statement is
+-- CREATE ... IF NOT EXISTS (test/waitlist.test.js checks). A column added to
+-- an existing table needs a guarded step in deploy-site.yml, since SQLite has
+-- no ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
 --
 -- The crash summary counts (src/crash.js). One row per day and stack:
 -- no address, no identifier, no time finer than the day (docs/DEPLOYMENT.md,

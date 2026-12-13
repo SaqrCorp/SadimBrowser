@@ -17,10 +17,14 @@
 //   GET /waitlist/confirm?t= the confirm link: the row is confirmed.
 //                            /<lang>/waitlist/confirmed/, or .../expired/ for a
 //                            token that is gone.
-//   GET|POST /waitlist/leave?t=  the leave link: every row for that address is
-//                            deleted at once. GET goes to /<lang>/waitlist/left/;
-//                            POST is a mail program's one-click leave (RFC 8058,
-//                            List-Unsubscribe-Post) and gets a 200.
+//   GET /waitlist/leave?t=   the leave link: the static page
+//                            /<lang>/waitlist/leave/ with one button that posts
+//                            the same token. A GET deletes nothing, so a mail
+//                            provider's link scanner cannot remove anyone.
+//   POST /waitlist/leave?t=  deletes every row for that address at once: from
+//                            the button, a 303 to /<lang>/waitlist/left/; from
+//                            a mail program's one-click leave (RFC 8058, body
+//                            List-Unsubscribe=One-Click), a 200.
 //
 // For Wasl, under /waitlist/api/, every request signed (verifySigned):
 //   GET /waitlist/api/pending?limit=N  up to N jobs, oldest first: a confirm
@@ -35,7 +39,8 @@
 // again keeps the first row and gets the same page, so the answer never says
 // whether an address was already on the list. No IP address, user agent or
 // anything else is stored. The daily Cron Trigger (prune) deletes a row
-// still unconfirmed after 7 days and a notified row 12 months after its email.
+// still unconfirmed 7 days after its confirm email (never one whose confirm
+// email has not gone out) and a notified row 12 months after its email.
 
 import LIST from "../../waitlist/features.json" with { type: "json" };
 
@@ -77,7 +82,8 @@ export function forgetTries() {
   tries.clear();
 }
 
-// How long a row may stay unconfirmed, and how long a notified row is kept.
+// How long a row may stay unconfirmed after its confirm email, and how long a
+// notified row is kept.
 export const UNCONFIRMED_DAYS = 7;
 export const KEEP_NOTIFIED_MONTHS = 12;
 // A second confirm email for the same row only after a day, so the form
@@ -177,16 +183,43 @@ async function confirm(request, env) {
   return seeOther(row.lang, "confirmed");
 }
 
+// In the static leave page's form (site/lib/pages.mjs waitlistLeavePage);
+// the Worker puts the row's token in its place.
+export const TOKEN_SLOT = "__WAITLIST_TOKEN__";
+// The site's _headers rules cover only responses served straight from the
+// assets, so the Worker sets them on the leave page it returns. The token is
+// in the page, so no cache keeps it and no link sends it on.
+const LEAVE_PAGE_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "content-security-policy":
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "x-robots-tag": "noindex",
+  "cache-control": "no-store",
+};
+
 async function leave(request, env) {
   if (request.method !== "GET" && request.method !== "POST") {
     return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET, POST" } });
   }
   const token = new URL(request.url).searchParams.get("t") ?? "";
   const row = TOKEN.test(token) ? await rowOf(env, token) : null;
+  if (request.method === "GET") {
+    // A link used after leaving says the same: the address is not on the list.
+    if (!row) return seeOther(guessLang(request), "left");
+    const page = await env.ASSETS.fetch(new Request(new URL(`/${row.lang}/waitlist/leave/`, request.url)));
+    if (!page.ok) return new Response("Not found\n", { status: 404, headers: TEXT });
+    // TOKEN allows only [A-Za-z0-9_-], so it is safe inside the attribute.
+    return new Response((await page.text()).replaceAll(TOKEN_SLOT, token), { headers: LEAVE_PAGE_HEADERS });
+  }
   // Every feature's row for the address goes, not only this one's.
   if (row) await env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE email = ?1").bind(row.email).run();
-  if (request.method === "POST") return new Response("You have left the list.\n", { headers: TEXT });
-  // A link used twice says the same: the address is not on the list.
+  const body = (await request.text().catch(() => "")).slice(0, MAX_BODY);
+  if (new URLSearchParams(body).get("List-Unsubscribe") === "One-Click") {
+    return new Response("You have left the list.\n", { headers: TEXT });
+  }
   return seeOther(row?.lang ?? guessLang(request), "left");
 }
 
@@ -348,15 +381,16 @@ async function api(request, env, now) {
   return entries(env);
 }
 
-// The daily Cron Trigger: rows unconfirmed past 7 days, notified rows past 12
-// months, and seen signatures past the time window.
+// The daily Cron Trigger: rows unconfirmed 7 days after their confirm email,
+// notified rows past 12 months, and seen signatures past the time window.
 export async function prune(env, now = new Date()) {
-  const unconfirmed = new Date(now.getTime() - UNCONFIRMED_DAYS * DAY).toISOString();
+  const mailed = new Date(now.getTime() - UNCONFIRMED_DAYS * DAY).toISOString();
   const kept = new Date(now);
   kept.setUTCMonth(kept.getUTCMonth() - KEEP_NOTIFIED_MONTHS);
   const seen = Math.floor(now.getTime() / 1000) - 2 * SKEW_SECONDS;
   const [a, b, c] = await env.CRASHES.batch([
-    env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE state = 'unconfirmed' AND created_at < ?1").bind(unconfirmed),
+    // Counted from the confirm email: a row Wasl has not mailed yet stays.
+    env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE state = 'unconfirmed' AND confirm_mailed_at < ?1").bind(mailed),
     env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE state = 'notified' AND notified_at < ?1").bind(kept.toISOString()),
     env.CRASHES.prepare("DELETE FROM waitlist_seen WHERE seen_at < ?1").bind(seen),
   ]);

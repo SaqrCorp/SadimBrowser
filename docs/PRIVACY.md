@@ -49,8 +49,8 @@ that has not confirmed, except that first email. The emails come from saqrcorp@g
 service, reads the list from the website's Worker over a signed connection and sends them through Gmail, and Saqr Tech's
 staff see the list on Wasl's admin page.
 
-The leave link deletes your address from every feature's list at once. An address not confirmed within 7 days is
-deleted, and each row is deleted 12 months after the email that its feature is open. Code: `worker/src/waitlist.js`,
+The leave link opens a page with one button; pressing it, or your mail program's own leave button, deletes your
+address from every feature's list at once. An address not confirmed within 7 days of the confirm email is deleted, and each row is deleted 12 months after the email that its feature is open. Code: `worker/src/waitlist.js`,
 `worker/schema.sql`, `waitlist/features.json`.
 
 ## Uninstalling
@@ -107,7 +107,8 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 يؤكد شيء غير الرسالة الأولى. تأتي الرسائل من saqrcorp@gmail.com: تقرأ خدمة وصل، مساعد صقر تك، القائمة من خادم الموقع
 عبر اتصال موقع، وترسلها عبر Gmail، ويرى فريق صقر تك القائمة في صفحة الإدارة في وصل.
 
-يحذف رابط المغادرة عنوانك من قائمة كل ميزة فورا. يحذف العنوان الذي لا يؤكد خلال 7 أيام، ويحذف كل صف بعد 12 شهرا من
+يفتح رابط المغادرة صفحة فيها زر واحد؛ الضغط عليه، أو على زر المغادرة في برنامج بريدك، يحذف عنوانك من قائمة كل ميزة فورا.
+يحذف العنوان الذي لا يؤكد خلال 7 أيام من رسالة التأكيد، ويحذف كل صف بعد 12 شهرا من
 رسالة توفر ميزته. الشيفرة: `worker/src/waitlist.js` و`worker/schema.sql` و`waitlist/features.json`.
 
 ### الإزالة

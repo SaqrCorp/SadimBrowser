@@ -730,6 +730,22 @@ ${page === "joined" ? `<p class="meta">${esc(t.waitlistLeave)}</p>\n` : ""}${bac
   return layout(lang, { title: `${title}: ${t.name}`, description: text, path: `/waitlist/${page}/`, body, assets, noindex: true });
 }
 
+// /<lang>/waitlist/leave/: what the email's leave link opens. The Worker
+// serves this page for GET /waitlist/leave?t=<token> with the row's token in
+// place of __WAITLIST_TOKEN__ (worker/src/waitlist.js TOKEN_SLOT); only the
+// button's POST deletes anything, so a link scanner that opens the link
+// removes no one.
+export function waitlistLeavePage(lang, { assets }) {
+  const t = COPY[lang];
+  const body = `<h1>${esc(t.waitlistLeaveTitle)}</h1>
+<p class="lead">${esc(t.waitlistLeaveBody)}</p>
+<form class="wl-form" method="post" action="/waitlist/leave?t=__WAITLIST_TOKEN__">
+<button class="button-big" type="submit">${esc(t.waitlistLeaveButton)}</button>
+</form>
+<p><a href="/${lang}/">${esc(t.home)}</a></p>`;
+  return layout(lang, { title: `${t.waitlistLeaveTitle}: ${t.name}`, description: t.waitlistLeaveBody, path: "/waitlist/leave/", body, assets, noindex: true });
+}
+
 // A page with one block per language, for the addresses that pick a language
 // in the browser (routePage).
 function bilingualPage({ title, block, assets, head = "", attrs = "" }) {

@@ -55,9 +55,12 @@ emails due, sends each from saqrcorp@gmail.com, tells it which went out, and sho
    Only a confirmed row is emailed again. Joining again asks for a second confirm email only a day after the first.
 3. When a feature ships, its pull request sets `open: true` in `waitlist/features.json`; once deployed, Wasl sends
    every confirmed row on that feature one "it is open" email and the row becomes `notified`.
-4. The leave link (`GET`, or `POST` for a mail program's one-click leave, RFC 8058) deletes every row for the address.
-5. The daily Cron Trigger (`41 3 * * *`, `worker/wrangler.toml`) deletes rows still unconfirmed after 7 days and
-   notified rows 12 months after their email.
+4. The leave link's `GET` shows `/<lang>/waitlist/leave/` with one "Leave the waitlist" button and deletes nothing, so
+   a mail provider's link scanner removes no one. The button's `POST`, and a mail program's one-click leave (RFC 8058,
+   `List-Unsubscribe-Post`), delete every row for the address at once.
+5. The daily Cron Trigger (`41 3 * * *`, `worker/wrangler.toml`) deletes rows still unconfirmed 7 days after their
+   confirm email and notified rows 12 months after their email. A row whose confirm email has not gone out is never
+   deleted, so sign-ups wait for Wasl's sender.
 
 The API, every request signed by Wasl with the header `x-saqr-waitlist: <unix seconds>.<signature>`, the signature
 Ed25519 in base64url over `"<METHOD> <path and query> <unix seconds> <sha256 hex of the body>"`:
@@ -74,14 +77,9 @@ minutes from its clock and a signature it has seen (`waitlist_seen` in D1). Ed25
 way, so Wasl adds a random `n` query parameter to every request. Anything unsigned under `/waitlist/api/` is a 404, so
 there is no secret on this side.
 
-The tables live in the same D1 database. `deploy-site.yml` does not change the database, so apply `schema.sql` once
-(every statement is `IF NOT EXISTS`, so the crash table is left alone), from `worker/`:
-
-```sh
-npx wrangler@4.173.1 d1 execute sadim-crashes --remote --file schema.sql
-```
-
-Until then a join goes to the retry page and nothing is kept.
+The tables live in the same D1 database. `deploy-site.yml` applies `schema.sql` to it on every deploy, before
+`wrangler deploy`, with the same token (it has D1 Edit). Every statement is `CREATE ... IF NOT EXISTS`, so the crash
+table and the rows already there are left alone; a worker test fails if a statement is not. There is no step by hand.
 
 The rate limit is about 5 tries an hour per connection, counted in the Worker isolate's memory and never stored.
 Workers' Rate Limiting binding counts over 10 or 60 seconds only, so it cannot hold an hour; several isolates each keep

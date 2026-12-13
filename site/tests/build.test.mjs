@@ -965,7 +965,7 @@ test("versions show without esr and the primary buttons are steel (owner, 2026-1
 });
 
 test("the waitlist page names each planned paid feature, says none is on sale, and has a form that works without script", async () => {
-  const { FEATURES, MAX_EMAIL } = await import("../../worker/src/waitlist.js");
+  const { FEATURES, MAX_EMAIL, TOKEN_SLOT } = await import("../../worker/src/waitlist.js");
   const site = build("waitlist");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
@@ -1009,6 +1009,13 @@ test("the waitlist page names each planned paid feature, says none is on sale, a
       assert.ok(done.includes(`<h1>${esc(title)}</h1>`), `${lang} ${page}`);
       assert.match(done, /<meta name="robots" content="noindex">/);
     }
+    // The leave link's page: one button that posts the token; the Worker fills it in.
+    const leave = site.read(`${lang}/waitlist/leave/index.html`);
+    assert.ok(leave.includes(`<h1>${esc(t.waitlistLeaveTitle)}</h1>`), lang);
+    assert.match(leave, /<meta name="robots" content="noindex">/);
+    const leaveForms = [...leave.matchAll(/<form[^>]*>/g)].map(([f]) => f);
+    assert.deepEqual(leaveForms, [`<form class="wl-form" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}">`]);
+    assert.ok(leave.includes(`<button class="button-big" type="submit">${esc(t.waitlistLeaveButton)}</button>`), lang);
     for (const page of ["retry", "expired"]) assert.match(site.read(`${lang}/waitlist/${page}/index.html`), new RegExp(`href="/${lang}/waitlist/#join-title"`));
     // Linked from every page's footer and from the home page's download band.
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/waitlist/index.html`]) {
@@ -1046,6 +1053,7 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
       t.waitlistConfirmedBody,
       t.waitlistLeftBody,
       t.waitlistExpiredBody,
+      t.waitlistLeaveBody,
     ];
     for (const text of words) {
       assert.doesNotMatch(text, /\b(ESR|Firefox|Mozilla|first|only|free|independent|exclusive|early access|limited|soon)\b/i, text);

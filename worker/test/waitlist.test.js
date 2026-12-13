@@ -24,6 +24,7 @@ import {
   prune,
   SIGNATURE_HEADER,
   SKEW_SECONDS,
+  TOKEN_SLOT,
   WASL_KEY_URL,
   waitlist,
 } from "../src/waitlist.js";
@@ -67,7 +68,15 @@ function d1() {
   };
 }
 
-const assets = () => ({ fetch: () => new Response("page", { headers: { "content-type": "text/html" } }) });
+// The static leave page as site/lib/pages.mjs writes it, per language.
+const assets = () => ({
+  fetch: (request) => {
+    const path = new URL(request.url).pathname;
+    const leave = /^\/(ar|en)\/waitlist\/leave\/$/.exec(path);
+    if (leave) return new Response(`<html lang="${leave[1]}"><form method="post" action="/waitlist/leave?t=${TOKEN_SLOT}"><button>Leave</button></form></html>`, { headers: { "content-type": "text/html" } });
+    return new Response("page", { headers: { "content-type": "text/html" } });
+  },
+});
 const env = () => ({ CRASHES: d1(), ASSETS: assets() });
 
 function join(environment, fields, { ip = "203.0.113.7", type = "application/x-www-form-urlencoded", method = "POST" } = {}) {
@@ -302,28 +311,55 @@ test("a confirm link whose row is gone, or a bad one, goes to the expired page i
   assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=x`, { method: "POST" }), e)).status, 405);
 });
 
-test("the leave link deletes every row for the address at once, by GET or by one-click POST", async () => {
+const leaveGet = (e, token, headers = {}) => worker.fetch(new Request(`${HOST}/waitlist/leave?t=${token}`, { headers }), e);
+const leavePost = (e, token, body = "") =>
+  worker.fetch(new Request(`${HOST}/waitlist/leave?t=${token}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body }), e);
+
+test("the leave link's GET deletes nothing: it shows the row's language's page with one button that posts the same token", async () => {
+  const e = env();
+  await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "ar" });
+  const [aSync] = e.CRASHES.rows();
+  const res = await leaveGet(e, aSync.token);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /<html lang="ar">/);
+  assert.ok(html.includes(`<form method="post" action="/waitlist/leave?t=${aSync.token}">`));
+  assert.ok(!html.includes(TOKEN_SLOT));
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(res.headers.get("x-robots-tag"), "noindex");
+  assert.match(res.headers.get("content-security-policy"), /form-action 'self'/);
+  // Opened any number of times, as a link scanner would: every row stays.
+  await leaveGet(e, aSync.token);
+  assert.equal(e.CRASHES.rows().length, 2);
+  // A token that is gone, or a bad one, goes to the left page in the reader's language.
+  assert.equal((await leaveGet(e, newToken(), { "accept-language": "ar" })).headers.get("location"), "/ar/waitlist/left/");
+  assert.equal((await leaveGet(e, "<script>")).headers.get("location"), "/en/waitlist/left/");
+});
+
+test("the button's POST deletes every row for the address at once and goes to the left page", async () => {
   const e = env();
   await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "ar" });
   forgetTries();
   await join(e, { email: "b@example.org", feature: "sync", lang: "en" });
   const [aSync] = e.CRASHES.rows();
-  const res = await worker.fetch(new Request(`${HOST}/waitlist/leave?t=${aSync.token}`), e);
+  const res = await leavePost(e, aSync.token);
   assert.equal(res.status, 303);
   assert.equal(res.headers.get("location"), "/ar/waitlist/left/");
   assert.deepEqual(e.CRASHES.rows().map((r) => r.email), ["b@example.org"]);
-  // Used again: the same page, nothing else touched.
-  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/leave?t=${aSync.token}`), e)).headers.get("location"), "/en/waitlist/left/");
+  // Sent again: the same page, nothing else touched.
+  assert.equal((await leavePost(e, aSync.token)).headers.get("location"), "/en/waitlist/left/");
   assert.equal(e.CRASHES.rows().length, 1);
-  // RFC 8058: the mail program posts List-Unsubscribe=One-Click and wants a 2xx.
-  const [b] = e.CRASHES.rows();
-  const post = await worker.fetch(
-    new Request(`${HOST}/waitlist/leave?t=${b.token}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click" }),
-    e,
-  );
-  assert.equal(post.status, 200);
-  assert.equal(e.CRASHES.rows().length, 0);
   assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/leave?t=x`, { method: "PUT" }), e)).status, 405);
+});
+
+test("a mail program's one-click leave (RFC 8058) deletes at once and gets a 200", async () => {
+  const e = env();
+  await join(e, { email: "b@example.org", feature: ["sync", "vpn"], lang: "en" });
+  const [b] = e.CRASHES.rows();
+  const res = await leavePost(e, b.token, "List-Unsubscribe=One-Click");
+  assert.equal(res.status, 200);
+  assert.equal(e.CRASHES.rows().length, 0);
 });
 
 // --- Wasl's signed API ---------------------------------------------------
@@ -480,33 +516,56 @@ test("entries gives counts per feature and state, the features, and the rows wit
 
 // --- The daily prune -------------------------------------------------------
 
-test("the daily prune deletes rows unconfirmed past 7 days, notified past 12 months, and old seen signatures", async () => {
+test("the daily prune deletes rows unconfirmed 7 days after their confirm email, never one not yet mailed, notified past 12 months, and old seen signatures", async () => {
   const e = env();
   const now = new Date("2026-12-13T03:41:00.000Z");
   const insert = e.CRASHES.db.prepare(
-    "INSERT INTO waitlist_entries (email, feature, lang, state, token, created_at, notified_at) VALUES (?, 'sync', 'en', ?, ?, ?, ?)",
+    "INSERT INTO waitlist_entries (email, feature, lang, state, token, created_at, confirm_mailed_at, notified_at) VALUES (?, 'sync', 'en', ?, ?, ?, ?, ?)",
   );
-  insert.run("old-unconfirmed@example.org", "unconfirmed", newToken(), "2026-12-05T03:00:00.000Z", null);
-  insert.run("new-unconfirmed@example.org", "unconfirmed", newToken(), "2026-12-07T04:00:00.000Z", null);
-  insert.run("old-confirmed@example.org", "confirmed", newToken(), "2025-01-01T00:00:00.000Z", null);
-  insert.run("old-notified@example.org", "notified", newToken(), "2025-01-01T00:00:00.000Z", "2025-12-12T00:00:00.000Z");
-  insert.run("new-notified@example.org", "notified", newToken(), "2025-01-01T00:00:00.000Z", "2025-12-14T00:00:00.000Z");
+  const old = "2025-01-01T00:00:00.000Z";
+  insert.run("mailed-8-days@example.org", "unconfirmed", newToken(), old, "2026-12-05T03:00:00.000Z", null);
+  insert.run("mailed-6-days@example.org", "unconfirmed", newToken(), old, "2026-12-07T04:00:00.000Z", null);
+  // Joined a year ago, but Wasl never sent the confirm email: kept until it does.
+  insert.run("never-mailed@example.org", "unconfirmed", newToken(), old, null, null);
+  insert.run("old-confirmed@example.org", "confirmed", newToken(), old, old, null);
+  insert.run("old-notified@example.org", "notified", newToken(), old, old, "2025-12-12T00:00:00.000Z");
+  insert.run("new-notified@example.org", "notified", newToken(), old, old, "2025-12-14T00:00:00.000Z");
   const seconds = Math.floor(now.getTime() / 1000);
   e.CRASHES.db.prepare("INSERT INTO waitlist_seen (signature, seen_at) VALUES (?, ?)").run("old", seconds - 3600);
   e.CRASHES.db.prepare("INSERT INTO waitlist_seen (signature, seen_at) VALUES (?, ?)").run("new", seconds - 60);
   assert.deepEqual(await prune(e, now), { unconfirmed: 1, notified: 1, seen: 1 });
-  assert.deepEqual(e.CRASHES.rows().map((r) => r.email), ["new-unconfirmed@example.org", "old-confirmed@example.org", "new-notified@example.org"]);
+  assert.deepEqual(e.CRASHES.rows().map((r) => r.email), [
+    "mailed-6-days@example.org",
+    "never-mailed@example.org",
+    "old-confirmed@example.org",
+    "new-notified@example.org",
+  ]);
   assert.deepEqual(e.CRASHES.db.prepare("SELECT signature FROM waitlist_seen").all().map((r) => r.signature), ["new"]);
 });
 
 test("the Worker's scheduled handler runs the prune at the trigger's time", async () => {
   const e = env();
-  e.CRASHES.db.prepare("INSERT INTO waitlist_entries (email, feature, lang, token, created_at) VALUES ('a@example.org', 'sync', 'en', ?, '2026-01-01T00:00:00.000Z')").run(newToken());
+  e.CRASHES.db
+    .prepare("INSERT INTO waitlist_entries (email, feature, lang, token, created_at, confirm_mailed_at) VALUES ('a@example.org', 'sync', 'en', ?, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')")
+    .run(newToken());
   const waits = [];
   worker.scheduled({ scheduledTime: Date.parse("2026-12-13T03:41:00Z"), cron: "41 3 * * *" }, e, { waitUntil: (p) => waits.push(p) });
   await Promise.all(waits);
   assert.equal(e.CRASHES.rows().length, 0);
   assert.match(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8"), /\[triggers\]\ncrons = \["41 3 \* \* \*"\]/);
+});
+
+test("schema.sql is safe to apply on every deploy: CREATE ... IF NOT EXISTS only, and twice changes nothing", () => {
+  const statements = SCHEMA.replace(/--.*$/gm, "").split(";").map((x) => x.trim()).filter(Boolean);
+  assert.ok(statements.length >= 4);
+  for (const sql of statements) assert.match(sql, /^CREATE (TABLE|INDEX) IF NOT EXISTS /, sql.slice(0, 60));
+  const e = env();
+  e.CRASHES.db.prepare("INSERT INTO waitlist_entries (email, feature, lang, token, created_at) VALUES ('a@example.org', 'sync', 'en', ?, '2026-12-13T00:00:00.000Z')").run(newToken());
+  e.CRASHES.db.exec(SCHEMA);
+  assert.equal(e.CRASHES.rows().length, 1);
+  const workflow = readFileSync(new URL("../../.github/workflows/deploy-site.yml", import.meta.url), "utf8");
+  const apply = workflow.indexOf("d1 execute sadim-crashes --remote --file schema.sql");
+  assert.ok(apply > 0 && apply < workflow.indexOf("wrangler@4.173.1 deploy"), "the schema is applied before the deploy");
 });
 
 // --- Shared --------------------------------------------------------------
