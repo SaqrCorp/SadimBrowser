@@ -40,7 +40,12 @@ rebuilt (direction A "Inset", `docs/design/IDENTITY.md`). Firefox's own pages (s
   them into Firefox's sidebar at the inline start, laid out like Arc, with history, bookmarks and Wasl below them
   (owner, 2026-12-11; `docs/research/tab-layouts.md`, #29, which replaces #17's vertical default). Tab groups in the
   sidebar show the folder icon (owner, 2026-12-11). Groups and split view are Firefox's, with Brave's keys and a
-  few additions (`docs/research/tab-groups.md`, "What Sadim does").
+  few additions (`docs/research/tab-groups.md`, "What Sadim does"). The sidebar's column has Arc's shapes in Sadim's
+  tones (owner, 2026-12-13; `tabs/tabs.css`): 32 px rows 36 px apart, 8 px round; pinned tabs as 40 px tiles on a
+  tone; folders set in with no coloured side line; New tab, the close button and the spaces as pills; the address
+  field on the deck's tone; no line above the tools. A loading tab shows a still Saqr Icons loader and a tab with
+  sound Saqr Icons' speaker; Firefox's moving dots, burst, fox and blue group colour (now steel; purple is violet)
+  are gone in both layouts.
 - **Surfaces by tone, not lines.** The chrome is one neutral surface a step from the page; the active tab takes the
   page's surface, as in Wasl's sidebar rows.
 - **Colours from Sadim's mark, never Saqr Tech's** (owner, 2026-12-11; `.agents/memory/no-saqr-colours.md`): violet

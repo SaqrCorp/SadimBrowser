@@ -305,8 +305,11 @@ echo "Firefox art: the Sadim mark"
 # Firefox's logo in a window (Settings, Home), Lockwise's logo (about:protections'
 # passwords card) and the fox on an empty about:logins. The gradient mark takes
 # their place (docs/design/REDESIGN.md, round 2).
+# The sidebar's empty History (and Firefox View's) draws the fox in Firefox's
+# orange and blue, and the sidebar's pin promo has a fox of its own (foxy.svg).
 for f in browser/themes/shared/icons/window-firefox.svg browser/base/content/logos/lockwise.svg \
-  toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg; do
+  toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg \
+  browser/components/firefoxview/content/history-empty.svg browser/themes/shared/sidebar/foxy.svg; do
   target="$src/$f"
   [ -f "$target" ] || { echo "error: Firefox no longer has $f" >&2; exit 1; }
   cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target"

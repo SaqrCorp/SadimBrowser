@@ -5,7 +5,8 @@
 # Sadim overlay for browser/browser/tabbrowser.ftl, after the en-US overlay: the tab group and split view strings,
 # written in Arabic. Mozilla's translation called the saved groups «التبويبات المغلقة» (closed tabs), opened a saved
 # group "in a new tab group" instead of a new window, and gave no count of the tabs a menu item moves.
-# [CONFIRM] native review.
+# These items carry no access key in Arabic: the underline falls on joined letters and breaks them (owner,
+# 2026-12-13). [CONFIRM] native review.
 
 tab-group-menu-closed-tab-group =
     .label = { $tabGroupName }
@@ -25,7 +26,6 @@ tab-context-move-tab-to-new-group =
             [many] أضف { $tabCount } تبويبًا إلى مجموعة جديدة
            *[other] أضف { $tabCount } تبويب إلى مجموعة جديدة
         }
-    .accesskey = ض
 tab-context-move-tab-to-group =
     .label =
         { $tabCount ->
@@ -36,7 +36,6 @@ tab-context-move-tab-to-group =
             [many] أضف { $tabCount } تبويبًا إلى مجموعة
            *[other] أضف { $tabCount } تبويب إلى مجموعة
         }
-    .accesskey = ض
 
 tab-context-move-tab-to-group-saved-groups =
     .label = المجموعات المحفوظة
@@ -49,7 +48,6 @@ tab-group-context-open-saved-group-in-new-window =
 
 tab-context-separate-split-view =
     .label = افصل العرض المنقسم
-    .accesskey = ص
 
 split-view-menuitem-separate-tabs =
     .label = افصل التبويبين

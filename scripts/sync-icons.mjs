@@ -86,6 +86,11 @@ const ICONS = {
   'browser/themes/shared/identity-block/tracking-protection-disabled.svg': 'shield-off', // tracking protection off for a site
   'browser/themes/shared/identity-block/tracking-protection.svg': 'shield', // Tracking protection
   'browser/themes/shared/migration/progress-mask.svg': 'clock', // Import wizard: the still icon while a resource imports (patches/0145)
+  'browser/themes/shared/tabbrowser/crashed.svg': 'circle-exclamation-point', // A tab whose page crashed
+  'browser/themes/shared/tabbrowser/tab-audio-blocked-circle-12.svg': 'play', // Play the sound a tab was kept from playing
+  'browser/themes/shared/tabbrowser/tab-audio-blocked-small.svg': 'play', // The same, on a pinned or collapsed tab
+  'browser/themes/shared/tabbrowser/tab-audio-muted-small.svg': 'volume-x', // A muted tab
+  'browser/themes/shared/tabbrowser/tab-audio-playing-small.svg': 'volume-2', // A tab playing sound
   'layout/style/res/close-12.svg': 'x', // Close tab
   'toolkit/themes/shared/extensions/extension.svg': 'puzzle', // Extensions button
   'toolkit/themes/shared/icons/arrow-down.svg': 'arrow-down', // Panel and list arrows
@@ -228,6 +233,7 @@ for (const name of [
   'gift', // Space icon: "gift"
   'house', // The main space
   'layers', // The Tab groups toolbar button: open and saved groups
+  'loader-circle', // A loading tab, still (tabs.css), where Firefox animates dots
   'paw-print', // Space icon: "pet"
   'plane', // Space icon: "vacation"
   'plus', // Add a space
@@ -235,6 +241,8 @@ for (const name of [
   'sofa', // Space icon: "chill"
   'trees', // Space icon: "tree"
   'utensils', // Space icon: "food"
+  'volume-2', // The list of all tabs: a tab playing sound
+  'volume-x', // The list of all tabs: a muted tab
   'x', // Close the chosen side of a split view
 ]) {
   ICONS[`${TABS_ICONS}/${name}.svg`] = name;
