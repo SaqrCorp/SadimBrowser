@@ -1,6 +1,6 @@
 # Deployment
 
-How Sadim's website and crash summary intake reach `https://sadimbrowser.sqr.workers.dev`. Status, 2026-12-11:
+How Sadim's website, crash summary intake and paid features waitlist reach `https://sadimbrowser.sqr.workers.dev`. Status, 2026-12-11:
 deployed from `main` by `deploy-site.yml`. Updates are not here: Sadim's updater reads static files on GitHub Releases
 (`docs/RELEASING-UPDATES.md`). Why it is built this way: `docs/RELEASE_ENGINEERING.md` sections 4 and 10.
 
@@ -15,6 +15,8 @@ and `icons`, and soon `nour` and `nour-ingest`; all of them share Workers Free's
 | Every page and file of the website, including `/` and `/update-log/` | Static assets from `site/dist/` | No |
 | `POST /crash/submit` (crash summaries users chose to send) | `worker/src/crash.js`, into D1 | Yes |
 | `GET /crash/aggregate?day=YYYY-MM-DD` (read by `crash-summary.yml`) | `worker/src/crash.js`, behind `CRASH_READ_TOKEN` | Yes |
+| `POST /waitlist/join` (the form on `/<lang>/waitlist/`) | `worker/src/waitlist.js`, into D1; a 303 to the static `/<lang>/waitlist/joined/` or `/<lang>/waitlist/retry/` | Yes |
+| `GET /waitlist/list` (the owner's read of the waitlist) | `worker/src/waitlist.js`, behind `WAITLIST_READ_TOKEN`; 404 without it | Yes |
 | Anything else | `worker/src/site.js`: the 404 page in one language (the path's `/ar/` or `/en/`, else the browser's, else English) | Yes |
 
 Static assets are served before the Worker runs; there is no `run_worker_first`. The `_headers` file in `site/dist/`
@@ -40,6 +42,40 @@ rm crash-read-token.txt
 secret through later deploys. The daily public record starts when the repository variable `CRASH_SUMMARY_ENABLED` is
 `true` (Settings, Secrets and variables, Actions, Variables). D1's free plan allows 100,000 row writes a day; the
 Worker's `DAILY_CAP` keeps one stack under 1,000 a day.
+
+## Paid features waitlist (owner, once)
+
+The waitlist's table lives in the same database. `deploy-site.yml` does not change the database, so apply
+`schema.sql` again once (every statement is `IF NOT EXISTS`, so the crash table is left alone), from `worker/`:
+
+```sh
+npx wrangler@4.173.1 d1 execute sadim-crashes --remote --file schema.sql
+```
+
+Until then a join fails with a 500 and nothing is kept. Then the read token:
+
+```sh
+openssl rand -hex 32 > waitlist-read-token.txt
+npx wrangler@4.173.1 secret put WAITLIST_READ_TOKEN < waitlist-read-token.txt
+```
+
+Keep the token in a password manager and delete the file. While the secret is unset, `/waitlist/list` is a 404. To
+read the list:
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" https://sadimbrowser.sqr.workers.dev/waitlist/list            # JSON with counts per feature
+curl -H "Authorization: Bearer $TOKEN" "https://sadimbrowser.sqr.workers.dev/waitlist/list?format=csv&feature=vpn"
+```
+
+When a feature opens, write to its addresses by hand, then mark them in D1 (`UPDATE waitlist SET invited_at = 'YYYY-MM-DD'
+WHERE feature = '…'`). Twelve months after it opens, `DELETE FROM waitlist WHERE feature = '…'` (docs/PRIVACY.md).
+Someone who writes to leave: `DELETE FROM waitlist WHERE email = '…'`. Each of these is `npx wrangler@4.173.1 d1
+execute sadim-crashes --remote --command "…"`.
+
+The rate limit is about 5 tries an hour per connection, counted in the Worker isolate's memory and never stored.
+Workers' Rate Limiting binding counts over 10 or 60 seconds only, so it cannot hold an hour; several isolates each keep
+their own count, and `UNIQUE (email, feature)` keeps a repeat from adding rows. A join writes one row per feature, well
+inside D1's 100,000 row writes a day.
 
 ## Deploy from CI (the normal way)
 

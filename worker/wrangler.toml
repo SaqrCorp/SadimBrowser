@@ -7,8 +7,9 @@ name = "sadimbrowser"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
-# CRASH_READ_TOKEN, which crash-summary.yml sends to /crash/aggregate, is a
-# Worker secret set with `npx wrangler secret put`; a deploy must not clear it.
+# CRASH_READ_TOKEN, which crash-summary.yml sends to /crash/aggregate, and
+# WAITLIST_READ_TOKEN, which the owner sends to /waitlist/list, are Worker
+# secrets set with `npx wrangler secret put`; a deploy must not clear them.
 keep_vars = true
 
 # The website, built by `node site/build.mjs`. A request that matches a file
@@ -19,8 +20,10 @@ directory = "../site/dist"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 
-# Crash summary counts (schema.sql). The database was created on the account
-# kimo and schema.sql applied on 2026-12-11.
+# Crash summary counts and the paid features waitlist (schema.sql). The
+# database was created on the account kimo and schema.sql applied on
+# 2026-12-11; the waitlist table needs schema.sql applied again
+# (docs/DEPLOYMENT.md, Paid features waitlist).
 [[d1_databases]]
 binding = "CRASHES"
 database_name = "sadim-crashes"

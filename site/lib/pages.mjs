@@ -23,6 +23,8 @@ import { icon } from "./icons.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
+// Where a reader writes to leave the waitlist (docs/PRIVACY.md).
+export const CONTACT = "saqrcorp@gmail.com";
 
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one.
@@ -69,7 +71,7 @@ const navLinks = (lang, t) => [
 // out its own sections; the others sit in one reading column. Everything follows the reader's light
 // or dark setting, or the header's theme button once they press it
 // (prefs.js); the button is hidden without script.
-function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false }) {
+function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false }) {
   const t = COPY[lang];
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
@@ -84,7 +86,7 @@ function layout(lang, { title, description, path, canonical = path, body, assets
 <meta name="color-scheme" content="dark light">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${SITE}${alt(lang, canonical)}">
+${noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="canonical" href="${SITE}${alt(lang, canonical)}">
 <link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">
 <link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
 <link rel="alternate" hreflang="x-default" href="${SITE}${alt("en", canonical)}">
@@ -136,6 +138,7 @@ ${[
   [`/${lang}/#privacy`, t.navPrivacy],
   [`/${lang}/#whats-new`, t.navWhatsNew],
   [`${SOURCE}/blob/main/docs/NETWORK.md`, t.footNetwork],
+  [`/${lang}/waitlist/`, t.footWaitlist],
 ].map(link).join("\n")}
 </ul>
 </nav>
@@ -374,6 +377,7 @@ function downloadBand(lang, platforms, log) {
 <h2 id="download-title">${esc(release ? t.downloadTitleRelease : t.downloadTitle)}</h2>
 ${release ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}${action}
 <p>${arrowLink(`/${lang}/download/`, t.ctaOther)}</p>
+<p>${arrowLink(`/${lang}/waitlist/`, t.waitlistLink)}</p>
 </div>
 <div class="download-side">
 <h3>${esc(t.otherTitle)}</h3>
@@ -663,6 +667,62 @@ ${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${ite
   });
 }
 
+// /<lang>/waitlist/: Sadim's planned paid features, then a form that asks
+// for an email address and the features. It posts to the Worker
+// (worker/src/waitlist.js), which answers with one of the two pages below;
+// no script is needed. The `website` field is a honeypot: hidden from people
+// and from screen readers, so only a bot fills it.
+export function waitlistPage(lang, { assets }) {
+  const t = COPY[lang];
+  const features = t.waitlistFeatures
+    .map(([id, name, title, body, note]) => `<li id="${id}">${icon(name)}<div>
+<h2>${esc(title)}</h2>
+<p>${esc(body)}</p>
+${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
+    .join("\n");
+  const boxes = t.waitlistFeatures
+    .map(([id, , title]) => `<label class="wl-check"><input type="checkbox" name="feature" value="${id}"><span>${esc(title)}</span></label>`)
+    .join("\n");
+  const mail = `<a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a>`;
+  const leave = esc(t.waitlistLeave).replace("{email}", mail);
+  const body = `<h1>${esc(t.waitlistTitle)}</h1>
+<p class="lead">${esc(t.waitlistLead)}</p>
+<ul class="wl-features">
+${features}
+</ul>
+<section class="wl-join" aria-labelledby="join-title">
+<h2 id="join-title">${esc(t.waitlistFormTitle)}</h2>
+<form class="wl-form" method="post" action="/waitlist/join">
+<input type="hidden" name="lang" value="${lang}">
+<label class="wl-field" for="wl-email">${esc(t.waitlistEmail)}</label>
+<input id="wl-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr">
+<fieldset class="wl-pick">
+<legend>${esc(t.waitlistPick)}</legend>
+${boxes}
+</fieldset>
+<div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="button-big" type="submit">${esc(t.waitlistButton)}</button>
+</form>
+<p class="meta">${esc(t.waitlistPromise)}</p>
+<p class="meta">${esc(t.waitlistKept)}</p>
+<p class="meta">${leave}</p>
+</section>`;
+  return layout(lang, { title: `${t.waitlistTitle}: ${t.name}`, description: t.waitlistLead, path: "/waitlist/", body, assets });
+}
+
+// What the Worker sends the reader to after the form: /<lang>/waitlist/joined/
+// (also for an address already on the list, and for the honeypot) or
+// /<lang>/waitlist/retry/.
+export function waitlistDonePage(lang, { page, assets }) {
+  const t = COPY[lang];
+  const [title, text] = page === "joined" ? [t.waitlistJoinedTitle, t.waitlistJoinedBody] : [t.waitlistRetryTitle, t.waitlistRetryBody];
+  const back = page === "joined" ? `<p><a href="/${lang}/">${esc(t.home)}</a></p>` : `<p>${arrowLink(`/${lang}/waitlist/#join-title`, t.waitlistBack)}</p>`;
+  const body = `<h1>${esc(title)}</h1>
+<p class="lead">${esc(text)}</p>
+${page === "joined" ? `<p class="meta">${esc(t.waitlistLeave).replace("{email}", `<a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a>`)}</p>\n` : ""}${back}`;
+  return layout(lang, { title: `${title}: ${t.name}`, description: text, path: `/waitlist/${page}/`, body, assets, noindex: true });
+}
+
 // A page with one block per language, for the addresses that pick a language
 // in the browser (routePage).
 function bilingualPage({ title, block, assets, head = "", attrs = "" }) {
@@ -717,10 +777,21 @@ export function notFoundPage(lang, { assets }) {
 `;
 }
 
-// /, /update-log/ and /update-log/<version>/ (the address release.yml gives
-// the updater): route.js sends the reader on in their language (?lang=,
-// else the browser's); without script, a link in each language.
+// /, /waitlist/, /update-log/ and /update-log/<version>/ (the address
+// release.yml gives the updater): route.js sends the reader on in their
+// language (?lang=, else the browser's); without script, a link in each
+// language.
 export function routePage(kind, { versions = [], version = null, assets }) {
+  if (kind === "waitlist") {
+    return bilingualPage({
+      assets,
+      attrs: ' data-route="waitlist"',
+      head: `<script type="module" src="${assets.route}"></script>\n`,
+      title: (lang) => COPY[lang].waitlistTitle,
+      block: (lang, t) => `<h1>${esc(t.waitlistTitle)}</h1>
+<p><a href="/${lang}/waitlist/">${esc(t.waitlistFormTitle)}</a></p>`,
+    });
+  }
   const log = kind !== "home";
   const target = kind === "release" ? `update-log/${version}/` : log ? "update-log/" : "";
   const data = kind === "release" ? ` data-releases="${esc(version)}"` : kind === "update-log" ? ` data-releases="${esc(versions.join(" "))}"` : "";

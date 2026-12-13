@@ -69,7 +69,7 @@ function serve() {
 function pages() {
   const list = [];
   for (const lang of ["ar", "en"]) {
-    list.push(`/${lang}/`, `/${lang}/download/`, `/${lang}/update-log/`, `/${lang}/404.html`);
+    list.push(`/${lang}/`, `/${lang}/download/`, `/${lang}/update-log/`, `/${lang}/404.html`, `/${lang}/waitlist/`, `/${lang}/waitlist/joined/`, `/${lang}/waitlist/retry/`);
     const log = readFileSync(join(DIST, lang, "update-log/index.html"), "utf8");
     for (const [, version] of log.matchAll(new RegExp(`href="/${lang}/update-log/([^/"]+)/"`, "g"))) {
       list.push(`/${lang}/update-log/${version}/`);
