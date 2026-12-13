@@ -827,11 +827,10 @@ test("a home page transfers at most 250 KB with brotli: HTML, styles, scripts an
   for (const lang of ["ar", "en"]) {
     const home = site.read(`${lang}/index.html`);
     const assets = new Set([...home.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:css|js|svg))"/g)].map(([, path]) => path));
-    // The fonts the page's language loads: every face named in the styles for
-    // its script (Sora for Latin, Plex Arabic too for Arabic).
+    // Every face the styles name: the English page draws Arabic too (the
+    // Arabic scene), so both pages may fetch both scripts' faces.
     const css = [...assets].filter((p) => p.endsWith(".css")).map((p) => site.read(p)).join("\n");
     for (const [face] of css.matchAll(/@font-face \{[^}]*\}/g)) {
-      if (lang === "en" && /Arabic/.test(face)) continue;
       for (const [, url] of face.matchAll(/url\("\/([^"]+)"\)/g)) assets.add(url);
     }
     const total = brotli(`${lang}/index.html`) + [...assets].reduce((sum, path) => sum + brotli(path), 0);
