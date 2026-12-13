@@ -14,7 +14,7 @@
    the file names and pixel sizes of Mozilla's browser/branding/unofficial, so
    no Mozilla artwork ships on Windows. Everywhere, the app's icon included, the
    mark is the gradient mark alone on a transparent ground, with no tile behind
-   it (owner, 2026-12-12; docs/design/REDESIGN.md, round 2). At 24 px and below
+   it (owner, 2026-12-12; internal redesign notes, round 2). At 24 px and below
    the thin second underline is left out, where it blurs. about-logo.svg is the
    auto mark, which scripts/plain-mark.py points Firefox's in-app uses of the
    app icon at.
@@ -57,7 +57,7 @@ STEEL, LILAC = "#899CAF", "#A795C1"
 # from the steel-to-violet one on light and dark grounds alike [CONFIRM].
 PRIVATE = (LILAC, PURPLE)
 # Neutrals for the document icons and the installer's paper. No Saqr Tech
-# colour (.agents/memory/no-saqr-colours.md).
+# colour (internal no-saqr-colours decision).
 INK, PAPER, WHITE = "#14151B", "#F5F5F7", "#FFFFFF"
 
 HEADER = (

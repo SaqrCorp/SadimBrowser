@@ -1,6 +1,6 @@
 name: SShield crawl
 
-# One batch of the SShield crawler (docs/SHIELD-DETECTION.md section 10). Run
+# One batch of the SShield crawler (SShield-Extended's docs/DETECTION.md section 10). Run
 # by hand: it finds new look-alike sites, renders each in a locked-down
 # headless Chromium and judges it. It writes files and nothing else: no list is
 # signed, published or committed here. The owner downloads the artifact,
@@ -9,7 +9,7 @@ name: SShield crawl
 #
 # Deliberately not scheduled. GitHub's terms allow Actions for the project's
 # production, testing and publication, and a standing crawl is a gray area
-# (docs/SHIELD-DETECTION.md section 10.2): the owner decides whether to run it
+# (SShield-Extended's docs/DETECTION.md section 10.2): the owner decides whether to run it
 # on a timer, on a self-hosted runner, or on a Cloudflare account.
 on:
   workflow_dispatch:

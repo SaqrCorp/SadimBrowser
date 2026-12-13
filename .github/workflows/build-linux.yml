@@ -11,7 +11,7 @@ name: Build Linux
 # Runner: GitHub's ubuntu-24.04 (free for a public repository: 4 vCPU, 16 GB,
 # a 6-hour job limit) unless the repository variable SADIM_RUNNER, or the
 # "runner" input of a run by hand or of release.yml, says "blacksmith"
-# (blacksmith-8vcpu-ubuntu-2404); docs/ARCHITECTURE.md section 11.
+# (blacksmith-8vcpu-ubuntu-2404); internal architecture notes section 11.
 # The branding art and Saqr Icons checks run once, in build-windows.yml, on
 # every push.
 on:
@@ -148,7 +148,7 @@ jobs:
       (github.event.action != 'labeled' || github.event.label.name == 'build'))) &&
       (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository)
-    # Mozilla's toolchains are untested on Ubuntu 26.04 (docs/ARCHITECTURE.md section 11).
+    # Mozilla's toolchains are untested on Ubuntu 26.04 (internal architecture notes section 11).
     runs-on: ${{ (inputs.runner || vars.SADIM_RUNNER || 'github') == 'blacksmith' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 300
     permissions:
@@ -223,7 +223,7 @@ jobs:
         # A build for release.yml (dev, beta or release, the only builds with
         # a version) compiles from nothing: no toolchain or object a branch's
         # build could have saved reaches the signed package (docs/SECURITY.md
-        # M6; docs/AUDIT-2026-12.md S2).
+        # M6; internal audit notes S2).
         if: inputs.version == ''
         id: toolchains
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -432,7 +432,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Resources
-        # Disk and memory at the end of the build, for docs/ARCHITECTURE.md
+        # Disk and memory at the end of the build, for internal architecture notes
         # section 11. memory.peak is the job's cgroup, page cache included.
         if: always()
         run: |

@@ -1,7 +1,7 @@
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-<!-- First run, tab layout: tabs at the top, drawn in Sadim's own shapes (docs/design/REDESIGN.md, round 3). The
+<!-- First run, tab layout: tabs at the top, drawn in Sadim's own shapes (internal redesign notes, round 3). The
      Nebula header's three tones from tokens.css: the frame behind the tabs, the deck (the chosen tab joined to the
      toolbar, its top corners round) and the page as a rounded panel. The chosen tab's dot is the mark's violet.
      scripts/apply.sh inlines this file as a data: address into the first-run screens. -->

@@ -5,9 +5,9 @@ stop, a rollback and a key rotation work. Status, 2026-12-11: the updater is bui
 been released and no real key exists yet. The design, versions, channels, build cost and research:
 `docs/RELEASE_ENGINEERING.md`. Deploying the website and the crash Worker: `docs/DEPLOYMENT.md`.
 
-Research behind every choice here: `SadimBrowser-internal/docs/research/firefox-engineering.md` sections 3.2 (MAR signing), 4 (updates),
+Research behind every choice here: internal firefox-engineering notes sections 3.2 (MAR signing), 4 (updates),
 7.2 (Sadim's key), 7.3 (update.xml and channels), 7.4 (rollout and rollback) and 7.5 (tests), and the "Auto updater"
-table in `SadimBrowser-internal/docs/research/README.md`.
+table in internal research notes.
 
 ## 1. How an update reaches a user
 
@@ -105,7 +105,7 @@ sign while a certificate's subject says Placeholder. These steps make a new pair
 
 The primary private key lives only in an environment secret, so only a job in that environment can read it.
 
-**Paused (`docs/AUDIT-2026-12.md` S1).** The repository has no `release` environment yet (checked 2026-12-11), so
+**Paused (internal audit notes S1).** The repository has no `release` environment yet (checked 2026-12-11), so
 there is nowhere safe to put this secret: a repository secret is readable by any workflow a writer pushes.
 `release.yml`'s sign job is off until the steps below are done (the repository is public, so environments are free),
 the last of which sets the repository variable `SADIM_RELEASE_ENV_PROTECTED` to `true`. Until then, do not add the key
@@ -127,7 +127,7 @@ draft release by hand.
 5. The secondary private key never goes to GitHub. It stays offline for rotation and recovery (section 9).
 6. Turn signing in CI on: Settings, Secrets and variables, Actions, Variables, New repository variable, name
    `SADIM_RELEASE_ENV_PROTECTED`, value `true`. Only an admin can set it. Set it only after step 2, since it tells
-   `release.yml` that the `release` environment has a required reviewer (`docs/AUDIT-2026-12.md` S1,
+   `release.yml` that the `release` environment has a required reviewer (internal audit notes S1,
    `docs/SECURITY.md` R6.7). From a terminal instead:
 
    ```sh
@@ -203,7 +203,7 @@ file and try again later.
 
 **The repository is public (since 2026-12-11).** Clients can download update files and MARs from its releases. If it
 goes private again, GitHub serves release files only to signed-in members, and both move to Cloudflare R2 (10 GB
-free, no egress fees; `docs/RESEARCH.md` section 4) `[CONFIRM]`.
+free, no egress fees; internal research notes section 4) `[CONFIRM]`.
 
 ## 6. The update files
 

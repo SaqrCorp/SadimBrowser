@@ -8,7 +8,7 @@
  * SearchSuggestionController). Two things, on this device, with no request:
  *
  * - Adult terms are dropped. Nour's suggestions are titles from Wikipedia, so
- *   typing "face" offered an adult term (docs/research/feature-audit.md). The
+ *   typing "face" offered an adult term (internal feature-audit notes). The
  *   list below is a floor for any engine; the full filter belongs on Nour's
  *   side (SaqrCorp/NourSearch), where it can cover every language.
  * - Typing Sadim's name offers searches for Sadim. Nour had no suggestion for

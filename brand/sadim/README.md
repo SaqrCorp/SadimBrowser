@@ -9,12 +9,12 @@ These SVGs are exported by `scripts/make-branding-art.py` from the first row of 
 | `sadim-tile-light.svg` | The owner's right tile as drawn, the gradient mark on white, kept as a reference | The right tile, as drawn |
 | `sadim-mark.svg` | The gradient mark alone, transparent, cropped to the mark: the logo everywhere on a light ground (app icons, installer art, the new tab, the website) | The right tile |
 | `sadim-mark-dark.svg` | The same mark with its gradient lifted to steel `#899CAF` and lilac `#A795C1`, for dark grounds (the new tab in dark, private windows, Windows' dark unplated icon, the website in dark) | Derived from `sadim-mark.svg` |
-| `sadim-mark-private.svg` | Private windows: the mark in the private gradient (lilac to purple). No Saqr Tech colour (`.agents/memory/no-saqr-colours.md`) | Derived from `sadim-mark.svg` |
+| `sadim-mark-private.svg` | Private windows: the mark in the private gradient (lilac to purple). No Saqr Tech colour (internal no-saqr-colours decision) | Derived from `sadim-mark.svg` |
 | `sadim-mark-auto.svg` | The gradient mark that switches itself: `sadim-mark.svg`'s colours, lifted when the page is dark (`prefers-color-scheme` inside the SVG). Square. It is `branding/sadim/content/about-logo.svg`, which every in-app use of the app icon points at (`scripts/plain-mark.py`), the new tab's tab icon, the menu button and the website's favicon | `sadim-mark.svg` |
 | `sadim-mark-white.svg` | The white mark alone, for press and for anywhere a single colour is needed | The left tile |
 
 The assistant panel uses the Wasl mark from `SaqrCorp/Wasl`, not a mark from this folder or the board
-(`.agents/memory/assistant-is-wasl.md`).
+(internal assistant-is-wasl decision).
 
 Open questions for the owner, `[CONFIRM]`: the private-window gradient; there is no Sadim wordmark yet, so the About dialog sets "Sadim" in the system font.
 

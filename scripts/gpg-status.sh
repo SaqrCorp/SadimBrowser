@@ -10,7 +10,7 @@
 # one of its subkeys (VALIDSIG ... <primary>), and no signature in the file is
 # bad, expired, or made by an expired or revoked key. VALIDSIG alone is not
 # enough: gpg prints it for a signature by a revoked or expired subkey too,
-# with REVKEYSIG or EXPKEYSIG in place of GOODSIG (docs/AUDIT-2026-12.md S6).
+# with REVKEYSIG or EXPKEYSIG in place of GOODSIG (internal audit notes S6).
 # KEYEXPIRED is not checked: gpg prints it for every expired subkey on the key,
 # used or not, and Mozilla's key has several.
 set -euo pipefail

@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The buttons of a dialog that opens as its own window (docs/design/REDESIGN.md, round 4). They live in the <dialog>
+ * The buttons of a dialog that opens as its own window (internal redesign notes, round 4). They live in the <dialog>
  * element's shadow tree, where the window's sheets cannot choose the default button, so dialog.js links this file
  * there, after button.css and dialog.css, for dialogs that are not inside a tab (patches/0186-sadim-surfaces.patch);
  * a dialog inside a tab takes Firefox's in-content buttons, made steel by surfaces.css. Pills as Wasl's: the default

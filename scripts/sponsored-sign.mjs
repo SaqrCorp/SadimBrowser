@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Keys and signatures for Sadim's sponsored list (docs/MONETIZATION.md).
+// Keys and signatures for Sadim's sponsored list (internal monetization notes).
 // Node's own crypto only; no packages.
 //
 //   node scripts/sponsored-sign.mjs keygen <private-key.pem>

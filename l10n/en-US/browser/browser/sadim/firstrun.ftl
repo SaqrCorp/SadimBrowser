@@ -5,7 +5,7 @@
 # Sadim's first-run screens on about:welcome (settings/firstrun.json),
 # loaded by patches/0025-firstrun-strings.patch. One decision per screen;
 # every screen can be skipped, and "Skip setup" at the top ends the setup
-# (docs/design/REDESIGN.md, round 3). Arabic: ../../../../ar/browser/browser/sadim/firstrun.ftl.
+# (internal redesign notes, round 3). Arabic: ../../../../ar/browser/browser/sadim/firstrun.ftl.
 
 ## On every screen
 

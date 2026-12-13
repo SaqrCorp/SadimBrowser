@@ -65,7 +65,7 @@ class FreshProfile(unittest.TestCase):
             self.assertLessEqual(len(screen["content"].get("tiles", []) or []), 1, screen["id"])
 
     def test_one_wasl_the_panel_add_on(self):
-        # Round 2 (docs/design/REDESIGN.md): the built-in Wasl panel is the one Wasl; Firefox's chatbot sidebar is
+        # Round 2 (internal redesign notes): the built-in Wasl panel is the one Wasl; Firefox's chatbot sidebar is
         # off and names no provider, so the sidebar has no second Wasl entry.
         self.assertIs(self.prefs["browser.ml.chat.enabled"], False)
         self.assertNotIn("browser.ml.chat.provider", self.prefs)
@@ -87,7 +87,7 @@ class FreshProfile(unittest.TestCase):
             self.assertIs(config["enabled"], False, provider)
 
     def test_no_mozilla_service_promos(self):
-        # Round 2, no Firefox branding (docs/design/REDESIGN.md): Mozilla's services stay out of sight.
+        # Round 2, no Firefox branding (internal redesign notes): Mozilla's services stay out of sight.
         self.assertIs(self.prefs["browser.contentblocking.report.show_mobile_app"], False)
         self.assertIs(self.prefs["browser.urlbar.trustPanel.breachAlerts.featureGate"], False)
         self.assertIs(self.prefs["browser.urlbar.trustPanel.breachAlerts"], False)
@@ -124,7 +124,7 @@ class FreshProfile(unittest.TestCase):
         self.assertEqual(self.prefs["sadim.home.city"], "")
 
     def test_dns_over_https_only_from_settings(self):
-        # Off, and Mozilla's regional rollout cannot turn it on (docs/AUDIT-2026-12.md S7).
+        # Off, and Mozilla's regional rollout cannot turn it on (internal audit notes S7).
         self.assertEqual(self.prefs["network.trr.mode"], 0)
         self.assertIs(self.prefs["doh-rollout.enabled"], False)
 
@@ -137,7 +137,7 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["browser.region.update.enabled"], False)
 
     def test_unloaded_tabs_and_compact_density(self):
-        # SadimBrowser-internal/docs/research/browser-ux-feedback.md, A4 and B1.
+        # internal browser-ux-feedback notes, A4 and B1.
         self.assertIs(self.prefs["browser.tabs.fadeOutUnloadedTabs"], True)
         self.assertIs(self.prefs["browser.compactmode.show"], True)
 
@@ -160,7 +160,7 @@ def string_ids(node):
 
 
 class FirstRunWelcome(unittest.TestCase):
-    # Round 3 (docs/design/REDESIGN.md, docs/research/welcome.md): one decision per screen, every step
+    # Round 3 (internal redesign notes, internal welcome notes): one decision per screen, every step
     # skippable, nothing ticked on the user's behalf, the default browser asked once.
     @classmethod
     def setUpClass(cls):

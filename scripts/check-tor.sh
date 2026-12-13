@@ -5,7 +5,7 @@
 #
 # Report whether the Tor Project has published a stable Tor Browser release
 # newer than the tor bundle pinned in components/tor/tor-bundle.txt. tor gets
-# security releases; ship them like Firefox's (AGENTS.md section 5).
+# security releases; ship them like Firefox's (docs/RELEASING.md).
 #
 # Usage: scripts/check-tor.sh [--update]
 #   exit 0   the pin is the newest stable release
@@ -62,5 +62,5 @@ fi
   done
 } > "$work/pins"
 mv "$work/pins" "$pins"
-echo "updated components/tor/tor-bundle.txt to $latest; record the change in CHANGELOG.md"
+echo "updated components/tor/tor-bundle.txt to $latest; review the bundle, then commit the pin"
 exit 10

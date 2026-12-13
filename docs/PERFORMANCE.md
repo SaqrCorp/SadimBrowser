@@ -1,8 +1,8 @@
 # Sadim: performance measurements
 
 What Sadim costs on a machine, measured with `tests/bench/bench.py` against Brave on the same machine. The sources
-and the reasoning behind each candidate change are in `SadimBrowser-internal/docs/research/performance-sources.md`; Sadim's memory and
-energy savers are in `SadimBrowser-internal/docs/research/performance.md`. Nothing here is a claim about a machine it was not run on.
+and the reasoning behind each candidate change are in internal performance-sources notes; Sadim's memory and
+energy savers are in internal performance notes. Nothing here is a claim about a machine it was not run on.
 
 ## 1. Method
 
@@ -13,7 +13,7 @@ energy savers are in `SadimBrowser-internal/docs/research/performance.md`. Nothi
 - **Builds:** Sadim from pull request #31 at d2236a1 (`sadim-153.9.0esr`, Linux x64, PGO and LTO, from the branch's
   draft release); Brave 1.101.63 (Chromium 159) from Brave's apt repository.
 - **Statistics:** the median, with the interquartile range (IQR) where a run has five rounds or more. A difference
-  smaller than the spread settles nothing (`AGENTS.md`, the `tests/bench/` row).
+  smaller than the spread settles nothing.
 - **Limit:** Gecko on Linux reads `/proc/meminfo`, not the cgroup limit, so it never sees the 4 GB as low memory and a
   capped scope cannot test tab unloading. The 4 GB scope measures cost, not behaviour under pressure.
 
@@ -85,4 +85,4 @@ again: the session store is a likely writer, UNVERIFIED.
 
 Shipped in this round, each a look or a choice, not a measured saving: unloaded tabs fade
 (`browser.tabs.fadeOutUnloadedTabs`) and compact density is listed in Customize (`browser.compactmode.show`), rows I27
-and I28 of `docs/design/IDENTITY.md`.
+and I28 of internal identity notes.

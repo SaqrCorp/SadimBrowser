@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""No emoji where an icon belongs (owner, 2026-12-13; docs/design/REDESIGN.md, round 4).
+"""No emoji where an icon belongs (owner, 2026-12-13; internal redesign notes, round 4).
 
 Sadim's icons are Saqr Icons (scripts/sync-icons.mjs). An emoji or a pictograph
 character drawn as an icon takes the system's emoji font, its colours and its

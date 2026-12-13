@@ -2,15 +2,16 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The crawler's wiring and the promises its design document makes, read from
-// the repository. The crawler's own behaviour is tested in shield/crawler/test.
+// The crawler's wiring, read from the repository. The crawler's own behaviour
+// is tested in shield/crawler/test; its design document is
+// docs/DETECTION.md in SaqrCorp/SShield-Extended.
 // Run: node --test tests/shield/*.test.mjs
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { fetchList } from "../../shield/tools/fetch.mjs";
-import { BUDGET, FREE, REPORTS } from "../../shield/crawler-worker/src/limits.mjs";
+import { BUDGET, FREE } from "../../shield/crawler-worker/src/limits.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const json = path => JSON.parse(read(path));
@@ -63,15 +64,6 @@ test("the crawler's data files are valid and every brand is complete", () => {
   }
 });
 
-test("the design document and the crawler agree on the numbers", () => {
-  const doc = read("docs/SHIELD-DETECTION.md");
-  const config = read("shield/crawler/src/config.mjs");
-  const num = (name, key) => Number(config.match(new RegExp(`${name} = Object\\.freeze\\(\\{[^}]*?\\b${key}: ([\\d_]+)`, "s"))[1].replace(/_/g, ""));
-  assert.match(doc, new RegExp(`score of ${num("SCORING", "malicious")} or more`));
-  assert.match(doc, new RegExp(`${num("LIFECYCLE", "minGapMinutes")} minutes`));
-  assert.match(doc, new RegExp(`${num("LIFECYCLE", "ttlDays")} days`));
-});
-
 test("the Worker has no package, and the browser script is joined, not copied", () => {
   const pkg = json("shield/crawler-worker/package.json");
   assert.equal(pkg.dependencies, undefined);
@@ -80,7 +72,7 @@ test("the Worker has no package, and the browser script is joined, not copied", 
   assert.match(read("shield/crawler-worker/wrangler.toml"), /^\[build\]\ncommand = "node build\/bundle\.mjs"$/m);
 });
 
-test("the Worker keeps to the free plan: one Cron Trigger, the browser cap, the number the document quotes", () => {
+test("the Worker keeps to the free plan: one Cron Trigger and the browser cap", () => {
   const toml = read("shield/crawler-worker/wrangler.toml");
   const crons = toml.match(/^crons = \[(.*)\]$/m)[1].split(",");
   assert.equal(crons.length, 1);
@@ -89,10 +81,6 @@ test("the Worker keeps to the free plan: one Cron Trigger, the browser cap, the 
   assert.match(toml, /^\[browser\]\nbinding = "BROWSER"$/m);
   assert.match(toml, /^binding = "DB"$/m);
   assert.ok(BUDGET.dailyCapMs <= FREE.browserMsPerDay * 0.8);
-  const doc = read("docs/SHIELD-DETECTION.md");
-  assert.match(doc, /Eight of the ten free minutes are used/);
-  assert.match(doc, new RegExp(`every ${BUDGET.cronEveryHours} hours \\(${24 / BUDGET.cronEveryHours} runs a day\\)`));
-  assert.match(doc, new RegExp(`${REPORTS.perAddressPerDay} reports a day for an address .* and ${REPORTS.perDay} for the form`, "s"));
 });
 
 test("the Worker holds no signing key and never signs", () => {
@@ -169,9 +157,7 @@ test("a list source can name a bearer token in the environment, and never writes
   assert.equal(seen[1].Authorization, undefined);
 });
 
-test("the documentation says what the report form keeps, and the Worker's README names its one-time steps", () => {
-  const doc = read("docs/SHIELD-DETECTION.md");
-  assert.match(doc, /keeps the host, the kind and the date, and keeps the sender's address only as a keyed hash for about two days/);
+test("the Worker's README names its one-time steps", () => {
   const readme = read("shield/crawler-worker/README.md");
   const deploy = read(".github/workflows/shield-crawler-deploy.yml");
   for (const name of ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "SHIELD_CRAWLER_TOKEN", "TURNSTILE_SECRET_KEY", "SHIELD_TURNSTILE_SITE_KEY", "SHIELD_CRAWLER_ENABLED"]) {

@@ -139,7 +139,7 @@ Xvfb :86 -screen 0 1440x900x24 -nolisten tcp &
   --browsers shield=<sadim>,shield-off=<sadim>,shield-off-ubo=<sadim>,esr-ubo,brave
 ```
 The browsers under test are unpacked under `browsers/` beside the script, or the folder `BENCH_BROWSERS` names.
-`ubo_startup.py` is the separate uBlock Origin start-up test (`SadimBrowser-internal/docs/research/protection-benchmark.md` section 3).
+`ubo_startup.py` is the separate uBlock Origin start-up test (internal protection-benchmark notes section 3).
 `--sites` and `--browsers` limit a run; `--reset-profiles` starts from new profiles (setup runs again). Results
 are written to `out/results.json` after every measurement; `out/summary.md` has the tables, `out/chart.png` the
 chart and `out/shots/` the screenshots.

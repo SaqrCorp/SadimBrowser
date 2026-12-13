@@ -67,7 +67,7 @@
  * quiet surface. Firefox's own layout and spacing are kept; only the colours, the tile size, the radii and the
  * shadows change. The page's dark mode is the lwt-newtab-brighttext attribute, which sets color-scheme, so
  * light-dark() follows it. Colours are tokens.css's (the mark's violet and steel blue, neutral greys); no Saqr Tech
- * colour (.agents/memory/no-saqr-colours.md).
+ * colour (internal no-saqr-colours decision).
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root body.activity-stream {
@@ -127,7 +127,7 @@
    * fully round (half its height), a 1 px line, the raised fill, no shadow. Focus turns the same 1 px line steel
    * blue, with no ring or glow (owner, 2026-12-11): 7.18:1 against the light box, 5.55:1 against the dark one. The
    * resting line is the chosen tab's control line, 3:1 or more against the page and the box in both schemes (WCAG 2.2
-   * 1.4.11; docs/design/IDENTITY.md row I26).
+   * 1.4.11; internal identity notes row I26).
    */
   :root body.activity-stream .search-wrapper content-search-handoff-ui {
     --box-shadow-level-3: none;
@@ -232,7 +232,7 @@
 }
 
 /*
- * The first run, about:welcome, as Wasl's welcome (owner, 2026-12-12; docs/design/REDESIGN.md; docs/design/IDENTITY.md
+ * The first run, about:welcome, as Wasl's welcome (owner, 2026-12-12; internal redesign notes; internal identity notes
  * row I29): a quiet full page in the page's colour, no card, line, shadow or gradient, one decision per screen
  * (settings/firstrun.json). Each choice is a tonal tile on the 24 px radius; the chosen one takes the accent's tint and
  * a 2 px accent line, the one thing in violet. The primary button is steel and a pill (tokens.css; owner, 2026-12-13). The mark stays the
@@ -289,7 +289,7 @@
   }
 
   /*
-   * Round 3, Sadim's own shapes (owner, 2026-12-12; docs/design/REDESIGN.md, round 3; docs/research/welcome.md).
+   * Round 3, Sadim's own shapes (owner, 2026-12-12; internal redesign notes, round 3; internal welcome notes).
    * The page is the browser's Nebula header turned into a page: the ground in the frame tone, each step on one panel
    * in the page tone at Wasl's 24 px panel radius, as the page sits in the deck. No card shadow, line or gradient.
    * "The trail": the steps are short strokes slanted like the mark's foot stroke (docs/design/Branding.svg), steel
@@ -444,7 +444,7 @@
 /* Reduced motion: the welcome's own transitions are already off (browser.aboutwelcome.transitions); nothing above moves */
 
 /*
- * A private window's page, about:privatebrowsing (owner, 2026-12-11; docs/design/IDENTITY.md row I30): like the new
+ * A private window's page, about:privatebrowsing (owner, 2026-12-11; internal identity notes row I30): like the new
  * tab, flat. One private tone, #2b203d (the mark's violet #6c4f98 at its hue and saturation, lightness 18%), in both
  * schemes as Firefox's own page is; no gradient, no boxed card and no wordmark; the plain mark in white (15.25:1).
  * The search box is the new tab's: 52 px, round, a 1 px line (#9279b9, the violet at 60%: 4.11:1 on the page and
@@ -515,7 +515,7 @@
 
 /*
  * No customize button on the new tab: its choices (shortcuts, sections, wallpaper) are rows in Settings, Home and
- * startup, and Settings opens only from the main menu (SadimBrowser-internal/docs/research/README.md, Settings) [CONFIRM].
+ * startup, and Settings opens only from the main menu (internal research notes, Settings) [CONFIRM].
  */
 :root body.activity-stream .personalizeButtonWrapper {
   display: none;
@@ -545,12 +545,12 @@
 /*
  * The connection and certificate error pages (about:neterror, about:certerror), the VPN kill switch's page among them
  * (vpn/, patches/0071): the words on one card in the middle of the canvas, with the plain Sadim mark at its top where
- * Firefox drew its fox. The same card as Settings' other pages (docs/design/REDESIGN.md, round 3): the canvas, a card
+ * Firefox drew its fox. The same card as Settings' other pages (internal redesign notes, round 3): the canvas, a card
  * one step lighter with a 24 px radius and at most 640 px wide, no line or shadow round it (the words, not the edge,
  * show where it is), pill buttons. The primary button is steel with its words (7.18:1 light, 6.45:1 dark; owner,
  * 2026-12-13: primary buttons are steel everywhere) and the secondary the muted tone with the 1 px control line
  * (4.58:1 and 4.33:1 against the card, 3.92:1 or more on the details' row tone), since the muted fill alone is 1.1:1.
- * Focus is the 1 px steel line (IDENTITY.md row I10). tests/identity/test_errorpages.py checks every pair.
+ * Focus is the 1 px steel line (internal identity notes, row I10). tests/identity/test_errorpages.py checks every pair.
  *
  * Firefox 153 draws the page as one net-error-card element whose text and buttons are in its shadow DOM. That shadow
  * root links aboutNetError.css, which imports error-pages.css, info-pages.css, common.css, common-shared.css and
@@ -763,7 +763,7 @@
 
 /*
  * about:processes draws two emoji as icons: a gear as the title of its actions column and an hourglass before a
- * process that does not answer. Saqr Icons take their place (docs/design/REDESIGN.md, round 4): the gear's text is
+ * process that does not answer. Saqr Icons take their place (internal redesign notes, round 4): the gear's text is
  * hidden and the column shows Settings' icon, and the hourglass is Saqr Icons' (scripts/sync-icons.mjs). The column
  * keeps its "Actions" title for screen readers. tests/identity/test_emoji.py keeps emoji out of Sadim's own files.
  */

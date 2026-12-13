@@ -29,7 +29,7 @@ devtools/client/locales/en-US/x.properties. Other locales live in an l10n checko
 given with --l10n-root, laid out as <root>/<locale>/<path>.
 
 For Arabic, every Mozilla string (Fluent and .properties) first gets Sadim's
-word for a tab, «تبويب», in place of Mozilla's «لسان» (docs/ARCHITECTURE.md
+word for a tab, «تبويب», in place of Mozilla's «لسان» (internal architecture notes
 section 9; docs/DESIGN.md, Words). An unknown form of the word is an error, so
 a new string is not shipped half converted. After the overlays, the Arabic
 installer strings get right-to-left marks after their closing punctuation

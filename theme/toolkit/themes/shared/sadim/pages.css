@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The built-in pages in Settings' shapes (owner, 2026-12-12; docs/design/REDESIGN.md, round 3): about:addons,
+ * The built-in pages in Settings' shapes (owner, 2026-12-12; internal redesign notes, round 3): about:addons,
  * about:protections, about:logins, about:downloads and about:sadim-tor. Settings itself is
  * theme/browser/themes/shared/sadim/settings.css; the private window's page, the new tab and the connection and
  * certificate error pages are content.css.

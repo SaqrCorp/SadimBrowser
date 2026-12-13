@@ -9,7 +9,7 @@
  *
  * One signed list, the same for everyone. The device checks the signature,
  * drops what is not for its country and language, and picks at most one
- * campaign. Nothing about the reader is sent anywhere (docs/MONETIZATION.md).
+ * campaign. Nothing about the reader is sent anywhere (internal monetization notes).
  */
 
 // Wasl's sensitive topics (SaqrCorp/Wasl packages/core/src/spotlight.ts,
@@ -265,7 +265,7 @@ export function checkCampaign(c, { test }) {
     weight: c.weight,
     // A regional campaign (a Ramadan or MENA-only one, for example) shows only
     // to readers who turned on regional sponsored shortcuts; every default is
-    // international (.agents/memory/sponsored-content.md) [CONFIRM].
+    // international (internal sponsored-content decision) [CONFIRM].
     regional: c.regional === true,
     test: isTest,
   };

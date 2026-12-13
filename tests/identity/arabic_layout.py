@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""Arabic text in a built Sadim: no wrapped line without room, no text cut off (docs/design/REDESIGN.md, round 4).
+"""Arabic text in a built Sadim: no wrapped line without room, no text cut off (internal redesign notes, round 4).
 
 IBM Plex Sans Arabic is scaled to 130% with its ascent and descent cut to Sora's (tokens.css), so two wrapped Arabic
 lines at line-height: normal touch or overlap. This opens the browser in Arabic, shows the surfaces where Arabic

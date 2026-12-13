@@ -1,7 +1,7 @@
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-<!-- First run, tab layout: Sadim's sidebar layout (tabs/), drawn in its own shapes (docs/design/REDESIGN.md, round 3).
+<!-- First run, tab layout: Sadim's sidebar layout (tabs/), drawn in its own shapes (internal redesign notes, round 3).
      The sidebar on the deck holds the address field at its top (sadim.tabs.addressInSidebar), the tabs with the chosen
      one raised, and the spaces at its foot, the current space in the mark's violet; the page is a rounded panel
      beside it. The tile mirrors it right to left (content.css). scripts/apply.sh inlines this file as a data: address

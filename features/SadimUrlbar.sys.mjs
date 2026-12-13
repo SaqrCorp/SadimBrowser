@@ -4,7 +4,7 @@
 
 /**
  * Sadim's address bar, the parts the theme cannot draw alone (round 3,
- * docs/design/REDESIGN.md; research: docs/research/urlbar.md). Set up for
+ * internal redesign notes; research: internal urlbar notes). Set up for
  * every browser window by SadimFeatures.init:
  *
  * - The SShield button at the inline end of the field: SShield's shield and,
@@ -20,7 +20,7 @@
  * - The line under the list: what Enter will do with the row that is chosen
  *   ("Search with Nour", "Open example.com", "Go to the open tab"), Alt+Enter
  *   for a new tab, and where the actions are (">" or F2). People press Enter
- *   on a completion they did not mean (docs/research/urlbar.md, findings 4
+ *   on a completion they did not mean (internal urlbar notes, findings 4
  *   and 8); the line says it before they press.
  * - The default engine's mark on the list's first row when that row searches
  *   (Nour's mark by default), as the CSS variable --sadim-engine-icon.

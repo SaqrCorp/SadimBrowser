@@ -2,7 +2,7 @@
 // Part of Sadim's Wasl panel (SaqrCorp/SadimBrowser), under the same licence as the port it extends.
 
 /**
- * A web page can never call a Sadim feature (docs/ARCHITECTURE.md section 2). The add-on has no content
+ * A web page can never call a Sadim feature (internal architecture notes section 2). The add-on has no content
  * scripts, no externally_connectable, no web-accessible resources and no onMessageExternal or
  * onConnectExternal listener, so a page has no channel to it. This check is the second wall: the background
  * answers a port only from its own panel page, open in the sidebar, never from a tab.

@@ -187,7 +187,7 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
-    // Radii from docs/design/REDESIGN.md: pills for controls, 8, 12 and 24 px
+    // Radii from internal redesign notes: pills for controls, 8, 12 and 24 px
     // for surfaces; the pictures scale theirs in em. No shadow or gradient.
     assert.doesNotMatch(code, /gradient|box-shadow/, path);
     for (const [, value] of code.matchAll(/border-radius: ([^;}]+)/g)) {

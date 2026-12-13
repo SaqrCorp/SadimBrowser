@@ -4,7 +4,7 @@
 
 /**
  * Settings, General: "Built into Sadim" («مدمج في سديم»), the first card of
- * Settings (docs/design/REDESIGN.md, round 3). One tile per feature Sadim adds
+ * Settings (internal redesign notes, round 3). One tile per feature Sadim adds
  * to Firefox, each with the feature's state now, read from its own
  * preferences: SShield, the VPN handler, the Private window with Tor, Wasl,
  * the search engine, the tab layout, the memory and energy savers, the

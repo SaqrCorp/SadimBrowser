@@ -4,7 +4,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #
 # Makes room for a Firefox build on a GitHub-hosted runner, whose / has about
-# 14 GB free (docs/ARCHITECTURE.md section 11). Deletes the SDKs the build
+# 14 GB free (internal architecture notes section 11). Deletes the SDKs the build
 # never uses and the cached Docker images, prints df before and after, then
 # puts the source tree (and so the object directory inside it), the
 # toolchains and the sccache directory on whichever of / and /mnt has more

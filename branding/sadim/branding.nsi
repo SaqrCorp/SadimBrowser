@@ -19,7 +19,7 @@
 !define URLSystemRequirements "https://github.com/SaqrCorp/SadimBrowser"
 !define Channel "unofficial"
 
-# Sadim builds are unsigned until the first stable release (docs/ARCHITECTURE.md section 13).
+# Sadim builds are unsigned until the first stable release (internal architecture notes section 13).
 !define CertNameDownload   ""
 !define CertIssuerDownload ""
 

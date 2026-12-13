@@ -9,7 +9,7 @@ updater, restarts, and must come back as N+1 with the same profile.
 Adapted from Mozilla's testing/update/test_apply_update.py (MPL-2.0), which
 drives the About dialog with Marionette; this one drives AppUpdater, the
 module the About dialog uses, over Marionette's wire protocol, with the
-standard library only. SadimBrowser-internal/docs/research/firefox-engineering.md sections 4.9 and
+standard library only. internal firefox-engineering notes sections 4.9 and
 7.5.
 
     python3 tests/update/apply_update.py --install DIR --mar N+1.mar \

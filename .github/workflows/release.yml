@@ -4,7 +4,7 @@ name: Release
 # the protected `release` environment, verifies each signature against the
 # committed certificate, and writes the update files
 # (docs/RELEASING-UPDATES.md, docs/RELEASE_ENGINEERING.md;
-# SadimBrowser-internal/docs/research/firefox-engineering.md 7.2 to 7.5).
+# internal firefox-engineering notes 7.2 to 7.5).
 #
 # Run it by hand: Actions, Release, Run workflow, on main, with a channel.
 # scripts/sadim-version.py names the build from version.txt:
@@ -42,7 +42,7 @@ name: Release
 #
 # The sign job runs only when the repository variable
 # SADIM_RELEASE_ENV_PROTECTED is true, which the owner sets after giving the
-# `release` environment a required reviewer (docs/AUDIT-2026-12.md S1).
+# `release` environment a required reviewer (internal audit notes S1).
 #
 # The builds hand their files to the sign job through a staging draft release
 # of this run ("Staging: run <run id>", tag staging-<run id>, never
@@ -168,7 +168,7 @@ jobs:
     # Sign offline with scripts/sign-mar.sh until a required reviewer guards the
     # environment. Then an admin sets the repository variable
     # SADIM_RELEASE_ENV_PROTECTED to true (only admins can set variables)
-    # (docs/AUDIT-2026-12.md S1; docs/SECURITY.md R6.7).
+    # (internal audit notes S1; docs/SECURITY.md R6.7).
     if: vars.SADIM_RELEASE_ENV_PROTECTED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30

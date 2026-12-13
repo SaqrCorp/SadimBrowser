@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The label under a sponsored shortcut on the new tab (docs/MONETIZATION.md): plain text on its own line under the
+ * The label under a sponsored shortcut on the new tab (internal monetization notes): plain text on its own line under the
  * shortcut's name, in the muted colour Firefox uses for secondary text, which tokens.css and content.css set to
  * Sadim's muted grey. No border, no background, never the accent, no motion. Firefox's own label (_TopSites.scss, .sponsored-label)
  * is the model; only the colour and the line change. Loaded as chrome://global/skin/sadim/sponsored.css by

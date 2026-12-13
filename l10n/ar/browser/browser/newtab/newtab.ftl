@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # Sadim: the label under a sponsored shortcut. Mozilla's Arabic says «نتيجة مموّلة»;
-# Sadim says «إعلان», as Wasl does (docs/MONETIZATION.md).
+# Sadim says «إعلان», as Wasl does (internal monetization notes).
 newtab-topsite-sponsored = إعلان
 
 # Sadim: the new tab's search box says «ابحث في نور أو أدخل عنوانًا» (owner, 2026-12-11),

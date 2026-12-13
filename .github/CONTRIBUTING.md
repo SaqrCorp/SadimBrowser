@@ -8,7 +8,7 @@ How decisions are made is described in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Before you start
 
-- Read [README.md](../README.md) and [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+- Read [README.md](../README.md) and [docs/ENGINEERING.md](../docs/ENGINEERING.md).
 - **Bugs and small fixes:** open a pull request directly. Link the issue if
   there is one.
 - **Features and larger changes** (a new dependency, a new top-level

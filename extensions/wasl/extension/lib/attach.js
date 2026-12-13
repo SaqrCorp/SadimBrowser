@@ -4,7 +4,7 @@
 /**
  * Attaching a tab: the only way a page reaches Wasl. The background reads a tab only when the panel asks
  * after the user pressed Attach, and only a web page (http or https); the text goes into the user's next
- * message and nowhere else (docs/ARCHITECTURE.md section 4).
+ * message and nowhere else (internal architecture notes section 4).
  */
 
 /** Characters of a page sent with a message. Wasl accepts 200,000 per turn; a page rarely needs more. */

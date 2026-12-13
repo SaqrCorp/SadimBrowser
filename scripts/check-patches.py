@@ -5,7 +5,7 @@
 """Check that every patch in patches/ has its reason in patches/README.md.
 
 The patch set stays small only if each patch says why it exists
-(SadimBrowser-internal/docs/research/firefox-forks.md, "Patch-set discipline"). This fails when:
+(internal firefox-forks notes, "Patch-set discipline"). This fails when:
 
 - a patches/*.patch file has no row in the README's table, or its reason is
   empty;

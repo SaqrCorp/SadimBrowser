@@ -1,7 +1,7 @@
 name: SShield crawler feed
 
 # Finds hosts for the crawler Worker to visit and sends them to its queue
-# (docs/SHIELD-DETECTION.md section 10.4). A free Worker has 10 ms of CPU a
+# (SShield-Extended's docs/DETECTION.md section 10.4). A free Worker has 10 ms of CPU a
 # run, too little to read certificates, so this job does the reading: the
 # newest entries of a few Certificate Transparency logs (names that look like a
 # protected brand) and Phishing.Database's new hosts. It visits no site, signs

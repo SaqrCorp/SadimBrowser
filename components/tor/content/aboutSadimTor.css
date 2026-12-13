@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* about:sadim-tor in Sadim's own shapes (docs/design/REDESIGN.md, round 4):
+/* about:sadim-tor in Sadim's own shapes (internal redesign notes, round 4):
  * the same three tones as Settings and the other built-in pages, which
  * theme/toolkit/themes/shared/sadim/pages.css gives them on
  * iiGreenFOXYT/settings-redesign (#41): the canvas, cards one step lighter

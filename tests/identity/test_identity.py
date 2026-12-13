@@ -1,9 +1,9 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""Static checks for Sadim's identity (docs/design/IDENTITY.md).
+"""Static checks for Sadim's identity (internal identity notes).
 
-No Saqr Tech colour in the product (.agents/memory/no-saqr-colours.md), the
+No Saqr Tech colour in the product (internal no-saqr-colours decision), the
 faces bundled and loaded from chrome:// only, the 1 px focus line, and the
 plain one-colour mark on the new tab. They read the repository only: no Firefox
 source, no network, no build. Run them with
@@ -228,7 +228,7 @@ def mix(a, b, share):
 
 
 class Critique(unittest.TestCase):
-    """The owner's critique of 2026-12-11, rows I17 to I25 of docs/design/IDENTITY.md."""
+    """The owner's critique of 2026-12-11, rows I17 to I25 of internal identity notes."""
 
     def test_control_line_and_placeholder(self):
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
@@ -458,7 +458,7 @@ def pref_colour(name):
 
 
 class FormControls(unittest.TestCase):
-    """Round 3 (owner, 2026-12-13; docs/design/REDESIGN.md section 16): text 4.5:1, controls and borders 3:1."""
+    """Round 3 (owner, 2026-12-13; internal redesign notes section 16): text 4.5:1, controls and borders 3:1."""
 
     def palette(self, which):
         added = "\n".join(added_lines(REPO / "patches/0190-sadim-form-controls.patch"))
@@ -505,7 +505,7 @@ class FormControls(unittest.TestCase):
         # Forced colours keep DevTools' own values
         self.assertIn(":root:not([forced-colors-active])", css)
 class TorWindowPage(unittest.TestCase):
-    """Round 4 (2026-12-13): about:sadim-tor and the Tor window's panel, docs/design/REDESIGN.md section 18."""
+    """Round 4 (2026-12-13): about:sadim-tor and the Tor window's panel, internal redesign notes section 18."""
 
     CSS = REPO / "components/tor/content/aboutSadimTor.css"
     PANEL = REPO / "components/tor/content/tor-window.css"

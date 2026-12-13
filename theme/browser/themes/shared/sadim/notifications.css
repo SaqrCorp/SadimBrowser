@@ -6,10 +6,10 @@
  * Sadim's notification surfaces in the browser window: the bars above the page, the permission panels under the
  * address bar, the frame of a prompt that a page or a tab asks, and the private window's badge. Imported by
  * browser.css before any rule (chrome://browser/skin/sadim/notifications.css). Colours are tokens.css's, the shapes
- * Wasl's (owner, 2026-12-12; docs/design/REDESIGN.md): a raised surface with a 1 px hairline in --sadim-line, a 12 px
+ * Wasl's (owner, 2026-12-12; internal redesign notes): a raised surface with a 1 px hairline in --sadim-line, a 12 px
  * radius where a surface floats, pill buttons with the primary in steel, a round close button and a 1 px focus
  * line in --sadim-focus. Logical properties only, so every rule mirrors in Arabic. A user theme, forced colours and
- * high contrast keep Firefox's look. No Saqr Tech colour (.agents/memory/no-saqr-colours.md).
+ * high contrast keep Firefox's look. No Saqr Tech colour (internal no-saqr-colours decision).
  */
 
 @media not ((forced-colors) or (prefers-contrast)) {

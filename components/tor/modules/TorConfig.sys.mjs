@@ -276,7 +276,7 @@ export function quote(value) {
  * Without that, a tor that failed to reach the network directly waits out
  * its download backoff before it asks the new bridge for the consensus:
  * connecting over a working obfs4 bridge took 105 seconds here, against 11
- * with the network turned off and on (docs/research/tor-window.md section 7).
+ * with the network turned off and on (internal tor-window notes section 7).
  *
  * @param {string[]} bridges
  * @param {string[]} plugins
@@ -378,7 +378,7 @@ export function parseRelay(text) {
 // the bridges built into tor's pt_config.json, in this order. obfs4 is the
 // bundle's recommended default; Snowflake and meek reach the network through
 // other people's browsers and a content delivery network, which are harder to
-// block but slower (docs/research/tor-window.md section 7).
+// block but slower (internal tor-window notes section 7).
 export const AUTO_BRIDGES = ["obfs4", "snowflake", "meek"];
 
 /**
@@ -430,7 +430,7 @@ export function problemKind(s) {
 }
 
 // The security level: what the Tor window turns off to leave pages less to
-// attack. Tor Browser's three levels (docs/research/tor-window.md section 7),
+// attack. Tor Browser's three levels (internal tor-window notes section 7),
 // as far as Firefox's own preferences reach: Tor Browser also uses NoScript to
 // turn scripts off on http sites, which Sadim does not bundle. null keeps
 // Firefox's default.
@@ -479,7 +479,7 @@ export function securityLevelPrefs(level) {
 // until the user answers). There is deliberately no "open onion addresses by
 // themselves": Tor Browser removed that option in 13.0.12 over a
 // fingerprinting risk in automatic Onion-Location redirects
-// (docs/research/tor-window.md section 7), so the ".onion available" button
+// (internal tor-window notes section 7), so the ".onion available" button
 // waits for the user.
 export const DEFAULT_SETTINGS = {
   securityLevel: "standard",

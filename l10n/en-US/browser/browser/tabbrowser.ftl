@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # Sadim overlay for Firefox's tab group and split view strings
-# (docs/research/tab-groups.md, "What Sadim does"). The menu names how many
+# (internal tab-groups notes, "What Sadim does"). The menu names how many
 # tabs it moves; closed groups are "saved", as "Save and close group" says;
 # no dashes in tooltips.
 

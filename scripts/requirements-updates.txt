@@ -2,8 +2,8 @@
 # verification). Each has a row in docs/DEPENDENCIES.md. Every wheel of each
 # pinned version is listed by sha256, and CI installs with --require-hashes
 # --no-deps --only-binary=:all:, so the signing job runs only these files
-# (docs/AUDIT-2026-12.md S3). To change a version, rerun the hash listing in
-# docs/AUDIT-2026-12.md, section Fixes in this pull request.
+# (internal audit notes S3). To change a version, rerun the hash listing in
+# internal audit notes, section Fixes in this pull request.
 mar==3.2.1 \
     --hash=sha256:4b79574df873dfed73bb7ffda0c312594dc252d24973f5a00976b2616fd2439a
 cffi==2.1.1 \
