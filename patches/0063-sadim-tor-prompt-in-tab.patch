@@ -1,0 +1,54 @@
+--- a/toolkit/components/resistfingerprinting/RFPHelper.sys.mjs
++++ b/toolkit/components/resistfingerprinting/RFPHelper.sys.mjs
+@@ -226,7 +226,7 @@
+       return;
+     }
+ 
+-    this._promptForLanguagePreference();
++    this._promptForLanguagePreference(httpChannel.loadInfo);
+ 
+     // The Accept-Language header for this request was set when the
+     // channel was created. Reset it to match the value that will be
+@@ -237,7 +237,7 @@
+     }
+   }
+ 
+-  _promptForLanguagePreference() {
++  _promptForLanguagePreference(loadInfo) {
+     // Display two buttons, both with string titles.
+     const l10n = new Localization(
+       ["toolkit/global/resistFingerPrinting.ftl"],
+@@ -245,17 +245,22 @@
+     );
+     const message = l10n.formatValueSync("privacy-spoof-english");
+     const flags = Services.prompt.STD_YES_NO_BUTTONS;
+-    const response = Services.prompt.confirmEx(
+-      null,
+-      "",
+-      message,
+-      flags,
+-      null,
+-      null,
+-      null,
+-      null,
+-      { value: false }
+-    );
++    // Sadim: ask inside the tab whose load raised the question, as a
++    // tab-modal prompt anchored to that tab, instead of a window with no
++    // parent in the middle of the screen over whatever is there. Without a
++    // tab (a load from no browser), the window prompt as before.
++    const browsingContext = (
++      loadInfo?.targetBrowsingContext ?? loadInfo?.browsingContext
++    )?.top;
++    const args = ["", message, flags, null, null, null, null, { value: false }];
++    const response =
++      browsingContext?.isContent && browsingContext.embedderElement
++        ? Services.prompt.confirmExBC(
++            browsingContext,
++            Services.prompt.MODAL_TYPE_TAB,
++            ...args
++          )
++        : Services.prompt.confirmEx(null, ...args);
+ 
+     // Update preferences to reflect their response and to prevent the prompt
+     // from being displayed again.

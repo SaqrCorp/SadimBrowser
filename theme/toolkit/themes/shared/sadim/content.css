@@ -26,6 +26,43 @@
 }
 
 /*
+ * Prompts: an alert, a confirm or the request for English pages (commonDialog.xhtml) in a tab or window dialog box
+ * (theme/browser/themes/shared/sadim/notifications.css draws the box). SubDialog adds in-content/common.css to the
+ * document and the dialog's shadow root loads it too, so this file reaches both: the message wraps at Arabic's line
+ * height, and the buttons are the notification bars' pills, 32 px at 0 16px, the primary in the accent. In Arabic the
+ * buttons' labels are drawn without the access key's underline, which falls on a letter's joining stroke («نعم»
+ * read as «يعم»); the key itself keeps working.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  #commonDialogWindow[subdialog] #infoBody {
+    line-height: 1.5;
+  }
+  #commonDialogWindow[subdialog]:-moz-locale-dir(rtl) #infoBody {
+    line-height: 1.8;
+  }
+  :host(#commonDialog) {
+    --button-background-color-primary: var(--sadim-accent);
+    --button-background-color-primary-hover: var(--sadim-accent-hover);
+    --button-background-color-primary-active: var(--sadim-accent-active);
+    --button-text-color-primary: var(--sadim-on-accent);
+    --button-text-color-primary-hover: var(--sadim-on-accent);
+    --button-text-color-primary-active: var(--sadim-on-accent);
+    --focus-outline-width: 1px;
+    --focus-outline: 1px solid var(--sadim-focus);
+    --focus-outline-offset: 2px;
+  }
+  :host(#commonDialog) button[dlgtype] {
+    min-height: 32px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-weight: var(--sadim-weight-medium);
+  }
+}
+:host(#commonDialog:-moz-locale-dir(rtl)) button[dlgtype] .button-text[value]::before {
+  content: attr(value);
+}
+
+/*
  * The new tab (docs/DESIGN.md, "New tab"): the Sadim mark, the search box, the shortcuts under it, all flat on a
  * quiet surface. Firefox's own layout and spacing are kept; only the colours, the tile size, the radii and the
  * shadows change. The page's dark mode is the lwt-newtab-brighttext attribute, which sets color-scheme, so

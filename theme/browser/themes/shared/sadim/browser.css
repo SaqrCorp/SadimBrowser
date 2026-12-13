@@ -12,6 +12,9 @@
 /* The horizontal and Arc-style sidebar tab layouts (tabs/tabs.css, registered by tabs/jar.mn). An @import
    comes before every rule, or the browser drops it. */
 @import url("chrome://browser/content/sadim/tabs/tabs.css");
+/* The notification bars, permission panels, prompt frames and the private window's badge (notifications.css, packed
+   beside this file by patches/0002) */
+@import url("chrome://browser/skin/sadim/notifications.css");
 
 /* The window's text at Sadim's one UI size, in Sora and IBM Plex Sans Arabic (tokens.css; row I9). Firefox takes the
    system's message-box font here, 15 px on GNOME and 12 px on Windows; tabs, the address bar and the sidebar inherit it. */
