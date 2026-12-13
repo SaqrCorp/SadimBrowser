@@ -201,6 +201,15 @@
     --sadim-text-muted: light-dark(#535b68, #a8adb6);
     --sadim-line: light-dark(#e2e2e8, #2e2f35);
     --sadim-line-strong: light-dark(#6f7682, #7d8390); /* 3:1 on every surface (internal design-system notes section 1; owner, 2026-12-11) */
+    /* The tones of Settings and the built-in pages (settings.css, pages.css, the error pages in content.css): the
+       canvas (the deck on light, a step below the cards on dark), cards, a row inside a card with its hover and press,
+       and the hairline. Here so a theme from Settings, Appearance sets them once (appearance.css). */
+    --sadim-canvas: light-dark(#f4f3f8, #131319);
+    --sadim-card: light-dark(#ffffff, #1e1e2a);
+    --sadim-row: light-dark(#f6f5fa, #262634);
+    --sadim-row-hover: light-dark(#eeedf4, #2d2d3c);
+    --sadim-row-active: light-dark(#e6e4ee, #343445);
+    --sadim-hairline: light-dark(#e7e6ee, #2e2e3c);
     --sadim-danger: light-dark(#b42318, #f97066);
     --sadim-success: light-dark(#0f7b47, #32d583);
 

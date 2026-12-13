@@ -1,0 +1,10 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <style>.frame{fill:#e4e4e6}.deck{fill:#f4f4f5}.page{fill:#ffffff}.text{fill:#151618}.muted{fill:#55595f}.accent{fill:#40464f}.primary{fill:#40464f}.line{fill:none;stroke:#72767c}@media (prefers-color-scheme: dark){.frame{fill:#0e0e0f}.deck{fill:#1d1d1f}.page{fill:#18181a}.text{fill:#ececed}.muted{fill:#aaacb0}.accent{fill:#c3c7cd}.primary{fill:#b2b7be}.line{fill:none;stroke:#808388}}</style>
+  <rect class="frame" x="1" y="1" width="30" height="30" rx="6"/>
+  <path class="deck" d="M1 13h30v12a6 6 0 0 1-6 6H7a6 6 0 0 1-6-6z"/>
+  <circle class="accent" cx="16" cy="21" r="5"/>
+  <rect class="line" x="1.5" y="1.5" width="29" height="29" rx="5.5"/>
+</svg>

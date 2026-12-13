@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dune@themes.sadim"
+    }
+  },
+  "name": "__MSG_themeName__",
+  "description": "__MSG_themeDescription__",
+  "author": "Sadim",
+  "version": "1.0.0",
+  "default_locale": "en",
+  "icons": {
+    "32": "icon.svg"
+  },
+  "theme": {
+    "properties": {
+      "color_scheme": "system"
+    }
+  }
+}

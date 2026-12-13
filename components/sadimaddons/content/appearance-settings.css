@@ -1,0 +1,19 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Settings, Appearance, Look and feel (appearance-settings.mjs, which links this file). The seven theme tiles share
+   one row: each shows its theme's small window (swatch.svg, 120 x 80) at up to 72 x 48, a little larger than
+   Firefox's 54 px tiles so the frame, toolbar and page tones read apart, and shrinks with the row. A tile that grew
+   to fill the row stretched alone onto a second line when Arabic's wider labels made the row wrap. */
+.sadim-theme-choice {
+  flex: 1 1 0;
+  min-width: 72px;
+
+  &::part(image) {
+    width: 100%;
+    max-width: 72px;
+    height: auto;
+    aspect-ratio: 3 / 2;
+  }
+}

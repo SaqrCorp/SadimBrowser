@@ -54,10 +54,12 @@
    */
   :root:not([lwtheme]),
   :host(screenshots-buttons) {
-    --sadim-steel: light-dark(#3a5a7a, #899caf);
-    --sadim-steel-hover: light-dark(#324d69, #9aaaba);
-    --sadim-steel-active: light-dark(#2b435a, #a8b6c4);
-    --sadim-on-steel: light-dark(#ffffff, #14151b);
+    /* tokens.css's primary, so a theme's primary reaches these buttons (appearance.css); the fallbacks are the same
+       steel, for the screenshots host, which tokens.css does not reach */
+    --sadim-steel: var(--sadim-primary, light-dark(#3a5a7a, #899caf));
+    --sadim-steel-hover: var(--sadim-primary-hover, light-dark(#324d69, #9aaaba));
+    --sadim-steel-active: var(--sadim-primary-active, light-dark(#2b435a, #a8b6c4));
+    --sadim-on-steel: var(--sadim-on-primary, light-dark(#ffffff, #14151b));
   }
   :root:not([lwtheme]):is([subdialog], #commonDialogWindow),
   :root:not([lwtheme]) :is(popupnotification, notification-message, #unified-extensions-discover-extensions),

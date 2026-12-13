@@ -19,13 +19,13 @@
 @media not ((forced-colors) or (prefers-contrast)) {
   :root#preferences-root:not([lwtheme]) {
     /* The canvas: the header's deck tone on light; on dark a step below the cards */
-    --sadim-settings-canvas: light-dark(var(--sadim-deck), #131319);
-    --sadim-settings-card: light-dark(#ffffff, #1e1e2a);
+    --sadim-settings-canvas: var(--sadim-canvas);
+    --sadim-settings-card: var(--sadim-card);
     /* A row or tile inside a card, and its hover: a half step of tone, never a line */
-    --sadim-settings-row: light-dark(#f6f5fa, #262634);
-    --sadim-settings-row-hover: light-dark(#eeedf4, #2d2d3c);
-    --sadim-settings-row-active: light-dark(#e6e4ee, #343445);
-    --sadim-settings-hairline: light-dark(#e7e6ee, #2e2e3c);
+    --sadim-settings-row: var(--sadim-row);
+    --sadim-settings-row-hover: var(--sadim-row-hover);
+    --sadim-settings-row-active: var(--sadim-row-active);
+    --sadim-settings-hairline: var(--sadim-hairline);
 
     --background-color-canvas: var(--sadim-settings-canvas);
     --card-background-color: var(--sadim-settings-card);

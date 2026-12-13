@@ -343,6 +343,17 @@ for f in kit-happy kit-concerned kit-in-circle; do
   cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target"
   echo "  $f.svg"
 done
+
+echo "Default theme: Sadim's pictures"
+# The default theme is Sadim's own colours (named Sadim by the l10n overlays of
+# appExtensionFields.ftl); its card in Add-ons and themes and its icon show them,
+# drawn from components/sadimaddons/palettes.json by scripts/make-theme-art.mjs.
+for f in preview.svg icon.svg; do
+  target="$src/toolkit/mozapps/extensions/default-theme/$f"
+  [ -f "$target" ] || { echo "error: Firefox no longer has default-theme/$f" >&2; exit 1; }
+  cp "$repo/components/sadimaddons/themes/sadim/$f" "$target"
+  echo "  toolkit/mozapps/extensions/default-theme/$f"
+done
 echo "Mark: Firefox's in-app uses of the app tile"
 # The address bar, Settings, dialogs and about: pages draw the app icon; they
 # get the gradient mark instead (scripts/plain-mark.py).

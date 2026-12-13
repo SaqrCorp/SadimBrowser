@@ -18,3 +18,16 @@ discopane-intro3 =
     so much more. These small software programs are often developed by a third party. Here’s
     a selection Mozilla <a data-l10n-name="learn-more-trigger">recommends</a> for
     exceptional security, performance, and functionality.
+
+# The page's name as the menu names it, and each list's heading as one plain word or two (patches/0187; the page in
+# Sadim's style, pages.css).
+addons-page-title = Extensions and themes
+extension-heading = Extensions
+theme-heading = Themes
+plugin-heading = Plugins
+dictionary-heading = Dictionaries
+locale-heading = Languages
+updates-heading = Updates
+sitepermission-heading = Site permissions
+shortcuts-heading = Extension shortcuts
+mlmodel-heading = On-device AI models

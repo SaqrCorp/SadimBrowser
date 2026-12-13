@@ -27,7 +27,10 @@ def block():
 
 
 def pair(name):
-    """A --sadim-errpage-* colour's light and dark values, as (r, g, b) tuples."""
+    """A --sadim-errpage-* colour's light and dark values, as (r, g, b) tuples; var(--sadim-x) reads tokens.css."""
+    whole = re.search(rf"{name}: var\((--sadim-[a-z-]+)\);", block())
+    if whole:
+        return token(whole.group(1))
     found = re.search(rf"{name}: light-dark\((#[0-9a-f]{{6}}), (#[0-9a-f]{{6}})\);", block())
     if not found:
         raise AssertionError(f"{name} is not a light-dark() pair of hex colours")

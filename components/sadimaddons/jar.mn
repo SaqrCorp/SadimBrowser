@@ -1,0 +1,14 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# The themes are installed from resource://sadim-themes/<name>/, as Firefox's
+# own from resource://builtin-themes/ (browser/themes/addons/jar.mn). The
+# default theme's folder holds only its pictures: Firefox installs that theme.
+
+browser.jar:
+%  resource sadim-themes %content/sadim-themes/
+  content/sadim-themes/                                 (themes/**)
+  content/browser/sadimaddons/appearance-settings.mjs   (content/appearance-settings.mjs)
+  content/browser/sadimaddons/appearance-settings.css   (content/appearance-settings.css)
+  content/browser/sadimaddons/aboutaddons.mjs           (content/aboutaddons.mjs)

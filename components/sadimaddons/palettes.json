@@ -1,0 +1,133 @@
+{
+  "comment": "Sadim's built-in themes and accents. One source for theme/toolkit/themes/shared/sadim/appearance.css, the theme folders and their pictures (scripts/make-theme-art.mjs); tests/appearance checks all three against it. Every theme follows the system's or Settings' light or dark mode; each has both sets. Contrast rules: text and muted text 4.5:1 on every surface, the accent 4.5:1 on the page, deck, raised and muted surfaces, text on the accent and on the primary 4.5:1, the focus line and the strong line 3:1 on every surface.",
+  "themes": [
+    {
+      "name": "sadim",
+      "id": "default-theme@mozilla.org",
+      "en": { "name": "Sadim", "description": "Sadim's own colours, steel and violet, in light or dark." },
+      "ar": { "name": "سديم", "description": "ألوان سديم نفسها، الفولاذي والبنفسجي، فاتحة أو داكنة." },
+      "light": {
+        "accent": "#6c4f98", "onAccent": "#ffffff", "primary": "#3a5a7a", "onPrimary": "#ffffff",
+        "page": "#ffffff", "frame": "#e3e2ec", "deck": "#f4f3f8", "raised": "#ffffff", "muted": "#f1f1f5",
+        "text": "#14151b", "textMuted": "#535b68", "line": "#e2e2e8", "lineStrong": "#6f7682"
+      },
+      "dark": {
+        "accent": "#a795c1", "onAccent": "#14151b", "primary": "#899caf", "onPrimary": "#14151b",
+        "page": "#18191c", "frame": "#0d0d16", "deck": "#1e1e2a", "raised": "#222328", "muted": "#2a2b30",
+        "text": "#ececee", "textMuted": "#a8adb6", "line": "#2e2f35", "lineStrong": "#7d8390"
+      }
+    },
+    {
+      "name": "dusk",
+      "id": "dusk@themes.sadim",
+      "en": { "name": "Dusk", "description": "Plum and rose, the sky after sunset." },
+      "ar": { "name": "غسق", "description": "البرقوقي والوردي، لون السماء بعد الغروب." },
+      "light": {
+        "accent": "#8a3d6b", "onAccent": "#ffffff", "primary": "#5a4a78", "onPrimary": "#ffffff",
+        "page": "#ffffff", "frame": "#ebe1e8", "deck": "#f7f1f5", "raised": "#ffffff", "muted": "#f4eef2",
+        "text": "#1a1419", "textMuted": "#5f5260", "line": "#ebe2e8", "lineStrong": "#7c6f7a"
+      },
+      "dark": {
+        "accent": "#d7a2c4", "onAccent": "#1a1419", "primary": "#ab9ec6", "onPrimary": "#1a1419",
+        "page": "#1c171c", "frame": "#140d14", "deck": "#241b24", "raised": "#261f26", "muted": "#30282f",
+        "text": "#efe9ee", "textMuted": "#b6a9b3", "line": "#352c34", "lineStrong": "#8a7d88"
+      }
+    },
+    {
+      "name": "dune",
+      "id": "dune@themes.sadim",
+      "en": { "name": "Dune", "description": "Sand and clay, warm and quiet." },
+      "ar": { "name": "كثيب", "description": "الرمل والطين، دافئ وهادئ." },
+      "light": {
+        "accent": "#94431c", "onAccent": "#ffffff", "primary": "#5e5243", "onPrimary": "#ffffff",
+        "page": "#ffffff", "frame": "#ebe4d9", "deck": "#f7f3ec", "raised": "#ffffff", "muted": "#f4efe7",
+        "text": "#1b1712", "textMuted": "#5f5649", "line": "#e9e2d7", "lineStrong": "#7b7062"
+      },
+      "dark": {
+        "accent": "#e2a882", "onAccent": "#1b1712", "primary": "#bdae9a", "onPrimary": "#1b1712",
+        "page": "#1b1814", "frame": "#13100c", "deck": "#231f19", "raised": "#26221c", "muted": "#302b24",
+        "text": "#efebe4", "textMuted": "#b5ab9d", "line": "#36302a", "lineStrong": "#8a8072"
+      }
+    },
+    {
+      "name": "oasis",
+      "id": "oasis@themes.sadim",
+      "en": { "name": "Oasis", "description": "Palm green and shade." },
+      "ar": { "name": "واحة", "description": "خضرة النخيل وظلها." },
+      "light": {
+        "accent": "#1f6b47", "onAccent": "#ffffff", "primary": "#2d5c55", "onPrimary": "#ffffff",
+        "page": "#ffffff", "frame": "#dde8e1", "deck": "#f0f6f2", "raised": "#ffffff", "muted": "#ecf3ee",
+        "text": "#121914", "textMuted": "#4f5d55", "line": "#dfe8e2", "lineStrong": "#6a7a70"
+      },
+      "dark": {
+        "accent": "#7fcaa2", "onAccent": "#121914", "primary": "#90b9b1", "onPrimary": "#121914",
+        "page": "#151b18", "frame": "#0b130f", "deck": "#18231d", "raised": "#1d2521", "muted": "#25302a",
+        "text": "#e8efea", "textMuted": "#a6b5ac", "line": "#2a352f", "lineStrong": "#7a8a80"
+      }
+    },
+    {
+      "name": "sea",
+      "id": "sea@themes.sadim",
+      "en": { "name": "Sea", "description": "Deep blue and sea spray." },
+      "ar": { "name": "بحر", "description": "الأزرق العميق ورذاذ الموج." },
+      "light": {
+        "accent": "#1d5c94", "onAccent": "#ffffff", "primary": "#2b5370", "onPrimary": "#ffffff",
+        "page": "#ffffff", "frame": "#dbe5ee", "deck": "#eef4f9", "raised": "#ffffff", "muted": "#ebf1f6",
+        "text": "#11161b", "textMuted": "#4d5a66", "line": "#dde5ec", "lineStrong": "#687786"
+      },
+      "dark": {
+        "accent": "#92bce6", "onAccent": "#11161b", "primary": "#95b1c7", "onPrimary": "#11161b",
+        "page": "#141a20", "frame": "#0a1118", "deck": "#16202a", "raised": "#1b232b", "muted": "#232d37",
+        "text": "#e7edf2", "textMuted": "#a4b1bd", "line": "#28323c", "lineStrong": "#788694"
+      }
+    },
+    {
+      "name": "charcoal",
+      "id": "charcoal@themes.sadim",
+      "en": { "name": "Charcoal", "description": "Greys only, no colour in the frame." },
+      "ar": { "name": "فحم", "description": "رمادي فقط، بلا لون في الإطار." },
+      "light": {
+        "accent": "#40464f", "onAccent": "#ffffff", "primary": "#40464f", "onPrimary": "#ffffff",
+        "page": "#ffffff", "frame": "#e4e4e6", "deck": "#f4f4f5", "raised": "#ffffff", "muted": "#f0f0f1",
+        "text": "#151618", "textMuted": "#55595f", "line": "#e3e3e5", "lineStrong": "#72767c"
+      },
+      "dark": {
+        "accent": "#c3c7cd", "onAccent": "#151618", "primary": "#b2b7be", "onPrimary": "#151618",
+        "page": "#18181a", "frame": "#0e0e0f", "deck": "#1d1d1f", "raised": "#222224", "muted": "#2b2b2e",
+        "text": "#ececed", "textMuted": "#aaacb0", "line": "#2f2f32", "lineStrong": "#808388"
+      }
+    },
+    {
+      "name": "night",
+      "id": "night@themes.sadim",
+      "en": { "name": "Night", "description": "Indigo, the sky over the desert at night." },
+      "ar": { "name": "ليل", "description": "النيلي، سماء الصحراء في الليل." },
+      "light": {
+        "accent": "#3d419c", "onAccent": "#ffffff", "primary": "#364578", "onPrimary": "#ffffff",
+        "page": "#ffffff", "frame": "#dfe0ee", "deck": "#f1f1f8", "raised": "#ffffff", "muted": "#eeeef6",
+        "text": "#12131c", "textMuted": "#50536a", "line": "#e0e0ec", "lineStrong": "#6c6f88"
+      },
+      "dark": {
+        "accent": "#a3a7f0", "onAccent": "#12131c", "primary": "#94a0d2", "onPrimary": "#12131c",
+        "page": "#101122", "frame": "#07081a", "deck": "#13152d", "raised": "#181a34", "muted": "#20223f",
+        "text": "#e9e9f4", "textMuted": "#a8aac8", "line": "#272a48", "lineStrong": "#7b7fa4"
+      }
+    }
+  ],
+  "version": "1.0.0",
+  "neutralFrame": {
+    "light": { "frame": "#e6e6e8", "deck": "#f5f5f6" },
+    "dark": { "frame": "#0e0e10", "deck": "#1d1d20" }
+  },
+  "accents": [
+    { "name": "theme", "light": null, "dark": null },
+    { "name": "violet", "light": { "accent": "#6c4f98", "onAccent": "#ffffff" }, "dark": { "accent": "#a795c1", "onAccent": "#14151b" } },
+    { "name": "steel", "light": { "accent": "#3a5a7a", "onAccent": "#ffffff" }, "dark": { "accent": "#899caf", "onAccent": "#14151b" } },
+    { "name": "blue", "light": { "accent": "#1d5c94", "onAccent": "#ffffff" }, "dark": { "accent": "#92bce6", "onAccent": "#14151b" } },
+    { "name": "teal", "light": { "accent": "#11666a", "onAccent": "#ffffff" }, "dark": { "accent": "#72c7c3", "onAccent": "#14151b" } },
+    { "name": "green", "light": { "accent": "#2c6a2f", "onAccent": "#ffffff" }, "dark": { "accent": "#8ccb8e", "onAccent": "#14151b" } },
+    { "name": "copper", "light": { "accent": "#94431c", "onAccent": "#ffffff" }, "dark": { "accent": "#e2a882", "onAccent": "#14151b" } },
+    { "name": "rose", "light": { "accent": "#9c3458", "onAccent": "#ffffff" }, "dark": { "accent": "#eba0b9", "onAccent": "#14151b" } },
+    { "name": "graphite", "light": { "accent": "#40464f", "onAccent": "#ffffff" }, "dark": { "accent": "#c3c7cd", "onAccent": "#14151b" } }
+  ]
+}
