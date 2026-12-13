@@ -128,6 +128,11 @@
 :is(menupopup, menulist, menubar, panel, tooltip) {
   font-size: var(--sadim-text-ui) !important;
 }
+/* No access key underline in a right-to-left interface: a line under one Arabic letter cuts the joined word. Labels
+   with a value attribute get the same from patches/0193; the key still works (docs/design/REDESIGN.md, round 3). */
+:root:-moz-locale-dir(rtl) span.accesskey {
+  text-decoration: none;
+}
 
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]),

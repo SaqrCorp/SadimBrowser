@@ -251,6 +251,9 @@ def check_prefs(src, report, prefs=REPO / "settings/prefs.js", own=None):
     for name_re, template in BUILT_NAMES.items():
         if template in firefox:
             firefox |= {n for n in names if re.fullmatch(name_re, n)}
+    # A system colour pref ("ui.accentcolor") has a dark-scheme twin with ".dark"
+    # appended, which nsXPLookAndFeel GetColorFromPref builds at run time.
+    firefox |= {n for n in names if n.startswith("ui.") and n.endswith(".dark") and n[: -len(".dark")] in firefox}
     rest = [n for n in names if n not in firefox]
     sadim = grep_names(rest, own if own is not None else [REPO / d for d in OWN_CODE])
     missing = [n for n in rest if n not in sadim]

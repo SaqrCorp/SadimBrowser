@@ -560,3 +560,36 @@ pref("sadim.spaces.enabled", true);
 pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 // The containers that are spaces, in order (tabs/SadimSpaces.sys.mjs).
 pref("sadim.spaces.ids", "");
+
+// --- Form controls and DevTools (docs/research/form-controls.md, docs/research/devtools.md) ---
+// The accent of an unstyled checkbox, radio, range, progress bar and focus
+// ring, on web pages and Sadim's own pages: Sadim's violet (tokens.css), the
+// lifted violet in a dark scheme, with the words or check mark on it in white
+// or ink (6.54:1 and 6.46:1). Firefox reads these before the system's accent
+// (nsXPLookAndFeel GetColorFromPref, ".dark" for a dark scheme). A page's own
+// accent-color still wins, and resist fingerprinting keeps Firefox's blue.
+pref("ui.accentcolor", "#6c4f98");
+pref("ui.accentcolortext", "#ffffff");
+pref("ui.accentcolor.dark", "#a795c1");
+pref("ui.accentcolortext.dark", "#14151b");
+// Windows draws web pages' controls in Firefox's fixed blue unless this is on;
+// with it on, every platform takes the accent above. It is already on for
+// Linux and macOS in Firefox.
+pref("widget.non-native-theme.use-theme-accent", true);
+// Scrollbars on pages that do not colour their own: the thumb 3:1 or more on
+// its track, darker under the pointer, the accent while it is dragged. Only
+// the paint: scrollbar sizes stay the platform's. A page's scrollbar-color
+// still wins.
+pref("ui.themedScrollbar", "#f4f3f8");
+pref("ui.themedScrollbarThumb", "#858497");
+pref("ui.themedScrollbarThumbHover", "#6f6e82");
+pref("ui.themedScrollbarThumbActive", "#6c4f98");
+pref("ui.themedScrollbar.dark", "#1e1e2a");
+pref("ui.themedScrollbarThumb.dark", "#76758a");
+pref("ui.themedScrollbarThumbHover.dark", "#8f8ea2");
+pref("ui.themedScrollbarThumbActive.dark", "#a795c1");
+// DevTools opens on the four panels people use most, in that order:
+// Inspector, Console, Network, Debugger (Firefox puts the Debugger before
+// Network). Dragging a tab still changes it.
+pref("devtools.toolbox.tabsOrder", "inspector,webconsole,netmonitor,jsdebugger,styleeditor,performance,memory,storage,accessibility,application");
+// --- end of form controls and DevTools ---
