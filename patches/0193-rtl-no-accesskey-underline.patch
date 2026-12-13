@@ -6,7 +6,7 @@
        nsAutoString accesskey;
 +      // Sadim: no underline under a letter in a right-to-left interface. A
 +      // line under one Arabic letter cuts through the joined word and reads as
-+      // a mark of its own; the key still works (docs/design/REDESIGN.md,
++      // a mark of its own; the key still works (internal redesign notes,
 +      // round 3).
        if (!aOriginatingElement.GetAttr(nsGkAtoms::accesskey, accesskey) ||
 -          accesskey.IsEmpty() || !LookAndFeel::GetMenuAccessKey()) {

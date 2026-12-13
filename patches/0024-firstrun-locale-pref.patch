@@ -7,7 +7,7 @@
 +      // Sadim: the first-run page sets the interface language.
 +      "intl.locale.requested",
 +      // Sadim: the first-run page sets SShield's level, Standard or Strict
-+      // (docs/design/REDESIGN.md, round 3).
++      // (internal redesign notes, round 3).
 +      "sadim.shield.level",
        "messaging-system.askForFeedback",
        "browser.toolbars.bookmarks.visibility",
