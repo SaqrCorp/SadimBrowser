@@ -264,7 +264,8 @@ export const SadimTabs = {
         hideSoon();
       }
     });
-    // The pointer at the very edge of the window, also when a page fills it.
+    // The pointer at the very edge of the window, also when a page fills it. Only below the toolbar, where the edge
+    // strip starts, so moving along the toolbar leaves the sidebar hidden.
     win.addEventListener(
       "mousemove",
       event => {
@@ -274,7 +275,8 @@ export const SadimTabs = {
           atRevealEdge(event.clientX, win.innerWidth, {
             rtl: win.RTL_UI,
             positionEnd: sidebar.hasAttribute("sidebar-positionend"),
-          })
+          }) &&
+          event.clientY >= edge.getBoundingClientRect().top
         ) {
           show();
         }
