@@ -164,3 +164,76 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 9. Round 3: the installer and uninstaller window (2026-12-13)
+
+The owner asked for Sadim's own installer and uninstaller, one window in Sadim's style, with no Firefox icon left
+in the chain. The research, its sources and what was measured are in `docs/research/installer.md`.
+
+**What changed.** Firefox's full installer is a self-extractor and then a wizard of eight pages and a progress page
+drawn by NSIS's Modern UI, with Firefox's header and watermark pictures; its uninstaller is four pages. Both are now
+one window, the size of the stub installer's (Mozilla's `nsisui.exe` dialog), one screen at a time (`packaging/windows/installer/`, `patches/0026`):
+
+| Program | Screens |
+| --- | --- |
+| Installer | Ready (what, where, shortcuts; Install or Options), Options (folder, shortcuts, default browser, open when done), Installing (bar and three steps), Done, and the problems: Close Sadim to continue, Not enough space, This folder cannot be used, Not installed (with Details folded) |
+| Uninstaller | Confirm (what goes, what stays, the delete box), Removing, Done (where the data is kept, or that it is deleted), Not fully removed |
+
+| Part | Rule |
+| --- | --- |
+| Band | 52 px on the frame tone (`#e3e2ec` / `#0d0d16`) with the gradient mark (inline SVG, `sadim-mark.js` from `scripts/make-branding-art.py`) and the name; on Windows 11 the title bar takes the same tone (DWM attributes 20 and 35) |
+| Body | The deck tone (`#f4f3f8` / `#1e1e2a`); one title, at most one lead line |
+| Rows | One raised card (white / `#2a2a38`), radius 12, rows of 44 px apart by space and a Saqr Icons outline icon, no lines; a tag at the row's end ("Kept", "Removed") |
+| Buttons | Pills. The primary is ink (`#14151b` on light, `#ececee` on dark), the secondary is text; red (`#b42318` / `#f97066`) only for "Remove and delete data". Confirm buttons repeat the verb |
+| Checkboxes | 20 px with a 2 px border, radius 5, violet when ticked; the label is the click target |
+| Progress | An 8 px bar in violet on the frame tone, the percent in the reading language's digits, and the steps as a list (a ring, then the success colour with a check) |
+| Problems | What happened and what to do in two lines, an icon in the danger colour, Try again; the exit code and the log path folded under Details |
+| Type | Sora 400 and 600 (6.6 KB subsets of Basic Latin) for English; IBM Plex Sans Arabic from the package for Arabic, 16 px at 1.7, titles 26 px |
+| Motion | 150 ms for hover, 200 ms for screens, the bar and the chevron, on `cubic-bezier(0.2, 0, 0, 1)`; none when Windows' "Show animations" is off |
+| Focus | A 2 px ring in steel (`#3a5a7a` / `#899caf`) with a 2 px gap in the body's tone; Gecko's dotted inner ring removed |
+| Arabic | Right to left from the installer's language, every string written in Arabic, masculine imperatives, «جارٍ …» while working, Arabic-Indic digits; paths stay left to right on the reading side |
+| High contrast | System colours only (`Window`, `WindowText`, `Highlight`, `ButtonFace`), borders on every surface |
+
+The self-extractor's small window that comes first now has Sadim's icon, "Saqr Tech" and "Sadim" in its file
+details, and its words in the installer's language (`scripts/sadim-sfx.py`). `setup.exe` and `helper.exe` carry
+Sadim's icon (`branding/sadim/setup.ico`). The icon sheet in the PR compares the extracted icons before and after.
+
+**Why.** One window says what will happen before anything happens, and the same screen shows the result. The old
+wizard asked the same things over eight pages with Firefox's art. The window does no installing itself: it runs
+Mozilla's own silent install (`/S /INI=`) or uninstall with the user's choices, so what is installed is unchanged.
+Deleting browsing data stays opt-in, and only then is anything red.
+
+**How it was checked.** Real runs under Wine 9 on Xvfb, of installers built from ESR 153.9.0 with these patches:
+every screen in English and Arabic, light and dark; the self-extractor into the window; a silent install and
+uninstall with and without deleting data; Sadim held open (`hold.exe` keeps `sadim.exe` open) for the in-use
+screen; a silent child stopped by hand for the failure screen. Wine draws the page with Gecko, not MSHTML, and
+ignores the DWM title bar colours. The contrast pairs below use WCAG 2.2's formula; text needs 4.5:1, borders and
+bars 3:1.
+
+| Pair | Light | Ratio | Dark | Ratio |
+| --- | --- | --- | --- | --- |
+| Text on deck | `#14151b` on `#f4f3f8` | 16.5 | `#ececee` on `#1e1e2a` | 14.0 |
+| Text on card | `#14151b` on `#ffffff` | 18.2 | `#ececee` on `#2a2a38` | 12.0 |
+| Text on band | `#14151b` on `#e3e2ec` | 14.2 | `#ececee` on `#0d0d16` | 16.4 |
+| Muted on deck | `#535b68` on `#f4f3f8` | 6.2 | `#a8adb6` on `#1e1e2a` | 7.3 |
+| Muted on card | `#535b68` on `#ffffff` | 6.9 | `#a8adb6` on `#2a2a38` | 6.3 |
+| Link on deck | `#6c4f98` on `#f4f3f8` | 5.9 | `#a795c1` on `#1e1e2a` | 6.1 |
+| Danger text on deck | `#b42318` on `#f4f3f8` | 6.0 | `#f97066` on `#1e1e2a` | 5.9 |
+| Danger text on card | `#b42318` on `#ffffff` | 6.6 | `#f97066` on `#2a2a38` | 5.1 |
+| Ink button | `#ffffff` on `#14151b` | 18.2 | `#14151b` on `#ececee` | 15.4 |
+| Ink button, hover | `#ffffff` on `#393a3f` | 11.3 | `#14151b` on `#c9c9d0` | 11.1 |
+| Danger button | `#ffffff` on `#b42318` | 6.6 | `#14151b` on `#f97066` | 6.5 |
+| Danger button, hover | `#ffffff` on `#941d14` | 8.6 | `#14151b` on `#fa8b83` | 7.9 |
+| Text button, hover | `#14151b` on `#e3e2ec` | 14.2 | `#ececee` on `#33334a` | 10.4 |
+| Focus ring on deck | `#3a5a7a` on `#f4f3f8` | 6.5 | `#899caf` on `#1e1e2a` | 5.8 |
+| Checkbox border on card | `#6f7682` on `#ffffff` | 4.6 | `#7d8390` on `#2a2a38` | 3.7 |
+| Ticked checkbox on card | `#6c4f98` on `#ffffff` | 6.5 | `#a795c1` on `#2a2a38` | 5.2 |
+| Progress bar on track | `#6c4f98` on `#e3e2ec` | 5.1 | `#a795c1` on `#0d0d16` | 7.1 |
+| Finished step on deck | `#0f7b47` on `#f4f3f8` | 4.8 | `#32d583` on `#1e1e2a` | 8.6 |
+
+`#2a2a38` (the dark card), `#33334a` and the four hover shades are steps between the palette's tones, not new
+colours. No Saqr gold is used.
+
+**Left.** The self-extractor's "Are you sure you want to cancel?" is in its code and stays English, and its title
+shows the percent in Western digits. Real Windows (MSHTML and the title bar colours) is checked only by the CI
+build and a person on Windows.

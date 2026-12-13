@@ -27,16 +27,21 @@ Run the installer. It installs for the current user only and never asks for admi
 | Caches | `%LOCALAPPDATA%\SaqrTech\Sadim` |
 | Registry | `HKEY_CURRENT_USER` only |
 
-The installer sends nothing to anyone. "Custom" lets you choose the folder and the shortcuts (desktop, Start menu,
-taskbar).
+The installer is one window. It shows what it will install, where, and which shortcuts, before anything happens;
+**Install** starts, **Options** changes the folder, the shortcuts (desktop, Start menu, taskbar), whether Sadim
+becomes your default browser and whether it opens when done. It sends nothing to anyone and works without an
+internet connection. If Sadim is open from the same folder, it asks you to close it first. Arabic installers are
+right to left throughout, and the window follows Windows' light or dark mode, high contrast and "Show animations".
 
-Silent install: `sadim-<version>.en-US.win64.installer.exe /S`.
+Silent install: `sadim-<version>.en-US.win64.installer.exe /S`. Mozilla's `/INI=<file>` options also work
+(`InstallDirectoryPath`, `DesktopShortcut`, `StartMenuShortcuts`, `TaskbarShortcut`); the window itself uses them.
 
 ### Uninstall
 
 Use Settings, Apps, Sadim, Uninstall, or run `%LOCALAPPDATA%\Programs\Sadim\uninstall\helper.exe`. Your bookmarks,
 history, passwords and settings stay, so a later install finds them, unless you tick **Also delete my browsing
-data** on the confirm page. The box starts unticked.
+data** in the uninstaller's window. The box starts unticked; ticked, the button becomes **Remove and delete data**.
+When it is done the window says where your data is kept, or that it is deleted.
 
 Silent uninstall: `helper.exe /S` keeps your data; `helper.exe /S /DeleteData` deletes it too.
 
@@ -74,6 +79,12 @@ silent install, and the uninstaller with and without deleting data all behaved a
 not be tested: Wine fails to create any NSIS shortcut. Each Windows build checks the installers' size against
 Mozilla's ESR installer for the same language plus 10% (`.github/workflows/build-windows.yml`).
 
+The one-window installer and uninstaller were run under Wine 9 on 2026-12-13, in English and Arabic, light and dark:
+every screen, a full download file from its self-extractor to the window, installs and uninstalls with and without
+deleting data, Sadim held open, and an install stopped by hand. Wine draws the window with Gecko, where Windows uses
+its own engine (MSHTML), so the real look on Windows is checked by the CI build and by a person on Windows
+(`docs/design/REDESIGN.md`, round 3).
+
 ---
 
 # تثبيت سديم
@@ -102,16 +113,21 @@ Mozilla's ESR installer for the same language plus 10% (`.github/workflows/build
 | الذاكرة المؤقتة | `%LOCALAPPDATA%\SaqrTech\Sadim` |
 | السجل | `HKEY_CURRENT_USER` وحده |
 
-لا يرسل المثبّت شيئًا إلى أحد. يتيح لك الخيار «مخصص» اختيار المجلد والاختصارات (سطح المكتب وقائمة ابدأ وشريط
-المهام).
+المثبّت نافذة واحدة. تعرض ما سيُثبَّت وأين وأي الاختصارات قبل أن يبدأ أي شيء. **ثبّت** يبدأ التثبيت، و**الخيارات**
+يغيّر المجلد والاختصارات (سطح المكتب وقائمة ابدأ وشريط المهام)، وهل يصبح سديم متصفحك الافتراضي، وهل يُفتح عند
+الانتهاء. لا يرسل المثبّت شيئًا إلى أحد، ويعمل بلا اتصال بالإنترنت. وإذا كان سديم مفتوحًا من المجلد نفسه طلب منك
+إغلاقه أولًا. المثبّت العربي من اليمين إلى اليسار في كل شاشاته، وتتبع النافذة الوضع الفاتح أو الداكن في Windows،
+والتباين العالي، وإيقاف الحركات في إعدادات Windows.
 
-للتثبيت الصامت: `sadim-<version>.ar.win64.installer.exe /S`.
+للتثبيت الصامت: `sadim-<version>.ar.win64.installer.exe /S`. وتعمل خيارات Mozilla في `/INI=<file>` أيضًا
+(`InstallDirectoryPath` و`DesktopShortcut` و`StartMenuShortcuts` و`TaskbarShortcut`)، وهي ما تستخدمه النافذة نفسها.
 
 ### الإزالة
 
 من الإعدادات، ثم التطبيقات، ثم سديم، ثم إلغاء التثبيت، أو شغّل `%LOCALAPPDATA%\Programs\Sadim\uninstall\helper.exe`.
 تبقى إشاراتك المرجعية وسجلك وكلمات السر والإعدادات، فيجدها أي تثبيت لاحق، إلا إذا حددت **احذف أيضًا بيانات
-التصفح** في صفحة التأكيد. يبدأ المربع غير محدد.
+التصفح** في نافذة الإزالة. يبدأ المربع غير محدد، وإذا حددته صار الزر **أزل واحذف البيانات**. وعند الانتهاء
+تذكر النافذة أين بقيت بياناتك، أو أنها حُذفت.
 
 للإزالة الصامتة: `helper.exe /S` يُبقي بياناتك، و`helper.exe /S /DeleteData` يحذفها أيضًا.
 

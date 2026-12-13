@@ -140,6 +140,18 @@ cp -R "$src/browser/branding/unofficial" "$branding"
 cp -R "$repo/branding/sadim/." "$branding/"
 cp "$repo/settings/prefs.js" "$branding/pref/firefox-branding.js"
 
+# --- Windows installer window (patches/0026, docs/design/REDESIGN.md round 3) --
+# Sadim's one-window installer and uninstaller: the NSIS side, the page, its
+# icons, fonts and mark, into nsis/sadim/ (Makefile.in and moz.build list
+# them), and Sadim's icon for setup.exe and helper.exe over Firefox's.
+echo "Installer window: packaging/windows/installer/"
+installer="$src/browser/installer/windows/nsis/sadim"
+[ ! -e "$installer" ] || { echo "error: Firefox already has browser/installer/windows/nsis/sadim" >&2; exit 1; }
+mkdir -p "$installer"
+cp "$repo"/packaging/windows/installer/* "$installer/"
+cp "$repo/branding/sadim/setup.ico" "$src/toolkit/mozapps/installer/windows/nsis/setup.ico"
+# --- end of Windows installer window --------------------------------------------
+
 echo "First run: settings/firstrun.json"
 # The first-run screens (about:welcome) as one preference string, appended to
 # the branding prefs. JSON that does not parse fails here.

@@ -1,0 +1,179 @@
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -56,6 +56,8 @@
+ @RESPATH@/hyphenation/*
+ #ifdef HAVE_MAKENSISU
+ @BINPATH@/uninstall/helper.exe
++; Sadim: the installer and uninstaller window (browser/installer/windows/moz.build)
++@BINPATH@/uninstall/sadim/*
+ #endif
+ @RESPATH@/default.locale
+ #ifdef MOZ_UPDATER
+--- a/browser/installer/windows/Makefile.in
++++ b/browser/installer/windows/Makefile.in
+@@ -35,6 +35,7 @@
+   nsis/test_stub.nsi \
+   nsis/test_telemetry.nsh \
+   nsis/desktop_launcher_helpers.nsh \
++  nsis/sadim/sadim-window.nsh \
+   stub.tag \
+   $(NULL)
+ 
+--- a/browser/installer/windows/moz.build
++++ b/browser/installer/windows/moz.build
+@@ -16,6 +16,19 @@
+ 
+ SPHINX_TREES["installer"] = "docs"
+ 
++# Sadim: the installer and uninstaller window's page and Mozilla's WebBrowser
++# plugin, once in the package for both (nsis/sadim/sadim-window.nsh).
++FINAL_TARGET_FILES.uninstall.sadim += [
++    "/other-licenses/nsis/Plugins/WebBrowser.dll",
++    "nsis/sadim/sadim-icons.js",
++    "nsis/sadim/sadim-mark.js",
++    "nsis/sadim/sadim-window.css",
++    "nsis/sadim/sadim-window.html",
++    "nsis/sadim/sadim-window.js",
++    "nsis/sadim/sora-400.ttf",
++    "nsis/sadim/sora-600.ttf",
++]
++
+ DIRS += [
+     "nsis",
+ ]
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -169,72 +169,13 @@
+ # Modern User Interface - MUI
+ 
+ !define MOZ_MUI_CUSTOM_ABORT
+-!define MUI_CUSTOMFUNCTION_ABORT "CustomAbort"
+-!define MUI_ICON setup.ico
+-!define MUI_UNICON setup.ico
+-!define MUI_WELCOMEPAGE_TITLE_3LINES
+-!define MUI_HEADERIMAGE
+-!define MUI_HEADERIMAGE_RIGHT
+-!define MUI_WELCOMEFINISHPAGE_BITMAP wizWatermark.bmp
+-; By default MUI_BGCOLOR is hardcoded to FFFFFF, which is only correct if the
+-; Windows theme or high-contrast mode hasn't changed it, so we need to
+-; override that with GetSysColor(COLOR_WINDOW) (this string ends up getting
+-; passed to SetCtlColors, which uses this custom syntax to mean that).
+-!define MUI_BGCOLOR SYSCLR:WINDOW
+ 
+-; Use a right to left header image when the language is right to left
+-!ifdef ${AB_CD}_rtl
+-!define MUI_HEADERIMAGE_BITMAP_RTL wizHeaderRTL.bmp
+-!else
+-!define MUI_HEADERIMAGE_BITMAP wizHeader.bmp
+-!endif
+-
+-/**
+- * Installation Pages
+- */
+-; Welcome Page
+-!define MUI_PAGE_CUSTOMFUNCTION_PRE preWelcome
+-!define MUI_PAGE_CUSTOMFUNCTION_SHOW showWelcome
+-!define MUI_PAGE_CUSTOMFUNCTION_LEAVE leaveWelcome
+-!insertmacro MUI_PAGE_WELCOME
+-
+-; Custom Options Page
+-Page custom preOptions leaveOptions
+-
+-; Select Install Directory Page
+-!define MUI_PAGE_CUSTOMFUNCTION_PRE preDirectory
+-!define MUI_PAGE_CUSTOMFUNCTION_LEAVE leaveDirectory
+-!define MUI_DIRECTORYPAGE_VERIFYONLEAVE
+-!insertmacro MUI_PAGE_DIRECTORY
+-
+-; Custom Components Page
+-!ifdef MOZ_MAINTENANCE_SERVICE
+-Page custom preComponents leaveComponents
+-!endif
+-
+-; Custom Shortcuts Page
+-Page custom preShortcuts leaveShortcuts
+-
+-; Custom Extensions Page
+-!ifdef MOZ_OPTIONAL_EXTENSIONS
+-Page custom preExtensions leaveExtensions
+-!endif
+-
+-; Custom Summary Page
+-Page custom preSummary leaveSummary
+-
+-; Install Files Page
+-!insertmacro MUI_PAGE_INSTFILES
+-
+-; Finish Page
+-!define MUI_FINISHPAGE_TITLE_3LINES
+-!define MUI_FINISHPAGE_RUN
+-!define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
+-!define MUI_FINISHPAGE_RUN_TEXT $(LAUNCH_TEXT)
+-!define MUI_PAGE_CUSTOMFUNCTION_PRE preFinish
+-!define MUI_PAGE_CUSTOMFUNCTION_SHOW showFinish
+-!define MUI_PAGE_CUSTOMFUNCTION_LEAVE postFinish
+-!insertmacro MUI_PAGE_FINISH
++; Sadim: one window in place of the Modern UI's wizard pages (welcome,
++; options, folder, shortcuts, summary, progress, finish). It runs this
++; installer again with /S and the user's choices; the sections below are
++; Mozilla's, unchanged (patches/README.md, 0026).
++!define SADIM_SETUP
++!include "sadim-window.nsh"
+ 
+ ; Use the default dialog for IDD_VERIFY for a simple Banner
+ ChangeUI IDD_VERIFY "${NSISDIR}\Contrib\UIs\default.exe"
+--- a/browser/installer/windows/nsis/uninstaller.nsi
++++ b/browser/installer/windows/nsis/uninstaller.nsi
+@@ -165,47 +165,11 @@
+ ################################################################################
+ # Modern User Interface - MUI
+ 
+-!define MUI_ABORTWARNING
+-!define MUI_ICON setup.ico
+-!define MUI_UNICON setup.ico
+-!define MUI_WELCOMEPAGE_TITLE_3LINES
+-!define MUI_HEADERIMAGE
+-!define MUI_HEADERIMAGE_RIGHT
+-!define MUI_UNWELCOMEFINISHPAGE_BITMAP wizWatermark.bmp
+-; By default MUI_BGCOLOR is hardcoded to FFFFFF, which is only correct if the
+-; the Windows theme or high-contrast mode hasn't changed it, so we need to
+-; override that with GetSysColor(COLOR_WINDOW) (this string ends up getting
+-; passed to SetCtlColors, which uses this custom syntax to mean that).
+-!define MUI_BGCOLOR SYSCLR:WINDOW
+-
+-; Use a right to left header image when the language is right to left
+-!ifdef ${AB_CD}_rtl
+-!define MUI_HEADERIMAGE_BITMAP_RTL wizHeaderRTL.bmp
+-!else
+-!define MUI_HEADERIMAGE_BITMAP wizHeader.bmp
+-!endif
+-
+-!define MUI_CUSTOMFUNCTION_UNGUIINIT un.GUIInit
+-
+-/**
+- * Uninstall Pages
+- */
+-; Welcome Page
+-!define MUI_PAGE_CUSTOMFUNCTION_PRE un.preWelcome
+-!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.showWelcome
+-!define MUI_PAGE_CUSTOMFUNCTION_LEAVE un.leaveWelcome
+-!insertmacro MUI_UNPAGE_WELCOME
+-
+-; Custom Uninstall Confirm Page
+-UninstPage custom un.preConfirm un.leaveConfirm
+-
+-; Remove Files Page
+-!insertmacro MUI_UNPAGE_INSTFILES
+-
+-; Finish Page. Sadim shows no survey checkbox: the survey is Mozilla's.
+-!define MUI_PAGE_CUSTOMFUNCTION_PRE un.preFinish
+-!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.showFinish
+-!insertmacro MUI_UNPAGE_FINISH
++; Sadim: one window in place of the Modern UI's pages (welcome, confirm,
++; progress, finish). It runs this uninstaller again with /S, and /DeleteData
++; when the user asks; the section below is Mozilla's (patches/README.md, 0026).
++!define SADIM_HELPER
++!include "sadim-window.nsh"
+ 
+ ; Use the default dialog for IDD_VERIFY for a simple Banner
+ ChangeUI IDD_VERIFY "${NSISDIR}\Contrib\UIs\default.exe"
