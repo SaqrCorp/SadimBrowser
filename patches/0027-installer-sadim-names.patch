@@ -7,8 +7,8 @@ index dd02e32..253f9c4 100644
      if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
          FINAL_TARGET_FILES[".."] += [
 -            "firefox.VisualElementsManifest.xml",
-+            "sadim.VisualElementsManifest.xml",
              "private_browsing.VisualElementsManifest.xml",
++            "sadim.VisualElementsManifest.xml",
          ]
          FINAL_TARGET_FILES.VisualElements += [
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
