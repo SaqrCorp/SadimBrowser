@@ -139,6 +139,13 @@
     list-style-image: url("chrome://global/skin/sadim/sadim-mark-auto.svg");
     -moz-context-properties: none;
   }
+
+  /* The date and time picker's panel in the raised surface its page draws (toolkit/themes/shared/sadim/pickers.css),
+     where Firefox gives it the system's Field; it keeps the page's colour scheme (round 3) */
+  :root:not([lwtheme]) #DateTimePickerPanel {
+    --panel-background-color: var(--sadim-raised);
+    --panel-text-color: var(--sadim-text);
+  }
 }
 
 /* The chosen tab's name at the medium weight, the others regular, as Chrome and Arc mark it (row I9) */

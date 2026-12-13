@@ -284,5 +284,64 @@ class NebulaHeader(unittest.TestCase):
         self.assertRegex(css, r"#PanelUI-menu-button \.toolbarbutton-icon \{\s*list-style-image: url\(\"chrome://global/skin/sadim/sadim-mark-auto\.svg\"\)")
 
 
+def hexes(text):
+    return [tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for h in text]
+
+
+def pref_colour(name):
+    prefs = (REPO / "settings/prefs.js").read_text(encoding="utf-8")
+    found = re.search(rf'^pref\("{re.escape(name)}", "#([0-9a-f]{{6}})"\);$', prefs, re.M)
+    if not found:
+        raise AssertionError(f"{name} is not a hex colour pref")
+    return hexes([found.group(1)])[0]
+
+
+class FormControls(unittest.TestCase):
+    """Round 3 (owner, 2026-12-13; docs/design/REDESIGN.md section 9): text 4.5:1, controls and borders 3:1."""
+
+    def palette(self, which):
+        added = "\n".join(added_lines(REPO / "patches/0190-sadim-form-controls.patch"))
+        block = re.search(rf"static constexpr SadimPalette {which}\{{(.*?)\}};", added, re.S).group(1)
+        names = ["face", "face_hover", "face_active", "face_disabled", "field", "field_disabled", "border",
+                 "border_hover", "border_active", "border_disabled", "track", "focus", "halo", "good", "average", "bad"]
+        values = re.findall(r"0x[0-9a-f]{2}([0-9a-f]{6})", block)
+        self.assertEqual(len(values), len(names), which)
+        return dict(zip(names, hexes(values)))
+
+    def test_controls_and_borders(self):
+        for which, page, text in (("sSadimLight", (255, 255, 255), (20, 21, 27)), ("sSadimDark", (24, 25, 28), (236, 236, 238))):
+            p = self.palette(which)
+            for ground in ("face", "face_hover", "face_active", "field"):
+                self.assertGreaterEqual(contrast(text, p[ground]), 4.5, (which, ground))
+            for ground in ("face", "field"):
+                self.assertGreaterEqual(contrast(p["border"], p[ground]), 3, (which, ground))
+            self.assertGreaterEqual(contrast(p["border"], page), 3, which)
+            self.assertGreaterEqual(contrast(p["focus"], page), 3, which)
+            self.assertGreaterEqual(contrast(p["focus"], p["halo"]), 3, which)
+            for state in ("good", "average", "bad"):
+                self.assertGreaterEqual(contrast(p[state], p["track"]), 3, (which, state))
+
+    def test_accent_and_scrollbars(self):
+        for scheme, page in (("", (255, 255, 255)), (".dark", (24, 25, 28))):
+            accent = pref_colour("ui.accentcolor" + scheme)
+            self.assertGreaterEqual(contrast(pref_colour("ui.accentcolortext" + scheme), accent), 4.5, scheme)
+            self.assertGreaterEqual(contrast(accent, page), 3, scheme)
+            track = pref_colour("ui.themedScrollbar" + scheme)
+            for state in ("", "Hover", "Active"):
+                thumb = pref_colour(f"ui.themedScrollbarThumb{state}{scheme}")
+                self.assertGreaterEqual(contrast(thumb, track), 3, (scheme, state))
+        self.assertEqual(pref_colour("ui.accentcolor"), token("--sadim-accent")[0])
+        self.assertEqual(pref_colour("ui.accentcolor.dark"), token("--sadim-accent")[1])
+
+    def test_devtools_code_colours(self):
+        css = (REPO / "theme/devtools/client/themes/sadim/devtools.css").read_text(encoding="utf-8")
+        for name in ("--theme-highlight-blue", "--theme-highlight-purple", "--theme-highlight-bluegrey"):
+            light, dark = hexes(re.search(rf"{name}: light-dark\(#([0-9a-f]{{6}}), #([0-9a-f]{{6}})\);", css).groups())
+            self.assertGreaterEqual(contrast(light, token("--sadim-page")[0]), 4.5, name)
+            self.assertGreaterEqual(contrast(dark, token("--sadim-page")[1]), 4.5, name)
+        # Forced colours keep DevTools' own values
+        self.assertIn(":root:not([forced-colors-active])", css)
+
+
 if __name__ == "__main__":
     unittest.main()

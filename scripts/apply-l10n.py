@@ -13,17 +13,19 @@ One exception: a message Mozilla's translators have not translated yet, which
 Firefox would show in English, is added at the end of the file when en-US has
 the same id.
 
-Overlays are Fluent (.ftl) or, for the Windows installer and the browser's
-load error dialogs (browser/chrome/overrides/appstrings.properties),
-.properties files.
+Overlays are Fluent (.ftl) or, for the Windows installer, the browser's
+load error dialogs (browser/chrome/overrides/appstrings.properties) and
+DevTools, .properties files.
 A .properties overlay may also add keys that start with SADIM_, Sadim's own
-installer strings; any other new key is an error.
+installer strings, and, like Fluent, keys not translated yet that en-US has;
+any other new key is an error.
 
 A file in a folder named sadim/ is Sadim's own, new in Firefox's tree, and is
 copied whole. Firefox having a file there already is an error.
 
 en-US lives in the source tree: firefox-l10n's browser/browser/x.ftl is
-browser/locales/en-US/browser/x.ftl. Other locales live in an l10n checkout
+browser/locales/en-US/browser/x.ftl, and devtools/client/x.properties is
+devtools/client/locales/en-US/x.properties. Other locales live in an l10n checkout
 given with --l10n-root, laid out as <root>/<locale>/<path>.
 
 For Arabic, every Mozilla string first gets Sadim's word for a tab, «تبويب»,
@@ -153,7 +155,9 @@ def rtl_marks(root):
 
 def target_for(src, l10n_root, locale, rel):
     if locale == "en-US":
-        top, rest = rel.parts[0], Path(*rel.parts[1:])
+        # firefox-l10n's devtools/client/x is devtools/client/locales/en-US/x.
+        depth = 2 if rel.parts[0] == "devtools" else 1
+        top, rest = Path(*rel.parts[:depth]), Path(*rel.parts[depth:])
         return src / top / "locales" / "en-US" / rest
     if l10n_root is None:
         sys.exit(f"error: l10n/{locale} needs --l10n-root")
@@ -165,15 +169,16 @@ def properties(lines):
     return {m.group(1): i for i, line in enumerate(lines) if (m := PROPERTY.match(line))}
 
 
-def apply_properties(overlay, target):
+def apply_properties(overlay, target, english=None):
     over = overlay.read_text(encoding="utf-8").splitlines()
     lines = target.read_text(encoding="utf-8").splitlines()
     have = properties(lines)
+    english_keys = properties(english.read_text(encoding="utf-8").splitlines()) if english and english.is_file() else {}
     added = []
     for key, i in properties(over).items():
         if key in have:
             lines[have[key]] = over[i]
-        elif key.startswith("SADIM_"):
+        elif key.startswith("SADIM_") or key in english_keys:
             added.append(over[i])
         else:
             sys.exit(f"error: {overlay.relative_to(REPO)}: '{key}' not in {target}")
@@ -193,7 +198,7 @@ def apply_file(overlay, target, english=None):
     if not target.is_file():
         sys.exit(f"error: {overlay.relative_to(REPO)}: no original at {target}")
     if overlay.suffix == ".properties":
-        return apply_properties(overlay, target)
+        return apply_properties(overlay, target, english)
     over = overlay.read_text(encoding="utf-8").splitlines()
     lines = target.read_text(encoding="utf-8").splitlines()
     have = entries(lines)

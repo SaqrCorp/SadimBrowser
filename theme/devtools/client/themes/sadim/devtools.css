@@ -12,13 +12,15 @@
  * no palette.
  *
  * Firefox's rules are on :root; these are on :root:not(...), one step more specific, so they win though this file
- * loads first. Only colours, the type size and two corner radii change: no panel's layout, feature or shortcut.
+ * loads first. Colours and the type size change, and the notification bar's buttons become Sadim's pill buttons;
+ * no panel's layout, feature or shortcut changes.
  */
 @import url("chrome://global/skin/sadim/tokens.css");
 
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([forced-colors-active]) {
-    /* Type: 12 px for the interface and for code (Firefox: 11 px), the size Chrome's DevTools uses; lines grow with it */
+    /* Type: 12 px for the interface and for code (Firefox: 11 px); Chrome's DevTools uses 12 px for its interface text.
+       Lines grow with it. */
     --theme-body-font-size: 12px;
     --theme-code-font-size: 12px;
     --theme-code-line-height: calc(16 / 12);
@@ -111,5 +113,34 @@
     --theme-select-hover-border-color: var(--sadim-line-strong);
 
     --table-zebra-background: light-dark(rgb(20 21 27 / 0.025), rgb(255 255 255 / 0.03));
+  }
+
+  /* DevTools' notification bar (the Local Mode notice and others) and its buttons: Sadim's deck and pill buttons,
+     where Firefox draws the system's dialog colours and native grey buttons */
+  :root:not([forced-colors-active]) .notificationbox .notification[data-type="info"] {
+    color: var(--sadim-text);
+    background-color: var(--sadim-deck);
+  }
+
+  :root:not([forced-colors-active]) .notificationbox .notification .notificationButton {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 4px 12px;
+    color: var(--sadim-text);
+    background-color: var(--sadim-muted);
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
+    }
+
+    &:hover:active {
+      background-color: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sadim-focus);
+      outline-offset: 2px;
+    }
   }
 }
