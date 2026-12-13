@@ -155,7 +155,7 @@
 
   /*
    * The connection and certificate error pages: the text on one card in the middle of the canvas, 640 px at most,
-   * its buttons pills (tokens.css draws the primary one in ink), and no mascot: Firefox's fox illustrations are off
+   * its buttons pills (tokens.css draws the primary one in steel), and no mascot: Firefox's fox illustrations are off
    * (browser.netError.illustration.enabled, settings/prefs.js). The title stays the page's one large line.
    */
   :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) {

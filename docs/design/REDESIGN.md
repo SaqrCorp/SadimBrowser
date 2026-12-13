@@ -14,7 +14,7 @@ Source: SaqrCorp/Wasl `docs/UI_PRINCIPLES.md` and `.agents/memory/calm-chat-ui.m
 | Surfaces apart by tone, not lines | New tab cards and switches are a tone off the page with no border (`homepage/lib/home.css`); the page panel lost its outline (`browser.css`); the first run has no card, line or shadow (`content.css`) |
 | Pills for buttons and chips | Toolbar buttons, the URL bar, the new tab's gear, switches and engine button are pills (`tokens.css` `--button-border-radius: 999px`, `browser.css`, `home.css`) |
 | Radius scale 8 / 12 / 24 / 28 | Tabs and menu rows 8, panels and menus 12, cards and first-run tiles 24 |
-| One accent; primary buttons are ink | Primary buttons are ink on the page colour (`tokens.css`); violet marks only the chosen tile and focus |
+| One accent; primary buttons are ink | Primary buttons were ink; since 2026-12-13 they are steel, the mark's other colour (owner; `tokens.css` `--sadim-primary`). Violet marks only the chosen tile, links and progress |
 | No glow, gradient, eyebrow or emoji | The new tab's dark radial halo is gone; the first run's gradient and scrim are gone |
 | One decision per screen | The first run's combined language and tabs screen is now two screens (`settings/firstrun.json`); `tests/defaults` checks at most one choice per screen |
 | Arabic body 17 px, line height 1.8 | First-run subtitle and tile labels in Arabic (`content.css`) |

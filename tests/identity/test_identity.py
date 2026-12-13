@@ -328,6 +328,18 @@ class SettingsPages(unittest.TestCase):
         for name in ("canvas", "card", "row", "row-hover", "hairline"):
             self.assertEqual(pair(self.PAGES, f"--sadim-pages-{name}"), pair(self.SETTINGS, f"--sadim-settings-{name}"))
 
+    def test_primary_buttons_are_steel(self):
+        # Owner, 2026-12-13: primary buttons are steel everywhere, on these pages as in PR #42's
+        tokens = (REPO / "theme/toolkit/themes/shared/sadim/tokens.css").read_text(encoding="utf-8")
+        self.assertIn("--button-background-color-primary: var(--sadim-primary);", tokens)
+        self.assertIn("--button-text-color-primary: var(--sadim-on-primary);", tokens)
+        self.assertEqual(token("--sadim-primary")[0], (0x3A, 0x5A, 0x7A))
+        for fill in ("--sadim-primary", "--sadim-primary-hover", "--sadim-primary-active"):
+            for scheme, (fg, bg) in enumerate(zip(token("--sadim-on-primary"), token(fill))):
+                self.assertGreaterEqual(contrast(fg, bg), 4.5, (fill, scheme))
+        for scheme, ground in enumerate(pair(self.PAGES, "--sadim-pages-card")):
+            self.assertGreaterEqual(contrast(token("--sadim-primary")[scheme], ground), 3, scheme)
+
     def test_sheets_are_linked_by_the_patch(self):
         added = "\n".join(added_lines(REPO / "patches/0185-sadim-settings-pages.patch"))
         self.assertIn("chrome://browser/skin/sadim/settings.css", added)
