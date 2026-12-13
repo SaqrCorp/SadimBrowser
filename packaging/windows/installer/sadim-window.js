@@ -6,7 +6,8 @@
  * Sadim's installer and uninstaller window: one page, one screen at a time. The window's NSIS side
  * (sadim-window.nsh) answers external.get(key) with a value or a string and external.act(command) with a result;
  * it starts Mozilla's silent install or uninstall and reports its progress. ES5 only: Windows runs this in MSHTML.
- * The page sends nothing anywhere and opens no address.
+ * The page sends nothing anywhere. Its one address, the privacy policy on Sadim's website, opens in the default
+ * browser only when the user presses its link on the first screen (act "privacy").
  */
 (function () {
   "use strict";
@@ -141,7 +142,8 @@
     return add(l, input, box, text);
   }
 
-  /* Puts a screen in the window: the body, the footer's note and buttons; the first primary button takes focus */
+  /* Puts a screen in the window: the body, the footer's note (an icon, its text and an optional link after it) and
+     buttons; the first primary button takes focus */
   function screen(nodes, note, buttons) {
     var view = doc.getElementById("view");
     var foot = doc.getElementById("foot");
@@ -153,7 +155,11 @@
     }
     var noteBox = el("div", "note muted");
     if (note) {
-      add(noteBox, icon(note[0]), el("span", "", note[1]));
+      var noteText = el("span", "", note[1]);
+      if (note[2]) {
+        add(noteText, doc.createTextNode(" "), note[2]);
+      }
+      add(noteBox, icon(note[0]), noteText);
     }
     add(foot, noteBox);
     var focus = null;
@@ -213,6 +219,16 @@
     return chosen.length ? chosen.join(t("LIST_SEP")) : t("SHORTCUTS_NONE");
   }
 
+  /* The privacy policy, in the installer's language, opened in the default browser */
+  function privacyLink() {
+    var link = el("button", "link", t("PRIVACY"));
+    link.type = "button";
+    link.onclick = function () {
+      perform("privacy");
+    };
+    return link;
+  }
+
   function ready() {
     var card = el("div", "card");
     add(
@@ -223,7 +239,7 @@
     );
     screen(
       [title(t("READY_TITLE")), el("p", "lead", t("READY_LEAD")), card],
-      ["shield-check", t("SENDS_NOTHING")],
+      ["shield-check", t("SENDS_NOTHING"), privacyLink()],
       [button(t("OPTIONS"), "btn-text", options), button(t("INSTALL"), "btn-primary", install)]
     );
   }

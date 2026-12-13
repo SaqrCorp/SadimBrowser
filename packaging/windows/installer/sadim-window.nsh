@@ -316,6 +316,8 @@ Function SadimGet
       ${Else}
         Push "0"
       ${EndIf}
+    ${Case} "s.PRIVACY"
+      Push "$(SADIM_PRIVACY)"
     ${Case} "s.READY_TITLE"
       Push "$(SADIM_READY_TITLE)"
     ${Case} "s.READY_LEAD"
@@ -391,7 +393,7 @@ Function SadimGet
 FunctionEnd
 
 ; Commands: "folder:<path>", "shortcuts:<ddd>", "browse", "install",
-; "launch:<default 0 or 1>", "settings", "quit".
+; "launch:<default 0 or 1>", "settings", "privacy", "quit".
 Function SadimAct
   Exch $0
   StrCpy $1 $0 7
@@ -439,6 +441,16 @@ Function SadimAct
     ; Windows 10 and 11 let only the user change the default browser; this
     ; opens the page where they do.
     ExecShell "open" "ms-settings:defaultapps"
+    Push "ok"
+  ${ElseIf} $0 == "privacy"
+    ; The privacy policy on Sadim's website (site/lib/pages.mjs privacyPage),
+    ; in the installer's language, in the default browser. The page's link on
+    ; the first screen is the only thing that opens it.
+    ${If} "${AB_CD}" == "ar"
+      ExecShell "open" "https://sadimbrowser.sqr.workers.dev/ar/privacy/"
+    ${Else}
+      ExecShell "open" "https://sadimbrowser.sqr.workers.dev/en/privacy/"
+    ${EndIf}
     Push "ok"
   ${ElseIf} $0 == "quit"
     Call SadimClose

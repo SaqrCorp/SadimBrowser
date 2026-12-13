@@ -54,7 +54,8 @@ Firefox ESR 153.9.0's own source, read in the pinned tree:
    turns off; Chrome's metainstaller carries an install ID made to correlate downloads with installs ([CU]). Sadim's
    window adds no network request: the page is a local file, its fonts, icons and mark are local, and it never calls
    the plugin's download functions. The ready screen says so: "The installer sends nothing and works without an
-   internet connection."
+   internet connection." After that line a "Privacy policy" link opens the website's privacy page in the default
+   browser (`ExecShell`, act `privacy`) only when pressed; SignPath Foundation asks for the policy during install.
 4. **Per-user, no administrator rights.** Sadim already installs to `%LOCALAPPDATA%\Programs\Sadim` with every
    registry entry under `HKCU` and no elevation (`patches/0020`). The window shows "For you only, with no
    administrator rights needed" and never offers a machine-wide choice.

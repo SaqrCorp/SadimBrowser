@@ -30,7 +30,8 @@ Run the installer. It installs for the current user only and never asks for admi
 The installer is one window. It shows what it will install, where, and which shortcuts, before anything happens;
 **Install** starts, **Options** changes the folder, the shortcuts (desktop, Start menu, taskbar), whether Sadim
 becomes your default browser and whether it opens when done. It sends nothing to anyone and works without an
-internet connection. If Sadim is open from the same folder, it asks you to close it first. Arabic installers are
+internet connection. Its first screen links Sadim's privacy policy, which opens in your browser only when you press
+the link. If Sadim is open from the same folder, it asks you to close it first. Arabic installers are
 right to left throughout, and the window follows Windows' light or dark mode, high contrast and "Show animations".
 
 Silent install: `sadim-<version>.en-US.win64.installer.exe /S`. Mozilla's `/INI=<file>` options also work
@@ -115,7 +116,8 @@ its own engine (MSHTML), so the real look on Windows is checked by the CI build 
 
 المثبّت نافذة واحدة. تعرض ما سيُثبَّت وأين وأي الاختصارات قبل أن يبدأ أي شيء. **ثبّت** يبدأ التثبيت، و**الخيارات**
 يغيّر المجلد والاختصارات (سطح المكتب وقائمة ابدأ وشريط المهام)، وهل يصبح سديم متصفحك الافتراضي، وهل يُفتح عند
-الانتهاء. لا يرسل المثبّت شيئًا إلى أحد، ويعمل بلا اتصال بالإنترنت. وإذا كان سديم مفتوحًا من المجلد نفسه طلب منك
+الانتهاء. لا يرسل المثبّت شيئًا إلى أحد، ويعمل بلا اتصال بالإنترنت. وفي شاشته الأولى رابط إلى سياسة الخصوصية في سديم،
+لا يفتح في متصفحك إلا إذا ضغطته. وإذا كان سديم مفتوحًا من المجلد نفسه طلب منك
 إغلاقه أولًا. المثبّت العربي من اليمين إلى اليسار في كل شاشاته، وتتبع النافذة الوضع الفاتح أو الداكن في Windows،
 والتباين العالي، وإيقاف الحركات في إعدادات Windows.
 
