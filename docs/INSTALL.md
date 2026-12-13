@@ -84,7 +84,7 @@ The one-window installer and uninstaller were run under Wine 9 on 2026-12-13, in
 every screen, a full download file from its self-extractor to the window, installs and uninstalls with and without
 deleting data, Sadim held open, and an install stopped by hand. Wine draws the window with Gecko, where Windows uses
 its own engine (MSHTML), so the real look on Windows is checked by the CI build and by a person on Windows
-(`docs/design/REDESIGN.md`, round 3).
+(internal redesign notes, round 3).
 
 ---
 

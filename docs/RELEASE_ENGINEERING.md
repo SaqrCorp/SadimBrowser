@@ -9,15 +9,16 @@ Owner's decisions, 2026-12-11: updates come from GitHub Releases; versions and c
 scheme; profile-guided and link-time optimisation only in the builds users get, with the cost written down; crash
 reports are opt-in summaries to a Worker, published in this repository; the website is redone to a company standard.
 
-The research behind it, with every source and the date it was opened:
+The research behind it, kept in the project's internal release-engineering notes with every source and the date it was
+opened:
 
-- `SadimBrowser-internal/docs/research/release-engineering/firefox-release.md` [F]: Firefox's stub installer, the page after an update,
+- The Firefox release notes [F]: Firefox's stub installer, the page after an update,
   partial MARs, how Zen, Floorp, LibreWolf and Waterfox update, the ESR cadence.
-- `SadimBrowser-internal/docs/research/release-engineering/chromium-release.md` [C]: how Chrome, Edge, Brave, Vivaldi and Opera install,
+- The Chromium release notes [C]: how Chrome, Edge, Brave, Vivaldi and Opera install,
   update, sign and show what is new, with measured installer sizes.
-- `SadimBrowser-internal/docs/research/release-engineering/user-feedback.md` [U]: 71 user complaints and requests about installers,
+- The user feedback notes [U]: 71 user complaints and requests about installers,
   updates, "What's new" pages and download pages, and the 20 rules drawn from them.
-- `SadimBrowser-internal/docs/research/release-engineering/crash-reports.md` [R]: Firefox ESR 153's crash reporter from the source,
+- The crash report notes [R]: Firefox ESR 153's crash reporter from the source,
   Socorro, Crashpad, Brave, Cloudflare's and GitHub's free limits, and Sadim's design.
 
 ## 1. The path of a release
@@ -174,7 +175,7 @@ its size and SHA-256, the reader's language first, once a build is published (`s
 channel entry, else its beta channel entry, labelled beta), under one button for the Windows installer in the
 reader's language.
 
-**The installer's window** (2026-12-13, `docs/design/REDESIGN.md` round 3, `docs/research/installer.md`). Both the
+**The installer's window** (2026-12-13, the internal redesign notes, round 3, `docs/research/installer.md`). Both the
 installer and the uninstaller are one window of Sadim's own (`packaging/windows/installer/`, included by
 `patches/0026`), drawn by Mozilla's WebBrowser plugin, the one Firefox's stub uses. The window installs nothing itself:
 it runs the same `setup.exe` again with `/S /INI=` and the user's choices, and the uninstaller runs itself with
