@@ -1197,7 +1197,11 @@ code {
   display: flex;
   gap: calc(var(--space) * 2);
   border-block-start: 1px solid var(--line);
-  padding-block: calc(var(--space) * 3) var(--space);
+  padding-block: calc(var(--space) * 3);
+}
+
+.wl-features p:last-child {
+  margin-block-end: 0;
 }
 
 .wl-features .i {
@@ -1214,7 +1218,6 @@ code {
 }
 
 .wl-join {
-  margin-block-start: calc(var(--space) * 4);
   border-block-start: 1px solid var(--line);
   padding-block-start: calc(var(--space) * 3);
 }
