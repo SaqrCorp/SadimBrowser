@@ -38,13 +38,13 @@ rebuilt (direction A "Inset", `docs/design/IDENTITY.md`). Firefox's own pages (s
   springs, downloads (once there is one), extensions, the menu (`browser.uiCustomization.state` in
   `settings/prefs.js`). Settings opens from the main menu only. Tabs start above the address bar; one switch moves
   them into Firefox's sidebar at the inline start, laid out like Arc, with history, bookmarks and Wasl below them
-  (owner, 2026-12-11; `docs/research/tab-layouts.md`, #29, which replaces #17's vertical default). Tab groups in the
+  (owner, 2026-12-11; `SadimBrowser-internal/docs/research/tab-layouts.md`, #29, which replaces #17's vertical default). Tab groups in the
   sidebar show the folder icon (owner, 2026-12-11).
 - **Surfaces by tone, not lines.** The chrome is one neutral surface a step from the page; the active tab takes the
   page's surface, as in Wasl's sidebar rows.
 - **Colours from Sadim's mark, never Saqr Tech's** (owner, 2026-12-11; `.agents/memory/no-saqr-colours.md`): violet
   (`#6c4f98`, `#a795c1` dark) marks the selected Settings section and primary buttons; steel (`#3a5a7a`, `#899caf`
-  dark) is the focus line. No gold and no Saqr ink; only the Wasl panel keeps Wasl's colours. The selected tab is
+  dark) is the focus line. No gold and no Saqr ink; only the Wasl panel's own interface keeps Wasl's colours. The Wasl mark itself takes Sadim's colours wherever Sadim shows it (owner, 2026-12-13). The selected tab is
   marked by tone and a 1 px line, not a coloured indicator. Values and contrasts: `docs/design/IDENTITY.md` section 6.
 - **Focus is a 1 px line** in `--sadim-focus` on the address bar and the new tab's box: no ring, no glow, no shadow,
   at least 3:1 against what is beside it (`docs/design/IDENTITY.md` section 8).
@@ -176,7 +176,7 @@ the same spec:
 ### Home page blocks
 
 The new tab is Firefox's page with Sadim's blocks added by `homepage/lib/SadimHome.mjs` (research and decisions:
-`docs/research/home-page.md`). The default is the picture, the clock, the weather and the search box; everything
+`SadimBrowser-internal/docs/research/home-page.md`). The default is the picture, the clock, the weather and the search box; everything
 else is off until the user turns it on, with one click on the page or in the customise panel:
 
 | Block | Default | What it shows |

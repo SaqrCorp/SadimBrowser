@@ -4,7 +4,7 @@
 <!-- The Wasl mark at 16 px, for the sidebar's Wasl entries: the shape copied from SaqrCorp/Wasl
      apps/web/src/components/WaslMark.tsx (BUBBLE, EYES), never redrawn, in one colour. Firefox draws it in the
      sidebar's icon colour (context-fill), as it draws the icons beside it; at 16 px the two golds read as two
-     squares. The gold mark at full size is extensions/wasl/extension/icons/wasl.svg. -->
+     squares. The mark at full size, in Sadim's steel and violet, is extensions/wasl/extension/icons/wasl.svg. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 90 52" width="16" height="16" fill="context-fill" fill-opacity="context-fill-opacity">
   <defs>
     <clipPath id="bubble">

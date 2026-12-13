@@ -54,7 +54,7 @@ direction (back, forward).
    for Sadim's other pages (search choice, the catalogue) get their own output when those pages land.
 3. Run `node scripts/sync-icons.mjs`. It needs network access to GitHub.
 4. Commit the script and the regenerated `theme/`, `extensions/wasl/extension/icons/` and `homepage/lib/icons/`
-   files together. Never edit them by hand (the Wasl mark is hand-kept there: `wasl.svg`, the gold mark, and
+   files together. Never edit them by hand (the Wasl mark is hand-kept there: `wasl.svg`, the mark in Sadim's steel and violet, and
    `wasl-16.svg`, a copy of the theme's one-colour 16 px mark).
 
 Since 2026-12-11 (`docs/design/IDENTITY.md` row I13) `ICONS` covers every icon the toolbar, the main menu, the
@@ -98,7 +98,7 @@ by these licences.
 
 `newtab/tippytop/` and `search/nour.svg` are not interface icons: they are sites' own marks, shown where Firefox shows
 a site's icon (a new tab shortcut, the search engine). They are bundled so that no default tile is a letter, a host
-name or a screenshot, and so Firefox never loads a site in a hidden tab to picture it (`docs/research/content-and-ranking.md`
+name or a screenshot, and so Firefox never loads a site in a hidden tab to picture it (`SadimBrowser-internal/docs/research/content-and-ranking.md`
 section 3).
 
 | File | Site | Taken from (2026-12-10) | Owner |

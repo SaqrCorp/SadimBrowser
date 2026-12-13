@@ -25,7 +25,7 @@ close 150 to 250 ms, colour 100 ms, instant under reduced motion.
   pull request #31's description.
 
 What users praise and complain about in other browsers' chrome, with links, and how each row below stands against it:
-[docs/research/browser-ux-feedback.md](../research/browser-ux-feedback.md) ("IDENTITY rows against this feedback" and
+`SadimBrowser-internal/docs/research/browser-ux-feedback.md` ("IDENTITY rows against this feedback" and
 "Changes implied").
 
 ## 2. Element by element (measured)
@@ -87,9 +87,9 @@ Boards (before, after, and Sadim beside the others):
 | I23 | Settings: no "AI controls" section (`browser.preferences.aiControls` false). "VPN" stays: it is Sadim's own pane (`paneSadimVpn`, #20), not Mozilla's VPN, whose promo is already off (`browser.vpn_promo.enabled`) | The AI controls pane showed Mozilla's fox and offered Claude, ChatGPT, Copilot, Gemini and Le Chat, none of which Sadim lists; Wasl is the only chatbot (`browser.ml.chat.providers`) | the owner's critique, 2026-12-11; the pref only hides the pane, the chatbot entry keeps working | boards in PR #31 |
 | I24 | Selected tab's line: `--sadim-control-line` at 90% of `--sadim-line-strong` over the raised tone: `#7d848e` light, `#747986` dark (measured in the built browser: `#7d848f` and `#747986`) | At 50% the line was `#b7bbc1`, 1.58:1 on the light frame, and `#50535c`, 2.44:1 on the dark one, under WCAG's 3:1 | WCAG 2.2 1.4.11 | boards in PR #31 |
 | I25 | Address field: the same line as I24, also round the open list (Firefox used the panel border, `#e2e2e8`, 1.2:1); the placeholder in `--sadim-text-muted` at full opacity | The line was 1.58:1 on the light frame; the placeholder, Firefox's text at 69%, measured `#a7a8aa` on white (2.4:1) and `#6e6e72` on `#222328` (3.09:1) | WCAG 2.2 1.4.11 and 1.4.3 | boards in PR #31 |
-| I26 | New tab search box: its resting line is the control line of I24, `#7d848e` light and `#747986` dark, on the plain page and on a picture; the page's other lines stay `--sadim-line` `#e2e2e8` / `#2e2f35` | The `#e6e6e2` / `#2e2f35` line was about 1.24:1 on white and 1.3:1 on the dark page, so the box's edge failed 3:1; now 3.77:1 on white, 3.52:1 on `#f7f7f5`, 4.04:1 on `#18191c`, 3.60:1 on the box's raised `#222328` | WCAG 2.2 1.4.11; `docs/research/browser-ux-feedback.md` (faint edges) | `homepage/tests/repo.test.mjs` computes it; boards in PR #31 |
-| I27 | A tab that is not loaded (unloaded by Sadim, by the user or not yet restored) shows a grey icon at half opacity; its title keeps full contrast (`browser.tabs.fadeOutUnloadedTabs`, Firefox's own rule in `tabs.css`) | Firefox fades only tabs the user unloaded by hand, so a restored or low-memory-unloaded tab looked loaded | `docs/research/browser-ux-feedback.md` A4 (Zen users: loaded and unloaded tabs look the same) | `tests/defaults/test_defaults.py`; capture in PR #31 |
-| I28 | Compact density listed in Customize's Density menu (`browser.compactmode.show`); normal stays the default | Firefox hides compact density since Proton | `docs/research/browser-ux-feedback.md` B1 (Bugzilla 1698171, Hacker News) | `tests/defaults/test_defaults.py`; capture in PR #31 |
+| I26 | New tab search box: its resting line is the control line of I24, `#7d848e` light and `#747986` dark, on the plain page and on a picture; the page's other lines stay `--sadim-line` `#e2e2e8` / `#2e2f35` | The `#e6e6e2` / `#2e2f35` line was about 1.24:1 on white and 1.3:1 on the dark page, so the box's edge failed 3:1; now 3.77:1 on white, 3.52:1 on `#f7f7f5`, 4.04:1 on `#18191c`, 3.60:1 on the box's raised `#222328` | WCAG 2.2 1.4.11; `SadimBrowser-internal/docs/research/browser-ux-feedback.md` (faint edges) | `homepage/tests/repo.test.mjs` computes it; boards in PR #31 |
+| I27 | A tab that is not loaded (unloaded by Sadim, by the user or not yet restored) shows a grey icon at half opacity; its title keeps full contrast (`browser.tabs.fadeOutUnloadedTabs`, Firefox's own rule in `tabs.css`) | Firefox fades only tabs the user unloaded by hand, so a restored or low-memory-unloaded tab looked loaded | `SadimBrowser-internal/docs/research/browser-ux-feedback.md` A4 (Zen users: loaded and unloaded tabs look the same) | `tests/defaults/test_defaults.py`; capture in PR #31 |
+| I28 | Compact density listed in Customize's Density menu (`browser.compactmode.show`); normal stays the default | Firefox hides compact density since Proton | `SadimBrowser-internal/docs/research/browser-ux-feedback.md` B1 (Bugzilla 1698171, Hacker News) | `tests/defaults/test_defaults.py`; capture in PR #31 |
 
 Every rule sits under `@media not ((forced-colors) or (prefers-contrast))` and `:root:not([lwtheme])`, so high
 contrast and user themes keep Firefox's own look.
@@ -172,8 +172,10 @@ Captures, English and Arabic, light and dark:
 ## 6. Colours
 
 The owner's rule (2026-12-11): no Saqr Tech colour in a product. Gold (`#DAA842`, `#c0902f`, `#8a6420`) and Saqr ink
-(`#14171D`) as a brand colour are gone from everything Sadim draws; the Wasl panel and the Wasl chatbot entry keep
-Wasl's colours, since they are Wasl, though the chatbot entry's sidebar button is a chat icon (row I17). Sadim's colours come from its own mark: steel `#3a5a7a` and violet `#6c4f98`
+(`#14171D`) as a brand colour are gone from everything Sadim draws; the Wasl panel's own interface keeps Wasl's
+colours, since it is Wasl, but the Wasl mark takes Sadim's colours wherever Sadim shows it: the add-on's icon and the
+panel's mark in steel and violet (`extensions/wasl/extension/icons/wasl.svg`), the sidebar entry and the address bar's
+actions in the icon colour (`context-fill`) (owner, 2026-12-13; row I17). Sadim's colours come from its own mark: steel `#3a5a7a` and violet `#6c4f98`
 (`scripts/make-branding-art.py`, `INDIGO, PURPLE`). `tests/identity/` fails on a Saqr colour in a shipped file.
 
 | Token | Light | Dark | Contrast (WCAG 2.2) |
@@ -229,7 +231,7 @@ both the frame and the field in each scheme, which Brave's dark ring does not.
 
 - The address bar's path stays dimmed by Firefox: `#8a8b8e` is 3.41:1 light, `#87888b` 4.42:1 dark, under 4.5:1.
   Gecko draws it at half the text's alpha in C++ (`nsTextPaintStyle::GetURLSecondaryColor`), so no CSS reaches
-  it; raising it to 4.5:1 needs a layout patch `[CONFIRM]` (`docs/research/browser-ux-feedback.md`, change 9).
+  it; raising it to 4.5:1 needs a layout patch `[CONFIRM]` (`SadimBrowser-internal/docs/research/browser-ux-feedback.md`, change 9).
 - Popup radii cannot be checked in the captures: Xvfb has no compositor, so popups draw square.
 - A Tor window does not open under Xvfb (cause unknown), so its new tab is not captured; its prefs turn the weather
   off (`components/tor/profile/tor-window-prefs.js`) and the page hides it in private windows.
