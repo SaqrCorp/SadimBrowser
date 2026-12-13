@@ -99,8 +99,7 @@ The crash intake (`worker/src/crash.js`) now limits each client to 5 reports a m
 intake to 10,000 summaries and 2,000 stacks a day, answering 429 past them. The SShield, sponsored and new tab TEST
 key and test fixtures are trusted only when `AppConstants.MOZ_UPDATE_CHANNEL` is `test`.
 
-Follow-up: `docs/RELEASE_ENGINEERING.md` line 282 still describes only the daily cap. It is in another open pull
-request's files, so it is updated after that one merges.
+`docs/RELEASE_ENGINEERING.md`, section 10, describes the new limits in the same pull request.
 
 ### S-L3 (P2): Arabic messages dropped by the l10n merge
 
