@@ -204,4 +204,20 @@ a control 3:1.
 
 The range and progress track is a light fill (1.28:1 on white); its `#6f7682` border carries the 3:1.
 
-LAYOUT_RESULTS
+Layout. Every element's box was recorded on the controls test page (English and Arabic), httpbin.org/forms/post and
+www.wikipedia.org, light and dark, on main's Linux build and on the same build with this round's CSS, strings and prefs
+packed in. The controls page, httpbin and the Arabic Wikipedia page have the same page size and the same box for every
+element (95, 43 and 1,162 elements). The English Wikipedia page differs between two runs of the unchanged build too (its
+content changes from load to load), so it shows nothing either way. `Theme.cpp` (`patches/0190`) changes only paint and
+`GetWidgetBorder` still returns the UA sheet's values, so it cannot move a box.
+
+Not verified:
+
+- The C++ patches (`0190`, `0193`) in a running build: the CI build was stopped before it finished, so the screenshots
+  show the CSS, strings, prefs and `patches/0194` on main's build, not `Theme.cpp`'s palette and radii or the RTL access
+  key change.
+- Windows and macOS, where `widget.non-native-theme.use-theme-accent` and the system's high contrast differ from Linux.
+- Rounded popup corners: under Xvfb with no compositor, popups (the select dropdown, the date picker) are square.
+- Forced colours and `prefers-contrast` were checked by reading the rules, not on screen.
+- The Arabic strings (`[CONFIRM]` native review). DevTools' Local Mode notice still names `https://firefox.localhost`,
+  the address Firefox's feature uses.
