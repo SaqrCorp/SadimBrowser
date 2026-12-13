@@ -8,8 +8,9 @@
 //   POST /waitlist/join   the page's form: email, one or more `feature`,
 //                         `lang` from the page, and the `website` honeypot.
 //                         Always 303 to a static page: /<lang>/waitlist/joined/
-//                         or, for a bad address, no feature or too many tries,
-//                         /<lang>/waitlist/retry/. The form works without
+//                         or, for a bad address, no feature, too many tries
+//                         or a failed write, /<lang>/waitlist/retry/. The form
+//                         works without
 //                         script.
 //   GET /waitlist/list    the rows for the owner, behind WAITLIST_READ_TOKEN
 //                         (a Worker secret). JSON, or CSV with ?format=csv.
@@ -93,13 +94,22 @@ async function join(request, env, now) {
   // A person never sees the honeypot; whatever fills it gets the thank-you
   // page and nothing is kept.
   if (form.get("website")) return seeOther(lang, "joined");
-  if (!allowed(request.headers.get("cf-connecting-ip") ?? "", now.getTime())) return seeOther(lang, "retry");
   const email = cleanEmail(form.get("email"));
   const picked = form.getAll("feature");
   const features = FEATURES.filter((f) => picked.includes(f));
   if (!email || !features.length || picked.some((f) => !FEATURES.includes(f))) return seeOther(lang, "retry");
+  // Only a sign-up that would be kept counts, so a mistyped address does not
+  // use up the hour.
+  if (!allowed(request.headers.get("cf-connecting-ip") ?? "", now.getTime())) return seeOther(lang, "retry");
   const day = now.toISOString().slice(0, 10);
-  for (const feature of features) await env.CRASHES.prepare(INSERT).bind(email, feature, lang, day).run();
+  // One batch is one transaction: every feature's row is kept, or none is.
+  // INSERT OR IGNORE makes trying again safe.
+  try {
+    await env.CRASHES.batch(features.map((feature) => env.CRASHES.prepare(INSERT).bind(email, feature, lang, day)));
+  } catch (error) {
+    console.error(`waitlist: join not stored: ${error?.name ?? "Error"}`);
+    return seeOther(lang, "retry");
+  }
   return seeOther(lang, "joined");
 }
 

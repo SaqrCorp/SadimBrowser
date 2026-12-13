@@ -17,6 +17,9 @@ function fakeD1() {
   const rows = new Map();
   return {
     rows,
+    async batch(statements) {
+      for (const s of statements) await s.run();
+    },
     prepare(sql) {
       return {
         bind(...args) {
@@ -145,9 +148,19 @@ test(`about ${JOINS_PER_HOUR} tries an hour from one connection, then the retry 
   assert.ok(!e.CRASHES.rows.has("late@example.org\u0000sync"));
   const other = await join(e, { email: "late@example.org", feature: "sync", lang: "en" }, { ip: "198.51.100.2" });
   assert.equal(other.headers.get("location"), "/en/waitlist/joined/");
-  // Bad tries count too.
+  // Mistyped addresses do not use up the hour.
   for (let i = 0; i < JOINS_PER_HOUR; i++) await join(e, { email: "x", lang: "en" }, { ip: "192.0.2.9" });
-  assert.equal((await join(e, { email: "ok@example.org", feature: "vpn" }, { ip: "192.0.2.9" })).headers.get("location"), "/en/waitlist/retry/");
+  assert.equal((await join(e, { email: "ok@example.org", feature: "vpn" }, { ip: "192.0.2.9" })).headers.get("location"), "/en/waitlist/joined/");
+});
+
+test("a failed write sends the reader to try again instead of an error page", async () => {
+  const e = env();
+  e.CRASHES.batch = async () => {
+    throw new Error("D1_ERROR: no such table: waitlist");
+  };
+  const res = await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "ar" });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get("location"), "/ar/waitlist/retry/");
 });
 
 test("nothing about the connection is stored: the row has only the address, feature, language and days", async () => {

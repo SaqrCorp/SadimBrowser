@@ -52,7 +52,7 @@ The waitlist's table lives in the same database. `deploy-site.yml` does not chan
 npx wrangler@4.173.1 d1 execute sadim-crashes --remote --file schema.sql
 ```
 
-Until then a join fails with a 500 and nothing is kept. Then the read token:
+Until then a join goes to the retry page and nothing is kept. Then the read token:
 
 ```sh
 openssl rand -hex 32 > waitlist-read-token.txt
@@ -67,10 +67,32 @@ curl -H "Authorization: Bearer $TOKEN" https://sadimbrowser.sqr.workers.dev/wait
 curl -H "Authorization: Bearer $TOKEN" "https://sadimbrowser.sqr.workers.dev/waitlist/list?format=csv&feature=vpn"
 ```
 
-When a feature opens, write to its addresses by hand, then mark them in D1 (`UPDATE waitlist SET invited_at = 'YYYY-MM-DD'
-WHERE feature = '…'`). Twelve months after it opens, `DELETE FROM waitlist WHERE feature = '…'` (docs/PRIVACY.md).
-Someone who writes to leave: `DELETE FROM waitlist WHERE email = '…'`. Each of these is `npx wrangler@4.173.1 d1
-execute sadim-crashes --remote --command "…"`.
+When a feature opens, mark only the addresses you mail. The form stays open, so take the addresses that joined before
+today, with today as `YYYY-MM-DD`:
+
+```sql
+SELECT email FROM waitlist WHERE feature = '…' AND invited_at IS NULL AND joined_at < 'YYYY-MM-DD';
+```
+
+Write to those by hand, then mark the same set (`joined_at` never changes, so the query picks the same rows):
+
+```sql
+UPDATE waitlist SET invited_at = 'YYYY-MM-DD' WHERE feature = '…' AND invited_at IS NULL AND joined_at < 'YYYY-MM-DD';
+```
+
+Anyone who joins today or later is left for the next round, the same way. Twelve months after it opens,
+`DELETE FROM waitlist WHERE feature = '…'` (docs/PRIVACY.md). Each of these is `npx wrangler@4.173.1 d1 execute
+sadim-crashes --remote --command "…"`.
+
+Someone who writes to leave: an address may hold `'`, `$` or a backtick, so never paste it into `--command`. Put the
+statement in a file with an editor, with every `'` in the address doubled, so `o'neil@example.org` becomes:
+
+```sql
+DELETE FROM waitlist WHERE email = 'o''neil@example.org';
+```
+
+Check the file holds exactly one quoted address, run it with `npx wrangler@4.173.1 d1 execute sadim-crashes --remote
+--file leave.sql`, then delete the file.
 
 The rate limit is about 5 tries an hour per connection, counted in the Worker isolate's memory and never stored.
 Workers' Rate Limiting binding counts over 10 or 60 seconds only, so it cannot hold an hour; several isolates each keep
