@@ -100,6 +100,8 @@ measured on a Sadim build yet:
 
 - A new connection is a review item. Add its row here in the same pull request, with the pref or patch that turns
   it off.
+- Sadim's own hosts in this file come from `launch/hosts.json`; a host not declared there fails
+  `scripts/launch-hosts.py check`. Moving them to Saqr Tech's domain rewrites these rows: `docs/LAUNCH-RUNBOOK.md`.
 - Sadim adds no connection that identifies the user. Anything Sadim's own servers receive is listed with what it
   contains.
 - When the owner confirms the decisions above, test them the same way: a fresh profile, 10 minutes, every host in

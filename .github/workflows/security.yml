@@ -57,6 +57,14 @@ jobs:
         # No Saqr Tech colour, the bundled faces, the 1 px focus line, the plain mark.
         run: python3 -m unittest discover -s tests/identity -v
 
+      - name: Public hosts against launch/hosts.json
+        # Lists every use of each host, the contact address and the operator's
+        # places; fails on a workers.dev or gmail.com value the file does not
+        # declare (docs/LAUNCH-RUNBOOK.md).
+        run: |
+          python3 -m unittest discover -s tests/launch -v
+          python3 scripts/launch-hosts.py check
+
       - name: Mozilla and Firefox names in branding
         run: scripts/check-names.sh
 

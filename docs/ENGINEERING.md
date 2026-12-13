@@ -23,6 +23,7 @@ a patch. Every patch is work on every rebase, so the set stays small.
 | `shield/` | A copy of SShield's tools, lists and crawler from SaqrCorp/SShield-Extended (`docs/SHIELD.md` section 0); never edit it here |
 | `mozconfigs/` | Build options: `common`, plus one file per platform |
 | `updates/`, `site/`, `worker/` | Update channels and certificates; the website; the Cloudflare Worker that serves it |
+| `launch/` | `hosts.json`, the one place for public hosts, the contact address and the operator's name; `scripts/launch-hosts.py` checks and rewrites their literal uses (`docs/LAUNCH-RUNBOOK.md`) |
 | `tests/` | Static checks, unit tests and the built-browser checks (below) |
 | `.github/workflows/` | CI: builds, tests, release, update files, website deploy, SShield publishing |
 
@@ -121,7 +122,7 @@ Every interface icon is a Saqr Icons icon. Add the Firefox path and the Saqr Ico
 
 | Workflow | What it runs |
 | --- | --- |
-| `security.yml` | `tests/security`, `tests/defaults`, `tests/search`, `tests/identity` (Python unittest), `scripts/check-names.sh`, shellcheck, actionlint |
+| `security.yml` | `tests/security`, `tests/defaults`, `tests/search`, `tests/identity`, `tests/launch` (Python unittest), `scripts/launch-hosts.py check`, `scripts/check-names.sh`, shellcheck, actionlint |
 | `upstream-check.yml` | `scripts/check-patches.py`, `tests/rebase`, a dry run of every patch and overlay on the pinned source; daily, it proposes a newer ESR |
 | `addon-tests.yml` | `node --test tests/*.test.mjs` in `extensions/wasl/` |
 | `home-tests.yml`, `sponsored-tests.yml` | `node --test homepage/tests/*.test.mjs`; `node --test sponsored/tests/*.test.mjs` and the test list's signature |

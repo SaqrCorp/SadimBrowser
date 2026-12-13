@@ -1,7 +1,7 @@
 # Governance
 
-SadimBrowser is owned and maintained by **Saqr Tech for Software and Technology
-Development** ("Saqr Tech"). This page describes who makes decisions and how.
+SadimBrowser is owned and maintained by **Saqr Tech**. This page describes who
+makes decisions and how.
 
 ## Roles
 
