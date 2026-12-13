@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Sadim's sponsored shortcut on the new tab (docs/MONETIZATION.md).
+ * Sadim's sponsored shortcut on the new tab (internal monetization notes).
  * scripts/apply.sh copies this file to browser/extensions/newtab/lib/, and
  * patches/0110 calls it from TopSitesFeed.sys.mjs.
  *

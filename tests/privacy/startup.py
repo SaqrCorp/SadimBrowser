@@ -6,7 +6,7 @@
 One persistent profile per run. The first launch installs the add-on and opens
 a real site so it compiles its lists; one warm-up launch fills the disk cache;
 then five measured launches each open a local page at once. Prints medians and
-writes them to --out. SadimBrowser-internal/docs/research/privacy-security.md section 2 has the result.
+writes them to --out. Section 2 of the internal privacy-security notes has the result.
 
 Setup: as blocking.py.
 Run:   .venv/bin/python tests/privacy/startup.py --binary /path/to/firefox \\

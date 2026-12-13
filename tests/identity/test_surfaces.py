@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""The browser's surfaces outside the toolbar and Arabic text that wraps (docs/design/REDESIGN.md, round 4).
+"""The browser's surfaces outside the toolbar and Arabic text that wraps (internal redesign notes, round 4).
 
 theme/toolkit/themes/shared/sadim/surfaces.css and dialog.css, wired by
 patches/0186-sadim-surfaces.patch: Wasl's shapes (no gradient, stripe or
@@ -177,7 +177,7 @@ class ArabicLines(unittest.TestCase):
 
 
 class Contrast(unittest.TestCase):
-    """Round 4's table (docs/design/REDESIGN.md): text 4.5:1, controls and focus lines 3:1, in light and dark."""
+    """Round 4's table (internal redesign notes): text 4.5:1, controls and focus lines 3:1, in light and dark."""
 
     def pairs(self, *names):
         return list(zip(*(token(n) for n in names)))

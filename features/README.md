@@ -3,14 +3,14 @@
 Chrome code for the features Sadim adds to Firefox. `scripts/apply.sh` copies `moz.build`, `jar.mn` and the `.mjs`
 files to `browser/components/sadimfeatures/` in the Firefox tree, and the Fluent files to
 `browser/locales/en-US/browser/sadim/features.ftl` and `l10n-base/<locale>/browser/browser/sadim/features.ftl`.
-Research, choices and what was deferred: `SadimBrowser-internal/docs/research/unique-features.md`.
+Research, choices and what was deferred: internal unique-features notes.
 
 | File | What it does |
 | --- | --- |
 | `SadimFeatures.sys.mjs` | Runs for every browser window at delayed startup (`patches/0090`): adds `features.ftl` as an optional Fluent resource, loads `chrome://browser/skin/sadim/features.css`, adds the F2 key (`key_sadimActions`), and refreshes the actions |
 | `SadimQuickActions.sys.mjs` | Sadim's address bar actions, added to Firefox's quick actions provider from `QuickActionsLoaderDefault.load()` (`patches/0090`); removes Firefox's help and Labs actions |
 | `SadimActionsList.sys.mjs` | The list ">" and F2 open: the groups (Tabs, Page, Sadim, Settings) and their order, each group's heading, and each action's shortcut from its Firefox `<key>`; called by Firefox's actions-mode provider (`patches/0095`) |
-| `SadimUrlbar.sys.mjs` | The address bar's own parts (round 3, `docs/design/REDESIGN.md`): the SShield button at the end of the field, SShield's own mark (`components/sadimshield/content/sshield-icon.svg`) with the page's count (none at 0, "99+" above 99, "Off" when SShield is off; right click hides the count, `sadim.urlbar.shieldCount`), which opens the site panel under it (`patches/0165`); the line under the list that says what Enter does; the default engine's mark on the first row (`--sadim-engine-icon`). Styles in `theme/browser/themes/shared/sadim/urlbar.css` |
+| `SadimUrlbar.sys.mjs` | The address bar's own parts (round 3, internal redesign notes): the SShield button at the end of the field, SShield's own mark (`components/sadimshield/content/sshield-icon.svg`) with the page's count (none at 0, "99+" above 99, "Off" when SShield is off; right click hides the count, `sadim.urlbar.shieldCount`), which opens the site panel under it (`patches/0165`); the line under the list that says what Enter does; the default engine's mark on the first row (`--sadim-engine-icon`). Styles in `theme/browser/themes/shared/sadim/urlbar.css` |
 | `SadimDates.sys.mjs` | Hijri date helpers and the publication date line in reader view (`patches/0091`); the Hijri date only with the preference on. `FEATURES_FTL`, the optional Fluent resource every Sadim document adds |
 | `SadimLayout.sys.mjs` | Retype in Arabic and Retype in English: the Arabic (101) and US key maps, when to offer a change, and the context menu item `context-sadim-layout` on a text field, added to every window by `SadimFeatures.init`. `sadim.regional.layoutFix.enabled`, on by default (owner, 2026-12-13) |
 | `SadimLayoutChild.sys.mjs`, `SadimLayoutParent.sys.mjs` | The `SadimLayout` window actor: reads the field the menu opened on and replaces the text with the editor's `insertText`, so Undo restores it |

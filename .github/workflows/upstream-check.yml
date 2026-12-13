@@ -3,7 +3,7 @@ name: Upstream check
 # Every day: is there a newer Firefox ESR point release than upstream.txt?
 # If so, dry-run Sadim's patches and overlays on it (scripts/rebase.sh) and
 # open a tracking issue and a pull request for a person to review and merge
-# (SadimBrowser-internal/docs/research/firefox-forks.md, "Rebase procedure"). Nothing is built
+# (internal firefox-forks notes, "Rebase procedure"). Nothing is built
 # here: a 2 vCPU runner, a few minutes.
 # Mozilla's security releases ship before feature work, within two days
 # (docs/RELEASING.md).
@@ -14,7 +14,7 @@ name: Upstream check
 on:
   schedule:
     # Daily at 18:30 UTC (owner's decision, 2026-12-10). Mozilla's planned
-    # releases come on Tuesdays (SadimBrowser-internal/docs/research/firefox-engineering.md
+    # releases come on Tuesdays (internal firefox-engineering notes
     # section 5), its unscheduled security releases on any day. A day with
     # nothing new costs under a minute on a 2 vCPU runner.
     - cron: "30 18 * * *"

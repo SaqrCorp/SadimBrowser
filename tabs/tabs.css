@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Sadim's two tab layouts (SadimBrowser-internal/docs/research/tab-layouts.md). Imported by Sadim's browser.css, so it applies from the
+ * Sadim's two tab layouts (internal tab-layouts notes). Imported by Sadim's browser.css, so it applies from the
  * window's first paint.
  *
  * Horizontal (the default, sidebar.verticalTabs false): Firefox's tab strip above the address bar, with the few
@@ -19,7 +19,7 @@
  * Both layouts: Firefox's tab groups and split view, with the state of tabs picked by Ctrl or Shift made plain, a
  * split view two tabs wide in the strip and a close button on the chosen side of a split (SadimTabGroups.sys.mjs).
  *
- * Rules (docs/design/SYSTEM.md, with the shapes of docs/design/REDESIGN.md round 1): one type scale (Firefox's
+ * Rules (internal design-system notes, with the shapes of internal redesign notes round 1): one type scale (Firefox's
  * --font-size-*), weights 400 and 500, a 4 px grid (Firefox's --space-*), tab rows and tiles 8 px round, buttons
  * pills, surfaces apart by tone and not by lines, no shadows or gradients, the selected item marked by tone, logical
  * properties only. The only motion is the compact sidebar opening from its edge (200 ms, decelerating) and closing
@@ -95,7 +95,7 @@
     }
 
     /* While open, the address field and its list move over the page, clear of the tab column
-     * (SadimBrowser-internal/docs/research/usable-browser-checklist.md row 70), as Arc's and Zen's do. Firefox shows it in the top layer, placed from the window's start. */
+     * (internal usable-browser-checklist notes row 70), as Arc's and Zen's do. Firefox shows it in the top layer, placed from the window's start. */
     #urlbar[breakout][breakout-extend] {
       inset-inline-start: calc(var(--sadim-sidebar-inline-size) + var(--space-large));
       width: min(75rem, 100vw - var(--sadim-sidebar-inline-size) - 2 * var(--space-large));
@@ -112,7 +112,7 @@
 
     /* The address field sits on the frame here, not on the deck, so it takes the deck's tone to stand out from it,
      * as the chosen tab does; focused, the page's tone and the steel line, as in the toolbar (browser.css). Its
-     * text keeps 16.5:1 (light) and 14.0:1 (dark). The field itself is docs/design/REDESIGN.md round 3's. */
+     * text keeps 16.5:1 (light) and 14.0:1 (dark). The field itself is internal redesign notes round 3's. */
     &:not([lwtheme]) #urlbar:not([focused]) {
       --urlbar-background-background-color: var(--sadim-deck);
       --toolbar-field-background-color: var(--sadim-deck);
@@ -254,7 +254,7 @@
   list-style-image: url("chrome://browser/content/sadim/tabs/icons/volume-x.svg");
 }
 
-/* A tab's close button is a pill (docs/design/REDESIGN.md round 1) */
+/* A tab's close button is a pill (internal redesign notes round 1) */
 .tab-close-button {
   border-radius: var(--border-radius-circle, 9999px);
 }
@@ -499,7 +499,7 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Tab groups and split view, both layouts (SadimTabGroups.sys.mjs; docs/research/tab-groups.md). Firefox draws the
+ * Tab groups and split view, both layouts (SadimTabGroups.sys.mjs; internal tab-groups notes). Firefox draws the
  * groups, the editor and the split view; these rules mark what it leaves faint.
  * ------------------------------------------------------------------------------------------------------------ */
 

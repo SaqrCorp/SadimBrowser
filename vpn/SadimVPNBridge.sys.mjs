@@ -200,7 +200,7 @@ export class WireGuardBridge {
     // Drain output so the bridge never blocks on a full pipe. Even with
     // --silent, wireproxy logs every host name it resolves ("Resolving
     // address for ..."), so its output is never shown, kept or logged, not
-    // even when it fails to start (AGENTS.md, vpn/ contract).
+    // even when it fails to start.
     let listening = false;
     for (let pipe of [this.#process.stdout, this.#process.stderr]) {
       (async () => {

@@ -3,10 +3,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """Every docs/research/ citation points at a file that exists.
 
-Most of Sadim's research lives in the private repository
-SaqrCorp/SadimBrowser-internal; a citation of it is written
-SadimBrowser-internal/docs/research/<name>.md. A bare docs/research/ path
-must name a file in this repository (owner, 2026-12-13).
+Most of Sadim's research notes are kept outside this repository; a citation
+of one names it in words ("the internal tor-window notes"), never as a path.
+A docs/research/ path must name a file in this repository.
 """
 
 import re
@@ -34,7 +33,7 @@ class Citations(unittest.TestCase):
                 target = cite.split("#")[0]
                 if not (REPO / target).exists():
                     broken.append(f"{name}: {cite}")
-        self.assertEqual(broken, [], "cite SadimBrowser-internal/docs/research/... or add the file")
+        self.assertEqual(broken, [], "name an internal note in words, or add the file")
 
     def test_markdown_links_to_research_resolve(self):
         files = subprocess.run(["git", "ls-files", "*.md"], cwd=REPO, capture_output=True, text=True, check=True).stdout.split()

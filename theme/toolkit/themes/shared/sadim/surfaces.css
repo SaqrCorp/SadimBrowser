@@ -4,7 +4,7 @@
 
 /*
  * The browser's own surfaces outside the toolbar, the tabs and Firefox's pages, in Sadim's shapes (owner,
- * 2026-12-12; docs/design/REDESIGN.md, round 4): notification bars, prompts on the address bar, the find bar, the
+ * 2026-12-12; internal redesign notes, round 4): notification bars, prompts on the address bar, the find bar, the
  * extensions panel with nothing in it, the screenshots buttons, window dialogs, Page Info, the Library's lists,
  * picture-in-picture and the notification window.
  *

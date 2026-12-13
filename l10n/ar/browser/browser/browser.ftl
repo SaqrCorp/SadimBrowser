@@ -4,7 +4,7 @@
 
 # Sadim overlay for browser/browser/browser.ftl: the site panel (trust panel)
 # speaks plainly about what it does, with no mascot voice («على الحراسة»،
-# «خارج الخدمة»), and in the masculine for Sadim. SadimBrowser-internal/docs/research/privacy-security.md,
+# «خارج الخدمة»), and in the masculine for Sadim. internal privacy-security notes,
 # "The site panel". [CONFIRM] native review.
 
 trustpanel-header-enabled = { -brand-product-name } يحميك
@@ -12,11 +12,11 @@ trustpanel-etp-description-disabled = شغّل الحماية لحظر المت�
 trustpanel-description-disabled = الحماية متوقفة في هذا الموقع. أعد تشغيلها لحظر المتعقّبات فيه.
 
 # The address bar's search-mode hint names the key, as Chrome's Arabic does
-# («مفتاح Tab»), where Mozilla's Arabic writes a bare Latin "tab" (IDENTITY.md
+# («مفتاح Tab»), where Mozilla's Arabic writes a bare Latin "tab" (internal identity notes,
 # row I19). [CONFIRM] native review.
 press-tab-label = اضغط على مفتاح Tab لتحديد:
 
-# شريط العنوان (الجولة 3، docs/design/REDESIGN.md؛ docs/research/urlbar.md).
+# شريط العنوان (الجولة 3، internal redesign notes؛ internal urlbar notes).
 # عناوين المجموعات تقول ما فيها لا اسم منتج، وصف التبويب المفتوح يقول إلى أين
 # يذهب Enter، والنص البديل في الحقل بفعل «ابحث في» كما في سطر Enter.
 # [CONFIRM] native review.

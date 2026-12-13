@@ -8,7 +8,7 @@
  *
  * One column, as Sadim's new tab sets its name: the gradient mark (about-logo.svg, its stops lifted on dark) beside
  * the wordmark "Sadim" in Sora SemiBold or «سديم» in IBM Plex Sans Arabic Bold, live text from brand.ftl until the
- * owner draws a wordmark (docs/design/IDENTITY.md row I14). patches/0172-sadim-about-dialog.patch puts the wordmark
+ * owner draws a wordmark (internal identity notes row I14). patches/0172-sadim-about-dialog.patch puts the wordmark
  * in #leftBox and gives "Extended Support Release" its string. Under it: the edition, the version, the update
  * status with its pill button, the links, the channel in words and the credits; the licence and privacy links and
  * the trademark line sit on the deck below.

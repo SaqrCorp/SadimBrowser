@@ -6,7 +6,7 @@
  * Sadim's frame: the few rules the tokens in chrome://global/skin/sadim/tokens.css cannot express. Imported last
  * by browser-shared.css (patches/0002-sadim-theme.patch). Surfaces are set apart by tone, not lines; a 1 px steel
  * blue line marks the focused address bar and nothing else at rest. Logical properties only, so the frame mirrors in
- * Arabic. No Saqr Tech colour (.agents/memory/no-saqr-colours.md).
+ * Arabic. No Saqr Tech colour (internal no-saqr-colours decision).
  */
 
 /* The horizontal and Arc-style sidebar tab layouts (tabs/tabs.css, registered by tabs/jar.mn). An @import
@@ -34,17 +34,17 @@
 }
 
 /*
- * Sadim's identity, direction A "Inset" (docs/design/IDENTITY.md). Every rule below has a row in IDENTITY.md
+ * Sadim's identity, direction A "Inset" (internal identity notes). Every rule below has a row in those notes
  * section 4 with the problem it fixes and the browser or guideline it follows; a rule with no row does not ship. Firefox's own look returns under a user theme, forced colours and high contrast.
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]) {
-    /* The header "Nebula" (owner, 2026-12-12; docs/design/REDESIGN.md, round 2): the tabs on the frame, the toolbar
+    /* The header "Nebula" (owner, 2026-12-12; internal redesign notes, round 2): the tabs on the frame, the toolbar
        one tone lighter on the deck, and the chosen tab in the deck's tone joined to it, so the tab and the toolbar
        read as one shape. It replaces row I1's one frame tone and row I3's outlined tab; repeated here, after the
        platform's browser.css */
     --toolbar-background-color: var(--sadim-deck);
-    /* Wasl's shapes (owner, 2026-12-12; docs/design/REDESIGN.md): toolbar buttons are pills, a tab 8 px, popups
+    /* Wasl's shapes (owner, 2026-12-12; internal redesign notes): toolbar buttons are pills, a tab 8 px, popups
        12 px and the page panel 12 px, so an inner radius is never larger than its container (row I4) */
     --toolbarbutton-border-radius: 999px;
     --tab-border-radius: 10px;
@@ -71,7 +71,7 @@
     --urlbar-background-border-radius: 999px;
     --urlbar-background-background-color: var(--sadim-frame);
     /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
-       the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (docs/design/IDENTITY.md section 6) */
+       the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
     --urlbar-background-outline-focused: none;
     /* Open, the field and its list are one panel inside the same line, not Firefox's panel border, 1.2:1 on the
        page (row I25) */
@@ -211,7 +211,7 @@
 #appMenu-quit-button2 { list-style-image: url("chrome://browser/skin/sadim/icons/power.svg"); }
 
 /*
- * Right to left, only icons that point a direction mirror (Saqr Icons' rule, .agents/memory/saqr-icons.md). Firefox
+ * Right to left, only icons that point a direction mirror (Saqr Icons' rule, internal saqr-icons decision). Firefox
  * mirrors reload and the menu button (toolbarbutton-icons.css); a circular arrow and three lines point nowhere
  * (row I8).
  */
@@ -243,7 +243,7 @@
 }
 
 /*
- * The context menus (docs/design/IDENTITY.md row I30). The surface, rows, separators, checks and the keyboard's
+ * The context menus (internal identity notes row I30). The surface, rows, separators, checks and the keyboard's
  * line are every menu's, in tokens.css; these rules are the browser window's own items. Firefox's order and
  * grouping stay: they already follow Chrome's and Edge's (open, save, copy, search, inspect), and nsContextMenu
  * shows and hides items and separators by their place in the markup.

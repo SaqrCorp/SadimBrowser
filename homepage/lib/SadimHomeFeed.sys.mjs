@@ -7,7 +7,7 @@
  * news list and the city search. Registered as the activity-stream feed "sadimhome" (patches/0120); the page
  * (SadimHome.mjs) talks to it with SADIM_HOME actions and gets SADIM_HOME_STATE back.
  *
- * Network rules (SadimBrowser-internal/docs/research/home-page.md, section 7): nothing is fetched for a block that is off; every request
+ * Network rules (internal home-page notes, section 7): nothing is fetched for a block that is off; every request
  * is anonymous (no cookies sent or kept, no referrer) and names Sadim in its User-Agent, as Wikimedia's terms ask;
  * the picture is fetched at most once a day and kept in the profile, so opening a new tab sends nothing. The weather
  * is one request to Nour's GET /api/v1/here, only while a new tab is visible, cached 30 minutes in the profile, and

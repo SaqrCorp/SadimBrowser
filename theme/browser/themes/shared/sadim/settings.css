@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Settings (about:preferences) in Sadim's own shapes (owner, 2026-12-12; docs/design/REDESIGN.md, round 3). Linked
+ * Settings (about:preferences) in Sadim's own shapes (owner, 2026-12-12; internal redesign notes, round 3). Linked
  * last by preferences.xhtml (patches/0185-sadim-settings-pages.patch), so it wins every tie with Firefox's sheets.
  *
  * The page is three tones, as Wasl's panels sit on their ground: the canvas (the section rail and the space around
@@ -95,7 +95,7 @@
 
   /*
    * Search at the top of every section: a 44 px pill on the card tone with the control line (3.77:1 on white,
-   * docs/design/IDENTITY.md row I26), the steel focus line inside it. It stays at the top while the page scrolls,
+   * internal identity notes row I26), the steel focus line inside it. It stays at the top while the page scrolls,
    * on the canvas.
    */
   :root#preferences-root:not([lwtheme]) #search-container {

@@ -11,7 +11,7 @@
  * outlive the window and a restart, multiselect with Ctrl and Shift, and a
  * split view that is one item in the tab strip and moves into, out of and with
  * a group as one. What it lacks, and this file adds
- * (docs/research/tab-groups.md, "What Sadim does"):
+ * (internal tab-groups notes, "What Sadim does"):
  *
  * - keys, Alt+Shift and a letter (SadimTabsModel.sys.mjs, GROUP_KEYS): G a new
  *   group from the selected tabs, C a new tab in the group, W close the group

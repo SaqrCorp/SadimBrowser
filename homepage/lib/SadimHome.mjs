@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Sadim's home page on Firefox's new tab (docs/research/newtab.md; docs/design/REDESIGN.md, Round 3): four blocks at
+ * Sadim's home page on Firefox's new tab (internal newtab notes; internal redesign notes, Round 3): four blocks at
  * the top in two columns of two, the greeting over the time, date and weather at the inline end, SShield's state over
  * what it did on your sites today at the inline start (the columns mirror in Arabic, as every Sadim layout does); under
  * them Firefox's search box with the Sadim mark, two quiet switches (shortcuts and news), the cards (prayer times and

@@ -1,6 +1,6 @@
 name: Deploy SShield crawler
 
-# Deploys the crawler Worker (shield/crawler-worker, docs/SHIELD-DETECTION.md
+# Deploys the crawler Worker (shield/crawler-worker, SShield-Extended's docs/DETECTION.md
 # section 10.4) to sadim-shield-crawler.sqr.workers.dev on Cloudflare Workers'
 # free plan: it creates the D1 database if it is missing, applies the
 # migrations, deploys, and sets the Worker's secrets from this repository's

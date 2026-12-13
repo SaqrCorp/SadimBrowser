@@ -16,7 +16,7 @@
 # The updater accepts only RSA PKCS#1 signatures over SHA-384 (signature
 # algorithm 2, modules/libmar/verify/mar_verify.c), so the keys are 4096-bit
 # RSA. The certificate is only a container for the public key: the updater
-# ignores its dates (SadimBrowser-internal/docs/research/firefox-engineering.md section 3.2). The
+# ignores its dates (internal firefox-engineering notes section 3.2). The
 # serial number, validity and subject length are fixed so that every
 # certificate this script makes has the same size, which lets
 # tests/update/replace_certs.py swap a test certificate into a built updater.

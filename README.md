@@ -53,9 +53,26 @@ scripts/apply.sh engine linux-x86_64    # or windows-x86_64 (cross-compiled from
 cd engine && ./mach configure && ./mach build && ./mach package-multi-locale --locales en-US ar
 ```
 
-What each step does: [docs/ENGINEERING.md](docs/ENGINEERING.md). How it fits together:
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How releases and updates reach users:
-[docs/RELEASE_ENGINEERING.md](docs/RELEASE_ENGINEERING.md).
+What each step does, and how to add a preference, a patch, a string or an icon:
+[docs/ENGINEERING.md](docs/ENGINEERING.md). How a release ships: [docs/RELEASING.md](docs/RELEASING.md) and
+[docs/RELEASING-UPDATES.md](docs/RELEASING-UPDATES.md). The website and its Worker:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Test
+
+Most checks need no browser build. CI runs them on every pull request that touches their folder:
+
+```sh
+python3 -m unittest discover -s tests/security        # static security checks (also tests/identity, tests/rebase)
+scripts/check-patches.py                               # every patch has a reason in patches/README.md
+(cd extensions/wasl && node --test tests/*.test.mjs)   # the Wasl panel
+node --test homepage/tests/*.test.mjs                  # the new tab
+node --test tests/shield/*.test.mjs                    # SShield (and cargo test in components/sadimshield/rust/core)
+node site/build.mjs && node --test site/tests/*.test.mjs   # the website
+```
+
+The full list, by workflow, is in [docs/ENGINEERING.md](docs/ENGINEERING.md#tests). Checks that drive a built
+browser (`tests/shield/smoke.py`, `tests/performance/`, `tests/bench/`) run by hand.
 
 ## Repository layout
 

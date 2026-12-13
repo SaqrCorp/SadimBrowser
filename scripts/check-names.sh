@@ -4,8 +4,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #
 # Fail if Sadim's branding, packaging or own strings name Mozilla or Firefox
-# where a user would read it as Sadim's name (Mozilla's trademark policy;
-# AGENTS.md section 5). Comments and the MPL header are skipped. The allowed
+# where a user would read it as Sadim's name (Mozilla's trademark policy).
+# Comments and the MPL header are skipped. The allowed
 # lines are trademarkInfo, the "not officially associated with Mozilla"
 # statement, which must exist in every locale, and the phrases in ALLOWED below,
 # each with its reason.

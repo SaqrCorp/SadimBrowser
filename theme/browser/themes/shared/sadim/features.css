@@ -142,7 +142,7 @@
 }
 
 /* Split view: the splitter's hover colour changes at once, in every theme and motion setting. Firefox fades it over
-   0.5 s (content-area.css, under browser.nova.enabled); hover colours are instant or 100 ms (docs/design/SYSTEM.md,
+   0.5 s (content-area.css, under browser.nova.enabled); hover colours are instant or 100 ms (internal design-system notes,
    Motion). */
 #tabbrowser-tabpanels[splitview] .split-view-splitter {
   transition: none;

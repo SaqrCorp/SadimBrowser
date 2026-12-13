@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * The new tab's two protection blocks (docs/research/newtab.md, docs/design/REDESIGN.md, Round 3): "SShield", its
+ * The new tab's two protection blocks (internal newtab notes, internal redesign notes, Round 3): "SShield", its
  * state at a glance with the one thing to do about it, and "Your sites", what SShield stopped on the sites opened
  * today and the sites where it is off, each with a way to turn it back on. Not a vanity counter: every line is a
  * state the person can act on or a fact about a site they chose to open.
@@ -18,7 +18,7 @@
  *   there (STATE_REPLACED_TRACKING_CONTENT counts as TRACKERS_ID), so adding it would count them twice.
  *
  * No time-saved or data-saved figure: the bytes a stopped request would have cost are never known, and an estimate
- * per request is a guess shown as a fact (docs/design/protection.md). No browser API here, so Node tests it.
+ * per request is a guess shown as a fact (internal protection design notes). No browser API here, so Node tests it.
  */
 
 /** SShield's categories (components/sadimshield/SadimShieldRules.sys.mjs CATEGORIES), and "other" for the rest. */

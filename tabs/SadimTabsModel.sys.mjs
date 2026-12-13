@@ -10,7 +10,7 @@
  * icon and its own cookies) that the user made a space, listed in order in
  * sadim.spaces.ids. The main space is every tab outside those containers; it
  * has no container and is always first. Why this model and not Zen's
- * workspaces or Firefox profiles: SadimBrowser-internal/docs/research/tab-layouts.md, section 5.
+ * workspaces or Firefox profiles: internal tab-layouts notes, section 5.
  *
  * Which space a tab is in:
  * 1. the space whose container the tab is in: every tab opened in a space
@@ -265,7 +265,7 @@ export function atRevealEdge(clientX, width, { rtl, positionEnd, edge = 4 }) {
  * Tab groups and split view (SadimTabGroups.sys.mjs). Firefox's own groups,
  * editor, saved groups and split view do the work; these are the rules for
  * what Sadim adds: the keys, "Group tabs from this site" and the split key.
- * Why each: docs/research/tab-groups.md, "What Sadim does".
+ * Why each: internal tab-groups notes, "What Sadim does".
  * ------------------------------------------------------------------------ */
 
 /** The modifiers of every tab group key: Alt+Shift, as Brave's group keys. */

@@ -17,7 +17,7 @@ ac_add_options --enable-bootstrap
 # between runs (docs/ENGINEERING.md, "Build minutes and sccache"). Mozilla keeps
 # sccache away from builds that use profile data; sccache hashes the profile
 # into the key, so a Linux PGO build gets no wrong hit, only misses in the
-# profile-use pass (SadimBrowser-internal/docs/research/firefox-engineering.md sections 1.5 and 7.6).
+# profile-use pass (internal firefox-engineering notes sections 1.5 and 7.6).
 if [ -n "$SADIM_SCCACHE" ]; then
   ac_add_options --with-ccache=sccache
 fi
@@ -33,7 +33,7 @@ ac_add_options --disable-geckodriver
 # option, Firefox's profile lock resolves the computer's name through the
 # system resolver at every start (toolkit/profile/nsProfileLock.cpp), which
 # a Private window with Tor would send outside Tor; the leak test found two
-# such queries (docs/research/tor-window.md section 8). Tor Browser builds
+# such queries (internal tor-window notes section 8). Tor Browser builds
 # with the same option. It also hides "Share" on macOS and Windows and keeps
 # the Linux file picker to local files.
 ac_add_options --enable-proxy-bypass-protection
@@ -75,7 +75,7 @@ fi
 # SADIM_SAFEBROWSING_KEYFILE; Firefox puts the key into the Safe Browsing
 # addresses, and scripts/apply.sh turns the checks on. Test builds have no
 # key and keep Safe Browsing off (settings/prefs.js). release.yml refuses to
-# build when this option is missing (docs/AUDIT-2026-12.md S4).
+# build when this option is missing (internal audit notes S4).
 if [ -n "$SADIM_SAFEBROWSING_KEYFILE" ]; then
   ac_add_options --with-google-safebrowsing-api-keyfile="$SADIM_SAFEBROWSING_KEYFILE"
 fi
@@ -86,13 +86,13 @@ fi
 # Crash reports go to Sadim's Worker only, and only when the user ticks
 # "send" (owner, 2026-12-11): patches/0035 to 0037 start the choice unticked,
 # drop the crash ping to Mozilla and send a summary without the memory dump
-# (SadimBrowser-internal/docs/research/release-engineering/crash-reports.md). The client posts to
+# (internal crash-reports notes). The client posts to
 # <url>/submit, so reports reach /crash/submit on the Worker.
 ac_add_options --enable-crashreporter
 ac_add_options --with-crashreporter-url=https://sadimbrowser.sqr.workers.dev/crash
 
 # Updates: Firefox's updater, from Sadim's GitHub Releases, trusting only
-# Sadim's keys (docs/RELEASING-UPDATES.md; SadimBrowser-internal/docs/research/firefox-engineering.md
+# Sadim's keys (docs/RELEASING-UPDATES.md; internal firefox-engineering notes
 # 7.2, 7.3). The channel is test (pull request and hand builds, whose update
 # file is always empty) unless the build sets SADIM_UPDATE_CHANNEL to dev,
 # beta or release, as release.yml does. patches/0030 points the update URL at

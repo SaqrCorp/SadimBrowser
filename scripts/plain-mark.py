@@ -5,7 +5,7 @@
 """Point Firefox's in-app uses of the app icon at the Sadim mark's SVG.
 
 Inside the browser the Sadim mark is the gradient mark alone, never on a tile
-(owner, 2026-12-12; docs/design/REDESIGN.md, round 2). Firefox draws its logo
+(owner, 2026-12-12; internal redesign notes, round 2). Firefox draws its logo
 from chrome://branding/content/icon16.png to icon128.png (the app icon, which
 the operating system also uses) and about-logo.png in the address bar, Settings,
 dialogs, about: pages and their tab icons. This script rewrites those addresses

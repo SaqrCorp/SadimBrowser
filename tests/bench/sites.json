@@ -1,5 +1,5 @@
 {
-  "about": "Fixed 50-site list for the SShield benchmark (SadimBrowser-internal/docs/research/protection-benchmark.md). 25 international and 25 Arabic sites: news, reference, shopping, sport, recipes, technology and video, picked for heavy third-party loads and for reach. Pages are fixed URLs, not search results. Sites that refused a datacenter address in an earlier run are marked datacenter_risk; keep them in the list and report a challenge page as a failed load, never drop a site silently. Checked 2026-12-11.",
+  "about": "Fixed 50-site list for the SShield benchmark (internal protection-benchmark notes). 25 international and 25 Arabic sites: news, reference, shopping, sport, recipes, technology and video, picked for heavy third-party loads and for reach. Pages are fixed URLs, not search results. Sites that refused a datacenter address in an earlier run are marked datacenter_risk; keep them in the list and report a challenge page as a failed load, never drop a site silently. Checked 2026-12-11.",
   "version": 1,
   "international": [
     {"id": "en-wikipedia", "url": "https://en.wikipedia.org/wiki/Nebula", "kind": "reference"},

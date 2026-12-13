@@ -5,7 +5,7 @@
 /*
  * Sadim's home page (SadimHome.mjs), loaded by the new tab after Firefox's activity-stream.css (patches/0121) from
  * chrome://newtab/content/sadim/. The design follows Wasl's (SaqrCorp/Wasl docs/UI_PRINCIPLES.md, owner 2026-12-12;
- * docs/design/REDESIGN.md): one type scale, a 4 px grid, surfaces set apart by tone and never by a line or a shadow,
+ * internal redesign notes): one type scale, a 4 px grid, surfaces set apart by tone and never by a line or a shadow,
  * controls as pills, cards on the 24 px radius, no glow or gradient, logical properties only, so Arabic mirrors the
  * layout and the order of the shortcuts and nothing else: no icon or picture is flipped. Every size and space below
  * comes from the tokens here.
@@ -45,7 +45,7 @@
   --sadim-card-icon: 24px;
   --sadim-icon: 20px;
   --sadim-control: 32px;
-  /* The search box at 1440 px: 584 px, inside the owner's 560 to 600 (docs/design/IDENTITY.md, New tab) */
+  /* The search box at 1440 px: 584 px, inside the owner's 560 to 600 (internal identity notes, New tab) */
   --sadim-search: 584px;
   /* The four blocks at the top: each column 352 px, the two inside the page's 1120 px */
   --sadim-column: 400px;
@@ -54,7 +54,7 @@
   --sadim-ink: light-dark(#14151b, #f4f3f8);
   --sadim-on-ink: light-dark(#ffffff, #14151b);
   /* The soft shade behind the mark and the greeting only, a neutral near-black at 0.62 at its core: white on it is
-     5.6:1 even on a white picture (SadimHomeRules.mjs SHADE; docs/design/IDENTITY.md row I22) */
+     5.6:1 even on a white picture (SadimHomeRules.mjs SHADE; internal identity notes row I22) */
   --sadim-shade: rgb(10 11 14 / 0.62);
   /* The tone of a card and a chip on the plain page: one step off the page, no line (Wasl's tonal surfaces) */
   --sadim-tone: light-dark(#f1f1f5, #222328);
@@ -126,7 +126,7 @@
 /*
  * On a picture the mark and the greeting each sit on a pill of the shade (white on it is 5.6:1 even on a white
  * picture), the same calm shape as every other control there. No blurred ellipse: Wasl has no glow
- * (owner, 2026-12-12; docs/design/REDESIGN.md).
+ * (owner, 2026-12-12; internal redesign notes).
  */
 body.sadim-image #root .logo-and-wordmark {
   box-sizing: border-box;
@@ -268,7 +268,7 @@ body.sadim-image #root .logo-and-wordmark .logo {
 
 /*
  * The hero: the mark, the greeting, the search box and two quiet switches, centred in the window's upper half. The
- * search box is --sadim-search wide; Chrome's is 744 px and Sadim's was 852 px at 1440 (docs/design/IDENTITY.md).
+ * search box is --sadim-search wide; Chrome's is 744 px and Sadim's was 852 px at 1440 (internal identity notes).
  */
 body.activity-stream #root main.content > .search-wrapper,
 body.activity-stream #root main.content .search-wrapper .search-inner-wrapper {
@@ -473,7 +473,7 @@ img.sadim-engine-icon {
 }
 
 /*
- * The four blocks at the top (owner, 2026-12-12; docs/design/REDESIGN.md, Round 3): two columns of two, each pair in
+ * The four blocks at the top (owner, 2026-12-12; internal redesign notes, Round 3): two columns of two, each pair in
  * one grid row so the blocks beside each other share their top and bottom edges. The greeting and the day (time, date
  * and weather) take the inline end column, SShield and your sites the inline start one, so in English the greeting is
  * at the top right and in Arabic at the top left, as every Sadim layout mirrors. Each block is a card on Wasl's

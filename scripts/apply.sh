@@ -45,7 +45,7 @@ for dir in "$repo"/components/tor/locales/*/; do
   echo "  sadimTor.ftl ($locale)"
 done
 
-# --- VPN handler (SadimBrowser-internal/docs/research/vpn-handler.md) ------------------------------
+# --- VPN handler (internal vpn-handler notes) ------------------------------
 # Sadim's VPN component, new in Firefox's tree as browser/components/sadimvpn
 # and added to the build by patches/0070. It runs before the branding step, so
 # scripts/check-prefs.py finds the sadim.vpn.* names it reads. The WireGuard
@@ -140,7 +140,7 @@ cp -R "$src/browser/branding/unofficial" "$branding"
 cp -R "$repo/branding/sadim/." "$branding/"
 cp "$repo/settings/prefs.js" "$branding/pref/firefox-branding.js"
 
-# --- Windows installer window (patches/0026, docs/design/REDESIGN.md round 3) --
+# --- Windows installer window (patches/0026, internal redesign notes round 3) --
 # Sadim's one-window installer and uninstaller: the NSIS side, the page, its
 # icons, fonts and mark, into nsis/sadim/ (Makefile.in and moz.build list
 # them), and Sadim's icon for setup.exe and helper.exe over Firefox's.
@@ -154,7 +154,7 @@ cp "$repo/branding/sadim/setup.ico" "$src/toolkit/mozapps/installer/windows/nsis
 
 echo "First run: settings/firstrun.json"
 # The first-run screens (about:welcome) as one preference string, appended to
-# the branding prefs. JSON that does not parse fails here. Round 3 (docs/design/REDESIGN.md): each
+# the branding prefs. JSON that does not parse fails here. Round 3 (internal redesign notes): each
 # "sadim-art:<name>.svg" address becomes the SVG in settings/firstrun-art/ as a data: address, which
 # about:welcome's img-src allows, so the art needs no jar manifest line; a name with no file fails here.
 python3 - "$repo/settings/firstrun.json" "$repo/settings/firstrun-art" >> "$branding/pref/firefox-branding.js" <<'EOF'
@@ -287,7 +287,7 @@ for dir in "$repo"/features/locales/*/; do
   echo "  features.ftl ($locale)"
 done
 
-# --- Arc import (arcimport/, SadimBrowser-internal/docs/research/arc-import.md) ---------------------
+# --- Arc import (arcimport/, internal arc-import notes) ---------------------
 # The Arc migrator, new in Firefox's tree as browser/components/migration/sadim
 # and added to the build by patches/0140. Its Fluent file is read by the
 # import wizard (patches/0142); Arabic needs scripts/fetch-l10n.sh first. A
@@ -315,7 +315,7 @@ done
 echo "Default bookmarks: none"
 # Firefox puts a "Mozilla Firefox" folder of Mozilla links in every new
 # profile, with no pref to skip it; Sadim's file has the same heading and no
-# bookmarks (docs/design/REDESIGN.md, round 2).
+# bookmarks (internal redesign notes, round 2).
 target="$src/browser/base/content/default-bookmarks.html"
 [ -f "$target" ] || { echo "error: Firefox no longer has browser/base/content/default-bookmarks.html" >&2; exit 1; }
 cp "$repo/settings/default-bookmarks.html" "$target"
@@ -323,7 +323,7 @@ cp "$repo/settings/default-bookmarks.html" "$target"
 echo "Firefox art: the Sadim mark"
 # Firefox's logo in a window (Settings, Home), Lockwise's logo (about:protections'
 # passwords card) and the fox on an empty about:logins. The gradient mark takes
-# their place (docs/design/REDESIGN.md, round 2).
+# their place (internal redesign notes, round 2).
 # The sidebar's empty History (and Firefox View's) draws the fox in Firefox's
 # orange and blue, and the sidebar's pin promo has a fox of its own (foxy.svg).
 for f in browser/themes/shared/icons/window-firefox.svg browser/base/content/logos/lockwise.svg \
@@ -338,7 +338,7 @@ done
 echo "Illustrations: the Sadim mark for Mozilla's mascot"
 # Firefox shows its fox mascot (Kit, a Mozilla mark) in Settings' default
 # browser card and the PDF viewer's promo. The gradient mark takes its place,
-# with lifted stops on a dark page and no tile (docs/design/REDESIGN.md, round 2).
+# with lifted stops on a dark page and no tile (internal redesign notes, round 2).
 for f in kit-happy kit-concerned kit-in-circle; do
   target="$src/toolkit/themes/shared/illustrations/$f.svg"
   [ -f "$target" ] || { echo "error: Firefox no longer has illustrations/$f.svg" >&2; exit 1; }
@@ -436,7 +436,7 @@ done
 # The Wasl panel's Arabic face is the copy in browser/fonts below (patches/0136), found with local().
 
 echo "Home page: homepage/"
-# The new tab's blocks (SadimBrowser-internal/docs/research/home-page.md). The files go to
+# The new tab's blocks (internal home-page notes). The files go to
 # newtab/sadim/, which patches/0120 packages as data/sadim/: the page loads them
 # from chrome://newtab/content/sadim/ (module scripts need chrome://), the
 # parent from resource://newtab/data/sadim/. The strings join the new tab's
@@ -512,7 +512,7 @@ for f in release_primary.der release_secondary.der; do
 done
 
 echo "Sponsored shortcut: sponsored/"
-# Sadim's sponsored shortcut (docs/MONETIZATION.md). Its modules join the new
+# Sadim's sponsored shortcut (internal monetization notes). Its modules join the new
 # tab's lib/ (resource://newtab/lib/), where patches/0110 to 0112 load them,
 # and its strings join the new tab's newtab.ftl in each built-in locale. A
 # file or string id Firefox already has fails here.

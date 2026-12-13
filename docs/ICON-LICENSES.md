@@ -57,7 +57,7 @@ direction (back, forward).
    files together. Never edit them by hand (the Wasl mark is hand-kept there: `wasl.svg`, the mark in Sadim's steel and violet, and
    `wasl-16.svg`, a copy of the theme's one-colour 16 px mark).
 
-Since 2026-12-11 (`docs/design/IDENTITY.md` row I13) `ICONS` covers every icon the toolbar, the main menu, the
+Since 2026-12-11 (internal identity notes row I13) `ICONS` covers every icon the toolbar, the main menu, the
 sidebar, the address bar's identity block, the downloads and extensions panels and Firefox's pages draw from
 Firefox's skin: 114 Saqr Icons over 133 Firefox files. The size comes from the Firefox file's name (`-12`, `-16`,
 `-20`, `-24`, else 16 px). Two lists change how an icon is painted: `FILLED` (the bookmarked star, filled as Firefox
@@ -109,7 +109,7 @@ paragraph together.
 
 `newtab/tippytop/` and `search/nour.svg` are not interface icons: they are sites' own marks, shown where Firefox shows
 a site's icon (a new tab shortcut, the search engine). They are bundled so that no default tile is a letter, a host
-name or a screenshot, and so Firefox never loads a site in a hidden tab to picture it (`SadimBrowser-internal/docs/research/content-and-ranking.md`
+name or a screenshot, and so Firefox never loads a site in a hidden tab to picture it (internal content-and-ranking notes
 section 3).
 
 | File | Site | Taken from (2026-12-10) | Owner |

@@ -89,7 +89,7 @@ class Surfaces(unittest.TestCase):
 
 
 class Identity(unittest.TestCase):
-    """The gradient mark beside the wordmark as text (docs/design/IDENTITY.md row I14); no wordmark image."""
+    """The gradient mark beside the wordmark as text (internal identity notes row I14); no wordmark image."""
 
     def test_mark_and_wordmark(self):
         css = CSS.read_text(encoding="utf-8")

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The panel's rules (README "Rules the code keeps"; docs/ARCHITECTURE.md sections 2, 4 and 5): a web page can never
+// The panel's rules (README "Rules the code keeps"; internal architecture notes sections 2, 4 and 5): a web page can never
 // call the add-on, a page is read only when the user asks, browse mode's tools go to Wasl only while the user has
 // it on and anything that changes a page waits for Run, the token and the sign-in's secrets stay in the background,
 // and every string exists in English and Arabic. Run: node --test extensions/wasl/tests/

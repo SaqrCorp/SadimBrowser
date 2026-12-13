@@ -7,10 +7,10 @@
  * and no logical properties, so the two themes are written out under .t-light and .t-dark (the class comes from
  * Windows' app theme, read by sadim-window.nsh) and right to left under .rtl.
  *
- * The colours are Sadim's (theme/toolkit/themes/shared/sadim/tokens.css; docs/design/IDENTITY.md section 6): the
+ * The colours are Sadim's (theme/toolkit/themes/shared/sadim/tokens.css; internal identity notes section 6): the
  * Nebula tones, frame for the top band and deck for the body, raised white or lifted rows, steel primary buttons
  * as everywhere in Sadim (--sadim-primary in tokens.css; owner, 2026-12-13), violet for chosen controls, red only
- * for deleting data, the steel focus ring. Contrast for every pair is in docs/design/REDESIGN.md, round 3. Motion is 200 ms on the standard
+ * for deleting data, the steel focus ring. Contrast for every pair is in internal redesign notes, round 3. Motion is 200 ms on the standard
  * curve and nothing moves when Windows' animations are off (.rm).
  */
 

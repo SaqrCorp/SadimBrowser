@@ -224,7 +224,6 @@ test("no em or en dashes in what SShield adds", () => {
   walk("tests/shield");
   for (const extra of [
     "docs/SHIELD.md",
-    "docs/SHIELD-DETECTION.md",
     "patches/0160-sadim-shield.patch",
     "patches/0163-sadim-dangerous-page.patch",
     "scripts/check-protection.mjs",

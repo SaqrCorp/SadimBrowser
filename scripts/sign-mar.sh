@@ -5,7 +5,7 @@
 #
 # Sign a complete MAR with Sadim's key, and verify MAR signatures against the
 # certificates the updater is built with (docs/RELEASING-UPDATES.md;
-# SadimBrowser-internal/docs/research/firefox-engineering.md sections 3.2 and 7.2).
+# internal firefox-engineering notes sections 3.2 and 7.2).
 #
 # Usage:
 #   scripts/sign-mar.sh sign <unsigned.mar> <signed.mar>

@@ -4,7 +4,7 @@
 
 # The page shown after the browser closes unexpectedly twice in a row (about:sessionrestore), and after a
 # refresh (about:welcomeback), in Sadim's words: what happened, what is kept, what to press
-# (SadimBrowser-internal/docs/research/behaviour.md section 10). The restore logic is Firefox's, unchanged.
+# (internal behaviour notes section 10). The restore logic is Firefox's, unchanged.
 
 restore-page-tab-title = Restore tabs
 restore-page-error-title = { -brand-short-name } closed unexpectedly.

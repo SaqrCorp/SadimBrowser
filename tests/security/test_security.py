@@ -179,7 +179,7 @@ class AssistantBoundary(unittest.TestCase):
 
     def test_sadim_code_opens_no_page_to_chrome_path(self):
         # The same rule for the files apply.sh copies in whole, which no patch
-        # shows (docs/AUDIT-2026-12.md S9). Comments may name a pattern.
+        # shows (internal audit notes S9). Comments may name a pattern.
         seen = set()
         for folder in self.CODE:
             for path in sorted((REPO / folder).rglob("*")):
@@ -274,7 +274,7 @@ class BuildInputs(unittest.TestCase):
         self.assertIn("sha256sum --check", rustup)
 
     def test_no_dns_lookup_before_the_proxy_loads(self):
-        # The profile lock resolves the computer's name unless this option is set (docs/research/tor-window.md 8).
+        # The profile lock resolves the computer's name unless this option is set (internal tor-window notes 8).
         common = (REPO / "mozconfigs/common").read_text(encoding="utf-8")
         self.assertRegex(common, r"(?m)^ac_add_options --enable-proxy-bypass-protection$")
 
@@ -483,7 +483,7 @@ class Workflows(unittest.TestCase):
 
     def test_builds_wait_for_the_build_label(self):
         # Builds were $67.89 of the repository's $68.77 on Blacksmith in the 30 days to 2026-12-11, nearly all from
-        # pull request pushes (docs/ARCHITECTURE.md section 11): a pull request builds only while labelled "build",
+        # pull request pushes (internal architecture notes section 11): a pull request builds only while labelled "build",
         # and a pull request from a fork never builds (the repository is public since 2026-12-11).
         for name in ("build-linux.yml", "build-windows.yml"):
             text = (REPO / ".github/workflows" / name).read_text(encoding="utf-8")
@@ -622,7 +622,7 @@ class GpgStatus(unittest.TestCase):
 
 
 class ReleaseChain(unittest.TestCase):
-    """R5, R6: what reaches a signed release (docs/AUDIT-2026-12.md S1, S2, S4)."""
+    """R5, R6: what reaches a signed release (internal audit notes S1, S2, S4)."""
 
     def wf(self, name):
         return (REPO / ".github/workflows" / name).read_text(encoding="utf-8")
@@ -641,7 +641,7 @@ class ReleaseChain(unittest.TestCase):
         self.assertNotIn("||", cond)
         self.assertIn("vars.SADIM_RELEASE_ENV_PROTECTED == 'true'", cond.split(" && "))
         self.assertIn("environment: release", sign)
-        self.assertIn("docs/AUDIT-2026-12.md S1", sign)
+        self.assertIn("internal audit notes S1", sign)
 
     def test_release_builds_use_no_cache(self):
         # S2: a build for release.yml (dev, beta or release; the only builds

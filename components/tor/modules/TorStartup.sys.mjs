@@ -13,7 +13,7 @@
 // process only: tor itself, the Tor indicator before the address bar and its
 // panel (the site's circuit, New circuit for this site, New identity), and
 // holding page loads until tor is ready. A site's onion address opens only
-// when the user presses ".onion available" (docs/research/tor-window.md 7).
+// when the user presses ".onion available" (internal tor-window notes 7).
 
 import { TorWindow } from "resource:///modules/sadimtor/TorWindow.sys.mjs";
 import { onionLocation, isOnionHost } from "resource:///modules/sadimtor/TorConfig.sys.mjs";

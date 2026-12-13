@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Sadim's DevTools theme (docs/design/REDESIGN.md, round 3; research in docs/research/devtools.md). patches/0192
+ * Sadim's DevTools theme (internal redesign notes, round 3; research in internal devtools notes). patches/0192
  * imports it at the top of DevTools' variables.css, which every DevTools document loads (the toolbox, each panel,
  * the tooltips). Firefox's light and dark DevTools themes stay the two choices; this file gives both Sadim's
  * surfaces, violet for what is chosen, steel for focus, and a type size one step larger. DevTools' own forced

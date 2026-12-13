@@ -1,5 +1,5 @@
 
-## Sadim: the sponsored shortcut (sponsored/, docs/MONETIZATION.md).
+## Sadim: the sponsored shortcut (sponsored/, internal monetization notes).
 ## scripts/apply.sh appends this file to browser/newtab/newtab.ftl.
 
 sadim-sponsored-menu-why = لماذا أرى هذا الإعلان؟

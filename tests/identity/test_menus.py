@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""Static checks for Sadim's menus (docs/design/IDENTITY.md row I30).
+"""Static checks for Sadim's menus (internal identity notes row I30).
 
 The page, link, image, text field, selection, tab and toolbar context menus take
 the menu rules in theme/toolkit/themes/shared/sadim/tokens.css (every menu) and
@@ -52,7 +52,7 @@ def menu_block():
 
 def menus_in_browser_css():
     css = BROWSER.read_text(encoding="utf-8")
-    return css[css.index("The context menus (docs/design/IDENTITY.md row I30)") :]
+    return css[css.index("The context menus (internal identity notes row I30)") :]
 
 
 def grounds():

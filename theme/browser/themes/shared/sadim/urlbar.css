@@ -3,8 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The Sadim field: the address bar's own shapes (round 3, docs/design/REDESIGN.md; research in
- * docs/research/urlbar.md). Imported by browser.css, so it applies from the first paint; registered by
+ * The Sadim field: the address bar's own shapes (round 3, internal redesign notes; research in
+ * internal urlbar notes). Imported by browser.css, so it applies from the first paint; registered by
  * patches/0094-sadim-feature-styles.patch. The SShield button and the line under the list are built by
  * features/SadimUrlbar.sys.mjs.
  *
@@ -43,7 +43,7 @@
 }
 
 /* The field: open in place, without Firefox's 150 ms scale from 98% (people read it as the bar jumping;
-   docs/research/urlbar.md, "Mistakes to avoid"). */
+   internal urlbar notes, "Mistakes to avoid"). */
 #urlbar[breakout-extend] > .urlbar-background {
   animation: none !important;
 }

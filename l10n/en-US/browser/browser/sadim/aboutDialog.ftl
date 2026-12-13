@@ -7,7 +7,7 @@
 # changed in l10n/<locale>/browser/browser/aboutDialog.ftl.
 
 # The wordmark beside the mark, set as text in Sadim's faces until the owner
-# draws a wordmark (docs/design/IDENTITY.md row I14).
+# draws a wordmark (internal identity notes row I14).
 sadim-about-wordmark = { -brand-short-name }
 
 # Shown under the wordmark: Sadim is built on Firefox's Extended Support

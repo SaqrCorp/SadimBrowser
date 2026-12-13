@@ -1,7 +1,7 @@
 # Sadim: every connection a fresh profile makes
 
 Every address Sadim contacts without the user asking, what it is for, the preference or patch that controls it, and
-Sadim's decision. This file is the "nothing hidden" half of SShield (`docs/design/protection.md`, Trust).
+Sadim's decision. This file is the "nothing hidden" half of SShield (internal protection design notes, Trust).
 
 Status: **measured on 2026-12-11** on two Linux builds from draft releases, before any of the decisions below.
 Decisions are proposals, `[CONFIRM]` with the owner. Update this file in the same pull request as any change to
@@ -18,7 +18,7 @@ Decisions are proposals, `[CONFIRM]` with the owner. Update this file in the sam
 - Not covered: what happens after 60 seconds (hourly and daily timers: add-on updates, Remote Settings polls every
   24 hours, search engine updates), the first visit to a web page, Windows (which adds its own update and crash
   paths), and a profile with uBlock Origin (its first list check runs 37 seconds after start, then hourly;
-  `docs/RESEARCH.md` section 15.6). Rerun with a 10 minute window before M2.
+  internal research notes section 15.6). Rerun with a 10 minute window before M2.
 
 ## What a fresh profile contacts
 
@@ -33,11 +33,11 @@ Decisions are proposals, `[CONFIRM]` with the owner. Update this file in the sam
 | `ciscobinary.openh264.org` | 1 | Downloads OpenH264 (Cisco pays its patent licence only for this download) | `media.gmp-gmpopenh264.enabled` | Keep, same reason |
 | `update.googleapis.com`, `www.google.com/dl` (and `edgedl.me.gvt1.com` in the #21 build) | 1 to 2 | Downloads Widevine from Google | `media.gmp-widevinecdm.enabled`, `media.eme.enabled` | Keep `[CONFIRM]`. Alternative: download only when a site first asks for DRM, as Firefox does on first use in some builds (UNVERIFIED in ESR 153) |
 | `aus5.mozilla.org` (SystemAddons) and `archive.mozilla.org` | 2 | Mozilla's system add-on updates; downloaded `ipp-activator.xpi`, Mozilla's IP Protection (VPN) activator | `extensions.systemAddon.update.enabled` | Off. `settings/locked-prefs.js` on `iiGreenFOXYT/security-audit` (#15) locks it false; `main` does not yet, so today's builds fetch Mozilla's VPN promotion code |
-| `services.addons.mozilla.org` | 1 | Metadata for Firefox's four built-in themes | `extensions.getAddons.cache.enabled` | Off `[CONFIRM]`: Sadim's themes are its own. Not done yet: the build of 63866be still asks at start (`addons.repository` error for `guid=default-theme...` in the console, `docs/AUDIT-2026-12.md` S12), and the pref is still true |
+| `services.addons.mozilla.org` | 1 | Metadata for Firefox's four built-in themes | `extensions.getAddons.cache.enabled` | Off `[CONFIRM]`: Sadim's themes are its own. Not done yet: the build of 63866be still asks at start (`addons.repository` error for `guid=default-theme...` in the console, internal audit notes S12), and the pref is still true |
 | `push.services.mozilla.com` | 1 | WebSocket for site notifications (Web Push) | `dom.push.serverURL`, `dom.push.enabled` | Keep: sites that the user allowed to send notifications need it. It carries a random ID, not the profile |
 | `wasl.sqr.workers.dev` | 1 (round 1's chatbot sidebar) | The Wasl add-on's gateway, from its background only: chat, the sign-in's token exchange and sign-out; the "Continue with Wasl" page opens in a tab only when the user presses it. Firefox's chatbot sidebar, which loaded Wasl's web app at start, is off since round 2 (2026-12-12) | `extensions/wasl/extension/lib/address.js` (`DEFAULT_SERVER`) | Nothing at start: the add-on calls Wasl only when the user signs in or sends a message. Measure again with a round 2 build `[CONFIRM]` |
-| A partner DNS over HTTPS resolver (Remote Settings `doh-config`) | 0 here; conditional | Mozilla's DNS over HTTPS rollout, on by region (the United States, Canada, Ukraine and Russia on 2026-12-11), through `doh-rollout.mode` even with `network.trr.mode` 0 | `doh-rollout.enabled` | Off since `docs/AUDIT-2026-12.md` (S7): DNS over HTTPS starts only from Settings |
-| `www.googleapis.com/geolocation/v1/geolocate` | 0 here; on a site's location request | Firefox's network location lookup: posts the nearby Wi-Fi networks. Sadim has no Google location key | `geo.provider.network.url` | Off since `docs/AUDIT-2026-12.md` (S8). The weather asks Nour by IP or a picked city |
+| A partner DNS over HTTPS resolver (Remote Settings `doh-config`) | 0 here; conditional | Mozilla's DNS over HTTPS rollout, on by region (the United States, Canada, Ukraine and Russia on 2026-12-11), through `doh-rollout.mode` even with `network.trr.mode` 0 | `doh-rollout.enabled` | Off since internal audit notes (S7): DNS over HTTPS starts only from Settings |
+| `www.googleapis.com/geolocation/v1/geolocate` | 0 here; on a site's location request | Firefox's network location lookup: posts the nearby Wi-Fi networks. Sadim has no Google location key | `geo.provider.network.url` | Off since internal audit notes (S8). The weather asks Nour by IP or a picked city |
 | `sadim-shield.sqr.workers.dev` | 0 today; 2 when the browser is idle after start, then 1 every 30 minutes and 1 more every 6 hours, plus changed list files (added 2026-12-11, after the measurement) | SShield's signed lists: `emergency.json` every 30 minutes, `manifest.json` every 6 hours, and the `files/<sha256>` it names when they change. Plain GETs with `If-None-Match`, no cookies, nothing about the user (`docs/SHIELD.md` section 6.1) | `sadim.shield.enabled`, `sadim.shield.server`, `sadim.shield.checkHours`, `sadim.shield.emergencyMinutes` | Keep. Nothing is fetched until the signing key is pinned (`PINNED_KEYS` is empty), and no bundle is published yet `[CONFIRM]`; the server is the static-assets Worker `sadim-shield` (`docs/SHIELD.md` section 6.1). The list hosts (easylist.to, GitHub, GitLab, raw.githubusercontent.com for Phishing.Database) are fetched by Sadim's server job, never by the browser. The dangerous-site lists (`docs/SHIELD.md` section 12) are two more list files in the same bundle: no new host, and every page is checked against them on the device, never sent anywhere; the release gate (`scripts/check-protection.mjs`) reads the same server from CI only. A changed dangerous list is the largest file here, about 7.8 MB brotli or 9.2 MB gzip for both on 2026-12-11 `[CONFIRM]` |
 | `dns.quad9.net` | 100 (#21 build only) | DNS over HTTPS, mode 2 (Quad9 first, the system's DNS if it fails) | `network.trr.mode`, `network.trr.uri` | Off by default since 2026-12-11 (`network.trr.mode` 0): the benchmark's Quad9 setups had 3 to 8 s page loads in stretches. Settings offers Quad9 first; when on, Quad9 sees every host name and the system resolver no longer does. `[CONFIRM]` on after a real-network test |
 
@@ -73,7 +73,7 @@ Remote Settings collections fetched in 60 seconds, and the decision for each:
 A collection with no user in Sadim still costs a request and a signature check. Remote Settings fetches every
 collection that a component registered, so stopping one means turning its component off; where no pref does that,
 the fix is a small patch to the registration `[CONFIRM]`. Mozilla's position on forks using its Remote Settings
-servers is UNVERIFIED (`AGENTS.md` section 7).
+servers is UNVERIFIED.
 
 ## What nothing sends
 
@@ -81,7 +81,7 @@ Checked by the absence of any request in the logs above: no telemetry (`incoming
 reports, no Normandy or Mozilla's Normandy studies (`normandy.cdn.mozilla.net`; not SShield), no sponsored tiles or stories (`ads.mozilla.org`,
 Contile, Pocket), no Safe Browsing (`safebrowsing.googleapis.com`), no Firefox Accounts or Sync, no search suggestions
 until the user types, and no update check from Mozilla. Sadim's own updater is on in every build
-(`docs/AUDIT-2026-12.md` S5) and is listed below; it is not in the 60 s log because the first check waits for the
+(internal audit notes S5) and is listed below; it is not in the 60 s log because the first check waits for the
 update timer (S11, row to measure).
 
 ## Sadim's updates and crash summaries

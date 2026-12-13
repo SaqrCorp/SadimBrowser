@@ -15,12 +15,12 @@
  * Colours are Sadim's own, from the Sadim mark in docs/design/Branding.svg (row 1): its gradient runs from steel
  * blue #3A5A7A to violet #6C4F98, and the mark itself is used plain, white or black. Violet is the one accent (links,
  * chosen controls, primary buttons); steel blue is the focus line; the frame is the mark's midpoint mixed into white
- * or black. No Saqr Tech colour is used (.agents/memory/no-saqr-colours.md); docs/design/IDENTITY.md section 6 lists
+ * or black. No Saqr Tech colour is used (internal no-saqr-colours decision); internal identity notes section 6 lists
  * every value with its contrast.
  *
  * Type is the Saqr Tech pair the other products use: Sora for Latin, IBM Plex Sans Arabic for Arabic, bundled in
  * omni.ja and loaded from chrome://, never from the network. One UI size and one small size; the Arabic face is
- * scaled so its letter body matches Sora's x-height (IDENTITY.md section 7).
+ * scaled so its letter body matches Sora's x-height (internal identity notes, section 7).
  */
 
 /* Sora 5.3.1 and IBM Plex Sans Arabic 5.3.1 (Fontsource, SIL OFL 1.1: fonts/Sora-OFL.txt and
@@ -138,13 +138,13 @@
   font-size: var(--sadim-text-ui) !important;
 }
 /* No access key underline in a right-to-left interface: a line under one Arabic letter cuts the joined word. Labels
-   with a value attribute get the same from patches/0193; the key still works (docs/design/REDESIGN.md, round 3). */
+   with a value attribute get the same from patches/0193; the key still works (internal redesign notes, round 3). */
 :root:-moz-locale-dir(rtl) span.accesskey {
   text-decoration: none;
 }
 
 /*
- * Arabic menus (docs/design/IDENTITY.md row I30), in every theme and contrast mode, since these are type, not
+ * Arabic menus (internal identity notes row I30), in every theme and contrast mode, since these are type, not
  * colour. No access key underline on an Arabic letter: it cuts through the joined letters and their dots. Firefox
  * draws a menu row's label with `content: -moz-label-content` (xul.css), which underlines the key in native code
  * that no CSS reaches, so right to left the label draws its plain text instead; the menus' keys still work, since
@@ -186,7 +186,7 @@
     /* The focus line: steel blue, quieter than the accent (6.07:1 on the light frame, 6.64:1 on the dark one) */
     --sadim-focus: light-dark(#3a5a7a, #899caf);
     --sadim-page: light-dark(#ffffff, #18191c);
-    /* The header in three tones, as Wasl's panels sit on their ground (owner, 2026-12-12; docs/design/REDESIGN.md,
+    /* The header in three tones, as Wasl's panels sit on their ground (owner, 2026-12-12; internal redesign notes,
        round 2): the frame behind the tabs, the deck (the toolbar, the chosen tab and the ground around the page) one
        step lighter, the page. Each is the mark's midpoint #535489 mixed into white or black. */
     --sadim-frame: light-dark(#e3e2ec, #0d0d16);
@@ -200,7 +200,7 @@
     --sadim-text: light-dark(#14151b, #ececee);
     --sadim-text-muted: light-dark(#535b68, #a8adb6);
     --sadim-line: light-dark(#e2e2e8, #2e2f35);
-    --sadim-line-strong: light-dark(#6f7682, #7d8390); /* 3:1 on every surface (docs/design/SYSTEM.md section 1; owner, 2026-12-11) */
+    --sadim-line-strong: light-dark(#6f7682, #7d8390); /* 3:1 on every surface (internal design-system notes section 1; owner, 2026-12-11) */
     --sadim-danger: light-dark(#b42318, #f97066);
     --sadim-success: light-dark(#0f7b47, #32d583);
 
@@ -229,7 +229,7 @@
     --border-color-selected: var(--sadim-accent);
     --icon-color: var(--sadim-text-muted);
 
-    /* Buttons as Wasl's in shape (owner, 2026-12-12; docs/design/REDESIGN.md): pills, a quiet tonal secondary, and
+    /* Buttons as Wasl's in shape (owner, 2026-12-12; internal redesign notes): pills, a quiet tonal secondary, and
        the primary in steel (owner, 2026-12-13; it was ink). Violet stays the one accent, for links, the chosen
        control and progress, so it marks one thing at a time. */
     --button-border-radius: 999px;
@@ -292,9 +292,9 @@
   }
 
   /*
-   * Menus and panels (docs/design/IDENTITY.md row I11): Sadim's raised surface and line in place of the system's
+   * Menus and panels (internal identity notes row I11): Sadim's raised surface and line in place of the system's
    * Menu, MenuText and ThreeDShadow, Wasl's 12 px radius, rows inset 4 px with an 8 px radius and a neutral hover
-   * (owner, 2026-12-12; docs/design/REDESIGN.md). macOS keeps its native menus.
+   * (owner, 2026-12-12; internal redesign notes). macOS keeps its native menus.
    */
   @media not (-moz-platform: macos) {
     :root:not([lwtheme]) :is(menupopup, panel):where(:not([type="arrow"])) {
@@ -317,7 +317,7 @@
 
     /*
      * Menus: the page, link, image, text field, selection, tab and toolbar context menus, the menu bar's menus and
-     * the lists of a <menulist> (docs/design/IDENTITY.md row I30). Firefox's padding goes round all four sides of a
+     * the lists of a <menulist> (internal identity notes row I30). Firefox's padding goes round all four sides of a
      * menu, so its rows lose their own 4 px and sit 4 px from every edge: an 8 px row inside a 12 px surface, one
      * corner inside the other. The edge is the 1 px line and Firefox's own popup shadow, as Sadim's panels.
      */

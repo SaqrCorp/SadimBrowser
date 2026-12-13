@@ -8,7 +8,7 @@ page or let Wasl browse it, ask, and read the streamed answer. The page's contex
 20 px. Built-in add-ons skip Mozilla's signature; every other add-on still needs it (`xpinstall.signatures.required`
 stays true).
 
-Since 2026-12-12 (redesign round 2, `docs/design/REDESIGN.md`) Firefox's chatbot sidebar is off
+Since 2026-12-12 (redesign round 2, internal redesign notes) Firefox's chatbot sidebar is off
 (`browser.ml.chat.enabled` false in `settings/prefs.js`) and `patches/0003-wasl-provider.patch` is gone, so the
 sidebar has one Wasl entry: this one.
 

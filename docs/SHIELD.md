@@ -2,15 +2,13 @@
 
 SShield is the content blocker built into Sadim: part of the browser, not an add-on. It blocks ads, trackers and
 harmful sites before they load, hides what is left, and gets its lists as signed bundles that take effect with no app
-update and no restart. This file is its design and its record: what is built, how it works, what was measured, and
-what is still open. Claims are labelled **verified** (run or read in this repository, with where), **reported**
+update and no restart. This file is its design: what is built, how it works, what was measured, and what is still
+open. Claims are labelled **verified** (run or read in this repository, with where), **reported**
 (someone else's number or statement, with its source) or **UNVERIFIED**.
 
-Status (2026-12-11): built on branch `iiGreenFOXYT/sadim-shield`, on top of the combined pull request #31. It builds and
-passes its end-to-end test on Linux x64 (verified, section 10). Windows is not compiled yet (UNVERIFIED). Since
-2026-12-12 the signing key is pinned in `PINNED_KEYS` and `shield-publish.yml` publishes a signed bundle every six hours
-to `https://sadim-shield.sqr.workers.dev/manifest.json` (verified: it answers 200 with a signed manifest). The Linux
-test build downloads, verifies and uses the live lists (seen in `docs/research/feature-audit.md`, 2026-12-13).
+Status: built into every Sadim build and tested end to end on Linux x64 (section 10); Windows is not run end to end
+yet (UNVERIFIED). The signing key is pinned in `PINNED_KEYS`, and `shield-publish.yml` publishes a signed bundle every
+six hours to `https://sadim-shield.sqr.workers.dev/manifest.json`.
 
 ## 0. Where SShield lives
 
@@ -39,22 +37,12 @@ environment, this repository's `shield-publish.yml` and crawler workflows keep p
 | Site panel | Firefox's trust panel | One switch for the site, what was stopped by category, and the hosts |
 | Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", list status, "Check now", the sites where SShield is off |
 
-## 2. Decision
+## 2. Why built in
 
-The owner decided on 2026-12-11 to build SShield into Sadim as a browser feature (relayed by the parent session; the
-dated entry is in `.agents/memory/decisions-2026-12-11.md`). It replaces two earlier positions:
-
-- "The blocker stays a design" and "uBlock Origin is not bundled" (`docs/design/protection.md`, same day). SShield is not
-  uBlock Origin and bundles no add-on; it reuses the uAssets lists and resources as data (section 4.2).
-- The site panel's "Block more ads with an add-on" link (`privacy/chrome/sitePanel.js`), removed by this change.
-
-Why built in rather than an add-on: the request check runs inside Gecko's classifier on the same thread pool as
-Firefox's tracking protection, with no extension process round trip and no start-up wait for an add-on to load its
-filters (`SadimBrowser-internal/docs/research/protection-benchmark.md` section 3 measured uBlock Origin holding the first page while it
-rebuilds its engine). The engine is the adblock crate Firefox ESR 153 already ships for its own content classifier, so
-SShield adds no third-party code to the build (section 4).
-
-Still decided by `docs/design/protection.md`: no shield icon in the address bar, no count badge, no time-saved figure.
+The request check runs inside Gecko's URL classifier on the same thread pool as Firefox's tracking protection, with
+no extension process round trip and no start-up wait for an add-on to load its filters. The engine is the adblock
+crate Firefox ESR already ships for its own content classifier, so SShield adds no third-party code to the build
+(section 4). SShield bundles no add-on; it reuses the uAssets lists and resources as data (section 4.2).
 
 ## 3. Levels
 
@@ -138,7 +126,7 @@ own licence page (verified: the URLs in the file).
 | `phishing-links` | Phishing.Database links | dangerous | no | MIT |
 
 "Trusted" lists may use scriptlets marked as needing trust. Liste AR is on for every interface language, because
-Arabic pages are read in English interfaces too (`docs/design/protection.md` section 12).
+Arabic pages are read in English interfaces too.
 
 The harmful category is two lists, uAssets badware risks and uAssets resource abuse, plus emergency rules (section 4.3
 explains why the Online Malicious URL Blocklist is not one of them).
@@ -147,7 +135,7 @@ Phishing.Database's MIT notice ("Copyright (c) 2018-2025 Mitchell Krog, Nissar C
 Contributors" with the permission notice) is kept in `shield/sources.json` (`notice`) and at the top of each cleaned
 list file Sadim downloads, as MIT asks (section 12.1).
 
-Left out until the owner settles them (section 11): Peter Lowe's list (its licence allows non-commercial use only
+Left out until their terms allow it (section 11): Peter Lowe's list (its licence allows non-commercial use only
 without permission), OpenPhish (needs permission), and Disconnect, whose list Firefox's own tracking protection
 already uses under its own terms. `shield/tools/fetch.mjs` refuses any list whose address is on abuse.ch (and its
 subdomains), openphish.com (and its subdomains) or safebrowsing.googleapis.com (`REFUSED_HOSTS`, matched on the
@@ -366,9 +354,8 @@ from <date>", with "The last check failed" or "These lists are old" when so), "C
 off", which opens Firefox's permissions dialog filtered to `sadim-shield`. `openPreferences("sadimShield")`
 opens it, as do the site panel's "SShield settings" and the SShield tile at the top of General.
 
-Screenshots, English and Arabic, are in the pull request (the repository keeps images out of git,
-`docs/GALLERY.md`). Arabic writes the name as the Latin «SShield» between Unicode isolates, with no translation (owner, 2026-12-11; the
-Arabic form is [CONFIRM] with the owner), and «التتبع» for tracking, and the layout mirrors right to left.
+Arabic writes the name as the Latin «SShield» between Unicode isolates, with no translation, and «التتبع» for
+tracking; the layout mirrors right to left.
 
 No shield in the address bar, no count badge, no animation beyond Firefox's own panel opening, Saqr Icons only.
 
@@ -462,7 +449,7 @@ Limits: one datacenter machine with a US address, Xvfb and no GPU; two rounds, s
 (the SShield-off median load moved from 0.86 to 3.36 s between rounds; SShield's from 0.78 to 0.79 s); 22 sites,
 not 50; one bundle (section 4's Standard lists at the time of the run). Repeat it on a CI build with PGO and LTO,
 on a laptop, before quoting any number in public. The raw `results.json`, `summary.md`, chart and screenshots are
-not committed (images stay out of git, `docs/GALLERY.md`).
+not committed.
 
 ## 10. Tests and checks
 
@@ -478,7 +465,7 @@ not committed (images stay out of git, `docs/GALLERY.md`).
 `smoke.py` needs a Linux build, geckodriver 0.37.1, Node 24, openssl and Xvfb; it does not run in CI yet, because CI
 does not build the browser on pull requests that only change SShield's tests.
 
-## 11. Open, for the owner
+## 11. Setup and open items
 
 1. **Publish SShield's list** (once, about 15 minutes, one command; it also makes the update signing keys):
    1. Cloudflare, account `kimo`: My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers". Add the
@@ -501,11 +488,11 @@ does not build the browser on pull requests that only change SShield's tests.
    4. Download the `~/sadim-keys` folder from the Codespace (right-click, Download) to two encrypted places, then
       delete the Codespace.
 
-   Done on 2026-12-12: the key is pinned. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
+   The key is pinned. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
    and remove the old key after a bundle signed with the new one is live.
 2. **Server.** Built: the Worker `sadim-shield` (`shield/wrangler.toml`), deployed by the workflow above. Open: a way
    to publish emergency rules through the job, `updates.json` (section 8) and the resources file.
-3. **Lawyer review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
+3. **Licence review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
 4. **Peter Lowe's list, OpenPhish and URLhaus**: ask for permission, or leave them out. URLhaus (abuse.ch) is out since
    2026-12-11 (section 4.3); abuse.ch would have to grant commercial use before it returns.

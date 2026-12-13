@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * The rules of Sadim's home page (SadimBrowser-internal/docs/research/home-page.md), shared by the parent feed (SadimHomeFeed.sys.mjs),
+ * The rules of Sadim's home page (internal home-page notes), shared by the parent feed (SadimHomeFeed.sys.mjs),
  * the page (SadimHome.mjs) and the tests (homepage/tests/). No browser API here, so Node runs it as is.
  */
 
@@ -455,8 +455,8 @@ export function over(top, alpha, bottom) {
 
 /**
  * The soft shade behind the Sadim mark and the greeting on the picture, the only shade on it (no tint covers the whole
- * picture, docs/design/IDENTITY.md row I22): a neutral near-black, at this opacity at its core, with white text only
- * (no Saqr Tech colour, .agents/memory/no-saqr-colours.md). The worst case is a white picture: 0.62 over white gives
+ * picture, internal identity notes row I22): a neutral near-black, at this opacity at its core, with white text only
+ * (no Saqr Tech colour, internal no-saqr-colours decision). The worst case is a white picture: 0.62 over white gives
  * 5.6:1, above WCAG's 4.5:1 (homepage/tests/rules.test.mjs).
  */
 export const SHADE = { color: [10, 11, 14], alpha: 0.62 };

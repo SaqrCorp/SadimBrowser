@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The date and time pickers in Sadim's shapes and colours (docs/design/REDESIGN.md, round 3). The picker is its
+ * The date and time pickers in Sadim's shapes and colours (internal redesign notes, round 3). The picker is its
  * own document (datetimepicker.xhtml) that loads only datetimeinputpickers.css; patches/0191 imports this file at
  * the top of it. The rules below come first in the cascade, so each one is one step more specific than the rule it
  * replaces. Only colours, corners and the face change: every size stays Firefox's, since
