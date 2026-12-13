@@ -108,7 +108,7 @@ export class SadimShieldUpdater {
     return this.#installed;
   }
 
-  /** Whether any key can verify a bundle; none until the owner makes one. */
+  /** Whether any key can verify a bundle: false only in a build with no pinned key. */
   get canVerify() {
     return this.#keys().length > 0;
   }
