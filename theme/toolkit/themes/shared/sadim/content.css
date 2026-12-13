@@ -350,3 +350,222 @@
     --button-background-color-primary-active: rgba(255, 255, 255, 0.7);
   }
 }
+
+/*
+ * The connection and certificate error pages (about:neterror, about:certerror), the VPN kill switch's page among them
+ * (vpn/, patches/0071): the words on one card in the middle of the canvas, with the plain Sadim mark at its top where
+ * Firefox drew its fox. The same card as Settings' other pages (docs/design/REDESIGN.md, round 3): the canvas, a card
+ * one step lighter with a 24 px radius and at most 640 px wide, no line or shadow round it (the words, not the edge,
+ * show where it is), pill buttons. The primary button is the accent with the on-accent words (6.54:1 light, 6.69:1
+ * dark; the accent is 6.54:1 and 6.05:1 against the card) and the secondary the muted tone with the 1 px control line
+ * (4.58:1 and 4.33:1 against the card, 3.92:1 or more on the details' row tone), since the muted fill alone is 1.1:1.
+ * Focus is the 1 px steel line (IDENTITY.md row I10). tests/identity/test_errorpages.py checks every pair.
+ *
+ * Firefox 153 draws the page as one net-error-card element whose text and buttons are in its shadow DOM. That shadow
+ * root links aboutNetError.css, which imports error-pages.css, info-pages.css, common.css, common-shared.css and
+ * tokens-brand.css, so this file is loaded inside it too: the ":host(net-error-card)" rules below match only there.
+ * The ":root:has(link[...])" rules match only the page itself, which links aboutNetError.css. The card's colours are
+ * set on the page's root and reach the shadow DOM by inheritance. Firefox's illustrations (its fox, Kit) are also
+ * turned off by browser.netError.illustration.enabled = false (settings/prefs.js); the shadow rule hides them if a
+ * profile turns the pref back on.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) {
+    /* The same three tones as Settings' pages (theme/toolkit/themes/shared/sadim/pages.css in round 3) */
+    --sadim-errpage-canvas: light-dark(#f4f3f8, #131319);
+    --sadim-errpage-card: light-dark(#ffffff, #1e1e2a);
+    --sadim-errpage-row: light-dark(#f6f5fa, #262634);
+
+    --background-color-canvas: var(--sadim-errpage-canvas);
+    --background-color-box: var(--sadim-errpage-card);
+    --background-color-box-info: var(--sadim-errpage-row);
+    --border-color: var(--sadim-line);
+
+    /* Buttons: the primary in the accent, the secondary tonal with the control line, both pills */
+    --button-border-radius: 999px;
+    --button-background-color-primary: var(--sadim-accent);
+    --button-background-color-primary-hover: var(--sadim-accent-hover);
+    --button-background-color-primary-active: var(--sadim-accent-active);
+    --button-text-color-primary: var(--sadim-on-accent);
+    --button-text-color-primary-hover: var(--sadim-on-accent);
+    --button-text-color-primary-active: var(--sadim-on-accent);
+    --button-border-color-primary: transparent;
+    --button-background-color: var(--sadim-muted);
+    --button-text-color: var(--sadim-text);
+    --button-border-color: var(--sadim-line-strong);
+
+    /* Links in the accent, never Firefox's blue; focus is a 1 px steel line */
+    --link-color: var(--sadim-accent);
+    --link-color-hover: var(--sadim-accent-hover);
+    --link-color-active: var(--sadim-accent-active);
+    --focus-outline-color: var(--sadim-focus);
+    --focus-outline-width: 1px;
+    --focus-outline-offset: 2px;
+    --link-focus-outline-offset: 2px;
+
+    background-color: var(--sadim-errpage-canvas);
+    color: var(--sadim-text);
+
+    & body {
+      background-color: var(--sadim-errpage-canvas);
+      color: var(--sadim-text);
+    }
+
+    /* Firefox 153's page: the card is drawn on the net-error-card host; its first line is the mark */
+    & net-error-card {
+      box-sizing: border-box;
+      inline-size: min(100%, 640px);
+      min-inline-size: 0;
+      margin-block-start: 96px;
+      margin-block-end: 48px;
+      padding: 32px 36px;
+      border-radius: 24px;
+      background-color: var(--sadim-errpage-card);
+    }
+    & net-error-card::before,
+    & body > .container::before {
+      content: "";
+      display: block;
+      inline-size: 25px;
+      block-size: 40px;
+      margin-block-end: 20px;
+      background: url("chrome://global/skin/sadim/sadim-mark.svg") no-repeat center / contain;
+    }
+
+    /* The older page, which Firefox still shows for a few errors (a DNS over HTTPS only failure): the same card */
+    & body > .container {
+      box-sizing: border-box;
+      inline-size: min(100%, 640px);
+      min-inline-size: 0;
+      padding: 32px 36px;
+      border-radius: 24px;
+      background-color: var(--sadim-errpage-card);
+    }
+    & body > .container .title {
+      background-image: none !important;
+      margin-inline-start: 0;
+      padding-inline-start: 0;
+      padding-block-start: 0;
+      min-block-size: 0;
+    }
+    & :is(.button-container, #netErrorButtonContainer) button {
+      border-radius: 999px;
+    }
+    & :is(.button-container, #netErrorButtonContainer) button:not(.primary) {
+      border: 1px solid var(--sadim-line-strong);
+    }
+    /* Arabic on the older page: the same room as on the card (rule C, below) */
+    & body > .container:dir(rtl) {
+      line-height: 2.1;
+    }
+    & :is(.button-container, #netErrorButtonContainer) button:dir(rtl) {
+      line-height: 2.2;
+      padding-block: 6px;
+    }
+    & .advanced-panel-container {
+      position: static;
+    }
+    & :is(#badCertAdvancedPanel, .trr-message-container) {
+      background-color: var(--sadim-errpage-row);
+      border: 0;
+      border-radius: 16px;
+      box-shadow: none;
+    }
+    & #advancedPanelButtonContainer {
+      background-color: transparent;
+    }
+  }
+  /* Under 960 px Firefox pads the page 75 px on each side (error-pages.css); the card's own padding is enough */
+  @media (max-width: 959px) {
+    :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) {
+      & body {
+        padding-inline: 16px;
+      }
+      & :is(net-error-card, body > .container) {
+        margin-block-start: 48px;
+        padding: 24px;
+      }
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) :is(net-error-card, body > .container)::before {
+      background-image: url("chrome://global/skin/sadim/sadim-mark-dark.svg");
+    }
+  }
+
+  /* Inside net-error-card's shadow DOM: no illustration, the text as wide as the card, Sadim's quieter details */
+  :host(net-error-card) .img-container {
+    display: none;
+  }
+  :host(net-error-card) .felt-privacy-container {
+    display: block;
+  }
+  :host(net-error-card) .felt-privacy-container > .container {
+    inline-size: auto;
+  }
+  :host(net-error-card) h1 {
+    margin-block: 0 12px;
+    line-height: 1.3;
+  }
+  :host(net-error-card) h3 {
+    margin-block-start: 24px;
+  }
+  :host(net-error-card) moz-button-group {
+    margin-block-start: 24px;
+  }
+  /*
+   * Arabic (rule C). IBM Plex Sans Arabic is drawn at size-adjust 130% (tokens.css), so a 13 px line holds letters
+   * about 16.9 px tall. Body text, headings and wrapped lines on the card take 2.1 of the font size, 1.62 of the
+   * letters (body's 2 was 1.54, and the title's 1.3 was 1.0, too tight if it wraps). A button's label takes 2.2
+   * (1.69 of the letters) with 6 px above and below, so the damma over «عُد» and the descenders keep about 11 px from
+   * the pill's edges (measured in a build, 2026-12-13).
+   */
+  :host(net-error-card) .container:dir(rtl),
+  :host(net-error-card) h1:dir(rtl) {
+    line-height: 2.1;
+  }
+  :host(net-error-card) moz-button:dir(rtl) {
+    --button-padding: 6px 16px;
+    line-height: 2.2;
+  }
+  /*
+   * Narrow windows: a button's words stay on one line and the buttons wrap onto a new row instead, so no pill turns
+   * into a two-line bubble; a long error code breaks rather than running past the card's edge (Firefox sets it
+   * nowrap).
+   */
+  :host(net-error-card) moz-button-group {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  @media (min-width: 480px) {
+    :host(net-error-card) moz-button {
+      white-space: nowrap;
+    }
+  }
+  :host(net-error-card) :is(p, li, a) {
+    overflow-wrap: break-word;
+  }
+  :host(net-error-card) #errorCode {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* The error code and the time are reference lines, in the muted text colour */
+  :host(net-error-card) p:is([data-l10n-id="fp-cert-error-code"], [data-l10n-id="fp-datetime"]) {
+    color: var(--sadim-text-muted);
+  }
+  /* Details (Firefox's "Advanced") on the row tone inside the card, as a group of rows in Settings */
+  :host(net-error-card) .advanced-container {
+    margin-block-start: 24px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    background-color: var(--sadim-errpage-row);
+  }
+  :host(net-error-card) .advanced-container > h2 {
+    margin-block-start: 0;
+  }
+  :host(net-error-card) #certificateErrorDebugInformation {
+    margin-block-start: 16px;
+    border: 0;
+    border-radius: 16px;
+  }
+}
