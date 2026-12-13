@@ -117,6 +117,8 @@ Checked in the built ESR 153.9.0 jars on 2026-12-12. Ctrl+Alt+C, N, R, U, Z, Pag
   redirects. The sign-in's verifier and state never leave the background's memory, and the sign-in reads only its
   own tab's address and acts only on the done page at the Wasl address.
 - Chats are temporary (`temporary: true`); web search is off.
+- **The manifest turns `browser_style` off.** Firefox's `extension.css` would set the system font on the panel's body,
+  hiding IBM Plex Sans Arabic and its line heights, and would stop answers from being selected (`tests/style.test.mjs`).
 
 `tests/rules.test.mjs` checks these in the source, and `tests/background.test.mjs` and `tests/lib.test.mjs` run
 them, so a change that breaks one fails CI (`addon-tests.yml`).
