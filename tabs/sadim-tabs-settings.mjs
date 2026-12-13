@@ -7,7 +7,6 @@
  * Arc-style options under Firefox's own choice of horizontal or vertical tabs
  * (the browserLayout group). They show only while vertical tabs are on:
  *
- * - the address bar at the top of the sidebar (sadim.tabs.addressInSidebar);
  * - compact mode, the sidebar hidden until the pointer reaches the edge
  *   (sadim.tabs.compact), with its key, Ctrl+Alt+C;
  * - spaces at the bottom of the sidebar (sadim.spaces.enabled).
@@ -29,7 +28,6 @@ const { TABS_FTL } = ChromeUtils.importESModule(
 document.l10n.addResourceIds([TABS_FTL]);
 
 Preferences.addAll([
-  { id: PREFS.addressInSidebar, type: "bool" },
   { id: PREFS.compact, type: "bool" },
   { id: PREFS.spacesEnabled, type: "bool" },
 ]);
@@ -38,17 +36,10 @@ const vertical = ({ browserLayoutRadioGroup }) =>
   browserLayoutRadioGroup.value === "true";
 
 Preferences.addSetting({
-  id: "sadimTabsAddressInSidebar",
-  pref: PREFS.addressInSidebar,
-  deps: ["browserLayoutRadioGroup"],
-  visible: vertical,
-});
-Preferences.addSetting({
   id: "sadimTabsCompact",
   pref: PREFS.compact,
-  deps: ["browserLayoutRadioGroup", "sadimTabsAddressInSidebar"],
-  visible: deps => vertical(deps),
-  disabled: ({ sadimTabsAddressInSidebar }) => !sadimTabsAddressInSidebar.value,
+  deps: ["browserLayoutRadioGroup"],
+  visible: vertical,
 });
 Preferences.addSetting({
   id: "sadimSpacesEnabled",
@@ -58,7 +49,6 @@ Preferences.addSetting({
 });
 
 const SADIM_ITEMS = [
-  { id: "sadimTabsAddressInSidebar", l10nId: "sadim-tabs-setting-address" },
   { id: "sadimTabsCompact", l10nId: "sadim-tabs-setting-compact" },
   { id: "sadimSpacesEnabled", l10nId: "sadim-tabs-setting-spaces" },
 ];

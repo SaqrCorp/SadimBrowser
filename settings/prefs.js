@@ -538,9 +538,12 @@ pref("sidebar.verticalTabs", false);
 // The toolbar on a fresh profile: the tab list, new tab and all tabs above;
 // below them sidebar, back, forward, reload, the address bar between Firefox's
 // two springs, downloads (shown once there is one) and extensions, the main
-// menu beside them. The springs keep the address bar and its list over the
-// page, clear of a tab column (internal usable-browser-checklist notes row 70); in the Arc-style
-// sidebar tabs/tabs.css hides them, since the address field has its own row. Firefox ESR 153
+// menu beside them. Back, Forward and Reload stand alone (owner, 2026-12-13):
+// the sidebar button is the only one before them, and every other button
+// Sadim or Firefox adds goes after the address bar, beside the main menu
+// (tabs/SadimTabs.sys.mjs tidies a profile's toolbar to this once). The
+// springs keep the address bar and its list over the page, clear of a tab
+// column (internal usable-browser-checklist notes row 70). Firefox ESR 153
 // builds a broken toolbar when it has none to start from, so it is given here; a user's own layout replaces
 // it. Turning on vertical tabs moves the tab list into the sidebar and the two
 // buttons into the toolbar, and turning them off puts them back (Firefox's
@@ -569,9 +572,9 @@ pref("browser.proton.toolbar.version", 3);
 // PlacesUIUtils.maybeToggleBookmarkToolbarVisibility(true); View, Toolbars or
 // Ctrl+Shift+B shows it by hand.
 pref("browser.toolbars.bookmarks.visibility", "never");
-// The sidebar layout, Arc-style, when vertical tabs are on: the address bar at
-// the top of the sidebar, spaces at the bottom, compact mode off.
-pref("sadim.tabs.addressInSidebar", true);
+// The sidebar layout, Arc-style, when vertical tabs are on: the toolbar and
+// the address bar stay at the top of the window (owner, 2026-12-13), spaces at
+// the bottom of the sidebar, compact mode off.
 pref("sadim.tabs.compact", false);
 pref("sadim.spaces.enabled", true);
 // Firefox's sidebar expands on hover over 400 ms (firefox.js:2206,

@@ -136,6 +136,8 @@ export const SadimPerformanceSettingItems = [
   {
     id: "sadimMemorySaver",
     l10nId: "sadim-memory-saver",
+    // The scroll target of Built into Sadim's savers tile (paneTabsBrowsing-sadimSavers), on both savers
+    subcategory: "sadimSavers",
     items: [
       {
         id: "sadimMemorySaverTimeout",
@@ -155,6 +157,7 @@ export const SadimPerformanceSettingItems = [
   {
     id: "sadimEnergySaver",
     l10nId: "sadim-energy-saver",
+    subcategory: "sadimSavers",
     items: [
       {
         id: "sadimEnergySaverMode",

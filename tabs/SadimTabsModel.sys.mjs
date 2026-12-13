@@ -28,7 +28,6 @@
 export const PREFS = Object.freeze({
   verticalTabs: "sidebar.verticalTabs",
   visibility: "sidebar.visibility",
-  addressInSidebar: "sadim.tabs.addressInSidebar",
   compact: "sadim.tabs.compact",
   spacesEnabled: "sadim.spaces.enabled",
   spaceIds: "sadim.spaces.ids",
@@ -231,17 +230,18 @@ export function nextColor(used) {
 
 /**
  * The layout a window shows for a set of preferences, for Settings and tests.
- * Firefox's own "expand on hover" and "hide tabs and sidebar" keep Firefox's
- * sidebar with the toolbar above the page.
+ * Every layout keeps the toolbar above the page. Firefox's own "expand on
+ * hover" and "hide tabs and sidebar" keep Firefox's sidebar; compact mode is
+ * Sadim's sidebar that leaves the window until the pointer reaches its edge.
  *
- * @param {{verticalTabs: boolean, visibility?: string, addressInSidebar?: boolean, compact?: boolean}} prefs
+ * @param {{verticalTabs: boolean, visibility?: string, compact?: boolean}} prefs
  * @returns {"horizontal"|"vertical"|"sidebar"|"sidebar-compact"}
  */
-export function layoutOf({ verticalTabs, visibility = "always-show", addressInSidebar = true, compact = false }) {
+export function layoutOf({ verticalTabs, visibility = "always-show", compact = false }) {
   if (!verticalTabs) {
     return "horizontal";
   }
-  if (visibility !== "always-show" || !addressInSidebar) {
+  if (visibility !== "always-show") {
     return "vertical";
   }
   return compact ? "sidebar-compact" : "sidebar";
@@ -259,6 +259,43 @@ export function layoutOf({ verticalTabs, visibility = "always-show", addressInSi
 export function atRevealEdge(clientX, width, { rtl, positionEnd, edge = 4 }) {
   const atLeft = rtl === positionEnd;
   return atLeft ? clientX <= edge : clientX >= width - 1 - edge;
+}
+
+/* ---------------------------------------------------------------------------
+ * The toolbar's order (owner, 2026-12-13): Back, Forward and Reload stand
+ * alone. Before the address bar only the sidebar button, those three and
+ * Firefox's spacers may stand; every other button goes after the address bar,
+ * beside the main menu, in the order it had.
+ * ------------------------------------------------------------------------ */
+
+/** The only widgets the toolbar may hold before the address bar. */
+export const NAVBAR_START = Object.freeze(["sidebar-button", "back-button", "forward-button", "stop-reload-button"]);
+
+const isSpacer = id => /^customizableui-special-(spring|spacer|separator)\d*$/.test(id) || id == "vertical-spacer";
+
+/**
+ * The nav-bar's placements with every widget that stands before the address
+ * bar and is not the sidebar button, Back, Forward, Reload or a spacer moved
+ * to just after the address bar and the spring that follows it. Returns the
+ * same array when nothing moves, or when the address bar is not in the bar.
+ *
+ * @param {string[]} placements
+ * @returns {string[]}
+ */
+export function tidyNavbar(placements) {
+  const urlbar = placements.indexOf("urlbar-container");
+  if (urlbar < 0) {
+    return placements;
+  }
+  const before = placements.slice(0, urlbar);
+  const moved = before.filter(id => !NAVBAR_START.includes(id) && !isSpacer(id));
+  if (!moved.length) {
+    return placements;
+  }
+  const kept = before.filter(id => !moved.includes(id));
+  const after = placements.slice(urlbar + 1);
+  const spring = after.length && isSpacer(after[0]) ? 1 : 0;
+  return [...kept, "urlbar-container", ...after.slice(0, spring), ...moved, ...after.slice(spring)];
 }
 
 /* ---------------------------------------------------------------------------

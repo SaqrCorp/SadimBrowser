@@ -164,7 +164,7 @@ export const ACTIONS = {
   "sadim-dates": {
     name: "dates",
     icon: ICONS + "calendar-days.svg",
-    onPick: settings("languages"),
+    onPick: settings("languages-sadimRegional"),
   },
   "sadim-tabs": {
     name: "tabs",

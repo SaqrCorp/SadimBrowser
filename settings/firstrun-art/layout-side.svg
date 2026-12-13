@@ -2,17 +2,20 @@
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
 <!-- First run, tab layout: Sadim's sidebar layout (tabs/), drawn in its own shapes (internal redesign notes, round 3).
-     The sidebar on the deck holds the address field at its top (sadim.tabs.addressInSidebar), the tabs with the chosen
-     one raised, and the spaces at its foot, the current space in the mark's violet; the page is a rounded panel
-     beside it. The tile mirrors it right to left (content.css). scripts/apply.sh inlines this file as a data: address
-     into the first-run screens. -->
+     The toolbar runs across the top as in the other layout, Back, Forward and Reload, then the address field; under it
+     the sidebar on the deck holds the tabs with the chosen one raised, and the spaces at its foot, the current space
+     in the mark's violet; the page is a rounded panel beside it. The tile mirrors it right to left (content.css).
+     scripts/apply.sh inlines this file as a data: address into the first-run screens. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 68">
   <style>
     .frame { fill: #e3e2ec } .deck { fill: #f4f3f8 } .page { fill: #ffffff } .ink { fill: #535b68; fill-opacity: 0.45 } .mark { fill: #6c4f98 }
     @media (prefers-color-scheme: dark) { .frame { fill: #0d0d16 } .deck { fill: #1e1e2a } .page { fill: #18191c } .ink { fill: #a8adb6 } .mark { fill: #a795c1 } }
   </style>
   <rect class="deck" width="96" height="68" rx="8" />
-  <rect class="frame" x="4" y="5" width="23" height="6" rx="3" />
+  <circle class="ink" cx="8" cy="8" r="1.5" />
+  <circle class="ink" cx="13" cy="8" r="1.5" />
+  <circle class="ink" cx="18" cy="8" r="1.5" />
+  <rect class="frame" x="24" y="5" width="48" height="6" rx="3" />
   <rect class="page" x="4" y="16" width="23" height="7" rx="3" />
   <circle class="mark" cx="8" cy="19.5" r="1.5" />
   <rect class="ink" x="11" y="18.5" width="12" height="2" rx="1" />
@@ -22,5 +25,5 @@
   <circle class="mark" cx="9" cy="60" r="2" />
   <circle class="ink" cx="15.5" cy="60" r="2" />
   <circle class="ink" cx="22" cy="60" r="2" />
-  <rect class="page" x="31" y="4" width="61" height="60" rx="5" />
+  <rect class="page" x="31" y="15" width="61" height="49" rx="5" />
 </svg>

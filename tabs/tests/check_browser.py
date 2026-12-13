@@ -72,21 +72,33 @@ def run(d, spaces_module=SPACES_MODULE):
     check("menu turns vertical tabs on", wait(d, "return gBrowser.tabContainer.verticalMode"))
     check("menu offers turning them off", menu_label() == "sadim-tabs-context-vertical-off", menu_label())
 
-    # 3. The sidebar layout: the address field above the tabs, beside the page.
+    # 3. The sidebar layout: the toolbar and the address field across the top of the window, above the sidebar
+    #    and the page; Back, Forward and Reload alone before the address field.
     wait(d, "return document.getElementById('sidebar-container').hasAttribute('sidebar-launcher-expanded')")
     time.sleep(0.5)
     rects = chrome(
         d,
         """let r=id=>document.getElementById(id).getBoundingClientRect();
-           let u=r('urlbar-container'), s=r('sidebar-container'), t=r('tabbrowser-tabbox'), tabs=r('tabbrowser-tabs');
-           // The page panel sits --sadim-inset in from the window (browser.css, row I2).
-           return {u:[u.left,u.right,u.bottom], s:[s.left,s.right], t:[t.left,t.top], tabsTop: tabs.top, rtl: window.RTL_UI,
-                   inset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sadim-inset')) || 0};""",
+           let u=r('urlbar-container'), s=r('sidebar-container'), t=r('tabbrowser-tabbox'), tabs=r('tabbrowser-tabs'),
+               n=r('nav-bar');
+           return {u:[u.left,u.right,u.bottom], s:[s.left,s.right,s.top], t:[t.left,t.top], tabsTop: tabs.top,
+                   nav:[n.width, n.height], w: innerWidth, rtl: window.RTL_UI};""",
     )
     u, s, t = rects["u"], rects["s"], rects["t"]
-    check("address field inside the sidebar", u[0] >= s[0] - 1 and u[1] <= s[1] + 1, str(rects))
-    check("address field above the tabs", u[2] <= rects["tabsTop"] + 1, str(rects))
-    check("page starts at the top of the window", t[1] <= rects["inset"] + 1, str(rects))
+    check("toolbar spans the window", rects["nav"][0] >= rects["w"] - 1, str(rects))
+    check("address field not inside the sidebar", u[1] > s[1] + 1 or u[0] < s[0] - 1, str(rects))
+    check("address field above the sidebar and the page", u[2] <= s[2] + 1 and u[2] <= t[1] + 1, str(rects))
+    start = chrome(
+        d,
+        """let ids=CustomizableUI.getWidgetIdsInArea('nav-bar');
+           return ids.slice(0, ids.indexOf('urlbar-container'))
+                     .filter(id=>!/^customizableui-special-|^vertical-spacer$/.test(id));""",
+    )
+    check(
+        "only the sidebar button, Back, Forward and Reload before the address field",
+        start == ["sidebar-button", "back-button", "forward-button", "stop-reload-button"],
+        str(start),
+    )
     side_ok = s[0] > t[0] if rects["rtl"] else s[1] <= t[0] + 8
     check("sidebar on the inline-start side", side_ok, str(rects))
     check(
@@ -159,11 +171,13 @@ def run(d, spaces_module=SPACES_MODULE):
         offscreen["t"][0] <= edge and offscreen["t"][1] >= offscreen["w"] - edge,
         str(offscreen),
     )
-    chrome(d, "gURLBar.focus()")
-    check("compact: focus in the address field shows it", wait(d, "return document.documentElement.hasAttribute('sadim-compact-shown')"))
-    chrome(d, "gBrowser.selectedBrowser.focus()")
+    chrome(d, "document.getElementById('sidebar-container').dispatchEvent(new FocusEvent('focusin'))")
+    check("compact: focus in the sidebar shows it", wait(d, "return document.documentElement.hasAttribute('sadim-compact-shown')"))
+    toolbar = chrome(d, "return document.getElementById('nav-bar').getBoundingClientRect().width")
+    check("compact: the toolbar stays across the window", toolbar >= chrome(d, "return innerWidth") - 1, str(toolbar))
+    chrome(d, "document.getElementById('sidebar-container').dispatchEvent(new FocusEvent('focusout'))")
     check(
-        "compact: focus back on the page hides it",
+        "compact: focus leaving the sidebar hides it",
         wait(d, "return !document.documentElement.hasAttribute('sadim-compact-shown')", 2),
     )
     edge = chrome(

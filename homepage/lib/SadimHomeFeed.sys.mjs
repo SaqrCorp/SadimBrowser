@@ -768,7 +768,7 @@ export class SadimHomeFeed {
           await lazy.SadimShield.checkNow().catch(e => console.error("Sadim home: SShield check", e));
           await this.broadcast();
         } else if (op === "settings") {
-          action._target?.window?.openPreferences("privacy-sadimShield");
+          action._target?.window?.openPreferences("sadimShield");
         } else if (op === "resume" && typeof site === "string") {
           // Only a site the page was shown as off: never an address the page makes up
           const principal = this.exceptionPrincipals.get(site);

@@ -157,9 +157,13 @@
     --box-button-text-color-active: var(--sadim-text);
     --box-label-font-weight: 500;
   }
-  /* A row on its own: no line at all, the row's tone */
+  /*
+   * A row on its own: no line at all, the row's tone. The line is 0 wide, not only transparent, so the button inside
+   * fills the row edge to edge and its hover tone has the row's own radius.
+   */
   :root#preferences-root:not([lwtheme]) :is(moz-box-item, moz-box-button, moz-box-link):not(moz-box-group *) {
     --box-border-color: transparent;
+    --box-border-width: 0px;
     background-color: var(--sadim-settings-row);
     border-radius: 14px;
   }
@@ -233,8 +237,14 @@
     display: block;
     margin: 0;
   }
+  /*
+   * The tiles of a row stretch to the tallest one. The host is a grid so the button inside stretches with it: the
+   * hover and press tones and the focus line then cover the whole tile, not only its text (owner, 2026-12-13).
+   */
   :root#preferences-root:not([lwtheme]) setting-group[groupid="sadimOverview"] moz-box-button {
     --box-border: 0 solid transparent;
+    --box-border-width: 0px;
+    display: grid;
     --box-border-radius: 18px;
     --box-padding: 14px 16px;
     --box-icon-size: 20px;

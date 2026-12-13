@@ -10,9 +10,9 @@
  * rules below that keep it flat.
  *
  * Sidebar (sidebar.verticalTabs true): Firefox's vertical tabs, laid out like Arc. The toolbar with the address
- * field moves to the top of the sidebar (sadim.tabs.addressInSidebar), pinned tabs are a grid of icons, tab groups
- * read as folders and the spaces switcher sits at the bottom (SadimSpaces.sys.mjs). In compact mode
- * (sadim.tabs.compact) the sidebar leaves the window and comes back over the page from its edge
+ * field stays at the top of the window, pinned tabs are a grid of icons, tab groups read as folders and the spaces
+ * switcher sits at the bottom (SadimSpaces.sys.mjs). In compact mode (sadim.tabs.compact) the sidebar leaves the
+ * window and comes back over the page from its edge
  * (SadimTabs.sys.mjs sets [sadim-compact-shown]). The sidebar is on the inline start: left in English, right in
  * Arabic, because Firefox places it with logical order.
  *
@@ -36,87 +36,14 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * The sidebar layout. It holds while the sidebar is shown and expanded; collapsed to icons, while customizing or
- * in full screen, the toolbar goes back above the page.
+ * The sidebar layout keeps the toolbar, with Back, Forward, Reload and the address bar, at the top of the window,
+ * above the sidebar and the page, as in Firefox, Edge, Brave and Vivaldi (owner, 2026-12-13: the address bar is not
+ * wanted inside the side panel). The page sits beside the sidebar with no line or shadow between them.
  * ------------------------------------------------------------------------------------------------------------ */
 
-@media -moz-pref("sidebar.verticalTabs") and -moz-pref("sadim.tabs.addressInSidebar") {
-  :root:not([customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) {
-    /* Set by SadimTabs.sys.mjs from the sidebar's and the toolbar's sizes; the fallbacks hold until it runs. */
-    --sadim-sidebar-inline-size: var(--sadim-sidebar-width, 248px);
-    --sadim-toolbox-block-size: var(--sadim-toolbox-height, 76px);
-
-    /* The toolbar sits over the top of the sidebar, as wide as the sidebar. It stacks above the sidebar and the page
-     * (Firefox's toolbox is 0, the sidebar 1, the page 2), or the sidebar takes the clicks on its buttons. */
-    #navigator-toolbox {
-      position: fixed;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-      inline-size: var(--sadim-sidebar-inline-size);
-      z-index: var(--browser-area-z-index-sidebar-splitter, 3);
-      background-color: transparent;
-      border-block-end: none;
-    }
-
-    &:has(#sidebar-container[sidebar-positionend]) #navigator-toolbox {
-      inset-inline-start: auto;
-      inset-inline-end: 0;
-    }
-
-    #sidebar-container {
-      padding-block-start: var(--sadim-toolbox-block-size);
-    }
-
-    /* Two rows: the buttons, then the address field across the sidebar. */
-    #nav-bar {
-      background-color: transparent;
-      border-block-start: none;
-      padding-inline: var(--space-small);
-      flex-wrap: wrap;
-      row-gap: var(--space-xsmall);
-    }
-
-    /* Its buttons and the address field lay out in the toolbar itself, so the field can take a row of its own. */
-    #nav-bar-customization-target {
-      display: contents;
-    }
-
-    #urlbar-container {
-      order: 1;
-      flex-basis: 100%;
-      margin-inline: 0;
-      min-width: 0;
-    }
-
-    /* Only the buttons and the address field: the spacer that centres the address bar has nothing to centre. */
-    #nav-bar-customization-target > toolbarspring,
-    #vertical-spacer {
-      display: none;
-    }
-
-    /* While open, the address field and its list move over the page, clear of the tab column
-     * (internal usable-browser-checklist notes row 70), as Arc's and Zen's do. Firefox shows it in the top layer, placed from the window's start. */
-    #urlbar[breakout][breakout-extend] {
-      inset-inline-start: calc(var(--sadim-sidebar-inline-size) + var(--space-large));
-      width: min(75rem, 100vw - var(--sadim-sidebar-inline-size) - 2 * var(--space-large));
-    }
-
-    &:has(#sidebar-container[sidebar-positionend]) #urlbar[breakout][breakout-extend] {
-      inset-inline-start: var(--space-large);
-    }
-
-    /* The page sits beside the sidebar with no line or shadow between them. */
-    #tabbrowser-tabbox {
-      --content-area-shadow: none;
-    }
-
-    /* The address field sits on the frame here, not on the deck, so it takes the deck's tone to stand out from it,
-     * as the chosen tab does; focused, the page's tone and the steel line, as in the toolbar (browser.css). Its
-     * text keeps 16.5:1 (light) and 14.0:1 (dark). The field itself is internal redesign notes round 3's. */
-    &:not([lwtheme]) #urlbar:not([focused]) {
-      --urlbar-background-background-color: var(--sadim-deck);
-      --toolbar-field-background-color: var(--sadim-deck);
-    }
+@media -moz-pref("sidebar.verticalTabs") {
+  #tabbrowser-tabbox {
+    --content-area-shadow: none;
   }
 }
 
@@ -124,7 +51,7 @@
  * The sidebar's tab column, Arc's shapes in Sadim's tones (owner, 2026-12-13): rows 32 px high, 36 px apart and
  * 8 px round; the chosen row on the deck, a row under the pointer half a step towards it; pinned tabs as 40 px tiles
  * on a tone; buttons as pills; no line between the tabs, the pinned tiles and the tools. Holds with the sidebar
- * expanded or collapsed and with the address field in the toolbar. Colours stay Firefox's under a user theme and
+ * expanded or collapsed. Colours stay Firefox's under a user theme and
  * high contrast.
  * ------------------------------------------------------------------------------------------------------------ */
 
@@ -284,17 +211,20 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Compact mode: the sidebar and its toolbar leave the window; the page fills it. SadimTabs.sys.mjs shows them over
- * the page when the pointer reaches the edge or focus moves into them (Ctrl+L, F6, the keyboard shortcut), and
- * hides them when the pointer and focus leave.
+ * Compact mode: the sidebar leaves the window and the page takes its place; the toolbar stays at the top.
+ * SadimTabs.sys.mjs shows the sidebar over the page, under the toolbar, when the pointer reaches the window's edge or
+ * focus moves into it (F6, the keyboard shortcut), and hides it when the pointer and focus leave.
  * ------------------------------------------------------------------------------------------------------------ */
 
-@media -moz-pref("sidebar.verticalTabs") and -moz-pref("sadim.tabs.addressInSidebar") and -moz-pref("sadim.tabs.compact") {
+@media -moz-pref("sidebar.verticalTabs") and -moz-pref("sadim.tabs.compact") {
   :root:not([customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) {
-    #navigator-toolbox,
+    /* Set by SadimTabs.sys.mjs from the sidebar's and the toolbar's sizes; the fallbacks hold until it runs. */
+    --sadim-sidebar-inline-size: var(--sadim-sidebar-width, 248px);
+    --sadim-toolbox-block-size: var(--sadim-toolbox-height, 76px);
+
     #sidebar-container {
       position: fixed;
-      inset-block: 0 auto;
+      inset-block: var(--sadim-toolbox-block-size) 0;
       inset-inline-start: 0;
       inline-size: var(--sadim-sidebar-inline-size);
       z-index: var(--browser-area-z-index-sidebar-expand-on-hover, 3);
@@ -306,45 +236,37 @@
       }
     }
 
-    #navigator-toolbox {
-      z-index: calc(var(--browser-area-z-index-sidebar-expand-on-hover, 3) + 1);
-    }
-
     /* Over the page, the sidebar stands apart by its tone and rounds its far corners as a panel; no line. */
     #sidebar-container {
-      block-size: 100%;
       border-start-end-radius: var(--sadim-panel-radius, 12px);
       border-end-end-radius: var(--sadim-panel-radius, 12px);
     }
 
-    &:has(#sidebar-container[sidebar-positionend]) :is(#navigator-toolbox, #sidebar-container) {
+    &:has(#sidebar-container[sidebar-positionend]) #sidebar-container {
       inset-inline-start: auto;
       inset-inline-end: 0;
       translate: calc(100% + 1px) 0;
+      border-radius: 0;
+      border-start-start-radius: var(--sadim-panel-radius, 12px);
+      border-end-start-radius: var(--sadim-panel-radius, 12px);
 
       &:-moz-locale-dir(rtl) {
         translate: calc(-100% - 1px) 0;
       }
     }
 
-    &:has(#sidebar-container[sidebar-positionend]) #sidebar-container {
-      border-radius: 0;
-      border-start-start-radius: var(--sadim-panel-radius, 12px);
-      border-end-start-radius: var(--sadim-panel-radius, 12px);
-    }
-
-    &[sadim-compact-shown] :is(#navigator-toolbox, #sidebar-container) {
+    &[sadim-compact-shown] #sidebar-container {
       translate: 0 0;
     }
 
     /* SYSTEM.md section 5: open 200 ms with --ease-enter, close 150 ms with --ease-exit, position only. A transition
      * applies on the way to the state that names it. */
     @media (prefers-reduced-motion: no-preference) {
-      :is(#navigator-toolbox, #sidebar-container) {
+      #sidebar-container {
         transition: translate 150ms cubic-bezier(0.3, 0, 1, 1);
       }
 
-      &[sadim-compact-shown] :is(#navigator-toolbox, #sidebar-container) {
+      &[sadim-compact-shown] #sidebar-container {
         transition: translate 200ms cubic-bezier(0, 0, 0, 1);
       }
     }
@@ -363,7 +285,7 @@
 #sadim-compact-edge {
   display: none;
   position: fixed;
-  inset-block: 0;
+  inset-block: var(--sadim-toolbox-block-size, 76px) 0;
   inset-inline-start: 0;
   inline-size: var(--space-xsmall);
   z-index: var(--browser-area-z-index-sidebar-expand-on-hover, 3);
