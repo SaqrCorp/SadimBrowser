@@ -10,7 +10,9 @@
  * al-Qura calendar; Settings, Regional turns it on (sadim-regional.mjs). The
  * reader view shows an article's publication date from this module
  * (patches/0091-sadim-reader.patch): in the Gregorian calendar, followed by
- * the Hijri date only when the preference is on.
+ * the Hijri date only when the preference is on. It also words the reading
+ * time beside it: Firefox writes a range with an en dash ("7–9 minutes"),
+ * Sadim says "7 to 9 minutes" in the interface's language.
  *
  * Runs in the parent process (Settings) and in content processes (the reader
  * view), so it uses only Services, Intl and the document it is given.
@@ -89,6 +91,31 @@ export function readerDate(publishedTime, { locales, hijriPref }) {
   };
 }
 
+/**
+ * The reading time line, as Firefox's AboutReader._showContent() measures it:
+ * in minutes under two hours, otherwise in whole hours.
+ *
+ * @param {number} fast Readability's readingTimeMinsFast.
+ * @param {number} slow Readability's readingTimeMinsSlow.
+ * @returns {{id: string, args: {fast: number, slow: number}}|null}
+ */
+export function readerTime(fast, slow) {
+  if (!Number.isFinite(fast) || !Number.isFinite(slow)) {
+    return null;
+  }
+  let unit = "minutes";
+  if (slow >= 120) {
+    unit = "hours";
+    fast = Math.round(fast / 60);
+    slow = Math.round(slow / 60);
+  }
+  let range = fast != slow;
+  return {
+    id: `sadim-reader-time-${unit}${range ? "" : "-about"}`,
+    args: { fast, slow },
+  };
+}
+
 export const SadimDates = {
   hijriEnabled() {
     return Services.prefs.getBoolPref(HIJRI_PREF, false);
@@ -137,6 +164,31 @@ export const SadimDates = {
         { date: line.gregorian, hijri: line.hijri ?? "" }
       );
       meta.prepend(time);
+    } catch (e) {
+      console.error(e);
+    }
+  },
+
+  /**
+   * Words the reading time with Sadim's strings in place of Firefox's
+   * formatted range. Called by AboutReader._showContent() after it wrote its
+   * own; never throws into it.
+   *
+   * @param {Document} doc The about:reader document.
+   * @param {object} article Readability's article.
+   */
+  showReaderTime(doc, article) {
+    try {
+      let el = doc.querySelector(".reader-estimated-time");
+      let line = readerTime(article.readingTimeMinsFast, article.readingTimeMinsSlow);
+      if (!el || !line) {
+        return;
+      }
+      if (!readerDocs.has(doc)) {
+        readerDocs.add(doc);
+        doc.l10n.addResourceIds([FEATURES_FTL]);
+      }
+      doc.l10n.setAttributes(el, line.id, line.args);
     } catch (e) {
       console.error(e);
     }

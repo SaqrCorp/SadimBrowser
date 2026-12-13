@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { prefs } from './shim.mjs';
 
-const { HIJRI_CALENDAR, HIJRI_PREF, SadimDates, formatDate, parsePublished, readerDate } = await import(
+const { HIJRI_CALENDAR, HIJRI_PREF, SadimDates, formatDate, parsePublished, readerDate, readerTime } = await import(
   '../SadimDates.sys.mjs'
 );
 
@@ -92,4 +92,49 @@ test('showReaderDate adds one <time> before the reading time, and never throws',
   }
   assert.equal(made.length, 2);
   assert.equal(logged.length, 1, 'a broken document is logged, not thrown');
+});
+
+test('readerTime words the reading time with no en dash', () => {
+  assert.deepEqual(readerTime(7, 9), { id: 'sadim-reader-time-minutes', args: { fast: 7, slow: 9 } });
+  assert.deepEqual(readerTime(4, 4), { id: 'sadim-reader-time-minutes-about', args: { fast: 4, slow: 4 } });
+  // Two hours or more: whole hours, as Firefox measures it.
+  assert.deepEqual(readerTime(100, 130), { id: 'sadim-reader-time-hours-about', args: { fast: 2, slow: 2 } });
+  assert.deepEqual(readerTime(130, 250), { id: 'sadim-reader-time-hours', args: { fast: 2, slow: 4 } });
+  assert.equal(readerTime(undefined, 9), null);
+});
+
+test('showReaderTime sets Sadim strings on the reading time, and never throws', () => {
+  const el = {};
+  const doc = {
+    querySelector: (sel) => (sel == '.reader-estimated-time' ? el : null),
+    l10n: {
+      resources: [],
+      addResourceIds(ids) { this.resources.push(...ids); },
+      setAttributes: (e, id, args) => Object.assign(e, { l10nId: id, l10nArgs: args }),
+    },
+  };
+  SadimDates.showReaderTime(doc, { readingTimeMinsFast: 13, readingTimeMinsSlow: 17 });
+  assert.equal(el.l10nId, 'sadim-reader-time-minutes');
+  assert.deepEqual(el.l10nArgs, { fast: 13, slow: 17 });
+  assert.deepEqual(doc.l10n.resources, [{ path: 'browser/sadim/features.ftl', optional: true }]);
+  const logged = [];
+  const { error } = console;
+  console.error = (e) => logged.push(e);
+  try {
+    SadimDates.showReaderTime({}, { readingTimeMinsFast: 1, readingTimeMinsSlow: 2 });
+  } finally {
+    console.error = error;
+  }
+  assert.equal(logged.length, 1, 'a broken document is logged, not thrown');
+});
+
+test('the reading time strings exist in both languages and use no dash', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const locale of ['en-US', 'ar']) {
+    const ftl = readFileSync(new URL(`../locales/${locale}/features.ftl`, import.meta.url), 'utf8');
+    for (const id of ['minutes', 'minutes-about', 'hours', 'hours-about']) {
+      assert.match(ftl, new RegExp(`^sadim-reader-time-${id} =`, 'm'), `${locale} ${id}`);
+    }
+    assert.doesNotMatch(ftl, /[\u2013\u2014]/, locale);
+  }
 });

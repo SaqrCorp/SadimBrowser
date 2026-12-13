@@ -95,6 +95,34 @@ sadim-reader-published = Published { $date }
 #   $hijri (String): the same date in the Hijri calendar, for example "Rajab 1, 1448 AH".
 sadim-reader-published-hijri = Published { $date }, { $hijri }
 
+## Reader view: the reading time, in place of Firefox's range with an en dash
+## (SadimDates.sys.mjs, patches/0091-sadim-reader.patch). Under two hours it
+## is in minutes, otherwise in whole hours.
+## Variables:
+##   $fast (Number): the shorter estimate, for example 7
+##   $slow (Number): the longer estimate, for example 9
+
+sadim-reader-time-minutes =
+    { $slow ->
+        [one] { $fast } to { $slow } minute
+       *[other] { $fast } to { $slow } minutes
+    }
+sadim-reader-time-minutes-about =
+    { $slow ->
+        [one] About { $slow } minute
+       *[other] About { $slow } minutes
+    }
+sadim-reader-time-hours =
+    { $slow ->
+        [one] { $fast } to { $slow } hour
+       *[other] { $fast } to { $slow } hours
+    }
+sadim-reader-time-hours-about =
+    { $slow ->
+        [one] About { $slow } hour
+       *[other] About { $slow } hours
+    }
+
 ## Address bar: the search button's menu, where the user picks an engine for
 ## one search or changes the default engine
 ## (patches/0164-sadim-urlbar-default-engine.patch).

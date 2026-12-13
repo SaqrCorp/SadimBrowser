@@ -23,11 +23,13 @@
  });
  
  ChromeUtils.defineLazyGetter(
-@@ -1475,6 +1476,9 @@
+@@ -1475,6 +1476,11 @@
        this._readTimeElement.textContent = readingTimeRange;
      }
  
-+    // Sadim: the publication date, with the Hijri date (SadimDates.sys.mjs).
++    // Sadim: the reading time in words, with no en dash, and the publication
++    // date with the Hijri date (SadimDates.sys.mjs).
++    lazy.SadimDates.showReaderTime(this._doc, article);
 +    lazy.SadimDates.showReaderDate(this._doc, article);
 +
      // If a document title was not provided in the constructor, we'll fall back

@@ -91,6 +91,40 @@ sadim-reader-published = نُشر في { $date }
 #   $hijri (String): التاريخ نفسه بالتقويم الهجري، مثل «1 رجب 1448 هـ».
 sadim-reader-published-hijri = نُشر في { $date }، الموافق { $hijri }
 
+## عرض القراءة: مدة القراءة، بدل مدى فايرفوكس الذي يفصل بين طرفيه شرطة
+## (SadimDates.sys.mjs). أقل من ساعتين بالدقائق، وإلا فبالساعات.
+## المتغيرات:
+##   $fast (Number): التقدير الأقصر، مثل 7
+##   $slow (Number): التقدير الأطول، مثل 9
+
+sadim-reader-time-minutes =
+    { $slow ->
+        [two] من { $fast } إلى دقيقتين
+        [few] من { $fast } إلى { $slow } دقائق
+       *[other] من { $fast } إلى { $slow } دقيقة
+    }
+sadim-reader-time-minutes-about =
+    { $slow ->
+        [zero] أقل من دقيقة
+        [one] نحو دقيقة
+        [two] نحو دقيقتين
+        [few] نحو { $slow } دقائق
+       *[other] نحو { $slow } دقيقة
+    }
+sadim-reader-time-hours =
+    { $slow ->
+        [two] من { $fast } إلى ساعتين
+        [few] من { $fast } إلى { $slow } ساعات
+       *[other] من { $fast } إلى { $slow } ساعة
+    }
+sadim-reader-time-hours-about =
+    { $slow ->
+        [one] نحو ساعة
+        [two] نحو ساعتين
+        [few] نحو { $slow } ساعات
+       *[other] نحو { $slow } ساعة
+    }
+
 ## شريط العنوان: قائمة زر البحث، ومنها يختار المستخدم محركًا لبحث واحد أو
 ## يغيّر المحرك الافتراضي (patches/0164-sadim-urlbar-default-engine.patch).
 
