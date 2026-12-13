@@ -307,7 +307,7 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
   const xml = site.read("sitemap.xml");
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
   for (const lang of ["ar", "en"]) {
-    for (const rest of ["/", "/download/", "/update-log/", "/waitlist/", "/update-log/153.9.0-1/"]) assert.ok(locs.includes(`${HOST}/${lang}${rest}`), `${lang}${rest}`);
+    for (const rest of ["/", "/download/", "/update-log/", "/waitlist/", "/privacy/", "/update-log/153.9.0-1/"]) assert.ok(locs.includes(`${HOST}/${lang}${rest}`), `${lang}${rest}`);
   }
   // Pages kept out of search results are not listed.
   assert.ok(!locs.some((loc) => /\/waitlist\/(?:joined|retry|confirmed|left|expired|leave)\/|404/.test(loc)), locs.join());
