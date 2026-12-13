@@ -7,7 +7,7 @@ per language and scheme, then cropped and saved as WebP.
 | Name | What it shows |
 | --- | --- |
 | `tabs` | Tabs above the address bar, on Wikipedia's article Nebula (Arabic: «سديم») |
-| `sidebar` | The same window with vertical tabs, the address field at the top of the sidebar |
+| `sidebar` | The same window with vertical tabs, the address field in the toolbar beside them (retaken 2026-12-13 from `main` at 241965f, with Wikipedia's own setting to follow the system's scheme set by its `mwclientpreferences` cookie) |
 | `newtab` | A new tab: the greeting, the time and the weather, SShield's state, the mark and Nour's search box |
 | `tor` | A Private window with Tor, on its connection page once connected |
 | `settings` | Settings, General: the Built into Sadim tiles |

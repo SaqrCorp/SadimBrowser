@@ -106,11 +106,11 @@ export const COPY = {
         title: "التبويبات في الأعلى أو في شريط جانبي",
         body: "تبدأ التبويبات فوق شريط العنوان. مفتاح في الإعدادات أو في قائمة التبويب ينقلها إلى شريط جانبي ويعيدها.",
         points: [
-          "في الشريط الجانبي يكون حقل العنوان في الأعلى، والتبويبات المثبتة في شبكة.",
+          "مع التبويبات في الشريط الجانبي يبقى حقل العنوان في شريط الأدوات، والتبويبات المثبتة في شبكة.",
           "تظهر مجموعة التبويبات على شكل مجلد تفتحه وتطويه.",
           "المساحات في أسفل الشريط تفصل تبويبات العمل عن تبويبات البيت.",
         ],
-        alt: "سديم والتبويبات في شريط جانبي على اليمين، وحقل العنوان في أعلاه، بجانب صفحة «سديم» في ويكيبيديا.",
+        alt: "سديم والتبويبات في شريط جانبي على اليمين، وحقل العنوان في شريط الأدوات فوق صفحة «سديم» في ويكيبيديا.",
       },
       {
         id: "tor",
@@ -422,11 +422,11 @@ export const COPY = {
         title: "Tabs on top or in a sidebar",
         body: "Tabs start above the address bar. A switch in Settings or the tab menu moves them to a sidebar and back.",
         points: [
-          "In the sidebar, the address field is at the top and pinned tabs sit in a grid.",
+          "With tabs in the sidebar, the address field stays in the toolbar and pinned tabs sit in a grid.",
           "A tab group appears as a folder you open and fold.",
           "Spaces at the bottom of the sidebar keep work tabs apart from home tabs.",
         ],
-        alt: "Sadim with tabs in a sidebar on the left and the address field at its top, beside the Wikipedia page Nebula.",
+        alt: "Sadim with tabs in a sidebar on the left and the address field in the toolbar above the Wikipedia page Nebula.",
       },
       {
         id: "tor",
