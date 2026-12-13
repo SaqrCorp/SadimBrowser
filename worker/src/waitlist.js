@@ -247,10 +247,14 @@ export function forgetKey() {
   keyCache = null;
 }
 
-async function waslKey(nowMs) {
+// Wasl runs on the same Cloudflare account, where a fetch from one Worker to
+// another's workers.dev address is refused (error 1042), so the key comes
+// through the WASL service binding when there is one.
+async function waslKey(nowMs, env) {
   if (keyCache && keyCache.until > nowMs) return keyCache.key;
   try {
-    const res = await fetch(WASL_KEY_URL, { redirect: "error", signal: AbortSignal.timeout(5000) });
+    const get = env?.WASL ? (url, init) => env.WASL.fetch(url, init) : fetch;
+    const res = await get(WASL_KEY_URL, { redirect: "error", signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const raw = fromBase64url((await res.text()).trim());
     if (raw.length !== 32) throw new Error("not a 32-byte key");
@@ -278,7 +282,7 @@ async function verifySigned(request, env, now) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_API_BODY) return notFound();
   const body = await request.text();
   if (body.length > MAX_API_BODY) return notFound();
-  const key = await waslKey(now.getTime());
+  const key = await waslKey(now.getTime(), env);
   if (!key) return new Response("Key unavailable\n", { status: 503, headers: TEXT });
   const url = new URL(request.url);
   const message = `${request.method} ${url.pathname}${url.search} ${seconds} ${await sha256hex(body)}`;
