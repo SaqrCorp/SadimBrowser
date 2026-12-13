@@ -3,43 +3,85 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 // The website's pages as HTML strings. Everything is readable without
-// script: the home page's scenes move with scroll in CSS where the browser
-// can (site.css), motion.js stands in where it cannot, and walkthrough.js
-// pages through a release's steps and names the version the reader updated
-// from.
+// script: download.js only picks the reader's system for the download
+// button, walkthrough.js pages through a release's steps and names the
+// version the reader updated from, and the sections rise into place with
+// CSS scroll timelines where the browser has them (site.css).
 //
 // What changes with each release is data, never text in this file: the
 // download buttons and versions (downloads.mjs), the update log and the
 // "What's new" cards (releases.mjs updateLog, from site/releases/ and the
 // published GitHub releases), SShield's figures (shield.mjs) and which
 // systems have files (downloads.mjs PLATFORMS).
+//
+// The pictures of the browser are screenshots of a built Sadim
+// (site/assets/shots/README.md), one per language and scheme at two widths.
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
 import { icon } from "./icons.mjs";
-import { heroPicture, installerPicture, scenePicture, settingsPicture, torPicture, vpnPicture } from "./scenes.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
 
-// The header and footer sit on Sadim's stage on every page (site.css,
-// .stage), as do the home page's hero and download sections. All of it
-// follows the reader's light or dark setting, or the header's theme button
-// once they press it (prefs.js); the button is hidden without script.
-function layout(lang, { title, description, path, canonical = path, body, assets, script = false, wide = false }) {
+// Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
+// and its height at the largest one.
+export const SHOTS = {
+  tabs: { widths: [720, 1280], height: 800 },
+  sidebar: { widths: [720, 1280], height: 800 },
+  newtab: { widths: [720, 1280], height: 800 },
+  tor: { widths: [720, 1280], height: 800 },
+  settings: { widths: [720, 1280], height: 800 },
+  shield: { widths: [600, 880], height: 720 },
+};
+
+// One screenshot in the page's light and dark schemes: site.css shows the one
+// that matches the page (the system's setting, or the header's theme button),
+// and a hidden lazy image is never fetched. The hero's image comes first in
+// the page, so it is fetched at once; every other one when it nears the
+// screen. `lang` names the language the browser in the picture speaks.
+function shot(name, lang, alt, assets, { sizes, eager = false }) {
+  const spec = SHOTS[name];
+  const url = (scheme, width) => {
+    const file = `${name}-${lang}-${scheme}-${width}.webp`;
+    const href = assets.shots[file];
+    if (!href) throw new Error(`site/assets/shots/${file} is missing`);
+    return href;
+  };
+  const big = spec.widths.at(-1);
+  return ["light", "dark"]
+    .map((scheme) => {
+      const srcset = spec.widths.map((w) => `${url(scheme, w)} ${w}w`).join(", ");
+      const load = eager ? "" : ' loading="lazy"';
+      return `<img class="shot shot-${scheme}" src="${url(scheme, big)}" srcset="${srcset}" sizes="${sizes}" width="${big}" height="${spec.height}" alt="${esc(alt)}"${load} decoding="async">`;
+    })
+    .join("\n");
+}
+
+const navLinks = (lang, t) => [
+  [`/${lang}/#features`, t.navFeatures],
+  [`/${lang}/#privacy`, t.navPrivacy],
+  [`/${lang}/#whats-new`, t.navWhatsNew],
+  [`/${lang}/update-log/`, t.navUpdateLog],
+];
+
+// The header and footer on every page. A `wide` page (home, download) lays
+// out its own sections; the others sit in one reading column. Everything follows the reader's light
+// or dark setting, or the header's theme button once they press it
+// (prefs.js); the button is hidden without script.
+function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false }) {
   const t = COPY[lang];
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
-  const scripts = [wide ? assets.motion : null, script ? assets.js : null].filter(Boolean);
   const switchLang = (cls) =>
     `<a class="${cls}" href="${alt(other)}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("languages")}<span class="lang-name">${esc(t.switchLang)}</span></a>`;
+  const link = ([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`;
   return `<!doctype html>
 <html lang="${lang}" dir="${dirOf(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#2b203d">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${SITE}${alt(lang, canonical)}">
@@ -52,44 +94,64 @@ ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${hr
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}</head>
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
-<header class="bar stage">
+<header class="bar">
 <div class="wrap-wide bar-inner">
 <a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
 <nav class="bar-nav">
-<a href="/${lang}/#features">${esc(t.navFeatures)}</a>
-<a href="/${lang}/#whats-new">${esc(t.navWhatsNew)}</a>
-<a href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a>
+${navLinks(lang, t).map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 </nav>
 <div class="bar-tools">
 ${switchLang("tool lang-switch")}
 <button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
-<a class="nav-cta" href="/${lang}/#download">${icon("download")}${esc(t.navDownload)}</a>
+<a class="nav-cta" href="/${lang}/download/">${icon("download")}<span>${esc(t.navDownload)}</span></a>
 </div>
 </div>
 </header>
-<main id="main" tabindex="-1"${wide ? ' class="home"' : ""}>
+<main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
-<footer class="foot stage">
-<div class="wrap-wide foot-inner">
+<footer class="foot">
+<div class="wrap-wide">
+<div class="foot-grid">
 <div class="foot-brand">
 <p class="brand"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</p>
 <p class="foot-about">${esc(t.description)}</p>
 </div>
-<div class="foot-col">
-<h2 class="foot-head">${esc(t.footSite)}</h2>
+<nav class="foot-col" aria-labelledby="foot-download">
+<h2 class="foot-head" id="foot-download">${esc(t.footDownload)}</h2>
 <ul class="foot-links">
-<li><a href="/${lang}/#features">${esc(t.navFeatures)}</a></li>
-<li><a href="/${lang}/#whats-new">${esc(t.navWhatsNew)}</a></li>
-<li><a href="/${lang}/update-log/">${esc(t.navUpdateLog)}</a></li>
-<li><a href="/${lang}/#download">${esc(t.navDownload)}</a></li>
+${[
+  [`/${lang}/download/#windows`, t.windowsName],
+  [`/${lang}/download/#linux`, t.linuxName],
+  [`/${lang}/download/`, t.allFiles],
+  [`/${lang}/update-log/`, t.navUpdateLog],
+].map(link).join("\n")}
 </ul>
-</div>
-<div class="foot-col">
+</nav>
+<nav class="foot-col" aria-labelledby="foot-sadim">
+<h2 class="foot-head" id="foot-sadim">${esc(t.footSadim)}</h2>
+<ul class="foot-links">
+${[
+  [`/${lang}/#features`, t.navFeatures],
+  [`/${lang}/#privacy`, t.navPrivacy],
+  [`/${lang}/#whats-new`, t.navWhatsNew],
+  [`${SOURCE}/blob/main/docs/NETWORK.md`, t.footNetwork],
+].map(link).join("\n")}
+</ul>
+</nav>
+<nav class="foot-col" aria-labelledby="foot-source">
+<h2 class="foot-head" id="foot-source">${esc(t.footSource)}</h2>
+<ul class="foot-links">
+${[
+  [SOURCE, "GitHub"],
+  [`${SOURCE}/blob/main/LICENSE`, t.footLicence],
+].map(link).join("\n")}
+</ul>
 <h2 class="foot-head">${esc(t.footLanguage)}</h2>
 <ul class="foot-links">
 <li>${switchLang("lang-switch")}</li>
 </ul>
+</nav>
 </div>
 <p class="foot-text">${esc(t.footer)}</p>
 </div>
@@ -114,26 +176,31 @@ function fileList(lang, files) {
     .map((f) => {
       const sum = f.sha256 ? `\n<details><summary>${esc(t.checksum)}</summary><code dir="ltr">${esc(f.sha256)}</code></details>` : "";
       return `<li>
-<a href="${esc(f.url)}">${esc(t[f.label])}</a> <span class="meta">${esc(fill(t.size, { size: megabytes(f.size) }))}</span>${sum}
+<a href="${esc(f.url)}">${icon("download")}<span>${esc(t[f.label])}</span></a> <span class="meta">${esc(fill(t.size, { size: megabytes(f.size) }))}</span>${sum}
 </li>`;
     })
     .join("\n");
   return `<ul class="files">\n${items}\n</ul>`;
 }
 
-// The Windows platform (from the release channel, else the beta channel:
-// downloads.mjs) and the file its big button points at: the installer in the
-// page's language, else the first file the build lists.
-function windowsDownload(lang, platforms) {
-  const windows = platforms.find((p) => p.key === "windows");
-  if (!windows) return null;
-  const file = [...windows.files].sort(fileOrder(lang))[0];
-  return { ...windows, file };
-}
-
 // A beta build says so on its button and beside its version.
 const isRelease = (platform) => platform?.channel === "release";
-const ctaLabel = (t, platform) => (isRelease(platform) ? t.ctaWindowsRelease : t.ctaWindows);
+
+const CTA = {
+  windows: ["ctaWindows", "ctaWindowsRelease"],
+  linux: ["ctaLinux", "ctaLinuxRelease"],
+};
+
+// The systems with a download button, Windows first, each with the file its
+// button points at: the installer in the page's language, else the first
+// file the build lists.
+function buttons(lang, platforms) {
+  return ["windows", "linux"].flatMap((key) => {
+    const build = platforms.find((p) => p.key === key);
+    if (!build) return [];
+    return [{ ...build, file: [...build.files].sort(fileOrder(lang))[0] }];
+  });
+}
 
 function versionLine(lang, platform) {
   const t = COPY[lang];
@@ -141,12 +208,30 @@ function versionLine(lang, platform) {
   return platform.date ? `${line} · ${formatDate(lang, platform.date)}` : line;
 }
 
-function bigButton(t, windows) {
-  return `<a class="button button-big" href="${esc(windows.file.url)}" data-channel="${windows.channel}">${icon("download")}${esc(ctaLabel(t, windows))}</a>`;
+function bigButton(t, build) {
+  const [beta, release] = CTA[build.key];
+  return `<a class="button button-big" href="${esc(build.file.url)}" data-channel="${build.channel}">${icon("download")}<span>${esc(t[isRelease(build) ? release : beta])}</span></a>`;
+}
+
+// The download button for the reader's system. Without script it is the
+// first system with files (Windows); download.js shows the reader's own
+// when it has files. Each system's button is in the page either way.
+function downloadButtons(lang, list) {
+  const t = COPY[lang];
+  return `<div class="cta-os" data-os-pick>
+${list
+  .map(
+    (build, i) => `<div class="cta-one" data-os="${build.key}"${i ? " hidden" : ""}>
+${bigButton(t, build)}
+<p class="meta">${esc(versionLine(lang, build))} · ${esc(t[build.key])}</p>
+</div>`,
+  )
+  .join("\n")}
+</div>`;
 }
 
 // Sadim is open source: the code sits one click from the main button.
-const sourceButton = (t) => `<a class="button button-big button-source" href="${SOURCE}" rel="noopener">${esc(t.ctaSource)}</a>`;
+const sourceLink = (t) => `<a class="button button-big button-quiet" href="${SOURCE}" rel="noopener">${icon("codeXml")}<span>${esc(t.ctaSource)}</span></a>`;
 
 // The newest planned version's page, if one is written, else the update log.
 function plannedHref(lang, log) {
@@ -154,21 +239,35 @@ function plannedHref(lang, log) {
   return draft ? `/${lang}/update-log/${draft.version}/` : `/${lang}/update-log/`;
 }
 
+const arrowLink = (href, text) => `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("chevron", "flip")}</a>`;
+
+// Before anything is published there is nothing to download, and the hero
+// says so instead of offering a button that leads nowhere.
+function pending(lang, log, { source = true } = {}) {
+  const t = COPY[lang];
+  return `<div class="pending">
+<p class="pending-title">${esc(t.pendingTitle)}</p>
+<p class="meta">${esc(t.pendingBody)}</p>
+<div class="cta-row">
+<a class="button button-big" href="${plannedHref(lang, log)}"><span>${esc(t.pendingPlanned)}</span></a>
+${source ? sourceLink(t) : ""}
+</div>
+</div>`;
+}
+
 function heroAction(lang, platforms, log) {
   const t = COPY[lang];
-  const windows = windowsDownload(lang, platforms);
-  if (!windows) {
-    return `<div class="cta-pending">
-<p class="cta-pending-title">${esc(t.pendingTitle)}</p>
-<p class="meta">${esc(t.pendingBody)}</p>
-<p><a class="arrow-link" href="${plannedHref(lang, log)}">${esc(t.pendingPlanned)}</a></p>
-<p>${sourceButton(t)}</p>
-</div>`;
+  const list = buttons(lang, platforms);
+  if (!list.length) {
+    return `${pending(lang, log)}
+<p>${arrowLink(`/${lang}/download/`, t.ctaOther)}</p>`;
   }
   return `<div class="cta">
-<div class="cta-buttons">${bigButton(t, windows)}${sourceButton(t)}</div>
-<p class="meta">${esc(versionLine(lang, windows))} · ${esc(t.windows)}</p>
-<p><a class="arrow-link" href="#download">${esc(t.ctaOther)}</a></p>
+<div class="cta-row">
+${downloadButtons(lang, list)}
+${sourceLink(t)}
+</div>
+<p>${arrowLink(`/${lang}/download/`, t.ctaOther)}</p>
 </div>`;
 }
 
@@ -180,7 +279,7 @@ function statsSection(lang, shield) {
 <dt>${esc(caption)}</dt>
 <dd>${esc(formatNumber(lang, n))}</dd>
 </div>`;
-  return `<section class="stats" aria-labelledby="stats-title" data-reveal>
+  return `<section class="stats rise" aria-labelledby="stats-title">
 <div class="wrap-wide">
 <h2 id="stats-title">${esc(t.statsTitle)}</h2>
 <p class="lead">${esc(t.statsLead)}</p>
@@ -223,7 +322,7 @@ function newsSection(lang, log) {
     .map((entry) => {
       const items = entryItems(lang, entry).slice(0, MAX_CARD_ITEMS).map((item) => `<li>${esc(item)}</li>`).join("\n");
       const meta = releaseMeta(lang, entry);
-      return `<li class="news-card" data-reveal>
+      return `<li class="news-card">
 <p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
 <h3><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</a></h3>
 ${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}<ul class="news-items">
@@ -232,151 +331,97 @@ ${items}
 </li>`;
     })
     .join("\n");
-  return `<section id="whats-new" class="news" aria-labelledby="news-title" data-shot="news">
+  return `<section id="whats-new" class="news band rise" aria-labelledby="news-title">
 <div class="wrap-wide">
 <h2 id="news-title">${esc(t.newTitle)}</h2>
 <ol class="news-list">
 ${cards}
 </ol>
-<p><a class="arrow-link" href="/${lang}/update-log/">${esc(t.newAll)}</a></p>
+<p>${arrowLink(`/${lang}/update-log/`, t.newAll)}</p>
 </div>
 </section>`;
 }
 
-// Every system in PLATFORMS: its build and files, or why there are none.
-function platformList(lang, platforms) {
+// Every system in PLATFORMS: its build, or why there is none. `files` lists
+// each build's files (the download page); without it each system gets one
+// line (the home page).
+function platformList(lang, platforms, { files = false } = {}) {
   const t = COPY[lang];
-  return PLATFORMS.map((platform) => {
-    const build = platforms.find((p) => p.key === platform.key);
-    const name = t[platform.key];
-    if (platform.key === "windows") {
-      return `<li class="platform"><span class="platform-name">${esc(name)}</span><span class="meta">${esc(build ? versionLine(lang, build) : t.platformPending)}</span></li>`;
-    }
-    if (!build) {
-      return `<li class="platform"><span class="platform-name">${esc(name)}</span><span class="meta">${esc(platform.target ? t.platformPending : t.platformPlanned)}</span></li>`;
-    }
-    return `<li class="platform"><span class="platform-name">${esc(name)}</span><span class="meta">${esc(versionLine(lang, build))}</span>
-${fileList(lang, build.files)}
-</li>`;
-  }).join("\n");
+  return `<ul class="platforms">
+${PLATFORMS.map((platform) => {
+  const build = platforms.find((p) => p.key === platform.key);
+  const state = build ? versionLine(lang, build) : platform.target ? t.platformPending : t.platformPlanned;
+  const list = build && files ? `\n${fileList(lang, build.files)}` : "";
+  return `<li class="platform" data-platform="${platform.key}"><span class="platform-name">${esc(t[platform.key])}</span><span class="meta">${esc(state)}</span>${list}</li>`;
+}).join("\n")}
+</ul>`;
 }
 
-function downloadSection(lang, platforms, log) {
+// The home page's download band: the button for the reader's system, the
+// systems Sadim runs on, and the way to every file.
+function downloadBand(lang, platforms, log) {
   const t = COPY[lang];
-  const windows = windowsDownload(lang, platforms);
-  const windowsCard = windows
-    ? `${bigButton(t, windows)}
-<p class="meta">${esc(versionLine(lang, windows))}</p>
-<details class="all-files"><summary>${esc(t.allFiles)}</summary>
-${fileList(lang, windows.files)}
-</details>`
+  const list = buttons(lang, platforms);
+  const release = isRelease(list[0]);
+  const action = list.length
+    ? downloadButtons(lang, list)
     : `<p class="pending-title">${esc(t.notReleased)}</p>
-<p>${esc(t.pendingBody)}</p>
-<p><a class="arrow-link" href="${plannedHref(lang, log)}">${esc(t.pendingPlanned)}</a></p>`;
-  const install = windows
-    ? `<div class="dl-block">
-<h3>${esc(t.installTitle)}</h3>
-<ol class="install">
-${t.installSteps.map((step) => `<li>${esc(step)}</li>`).join("\n")}
-</ol>
-<p class="meta">${esc(t.unsigned)}</p>
-</div>`
-    : "";
-  return `<section id="download" class="stage download" aria-labelledby="download-title" data-shot="download">
-<div class="wrap-wide">
-<h2 id="download-title">${esc(isRelease(windows) ? t.downloadTitleRelease : t.downloadTitle)}</h2>
-${isRelease(windows) ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}<div class="dl-grid">
-<div class="dl-main">
-<div class="dl-card">
-<h3>${esc(t.windows)}</h3>
-${windowsCard}
+<p class="meta">${esc(t.pendingBody)}</p>
+<p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
+  return `<section id="download" class="download band band-tint rise" aria-labelledby="download-title">
+<div class="wrap-wide download-grid">
+<div class="download-main">
+<h2 id="download-title">${esc(release ? t.downloadTitleRelease : t.downloadTitle)}</h2>
+${release ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}${action}
+<p>${arrowLink(`/${lang}/download/`, t.ctaOther)}</p>
 </div>
-${installerPicture(lang)}
-</div>
-<div class="dl-side">
-${install}<div class="dl-block">
+<div class="download-side">
 <h3>${esc(t.otherTitle)}</h3>
-<ul class="platforms">
 ${platformList(lang, platforms)}
-</ul>
-</div>
-<div class="dl-block">
-<h3>${esc(t.techTitle)}</h3>
-<ul class="tech">
-${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
-</ul>
-</div>
-</div>
 </div>
 </div>
 </section>`;
 }
 
-// One scroll scene: its heading, then the picture held in place while its
-// steps scroll past it (site.css .scene; assets/motion.js where scroll-driven
-// animations are missing).
-function scene(lang, s, ctx) {
-  const steps = s.steps.map(([title, body], i) => `<li data-step="${i + 1}">
-<h3>${esc(title)}</h3>
-<p>${esc(body)}</p>
-</li>`).join("\n");
-  return `<section class="scene" id="${s.id}" aria-labelledby="${s.id}-title" data-shot="${s.id}">
-<div class="wrap-wide scene-head">
-<h2 id="${s.id}-title">${esc(s.title)}</h2>
-<p class="lead">${esc(s.lead)}</p>
-</div>
-<div class="wrap-wide scene-body" data-steps="${s.steps.length}">
-<div class="scene-stage"><div class="scene-pin" data-pin>
-${scenePicture(lang, s.id, ctx)}
-</div></div>
-<ol class="scene-steps">
-${steps}
-</ol>
-</div>
+// One feature: its words, then its screenshot in a frame. Rows alternate
+// sides on a wide screen (site.css).
+function featureRow(lang, f, i, assets) {
+  const t = COPY[lang];
+  // "tabs-other": the tabs picture in the other language, beside the words
+  // about both languages.
+  const [name, shotLang] = f.shot === "tabs-other" ? ["tabs", otherLang(lang)] : [f.shot, lang];
+  const sizes = name === "shield" ? "(min-width: 960px) 560px, 92vw" : "(min-width: 960px) 680px, 92vw";
+  const points = f.points.length ? `<ul class="points">\n${f.points.map((p) => `<li>${esc(p)}</li>`).join("\n")}\n</ul>\n` : "";
+  const extra = f.extra ? `<h3>${icon("server")}<span>${esc(f.extraTitle)}</span></h3>\n<p>${esc(f.extra)}</p>\n` : "";
+  return `<section class="feature${i % 2 ? " feature-flip" : ""} rise" id="${f.id}" aria-labelledby="${f.id}-title">
+<div class="feature-text">
+<h2 id="${f.id}-title">${esc(f.title)}</h2>
+<p class="lead">${esc(f.body)}</p>
+${points}${extra}</div>
+<figure class="frame frame-${name}"${shotLang === lang ? "" : ` lang="${shotLang}"`}>
+${shot(name, shotLang, f.alt, assets, { sizes })}
+</figure>
 </section>`;
 }
 
-// What Sadim sends (docs/NETWORK.md), beside Settings' "Built into Sadim".
+// What Sadim sends (docs/NETWORK.md).
 function privacySection(lang) {
   const t = COPY[lang];
   const rows = t.privacyRows.map(([what, when, carries]) => `<tr><th scope="row">${esc(what)}</th><td>${esc(when)}</td><td>${esc(carries)}</td></tr>`).join("\n");
-  return `<section id="privacy" class="privacy" aria-labelledby="privacy-title" data-shot="privacy">
-<div class="wrap-wide privacy-grid">
-<div class="privacy-text">
+  return `<section id="privacy" class="privacy band rise" aria-labelledby="privacy-title">
+<div class="wrap-wide">
 <h2 id="privacy-title">${esc(t.privacyTitle)}</h2>
 <p class="lead">${esc(t.privacyLead)}</p>
+<div class="table-scroll">
 <table class="sends">
 <thead><tr>${t.privacyHead.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
 <tbody>
 ${rows}
 </tbody>
 </table>
+</div>
 <p class="not-sent">${esc(t.privacyNot)}</p>
-<p><a class="arrow-link" href="${SOURCE}/blob/main/docs/NETWORK.md">${esc(t.privacyMore)}</a></p>
-</div>
-<div class="privacy-shot" data-reveal>
-${settingsPicture(lang)}
-</div>
-</div>
-</section>`;
-}
-
-function torSection(lang) {
-  const t = COPY[lang];
-  return `<section id="tor" class="tor" aria-labelledby="tor-title" data-shot="tor">
-<div class="wrap-wide">
-<h2 id="tor-title">${esc(t.torTitle)}</h2>
-<p class="lead">${esc(t.torLead)}</p>
-<div class="tor-grid">
-<div class="tor-item" data-reveal>
-${torPicture(lang)}
-<p>${esc(t.torBody)}</p>
-</div>
-<div class="tor-item" data-reveal>
-${vpnPicture(lang)}
-<p>${esc(t.vpnBody)}</p>
-</div>
-</div>
+<p>${arrowLink(`${SOURCE}/blob/main/docs/NETWORK.md`, t.privacyMore)}</p>
 </div>
 </section>`;
 }
@@ -385,12 +430,12 @@ ${vpnPicture(lang)}
 function speedSection(lang) {
   const t = COPY[lang];
   const figures = t.speedRows
-    .map(([value, unit, what, how]) => `<div class="figure" data-reveal>
+    .map(([value, unit, what, how]) => `<div class="figure">
 <dt>${esc(what)}<span class="meta">${esc(how)}</span></dt>
 <dd><bdi dir="ltr">${esc(value)}</bdi>${unit ? ` <span class="unit">${esc(unit)}</span>` : ""}</dd>
 </div>`)
     .join("\n");
-  return `<section id="speed" class="speed" aria-labelledby="speed-title" data-shot="speed">
+  return `<section id="speed" class="speed band rise" aria-labelledby="speed-title">
 <div class="wrap-wide">
 <h2 id="speed-title">${esc(t.speedTitle)}</h2>
 <p class="lead">${esc(t.speedLead)}</p>
@@ -398,41 +443,40 @@ function speedSection(lang) {
 ${figures}
 </dl>
 <p class="meta method">${esc(t.speedMethod)}</p>
-<p><a class="arrow-link" href="${SOURCE}/blob/main/docs/PERFORMANCE.md">${esc(t.speedMore)}</a></p>
+<p>${arrowLink(`${SOURCE}/blob/main/docs/PERFORMANCE.md`, t.speedMore)}</p>
 </div>
 </section>`;
 }
 
-// `mark`: whether SShield's own mark is in the repository (site/build.mjs).
 export function homePage(lang, { platforms, log = [], shield = null, assets }) {
   const t = COPY[lang];
-  const ctx = { mark: Boolean(assets.sshieldMark) };
-  // Until Windows has a release build, the page is the beta's.
-  const release = isRelease(platforms.find((p) => p.key === "windows"));
-  const scenes = Object.fromEntries(t.scenes.map((s) => [s.id, scene(lang, s, ctx)]));
-  const more = t.more.map(([title, body]) => `<li data-reveal><h3>${esc(title)}</h3><p>${esc(body)}</p></li>`).join("\n");
-  const body = `<section class="stage hero" aria-labelledby="hero-title" data-shot="hero">
+  // Until a system has a release build, the page is the beta's.
+  const release = isRelease(buttons(lang, platforms)[0]);
+  const facts = t.facts.map(([id, name, text]) => `<li><a href="#${id}">${icon(name)}<span>${esc(text)}</span></a></li>`).join("\n");
+  const features = t.features.map((f, i) => featureRow(lang, f, i, assets) + (f.id === "shield" ? `\n${statsSection(lang, shield)}` : "")).join("\n");
+  const more = t.more.map(([name, title, body]) => `<li>${icon(name)}<h3>${esc(title)}</h3><p>${esc(body)}</p></li>`).join("\n");
+  const body = `<section class="hero" aria-labelledby="hero-title">
 <div class="wrap-wide hero-text">
 ${release ? "" : `<p class="channel">${esc(t.channel)}</p>\n`}<h1 id="hero-title">${esc(t.heroTitle)}</h1>
 <p class="lead">${esc(t.heroLead)}</p>
 ${heroAction(lang, platforms, log)}
 </div>
-<div class="wrap-wide hero-shot">
-${heroPicture(lang)}
+<div class="wrap-wide">
+<figure class="frame frame-hero">
+${shot("tabs", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1160px, 94vw", eager: true })}
+</figure>
+<p class="meta shot-note">${esc(t.shotNote)}</p>
 </div>
 </section>
-<div id="features" class="features">
-${scenes.arabic}
-${scenes.shield}
-${statsSection(lang, shield)}
-${scenes.tabs}
-${scenes.wasl}
-${privacySection(lang)}
-${torSection(lang)}
-${speedSection(lang)}
+<nav class="facts" aria-label="${esc(t.navFeatures)}">
+<ul class="wrap-wide">
+${facts}
+</ul>
+</nav>
+<div id="features" class="features wrap-wide">
+${features}
 </div>
-${newsSection(lang, log)}
-<section class="more" aria-labelledby="more-title" data-shot="more">
+<section class="more band rise" aria-labelledby="more-title">
 <div class="wrap-wide">
 <h2 id="more-title">${esc(t.moreTitle)}</h2>
 <ul class="more-list">
@@ -440,9 +484,99 @@ ${more}
 </ul>
 </div>
 </section>
-${downloadSection(lang, platforms, log)}`;
+${privacySection(lang)}
+${speedSection(lang)}
+${newsSection(lang, log)}
+${downloadBand(lang, platforms, log)}`;
   const title = release ? t.titleRelease : t.title;
-  return layout(lang, { title, description: t.description, path: "/", body, assets, wide: true });
+  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download], wide: true });
+}
+
+// Linux has no installer: the package and four commands, with the real file
+// name once there is one (docs/INSTALL.md).
+function linuxCommands(build) {
+  const name = build?.files.find((f) => f.label === "linuxPackage")?.name ?? "sadim-<version>.en-US.linux-x86_64.tar.xz";
+  return `<pre dir="ltr"><code>mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications
+tar -xJf ${esc(name)} -C ~/.local/opt
+ln -sf ~/.local/opt/sadim/sadim ~/.local/bin/sadim
+cp ~/.local/opt/sadim/sadim.desktop ~/.local/share/applications/
+cp -r ~/.local/opt/sadim/icons ~/.local/share/</code></pre>`;
+}
+
+// /<lang>/download/: one card per system Sadim builds, with its files and how
+// to install them, then the systems that are planned, then how to check a
+// file. download.js marks the reader's system and says which it is.
+export function downloadPage(lang, { platforms, log = [], assets }) {
+  const t = COPY[lang];
+  const card = (key) => {
+    const build = platforms.find((p) => p.key === key);
+    const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
+<p class="meta">${esc(build ? versionLine(lang, build) : t.notReleased)}</p>`;
+    const files = build
+      ? `${bigButton(t, { ...build, file: [...build.files].sort(fileOrder(lang))[0] })}
+<h3>${esc(t.filesTitle)}</h3>
+${fileList(lang, build.files)}`
+      : `<p class="pending-title">${esc(t.pendingTitle)}</p>
+<p>${esc(t.pendingBody)}</p>
+<p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
+    const install =
+      key === "windows"
+        ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p class="meta">${esc(t.unsigned)}</p>`
+        : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
+    return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title">
+${head}
+${files}
+<h3>${esc(t.installTitle)}</h3>
+${install}
+</section>`;
+  };
+  const planned = PLATFORMS.filter((p) => !p.target)
+    .map((p) => `<li class="platform" data-platform="${p.key}"><span class="platform-name">${esc(t[p.key])}</span><span class="meta">${esc(t.platformPlanned)}</span></li>`)
+    .join("\n");
+  const body = `<section class="dl-head">
+<div class="wrap-wide">
+<h1>${esc(t.downloadPageTitle)}</h1>
+<p class="lead">${esc(t.downloadPageLead)}</p>
+<p class="detected" data-detected data-template="${esc(t.detected)}" data-other="${esc(t.detectedOther)}" hidden></p>
+</div>
+</section>
+<div class="wrap-wide dl-page">
+<div class="dl-cards">
+${PLATFORMS.filter((p) => p.target).map((p) => card(p.key)).join("\n")}
+</div>
+<div class="dl-more">
+<section class="dl-block" aria-labelledby="planned-title">
+<h2 id="planned-title">${esc(t.otherTitle)}</h2>
+<ul class="platforms">
+${planned}
+</ul>
+</section>
+<section class="dl-block" aria-labelledby="check-title">
+<h2 id="check-title">${icon("keyRound")}<span>${esc(t.checkTitle)}</span></h2>
+<p>${esc(t.checkBody)}</p>
+</section>
+<section class="dl-block" aria-labelledby="notes-title">
+<h2 id="notes-title">${esc(t.notesTitle)}</h2>
+<p>${esc(t.notesBody)}</p>
+<p>${arrowLink(`/${lang}/update-log/`, t.navUpdateLog)}</p>
+</section>
+<section class="dl-block" aria-labelledby="tech-title">
+<h2 id="tech-title">${esc(t.techTitle)}</h2>
+<ul class="tech">
+${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
+</ul>
+</section>
+</div>
+</div>`;
+  return layout(lang, {
+    title: `${t.downloadPageTitle}: ${t.name}`,
+    description: t.downloadPageLead,
+    path: "/download/",
+    body,
+    assets,
+    scripts: [assets.download],
+    wide: true,
+  });
 }
 
 function updatedFrom(lang) {
@@ -472,7 +606,7 @@ ${updatedFrom(lang)}
 ${empty}<ol class="log">
 ${items}
 </ol>`;
-  return layout(lang, { title: `${t.logTitle}: ${t.name}`, description: t.logIntro, path: "/update-log/", body, assets, script: true });
+  return layout(lang, { title: `${t.logTitle}: ${t.name}`, description: t.logIntro, path: "/update-log/", body, assets, scripts: [assets.js] });
 }
 
 // One version's page. A version with a walkthrough (site/releases/) pages its
@@ -513,7 +647,7 @@ ${entry.steps
 <h2 id="security">${esc(t.securityTitle)}</h2>
 <p>${esc(fill(t.securityBody, { esr: entry.esr }))}${entry.advisory ? ` <a href="${esc(entry.advisory)}">${esc(t.advisory)}</a>` : ""}</p>
 </section>\n`;
-  const github = entry.url ? `<p><a class="arrow-link" href="${esc(entry.url)}">${esc(t.releaseFiles)}</a></p>\n` : "";
+  const github = entry.url ? `<p>${arrowLink(esc(entry.url), t.releaseFiles)}</p>\n` : "";
   const body = `${notice}<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
 <h1>${esc(heading)}</h1>
 ${updatedFrom(lang)}
@@ -525,7 +659,7 @@ ${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${ite
     canonical: `/update-log/${entry.version}/`,
     body,
     assets,
-    script: true,
+    scripts: [assets.js],
   });
 }
 

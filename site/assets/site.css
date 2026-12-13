@@ -3,35 +3,30 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
- * and brand/sadim/: violet accent, steel focus, 1 px lines, no shadows and no
- * gradients. Controls are pills and surfaces take the browser's own radii
- * (docs/design/REDESIGN.md), so the site's buttons look like Sadim's;
- * primary buttons are steel (owner, 2026-12-13), with the hover and pressed
- * shades of the installer (#43) and the browser's surfaces (#45). The
- * pictures keep ink only where the product draws it (Wasl's gold).
- * site/build.mjs puts the @font-face rules above this and swaps each
- * picture it names (url) for the hashed asset.
+ * and brand/sadim/: violet accent, steel focus and primary buttons (owner,
+ * 2026-12-13, with the installer's hover and pressed shades, #43), 1 px
+ * lines, no shadows and no gradients. Small controls are pills, as Sadim's
+ * are; the download buttons are 12 px rectangles so they read as the page's
+ * one main action; surfaces take the browser's own radii, 12 px for a
+ * screenshot and 24 px for the flat violet tint it sits on. site/build.mjs
+ * puts the @font-face rules above this and swaps each picture it names
+ * (url) for the hashed asset.
  *
- * Motion: the site moves where the browser does not (owner, 2026-12-13, for
- * the site only; docs/DESIGN.md's motion rules still bind the browser). Each
- * scene's picture changes as its steps scroll past, through CSS
- * scroll-driven animations, with assets/motion.js where those are missing.
- * Every rule that moves something is inside prefers-reduced-motion:
- * no-preference and moves transform or opacity only, so nothing shifts the
- * layout, and the static styles are the last frame, so a reader without
- * motion sees the finished picture.
+ * Motion: the site's only motion is each section rising into place as it
+ * scrolls into view, with CSS scroll timelines where the browser has them.
+ * It is inside prefers-reduced-motion: no-preference and moves transform and
+ * opacity only, so nothing shifts the layout, and without it every section
+ * is simply there.
  *
- * The header, the home page's hero and download sections and the footer sit
- * on the stage. It follows the reader's light or dark setting like the rest
- * of the page. Every text colour clears 4.5:1 on the surface it sits on, and
- * the focus line 3:1:
- *   on the light stage #f7f4fc: text #14151b 17.6, muted #545a67 6.55,
- *     accent #6c4f98 6.17, focus #3a5a7a 6.75
- *   on the dark stage #2b203d: text #ececee 14.4, muted #c6bdd6 8.46,
- *     accent #a795c1 5.60, focus #899caf 5.40
- *   on the dark stage card #35294a: text 11.36, muted 7.43, accent 4.92, focus 4.75
- *   light page #ffffff: text #14151b, muted #5d6370 6.03, accent #6c4f98 6.54
- *   dark page #18191c: muted #a8adb6 7.80, accent #a795c1 6.46 */
+ * Every text colour clears 4.5:1 on the surface it sits on, and the focus
+ * line 3:1:
+ *   light page #ffffff: text #14151b 18.2, muted #5d6370 6.03,
+ *     accent #6c4f98 6.54, focus #3a5a7a 7.18
+ *   light tint #f3f0f9: text 16.2, muted 5.35, accent 5.81, focus 6.38
+ *   dark page #18191c: text #ececee 14.9, muted #a8adb6 7.80,
+ *     accent #a795c1 6.46, focus #899caf 6.23
+ *   dark tint #221b2f: text 14.1, muted 7.36, accent 6.09, focus 5.88
+ *   white on steel #3a5a7a 7.18; #14151b on #899caf 6.45 */
 
 :root {
   color-scheme: light dark;
@@ -40,42 +35,24 @@
   --on-accent: light-dark(#ffffff, #14151b);
   --focus: light-dark(#3a5a7a, #899caf);
   --page: light-dark(#ffffff, #18191c);
-  --frame: light-dark(#e3e2ec, #0d0d16);
-  --deck: light-dark(#f4f3f8, #1e1e2a);
+  --tint: light-dark(#f3f0f9, #221b2f);
   --raised: light-dark(#ffffff, #222328);
-  --muted-surface: light-dark(#f1f1f5, #222328);
   --hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
-  --active: light-dark(rgb(20 21 27 / 0.09), rgb(255 255 255 / 0.1));
-  --ink: light-dark(#14151b, #f4f3f8);
-  --ink-hover: light-dark(#393a3f, #c9c9d0);
-  --on-ink: light-dark(#ffffff, #14151b);
   /* Primary buttons are steel, the focus colour of Sadim's mark (owner,
-     2026-12-13): white on #3a5a7a is 7.1:1, ink on #899caf 6.9:1. */
+     2026-12-13): white on #3a5a7a is 7.2:1, ink on #899caf 6.5:1. */
   --primary: light-dark(#3a5a7a, #899caf);
   --primary-hover: light-dark(#324d69, #9aaaba);
   --primary-pressed: light-dark(#2b435a, #a8b6c4);
   --on-primary: light-dark(#ffffff, #14151b);
-  --success: light-dark(#0f7b47, #32d583);
   --text: light-dark(#14151b, #ececee);
   --text-muted: light-dark(#5d6370, #a8adb6);
   --line: light-dark(#e2e2e8, #2e2f35);
   --line-strong: light-dark(#6f7682, #7d8390);
-  --stage: light-dark(#f7f4fc, #2b203d);
-  --stage-raised: light-dark(#ffffff, #35294a);
-  --stage-muted: light-dark(#545a67, #c6bdd6);
-  --stage-line: light-dark(rgb(20 21 27 / 0.12), rgb(255 255 255 / 0.16));
   --font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --space: 8px;
   --gutter: 24px;
   --measure: 46rem;
   --wide: 76rem;
-  /* 1 or -1: which way "forward" is along the line, for transforms. */
-  --dir: 1;
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-[dir="rtl"] {
-  --dir: -1;
 }
 
 /* The header's theme button (prefs.js) pins light or dark; every colour
@@ -88,14 +65,12 @@
   color-scheme: dark;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
 * {
   box-sizing: border-box;
+}
+
+html {
+  scroll-padding-block-start: 88px;
 }
 
 body {
@@ -108,13 +83,6 @@ body {
 /* On body only: a bare :lang(ar) would beat the header links' line-height. */
 body:lang(ar) {
   line-height: 1.75;
-}
-
-.stage {
-  background: var(--stage);
-  color: var(--text);
-  --text-muted: var(--stage-muted);
-  --line: var(--stage-line);
 }
 
 .wrap,
@@ -160,24 +128,36 @@ main:focus,
   padding: var(--space);
 }
 
-/* Header: stays at the top on the stage's own colour. The site links sit
-   beside the name; the language, the theme and Download on the other side. */
-
-html {
-  scroll-padding-block-start: 88px;
+/* Icons: Saqr Icons inlined by site/lib/icons.mjs, in the text colour. */
+.i {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
 }
+
+.flip:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Header: the name and the site's links, then the language, the theme and
+   Download. It stays at the top on the page's own colour. */
 
 .bar {
   position: sticky;
   inset-block-start: 0;
   z-index: 10;
-  border-block-end: 1px solid var(--stage-line);
+  background: var(--page);
+  border-block-end: 1px solid var(--line);
 }
 
 .bar-inner {
   display: flex;
   align-items: center;
-  gap: calc(var(--space) * 4);
+  gap: calc(var(--space) * 3);
   min-height: 64px;
 }
 
@@ -199,25 +179,16 @@ html {
 .mark {
   width: 16px;
   height: 25px;
-}
-
-/* Sadim's mark in its own gradient, as the browser shows it: the deeper one on
-   a light page, the lifted one on a dark page, whether the reader's system or
-   the theme button chose dark. */
-.mark,
-.fav-sadim,
-.w-menu,
-.nt-mark {
   background: url("sadim-mark.svg") center / contain no-repeat;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :is(.mark, .fav-sadim, .w-menu, .nt-mark) {
+  :root:not([data-theme="light"]) .mark {
     background-image: url("sadim-mark-dark.svg");
   }
 }
 
-:root[data-theme="dark"] :is(.mark, .fav-sadim, .w-menu, .nt-mark) {
+:root[data-theme="dark"] .mark {
   background-image: url("sadim-mark-dark.svg");
 }
 
@@ -231,7 +202,7 @@ html {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  padding-inline: 14px;
+  padding-inline: 12px;
   border-radius: 999px;
   color: var(--text-muted);
   font-size: 0.9375rem;
@@ -263,7 +234,7 @@ html {
   min-height: 40px;
   margin: 0;
   padding-inline: 12px;
-  border: 1px solid var(--stage-line);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: transparent;
   color: var(--text);
@@ -281,10 +252,6 @@ html {
   border-color: var(--line-strong);
   background: var(--hover);
   color: var(--text);
-}
-
-.tool[hidden] {
-  display: none;
 }
 
 .theme-toggle {
@@ -338,31 +305,19 @@ html {
   background: var(--primary-pressed);
 }
 
-/* Icons: Saqr Icons inlined by site/lib/icons.mjs, in the text colour. */
-.i {
-  flex: none;
-  width: 1.25em;
-  height: 1.25em;
-}
-
-.flip:dir(rtl) {
-  transform: scaleX(-1);
-}
-
 /* Type */
 
 main {
   padding-block: calc(var(--space) * 6);
 }
 
-main.home {
+main.wide {
   padding-block: 0;
 }
 
 h1,
 h2,
-h3,
-h4 {
+h3 {
   line-height: 1.3;
   font-weight: 600;
 }
@@ -382,11 +337,6 @@ h3 {
   margin-block: calc(var(--space) * 3) calc(var(--space) / 2);
 }
 
-h4 {
-  font-size: 1rem;
-  margin-block: calc(var(--space) * 2) 0;
-}
-
 p {
   margin-block: 0 calc(var(--space) * 2);
 }
@@ -403,16 +353,29 @@ p {
 .arrow-link {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   min-height: 44px;
   font-weight: 500;
+  text-decoration: none;
 }
 
-/* Buttons */
+.arrow-link:hover span {
+  text-decoration: underline;
+}
+
+.arrow-link .i {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Buttons. The download buttons are 12 px rectangles; the update log's
+   controls stay pills, as the browser's are. */
 
 .button,
 button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space);
   min-height: 44px;
   padding-inline: calc(var(--space) * 2);
@@ -423,6 +386,7 @@ button {
   font: 500 1rem var(--font);
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
 }
 
 .button:hover,
@@ -441,19 +405,23 @@ button:active:not(:disabled) {
 .button-big {
   min-height: 56px;
   padding-inline: 24px 28px;
-  font-size: 1.125rem;
+  border-radius: 12px;
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 
+.button-quiet,
 button.quiet {
-  background: none;
-  color: var(--accent);
   border-color: var(--line-strong);
+  background: transparent;
+  color: var(--text);
 }
 
-button.quiet:hover {
-  background: var(--muted-surface);
-  color: var(--accent);
+.button-quiet:hover,
+button.quiet:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--hover);
+  color: var(--text);
 }
 
 button:disabled {
@@ -463,15 +431,55 @@ button:disabled {
   cursor: default;
 }
 
-/* Home: hero */
+/* Screenshots: the light or the dark one, as the page is. A hidden lazy
+   image is never fetched. */
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.shot-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .shot-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .shot-dark {
+    display: block;
+  }
+}
+
+:root[data-theme="dark"] .shot-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .shot-dark {
+  display: block;
+}
+
+/* A screenshot sits on Sadim's flat violet tint, inset on every side. */
+.frame {
+  margin: 0;
+  padding: clamp(12px, 3vw, 32px);
+  border-radius: 24px;
+  background: var(--tint);
+}
+
+/* Home: hero. One statement, the button, then Sadim itself. */
 
 .hero {
-  padding-block: 72px 88px;
-  overflow: clip;
+  padding-block: clamp(48px, 8vw, 88px) 0;
 }
 
 .hero-text {
-  max-width: 50rem;
+  max-width: 54rem;
   text-align: center;
 }
 
@@ -479,16 +487,16 @@ button:disabled {
   display: inline-block;
   margin-block-end: calc(var(--space) * 3);
   padding: 2px 12px;
-  border: 1px solid var(--stage-line);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--stage-muted);
+  color: var(--text-muted);
   font-size: 0.875rem;
   font-weight: 500;
 }
 
 .hero h1 {
   margin-block-end: calc(var(--space) * 2);
-  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
   line-height: 1.1;
 }
 
@@ -497,1430 +505,291 @@ button:disabled {
 }
 
 .hero h1:lang(ar) {
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .hero .lead {
-  max-width: 40rem;
+  max-width: 42rem;
   margin-inline: auto;
   margin-block-end: calc(var(--space) * 4);
-  color: var(--stage-muted);
+  color: var(--text-muted);
   font-size: clamp(1.0625rem, 2vw, 1.25rem);
 }
 
-.cta-buttons {
+.cta,
+.pending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cta-one {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space);
+}
+
+.cta-one .meta {
+  margin: 0;
+}
+
+.cta-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
+  margin-block-end: var(--space);
 }
 
-.button-source {
-  border-color: var(--stage-line);
-  background: transparent;
-  color: var(--text);
+.cta .cta-row {
+  align-items: flex-start;
 }
 
-.button-source:hover,
-.button-source:active {
-  border-color: var(--text-muted);
-  background: var(--hover);
-  color: var(--text);
-}
-
-.cta .meta {
-  margin-block: 12px 0;
-}
-
-.nobreak {
-  white-space: nowrap;
-}
-
-.cta p:last-child,
-.cta-pending p:last-child {
-  margin-block-end: 0;
-}
-
-.cta-pending {
-  display: inline-block;
-  padding: 16px 24px 8px;
-  border: 1px solid var(--stage-line);
-  border-radius: 24px;
-}
-
-.cta-pending-title,
 .pending-title {
-  margin-block-end: 0;
+  margin-block-end: 4px;
   font-size: 1.125rem;
   font-weight: 600;
 }
 
-.hero-shot {
-  margin-block-start: 56px;
+.frame-hero {
+  margin-block-start: calc(var(--space) * 5);
+  padding-block-end: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 
-/* Home: scroll scenes. Each holds its picture in place (.scene-pin, sticky)
-   while its steps scroll past beside it; on a phone the picture holds at the
-   top and the steps pass under it. The steps column is the inline start, so
-   Arabic mirrors it. */
-
-.features h2,
-.more h2,
-.download h2 {
-  margin-block: 0 calc(var(--space) * 2);
-  font-size: clamp(2rem, 4.5vw, 3rem);
-  line-height: 1.15;
-  text-wrap: balance;
+.frame-hero .shot {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  border-block-end: 0;
 }
 
-.scene {
-  padding-block-start: 112px;
-}
-
-.scene-head .lead,
-.privacy .lead,
-.tor .lead,
-.speed .lead {
-  max-width: 44rem;
-  color: var(--text-muted);
-  text-wrap: pretty;
-}
-
-.scene-body {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  column-gap: 48px;
-}
-
-.scene-stage {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.scene-pin {
-  position: sticky;
-  inset-block-start: max(88px, calc(50vh - 15rem));
-  padding-block: 24px;
-}
-
-.scene-steps {
-  grid-column: 1;
-  grid-row: 1;
+.shot-note {
   margin: 0;
-  padding: 0;
+  padding-block: 12px;
+  text-align: center;
+}
+
+/* The strip under the hero: one line per feature below. */
+
+.facts {
+  border-block: 1px solid var(--line);
+}
+
+.facts ul {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-block: 0;
   list-style: none;
 }
 
-.scene-steps li {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 78vh;
+.facts li + li {
+  border-inline-start: 1px solid var(--line);
 }
 
-.scene-steps h3 {
-  margin-block: 0 var(--space);
-  font-size: clamp(1.375rem, 2.4vw, 1.75rem);
-  line-height: 1.25;
-  text-wrap: balance;
-}
-
-.scene-steps p {
-  max-width: 30rem;
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 1.0625rem;
-}
-
-.pic-scene .pic-scale {
-  --pic-w: 62;
-}
-
-.pic-scene .w-body {
-  height: 27em;
-}
-
-/* Pictures of the browser. One em is set from the picture's width, so the
-   drawing scales as one piece; nothing inside is a control. */
-
-.pic {
-  container-type: inline-size;
-  line-height: 1.45;
-  text-align: start;
-  user-select: none;
-}
-
-.pic-scale {
-  --pic-w: 84;
-  position: relative;
-  width: calc(var(--pic-w) * 1em);
-  margin-inline: auto;
-  font-size: min(14px, calc(100cqi / var(--pic-w)));
-}
-
-.pic :where(p, ul, ol) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pic .i {
-  width: 1.15em;
-  height: 1.15em;
-}
-
-.stack {
-  display: grid;
-}
-
-.stack > * {
-  grid-area: 1 / 1;
-}
-
-/* The window as the browser draws it: tabs on the frame, the chosen tab and
-   the toolbar on the deck as one shape, no lines between them, the page
-   inset 8 px with 12 px corners (docs/design/REDESIGN.md). */
-.win {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--frame);
-  color: var(--text);
-}
-
-.w-strip {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.2em;
-  height: 2.85em;
-  padding-inline: 0.55em;
-  color: var(--text-muted);
-}
-
-.tab {
+.facts a {
   display: flex;
   align-items: center;
-  gap: 0.55em;
-  width: 14.5em;
-  min-width: 0;
-  height: 2.3em;
-  padding-inline: 0.75em 0.55em;
-  border-radius: 0.72em 0.72em 0 0;
-}
-
-.tab.is-on {
-  background: var(--deck);
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 16px;
   color: var(--text);
   font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
 }
 
-.tab-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.93em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.pic .tab-x {
-  width: 0.95em;
-  height: 0.95em;
-}
-
-.fav {
-  flex: none;
-  width: 1.15em;
-  height: 1.15em;
-}
-
-.fav-nour {
-  background: currentColor;
-  mask: url("nour.svg") center / contain no-repeat;
-}
-
-.w-new {
-  align-self: center;
-  margin-inline-start: 0.4em;
-}
-
-.w-caption {
-  display: flex;
-  gap: 1.4em;
-  align-self: center;
-  margin-inline-start: auto;
-  padding-inline: 0.6em;
-}
-
-.w-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.9em;
-  height: 3.1em;
-  padding-inline: 0.85em;
-  background: var(--deck);
-  color: var(--text-muted);
-}
-
-.w-menu {
-  flex: none;
-  width: 0.8em;
-  height: 1.25em;
-}
-
-.url {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 0.5em;
-  min-width: 0;
-  max-width: 46em;
-  height: 2.3em;
-  margin-inline: auto;
-  padding-inline: 0.3em;
-  border-radius: 999px;
-  background: var(--frame);
-}
-
-.url-site {
-  display: flex;
-  padding: 0.3em;
-  border-radius: 999px;
-}
-
-.url-glass {
-  margin-inline-start: 0.5em;
-}
-
-.url-text,
-.url-ph {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.95em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.url-host {
-  color: var(--text);
-}
-
-.url-path,
-.url-ph {
-  color: var(--text-muted);
-}
-
-/* SShield's button (#39): a 22 px disc, ink in light and none in dark,
-   around its 16 px mark, then the count at 12 px. */
-.ss-btn {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.29em;
-  height: 1.85em;
-  padding-inline: 0.43em 0.57em;
-  border-radius: 999px;
+.facts a:hover {
   background: var(--hover);
   color: var(--text);
 }
 
-.ss-press {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: var(--active);
-}
-
-.ss-disc {
-  position: relative;
-  display: flex;
-  flex: none;
-  width: 1.57em;
-  height: 1.57em;
-  padding: 0.21em;
-  border-radius: 999px;
-  background: light-dark(#14151b, transparent);
-  color: light-dark(#ffffff, var(--text));
-}
-
-.pic .ss-disc .i,
-.ss-mark {
-  width: 100%;
-  height: 100%;
-}
-
-.ss-mark {
-  background: url("sshield-icon.svg") center / contain no-repeat;
-}
-
-.ss-count {
-  position: relative;
-  font-size: 0.86em;
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.w-body {
-  display: flex;
-  gap: 0.57em;
-  height: 30em;
-  padding: 0 0.57em 0.57em;
-  background: var(--deck);
-}
-
-.page {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  padding: 1.6em 2.2em;
-  border-radius: 0.86em;
-  background: var(--page);
-}
-
-.pic .art-title {
-  margin-block-end: 0.25em;
-  font-size: 1.55em;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.pic .art-byline {
-  margin-block-end: 1.1em;
-  color: var(--text-muted);
-  font-size: 0.85em;
-}
-
-.art-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9em;
-  max-width: 32em;
-  color: var(--text-muted);
-  line-height: 1.75;
-}
-
-/* The ads SShield blocks, over the page as sticky ads are, so blocking them
-   moves nothing. */
-.ads {
-  position: absolute;
-  inset: 0;
-}
-
-.ad {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 0.8em;
-  padding: 0.8em;
-  border: 1px solid var(--line-strong);
-  border-radius: 0.57em;
-  background: var(--muted-surface);
-}
-
-.ad-box {
-  inset-inline-end: 1.6em;
-  inset-block-start: 1.6em;
-  flex-direction: column;
-  align-items: stretch;
-  width: 12em;
-  height: 13em;
-}
-
-.ad-banner {
-  inset-inline: 0.6em;
-  inset-block-end: 0.6em;
-  height: 4.4em;
-}
-
-.ad-label {
-  flex: none;
-  align-self: flex-start;
-  padding: 0 0.5em;
-  border-radius: 999px;
-  background: var(--line-strong);
-  color: var(--page);
-  font-size: 0.75em;
-  font-weight: 600;
-}
-
-.ad-art {
-  flex: 1;
-  min-height: 1.6em;
-  border-radius: 0.43em;
-  background: light-dark(#d9d3e4, #3a3147);
-}
-
-.ad-art-2 {
-  flex: 0.6;
-  background: light-dark(#e4e0ec, #2f2a38);
-}
-
-/* The new tab (#40): four blocks in a 2 by 2 grid, SShield and today on the
-   inline start, the greeting and the day on the inline end, then the mark
-   and the search box. */
-.pic-hero .w-body {
-  height: auto;
-}
-
-.nt {
-  display: flex;
-  flex-direction: column;
-  gap: 2.3em;
-  padding: 1.7em 1.7em 2.6em;
-}
-
-.nt-top {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 28.5em));
-  justify-content: space-between;
-  gap: 0.86em 1.7em;
-}
-
-.nt-block {
-  display: grid;
-  align-content: start;
-  gap: 0.57em;
-  padding: 1.15em 1.7em;
-  border-radius: 1.7em;
-  background: var(--muted-surface);
-}
-
-.nt-shield {
-  grid-area: 1 / 1;
-}
-
-.nt-today {
-  grid-area: 2 / 1;
-}
-
-.nt-greet {
-  grid-area: 1 / 2;
-}
-
-.nt-day {
-  grid-area: 2 / 2;
-  align-self: start;
-}
-
-.nt-head,
-.nt-stopped,
-.nt-weather {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-}
-
-.nt-stopped {
-  align-items: baseline;
-}
-
-.pic .nt-icon {
-  width: 1.7em;
-  height: 1.7em;
-  color: var(--focus);
-}
-
-.nt-title {
-  font-size: 1.14em;
-  font-weight: 600;
-}
-
-.nt-meta {
-  color: var(--text-muted);
-}
-
-.nt-greeting {
-  font-size: 2.3em;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.nt-time,
-.nt-big,
-.nt-temp {
-  font-size: 2em;
-  font-weight: 600;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.pic .nt-sky {
-  width: 2em;
-  height: 2em;
-  color: var(--focus);
-}
-
-.nt-kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3em 1.2em;
-  color: var(--text-muted);
-}
-
-.nt-n {
-  margin-inline-start: 0.35em;
-  color: var(--text);
-  font-weight: 600;
-}
-
-.nt-week {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1em;
-}
-
-.bars {
-  display: grid;
-  grid-template-columns: repeat(7, 1.15em);
-  align-items: end;
-  gap: 0.29em;
-  height: 2.86em;
-}
-
-.wk {
-  border-radius: 0.57em 0.57em 0 0;
-  background: var(--focus);
-  opacity: 0.55;
-  transform-origin: bottom;
-}
-
-.b1 { height: 38%; }
-.b2 { height: 62%; }
-.b3 { height: 30%; }
-.b4 { height: 74%; }
-.b5 { height: 52%; }
-.b6 { height: 66%; }
-
-.b7 {
-  height: 100%;
-  background: var(--accent);
-  opacity: 1;
-}
-
-.nt-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 1em;
-  color: var(--text-muted);
-  font-size: 0.86em;
-}
-
-.nt-link {
+.facts .i {
   color: var(--accent);
-  font-weight: 500;
 }
 
-.nt-search {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.2em;
-}
+/* Features: the words and the screenshot side by side, alternating sides on
+   a wide screen, stacked on a narrow one. */
 
-.nt-mark {
-  width: 2.2em;
-  height: 3.5em;
-}
-
-.nt-box {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  width: min(41.7em, 100%);
-  height: 3.4em;
-  padding-inline: 1.2em;
-  border-radius: 999px;
-  background: var(--muted-surface);
-  color: var(--text-muted);
-}
-
-/* Arabic: the field, its text and the menu with Retype (#42). */
-.site-field {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  width: 22em;
-  height: 2.6em;
-  margin-block-end: 1.6em;
-  padding-inline: 0.9em;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  color: var(--text-muted);
-}
-
-.field-text {
-  position: relative;
-  flex: 1;
-  height: 1.45em;
-  color: var(--text);
-}
-
-.ft {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  white-space: nowrap;
-}
-
-.ft-ph {
-  color: var(--text-muted);
-}
-
-.ft-done {
-  font-weight: 500;
-}
-
-.ctx {
-  position: absolute;
-  inset-block-start: 10.3em;
-  inset-inline-start: 4.5em;
-  width: 17em;
-}
-
-.menu {
-  padding: 0.3em;
-  border: 1px solid var(--line);
-  border-radius: 0.86em;
-  background: var(--raised);
-}
-
-.pic .menu li {
-  padding: 0.45em 0.7em;
-  border-radius: 0.57em;
-}
-
-.pic .menu .menu-sep {
-  height: 1px;
-  margin: 0.3em;
-  padding: 0;
-  background: var(--line);
-}
-
-.pic .menu .is-hi {
-  background: var(--active);
-}
-
-/* The site panel under SShield's button (#39). */
-.ss-panel {
-  position: absolute;
-  inset-block-start: 5.5em;
-  inset-inline-end: 3.4em;
+.feature {
   display: grid;
-  gap: 0.55em;
-  width: 21em;
-  padding: 0.9em 1em;
-  border: 1px solid var(--line);
-  border-radius: 0.86em;
-  background: var(--raised);
-}
-
-.ssp-head {
-  display: flex;
+  grid-template-columns: 5fr 7fr;
   align-items: center;
-  gap: 0.57em;
-  font-weight: 600;
+  gap: clamp(32px, 5vw, 72px);
+  padding-block: clamp(56px, 8vw, 104px);
 }
 
-.ssp-title {
-  flex: 1;
-}
-
-.ssp-desc,
-.ssp-hosts {
-  color: var(--text-muted);
-  font-size: 0.9em;
-}
-
-.ssp-counts,
-.ssp-hosts,
-.pic .ssp-link {
-  padding-block-start: 0.5em;
+.feature + .feature,
+.stats + .feature {
   border-block-start: 1px solid var(--line);
 }
 
-.pic .ssp-counts li {
-  display: flex;
-  justify-content: space-between;
-  padding-block: 0.15em;
+.feature-flip {
+  grid-template-columns: 7fr 5fr;
 }
 
-.pic .ssp-link {
-  color: var(--accent);
-  font-size: 0.9em;
-  font-weight: 500;
+.feature-flip .feature-text {
+  order: 2;
 }
 
-/* A switch as Sadim draws its toggles: on is the accent, the thumb at the
-   inline end, so it sits on the left in Arabic. */
-.toggle {
-  display: flex;
-  flex: none;
-  width: 2.3em;
-  height: 1.3em;
-  padding: 0.2em;
-  border-radius: 999px;
-  background: var(--line-strong);
+.feature h2 {
+  margin-block: 0 calc(var(--space) * 2);
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1.2;
 }
 
-.toggle span {
-  width: 0.9em;
-  height: 0.9em;
-  border-radius: 999px;
-  background: var(--page);
-}
-
-.toggle.is-on {
-  justify-content: flex-end;
-  background: var(--accent);
-}
-
-.toggle.is-on span {
-  background: var(--on-accent);
-}
-
-/* Tabs in the sidebar, the address bar at its top, a group as a folder and
-   the spaces at its foot (tabs/tabs.css, #38). */
-.win-v {
-  display: flex;
-  background: var(--deck);
-}
-
-.w-side {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 0.5em;
-  width: 17.7em;
-  padding: 0.57em;
+.feature .lead {
   color: var(--text-muted);
 }
 
-.side-bar {
+.feature h3 {
   display: flex;
   align-items: center;
-  gap: 0.9em;
-  height: 2.3em;
-  padding-inline: 0.45em;
+  gap: var(--space);
+  margin-block-start: calc(var(--space) * 4);
 }
 
-.side-bar .w-menu {
-  margin-inline-start: auto;
+.feature h3 .i {
+  color: var(--accent);
 }
 
-.pic .url-full {
-  flex: none;
-  max-width: none;
+.points {
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.vtabs {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.15em;
-}
-
-.vtab,
-.vgroup-name {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  height: 2.4em;
-  padding-inline: 0.7em;
-  border-radius: 0.57em;
-}
-
-.vtab.is-on {
-  background: var(--page);
-  color: var(--text);
-  font-weight: 500;
-}
-
-.vgroup-name {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.vgroup-name .i {
-  color: var(--accent);
-}
-
-.vtab-in {
-  padding-inline-start: 2.4em;
-}
-
-.spaces {
-  display: flex;
-  gap: 0.3em;
-}
-
-.space {
-  display: grid;
-  place-items: center;
-  width: 2.3em;
-  height: 2.3em;
-  border-radius: 999px;
-}
-
-.space.is-on {
-  background: var(--active);
-  color: var(--text);
-}
-
-.w-main {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  padding: 0.57em;
-  padding-inline-start: 0;
-}
-
-/* The Wasl panel (extensions/wasl/extension/panel) in Sadim's tones: the
-   message as a tonal bubble at 24 px, the answer as plain text, the
-   composer at 28 px. Its gold send button and avatar are ink here. */
-.wasl {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  width: 23em;
-}
-
-.wasl-head {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  height: 2.7em;
-  padding-inline: 0.6em;
-}
-
-.wasl-mark {
-  flex: none;
-  width: 2em;
-  height: 1.15em;
-  background: url("wasl.svg") center / contain no-repeat;
-}
-
-.wasl-name {
-  font-weight: 600;
-}
-
-.wasl-new {
-  margin-inline-start: auto;
-  color: var(--text-muted);
-}
-
-.wasl-avatar {
-  display: grid;
-  place-items: center;
-  width: 1.9em;
-  height: 1.9em;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-weight: 600;
-  line-height: 1;
-}
-
-.wasl-thread {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-  padding: 0.6em;
-}
-
-.wasl-empty {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6em;
-  padding: 1em;
-  text-align: center;
-}
-
-.wasl-mark-big {
-  width: 3.4em;
-  height: 2em;
-}
-
-.wasl-hello {
-  font-size: 1.3em;
-  font-weight: 600;
-}
-
-.wasl-body {
-  color: var(--text-muted);
-  font-size: 0.9em;
-}
-
-.wasl-sugg {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4em;
-  margin-block-start: 0.4em;
-}
-
-.pic .wasl-sugg li {
-  padding: 0.35em 0.95em;
-  border-radius: 999px;
-  background: var(--raised);
-  font-size: 0.92em;
-}
-
-.wasl-chat,
-.wasl-ask {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8em;
-}
-
-.chip {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  padding: 0.5em 0.65em;
-  border-radius: 0.86em;
-  background: var(--raised);
-}
-
-.chip-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.chip-label {
-  color: var(--text-muted);
-  font-size: 0.8em;
-}
-
-.chip-title {
-  overflow: hidden;
-  font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.chip-preview {
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-  color: var(--accent);
-  font-size: 0.85em;
-  font-weight: 500;
-}
-
-.msg-user {
-  align-self: flex-end;
-  max-width: 88%;
-  padding: 0.5em 0.95em;
-  border-radius: 1.7em;
-  background: var(--raised);
-}
-
-.msg-wasl {
-  line-height: 1.75;
-}
-
-.composer {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  margin: 0.6em;
-  padding: 0.4em;
-  padding-inline-start: 0.85em;
-  border-radius: 2em;
-  background: var(--raised);
-  color: var(--text-muted);
-}
-
-.composer-text {
-  flex: 1;
-}
-
-.send {
-  display: grid;
-  place-items: center;
-  width: 2em;
-  height: 2em;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
-/* Settings (#41): "Built into Sadim", one tile per feature on the deck. */
-.pic-settings .pic-scale {
-  --pic-w: 40;
-}
-
-.set {
-  padding: 1.7em;
-  border-radius: 1.43em;
-  background: var(--deck);
-}
-
-.set-title {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  margin-block-end: 1.1em;
-  font-size: 1.3em;
-  font-weight: 600;
-}
-
-.set-head {
-  font-size: 1.07em;
-  font-weight: 600;
-}
-
-.pic .set-desc {
-  margin-block: 0.2em 1em;
-  color: var(--text-muted);
-  font-size: 0.93em;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.57em;
-}
-
-.pic .tiles li {
-  display: grid;
-  align-content: start;
-  gap: 0.3em;
-  padding: 1em 1.15em;
-  border-radius: 1.3em;
-  background: light-dark(#ffffff, #1e1e2a);
-}
-
-.pic .tile-icon {
-  width: 1.43em;
-  height: 1.43em;
-}
-
-.tile-label {
-  font-weight: 600;
-}
-
-.tile-desc {
-  color: var(--text-muted);
-  font-size: 0.93em;
-}
-
-/* The Tor window: a 2 px violet line across the top, the badge before the
-   address bar, the connection page on the deck (components/tor). */
-.win-tor {
-  border-block-start: 2px solid var(--accent);
-}
-
-.tor-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.35em;
-  padding-inline: 0.5em;
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.pic-tor .pic-scale {
-  --pic-w: 56;
-}
-
-.pic-tor .w-body {
-  height: 20em;
-}
-
-.tor-page {
-  display: grid;
-  place-items: center;
-  background: var(--deck);
-}
-
-.tor-card {
-  display: grid;
-  gap: 0.8em;
-  width: min(36em, 100%);
-  padding: 1.4em 1.6em;
-  border-radius: 1.43em;
-  background: var(--page);
-}
-
-.tor-h,
-.tor-status {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-}
-
-.tor-h {
-  font-size: 1.3em;
-  font-weight: 600;
-}
-
-.pic .tor-big {
-  width: 1.3em;
-  height: 1.3em;
-  color: var(--accent);
-}
-
-.tor-intro,
-.tor-ready {
-  color: var(--text-muted);
-}
-
-.tor-status {
-  font-weight: 500;
-}
-
-.tor-status .i {
-  color: var(--success);
-}
-
-.tor-bar {
-  display: block;
-  height: 0.57em;
-  overflow: hidden;
-  border-radius: 0.29em;
-  background: var(--frame);
-}
-
-.tor-fill {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transform-origin: left;
-}
-
-.tor-fill:dir(rtl) {
-  transform-origin: right;
-}
-
-/* The VPN panel (vpn/): connected through the reader's own WireGuard file. */
-.pic-vpn .pic-scale {
-  --pic-w: 26;
-}
-
-.vpn {
-  display: grid;
-  gap: 0.7em;
-  padding: 1em 1.1em;
-  border: 1px solid var(--line);
-  border-radius: 0.86em;
-  background: var(--raised);
-}
-
-.vpn-status,
-.vpn-conn,
-.pic .vpn-scopes li {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-}
-
-.vpn-status {
-  font-weight: 600;
-}
-
-.pic .vpn-icon {
-  width: 1.7em;
-  height: 1.7em;
-  color: var(--success);
-}
-
-.vpn-conn {
-  padding: 0.6em 0.7em;
-  border-radius: 0.57em;
-  background: var(--muted-surface);
-}
-
-.vpn-name {
-  display: grid;
-}
-
-.vpn-server,
-.vpn-label {
-  color: var(--text-muted);
-  font-size: 0.9em;
-}
-
-.vpn-label {
-  font-weight: 500;
-}
-
-.pic .vpn-scopes li {
-  padding-block: 0.3em;
-}
-
-.radio {
-  flex: none;
-  width: 1.15em;
-  height: 1.15em;
-  border: 2px solid var(--line-strong);
-  border-radius: 999px;
-}
-
-.is-on .radio {
-  border: 0.33em solid var(--accent);
-}
-
-/* The installer's first screen (#43): the band, the card of three rows,
-   the note and the steel Install button. */
-.pic-installer {
-  margin-block-start: 24px;
-}
-
-.pic-installer .pic-scale {
-  --pic-w: 44;
-}
-
-.inst {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 0.86em;
-  background: var(--deck);
-  color: var(--text);
-  --text-muted: light-dark(#5d6370, #a8adb6);
-  --line: light-dark(#e2e2e8, #2e2f35);
-}
-
-.inst-band {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-  height: 3.7em;
-  padding-inline: 2.3em;
-  background: var(--frame);
-  font-weight: 600;
-}
-
-.inst-band .w-menu {
-  width: 1.07em;
-  height: 1.7em;
-}
-
-.inst-body {
-  padding: 1.7em 2.3em 0;
-}
-
-.inst-title {
-  font-size: 1.7em;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.pic .inst-lead {
-  margin-block-start: 0.4em;
-  color: var(--text-muted);
-}
-
-.pic .inst-card {
-  margin-block-start: 1.4em;
-  padding: 0.3em 1.15em;
-  border-radius: 0.86em;
-  background: var(--raised);
-}
-
-.pic .inst-card li {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-  min-height: 3.15em;
-}
-
-.pic .inst-card li + li {
+.points li {
+  padding-block: 12px;
   border-block-start: 1px solid var(--line);
 }
 
-.inst-row {
-  flex: 1;
+.frame-shield {
+  justify-self: center;
+  width: min(100%, 36rem);
 }
 
-.inst-value {
-  color: var(--text-muted);
-  font-size: 0.93em;
+/* SShield today: the figures from the signed bundle. */
+
+.stats {
+  padding-block: 0 clamp(56px, 8vw, 96px);
 }
 
-.inst-foot {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  padding: 1.2em 2.3em 1.7em;
-}
-
-.inst-note {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.5em;
-  color: var(--text-muted);
-  font-size: 0.93em;
-}
-
-.inst-btn {
-  display: inline-flex;
-  align-items: center;
-  height: 2.86em;
-  padding-inline: 1.4em;
-  border-radius: 999px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.inst-primary {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-/* Home: what Sadim sends, beside Settings' first card. */
-.privacy {
-  padding-block-start: 112px;
-}
-
-.privacy-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  align-items: start;
-  gap: 40px 56px;
-}
-
-.privacy h2,
-.tor h2,
-.speed h2 {
+.stats h2 {
   margin-block-start: 0;
+}
+
+.stats .lead {
+  max-width: var(--measure);
+  color: var(--text-muted);
+}
+
+.stat-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 16px;
+  margin: calc(var(--space) * 3) 0 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 20px 24px;
+  border-radius: 24px;
+  background: var(--tint);
+}
+
+.stat dd {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.stat dt {
+  color: var(--text-muted);
+}
+
+/* Bands: the sections after the features, each across the page. */
+
+.band {
+  padding-block: clamp(56px, 8vw, 96px);
+  border-block-start: 1px solid var(--line);
+}
+
+.band h2 {
+  margin-block: 0 var(--space);
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.band .lead {
+  max-width: var(--measure);
+  color: var(--text-muted);
+}
+
+.band-tint {
+  border-block-start: 0;
+  background: var(--tint);
+}
+
+/* Also in Sadim */
+
+.more-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 40px 32px;
+  margin: calc(var(--space) * 5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more-list .i {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+.more-list h3 {
+  margin-block: 12px 4px;
+}
+
+.more-list p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* What Sadim sends */
+
+.table-scroll {
+  overflow-x: auto;
+  margin-block: calc(var(--space) * 4) calc(var(--space) * 2);
 }
 
 .sends {
   width: 100%;
-  margin-block: 24px 16px;
+  min-width: 40rem;
   border-collapse: collapse;
-  font-size: 0.9375rem;
 }
 
 .sends th,
 .sends td {
-  padding-block: 12px;
-  padding-inline: 0 16px;
-  border-block-start: 1px solid var(--line);
+  padding: 14px 16px 14px 0;
+  border-block-end: 1px solid var(--line);
   text-align: start;
   vertical-align: top;
 }
 
+[dir="rtl"] .sends th,
+[dir="rtl"] .sends td {
+  padding: 14px 0 14px 16px;
+}
+
 .sends thead th {
-  padding-block: 0 8px;
-  border: 0;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
@@ -1936,167 +805,281 @@ button:disabled {
   font-weight: 500;
 }
 
-.privacy-shot {
-  position: sticky;
-  inset-block-start: 96px;
-}
-
-/* Home: Tor and the VPN. */
-.tor {
-  padding-block-start: 112px;
-}
-
-.tor-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  align-items: start;
-  gap: 32px 48px;
-  margin-block-start: 32px;
-}
-
-.tor-item > p {
-  margin-block: 16px 0;
-  color: var(--text-muted);
-}
-
-/* Home: measured figures, with the method under them. */
-.speed {
-  padding-block: 112px 88px;
-}
+/* Measured */
 
 .figures {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px 32px;
-  margin: 32px 0 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 16px;
+  margin: calc(var(--space) * 4) 0 calc(var(--space) * 2);
 }
 
 .figure {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  gap: 6px;
-  padding-block-start: 18px;
-  border-block-start: 2px solid var(--focus);
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
 }
 
 .figure dd {
-  margin: 0;
-  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 0 0 var(--space);
+  font-size: clamp(2rem, 4vw, 2.75rem);
   font-weight: 600;
   line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+}
+
+.figure dt {
+  display: flex;
+  flex-direction: column;
 }
 
 .unit {
   color: var(--text-muted);
-  font-size: 0.45em;
+  font-size: 1rem;
   font-weight: 500;
 }
 
-.figure dt .meta {
-  display: block;
-}
-
 .method {
-  max-width: 50rem;
+  max-width: var(--measure);
 }
 
-/* Home: more */
+/* Tags for a version's channel. */
 
-.more {
-  padding-block: 64px 72px;
-  background: var(--muted-surface);
+.tag {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
-.more-list {
+.tag-release {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tag-beta {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-block-end: var(--space);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* What's new, from the update log's data. */
+
+.news-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: 16px;
-  margin: calc(var(--space) * 3) 0 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 20px;
+  margin: calc(var(--space) * 4) 0 calc(var(--space) * 2);
   padding: 0;
   list-style: none;
 }
 
-.more-list li {
+.news-card {
   padding: 24px;
   border: 1px solid var(--line);
   border-radius: 24px;
-  background: var(--raised);
+  transition: border-color 150ms ease-out;
 }
 
-.more-list h3 {
+.news-card:hover {
+  border-color: var(--accent);
+}
+
+.news-card h3 {
   margin-block: 0 var(--space);
-  font-size: 1.125rem;
+  font-size: 1.1875rem;
 }
 
-.more-list p {
-  margin: 0;
+.news-card h3 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.news-card h3 a:hover {
+  color: var(--accent);
+}
+
+.news-card p {
   color: var(--text-muted);
 }
 
-/* Home: download */
-
-.download {
-  padding-block: 80px;
+.news-items,
+.items {
+  margin: 0;
+  padding-inline-start: 1.2em;
 }
 
-.download .lead {
-  color: var(--stage-muted);
+.news-items li,
+.items li {
+  margin-block-end: 6px;
 }
 
-.dl-grid {
+/* One release so far: its card spans the row, its list in two columns. */
+.news-card:only-child .news-items {
+  columns: 2 16rem;
+  column-gap: 48px;
+}
+
+.news-card:only-child .news-items li {
+  break-inside: avoid;
+}
+
+.items {
+  margin-block: calc(var(--space) * 2);
+}
+
+/* The home page's download band */
+
+.download-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: 3fr 2fr;
+  gap: clamp(32px, 5vw, 72px);
   align-items: start;
-  gap: 24px 48px;
-  margin-block-start: 40px;
+}
+
+.download .cta-os,
+.download .cta-one {
+  align-items: flex-start;
+}
+
+.download-side h3 {
+  margin-block-start: 0;
+}
+
+.platforms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platform {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--line);
+}
+
+.platform-name {
+  font-weight: 500;
+}
+
+.platform .files {
+  flex-basis: 100%;
+}
+
+/* The download page */
+
+.dl-head {
+  padding-block: clamp(40px, 6vw, 72px) calc(var(--space) * 4);
+}
+
+.dl-head h1 {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.15;
+}
+
+.dl-head .lead {
+  max-width: var(--measure);
+  color: var(--text-muted);
+}
+
+.detected {
+  font-weight: 500;
+}
+
+.dl-page {
+  padding-block-end: clamp(56px, 8vw, 96px);
+}
+
+.dl-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: 24px;
+  align-items: start;
 }
 
 .dl-card {
-  --text-muted: var(--stage-muted);
-  padding: 32px;
-  border: 1px solid var(--stage-line);
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--line);
   border-radius: 24px;
-  background: var(--stage-raised);
 }
 
-.dl-card h3,
-.dl-block h3 {
-  margin-block: 0 calc(var(--space) * 2);
+.dl-card[data-yours] {
+  border-color: var(--primary);
+  outline: 1px solid var(--primary);
+}
+
+.dl-card h2 {
+  margin-block: 0 4px;
+  font-size: 1.5rem;
+}
+
+.dl-card .button-big {
+  margin-block: var(--space) calc(var(--space) * 2);
+}
+
+.dl-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 8px 48px;
+  margin-block-start: calc(var(--space) * 4);
+}
+
+.dl-block h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  margin-block: calc(var(--space) * 4) var(--space);
   font-size: 1.25rem;
 }
 
-.dl-card .meta {
-  margin-block: 12px 0;
+.dl-block h2 .i {
+  color: var(--accent);
 }
 
-.dl-block + .dl-block {
-  margin-block-start: 32px;
-}
-
-.dl-block p {
-  color: var(--stage-muted);
-}
-
-.install {
+.install,
+.tech {
   margin: 0 0 calc(var(--space) * 2);
-  padding-inline-start: 1.4em;
+  padding-inline-start: 1.2em;
 }
 
-.install li {
-  margin-block-end: var(--space);
+.install li,
+.tech li {
+  margin-block-end: 6px;
 }
 
-.all-files {
-  margin-block-start: 24px;
+pre {
+  overflow-x: auto;
+  margin: 0 0 calc(var(--space) * 2);
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--tint);
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
 
-.all-files > summary {
-  padding-block: 10px;
-  color: var(--text);
-  font-size: 1rem;
-  font-weight: 500;
+pre code {
+  display: block;
+  white-space: pre;
+  overflow-wrap: normal;
 }
 
 /* Download files, update log, walkthrough */
@@ -2127,7 +1110,9 @@ button:disabled {
 .files a {
   display: inline-flex;
   align-items: center;
+  gap: var(--space);
   min-height: 44px;
+  font-weight: 500;
 }
 
 details {
@@ -2186,41 +1171,43 @@ code {
   margin-block-start: calc(var(--space) * 4);
 }
 
-.controls[hidden] {
-  display: none;
+.not-found section + section {
+  margin-block-start: calc(var(--space) * 6);
 }
 
-/* Footer: the name and what Sadim is, the site's links, the language, then
-   the legal line across the bottom. */
+/* Footer: the name and what Sadim is, an index of the site's pages and
+   files, the language, then the legal line across the bottom. */
 
 .foot {
-  border-block-start: 1px solid var(--stage-line);
+  border-block-start: 1px solid var(--line);
   padding-block: 56px 40px;
   font-size: 0.9375rem;
 }
 
-.foot-inner {
+.foot-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
-  gap: 32px 48px;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 32px;
 }
 
 .foot-about {
-  max-width: 26rem;
-  margin: 12px 0 0;
-  color: var(--stage-muted);
+  max-width: 24rem;
+  margin-block-start: 12px;
+  color: var(--text-muted);
 }
 
 .foot-head {
-  margin: 0 0 8px;
-  color: var(--stage-muted);
+  margin-block: 0 var(--space);
+  color: var(--text-muted);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.foot-head:not(:first-child) {
+  margin-block-start: calc(var(--space) * 3);
 }
 
 .foot-links {
-  display: grid;
-  justify-items: start;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2229,7 +1216,7 @@ code {
 .foot-links a {
   display: inline-flex;
   align-items: center;
-  gap: var(--space);
+  gap: 6px;
   min-height: 36px;
   color: var(--text);
   text-decoration: none;
@@ -2237,20 +1224,48 @@ code {
 
 .foot-links a:hover {
   color: var(--accent);
+  text-decoration: underline;
 }
 
 .foot-text {
-  grid-column: 1 / -1;
-  margin: 0;
+  margin: 40px 0 0;
   padding-block-start: 24px;
-  border-block-start: 1px solid var(--stage-line);
-  color: var(--stage-muted);
+  border-block-start: 1px solid var(--line);
+  color: var(--text-muted);
   font-size: 0.8125rem;
 }
 
-@media (max-width: 700px) {
-  .foot-inner {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Narrow screens: the header keeps the name, the language, the theme and
+   Download; the site's links move to the footer's index. */
+
+@media (max-width: 960px) {
+  .bar-nav {
+    display: none;
+  }
+
+  .feature,
+  .download-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-flip .feature-text {
+    order: 0;
+  }
+
+  .facts ul {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .facts li:nth-child(3) {
+    border-inline-start: 0;
+  }
+
+  .facts li:nth-child(n + 3) {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .foot-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .foot-brand {
@@ -2258,33 +1273,17 @@ code {
   }
 }
 
-@media (max-width: 860px) {
-  .dl-grid {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 560px) {
+  :root {
+    --gutter: 16px;
   }
-}
 
-/* On a narrow screen the header keeps the language, the theme and
-   Download; the site's links stay in the footer. The Arabic links are wider
-   than the English ones, so they leave below 900 px, before they would wrap.
-   On a phone the language button shows its icon, and its name stays for
-   screen readers; on the narrowest phones Download drops its icon too. */
-@media (max-width: 900px) {
-  .bar-nav {
-    display: none;
-  }
-}
-
-@media (max-width: 480px) {
   .bar-inner {
-    gap: calc(var(--space) * 2);
+    gap: var(--space);
   }
 
-  .lang-switch.tool {
-    padding: 0;
-  }
-
-  .tool .lang-name {
+  .bar .lang-name,
+  .nav-cta span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -2292,743 +1291,61 @@ code {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-}
-
-@media (max-width: 360px) {
-  .nav-cta .i {
-    display: none;
-  }
 
   .nav-cta {
-    padding-inline: 12px;
-  }
-}
-
-@media (max-width: 480px) {
-  :root {
-    --gutter: 16px;
+    padding-inline: 10px;
   }
 
-  .hero {
-    padding-block: 48px 64px;
+  .facts ul {
+    grid-template-columns: 1fr;
+    padding-inline: 0;
   }
 
-  .hero-shot {
-    margin-block-start: 40px;
+  .facts li + li {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
   }
 
-  .dl-card {
-    padding: 24px 16px;
-  }
-}
-
-
-.hero h1 {
-  text-wrap: balance;
-}
-
-.hero .lead {
-  text-wrap: pretty;
-}
-
-.cta-pending .meta {
-  margin-block: 4px 0;
-}
-
-/* SShield today: the figures from the signed bundle. */
-.stats {
-  padding-block: 64px 24px;
-}
-
-.stats h2 {
-  margin-block: 0 var(--space);
-  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
-  line-height: 1.2;
-}
-
-.stats .lead {
-  max-width: 44rem;
-  color: var(--text-muted);
-}
-
-.stat-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px 40px;
-  margin: 32px 0 0;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 4px;
-  padding-block-start: 20px;
-  border-block-start: 2px solid var(--accent);
-}
-
-.stat dd {
-  margin: 0;
-  color: var(--accent);
-  font-size: clamp(2rem, 4.5vw, 3.25rem);
-  font-weight: 600;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat dt {
-  color: var(--text-muted);
-}
-
-
-/* Tags for a version's channel. */
-.tag {
-  display: inline-block;
-  padding: 0 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.tag-release {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.tag-beta {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.news-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin-block-end: var(--space);
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-/* Home: what's new, from the update log's data. */
-.news {
-  padding-block: 64px 72px;
-}
-
-.news h2 {
-  margin-block: 0 calc(var(--space) * 3);
-  font-size: clamp(2rem, 4.5vw, 3rem);
-  line-height: 1.15;
-}
-
-.news-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-  gap: 20px;
-  margin: 0 0 calc(var(--space) * 2);
-  padding: 0;
-  list-style: none;
-}
-
-.news-card {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--raised);
-  transition: border-color 200ms ease-out;
-}
-
-.news-card:hover {
-  border-color: var(--accent);
-}
-
-.news-card h3 {
-  margin-block: 0 var(--space);
-  font-size: 1.1875rem;
-}
-
-.news-card h3 a {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.news-card h3 a:hover {
-  color: var(--accent);
-}
-
-.news-card p {
-  color: var(--text-muted);
-}
-
-.news-items,
-.items {
-  margin: 0;
-  padding-inline-start: 1.2em;
-}
-
-.news-items li,
-.items li {
-  margin-block-end: 6px;
-}
-
-/* One release so far: its card spans the row, its list in two columns. */
-.news-card:only-child .news-items {
-  columns: 2 16rem;
-  column-gap: 48px;
-}
-
-.news-card:only-child .news-items li {
-  break-inside: avoid;
-}
-
-.items {
-  margin-block: calc(var(--space) * 2);
-}
-
-/* Home: more, with a frame that lights up around the item you point at. */
-.more-list li {
-  transition: border-color 200ms ease-out;
-}
-
-.more-list li:hover {
-  border-color: var(--accent);
-}
-
-.more-list li:hover h3 {
-  color: var(--accent);
-}
-
-/* Home: download, every system, under the hood. */
-.download .wrap-wide {
-  position: relative;
-}
-
-.platforms,
-.tech {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.platform {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 16px;
-  padding-block: 10px;
-  border-block-start: 1px solid var(--line);
-}
-
-.platform-name {
-  font-weight: 500;
-}
-
-.platform .files {
-  flex-basis: 100%;
-}
-
-.tech li {
-  position: relative;
-  margin-block-end: var(--space);
-  padding-inline-start: 1.2em;
-  color: var(--stage-muted);
-}
-
-.tech li::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 0.7em;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--accent);
-}
-
-/* Buttons: the download arrow dips on hover. */
-.button .i,
-.nav-cta .i {
-  transition: transform 150ms ease-out;
-}
-
-.button:hover .i,
-.nav-cta:hover .i {
-  transform: translateY(2px);
-}
-
-.arrow-link::after {
-  content: "\2192";
-  display: inline-block;
-  margin-inline-start: 0.4em;
-  transition: transform 150ms ease-out;
-}
-
-.arrow-link:dir(rtl)::after {
-  content: "\2190";
-}
-
-.arrow-link:hover::after {
-  transform: translateX(calc(var(--dir) * 3px));
-}
-
-
-/* ---- Scenes: the last step is the static picture ---- */
-
-/* What goes at a later step is gone in the last one; with motion, the rules
-   below bring it back for the steps before. */
-[data-out] {
-  opacity: 0;
-}
-
-/* ---- Motion ----
-   The owner's rule for the site (2026-12-13, .agents/memory/website-motion.md):
-   scenes move with scroll through CSS scroll-driven animations
-   (animation-timeline), with assets/motion.js and an IntersectionObserver
-   where those are missing; only transform and opacity move; no library;
-   with reduced motion every picture is its last step. */
-
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes sc-in {
-    from {
-      opacity: 0;
-      transform: var(--t0, translateY(1em));
-    }
-  }
-
-  @keyframes sc-out {
-    from {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(24px);
-    }
-  }
-
-  @keyframes settle {
-    from {
-      transform: translateY(32px) scale(0.96);
-    }
-  }
-
-  @keyframes grow-x {
-    from {
-      transform: scaleX(0);
-    }
-  }
-
-  @keyframes grow-y {
-    from {
-      transform: scaleY(0);
-    }
-  }
-
-  /* How each part arrives. */
-  .stack > .win {
-    --t0: scale(0.97);
-  }
-
-  .ctx [data-in],
-  .ss-panel {
-    --t0: translateY(-0.6em);
-  }
-
-  .ss-btn {
-    --t0: scale(0.6);
-  }
-
-  .ss-press,
-  .ft,
-  .vgroup,
-  .spaces {
-    --t0: none;
-  }
-
-  /* The new tab's blocks rise in turn and the week's bars grow, once. */
-  .nt-block {
-    animation: rise 640ms var(--ease-out) both;
-  }
-
-  .nt-greet {
-    animation-delay: 90ms;
-  }
-
-  .nt-today {
-    animation-delay: 180ms;
-  }
-
-  .nt-day {
-    animation-delay: 270ms;
-  }
-
-  .wk {
-    animation: grow-y 720ms var(--ease-out) 520ms both;
-  }
-
-  .b2 { animation-delay: 570ms; }
-  .b3 { animation-delay: 620ms; }
-  .b4 { animation-delay: 670ms; }
-  .b5 { animation-delay: 720ms; }
-  .b6 { animation-delay: 770ms; }
-  .b7 { animation-delay: 820ms; }
-
-  /* Scroll-driven: each step of a scene is a view timeline its picture's
-     parts follow, so a part changes as its step's text reaches the middle
-     of the screen, and changes back on the way up. */
-  @supports (animation-timeline: view()) and (timeline-scope: --a) {
-    .scene-body {
-      timeline-scope: --s2, --s3, --s4;
-    }
-
-    .scene-steps [data-step="2"] {
-      view-timeline: --s2 block;
-    }
-
-    .scene-steps [data-step="3"] {
-      view-timeline: --s3 block;
-    }
-
-    .scene-steps [data-step="4"] {
-      view-timeline: --s4 block;
-    }
-
-    [data-in],
-    [data-out] {
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-range: cover 30% cover 46%;
-    }
-
-    [data-in] {
-      animation-name: sc-in;
-    }
-
-    [data-out] {
-      animation-name: sc-out;
-    }
-
-    [data-in="2"],
-    [data-out="2"] {
-      animation-timeline: --s2;
-    }
-
-    [data-in="3"],
-    [data-out="3"] {
-      animation-timeline: --s3;
-    }
-
-    [data-in="4"],
-    [data-out="4"] {
-      animation-timeline: --s4;
-    }
-
-    [data-reveal] {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 80%;
-    }
-
-    .hero-shot .win {
-      animation: settle linear both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 40%;
-    }
-
-    [data-fill] {
-      animation: grow-x linear both;
-      animation-timeline: view();
-      animation-range: entry 30% cover 55%;
-    }
-  }
-
-  /* Without scroll-driven animations motion.js marks the page "js io" and
-     names the step in view on its scene (s2, s3, s4); the same parts move
-     with transitions. */
-  .io [data-in],
-  .io [data-out] {
-    transition:
-      opacity 420ms var(--ease-out),
-      transform 420ms var(--ease-out);
-  }
-
-  .io [data-in] {
-    opacity: 0;
-    transform: var(--t0, translateY(1em));
-  }
-
-  .io [data-out] {
-    opacity: 1;
-  }
-
-  .io .s2 [data-in="2"],
-  .io .s3 [data-in="3"],
-  .io .s4 [data-in="4"] {
-    opacity: 1;
-    transform: none;
-  }
-
-  .io .s2 [data-out="2"],
-  .io .s3 [data-out="3"],
-  .io .s4 [data-out="4"] {
-    opacity: 0;
-  }
-
-  /* Sections fade up as they come into view (motion.js sets is-in). */
-  .js [data-reveal] {
-    transition:
-      opacity 700ms var(--ease-out),
-      transform 700ms var(--ease-out);
-  }
-
-  .js [data-reveal]:not(.is-in) {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-
-  .js [data-fill] {
-    transition: transform 1200ms var(--ease-out) 300ms;
-  }
-
-  .js [data-reveal]:not(.is-in) [data-fill] {
-    transform: scaleX(0);
-  }
-
-  .news-card:nth-child(2),
-  .more-list li:nth-child(3n + 2) {
-    transition-delay: 90ms;
-  }
-
-  .news-card:nth-child(3),
-  .more-list li:nth-child(3n) {
-    transition-delay: 180ms;
-  }
-}
-
-/* ---- Narrow screens ---- */
-
-@media (max-width: 860px) {
-  .stat-list,
-  .privacy-grid,
-  .tor-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .tor-grid {
-    gap: 40px;
-  }
-
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .privacy-shot {
-    position: static;
-  }
-
-  /* The picture holds at the top under the header; the steps pass under it. */
-  .scene-body {
-    display: block;
-  }
-
-  .scene-stage {
-    position: sticky;
-    z-index: 1;
-    inset-block-start: 64px;
-    background: var(--page);
-  }
-
-  .scene-pin {
-    position: static;
-    padding-block: 16px;
-  }
-
-  .scene-steps li {
-    justify-content: flex-start;
-    min-height: 62vh;
-    padding-block-start: 24px;
-  }
-
-  .scene-steps li:last-child {
-    min-height: 40vh;
-  }
-
-  .pic-scene .pic-scale {
-    --pic-w: 46;
-  }
-
-  .pic-scene .w-body {
-    height: 25em;
-  }
-
-  .pic-scene .tab {
-    width: 10em;
-  }
-
-  .pic-scene .w-caption,
-  .pic-scene .w-extra,
-  .pic-scene .w-new,
-  .pic-wasl .article {
-    display: none;
-  }
-
-  .pic-wasl .wasl {
-    flex: 1;
-    width: auto;
-  }
-
-  .pic .art-body {
-    line-height: 1.6;
-  }
-
-  .ad-box {
-    width: 9em;
-    height: 9em;
-  }
-
-  .ss-panel {
-    inset-inline-end: 1em;
-  }
-
-  .ctx {
-    inset-inline-start: 1.5em;
-  }
-
-  .site-field {
+  .button-big {
     width: 100%;
   }
 
-  .w-side {
-    width: 16em;
+  .cta-row {
+    flex-direction: column;
+    align-self: stretch;
+  }
+}
+
+/* Motion: each section rises into place as it enters the screen, where the
+   browser has scroll timelines. Without motion or without them it is
+   simply there. */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) and (timeline-scope: --a) {
-      [data-in],
-      [data-out] {
-        animation-range: cover 14% cover 28%;
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(32px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
       }
     }
   }
 }
 
-/* On a phone the hero's new tab keeps what reads at this size: the chosen
-   tab, the address field, the greeting, SShield and today, in one column. */
-@media (max-width: 640px) {
-  .pic-hero .pic-scale {
-    --pic-w: 32;
-  }
-
-  .pic-hero .tab:not(.is-on),
-  .pic-hero .w-new,
-  .pic-hero .w-caption,
-  .pic-hero .w-extra,
-  .pic-hero .nt-day,
-  .pic-hero .nt-mark {
-    display: none;
-  }
-
-  .pic-hero .tab.is-on {
-    flex: 1;
-    width: auto;
-  }
-
-  .pic-hero .nt {
-    gap: 1.4em;
-    padding: 1.1em 1.1em 1.6em;
-  }
-
-  .nt-top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .nt-greet {
-    grid-area: 1 / 1;
-  }
-
-  .nt-shield {
-    grid-area: 2 / 1;
-  }
-
-  .nt-today {
-    grid-area: 3 / 1;
-  }
-
-  .nt-block {
-    padding: 1em 1.15em;
-    border-radius: 1.4em;
-  }
-
-  .stats {
-    padding-block: 64px 8px;
-  }
-
-  .sends thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .sends tr {
-    display: grid;
-    gap: 2px;
-    padding-block: 12px;
-    border-block-start: 1px solid var(--line);
-  }
-
-  .sends th,
-  .sends td {
-    padding: 0;
-    border: 0;
-  }
-}
-
-/* Arabic letters reach higher and lower than Latin ones, so wrapped Arabic
-   lines need more room than the tight Latin heading and button values, or
-   the lines touch. */
-h1:lang(ar),
-h2:lang(ar),
-h3:lang(ar),
-h4:lang(ar),
-.features h2:lang(ar),
-.more h2:lang(ar),
-.download h2:lang(ar),
-.news h2:lang(ar),
-.stats h2:lang(ar),
-.scene-steps h3:lang(ar),
-.pic .art-title:lang(ar),
-.nt-greeting:lang(ar),
-.inst-title:lang(ar) {
-  line-height: 1.45;
-}
-
-.button:lang(ar),
-.nav-cta:lang(ar),
-.bar-nav a:lang(ar),
-.pic :is(.ssp-desc, .chip-preview, .tile-desc, .wasl-body, .nt-meta):lang(ar),
-.pic .msg:lang(ar) {
-  line-height: 1.6;
-}
-
-/* Arabic in the browser's own pages reads larger (homepage/lib/home.css,
-   the Wasl panel): one step up inside the pictures. */
-.pic [lang="ar"] .art-body,
-.pic .art-body:lang(ar) {
-  line-height: 1.85;
-}
-
-/* With reduced motion every change is instant, hover colours included. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

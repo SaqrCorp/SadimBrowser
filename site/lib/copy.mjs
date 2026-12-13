@@ -9,14 +9,16 @@
 // Voice (owner, 2026-12-13): flat statements, one fact each. No taglines, no
 // hype words, no exclamation marks, no "free" or "independent", no country or
 // region first, no dashes. Every claim names something the browser already
-// has, and the scene beside it shows that thing: SShield
-// (components/sadimshield, docs/SHIELD.md), the Wasl panel (extensions/wasl),
-// the tab layouts (tabs/), Arabic (docs/ARCHITECTURE.md section 9), what Sadim
-// sends (docs/NETWORK.md), the Tor window (components/tor), the VPN (vpn/), the
-// figures of docs/PERFORMANCE.md with their method, and Settings
-// (features/). A scene that shows a pull request not yet on main says so in
-// site/lib/scenes.mjs (NEEDS). No other browser or company is named, except
-// Mozilla where it is the actor (the security lists, the licence notice).
+// has, and the picture beside it is a screenshot of that thing in a built
+// Sadim (site/assets/shots/README.md): SShield (components/sadimshield,
+// docs/SHIELD.md), the tab layouts (tabs/), the new tab (homepage/), the Tor
+// window (components/tor), the VPN (vpn/), Retype and the address bar actions
+// (features/), the memory and energy savers (components/sadimperformance),
+// the Arc importer (arcimport/), the Wasl panel (extensions/wasl), Nour
+// (search/), what Sadim sends (docs/NETWORK.md), the figures of
+// docs/PERFORMANCE.md with their method, and Settings. No other browser or
+// company is named, except Mozilla where it is the actor (the security lists,
+// add-on signing, the licence notice).
 
 // Arabic strings put a version inside left-to-right isolates (U+2066, U+2069)
 // so "153.9.0-1" does not turn into "1-153.9.0" in a right-to-left line, and
@@ -28,30 +30,116 @@ const SSHIELD_AR = iso("SShield");
 export const COPY = {
   ar: {
     name: "سديم",
-    title: "سديم: متصفّح ويب بالعربية والإنجليزية. النسخة التجريبية لويندوز ولينكس",
-    titleRelease: "سديم: متصفّح ويب بالعربية والإنجليزية",
-    description: `سديم متصفّح ويب بالعربية والإنجليزية. يحجب ${SSHIELD_AR} الإعلانات وأدوات التتبّع قبل أن تُحمَّل، ويبقى سجلّك على جهازك، ويجيبك وصل في الشريط الجانبي.`,
+    title: "سديم: متصفّح يحجب الإعلانات وأدوات التتبّع. النسخة التجريبية لويندوز ولينكس",
+    titleRelease: "سديم: متصفّح يحجب الإعلانات وأدوات التتبّع",
+    description: `سديم متصفّح ويب بالعربية والإنجليزية. يحجب ${SSHIELD_AR} الإعلانات وأدوات التتبّع قبل أن تُحمَّل، وفيه نافذة خاصة عبر تور، والتبويبات في الأعلى أو في شريط جانبي.`,
     skip: "انتقل إلى المحتوى",
     navFeatures: "المزايا",
+    navPrivacy: "الخصوصية",
     navWhatsNew: "الجديد",
     navDownload: "نزّل سديم",
     navUpdateLog: "سجل التحديثات",
     switchLang: "English",
     themeDark: "الوضع الداكن",
-    footSite: "الموقع",
-    footLanguage: "اللغة",
 
-    channel: "نسخة تجريبية",
-    heroTitle: `متصفّح ويب بالعربية والإنجليزية، و${SSHIELD_AR} مدمجٌ فيه`,
-    heroLead: `يحجب ${SSHIELD_AR} الإعلانات وأدوات التتبّع قبل أن تُحمَّل. سجلّك يبقى على جهازك، ووصلٌ يجيبك في الشريط الجانبي حين تسأله.`,
-    heroLabel: `نافذة سديم على التبويب الجديد: التحية والوقت والطقس، وحالة ${SSHIELD_AR} وما أوقفه اليوم في مواقعك، والشعار وخانة البحث.`,
+    // The hero (site/lib/pages.mjs homePage): one statement, what backs it,
+    // the download that names the reader's system, then Sadim itself.
+    channel: "نسخة تجريبية لويندوز ولينكس",
+    heroTitle: "يحجب سديم الإعلانات وأدوات التتبّع قبل أن تُحمَّل",
+    heroLead: `${SSHIELD_AR} مدمجٌ فيه. التبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة تبلغ المواقع عبر تور، وكل قائمة فيه بالعربية والإنجليزية.`,
+    heroAlt: "سديم والتبويبات فوق شريط العنوان، على مقالة «سديم» في ويكيبيديا.",
+    shotNote: "الصور من نسخة اختبار لسديم على لينكس، ديسمبر 2026.",
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
     ctaWindowsRelease: "نزّل سديم لويندوز",
-    ctaOther: "كل الأنظمة وكل الملفات",
+    ctaLinux: "نزّل النسخة التجريبية للينكس",
+    ctaLinuxRelease: "نزّل سديم للينكس",
+    ctaOther: "الأنظمة الأخرى وكل الملفات",
     ctaSource: "المصدر على GitHub",
-    pendingTitle: "لم تصدر نسخة ويندوز التجريبية بعد",
-    pendingBody: "يظهر زرّ التنزيل هنا يوم تُنشر.",
-    pendingPlanned: "اعرف ما فيها",
+    pendingTitle: "لم تصدر النسخة التجريبية بعد",
+    pendingBody: "يظهر زرّ التنزيل هنا يوم تُنشر، لويندوز ولينكس.",
+    pendingPlanned: "ما في النسخة التجريبية",
+
+    // The strip under the hero: one line per section below, each a link.
+    facts: [
+      ["shield", "shieldCheck", `${SSHIELD_AR} يحجب الإعلانات وأدوات التتبّع`],
+      ["tabs", "panelLeft", "تبويبات في الأعلى أو في شريط جانبي"],
+      ["tor", "globeLock", "نافذة خاصة عبر تور"],
+      ["languages", "languages", "العربية والإنجليزية، كلٌّ منهما كاملة"],
+    ],
+
+    // The feature rows, picture and words side by side. `shot` names the
+    // screenshot (site/assets/shots/<shot>-<lang>-<scheme>-<width>.webp);
+    // "tabs-other" is the tabs picture in the other language.
+    features: [
+      {
+        id: "shield",
+        shot: "shield",
+        title: `${SSHIELD_AR}، مدمجٌ في سديم`,
+        body: `${SSHIELD_AR} جزءٌ من سديم، لا إضافةٌ عليه. يحجب الإعلانات وأدوات التتبّع والمواقع الضارة قبل أن تُحمَّل، من قوائم موقّعة تتحدّث وحدها.`,
+        points: [
+          "العدد بجوار العنوان يبيّن كم طلبًا أُوقف في هذه الصفحة.",
+          "تعرض لوحة الموقع ما أُوقف مصنّفًا، وأسماء الخوادم التي حُجبت.",
+          `ومفتاحٌ واحد يوقف ${SSHIELD_AR} في الموقع ساعةً إن تعطّل، ثم يسألك هل صار يعمل.`,
+        ],
+        alt: `لوحة الموقع على موقع وصفات: ${SSHIELD_AR} في هذا الموقع مفعّل، وأُوقف 3 إعلانات و5 أدوات تتبّع، وتحتها أسماء الخوادم.`,
+      },
+      {
+        id: "tabs",
+        shot: "sidebar",
+        title: "تبويبات في الأعلى أو في شريط جانبي",
+        body: "تبدأ التبويبات فوق شريط العنوان. ومفتاحٌ واحد في الإعدادات أو في قائمة التبويب ينقلها إلى شريط جانبي، ويعيدها.",
+        points: [
+          "في الشريط الجانبي يكون حقل العنوان في أعلاه، والتبويبات المثبّتة في شبكة.",
+          "تظهر مجموعة التبويبات مجلدًا تطويه وتفتحه.",
+          "والمساحات في أسفل الشريط تفصل العمل عن البيت.",
+        ],
+        alt: "سديم والتبويبات في شريط جانبي على اليمين، وحقل العنوان في أعلاه، بجوار مقالة «سديم» في ويكيبيديا.",
+      },
+      {
+        id: "newtab",
+        shot: "newtab",
+        title: "تبويب جديد بلا مربعات",
+        body: `في التبويب الجديد خانة البحث في نور، والوقت والطقس، وما أوقفه ${SSHIELD_AR} اليوم. لا مربعات مبدئية، ولا أخبار إلا إن شغّلتها.`,
+        points: [
+          "نور محرّك البحث المبدئي، ويقترح عليك وأنت تكتب. وغيره في الإعدادات.",
+          "الطقس طلبٌ واحد إلى نور، ولا يُرسل من نافذة خاصة ولا من نافذة تور.",
+        ],
+        alt: `التبويب الجديد في سديم: «صباح الخير»، والوقت والطقس، وحالة ${SSHIELD_AR}، والشعار وخانة البحث في نور.`,
+      },
+      {
+        id: "tor",
+        shot: "tor",
+        title: "نافذة خاصة عبر تور",
+        body: "يفتح Alt+Shift+N نافذة منفصلة تبلغ كل موقع عبر شبكة تور، فترى المواقع عنوان أحد مُرحِّلات تور لا عنوانك.",
+        points: [
+          "لكل موقع دائرة اتصال خاصة به.",
+          "جسورٌ للشبكات التي تحجب تور، من الإعدادات أو من صفحة الاتصال.",
+          "ولا يُحفظ شيء بعد أن تُغلق كل نوافذ تور.",
+        ],
+        extraTitle: `شبكتك الخاصة، ${iso("VPN")} من عندك`,
+        extra: `أضف ملف ${iso("WireGuard")} أو خادمًا وسيطًا في الإعدادات، واختر ما يحمله: نافذة، أو حاوية، أو النوافذ الخاصة، أو كل شيء. لا يتضمّن سديم خدمة ${iso("VPN")}، وإن انقطع اتصالك لا تُحمَّل الصفحات من دونه.`,
+        alt: "نافذة سديم عبر تور: صفحة الاتصال تقول «متصل بشبكة تور»، وتحتها مستوى الأمان.",
+      },
+      {
+        id: "languages",
+        shot: "tabs-other",
+        title: "العربية والإنجليزية، كلٌّ منهما كاملة",
+        body: "كل قائمة ولوحة وصفحة في سديم موجودةٌ باللغتين. وبالعربية تجري النافذة كلها من اليمين إلى اليسار، وتبقى عناوين المواقع من اليسار إلى اليمين.",
+        points: [
+          "إن كتبتَ بلوحة المفاتيح الأخرى، مثل lvpfh، يعيد بندٌ في قائمة الحقل كتابته «مرحبا»، على جهازك.",
+          "اختر اللغة حين تُعدّ سديم أو في الإعدادات. واللغات الأخرى حزمٌ موقّعة تُثبَّت حين تطلبها.",
+        ],
+        alt: "سديم بالإنجليزية والتبويبات فوق شريط العنوان، على مقالة Nebula في ويكيبيديا.",
+      },
+      {
+        id: "settings",
+        shot: "settings",
+        title: "كل ميزة في مكان واحد",
+        body: "يبدأ قسم «عام» في الإعدادات بـ«مدمج في سديم»: مربعٌ لكل ميزة، وحالتها الآن، ونقرة واحدة لتفتحها.",
+        points: [],
+        alt: "إعدادات سديم، قسم «عام»: مربعات «مدمج في سديم» لكل ميزة وحالتها.",
+      },
+    ],
 
     statsTitle: `${SSHIELD_AR} اليوم`,
     statsLead: "أرقام من قوائم الحجب الموقّعة التي يحمّلها كل سديم، تتجدّد مع كل نشرٍ لهذا الموقع.",
@@ -59,57 +147,20 @@ export const COPY = {
     statDangerous: "موقع ورابط خطِر ينبّهك سديم قبل فتحه",
     statLists: "قائمة، آخر تحديث {date}",
 
-    // The scroll scenes (site/lib/scenes.mjs). Each has a heading, a lead and
-    // its steps; the picture beside them changes as the reader scrolls.
-    scenes: [
-      {
-        id: "arabic",
-        title: "العربية والإنجليزية، كلٌّ منهما كاملة",
-        lead: "كل قائمة ولوحة وصفحة في سديم موجودةٌ باللغتين، والعربية تسري من اليمين في النافذة كلها.",
-        label: "نافذة سديم بالإنجليزية، ثم النافذة نفسها بالعربية: التبويبات تبدأ من اليمين، والعنوان يبقى من اليسار إلى اليمين. ثم حقل بحث كُتب فيه lvpfh، وقائمته تعرض «أعِد الكتابة بالعربية»، فيصير النص «مرحبا».",
-        steps: [
-          ["بالإنجليزية", "تبدأ التبويبات من اليسار، ويُقرأ شريط العنوان من اليسار إلى اليمين."],
-          ["بالعربية", "تنعكس النافذة نفسها: تبدأ التبويبات من اليمين، ويُفتح الشريط الجانبي على اليمين، وتبقى العناوين من اليسار إلى اليمين."],
-          ["كتبتَ بلوحة المفاتيح الأخرى", "في قائمة الحقل بندٌ يعيد كتابة النص باللغة الأخرى، فيصير lvpfh «مرحبا»."],
-          ["على جهازك", "يُحوَّل النص على جهازك، ويعيده Ctrl+Z كما كان. والميزة متوقفة حتى تشغّلها من الإعدادات، قسم اللغات."],
-        ],
-      },
-      {
-        id: "shield",
-        title: `${SSHIELD_AR} مدمجٌ في سديم`,
-        lead: `${SSHIELD_AR} جزءٌ من سديم، لا إضافةٌ عليه. يحجب الإعلانات وأدوات التتبّع والمواقع الضارة قبل أن تُحمَّل، من قوائم موقّعة تتحدّث وحدها.`,
-        label: `صفحة مقال فيها إعلانان، ثم يختفي الإعلانان ويظهر العدد 12 على زرّ ${SSHIELD_AR} في شريط العنوان، ثم تُفتح لوحة الموقع: ${SSHIELD_AR} في هذا الموقع مفعّل، 8 إعلانات و4 أدوات تتبّع.`,
-        steps: [
-          ["صفحةٌ فيها إعلانات", "بلا حاجب، يحمّل هذا المقال إعلانين وأدوات التتبّع التي خلفهما."],
-          ["تُحجب قبل أن تُحمَّل", `مع ${SSHIELD_AR} لا تصل الإعلانات، والعدد بجوار العنوان يبيّن كم طلبًا أوقف في هذه الصفحة.`],
-          ["مفتاحٌ لكل موقع", `يفتح العدد لوحة الموقع: ما أُوقف مصنّفًا، ومفتاحٌ يُطفئ ${SSHIELD_AR} في هذا الموقع إن تعطّل.`],
-        ],
-      },
-      {
-        id: "tabs",
-        title: "تبويبات علوية أو شريط جانبي",
-        lead: "مفتاحٌ واحد ينقل التبويبات من فوق شريط العنوان إلى شريط جانبي، ويعيدها.",
-        label: "نافذة سديم والتبويبات فوق شريط العنوان، ثم تنتقل التبويبات إلى شريط جانبي وشريط العنوان في أعلاه، ثم تظهر مجموعة تبويبات على هيئة مجلد، والمساحات في أسفل الشريط.",
-        steps: [
-          ["فوق شريط العنوان", "تصطفّ التبويبات على إطار النافذة، ويتّصل التبويب المختار بشريط الأدوات."],
-          ["في الشريط الجانبي", "شغّل التبويبات العمودية فتصطفّ على الجانب، وشريط العنوان في أعلى الشريط."],
-          ["المجموعات والمساحات", "تظهر المجموعة مجلدًا تطويه وتفتحه، والمساحات في أسفل الشريط تفصل العمل عن البيت."],
-        ],
-      },
-      {
-        id: "wasl",
-        title: "وصل، في الشريط الجانبي",
-        lead: "وصل مساعدٌ من صقر تك. يُفتح في سديم بجوار الصفحة بـ Ctrl+Alt+W، ولا يرى إلا ما تكتبه والصفحات التي ترفقها.",
-        label: "صفحة مقال، ثم تُفتح لوحة وصل في الشريط الجانبي بتحية وثلاثة اقتراحات، ثم تُرفق الصفحة ويُسأل عنها، ويكتب وصل جوابه بالعربية.",
-        steps: [
-          ["افتح اللوحة", "يفتح Ctrl+Alt+W وصلًا في جهة الشريط الجانبي، وفي المحادثة الفارغة ثلاث بدايات."],
-          ["أرفق الصفحة", "تذهب الصفحة مع سؤالك حين ترفقها، ولا تذهب من تلقاء نفسها. وتعرض «معاينة» النصّ الذي يُرسل بعينه."],
-          ["اقرأ الجواب", "يجيبك وصل عن الصفحة بلغتك، والمحادثات هنا مؤقتة."],
-        ],
-      },
+    // The long tail, one icon each (site/lib/icons.mjs).
+    moreTitle: "وفي سديم أيضًا",
+    more: [
+      ["newChat", "وصل في الشريط الجانبي", "مساعد صقر تك، يُفتح بجوار الصفحة بـ Ctrl+Alt+W. ولا يرى صفحةً إلا إن أرفقتها."],
+      ["search", "البحث في نور", "نور محرّك البحث المبدئي بالعربية والإنجليزية، ويقترح عليك وأنت تكتب."],
+      ["gauge", "موفّر الذاكرة", "يُفرغ التبويبات التي لم تستعملها منذ مدة، ويبقى كلٌّ منها في مكانه بعنوانه وموضع قراءته."],
+      ["power", "موفّر الطاقة", "على البطارية يخفّض سديم معدّل الإطارات ومؤقّتات الخلفية."],
+      ["arrowLeftRight", "انقل ما في متصفّحك", "تأتي العلامات والسجل وكلمات المرور من متصفّح آخر على جهازك. ومن متصفّح بشريط جانبي تصير مساحاته حاويات، ومجلداته مجموعات تبويبات."],
+      ["command", "الإجراءات", "اضغط F2 أو اكتب > في شريط العنوان، لتبحث في التبويبات والإعدادات والأدوات."],
+      ["puzzle", "إضافات موقّعة", "لا تُثبَّت إضافة بلا توقيع، وهذا الفحص لا يُطفأ."],
+      ["rotateCw", "يحدّث نفسه", "يتحقّق سديم من التحديثات كل 6 ساعات، ويثبّتها في الخلفية، ثم يريك ما تغيّر."],
     ],
 
-    // What Sadim sends (docs/NETWORK.md), beside Settings' first card.
+    // What Sadim sends (docs/NETWORK.md).
     privacyTitle: "ما يرسله سديم",
     privacyLead: "الاتصالات التي يجريها سديم من تلقاء نفسه، وما يحمله كلٌّ منها. ولا شيء يقيس كيف تستخدمه.",
     privacyHead: ["الاتصال", "متى", "ما يحمله"],
@@ -124,14 +175,6 @@ export const COPY = {
     ],
     privacyNot: "لا يُرسل: بيانات استخدام، ولا طلبات إعلانات، ولا اقتراحات بحث قبل أن تكتب.",
     privacyMore: "القائمة الكاملة كما قيست، مع كل اسم خادم",
-    settingsLabel: "إعدادات سديم، بطاقة «مدمج في سديم»: مربعٌ لكل ميزة وحالتها الآن.",
-
-    torTitle: "تور، وشبكتك الخاصة",
-    torLead: "نافذة خاصة تبلغ كل موقع عبر شبكة تور. وملف WireGuard أو خادم وسيط من عندك يحمل نافذةً واحدة، أو حاوية، أو كل التبويبات.",
-    torBody: "يفتحها Alt+Shift+N. وهي نافذة منفصلة لا تحفظ شيئًا بعد أن تُغلق.",
-    torLabel: "نافذة سديم عبر تور: خطٌّ بنفسجي أعلى النافذة وشارة «تور» قبل شريط العنوان، وصفحة الاتصال يمتلئ شريطها حتى «متصل بشبكة تور».",
-    vpnBody: `لا يتضمّن سديم خدمة ${iso("VPN")}. يحمل اتصالك أنت، وإن انقطع لا تُحمَّل الصفحات من دونه.`,
-    vpnLabel: `لوحة ${iso("VPN")} في سديم: متّصل عبر «المنزل»، وهو ملف ${iso("WireGuard")}، وينطبق على هذه النافذة.`,
 
     speedTitle: "أرقامٌ مقيسة، ومعها طريقتها",
     speedLead: "أرقام سديم على جهاز اختبار واحد. هي ما قيس هناك، لا وعدٌ لجهازك.",
@@ -144,23 +187,20 @@ export const COPY = {
     speedMethod: "أوبونتو 24.04 تحت Xvfb بلا معالج رسوميات، على نواتين و4 غ.ب من الذاكرة، بنسخة لينكس \u2066a5237f7\u2069، في 11 ديسمبر 2026.",
     speedMore: "الطريقة والأرقام كلها",
 
-    moreTitle: "وفي سديم أيضًا",
-    more: [
-      ["ابحث في نور", "نور محرّك البحث المبدئي، يقترح عليك وأنت تكتب. وغيره في الإعدادات."],
-      ["الإجراءات", "اضغط F2 أو اكتب > في شريط العنوان، لتبحث في التبويبات والإعدادات والأدوات."],
-      ["إضافات موقّعة", "لا تُثبَّت إضافة بلا توقيع، وهذا الفحص لا يُطفأ."],
-      ["يحدّث نفسه", "يحدّث سديم نفسه في الخلفية، ثم يريك ما تغيّر."],
-    ],
-
     newTitle: "الجديد في سديم",
     newAll: "سجل التحديثات كاملًا",
     channelBeta: "تجريبي",
     channelRelease: "إصدار",
     autoSecurity: "أحدث إصلاحات الأمان في المحرّك \u2066{esr}\u2069.",
 
+    // Download: the home page's section and the download page.
     downloadTitle: "جرّب النسخة التجريبية",
     downloadTitleRelease: "نزّل سديم",
-    downloadLead: "النسخة التجريبية لويندوز ولينكس، وبقية الأنظمة أدناه.",
+    downloadLead: "النسخة التجريبية لويندوز ولينكس. ويُضاف كل نظام آخر هنا يوم تكون له ملفات.",
+    downloadPageTitle: "نزّل سديم",
+    downloadPageLead: "اختر نظامك. لكل ملف حجمه وبصمته، ولكل إصدار صفحةٌ في سجل التحديثات.",
+    detected: "يبدو أنك تستخدم {os}.",
+    detectedOther: "لا ملفات لنظامك بعد. هذه الأنظمة التي لها ملفات:",
     notReleased: "لا إصدار بعد.",
     version: "الإصدار \u2066{version}\u2069",
     betaVersion: "نسخة تجريبية، الإصدار \u2066{version}\u2069",
@@ -168,6 +208,8 @@ export const COPY = {
     linux: "لينكس، 64\u00a0بت",
     macos: "macOS",
     android: "أندرويد",
+    windowsName: "ويندوز",
+    linuxName: "لينكس",
     platformPlanned: "مخطَّط له",
     platformPending: "لا ملفات له بعد",
     installerAr: "المثبّت بالعربية",
@@ -176,15 +218,23 @@ export const COPY = {
     linuxPackage: "حزمة tar.xz",
     size: "{size} م.ب",
     checksum: "بصمة SHA-256",
-    allFiles: "كل الملفات",
+    allFiles: "كل الملفات والبصمات",
+    filesTitle: "الملفات",
     installTitle: "التثبيت",
     installSteps: [
       "نزّل المثبّت بلغتك.",
       "شغّله. يُثبَّت سديم لحسابك وحدك، بلا صلاحيات المسؤول.",
       "ثم يحدّث سديم نفسه، ويخبرك بما تغيّر.",
     ],
+    linuxSteps: [
+      "نزّل الحزمة، ثم استخرجها وأضف مدخل القائمة لمستخدمك:",
+      "يجب أن يكون \u2066~/.local/bin\u2069 ضمن \u2066PATH\u2069، وهو كذلك في أغلب أسطح المكتب.",
+    ],
     unsigned: "الملفات غير موقّعة بعد، فقد يحذّرك ويندوز قبل تشغيل المثبّت.",
-    installerLabel: "مثبّت سديم في نافذة واحدة: «تثبيت سديم»، متصفح ويب من صقر تك بالعربية والإنجليزية، لك وحدك بلا صلاحيات المسؤول، وزرّ «ثبّت».",
+    checkTitle: "تحقّق مما نزّلته",
+    checkBody: "كل ملف من صفحة إصدار سديم على GitHub، ومعه بصمة SHA-256. قارنها ببصمة ما نزّلته قبل أن تشغّله.",
+    notesTitle: "ملاحظات الإصدار",
+    notesBody: "ما جاء به كل إصدار، وإصلاحات الأمان فيه، في سجل التحديثات.",
     otherTitle: "كل الأنظمة",
     techTitle: "تحت الغطاء",
     techRows: [
@@ -192,6 +242,13 @@ export const COPY = {
       "التحديثات ملفات MAR موقّعة بمفتاح سديم، وما لا يطابق التوقيع لا يُثبَّت.",
       "لا قياس عن بُعد، ولا يخرج ملخّص عطل إلا إن أرسلته أنت.",
     ],
+
+    footDownload: "التنزيل",
+    footSadim: "سديم",
+    footSource: "المصدر",
+    footLanguage: "اللغة",
+    footLicence: "الرخصة",
+    footNetwork: "ما يرسله سديم",
 
     logTitle: "سجل التحديثات",
     logIntro: "كل إصدار من سديم، وما جاء به.",
@@ -218,30 +275,110 @@ export const COPY = {
   },
   en: {
     name: "Sadim",
-    title: "Sadim: a web browser in Arabic and English. Beta for Windows and Linux",
-    titleRelease: "Sadim: a web browser in Arabic and English",
-    description: "Sadim is a web browser in Arabic and English. SShield blocks ads and trackers before they load, your history stays on your device, and Wasl answers in the sidebar.",
+    title: "Sadim: a web browser that blocks ads and trackers. Beta for Windows and Linux",
+    titleRelease: "Sadim: a web browser that blocks ads and trackers",
+    description: "Sadim is a web browser in Arabic and English. SShield blocks ads and trackers before they load, a private window reaches sites through Tor, and tabs sit on top or in a sidebar.",
     skip: "Skip to content",
     navFeatures: "Features",
+    navPrivacy: "Privacy",
     navWhatsNew: "What's new",
-    navDownload: "Get Sadim",
+    navDownload: "Download",
     navUpdateLog: "Update log",
     switchLang: "العربية",
     themeDark: "Dark theme",
-    footSite: "Site",
-    footLanguage: "Language",
 
-    channel: "Beta",
-    heroTitle: "A web browser in Arabic and English, with SShield built in",
-    heroLead: "SShield blocks ads and trackers before they load. Your history stays on your device. Wasl answers in the sidebar when you ask it.",
-    heroLabel: "A Sadim window on the new tab: the greeting, the time and the weather, SShield's state and what it stopped today on your sites, then the mark and the search box.",
+    channel: "Beta for Windows and Linux",
+    heroTitle: "Sadim blocks ads and trackers before they load",
+    heroLead: "SShield is built in. Tabs sit on top or in a sidebar, a private window reaches sites through Tor, and every menu is in Arabic and English.",
+    heroAlt: "Sadim with tabs above the address bar, on the Wikipedia article Nebula.",
+    shotNote: "Pictures from a test build of Sadim on Linux, December 2026.",
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
-    ctaOther: "Every system, every file",
+    ctaLinux: "Download the beta for Linux",
+    ctaLinuxRelease: "Download Sadim for Linux",
+    ctaOther: "Other systems and every file",
     ctaSource: "Source on GitHub",
-    pendingTitle: "The Windows beta is not released yet",
-    pendingBody: "The download button appears here the day it is published.",
-    pendingPlanned: "See what's in it",
+    pendingTitle: "The beta is not released yet",
+    pendingBody: "The download button appears here the day it is published, for Windows and Linux.",
+    pendingPlanned: "What's in the beta",
+
+    facts: [
+      ["shield", "shieldCheck", "SShield blocks ads and trackers"],
+      ["tabs", "panelLeft", "Tabs on top or in a sidebar"],
+      ["tor", "globeLock", "A private window with Tor"],
+      ["languages", "languages", "Arabic and English, each complete"],
+    ],
+
+    features: [
+      {
+        id: "shield",
+        shot: "shield",
+        title: "SShield, built into Sadim",
+        body: "SShield is part of Sadim, not an add-on. It blocks ads, trackers and harmful sites before they load, from signed lists that update on their own.",
+        points: [
+          "The count beside the address shows how many requests it stopped on this page.",
+          "The site panel lists what was stopped by kind, and the hosts it blocked.",
+          "One switch turns SShield off on a site for an hour if it breaks, then asks whether the site works now.",
+        ],
+        alt: "The site panel on a recipe site: SShield on this site is on, 5 ads and 47 trackers stopped, with the hosts it blocked.",
+      },
+      {
+        id: "tabs",
+        shot: "sidebar",
+        title: "Tabs on top or in a sidebar",
+        body: "Tabs start above the address bar. One switch in Settings or the tab menu moves them into a sidebar, and back.",
+        points: [
+          "In the sidebar the address field sits at the top and pinned tabs in a grid.",
+          "A tab group shows as a folder you fold and unfold.",
+          "Spaces at the foot of the sidebar keep work apart from home.",
+        ],
+        alt: "Sadim with tabs in a sidebar on the left and the address field at its top, beside the Wikipedia article Nebula.",
+      },
+      {
+        id: "newtab",
+        shot: "newtab",
+        title: "A new tab without tiles",
+        body: "The new tab holds Nour's search box, the time, the weather and what SShield stopped today. It has no default tiles, and no news until you turn it on.",
+        points: [
+          "Nour is the default search engine and suggests as you type. Others are in Settings.",
+          "The weather is one request to Nour, and never from a private or Tor window.",
+        ],
+        alt: "Sadim's new tab: Good morning, the time and the weather, SShield's state, the mark and Nour's search box.",
+      },
+      {
+        id: "tor",
+        shot: "tor",
+        title: "A private window with Tor",
+        body: "Alt+Shift+N opens a separate window that reaches every site through the Tor network. Sites see the address of a Tor relay, not yours.",
+        points: [
+          "Each site gets its own circuit.",
+          "Bridges for networks that block Tor, from Settings or the connection page.",
+          "Nothing is kept after you close every Tor window.",
+        ],
+        extraTitle: "Your own VPN",
+        extra: "Add a WireGuard file or a proxy in Settings and choose what it carries: one window, a container, private windows or everything. Sadim does not include a VPN service, and when your connection is down, pages do not load without it.",
+        alt: "A Sadim window with Tor: the connection page says Connected to the Tor network, with the security level below.",
+      },
+      {
+        id: "languages",
+        shot: "tabs-other",
+        title: "Arabic and English, each complete",
+        body: "Every menu, panel and page in Sadim exists in both languages. In Arabic the whole window runs right to left, and addresses stay left to right.",
+        points: [
+          "Text typed on the other keyboard layout, such as lvpfh, gets an item in the field's menu that retypes it as مرحبا, on your device.",
+          "Pick the language when you set Sadim up, or in Settings. Other languages install as signed language packs when you ask.",
+        ],
+        alt: "Sadim in Arabic with tabs above the address bar, starting on the right, on the Arabic Wikipedia article about nebulae.",
+      },
+      {
+        id: "settings",
+        shot: "settings",
+        title: "Every feature in one place",
+        body: "Settings, General starts with Built into Sadim: one tile per feature, how it is set now, and one click to open it.",
+        points: [],
+        alt: "Sadim's Settings, General: the Built into Sadim tiles, one per feature with its state.",
+      },
+    ],
 
     statsTitle: "SShield today",
     statsLead: "Counted from the signed block lists every copy of Sadim downloads. Refreshed each time this site is published.",
@@ -249,52 +386,16 @@ export const COPY = {
     statDangerous: "dangerous sites and links Sadim warns you about",
     statLists: "lists, updated {date}",
 
-    scenes: [
-      {
-        id: "arabic",
-        title: "Arabic and English, each complete",
-        lead: "Every menu, panel and page in Sadim exists in both languages. In Arabic the whole window runs right to left.",
-        label: "A Sadim window in English, then the same window in Arabic: tabs start on the right and the address stays left to right. Then a search field holding lvpfh, whose menu offers Retype in Arabic, and the text becomes مرحبا.",
-        steps: [
-          ["In English", "Tabs start on the left. The address bar reads left to right."],
-          ["In Arabic", "The same window mirrors: tabs start on the right and the sidebar opens on the right. Addresses stay left to right."],
-          ["Typed on the other layout", "The field's menu retypes the text in the other language, so lvpfh becomes مرحبا."],
-          ["On your device", "The text is converted on your device, and Ctrl+Z brings it back. It stays off until you turn it on in Settings, Languages."],
-        ],
-      },
-      {
-        id: "shield",
-        title: "SShield, built into Sadim",
-        lead: "SShield is part of Sadim, not an add-on. It blocks ads, trackers and harmful sites before they load, from signed lists that update on their own.",
-        label: "An article with two ads, then the ads are gone and the SShield button in the address bar counts 12, then the site panel opens: SShield on this site is on, 8 ads and 4 trackers.",
-        steps: [
-          ["A page with ads", "Without a blocker, this article loads two ads and the trackers behind them."],
-          ["Blocked before they load", "With SShield the ads never arrive. The count beside the address shows how many requests it stopped on this page."],
-          ["One switch per site", "The count opens the site panel: what was stopped, by kind, and a switch that turns SShield off on this site if it breaks."],
-        ],
-      },
-      {
-        id: "tabs",
-        title: "Top tabs or a sidebar",
-        lead: "One switch moves the tabs from above the address bar into a sidebar, and back.",
-        label: "A Sadim window with tabs above the address bar, then the tabs move into a sidebar with the address bar at its top, then a tab group shows as a folder and the spaces sit at the foot of the sidebar.",
-        steps: [
-          ["Above the address bar", "Tabs line up on the window's frame, and the chosen tab joins the toolbar."],
-          ["In the sidebar", "Turn on vertical tabs and they line up at the side, with the address bar at the top of the sidebar."],
-          ["Groups and spaces", "A group shows as a folder you fold and unfold. Spaces at the foot of the sidebar keep work apart from home."],
-        ],
-      },
-      {
-        id: "wasl",
-        title: "Wasl, in the sidebar",
-        lead: "Wasl is Saqr Tech's assistant. In Sadim it opens beside the page with Ctrl+Alt+W, and it sees what you write and the pages you attach.",
-        label: "An article, then the Wasl panel opens in the sidebar with a greeting and three suggestions, then the page is attached, a question is asked about it and Wasl writes its answer.",
-        steps: [
-          ["Open the panel", "Ctrl+Alt+W opens Wasl on the sidebar's side. An empty chat offers three ways to start."],
-          ["Attach the page", "The page goes with your question when you attach it, never on its own. Preview shows the exact text that is sent."],
-          ["Read the answer", "Wasl answers about the page in your language. Chats here are temporary."],
-        ],
-      },
+    moreTitle: "Also in Sadim",
+    more: [
+      ["newChat", "Wasl in the sidebar", "Saqr Tech's assistant opens beside the page with Ctrl+Alt+W. It sees a page when you attach it, and never otherwise."],
+      ["search", "Search with Nour", "Nour is the default engine, in Arabic and English, and suggests as you type."],
+      ["gauge", "Memory saver", "Unloads tabs you have not used for a while. Each keeps its place, title and scroll position."],
+      ["power", "Energy saver", "On battery, Sadim lowers the frame rate and background timers."],
+      ["arrowLeftRight", "Bring your browser over", "Bookmarks, history and passwords come from another browser on this computer. From a sidebar browser, its spaces become containers and its folders tab groups."],
+      ["command", "Actions", "Press F2 or type > in the address bar to search tabs, settings and tools."],
+      ["puzzle", "Signed add-ons", "An add-on must be signed to install, and that check stays on."],
+      ["rotateCw", "Updates itself", "Sadim checks for updates every 6 hours, installs them in the background, then shows you what changed."],
     ],
 
     privacyTitle: "What Sadim sends",
@@ -311,14 +412,6 @@ export const COPY = {
     ],
     privacyNot: "Not sent: usage data, ad requests, or search suggestions before you type.",
     privacyMore: "The full list as measured, with every host name",
-    settingsLabel: "Sadim's Settings, the card Built into Sadim: one tile per feature, with how it is set now.",
-
-    torTitle: "Tor, and your own VPN",
-    torLead: "A private window reaches every site through the Tor network. A WireGuard file or a proxy of your own can carry one window, one container or all tabs.",
-    torBody: "Alt+Shift+N opens it. It is a separate window, and it keeps nothing after it closes.",
-    torLabel: "A Sadim window with Tor: a violet line across the top and a Tor badge before the address bar, and the connection page whose bar fills until Connected to the Tor network.",
-    vpnBody: "Sadim does not include a VPN service. It carries your own connection, and when that is down, pages do not load without it.",
-    vpnLabel: "Sadim's VPN panel: connected through Home, a WireGuard file, applied to this window.",
 
     speedTitle: "Measured, with the method",
     speedLead: "Sadim's figures on one test machine. They are what was measured there, not a promise for yours.",
@@ -331,14 +424,6 @@ export const COPY = {
     speedMethod: "Ubuntu 24.04 under Xvfb with no GPU, two cores and 4 GB of memory, Linux build a5237f7, 11 December 2026.",
     speedMore: "The method and every figure",
 
-    moreTitle: "Also in Sadim",
-    more: [
-      ["Search with Nour", "Nour is the default engine and suggests as you type. Others are in Settings."],
-      ["Actions", "Press F2 or type > in the address bar to search tabs, settings and tools."],
-      ["Signed add-ons", "An add-on must be signed to install, and that check stays on."],
-      ["Updates itself", "Sadim updates itself in the background, then shows you what changed."],
-    ],
-
     newTitle: "New in Sadim",
     newAll: "The full update log",
     channelBeta: "Beta",
@@ -347,7 +432,11 @@ export const COPY = {
 
     downloadTitle: "Try the beta",
     downloadTitleRelease: "Get Sadim",
-    downloadLead: "The beta runs on Windows and Linux. The other systems are listed below.",
+    downloadLead: "The beta runs on Windows and Linux. Any other system is added here the day it has files.",
+    downloadPageTitle: "Download Sadim",
+    downloadPageLead: "Pick your system. Every file has its size and checksum, and every version a page in the update log.",
+    detected: "It looks like you use {os}.",
+    detectedOther: "Your system has no files yet. These systems do:",
     notReleased: "No release yet.",
     version: "Version {version}",
     betaVersion: "Beta, version {version}",
@@ -355,6 +444,8 @@ export const COPY = {
     linux: "Linux, 64-bit",
     macos: "macOS",
     android: "Android",
+    windowsName: "Windows",
+    linuxName: "Linux",
     platformPlanned: "Planned",
     platformPending: "No files yet",
     installerAr: "Installer in Arabic",
@@ -363,15 +454,23 @@ export const COPY = {
     linuxPackage: "tar.xz package",
     size: "{size} MB",
     checksum: "SHA-256 checksum",
-    allFiles: "All files",
+    allFiles: "Every file and checksum",
+    filesTitle: "Files",
     installTitle: "Installing",
     installSteps: [
       "Download the installer in your language.",
       "Run it. Sadim installs for your user, no administrator rights needed.",
       "From then on, Sadim updates itself and tells you what changed.",
     ],
+    linuxSteps: [
+      "Download the package, then extract it and add the menu entry for your user:",
+      "~/.local/bin must be on your PATH, as it is on most desktops.",
+    ],
     unsigned: "The files are not signed yet, so Windows may warn you before the installer runs.",
-    installerLabel: "Sadim's one-window installer: Install Sadim, a web browser from Saqr Tech in Arabic and English, for you only with no administrator rights needed, and the Install button.",
+    checkTitle: "Check what you download",
+    checkBody: "Every file comes from Sadim's release page on GitHub, with its SHA-256 checksum. Compare it with the checksum of your download before you run it.",
+    notesTitle: "Release notes",
+    notesBody: "What each version brings, and its security fixes, are in the update log.",
     otherTitle: "Every system",
     techTitle: "Under the hood",
     techRows: [
@@ -379,6 +478,13 @@ export const COPY = {
       "Updates are MAR files signed with Sadim's key. One that fails the check never installs.",
       "No telemetry. A crash summary leaves your device when you choose to send it, and never otherwise.",
     ],
+
+    footDownload: "Download",
+    footSadim: "Sadim",
+    footSource: "Source",
+    footLanguage: "Language",
+    footLicence: "Licence",
+    footNetwork: "What Sadim sends",
 
     logTitle: "Update log",
     logIntro: "Every version of Sadim, and what it changed.",
@@ -403,186 +509,4 @@ export const COPY = {
     home: "Home",
     footer: "Sadim, by Saqr Tech. It is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Source code under the Mozilla Public License 2.0.",
   },
-};
-
-// What the pictures of the browser show, in the page's language, taken from
-// the strings the browser itself uses (the file each comes from is named).
-// Sites are made up (.example, a name reserved for examples). The Arabic
-// scene's two windows are one English and one Arabic on both pages, since the
-// two languages are what it shows.
-export const DEMO = {
-  ar: {
-    query: "الخط العربي",
-    host: "majalla.example",
-    path: "/khatt-arabi",
-    articleTitle: "الخط العربي: فن الحرف",
-    byline: "مجلة الفنون · 6 دقائق قراءة",
-    paragraphs: [
-      "الخط العربي فن كتابة الحروف العربية وتجويدها، ومن أشهر أنواعه النسخ والثلث والرقعة والديواني والكوفي.",
-      "الثلث من أصعب الخطوط العربية، ويكثر في عناوين الكتب وزخارف المساجد.",
-      "أما الرقعة فخط سريع الكتابة بسيط الحروف، وهو الأكثر استعمالًا في الكتابة اليومية.",
-    ],
-    question: "ما أنواع الخط المذكورة في هذه الصفحة؟",
-    answer: "تذكر الصفحة خمسة أنواع: النسخ والثلث والرقعة والديواني والكوفي. والرقعة أكثرها استعمالًا في الكتابة اليومية، والثلث أصعبها.",
-    tabs: ["الخط العربي", "مواقيت القطارات", "وصفة الكبسة"],
-    // A tab group, as #38 shows it in the sidebar.
-    group: "رحلة",
-    groupTabs: ["حجز الفندق", "خريطة المدينة"],
-    newTab: "تبويب جديد",
-    // homepage/locales/ar/newtab.ftl (#40).
-    greeting: "صباح الخير",
-    time: "9:41",
-    date: "الأحد، 13 ديسمبر",
-    weather: "21°",
-    sky: "غائم جزئيًا",
-    highLow: "العظمى 24، الصغرى 15",
-    shieldOn: `${SSHIELD_AR} يعمل`,
-    shieldLevel: "قياسي · قوائم 12 ديسمبر",
-    todayTitle: "اليوم في مواقعك",
-    stoppedToday: "ما أوقفه اليوم",
-    stopped: "148",
-    kinds: [["إعلانات", "92"], ["متتبِّعات", "51"], ["صفحات ضارة", "5"]],
-    week: "هذا الأسبوع",
-    onDevice: "محسوب على هذا الجهاز فقط",
-    report: "التقرير الكامل",
-    searchPlaceholder: "ابحث في نور أو اكتب عنوانًا",
-    // components/sadimshield/locales/ar/shield.ftl and #39's site panel.
-    ad: "إعلان",
-    shieldSite: `${SSHIELD_AR} في هذا الموقع`,
-    shieldDesc: "يحجب الإعلانات وأدوات التتبع والمواقع الضارة.",
-    ads: "الإعلانات",
-    trackers: "أدوات التتبع",
-    shieldSettings: `إعدادات ${SSHIELD_AR}`,
-    // extensions/wasl/extension/_locales/ar/messages.json.
-    wasl: "وصل",
-    hello: "أهلًا يا سارة",
-    initial: "س",
-    emptyBody: "لا يرى وصل إلا ما تكتبه هنا، والصفحات التي ترفقها، والتبويب الذي تسمح له بتصفّحه.",
-    suggestions: ["لخّص هذه الصفحة", "اشرح النص المحدد", "ابحث في هذه الصفحة"],
-    attached: "صفحة مرفقة",
-    preview: "معاينة",
-    placeholder: "اكتب رسالة",
-    // Firefox's Arabic edit menu (textActions.ftl) and Retype (#42).
-    editMenu: ["تراجع", "قصّ", "انسخ", "ألصق", "اختر الكل"],
-    retypeFrom: "lvpfh",
-    retypeTo: "مرحبا",
-    retype: "أعِد الكتابة بالعربية: lvpfh",
-    searchLabel: "ابحث",
-    // features.ftl (#41).
-    settings: "الإعدادات",
-    builtIn: "مدمج في سديم",
-    builtInBody: "ما يضيفه سديم، وحالة كل ميزة الآن. تفتح كل منها بنقرة واحدة.",
-    tiles: [
-      ["SShield", "مفعّل، قياسي"],
-      ["VPN", "متوقف. يستخدم WireGuard أو الوكيل الخاص بك"],
-      ["نافذة خاصة عبر تور", "نافذة جديدة تصل إلى المواقع عبر تور"],
-      ["وصل", "افتحه في الشريط الجانبي (Ctrl+Alt+W)"],
-      ["محرك البحث", "نور"],
-      ["تخطيط التبويبات", "التبويبات فوق شريط العنوان"],
-    ],
-    // components/tor/locales/ar/sadimTor.ftl.
-    tor: "تور",
-    torPage: "نافذة خاصة عبر تور",
-    torIntro: "تصل الصفحات في هذه النافذة إلى المواقع عبر شبكة تور، فترى المواقع عنوان أحد مُرحِّلات تور لا عنوانك.",
-    torConnecting: "يجري الاتصال بشبكة تور",
-    torConnected: "متصل بشبكة تور",
-    torReady: "يمكنك كتابة عنوان أو البحث في شريط العنوان.",
-    // vpn/locales/ar/vpn.ftl.
-    vpnOn: "متّصل عبر المنزل",
-    vpnName: "المنزل",
-    vpnServer: `${iso("WireGuard")}، الخادوم \u2066203.0.113.7:51820\u2069`,
-    vpnScope: "ينطبق على",
-    vpnScopes: ["هذه النافذة", "الحاوية: العمل", "النوافذ الخاصة", "كل التبويبات"],
-    // packaging/windows/installer custom.properties (#43).
-    installTitle: "تثبيت سديم",
-    installLead: "متصفح ويب من صقر تك، بالعربية والإنجليزية.",
-    installRows: [["لك وحدك، ولا يحتاج صلاحيات المسؤول", ""], ["المجلد", "C:\\Users\\Sara\\AppData\\Local\\Sadim"], ["الاختصارات", "سطح المكتب، قائمة ابدأ"]],
-    installNote: "لا يرسل المثبّت شيئًا، ولا يحتاج اتصالًا بالإنترنت.",
-    installOptions: "الخيارات",
-    installButton: "ثبّت",
-  },
-  en: {
-    query: "Seeing the Milky Way",
-    host: "skyguide.example",
-    path: "/milky-way",
-    articleTitle: "How to see the Milky Way",
-    byline: "Sky Guide · 5 min read",
-    paragraphs: [
-      "The Milky Way is easiest to see on a moonless night, far from city lights, between spring and early autumn.",
-      "Give your eyes about twenty minutes in the dark, and look for a faint band of light running across the sky.",
-      "A phone on a small stand with an exposure of a few seconds can show more than your eyes do.",
-    ],
-    question: "When is the best time to look?",
-    answer: "On a moonless night between spring and early autumn, away from city lights. The page also says to give your eyes about twenty minutes to adjust.",
-    tabs: ["Seeing the Milky Way", "Train times", "A bread recipe"],
-    group: "Trip",
-    groupTabs: ["Hotel booking", "City map"],
-    newTab: "New Tab",
-    greeting: "Good morning",
-    time: "9:41",
-    date: "Sunday, 13 December",
-    weather: "21°",
-    sky: "Partly cloudy",
-    highLow: "High 24, low 15",
-    shieldOn: "SShield is on",
-    shieldLevel: "Standard · lists of 12 Dec",
-    todayTitle: "Today on your sites",
-    stoppedToday: "Stopped today",
-    stopped: "148",
-    kinds: [["Ads", "92"], ["Trackers", "51"], ["Harmful pages", "5"]],
-    week: "This week",
-    onDevice: "Counted on this device only",
-    report: "Full report",
-    searchPlaceholder: "Search with Nour or enter address",
-    ad: "Ad",
-    shieldSite: "SShield on this site",
-    shieldDesc: "Blocks ads, trackers and harmful sites.",
-    ads: "Ads",
-    trackers: "Trackers",
-    shieldSettings: "SShield settings",
-    wasl: "Wasl",
-    hello: "Hello, Sara",
-    initial: "S",
-    emptyBody: "Wasl sees only what you write here, the pages you attach and the tab you let it browse.",
-    suggestions: ["Summarise this page", "Explain the selection", "Find on this page"],
-    attached: "Attached page",
-    preview: "Preview",
-    placeholder: "Write a message",
-    editMenu: ["Undo", "Cut", "Copy", "Paste", "Select All"],
-    retypeFrom: "lvpfh",
-    retypeTo: "مرحبا",
-    retype: "Retype in Arabic: lvpfh",
-    searchLabel: "Search",
-    settings: "Settings",
-    builtIn: "Built into Sadim",
-    builtInBody: "What Sadim adds, and how each is set now. Each opens in one click.",
-    tiles: [
-      ["SShield", "On, standard"],
-      ["VPN", "Off. Uses your own WireGuard or proxy"],
-      ["Private window with Tor", "A new window that reaches sites through Tor"],
-      ["Wasl", "Open it in the sidebar (Ctrl+Alt+W)"],
-      ["Search engine", "Nour"],
-      ["Tab layout", "Tabs above the address bar"],
-    ],
-    tor: "Tor",
-    torPage: "Private window with Tor",
-    torIntro: "Pages in this window reach sites through the Tor network. Sites see the address of a Tor relay, not yours.",
-    torConnecting: "Connecting to the Tor network",
-    torConnected: "Connected to the Tor network",
-    torReady: "You can type an address or search in the address bar.",
-    vpnOn: "Connected through Home",
-    vpnName: "Home",
-    vpnServer: "WireGuard, server 203.0.113.7:51820",
-    vpnScope: "Applies to",
-    vpnScopes: ["This window", "Container: Work", "Private windows", "All tabs"],
-    installTitle: "Install Sadim",
-    installLead: "A web browser from Saqr Tech, in Arabic and English.",
-    installRows: [["For you only, with no administrator rights needed", ""], ["Folder", "C:\\Users\\Sara\\AppData\\Local\\Sadim"], ["Shortcuts", "Desktop, Start menu"]],
-    installNote: "The installer sends nothing and works without an internet connection.",
-    installOptions: "Options",
-    installButton: "Install",
-  },
-  // How many of each the site panel counts once the ads are blocked; the
-  // address bar's SShield button shows their sum.
-  counts: { ads: 8, trackers: 4 },
 };

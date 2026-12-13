@@ -7,22 +7,22 @@
 //
 //   node site/build.mjs [out-dir]
 //
-// Pages: /ar/ and /en/, /<lang>/update-log/ and one page per version, from
-// data only (site/lib/pages.mjs): updates/channels.json and the notes in
-// site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
+// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/update-log/ and one page
+// per version, from data only (site/lib/pages.mjs): updates/channels.json
+// and the notes in site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
 // published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs)
 // and SShield's signed bundle (lib/shield.mjs). A failed releases request
 // stops the build; SShield's figures are left out instead. With the releases
 // read, a channels.json build is offered only once its release is published.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
-import { homePage, logPage, notFoundPage, releasePage, routePage } from "./lib/pages.mjs";
+import { downloadPage, homePage, logPage, notFoundPage, releasePage, routePage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 import { fetchShieldStats } from "./lib/shield.mjs";
 
@@ -74,24 +74,15 @@ function asset(out, name, bytes) {
   return `/assets/${file}`;
 }
 
-// Pictures site.css names by file name (url("…")), from the repository's
-// brand and product files: the Sadim mark in its gradient, lifted on a dark
-// page; Nour's mark painted as a mask in the colour around it; the Wasl mark in
-// its own colours, as the Wasl panel does (docs/DESIGN.md).
+// Pictures site.css names by file name (url("…")): the Sadim mark in its
+// gradient, the deeper one on a light page and the lifted one on a dark page.
 const CSS_IMAGES = {
   "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
   "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
-  "nour.svg": "search/nour.svg",
-  "wasl.svg": "extensions/wasl/extension/icons/wasl.svg",
 };
 
-// SShield's own mark, in its gold (an owner exception, like Wasl's), comes
-// with pull request #39. Until that file is in the repository, site.css's
-// reference to it becomes `none` and the pictures draw the shield-check icon
-// in its place (site/lib/scenes.mjs).
-const OPTIONAL_CSS_IMAGES = {
-  "sshield-icon.svg": "components/sadimshield/content/sshield-icon.svg",
-};
+// Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.
+const SHOTS_DIR = join(SITE_DIR, "assets/shots");
 
 function buildAssets(out) {
   const icon = asset(out, "sadim-mark-auto.svg", readFileSync(join(REPO, "brand/sadim/sadim-mark-auto.svg")));
@@ -108,23 +99,20 @@ function buildAssets(out) {
     if (!css.includes(ref)) throw new Error(`site.css no longer uses ${name}; drop it from CSS_IMAGES`);
     css = css.replaceAll(ref, `url("${asset(out, name, readFileSync(join(REPO, path)))}")`);
   }
-  const optional = {};
-  for (const [name, path] of Object.entries(OPTIONAL_CSS_IMAGES)) {
-    const ref = `url("${name}")`;
-    if (!css.includes(ref)) throw new Error(`site.css no longer uses ${name}; drop it from OPTIONAL_CSS_IMAGES`);
-    optional[name] = existsSync(join(REPO, path));
-    css = css.replaceAll(ref, optional[name] ? `url("${asset(out, name, readFileSync(join(REPO, path)))}")` : "none");
-  }
   const unknown = css.match(/url\("(?!\/assets\/)[^"]+"\)/);
   if (unknown) throw new Error(`site.css names ${unknown[0]}, which is not in CSS_IMAGES`);
   return {
     icon,
     css: asset(out, "site.css", `${faces.join("\n")}\n\n${css}`),
     js: asset(out, "walkthrough.js", readFileSync(join(SITE_DIR, "assets/walkthrough.js"))),
-    motion: asset(out, "motion.js", readFileSync(join(SITE_DIR, "assets/motion.js"))),
+    download: asset(out, "download.js", readFileSync(join(SITE_DIR, "assets/download.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
-    sshieldMark: optional["sshield-icon.svg"],
+    shots: Object.fromEntries(
+      readdirSync(SHOTS_DIR)
+        .filter((name) => name.endsWith(".webp"))
+        .map((name) => [name, asset(out, `shots/${name}`, readFileSync(join(SHOTS_DIR, name)))]),
+    ),
     // The home page's heading wraps differently in a fallback face, so its
     // faces are fetched with the styles, not after them.
     headingFonts: {
@@ -148,6 +136,7 @@ export function buildSite({
   const log = updateLog(releases, published);
   for (const lang of LANGS) {
     write(out, `${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
+    write(out, `${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }));
     write(out, `${lang}/update-log/index.html`, logPage(lang, { log, assets }));
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
     for (const entry of log) {
