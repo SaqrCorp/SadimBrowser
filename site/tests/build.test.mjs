@@ -7,15 +7,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { runInNewContext } from "node:vm";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants as zlib } from "node:zlib";
 import { rawPublicKey, signPayload, testPrivateKey } from "../../shield/tools/sign.mjs";
 import { buildSite, liveData } from "../build.mjs";
-import { COPY, DEMO } from "../lib/copy.mjs";
+import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
+import { SHOTS } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -90,10 +92,10 @@ function shape(value) {
 
 test("both languages have the same strings", () => {
   assert.deepEqual(shape(COPY.ar), shape(COPY.en));
-  assert.deepEqual(
-    COPY.ar.scenes.map((s) => s.id),
-    COPY.en.scenes.map((s) => s.id),
-  );
+  for (const key of ["facts", "features", "more"]) {
+    const ids = (lang) => COPY[lang][key].map((x) => (Array.isArray(x) ? x[0] : [x.id, x.shot].join()));
+    assert.deepEqual(ids("ar"), ids("en"), key);
+  }
   for (const [key, value] of Object.entries(COPY.en)) {
     const placeholders = (s) => JSON.stringify(s).match(/\{\w+\}/g)?.sort() ?? [];
     assert.deepEqual(placeholders(COPY.ar[key]), placeholders(value), key);
@@ -103,7 +105,7 @@ test("both languages have the same strings", () => {
 test("every page exists in Arabic and English with its language and direction", () => {
   const site = build("pages");
   for (const lang of ["ar", "en"]) {
-    for (const page of [`${lang}/index.html`, `${lang}/update-log/index.html`, `${lang}/update-log/153.9.0-1/index.html`]) {
+    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/update-log/index.html`, `${lang}/update-log/153.9.0-1/index.html`]) {
       const html = site.read(page);
       assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), page);
       assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadimbrowser\.sqr\.workers\.dev\/ar\//, page);
@@ -195,86 +197,82 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
 });
 
 test("the pitch says what you get, briefly, with no internal terms or other names", () => {
+  // One or two sentences.
+  const sentences = (text) => text.split(/[.؟?!](?:\s|$)/).filter((x) => x.trim()).length;
+  const words = (text) => text.replace(/[\u2066-\u2069]/g, "").split(/\s+/).filter(Boolean).length;
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const pitch = [
       t.heroTitle,
       t.heroLead,
-      ...t.scenes.flatMap((s) => [s.title, s.lead, ...s.steps.flat()]),
-      ...t.more.flat(),
+      ...t.facts.map(([, , text]) => text),
+      ...t.features.flatMap((f) => [f.title, f.body, ...f.points, f.extraTitle ?? "", f.extra ?? ""]),
+      ...t.more.flatMap(([, title, body]) => [title, body]),
       t.statsLead,
       t.privacyLead,
-      t.torLead,
       t.speedLead,
+      t.downloadLead,
     ];
     for (const text of pitch) {
       assert.doesNotMatch(text, /\b(ESR|MAR|telemetry|signing key|Firefox|Mozilla)\b/i, text);
-      assert.doesNotMatch(text, /\b(first|only|revolutionary|world-class|next-generation|game-changing|blazing|ultimate)\b/i, text);
+      assert.doesNotMatch(text, /\b(first|only|free|independent|revolutionary|world-class|next-generation|game-changing|blazing|ultimate)\b/i, text);
+      assert.doesNotMatch(text, /!/, text);
     }
-    // Titles are 5 words at most (a scene's 2 at least); each lead and step
-    // one or two sentences.
-    const sentences = (text) => text.split(/[.؟?!](?:\s|$)/).filter((x) => x.trim()).length;
-    for (const s of t.scenes) {
-      for (const [title, body] of [[s.title, s.lead], ...s.steps]) {
-        const words = title.replace(/[\u2066-\u2069]/g, "").split(/\s+/).filter(Boolean).length;
-        assert.ok(words >= (title === s.title ? 2 : 1) && words <= 5, `${lang} ${s.id}: ${title}`);
-        assert.ok(sentences(body) <= 2, `${lang} ${s.id}: ${body}`);
-      }
+    for (const f of t.features) {
+      assert.ok(words(f.title) >= 2 && words(f.title) <= 7, `${lang} ${f.id}: ${f.title}`);
+      for (const text of [f.body, ...f.points]) assert.ok(sentences(text) <= 2, `${lang} ${f.id}: ${text}`);
+      assert.ok(f.alt.length > 20, `${lang} ${f.id}: alt`);
     }
-    for (const text of pitch) assert.doesNotMatch(text, /!/, text);
-    for (const [title] of t.more) assert.ok(title.split(/\s+/).length <= 5, title);
+    for (const [, title, body] of t.more) {
+      assert.ok(words(title) <= 5, title);
+      assert.ok(sentences(body) <= 2, body);
+    }
+    // The beta is for Windows and Linux; no other system is promised.
+    assert.doesNotMatch([t.channel, t.heroLead, t.downloadLead, t.pendingBody].join(" "), /macOS|Mac\b|iOS|Android|ماك|أندرويد/);
   }
   // The attribution the licence needs is in the footer.
   assert.match(COPY.en.footer, /not officially associated with Mozilla/);
 });
 
-test("every motion stops with reduced motion and nothing hides without script", () => {
+test("motion: sections rise with scroll timelines only, and nothing hides without them", () => {
   const site = build("motion");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
   const still = without(css, "@media (prefers-reduced-motion: no-preference)");
-  assert.doesNotMatch(still, /@keyframes|animation(?:-name)?:/);
+  assert.doesNotMatch(still, /@keyframes|animation(?:-[a-z]+)?:/);
+  assert.doesNotMatch(still, /opacity: 0/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
-  // A revealed section is hidden only once motion.js has marked the page.
-  for (const [rule] of css.matchAll(/[^{}]*data-reveal[^{}]*\{[^}]*opacity: 0/g)) assert.match(rule, /\.js \[data-reveal\]/, rule);
-  // A scene's earlier states are drawn hidden: with no motion, no script or no
-  // scroll timelines, each picture shows where its steps end.
-  assert.match(css, /\[data-out\] \{\s*opacity: 0;\s*\}/);
-  // Scroll timelines where the browser has them, else the observer's classes.
-  assert.match(css, /@supports \(animation-timeline: view\(\)\)/);
-  assert.match(css, /\.io \.s2 \[data-in="2"\]/);
-  // Animations move opacity, transform, colour, clip-path and visibility only.
-  for (const [, body] of css.matchAll(/@keyframes [\w-]+ \{([\s\S]*?\n {2}\})/g)) {
-    for (const [, prop] of body.matchAll(/([a-z-]+):/g)) {
-      assert.ok(["opacity", "transform", "background", "color", "clip-path", "visibility"].includes(prop), prop);
-    }
+  // Inside motion, only where the browser has scroll timelines.
+  const moving = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  assert.doesNotMatch(without(moving, "@supports (animation-timeline: view())"), /@keyframes|animation(?:-[a-z]+)?:/);
+  assert.match(css, /animation-timeline: view\(\);/);
+  // Keyframes move opacity and transform only.
+  for (const [, body] of css.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n {4}\}/g)) {
+    for (const [, prop] of body.matchAll(/([a-z-]+):/g)) assert.ok(["opacity", "transform"].includes(prop), prop);
   }
   const home = site.read("en/index.html");
-  assert.match(home, /<script src="\/assets\/motion\.[0-9a-f]{10}\.js" defer><\/script>/);
-  assert.doesNotMatch(site.read("en/update-log/index.html"), /motion\./);
-  // Every scene is in the HTML with its steps; script only marks progress.
-  for (const scene of COPY.en.scenes) {
-    assert.equal([...home.matchAll(new RegExp(`<section class="scene" id="${scene.id}"[\\s\\S]*?</section>`, "g"))].length, 1, scene.id);
-  }
-  assert.match(home, /data-out="2"/);
-  assert.match(home, /data-in="2"/);
-  assert.doesNotMatch(home, /data-count|data-type/);
-  const motion = site.read(site.list.find((p) => /^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)));
-  assert.match(motion, /prefers-reduced-motion: reduce/);
-  assert.match(motion, /IntersectionObserver/);
+  assert.match(home, /class="feature rise"/);
+  // No script moves anything.
+  assert.ok(!site.list.some((p) => /motion\./.test(p)));
+  for (const p of site.list.filter((f) => f.endsWith(".js"))) assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame|IntersectionObserver/, p);
 });
 
 test("before a release the site says so and offers no download", () => {
   const site = build("none", { channels: CHANNELS });
   for (const lang of ["ar", "en"]) {
+    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`]) {
+      const html = site.read(page);
+      assert.ok(html.includes(esc(COPY[lang].notReleased)), page);
+      assert.ok(html.includes(esc(COPY[lang].pendingTitle)), page);
+      assert.doesNotMatch(html, /data-channel=|data-os=/, page);
+      assert.doesNotMatch(html, /\.exe|\.tar\.xz"|\.zip|releases\/download/, page);
+      // The pending notice points at the planned version's walkthrough.
+      assert.ok(html.includes(`href="/${lang}/update-log/153.9.0-1/"`), page);
+    }
     const home = site.read(`${lang}/index.html`);
-    assert.ok(home.includes(esc(COPY[lang].notReleased)));
-    assert.ok(home.includes(esc(COPY[lang].pendingTitle)));
-    assert.doesNotMatch(home, /data-channel=/);
-    assert.doesNotMatch(home, /\.exe|\.tar\.xz|\.zip/);
-    // The pending notice points at the planned version's walkthrough.
-    assert.ok(home.includes(`href="/${lang}/update-log/153.9.0-1/"`));
-    // The header's Download still goes to the download section, which says why there is no file.
-    assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/#download"`));
+    // The header's Download goes to the download page; the browser's own
+    // link (settings/prefs.js, /?lang=…#download) still finds its section.
+    assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/download/"`));
+    assert.match(home, /<section id="download" /);
   }
 });
 
@@ -284,10 +282,11 @@ test("the hero links the source code on GitHub after its main button, with or wi
   for (const site of sites) {
     for (const lang of ["ar", "en"]) {
       const home = site.read(`${lang}/index.html`);
-      const source = `<a class="button button-big button-source" href="https://github.com/SaqrCorp/SadimBrowser" rel="noopener">${esc(COPY[lang].ctaSource)}</a>`;
-      assert.equal(home.split(source).length, 2, lang);
-      const download = home.indexOf("data-channel=");
-      if (download !== -1) assert.ok(download < home.indexOf(source), lang);
+      const hero = home.slice(home.indexOf('<section class="hero"'), home.indexOf("</section>"));
+      const source = `<a class="button button-big button-quiet" href="https://github.com/SaqrCorp/SadimBrowser" rel="noopener">`;
+      assert.equal(hero.split(source).length, 2, lang);
+      const main = hero.search(/data-channel=|href="\/(?:ar|en)\/update-log\//);
+      assert.ok(main !== -1 && main < hero.indexOf(source), lang);
     }
   }
   // "64 بت" never splits across lines.
@@ -301,42 +300,54 @@ test("a release lists each file with its size and checksum, the page's language 
     download("sadim-153.10.0.ar.win64.installer.exe"),
   ];
   const site = build("release", { channels: withRelease(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
-  const ar = site.read("ar/index.html");
-  const en = site.read("en/index.html");
-  assert.ok(ar.indexOf(".ar.win64.installer.exe") < ar.indexOf(".en-US.win64.installer.exe"));
-  assert.ok(en.indexOf(".en-US.win64.installer.exe") < en.indexOf(".ar.win64.installer.exe"));
-  assert.ok(en.indexOf(".win64.installer.exe") < en.indexOf(".win64.zip"));
-  // The hero's button is the Windows installer in the page's language; a
-  // release build is not called a beta.
-  assert.match(en, /<a class="button button-big" href="[^"]+\.en-US\.win64\.installer\.exe" data-channel="release">/);
-  assert.match(ar, /<a class="button button-big" href="[^"]+\.ar\.win64\.installer\.exe" data-channel="release">/);
-  assert.ok(en.includes(esc(COPY.en.ctaWindowsRelease)));
-  assert.doesNotMatch(en, new RegExp(esc(COPY.en.ctaWindows)));
-  assert.doesNotMatch(en, /<p class="channel">/);
-  assert.match(en, new RegExp(`<title>${esc(COPY.en.titleRelease)}</title>`));
-  assert.doesNotMatch(en, new RegExp(esc(COPY.en.pendingTitle)));
+  const ar = site.read("ar/download/index.html");
+  const en = site.read("en/download/index.html");
+  const files = (html) => html.slice(html.indexOf('<ul class="files">'));
+  assert.ok(files(ar).indexOf(".ar.win64.installer.exe") < files(ar).indexOf(".en-US.win64.installer.exe"));
+  assert.ok(files(en).indexOf(".en-US.win64.installer.exe") < files(en).indexOf(".ar.win64.installer.exe"));
+  assert.ok(files(en).indexOf(".win64.installer.exe") < files(en).indexOf(".win64.zip"));
   assert.match(en, /98\.0 MB/);
   assert.match(ar, /120\.0 م\.ب/);
   assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
-  assert.match(en, /Version 153\.10\.0-1[\s\S]*Version 153\.10\.0-2/);
   assert.ok(en.includes(esc(COPY.en.unsigned)));
+  // The Linux steps name the real package.
+  assert.match(en, /tar -xJf sadim-153\.10\.0\.en-US\.linux-x86_64\.tar\.xz -C ~\/\.local\/opt/);
+  // The home page's button is the Windows installer in the page's language;
+  // a release build is not called a beta.
+  const homeEn = site.read("en/index.html");
+  const homeAr = site.read("ar/index.html");
+  assert.match(homeEn, /<a class="button button-big" href="[^"]+\.en-US\.win64\.installer\.exe" data-channel="release">/);
+  assert.match(homeAr, /<a class="button button-big" href="[^"]+\.ar\.win64\.installer\.exe" data-channel="release">/);
+  assert.ok(homeEn.includes(esc(COPY.en.ctaWindowsRelease)));
+  assert.ok(homeEn.includes(esc(COPY.en.ctaLinuxRelease)));
+  assert.doesNotMatch(homeEn, new RegExp(esc(COPY.en.ctaWindows) + "<"));
+  assert.doesNotMatch(homeEn, /<p class="channel">/);
+  assert.match(homeEn, new RegExp(`<title>${esc(COPY.en.titleRelease)}</title>`));
+  assert.doesNotMatch(homeEn, new RegExp(esc(COPY.en.pendingTitle)));
+  assert.match(homeEn, /Version 153\.10\.0-1[\s\S]*Version 153\.10\.0-2/);
 });
 
-test("before a release the beta build is offered and labelled beta", () => {
+test("before a release the beta build is offered and labelled beta, Windows first without script", () => {
   const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe")];
   const site = build("beta", { channels: withBeta(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     const installer = lang === "ar" ? "ar" : "en-US";
-    // Two buttons, the hero's and the download section's, both the beta.
-    const buttons = [...home.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)];
-    assert.equal(buttons.length, 2, lang);
-    for (const [, url, channel] of buttons) {
-      assert.equal(channel, "beta");
-      assert.ok(url.endsWith(`.${installer}.win64.installer.exe`), url);
+    // The hero and the download band each hold one button per system: Windows
+    // shown, Linux hidden until download.js finds a Linux reader.
+    const picks = [...home.matchAll(/<div class="cta-os" data-os-pick>([\s\S]*?)\n<\/div>\n<\/div>/g)].map(([, inner]) => inner.trim());
+    assert.equal(picks.length, 2, lang);
+    for (const pick of picks) {
+      assert.match(pick, /^<div class="cta-one" data-os="windows">/);
+      assert.match(pick, /<div class="cta-one" data-os="linux" hidden>/);
+      const buttons = [...pick.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)];
+      assert.deepEqual(buttons.map(([, , channel]) => channel), ["beta", "beta"]);
+      assert.ok(buttons[0][1].endsWith(`.${installer}.win64.installer.exe`), buttons[0][1]);
+      assert.ok(buttons[1][1].endsWith(".linux-x86_64.tar.xz"), buttons[1][1]);
     }
     assert.ok(home.includes(esc(t.ctaWindows)), lang);
+    assert.ok(home.includes(esc(t.ctaLinux)), lang);
     assert.ok(home.includes(esc(fill(t.betaVersion, { version: "153.10.0-1" }))), lang);
     assert.ok(home.includes(esc(fill(t.betaVersion, { version: "153.10.0-2" }))), lang);
     assert.ok(home.includes(esc(t.downloadTitle)), lang);
@@ -346,6 +357,7 @@ test("before a release the beta build is offered and labelled beta", () => {
     assert.ok(!home.includes(esc(t.ctaWindowsRelease)), lang);
   }
   assert.match(COPY.en.ctaWindows, /beta/);
+  assert.match(COPY.en.ctaLinux, /beta/);
 });
 
 test("each platform prefers its release build to its beta build", () => {
@@ -372,50 +384,114 @@ test("each platform prefers its release build to its beta build", () => {
   assert.deepEqual(releaseDownloads(withBuilds([], null, null)), []);
 });
 
-test("a release with only a Linux package keeps the Windows notice and lists the package", () => {
+test("a release with only a Linux package offers it and no Windows file", () => {
   const site = build("linux-only", { channels: withRelease(null, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
   const en = site.read("en/index.html");
-  assert.ok(en.includes(esc(COPY.en.pendingTitle)));
-  assert.doesNotMatch(en, /data-channel=/);
-  assert.match(en, /linux-x86_64\.tar\.xz/);
+  assert.match(en, /<div class="cta-one" data-os="linux">\n<a class="button button-big" href="[^"]+linux-x86_64\.tar\.xz" data-channel="release">/);
+  assert.doesNotMatch(en, /data-os="windows"|\.exe/);
+  const page = site.read("en/download/index.html");
+  const windows = page.slice(page.indexOf('id="windows"'), page.indexOf('id="linux"'));
+  assert.ok(windows.includes(esc(COPY.en.pendingTitle)));
 });
 
-test("the home page shows the browser: the new tab, then one scroll scene per feature", () => {
+test("the home page shows the browser: a screenshot hero, then one row per feature with its screenshot", () => {
   const site = build("home");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
-    // Each picture is one image with a label in the page's language.
-    for (const label of [t.heroLabel, t.settingsLabel, t.torLabel, t.vpnLabel, t.installerLabel]) {
-      assert.ok(home.includes(`role="img" aria-label="${esc(label)}"`), `${lang}: ${label}`);
+    // Every picture is a screenshot in both schemes, with its size and the
+    // page's words for what it shows.
+    const images = [...home.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
+    assert.equal(images.length, 2 * (1 + t.features.length), lang);
+    for (const tag of images) {
+      assert.match(tag, /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/, tag);
     }
-    for (const scene of t.scenes) {
-      assert.ok(home.includes(`<section class="scene" id="${scene.id}" aria-labelledby="${scene.id}-title"`), scene.id);
-      assert.ok(home.includes(`role="img" aria-label="${esc(scene.label)}"`), scene.id);
-      // Every step's words are in the page, in order, without script.
-      let at = home.indexOf(`id="${scene.id}"`);
-      for (const [title, body] of scene.steps) {
-        const next = home.indexOf(esc(title), at);
-        assert.ok(next > at, `${lang} ${scene.id}: ${title}`);
-        assert.ok(home.includes(esc(body)), `${lang} ${scene.id}: ${body}`);
-        at = next;
-      }
+    const hero = images.slice(0, 2);
+    for (const tag of hero) {
+      assert.ok(tag.includes(`alt="${esc(t.heroAlt)}"`), lang);
+      assert.match(tag, new RegExp(`shots/tabs-${lang}-`));
+      assert.doesNotMatch(tag, /loading="lazy"/);
     }
+    for (const tag of images.slice(2)) assert.match(tag, /loading="lazy"/);
+    for (const f of t.features) {
+      const row = home.slice(home.indexOf(`id="${f.id}"`), home.indexOf("</section>", home.indexOf(`id="${f.id}"`)));
+      assert.ok(row.includes(`id="${f.id}-title">${esc(f.title)}</h2>`), f.id);
+      for (const text of [f.body, ...f.points]) assert.ok(row.includes(esc(text)), `${lang} ${f.id}: ${text}`);
+      assert.ok(row.includes(`alt="${esc(f.alt)}"`), f.id);
+    }
+    // The languages row shows the browser in the other language, and says so.
+    const other = lang === "ar" ? "en" : "ar";
+    const languages = home.slice(home.indexOf('id="languages"'));
+    assert.match(languages, new RegExp(`<figure class="frame frame-tabs" lang="${other}">\\n<img class="shot shot-light" src="/assets/shots/tabs-${other}-light-1280`));
+    // The strip under the hero links each row.
+    for (const [id] of t.facts) assert.ok(home.includes(`<a href="#${id}">`), id);
     // What Sadim sends is a table, with every row the page lists.
     assert.match(home, /<table class="sends">/);
     for (const [name] of t.privacyRows) assert.ok(home.includes(esc(name)), name);
-    // The Wasl answer is in the page's language.
-    assert.ok(home.includes(esc(DEMO[lang].answer)), lang);
-    // The address stays left to right.
-    assert.match(home, /<bdi class="url-text" dir="ltr">/);
     // Icons are the browser's own, inlined, hidden from screen readers.
     for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
     assert.doesNotMatch(home, /context-fill/);
     assert.match(home, /<p class="channel">/);
     assert.match(home, /<section id="download"/);
+    // The footer is an index of the download page and the site.
+    const footer = home.slice(home.indexOf("<footer"));
+    for (const href of [`/${lang}/download/#windows`, `/${lang}/download/#linux`, `/${lang}/download/`, `/${lang}/update-log/`, "https://github.com/SaqrCorp/SadimBrowser/blob/main/docs/NETWORK.md"]) {
+      assert.ok(footer.includes(`href="${href}"`), href);
+    }
   }
   assert.doesNotMatch(site.read("en/index.html"), /\bfirst\b/i);
+});
+
+test("the download page has a card per system with files, the planned ones, and how to check a file", () => {
+  const site = build("download");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = site.read(`${lang}/download/index.html`);
+    assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1);
+    for (const key of ["windows", "linux"]) {
+      assert.match(page, new RegExp(`<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}"`));
+    }
+    // download.js names the reader's system; without script it says nothing.
+    assert.match(page, new RegExp(`<p class="detected" data-detected data-template="${esc(t.detected)}" data-other="${esc(t.detectedOther)}" hidden></p>`));
+    assert.match(page, /<script src="\/assets\/download\.[0-9a-f]{10}\.js" defer><\/script>/);
+    for (const key of ["macos", "android"]) assert.ok(page.includes(`data-platform="${key}"`), key);
+    assert.ok(page.includes(esc(t.checkBody)));
+    assert.match(page, /<pre dir="ltr"><code>mkdir -p ~\/\.local\/opt/);
+    assert.match(page, new RegExp(`<link rel="canonical" href="https://sadimbrowser\\.sqr\\.workers\\.dev/${lang}/download/">`));
+  }
+});
+
+test("download.js shows the reader's system where it has files and leaves the rest alone", () => {
+  const source = readFileSync(join(SITE, "assets/download.js"), "utf8");
+  const run = (navigator, choices) => {
+    let ready;
+    const note = { dataset: { template: "You use {os}.", other: "No files." }, hidden: true, textContent: "" };
+    const cards = { windows: { dataset: { name: "Windows" } }, linux: { dataset: { name: "Linux" } } };
+    const els = choices.map((os, i) => ({ dataset: { os }, hidden: i > 0 }));
+    const pick = { querySelectorAll: () => els };
+    const document = {
+      addEventListener: (_, fn) => (ready = fn),
+      querySelectorAll: (sel) => (sel === "[data-os-pick]" ? [pick] : []),
+      querySelector: (sel) => (sel === "[data-detected]" ? note : cards[sel.match(/data-platform="(\w+)"/)?.[1]] ?? null),
+    };
+    runInNewContext(source, { navigator, document });
+    ready();
+    return { shown: els.filter((e) => !e.hidden).map((e) => e.dataset.os), note: note.hidden ? null : note.textContent, cards };
+  };
+  const ua = (userAgent, platform = "") => ({ userAgent, platform });
+  const both = ["windows", "linux"];
+  assert.deepEqual(run(ua("Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0", "Linux x86_64"), both).shown, ["linux"]);
+  assert.deepEqual(run(ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Win32"), both).shown, ["windows"]);
+  assert.equal(run(ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Win32"), both).note, "You use Windows.");
+  // A Mac ("Darwin" holds "win"), Android ("Linux" in its agent) and a phone
+  // keep the default, and the download page says there are no files yet.
+  const mac = run(ua("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Darwin", "MacIntel"), both);
+  assert.deepEqual([mac.shown, mac.note], [["windows"], "No files."]);
+  assert.deepEqual(run(ua("Mozilla/5.0 (Linux; Android 15; Pixel 9)", "Linux armv8l"), both).note, "No files.");
+  assert.deepEqual(run(ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "iPhone"), both), { shown: ["windows"], note: null, cards: run(ua("x"), both).cards });
+  // A system with no button of its own leaves the buttons as they are.
+  assert.deepEqual(run({ userAgentData: { platform: "Linux" }, userAgent: "" }, ["windows"]).shown, ["windows"]);
 });
 
 test("a download with a name the page cannot label stops the build", () => {
@@ -522,7 +598,7 @@ test("the header: site links, the language, a theme button that needs script, an
   const site = build("header");
   for (const lang of ["ar", "en"]) {
     const other = lang === "ar" ? "en" : "ar";
-    for (const page of [`${lang}/index.html`, `${lang}/update-log/index.html`]) {
+    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/update-log/index.html`]) {
       const html = site.read(page);
       // The stored theme is set before the first paint: a blocking script, ahead of the styles.
       assert.match(html, /<script src="\/assets\/prefs\.[0-9a-f]{10}\.js"><\/script>\n<link rel="stylesheet"/, page);
@@ -531,7 +607,7 @@ test("the header: site links, the language, a theme button that needs script, an
       assert.ok(header.includes(`<span class="lang-name">${esc(COPY[lang].switchLang)}</span>`), page);
       // Hidden until prefs.js can make it work.
       assert.match(header, new RegExp(`<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(COPY[lang].themeDark)}"[^>]* hidden>`), page);
-      assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/#download"`), page);
+      assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/download/"`), page);
       const footer = html.slice(html.indexOf("<footer"));
       assert.ok(footer.includes(`hreflang="${other}" data-lang-switch>`), page);
     }
@@ -642,7 +718,7 @@ test("a published GitHub release is offered and logged before channels.json is m
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     const installer = lang === "ar" ? "ar" : "en-US";
-    const buttons = [...home.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)];
+    const buttons = [...home.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)].filter(([, url]) => url.endsWith(".exe"));
     assert.equal(buttons.length, 2, lang);
     for (const [, url, channel] of buttons) {
       assert.equal(channel, "beta");
@@ -650,11 +726,12 @@ test("a published GitHub release is offered and logged before channels.json is m
     }
     // Version and date on the button's line, the checksum from GitHub.
     assert.ok(home.includes(esc(`${fill(t.betaVersion, { version: "153.9.0.1b2" })} · ${formatDate(lang, "2027-01-20")}`)), lang);
-    assert.ok(home.includes(`<code dir="ltr">${"cd".repeat(32)}</code>`));
-    assert.doesNotMatch(home, /\.mar"|SHA256SUMS/);
+    const files = site.read(`${lang}/download/index.html`);
+    assert.ok(files.includes(`<code dir="ltr">${"cd".repeat(32)}</code>`));
+    assert.doesNotMatch(files + home, /\.mar"|SHA256SUMS/);
     assert.match(home, /linux-x86_64\.tar\.xz/);
     // What's new: the beta's notes, newest first, then the planned version.
-    const news = home.slice(home.indexOf('id="whats-new"'), home.indexOf('class="more"'));
+    const news = home.slice(home.indexOf('id="whats-new"'), home.indexOf('id="download"'));
     assert.ok(news.indexOf("153.9.0.1b2") < news.indexOf("153.9.0-1"), lang);
     assert.ok(news.includes(esc(parseNotes(NOTES)[lang][0])), lang);
     // Its own page, with its notes and the GitHub release, at the address the updater opens.
@@ -712,7 +789,7 @@ test("channels.json and GitHub: the newer build wins, and a halted channel offer
   halted.channels.beta.halt = true;
   assert.deepEqual(releaseDownloads(halted, published), []);
   const home = build("halted", { channels: halted, published }).read("en/index.html");
-  assert.doesNotMatch(home, /class="button button-big"/);
+  assert.doesNotMatch(home, /data-channel=/);
 });
 
 test("with GitHub's releases read, a channels.json build is offered only once its release is published", () => {
@@ -790,7 +867,7 @@ test("the home page shows SShield's figures when the build has them", () => {
   const site = build("stats", { shield });
   for (const lang of ["ar", "en"]) {
     const home = site.read(`${lang}/index.html`);
-    assert.match(home, /<section class="stats" aria-labelledby="stats-title" data-reveal>/);
+    assert.match(home, /<section class="stats rise" aria-labelledby="stats-title">/);
     assert.match(home, /<dd>1,500<\/dd>/);
     assert.match(home, /<dd>2,000<\/dd>/);
     assert.ok(home.includes(esc(fill(COPY[lang].statLists, { date: formatDate(lang, "2027-01-19") }))));
@@ -838,6 +915,34 @@ test("a home page transfers at most 250 KB with brotli: HTML, styles, scripts an
   }
 });
 
+// Screenshots are WebP, each under 120 KB. A reader fetches one scheme of
+// every picture at the widest size, plus the hero's other scheme (both are
+// eager); that is at most 600 KB a page.
+test("screenshots stay small: each file and each page's total", () => {
+  const site = build("images");
+  const shots = site.list.filter((p) => p.startsWith("assets/shots/"));
+  assert.ok(shots.length > 0);
+  for (const path of shots) {
+    assert.match(path, /\.webp$/, path);
+    assert.ok(statSync(join(site.out, path)).size <= 120_000, path);
+  }
+  // Every screenshot SHOTS names exists in both languages and schemes.
+  for (const [name, { widths }] of Object.entries(SHOTS)) {
+    for (const lang of ["ar", "en"]) for (const scheme of ["light", "dark"]) for (const w of widths) {
+      assert.ok(shots.some((p) => p.startsWith(`assets/shots/${name}-${lang}-${scheme}-${w}.`)), `${name}-${lang}-${scheme}-${w}`);
+    }
+  }
+  for (const lang of ["ar", "en"]) {
+    const home = site.read(`${lang}/index.html`);
+    for (const scheme of ["light", "dark"]) {
+      const used = [...home.matchAll(/<img class="shot shot-(\w+)" src="\/([^"]+)"[^>]*>/g)];
+      const fetched = new Set(used.filter(([tag, s]) => s === scheme || !tag.includes('loading="lazy"')).map(([, , src]) => src));
+      const total = [...fetched].reduce((sum, path) => sum + statSync(join(site.out, path)).size, 0);
+      assert.ok(total <= 600_000, `${lang} ${scheme}: ${total} bytes`);
+    }
+  }
+});
+
 test("versions show without esr and the primary buttons are steel (owner, 2026-12-13)", () => {
   assert.equal(showVersion("153.9.0.1b1esr"), "153.9.0.1b1");
   assert.equal(showVersion("153.9.0.1"), "153.9.0.1");
@@ -853,8 +958,7 @@ test("versions show without esr and the primary buttons are steel (owner, 2026-1
   // The installer's shades (#43), so the site's buttons and its picture of the installer agree.
   assert.match(css, /--primary-hover: light-dark\(#324d69, #9aaaba\);/);
   assert.match(css, /--primary-pressed: light-dark\(#2b435a, #a8b6c4\);/);
-  assert.match(site.read("en/index.html"), /<span class="inst-btn inst-primary">/);
-  for (const selector of [".nav-cta {", ".button,\nbutton {", ".inst-primary {"]) {
+  for (const selector of [".nav-cta {", ".button,\nbutton {"]) {
     const rule = css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
     assert.match(rule, /background: var\(--primary\);/, selector);
   }

@@ -11,8 +11,8 @@
 // Both choices live in localStorage on this site only. The language is read
 // by route.js on the addresses that have none (/, /update-log/).
 //
-// A classic script shares the page's global scope with motion.js and
-// walkthrough.js, so everything here stays inside one function.
+// A classic script shares the page's global scope with walkthrough.js and
+// download.js, so everything here stays inside one function.
 
 (() => {
   const THEME_KEY = "sadim-theme";
