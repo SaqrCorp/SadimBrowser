@@ -6,7 +6,7 @@
 // file to <profile>/user.js before every launch, then appends the main
 // window's interface language. user.js wins over every default and over
 // anything the user changed in the Tor window, so each launch starts from
-// this list. docs/research/tor-window.md section 4 gives the reason for each
+// this list. SadimBrowser-internal/docs/research/tor-window.md section 4 gives the reason for each
 // group. Every name exists in Firefox ESR 153.9.0
 // (components/tor/tests/prefs-exist.sh).
 

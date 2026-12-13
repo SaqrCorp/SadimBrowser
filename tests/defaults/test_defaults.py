@@ -137,7 +137,7 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["browser.region.update.enabled"], False)
 
     def test_unloaded_tabs_and_compact_density(self):
-        # docs/research/browser-ux-feedback.md, A4 and B1.
+        # SadimBrowser-internal/docs/research/browser-ux-feedback.md, A4 and B1.
         self.assertIs(self.prefs["browser.tabs.fadeOutUnloadedTabs"], True)
         self.assertIs(self.prefs["browser.compactmode.show"], True)
 

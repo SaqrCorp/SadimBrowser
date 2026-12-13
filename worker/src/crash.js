@@ -11,7 +11,7 @@
 // identifier and no request detail; the CrashID it answers with is random and
 // not kept. crash-summary.yml reads the day's counts with a token, names the
 // functions from the release's symbols and commits the public record
-// (docs/research/release-engineering/crash-reports.md, Design).
+// (SadimBrowser-internal/docs/research/release-engineering/crash-reports.md, Design).
 
 // Larger bodies are not a summary: the client sends no dump.
 export const MAX_BODY = 256 * 1024;

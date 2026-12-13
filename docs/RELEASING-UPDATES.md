@@ -5,9 +5,9 @@ stop, a rollback and a key rotation work. Status, 2026-12-11: the updater is bui
 been released and no real key exists yet. The design, versions, channels, build cost and research:
 `docs/RELEASE_ENGINEERING.md`. Deploying the website and the crash Worker: `docs/DEPLOYMENT.md`.
 
-Research behind every choice here: `docs/research/firefox-engineering.md` sections 3.2 (MAR signing), 4 (updates),
+Research behind every choice here: `SadimBrowser-internal/docs/research/firefox-engineering.md` sections 3.2 (MAR signing), 4 (updates),
 7.2 (Sadim's key), 7.3 (update.xml and channels), 7.4 (rollout and rollback) and 7.5 (tests), and the "Auto updater"
-table in `docs/research/README.md`.
+table in `SadimBrowser-internal/docs/research/README.md`.
 
 ## 1. How an update reaches a user
 
@@ -81,9 +81,9 @@ item 1) runs `make-mar-keys.sh` into `~/sadim-keys/mar`, creates the `release` e
 are then made on GitHub's machine rather than an offline one; download `~/sadim-keys` to two encrypted places and
 delete the Codespace. The steps below are the offline way.
 
-`updates/certs/` holds **placeholders** today: certificates whose private keys were destroyed when they were made.
-Builds that carry them trust no key, so no update can be applied to them, and `release.yml` refuses to sign while
-they are committed. These steps replace them.
+`updates/certs/` holds Sadim's own certificates since 2026-12-12 ("Sadim MAR primary" and "Sadim MAR secondary",
+valid to 2036). Before that it held placeholders whose private keys were destroyed; `release.yml` still refuses to
+sign while a certificate's subject says Placeholder. These steps make a new pair, for example to rotate them.
 
 1. Use a computer that is offline, or a live USB system with networking off, with OpenSSL 3 and this repository.
 2. Make both key pairs:

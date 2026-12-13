@@ -6,7 +6,7 @@
  * Settings, Languages: the Regional group ("Regional", «إقليمي»). Sadim's
  * defaults are the same for everyone; every regional feature is a switch
  * here, off by default for every user and every interface language (owner,
- * 2026-12-11, docs/research/international.md).
+ * 2026-12-11, SadimBrowser-internal/docs/research/international.md).
  *
  * A switch shows only when its preference has a default, so a feature's
  * switch appears in the build that ships the feature. features/sadim-regional.mjs

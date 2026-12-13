@@ -7,7 +7,7 @@ nothing is released.
 Sadim is Firefox ESR with Sadim's files applied on top. The repository holds only those files, never Firefox's
 tree: every build downloads Mozilla's signed source for the version in `upstream.txt` and applies them. Where a
 change goes, in order of preference: a preference, a policy, a built-in add-on, branding, then a patch
-(`docs/ARCHITECTURE.md` section 1, `docs/research/firefox-forks.md` "Patch-set discipline"). The patch set is what
+(`docs/ARCHITECTURE.md` section 1, `SadimBrowser-internal/docs/research/firefox-forks.md` "Patch-set discipline"). The patch set is what
 every rebase costs, so it stays small.
 
 ## Repository tour
@@ -89,7 +89,7 @@ keeps sccache only if the warm build beats the builds without it.
 
 - **Backend.** sccache keeps its local cache in `~/.cache/sccache` (8 GB at most), and the workflow saves that
   directory to Blacksmith's Actions cache with `actions/cache` as one entry per run, restoring the newest. Not
-  sccache's own GitHub Actions backend (`docs/research/firefox-engineering.md` 7.6): the build steps run Mozilla's
+  sccache's own GitHub Actions backend (`SadimBrowser-internal/docs/research/firefox-engineering.md` 7.6): the build steps run Mozilla's
   code and must not receive the Actions runtime token, which that backend needs in their environment. Owner's
   decision, 2026-12-10.
 - **Scope.** A pull request reads caches its own runs saved and those of `main`. `main` does not build, so the first

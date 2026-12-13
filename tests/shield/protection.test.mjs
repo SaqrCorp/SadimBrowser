@@ -117,8 +117,8 @@ test("the shipped preferences turn SShield and its warning on, and the gate need
   assert.equal(prefValue(prefs, "sadim.shield.enabled"), true);
   assert.equal(prefValue(prefs, "sadim.shield.dangerous"), true);
   assert.match(prefValue(prefs, "sadim.shield.server"), /^https:\/\//);
-  // With the shipped PINNED_KEYS (empty until scripts/setup-release.sh pins
-  // the production key) an unsigned manifest never passes.
+  // With the shipped PINNED_KEYS (the production key, pinned 2026-12-12) an
+  // unsigned manifest never passes.
   const r = await checkProtection({ key: "", mozconfig: MOZCONFIG, prefsText: prefs, read: async () => "" });
   assert.equal(r.ok, false);
   assert.match(r.sshield.reason, /PINNED_KEYS|not signed by a pinned key/);

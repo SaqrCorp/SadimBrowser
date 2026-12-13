@@ -7,9 +7,9 @@ what is still open. Claims are labelled **verified** (run or read in this reposi
 (someone else's number or statement, with its source) or **UNVERIFIED**.
 
 Status (2026-12-11): built on branch `iiGreenFOXYT/sadim-shield`, on top of the combined pull request #31. It builds and
-passes its end-to-end test on Linux x64 (verified, section 10). Windows is not compiled yet (UNVERIFIED). It ships no
-lists until the owner makes the signing key (section 11): with no pinned key, nothing verifies, so nothing is fetched
-and SShield says it has no lists yet.
+passes its end-to-end test on Linux x64 (verified, section 10). Windows is not compiled yet (UNVERIFIED). The owner's
+signing key is pinned (`PINNED_KEYS`, since 2026-12-12), and the Linux test build downloads, verifies and uses the
+live lists (seen in `docs/research/feature-audit.md`, 2026-12-13).
 
 ## 1. What it does
 
@@ -37,7 +37,7 @@ dated entry is in `.agents/memory/decisions-2026-12-11.md`). It replaces two ear
 
 Why built in rather than an add-on: the request check runs inside Gecko's classifier on the same thread pool as
 Firefox's tracking protection, with no extension process round trip and no start-up wait for an add-on to load its
-filters (`docs/research/protection-benchmark.md` section 3 measured uBlock Origin holding the first page while it
+filters (`SadimBrowser-internal/docs/research/protection-benchmark.md` section 3 measured uBlock Origin holding the first page while it
 rebuilds its engine). The engine is the adblock crate Firefox ESR 153 already ships for its own content classifier, so
 SShield adds no third-party code to the build (section 4).
 
@@ -298,8 +298,8 @@ Schedule: the first check runs when the browser is idle after start-up; then eve
 
 ### 6.2 Keys
 
-`PINNED_KEYS` in `SadimShieldRules.sys.mjs` lists the Ed25519 public keys Sadim accepts. It is empty until the owner
-makes the production key with `sign.mjs keygen` (section 11). The private half lives only in the `shield`
+`PINNED_KEYS` in `SadimShieldRules.sys.mjs` lists the Ed25519 public keys Sadim accepts. It holds one key, the
+production key the owner made with `sign.mjs keygen` (section 11), pinned on 2026-12-12. The private half lives only in the `shield`
 environment of this repository (main only) as the secret `SADIM_SHIELD_SIGNING_KEY`, and only
 `shield-publish.yml` reads it: never a file in the repository, never another workflow, never the server that serves
 the bundles (`tests/security` checks the workflows).
@@ -488,7 +488,7 @@ does not build the browser on pull requests that only change SShield's tests.
    4. Download the `~/sadim-keys` folder from the Codespace (right-click, Download) to two encrypted places, then
       delete the Codespace.
 
-   Until then SShield ships no lists. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
+   Done on 2026-12-12: the key is pinned. Rotating the key: add the new key to `PINNED_KEYS` first, replace the secret,
    and remove the old key after a bundle signed with the new one is live.
 2. **Server.** Built: the Worker `sadim-shield` (`shield/wrangler.toml`), deployed by the workflow above. Open: a way
    to publish emergency rules through the job, `updates.json` (section 8) and the resources file.
@@ -518,8 +518,7 @@ a commercial agreement with Google, so it stays optional, on top, until Google's
 
 Status: the cleaning, the lookup, the gate and the strings are tested (section 10); the browser part
 (`SadimShield.cpp`, patch 0163) compiles only in CI, and `smoke.py`'s dangerous-site steps have not run on a build yet
-(UNVERIFIED). Like the rest of SShield it protects no one until SShield's signing key is pinned and the server job
-is deployed (section 11).
+(UNVERIFIED). SShield's signing key is pinned; the dangerous list protects users once the server job publishes it (section 11).
 
 ### 12.1 Source
 

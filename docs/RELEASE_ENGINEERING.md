@@ -11,13 +11,13 @@ reports are opt-in summaries to a Worker, published in this repository; the webs
 
 The research behind it, with every source and the date it was opened:
 
-- `docs/research/release-engineering/firefox-release.md` [F]: Firefox's stub installer, the page after an update,
+- `SadimBrowser-internal/docs/research/release-engineering/firefox-release.md` [F]: Firefox's stub installer, the page after an update,
   partial MARs, how Zen, Floorp, LibreWolf and Waterfox update, the ESR cadence.
-- `docs/research/release-engineering/chromium-release.md` [C]: how Chrome, Edge, Brave, Vivaldi and Opera install,
+- `SadimBrowser-internal/docs/research/release-engineering/chromium-release.md` [C]: how Chrome, Edge, Brave, Vivaldi and Opera install,
   update, sign and show what is new, with measured installer sizes.
-- `docs/research/release-engineering/user-feedback.md` [U]: 71 user complaints and requests about installers,
+- `SadimBrowser-internal/docs/research/release-engineering/user-feedback.md` [U]: 71 user complaints and requests about installers,
   updates, "What's new" pages and download pages, and the 20 rules drawn from them.
-- `docs/research/release-engineering/crash-reports.md` [R]: Firefox ESR 153's crash reporter from the source,
+- `SadimBrowser-internal/docs/research/release-engineering/crash-reports.md` [R]: Firefox ESR 153's crash reporter from the source,
   Socorro, Crashpad, Brave, Cloudflare's and GitHub's free limits, and Sadim's design.
 
 ## 1. The path of a release

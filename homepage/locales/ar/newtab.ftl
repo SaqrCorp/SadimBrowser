@@ -1,5 +1,5 @@
 
-## سديم: كتل الصفحة الرئيسية ولوحة التخصيص (homepage/، docs/research/home-page.md).
+## سديم: كتل الصفحة الرئيسية ولوحة التخصيص (homepage/، SadimBrowser-internal/docs/research/home-page.md).
 ## يُلحق scripts/apply.sh هذا الملف بـ browser/newtab/newtab.ftl.
 
 sadim-home-customise = خصّص التبويب الجديد

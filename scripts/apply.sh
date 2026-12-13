@@ -45,7 +45,7 @@ for dir in "$repo"/components/tor/locales/*/; do
   echo "  sadimTor.ftl ($locale)"
 done
 
-# --- VPN handler (docs/research/vpn-handler.md) ------------------------------
+# --- VPN handler (SadimBrowser-internal/docs/research/vpn-handler.md) ------------------------------
 # Sadim's VPN component, new in Firefox's tree as browser/components/sadimvpn
 # and added to the build by patches/0070. It runs before the branding step, so
 # scripts/check-prefs.py finds the sadim.vpn.* names it reads. The WireGuard
@@ -268,7 +268,7 @@ for dir in "$repo"/features/locales/*/; do
   echo "  features.ftl ($locale)"
 done
 
-# --- Arc import (arcimport/, docs/research/arc-import.md) ---------------------
+# --- Arc import (arcimport/, SadimBrowser-internal/docs/research/arc-import.md) ---------------------
 # The Arc migrator, new in Firefox's tree as browser/components/migration/sadim
 # and added to the build by patches/0140. Its Fluent file is read by the
 # import wizard (patches/0142); Arabic needs scripts/fetch-l10n.sh first. A
@@ -382,7 +382,7 @@ mkdir -p "$src/browser/extensions/wasl/extension/fonts"
 cp "$repo"/theme/toolkit/themes/shared/sadim/fonts/IBMPlexSansArabic-* "$src/browser/extensions/wasl/extension/fonts/"
 
 echo "Home page: homepage/"
-# The new tab's blocks (docs/research/home-page.md). The files go to
+# The new tab's blocks (SadimBrowser-internal/docs/research/home-page.md). The files go to
 # newtab/sadim/, which patches/0120 packages as data/sadim/: the page loads them
 # from chrome://newtab/content/sadim/ (module scripts need chrome://), the
 # parent from resource://newtab/data/sadim/. The strings join the new tab's

@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * The rules of Sadim's home page (docs/research/home-page.md), shared by the parent feed (SadimHomeFeed.sys.mjs),
+ * The rules of Sadim's home page (SadimBrowser-internal/docs/research/home-page.md), shared by the parent feed (SadimHomeFeed.sys.mjs),
  * the page (SadimHome.mjs) and the tests (homepage/tests/). No browser API here, so Node runs it as is.
  */
 

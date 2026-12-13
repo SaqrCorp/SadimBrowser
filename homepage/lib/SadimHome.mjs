@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Sadim's home page on Firefox's new tab (docs/research/home-page.md, section 8; docs/design/IDENTITY.md, New tab):
+ * Sadim's home page on Firefox's new tab (SadimBrowser-internal/docs/research/home-page.md, section 8; docs/design/IDENTITY.md, New tab):
  * the picture of the day behind everything, the customise button at the top, the greeting above Firefox's search box,
  * the clock and the weather from Nour as two cards under it, two quiet switches (shortcuts and news), the cards
  * (privacy stats, prayer times and qibla), the news list, the picture's credit behind an info button and the customise

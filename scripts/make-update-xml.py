@@ -44,7 +44,7 @@ address, size and SHA-256 go into channels.json for the website's download
 page (site/).
 
 Standard library only, so it runs in the build job with the system Python.
-Formats: docs/research/firefox-engineering.md sections 4.2, 4.3 and 7.3.
+Formats: SadimBrowser-internal/docs/research/firefox-engineering.md sections 4.2, 4.3 and 7.3.
 """
 
 import argparse

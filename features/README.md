@@ -3,7 +3,7 @@
 Chrome code for the features Sadim adds to Firefox. `scripts/apply.sh` copies `moz.build`, `jar.mn` and the `.mjs`
 files to `browser/components/sadimfeatures/` in the Firefox tree, and the Fluent files to
 `browser/locales/en-US/browser/sadim/features.ftl` and `l10n-base/<locale>/browser/browser/sadim/features.ftl`.
-Research, choices and what was deferred: `docs/research/unique-features.md`.
+Research, choices and what was deferred: `SadimBrowser-internal/docs/research/unique-features.md`.
 
 | File | What it does |
 | --- | --- |

@@ -17,7 +17,7 @@ ac_add_options --enable-bootstrap
 # between runs (docs/ENGINEERING.md, "Build minutes and sccache"). Mozilla keeps
 # sccache away from builds that use profile data; sccache hashes the profile
 # into the key, so a Linux PGO build gets no wrong hit, only misses in the
-# profile-use pass (docs/research/firefox-engineering.md sections 1.5 and 7.6).
+# profile-use pass (SadimBrowser-internal/docs/research/firefox-engineering.md sections 1.5 and 7.6).
 if [ -n "$SADIM_SCCACHE" ]; then
   ac_add_options --with-ccache=sccache
 fi
@@ -77,13 +77,13 @@ fi
 # Crash reports go to Sadim's Worker only, and only when the user ticks
 # "send" (owner, 2026-12-11): patches/0035 to 0037 start the choice unticked,
 # drop the crash ping to Mozilla and send a summary without the memory dump
-# (docs/research/release-engineering/crash-reports.md). The client posts to
+# (SadimBrowser-internal/docs/research/release-engineering/crash-reports.md). The client posts to
 # <url>/submit, so reports reach /crash/submit on the Worker.
 ac_add_options --enable-crashreporter
 ac_add_options --with-crashreporter-url=https://sadimbrowser.sqr.workers.dev/crash
 
 # Updates: Firefox's updater, from Sadim's GitHub Releases, trusting only
-# Sadim's keys (docs/RELEASING-UPDATES.md; docs/research/firefox-engineering.md
+# Sadim's keys (docs/RELEASING-UPDATES.md; SadimBrowser-internal/docs/research/firefox-engineering.md
 # 7.2, 7.3). The channel is test (pull request and hand builds, whose update
 # file is always empty) unless the build sets SADIM_UPDATE_CHANNEL to dev,
 # beta or release, as release.yml does. patches/0030 points the update URL at

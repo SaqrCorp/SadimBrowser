@@ -7,9 +7,9 @@ open a public issue.
 
 The audit covers the repository at the branch `iiGreenFOXYT/security-audit` against Firefox ESR 153.9.0 (`upstream.txt`):
 `patches/`, `settings/`, `scripts/`, `.github/workflows/`, `branding/sadim/` and `l10n/`, read against the Firefox
-source extracted by `scripts/fetch-source.sh`. It follows the research in `docs/research/README.md` ("Decisions mapped
-to the research", Security and correctness), [firefox-forks.md](research/firefox-forks.md) (LibreWolf, Mullvad,
-"Locked defaults") and [firefox-engineering.md](research/firefox-engineering.md) section 6.
+source extracted by `scripts/fetch-source.sh`. It follows the research in `SadimBrowser-internal/docs/research/README.md` ("Decisions mapped
+to the research", Security and correctness), `SadimBrowser-internal/docs/research/firefox-forks.md` (LibreWolf, Mullvad,
+"Locked defaults") and `SadimBrowser-internal/docs/research/firefox-engineering.md` section 6.
 
 ## 1. Assets
 
@@ -117,7 +117,7 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 | --- | --- | --- |
 | R4.1 | Telemetry upload, usage pings, coverage, user-characteristics and attribution submissions locked off; telemetry reporting compiled out (`MOZILLA_OFFICIAL` unset) | `LockedPrefs.test_required_locks` |
 | R4.2 | Studies, Normandy, Nimbus rollouts and add-on discovery locked off, so no remote experiment can flip a pref (Firefox's chatbot code sets `browser.ml.chat.*` from a Nimbus feature, `GenAI.sys.mjs` `onUpdate`) | `LockedPrefs.test_required_locks` |
-| R4.3 | System add-on updates from Mozilla's update service locked off. The app updater is built and on in every build (`docs/AUDIT-2026-12.md` S5): it checks every 6 hours, reads only Sadim's update files on this repository's `updates` prerelease (`patches/0030`), accepts only MAR files signed with Sadim's key (`patches/0031`), and its channel and accepted MAR channel IDs are fixed at build time (`mozconfigs/common`); no pull request build gets the key (`docs/research/README.md`, Security and correctness). A built Linux updater refused an unsigned MAR with error 19 (2026-12-11, `docs/AUDIT-2026-12.md`); CI does not check it yet (S11) | `LockedPrefs.test_required_locks`; `tests/update/test_sign_mar.py`; the "Update file" step in both build workflows |
+| R4.3 | System add-on updates from Mozilla's update service locked off. The app updater is built and on in every build (`docs/AUDIT-2026-12.md` S5): it checks every 6 hours, reads only Sadim's update files on this repository's `updates` prerelease (`patches/0030`), accepts only MAR files signed with Sadim's key (`patches/0031`), and its channel and accepted MAR channel IDs are fixed at build time (`mozconfigs/common`); no pull request build gets the key (`SadimBrowser-internal/docs/research/README.md`, Security and correctness). A built Linux updater refused an unsigned MAR with error 19 (2026-12-11, `docs/AUDIT-2026-12.md`); CI does not check it yet (S11) | `LockedPrefs.test_required_locks`; `tests/update/test_sign_mar.py`; the "Update file" step in both build workflows |
 | R4.5 | Crash reports only with the user's consent, unticked by default; no minidump, memory report, page address, comment or heap; only Sadim's annotation list; nothing to Mozilla's crash or telemetry servers (`patches/0035` to `0037`) | `LockedPrefs.test_required_locks` for the address, heap and on-demand locks; `worker/test/crash.test.js` for what the Worker keeps |
 | R4.4 | Every locked or default pref name exists in the pinned source | `scripts/check-prefs.py`, run by `scripts/apply.sh` |
 
@@ -294,7 +294,7 @@ No Critical finding.
 | L12 | Toolchains that `./mach configure` bootstraps come from Mozilla's Taskcluster over HTTPS; `mach` checks each against the digest in the task's `chain-of-trust.json`, fetched from the same server, and does not verify that file's signature (`python/mozbuild/mozbuild/artifact_commands.py`) | **Accepted**: Mozilla's own developer tooling does the same; the index is keyed by the verified source |
 | L13 | Wasl's inspector guard (Wasl `apps/web/src/features/guard/detect.ts`) treats an outer minus inner window size over 160 px as open developer tools, which is always true in Sadim (250 px with the tab sidebar, 966 px in the 400 px panel), so one main-thread stall over 150 ms covers Wasl with its warning | **Open**: the fix belongs in Wasl (AGENTS.md section 7) |
 | L14 | The R2.1 scan read only `patches/`, not the folders `scripts/apply.sh` copies in whole (S9) | **Fixed**: `AssistantBoundary.test_sadim_code_opens_no_page_to_chrome_path` scans them, with two allowed uses and their reasons |
-| L15 | SShield runs list scriptlets in every page's own world, so whoever holds the SShield signing key can run script in pages (not in the browser's privileged code), and the page's Content Security Policy does not stop it (UNVERIFIED by a test). uBlock Origin and Brave carry the same power over their users | **Accepted** with R8: the key is kept offline by the owner, every update is signed and checked, the TEST key is refused in releases (R8.2). **Open**: the key does not exist yet (`docs/SHIELD.md` section 11) |
+| L15 | SShield runs list scriptlets in every page's own world, so whoever holds the SShield signing key can run script in pages (not in the browser's privileged code), and the page's Content Security Policy does not stop it (UNVERIFIED by a test). uBlock Origin and Brave carry the same power over their users | **Accepted** with R8: the key is kept offline by the owner, every update is signed and checked, the TEST key is refused in releases (R8.2). The key exists and is pinned (2026-12-12; `docs/SHIELD.md` section 6.2) |
 
 ### Reviewed with no finding
 

@@ -10,7 +10,7 @@
  * icon and its own cookies) that the user made a space, listed in order in
  * sadim.spaces.ids. The main space is every tab outside those containers; it
  * has no container and is always first. Why this model and not Zen's
- * workspaces or Firefox profiles: docs/research/tab-layouts.md, section 5.
+ * workspaces or Firefox profiles: SadimBrowser-internal/docs/research/tab-layouts.md, section 5.
  *
  * Which space a tab is in:
  * 1. the space whose container the tab is in: every tab opened in a space

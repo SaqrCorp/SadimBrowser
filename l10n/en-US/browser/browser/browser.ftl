@@ -4,7 +4,7 @@
 
 # Sadim overlay for browser/browser/browser.ftl: the site panel (trust panel)
 # speaks plainly about what it does, with no mascot voice ("on guard",
-# "off-duty"). docs/research/privacy-security.md, "The site panel".
+# "off-duty"). SadimBrowser-internal/docs/research/privacy-security.md, "The site panel".
 
 trustpanel-header-enabled = { -brand-product-name } is protecting you
 trustpanel-etp-description-disabled = Turn protections on to block trackers on this site.

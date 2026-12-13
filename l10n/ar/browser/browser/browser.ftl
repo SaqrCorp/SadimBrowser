@@ -4,7 +4,7 @@
 
 # Sadim overlay for browser/browser/browser.ftl: the site panel (trust panel)
 # speaks plainly about what it does, with no mascot voice («على الحراسة»،
-# «خارج الخدمة»), and in the masculine for Sadim. docs/research/privacy-security.md,
+# «خارج الخدمة»), and in the masculine for Sadim. SadimBrowser-internal/docs/research/privacy-security.md,
 # "The site panel". [CONFIRM] native review.
 
 trustpanel-header-enabled = { -brand-product-name } يحميك

@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Sadim's two tab layouts (docs/research/tab-layouts.md). Imported by Sadim's browser.css, so it applies from the
+ * Sadim's two tab layouts (SadimBrowser-internal/docs/research/tab-layouts.md). Imported by Sadim's browser.css, so it applies from the
  * window's first paint.
  *
  * Horizontal (the default, sidebar.verticalTabs false): Firefox's tab strip above the address bar, with the few
@@ -88,7 +88,7 @@
     }
 
     /* While open, the address field and its list move over the page, clear of the tab column
-     * (docs/research/usable-browser-checklist.md row 70), as Arc's and Zen's do. Firefox shows it in the top layer, placed from the window's start. */
+     * (SadimBrowser-internal/docs/research/usable-browser-checklist.md row 70), as Arc's and Zen's do. Firefox shows it in the top layer, placed from the window's start. */
     #urlbar[breakout][breakout-extend] {
       inset-inline-start: calc(var(--sadim-sidebar-inline-size) + var(--space-large));
       width: min(75rem, 100vw - var(--sadim-sidebar-inline-size) - 2 * var(--space-large));

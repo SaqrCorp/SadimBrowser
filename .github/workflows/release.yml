@@ -4,7 +4,7 @@ name: Release
 # the protected `release` environment, verifies each signature against the
 # committed certificate, and writes the update files
 # (docs/RELEASING-UPDATES.md, docs/RELEASE_ENGINEERING.md;
-# docs/research/firefox-engineering.md 7.2 to 7.5).
+# SadimBrowser-internal/docs/research/firefox-engineering.md 7.2 to 7.5).
 #
 # Run it by hand: Actions, Release, Run workflow, on main, with a channel.
 # scripts/sadim-version.py names the build from version.txt:

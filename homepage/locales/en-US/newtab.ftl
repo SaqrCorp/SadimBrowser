@@ -1,5 +1,5 @@
 
-## Sadim: the home page's blocks and customise panel (homepage/, docs/research/home-page.md).
+## Sadim: the home page's blocks and customise panel (homepage/, SadimBrowser-internal/docs/research/home-page.md).
 ## scripts/apply.sh appends this file to browser/newtab/newtab.ftl.
 
 sadim-home-customise = Customize new tab

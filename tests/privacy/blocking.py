@@ -16,7 +16,7 @@ then the memory (PSS) of the whole browser with the first five sites open.
 The setups that matter are Firefox's standard and strict levels on stock
 Firefox ESR, Sadim's defaults, and Sadim's defaults with a content blocker
 add-on. Run each setup 3 times and compare medians: sites change every load.
-docs/research/privacy-security.md has the method and the results.
+SadimBrowser-internal/docs/research/privacy-security.md has the method and the results.
 
 Setup: python3 -m venv .venv && .venv/bin/pip install -r tests/bench/requirements.txt,
        geckodriver (docs/DEPENDENCIES.md) on PATH or --geckodriver.
