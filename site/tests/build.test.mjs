@@ -15,7 +15,7 @@ import { buildSite, liveData } from "../build.mjs";
 import { COPY, DEMO } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
-import { esc, fill, formatDate } from "../lib/html.mjs";
+import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -835,5 +835,23 @@ test("a home page transfers at most 250 KB with brotli: HTML, styles, scripts an
     }
     const total = brotli(`${lang}/index.html`) + [...assets].reduce((sum, path) => sum + brotli(path), 0);
     assert.ok(total <= 250_000, `${lang}: ${total} bytes`);
+  }
+});
+
+test("versions show without esr and the primary buttons are steel (owner, 2026-12-13)", () => {
+  assert.equal(showVersion("153.9.0.1b1esr"), "153.9.0.1b1");
+  assert.equal(showVersion("153.9.0.1"), "153.9.0.1");
+  const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
+  const site = build("steel", { channels: withBuilds(["beta"], windows, null, { windows: "153.10.0.1b1esr" }) });
+  for (const lang of ["ar", "en"]) {
+    const home = site.read(`${lang}/index.html`);
+    assert.ok(home.includes("153.10.0.1b1"), lang);
+    assert.doesNotMatch(home, /\desr\b/i, lang);
+  }
+  const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p)));
+  assert.match(css, /--primary: light-dark\(#3a5a7a, #899caf\);/);
+  for (const selector of [".nav-cta {", ".button,\nbutton {"]) {
+    const rule = css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
+    assert.match(rule, /background: var\(--primary\);/, selector);
   }
 });

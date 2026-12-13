@@ -5,7 +5,9 @@
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
  * and brand/sadim/: violet accent, steel focus, 1 px lines, no shadows and no
  * gradients. Controls are pills and surfaces take the browser's own radii
- * (docs/design/REDESIGN.md), so the site's buttons look like Sadim's.
+ * (docs/design/REDESIGN.md), so the site's buttons look like Sadim's;
+ * primary buttons are steel (owner, 2026-12-13). The pictures keep ink where
+ * the product draws it (Wasl's gold, the installer's button).
  * site/build.mjs puts the @font-face rules above this and swaps each
  * picture it names (url) for the hashed asset.
  *
@@ -46,6 +48,11 @@
   --ink: light-dark(#14151b, #f4f3f8);
   --ink-hover: light-dark(#393a3f, #c9c9d0);
   --on-ink: light-dark(#ffffff, #14151b);
+  /* Primary buttons are steel, the focus colour of Sadim's mark (owner,
+     2026-12-13): white on #3a5a7a is 7.1:1, ink on #899caf 6.9:1. */
+  --primary: light-dark(#3a5a7a, #899caf);
+  --primary-hover: light-dark(#2f4a64, #a2b2c2);
+  --on-primary: light-dark(#ffffff, #14151b);
   --success: light-dark(#0f7b47, #32d583);
   --text: light-dark(#14151b, #ececee);
   --text-muted: light-dark(#5d6370, #a8adb6);
@@ -310,8 +317,8 @@ html {
   min-height: 40px;
   padding-inline: 14px 16px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.4;
@@ -321,8 +328,8 @@ html {
 }
 
 .nav-cta:hover {
-  background: var(--ink-hover);
-  color: var(--on-ink);
+  background: var(--primary-hover);
+  color: var(--on-primary);
 }
 
 /* Icons: Saqr Icons inlined by site/lib/icons.mjs, in the text colour. */
@@ -403,10 +410,10 @@ button {
   gap: var(--space);
   min-height: 44px;
   padding-inline: calc(var(--space) * 2);
-  border: 1px solid var(--ink);
+  border: 1px solid var(--primary);
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--primary);
+  color: var(--on-primary);
   font: 500 1rem var(--font);
   text-decoration: none;
   cursor: pointer;
@@ -414,9 +421,9 @@ button {
 
 .button:hover,
 button:hover:not(:disabled) {
-  background: var(--ink-hover);
-  border-color: var(--ink-hover);
-  color: var(--on-ink);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: var(--on-primary);
 }
 
 .button-big {

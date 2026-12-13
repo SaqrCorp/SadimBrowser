@@ -98,7 +98,9 @@ step's text (the menu opens, the ads go, the tabs move to the side). The rules:
 - Lighthouse mobile performance and accessibility at least 95 in both languages; a home page transfers at most
   250 KB (brotli), checked by `site/tests/build.test.mjs`.
 - The site's controls are pills and its cards take the 24 px radius, as `docs/design/REDESIGN.md` sets for the
-  browser; there are no shadows, gradients or glows.
+  browser; there are no shadows, gradients or glows. Primary buttons (Download, Get Sadim) are steel, `#3a5a7a` with
+  white text in light and `#899caf` with ink text in dark (owner, 2026-12-13).
+- A version is shown as Sadim's own number, without "esr" (owner, 2026-12-13): `153.9.0.1b1`, not `153.9.0.1b1esr`.
 
 ## Address bar
 

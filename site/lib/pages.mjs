@@ -15,7 +15,7 @@
 // systems have files (downloads.mjs PLATFORMS).
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
-import { dirOf, esc, fill, formatDate, formatNumber, otherLang } from "./html.mjs";
+import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
 import { icon } from "./icons.mjs";
 import { heroPicture, installerPicture, scenePicture, settingsPicture, torPicture, vpnPicture } from "./scenes.mjs";
 
@@ -137,7 +137,7 @@ const ctaLabel = (t, platform) => (isRelease(platform) ? t.ctaWindowsRelease : t
 
 function versionLine(lang, platform) {
   const t = COPY[lang];
-  const line = fill(isRelease(platform) ? t.version : t.betaVersion, { version: platform.version });
+  const line = fill(isRelease(platform) ? t.version : t.betaVersion, { version: showVersion(platform.version) });
   return platform.date ? `${line} · ${formatDate(lang, platform.date)}` : line;
 }
 
@@ -225,7 +225,7 @@ function newsSection(lang, log) {
       const meta = releaseMeta(lang, entry);
       return `<li class="news-card" data-reveal>
 <p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
-<h3><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: entry.version }))}</a></h3>
+<h3><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</a></h3>
 ${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}<ul class="news-items">
 ${items}
 </ul>
@@ -460,7 +460,7 @@ export function logPage(lang, { log, assets }) {
       const meta = releaseMeta(lang, entry);
       return `<li>
 <p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
-<h2><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: entry.version }))}</a></h2>
+<h2><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</a></h2>
 ${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}${itemList(lang, entry)}
 </li>`;
     })
@@ -481,7 +481,7 @@ ${items}
 // the version's own page.
 export function releasePage(lang, { entry, assets, version = entry.version }) {
   const t = COPY[lang];
-  const heading = fill(t.whatsNew, { version: entry.version });
+  const heading = fill(t.whatsNew, { version: showVersion(entry.version) });
   const meta = releaseMeta(lang, entry);
   const notice = entry.draft ? `<p class="notice">${esc(t.draftNotice)}</p>\n` : "";
   const steps = entry.steps
