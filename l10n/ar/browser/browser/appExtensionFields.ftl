@@ -5,5 +5,8 @@
 # Sadim overlay for browser/browser/appExtensionFields.ftl: the default theme is Sadim's own colours and carries
 # Sadim's name (patches/0187); Firefox's Light, Dark and Alpenglow are gone. [CONFIRM] native review.
 
+# Firefox Alpenglow's name string still ships with Firefox's strings, so it keeps the Arabic name without Firefox's.
+extension-firefox-alpenglow-name = شفق
+
 extension-default-theme-name-auto = سديم
 extension-default-theme-description = ألوان سديم نفسها، الفولاذي والبنفسجي، فاتحة أو داكنة.
