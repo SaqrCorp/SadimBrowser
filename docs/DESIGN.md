@@ -46,6 +46,13 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
   (`tabs/`). Every frame change is checked in both, in English and Arabic.
 - **Every value is a token**, and every layout rule uses logical properties.
 
+## Illustrations
+
+Error pages, empty lists, the crashed tab, about:license and the privacy shields show Sadim's own drawings: one real
+object in steel outline, the part that carries the meaning in violet, standing on a violet ground line, light and
+dark in the same file. A dashed line inside a drawing means "nothing here yet"; it is not a dashed border. The
+system, the list of every picture and the rules a test checks are in `docs/design/ILLUSTRATIONS.md`.
+
 ## Motion
 
 No animation by default. Something moves only to show where it came from or went (a panel opening from its button,

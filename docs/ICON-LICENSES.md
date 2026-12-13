@@ -15,6 +15,10 @@ The site panel's shields (`shield-check`, `shield-off`, `triangle-exclamation-po
 same checks. They are new files, not replacements for Firefox files, so they live in a `sadim/` folder that
 `scripts/sync-icons.mjs` leaves alone. CI does not rerun this script yet; rerun it and commit the folder together.
 
+The illustrations on the error pages, the empty states, the crashed tab, about:license and the privacy shields are
+not icons: Sadim draws them by hand in `theme/toolkit/themes/shared/sadim/illustrations/`, under this repository's
+MPL-2.0, with no outside artwork (`docs/design/ILLUSTRATIONS.md`).
+
 ## Source and version
 
 - The script reads Saqr Icons at one pinned commit, `c51c2452f5b4608e3c944fbc9781f37bc9731cf0` (the `COMMIT`

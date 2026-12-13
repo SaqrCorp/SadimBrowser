@@ -1,0 +1,12 @@
+<!-- Sadim illustration "page stopped": a page behind a striped barrier. Error pages Sadim will not show, or
+   - not safely (certificate errors, blocked or broken addresses, missing files). Scene, shown about 112 px wide;
+   - stroke 2.5 in a 140 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 140 140" fill="none" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <path class="t" d="M38 66V22A6 6 0 0 1 44 16H96A6 6 0 0 1 102 22V66Z"/>
+  <path class="s" d="M38 66V22A6 6 0 0 1 44 16H96A6 6 0 0 1 102 22V66"/>
+  <path class="s" d="M50 30H90M50 42H90M58 54H82"/>
+  <rect class="v u" x="18" y="70" width="104" height="22" rx="3"/>
+  <path class="f" d="M28 92L42 70H54L40 92ZM60 92L74 70H86L72 92ZM92 92L106 70H118L104 92Z"/>
+  <path class="s" d="M34 92V118M106 92V118M26 118H42M98 118H114"/>
+  <path class="v" d="M44 128H96"/>
+</svg>

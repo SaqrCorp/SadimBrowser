@@ -1,0 +1,9 @@
+<!-- Sadim illustration "trackers blocked": a shield over an eye that is struck through. about:protections'
+   - tracking card, light and dark (one file, both schemes). Spot, shown at 64 px; stroke 2.5 in a 64 grid.
+   - docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <path class="s t" d="M32 5L55 13V31C55 46 45 55 32 60C19 55 9 46 9 31V13Z"/>
+  <path class="s" d="M19 32C23 26 27 24 32 24C37 24 41 26 45 32C41 38 37 40 32 40C27 40 23 38 19 32Z"/>
+  <circle class="f" cx="32" cy="32" r="3"/>
+  <path class="v" d="M22 43L42 21"/>
+</svg>

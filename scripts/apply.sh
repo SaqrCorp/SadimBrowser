@@ -322,13 +322,11 @@ cp "$repo/settings/default-bookmarks.html" "$target"
 
 echo "Firefox art: the Sadim mark"
 # Firefox's logo in a window (Settings, Home), Lockwise's logo (about:protections'
-# passwords card) and the fox on an empty about:logins. The gradient mark takes
-# their place (internal redesign notes, round 2).
-# The sidebar's empty History (and Firefox View's) draws the fox in Firefox's
-# orange and blue, and the sidebar's pin promo has a fox of its own (foxy.svg).
+# passwords card) and the sidebar's pin promo fox (foxy.svg). The gradient mark
+# takes their place (internal redesign notes, round 2). The empty about:logins
+# and the empty History draw Sadim's illustrations instead (branding/firefox-art.tsv).
 for f in browser/themes/shared/icons/window-firefox.svg browser/base/content/logos/lockwise.svg \
-  toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg \
-  browser/components/firefoxview/content/history-empty.svg browser/themes/shared/sidebar/foxy.svg; do
+  browser/themes/shared/sidebar/foxy.svg; do
   target="$src/$f"
   [ -f "$target" ] || { echo "error: Firefox no longer has $f" >&2; exit 1; }
   cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target"
@@ -357,17 +355,23 @@ cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target"
 echo "  sidebar/firefox.svg"
 
 echo "Firefox art: branding/firefox-art.tsv"
-# The rest of Firefox's and Mozilla's art: the mark where Firefox shows its own
-# logo, an empty picture of the same format where the art is a promo Sadim turns
-# off or a decoration. scripts/check-package-names.py fails a package that
-# still has one of them.
+# The rest of Firefox's and Mozilla's art: Sadim's illustration where the
+# picture says something (an error, an empty list; docs/design/ILLUSTRATIONS.md),
+# the mark where Firefox shows its own logo, an empty picture of the same format
+# where the art is a promo Sadim turns off or a decoration.
+# scripts/check-package-names.py fails a package that still has one of them.
 grep -v '^#' "$repo/branding/firefox-art.tsv" | while IFS=$'\t' read -r f kind _; do
   target="$src/$f"
   [ -f "$target" ] || { echo "error: branding/firefox-art.tsv: Firefox no longer has $f" >&2; exit 1; }
   case "$kind" in
     mark) cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target" ;;
     blank) cp "$repo/branding/blank/blank.${f##*.}" "$target" ;;
-    *) echo "error: branding/firefox-art.tsv: '$kind' for $f is not mark or blank" >&2; exit 1 ;;
+    illustration:*)
+      art="$repo/theme/toolkit/themes/shared/sadim/illustrations/${kind#illustration:}.svg"
+      [ -f "$art" ] || { echo "error: branding/firefox-art.tsv: no ${art#"$repo"/} for $f" >&2; exit 1; }
+      [ "${f##*.}" = svg ] || { echo "error: branding/firefox-art.tsv: $f is not an SVG" >&2; exit 1; }
+      cp "$art" "$target" ;;
+    *) echo "error: branding/firefox-art.tsv: '$kind' for $f is not mark, blank or illustration:NAME" >&2; exit 1 ;;
   esac
   echo "  $kind $f"
 done

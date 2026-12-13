@@ -73,11 +73,9 @@ MARKUP = re.compile(r"<[^>]*>")
 # branding/firefox-art.tsv, kept in step with its "Firefox art" steps.
 APPLY_ART = (
     "browser/base/content/logos/lockwise.svg",
-    "browser/components/firefoxview/content/history-empty.svg",
     "browser/themes/shared/icons/window-firefox.svg",
     "browser/themes/shared/sidebar/firefox.svg",
     "browser/themes/shared/sidebar/foxy.svg",
-    "toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg",
     "toolkit/themes/shared/illustrations/kit-concerned.svg",
     "toolkit/themes/shared/illustrations/kit-happy.svg",
     "toolkit/themes/shared/illustrations/kit-in-circle.svg",

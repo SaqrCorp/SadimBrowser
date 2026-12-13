@@ -1,0 +1,12 @@
+<!-- Sadim illustration "licence": a stack of pages under a seal with its ribbons. about:license, at the end of
+   - its heading. Scene, shown at 300 px; stroke 3 in a 300 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <path class="s" d="M100 50V46A6 6 0 0 1 106 40H194A6 6 0 0 1 200 46V50"/>
+  <path class="s" d="M88 62V58A6 6 0 0 1 94 52H206A6 6 0 0 1 212 58V62"/>
+  <rect class="s t" x="76" y="66" width="148" height="176" rx="8"/>
+  <path class="s" d="M100 96H200M100 114H200M100 132H200M124 150H176"/>
+  <circle class="v u" cx="150" cy="190" r="18"/>
+  <circle class="f" cx="150" cy="190" r="7"/>
+  <path class="v" d="M141 206L135 230L143 225L148 232M159 206L165 230L157 225L152 232"/>
+  <path class="v" d="M100 264H200"/>
+</svg>

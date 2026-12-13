@@ -1,0 +1,12 @@
+<!-- Sadim illustration "empty history": a clock over an empty shelf, a dashed place where a page would stand.
+   - Sadim View's history and recently closed tabs, and the sidebar's history, when they are empty. Scene, shown about
+   - 120 to 200 px; stroke 2.5 in a 120 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <circle class="s t" cx="60" cy="32" r="20"/>
+  <path class="v" d="M60 20V32L69 38"/>
+  <rect class="s t" x="22" y="64" width="8" height="20" rx="1"/>
+  <rect class="s t" x="90" y="64" width="8" height="20" rx="1"/>
+  <rect class="v" x="54" y="66" width="12" height="18" rx="1" stroke-dasharray="3 4"/>
+  <path class="s" d="M16 84H104M32 84V94M88 84V94"/>
+  <path class="v" d="M38 108H82"/>
+</svg>

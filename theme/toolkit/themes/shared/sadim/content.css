@@ -544,11 +544,13 @@
 
 /*
  * The connection and certificate error pages (about:neterror, about:certerror), the VPN kill switch's page among them
- * (vpn/, patches/0071): the words on one card in the middle of the canvas, with the plain Sadim mark at its top where
- * Firefox drew its fox. The same card as Settings' other pages (internal redesign notes, round 3): the canvas, a card
- * one step lighter with a 24 px radius and at most 640 px wide, no line or shadow round it (the words, not the edge,
- * show where it is), pill buttons. The primary button is steel with its words (7.18:1 light, 6.45:1 dark; owner,
- * 2026-12-13: primary buttons are steel everywhere) and the secondary the muted tone with the 1 px control line
+ * (vpn/, patches/0071): the words on one card in the middle of the canvas, with Sadim's illustration at its top where
+ * Firefox drew its fox: a cable pulled from its socket when there is no connection, a page behind a barrier for every
+ * other error (docs/design/ILLUSTRATIONS.md, drawn over Firefox's files by branding/firefox-art.tsv). The same card
+ * as Settings' other pages (internal redesign notes, round 3): the canvas, a card one step lighter with a 24 px radius
+ * and at most 640 px wide, no line or shadow round it (the words, not the edge, show where it is), pill buttons. The
+ * primary button is steel with its words (7.18:1 light, 6.45:1 dark; owner, 2026-12-13: primary buttons are steel
+ * everywhere) and the secondary the muted tone with the 1 px control line
  * (4.58:1 and 4.33:1 against the card, 3.92:1 or more on the details' row tone), since the muted fill alone is 1.1:1.
  * Focus is the 1 px steel line (internal identity notes, row I10). tests/identity/test_errorpages.py checks every pair.
  *
@@ -556,9 +558,9 @@
  * root links aboutNetError.css, which imports error-pages.css, info-pages.css, common.css, common-shared.css and
  * tokens-brand.css, so this file is loaded inside it too: the ":host(net-error-card)" rules below match only there.
  * The ":root:has(link[...])" rules match only the page itself, which links aboutNetError.css. The card's colours are
- * set on the page's root and reach the shadow DOM by inheritance. Firefox's illustrations (its fox, Kit) are also
- * turned off by browser.netError.illustration.enabled = false (settings/prefs.js); the shadow rule hides them if a
- * profile turns the pref back on.
+ * set on the page's root and reach the shadow DOM by inheritance. The illustration is Firefox's own img in the shadow
+ * DOM, shown since browser.netError.illustration.enabled is true (settings/prefs.js); the older page, which has none,
+ * keeps the plain mark.
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) {
@@ -613,7 +615,6 @@
       border-radius: 24px;
       background-color: var(--sadim-errpage-card);
     }
-    & net-error-card::before,
     & body > .container::before {
       content: "";
       display: block;
@@ -679,14 +680,28 @@
     }
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) :is(net-error-card, body > .container)::before {
+    :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) body > .container::before {
       background-image: url("chrome://global/skin/sadim/sadim-mark-dark.svg");
     }
   }
 
-  /* Inside net-error-card's shadow DOM: no illustration, the text as wide as the card, Sadim's quieter details */
+  /*
+   * Inside net-error-card's shadow DOM: the illustration above the words at the card's start, at the size of the
+   * illustration system's scenes (about 112 px tall), the text as wide as the card, Sadim's quieter details. Firefox
+   * puts the picture beside the words, which leaves the words a narrow column in a 640 px card.
+   */
   :host(net-error-card) .img-container {
-    display: none;
+    display: block;
+    margin-block-end: 20px;
+  }
+  :host(net-error-card) .img-container > img {
+    display: block;
+    inline-size: 112px;
+    block-size: auto;
+    margin: 0;
+  }
+  :host(net-error-card) .img-container > img.no-connection {
+    inline-size: 158px;
   }
   :host(net-error-card) .felt-privacy-container {
     display: block;
@@ -758,6 +773,23 @@
     margin-block-start: 16px;
     border: 0;
     border-radius: 16px;
+  }
+}
+
+/*
+ * The crashed tab page (about:tabcrashed): Sadim's crashed-tab illustration above the title, at 80 px
+ * (docs/design/ILLUSTRATIONS.md). Firefox 153 shows no picture there; the same file is a crashed frame's picture,
+ * which branding/firefox-art.tsv draws over Firefox's. A block at the start of the title, so it sits at the start in
+ * English and in Arabic alike.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]):has(link[href="chrome://browser/skin/aboutTabCrashed.css"]) .title::before {
+    content: "";
+    display: block;
+    inline-size: 80px;
+    block-size: 80px;
+    margin-block-end: 16px;
+    background: url("chrome://browser/skin/tab-crashed.svg") no-repeat center / contain;
   }
 }
 

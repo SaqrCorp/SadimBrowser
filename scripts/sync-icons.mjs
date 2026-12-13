@@ -43,7 +43,6 @@ const ICONS = {
   'browser/themes/shared/addons/addon-install-blocked.svg': 'shield-ban', // Add-on doorhanger: an install was blocked
   'browser/themes/shared/addons/addon-install-downloading.svg': 'download', // Add-on doorhanger: downloading
   'browser/themes/shared/addons/addon-install-installed.svg': 'circle-check', // Add-on doorhanger: installed
-  'browser/themes/shared/addons/extensions-panel-empty-illustration.svg': 'puzzle', // Extensions panel with no extension, in place of Mozilla's picture
   'browser/themes/shared/downloads/downloads.svg': 'download', // Downloads button
   'browser/themes/shared/drm-icon.svg': 'lock-keyhole', // Protected video: the page menu's "Learn more", the address bar and the notification bars about playing media and speech
   'browser/themes/shared/icons/back.svg': 'arrow-left', // Back; Firefox mirrors it right to left
@@ -178,24 +177,13 @@ const ICONS = {
 };
 
 /**
- * Firefox's illustrations, drawn in gradients of Firefox's palette (a fox on the network error pages, purple shields on
- * Settings' protection card). Each becomes a Saqr Icons outline in the colours of Sadim's mark: the first shape in
- * steel, the rest in violet, both lifted on a dark page. Written at the Firefox path with that file's size, so a page
- * that sizes the picture by the image keeps its layout. Sorted by path.
+ * Firefox pictures that stay a Saqr Icons outline in the colours of Sadim's mark (the first shape in steel, the rest in
+ * violet, both lifted on a dark page), written at the Firefox path with that file's size. Firefox's illustrations
+ * (error pages, empty states, about:license, the privacy shields) are Sadim's own drawings instead, listed in
+ * branding/firefox-art.tsv (docs/design/ILLUSTRATIONS.md). Sorted by path.
  */
 const ILLUSTRATIONS = {
-  'browser/base/content/logos/tracking-protection-dark-theme.svg': ['shield-check', 64, 64], // about:protections' tracking card, dark
-  'browser/base/content/logos/tracking-protection.svg': ['shield-check', 64, 64], // about:protections' tracking card
-  'browser/components/firefoxview/content/synced-tabs-empty.svg': ['monitor-smartphone', 160, 90], // Tabs from other devices: none
-  'browser/components/firefoxview/content/synced-tabs-error.svg': ['triangle-exclamation-point', 160, 90], // Tabs from other devices: an error
-  'browser/themes/shared/incontent-icons/tab-crashed.svg': ['triangle-exclamation-point', 40, 40], // The crashed tab page
   'toolkit/themes/shared/extensions/line.svg': ['badge-check', 16, 16], // Add-ons: the badge on Mozilla's own extensions
-  'toolkit/themes/shared/illustrations/about-license.svg': ['scroll-text', 300, 300], // about:license
-  'toolkit/themes/shared/illustrations/error-malformed-url.svg': ['link-2-off', 300, 300], // A malformed address; the certificate viewer's error
-  'toolkit/themes/shared/illustrations/no-connection.svg': ['wifi-off', 220, 156], // No connection
-  'toolkit/themes/shared/illustrations/security-error.svg': ['shield-x', 140, 140], // A connection that is not secure
-  'toolkit/themes/shared/illustrations/shield-alert.svg': ['shield-exclamation-point', 100, 106], // Settings, Privacy: something needs you
-  'toolkit/themes/shared/illustrations/shield-check.svg': ['shield-check', 100, 106], // Settings, Privacy: protected
 };
 
 /** Icons that show an "on" state: the same outline, filled with the icon colour. */
@@ -214,7 +202,6 @@ const FALLBACK = new Set([
   'browser/components/screenshots/content/copied-notification.svg',
   'browser/themes/shared/addons/addon-install-downloading.svg',
   'browser/themes/shared/addons/addon-install-installed.svg',
-  'browser/themes/shared/addons/extensions-panel-empty-illustration.svg',
   'browser/themes/shared/icons/screenshot.svg',
   'browser/themes/shared/icons/translations.svg',
   'toolkit/themes/shared/icons/developer.svg',

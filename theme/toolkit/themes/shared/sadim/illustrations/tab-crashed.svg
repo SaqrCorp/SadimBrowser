@@ -1,0 +1,10 @@
+<!-- Sadim illustration "crashed tab": a tab split by a crack, with the break ticks of every broken thing. The
+   - crashed tab page (80 px, content.css) and a crashed frame (Firefox draws it at 1.6em). Scene; stroke 3 in an 80
+   - grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <path class="s t" d="M10 60V28A8 8 0 0 1 18 20H35L29 35L39 45L31 60Z"/>
+  <path class="s t" d="M44 20H62A8 8 0 0 1 70 28V60H40L48 45L38 35Z"/>
+  <path class="s" d="M4 60H76"/>
+  <path class="v" d="M40 14V8M32 15L29 10M48 15L51 10"/>
+  <path class="v" d="M22 70H58"/>
+</svg>
