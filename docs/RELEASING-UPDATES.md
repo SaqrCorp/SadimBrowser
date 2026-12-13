@@ -265,6 +265,13 @@ Mozilla's, wait for or backport Mozilla's dot release. `tests/update/respin.py` 
 newer build ID, which is what the update tests install. Every build sets `MOZ_BUILD_DATE` so that `application.ini`,
 which the update file is written from, carries the build ID compiled into the binaries.
 
+**Withdraw a beta and reuse its number** (owner, 2026-12-13, for the first `153.9.0.1b1`): halt the channel as above,
+delete the GitHub release and its tag (`gh release delete v<version> --cleanup-tag`), and remove the channel's
+targets from `updates/channels.json` by pull request. `scripts/sadim-version.py plan` picks the next beta number from
+the tags, so with the tag gone the next Release run on `beta` gets the same number again. An install of the withdrawn
+build is offered the new one: Firefox's updater skips an update only when the version and the build ID both match its
+own (`UpdateService.sys.mjs:1956`), and the new build has a newer build ID.
+
 ## 8. Tests
 
 | What | Where | When | Ran on this change |
