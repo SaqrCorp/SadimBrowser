@@ -991,17 +991,25 @@ test("the waitlist page names each planned paid feature, says none is on sale, a
     assert.match(form, /<button class="button-big" type="submit">/);
     // What happens to the address, and how to leave.
     for (const key of ["waitlistPromise", "waitlistKept"]) assert.ok(html.includes(esc(t[key])), `${lang} ${key}`);
-    assert.ok(html.includes('<a href="mailto:saqrcorp@gmail.com" dir="ltr">saqrcorp@gmail.com</a>'), lang);
+    assert.ok(html.includes(esc(t.waitlistLeave)), lang);
+    // Leaving is a link in every email; no address to write to.
+    assert.doesNotMatch(html.slice(html.indexOf("<main"), html.indexOf("</main>")), /mailto:/);
     // No price: nothing is decided.
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
     assert.doesNotMatch(main, /[$€£]|\b(?:USD|EUR|EGP|per month|a month)\b|جنيه|دولار|يورو|شهريا/);
-    // The two pages the form leads to, kept out of search results.
-    for (const [page, title] of [["joined", t.waitlistJoinedTitle], ["retry", t.waitlistRetryTitle]]) {
+    // The pages the form and the emails' links lead to, kept out of search results.
+    for (const [page, title] of [
+      ["joined", t.waitlistJoinedTitle],
+      ["retry", t.waitlistRetryTitle],
+      ["confirmed", t.waitlistConfirmedTitle],
+      ["left", t.waitlistLeftTitle],
+      ["expired", t.waitlistExpiredTitle],
+    ]) {
       const done = site.read(`${lang}/waitlist/${page}/index.html`);
       assert.ok(done.includes(`<h1>${esc(title)}</h1>`), `${lang} ${page}`);
       assert.match(done, /<meta name="robots" content="noindex">/);
     }
-    assert.match(site.read(`${lang}/waitlist/retry/index.html`), new RegExp(`href="/${lang}/waitlist/#join-title"`));
+    for (const page of ["retry", "expired"]) assert.match(site.read(`${lang}/waitlist/${page}/index.html`), new RegExp(`href="/${lang}/waitlist/#join-title"`));
     // Linked from every page's footer and from the home page's download band.
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/waitlist/index.html`]) {
       const footer = site.read(page).slice(site.read(page).indexOf("<footer"));
@@ -1035,6 +1043,9 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
       t.waitlistLeave,
       t.waitlistJoinedBody,
       t.waitlistRetryBody,
+      t.waitlistConfirmedBody,
+      t.waitlistLeftBody,
+      t.waitlistExpiredBody,
     ];
     for (const text of words) {
       assert.doesNotMatch(text, /\b(ESR|Firefox|Mozilla|first|only|free|independent|exclusive|early access|limited|soon)\b/i, text);
@@ -1046,4 +1057,16 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
   // The VPN line says what people can already do without paying.
   assert.match(COPY.en.waitlistFeatures.find(([id]) => id === "vpn")[4], /your own WireGuard file or proxy/);
   assert.match(COPY.en.waitlistLead, /not on sale yet, and no price is set/);
+  assert.equal(COPY.en.waitlistPromise, "We send you one email to confirm, then one when it opens. Every email has a link to leave.");
+});
+
+test("waitlist/features.json names each feature on the page in both languages, closed until it ships", async () => {
+  const { default: list } = await import("../../waitlist/features.json", { with: { type: "json" } });
+  assert.deepEqual(list.features.map((f) => f.id), COPY.en.waitlistFeatures.map(([id]) => id));
+  for (const f of list.features) {
+    assert.ok(f.name.en && f.name.ar, f.id);
+    assert.match(f.name.ar, /[\u0600-\u06ff]/, f.id);
+    assert.match(f.link, /^https:\/\//, f.id);
+    assert.equal(typeof f.open, "boolean", f.id);
+  }
 });

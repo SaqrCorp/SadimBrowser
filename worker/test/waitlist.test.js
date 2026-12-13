@@ -2,51 +2,73 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-// Run: node --test (from worker/). Node 24, no packages. D1 is a small fake
-// that keeps rows in a Map under schema.sql's UNIQUE (email, feature).
+// Run: node --test (from worker/). Node 24, no packages. D1 is a small shim
+// over node:sqlite with schema.sql applied, so the SQL the Worker sends is
+// the SQL that runs. Wasl's key is an Ed25519 pair made here; fetch is
+// replaced to serve its public half.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { beforeEach, test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, beforeEach, test } from "node:test";
+import LIST from "../../waitlist/features.json" with { type: "json" };
 import worker from "../src/index.js";
-import { cleanEmail, FEATURES, forgetTries, JOINS_PER_HOUR, MAX_BODY, MAX_EMAIL } from "../src/waitlist.js";
+import {
+  cleanEmail,
+  FEATURES,
+  forgetKey,
+  forgetTries,
+  JOINS_PER_HOUR,
+  MAX_BODY,
+  MAX_EMAIL,
+  newToken,
+  prune,
+  SIGNATURE_HEADER,
+  SKEW_SECONDS,
+  WASL_KEY_URL,
+  waitlist,
+} from "../src/waitlist.js";
 
 const HOST = "https://sadimbrowser.sqr.workers.dev";
-const TOKEN = "w".repeat(40);
+const SCHEMA = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 
-function fakeD1() {
-  const rows = new Map();
-  return {
-    rows,
-    async batch(statements) {
-      for (const s of statements) await s.run();
+function d1() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(SCHEMA);
+  const statement = (sql, args = []) => ({
+    bind: (...values) => statement(sql, values),
+    async run() {
+      const { changes } = db.prepare(sql).run(...args);
+      return { meta: { changes: Number(changes) } };
     },
-    prepare(sql) {
-      return {
-        bind(...args) {
-          return {
-            async run() {
-              assert.match(sql, /^INSERT OR IGNORE INTO waitlist \(email, feature, locale, joined_at\)/);
-              const [email, feature, locale, joined_at] = args;
-              const key = `${email}\u0000${feature}`;
-              if (!rows.has(key)) rows.set(key, { email, feature, locale, joined_at, invited_at: null });
-            },
-            async all() {
-              assert.match(sql, /^SELECT email, feature, locale, joined_at, invited_at FROM waitlist/);
-              const [feature] = args;
-              return { results: [...rows.values()].filter((r) => feature === null || r.feature === feature) };
-            },
-          };
-        },
-      };
+    async all() {
+      return { results: db.prepare(sql).all(...args).map((r) => ({ ...r })) };
+    },
+    async first() {
+      const row = db.prepare(sql).get(...args);
+      return row ? { ...row } : null;
+    },
+  });
+  return {
+    db,
+    rows: () => db.prepare("SELECT * FROM waitlist_entries ORDER BY id").all().map((r) => ({ ...r })),
+    prepare: (sql) => statement(sql),
+    async batch(statements) {
+      db.exec("BEGIN");
+      try {
+        const results = [];
+        for (const s of statements) results.push(await s.run());
+        db.exec("COMMIT");
+        return results;
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
     },
   };
 }
 
-function assets() {
-  return { fetch: () => new Response("page", { headers: { "content-type": "text/html" } }) };
-}
-
-const env = (extra = {}) => ({ CRASHES: fakeD1(), ASSETS: assets(), WAITLIST_READ_TOKEN: TOKEN, ...extra });
+const assets = () => ({ fetch: () => new Response("page", { headers: { "content-type": "text/html" } }) });
+const env = () => ({ CRASHES: d1(), ASSETS: assets() });
 
 function join(environment, fields, { ip = "203.0.113.7", type = "application/x-www-form-urlencoded", method = "POST" } = {}) {
   const params = new URLSearchParams();
@@ -55,21 +77,78 @@ function join(environment, fields, { ip = "203.0.113.7", type = "application/x-w
   return worker.fetch(new Request(`${HOST}/waitlist/join`, { method, headers, body: method === "POST" ? params.toString() : undefined }), environment);
 }
 
-const read = (environment, query = "", auth = `Bearer ${TOKEN}`) =>
-  worker.fetch(new Request(`${HOST}/waitlist/list${query}`, { headers: auth ? { authorization: auth } : {} }), environment);
+// --- Wasl's key and signed requests --------------------------------------
 
-beforeEach(() => forgetTries());
+const b64url = (bytes) => Buffer.from(bytes).toString("base64url");
+const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+const publicRaw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+const other = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+const realFetch = globalThis.fetch;
+let keyFetches = 0;
 
-test("a join keeps the address trimmed and lowercased, once per feature, and sends the reader to the thank-you page", async () => {
+async function sha256hex(text) {
+  return Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).toString("hex");
+}
+
+async function signed(method, pathAndQuery, { body = "", seconds = Math.floor(Date.now() / 1000), key = pair.privateKey, header } = {}) {
+  const message = `${method} ${pathAndQuery} ${seconds} ${await sha256hex(body)}`;
+  const signature = b64url(await crypto.subtle.sign({ name: "Ed25519" }, key, new TextEncoder().encode(message)));
+  const headers = { [SIGNATURE_HEADER]: header ?? `${seconds}.${signature}` };
+  if (body) headers["content-type"] = "application/json";
+  return new Request(`${HOST}${pathAndQuery}`, { method, headers, body: body || undefined });
+}
+
+// Ed25519 signs the same message the same way, so Wasl adds a random `n` to
+// every request: two in one second then differ and neither is a replay.
+let nonce = 0;
+async function call(environment, method, pathAndQuery, options) {
+  const withNonce = `${pathAndQuery}${pathAndQuery.includes("?") ? "&" : "?"}n=${++nonce}`;
+  return worker.fetch(await signed(method, withNonce, options), environment);
+}
+
+const pending = async (e, limit = 50) => (await (await call(e, "GET", `/waitlist/api/pending?limit=${limit}`)).json()).jobs;
+const markSent = (e, ids) => call(e, "POST", "/waitlist/api/sent", { body: JSON.stringify({ ids }) });
+
+function setOpen(id, open) {
+  LIST.features.find((f) => f.id === id).open = open;
+}
+
+beforeEach(() => {
+  forgetTries();
+  forgetKey();
+  keyFetches = 0;
+  globalThis.fetch = async (url) => {
+    assert.equal(String(url), WASL_KEY_URL);
+    keyFetches++;
+    return new Response(`${b64url(publicRaw)}\n`);
+  };
+});
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  for (const f of LIST.features) f.open = false;
+});
+
+// --- The form ------------------------------------------------------------
+
+test("a join keeps an unconfirmed row per feature with its own token, and sends the reader to the confirm page", async () => {
   const e = env();
   const res = await join(e, { email: "  Reader@Example.ORG ", feature: ["sync", "vpn"], lang: "ar" });
   assert.equal(res.status, 303);
   assert.equal(res.headers.get("location"), "/ar/waitlist/joined/");
   assert.equal(res.headers.get("cache-control"), "no-store");
-  const rows = [...e.CRASHES.rows.values()];
-  assert.deepEqual(rows.map((r) => [r.email, r.feature, r.locale]), [["reader@example.org", "sync", "ar"], ["reader@example.org", "vpn", "ar"]]);
-  assert.match(rows[0].joined_at, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(rows[0].invited_at, null);
+  const rows = e.CRASHES.rows();
+  assert.deepEqual(rows.map((r) => [r.email, r.feature, r.lang, r.state]), [
+    ["reader@example.org", "sync", "ar", "unconfirmed"],
+    ["reader@example.org", "vpn", "ar", "unconfirmed"],
+  ]);
+  for (const r of rows) {
+    assert.match(r.token, /^[A-Za-z0-9_-]{43}$/);
+    assert.match(r.created_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    assert.equal(r.confirm_mailed_at, null);
+    assert.equal(r.notified_at, null);
+  }
+  assert.notEqual(rows[0].token, rows[1].token);
 });
 
 test("each language comes back to its own pages, and an unknown language to English", async () => {
@@ -82,18 +161,29 @@ test("each language comes back to its own pages, and an unknown language to Engl
   }
 });
 
-test("joining again keeps the first day and gets the same answer", async () => {
+test("joining again keeps the first row and gets the same answer; a second confirm email only after a day", async () => {
   const e = env();
   const first = await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
-  const row = e.CRASHES.rows.get("a@example.org\u0000vpn");
-  row.joined_at = "2026-01-01";
+  const [row] = e.CRASHES.rows();
   const again = await join(e, { email: "A@example.org", feature: "vpn", lang: "ar" });
-  assert.equal(e.CRASHES.rows.size, 1);
-  assert.equal(row.joined_at, "2026-01-01");
-  assert.equal(row.locale, "en");
+  assert.deepEqual(e.CRASHES.rows(), [row]);
   assert.equal(first.status, again.status);
   assert.equal(again.headers.get("location"), "/ar/waitlist/joined/");
-  assert.equal(await again.text(), "");
+  // Mailed an hour ago: joining again does not ask for another.
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET confirm_mailed_at = ?").run(hourAgo);
+  forgetTries();
+  await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
+  assert.equal(e.CRASHES.rows()[0].confirm_mailed_at, hourAgo);
+  // Mailed two days ago and still unconfirmed: one more.
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET confirm_mailed_at = ?").run(new Date(Date.now() - 2 * 86400_000).toISOString());
+  await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
+  assert.equal(e.CRASHES.rows()[0].confirm_mailed_at, null);
+  assert.equal(e.CRASHES.rows()[0].token, row.token);
+  // A confirmed row is never asked again.
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET state = 'confirmed', confirm_mailed_at = '2020-01-01T00:00:00.000Z'").run();
+  await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
+  assert.equal(e.CRASHES.rows()[0].confirm_mailed_at, "2020-01-01T00:00:00.000Z");
 });
 
 test("a bad address, no feature or an unknown feature keeps nothing and sends the reader to try again", async () => {
@@ -116,7 +206,7 @@ test("a bad address, no feature or an unknown feature keeps nothing and sends th
     assert.equal(res.status, 303, JSON.stringify(fields));
     assert.equal(res.headers.get("location"), "/en/waitlist/retry/", JSON.stringify(fields));
   }
-  assert.equal(e.CRASHES.rows.size, 0);
+  assert.equal(e.CRASHES.rows().length, 0);
 });
 
 test("cleanEmail takes the shape of an address and nothing more", () => {
@@ -132,20 +222,17 @@ test("cleanEmail takes the shape of an address and nothing more", () => {
 test("the honeypot drops the submission silently: the thank-you page and no row", async () => {
   const e = env();
   const res = await join(e, { email: "bot@example.org", feature: "sync", lang: "ar", website: "https://spam.example" });
-  assert.equal(res.status, 303);
   assert.equal(res.headers.get("location"), "/ar/waitlist/joined/");
-  assert.equal(e.CRASHES.rows.size, 0);
+  assert.equal(e.CRASHES.rows().length, 0);
 });
 
 test(`about ${JOINS_PER_HOUR} tries an hour from one connection, then the retry page; another connection is not held up`, async () => {
   const e = env();
   for (let i = 0; i < JOINS_PER_HOUR; i++) {
-    const res = await join(e, { email: `r${i}@example.org`, feature: "sync", lang: "en" });
-    assert.equal(res.headers.get("location"), "/en/waitlist/joined/");
+    assert.equal((await join(e, { email: `r${i}@example.org`, feature: "sync", lang: "en" })).headers.get("location"), "/en/waitlist/joined/");
   }
-  const held = await join(e, { email: "late@example.org", feature: "sync", lang: "en" });
-  assert.equal(held.headers.get("location"), "/en/waitlist/retry/");
-  assert.ok(!e.CRASHES.rows.has("late@example.org\u0000sync"));
+  assert.equal((await join(e, { email: "late@example.org", feature: "sync", lang: "en" })).headers.get("location"), "/en/waitlist/retry/");
+  assert.ok(!e.CRASHES.rows().some((r) => r.email === "late@example.org"));
   const other = await join(e, { email: "late@example.org", feature: "sync", lang: "en" }, { ip: "198.51.100.2" });
   assert.equal(other.headers.get("location"), "/en/waitlist/joined/");
   // Mistyped addresses do not use up the hour.
@@ -153,26 +240,21 @@ test(`about ${JOINS_PER_HOUR} tries an hour from one connection, then the retry 
   assert.equal((await join(e, { email: "ok@example.org", feature: "vpn" }, { ip: "192.0.2.9" })).headers.get("location"), "/en/waitlist/joined/");
 });
 
-test("a failed write sends the reader to try again instead of an error page", async () => {
+test("a failed write sends the reader to try again, and keeps no feature's row", async () => {
   const e = env();
-  e.CRASHES.batch = async () => {
-    throw new Error("D1_ERROR: no such table: waitlist");
-  };
+  e.CRASHES.db.exec("DROP TABLE waitlist_entries");
   const res = await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "ar" });
-  assert.equal(res.status, 303);
   assert.equal(res.headers.get("location"), "/ar/waitlist/retry/");
 });
 
-test("nothing about the connection is stored: the row has only the address, feature, language and days", async () => {
+test("nothing about the connection is stored", async () => {
   const e = env();
   await join(e, { email: "a@example.org", feature: "sync", lang: "en" }, { ip: "203.0.113.50" });
-  const [row] = e.CRASHES.rows.values();
-  assert.deepEqual(Object.keys(row).sort(), ["email", "feature", "invited_at", "joined_at", "locale"]);
+  const [row] = e.CRASHES.rows();
+  assert.deepEqual(Object.keys(row).sort(), ["confirm_mailed_at", "created_at", "email", "feature", "id", "lang", "notified_at", "state", "token"]);
   assert.doesNotMatch(JSON.stringify(row), /203\.0\.113/);
-  const schema = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
-  const table = schema.slice(schema.indexOf("CREATE TABLE IF NOT EXISTS waitlist"));
-  assert.match(table, /UNIQUE \(email, feature\)/);
-  assert.doesNotMatch(table.slice(0, table.indexOf(");")), /ip|agent|country/i);
+  const table = SCHEMA.slice(SCHEMA.indexOf("CREATE TABLE IF NOT EXISTS waitlist_entries"));
+  assert.doesNotMatch(table.slice(0, table.indexOf(");")), /\bip\b|agent|country/i);
 });
 
 test("the join takes a small form POST only", async () => {
@@ -180,54 +262,267 @@ test("the join takes a small form POST only", async () => {
   assert.equal((await join(e, {}, { method: "GET" })).status, 405);
   assert.equal((await join(e, { email: "a@example.org", feature: "sync" }, { type: "application/json" })).status, 400);
   assert.equal((await join(e, { email: "a@example.org", feature: "sync", pad: "x".repeat(MAX_BODY) })).status, 400);
-  assert.equal(e.CRASHES.rows.size, 0);
+  assert.equal(e.CRASHES.rows().length, 0);
 });
 
-test("the list is a 404 without the right token, and while the secret is unset", async () => {
-  const e = env();
-  await join(e, { email: "a@example.org", feature: "sync" });
-  for (const auth of [null, "", "Bearer", `Bearer ${"x".repeat(40)}`, `Bearer ${TOKEN}x`, TOKEN, `Basic ${TOKEN}`]) {
-    const res = await read(e, "", auth);
-    assert.equal(res.status, 404, String(auth));
-    assert.doesNotMatch(await res.text(), /example\.org/);
+test("tokens are 32 random bytes in base64url", () => {
+  const seen = new Set(Array.from({ length: 200 }, newToken));
+  assert.equal(seen.size, 200);
+  for (const t of seen) {
+    assert.match(t, /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(Buffer.from(t, "base64url").length, 32);
   }
-  const unset = env({ WAITLIST_READ_TOKEN: undefined });
-  assert.equal((await read(unset, "", "Bearer ")).status, 404);
-  assert.equal((await read(unset, "", "Bearer undefined")).status, 404);
-  const post = await worker.fetch(new Request(`${HOST}/waitlist/list`, { method: "POST", headers: { authorization: `Bearer ${TOKEN}` } }), e);
-  assert.equal(post.status, 404);
 });
 
-test("with the token the owner reads JSON or CSV, never cached", async () => {
+// --- The email's links ---------------------------------------------------
+
+test("the confirm link confirms only its own row and goes to the row's language", async () => {
   const e = env();
   await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "ar" });
-  await join(e, { email: "=cmd@example.org", feature: "vpn", lang: "en" });
-  const json = await read(e);
-  assert.equal(json.status, 200);
-  assert.equal(json.headers.get("cache-control"), "no-store");
-  const data = await json.json();
-  assert.deepEqual(data.counts, { sync: 1, vpn: 2 });
-  assert.equal(data.rows.length, 3);
-  const vpn = await (await read(e, "?feature=vpn")).json();
-  assert.deepEqual(vpn.rows.map((r) => r.email).sort(), ["=cmd@example.org", "a@example.org"]);
-  assert.equal((await read(e, "?feature=all")).status, 400);
-  const csv = await read(e, "?format=csv");
-  assert.equal(csv.headers.get("cache-control"), "no-store");
-  assert.match(csv.headers.get("content-type"), /^text\/csv/);
-  const lines = (await csv.text()).trim().split("\r\n");
-  assert.equal(lines[0], "email,feature,locale,joined_at,invited_at");
-  assert.ok(lines.includes("a@example.org,sync,ar," + data.rows[0].joined_at + ","));
-  // A cell a spreadsheet would run stays text.
-  assert.ok(lines.some((l) => l.startsWith("'=cmd@example.org,vpn,en,")));
+  const [sync, vpn] = e.CRASHES.rows();
+  const res = await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${sync.token}`), e);
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get("location"), "/ar/waitlist/confirmed/");
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.deepEqual(e.CRASHES.rows().map((r) => r.state), ["confirmed", "unconfirmed"]);
+  // Twice is the same page; a notified row stays notified.
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET state = 'notified' WHERE id = ?").run(sync.id);
+  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${sync.token}`), e)).headers.get("location"), "/ar/waitlist/confirmed/");
+  assert.equal(e.CRASHES.rows()[0].state, "notified");
+  assert.equal(vpn.state, "unconfirmed");
 });
 
-test("the waitlist's features are the ones the site offers", async () => {
+test("a confirm link whose row is gone, or a bad one, goes to the expired page in the reader's language", async () => {
+  const e = env();
+  for (const [t, lang, page] of [[newToken(), "ar-EG,ar;q=0.9", "/ar/"], ["short", "en-US", "/en/"], ["", null, "/en/"], ["' OR 1=1 --", "fr", "/en/"]]) {
+    const headers = lang ? { "accept-language": lang } : {};
+    const res = await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${encodeURIComponent(t)}`, { headers }), e);
+    assert.equal(res.headers.get("location"), `${page}waitlist/expired/`, t);
+  }
+  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=x`, { method: "POST" }), e)).status, 405);
+});
+
+test("the leave link deletes every row for the address at once, by GET or by one-click POST", async () => {
+  const e = env();
+  await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "ar" });
+  forgetTries();
+  await join(e, { email: "b@example.org", feature: "sync", lang: "en" });
+  const [aSync] = e.CRASHES.rows();
+  const res = await worker.fetch(new Request(`${HOST}/waitlist/leave?t=${aSync.token}`), e);
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get("location"), "/ar/waitlist/left/");
+  assert.deepEqual(e.CRASHES.rows().map((r) => r.email), ["b@example.org"]);
+  // Used again: the same page, nothing else touched.
+  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/leave?t=${aSync.token}`), e)).headers.get("location"), "/en/waitlist/left/");
+  assert.equal(e.CRASHES.rows().length, 1);
+  // RFC 8058: the mail program posts List-Unsubscribe=One-Click and wants a 2xx.
+  const [b] = e.CRASHES.rows();
+  const post = await worker.fetch(
+    new Request(`${HOST}/waitlist/leave?t=${b.token}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click" }),
+    e,
+  );
+  assert.equal(post.status, 200);
+  assert.equal(e.CRASHES.rows().length, 0);
+  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/leave?t=x`, { method: "PUT" }), e)).status, 405);
+});
+
+// --- Wasl's signed API ---------------------------------------------------
+
+test("a good signature reads the API; Wasl's key is fetched once and kept", async () => {
+  const e = env();
+  for (let i = 0; i < 3; i++) assert.equal((await call(e, "GET", "/waitlist/api/entries")).status, 200);
+  assert.equal(keyFetches, 1);
+});
+
+test("an unsigned, badly signed, other-key, altered, stale or replayed request is a 404 and shows nothing", async () => {
+  const e = env();
+  await join(e, { email: "a@example.org", feature: "sync" });
+  const now = Math.floor(Date.now() / 1000);
+  const bad = [
+    new Request(`${HOST}/waitlist/api/pending`),
+    await signed("GET", "/waitlist/api/pending", { header: "garbage" }),
+    await signed("GET", "/waitlist/api/pending", { header: `${now}.${"A".repeat(86)}` }),
+    await signed("GET", "/waitlist/api/pending", { key: other.privateKey }),
+    await signed("GET", "/waitlist/api/pending", { seconds: now - SKEW_SECONDS - 5 }),
+    await signed("GET", "/waitlist/api/pending", { seconds: now + SKEW_SECONDS + 5 }),
+  ];
+  // Signed for one path, sent to another.
+  const moved = await signed("GET", "/waitlist/api/pending?limit=1");
+  bad.push(new Request(`${HOST}/waitlist/api/pending?limit=500`, { headers: moved.headers }));
+  // Signed for one body, sent with another.
+  const body = await signed("POST", "/waitlist/api/sent", { body: JSON.stringify({ ids: [] }) });
+  bad.push(new Request(`${HOST}/waitlist/api/sent`, { method: "POST", headers: body.headers, body: JSON.stringify({ ids: ["open:1"] }) }));
+  for (const request of bad) {
+    const res = await worker.fetch(request, e);
+    assert.equal(res.status, 404, request.headers.get(SIGNATURE_HEADER) ?? "unsigned");
+    assert.doesNotMatch(await res.text(), /example\.org/);
+  }
+  // The same signed request twice: the second is refused, even with a fresh key cache.
+  const once = await signed("GET", "/waitlist/api/entries");
+  const headers = once.headers;
+  assert.equal((await worker.fetch(once, e)).status, 200);
+  forgetKey();
+  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/api/entries`, { headers }), e)).status, 404);
+  // Two requests in one second without a nonce are the same request.
+  const seconds = Math.floor(Date.now() / 1000);
+  assert.equal((await worker.fetch(await signed("GET", "/waitlist/api/entries?limit=1", { seconds }), e)).status, 200);
+  assert.equal((await worker.fetch(await signed("GET", "/waitlist/api/entries?limit=1", { seconds }), e)).status, 404);
+  // A route that does not exist is a 404 before any check.
+  assert.equal((await call(e, "GET", "/waitlist/api/other")).status, 404);
+  assert.equal((await call(e, "DELETE", "/waitlist/api/entries")).status, 404);
+});
+
+test("without Wasl's key the API answers 503, then uses the last key read", async () => {
+  const e = env();
+  globalThis.fetch = async () => new Response("nope", { status: 500 });
+  assert.equal((await call(e, "GET", "/waitlist/api/entries")).status, 503);
+  globalThis.fetch = async () => new Response(b64url(new Uint8Array(16)));
+  assert.equal((await call(e, "GET", "/waitlist/api/entries")).status, 503);
+  globalThis.fetch = async () => new Response(b64url(publicRaw));
+  assert.equal((await call(e, "GET", "/waitlist/api/entries")).status, 200);
+});
+
+test("pending lists confirm jobs oldest first with links in the row's language, and sent marks them", async () => {
+  const e = env();
+  await join(e, { email: "a@example.org", feature: "vpn", lang: "ar" });
+  forgetTries();
+  await join(e, { email: "b@example.org", feature: ["sync", "vpn"], lang: "en" });
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET created_at = '2026-12-01T00:00:00.000Z' WHERE email = 'b@example.org' AND feature = 'vpn'").run();
+  const jobs = await pending(e);
+  assert.deepEqual(jobs.map((j) => [j.kind, j.email, j.feature]), [
+    ["confirm", "b@example.org", "vpn"],
+    ["confirm", "a@example.org", "vpn"],
+    ["confirm", "b@example.org", "sync"],
+  ]);
+  const [first, second] = jobs;
+  const rowB = e.CRASHES.rows().find((r) => r.email === "b@example.org" && r.feature === "vpn");
+  assert.deepEqual(first, {
+    id: `confirm:${rowB.id}`,
+    kind: "confirm",
+    email: "b@example.org",
+    lang: "en",
+    feature: "vpn",
+    featureName: "Sadim's VPN",
+    featureLink: LIST.features[1].link,
+    confirmUrl: `${HOST}/waitlist/confirm?t=${rowB.token}`,
+    leaveUrl: `${HOST}/waitlist/leave?t=${rowB.token}`,
+  });
+  assert.equal(second.lang, "ar");
+  assert.equal(second.featureName, "شبكة VPN في سديم");
+  assert.equal((await pending(e, 1)).length, 1);
+  // Marked sent: not listed again, and the row keeps the time.
+  const res = await markSent(e, [first.id, second.id]);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { updated: 2 });
+  assert.deepEqual((await pending(e)).map((j) => j.email), ["b@example.org"]);
+  assert.match(e.CRASHES.rows().find((r) => r.id === rowB.id).confirm_mailed_at, /^\d{4}-/);
+  // Marking twice changes nothing.
+  assert.deepEqual(await (await markSent(e, [first.id])).json(), { updated: 0 });
+});
+
+test("a feature set open in features.json lists one open job per confirmed row, never an unconfirmed or notified one", async () => {
+  const e = env();
+  await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "en" });
+  forgetTries();
+  await join(e, { email: "b@example.org", feature: "sync", lang: "ar" });
+  forgetTries();
+  await join(e, { email: "c@example.org", feature: "sync", lang: "en" });
+  // Every confirm email went out; a and b confirmed sync, a confirmed vpn.
+  await markSent(e, (await pending(e)).map((j) => j.id));
+  for (const r of e.CRASHES.rows().filter((r) => r.email !== "c@example.org")) {
+    await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${r.token}`), e);
+  }
+  assert.deepEqual(await pending(e), []);
+  setOpen("sync", true);
+  const jobs = await pending(e);
+  assert.deepEqual(jobs.map((j) => [j.kind, j.email, j.feature, j.featureName]), [
+    ["open", "a@example.org", "sync", "Sadim sync"],
+    ["open", "b@example.org", "sync", "المزامنة في سديم"],
+  ]);
+  assert.ok(jobs.every((j) => j.leaveUrl.startsWith(`${HOST}/waitlist/leave?t=`)));
+  assert.deepEqual(await (await markSent(e, jobs.map((j) => j.id))).json(), { updated: 2 });
+  const notified = e.CRASHES.rows().filter((r) => r.state === "notified");
+  assert.deepEqual(notified.map((r) => [r.email, r.feature]), [["a@example.org", "sync"], ["b@example.org", "sync"]]);
+  assert.ok(notified.every((r) => /^\d{4}-/.test(r.notified_at)));
+  // Done: nothing more for sync. vpn is still closed.
+  assert.deepEqual(await pending(e), []);
+  // Opening a feature later picks up its confirmed rows.
+  setOpen("vpn", true);
+  assert.deepEqual((await pending(e)).map((j) => [j.kind, j.email, j.feature]), [["open", "a@example.org", "vpn"]]);
+});
+
+test("sent takes only job ids, and at most a batch", async () => {
+  const e = env();
+  for (const body of ["{", JSON.stringify({}), JSON.stringify({ ids: "open:1" }), JSON.stringify({ ids: ["drop:1"] }), JSON.stringify({ ids: [1] })]) {
+    assert.equal((await call(e, "POST", "/waitlist/api/sent", { body })).status, 400, body);
+  }
+  assert.equal((await call(e, "POST", "/waitlist/api/sent", { body: JSON.stringify({ ids: Array(501).fill("open:1") }) })).status, 400);
+  assert.deepEqual(await (await markSent(e, [])).json(), { updated: 0 });
+});
+
+test("entries gives counts per feature and state, the features, and the rows without tokens", async () => {
+  const e = env();
+  await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "en" });
+  forgetTries();
+  await join(e, { email: "b@example.org", feature: "sync", lang: "ar" });
+  const [aSync] = e.CRASHES.rows();
+  await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${aSync.token}`), e);
+  const res = await call(e, "GET", "/waitlist/api/entries");
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  const data = await res.json();
+  assert.equal(data.app, "sadim");
+  assert.deepEqual(data.features.map((f) => f.id), FEATURES);
+  assert.deepEqual(data.counts, { sync: { unconfirmed: 1, confirmed: 1, notified: 0 }, vpn: { unconfirmed: 1, confirmed: 0, notified: 0 } });
+  assert.equal(data.rows.length, 3);
+  assert.deepEqual(Object.keys(data.rows[0]).sort(), ["confirm_mailed_at", "created_at", "email", "feature", "notified_at", "state"]);
+  assert.doesNotMatch(JSON.stringify(data), new RegExp(aSync.token));
+});
+
+// --- The daily prune -------------------------------------------------------
+
+test("the daily prune deletes rows unconfirmed past 7 days, notified past 12 months, and old seen signatures", async () => {
+  const e = env();
+  const now = new Date("2026-12-13T03:41:00.000Z");
+  const insert = e.CRASHES.db.prepare(
+    "INSERT INTO waitlist_entries (email, feature, lang, state, token, created_at, notified_at) VALUES (?, 'sync', 'en', ?, ?, ?, ?)",
+  );
+  insert.run("old-unconfirmed@example.org", "unconfirmed", newToken(), "2026-12-05T03:00:00.000Z", null);
+  insert.run("new-unconfirmed@example.org", "unconfirmed", newToken(), "2026-12-07T04:00:00.000Z", null);
+  insert.run("old-confirmed@example.org", "confirmed", newToken(), "2025-01-01T00:00:00.000Z", null);
+  insert.run("old-notified@example.org", "notified", newToken(), "2025-01-01T00:00:00.000Z", "2025-12-12T00:00:00.000Z");
+  insert.run("new-notified@example.org", "notified", newToken(), "2025-01-01T00:00:00.000Z", "2025-12-14T00:00:00.000Z");
+  const seconds = Math.floor(now.getTime() / 1000);
+  e.CRASHES.db.prepare("INSERT INTO waitlist_seen (signature, seen_at) VALUES (?, ?)").run("old", seconds - 3600);
+  e.CRASHES.db.prepare("INSERT INTO waitlist_seen (signature, seen_at) VALUES (?, ?)").run("new", seconds - 60);
+  assert.deepEqual(await prune(e, now), { unconfirmed: 1, notified: 1, seen: 1 });
+  assert.deepEqual(e.CRASHES.rows().map((r) => r.email), ["new-unconfirmed@example.org", "old-confirmed@example.org", "new-notified@example.org"]);
+  assert.deepEqual(e.CRASHES.db.prepare("SELECT signature FROM waitlist_seen").all().map((r) => r.signature), ["new"]);
+});
+
+test("the Worker's scheduled handler runs the prune at the trigger's time", async () => {
+  const e = env();
+  e.CRASHES.db.prepare("INSERT INTO waitlist_entries (email, feature, lang, token, created_at) VALUES ('a@example.org', 'sync', 'en', ?, '2026-01-01T00:00:00.000Z')").run(newToken());
+  const waits = [];
+  worker.scheduled({ scheduledTime: Date.parse("2026-12-13T03:41:00Z"), cron: "41 3 * * *" }, e, { waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+  assert.equal(e.CRASHES.rows().length, 0);
+  assert.match(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8"), /\[triggers\]\ncrons = \["41 3 \* \* \*"\]/);
+});
+
+// --- Shared --------------------------------------------------------------
+
+test("the waitlist's features are the ones the site offers, each open or not", async () => {
   const { COPY } = await import("../../site/lib/copy.mjs");
   for (const lang of ["ar", "en"]) assert.deepEqual(COPY[lang].waitlistFeatures.map(([id]) => id), FEATURES);
+  const committed = JSON.parse(readFileSync(new URL("../../waitlist/features.json", import.meta.url), "utf8"));
+  assert.ok(committed.features.every((f) => typeof f.open === "boolean"));
 });
 
-test("other paths still reach the site", async () => {
-  const res = await worker.fetch(new Request(`${HOST}/waitlist/other`), env());
-  assert.equal(res.status, 404);
-  assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
+test("other paths still reach the site, and the old owner's read is gone", async () => {
+  for (const path of ["/waitlist/other", "/waitlist/list"]) {
+    const res = await worker.fetch(new Request(`${HOST}${path}`, { headers: { authorization: "Bearer x" } }), env());
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
+  }
+  assert.equal(waitlist(new Request(`${HOST}/en/waitlist/`), env()), null);
 });

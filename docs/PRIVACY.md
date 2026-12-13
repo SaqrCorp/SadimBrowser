@@ -38,15 +38,20 @@ Cloudflare D1 database:
 - your email address, trimmed and in lower case;
 - each feature you picked;
 - the language of the page (Arabic or English);
-- the day you joined, and later the day Saqr Tech wrote to you.
+- whether you confirmed, and a random code for the links in your emails;
+- when you joined, when the confirm email was sent and when the email that a feature is open was sent.
 
 Nothing else is stored: no IP address, no browser details, no cookie. The Worker counts tries from one connection in
 memory for an hour (about 5) to stop automated sign-ups, and that count is never written anywhere.
 
-Saqr Tech writes to that address once, when a feature you picked opens. Nothing else is sent, and nothing is sent
-automatically: the owner writes by hand. To leave the list, write to saqrcorp@gmail.com from that address and it is
-removed. The rows for a feature are deleted 12 months after the feature opens. Code: `worker/src/waitlist.js`,
-`worker/schema.sql`.
+We send you one email to confirm, then one when it opens. Every email has a link to leave. Nothing is sent to an address
+that has not confirmed, except that first email. The emails come from saqrcorp@gmail.com: Wasl, Saqr Tech's assistant
+service, reads the list from the website's Worker over a signed connection and sends them through Gmail, and Saqr Tech's
+staff see the list on Wasl's admin page.
+
+The leave link deletes your address from every feature's list at once. An address not confirmed within 7 days is
+deleted, and each row is deleted 12 months after the email that its feature is open. Code: `worker/src/waitlist.js`,
+`worker/schema.sql`, `waitlist/features.json`.
 
 ## Uninstalling
 
@@ -92,14 +97,18 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 - بريدك الإلكتروني، دون مسافات وبأحرف صغيرة؛
 - كل ميزة اخترتها؛
 - لغة الصفحة (العربية أو الإنجليزية)؛
-- يوم انضمامك، ثم يوم مراسلتك عند توفر الميزة.
+- هل أكدت عنوانك، ورمز عشوائي للروابط في رسائلك؛
+- تاريخ انضمامك، وتاريخ إرسال رسالة التأكيد، وتاريخ إرسال رسالة توفر الميزة.
 
 لا يحفظ شيء غير ذلك: لا عنوان IP، ولا بيانات المتصفح، ولا ملفات تعريف الارتباط. يعد الخادم المحاولات من الاتصال
 الواحد في الذاكرة لمدة ساعة (نحو 5) لمنع التسجيل الآلي، ولا يكتب هذا العدد في أي مكان.
 
-تراسلك صقر تك على هذا العنوان مرة واحدة، عند توفر ميزة اخترتها. لا يرسل إليك غير ذلك، ولا يرسل شيء تلقائيا: يكتب
-المالك الرسالة بنفسه. لمغادرة القائمة، راسل saqrcorp@gmail.com من العنوان نفسه فيحذف. تحذف صفوف كل ميزة بعد 12 شهرا
-من توفرها. الشيفرة: `worker/src/waitlist.js` و`worker/schema.sql`.
+نرسل إليك رسالة واحدة للتأكيد، ثم رسالة واحدة عند توفر الميزة. في كل رسالة رابط لمغادرة القائمة. لا يرسل إلى عنوان لم
+يؤكد شيء غير الرسالة الأولى. تأتي الرسائل من saqrcorp@gmail.com: تقرأ خدمة وصل، مساعد صقر تك، القائمة من خادم الموقع
+عبر اتصال موقع، وترسلها عبر Gmail، ويرى فريق صقر تك القائمة في صفحة الإدارة في وصل.
+
+يحذف رابط المغادرة عنوانك من قائمة كل ميزة فورا. يحذف العنوان الذي لا يؤكد خلال 7 أيام، ويحذف كل صف بعد 12 شهرا من
+رسالة توفر ميزته. الشيفرة: `worker/src/waitlist.js` و`worker/schema.sql` و`waitlist/features.json`.
 
 ### الإزالة
 

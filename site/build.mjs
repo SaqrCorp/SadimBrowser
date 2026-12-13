@@ -7,8 +7,8 @@
 //
 //   node site/build.mjs [out-dir]
 //
-// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/waitlist/ with the two
-// pages its form leads to (worker/src/waitlist.js), /<lang>/update-log/ and one page
+// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/waitlist/ with the five
+// pages its form and its emails' links lead to (worker/src/waitlist.js), /<lang>/update-log/ and one page
 // per version, from data only (site/lib/pages.mjs): updates/channels.json
 // and the notes in site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
 // published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs)
@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
-import { downloadPage, homePage, logPage, notFoundPage, releasePage, routePage, waitlistDonePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, homePage, logPage, notFoundPage, releasePage, routePage, WAITLIST_DONE, waitlistDonePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 import { fetchShieldStats } from "./lib/shield.mjs";
 
@@ -143,7 +143,7 @@ export function buildSite({
     write(out, `${lang}/update-log/index.html`, logPage(lang, { log, assets }));
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
     write(out, `${lang}/waitlist/index.html`, waitlistPage(lang, { assets }));
-    for (const page of ["joined", "retry"]) write(out, `${lang}/waitlist/${page}/index.html`, waitlistDonePage(lang, { page, assets }));
+    for (const page of WAITLIST_DONE) write(out, `${lang}/waitlist/${page}/index.html`, waitlistDonePage(lang, { page, assets }));
     for (const entry of log) {
       for (const version of [entry.version, ...entry.aliases]) {
         write(out, `${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }));

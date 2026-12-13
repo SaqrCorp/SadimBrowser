@@ -23,8 +23,6 @@ import { icon } from "./icons.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
-// Where a reader writes to leave the waitlist (docs/PRIVACY.md).
-export const CONTACT = "saqrcorp@gmail.com";
 
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one.
@@ -683,8 +681,6 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
   const boxes = t.waitlistFeatures
     .map(([id, , title]) => `<label class="wl-check"><input type="checkbox" name="feature" value="${id}"><span>${esc(title)}</span></label>`)
     .join("\n");
-  const mail = `<a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a>`;
-  const leave = esc(t.waitlistLeave).replace("{email}", mail);
   const body = `<h1>${esc(t.waitlistTitle)}</h1>
 <p class="lead">${esc(t.waitlistLead)}</p>
 <ul class="wl-features">
@@ -705,21 +701,32 @@ ${boxes}
 </form>
 <p class="meta">${esc(t.waitlistPromise)}</p>
 <p class="meta">${esc(t.waitlistKept)}</p>
-<p class="meta">${leave}</p>
+<p class="meta">${esc(t.waitlistLeave)}</p>
 </section>`;
   return layout(lang, { title: `${t.waitlistTitle}: ${t.name}`, description: t.waitlistLead, path: "/waitlist/", body, assets });
 }
 
-// What the Worker sends the reader to after the form: /<lang>/waitlist/joined/
-// (also for an address already on the list, and for the honeypot) or
-// /<lang>/waitlist/retry/.
+// The pages the Worker sends a reader to (worker/src/waitlist.js), each kept
+// out of search results: after the form, /<lang>/waitlist/joined/ (also for
+// an address already on the list, and for the honeypot) or .../retry/; after
+// the email's links, .../confirmed/, .../left/, or .../expired/ for a confirm
+// link whose row is gone.
+export const WAITLIST_DONE = ["joined", "retry", "confirmed", "left", "expired"];
+const DONE_KEYS = {
+  joined: ["waitlistJoinedTitle", "waitlistJoinedBody"],
+  retry: ["waitlistRetryTitle", "waitlistRetryBody"],
+  confirmed: ["waitlistConfirmedTitle", "waitlistConfirmedBody"],
+  left: ["waitlistLeftTitle", "waitlistLeftBody"],
+  expired: ["waitlistExpiredTitle", "waitlistExpiredBody"],
+};
+
 export function waitlistDonePage(lang, { page, assets }) {
   const t = COPY[lang];
-  const [title, text] = page === "joined" ? [t.waitlistJoinedTitle, t.waitlistJoinedBody] : [t.waitlistRetryTitle, t.waitlistRetryBody];
-  const back = page === "joined" ? `<p><a href="/${lang}/">${esc(t.home)}</a></p>` : `<p>${arrowLink(`/${lang}/waitlist/#join-title`, t.waitlistBack)}</p>`;
+  const [title, text] = DONE_KEYS[page].map((key) => t[key]);
+  const back = ["retry", "expired"].includes(page) ? `<p>${arrowLink(`/${lang}/waitlist/#join-title`, t.waitlistBack)}</p>` : `<p><a href="/${lang}/">${esc(t.home)}</a></p>`;
   const body = `<h1>${esc(title)}</h1>
 <p class="lead">${esc(text)}</p>
-${page === "joined" ? `<p class="meta">${esc(t.waitlistLeave).replace("{email}", `<a href="mailto:${CONTACT}" dir="ltr">${CONTACT}</a>`)}</p>\n` : ""}${back}`;
+${page === "joined" ? `<p class="meta">${esc(t.waitlistLeave)}</p>\n` : ""}${back}`;
   return layout(lang, { title: `${title}: ${t.name}`, description: text, path: `/waitlist/${page}/`, body, assets, noindex: true });
 }
 

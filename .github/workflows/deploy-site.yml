@@ -33,6 +33,8 @@ on:
     paths:
       - site/**
       - worker/**
+      # A feature set open in waitlist/features.json starts its emails once deployed.
+      - waitlist/**
       - updates/**
       - settings/prefs.js
       - components/sadimshield/SadimShieldRules.sys.mjs

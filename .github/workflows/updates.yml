@@ -20,6 +20,7 @@ on:
       - updates/**
       - worker/**
       - site/**
+      - waitlist/**
       - tests/update/**
       - tests/crash/**
       - .github/workflows/updates.yml

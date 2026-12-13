@@ -26,15 +26,30 @@ CREATE TABLE IF NOT EXISTS crash_counts (
 
 -- The paid features waitlist (src/waitlist.js, docs/PRIVACY.md). One row per
 -- address and feature: the address trimmed and lowercased, the feature
--- (waitlist.js FEATURES), the page's language, the day it joined, and the day
--- Saqr Tech wrote to say the feature opened. Joining again changes nothing
--- (INSERT OR IGNORE keeps the first day). No IP address or user agent. Rows
--- are deleted 12 months after their feature opens.
-CREATE TABLE IF NOT EXISTS waitlist (
+-- (waitlist/features.json), the page's language, the state (unconfirmed,
+-- confirmed, notified), a random token for the row's confirm and leave links,
+-- when it joined, when Wasl mailed the confirm email and when it mailed the
+-- open email. Times are UTC ISO 8601. No IP address or user agent. The daily
+-- Cron Trigger deletes a row unconfirmed after 7 days and a notified row 12
+-- months after its email; the leave link deletes an address's rows at once.
+CREATE TABLE IF NOT EXISTS waitlist_entries (
+  id INTEGER PRIMARY KEY,
   email TEXT NOT NULL,
   feature TEXT NOT NULL,
-  locale TEXT NOT NULL,
-  joined_at TEXT NOT NULL,
-  invited_at TEXT,
+  lang TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (state IN ('unconfirmed', 'confirmed', 'notified')),
+  token TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL,
+  confirm_mailed_at TEXT,
+  notified_at TEXT,
   UNIQUE (email, feature)
+);
+CREATE INDEX IF NOT EXISTS waitlist_entries_state ON waitlist_entries (state, created_at);
+
+-- Signatures of Wasl's requests to /waitlist/api/ seen in the last minutes,
+-- so a request sent again is refused (src/waitlist.js verifySigned). seen_at
+-- is the request's unix seconds; the daily Cron Trigger deletes old ones.
+CREATE TABLE IF NOT EXISTS waitlist_seen (
+  signature TEXT PRIMARY KEY,
+  seen_at INTEGER NOT NULL
 );
