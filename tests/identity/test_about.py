@@ -181,6 +181,21 @@ def unisolated_latin(text):
     return bad
 
 
+class Version(unittest.TestCase):
+    """The window shows Sadim's version without "esr" (owner, 2026-12-13); the build keeps it, so it stays an ESR build."""
+
+    def test_the_window_drops_esr(self):
+        added, removed = "\n".join(added_lines(PATCH)), "\n".join(removed_lines(PATCH))
+        self.assertIn("version: AppConstants.MOZ_APP_VERSION_DISPLAY,", removed)
+        self.assertIn('version: AppConstants.MOZ_APP_VERSION_DISPLAY.replace(/esr$/, ""),', added)
+        for display, shown in (("153.9.0.1esr", "153.9.0.1"), ("153.9.0.1b2esr", "153.9.0.1b2"), ("153.9.0.1a0esr", "153.9.0.1a0")):
+            self.assertEqual(re.sub(r"esr$", "", display), shown)
+
+    def test_the_build_keeps_esr(self):
+        script = (REPO / "scripts/sadim-version.py").read_text(encoding="utf-8")
+        self.assertIn('"display": version + "esr"', script)
+
+
 class Bidi(unittest.TestCase):
     """Arabic lines keep their order and their room (owner's rule C, 2026-12-13)."""
 
