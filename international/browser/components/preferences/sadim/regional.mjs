@@ -137,8 +137,9 @@ Preferences.addSetting({
   visible: () => NEW_TAB_PREFS.some(exists),
   onUserClick(event) {
     event.preventDefault();
+    // The new tab with its customise panel open, as Settings, Home's link (patches/0122), not the bare page.
     window.browsingContext.topChromeWindow.openTrustedLinkIn(
-      "about:newtab",
+      "about:home#sadim-customize",
       "tab"
     );
   },
@@ -159,6 +160,7 @@ const items = [
 ];
 
 if (group) {
+  group.subcategory ??= "sadimRegional";
   // One switch style in the group.
   for (let item of group.items) {
     item.control ??= "moz-toggle";
@@ -167,6 +169,7 @@ if (group) {
 } else {
   SettingGroupManager.registerGroups({
     [GROUP_ID]: {
+      subcategory: "sadimRegional",
       l10nId: "sadim-intl-regional-header",
       iconSrc: "chrome://browser/content/preferences/sadim/globe.svg",
       headingLevel: 2,

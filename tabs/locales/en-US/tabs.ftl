@@ -16,8 +16,6 @@ sadim-tabs-context-vertical-off =
 
 ## Settings, under "Browser layout"; shown only with vertical tabs
 
-sadim-tabs-setting-address =
-    .label = Address bar at the top of the sidebar
 sadim-tabs-setting-compact =
     .label = Compact mode
     .description = The sidebar hides and comes back when the pointer reaches the edge of the window, or with Ctrl+Alt+C.

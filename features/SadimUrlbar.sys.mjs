@@ -230,7 +230,7 @@ class ShieldButton {
     // Saqr Icons' gear before the words (urlbar.css), as Sadim's other menus.
     settings.className = "menuitem-iconic";
     doc.l10n.setAttributes(settings, "sadim-urlbar-shield-settings");
-    settings.addEventListener("command", () => win.openPreferences("privacy"));
+    settings.addEventListener("command", () => win.openPreferences("sadimShield"));
     menu.append(showCount, settings);
     menu.addEventListener("popupshowing", () =>
       showCount.toggleAttribute("checked", Services.prefs.getBoolPref(COUNT_PREF, true))

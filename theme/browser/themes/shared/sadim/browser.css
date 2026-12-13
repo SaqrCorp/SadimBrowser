@@ -116,11 +116,6 @@
     margin: 0 var(--sadim-inset) var(--sadim-inset);
     border-radius: var(--sadim-panel-radius);
     overflow: clip;
-
-    /* With the address bar in the sidebar no toolbar sits above the page, so it is inset at the top too */
-    @media -moz-pref("sidebar.verticalTabs") and -moz-pref("sadim.tabs.addressInSidebar") {
-      margin-block-start: var(--sadim-inset);
-    }
   }
 
   /* The chosen tab: no outline, the deck's tone, its top corners round and its foot joined to the toolbar, so the

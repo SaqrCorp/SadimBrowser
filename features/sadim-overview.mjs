@@ -60,7 +60,10 @@ function boolPref(name, fallback = false) {
   return Services.prefs.getBoolPref(name, fallback);
 }
 
-/** Open a section of Settings, with the same call the section rail uses. */
+/**
+ * Open a section of Settings, with the same call the section rail uses. "pane-subcategory" scrolls to the group or
+ * row whose data-subcategory names it and draws the focus line round it, so a tile lands on what it describes.
+ */
 function openPane(pane) {
   return e => {
     e?.preventDefault();
@@ -153,7 +156,7 @@ Preferences.addSetting({
       l10nArgs: { layout: vertical ? "sidebar" : "top" },
     };
   },
-  onUserClick: openPane("paneTabsBrowsing"),
+  onUserClick: openPane("paneTabsBrowsing-layout"),
 });
 
 Preferences.addSetting({
@@ -165,7 +168,7 @@ Preferences.addSetting({
     let state = memory && energy ? "both" : memory ? "memory" : energy ? "energy" : "off";
     return { ...config, l10nArgs: { state } };
   },
-  onUserClick: openPane("paneTabsBrowsing"),
+  onUserClick: openPane("paneTabsBrowsing-sadimSavers"),
 });
 
 const REGIONAL_PREFS = [
@@ -181,7 +184,7 @@ Preferences.addSetting({
     let on = REGIONAL_PREFS.filter(p => boolPref(p)).length;
     return { ...config, l10nArgs: { on } };
   },
-  onUserClick: openPane("paneLanguages"),
+  onUserClick: openPane("paneLanguages-sadimRegional"),
 });
 
 /** The address bar's list of actions, opened as F2 opens it (features/SadimFeatures.sys.mjs). */

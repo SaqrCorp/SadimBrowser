@@ -15,6 +15,7 @@ import {
   atRevealEdge,
   iconFor,
   layoutOf,
+  tidyNavbar,
   nextColor,
   parseSpaceIds,
   planSwitch,
@@ -117,7 +118,6 @@ test('the layout follows the switches', () => {
   assert.equal(layoutOf({ verticalTabs: false, compact: true }), 'horizontal');
   assert.equal(layoutOf({ verticalTabs: true }), 'sidebar');
   assert.equal(layoutOf({ verticalTabs: true, compact: true }), 'sidebar-compact');
-  assert.equal(layoutOf({ verticalTabs: true, addressInSidebar: false }), 'vertical');
   assert.equal(layoutOf({ verticalTabs: true, visibility: 'expand-on-hover' }), 'vertical');
 });
 
@@ -132,4 +132,22 @@ test('the compact sidebar comes back from its own edge', () => {
   assert.equal(atRevealEdge(1439, 1440, { rtl: false, positionEnd: true }), true);
   assert.equal(atRevealEdge(2, 1440, { rtl: true, positionEnd: true }), true);
   assert.equal(atRevealEdge(10, 1440, { rtl: false, positionEnd: false }), false);
+});
+
+test('Back, Forward and Reload stand alone in the toolbar', () => {
+  const fresh = ['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'vertical-spacer', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'unified-extensions-button'];
+  assert.equal(tidyNavbar(fresh), fresh);
+  // A button next to Reload, as the first beta's sidebar layout showed, moves after the address bar.
+  assert.deepEqual(
+    tidyNavbar(['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'wasl_sadim-browser-action', 'tab-groups-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button']),
+    ['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'wasl_sadim-browser-action', 'tab-groups-button', 'downloads-button']
+  );
+  // Home, before Back, moves too; the sidebar button stays first.
+  assert.deepEqual(
+    tidyNavbar(['home-button', 'sidebar-button', 'back-button', 'urlbar-container']),
+    ['sidebar-button', 'back-button', 'urlbar-container', 'home-button']
+  );
+  // No address bar in the toolbar: nothing to order against.
+  const none = ['back-button', 'home-button'];
+  assert.equal(tidyNavbar(none), none);
 });

@@ -13,8 +13,6 @@ sadim-tabs-context-vertical-off =
 
 ## الإعدادات، تحت «تخطيط المتصفح»؛ تظهر مع التبويبات العمودية فقط
 
-sadim-tabs-setting-address =
-    .label = شريط العنوان أعلى الشريط الجانبي
 sadim-tabs-setting-compact =
     .label = الوضع المضغوط
     .description = يختفي الشريط الجانبي ويعود حين يصل المؤشر إلى حافة النافذة، أو بالضغط على Ctrl+Alt+C.
