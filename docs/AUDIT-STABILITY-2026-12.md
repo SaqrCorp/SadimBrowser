@@ -20,7 +20,7 @@ end.
 | S-L2 | P1 | First run, languages | On a system in a language Sadim does not ship, first run downloaded and installed that language pack and switched the browser to it, without asking | Fixed |
 | S-L1 | P1 | Languages | With a language pack installed, any Fluent file the pack lacks made every window or page that loads it fall back to English | Fixed |
 | S-T1 | P1 | Tor window | A tor stopped while it started, or restarted quickly, could leave a tor process running and report the wrong one's exit | Fixed |
-| S-V1 | P1 | VPN | A WireGuard bridge stopped while it started kept running, with its config file (which holds the private key) left on disk | Fixed |
+| S-V1 | P1 | VPN | A WireGuard bridge stopped before its process was spawned started anyway and kept running | Fixed |
 | S-W1 | P1 | Crash intake | The crash intake had no rate limit, so one client could fill the day's D1 quota | Fixed in #62 |
 | S-K1 | P1 | SShield, sponsored, new tab | The TEST signing key and the test fixtures were trusted on every channel | Fixed in #62 |
 | S-L3 | P2 | Arabic | Ten Arabic messages without the `accesskey` attribute the English has were dropped by the l10n merge, so those menu items showed in English | Fixed |
@@ -78,14 +78,19 @@ Evidence: `TorProcess.sys.mjs` kept the process and control connection on `this`
 `_start()` let the start finish and store a new process after the stop, and the old process's exit handler reported
 as the new one. A failed start left `_starting` set, so the next start returned the failed promise.
 
-Fix: a generation counter. `_start()` holds its process and control port in locals, checks the generation after each
-await, kills what it started if it is stale, and reports only the current process's exit. Test:
+Fix: a generation counter. `_start()` holds its process and control port in locals and checks the generation after
+reading the bridge settings and the transport config, after spawning tor, on each poll for the port file, after
+connecting the control port and after each `getInfo`. It kills what it started if it is stale and reports only the
+current process's exit. A start stopped before one of those checks can still write the data folder and remove the
+old port file before it gives up. Test:
 `components/tor/tests/TorProcess.test.mjs`, six cases, all failing on the old code.
 
 ### S-V1 and S-V2 (P1, P2): the VPN bridge and retries
 
-Evidence: `SadimVPNBridge.start()` did not check for a stop while wireproxy started, so a stopped connection left
-wireproxy running and its config file, which holds the WireGuard private key, in the temporary folder.
+Evidence: `SadimVPNBridge.start()` did not check for a stop while wireproxy started. A `stop()` before the spawn
+found no process to kill, so `start()` then spawned wireproxy and left it running after the connection had stopped.
+`start()` still removed its config file (`bridge-<port>.conf` in the profile's `sadim-vpn` folder, which holds the
+WireGuard private key) once wireproxy listened or timed out.
 `SadimVPN` retried a failed connection on every request with no gap, and did not check after each await that the
 connection was still the current one.
 
@@ -95,7 +100,8 @@ that is no longer current. Tests: `tests/vpn/bridge.test.mjs` (new) and `tests/v
 
 ### S-W1 and S-K1 (P1): the crash intake and the TEST key (pull request #62)
 
-The crash intake (`worker/src/crash.js`) now limits each client to 5 reports a minute and 30 an hour and the whole
+The crash intake (`worker/src/crash.js`) now limits each client to 5 reports a minute per Cloudflare location and
+30 an hour per isolate, so a client spread across locations or isolates can send more, and limits the whole
 intake to 10,000 summaries and 2,000 stacks a day, answering 429 past them. The SShield, sponsored and new tab TEST
 key and test fixtures are trusted only when `AppConstants.MOZ_UPDATE_CHANNEL` is `test`.
 

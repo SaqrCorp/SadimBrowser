@@ -453,6 +453,23 @@ test('a panel that closes while its reply is on the way leaves nothing rejected'
   panel.close();
 });
 
+test('a chat sent just before its panel closes does not start', async () => {
+  fetched.length = 0;
+  const port = {
+    sender: { id: 'wasl@sadim', url: PANEL },
+    postMessage() {},
+    disconnect() {},
+    onMessage: { addListener: (listener) => (port.listener = listener) },
+    onDisconnect: { addListener: (listener) => (port.closeListener = listener) },
+  };
+  onConnect(port);
+  // The request is waiting for load() when the panel closes.
+  const pending = port.listener({ type: 'chat', reply: 1, id: 'c1', chatId: 'sadim-c', windowId: 1, locale: 'en', messages: [{ role: 'user', text: 'Go' }] });
+  port.closeListener();
+  await pending;
+  assert.equal(chatCalls().length, 0);
+});
+
 test('unknown actions, other menu items and pages that are not web pages read nothing', async () => {
   scripted.length = 0;
   const panel = connect();

@@ -266,6 +266,8 @@ function isBrowsing(ctx, chatId) {
 }
 
 async function chat(request, state, port, ctx) {
+  // The panel closed while the request waited for load(): nothing would read the answer.
+  if (ctx.closed) throw waslError('aborted', 'Stopped.');
   if (!state.session) throw waslError('not_connected', 'No Wasl session.');
   // Each user turn carries the page attached to it, if any, so a follow-up question still has the page.
   const turns = Array.isArray(request.messages) ? request.messages : [];
@@ -537,7 +539,7 @@ browser.runtime.onConnect.addListener((port) => {
     return;
   }
   // Each panel (one per window) has its own runs, browse switch and last read; closing it ends them all.
-  const ctx = { runs: new Map(), browse: null, lastRead: null };
+  const ctx = { runs: new Map(), browse: null, lastRead: null, closed: false };
   panels.add(port);
   port.onMessage.addListener(async (request) => {
     if (!request || typeof request !== 'object' || !PANEL_REQUESTS.has(request.type)) return;
@@ -550,6 +552,7 @@ browser.runtime.onConnect.addListener((port) => {
   });
   port.onDisconnect.addListener(() => {
     panels.delete(port);
+    ctx.closed = true;
     ctx.browse = null;
     ctx.lastRead = null;
     for (const run of ctx.runs.values()) run.controller.abort();

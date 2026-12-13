@@ -88,7 +88,10 @@ class Connection {
   bridge = null;
   #settled = null;
   lastExitCheck = 0;
+  // When an attempt last started, for the reconnect-on-reload throttle.
   lastAttempt = 0;
+  // When an attempt last failed; the watch's retryGap counts from here.
+  failedAt = 0;
   // Failed attempts in a row, for retryGap.
   failures = 0;
   // Raised by every attempt, so an attempt that a newer one replaced, or that
@@ -472,6 +475,7 @@ class SadimVPNService extends EventTarget {
         return;
       }
       c.failures++;
+      c.failedAt = Date.now();
       let code = String(e?.message || e);
       c.set(Status.FAILED, /^[a-z-]+$/.test(code) ? code : "unknown");
       if (!/^[a-z-]+$/.test(code)) {
@@ -538,7 +542,7 @@ class SadimVPNService extends EventTarget {
         continue;
       }
       if (c.status == Status.FAILED) {
-        if (Date.now() - c.lastAttempt >= retryGap(c.error, c.failures)) {
+        if (Date.now() - c.failedAt >= retryGap(c.error, c.failures)) {
           c.lastAttempt = Date.now();
           await this.#connect(c);
         }

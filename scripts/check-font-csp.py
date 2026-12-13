@@ -17,7 +17,11 @@ import re
 import sys
 from pathlib import Path
 
-META = re.compile(r'<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"', re.S | re.I)
+META = re.compile(r"""<meta\b((?:[^>"']|"[^"]*"|'[^']*')*)>""", re.I)
+ATTR = re.compile(r"""([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""")
+# Where the fonts load from (theme/toolkit/themes/shared/sadim/tokens.css).
+FONT_HOST = "global"
+FONT_PATH = "/skin/sadim/fonts/"
 STYLESHEET = re.compile(r"chrome://[^\"'\s)]+\.css")
 SUFFIXES = (".html", ".xhtml", ".template", ".js")
 TOPS = ("browser", "toolkit")
@@ -29,7 +33,8 @@ def directives(policy):
     for part in policy.split(";"):
         words = part.split()
         if words:
-            found[words[0].lower()] = words[1:]
+            # Firefox ignores a repeated directive and keeps the first.
+            found.setdefault(words[0].lower(), words[1:])
     return found
 
 
@@ -38,7 +43,37 @@ def blocks_chrome_fonts(policy):
     sources = d.get("font-src", d.get("default-src"))
     if sources is None:
         return False
-    return not any(s == "*" or s.startswith("chrome:") for s in sources)
+    return not any(covers_fonts(s) for s in sources)
+
+
+def covers_fonts(source):
+    """Whether a source expression allows chrome://global/skin/sadim/fonts/*."""
+    if source == "*":
+        return True
+    scheme, colon, rest = source.partition(":")
+    if not colon or scheme.lower() != "chrome":
+        return False
+    if not rest:
+        return True
+    if not rest.startswith("//"):
+        return False
+    host, slash, path = rest[2:].partition("/")
+    if host.lower() not in (FONT_HOST, "*"):
+        return False
+    path = slash + path
+    if path in ("", "/"):
+        return True
+    # A path ending in / matches as a prefix; any other names one file.
+    return path.endswith("/") and FONT_PATH.startswith(path)
+
+
+def policies(text):
+    for m in META.finditer(text):
+        attrs = {}
+        for a in ATTR.finditer(m.group(1)):
+            attrs.setdefault(a.group(1).lower(), next(v for v in a.groups()[1:] if v is not None))
+        if attrs.get("http-equiv", "").lower() == "content-security-policy" and "content" in attrs:
+            yield attrs["content"]
 
 
 def problems(root):
@@ -53,8 +88,8 @@ def problems(root):
                 continue
             if not STYLESHEET.search(text):
                 continue
-            for m in META.finditer(text):
-                if blocks_chrome_fonts(" ".join(m.group(1).split())):
+            for policy in policies(text):
+                if blocks_chrome_fonts(" ".join(policy.split())):
                     found.append(str(path.relative_to(root)))
                     break
     return found

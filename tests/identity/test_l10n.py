@@ -56,16 +56,16 @@ def pairs():
         rel = english.relative_to(REPO)
         if rel.parts[0] in ("engine", ".venv", "node_modules"):
             continue
-        arabic = REPO / str(rel).replace("/en-US/", "/ar/", 1)
+        arabic = REPO / rel.as_posix().replace("/en-US/", "/ar/", 1)
         if not arabic.exists() and rel.parts[0] == "international":
-            arabic = REPO / str(rel).replace("browser/locales/en-US/", "l10n-base/ar/browser/", 1)
+            arabic = REPO / rel.as_posix().replace("browser/locales/en-US/", "l10n-base/ar/browser/", 1)
         if arabic.exists():
             yield english, arabic
 
 
 class Shapes(unittest.TestCase):
     def test_pairs_found(self):
-        found = {str(e.relative_to(REPO)) for e, _ in pairs()}
+        found = {e.relative_to(REPO).as_posix() for e, _ in pairs()}
         for expected in ("tabs/locales/en-US/tabs.ftl", "l10n/en-US/browser/browser/tabbrowser.ftl",
                          "international/browser/locales/en-US/browser/sadim/international.ftl"):
             self.assertIn(expected, found)

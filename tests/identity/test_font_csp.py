@@ -50,6 +50,26 @@ class FontPolicy(unittest.TestCase):
         })
         self.assertEqual(check.problems(root), ["browser/a/blocked.html", "toolkit/b/font-none.xhtml"])
 
+    def test_meta_attributes_in_any_order(self):
+        root = self.tree({
+            "browser/a/reversed.html": f"""<meta content="default-src 'none'" http-equiv="Content-Security-Policy">{SKIN}""",
+            "browser/a/single.html": f"""<meta http-equiv='content-security-policy' content="default-src 'none'">{SKIN}""",
+            "browser/a/allowed.html": f"""<meta content="default-src 'none'; font-src chrome:" http-equiv=Content-Security-Policy>{SKIN}""",
+        })
+        self.assertEqual(check.problems(root), ["browser/a/reversed.html", "browser/a/single.html"])
+
+    def test_first_directive_wins(self):
+        self.assertTrue(check.blocks_chrome_fonts("font-src 'none'; font-src chrome:"))
+        self.assertFalse(check.blocks_chrome_fonts("font-src chrome:; font-src 'none'"))
+
+    def test_sources(self):
+        for source in ("chrome:", "CHROME:", "chrome://global", "chrome://global/", "chrome://GLOBAL/skin/",
+                       "chrome://global/skin/sadim/fonts/", "chrome://*", "*"):
+            self.assertFalse(check.blocks_chrome_fonts(f"font-src {source}"), source)
+        for source in ("chrome://browser/", "chrome://global/content/", "chrome://global/skin/sadim/fonts",
+                       "chrome://global/Skin/", "resource:", "'self'", "'none'"):
+            self.assertTrue(check.blocks_chrome_fonts(f"font-src {source}"), source)
+
     def test_patch_covers_every_page_it_names(self):
         patch = (REPO / "patches/0157-sadim-page-font-src.patch").read_text(encoding="utf-8")
         files = re.findall(r"^\+\+\+ b/(\S+)", patch, re.M)
