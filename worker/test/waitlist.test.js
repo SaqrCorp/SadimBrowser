@@ -370,6 +370,21 @@ test("a good signature reads the API; Wasl's key is fetched once and kept", asyn
   assert.equal(keyFetches, 1);
 });
 
+test("with the WASL service binding, Wasl's key is read through it, never by a public fetch", async () => {
+  const e = env();
+  let bound = 0;
+  e.WASL = {
+    fetch: async (url) => {
+      assert.equal(String(url), WASL_KEY_URL);
+      bound++;
+      return new Response(`${b64url(publicRaw)}\n`);
+    },
+  };
+  assert.equal((await call(e, "GET", "/waitlist/api/entries")).status, 200);
+  assert.equal(bound, 1);
+  assert.equal(keyFetches, 0);
+});
+
 test("an unsigned, badly signed, other-key, altered, stale or replayed request is a 404 and shows nothing", async () => {
   const e = env();
   await join(e, { email: "a@example.org", feature: "sync" });

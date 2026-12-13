@@ -33,5 +33,12 @@ database_id = "dccb63cf-26e4-424b-944a-5aef16b9b3cd"
 # Once a day: the waitlist deletes rows unconfirmed after 7 days and notified
 # rows 12 months after their email (src/waitlist.js prune). The free plan
 # allows five Cron Triggers per account.
+# Wasl, on the same account, which signs the waitlist's API requests. A
+# Worker cannot fetch another Worker's workers.dev address on its own account
+# (error 1042), so src/waitlist.js reads Wasl's public key through this.
+[[services]]
+binding = "WASL"
+service = "wasl"
+
 [triggers]
 crons = ["41 3 * * *"]
