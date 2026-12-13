@@ -156,8 +156,12 @@ where = "browser/aboutPrivateBrowsing.ftl:about-private-browsing-*"
 reason = "about:privatebrowsing's Firefox Focus and Mozilla VPN promos, off in settings/prefs.js."
 
 [[string]]
-where = "browser/appmenu.ftl:appmenu*"
-reason = "The main menu's Mozilla VPN and \"other protections\" rows, off with the VPN promo prefs."
+where = "browser/appmenu.ftl:appmenuitem-vpn-title"
+reason = "The main menu's Mozilla VPN row, off with the VPN promo prefs."
+
+[[string]]
+where = "browser/appmenu.ftl:appmenu-other-protection-header2"
+reason = "The main menu's \"other protection tools from Mozilla\" header, off with the VPN promo prefs."
 
 [[string]]
 where = "browser/firefoxRelay.ftl:*"

@@ -48,13 +48,14 @@ for f in "${files[@]}"; do
     l10n/*) case "$f" in */branding/*) ;; *) continue ;; esac ;;
   esac
   # Skip the MPL header and comment lines (#, //, /* */, <!-- -->), and the
-  # trademark statement. In Fluent and properties files match the value only:
+  # trademark statement. ALLOWED phrases are removed, so another name on the
+  # same line is still found. In Fluent and properties files match the value only:
   # ids such as -firefox-home-brand-name are Mozilla's and never shown.
   hits="$(grep -nEi "$names" "$f" \
     | grep -vE 'Mozilla Public|mozilla\.org/MPL' \
     | grep -vE '^[0-9]+:[[:space:]]*(#|//|/\*|\*|<!--)' \
     | grep -vE '^[0-9]+:trademarkInfo ?=' \
-    | grep -vE "$allowed" || true)"
+    | sed -E "s/$allowed//g" | grep -Ei "$names" || true)"
   case "$f" in
     *.ftl | *.properties)
       hits="$(sed -E 's/^([0-9]+:)[-A-Za-z0-9_.]+ ?= ?/\1/' <<<"$hits" | grep -Ei "$names" || true)" ;;

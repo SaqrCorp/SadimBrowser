@@ -297,7 +297,8 @@ def ftl_strings(files):
 
 
 def visible(value):
-    return NAMES.search(MARKUP.sub(" ", URL.sub(" ", value)))
+    # Markup first: a URL match would run on into a link's visible text.
+    return NAMES.search(URL.sub(" ", MARKUP.sub(" ", value)))
 
 
 def check(packages, allow, summary):
