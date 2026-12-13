@@ -79,6 +79,10 @@ export const TorProcess = {
   control: null,
   process: null,
   _starting: null,
+  // Raised by every stop(). A start that sees it change stops itself, and
+  // only the newest tor process may report its exit, so a restart's old tor
+  // can never clear the new one (docs/AUDIT-STABILITY-2026-12.md S-T1).
+  _generation: 0,
   _stallTimer: null,
   // The SOCKS password half of each site's isolation. A new nonce for a site
   // gives it a new circuit; a new default nonce gives every site one.
@@ -97,17 +101,30 @@ export const TorProcess = {
   /** Start tor once; later calls wait for the same start. */
   start() {
     if (!this._starting) {
-      this._starting = this._start().catch(e => {
+      let generation = this._generation;
+      let starting = this._start(generation).catch(e => {
+        if (generation != this._generation) {
+          // Stopped while starting: nothing failed.
+          return;
+        }
         console.error("Sadim Tor:", e);
         this._closePort();
         this._set({ state: "error", error: String(e.message ?? e) });
+        // stop() also clears _starting, so the next start() tries again.
         this.stop();
       });
+      this._starting = starting;
     }
     return this._starting;
   },
 
-  async _start() {
+  _checkGeneration(generation) {
+    if (generation != this._generation) {
+      throw new Error("tor stopped while starting");
+    }
+  },
+
+  async _start(generation) {
     this._closePort();
     this._registerIsolation();
     let paths = TorPaths.forTorInstance();
@@ -115,6 +132,7 @@ export const TorProcess = {
       TorPaths.readBridges(paths.bridges),
       TorPaths.readSettings(paths.settings),
     ]);
+    this._checkGeneration(generation);
     this.status = freshStatus();
     this._set({
       state: "starting",
@@ -127,6 +145,7 @@ export const TorProcess = {
     await IOUtils.remove(paths.portFile, { ignoreAbsent: true });
 
     let ptConfig = await IOUtils.readJSON(paths.ptConfig);
+    this._checkGeneration(generation);
     let bridges = bridgeLinesFor(choice, ptConfig);
     let args = torArguments({
       emptyFile: paths.empty,
@@ -138,7 +157,7 @@ export const TorProcess = {
       plugins: transportPluginsFor(bridges, ptConfig, paths.ptRelative),
     });
 
-    this.process = await lazy.Subprocess.call({
+    let proc = await lazy.Subprocess.call({
       command: paths.exe,
       arguments: args,
       workdir: paths.bin,
@@ -147,44 +166,63 @@ export const TorProcess = {
       environmentAppend: true,
       stderr: "stdout",
     });
-    this._readLog(this.process);
-    this.process.wait().then(({ exitCode }) => this._exited(exitCode));
+    if (generation != this._generation) {
+      proc.kill();
+      this._checkGeneration(generation);
+    }
+    this.process = proc;
+    this._readLog(proc);
+    proc.wait().then(({ exitCode }) => {
+      if (this.process == proc) {
+        this._exited(exitCode);
+      }
+    });
 
-    let port = await this._waitForPortFile(paths.portFile);
-    this.control = await TorControl.connect(port, paths.cookie, line =>
+    let port = await this._waitForPortFile(paths.portFile, generation);
+    let control = await TorControl.connect(port, paths.cookie, line =>
       this._event(line)
     );
-    this.control.onClose = () => {
-      this.control = null;
+    if (generation != this._generation) {
+      control.close();
+      this._checkGeneration(generation);
+    }
+    this.control = control;
+    control.onClose = () => {
+      if (this.control == control) {
+        this.control = null;
+      }
     };
     // Tor exits as soon as this connection closes, so it never outlives the
     // window, even if Sadim crashes.
-    await this.control.command("TAKEOWNERSHIP");
-    await this.control.command("RESETCONF __OwningControllerProcess");
-    await this.control.command("SETEVENTS STATUS_CLIENT STATUS_GENERAL");
+    await control.command("TAKEOWNERSHIP");
+    await control.command("RESETCONF __OwningControllerProcess");
+    await control.command("SETEVENTS STATUS_CLIENT STATUS_GENERAL");
 
     let socks = parseSocksListeners(
-      await this.control.getInfo("net/listeners/socks")
+      await control.getInfo("net/listeners/socks")
     );
     if (!socks) {
       throw new Error("tor has no SOCKS port");
     }
+    this._checkGeneration(generation);
     Services.prefs.setIntPref("network.proxy.socks_port", socks);
 
     let phase = parseBootstrap(
-      await this.control.getInfo("status/bootstrap-phase")
+      await control.getInfo("status/bootstrap-phase")
     );
+    this._checkGeneration(generation);
     if (phase) {
       this._bootstrap(phase);
     }
     this._watchStall();
   },
 
-  async _waitForPortFile(path) {
+  async _waitForPortFile(path, generation) {
     let deadline = Date.now() + PORT_FILE_WAIT_MS;
     while (Date.now() < deadline) {
+      this._checkGeneration(generation);
       if (!this.process) {
-        throw new Error("tor stopped while starting");
+        throw new Error("tor exited while starting");
       }
       if (await IOUtils.exists(path)) {
         let port = parsePortFile(await IOUtils.readUTF8(path));
@@ -395,11 +433,12 @@ export const TorProcess = {
   /** Retry after an error or a block, with the saved bridge choice. */
   async restart() {
     this.stop();
-    this._starting = null;
     return this.start();
   },
 
   stop() {
+    this._generation++;
+    this._starting = null;
     this._closePort();
     this._clearStall();
     this.status.state = "stopped";

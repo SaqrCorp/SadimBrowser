@@ -177,8 +177,9 @@ export class WireGuardBridge {
     if (AppConstants.platform != "win") {
       await IOUtils.setPermissions(confPath, 0o600);
     }
+    let proc;
     try {
-      this.#process = await lazy.Subprocess.call({
+      proc = await lazy.Subprocess.call({
         command: binary.path,
         arguments: ["--silent", "--config", confPath],
         stdout: "pipe",
@@ -189,8 +190,18 @@ export class WireGuardBridge {
       console.error("Sadim VPN: the WireGuard bridge did not start", e);
       throw new Error("start");
     }
+    if (this.#stopped) {
+      // stop() ran while the bridge was starting, before it had a process to
+      // kill (docs/AUDIT-STABILITY-2026-12.md S-V1).
+      try {
+        proc.kill();
+      } catch {}
+      await IOUtils.remove(confPath, { ignoreAbsent: true });
+      throw new Error("stopped");
+    }
+    this.#process = proc;
     let exited = false;
-    this.#process.wait().then(() => {
+    proc.wait().then(() => {
       exited = true;
       if (!this.#stopped) {
         this.#stopped = true;
@@ -202,7 +213,7 @@ export class WireGuardBridge {
     // address for ..."), so its output is never shown, kept or logged, not
     // even when it fails to start.
     let listening = false;
-    for (let pipe of [this.#process.stdout, this.#process.stderr]) {
+    for (let pipe of [proc.stdout, proc.stderr]) {
       (async () => {
         while (await pipe.readString()) {
           // discarded
@@ -210,7 +221,7 @@ export class WireGuardBridge {
       })().catch(() => {});
     }
     let deadline = Date.now() + START_TIMEOUT_MS;
-    while (!exited && Date.now() < deadline) {
+    while (!exited && !this.#stopped && Date.now() < deadline) {
       if (await tcpReachable("127.0.0.1", this.port, 1000)) {
         listening = true;
         break;
@@ -218,6 +229,10 @@ export class WireGuardBridge {
       await new Promise(r => lazy.setTimeout(r, 150));
     }
     await IOUtils.remove(confPath, { ignoreAbsent: true });
+    if (this.#stopped && !exited) {
+      this.stop();
+      throw new Error("stopped");
+    }
     if (!listening) {
       this.stop();
       console.error(`Sadim VPN: the WireGuard bridge did not listen (${exited ? "it exited" : "timed out"}).`);

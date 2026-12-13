@@ -488,3 +488,26 @@ export async function removeEach(paths, remove) {
   }
   return failed;
 }
+
+// The watch (SadimVPN.sys.mjs, every 15 seconds) retries a failed connection
+// by itself after RETRY_FIRST_MS, then after twice as long each time it fails
+// again, up to RETRY_MAX_MS. A failure that trying again cannot fix waits for
+// the user: Reconnect, a reload or a change in Settings
+// (docs/AUDIT-STABILITY-2026-12.md S-V2).
+export const RETRY_FIRST_MS = 15000;
+export const RETRY_MAX_MS = 10 * 60 * 1000;
+export const NO_RETRY = new Set(["config", "missing"]);
+
+/**
+ * How long the watch waits after a failed attempt before trying again by
+ * itself, or Infinity when it does not.
+ *
+ * @param {string} error the failure's code
+ * @param {number} failures failed attempts in a row, at least 1
+ */
+export function retryGap(error, failures) {
+  if (NO_RETRY.has(error)) {
+    return Infinity;
+  }
+  return Math.min(RETRY_FIRST_MS * 2 ** Math.max(0, failures - 1), RETRY_MAX_MS);
+}

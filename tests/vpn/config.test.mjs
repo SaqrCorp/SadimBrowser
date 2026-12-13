@@ -10,6 +10,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   INHERIT,
+  NO_RETRY,
+  RETRY_FIRST_MS,
+  RETRY_MAX_MS,
+  retryGap,
   isBridgeFile,
   removeEach,
   OFF,
@@ -186,4 +190,20 @@ test("removeEach goes on past a file it cannot delete and never rejects", async 
   assert.deepEqual(removed, ["a", "c"]);
   assert.deepEqual(failed, ["b"]);
   assert.deepEqual(await removeEach([], async () => {}), []);
+});
+
+test("a failed connection is retried less and less often", () => {
+  assert.equal(retryGap("unreachable", 0), RETRY_FIRST_MS);
+  assert.equal(retryGap("unreachable", 1), RETRY_FIRST_MS);
+  assert.equal(retryGap("unreachable", 2), 2 * RETRY_FIRST_MS);
+  assert.equal(retryGap("bridge-exit", 4), 8 * RETRY_FIRST_MS);
+  assert.equal(retryGap("no-internet", 50), RETRY_MAX_MS);
+});
+
+test("a failure that retrying cannot fix waits for the user", () => {
+  for (const code of ["config", "missing"]) {
+    assert.ok(NO_RETRY.has(code));
+    assert.equal(retryGap(code, 1), Infinity);
+  }
+  assert.ok(Number.isFinite(retryGap("unknown", 3)));
 });
