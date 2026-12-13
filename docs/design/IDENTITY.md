@@ -185,7 +185,7 @@ actions in the icon colour (`context-fill`) (owner, 2026-12-13; row I17). Sadim'
 | Token | Light | Dark | Contrast (WCAG 2.2) |
 | --- | --- | --- | --- |
 | Accent `--sadim-accent` (selected Settings section, tab loading, links on Sadim's pages) | `#6c4f98` violet | `#a795c1` | 6.54:1 on white; 5.32:1 on the light frame; 6.46:1 on the dark page `#18191c`; 5.76:1 on raised `#222328`; 6.89:1 on the dark frame |
-| Primary button `--sadim-primary` (every primary button Sadim styles, owner 2026-12-13; the Wasl panel keeps Wasl's, the deceptive-site page keeps white on red) | `#3a5a7a` steel, words `#ffffff` (7.18:1); hover `#2f4a65`, pressed `#253b51` | `#899caf`, words `#14151b` (6.45:1); hover `#9eaebe`, pressed `#b2c0cd` | `tests/identity` `SteelPrimary` |
+| Primary button `--sadim-primary` (every primary button Sadim styles, owner 2026-12-13; the Wasl panel keeps Wasl's, the deceptive-site page keeps white on red) | `#3a5a7a` steel, words `#ffffff` (7.18:1); hover `#324d69`, pressed `#2b435a` | `#899caf`, words `#14151b` (6.45:1); hover `#9aaaba`, pressed `#a8b6c4` | `tests/identity` `SteelPrimary` |
 | Text on the accent | white | `#14151b` | 6.54:1 and 6.69:1 |
 | Focus `--sadim-focus` | `#3a5a7a` steel | `#899caf` | light: 5.84:1 on the frame `#e7e7ee`, 7.18:1 on a white field, 6.38:1 on `#f1f1f5`; dark: 6.64:1 on the frame `#11111b`, 5.55:1 on raised, 6.23:1 on the page; against the box's resting line (row I26) 1.90:1 (`#7d848e`) and 1.54:1 (`#747986`): the focused line differs from the resting one by hue and lightness, under WCAG 2.4.13's 3:1 (AAA, not required), with the owner's 1 px rule kept `[CONFIRM]` |
 | Strong line `--sadim-line-strong` | `#6f7682` | `#7d8390` | 3.72:1 on the light frame |

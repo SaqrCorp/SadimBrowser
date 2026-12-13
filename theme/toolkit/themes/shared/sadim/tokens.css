@@ -163,11 +163,11 @@
     --sadim-accent-active: light-dark(#4b356d, #c4b9d6);
     --sadim-on-accent: light-dark(#ffffff, #14151b);
     /* The primary button: steel, the mark's other colour (owner, 2026-12-13: primary buttons are steel everywhere).
-       White on #3a5a7a is 7.18:1; on dark, #14151b on #899caf is 6.45:1. Hover and press go one step further from
-       the page. */
+       White on #3a5a7a is 7.18:1; on dark, #14151b on #899caf is 6.45:1. Hover and press step 14% and 26% away
+       from the page, the values PR #45's surfaces.css uses. */
     --sadim-primary: light-dark(#3a5a7a, #899caf);
-    --sadim-primary-hover: light-dark(#2f4a65, #9eaebe);
-    --sadim-primary-active: light-dark(#253b51, #b2c0cd);
+    --sadim-primary-hover: light-dark(#324d69, #9aaaba);
+    --sadim-primary-active: light-dark(#2b435a, #a8b6c4);
     --sadim-on-primary: light-dark(#ffffff, #14151b);
     /* The focus line: steel blue, quieter than the accent (6.07:1 on the light frame, 6.64:1 on the dark one) */
     --sadim-focus: light-dark(#3a5a7a, #899caf);
