@@ -164,3 +164,34 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 10. Round 4: the Private window with Tor (2026-12-13)
+
+The Tor window had a page of status text and a badge. Round 4 makes it one button to connect, with the rest of
+Tor in a toolbar button and panel that read like Sadim's own. The research, every preference and the leak test
+are in `docs/research/tor-window.md`; this section covers what the user sees. Section 9 is PR #41's round 3.
+
+| Change | Where |
+| --- | --- |
+| `about:sadim-tor` is one card: Connect, a progress bar, then the state in plain words. When tor stalls for 30 seconds the card says Tor seems to be blocked and offers "Try a bridge" (obfs4, then Snowflake, then meek); with the Settings box ticked it tries them itself | `components/tor/content/aboutSadimTor.*`, `TorProcess.sys.mjs` |
+| A toolbar button before the address field: Tor, Connecting, Not connected or Onion site, in the toolbar's own colours. Its panel shows the site's circuit (this device, entry or bridge, middle, exit, the site), New circuit for this site and New identity with a confirm in place | `TorIndicator.sys.mjs`, `tor-window.css` |
+| Security level (Standard, Safer, Safest) and automatic bridges in Settings, beside the bridge choice | `TorPreferences.sys.mjs` |
+| Not connected and blocked are notices, never in the danger colour (Wasl rule 11) | `aboutSadimTor.css`, `tor-window.css` |
+| An onion address in a normal window opens a page with one button that opens it in a Tor window; ".onion available" opens a site's onion address only when pressed | `TorStartup.sys.mjs` |
+| English and Arabic carry the same 131 messages; Arabic is written for Arabic readers and lays out right to left | `components/tor/locales/` |
+
+Contrast, checked in `tests/identity` (`TorWindowPage`), light / dark:
+
+| Pair | Light | Dark | Needs |
+| --- | --- | --- | --- |
+| Text on the canvas | `#14151b` on `#f4f3f8`, 16.5:1 | `#ececee` on `#131319`, 15.7:1 | 4.5:1 |
+| Text on a card | `#14151b` on `#ffffff`, 18.2:1 | `#ececee` on `#1e1e2a`, 14.0:1 | 4.5:1 |
+| Muted text on a card | `#535b68` on `#ffffff`, 6.9:1 | `#a8adb6` on `#1e1e2a`, 7.3:1 | 4.5:1 |
+| Muted text on a row | `#535b68` on `#f6f5fa`, 6.3:1 | `#a8adb6` on `#262634`, 6.6:1 | 4.5:1 |
+| Steel state mark on a row | `#3a5a7a` on `#f6f5fa`, 6.6:1 | `#899caf` on `#262634`, 5.3:1 | 3:1 |
+| Connected mark on a row | `#0f7b47` on `#f6f5fa`, 4.9:1 | `#32d583` on `#262634`, 7.8:1 | 3:1 |
+| Violet progress on its track | `#6c4f98` on `#d9d7e3`, 4.6:1 | `#a795c1` on `#3a3a4a`, 4.1:1 | 3:1 |
+
+The panel sits on Sadim's raised tone (`#ffffff` / `#222328`) with rows in the page's row tone; its muted text
+reads 6.9:1 and 7.0:1 on the raised tone, and the row numbers above hold. The icons are Saqr Icons already in the bundle;
+no Tor or Firefox artwork is used.

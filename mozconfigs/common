@@ -29,6 +29,15 @@ ac_add_options --disable-debug
 ac_add_options --disable-tests
 ac_add_options --disable-geckodriver
 
+# No DNS lookup before the profile's proxy settings load. Without this
+# option, Firefox's profile lock resolves the computer's name through the
+# system resolver at every start (toolkit/profile/nsProfileLock.cpp), which
+# a Private window with Tor would send outside Tor; the leak test found two
+# such queries (docs/research/tor-window.md section 8). Tor Browser builds
+# with the same option. It also hides "Share" on macOS and Windows and keeps
+# the Linux file picker to local files.
+ac_add_options --enable-proxy-bypass-protection
+
 # Sadim's version: sadim/config/version.txt and version_display.txt, which
 # scripts/apply.sh writes from version.txt (scripts/sadim-version.py). The
 # Gecko milestone, the user agent's Firefox/153.0 and add-on compatibility

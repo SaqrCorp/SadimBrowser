@@ -3,8 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Preferences for the Tor window's own profile. TorWindow.sys.mjs writes this
-// file to <profile>/user.js before every launch, then appends the main
-// window's interface language. user.js wins over every default and over
+// file to <profile>/user.js before every launch, then appends the security
+// level and page language the user chose (TorConfig.settingsUserJS) and the
+// main window's interface language. user.js wins over every default and over
 // anything the user changed in the Tor window, so each launch starts from
 // this list. docs/research/tor-window.md section 4 gives the reason for each
 // group. Every name exists in Firefox ESR 153.9.0
@@ -74,6 +75,10 @@ user_pref("webgl.disabled", true);
 user_pref("dom.securecontext.allowlist_onions", true);
 user_pref("network.http.referer.hideOnionSource", true);
 user_pref("dom.security.https_only_mode", true);
+// HTTPS-Only leaves onion addresses alone (Firefox's default, set here so it
+// stays): the onion service already encrypts the whole way, and most onion
+// sites have no certificate.
+user_pref("dom.security.https_only_mode.upgrade_onion", false);
 
 // No assistant, no first-run pages, no default-browser prompt.
 user_pref("browser.ml.chat.enabled", false);

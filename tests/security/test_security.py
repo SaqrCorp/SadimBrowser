@@ -258,6 +258,11 @@ class BuildInputs(unittest.TestCase):
         self.assertRegex(rustup, r'sha256="[0-9a-f]{64}"')
         self.assertIn("sha256sum --check", rustup)
 
+    def test_no_dns_lookup_before_the_proxy_loads(self):
+        # The profile lock resolves the computer's name unless this option is set (docs/research/tor-window.md 8).
+        common = (REPO / "mozconfigs/common").read_text(encoding="utf-8")
+        self.assertRegex(common, r"(?m)^ac_add_options --enable-proxy-bypass-protection$")
+
 
 class Workflows(unittest.TestCase):
     """R6: least privilege, pinned actions, no untrusted input in scripts."""

@@ -284,5 +284,49 @@ class NebulaHeader(unittest.TestCase):
         self.assertRegex(css, r"#PanelUI-menu-button \.toolbarbutton-icon \{\s*list-style-image: url\(\"chrome://global/skin/sadim/sadim-mark-auto\.svg\"\)")
 
 
+class TorWindowPage(unittest.TestCase):
+    """Round 4 (2026-12-13): about:sadim-tor and the Tor window's panel, docs/design/REDESIGN.md section 10."""
+
+    CSS = REPO / "components/tor/content/aboutSadimTor.css"
+    PANEL = REPO / "components/tor/content/tor-window.css"
+
+    def tor(self, name, path=CSS):
+        css = path.read_text(encoding="utf-8")
+        found = re.search(rf"--tor-{name}: light-dark\((#[0-9a-f]{{6}}), (#[0-9a-f]{{6}})\);", css)
+        self.assertIsNotNone(found, name)
+        return tuple(tuple(int(c[i : i + 2], 16) for i in (1, 3, 5)) for c in found.groups())
+
+    def test_text_reads_at_4_5_to_1(self):
+        for text in ("text", "muted"):
+            for surface in ("canvas", "card", "row"):
+                for scheme, (fg, bg) in enumerate(zip(self.tor(text), self.tor(surface))):
+                    self.assertGreaterEqual(contrast(fg, bg), 4.5, (text, surface, scheme))
+
+    def test_marks_and_progress_at_3_to_1(self):
+        for mark in ("steel", "success"):
+            for scheme, (fg, bg) in enumerate(zip(self.tor(mark), self.tor("row"))):
+                self.assertGreaterEqual(contrast(fg, bg), 3, (mark, scheme))
+        for scheme, (fill, track) in enumerate(zip(self.tor("violet"), self.tor("track"))):
+            self.assertGreaterEqual(contrast(fill, track), 3, scheme)
+
+    def test_panel_shares_the_page_tones(self):
+        for name in ("hairline", "muted"):
+            self.tor(name, self.PANEL)
+        self.assertEqual(self.tor("hairline", self.PANEL), self.tor("hairline"))
+        self.assertEqual(self.tor("mark", self.PANEL), self.tor("steel"))
+        self.assertEqual(self.tor("onion", self.PANEL), self.tor("violet"))
+        # The panel is Firefox's arrow panel, on Sadim's raised tone; its rows use the page's row tone.
+        for surface in (token("--sadim-raised"), self.tor("row")):
+            for scheme, (fg, bg) in enumerate(zip(self.tor("muted", self.PANEL), surface)):
+                self.assertGreaterEqual(contrast(fg, bg), 4.5, scheme)
+        self.assertIn("background-color: light-dark(#f6f5fa, #262634);", self.PANEL.read_text(encoding="utf-8"))
+
+    def test_no_state_in_a_danger_colour(self):
+        # Wasl rule 11: blocked, not connected and errors are notices.
+        for path in (self.CSS, self.PANEL):
+            css = path.read_text(encoding="utf-8")
+            self.assertNotRegex(css, r"danger|error-color|#b3261e|#d32f2f", path.name)
+
+
 if __name__ == "__main__":
     unittest.main()

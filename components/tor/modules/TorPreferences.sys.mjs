@@ -9,7 +9,10 @@
 
 import { TorWindow } from "resource:///modules/sadimtor/TorWindow.sys.mjs";
 import { TorPaths } from "resource:///modules/sadimtor/TorPaths.sys.mjs";
-import { BRIDGE_TYPES } from "resource:///modules/sadimtor/TorConfig.sys.mjs";
+import {
+  BRIDGE_TYPES,
+  SECURITY_LEVELS,
+} from "resource:///modules/sadimtor/TorConfig.sys.mjs";
 
 const ICON = "chrome://browser/content/sadimtor/icons/tor-window.svg";
 const ONION_PREF = "sadim.tor.onionLocation.enabled";
@@ -32,14 +35,16 @@ export const TorPreferences = {
     let bundled = false;
     let status = { running: false, progress: 0 };
     let bridges = { type: "none", custom: "" };
+    let settings = { securityLevel: "standard", autoBridges: false };
     let draft = "";
     let emitters = new Set();
     let emitAll = () => emitters.forEach(emit => emit());
     let load = async () => {
-      [bundled, status, bridges] = await Promise.all([
+      [bundled, status, bridges, settings] = await Promise.all([
         TorPaths.bundled(),
         TorWindow.status(),
         TorWindow.readBridges(),
+        TorWindow.readSettings(),
       ]);
       draft = bridges.custom;
       emitAll();
@@ -147,6 +152,34 @@ export const TorPreferences = {
       onUserClick: () => save().catch(e => console.error(e)),
     });
 
+    // Settings is in the main instance: a Tor window that is open keeps
+    // its level, and the next one starts with the new one.
+    Preferences.addSetting({
+      id: "sadimTorSecurity",
+      setup: watch,
+      visible: () => bundled,
+      get: () => settings.securityLevel,
+      set: value => {
+        if (SECURITY_LEVELS.includes(value)) {
+          settings.securityLevel = value;
+          TorWindow.saveSettings({ securityLevel: value }).catch(e => console.error(e));
+        }
+        return value;
+      },
+    });
+
+    Preferences.addSetting({
+      id: "sadimTorAutoBridges",
+      setup: watch,
+      visible: () => bundled,
+      get: () => settings.autoBridges,
+      set: value => {
+        settings.autoBridges = !!value;
+        TorWindow.saveSettings({ autoBridges: !!value }).catch(e => console.error(e));
+        return !!value;
+      },
+    });
+
     Preferences.addSetting({
       id: "sadimTorOnionLocation",
       pref: ONION_PREF,
@@ -179,11 +212,30 @@ const GROUP = {
       iconSrc: ICON,
     },
     {
+      id: "sadimTorSecurity",
+      control: "moz-radio-group",
+      l10nId: "sadim-tor-settings-security",
+      options: [
+        { value: "standard", l10nId: "sadim-tor-settings-security-standard" },
+        { value: "safer", l10nId: "sadim-tor-settings-security-safer" },
+        { value: "safest", l10nId: "sadim-tor-settings-security-safest" },
+      ],
+    },
+    {
       id: "sadimTorBridges",
       control: "moz-radio-group",
       l10nId: "sadim-tor-settings-bridges",
       options: [
-        { value: "none", l10nId: "sadim-tor-settings-bridges-none" },
+        {
+          value: "none",
+          l10nId: "sadim-tor-settings-bridges-none",
+          items: [
+            {
+              id: "sadimTorAutoBridges",
+              l10nId: "sadim-tor-settings-auto-bridges",
+            },
+          ],
+        },
         { value: "obfs4", l10nId: "sadim-tor-settings-bridges-obfs4" },
         { value: "snowflake", l10nId: "sadim-tor-settings-bridges-snowflake" },
         { value: "meek", l10nId: "sadim-tor-settings-bridges-meek" },
