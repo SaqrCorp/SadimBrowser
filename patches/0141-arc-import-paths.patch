@@ -5,7 +5,7 @@
      const SUB_DIRECTORIES = {
        win: {
 +        // Sadim: Arc's MSIX package folder. The family name is the one in
-+        // Arc's group policy article (SadimBrowser-internal/docs/research/arc-import.md).
++        // Arc's group policy article (the private Saqr Tech notes archive).
 +        Arc: [
 +          [
 +            "LocalAppData",

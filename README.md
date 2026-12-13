@@ -56,7 +56,8 @@ cd engine && ./mach configure && ./mach build && ./mach package-multi-locale --l
 What each step does, and how to add a preference, a patch, a string or an icon:
 [docs/ENGINEERING.md](docs/ENGINEERING.md). How a release ships: [docs/RELEASING.md](docs/RELEASING.md) and
 [docs/RELEASING-UPDATES.md](docs/RELEASING-UPDATES.md). The website and its Worker:
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Moving the hosts to Saqr Tech's own domain:
+[docs/LAUNCH-RUNBOOK.md](docs/LAUNCH-RUNBOOK.md).
 
 ## Test
 
@@ -87,6 +88,7 @@ browser (`tests/shield/smoke.py`, `tests/performance/`, `tests/bench/`) run by h
 | `updates/` | The update channels and certificates |
 | `site/`, `worker/` | The website and the Cloudflare Worker that serves it and receives opt-in crash summaries |
 | `scripts/`, `mozconfigs/`, `packaging/` | Build scripts and settings |
+| `launch/` | `hosts.json`: every public host, the contact address and the operator's name, in one place |
 | `tests/`, `docs/` | Tests and documentation |
 
 ## Code signing policy

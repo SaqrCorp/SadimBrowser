@@ -1,14 +1,14 @@
 Sadim's Wasl panel
-Copyright 2026 Saqr Tech for Software and Technology Development
+Copyright 2026 Saqr Tech
 
 This folder is licensed under the Apache License, Version 2.0 (see LICENSE).
 The rest of SaqrCorp/SadimBrowser is under the Mozilla Public License 2.0.
 
 It ports parts of TWLM Playground (SaqrCorp/twlm-playground), whose NOTICE
-reads in part:
+reads in part (the holder named by its trade name):
 
   TWLM Playground
-  Copyright 2026 Saqr Tech for Software and Technology Development
+  Copyright 2026 Saqr Tech
 
   This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
@@ -35,7 +35,7 @@ Trademarks
 ----------
 
 "Saqr", "Saqr Tech", "Wasl", "Sadim" and the Wasl mark
-(extension/icons/wasl.svg) are brand marks of Saqr Corp. As stated in
+(extension/icons/wasl.svg) are brand marks of Saqr Tech. As stated in
 Section 6 of the Apache License, the license does not grant permission to
 use them, except as required for reasonable and customary use in describing
 the origin of the work and reproducing the content of this NOTICE file.
