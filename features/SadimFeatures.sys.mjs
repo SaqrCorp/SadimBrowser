@@ -30,6 +30,8 @@ import { FEATURES_FTL } from "./SadimDates.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  SadimActionsList:
+    "moz-src:///browser/components/sadimfeatures/SadimActionsList.sys.mjs",
   SadimLayout: "moz-src:///browser/components/sadimfeatures/SadimLayout.sys.mjs",
   SadimQuickActions:
     "moz-src:///browser/components/sadimfeatures/SadimQuickActions.sys.mjs",
@@ -51,6 +53,8 @@ export const SadimFeatures = {
       lazy.SadimQuickActions.checkSelection(win)
     );
     lazy.SadimLayout.init(win);
+    // The list of actions shows whole rows only, in either language.
+    lazy.SadimActionsList.watchListHeight(win);
     // Actions offered by other features appear once their window hook exists.
     lazy.SadimQuickActions.refresh();
   },
