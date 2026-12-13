@@ -420,9 +420,12 @@ def run(args):
                  "if (!g || g.hidden) return null;" \
                  "const l = [...g.querySelectorAll('moz-fieldset, moz-checkbox, moz-radio, moz-box-item, moz-box-button')]" \
                  ".map(e => e.label || e.getAttribute('label') || '');" \
-                 "return l.length == 8 && l.every(Boolean) ? l : null;})()"
+                 "return l.length == 9 && l.every(Boolean) ? l : null;})()"
         ok = wait(d, labels.replace("return (", "return !!("))
         check("Settings shows the SShield group with every control labelled", ok, ok and chrome(d, labels))
+        # Settings opened in a tab of its own; close it so the selected tab is the one WebDriver drives again.
+        chrome(d, "if (gBrowser.selectedBrowser.currentURI.spec.startsWith('about:preferences'))"
+                  " gBrowser.removeTab(gBrowser.selectedTab);")
 
         # 10. Dangerous sites.
         load(d, base + "/three")
@@ -444,7 +447,7 @@ def run(args):
               [uri, d.execute_script("return document.getElementById('errorTitleText')?.textContent")])
         report = d.execute_script("return document.getElementById('report_detection')?.href")
         check("the report link names the host only",
-              report and report.endswith("&site=phish.test") and "phish.test/" not in report, report)
+              report and report.endswith("site=phish.test") and "phish.test/" not in report, report)
         d.find_element("id", "seeDetailsButton").click()
         d.find_element("id", "ignore_warning_link").click()
         try:

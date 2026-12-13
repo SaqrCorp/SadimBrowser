@@ -112,7 +112,8 @@ def main():
         o = Options()
         o.binary_location = args.binary
         o.add_argument("-headless")
-        o.add_argument("-remote-allow-system-access")
+        # System access comes from geckodriver's --allow-system-access below; geckodriver 0.37 refuses the browser
+        # argument in capabilities.
         # WebDriver's recommended preferences turn update checks, the popup blocker and password saving off; a real
         # profile has them on.
         o.set_preference("app.update.disabledForTesting", False)
