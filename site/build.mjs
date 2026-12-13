@@ -16,6 +16,9 @@
 // stops the build; SShield's figures are left out instead. With the releases
 // read, a channels.json build is offered only once its release is published.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
+// Also sitemap.xml (from the pages as built), robots.txt, /favicon.ico and
+// a web manifest per language; the link preview cards and icons are drawn by
+// site/scripts/social.mjs into site/assets/social/.
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -23,7 +26,7 @@ import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
-import { downloadPage, homePage, logPage, notFoundPage, releasePage, routePage, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, homePage, logPage, manifest, notFoundPage, releasePage, routePage, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 import { fetchShieldStats } from "./lib/shield.mjs";
 
@@ -48,11 +51,12 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt"];
 
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
+// manifest-src 'self': each page's /<lang>/manifest.webmanifest.
 const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
@@ -86,6 +90,9 @@ const CSS_IMAGES = {
 
 // Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.
 const SHOTS_DIR = join(SITE_DIR, "assets/shots");
+// Link preview cards and icons (site/scripts/social.mjs).
+const SOCIAL_DIR = join(SITE_DIR, "assets/social");
+const social = (out, name) => asset(out, `social/${name}`, readFileSync(join(SOCIAL_DIR, name)));
 
 function buildAssets(out) {
   const icon = asset(out, "sadim-mark-auto.svg", readFileSync(join(REPO, "brand/sadim/sadim-mark-auto.svg")));
@@ -111,6 +118,15 @@ function buildAssets(out) {
     download: asset(out, "download.js", readFileSync(join(SITE_DIR, "assets/download.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
+    social: {
+      card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png"), both: social(out, "card-both.png") },
+      icon32: social(out, "icon-32.png"),
+      icon48: social(out, "icon-48.png"),
+      icon192: social(out, "icon-192.png"),
+      icon512: social(out, "icon-512.png"),
+      maskable: social(out, "icon-maskable-512.png"),
+      apple: social(out, "apple-touch-icon.png"),
+    },
     shots: Object.fromEntries(
       readdirSync(SHOTS_DIR)
         .filter((name) => name.endsWith(".webp"))
@@ -135,21 +151,28 @@ export function buildSite({
 } = {}) {
   rmSync(out, { recursive: true, force: true });
   const assets = buildAssets(out);
+  // Every page under /ar/ and /en/, by address, for sitemap.xml.
+  const pages = [];
+  const page = (path, html) => {
+    write(out, path, html);
+    if (path.endsWith("/index.html")) pages.push([path.slice(0, -"index.html".length), html]);
+  };
   const platforms = releaseDownloads(channels, published, { checked });
   const log = updateLog(releases, published);
   for (const lang of LANGS) {
-    write(out, `${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
-    write(out, `${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }));
-    write(out, `${lang}/update-log/index.html`, logPage(lang, { log, assets }));
+    page(`${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
+    page(`${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }));
+    page(`${lang}/update-log/index.html`, logPage(lang, { log, assets }));
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
-    write(out, `${lang}/waitlist/index.html`, waitlistPage(lang, { assets }));
-    for (const page of WAITLIST_DONE) write(out, `${lang}/waitlist/${page}/index.html`, waitlistDonePage(lang, { page, assets }));
-    write(out, `${lang}/waitlist/leave/index.html`, waitlistLeavePage(lang, { assets }));
+    page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }));
+    for (const done of WAITLIST_DONE) page(`${lang}/waitlist/${done}/index.html`, waitlistDonePage(lang, { page: done, assets }));
+    page(`${lang}/waitlist/leave/index.html`, waitlistLeavePage(lang, { assets }));
     for (const entry of log) {
       for (const version of [entry.version, ...entry.aliases]) {
-        write(out, `${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }));
+        page(`${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }));
       }
     }
+    write(out, `${lang}/manifest.webmanifest`, manifest(lang, { assets }));
   }
   const versions = log.flatMap((entry) => [entry.version, ...entry.aliases]);
   write(out, "index.html", routePage("home", { assets }));
@@ -157,7 +180,11 @@ export function buildSite({
   write(out, "update-log/index.html", routePage("update-log", { versions, assets }));
   for (const version of versions) write(out, `update-log/${version}/index.html`, routePage("release", { version, assets }));
   write(out, "_headers", HEADERS);
-  write(out, "robots.txt", "User-agent: *\nAllow: /\n");
+  write(out, "sitemap.xml", sitemap(pages));
+  write(out, "robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  // Asked for by name, so never hashed.
+  write(out, "favicon.ico", readFileSync(join(SOCIAL_DIR, "favicon.ico")));
+  write(out, "apple-touch-icon.png", readFileSync(join(SOCIAL_DIR, "apple-touch-icon.png")));
   return out;
 }
 

@@ -58,6 +58,119 @@ function shot(name, lang, alt, assets, { sizes, eager = false }) {
     .join("\n");
 }
 
+// Link previews and search results (site/scripts/social.mjs draws the cards
+// and icons; build.mjs copies them into assets.social). The theme colour is
+// Sadim's violet, which colours the browser's bar on phones and a shared
+// link's stripe in chat apps. og:locale follows the site's own locales
+// (html.mjs: en-GB for English).
+export const THEME = "#6c4f98";
+export const CARD = { width: 1200, height: 630 };
+const OG_LOCALE = { ar: "ar_AR", en: "en_GB" };
+// Saqr Tech, who publishes Sadim (the footer, README.md), and its GitHub
+// organisation, the owner of SOURCE.
+const PUBLISHER = { name: "Saqr Tech", alternateName: "صقر تك", sameAs: SOURCE.slice(0, SOURCE.lastIndexOf("/")) };
+
+// The icons every page names: the mark that follows the page's scheme, PNGs
+// for search results and systems that want a raster (48 is the smallest
+// Google shows), and the opaque one iOS puts on a home screen.
+function iconLinks(assets) {
+  const s = assets.social;
+  return `<link rel="icon" href="${assets.icon}" type="image/svg+xml">
+<link rel="icon" href="${s.icon32}" sizes="32x32" type="image/png">
+<link rel="icon" href="${s.icon48}" sizes="48x48" type="image/png">
+<link rel="icon" href="${s.icon192}" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="${s.apple}">
+`;
+}
+
+// Open Graph and X card tags: the same title, description and address as the
+// page, and the card in the page's language (`lang`), or the card with both
+// languages on a page that speaks both (`lang` null: bilingualPage).
+function shareTags(lang, { title, description, url, assets }) {
+  const [card, siteName, alt, locale, alternate] = lang
+    ? [assets.social.card[lang], COPY[lang].name, COPY[lang].shareAlt, OG_LOCALE[lang], OG_LOCALE[otherLang(lang)]]
+    : [assets.social.card.both, `${COPY.ar.name} | ${COPY.en.name}`, `${COPY.ar.shareAltBoth} ${COPY.en.shareAltBoth}`, OG_LOCALE.ar, OG_LOCALE.en];
+  const image = `${SITE}${card}`;
+  const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${esc(value)}">\n`;
+  return [
+    ["og:type", "website"],
+    ["og:site_name", siteName],
+    ["og:title", title],
+    ["og:description", description],
+    ["og:url", url],
+    ["og:locale", locale],
+    ["og:locale:alternate", alternate],
+    ["og:image", image],
+    ["og:image:type", "image/png"],
+    ["og:image:width", CARD.width],
+    ["og:image:height", CARD.height],
+    ["og:image:alt", alt],
+  ]
+    .map(([key, value]) => meta("property", key, value))
+    .concat(
+      [
+        ["twitter:card", "summary_large_image"],
+        ["twitter:title", title],
+        ["twitter:description", description],
+        ["twitter:image", image],
+        ["twitter:image:alt", alt],
+        ["theme-color", THEME],
+      ].map(([key, value]) => meta("name", key, value)),
+    )
+    .join("");
+}
+
+// The systems Sadim has files for, else the ones it builds for (PLATFORMS
+// with a target), by their English names.
+function systems(platforms) {
+  const keys = platforms.length ? platforms.map((p) => p.key) : PLATFORMS.filter((p) => p.target).map((p) => p.key);
+  return keys.map((key) => COPY.en[`${key}Name`]).join(", ");
+}
+
+// schema.org data for search engines: the site and its publisher on every
+// indexed page, the browser itself where it is offered (`software`: the
+// builds, from downloads.mjs), and the way back to the home page on every
+// other page. A download costs nothing, so the offer's price is 0, and only
+// once there is a file to download.
+function structuredData(lang, { crumbs, software, assets }) {
+  const t = COPY[lang];
+  const home = `${SITE}/${lang}/`;
+  const org = { "@type": "Organization", "@id": `${SITE}/#publisher`, name: PUBLISHER.name, alternateName: PUBLISHER.alternateName, sameAs: [PUBLISHER.sameAs] };
+  const graph = [
+    { "@type": "WebSite", "@id": `${home}#website`, url: home, name: COPY.en.name, alternateName: COPY.ar.name, inLanguage: lang, publisher: { "@id": org["@id"] } },
+    org,
+  ];
+  if (software) {
+    const versions = [...new Set(software.map((p) => showVersion(p.version)))];
+    graph.push({
+      "@type": "SoftwareApplication",
+      "@id": `${home}#browser`,
+      name: COPY.en.name,
+      alternateName: COPY.ar.name,
+      description: t.description,
+      url: home,
+      image: `${SITE}${assets.social.card[lang]}`,
+      applicationCategory: "BrowserApplication",
+      operatingSystem: systems(software),
+      inLanguage: ["ar", "en"],
+      license: `${SOURCE}/blob/main/LICENSE`,
+      publisher: { "@id": org["@id"] },
+      ...(versions.length === 1 ? { softwareVersion: versions[0] } : {}),
+      ...(software.length ? { downloadUrl: `${home}download/`, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } } : {}),
+    });
+  }
+  if (crumbs.length) {
+    graph.push({
+      "@type": "BreadcrumbList",
+      itemListElement: [[t.home, "/"], ...crumbs].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE}/${lang}${path}` })),
+    });
+  }
+  // A data block, never run (so the policy's script-src does not apply); "<"
+  // is escaped so no string can close the element.
+  const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json}</script>\n`;
+}
+
 const navLinks = (lang, t) => [
   [`/${lang}/#features`, t.navFeatures],
   [`/${lang}/#privacy`, t.navPrivacy],
@@ -69,10 +182,15 @@ const navLinks = (lang, t) => [
 // out its own sections; the others sit in one reading column. Everything follows the reader's light
 // or dark setting, or the header's theme button once they press it
 // (prefs.js); the button is hidden without script.
-function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false }) {
+// `crumbs` are the steps after the home page to this one, [name, path] each
+// (default: this page, named by its title before ": Sadim"); `software` is
+// the builds on a page that offers the browser (structuredData).
+function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null }) {
   const t = COPY[lang];
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
+  const url = `${SITE}${alt(lang, canonical)}`;
+  const steps = canonical === "/" ? [] : (crumbs ?? [[title.endsWith(`: ${t.name}`) ? title.slice(0, -`: ${t.name}`.length) : title, canonical]]);
   const switchLang = (cls) =>
     `<a class="${cls}" href="${alt(other)}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("languages")}<span class="lang-name">${esc(t.switchLang)}</span></a>`;
   const link = ([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`;
@@ -84,14 +202,14 @@ function layout(lang, { title, description, path, canonical = path, body, assets
 <meta name="color-scheme" content="dark light">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-${noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="canonical" href="${SITE}${alt(lang, canonical)}">
+${noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="canonical" href="${url}">
 <link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">
 <link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
 <link rel="alternate" hreflang="x-default" href="${SITE}${alt("en", canonical)}">
-<link rel="icon" href="${assets.icon}" type="image/svg+xml">
+${shareTags(lang, { title, description, url, assets })}${iconLinks(assets)}<link rel="manifest" href="/${lang}/manifest.webmanifest">
 ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`).join("") : ""}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
-${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}</head>
+${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets })}</head>
 <body>
 <a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="bar">
@@ -491,7 +609,7 @@ ${speedSection(lang)}
 ${newsSection(lang, log)}
 ${downloadBand(lang, platforms, log)}`;
   const title = release ? t.titleRelease : t.title;
-  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download], wide: true });
+  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download], wide: true, software: platforms });
 }
 
 // Linux has no installer: the package and four commands, with the real file
@@ -578,6 +696,7 @@ ${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
     assets,
     scripts: [assets.download],
     wide: true,
+    software: platforms,
   });
 }
 
@@ -659,6 +778,10 @@ ${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${ite
     description: entry.summary?.[lang] ?? entryItems(lang, entry).join(" "),
     path: `/update-log/${version}/`,
     canonical: `/update-log/${entry.version}/`,
+    crumbs: [
+      [t.logTitle, "/update-log/"],
+      [heading, `/update-log/${entry.version}/`],
+    ],
     body,
     assets,
     scripts: [assets.js],
@@ -747,8 +870,11 @@ export function waitlistLeavePage(lang, { assets }) {
 }
 
 // A page with one block per language, for the addresses that pick a language
-// in the browser (routePage).
-function bilingualPage({ title, block, assets, head = "", attrs = "" }) {
+// in the browser (routePage). Kept out of search results, but a shared link
+// to it still gets a preview in both languages: `description` names each
+// language's line and `path` is its address.
+function bilingualPage({ title, description, path, block, assets, head = "", attrs = "" }) {
+  const both = (pick) => `${pick("ar")} | ${pick("en")}`;
   return `<!doctype html>
 <html lang="ar" dir="rtl"${attrs}>
 <head>
@@ -756,9 +882,9 @@ function bilingualPage({ title, block, assets, head = "", attrs = "" }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
-<title>${esc(title("ar"))} | ${esc(title("en"))}</title>
-<link rel="icon" href="${assets.icon}" type="image/svg+xml">
-<script src="${assets.prefs}"></script>
+<title>${esc(both(title))}</title>
+<meta name="description" content="${esc(both(description))}">
+${shareTags(null, { title: both(title), description: both(description), url: `${SITE}${path}`, assets })}${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 ${head}</head>
 <body>
@@ -785,8 +911,7 @@ export function notFoundPage(lang, { assets }) {
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <title>${esc(t.notFoundTitle)} | ${esc(t.name)}</title>
-<link rel="icon" href="${assets.icon}" type="image/svg+xml">
-<script src="${assets.prefs}"></script>
+${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 </head>
 <body>
@@ -811,6 +936,8 @@ export function routePage(kind, { versions = [], version = null, assets }) {
       attrs: ' data-route="waitlist"',
       head: `<script type="module" src="${assets.route}"></script>\n`,
       title: (lang) => COPY[lang].waitlistTitle,
+      description: (lang) => COPY[lang].waitlistLead,
+      path: "/waitlist/",
       block: (lang, t) => `<h1>${esc(t.waitlistTitle)}</h1>
 <p><a href="/${lang}/waitlist/">${esc(t.waitlistFormTitle)}</a></p>`,
     });
@@ -823,7 +950,62 @@ export function routePage(kind, { versions = [], version = null, assets }) {
     attrs: ` data-route="${kind}"${data}`,
     head: `<script type="module" src="${assets.route}"></script>\n`,
     title: (lang) => (log ? COPY[lang].logTitle : COPY[lang].name),
+    description: (lang) => (log ? COPY[lang].logIntro : COPY[lang].description),
+    path: `/${target}`,
     block: (lang, t) => `<h1>${esc(log ? t.logTitle : t.name)}</h1>
 <p><a href="/${lang}/${target}">${esc(log ? t.logTitle : t.home)}</a></p>`,
   });
+}
+
+// /<lang>/manifest.webmanifest: the name and icons a system shows for the
+// site in that language (site/scripts/social.mjs draws the icons).
+export function manifest(lang, { assets }) {
+  const t = COPY[lang];
+  const s = assets.social;
+  const data = {
+    id: `/${lang}/`,
+    name: t.name,
+    short_name: t.name,
+    description: t.description,
+    lang,
+    dir: dirOf(lang),
+    start_url: `/${lang}/`,
+    scope: "/",
+    display: "browser",
+    theme_color: THEME,
+    background_color: "#ffffff",
+    icons: [
+      { src: s.icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: s.icon512, sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: s.maskable, sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  };
+  return `${JSON.stringify(data, null, 2)}\n`;
+}
+
+// sitemap.xml from the pages as built: every page under /ar/ and /en/ that
+// is indexed and is its own canonical address, each with its other language
+// (hreflang), as layout() links them. A page added to build.mjs joins it
+// with no edit here.
+export function sitemap(pages) {
+  const indexed = new Map();
+  for (const [path, html] of pages) {
+    const [, lang, rest] = path.match(/^(ar|en)(\/.*)$/) ?? [];
+    if (!lang || /<meta name="robots" content="noindex">/.test(html)) continue;
+    if (!html.includes(`<link rel="canonical" href="${SITE}/${lang}${rest}">`)) continue;
+    indexed.set(rest, [...(indexed.get(rest) ?? []), lang]);
+  }
+  const alternates = (rest) =>
+    [...["ar", "en"].map((l) => [l, l]), ["x-default", "en"]]
+      .map(([hreflang, l]) => `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${SITE}/${l}${esc(rest)}"/>`)
+      .join("\n");
+  const urls = [...indexed]
+    .filter(([, langs]) => langs.length === 2)
+    .sort(([a], [b]) => a.length - b.length || a.localeCompare(b))
+    .flatMap(([rest]) => ["ar", "en"].map((lang) => `  <url>\n    <loc>${SITE}/${lang}${esc(rest)}</loc>\n${alternates(rest)}\n  </url>`));
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.join("\n")}
+</urlset>
+`;
 }
