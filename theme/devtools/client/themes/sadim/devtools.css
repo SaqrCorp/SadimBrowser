@@ -8,14 +8,15 @@
  * the tooltips). Firefox's light and dark DevTools themes stay the two choices; this file gives both Sadim's
  * surfaces, violet for what is chosen, steel for focus, and a type size one step larger. DevTools' own forced
  * colours block (:root[forced-colors-active]) and the OS's high contrast keep Firefox's values: every rule here sits
- * under :root:not([forced-colors-active]) and outside prefers-contrast.
+ * under :root:not([forced-colors-active]) and outside forced-colors and prefers-contrast, where tokens.css defines
+ * no palette.
  *
  * Firefox's rules are on :root; these are on :root:not(...), one step more specific, so they win though this file
  * loads first. Only colours, the type size and two corner radii change: no panel's layout, feature or shortcut.
  */
 @import url("chrome://global/skin/sadim/tokens.css");
 
-@media not (prefers-contrast) {
+@media not ((forced-colors) or (prefers-contrast)) {
   :root:not([forced-colors-active]) {
     /* Type: 12 px for the interface and for code (Firefox: 11 px), the size Chrome's DevTools uses; lines grow with it */
     --theme-body-font-size: 12px;
