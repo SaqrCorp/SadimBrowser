@@ -105,13 +105,26 @@
         --page-nav-button-padding: 8px;
       }
     }
-    /* The list takes the width the window has: Firefox's grid column grew to its widest line (a long name, the
-       heading and the search side by side), so a window beside the sidebar scrolled sideways */
+    /* The list takes the width the window has, with a margin at its end: Firefox's grid column grew to its widest
+       line (a long name, the heading and the search side by side) and the page kept a 500 px minimum, so a window
+       beside the sidebar scrolled sideways */
     & #full {
       grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     }
+    & body {
+      min-width: 0;
+    }
     & :is(#main, .main-heading, .main-search, global-warnings) {
       min-width: 0;
+    }
+    & :is(#main, .main-heading, global-warnings) {
+      margin-inline-end: var(--main-margin-start);
+    }
+    /* Narrower still (vertical tabs and a sidebar open), the search keeps its box and drops its label */
+    @media (max-width: 700px) {
+      & .search-label {
+        display: none;
+      }
     }
     & .main-heading {
       flex-wrap: wrap;
