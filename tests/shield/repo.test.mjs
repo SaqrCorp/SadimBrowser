@@ -142,6 +142,33 @@ test("the look-alike warning is on, local, and registered apart from the lists",
   }
   // The child sends a bare message: the parent reads the address itself.
   assert.match(read("components/sadimshield/SadimShieldLoginChild.sys.mjs"), /sendAsyncMessage\("Lookalike"\)/);
+  // ESR 153 has no Element.ownerGlobal (it is documentGlobal): reading it gave
+  // undefined and the bar never showed (feature audit, 2026-12-12).
+  const parent = read("components/sadimshield/SadimShieldLoginParent.sys.mjs");
+  assert.doesNotMatch(parent, /\.ownerGlobal\b/);
+  assert.match(parent, /browser\?\.documentGlobal/);
+  // "is not a Absher address": no article before a brand name in English.
+  const en = read("components/sadimshield/locales/en-US/shield.ftl");
+  assert.doesNotMatch(en, /sadim-shield-lookalike-bar = [^\n]*\ban? \{ \$brand \}/);
+});
+
+test("no Sadim chrome module reads Element.ownerGlobal, which ESR 153 removed", () => {
+  const files = [];
+  const walk = dir => {
+    for (const entry of readdirSync(new URL(`../../${dir}`, import.meta.url), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory() && entry.name != "tests" && entry.name != "rust") {
+        walk(path);
+      } else if (/\.(sys\.)?mjs$|\.js$/.test(entry.name)) {
+        files.push(path);
+      }
+    }
+  };
+  for (const dir of ["components", "features", "tabs", "privacy", "vpn", "arcimport", "international"]) {
+    walk(dir);
+  }
+  const offenders = files.filter(path => /\.ownerGlobal\b/.test(read(path)));
+  assert.deepEqual(offenders, []);
 });
 
 test("a release build never accepts the TEST key", () => {
