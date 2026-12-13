@@ -13,7 +13,9 @@
 /*
  * The list of actions (">" or F2): one action per row, in groups under Firefox's own row headings
  * (features/SadimActionsList.sys.mjs, patches/0095-sadim-actions-list.patch), the name at the start and the
- * shortcut at the end. About eight rows show; the rest scroll. No icons: Firefox's other rows in this list have none.
+ * shortcut at the end. About eight rows show; the rest scroll. SadimActionsList.watchListHeight() trims the height to
+ * whole rows, so no row is cut at the bottom edge in either language. No icons: Firefox's other rows in this list have
+ * none.
  */
 .urlbarView-results[actionmode] {
   white-space: normal;
@@ -184,4 +186,11 @@
     padding: var(--panel-menuitem-padding);
     margin: var(--panel-menuitem-margin);
   }
+}
+
+/* Address bar rows: a middle dot between a result and its action ("face · Search with Nour") in place of Firefox's
+   em dash, which Sadim's text rules out. Only the character changes; Firefox's rule that makes it transparent on
+   switch-to-tab rows, so screen readers still pause there, stays. */
+.urlbarView-title-separator::before {
+  content: "\00B7";
 }

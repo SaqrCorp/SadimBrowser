@@ -259,9 +259,47 @@ class Critique(unittest.TestCase):
         self.assertIn('moz-button[view="wasl_sadim-sidebar-action"]', patch)
         self.assertIn("--icon-size: 20px;", patch)
 
+    def test_wasl_mark_in_sadims_colours(self):
+        # Owner, 2026-12-13: the Wasl mark follows Sadim's icon colours, never Wasl's gold. Recoloured, never redrawn:
+        # the bubble and eyes keep Wasl's geometry in every copy.
+        icons = REPO / "extensions/wasl/extension/icons"
+        full = (icons / "wasl.svg").read_text(encoding="utf-8")
+        small = (REPO / "theme/browser/themes/shared/sadim/wasl.svg").read_text(encoding="utf-8")
+        self.assertEqual((icons / "wasl-16.svg").read_text(encoding="utf-8"), small)
+        gold = re.compile(r"daa842|b38327|c99636|c0902f|8a6420", re.IGNORECASE)
+        for name, svg in (("wasl.svg", full), ("theme wasl.svg", small)):
+            self.assertIsNone(gold.search(svg), name)
+        self.assertIn('fill="context-fill"', small)
+        self.assertIn(".line { fill: none; stroke: #3a5a7a; stroke-width: 6.4; }", full)
+        self.assertIn(".eye { fill: #6c4f98; }", full)
+        self.assertIn(".line { stroke: #899caf; } .eye { fill: #a795c1; }", full)
+        shape = re.compile(r'(d="M13\.115 1A[^"]+"|<rect[^>]*x="(?:32\.1|67\.8)"[^>]*rx="2\.2")')
+        strip = lambda svg: [re.sub(r'\s(class|fill|stroke[-a-z]*)="[^"]*"', "", m) for m in shape.findall(svg)]
+        self.assertEqual(strip(full), strip(small))
+        self.assertEqual(len(strip(full)), 4)
+        # Steel and violet as graphics: 3:1 on the page in both schemes.
+        page = token("--sadim-page")
+        for scheme, (line, eye) in enumerate((("3a5a7a", "6c4f98"), ("899caf", "a795c1"))):
+            for colour in (line, eye):
+                rgb = tuple(int(colour[i : i + 2], 16) for i in (0, 2, 4))
+                self.assertGreaterEqual(contrast(rgb, page[scheme]), 3, (colour, scheme))
+
     def test_arabic_tab_hint(self):
         ftl = (REPO / "l10n/ar/browser/browser/browser.ftl").read_text(encoding="utf-8")
         self.assertIn("press-tab-label = اضغط على مفتاح Tab لتحديد:", ftl)
+
+    def test_arabic_line_height_fits_the_drawn_size(self):
+        # Plex Arabic is drawn at 130% (tokens.css); the line must be 1.6 to 1.8 of that size.
+        tokens = (REPO / "theme/toolkit/themes/shared/sadim/tokens.css").read_text(encoding="utf-8")
+        self.assertRegex(tokens, r"size-adjust:\s*130%")
+        css = (REPO / "theme/toolkit/themes/shared/sadim/content.css").read_text(encoding="utf-8")
+        m = re.search(r":root:dir\(rtl\) body \{\s*line-height: ([0-9.]+);", css)
+        self.assertIsNotNone(m, "content.css sets no right-to-left line height")
+        self.assertTrue(1.6 <= float(m.group(1)) / 1.3 <= 1.8, m.group(1))
+
+    def test_no_dash_between_a_result_and_its_action(self):
+        css = (REPO / "theme/browser/themes/shared/sadim/features.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r'\.urlbarView-title-separator::before \{\s*content: "\\00B7";')
 
 
 class NebulaHeader(unittest.TestCase):

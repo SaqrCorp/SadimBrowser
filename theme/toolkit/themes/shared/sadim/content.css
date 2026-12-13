@@ -16,8 +16,13 @@
 :root body {
   font-family: var(--sadim-font);
 }
+/*
+ * Arabic is drawn in IBM Plex Sans Arabic at size-adjust 130% (tokens.css), so 13 px text is set at about 17 px:
+ * 1.6 of 13 px left wrapped Settings descriptions touching (owner, 2026-12-13). Arabic needs a line of 1.6 to 1.8
+ * of the size it is drawn at; 2.2 of the font size is 1.7 of that.
+ */
 :root:dir(rtl) body {
-  line-height: 1.6;
+  line-height: 2.2;
 }
 
 /*
@@ -319,7 +324,7 @@
 
 /*
  * No customize button on the new tab: its choices (shortcuts, sections, wallpaper) are rows in Settings, Home and
- * startup, and Settings opens only from the main menu (docs/research/README.md, Settings) [CONFIRM].
+ * startup, and Settings opens only from the main menu (SadimBrowser-internal/docs/research/README.md, Settings) [CONFIRM].
  */
 :root body.activity-stream .personalizeButtonWrapper {
   display: none;
