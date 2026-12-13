@@ -20,7 +20,7 @@ re-check each source before relying on it.
 | `github.com/SaqrCorp/SadimBrowser/releases` | Installers, update files (`patches/0030`), MARs | GitHub | Yes, and it does not move |
 
 Updates come from GitHub Releases, so the domain changes nothing about how builds update. That matters: the updater
-is what moves every installed build onto the new hosts (section 7).
+is what moves every installed build onto the new hosts (section 7). Nour and SShield keep their hosts (section 3).
 
 ## 2. The one place
 
@@ -60,70 +60,93 @@ first one.
 
 ## 3. The host plan
 
-First level subdomains only, so Universal SSL covers them on the Free plan.
+First level subdomains only, so Universal SSL covers them on the Free plan. Sadim's own custom domains are
+`sadim.DOMAIN` (Worker `sadimbrowser`) and `icons.DOMAIN`; Wasl's follows Wasl's runbook.
 
 | Today | After | Kind | Old host after the switch |
 | --- | --- | --- | --- |
 | `sadimbrowser.sqr.workers.dev` | `sadim.DOMAIN` | Pages and endpoints on one Worker | Keeps serving everything; pages may redirect later (section 6) |
 | `sadimbrowser.sqr.workers.dev/crash` | `sadim.DOMAIN/crash` | Endpoint compiled into builds | Keeps answering, never redirects |
-| `search.nourengine.workers.dev` | `nour.DOMAIN` | Endpoints baked into builds | Keeps answering (Nour's runbook) |
+| `search.nourengine.workers.dev` | unchanged (`hosts.nour`) | Endpoints baked into builds | Stays the host builds call; `nour.DOMAIN` is only a redirect to it |
 | `wasl.sqr.workers.dev` | `wasl.DOMAIN` | API baked into the add-on | Keeps answering (Wasl's runbook) |
-| `sadim-shield.sqr.workers.dev` | `shield.DOMAIN` | Lists baked into builds | Keeps serving the same signed files |
-| `sadim-shield-crawler.sqr.workers.dev` | `shield-report.DOMAIN` | Page opened by builds | Keeps serving; Turnstile lists both hosts |
+| `sadim-shield.sqr.workers.dev` | unchanged (`hosts.shield`) | Lists baked into builds | Stays the host builds call |
+| `sadim-shield-crawler.sqr.workers.dev` | unchanged (`hosts.shieldReport`) | Page opened by builds | Stays the host builds call |
 | `icons.sqr.workers.dev` | `icons.DOMAIN` | Pages | Keeps serving (links in shipped about:license) |
 | `saqrcorp@gmail.com` | `security@DOMAIN` in `.github/SECURITY.md`, `hello@DOMAIN` elsewhere | Contact | Keep reading the old inbox |
 
+Owner's decision, 2026-12-13: Nour and SShield stay on their own Cloudflare accounts, behind free redirects. No
+`shield.DOMAIN` or `shield-report.DOMAIN` custom domain: `hosts.shield`, `hosts.shieldReport` and `hosts.nour` in
+`launch/hosts.json` stay on workers.dev, and so does every URL a build calls for them. On the `DOMAIN` zone, Single
+Redirects (free, 10 per zone on the Free plan, https://developers.cloudflare.com/rules/url-forwarding/) send
+`nour.DOMAIN` to `search.nourengine.workers.dev` and `sshield.DOMAIN` to SShield's page, each set in that product's
+runbook. A redirect host may appear in a link for people (the website), never in a pref, the search configuration or
+any other URL baked into Sadim.
+
 ## 4. Before domain day
 
-1. Decide the domain and buy it on Cloudflare Registrar in the `kimo` account, the account that runs `sadimbrowser`,
-   `sadim-shield`, `sadim-shield-crawler`, `icons` and `wasl`. A custom domain needs the zone in the Worker's own
-   account. Cost: at cost, about $11.17 a year for `.com`, the one unavoidable cost
-   (https://pricing.registrar.cloudflare.com/). The zone on the Free plan is $0.
-2. Nour runs on its own account, so `nour.DOMAIN` on a zone in `kimo` cannot point at it (a CNAME to another
-   account's workers.dev host is refused with error 1014; subdomain zones need Enterprise). Pick one, in
-   SaqrCorp/NourSearch's runbook:
-   - (a) Move the Nour Workers and their D1 data to `kimo`. Cleanest; `kimo`'s 100,000 requests a day are then
-     shared with Nour.
-   - (b) A small proxy Worker in `kimo` on `nour.DOMAIN` that forwards to Nour's workers.dev host. Each request then
-     counts on both accounts' 100,000 a day. Nour's `/api/v1/here` places the reader by the connection's address;
-     behind a proxy it would see the proxy's, so the proxy must pass the reader's place on (UNVERIFIED; test the
-     weather before shipping a build with this host).
-   - (c) A second domain registered on Nour's account (a second registration, about $11.17 a year).
+1. **Register the domain.** The zone goes in the `kimo` account, which runs `sadimbrowser`, `icons` and `wasl`: a
+   custom domain needs the zone in the Worker's own account. The likely path is the GitHub Student Developer Pack:
+   Name.com gives one free domain for one year, from 25 or more extensions including .dev and .app
+   (https://education.github.com/pack,
+   https://www.name.com/support/articles/360036364834-signing-up-for-github-student-developer-pack). Re-check both
+   pages before acting. .dev and .app are on the HSTS preload list, so HTTPS only, which Universal SSL covers.
+   1. Claim the free domain at Name.com through the Student Pack's link.
+   2. Turn off auto-renew at Name.com, so no card is charged at Name.com's renewal price after year one.
+   3. In Cloudflare `kimo`, Add a site, the domain, Free plan. Cloudflare shows two nameservers.
+   4. At Name.com, turn off DNSSEC if it is on, then replace Name.com's nameservers with Cloudflare's two. Wait for
+      the zone to show Active, then turn on DNSSEC in Cloudflare and add its DS record at Name.com.
+   5. Optional, after 60 days (no transfer within 60 days of registration,
+      https://developers.cloudflare.com/registrar/faq/): transfer to Cloudflare Registrar so renewals are at cost. The
+      transfer adds one paid year at Cloudflare's price (check https://pricing.registrar.cloudflare.com/). Unlock the
+      domain and take the auth code at Name.com.
+   6. Before the free year ends, transfer or renew; with auto-renew off the domain lapses otherwise. Set a calendar
+      reminder 60 days before expiry.
+
+   The registrant of a Student Pack domain is the owner as a person. Changing it to the company later is a Change of
+   Registrant, which starts a new 60-day transfer lock: transfer first, or accept the lock.
+
+   Alternative: buy the domain on Cloudflare Registrar in `kimo` (about $11.17 a year for `.com`, at cost,
+   https://pricing.registrar.cloudflare.com/). Cost either way: $0 the first year with the Student Pack, then the
+   renewal (at cost after a transfer to Cloudflare). The zone on the Free plan is $0.
+2. **Nour: a free redirect** (owner, 2026-12-13). Nour stays on its own account, so `nour.DOMAIN` is a Single
+   Redirect on `kimo`'s `DOMAIN` zone to `https://search.nourengine.workers.dev/`, path and query kept, set in
+   SaqrCorp/NourSearch's runbook. Builds keep the workers.dev search, suggestion, weather and news URLs, so the new
+   tab's weather still sees the reader's own connection. Considered and not taken now: moving Nour to `kimo`
+   (`kimo`'s 5 Cron Triggers and 100,000 requests a day are shared, and Nour alone would exceed the crons), a proxy
+   Worker (it breaks the client address, rate limits and Turnstile and `Origin` checks), a second domain (a second
+   registration). Later, the owner's choice: a custom domain needs the zone on Nour's account, so a move to `kimo` or
+   a second domain there.
 3. Agree the final hosts with the Wasl, Nour and SShield repositories' runbooks, then copy `launch/hosts.json` to a
-   file outside the repository (for example `/tmp/hosts-new.json`) and write the new values in it. Add `DOMAIN` to
-   its `watch` list.
+   file outside the repository (for example `/tmp/hosts-new.json`) and write the new values in it: `site`, `crash`,
+   `wasl`, `icons` and `contact`. `nour`, `shield` and `shieldReport` keep their values. Add `DOMAIN` to its `watch`
+   list.
 
 ## 5. Domain day, in order
 
-1. **Zone.** The registrar purchase adds `DOMAIN` as a zone on the Free plan. Turn on Email Routing and DMARC
-   Management (both free, https://developers.cloudflare.com/email-routing/).
+1. **Zone.** The `DOMAIN` zone is Active in `kimo` on the Free plan (section 4, step 1). Turn on Email Routing and
+   DMARC Management (both free, https://developers.cloudflare.com/email-routing/).
 2. **Email.** Email Routing: `hello@`, `security@`, `privacy@` and `legal@DOMAIN` forward to the owner's verified
    inbox. Email Routing adds its MX and SPF records. Sadim sends no email itself; the waitlist emails are sent by
    Wasl, so the sending domain (`mail.DOMAIN` with Resend's SPF and DKIM records; Resend Free is 3,000 emails a
    month, 100 a day, https://resend.com/pricing) is set up in Wasl's runbook.
 3. **Workers custom domains** (free, https://developers.cloudflare.com/workers/configuration/routing/custom-domains/):
    Workers and Pages, the Worker, Settings, Domains and Routes, Add, Custom domain:
-   `sadimbrowser` on `sadim.DOMAIN`, `sadim-shield` on `shield.DOMAIN`, `sadim-shield-crawler` on
-   `shield-report.DOMAIN`, `icons` on `icons.DOMAIN`, `wasl` on `wasl.DOMAIN` (Wasl's runbook). Cloudflare makes the
-   DNS record and the certificate. Never set `workers_dev = false` on any of them (section 7). To keep it in code
-   instead, add `routes = [{ pattern = "sadim.DOMAIN", custom_domain = true }]` to `worker/wrangler.toml`, and the
-   same in SShield-Extended's `wrangler.toml` files; the `CLOUDFLARE_API_TOKEN` of each deploy then needs access to
-   the `DOMAIN` zone.
-4. **Turnstile.** Add `shield-report.DOMAIN` to the "SShield report form" widget's hostnames and keep the old one
-   (Turnstile Free: 20 widgets, 10 hostnames each, https://developers.cloudflare.com/turnstile/plans/). The site key
-   does not change. The Worker checks the answer's hostname against the request's, so both hosts work.
-5. **SShield first.** In SaqrCorp/SShield-Extended: `server.json` (`server`, `reportURL`), `sources.json` (the
-   verdicts URL), `wrangler.toml` comments, and add the new hosts beside the old ones in `allowlist.txt`,
-   `lib/brands.mjs` and `crawler/data/allowlist.json` (the old hosts stay: old builds still load them). Then here:
-   `node scripts/sync-sshield.mjs <commit>`. The signing key does not change: bundles are signed files, the browser
-   checks them against `PINNED_KEYS` whatever host served them, so the URL moves and the key stays.
+   `sadimbrowser` on `sadim.DOMAIN`, `icons` on `icons.DOMAIN`, `wasl` on `wasl.DOMAIN` (Wasl's runbook). No
+   custom domain for `sadim-shield` or `sadim-shield-crawler` (section 3). Cloudflare makes the DNS record and the
+   certificate. Never set `workers_dev = false` on any of them (section 7). To keep it in code instead, add
+   `routes = [{ pattern = "sadim.DOMAIN", custom_domain = true }]` to `worker/wrangler.toml`; the
+   `CLOUDFLARE_API_TOKEN` of its deploy then needs access to the `DOMAIN` zone.
+4. **Turnstile.** Unchanged: the "SShield report form" widget keeps its workers.dev hostname, because the report page
+   keeps its host.
+5. **SShield.** Nothing to sync. SShield-Extended keeps `server` and `reportURL` on workers.dev and its `canonical`
+   values empty; its runbook adds `sshield.DOMAIN` as a redirect for people. The signing key does not change.
 6. **Rewrite.** On a branch: `python3 scripts/launch-hosts.py rewrite --to /tmp/hosts-new.json --dry-run`, read the
    list, then run it without `--dry-run`, then `python3 scripts/launch-hosts.py check`.
 7. **By hand, after the rewrite:**
 
    | File | Edit |
    | --- | --- |
-   | `newtab/tippytop/sites.json` | Add `wasl.DOMAIN` and `nour.DOMAIN` to `domains`, keeping the old hosts (the tile icons) |
+   | `newtab/tippytop/sites.json` | Add `wasl.DOMAIN` to `domains`, keeping the old hosts (the tile icons); `nour.DOMAIN` redirects to the host already listed |
    | `.github/SECURITY.md` | The contact becomes `security@DOMAIN` (the rewrite wrote the general contact) |
    | `docs/PRIVACY.md` (the waitlist sender, English and Arabic), `docs/DEPLOYMENT.md` | The address Wasl really sends from |
    | `launch/hosts.json` | `DOMAIN` in `watch`, if not done in step 3 of section 4 |
@@ -132,15 +155,14 @@ First level subdomains only, so Universal SSL covers them on the Free plan.
 
    What the rewrite changes, so a reviewer knows what to expect (paths from `check`): the crash URL in
    `mozconfigs/common` and the read URL in `crash-summary.yml`; in `settings/prefs.js` the download, update log,
-   About and backup pages, `sadim.shield.server`, `sadim.shield.dangerous.reportURL`, `sadim.home.here.endpoint` and
-   `sadim.home.news.endpoint`; the four URLs in `search/nour.json` and `scripts/check-nour.sh`; the add-on's
-   `DEFAULT_SERVER` and its example address in both languages; `SITE` in `site/lib/pages.mjs`; the update log URL in
-   `release.yml` and `updates/channels.json`; `WASL_KEY_URL` in `worker/src/waitlist.js`;
-   `scripts/setup-release.sh`'s crawler host; the waitlist links in `waitlist/features.json`; the icon notices
-   (every generated icon's header and the sync scripts together, so the Generated files check still matches);
-   `README.md`, the docs, and the tests that pin a real value (`homepage/tests/repo.test.mjs`,
-   `tests/shield/repo.test.mjs`, `tests/shield/publish.test.mjs`, `tests/shield/crawler.test.mjs`,
-   `site/tests/build.test.mjs`, `tests/search/test_search_config.py`).
+   About and backup pages; the add-on's `DEFAULT_SERVER` and its example address in both languages; `SITE` in
+   `site/lib/pages.mjs`; the update log URL in `release.yml` and `updates/channels.json`; `WASL_KEY_URL` in
+   `worker/src/waitlist.js`; the waitlist links in `waitlist/features.json`; the icon notices (every generated icon's
+   header and the sync scripts together, so the Generated files check still matches); `README.md`, the docs, and the
+   tests that pin a moved value (for example `site/tests/build.test.mjs`). It leaves Nour's and SShield's URLs alone:
+   `sadim.shield.server`, `sadim.shield.dangerous.reportURL`, `sadim.home.here.endpoint`,
+   `sadim.home.news.endpoint`, `search/nour.json`, `scripts/check-nour.sh`, `scripts/setup-release.sh`'s crawler
+   host and the tests that pin them.
 
    The Wasl add-on needs no permission change: its manifest asks for `<all_urls>` and its panel's CSP names no
    network host, so only `DEFAULT_SERVER` moves. The gateway's side (its sign-in page, allowed origins and the
@@ -148,7 +170,7 @@ First level subdomains only, so Universal SSL covers them on the Free plan.
 8. **Merge and deploy.** Merge the pull request; `deploy-site.yml` deploys the site with the new `SITE` (both hosts
    serve the same build). Check section 8.
 9. **Ship a build.** `release.yml` on `dev`, then `beta`, then `release` (`docs/RELEASING.md`). Only builds made
-   after the merge carry the new crash, Nour, Wasl and SShield hosts.
+   after the merge carry the new crash and Wasl hosts.
 10. **Search Console and Bing.** Add `DOMAIN` as a Domain property in Google Search Console (DNS TXT record in the
     zone) and import it into Bing Webmaster Tools. Both free (https://search.google.com/search-console,
     https://www.bing.com/webmasters). The site has no sitemap yet; its `robots.txt` allows everything.
@@ -169,7 +191,7 @@ First level subdomains only, so Universal SSL covers them on the Free plan.
   index. Old builds' links (download page, update log, About) keep working on the old host either way.
 - **Endpoints never redirect**: `/crash/submit` (a redirected POST is not reliably resent; UNVERIFIED for Firefox's
   crash reporter, so do not rely on it), SShield's lists, Nour's search, suggestions and `/api/v1/here`, the Wasl
-  API, the waitlist API.
+  API, the waitlist API. No build calls `nour.DOMAIN` or `sshield.DOMAIN`: they are redirects for people (section 3).
 - **security.txt** (RFC 9116, https://www.rfc-editor.org/rfc/rfc9116): serve `/.well-known/security.txt` on
   `sadim.DOMAIN` with `Contact: mailto:security@DOMAIN`,
   `Contact: https://github.com/SaqrCorp/SadimBrowser/security/advisories/new`, `Expires` within a year,
@@ -178,9 +200,9 @@ First level subdomains only, so Universal SSL covers them on the Free plan.
 
 ## 7. What must keep the old host, and why
 
-Installed builds keep calling the hosts baked into them: the crash URL is compiled in; the Nour search, suggestion,
-weather and news URLs, the SShield list and report URLs, the download and update log pages are defaults in the
-build; the Wasl gateway is a constant in the built-in add-on. A build only learns the new hosts by updating, and the
+Installed builds keep calling the hosts baked into them: the crash URL is compiled in; the download and update log
+pages are defaults in the build; the Wasl gateway is a constant in the built-in add-on. Nour's and SShield's URLs do
+not move at all (section 3). A build only learns the new hosts by updating, and the
 updater is on github.com, which does not move, so updates keep flowing to every build. Default prefs, the search
 configuration and the add-on's default are read from the new build after an update (a user who typed their own Wasl
 server or changed a pref keeps their own value); verify that on the first update with the new hosts.
@@ -188,11 +210,11 @@ server or changed a pref keeps their own value); verify that on the first update
 | Old host | Must keep serving | For how long |
 | --- | --- | --- |
 | `sadimbrowser.sqr.workers.dev` (`/crash/submit`, pages) | Crash summaries from old builds; their download, update log and backup links | Until no build older than the first release with the new hosts is in use |
-| `search.nourengine.workers.dev` | Search, suggestions, weather and news of old builds | Same |
 | `wasl.sqr.workers.dev` | The add-on in old builds | Same |
-| `sadim-shield.sqr.workers.dev` | List updates of old builds; without it their blocking lists go stale | Same |
-| `sadim-shield-crawler.sqr.workers.dev` | The report page linked from old builds' warning page | Same |
 | `icons.sqr.workers.dev` | about:license links in old builds | Same |
+| `search.nourengine.workers.dev` | Search, suggestions, weather and news of every build, and the target of `nour.DOMAIN` | For good: it is still the host (section 3) |
+| `sadim-shield.sqr.workers.dev` | List updates of every build; without it their blocking lists go stale | For good |
+| `sadim-shield-crawler.sqr.workers.dev` | The report page linked from every build's warning page | For good |
 
 Sadim sends no telemetry, so "no longer in use" cannot be measured. The workers.dev hosts cost nothing to keep, so
 keep `workers_dev = true` on every Worker for good, and review once a year.
@@ -204,19 +226,22 @@ curl -sI https://sadim.DOMAIN/en/ | head -1                         # 200
 curl -s https://sadim.DOMAIN/en/ | grep -o 'rel="canonical" href="[^"]*"'   # names sadim.DOMAIN
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://sadim.DOMAIN/crash/submit
 # the same code as the same request to the old host
-cmp <(curl -s https://shield.DOMAIN/manifest.json) <(curl -s https://sadim-shield.sqr.workers.dev/manifest.json)
-scripts/check-nour.sh https://nour.DOMAIN
+curl -sI https://icons.DOMAIN/ | head -1                           # 200
+curl -sI "https://nour.DOMAIN/search?q=test" | grep -i '^location' # https://search.nourengine.workers.dev/search?q=test
+scripts/check-nour.sh                                               # Nour's workers.dev host, unchanged
 python3 scripts/launch-hosts.py check
 ```
 
-Then on a build from step 9 of section 5: a search and its suggestions in English and Arabic, the new tab's weather,
+Then on a build from step 9 of section 5: a search and its suggestions in English and Arabic (still on Nour's
+workers.dev host), the new tab's weather,
 a Wasl answer in the panel, SShield's "Check now" in Settings, the report link on a dangerous-site page, and a crash
 with "send" ticked (the day's count rises in `crash-summary.yml`'s record).
 
 ## 9. Rollback
 
 - The workers.dev hosts never stop, so removing a custom domain (Workers, Settings, Domains and Routes) only takes the
-  new host away; old builds are not affected.
+  new host away; old builds are not affected. Deleting the `nour.DOMAIN` or `sshield.DOMAIN` redirect affects no
+  build, since none calls them.
 - Before a build with the new hosts ships: revert the rewrite's pull request.
 - After it ships: a new build that points back at the old hosts (`rewrite --to` a config with the old values) ships
   through the updater, which does not depend on the domain. Keep the zone and its records until then.
@@ -236,6 +261,6 @@ The website's download section links GitHub Releases, so none of these needs the
 
 - No secret or variable is renamed. `CLOUDFLARE_API_TOKEN` (`production` environment) needs the `DOMAIN` zone only if
   custom domains are written in `wrangler.toml` (section 5, step 3). `CRASH_READ_TOKEN`, `TURNSTILE_SECRET_KEY`,
-  `SHIELD_CRAWLER_TOKEN` and the signing keys stay as they are.
-- New accounts: the Cloudflare Registrar purchase (in `kimo`), Google Search Console, Bing Webmaster Tools, the
-  SignPath Foundation application. Later: Microsoft Partner Center, Flathub (a GitHub account is enough).
+  `SHIELD_CRAWLER_TOKEN` and the signing keys stay as they are, and so does every Cloudflare account variable.
+- New accounts: Name.com through the Student Pack (or the Cloudflare Registrar purchase in `kimo`), Google Search
+  Console, Bing Webmaster Tools, the SignPath Foundation application. Later: Microsoft Partner Center, Flathub (a GitHub account is enough).
