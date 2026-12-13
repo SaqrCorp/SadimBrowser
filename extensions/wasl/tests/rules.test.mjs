@@ -114,7 +114,7 @@ test('app tools go to Wasl only while the user has browse mode on for this chat'
   assert.match(fn('chat'), /const browse = isBrowsing\(ctx, request\.chatId\);[\s\S]*if \(browse\) base\.appTools = APP_TOOLS;/);
   assert.match(fn('isBrowsing'), /ctx\.browse\.chatId === chatId/);
   // The switch is per panel: a new panel starts off, and closing it turns it off.
-  assert.match(background, /const ctx = \{ runs: new Map\(\), browse: null, lastRead: null \};/);
+  assert.match(background, /const ctx = \{ runs: new Map\(\), browse: null, lastRead: null, closed: false \};/);
   assert.match(background, /onDisconnect\.addListener\(\(\) => \{[\s\S]*?ctx\.browse = null;/);
   // A tool call in a chat without browse mode, or after it was switched off, never runs.
   assert.match(fn('chat'), /if \(!browse\) throw waslError\('bad_response'/);
