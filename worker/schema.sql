@@ -2,10 +2,16 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at http://mozilla.org/MPL/2.0/.
 --
--- The crash summary counts in D1 (src/crash.js). One row per day and stack:
--- no address, no identifier, no time finer than the day. Apply once with
--- `npx wrangler d1 execute sadim-crashes --remote --file schema.sql`
--- (docs/DEPLOYMENT.md, Crash summaries).
+-- Sadim's tables in D1. deploy-site.yml applies this file on every deploy,
+-- before the Worker goes live (`npx wrangler d1 execute sadim-crashes --remote
+-- --file schema.sql`), so it must stay safe to run again: every statement is
+-- CREATE ... IF NOT EXISTS (test/waitlist.test.js checks). A column added to
+-- an existing table needs a guarded step in deploy-site.yml, since SQLite has
+-- no ALTER TABLE ... ADD COLUMN IF NOT EXISTS.
+--
+-- The crash summary counts (src/crash.js). One row per day and stack:
+-- no address, no identifier, no time finer than the day (docs/DEPLOYMENT.md,
+-- Crash summaries).
 CREATE TABLE IF NOT EXISTS crash_counts (
   day TEXT NOT NULL,
   version TEXT NOT NULL,
@@ -19,4 +25,34 @@ CREATE TABLE IF NOT EXISTS crash_counts (
   frames TEXT NOT NULL,
   count INTEGER NOT NULL,
   PRIMARY KEY (day, build_id, channel, os, arch, process, crash_type, frames_key)
+);
+
+-- The paid features waitlist (src/waitlist.js, docs/PRIVACY.md). One row per
+-- address and feature: the address trimmed and lowercased, the feature
+-- (waitlist/features.json), the page's language, the state (unconfirmed,
+-- confirmed, notified), a random token for the row's confirm and leave links,
+-- when it joined, when Wasl mailed the confirm email and when it mailed the
+-- open email. Times are UTC ISO 8601. No IP address or user agent. The daily
+-- Cron Trigger deletes a row unconfirmed after 7 days and a notified row 12
+-- months after its email; the leave link deletes an address's rows at once.
+CREATE TABLE IF NOT EXISTS waitlist_entries (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL,
+  feature TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'unconfirmed' CHECK (state IN ('unconfirmed', 'confirmed', 'notified')),
+  token TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL,
+  confirm_mailed_at TEXT,
+  notified_at TEXT,
+  UNIQUE (email, feature)
+);
+CREATE INDEX IF NOT EXISTS waitlist_entries_state ON waitlist_entries (state, created_at);
+
+-- Signatures of Wasl's requests to /waitlist/api/ seen in the last minutes,
+-- so a request sent again is refused (src/waitlist.js verifySigned). seen_at
+-- is the request's unix seconds; the daily Cron Trigger deletes old ones.
+CREATE TABLE IF NOT EXISTS waitlist_seen (
+  signature TEXT PRIMARY KEY,
+  seen_at INTEGER NOT NULL
 );

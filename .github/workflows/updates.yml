@@ -2,8 +2,9 @@ name: Update tools
 
 # Unit tests for the release tools: versions (scripts/sadim-version.py),
 # scripts/make-update-xml.py, scripts/sign-mar.sh, the Worker (worker/: the
-# website's 404 and the crash summary intake), the site (site/), the daily
-# crash summary (scripts/crash-summary.py) and tests/update/. A few minutes on
+# website's 404, the crash summary intake and the paid features waitlist), the
+# site (site/), the daily crash summary (scripts/crash-summary.py) and
+# tests/update/. A few minutes on
 # the smallest runner; no browser build. Throwaway keys are made inside the
 # tests' temporary folders and deleted with them.
 on:
@@ -19,6 +20,7 @@ on:
       - updates/**
       - worker/**
       - site/**
+      - waitlist/**
       - tests/update/**
       - tests/crash/**
       - .github/workflows/updates.yml

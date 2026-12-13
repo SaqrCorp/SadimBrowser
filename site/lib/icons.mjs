@@ -42,6 +42,9 @@ const FILES = {
   codeXml: `${SADIM}/code-xml.svg`,
   chevron: `${SADIM}/chevron-right.svg`,
   server: "vpn/icons/server.svg",
+  // The waitlist's features: the bookmarks sync starts with, and the VPN's
+  // server.
+  bookmark: `${SADIM}/bookmark.svg`,
 };
 
 const cache = new Map();

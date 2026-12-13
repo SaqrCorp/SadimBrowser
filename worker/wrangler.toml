@@ -8,7 +8,9 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 # CRASH_READ_TOKEN, which crash-summary.yml sends to /crash/aggregate, is a
-# Worker secret set with `npx wrangler secret put`; a deploy must not clear it.
+# Worker secret set with `npx wrangler secret put`; a deploy must not clear
+# it. The waitlist holds no secret: Wasl signs its requests with a key whose
+# public half it publishes (src/waitlist.js).
 keep_vars = true
 
 # The website, built by `node site/build.mjs`. A request that matches a file
@@ -19,9 +21,17 @@ directory = "../site/dist"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 
-# Crash summary counts (schema.sql). The database was created on the account
-# kimo and schema.sql applied on 2026-12-11.
+# Crash summary counts and the paid features waitlist (schema.sql). The
+# database was created on the account kimo and schema.sql applied on
+# 2026-12-11; the waitlist's tables need schema.sql applied again
+# (docs/DEPLOYMENT.md, Paid features waitlist).
 [[d1_databases]]
 binding = "CRASHES"
 database_name = "sadim-crashes"
 database_id = "dccb63cf-26e4-424b-944a-5aef16b9b3cd"
+
+# Once a day: the waitlist deletes rows unconfirmed after 7 days and notified
+# rows 12 months after their email (src/waitlist.js prune). The free plan
+# allows five Cron Triggers per account.
+[triggers]
+crons = ["41 3 * * *"]

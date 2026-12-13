@@ -963,3 +963,118 @@ test("versions show without esr and the primary buttons are steel (owner, 2026-1
     assert.match(rule, /background: var\(--primary\);/, selector);
   }
 });
+
+test("the waitlist page names each planned paid feature, says none is on sale, and has a form that works without script", async () => {
+  const { FEATURES, MAX_EMAIL, TOKEN_SLOT } = await import("../../worker/src/waitlist.js");
+  const site = build("waitlist");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const html = site.read(`${lang}/waitlist/index.html`);
+    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
+    assert.ok(html.includes(esc(t.waitlistLead)), lang);
+    assert.deepEqual(t.waitlistFeatures.map(([id]) => id), FEATURES);
+    for (const [id, , title, body, note] of t.waitlistFeatures) {
+      assert.ok(html.includes(`<h2>${esc(title)}</h2>`), `${lang} ${id}`);
+      assert.ok(html.includes(esc(body)), `${lang} ${id}`);
+      if (note) assert.ok(html.includes(esc(note)), `${lang} ${id}`);
+      // One box per feature, none ticked.
+      assert.ok(html.includes(`<input type="checkbox" name="feature" value="${id}">`), `${lang} ${id}`);
+    }
+    assert.doesNotMatch(html, /checked/);
+    const form = html.slice(html.indexOf("<form"), html.indexOf("</form>"));
+    assert.match(form, /<form class="wl-form" method="post" action="\/waitlist\/join">/);
+    assert.ok(form.includes(`<input type="hidden" name="lang" value="${lang}">`));
+    assert.match(form, new RegExp(`<input id="wl-email" type="email" name="email" required maxlength="${MAX_EMAIL}"`));
+    // Only the address, the features, the language and the honeypot go up.
+    assert.deepEqual([...form.matchAll(/name="([^"]+)"/g)].map(([, n]) => n).filter((n, i, a) => a.indexOf(n) === i).sort(), ["email", "feature", "lang", "website"]);
+    assert.match(form, /<div class="wl-hp" aria-hidden="true"><label>[^<]+ <input type="text" name="website" tabindex="-1" autocomplete="off"><\/label><\/div>/);
+    assert.match(form, /<button class="button-big" type="submit">/);
+    // What happens to the address, and how to leave.
+    for (const key of ["waitlistPromise", "waitlistKept"]) assert.ok(html.includes(esc(t[key])), `${lang} ${key}`);
+    assert.ok(html.includes(esc(t.waitlistLeave)), lang);
+    // Leaving is a link in every email; no address to write to.
+    assert.doesNotMatch(html.slice(html.indexOf("<main"), html.indexOf("</main>")), /mailto:/);
+    // No price: nothing is decided.
+    const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+    assert.doesNotMatch(main, /[$€£]|\b(?:USD|EUR|EGP|per month|a month)\b|جنيه|دولار|يورو|شهريا/);
+    // The pages the form and the emails' links lead to, kept out of search results.
+    for (const [page, title] of [
+      ["joined", t.waitlistJoinedTitle],
+      ["retry", t.waitlistRetryTitle],
+      ["confirmed", t.waitlistConfirmedTitle],
+      ["left", t.waitlistLeftTitle],
+      ["expired", t.waitlistExpiredTitle],
+    ]) {
+      const done = site.read(`${lang}/waitlist/${page}/index.html`);
+      assert.ok(done.includes(`<h1>${esc(title)}</h1>`), `${lang} ${page}`);
+      assert.match(done, /<meta name="robots" content="noindex">/);
+    }
+    // The leave link's page: one button that posts the token; the Worker fills it in.
+    const leave = site.read(`${lang}/waitlist/leave/index.html`);
+    assert.ok(leave.includes(`<h1>${esc(t.waitlistLeaveTitle)}</h1>`), lang);
+    assert.match(leave, /<meta name="robots" content="noindex">/);
+    const leaveForms = [...leave.matchAll(/<form[^>]*>/g)].map(([f]) => f);
+    assert.deepEqual(leaveForms, [`<form class="wl-form" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}">`]);
+    assert.ok(leave.includes(`<button class="button-big" type="submit">${esc(t.waitlistLeaveButton)}</button>`), lang);
+    for (const page of ["retry", "expired"]) assert.match(site.read(`${lang}/waitlist/${page}/index.html`), new RegExp(`href="/${lang}/waitlist/#join-title"`));
+    // Linked from every page's footer and from the home page's download band.
+    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/waitlist/index.html`]) {
+      const footer = site.read(page).slice(site.read(page).indexOf("<footer"));
+      assert.ok(footer.includes(`<a href="/${lang}/waitlist/">${esc(t.footWaitlist)}</a>`), page);
+    }
+    const home = site.read(`${lang}/index.html`);
+    const band = home.slice(home.indexOf('id="download"'));
+    assert.ok(band.includes(`href="/${lang}/waitlist/"`), lang);
+  }
+  // The form may post only to this origin.
+  assert.match(site.read("_headers"), /form-action 'self';/);
+  assert.doesNotMatch(site.read("_headers"), /form-action 'none'/);
+  // The bare address picks a language like / does.
+  assert.match(site.read("waitlist/index.html"), /<html lang="ar" dir="rtl" data-route="waitlist">/);
+  assert.match(site.read("waitlist/index.html"), /href="\/ar\/waitlist\/"[\s\S]*href="\/en\/waitlist\/"/);
+  assert.equal(routeTarget("waitlist", "?lang=ar", ["en"], []), "/ar/waitlist/");
+  assert.equal(routeTarget("waitlist", "", ["en-GB"], []), "/en/waitlist/");
+});
+
+test("the waitlist's words are flat statements: no price, no hype, no other names", () => {
+  const sentences = (text) => text.split(/[.؟?!](?:\s|$)/).filter((x) => x.trim()).length;
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const words = [
+      t.waitlistTitle,
+      t.waitlistLead,
+      t.waitlistLink,
+      ...t.waitlistFeatures.flatMap(([, , title, body, note]) => [title, body, note]),
+      t.waitlistPromise,
+      t.waitlistKept,
+      t.waitlistLeave,
+      t.waitlistJoinedBody,
+      t.waitlistRetryBody,
+      t.waitlistConfirmedBody,
+      t.waitlistLeftBody,
+      t.waitlistExpiredBody,
+      t.waitlistLeaveBody,
+    ];
+    for (const text of words) {
+      assert.doesNotMatch(text, /\b(ESR|Firefox|Mozilla|first|only|free|independent|exclusive|early access|limited|soon)\b/i, text);
+      assert.doesNotMatch(text, /!|[\u2013\u2014]|مجان|حصري|قريبا/, text);
+      assert.doesNotMatch(text, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc|Proton|Nord)\b/, text);
+      assert.ok(sentences(text) <= 2, text);
+    }
+  }
+  // The VPN line says what people can already do without paying.
+  assert.match(COPY.en.waitlistFeatures.find(([id]) => id === "vpn")[4], /your own WireGuard file or proxy/);
+  assert.match(COPY.en.waitlistLead, /not on sale yet, and no price is set/);
+  assert.equal(COPY.en.waitlistPromise, "We send you one email to confirm, then one when it opens. Every email has a link to leave.");
+});
+
+test("waitlist/features.json names each feature on the page in both languages, closed until it ships", async () => {
+  const { default: list } = await import("../../waitlist/features.json", { with: { type: "json" } });
+  assert.deepEqual(list.features.map((f) => f.id), COPY.en.waitlistFeatures.map(([id]) => id));
+  for (const f of list.features) {
+    assert.ok(f.name.en && f.name.ar, f.id);
+    assert.match(f.name.ar, /[\u0600-\u06ff]/, f.id);
+    assert.match(f.link, /^https:\/\//, f.id);
+    assert.equal(typeof f.open, "boolean", f.id);
+  }
+});

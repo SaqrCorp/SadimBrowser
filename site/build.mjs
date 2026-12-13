@@ -7,7 +7,8 @@
 //
 //   node site/build.mjs [out-dir]
 //
-// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/update-log/ and one page
+// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/waitlist/ with the six
+// pages its form and its emails' links lead to (worker/src/waitlist.js), /<lang>/update-log/ and one page
 // per version, from data only (site/lib/pages.mjs): updates/channels.json
 // and the notes in site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
 // published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs)
@@ -22,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
-import { downloadPage, homePage, logPage, notFoundPage, releasePage, routePage } from "./lib/pages.mjs";
+import { downloadPage, homePage, logPage, notFoundPage, releasePage, routePage, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 import { fetchShieldStats } from "./lib/shield.mjs";
 
@@ -45,11 +46,13 @@ const FACES = [
 ];
 const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt"];
 
+// form-action 'self': the waitlist's form posts to the Worker on this origin
+// (worker/src/waitlist.js); nothing else on the site has a form.
 const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
@@ -139,6 +142,9 @@ export function buildSite({
     write(out, `${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }));
     write(out, `${lang}/update-log/index.html`, logPage(lang, { log, assets }));
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
+    write(out, `${lang}/waitlist/index.html`, waitlistPage(lang, { assets }));
+    for (const page of WAITLIST_DONE) write(out, `${lang}/waitlist/${page}/index.html`, waitlistDonePage(lang, { page, assets }));
+    write(out, `${lang}/waitlist/leave/index.html`, waitlistLeavePage(lang, { assets }));
     for (const entry of log) {
       for (const version of [entry.version, ...entry.aliases]) {
         write(out, `${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }));
@@ -147,6 +153,7 @@ export function buildSite({
   }
   const versions = log.flatMap((entry) => [entry.version, ...entry.aliases]);
   write(out, "index.html", routePage("home", { assets }));
+  write(out, "waitlist/index.html", routePage("waitlist", { assets }));
   write(out, "update-log/index.html", routePage("update-log", { versions, assets }));
   for (const version of versions) write(out, `update-log/${version}/index.html`, routePage("release", { version, assets }));
   write(out, "_headers", HEADERS);

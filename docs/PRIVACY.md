@@ -2,7 +2,7 @@
 
 [العربية](#سياسة-الخصوصية-في-سديم)
 
-Status: draft, 2026-12-12, pending legal review. It describes the code in this repository; every connection below has
+Status: draft, 2026-12-13, pending legal review. It describes the code in this repository; every connection below has
 a row in [NETWORK.md](NETWORK.md) with the preference or patch that controls it. A change that adds a connection
 updates both files in the same pull request.
 
@@ -29,6 +29,30 @@ Websites you visit receive what any browser sends them. Add-ons you install have
 Contact: [SECURITY.md](../.github/SECURITY.md) for security reports, the
 [issue tracker](https://github.com/SaqrCorp/SadimBrowser/issues) for anything else.
 
+## The paid features waitlist on Sadim's website
+
+Saqr Tech plans paid features for Sadim (sync between devices, a VPN run by Saqr Tech). None is on sale and no price
+is set. If you join the waitlist at `https://sadimbrowser.sqr.workers.dev/en/waitlist/`, Saqr Tech keeps, in its
+Cloudflare D1 database:
+
+- your email address, trimmed and in lower case;
+- each feature you picked;
+- the language of the page (Arabic or English);
+- whether you confirmed, and a random code for the links in your emails;
+- when you joined, when the confirm email was sent and when the email that a feature is open was sent.
+
+Nothing else is stored: no IP address, no browser details, no cookie. The Worker counts tries from one connection in
+memory for an hour (about 5) to stop automated sign-ups, and that count is never written anywhere.
+
+We send you one email to confirm, then one when it opens. Every email has a link to leave. Nothing is sent to an address
+that has not confirmed, except that first email. The emails come from saqrcorp@gmail.com: Wasl, Saqr Tech's assistant
+service, reads the list from the website's Worker over a signed connection and sends them through Gmail, and Saqr Tech's
+staff see the list on Wasl's admin page.
+
+The leave link opens a page with one button; pressing it, or your mail program's own leave button, deletes your
+address from every feature's list at once. An address not confirmed within 7 days of the confirm email is deleted, and each row is deleted 12 months after the email that its feature is open. Code: `worker/src/waitlist.js`,
+`worker/schema.sql`, `waitlist/features.json`.
+
 ## Uninstalling
 
 Windows: Settings, Apps, Sadim, Uninstall. The uninstaller keeps your profile unless you tick to remove it. Linux:
@@ -38,7 +62,7 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 
 ## سياسة الخصوصية في سديم
 
-الحالة: مسودة بتاريخ 2026-12-12 بانتظار المراجعة القانونية. تصف الشيفرة الموجودة في هذا المستودع، ولكل اتصال أدناه سطر
+الحالة: مسودة بتاريخ 2026-12-13 بانتظار المراجعة القانونية. تصف الشيفرة الموجودة في هذا المستودع، ولكل اتصال أدناه سطر
 في [NETWORK.md](NETWORK.md) يذكر الإعداد أو التعديل الذي يتحكّم فيه.
 
 ### ما يبقى على جهازك
@@ -63,6 +87,29 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 
 للتواصل:
 [SECURITY.md](../.github/SECURITY.md) للبلاغات الأمنية، و[صفحة البلاغات](https://github.com/SaqrCorp/SadimBrowser/issues) لغير ذلك.
+
+### قائمة انتظار الميزات المدفوعة على موقع سديم
+
+تخطط صقر تك لميزات مدفوعة في سديم (المزامنة بين الأجهزة، وشبكة VPN تديرها صقر تك). لا تباع أي منها بعد، ولم يحدد لها
+سعر. إذا انضممت إلى قائمة الانتظار في `https://sadimbrowser.sqr.workers.dev/ar/waitlist/`، تحفظ صقر تك في قاعدة
+بياناتها على Cloudflare D1:
+
+- بريدك الإلكتروني، دون مسافات وبأحرف صغيرة؛
+- كل ميزة اخترتها؛
+- لغة الصفحة (العربية أو الإنجليزية)؛
+- هل أكدت عنوانك، ورمز عشوائي للروابط في رسائلك؛
+- تاريخ انضمامك، وتاريخ إرسال رسالة التأكيد، وتاريخ إرسال رسالة توفر الميزة.
+
+لا يحفظ شيء غير ذلك: لا عنوان IP، ولا بيانات المتصفح، ولا ملفات تعريف الارتباط. يعد الخادم المحاولات من الاتصال
+الواحد في الذاكرة لمدة ساعة (نحو 5) لمنع التسجيل الآلي، ولا يكتب هذا العدد في أي مكان.
+
+نرسل إليك رسالة واحدة للتأكيد، ثم رسالة واحدة عند توفر الميزة. في كل رسالة رابط لمغادرة القائمة. لا يرسل إلى عنوان لم
+يؤكد شيء غير الرسالة الأولى. تأتي الرسائل من saqrcorp@gmail.com: تقرأ خدمة وصل، مساعد صقر تك، القائمة من خادم الموقع
+عبر اتصال موقع، وترسلها عبر Gmail، ويرى فريق صقر تك القائمة في صفحة الإدارة في وصل.
+
+يفتح رابط المغادرة صفحة فيها زر واحد؛ الضغط عليه، أو على زر المغادرة في برنامج بريدك، يحذف عنوانك من قائمة كل ميزة فورا.
+يحذف العنوان الذي لا يؤكد خلال 7 أيام من رسالة التأكيد، ويحذف كل صف بعد 12 شهرا من
+رسالة توفر ميزته. الشيفرة: `worker/src/waitlist.js` و`worker/schema.sql` و`waitlist/features.json`.
 
 ### الإزالة
 

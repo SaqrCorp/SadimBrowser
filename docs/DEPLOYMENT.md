@@ -1,6 +1,6 @@
 # Deployment
 
-How Sadim's website and crash summary intake reach `https://sadimbrowser.sqr.workers.dev`. Status, 2026-12-11:
+How Sadim's website, crash summary intake and paid features waitlist reach `https://sadimbrowser.sqr.workers.dev`. Status, 2026-12-11:
 deployed from `main` by `deploy-site.yml`. Updates are not here: Sadim's updater reads static files on GitHub Releases
 (`docs/RELEASING-UPDATES.md`). Why it is built this way: `docs/RELEASE_ENGINEERING.md` sections 4 and 10.
 
@@ -15,6 +15,9 @@ and `icons`, and soon `nour` and `nour-ingest`; all of them share Workers Free's
 | Every page and file of the website, including `/` and `/update-log/` | Static assets from `site/dist/` | No |
 | `POST /crash/submit` (crash summaries users chose to send) | `worker/src/crash.js`, into D1 | Yes |
 | `GET /crash/aggregate?day=YYYY-MM-DD` (read by `crash-summary.yml`) | `worker/src/crash.js`, behind `CRASH_READ_TOKEN` | Yes |
+| `POST /waitlist/join` (the form on `/<lang>/waitlist/`) | `worker/src/waitlist.js`, into D1; a 303 to the static `/<lang>/waitlist/joined/` or `/<lang>/waitlist/retry/` | Yes |
+| `GET /waitlist/confirm?t=`, `GET` and `POST /waitlist/leave?t=` (the links in the waitlist's emails) | `worker/src/waitlist.js`; a 303 to the static `/<lang>/waitlist/confirmed/`, `left/` or `expired/` (a one-click `POST` gets a 200) | Yes |
+| `/waitlist/api/pending`, `/waitlist/api/sent`, `/waitlist/api/entries` (read by Wasl) | `worker/src/waitlist.js`, signed by Wasl's Ed25519 key; 404 without a good signature | Yes |
 | Anything else | `worker/src/site.js`: the 404 page in one language (the path's `/ar/` or `/en/`, else the browser's, else English) | Yes |
 
 Static assets are served before the Worker runs; there is no `run_worker_first`. The `_headers` file in `site/dist/`
@@ -41,9 +44,51 @@ secret through later deploys. The daily public record starts when the repository
 `true` (Settings, Secrets and variables, Actions, Variables). D1's free plan allows 100,000 row writes a day; the
 Worker's `DAILY_CAP` keeps one stack under 1,000 a day.
 
+## Paid features waitlist (owner, once)
+
+The waitlist runs itself. This Worker keeps the list and sends no email. Wasl (`SaqrCorp/Wasl`) asks it for the
+emails due, sends each from saqrcorp@gmail.com, tells it which went out, and shows every Saqr Tech app's list on its
+`/admin` page. Nobody reads the list or writes to anyone by hand.
+
+1. A sign-up stores one row per feature as `unconfirmed`, with a random 32-byte token for its links.
+2. Wasl sends the confirm email ("confirm you want one email when <feature> opens") with the confirm and leave links.
+   Only a confirmed row is emailed again. Joining again asks for a second confirm email only a day after the first.
+3. When a feature ships, its pull request sets `open: true` in `waitlist/features.json`; once deployed, Wasl sends
+   every confirmed row on that feature one "it is open" email and the row becomes `notified`.
+4. The leave link's `GET` shows `/<lang>/waitlist/leave/` with one "Leave the waitlist" button and deletes nothing, so
+   a mail provider's link scanner removes no one. The button's `POST`, and a mail program's one-click leave (RFC 8058,
+   `List-Unsubscribe-Post`), delete every row for the address at once.
+5. The daily Cron Trigger (`41 3 * * *`, `worker/wrangler.toml`) deletes rows still unconfirmed 7 days after their
+   confirm email and notified rows 12 months after their email. A row whose confirm email has not gone out is never
+   deleted, so sign-ups wait for Wasl's sender.
+
+The API, every request signed by Wasl with the header `x-saqr-waitlist: <unix seconds>.<signature>`, the signature
+Ed25519 in base64url over `"<METHOD> <path and query> <unix seconds> <sha256 hex of the body>"`:
+
+| Request | Answer |
+| --- | --- |
+| `GET /waitlist/api/pending?limit=N` (default 50, at most 200) | `{app, jobs}`, oldest first; each job `id` (`confirm:<row>` or `open:<row>`), `kind`, `email`, `lang`, `feature`, `featureName` and `featureLink` in that language, `confirmUrl`, `leaveUrl` |
+| `POST /waitlist/api/sent` with `{"ids": [...]}` (at most 500) | `{updated}`: confirm jobs get `confirm_mailed_at`, open jobs become `notified` |
+| `GET /waitlist/api/entries` | `{app, features, counts, rows}`: counts per feature and state, and each row's address, feature, state and dates (no token) |
+
+The Worker reads Wasl's public key, 32 raw bytes in base64url, from
+`https://wasl.sqr.workers.dev/.well-known/saqr-waitlist-key` and keeps it an hour. It refuses a request more than 5
+minutes from its clock and a signature it has seen (`waitlist_seen` in D1). Ed25519 signs the same message the same
+way, so Wasl adds a random `n` query parameter to every request. Anything unsigned under `/waitlist/api/` is a 404, so
+there is no secret on this side.
+
+The tables live in the same D1 database. `deploy-site.yml` applies `schema.sql` to it on every deploy, before
+`wrangler deploy`, with the same token (it has D1 Edit). Every statement is `CREATE ... IF NOT EXISTS`, so the crash
+table and the rows already there are left alone; a worker test fails if a statement is not. There is no step by hand.
+
+The rate limit is about 5 tries an hour per connection, counted in the Worker isolate's memory and never stored.
+Workers' Rate Limiting binding counts over 10 or 60 seconds only, so it cannot hold an hour; several isolates each keep
+their own count, and `UNIQUE (email, feature)` keeps a repeat from adding rows. A join writes one row per feature and
+each email one update, well inside D1's 100,000 row writes a day; the Cron Trigger is one of the account's five.
+
 ## Deploy from CI (the normal way)
 
-`.github/workflows/deploy-site.yml` runs on every push to `main` that changes `site/`, `worker/`, `updates/`, the
+`.github/workflows/deploy-site.yml` runs on every push to `main` that changes `site/`, `worker/`, `waitlist/`, `updates/`, the
 SShield server address in `settings/prefs.js`, the Sadim mark or the bundled faces; when a release `v*` is published;
 once a day (04:17 UTC); and by hand from the Actions tab. It builds the site with `SITE_LIVE_DATA=1`, which reads the
 published releases from GitHub's API with the job's read-only token and SShield's signed bundle from its server
