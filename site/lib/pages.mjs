@@ -3,9 +3,10 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 // The website's pages as HTML strings. Everything is readable without
-// script: motion.js only animates what is already there (the hero, counters,
-// sections coming into view), and walkthrough.js pages through a release's
-// steps and names the version the reader updated from.
+// script: the home page's scenes move with scroll in CSS where the browser
+// can (site.css), motion.js stands in where it cannot, and walkthrough.js
+// pages through a release's steps and names the version the reader updated
+// from.
 //
 // What changes with each release is data, never text in this file: the
 // download buttons and versions (downloads.mjs), the update log and the
@@ -16,7 +17,7 @@ import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang } from "./html.mjs";
 import { icon } from "./icons.mjs";
-import { featurePicture, heroPicture } from "./pictures.mjs";
+import { heroPicture, installerPicture, scenePicture, settingsPicture, torPicture, vpnPicture } from "./scenes.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -46,7 +47,7 @@ function layout(lang, { title, description, path, canonical = path, body, assets
 <link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
 <link rel="alternate" hreflang="x-default" href="${SITE}${alt("en", canonical)}">
 <link rel="icon" href="${assets.icon}" type="image/svg+xml">
-<script src="${assets.prefs}"></script>
+${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`).join("") : ""}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}</head>
 <body>
@@ -177,7 +178,7 @@ function statsSection(lang, shield) {
   const t = COPY[lang];
   const stat = (n, caption) => `<div class="stat">
 <dt>${esc(caption)}</dt>
-<dd data-count="${n}">${esc(formatNumber(lang, n))}</dd>
+<dd>${esc(formatNumber(lang, n))}</dd>
 </div>`;
   return `<section class="stats" aria-labelledby="stats-title" data-reveal>
 <div class="wrap-wide">
@@ -231,7 +232,7 @@ ${items}
 </li>`;
     })
     .join("\n");
-  return `<section id="whats-new" class="news" aria-labelledby="news-title">
+  return `<section id="whats-new" class="news" aria-labelledby="news-title" data-shot="news">
 <div class="wrap-wide">
 <h2 id="news-title">${esc(t.newTitle)}</h2>
 <ol class="news-list">
@@ -281,14 +282,16 @@ ${t.installSteps.map((step) => `<li>${esc(step)}</li>`).join("\n")}
 <p class="meta">${esc(t.unsigned)}</p>
 </div>`
     : "";
-  return `<section id="download" class="stage download" aria-labelledby="download-title">
-<div class="glow glow-low" aria-hidden="true"></div>
+  return `<section id="download" class="stage download" aria-labelledby="download-title" data-shot="download">
 <div class="wrap-wide">
 <h2 id="download-title">${esc(isRelease(windows) ? t.downloadTitleRelease : t.downloadTitle)}</h2>
 ${isRelease(windows) ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}<div class="dl-grid">
+<div class="dl-main">
 <div class="dl-card">
 <h3>${esc(t.windows)}</h3>
 ${windowsCard}
+</div>
+${installerPicture(lang)}
 </div>
 <div class="dl-side">
 ${install}<div class="dl-block">
@@ -309,24 +312,106 @@ ${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
 </section>`;
 }
 
+// One scroll scene: its heading, then the picture held in place while its
+// steps scroll past it (site.css .scene; assets/motion.js where scroll-driven
+// animations are missing).
+function scene(lang, s, ctx) {
+  const steps = s.steps.map(([title, body], i) => `<li data-step="${i + 1}">
+<h3>${esc(title)}</h3>
+<p>${esc(body)}</p>
+</li>`).join("\n");
+  return `<section class="scene" id="${s.id}" aria-labelledby="${s.id}-title" data-shot="${s.id}">
+<div class="wrap-wide scene-head">
+<h2 id="${s.id}-title">${esc(s.title)}</h2>
+<p class="lead">${esc(s.lead)}</p>
+</div>
+<div class="wrap-wide scene-body" data-steps="${s.steps.length}">
+<div class="scene-stage"><div class="scene-pin" data-pin>
+${scenePicture(lang, s.id, ctx)}
+</div></div>
+<ol class="scene-steps">
+${steps}
+</ol>
+</div>
+</section>`;
+}
+
+// What Sadim sends (docs/NETWORK.md), beside Settings' "Built into Sadim".
+function privacySection(lang) {
+  const t = COPY[lang];
+  const rows = t.privacyRows.map(([what, when, carries]) => `<tr><th scope="row">${esc(what)}</th><td>${esc(when)}</td><td>${esc(carries)}</td></tr>`).join("\n");
+  return `<section id="privacy" class="privacy" aria-labelledby="privacy-title" data-shot="privacy">
+<div class="wrap-wide privacy-grid">
+<div class="privacy-text">
+<h2 id="privacy-title">${esc(t.privacyTitle)}</h2>
+<p class="lead">${esc(t.privacyLead)}</p>
+<table class="sends">
+<thead><tr>${t.privacyHead.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+<p class="not-sent">${esc(t.privacyNot)}</p>
+<p><a class="arrow-link" href="${SOURCE}/blob/main/docs/NETWORK.md">${esc(t.privacyMore)}</a></p>
+</div>
+<div class="privacy-shot" data-reveal>
+${settingsPicture(lang)}
+</div>
+</div>
+</section>`;
+}
+
+function torSection(lang) {
+  const t = COPY[lang];
+  return `<section id="tor" class="tor" aria-labelledby="tor-title" data-shot="tor">
+<div class="wrap-wide">
+<h2 id="tor-title">${esc(t.torTitle)}</h2>
+<p class="lead">${esc(t.torLead)}</p>
+<div class="tor-grid">
+<div class="tor-item" data-reveal>
+${torPicture(lang)}
+<p>${esc(t.torBody)}</p>
+</div>
+<div class="tor-item" data-reveal>
+${vpnPicture(lang)}
+<p>${esc(t.vpnBody)}</p>
+</div>
+</div>
+</div>
+</section>`;
+}
+
+// Only docs/PERFORMANCE.md's figures, each with how it was taken.
+function speedSection(lang) {
+  const t = COPY[lang];
+  const figures = t.speedRows
+    .map(([value, unit, what, how]) => `<div class="figure" data-reveal>
+<dt>${esc(what)}<span class="meta">${esc(how)}</span></dt>
+<dd><bdi dir="ltr">${esc(value)}</bdi>${unit ? ` <span class="unit">${esc(unit)}</span>` : ""}</dd>
+</div>`)
+    .join("\n");
+  return `<section id="speed" class="speed" aria-labelledby="speed-title" data-shot="speed">
+<div class="wrap-wide">
+<h2 id="speed-title">${esc(t.speedTitle)}</h2>
+<p class="lead">${esc(t.speedLead)}</p>
+<dl class="figures">
+${figures}
+</dl>
+<p class="meta method">${esc(t.speedMethod)}</p>
+<p><a class="arrow-link" href="${SOURCE}/blob/main/docs/PERFORMANCE.md">${esc(t.speedMore)}</a></p>
+</div>
+</section>`;
+}
+
+// `mark`: whether SShield's own mark is in the repository (site/build.mjs).
 export function homePage(lang, { platforms, log = [], shield = null, assets }) {
   const t = COPY[lang];
+  const ctx = { mark: Boolean(assets.sshieldMark) };
   // Until Windows has a release build, the page is the beta's.
   const release = isRelease(platforms.find((p) => p.key === "windows"));
-  const features = t.features
-    .map(
-      (f) => `<article class="feature" id="${f.id}" data-reveal>
-<div class="feature-text">
-<h3>${esc(f.title)}</h3>
-<p>${esc(f.body)}</p>
-</div>
-${featurePicture(lang, f.id)}
-</article>`,
-    )
-    .join("\n");
+  const scenes = Object.fromEntries(t.scenes.map((s) => [s.id, scene(lang, s, ctx)]));
   const more = t.more.map(([title, body]) => `<li data-reveal><h3>${esc(title)}</h3><p>${esc(body)}</p></li>`).join("\n");
-  const body = `<section class="stage hero" aria-labelledby="hero-title">
-<div class="glow" aria-hidden="true"></div>
+  const body = `<section class="stage hero" aria-labelledby="hero-title" data-shot="hero">
 <div class="wrap-wide hero-text">
 ${release ? "" : `<p class="channel">${esc(t.channel)}</p>\n`}<h1 id="hero-title">${esc(t.heroTitle)}</h1>
 <p class="lead">${esc(t.heroLead)}</p>
@@ -336,15 +421,18 @@ ${heroAction(lang, platforms, log)}
 ${heroPicture(lang)}
 </div>
 </section>
+<div id="features" class="features">
+${scenes.arabic}
+${scenes.shield}
 ${statsSection(lang, shield)}
-<section id="features" class="features" aria-labelledby="features-title">
-<div class="wrap-wide">
-<h2 id="features-title">${esc(t.featuresTitle)}</h2>
-${features}
+${scenes.tabs}
+${scenes.wasl}
+${privacySection(lang)}
+${torSection(lang)}
+${speedSection(lang)}
 </div>
-</section>
 ${newsSection(lang, log)}
-<section class="more" aria-labelledby="more-title">
+<section class="more" aria-labelledby="more-title" data-shot="more">
 <div class="wrap-wide">
 <h2 id="more-title">${esc(t.moreTitle)}</h2>
 <ul class="more-list">

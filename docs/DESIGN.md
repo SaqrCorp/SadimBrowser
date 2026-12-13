@@ -85,6 +85,21 @@ change and a 4 px move, only when reduced motion is off, and closes at once; the
 closes the same way; nothing else on the new tab moves. The
 Wasl panel has no motion (its loading icon is still, beside the words). Firefox's panels and menus open as Firefox opens them.
 
+The website (`site/`) is the one exception (owner, 2026-12-13). Its home page tells each feature as a scroll scene:
+a drawing of Sadim's real window, in HTML and CSS, that changes one step at a time as the reader scrolls past the
+step's text (the menu opens, the ads go, the tabs move to the side). The rules:
+
+- CSS scroll-driven animations (`animation-timeline: view()`, a named `view-timeline` per step), and where a browser
+  lacks them an IntersectionObserver in `site/assets/motion.js` adds the same classes. No library.
+- Only `transform` and `opacity` move, so a mid-range phone keeps 60 frames a second.
+- With reduced motion, or with no script and no scroll timelines, each scene shows its final state and every step's
+  text reads in order. Nothing is hidden without script.
+- In Arabic the window is mirrored, as Sadim mirrors it; addresses stay left to right.
+- Lighthouse mobile performance and accessibility at least 95 in both languages; a home page transfers at most
+  250 KB (brotli), checked by `site/tests/build.test.mjs`.
+- The site's controls are pills and its cards take the 24 px radius, as `docs/design/REDESIGN.md` sets for the
+  browser; there are no shadows, gradients or glows.
+
 ## Address bar
 
 - Shows the host in full ink and the rest of the address muted; the full address on focus.
