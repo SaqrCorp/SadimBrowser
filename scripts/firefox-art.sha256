@@ -1,6 +1,7 @@
 # sha256 of each Firefox picture Sadim replaces, from the pinned source
 # (153.9.0esr). Made by scripts/check-package-names.py --make-known;
 # rerun it with every ESR bump and every change to branding/firefox-art.tsv or ILLUSTRATIONS.
+29f1fe2cb5181152d2c01c0b2f12e5d9bb3379a61b94fb96de0f734eb360da62  browser/base/content/aboutRobots-icon.png
 33ba7fee183bef28cd9df49d066e89f652d4f322b39f8012ccd32bf3b9526c5d  browser/base/content/logos/etp-mobile.svg
 04de40943615147f9a05933c0cb2ec1d773a139281c73b8b784fae731e70c7f7  browser/base/content/logos/fxa-logo.svg
 25e9dc6c98917379c18b381158d90875b00eac0567f555363e7feb8a7b8ccf4b  browser/base/content/logos/lockwise.svg
@@ -9,6 +10,8 @@ b4d736cad6cb3f98039ed178b4c8ba16ad4e650511b9c419bbebba1b3f346867  browser/base/c
 2fe1e390d5f70905307c108901c168be57cecd10c658faf5f7f1dc052c81d0de  browser/base/content/logos/send.svg
 a3010304e4b1c5c4e77e9ca74ad94d413cfe581c82737064bf0701e9a2f12a3b  browser/base/content/logos/tracking-protection-dark-theme.svg
 9f075b442a7e3051af93fcb45c8badc08236568ec1f927a2622b63e7aefa65e1  browser/base/content/logos/tracking-protection.svg
+b55a14bc1772e22d1d0c67e7102fae772894fa9c0874aa65d2c036fe2cb704bc  browser/base/content/robot.ico
+f37ace30c18644d0f3839f2fda570fe8a69850de3dfd396b64474835e6194719  browser/base/content/static-robot.png
 bc80d723e1f1b0f43a33e44a7727e7c381914267583a4ec659f803e58ec0c38a  browser/components/aboutlogins/content/icons/intro-illustration.svg
 a3fb635dd883c974a780a55b860b050fbd452c3b109f0c6fef49f52c10953745  browser/components/aboutwelcome/assets/br-amo-fox-paint.svg
 ad7eba72e1587643d27c4ddcbb8f8164e295309467987ada8c98a1cfcec9a84f  browser/components/aboutwelcome/assets/br-fxa-fox-mirror.svg
@@ -50,6 +53,17 @@ d6f77e257107f2a79ea1ef95014fae754974dfd30e5dc1cdb637e56d2ee3caf8  browser/compon
 b6fc402e5ef959206e8b928417228e1d37d3275aeaa34702305554d1bf8afa43  browser/components/ipprotection/assets/cfr-mozilla-vpn-dark.svg
 57053900d1d0df444832fbdc0e1aee7d214eac1aa00c6b1edf1cb09d719ba09e  browser/components/ipprotection/assets/cfr-mozilla-vpn-light.svg
 77b5a1bd46ed2d52b00e419deaf305375f6eab6e18a6c8644d732d6a3b160e65  browser/components/ipprotection/assets/mozilla-vpn-promo.svg
+9c005ec92089021e7ddeb8180ad9909198869e2052b859539ee4b65e4bd39ab6  browser/components/migration/content/brands/360.png
+9e9d0fafd3ff8ca595d264326b50cc393be6468a1e732690c7290ae6cd87c3d7  browser/components/migration/content/brands/brave.png
+a6b95476853c531dd23940eab4df4d741d7bf309132bfb738275bf4dc691eab7  browser/components/migration/content/brands/canary.png
+f28acfcaaac5a5c1140eaefd5f2d8152e70c518b89ef23217478334684a2dbcb  browser/components/migration/content/brands/chrome.png
+3da3bdc536df2e7c72a43b90b127ac00e9597e3c7e99b9b319eca759f155d077  browser/components/migration/content/brands/chromium.png
+296c6942899fb4fb9c04860a95a26686c75e353e03b6f893e0073f397955eab3  browser/components/migration/content/brands/edge.png
+d3427036e2b811bc8d89cbcd530558a0e0026cb9627a44581f0a387795158177  browser/components/migration/content/brands/edgebeta.png
+dc36306340dca6ef62c65e97aacb4678ff9cb23cee048960910a0087f3e18a77  browser/components/migration/content/brands/opera.png
+202588d1e59b007e079a9a3cd8fa1f8d5a8f7c5e9dba277787589419e1cdcb5c  browser/components/migration/content/brands/operagx.png
+dbba2e03f0a3a0e63a8a4b52e485efea64112e8bebf7d9826ed8786a59de31ec  browser/components/migration/content/brands/safari.png
+3e3252306267464700ddf36ebf6101dd77e7499e21d50787dfc7eb07d0b947eb  browser/components/migration/content/brands/vivaldi.png
 f7256a0d2e2443b9bfc310b03acb4c32372bc7eb64c44c772555603a4f8e52fb  browser/components/preferences/etp-advanced-banner.svg
 cb101b79e3afb3444fd470f4765d27e38c2e9d8a12738498e008e7fafe5bb0f3  browser/components/preferences/more-from-mozilla-qr-code-simple.svg
 cec6a587697ec68dedb86df8654f5425d095762fa83c776592bbb3db815a2569  browser/components/privatebrowsing/content/assets/focus-logo.svg

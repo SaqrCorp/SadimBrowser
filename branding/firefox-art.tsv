@@ -4,6 +4,7 @@
 # theme/toolkit/themes/shared/sadim/illustrations/NAME.svg (docs/design/ILLUSTRATIONS.md). A path Firefox no longer
 # has fails the apply. Pictures that stay a Saqr Icons outline are scripts/sync-icons.mjs's ILLUSTRATIONS;
 # scripts/check-package-names.py fails a package that still holds any of these files.
+browser/base/content/aboutRobots-icon.png	blank	Firefox's robot: about:robots and the address bar under remote control; patches/0173 shows Saqr Icons' bot
 browser/base/content/logos/etp-mobile.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
 browser/base/content/logos/fxa-logo.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
 browser/base/content/logos/monitor.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
@@ -11,6 +12,8 @@ browser/base/content/logos/relay.svg	blank	Mozilla's product logos (Firefox for 
 browser/base/content/logos/send.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
 browser/base/content/logos/tracking-protection-dark-theme.svg	illustration:tracking-protection	about:protections' tracking card, dark
 browser/base/content/logos/tracking-protection.svg	illustration:tracking-protection	about:protections' tracking card
+browser/base/content/robot.ico	blank	Firefox's robot: about:robots and the address bar under remote control; patches/0173 shows Saqr Icons' bot
+browser/base/content/static-robot.png	blank	Firefox's robot: about:robots and the address bar under remote control; patches/0173 shows Saqr Icons' bot
 browser/components/aboutlogins/content/icons/intro-illustration.svg	blank	A Firefox password promo; in-product messages are off
 browser/components/aboutwelcome/assets/br-amo-fox-paint.svg	blank	Firefox's onboarding art (the fox, Firefox's logo); Sadim's first run replaces it
 browser/components/aboutwelcome/assets/br-fxa-fox-mirror.svg	blank	Firefox's onboarding art (the fox, Firefox's logo); Sadim's first run replaces it
@@ -52,6 +55,17 @@ browser/components/firefoxview/content/synced-tabs-error.svg	blank	Tabs from oth
 browser/components/ipprotection/assets/cfr-mozilla-vpn-dark.svg	blank	Mozilla VPN's promos; off in settings/prefs.js
 browser/components/ipprotection/assets/cfr-mozilla-vpn-light.svg	blank	Mozilla VPN's promos; off in settings/prefs.js
 browser/components/ipprotection/assets/mozilla-vpn-promo.svg	blank	Mozilla VPN's promos; off in settings/prefs.js
+browser/components/migration/content/brands/360.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/brave.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/canary.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/chrome.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/chromium.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/edge.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/edgebeta.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/opera.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/operagx.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/safari.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
+browser/components/migration/content/brands/vivaldi.png	blank	Other browsers' logos in the import wizard, their makers' marks; patches/0146 shows the globe for every browser
 browser/components/preferences/etp-advanced-banner.svg	blank	Settings, tracking protection's banner, hidden by content.css: Firefox's purple shield
 browser/components/preferences/more-from-mozilla-qr-code-simple.svg	blank	Settings' More from Mozilla and Mozilla's AI promo; off in settings/prefs.js
 browser/components/privatebrowsing/content/assets/focus-logo.svg	blank	about:privatebrowsing's promos for Firefox Focus and Mozilla VPN; off in settings/prefs.js

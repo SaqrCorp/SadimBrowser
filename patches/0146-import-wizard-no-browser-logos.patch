@@ -1,0 +1,12 @@
+--- a/browser/components/migration/MigrationWizardParent.sys.mjs
++++ b/browser/components/migration/MigrationWizardParent.sys.mjs
+@@ -724,7 +724,8 @@
+       type: lazy.MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
+       key: migrator.constructor.key,
+       displayName,
+-      brandImage: migrator.constructor.brandImage,
++      // Sadim shows no other browser's logo: every browser is the globe.
++      brandImage: "chrome://global/skin/icons/defaultFavicon.svg",
+       resourceTypes: availableResourceTypes,
+       profile: profileObj,
+       lastModifiedDate,
