@@ -85,6 +85,17 @@ test("Mozilla's own ads and their reporting stay off", () => {
   }
 });
 
+test("the TEST-signed list file works only on the test update channel", () => {
+  const module = read("sponsored/SadimSponsored.sys.mjs");
+  assert.match(
+    module,
+    /get #testFile\(\) \{\s*(\/\/.*\s*)*if \(AppConstants\.MOZ_UPDATE_CHANNEL != "test"\) \{\s*return "";/
+  );
+  assert.equal((module.match(/PREFS\.testFile/g) || []).length, 1, "every read goes through the gated getter");
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  assert.match(feed, /\(TEST_CHANNEL && !!Services\.prefs\.getStringPref\("browser\.sadim\.sponsored\.testFile", ""\)\)/);
+});
+
 test("the patches keep the shortcut free of reporting", () => {
   const module = read("sponsored/SadimSponsored.sys.mjs");
   assert.match(module, /sponsored_impression_url: ""/);

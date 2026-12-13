@@ -27,6 +27,15 @@ CREATE TABLE IF NOT EXISTS crash_counts (
   PRIMARY KEY (day, build_id, channel, os, arch, process, crash_type, frames_key)
 );
 
+-- The day's tally for the crash intake's daily caps (src/crash.js
+-- DAY_SUMMARIES, DAY_STACKS): summaries counted and stack rows added that
+-- day. Counts only; no address or identifier.
+CREATE TABLE IF NOT EXISTS crash_days (
+  day TEXT PRIMARY KEY,
+  summaries INTEGER NOT NULL,
+  stacks INTEGER NOT NULL
+);
+
 -- The paid features waitlist (src/waitlist.js, docs/PRIVACY.md). One row per
 -- address and feature: the address trimmed and lowercased, the feature
 -- (waitlist/features.json), the page's language, the state (unconfirmed,

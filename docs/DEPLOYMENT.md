@@ -41,8 +41,25 @@ rm crash-read-token.txt
 
 `deploy-site.yml` refuses to deploy while `wrangler.toml` has the placeholder database id. `keep_vars = true` keeps the
 secret through later deploys. The daily public record starts when the repository variable `CRASH_SUMMARY_ENABLED` is
-`true` (Settings, Secrets and variables, Actions, Variables). D1's free plan allows 100,000 row writes a day; the
-Worker's `DAILY_CAP` keeps one stack under 1,000 a day.
+`true` (Settings, Secrets and variables, Actions, Variables). D1's free plan allows 100,000 row writes a day for the
+whole database, which the waitlist shares, so `/crash/submit` bounds what one sender and one day can write
+(`worker/src/crash.js`):
+
+| Limit | Value | Past it |
+| --- | --- | --- |
+| One sender a minute (`PER_MINUTE`, the `CRASH_LIMIT` Rate Limiting binding in `wrangler.toml`) | 5 | 429 `Discarded=rate_limited` |
+| One sender an hour (`PER_HOUR`, in the Worker isolate's memory) | 30 | 429 `Discarded=rate_limited` |
+| Summaries counted a day (`DAY_SUMMARIES`, the `crash_days` table) | 10,000 | 429 `Discarded=daily_limit` until 00:00 UTC |
+| New stack rows a day (`DAY_STACKS`) | 2,000 | 429 `Discarded=daily_limit` |
+| One stack a day (`DAILY_CAP`) | 1,000 | 429 `Discarded=daily_limit` |
+
+A summary costs two row writes and a new stack three, so a day's crash summaries write at most about 30,000 rows,
+whatever the stacks. A 429 leaves the report pending on the device and the client sends it again later. A sender is
+its connection's address cut to a bucket (the address for IPv4, the /64 network for IPv6, `worker/src/limit.js`),
+held only in the isolate's memory or hashed before the binding counts it for a minute; no address, hash or bucket is
+written to D1 or a log. Several isolates and Cloudflare locations keep their own counts, so a sender spread over
+them gets more than these per-sender numbers; the daily caps hold either way. `deploy-site.yml` applies
+`schema.sql`, which creates `crash_days`, before the Worker goes live.
 
 ## Paid features waitlist (owner, once)
 
@@ -81,7 +98,8 @@ The tables live in the same D1 database. `deploy-site.yml` applies `schema.sql` 
 `wrangler deploy`, with the same token (it has D1 Edit). Every statement is `CREATE ... IF NOT EXISTS`, so the crash
 table and the rows already there are left alone; a worker test fails if a statement is not. There is no step by hand.
 
-The rate limit is about 5 tries an hour per connection, counted in the Worker isolate's memory and never stored.
+The rate limit is about 5 tries an hour per connection (its address cut to a bucket, the /64 for IPv6:
+`worker/src/limit.js`), counted in the Worker isolate's memory and never stored.
 Workers' Rate Limiting binding counts over 10 or 60 seconds only, so it cannot hold an hour; several isolates each keep
 their own count, and `UNIQUE (email, feature)` keeps a repeat from adding rows. A join writes one row per feature and
 each email one update, well inside D1's 100,000 row writes a day; the Cron Trigger is one of the account's five.

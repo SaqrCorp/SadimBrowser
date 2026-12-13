@@ -306,8 +306,8 @@ environment of this repository (main only) as the secret `SADIM_SHIELD_SIGNING_K
 the bundles (`tests/security` checks the workflows).
 
 The **TEST key** is public on purpose: its private half is SHA-256 of a seed written in the source, so anyone can sign
-test bundles (`sign.mjs sign --test`). Sadim accepts it only when `sadim.shield.testKey` is true, and a build on the `release` update channel
-ignores that preference altogether (`SadimShield.sys.mjs`, `docs/SECURITY.md` R8.2). Its public half is `Jq5bbT4UQggbxInh9o9xWz0iO5UWAo0Ag5HTbXzKmKo=`.
+test bundles (`sign.mjs sign --test`). Sadim accepts it only when `sadim.shield.testKey` is true on a build of the `test` update channel (pull request and
+hand builds, `mozconfigs/common`); `dev`, `beta` and `release` builds ignore that preference altogether (`SadimShield.sys.mjs`, `docs/SECURITY.md` R8.2). Its public half is `Jq5bbT4UQggbxInh9o9xWz0iO5UWAo0Ag5HTbXzKmKo=`.
 
 ### 6.3 Emergency rules
 

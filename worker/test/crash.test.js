@@ -5,8 +5,21 @@
 // Run: node --test (from worker/). Node 24, no packages. D1 is a small fake
 // that keeps rows in a Map with the same key as schema.sql.
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { crash, crashFrames, DAILY_CAP, MAX_BODY, MAX_FRAMES, summary } from "../src/crash.js";
+import { beforeEach, test } from "node:test";
+import {
+  crash,
+  crashFrames,
+  DAILY_CAP,
+  DAY_STACKS,
+  DAY_SUMMARIES,
+  forgetSenders,
+  MAX_BODY,
+  MAX_FRAMES,
+  PER_HOUR,
+  PER_MINUTE,
+  summary,
+} from "../src/crash.js";
+import { bucket, limiterKey } from "../src/limit.js";
 import worker from "../src/index.js";
 
 const HOST = "https://sadimbrowser.sqr.workers.dev";
@@ -16,19 +29,40 @@ const LIBXUL = "0123456789ABCDEF0123456789ABCDEF0";
 
 function fakeD1() {
   const rows = new Map();
+  const days = new Map();
+  const keyOf = (args) => args.join("\u0000");
   return {
     rows,
+    days,
     prepare(sql) {
       return {
         bind(...args) {
           return {
             async run() {
-              assert.match(sql, /^INSERT INTO crash_counts/);
-              const [day, version, build_id, channel, os, arch, process, crash_type, frames_key, frames] = args;
-              const key = [day, build_id, channel, os, arch, process, crash_type, frames_key].join("\u0000");
-              const row = rows.get(key);
-              if (!row) rows.set(key, { day, version, build_id, channel, os, arch, process, crash_type, frames, count: 1 });
-              else if (row.count < DAILY_CAP) row.count += 1;
+              let changes = 0;
+              if (/^INSERT INTO crash_days/.test(sql)) {
+                const day = days.get(args[0]);
+                if (!day) days.set(args[0], { summaries: 1, stacks: 0 }), (changes = 1);
+                else if (day.summaries < DAY_SUMMARIES) day.summaries += 1, (changes = 1);
+              } else if (/^UPDATE crash_counts/.test(sql)) {
+                const row = rows.get(keyOf(args));
+                if (row && row.count < DAILY_CAP) row.count += 1, (changes = 1);
+              } else if (/^INSERT INTO crash_counts/.test(sql)) {
+                assert.match(sql, /WHERE \(SELECT stacks FROM crash_days WHERE day = \?1\) < /);
+                assert.match(sql, /DO NOTHING$/);
+                const [day, version, build_id, channel, os, arch, process, crash_type, frames_key, frames] = args;
+                const key = keyOf([day, build_id, channel, os, arch, process, crash_type, frames_key]);
+                if (!rows.has(key) && (days.get(day)?.stacks ?? Infinity) < DAY_STACKS) {
+                  rows.set(key, { day, version, build_id, channel, os, arch, process, crash_type, frames, count: 1 });
+                  changes = 1;
+                }
+              } else if (/^UPDATE crash_days SET stacks/.test(sql)) {
+                days.get(args[0]).stacks += 1;
+                changes = 1;
+              } else {
+                assert.fail(`unexpected statement ${sql}`);
+              }
+              return { success: true, meta: { changes } };
             },
             async all() {
               assert.match(sql, /^SELECT/);
@@ -80,7 +114,14 @@ function form(parts) {
   return f;
 }
 
-const post = (body, env) => crash(new Request(`${HOST}/crash/submit?id=x&version=153.9.0.1&buildid=1`, { method: "POST", body }), env, NOW);
+const post = (body, env, ip = "203.0.113.7") =>
+  crash(
+    new Request(`${HOST}/crash/submit?id=x&version=153.9.0.1&buildid=1`, { method: "POST", body, headers: { "cf-connecting-ip": ip } }),
+    env,
+    NOW,
+  );
+
+beforeEach(() => forgetSenders());
 const extraPart = (e) => new Blob([JSON.stringify(e)], { type: "application/json" });
 
 test("a summary is counted per day and stack and answered with a CrashID", async () => {
@@ -149,10 +190,86 @@ test("bodies over MAX_BODY are refused with 413", async () => {
   assert.equal(env.CRASHES.rows.size, 0);
 });
 
-test("a stack counts at most DAILY_CAP times a day", async () => {
+test("a stack counts at most DAILY_CAP times a day; past it the report waits for the next day", async () => {
   const env = { CRASHES: fakeD1() };
-  for (let i = 0; i < DAILY_CAP + 5; i++) await env.CRASHES.prepare("INSERT INTO crash_counts").bind("d", "v", "b", "c", "o", "a", "p", "t", "k", "[]").run();
+  for (let i = 0; i < DAILY_CAP; i++) {
+    const res = await post(form({ extra: extraPart(extra()) }), env, `198.51.${i >> 8}.${i & 255}`);
+    assert.equal(res.status, 200);
+  }
+  const res = await post(form({ extra: extraPart(extra()) }), env, "192.0.2.200");
+  assert.equal(res.status, 429);
   assert.equal([...env.CRASHES.rows.values()][0].count, DAILY_CAP);
+});
+
+test("one sender gets PER_HOUR posts an hour; its whole IPv6 /64 counts as one", async () => {
+  const env = { CRASHES: fakeD1() };
+  for (let i = 0; i < PER_HOUR; i++) {
+    const ip = `2001:db8:1:2:${i.toString(16)}::1`;
+    assert.equal((await post(form({ extra: extraPart(extra()) }), env, ip)).status, 200, ip);
+  }
+  const res = await post(form({ extra: extraPart(extra()) }), env, "2001:db8:1:2:ffff:ffff:ffff:ffff");
+  assert.equal(res.status, 429);
+  assert.equal(res.headers.get("retry-after"), "60");
+  assert.equal(await res.text(), "Discarded=rate_limited\n");
+  // Another sender is not affected.
+  assert.equal((await post(form({ extra: extraPart(extra()) }), env, "2001:db8:1:3::1")).status, 200);
+});
+
+test("the minute's limit goes through the Rate Limiting binding with a hashed key", async () => {
+  const keys = [];
+  const env = {
+    CRASHES: fakeD1(),
+    CRASH_LIMIT: {
+      async limit({ key }) {
+        keys.push(key);
+        return { success: keys.filter((k) => k === key).length <= PER_MINUTE };
+      },
+    },
+  };
+  for (let i = 0; i < PER_MINUTE; i++) assert.equal((await post(form({ extra: extraPart(extra()) }), env)).status, 200);
+  assert.equal((await post(form({ extra: extraPart(extra()) }), env)).status, 429);
+  assert.match(keys[0], /^[0-9a-f]{32}$/);
+  assert.equal(keys[0], await limiterKey("crash", "203.0.113.7"));
+  assert.ok(!keys.some((k) => k.includes("203.0.113")), "the binding never sees an address");
+});
+
+test("a sender varying the stack stops at DAY_STACKS rows a day; known stacks still count", async () => {
+  const env = { CRASHES: fakeD1() };
+  await post(form({ extra: extraPart(extra()) }), env, "192.0.2.1");
+  env.CRASHES.days.get("2026-12-11").stacks = DAY_STACKS;
+  const other = extra({ StackTraces: stackTraces({ frames: 7 }) });
+  const res = await post(form({ extra: extraPart(other) }), env, "192.0.2.2");
+  assert.equal(res.status, 429);
+  assert.equal(await res.text(), "Discarded=daily_limit\n");
+  assert.ok(Number(res.headers.get("retry-after")) > 0);
+  assert.equal(env.CRASHES.rows.size, 1);
+  assert.equal((await post(form({ extra: extraPart(extra()) }), env, "192.0.2.3")).status, 200);
+  assert.equal([...env.CRASHES.rows.values()][0].count, 2);
+});
+
+test("at most DAY_SUMMARIES summaries are counted a day", async () => {
+  const env = { CRASHES: fakeD1() };
+  env.CRASHES.days.set("2026-12-11", { summaries: DAY_SUMMARIES, stacks: 0 });
+  const res = await post(form({ extra: extraPart(extra()) }), env);
+  assert.equal(res.status, 429);
+  assert.equal(env.CRASHES.rows.size, 0);
+});
+
+test("nothing that identifies a sender is stored", async () => {
+  const env = { CRASHES: fakeD1() };
+  await post(form({ extra: extraPart(extra()) }), env, "2001:db8:aa:bb::7");
+  const stored = JSON.stringify([...env.CRASHES.rows.values(), ...env.CRASHES.days.entries()]);
+  for (const leak of ["2001", "db8", "/64"]) assert.ok(!stored.includes(leak), leak);
+});
+
+test("addresses are cut to a bucket: IPv4 whole, IPv6 to its /64", () => {
+  assert.equal(bucket("203.0.113.7"), "203.0.113.7");
+  assert.equal(bucket("2001:DB8:0001:0002:aaaa::1"), "2001:db8:1:2::/64");
+  assert.equal(bucket("2001:db8:1:2::"), "2001:db8:1:2::/64");
+  assert.equal(bucket("2001:db8::1"), "2001:db8:0:0::/64");
+  assert.equal(bucket("::ffff:192.0.2.1"), "192.0.2.1");
+  assert.equal(bucket("fe80:1:2:3:4:5:6:7"), "fe80:1:2:3::/64");
+  assert.equal(bucket(""), "");
 });
 
 test("submit takes POST only; unknown crash paths are 404", async () => {

@@ -171,14 +171,17 @@ test("no Sadim chrome module reads Element.ownerGlobal, which ESR 153 removed", 
   assert.deepEqual(offenders, []);
 });
 
-test("a release build never accepts the TEST key", () => {
+test("only a test-channel build accepts the TEST key", () => {
   // Its private half is public (docs/SECURITY.md R8.2), so the preference
-  // alone must not turn it on in a release.
+  // alone must not turn it on in a dev, beta or release build: only the test
+  // update channel (pull request and hand builds, mozconfigs/common) may.
   const shield = read("components/sadimshield/SadimShield.sys.mjs");
   assert.match(
     shield,
-    /testKey:\s*AppConstants\.MOZ_UPDATE_CHANNEL != "release" &&\s*Services\.prefs\.getBoolPref\(PREFS\.testKey, false\)/
+    /testKey:\s*AppConstants\.MOZ_UPDATE_CHANNEL == "test" &&\s*Services\.prefs\.getBoolPref\(PREFS\.testKey, false\)/
   );
+  assert.doesNotMatch(shield, /MOZ_UPDATE_CHANNEL != "release"/);
+  assert.match(read("mozconfigs/common"), /SADIM_UPDATE_CHANNEL:-test/);
   assert.doesNotMatch(read("components/sadimshield/SadimShieldBundle.sys.mjs"), /getBoolPref|sadim\.shield\.testKey/);
 });
 

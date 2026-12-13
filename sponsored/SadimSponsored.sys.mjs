@@ -17,6 +17,7 @@
  * the country and language match happens here.
  */
 
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import {
   PINNED_KEYS,
   TEST_PUBLIC_KEY,
@@ -78,7 +79,13 @@ class SadimSponsoredImpl {
   // The campaign on the new tab now; menu actions must name it.
   #shown = null;
 
+  // A list signed with the public TEST key, read from disk: only on the test
+  // update channel (pull request and hand builds), never in dev, beta or
+  // release, whatever the preference says.
   get #testFile() {
+    if (AppConstants.MOZ_UPDATE_CHANNEL != "test") {
+      return "";
+    }
     return Services.prefs.getStringPref(PREFS.testFile, "");
   }
 

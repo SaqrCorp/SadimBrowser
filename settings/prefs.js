@@ -362,7 +362,8 @@ pref("sadim.regional.hijri.enabled", false);
 // checkHours, with the emergency rules every emergencyMinutes; until the
 // owner pins a signing key nothing verifies and nothing is fetched.
 // lists.disabled is a comma-separated list of list ids turned off. testKey
-// accepts bundles signed with the public TEST key: test profiles only.
+// accepts bundles signed with the public TEST key, only in builds of the test
+// update channel (pull request and hand builds); dev, beta and release ignore it.
 // dangerous is Settings' "Warn me about dangerous sites": a page on the
 // bundle's phishing lists gets the deceptive-site page (docs/SHIELD.md 12).
 pref("sadim.shield.enabled", true);
