@@ -28,6 +28,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
  * second import skips what is still open: the space, the group and the URL.
  */
 const kImportedKey = "sadim-arc-import";
+const kSpacesPref = "sadim.spaces.enabled";
+const kVerticalTabsPref = "sidebar.verticalTabs";
 
 /**
  * The container for a space: an existing container with the same name, else a
@@ -147,7 +149,30 @@ export function openWorkspaces(win, workspaces) {
       result.tabs += tabs.length;
     }
   }
+  result.sidebarLayout = showSpaces(workspaces);
   return result;
+}
+
+/**
+ * Spaces are switched only from the tab sidebar (tabs/SadimSpaces.sys.mjs),
+ * so imported spaces would sit mixed in the tab strip, with no way to switch
+ * between them. The person chose to import Arc's spaces, which live in
+ * Arc's sidebar: turn Sadim's sidebar layout on, the same switch as the tab
+ * context menu's "Turn on vertical tabs" (feature audit, 2026-12-12).
+ *
+ * @param {object[]} workspaces The planned workspaces.
+ * @returns {boolean} Whether the layout was switched now.
+ */
+function showSpaces(workspaces) {
+  if (
+    !workspaces.length ||
+    !Services.prefs.getBoolPref(kSpacesPref, true) ||
+    Services.prefs.getBoolPref(kVerticalTabsPref, false)
+  ) {
+    return false;
+  }
+  Services.prefs.setBoolPref(kVerticalTabsPref, true);
+  return true;
 }
 
 /**
