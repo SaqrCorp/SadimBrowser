@@ -10,7 +10,17 @@
  }
  
  #profile-name:empty {
-@@ -301,34 +302,12 @@
+@@ -115,7 +116,8 @@
+ 
+ #profile-name {
+   font-size: 0.73em;
+-  text-transform: uppercase;
++  /* Sadim: the profile's name as its owner wrote it; Firefox shows it in
++     capitals ("PERSONAL"), which Arabic does not have. */
+ }
+ 
+ /**
+@@ -301,34 +303,12 @@
    fill: var(--icon-color-warning);
  }
  
