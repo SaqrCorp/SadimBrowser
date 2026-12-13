@@ -193,6 +193,9 @@ test('the frame hook lives on browser windows only and returns nothing to its ca
   assert.match(parent, /win\.SadimWasl = Object\.freeze\(/);
   assert.ok(!/Services\.(obs|mm|ppmm)|MessageManager|JSWindowActor|addMessageListener|contentWindow|wrappedJSObject/.test(parent));
   assert.match(parent, /fire\.async\(\{ action, windowId \}\)/);
+  // No hook in private windows, where the add-on does not run (manifest.json "incognito": "not_allowed").
+  assert.equal(JSON.parse(read('manifest.json')).incognito, 'not_allowed');
+  assert.match(parent, /win\.SadimWasl \|\| lazy\.PrivateBrowsingUtils\.isWindowPrivate\(win\)\) return;/);
   const schema = JSON.parse(read('api/schema.json'));
   assert.deepEqual(schema.map((ns) => ns.namespace), ['sadimWasl']);
   assert.equal(schema[0].functions, undefined, 'the add-on calls nothing in the frame');

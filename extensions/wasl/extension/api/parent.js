@@ -18,6 +18,7 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ExtensionParent: 'resource://gre/modules/ExtensionParent.sys.mjs',
+  PrivateBrowsingUtils: 'resource://gre/modules/PrivateBrowsingUtils.sys.mjs',
 });
 ChromeUtils.defineLazyGetter(lazy, 'windowTracker', () => lazy.ExtensionParent.apiManager.global.windowTracker);
 
@@ -30,7 +31,10 @@ const listeners = new Set();
 let sidebarId = null;
 
 function install(win) {
-  if (win.SadimWasl) return;
+  // The add-on does not run in private windows (manifest.json, "incognito": "not_allowed"), so the Tor window
+  // and private windows get no hook and the address bar offers no Wasl action there; it would open an empty
+  // sidebar (docs/AUDIT-STABILITY-2026-12.md S-W3).
+  if (win.SadimWasl || lazy.PrivateBrowsingUtils.isWindowPrivate(win)) return;
   win.SadimWasl = Object.freeze({
     run(action, target = win) {
       if (target !== win || !ACTIONS.has(action) || !listeners.size) return false;

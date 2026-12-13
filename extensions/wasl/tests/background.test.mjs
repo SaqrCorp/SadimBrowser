@@ -19,6 +19,7 @@ let pageResult = (op) => ({ ok: true, op });
 let onConnect;
 let onMenuClicked;
 let onAction;
+let onWindowRemoved;
 const menus = [];
 const created = [];
 const removed = [];
@@ -97,6 +98,7 @@ globalThis.browser = {
   },
   sidebarAction: { open: async () => (sidebarOpened += 1) },
   sadimWasl: { onAction: { addListener: (listener) => (onAction = listener) } },
+  windows: { onRemoved: { addListener: (listener) => (onWindowRemoved = listener) } },
 };
 
 function sse(...events) {
@@ -418,6 +420,37 @@ test('the address bar action reads the active tab of its own window', async () =
   assert.equal(empty.value.error.code, 'no_selection', 'nothing selected: a notice, nothing sent');
   assert.equal(empty.value.attachment, undefined);
   selection = 'A selected line.';
+});
+
+test('an action no panel took goes when its window closes', async () => {
+  const panel = connect();
+  onAction({ action: 'summarise', windowId: 2 });
+  await until(() => panel.sent.filter((m) => m.type === 'action').length === 2, 'the read');
+  onWindowRemoved(2);
+  assert.equal((await panel.ask({ type: 'takeAction', reply: 1, windowId: 2 })).value, null);
+});
+
+test('a panel that closes while its reply is on the way leaves nothing rejected', async () => {
+  const panel = connect();
+  const sent = [];
+  let closed = false;
+  // A closed port throws on postMessage, as Firefox's does.
+  const port = {
+    sender: { id: 'wasl@sadim', url: PANEL },
+    postMessage(message) {
+      if (closed) throw new Error('Attempt to postMessage on disconnected port');
+      sent.push(message);
+    },
+    disconnect() {},
+    onMessage: { addListener: (listener) => (port.listener = listener) },
+    onDisconnect: { addListener: (listener) => (port.closeListener = listener) },
+  };
+  onConnect(port);
+  closed = true;
+  port.closeListener();
+  await port.listener({ type: 'state', reply: 1 });
+  assert.deepEqual(sent, []);
+  panel.close();
 });
 
 test('unknown actions, other menu items and pages that are not web pages read nothing', async () => {

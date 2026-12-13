@@ -60,8 +60,20 @@ function view({ server, session }) {
   return { server, connection, isDefaultServer: server === DEFAULT_SERVER, connecting: Boolean(connecting) };
 }
 
+/**
+ * Post to a panel that may have closed while an answer, a step or a reply was on its way. A closed port throws,
+ * which would end the stream or leave a rejected promise; nobody is left to tell.
+ */
+function post(port, message) {
+  try {
+    port.postMessage(message);
+  } catch {
+    // The panel closed.
+  }
+}
+
 function broadcast(message) {
-  for (const port of panels) port.postMessage(message);
+  for (const port of panels) post(port, message);
 }
 
 /* Sign-in: "Continue with Wasl" (lib/auth.js) */
@@ -321,7 +333,7 @@ async function streamOnce(state, params, port, id, run) {
           return;
         }
         const shown = pickEvent(event);
-        if (shown) port.postMessage({ type: 'event', id, event: shown });
+        if (shown) post(port, { type: 'event', id, event: shown });
       },
       run.controller.signal,
     );
@@ -353,7 +365,7 @@ function pickEvent(event) {
  * (Skip, Stop or a closed panel means it never runs); a reading step runs at once and shows as a line.
  */
 async function runStep(call, server, port, id, run, ctx) {
-  const send = (status, extra) => port.postMessage({ type: 'step', id, step: { stepId: call.stepId, tool: call.call.name, status, ...extra } });
+  const send = (status, extra) => post(port, { type: 'step', id, step: { stepId: call.stepId, tool: call.call.name, status, ...extra } });
   const checked = checkCall(call.call);
   if (!checked.ok) {
     send('failed', { reason: checked.reason });
@@ -531,9 +543,9 @@ browser.runtime.onConnect.addListener((port) => {
     if (!request || typeof request !== 'object' || !PANEL_REQUESTS.has(request.type)) return;
     try {
       const value = await handle(request, port, ctx);
-      port.postMessage({ type: 'reply', reply: request.reply, ok: true, value });
+      post(port, { type: 'reply', reply: request.reply, ok: true, value });
     } catch (error) {
-      port.postMessage({ type: 'reply', reply: request.reply, ok: false, error: toWaslError(error) });
+      post(port, { type: 'reply', reply: request.reply, ok: false, error: toWaslError(error) });
     }
   });
   port.onDisconnect.addListener(() => {
@@ -566,3 +578,6 @@ browser.menus.onClicked.addListener((info, tab) => {
 // The same actions from the browser frame (the address bar's actions), which opens the panel itself
 // (api/parent.js).
 browser.sadimWasl?.onAction.addListener(({ action, windowId }) => runAction(action, windowId));
+
+// A page action picked in a window whose panel never took it goes with the window.
+browser.windows?.onRemoved.addListener((windowId) => picked.delete(windowId));
