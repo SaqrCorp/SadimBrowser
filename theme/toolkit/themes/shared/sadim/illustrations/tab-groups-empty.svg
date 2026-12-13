@@ -1,0 +1,9 @@
+<!-- Sadim illustration "no tab groups": an open folder with a dashed tab where a group's tabs would be. The
+   - main menu's list of tab groups, when there is none. Scene, shown at about 105 px; stroke 2.5 in a 105 by 102 grid.
+   - docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="105" height="102" viewBox="0 0 105 102" fill="none" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <path class="v" d="M40 42V16A3 3 0 0 1 43 13H62A3 3 0 0 1 65 16V42" stroke-dasharray="3 4"/>
+  <path class="s" d="M16 46V32A4 4 0 0 1 20 28H38L44 34H85A4 4 0 0 1 89 38V46"/>
+  <path class="s t" d="M16 46H89V80A4 4 0 0 1 85 84H20A4 4 0 0 1 16 80Z"/>
+  <path class="v" d="M30 94H75"/>
+</svg>

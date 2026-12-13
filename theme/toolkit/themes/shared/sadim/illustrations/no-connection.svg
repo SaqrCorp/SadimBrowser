@@ -1,0 +1,14 @@
+<!-- Sadim illustration "no connection": a cable pulled out of its socket. Error pages for a connection that
+   - failed, timed out or is offline. Scene, shown about 160 px wide; stroke 3 in a 220 by 156 grid.
+   - docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="156" viewBox="0 0 220 156" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <path class="s" d="M72 80H60C47 80 40 87 40 100V116C40 126 46 132 56 132H68"/>
+  <rect class="s t" x="72" y="62" width="34" height="36" rx="6"/>
+  <path class="s" d="M106 72H118M106 88H118"/>
+  <path class="s" d="M176 80H184C197 80 204 87 204 100V116C204 126 198 132 188 132H176"/>
+  <rect class="s t" x="138" y="58" width="38" height="44" rx="6"/>
+  <path class="s" d="M138 72H146M138 88H146"/>
+  <path class="v" d="M128 60V50M118 62L112 54M138 50L144 42"/>
+  <path class="v" d="M128 100V110M118 98L112 106"/>
+  <path class="v" d="M44 144H176"/>
+</svg>

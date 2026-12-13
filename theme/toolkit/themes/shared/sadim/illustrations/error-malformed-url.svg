@@ -1,0 +1,13 @@
+<!-- Sadim illustration "broken link": two links of a chain pulled apart. The certificate viewer when it cannot
+   - read a certificate. Scene, shown up to 300 px; stroke 4 in a 300 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300" fill="none" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <path class="t" fill-rule="evenodd" d="M62 118H106A32 32 0 0 1 106 182H62A32 32 0 0 1 62 118ZM64 134A16 16 0 0 0 64 166H104A16 16 0 0 0 104 134Z"/>
+  <rect class="s" x="30" y="118" width="108" height="64" rx="32"/>
+  <rect class="s" x="48" y="134" width="72" height="32" rx="16"/>
+  <path class="t" fill-rule="evenodd" d="M194 118H238A32 32 0 0 1 238 182H194A32 32 0 0 1 194 118ZM196 134A16 16 0 0 0 196 166H236A16 16 0 0 0 236 134Z"/>
+  <rect class="s" x="162" y="118" width="108" height="64" rx="32"/>
+  <rect class="s" x="180" y="134" width="72" height="32" rx="16"/>
+  <path class="v" d="M150 104V86M136 108L126 94M164 108L174 94"/>
+  <path class="v" d="M150 196V214M136 192L126 206M164 192L174 206"/>
+  <path class="v" d="M96 246H204"/>
+</svg>

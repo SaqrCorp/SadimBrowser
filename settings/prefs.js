@@ -581,11 +581,11 @@ pref("sadim.spaces.enabled", true);
 pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 // The containers that are spaces, in order (tabs/SadimSpaces.sys.mjs).
 pref("sadim.spaces.ids", "");
-// Round 3, Settings and built-in pages (internal redesign notes): the error
-// pages show no mascot. Firefox's illustrations are its fox (Kit), which is
-// Mozilla's character, not Sadim's; with them off Firefox centres the text,
-// which theme/toolkit/themes/shared/sadim/pages.css sets on one card.
-pref("browser.netError.illustration.enabled", false);
+// The error pages show Sadim's illustrations (docs/design/ILLUSTRATIONS.md):
+// branding/firefox-art.tsv draws them over Firefox's fox, and
+// theme/toolkit/themes/shared/sadim/content.css puts them above the words on
+// the page's one card. Off, Firefox shows no picture at all.
+pref("browser.netError.illustration.enabled", true);
 
 // --- Form controls and DevTools (internal form-controls notes, internal devtools notes) ---
 // The accent of an unstyled checkbox, radio, range, progress bar and focus

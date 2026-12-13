@@ -120,7 +120,11 @@ class ErrorPageShapes(unittest.TestCase):
         # net-error-card's shadow root links aboutNetError.css, which imports this file through tokens-brand.css
         for rule in (":host(net-error-card) .img-container {", ":host(net-error-card) .advanced-container {"):
             self.assertIn(rule, css)
-        self.assertIn("display: none;", css.split(":host(net-error-card) .img-container {", 1)[1].split("}", 1)[0])
+        # Sadim's illustration (docs/design/ILLUSTRATIONS.md) shows above the words, at the scenes' size
+        self.assertIn("display: block;", css.split(":host(net-error-card) .img-container {", 1)[1].split("}", 1)[0])
+        image = css.split(":host(net-error-card) .img-container > img {", 1)[1].split("}", 1)[0]
+        self.assertIn("inline-size: 112px;", image)
+        self.assertIn(":host(net-error-card) .img-container > img.no-connection {", css)
 
     def test_rules_keep_high_contrast_and_themes(self):
         # Every rule sits in one media query, which closes at the block's end; the page's rules also need no lwtheme
@@ -155,7 +159,8 @@ class ErrorPageShapes(unittest.TestCase):
 
 
 class ErrorPageArtwork(unittest.TestCase):
-    """No Firefox illustration (its fox, Kit) and no Saqr Tech colour; the mark is Sadim's plain mark."""
+    """No Firefox illustration named in the CSS (the card shows Sadim's drawings, put over Firefox's files by
+    branding/firefox-art.tsv) and no Saqr Tech colour; the older page keeps Sadim's plain mark."""
 
     def test_no_firefox_illustration(self):
         css = block()

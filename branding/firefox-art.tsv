@@ -1,13 +1,16 @@
-# Firefox and Mozilla art that scripts/apply.sh replaces in the Firefox tree, one file a line:
-# the Firefox path, then mark (brand/sadim/sadim-mark-auto.svg) or blank (branding/blank/ in the file's
-# format), then where it shows. A path Firefox no longer has fails the apply. Saqr Icons replacements for
-# visible illustrations are scripts/sync-icons.mjs's ILLUSTRATIONS; scripts/check-package-names.py
-# fails a package that still holds any of these files.
+# Firefox and Mozilla art that scripts/apply.sh replaces in the Firefox tree, one file a line: the Firefox path,
+# then what takes its place, then where it shows. mark: brand/sadim/sadim-mark-auto.svg. blank: branding/blank/ in the
+# file's format, for a promo or a feature Sadim turns off. illustration:NAME: Sadim's drawing
+# theme/toolkit/themes/shared/sadim/illustrations/NAME.svg (docs/design/ILLUSTRATIONS.md). A path Firefox no longer
+# has fails the apply. Pictures that stay a Saqr Icons outline are scripts/sync-icons.mjs's ILLUSTRATIONS;
+# scripts/check-package-names.py fails a package that still holds any of these files.
 browser/base/content/logos/etp-mobile.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
 browser/base/content/logos/fxa-logo.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
 browser/base/content/logos/monitor.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
 browser/base/content/logos/relay.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
 browser/base/content/logos/send.svg	blank	Mozilla's product logos (Firefox for phones, accounts, Monitor, Relay, Send) in promos Sadim turns off
+browser/base/content/logos/tracking-protection-dark-theme.svg	illustration:tracking-protection	about:protections' tracking card, dark
+browser/base/content/logos/tracking-protection.svg	illustration:tracking-protection	about:protections' tracking card
 browser/components/aboutlogins/content/icons/intro-illustration.svg	blank	A Firefox password promo; in-product messages are off
 browser/components/aboutwelcome/assets/br-amo-fox-paint.svg	blank	Firefox's onboarding art (the fox, Firefox's logo); Sadim's first run replaces it
 browser/components/aboutwelcome/assets/br-fxa-fox-mirror.svg	blank	Firefox's onboarding art (the fox, Firefox's logo); Sadim's first run replaces it
@@ -43,6 +46,9 @@ browser/components/controlcenter/content/assets/breach-alert-shield-check.svg	bl
 browser/components/controlcenter/content/assets/breach-alert-shield-cross.svg	blank	Mozilla Monitor's breach alerts; Monitor is off
 browser/components/controlcenter/content/assets/breach-alert-shield-warning.svg	blank	Mozilla Monitor's breach alerts; Monitor is off
 browser/components/controlcenter/content/assets/fox-concern.svg	blank	Mozilla Monitor's breach alerts; Monitor is off
+browser/components/firefoxview/content/history-empty.svg	illustration:history-empty	An empty history or list of closed tabs (the sidebar, Sadim View)
+browser/components/firefoxview/content/synced-tabs-empty.svg	blank	Tabs from other devices; Sync is off
+browser/components/firefoxview/content/synced-tabs-error.svg	blank	Tabs from other devices; Sync is off
 browser/components/ipprotection/assets/cfr-mozilla-vpn-dark.svg	blank	Mozilla VPN's promos; off in settings/prefs.js
 browser/components/ipprotection/assets/cfr-mozilla-vpn-light.svg	blank	Mozilla VPN's promos; off in settings/prefs.js
 browser/components/ipprotection/assets/mozilla-vpn-promo.svg	blank	Mozilla VPN's promos; off in settings/prefs.js
@@ -64,6 +70,7 @@ browser/extensions/newtab/data/content/assets/highlights/firefox-wallpaper-deskt
 browser/extensions/newtab/data/content/assets/kit-in-circle.svg	mark	The new tab's copy of Kit, Mozilla's fox
 browser/extensions/newtab/data/content/assets/kit.png	blank	Firefox's new tab promos (the fox, Firefox's logo, Firefox's download code); Sadim's home page replaces them
 browser/extensions/newtab/data/content/assets/puzzle-fox.svg	blank	Firefox's new tab promos (the fox, Firefox's logo, Firefox's download code); Sadim's home page replaces them
+browser/themes/shared/addons/extensions-panel-empty-illustration.svg	illustration:extensions-empty	The extensions panel with no extension
 browser/themes/shared/customizableui/empty-overflow-panel.png	blank	Customize: Firefox's mascot in an empty overflow menu and its unicorn
 browser/themes/shared/customizableui/empty-overflow-panel@2x.png	blank	Customize: Firefox's mascot in an empty overflow menu and its unicorn
 browser/themes/shared/customizableui/whimsy.png	blank	Customize: Firefox's mascot in an empty overflow menu and its unicorn
@@ -73,6 +80,13 @@ browser/themes/shared/fxa/monitor.svg	blank	Mozilla accounts and Sync (the fox a
 browser/themes/shared/fxa/send.svg	blank	Mozilla accounts and Sync (the fox avatar, Monitor, Send); Sync is off
 browser/themes/shared/fxa/sync-illustration-issue.svg	blank	Mozilla accounts and Sync (the fox avatar, Monitor, Send); Sync is off
 browser/themes/shared/fxa/sync-illustration.svg	blank	Mozilla accounts and Sync (the fox avatar, Monitor, Send); Sync is off
+browser/themes/shared/identity-block/trustpanel-graphic-disabled.svg	blank	The site panel's fox; privacy-panel.css shows a Saqr Icons shield in every theme
+browser/themes/shared/identity-block/trustpanel-graphic-enabled.svg	blank	The site panel's fox; privacy-panel.css shows a Saqr Icons shield in every theme
+browser/themes/shared/identity-block/trustpanel-graphic-warning.svg	blank	The site panel's fox; privacy-panel.css shows a Saqr Icons shield in every theme
+browser/themes/shared/illustrations/market-opt-in.svg	blank	The address bar's suggestion opt-in; Suggest is off in settings/prefs.js
+browser/themes/shared/illustrations/tab-groups.svg	illustration:tab-groups-empty	The main menu's list of tab groups, with none
+browser/themes/shared/illustrations/yelpRealtime-opt-in.svg	blank	The address bar's suggestion opt-in; Suggest is off in settings/prefs.js
+browser/themes/shared/incontent-icons/tab-crashed.svg	illustration:tab-crashed	A crashed tab or frame
 browser/themes/shared/preferences/fox-ai.svg	blank	Settings' More from Mozilla and Mozilla's AI promo; off in settings/prefs.js
 browser/themes/shared/preferences/mozilla-16.svg	blank	Settings' More from Mozilla and Mozilla's AI promo; off in settings/prefs.js
 browser/themes/shared/preferences/mozilla-logo.svg	blank	Settings' More from Mozilla and Mozilla's AI promo; off in settings/prefs.js
@@ -87,3 +101,10 @@ devtools/client/themes/images/aboutdebugging-firefox-nightly.svg	mark	about:debu
 devtools/client/themes/images/aboutdebugging-firefox-release.svg	mark	about:debugging's This Firefox runtime: Firefox's logo
 devtools/client/themes/images/fox-smiling.svg	mark	The profiler panel and console: Firefox's fox
 toolkit/components/ml/content/mozilla-logo.webp	blank	The model hub's Mozilla logo
+toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg	illustration:passwords-empty	about:logins and the passwords list, with no password saved
+toolkit/themes/shared/illustrations/about-license.svg	illustration:about-license	about:license
+toolkit/themes/shared/illustrations/error-malformed-url.svg	illustration:error-malformed-url	The certificate viewer's error
+toolkit/themes/shared/illustrations/no-connection.svg	illustration:no-connection	Error pages: no connection, offline, timed out, server not found
+toolkit/themes/shared/illustrations/security-error.svg	illustration:security-error	Error pages: certificate errors and every other page Sadim will not show
+toolkit/themes/shared/illustrations/shield-alert.svg	illustration:shield-alert	Settings, Privacy and security: something needs you
+toolkit/themes/shared/illustrations/shield-check.svg	illustration:shield-check	Settings, Privacy and security: protected

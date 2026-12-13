@@ -1,0 +1,10 @@
+<!-- Sadim illustration "no extensions": the empty shelf of "empty history", with a dashed puzzle piece where an
+   - extension would stand. The extensions panel, when no extension is installed. Scene, shown at about 180 px; stroke
+   - 2.5 in a 180 by 157 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="157" viewBox="0 0 180 157" fill="none" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"><style>.s{stroke:#3a5a7a}.v{stroke:#6c4f98}.t{fill:#3a5a7a;fill-opacity:.1}.u{fill:#6c4f98;fill-opacity:.14}.f{fill:#6c4f98}@media (prefers-color-scheme:dark){.s{stroke:#899caf}.v{stroke:#a795c1}.t{fill:#899caf;fill-opacity:.16}.u{fill:#a795c1;fill-opacity:.2}.f{fill:#a795c1}}</style>
+  <rect class="s t" x="36" y="74" width="10" height="26" rx="1"/>
+  <rect class="s t" x="134" y="74" width="10" height="26" rx="1"/>
+  <path class="v" d="M74 100V64H84C84 54 96 54 96 64H106V100Z" stroke-dasharray="3 4"/>
+  <path class="s" d="M28 100H152M48 100V112M132 100V112"/>
+  <path class="v" d="M60 136H120"/>
+</svg>
