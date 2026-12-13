@@ -135,7 +135,7 @@ test('who reads Arabic: interface, system region or page languages', () => {
 
 test('a regional preference, off by default, with a Settings row', () => {
   assert.equal(LAYOUT_PREF, 'sadim.regional.layoutFix.enabled');
-  assert.match(read('../../settings/prefs.js'), /pref\("sadim\.regional\.layoutFix\.enabled", false\);/);
+  assert.match(read('../../settings/prefs.js'), /pref\("sadim\.regional\.layoutFix\.enabled", true\);/);
   const regional = read('../sadim-regional.mjs');
   assert.match(regional, /id: "sadimLayoutFix",\s*pref: LAYOUT_PREF/);
   assert.match(regional, /l10nId: "sadim-regional-layout-fix"/);

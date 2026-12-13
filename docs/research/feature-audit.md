@@ -36,7 +36,7 @@ How each feature was judged:
 | Updates and About | Yes ("up to date") | Settings, About; Help, About | About window redesigned and translated | |
 | Data collection | Off by default | Settings, Data | | |
 | Tab crash page | Shows | Automatic | Sadim's wording | Crash report not offered (unverified) |
-| Retype in Arabic and English | New | Context menu on a text field | Added | Off by default (regional) |
+| Retype in Arabic and English | New | Context menu on a text field | Added | On by default (owner, 2026-12-13) |
 
 ## Features
 
@@ -244,9 +244,8 @@ Listed for decisions:
 1. The Wasl mark used `#daa842`: the owner chose Sadim's colours (2026-12-13), done.
 2. The Arabic Tor window asks about requesting English pages before loading the first page (`privacy.spoof_english`):
    the owner keeps the question (2026-12-13); it now opens in its tab in Sadim's style.
-3. Retype in Arabic and English is off by default because the Regional group's rule says every regional feature is;
-   it shows nothing unless a field holds wrong-layout text, so it could be on by default if the owner agrees. Still
-   waiting on the owner.
+3. Retype in Arabic and English is on by default (owner, 2026-12-13): it shows nothing unless a field holds
+   wrong-layout text. It stays in Settings, Languages, Regional, the one switch there that starts on.
 
 Stale documentation found:
 

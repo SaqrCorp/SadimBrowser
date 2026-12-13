@@ -145,7 +145,8 @@ Sync and a mobile app score high on value but each is a product of its own; they
    the most common Arabic typing slip, and no browser fixes it. It runs on the device, needs no patch to Firefox and
    no server, and the user sees the result before choosing it. Built in this change: the page's context menu on a
    text field offers "Retype in Arabic: مرحبا" or «أعِد الكتابة بالإنجليزية: hello world»; Undo restores the text.
-   It is a regional feature, so it is off by default like the others and turned on in Settings, Languages, Regional.
+   It is on by default (owner, 2026-12-13), the one regional feature that is, since it shows only for such text;
+   Settings, Languages, Regional turns it off.
 2. **Arabic-aware find in page.** People spell ة/ه, ى/ي and hamza seats both ways, and Firefox finds only one of them.
    Folding these when "Match Diacritics" is off would make Ctrl+F work on Arabic news and government pages. It needs a
    change to nsFind (a patch) or a find layer in Sadim's own code; not built here.

@@ -57,7 +57,8 @@ sadim-actions-group-settings =
     .label = Settings
 
 ## Settings, Languages: the Regional group (sadim-regional.mjs). Every
-## regional feature in it is off by default.
+## regional feature in it is off by default except Retype, which is on
+## (owner, 2026-12-13) since it shows only for text typed in the wrong layout.
 
 sadim-regional-header =
     .label = Regional
@@ -68,7 +69,7 @@ sadim-regional-hijri =
     .description = Today is { $today }. History, downloads and page details use it; the reader view shows both calendars.
 sadim-regional-layout-fix =
     .label = Fix text typed with the wrong keyboard layout
-    .description = Right-click a text field to retype it in Arabic or English, for example lvpfh as مرحبا. The text is converted on this device.
+    .description = When a text field holds text typed in the wrong layout, such as lvpfh for ⁨مرحبا⁩, right-click it to retype it in Arabic or English. The item shows only for such text, and the text is converted on this device.
 
 ## The page's context menu on a text field (SadimLayout.sys.mjs): the text
 ## typed with the wrong keyboard layout, rewritten as if the other layout had

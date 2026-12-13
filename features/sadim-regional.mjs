@@ -5,7 +5,8 @@
 /**
  * Settings, Languages: the Regional group («إقليمي»). Every regional feature
  * is optional and off by default, for every user and every interface
- * language (owner, 2026-12-11). This file adds the Hijri dates checkbox
+ * language (owner, 2026-12-11), except Retype, on since it shows only for
+ * text typed in the wrong layout (owner, 2026-12-13). This file adds the Hijri dates checkbox
  * (sadim.regional.hijri.enabled) with today's Hijri date under it, so the
  * user sees what they turn on, and Retype in Arabic and English
  * (sadim.regional.layoutFix.enabled, SadimLayout.sys.mjs) with an example
