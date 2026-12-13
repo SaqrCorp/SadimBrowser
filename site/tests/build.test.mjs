@@ -135,7 +135,9 @@ test("the site loads nothing from another origin and has no inline script or sty
   const site = build("origin");
   for (const path of site.list.filter((p) => p.endsWith(".html"))) {
     const html = site.read(path);
-    assert.doesNotMatch(html, /<script(?![^>]*\ssrc="\/assets\/)/, path);
+    // The one inline script is schema.org data, which browsers never run.
+    assert.doesNotMatch(html, /<script(?![^>]*\ssrc="\/assets\/)(?! type="application\/ld\+json">)/, path);
+    for (const [, json] of html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)) JSON.parse(json);
     assert.doesNotMatch(html, /\sstyle=|<style/, path);
     for (const [tag] of html.matchAll(/<(?:script|img|link)\b[^>]*>/g)) {
       if (/rel="(?:alternate|canonical)"/.test(tag)) continue;
@@ -143,6 +145,187 @@ test("the site loads nothing from another origin and has no inline script or sty
     }
   }
   assert.match(site.read("_headers"), /Content-Security-Policy: default-src 'none'; script-src 'self'/);
+  assert.match(site.read("_headers"), /manifest-src 'self';/);
+});
+
+// A PNG's width, height and whether it has an alpha channel, from its header.
+function png(bytes) {
+  assert.equal(bytes.subarray(1, 4).toString("latin1"), "PNG");
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), alpha: [4, 6].includes(bytes[25]) };
+}
+
+const HOST = "https://sadimbrowser.sqr.workers.dev";
+const tag = (html, attr, key) => html.match(new RegExp(`<meta ${attr}="${key.replace(/[+.]/g, "\\$&")}" content="([^"]*)">`))?.[1];
+const ldJson = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1] ?? "null");
+
+test("every page a reader can share has a preview card in its language, and indexed pages have structured data", () => {
+  const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
+  const linux = [download("sadim-153.10.0.1b1.en-US.linux-x86_64.tar.xz")];
+  const site = build("share", { channels: withBuilds(["beta"], windows, linux, { windows: "153.10.0.1b1", linux: "153.10.0.1b1" }) });
+  const pages = site.list.filter((p) => /^(ar|en)\/.*index\.html$/.test(p));
+  assert.ok(pages.length >= 2 * 10, pages.join());
+  for (const path of pages) {
+    const html = site.read(path);
+    const lang = path.slice(0, 2);
+    const title = html.match(/<title>([^<]*)<\/title>/)[1];
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)">/)[1];
+    assert.equal(tag(html, "property", "og:title"), title, path);
+    assert.equal(tag(html, "name", "twitter:title"), title, path);
+    assert.equal(tag(html, "property", "og:description"), html.match(/<meta name="description" content="([^"]*)">/)[1], path);
+    assert.equal(tag(html, "property", "og:url"), canonical, path);
+    assert.equal(tag(html, "property", "og:type"), "website", path);
+    assert.equal(tag(html, "property", "og:site_name"), COPY[lang].name, path);
+    assert.equal(tag(html, "property", "og:locale"), lang === "ar" ? "ar_AR" : "en_GB", path);
+    assert.equal(tag(html, "property", "og:locale:alternate"), lang === "ar" ? "en_GB" : "ar_AR", path);
+    const image = tag(html, "property", "og:image");
+    assert.match(image, new RegExp(`^${HOST}/assets/social/card-${lang}\\.[0-9a-f]{10}\\.png$`), path);
+    assert.ok(site.list.includes(image.slice(HOST.length + 1)), image);
+    assert.equal(tag(html, "name", "twitter:image"), image, path);
+    assert.equal(tag(html, "name", "twitter:card"), "summary_large_image", path);
+    assert.equal(tag(html, "property", "og:image:type"), "image/png", path);
+    assert.equal(tag(html, "property", "og:image:width"), "1200", path);
+    assert.equal(tag(html, "property", "og:image:height"), "630", path);
+    assert.equal(tag(html, "property", "og:image:alt"), esc(COPY[lang].shareAlt), path);
+    assert.equal(tag(html, "name", "twitter:image:alt"), esc(COPY[lang].shareAlt), path);
+    assert.equal(tag(html, "name", "theme-color"), "#6c4f98", path);
+    // No account on X is invented.
+    assert.doesNotMatch(html, /twitter:(?:site|creator)/, path);
+    // Before the styles and scripts, so a crawler that reads only the start sees them.
+    assert.ok(html.indexOf('property="og:image"') < html.indexOf('rel="stylesheet"'), path);
+    assert.match(html, /<link rel="icon" href="\/assets\/social\/icon-48\.[0-9a-f]{10}\.png" sizes="48x48" type="image\/png">/, path);
+    assert.match(html, /<link rel="apple-touch-icon" href="\/assets\/social\/apple-touch-icon\.[0-9a-f]{10}\.png">/, path);
+    assert.match(html, new RegExp(`<link rel="manifest" href="/${lang}/manifest\\.webmanifest">`), path);
+    const data = ldJson(html);
+    if (html.includes('<meta name="robots" content="noindex">')) {
+      assert.equal(data, null, path);
+      continue;
+    }
+    const nodes = Object.fromEntries(data["@graph"].map((n) => [n["@type"], n]));
+    assert.equal(data["@context"], "https://schema.org");
+    assert.equal(nodes.WebSite.name, "Sadim", path);
+    assert.equal(nodes.WebSite.alternateName, "سديم", path);
+    assert.equal(nodes.WebSite.url, `${HOST}/${lang}/`, path);
+    assert.equal(nodes.Organization.name, "Saqr Tech", path);
+    assert.equal(nodes.WebSite.publisher["@id"], nodes.Organization["@id"], path);
+    const rest = path.slice(2, -"index.html".length);
+    if (rest === "/") assert.equal(nodes.BreadcrumbList, undefined, path);
+    else {
+      const items = nodes.BreadcrumbList.itemListElement;
+      assert.deepEqual(items[0], { "@type": "ListItem", position: 1, name: COPY[lang].home, item: `${HOST}/${lang}/` }, path);
+      assert.equal(items.at(-1).item, canonical, path);
+      assert.deepEqual(items.map((i) => i.position), items.map((_, i) => i + 1), path);
+    }
+    if (rest === "/" || rest === "/download/") {
+      const app = nodes.SoftwareApplication;
+      assert.equal(app.name, "Sadim", path);
+      assert.equal(app.alternateName, "سديم", path);
+      assert.equal(app.applicationCategory, "BrowserApplication", path);
+      assert.equal(app.operatingSystem, "Windows, Linux", path);
+      assert.equal(app.softwareVersion, "153.10.0.1b1", path);
+      assert.deepEqual(app.offers, { "@type": "Offer", price: "0", priceCurrency: "USD" }, path);
+      assert.equal(app.downloadUrl, `${HOST}/${lang}/download/`, path);
+      // No ratings or reviews Sadim does not have.
+      assert.equal(app.aggregateRating, undefined, path);
+    } else assert.equal(nodes.SoftwareApplication, undefined, path);
+  }
+  // A release page sits under the update log.
+  const crumbs = ldJson(site.read("en/update-log/153.9.0-1/index.html"))["@graph"].find((n) => n["@type"] === "BreadcrumbList").itemListElement;
+  assert.deepEqual(crumbs.map((c) => c.name), ["Home", "Update log", "What's new in Sadim 153.9.0-1"]);
+  // Titles and descriptions differ from page to page in each language.
+  for (const lang of ["ar", "en"]) {
+    // Indexed pages at their own address (an alias names its version's page).
+    const own = (p) => site.read(p).includes(`<link rel="canonical" href="${HOST}/${p.slice(0, -"index.html".length)}">`);
+    const indexed = pages.filter((p) => p.startsWith(lang) && !site.read(p).includes('content="noindex"') && own(p));
+    for (const what of [/<title>([^<]*)</, /<meta name="description" content="([^"]*)"/]) {
+      const values = indexed.map((p) => site.read(p).match(what)[1]);
+      assert.equal(new Set(values).size, values.length, `${lang} ${what}: ${values.join(" / ")}`);
+    }
+  }
+});
+
+test("before a release the browser is described with no offer, and its systems are the ones it builds for", () => {
+  const site = build("share-none", { channels: CHANNELS });
+  const app = ldJson(site.read("en/index.html"))["@graph"].find((n) => n["@type"] === "SoftwareApplication");
+  assert.equal(app.operatingSystem, "Windows, Linux");
+  assert.equal(app.offers, undefined);
+  assert.equal(app.downloadUrl, undefined);
+});
+
+test("the addresses that pick a language share a card with both languages", () => {
+  const site = build("share-route");
+  for (const [path, url] of [["index.html", `${HOST}/`], ["waitlist/index.html", `${HOST}/waitlist/`], ["update-log/index.html", `${HOST}/update-log/`]]) {
+    const html = site.read(path);
+    assert.equal(tag(html, "property", "og:url"), url, path);
+    assert.match(tag(html, "property", "og:image"), new RegExp(`^${HOST}/assets/social/card-both\\.[0-9a-f]{10}\\.png$`), path);
+    assert.equal(tag(html, "property", "og:title"), html.match(/<title>([^<]*)<\/title>/)[1], path);
+    const description = tag(html, "property", "og:description");
+    assert.match(description, /[\u0600-\u06ff]/, path);
+    assert.match(description, /[a-z]/, path);
+    assert.match(html, /<meta name="robots" content="noindex">/, path);
+  }
+  assert.equal(tag(site.read("index.html"), "property", "og:description"), esc(`${COPY.ar.description} | ${COPY.en.description}`));
+  assert.equal(tag(site.read("index.html"), "property", "og:image:alt"), esc(`${COPY.ar.shareAltBoth} ${COPY.en.shareAltBoth}`));
+});
+
+test("cards and icons: PNG at their sizes, small, the cards opaque, and the ones browsers ask for by name at the root", () => {
+  const site = build("social");
+  const file = (pattern) => {
+    const path = site.list.find((p) => pattern.test(p));
+    assert.ok(path, String(pattern));
+    return readFileSync(join(site.out, path));
+  };
+  for (const name of ["card-ar", "card-en", "card-both"]) {
+    const bytes = file(new RegExp(`^assets/social/${name}\\.[0-9a-f]{10}\\.png$`));
+    assert.deepEqual(png(bytes), { width: 1200, height: 630, alpha: false }, name);
+    assert.ok(bytes.length <= 300_000, `${name}: ${bytes.length} bytes`);
+  }
+  for (const size of [32, 48, 192, 512]) {
+    const info = png(file(new RegExp(`^assets/social/icon-${size}\\.[0-9a-f]{10}\\.png$`)));
+    assert.deepEqual([info.width, info.height], [size, size]);
+  }
+  assert.deepEqual(png(file(/^assets\/social\/icon-maskable-512\.[0-9a-f]{10}\.png$/)), { width: 512, height: 512, alpha: false });
+  // iOS draws a clear corner black, so the home screen icon is opaque.
+  assert.deepEqual(png(file(/^assets\/social\/apple-touch-icon\.[0-9a-f]{10}\.png$/)), { width: 180, height: 180, alpha: false });
+  assert.deepEqual(png(readFileSync(join(site.out, "apple-touch-icon.png"))), { width: 180, height: 180, alpha: false });
+  const ico = readFileSync(join(site.out, "favicon.ico"));
+  assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1]);
+  assert.deepEqual(Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i]), [16, 32, 48]);
+  for (const lang of ["ar", "en"]) {
+    const manifest = JSON.parse(site.read(`${lang}/manifest.webmanifest`));
+    assert.equal(manifest.name, COPY[lang].name);
+    assert.equal(manifest.lang, lang);
+    assert.equal(manifest.dir, lang === "ar" ? "rtl" : "ltr");
+    assert.equal(manifest.start_url, `/${lang}/`);
+    assert.equal(manifest.theme_color, "#6c4f98");
+    assert.deepEqual(manifest.icons.map((i) => `${i.sizes} ${i.purpose}`), ["192x192 any", "512x512 any", "512x512 maskable"]);
+    for (const icon of manifest.icons) assert.ok(site.list.includes(icon.src.slice(1)), icon.src);
+  }
+});
+
+test("sitemap.xml lists every indexed page in both languages with its alternates, and robots.txt names it", () => {
+  const site = build("sitemap");
+  const xml = site.read("sitemap.xml");
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
+  for (const lang of ["ar", "en"]) {
+    for (const rest of ["/", "/download/", "/update-log/", "/waitlist/", "/update-log/153.9.0-1/"]) assert.ok(locs.includes(`${HOST}/${lang}${rest}`), `${lang}${rest}`);
+  }
+  // Pages kept out of search results are not listed.
+  assert.ok(!locs.some((loc) => /\/waitlist\/(?:joined|retry|confirmed|left|expired|leave)\/|404/.test(loc)), locs.join());
+  assert.ok(!locs.includes(`${HOST}/`));
+  // Every listed page is indexed and canonical, and names both languages.
+  for (const loc of locs) {
+    const html = site.read(`${loc.slice(HOST.length + 1)}index.html`);
+    assert.doesNotMatch(html, /content="noindex"/, loc);
+    assert.ok(html.includes(`<link rel="canonical" href="${loc}">`), loc);
+    const rest = loc.slice(HOST.length + 3);
+    const block = xml.slice(xml.indexOf(`<loc>${loc}</loc>`), xml.indexOf("</url>", xml.indexOf(`<loc>${loc}</loc>`)));
+    for (const [hreflang, lang] of [["ar", "ar"], ["en", "en"], ["x-default", "en"]]) {
+      assert.ok(block.includes(`<xhtml:link rel="alternate" hreflang="${hreflang}" href="${HOST}/${lang}${rest}"/>`), `${loc} ${hreflang}`);
+    }
+  }
+  assert.equal(new Set(locs).size, locs.length);
+  assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
+  assert.equal(site.read("robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${HOST}/sitemap.xml\n`);
 });
 
 test("assets are named by their hash and every reference resolves", () => {
@@ -179,7 +362,7 @@ function without(css, opener) {
 
 test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
   const site = build("words");
-  const served = site.list.filter((p) => /\.(html|css|js)$/.test(p)).map((p) => [p, site.read(p)]);
+  const served = site.list.filter((p) => /\.(html|css|js|webmanifest|xml|txt)$/.test(p) && !p.startsWith("assets/fonts/")).map((p) => [p, site.read(p)]);
   for (const [path, body] of served) {
     assert.doesNotMatch(body, /daa842|c0902f|8a6420|14171d|535b68/i, path);
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);

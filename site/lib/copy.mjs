@@ -42,6 +42,12 @@ export const COPY = {
     title: "سديم: متصفح يحجب الإعلانات وأدوات التتبع. نسخة تجريبية لويندوز ولينكس",
     titleRelease: "سديم: متصفح يحجب الإعلانات وأدوات التتبع",
     description: "سديم متصفح يحجب الإعلانات وأدوات التتبع، بالعربية والإنجليزية. التبويبات في الأعلى أو في شريط جانبي، والنافذة الخاصة تتصل عبر شبكة تور.",
+    // The link preview card (site/scripts/social.mjs draws it from title,
+    // heroLead and shareBy) and its description for screen readers.
+    shareBy: "من صقر تك",
+    shareAlt: "شعار سديم واسمه، وتحتهما: متصفح يحجب الإعلانات وأدوات التتبع. يعمل على ويندوز ولينكس، بالعربية والإنجليزية. من صقر تك.",
+    // The card with both languages, for the addresses that pick one.
+    shareAltBoth: "شعار سديم واسمه بالعربية والإنجليزية، وعبارة «متصفح يحجب الإعلانات وأدوات التتبع» باللغتين. من صقر تك.",
     skip: "انتقل إلى المحتوى",
     navFeatures: "الميزات",
     navPrivacy: "الخصوصية",
@@ -324,6 +330,9 @@ export const COPY = {
     title: "Sadim: a browser that blocks ads and trackers. Beta for Windows and Linux",
     titleRelease: "Sadim: a browser that blocks ads and trackers",
     description: "Sadim is a browser that blocks ads and trackers, in Arabic and English. Tabs go on top or in a sidebar, and the private window connects through the Tor network.",
+    shareBy: "by Saqr Tech",
+    shareAlt: "Sadim's mark and name, with the words: A browser that blocks ads and trackers. It runs on Windows and Linux, in Arabic and English. By Saqr Tech.",
+    shareAltBoth: "Sadim's mark and its name in English and Arabic, with the line A browser that blocks ads and trackers in both languages. By Saqr Tech.",
     skip: "Skip to content",
     navFeatures: "Features",
     navPrivacy: "Privacy",
