@@ -177,10 +177,11 @@ applied ESR 153.9.0 tree passes with all 224 names.
 
 ## Not verified
 
-- No built browser from this branch has run yet: the fixes in patches (`0130`, `0157`) were checked on the `main`
-  build with a hand-patched `omni.ja`, the others by unit tests.
+- The patch fixes were checked on this branch's Linux build (`9497346`, 2026-12-13): about:license, about:logins and
+  about:buildconfig load Sora (and IBM Plex Sans Arabic in Arabic) where `main`'s loaded no face, and with the French
+  language pack the File menu and Settings are French where `main`'s were English. The other fixes are checked by
+  unit tests only.
 - The built-browser checks (`tests/shield/smoke.py`, `tests/performance/test_performance.py`,
   `tests/privacy/site_panel.py`, `tabs/tests/check_browser.py`, `tests/warnings/settings.py`), `tests/bench/bench.py`
   and the Windows installers under Wine were not run.
 - The VPN and Tor fixes were not exercised against a real WireGuard peer or the Tor network.
-- That Sadim's brand names still win under a language pack with the English fallback in place.
