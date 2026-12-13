@@ -228,3 +228,174 @@
 #appMenu_helpSwitchDevice {
   display: none !important;
 }
+
+/*
+ * The context menus (docs/design/IDENTITY.md row I30). The surface, rows, separators, checks and the keyboard's
+ * line are every menu's, in tokens.css; these rules are the browser window's own items. Firefox's order and
+ * grouping stay: they already follow Chrome's and Edge's (open, save, copy, search, inspect), and nsContextMenu
+ * shows and hides items and separators by their place in the markup.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  /* The navigation row: Back, Forward, Reload or Stop and Bookmark as 32 px round buttons, as the toolbar's
+     pills, spread across the menu, in Saqr Icons (scripts/sync-icons.mjs) */
+  :root:not([lwtheme]) #context-navigation {
+    justify-content: space-between;
+    padding-inline: 4px;
+
+    > .menuitem-iconic {
+      flex: none;
+      border-radius: 50%;
+
+      > .menu-icon {
+        padding: 8px;
+      }
+    }
+  }
+  /* A bookmarked page: the star filled in the accent, as the address bar's */
+  :root:not([lwtheme]) #context-bookmarkpage[starred]:not([disabled]) {
+    --menuitem-icon-fill: var(--sadim-accent);
+  }
+
+  /* Wasl's submenu: the 16 px Wasl mark in the text colour, as the sidebar draws it, beside icons in the same
+     colour; the add-on's own icon is the mark in colour, which reads as a picture in a menu of words */
+  :root:not([lwtheme]) #contentAreaContextMenu > menu[id^="wasl_sadim-menuitem-"] > .menu-icon {
+    content: url("chrome://browser/skin/sadim/wasl.svg");
+    -moz-context-properties: fill, fill-opacity;
+    fill: currentColor;
+  }
+
+  /* "Open in new container tab" lists each container with its Saqr Icon in its colour, as the sidebar's spaces
+     (tabs/jar.mn) */
+  :root:not([lwtheme]) menupopup {
+    .identity-icon-fruit { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/apple.svg"); }
+    .identity-icon-briefcase { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/briefcase.svg"); }
+    .identity-icon-circle { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/circle.svg"); }
+    .identity-icon-dollar { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/circle-dollar-sign.svg"); }
+    .identity-icon-fence { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/fence.svg"); }
+    .identity-icon-fingerprint { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/fingerprint-pattern.svg"); }
+    .identity-icon-gift { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/gift.svg"); }
+    .identity-icon-pet { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/paw-print.svg"); }
+    .identity-icon-vacation { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/plane.svg"); }
+    .identity-icon-cart { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/shopping-cart.svg"); }
+    .identity-icon-chill { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/sofa.svg"); }
+    .identity-icon-tree { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/trees.svg"); }
+    .identity-icon-food { --identity-icon: url("chrome://browser/content/sadim/tabs/icons/utensils.svg"); }
+
+    /* "Add tab to group" lists each group as the sidebar's folder in the group's colour, open or not, where
+       Firefox draws its chicklet */
+    .tab-group-icon.tab-group-icon.tab-group-icon {
+      --menuitem-icon: url("chrome://browser/content/sadim/tabs/icons/folder.svg");
+      --menuitem-icon-fill: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
+    }
+  }
+}
+
+/*
+ * The context menus' row icons (row I30): a Saqr Icons outline icon at 16 px in the muted text colour (6.85:1 light,
+ * 6.96:1 dark on the surface) beside the common items, as Edge marks its menus, in one column at the rows' start.
+ * Every row of these menus keeps the column, empty where an item has no icon, so the labels line up; a checked row
+ * shows its check there (tokens.css), an add-on's row its own icon. The icons are scripts/sync-icons.mjs's (the
+ * context menus' list), served from chrome://browser/skin/sadim/icons/.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) :is(#contentAreaContextMenu, #tabContextMenu, #toolbar-context-menu) > :is(menu, menuitem) {
+    --menuitem-icon-fill: var(--sadim-text-muted);
+
+    &[disabled] {
+      --menuitem-icon-fill: currentColor;
+    }
+
+    > .menu-icon {
+      display: revert;
+      margin-inline-end: 10px;
+    }
+  }
+
+  :root:not([lwtheme]) {
+    /* Page */
+    #context-savepage, #context-savelink, #context-saveimage, #context-video-saveimage, #context-savevideo,
+    #context-saveaudio { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/save.svg"); }
+    #context-selectall { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/square-dashed-text.svg"); }
+    #context-take-screenshot { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/scan.svg"); }
+    #context-viewsource, #context-viewpartialsource-selection { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/code-xml.svg"); }
+    #context-inspect { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/square-dashed-mouse-pointer.svg"); }
+    #context-bidi-page-direction-toggle, #context-bidi-text-direction-toggle { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/arrow-left-right.svg"); }
+    #context-print-selection { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/printer.svg"); }
+    #context-translate-selection, #context-sadim-layout { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/languages.svg"); }
+    /* Firefox gives "Search <engine> for" no icon of its own: the search glass, as the address bar's */
+    #context-searchselect, #context-searchselect-private, #context-visual-search { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/search.svg"); }
+    /* Link */
+    #context-openlinkintab { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/plus.svg"); }
+    #context-openlinkinsplitview { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/columns-2.svg"); }
+    #context-openlinkinusercontext-menu, #context_reopenInContainer { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/layers.svg"); }
+    #context-openlink { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/app-window.svg"); }
+    #context-openlinkprivate { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/venetian-mask.svg"); }
+    #context-previewlink, #context-reveal-password { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/eye.svg"); }
+    #context-bookmarklink, #context_bookmarkTab, #context_bookmarkSelectedTabs, #toolbar-context-bookmarkSelectedTab,
+    #toolbar-context-bookmarkSelectedTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/star.svg"); }
+    #context-copylink, #context-stripOnShareLink, #context-copyimage, #context-copyvideourl, #context-copyaudiourl,
+    #context-copy-link-to-highlight, #context-copy-clean-link-to-highlight { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/link.svg"); }
+    #context-copyemail, #context-sendimage, #context-sendvideo, #context-sendaudio { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/mail.svg"); }
+    #context-copyphone { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/phone.svg"); }
+    /* Image and media */
+    #context-viewimage { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/image.svg"); }
+    #context-copyimage-contents, #context-copy, #context_duplicateTab, #context_duplicateTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/copy.svg"); }
+    #context-viewimageinfo { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/info.svg"); }
+    #context-imagetext { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/scan-text.svg"); }
+    #context-reloadimage, #context_reloadTab, #context_reloadSelectedTabs, #toolbar-context-reloadSelectedTab,
+    #toolbar-context-reloadSelectedTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/rotate-cw.svg"); }
+    #context-media-play, #context_playTab, #context_playSelectedTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/play.svg"); }
+    #context-media-pause { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/pause.svg"); }
+    #context-media-mute, #context_toggleMuteTab, #context_toggleMuteSelectedTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/volume-x.svg"); }
+    #context-media-unmute { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/volume-2.svg"); }
+    #context-video-fullscreen { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/maximize.svg"); }
+    #context-video-pictureinpicture { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/picture-in-picture-2.svg"); }
+    /* Text field */
+    #context-undo, #context_undoCloseTab, #toolbar-context-undoCloseTab { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/undo-2.svg"); }
+    #context-redo { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/redo-2.svg"); }
+    #context-cut { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/scissors.svg"); }
+    #context-paste, #context-paste-no-formatting { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/clipboard-paste.svg"); }
+    #context-delete { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/trash.svg"); }
+    /* Tabs and the toolbar */
+    #context_openANewTab, #toolbar-context-openANewTab { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/plus.svg"); }
+    #context_moveTabToNewGroup { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/folder-plus.svg"); }
+    #context_moveTabToSplitView { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/columns-2.svg"); }
+    #context_pinTab, #context_pinSelectedTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/pin.svg"); }
+    #context_unpinTab, #context_unpinSelectedTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/pin-off.svg"); }
+    #context_unloadTab { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/moon.svg"); }
+    #context_moveTabOptions { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/move.svg"); }
+    #context_selectAllTabs, #toolbar-context-selectAllTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/list-checks.svg"); }
+    #context_closeTab { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/x.svg"); }
+    #context_closeDuplicateTabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/copy-x.svg"); }
+    /* The layout switch shows the layout it turns to: the sidebar, or (below) tabs above the address bar */
+    #context_sadimToggleVerticalTabs, #toolbar-context-toggle-vertical-tabs { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/panel-left.svg"); }
+    #toggle_PersonalToolbar { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/bookmark.svg"); }
+    #toolbar-context-customize { --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/paintbrush.svg"); }
+  }
+  @media -moz-pref("sidebar.verticalTabs") {
+    :root:not([lwtheme]) :is(#context_sadimToggleVerticalTabs, #toolbar-context-toggle-vertical-tabs) {
+      --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/panel-top.svg");
+    }
+  }
+
+  /* Each plain row draws its Sadim icon, or an empty picture that keeps the column (an <img> with nothing to show
+     would draw a broken-image frame). Checked rows (tokens.css), add-ons' rows with their own image (srcset) and
+     Firefox's own iconic rows (the media DRM notice, with its Saqr Icon) are left as they are. */
+  :root:not([lwtheme]) :is(#contentAreaContextMenu, #tabContextMenu, #toolbar-context-menu)
+    > :is(menu, menuitem):not([type="checkbox"], [type="radio"], [checked], .menuitem-iconic, .menu-iconic)
+    > .menu-icon:not([srcset]) {
+    visibility: inherit;
+    content: var(--sadim-menu-icon, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'/%3E"));
+  }
+
+  /* Right to left, only icons that point turn round (row I8): undo, redo, reopen closed tab, and the sidebar */
+  :root:not([lwtheme]) :is(#context-undo, #context-redo, #context_undoCloseTab, #toolbar-context-undoCloseTab,
+  #context_sadimToggleVerticalTabs, #toolbar-context-toggle-vertical-tabs):-moz-locale-dir(rtl) > .menu-icon {
+    scale: -1 1;
+  }
+}
+
+/* Saqr Icons mirror only what points (row I8): Back and Forward turn round right to left, Reload does not */
+#context-reload:-moz-locale-dir(rtl) {
+  transform: none;
+}

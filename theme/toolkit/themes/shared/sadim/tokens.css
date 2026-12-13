@@ -129,6 +129,29 @@
   font-size: var(--sadim-text-ui) !important;
 }
 
+/*
+ * Arabic menus (docs/design/IDENTITY.md row I30), in every theme and contrast mode, since these are type, not
+ * colour. No access key underline on an Arabic letter: it cuts through the joined letters and their dots. Firefox
+ * draws a menu row's label with `content: -moz-label-content` (xul.css), which underlines the key in native code
+ * that no CSS reaches, so right to left the label draws its plain text instead; the menus' keys still work, since
+ * they read the item's accesskey, not the label. Main menu rows and labels with text get the key as a
+ * <span class="accesskey"> (text.js), which loses its underline. Left to right, underlines stay.
+ */
+:root:-moz-locale-dir(rtl) :is(menupopup, menubar) .menu-text[value]::before {
+  content: attr(value);
+}
+:root:-moz-locale-dir(rtl) :is(menupopup, menubar, panelview) label .accesskey {
+  text-decoration: none;
+}
+/*
+ * Arabic rows with room: IBM Plex Sans Arabic draws at 130% (16.9 px at the 13 px UI size), and its line box is
+ * Sora's 17 px, so the letters' tops and tails reach past it. A 28 px line box is 1.66 of the drawn size, rule C's
+ * 1.6 to 1.8; the rows' block padding drops from 6 px to 4 px (below), so a row is 36 px against 29 px left to right.
+ */
+:root:-moz-locale-dir(rtl) menupopup :is(.menu-text, .menu-highlightable-text, .menu-accel) {
+  line-height: 28px;
+}
+
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]),
   /* The new tab page sets its own tokens on :root.nova-tokens after this file loads; one more class wins. */
@@ -260,11 +283,114 @@
       --panel-border-radius: 12px;
       --menuitem-border-radius: 8px;
       --menuitem-margin: 0 4px;
-      --menuitem-padding: 8px 10px;
+      --menuitem-padding: 6px 12px;
+    }
+    /* Arabic rows: the 28 px line box (above) and 4 px above and below, a 36 px row */
+    :root:not([lwtheme]):-moz-locale-dir(rtl) :is(menupopup, panel):where(:not([type="arrow"])) {
+      --menuitem-padding: 4px 12px;
     }
     :root:not([lwtheme]) :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
       color: var(--sadim-text);
+      background-color: var(--sadim-hover);
+    }
+
+    /*
+     * Menus: the page, link, image, text field, selection, tab and toolbar context menus, the menu bar's menus and
+     * the lists of a <menulist> (docs/design/IDENTITY.md row I30). Firefox's padding goes round all four sides of a
+     * menu, so its rows lose their own 4 px and sit 4 px from every edge: an 8 px row inside a 12 px surface, one
+     * corner inside the other. The edge is the 1 px line and Firefox's own popup shadow, as Sadim's panels.
+     */
+    :root:not([lwtheme]) menupopup:where(:not([type="arrow"])) {
+      --panel-padding: 4px;
+      --menuitem-margin: 0;
+      --panel-separator-color: var(--sadim-line);
+      --menu-arrow-size: 16px;
+      --menu-arrow-opacity: 1;
+      /* A disabled row: the muted text a step toward the surface, 3.38:1 light and 4.18:1 dark, so it still reads
+         but is plainly not the 18.2:1 (13.3:1 dark) of a row that acts */
+      --sadim-menu-disabled: color-mix(in srgb, var(--sadim-text-muted) 70%, var(--sadim-raised));
+      /* A badge beside an item on the muted tone, no line: Firefox draws "New" in its green. "New" takes the accent,
+         5.81:1 light and 5.19:1 dark; other badges the muted text, 6.08:1 and 6.27:1 */
+      --badge-background-color: var(--sadim-muted);
+      --badge-text-color: var(--sadim-text-muted);
+      --badge-border-color: transparent;
+      --badge-background-color-filled: var(--sadim-muted);
+      --badge-text-color-filled: var(--sadim-accent);
+      --badge-border-color-filled: transparent;
+    }
+    /* Pressed: one step deeper than the hover tone */
+    :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]):hover:active {
       background-color: var(--sadim-active);
+    }
+    /*
+     * The row the keyboard is on: the hover tone and a 1 px line in --sadim-focus, as the address bar's focus (row
+     * I10): 7.18:1 on the light surface and 5.55:1 on the dark one, 6.48:1 and 4.66:1 on the hover tone. Menus have
+     * no :focus-visible; a row the pointer put there is :hover, one the arrow keys put there is not. A row whose
+     * submenu is open hands the line to it.
+     */
+    :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive]:not(:hover, [open]) {
+      outline: 1px solid var(--sadim-focus);
+      outline-offset: -1px;
+    }
+    :root:not([lwtheme]) menupopup :is(menu, menuitem)[disabled] {
+      color: var(--sadim-menu-disabled);
+    }
+    :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive][disabled] {
+      background-color: transparent;
+    }
+    /* Shortcuts beside an item in the muted text, 6.85:1 light and 6.96:1 dark; Firefox draws them disabled */
+    :root:not([lwtheme]) menupopup :is(menu, menuitem):not([disabled]) > .menu-accel {
+      color: var(--sadim-text-muted);
+    }
+    /* Separators: a hairline in --sadim-line with 4 px above and below and 8 px in from the rows' edge */
+    :root:not([lwtheme]) menupopup > menuseparator {
+      padding: 4px 8px;
+    }
+    /*
+     * Checked and chosen rows: a Saqr Icons check, or a dot for one choice among several, in the accent, where Linux
+     * draws GTK's checkbox and radio button and Windows Firefox's own check. Nothing marks an unchecked row; the
+     * column stays so the labels line up.
+     */
+    :root:not([lwtheme]) menupopup menuitem:is([type="checkbox"], [type="radio"], [checked]) > .menu-icon {
+      appearance: none;
+      visibility: hidden;
+      -moz-context-properties: fill, fill-opacity;
+      fill: var(--sadim-accent);
+    }
+    :root:not([lwtheme]) menupopup menuitem[checked]:not([type="radio"]) > .menu-icon {
+      visibility: inherit;
+      content: url("chrome://global/skin/icons/check.svg");
+    }
+    :root:not([lwtheme]) menupopup menuitem[type="radio"][checked] > .menu-icon {
+      visibility: inherit;
+      content: url("chrome://browser/skin/sadim/icons/circle-small.svg");
+    }
+    :root:not([lwtheme]) menupopup menuitem[checked][disabled] > .menu-icon {
+      fill: currentColor;
+    }
+    /* A submenu's arrow: the Saqr Icons chevron in the muted text, mirrored right to left, since it points */
+    :root:not([lwtheme]) menupopup > menu::after {
+      background-image: url("chrome://browser/skin/sadim/icons/chevron-right.svg");
+      fill: var(--sadim-text-muted);
+    }
+    :root:not([lwtheme]) menupopup > menu:-moz-locale-dir(rtl)::after {
+      background-image: url("chrome://browser/skin/sadim/icons/chevron-right.svg");
+      scale: -1 1;
+    }
+    :root:not([lwtheme]) menupopup > menu[disabled]::after {
+      fill: currentColor;
+    }
+    :root:not([lwtheme]) menupopup menuitem[badge]::after {
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: var(--sadim-text-small);
+    }
+    :root:not([lwtheme]) menupopup menuitem.badge-new::after {
+      font-weight: var(--sadim-weight-medium);
+    }
+    /* The open menu bar menu: the accent under it, not the system's accent colour */
+    :root:not([lwtheme]) menubar > menu[open] {
+      border-bottom-color: var(--sadim-accent);
     }
   }
 }

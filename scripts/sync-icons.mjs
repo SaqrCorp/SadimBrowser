@@ -37,6 +37,7 @@ const HOME_OUTPUT = resolve(import.meta.dirname, '../homepage/lib/icons');
 /** Firefox source file -> the Saqr Icons name that replaces it. Sorted by path. */
 const ICONS = {
   'browser/themes/shared/downloads/downloads.svg': 'download', // Downloads button
+  'browser/themes/shared/drm-icon.svg': 'lock-keyhole', // Protected video: the page menu's "Learn more" and the address bar
   'browser/themes/shared/icons/back.svg': 'arrow-left', // Back; Firefox mirrors it right to left
   'browser/themes/shared/icons/bookmark-hollow.svg': 'star', // Bookmark this page (address bar, context menu)
   'browser/themes/shared/icons/bookmark.svg': 'star', // A bookmarked page: drawn filled (FILLED below)
@@ -125,7 +126,10 @@ const ICONS = {
 };
 
 /** Icons that show an "on" state: the same outline, filled with the icon colour. */
-const FILLED = new Set(['browser/themes/shared/icons/bookmark.svg']);
+const FILLED = new Set([
+  'browser/themes/shared/icons/bookmark.svg',
+  'browser/themes/shared/sadim/icons/circle-small.svg', // the chosen row of a menu's radio group
+]);
 
 /**
  * Firefox files whose own paint has a fallback for a place with no context colour (an <img>, a mask), kept so the
@@ -147,15 +151,18 @@ const FALLBACK = new Set([
  */
 const ADDON_ICONS = ['arrow-up', 'file-text', 'info', 'loader', 'log-out', 'paperclip', 'square', 'square-pen', 'x'];
 /**
- * Icons for Sadim's own features (features/) and the main menu's rows (browser.css), new files in Firefox's tree.
- * None in the menu points a direction, so none mirrors. Sorted by name.
+ * Icons for Sadim's own features (features/), the main menu's rows (browser.css) and every menu's submenu arrow and
+ * radio mark (tokens.css), new files in Firefox's tree. None in the main menu points a direction, so none mirrors;
+ * the submenu chevron does, and tokens.css turns it round. Sorted by name.
  */
 for (const name of [
   'app-window', // Address bar action: end split view; main menu: New window
   'book-open-text', // Address bar action: reader view
   'bookmark', // Main menu: Bookmarks
   'calendar-days', // Address bar action: Hijri date settings
+  'chevron-right', // Every menu: a submenu's arrow; mirrored right to left (tokens.css)
   'circle-question-mark', // Main menu: Help
+  'circle-small', // Every menu: the chosen row of a radio group, filled (tokens.css)
   'clock', // Main menu: History
   'columns-2', // Address bar action: split view
   'copy-x', // Address bar action: close duplicate tabs
@@ -181,6 +188,50 @@ for (const name of [
   'shield-half', // Address bar action: new Tor window
   'venetian-mask', // Main menu: New private window
   'wrench', // Main menu: More tools
+]) {
+  ICONS[`${FEATURE_ICONS}/${name}.svg`] = name;
+}
+/**
+ * The context menus' row icons (page, link, image, text field, selection, tab and toolbar menus; browser.css), in
+ * the same folder. They also use app-window, bookmark, columns-2, copy-x, languages, layers, panel-left, panel-top,
+ * plus, printer, save, search and venetian-mask from the list above. Right to left, browser.css turns round only the
+ * ones that point: undo-2 and redo-2 (and panel-left, above). Sorted by name.
+ */
+for (const name of [
+  'arrow-left-right', // Swap text or page direction
+  'clipboard-paste', // Paste, paste without formatting
+  'code-xml', // View page source, view selection source
+  'copy', // Copy, copy image, duplicate tab
+  'eye', // Preview link, reveal password
+  'folder-plus', // Add tab to a new group (groups are folders in the sidebar)
+  'image', // Open image in new tab
+  'info', // View image info
+  'link', // Copy link, copy image or media link, copy link to highlight
+  'list-checks', // Select all tabs
+  'mail', // Email image, copy email address
+  'maximize', // Video full screen
+  'moon', // Unload tab
+  'move', // Move tab
+  'paintbrush', // Customize toolbar
+  'pause', // Pause media
+  'phone', // Copy phone number
+  'picture-in-picture-2', // Watch in picture-in-picture
+  'pin', // Pin tab
+  'pin-off', // Unpin tab
+  'play', // Play media, play tab
+  'redo-2', // Redo; mirrored right to left
+  'rotate-cw', // Reload tab, reload selected tab, reload image
+  'scan', // Take screenshot
+  'scan-text', // Copy text from image
+  'scissors', // Cut
+  'square-dashed-mouse-pointer', // Inspect
+  'square-dashed-text', // Select all
+  'star', // Bookmark link, bookmark tab
+  'trash', // Delete
+  'undo-2', // Undo, reopen closed tab; mirrored right to left
+  'volume-2', // Unmute media
+  'volume-x', // Mute tab, mute media
+  'x', // Close tab
 ]) {
   ICONS[`${FEATURE_ICONS}/${name}.svg`] = name;
 }

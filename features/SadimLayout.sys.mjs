@@ -284,7 +284,9 @@ export const SadimLayout = {
     win.document.l10n.setAttributes(
       item,
       offer.to == "ar" ? "sadim-layout-retype-arabic" : "sadim-layout-retype-english",
-      { text: preview(offer.text) }
+      // The preview is in the other script than the label around it: first-strong isolates (U+2068, U+2069) keep
+      // its letters and punctuation in their own order, since Gecko's Fluent does not isolate placeables.
+      { text: `\u2068${preview(offer.text)}\u2069` }
     );
     item.hidden = false;
   },
