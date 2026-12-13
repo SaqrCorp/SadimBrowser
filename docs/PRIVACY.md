@@ -3,8 +3,10 @@
 [العربية](#سياسة-الخصوصية-في-سديم)
 
 Status: draft, 2026-12-13, pending legal review. It describes the code in this repository; every connection below has
-a row in [NETWORK.md](NETWORK.md) with the preference or patch that controls it. A change that adds a connection
-updates both files in the same pull request.
+a row in [NETWORK.md](NETWORK.md) with the preference or patch that controls it. The website publishes it at
+`https://sadimbrowser.sqr.workers.dev/en/privacy/` and `/ar/privacy/` (`site/lib/copy.mjs`, `privacyConnections`),
+and the Windows installer's first screen links that page. A change that adds a connection updates this file,
+NETWORK.md and the website's page in the same pull request.
 
 ## What stays on your device
 
@@ -63,7 +65,8 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 ## سياسة الخصوصية في سديم
 
 الحالة: مسودة بتاريخ 2026-12-13 بانتظار المراجعة القانونية. تصف الشيفرة الموجودة في هذا المستودع، ولكل اتصال أدناه سطر
-في [NETWORK.md](NETWORK.md) يذكر الإعداد أو التعديل الذي يتحكّم فيه.
+في [NETWORK.md](NETWORK.md) يذكر الإعداد أو التعديل الذي يتحكّم فيه. ينشرها الموقع في
+`https://sadimbrowser.sqr.workers.dev/ar/privacy/` و`/en/privacy/`، ويضع مثبّت ويندوز رابطًا إليها في شاشته الأولى.
 
 ### ما يبقى على جهازك
 

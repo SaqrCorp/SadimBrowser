@@ -1291,6 +1291,52 @@ code {
   white-space: nowrap;
 }
 
+/* The privacy page: each connection as a row, its name, then when, what it
+   receives and how to turn it off as label and text side by side; one under
+   the other on a narrow screen. */
+
+.connections {
+  list-style: none;
+  margin: calc(var(--space) * 3) 0 0;
+  padding: 0;
+}
+
+.connections > li {
+  border-block-start: 1px solid var(--line);
+  padding-block: calc(var(--space) * 2);
+}
+
+.connections h3 {
+  margin-block: 0 var(--space);
+}
+
+.connections dl {
+  display: grid;
+  grid-template-columns: minmax(9rem, max-content) 1fr;
+  gap: var(--space) calc(var(--space) * 3);
+  margin: 0;
+}
+
+.connections dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.connections dd {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .connections dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .connections dd {
+    margin-block-end: var(--space);
+  }
+}
+
 /* Footer: the name and what Sadim is, an index of the site's pages and
    files, the language, then the legal line across the bottom. */
 

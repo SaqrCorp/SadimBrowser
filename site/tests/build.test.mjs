@@ -17,7 +17,7 @@ import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
-import { SHOTS } from "../lib/pages.mjs";
+import { PRIVACY_UPDATED, SHOTS } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -105,7 +105,7 @@ test("both languages have the same strings", () => {
 test("every page exists in Arabic and English with its language and direction", () => {
   const site = build("pages");
   for (const lang of ["ar", "en"]) {
-    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/update-log/index.html`, `${lang}/update-log/153.9.0-1/index.html`]) {
+    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`, `${lang}/update-log/153.9.0-1/index.html`]) {
       const html = site.read(page);
       assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), page);
       assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadimbrowser\.sqr\.workers\.dev\/ar\//, page);
@@ -1259,5 +1259,65 @@ test("waitlist/features.json names each feature on the page in both languages, c
     assert.match(f.name.ar, /[\u0600-\u06ff]/, f.id);
     assert.match(f.link, /^https:\/\//, f.id);
     assert.equal(typeof f.open, "boolean", f.id);
+  }
+});
+
+test("the privacy page lists every connection with when, what it receives and how to turn it off, in both languages", () => {
+  const site = build("privacy");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const html = site.read(`${lang}/privacy/index.html`);
+    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://sadimbrowser\\.sqr\\.workers\\.dev/${lang}/privacy/">`));
+    assert.doesNotMatch(html, /<meta name="robots" content="noindex">/);
+    assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, lang);
+    assert.ok(html.includes(`<h1>${esc(t.privacyPageTitle)}</h1>`), lang);
+    assert.ok(html.includes(esc(fill(t.privacyUpdated, { date: formatDate(lang, PRIVACY_UPDATED) }))), lang);
+    // Readable without script: the page loads none of its own.
+    const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+    assert.doesNotMatch(main, /<script|<form|<button/);
+    // Every connection is a row with all three answers.
+    const rows = [...main.matchAll(/<li>\n<h3>[\s\S]*?<\/dl>\n<\/li>/g)].map(([row]) => row);
+    assert.equal(rows.length, t.privacyConnections.length, lang);
+    t.privacyConnections.forEach(([who, when, what, off], i) => {
+      assert.ok(rows[i].includes(`<h3>${esc(who)}</h3>`), `${lang} ${who}`);
+      for (const [label, text] of [[t.privacyWhen, when], [t.privacyWhat, what], [t.privacyOff, off]]) {
+        assert.ok(rows[i].includes(`<dt>${esc(label)}</dt><dd>${esc(text)}</dd>`), `${lang} ${who}: ${text}`);
+      }
+    });
+    for (const key of ["privacyLocal", "privacyNot", "privacyNever", "privacyCrash", "privacyCrashKept", "privacyOthers", "privacySite", "privacyWaitlist"]) {
+      assert.ok(main.includes(esc(t[key])), `${lang} ${key}`);
+    }
+    assert.ok(main.includes('href="https://github.com/SaqrCorp/SadimBrowser/blob/main/docs/NETWORK.md"'), lang);
+    assert.ok(main.includes('href="https://github.com/SaqrCorp/SadimBrowser/blob/main/.github/SECURITY.md"'), lang);
+    // Linked from every page's footer, and from the home page's privacy section.
+    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/update-log/index.html`, `${lang}/privacy/index.html`]) {
+      const footer = site.read(page).slice(site.read(page).indexOf("<footer"));
+      assert.ok(footer.includes(`<a href="/${lang}/privacy/">${esc(t.privacyPageTitle)}</a>`), page);
+    }
+    const home = site.read(`${lang}/index.html`);
+    const section = home.slice(home.indexOf('id="privacy"'), home.indexOf("</section>", home.indexOf('id="privacy"')));
+    assert.ok(section.includes(`href="/${lang}/privacy/"`), lang);
+  }
+  // Crash summaries are opt-in, and the page says so.
+  assert.match(COPY.en.privacyCrash, /starts unticked/);
+  // The bare address picks a language like / does.
+  assert.match(site.read("privacy/index.html"), /<html lang="ar" dir="rtl" data-route="privacy">/);
+  assert.match(site.read("privacy/index.html"), /href="\/ar\/privacy\/"[\s\S]*href="\/en\/privacy\/"/);
+  assert.equal(routeTarget("privacy", "?lang=ar", ["en"], []), "/ar/privacy/");
+  assert.equal(routeTarget("privacy", "", ["ar-EG"], []), "/ar/privacy/");
+});
+
+test("the privacy page's words: no hype, no dashes, short answers", () => {
+  const sentences = (text) => text.split(/[.؟?!](?:\s|$)/).filter((x) => x.trim()).length;
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const words = [t.privacyPageLead, t.privacyLocal, t.privacySendsLead, ...t.privacyConnections.flat(), t.privacyNever, t.privacyCrash, t.privacyCrashKept, t.privacyOthers, t.privacySite, t.privacyWaitlist];
+    for (const text of words) {
+      assert.doesNotMatch(text, /!|[\u2013\u2014]/, text);
+      assert.doesNotMatch(text, /\b(first|independent|revolutionary|world-class|next-generation|game-changing|blazing|ultimate)\b/i, text);
+      assert.doesNotMatch(text, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, text);
+      assert.ok(sentences(text) <= 3, text);
+    }
   }
 });

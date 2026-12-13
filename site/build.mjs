@@ -7,7 +7,7 @@
 //
 //   node site/build.mjs [out-dir]
 //
-// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/waitlist/ with the six
+// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/privacy/, /<lang>/waitlist/ with the six
 // pages its form and its emails' links lead to (worker/src/waitlist.js), /<lang>/update-log/ and one page
 // per version, from data only (site/lib/pages.mjs): updates/channels.json
 // and the notes in site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
@@ -26,7 +26,7 @@ import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
-import { downloadPage, homePage, logPage, manifest, notFoundPage, releasePage, routePage, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, homePage, logPage, manifest, notFoundPage, privacyPage, releasePage, routePage, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 import { fetchShieldStats } from "./lib/shield.mjs";
 
@@ -162,6 +162,7 @@ export function buildSite({
   for (const lang of LANGS) {
     page(`${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
     page(`${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }));
+    page(`${lang}/privacy/index.html`, privacyPage(lang, { assets }));
     page(`${lang}/update-log/index.html`, logPage(lang, { log, assets }));
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
     page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }));
@@ -177,6 +178,7 @@ export function buildSite({
   const versions = log.flatMap((entry) => [entry.version, ...entry.aliases]);
   write(out, "index.html", routePage("home", { assets }));
   write(out, "waitlist/index.html", routePage("waitlist", { assets }));
+  write(out, "privacy/index.html", routePage("privacy", { assets }));
   write(out, "update-log/index.html", routePage("update-log", { versions, assets }));
   for (const version of versions) write(out, `update-log/${version}/index.html`, routePage("release", { version, assets }));
   write(out, "_headers", HEADERS);
