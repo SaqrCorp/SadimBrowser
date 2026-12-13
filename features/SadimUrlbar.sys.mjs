@@ -141,6 +141,9 @@ export const SadimUrlbar = {
     const shield = new ShieldButton(win);
     const footer = new EnterLine(win);
     const engine = new EngineMark(win);
+    if (Services.locale.isAppLocaleRTL) {
+      dropAccessKeys(win, win.gURLBar?.querySelector(".searchmode-switcher-panel-list"));
+    }
     win.addEventListener(
       "unload",
       () => {
@@ -152,6 +155,34 @@ export const SadimUrlbar = {
     );
   },
 };
+
+/**
+ * Arabic: no access keys in the address bar's engine menu. Firefox underlines
+ * a letter of each item, a Latin one in an engine's name or an Arabic one that
+ * the line cuts through where letters join (owner, 2026-12-13). The menu still
+ * works with the arrow keys and Enter. The items are rebuilt each time it
+ * opens, so the observer takes the keys off as they come.
+ *
+ * @param {Window} win
+ * @param {?Element} list The menu's panel-list.
+ */
+function dropAccessKeys(win, list) {
+  if (!list) {
+    return;
+  }
+  const strip = () => {
+    for (const item of list.querySelectorAll("[accesskey]")) {
+      item.removeAttribute("accesskey");
+    }
+  };
+  new win.MutationObserver(strip).observe(list, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["accesskey"],
+  });
+  strip();
+}
 
 /** The SShield button in the address bar, with the page's count. */
 class ShieldButton {
@@ -195,6 +226,9 @@ class ShieldButton {
       Services.prefs.setBoolPref(COUNT_PREF, showCount.hasAttribute("checked"))
     );
     const settings = doc.createXULElement("menuitem");
+    settings.id = "sadim-shield-button-settings";
+    // Saqr Icons' gear before the words (urlbar.css), as Sadim's other menus.
+    settings.className = "menuitem-iconic";
     doc.l10n.setAttributes(settings, "sadim-urlbar-shield-settings");
     settings.addEventListener("command", () => win.openPreferences("privacy"));
     menu.append(showCount, settings);

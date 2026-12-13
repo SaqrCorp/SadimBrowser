@@ -190,8 +190,8 @@ measured from the tokens: the count 12.9:1 (light) and 14.3:1 (dark) on its caps
 and group labels 6.85:1 and 7.80:1, keys 14.2:1 and 16.4:1. Motion: one 150 ms colour change on the button, none with
 reduced motion. Unit tests: `features/tests/urlbar.test.mjs`.
 
-Not done in this round: the list that opens when the empty field is clicked (top sites) still shows; the engine menu
-(`patches/0164`) cuts "Change default search engine" at its width.
+Not done in this round: the list that opens when the empty field is clicked (top sites) still shows. The engine menu
+cutting "Change default search engine" at its width is fixed in section 10.
 
 ## 10. Round 3, follow-up: SShield's mark and the remove button (2026-12-12)
 
@@ -204,7 +204,17 @@ Owner request: the address bar uses SShield's own branding, and a past search ca
 | In light the mark sits on a 22 px ink disc (`--sadim-text`), the mark itself 16 px; in dark it stands alone | Measured: the gold is 1.44:1 on the light field, 1.68:1 on the deck, 1.85:1 on the page and 1.31:1 on the count's capsule, under the 3:1 a control's icon needs. On the ink it is 9.85:1, and the disc is 14.19:1 on the light field. In dark the gold is 10.45:1 on the field, 8.91:1 on the deck, 9.5:1 on the page, 9.15:1 on the capsule. SShield's own light logo pairs the same gold with ink | `urlbar.css`, `panel.css` |
 | A visible "x" at the inline end of every past search and visited page row in the list. It removes the search from search history or the page from browsing history, and the row goes while the list stays open. Shift+Delete and "Remove from history" in the row's menu still work. Not on bookmarks, open tabs, Nour's suggestions, actions or the first row. Named "Remove from search history" / «إزالة من سجل البحث» and "Remove from history" / «إزالة من سجل التصفح»; it mirrors in Arabic | Firefox's way (the row menu under the pointer, or Shift+Delete) is hidden; Chrome's address bar has a remove button on history suggestions | `patches/0166`, `urlbar.css`, Saqr Icons' `x`, `features/locales/*/features.ftl` |
 
-The "x" reuses Firefox's code: it is one more row button with the menu's own `dismiss` command, so the provider that
+Owner's standing rules of 2026-12-13 (no emoji as icons, no Firefox-styled item left, Arabic never overlapping,
+clipped or crowded), checked on the address bar's surfaces in English and Arabic:
+
+| Found | Fixed | Where |
+| --- | --- | --- |
+| The actions list (">" or F2) showed half a row at its bottom edge, in both languages: its height left out each row's 1px gutter border | The height ends on a row's edge (seven rows and two headings), the gutter a whole 1px | `features.css` |
+| The engine menu underlined access keys on Arabic letters (and on Latin engine names in Arabic) and cut "Change default search engine" / «تغيير محرك البحث الافتراضي» with "..." | No access keys in Arabic (`dropAccessKeys` in `SadimUrlbar.sys.mjs`); long items wrap onto a second line, at line height 1.7 in Arabic | `SadimUrlbar.sys.mjs`, `features.css` |
+| The SShield button's menu was plain: no icon | Saqr Icons' gear before "SShield settings" | `SadimUrlbar.sys.mjs`, `urlbar.css` |
+| The private window badge at the end of the toolbar (vertical tabs, the Tor window) was Firefox's purple disc with a white mask, read as an emoji | Saqr Icons' mask in the text colour | `scripts/sync-icons.mjs`, `urlbar.css` |
+
+No emoji in any file this work touches (strings, scripts, styles). The "x" reuses Firefox's code: it is one more row button with the menu's own `dismiss` command, so the provider that
 made the row removes the entry (form history, recent searches, Places, input history). Saqr Icons' struck shield,
 which only the button used, is gone from `theme/`.
 

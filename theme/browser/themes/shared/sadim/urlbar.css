@@ -133,6 +133,18 @@
   }
 }
 
+/* The button's menu: Saqr Icons' gear before "SShield settings". */
+#sadim-shield-button-settings {
+  --menuitem-icon: url(chrome://browser/skin/sadim/icons/settings.svg);
+}
+
+/* The private window badge at the end of the toolbar (vertical tabs, the Tor window): Saqr Icons' mask in the text
+   colour (scripts/sync-icons.mjs replaces Firefox's purple disc, which read as an emoji). */
+.private-browsing-indicator-icon {
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
 /* The list. Rows keep Firefox's structure; only their parts change. */
 :root:not([lwtheme]) {
   /* No dash between a row's title and its host: a gap does the same work (there is no dash anywhere in Sadim).

@@ -92,6 +92,7 @@ const ICONS = {
   'toolkit/themes/shared/icons/arrow-left.svg': 'arrow-left', // A panel's back arrow; mirrored right to left
   'toolkit/themes/shared/icons/arrow-right.svg': 'arrow-right', // Mirrored right to left
   'toolkit/themes/shared/icons/arrow-up.svg': 'arrow-up', // Panel and list arrows
+  'toolkit/themes/shared/icons/indicator-private-browsing.svg': 'venetian-mask', // Private window badge (vertical tabs, the Tor window)
   'toolkit/themes/shared/icons/block.svg': 'ban', // Blocked
   'toolkit/themes/shared/icons/check.svg': 'check', // A checked menu row
   'toolkit/themes/shared/icons/clipboard.svg': 'clipboard', // Clipboard
