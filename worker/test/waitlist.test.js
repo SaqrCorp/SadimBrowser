@@ -385,6 +385,18 @@ test("with the WASL service binding, Wasl's key is read through it, never by a p
   assert.equal(keyFetches, 0);
 });
 
+test("with WASL_WAITLIST_KEY pinned, Wasl's key is neither fetched nor read through the binding", async () => {
+  const e = env();
+  e.WASL_WAITLIST_KEY = b64url(publicRaw);
+  e.WASL = {
+    fetch: async () => {
+      throw new Error("the binding must not be called");
+    },
+  };
+  assert.equal((await call(e, "GET", "/waitlist/api/entries")).status, 200);
+  assert.equal(keyFetches, 0);
+});
+
 test("an unsigned, badly signed, other-key, altered, stale or replayed request is a 404 and shows nothing", async () => {
   const e = env();
   await join(e, { email: "a@example.org", feature: "sync" });

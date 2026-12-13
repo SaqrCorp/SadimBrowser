@@ -40,5 +40,12 @@ database_id = "dccb63cf-26e4-424b-944a-5aef16b9b3cd"
 binding = "WASL"
 service = "wasl"
 
+# Wasl's waitlist public key (https://wasl.sqr.workers.dev/.well-known/saqr-waitlist-key,
+# read 2026-12-13). Wasl calls this Worker through a service binding, and a
+# call back to Wasl inside that request does not arrive, so the key is pinned
+# here. Public, not a secret; change it with Wasl's WAITLIST_SIGNING_KEY.
+[vars]
+WASL_WAITLIST_KEY = "YR-tdraSZfSnIIKprRtvX-zvPdF0dWkmip5zxDTc12E"
+
 [triggers]
 crons = ["41 3 * * *"]
