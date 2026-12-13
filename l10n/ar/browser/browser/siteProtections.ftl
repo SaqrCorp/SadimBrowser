@@ -1,0 +1,8 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Sadim's Arabic for Firefox's Enhanced Tracking Protection: «الحماية من التتبع»,
+# with «التتبع», SShield's one word for tracking. [CONFIRM] native review.
+
+tracking-protection-icon-disabled = عُطّلت الحماية من التتبع في هذا الموقع.

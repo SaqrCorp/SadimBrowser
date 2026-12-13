@@ -486,6 +486,21 @@ jobs:
           echo "files=$PACKAGE $(cut -d' ' -f1 "$RUNNER_TEMP/installers.txt" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
           if [ "$over" = 1 ]; then echo "error: an installer is over its size budget" >&2; exit 1; fi
 
+      - name: Firefox and Mozilla names
+        # Fails a package that still shows Firefox or Mozilla to its user: the
+        # programs' details and manifests, the settings files, every string in
+        # every language and Firefox's art (scripts/check-package-names.py,
+        # allowed names in scripts/package-names-allow.toml).
+        env:
+          FILES: ${{ steps.installers.outputs.files }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/names-venv"
+          "$RUNNER_TEMP/names-venv/bin/pip" install --quiet --require-hashes --no-deps --only-binary=:all: \
+            -r scripts/requirements-package-check.txt
+          read -ra files <<<"$FILES"
+          "$RUNNER_TEMP/names-venv/bin/python" -B scripts/check-package-names.py --summary "$GITHUB_STEP_SUMMARY" \
+            "${files[@]/#/out/}"
+
       - name: Resources
         # Disk and memory at the end of the build, for docs/ARCHITECTURE.md
         # section 11. memory.peak is the job's cgroup, page cache included.

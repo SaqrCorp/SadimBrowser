@@ -1,0 +1,52 @@
+diff --git a/browser/locales/generate_ini.py b/browser/locales/generate_ini.py
+index eddeed0..04d5b75 100644
+--- a/browser/locales/generate_ini.py
++++ b/browser/locales/generate_ini.py
+@@ -17,6 +17,9 @@ def main(output, ini, ini_append=None, locale=None):
+     # Input INI is always utf-8.
+     with codecs.open(ini, "rb", "utf_8") as f:
+         for line in f:
++            # Sadim: no Mozilla Maintenance Service, so not its description.
++            if line.startswith("MozillaMaintenanceDescription="):
++                continue
+             fixed_line = fixup_re.sub(r"\1=", line)
+             fixed_line = fixed_line.replace(
+                 "%MOZ_APP_DISPLAYNAME%", buildconfig.substs["MOZ_APP_DISPLAYNAME"]
+diff --git a/config/create_rc.py b/config/create_rc.py
+index a3cabd5..ef0a2dd 100644
+--- a/config/create_rc.py
++++ b/config/create_rc.py
+@@ -299,13 +299,15 @@ def generate_module_rc():
+         ),
+         fileflags=" | ".join(flags),
+         comment=overrides.get("WIN32_MODULE_COMMENT", ""),
+-        copyright=overrides.get("WIN32_MODULE_COPYRIGHT", "License: MPL 2"),
+-        company=overrides.get("WIN32_MODULE_COMPANYNAME", "Mozilla Foundation"),
++        # Sadim: every program and library names Saqr Tech, whatever its
++        # module.ver says, and credits the source honestly.
++        copyright="\xa9 Saqr Tech. Based on Firefox source code from Mozilla, MPL 2.0.",
++        company="Saqr Tech",
+         description=overrides.get("WIN32_MODULE_DESCRIPTION", ""),
+         mfversion=overrides.get("WIN32_MODULE_FILEVERSION_STRING", milestone_string),
+         mpversion=overrides.get("WIN32_MODULE_PRODUCTVERSION_STRING", milestone_string),
+         module=overrides.get("WIN32_MODULE_NAME", ""),
+-        trademarks=overrides.get("WIN32_MODULE_TRADEMARKS", "Mozilla"),
++        trademarks="",
+         binary=overrides.get("WIN32_MODULE_ORIGINAL_FILENAME", binary),
+         productname=overrides.get("WIN32_MODULE_PRODUCTNAME", display_name),
+         buildid=buildid,
+diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+index 593f8b9..3dc6005 100644
+--- a/toolkit/moz.configure
++++ b/toolkit/moz.configure
+@@ -4515,7 +4515,9 @@ with only_when(target_is_windows):
+ 
+     @depends(target.abi)
+     def desktop_launcher_enabled(abi):
+-        return abi == "msvc"
++        # Sadim: no desktop launcher. It finds, downloads and opens Firefox
++        # from Mozilla's servers.
++        return False
+ 
+     set_config("DESKTOP_LAUNCHER_ENABLED", True, when=desktop_launcher_enabled)
+     set_define("DESKTOP_LAUNCHER_ENABLED", True, when=desktop_launcher_enabled)

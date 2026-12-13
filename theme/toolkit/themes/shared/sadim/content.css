@@ -787,3 +787,11 @@
     fill: currentColor;
   }
 }
+
+/*
+ * Settings, tracking protection: Firefox's banner is its purple shield art on a purple gradient. Sadim shows no
+ * banner; branding/firefox-art.tsv empties the picture too.
+ */
+#etpBannerEl {
+  display: none;
+}

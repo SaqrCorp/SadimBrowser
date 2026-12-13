@@ -381,6 +381,21 @@ jobs:
             echo "| Toolchain cache | ${{ steps.toolchains.outputs.cache-hit == 'true' && 'restored' || 'cold' }} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Firefox and Mozilla names
+        # Fails a package that still shows Firefox or Mozilla to its user: the
+        # programs' details and manifests, the settings files, every string in
+        # every language and Firefox's art (scripts/check-package-names.py,
+        # allowed names in scripts/package-names-allow.toml).
+        env:
+          FILES: ${{ steps.package.outputs.files }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/names-venv"
+          "$RUNNER_TEMP/names-venv/bin/pip" install --quiet --require-hashes --no-deps --only-binary=:all: \
+            -r scripts/requirements-package-check.txt
+          read -ra files <<<"$FILES"
+          "$RUNNER_TEMP/names-venv/bin/python" -B scripts/check-package-names.py --summary "$GITHUB_STEP_SUMMARY" \
+            "${files[@]/#/out/}"
+
       - name: Update file
         # A complete MAR of the package for Firefox's updater, stamped with this
         # build's MAR channel ID. Builds never hold the signing key: release.yml

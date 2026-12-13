@@ -36,3 +36,23 @@ is-default-browser-2 =
 
 is-not-default-browser-2 =
     .message = { -brand-short-name } is not your default browser.
+
+# Sadim names Firefox's Enhanced Tracking Protection "tracking protection", its
+# own words, and says it is protecting you (as the site panel does).
+
+content-blocking-enhanced-tracking-protection = Tracking protection
+
+security-privacy-status-ok-header = { -brand-short-name } is protecting you
+
+security-privacy-status-ok-label = Tracking protection is on
+
+preferences-etp-status-header =
+    .label = Tracking protection
+    .description = Sites use trackers to follow you from site to site. { -brand-short-name } blocks them as you browse.
+
+preferences-etp-header =
+    .heading = Tracking protection
+
+preferences-etp-manage-exceptions-button =
+    .label = Manage exceptions
+    .description = Manage websites where tracking protection is disabled.

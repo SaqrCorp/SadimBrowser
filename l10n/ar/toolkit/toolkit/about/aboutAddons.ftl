@@ -9,3 +9,10 @@ addon-detail-quarantined-domains-help = عند السماح بالامتداد،
 # Mozilla's Arabic says «فايرفوكس» here; Mozilla runs the recommended extensions programme. [CONFIRM] native review.
 addon-badge-recommended4 =
     .title = لا توصي Mozilla إلا بالإضافات التي تستوفي معايير الأمان والأداء
+
+# The recommendations are Mozilla's, made on addons.mozilla.org, so Mozilla is named as the one who recommends.
+discopane-intro3 =
+    تتيح لك الامتدادات والسمات تخصيص { -brand-product-name }. فهي تعزز الخصوصية،
+    وتزيد الإنتاجية، وتحسن جودة الوسائط، وتغير مظهر { -brand-product-name }،
+    وغير ذلك الكثير. غالبًا ما يطوّر هذه البرامج الصغيرة طرف ثالث. إليك مجموعة
+    <a data-l10n-name="learn-more-trigger">توصي بها Mozilla</a> لأمانها وأدائها ووظائفها المميزة.

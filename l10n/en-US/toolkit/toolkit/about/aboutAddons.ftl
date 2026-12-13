@@ -10,3 +10,11 @@ addon-detail-quarantined-domains-help = When allowed, the extension will have ac
 # The Recommended badge on an add-on: Mozilla runs the recommended extensions programme on addons.mozilla.org.
 addon-badge-recommended4 =
   .title = Mozilla recommends only extensions that meet standards for security and performance
+
+# The recommendations are Mozilla's, made on addons.mozilla.org, so Mozilla is named as the one who recommends.
+discopane-intro3 =
+    Extensions and themes let you customize { -brand-product-name }. They can boost privacy,
+    enhance productivity, improve media, change the way { -brand-product-name } looks, and
+    so much more. These small software programs are often developed by a third party. Here’s
+    a selection Mozilla <a data-l10n-name="learn-more-trigger">recommends</a> for
+    exceptional security, performance, and functionality.

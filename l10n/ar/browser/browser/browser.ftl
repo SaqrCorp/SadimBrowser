@@ -30,3 +30,16 @@ urlbar-switch-to-tab =
     .value = انتقل إلى التبويب المفتوح:
 urlbar-placeholder-with-name =
     .placeholder = ابحث في { "\u2068" }{ $name }{ "\u2069" } أو اكتب عنوانًا
+
+# Sadim's Arabic for Firefox's Enhanced Tracking Protection: «الحماية من التتبع»,
+# with «التتبع», SShield's one word for tracking. [CONFIRM] native review.
+
+trustpanel-etp-label-enabled = الحماية من التتبع مفعّلة
+
+trustpanel-etp-label-disabled = الحماية من التتبع معطّلة
+
+trustpanel-etp-toggle-on =
+    .aria-label = الحماية من التتبع مفعّلة لـ{ $host }
+
+trustpanel-etp-toggle-off =
+    .aria-label = الحماية من التتبع معطّلة لـ{ $host }

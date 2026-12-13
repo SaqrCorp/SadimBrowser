@@ -1,0 +1,5 @@
+# Pinned Python packages for scripts/check-package-names.py, every wheel by sha256.
+# Install with: pip install --require-hashes --no-deps --only-binary=:all: -r scripts/requirements-package-check.txt
+# pefile reads the version information and manifests of Windows programs. Pure Python, MIT.
+pefile==2024.8.26 \
+    --hash=sha256:76f8b485dcd3b1bb8166f1128d395fa3d87af26360c2358fb75b80019b957c6f
