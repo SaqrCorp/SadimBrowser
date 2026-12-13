@@ -251,7 +251,7 @@ ${[
 <ul class="foot-links">
 ${[
   [`/${lang}/#features`, t.navFeatures],
-  [`/${lang}/#privacy`, t.navPrivacy],
+  [`/${lang}/privacy/`, t.privacyPageTitle],
   [`/${lang}/#whats-new`, t.navWhatsNew],
   [`${SOURCE}/blob/main/docs/NETWORK.md`, t.footNetwork],
   [`/${lang}/waitlist/`, t.footWaitlist],
@@ -524,7 +524,7 @@ ${shot(name, shotLang, f.alt, assets, { sizes })}
 </section>`;
 }
 
-// What Sadim sends (docs/NETWORK.md).
+// What Sadim sends (docs/NETWORK.md), with the way to the privacy page.
 function privacySection(lang) {
   const t = COPY[lang];
   const rows = t.privacyRows.map(([what, when, carries]) => `<tr><th scope="row">${esc(what)}</th><td>${esc(when)}</td><td>${esc(carries)}</td></tr>`).join("\n");
@@ -541,6 +541,7 @@ ${rows}
 </table>
 </div>
 <p class="not-sent">${esc(t.privacyNot)}</p>
+<p>${arrowLink(`/${lang}/privacy/`, t.privacyPageLink)}</p>
 <p>${arrowLink(`${SOURCE}/blob/main/docs/NETWORK.md`, t.privacyMore)}</p>
 </div>
 </section>`;
@@ -869,6 +870,73 @@ export function waitlistLeavePage(lang, { assets }) {
   return layout(lang, { title: `${t.waitlistLeaveTitle}: ${t.name}`, description: t.waitlistLeaveBody, path: "/waitlist/leave/", body, assets, noindex: true });
 }
 
+// The day the privacy page's text last changed; change it with the text.
+export const PRIVACY_UPDATED = "2026-12-13";
+
+// /<lang>/privacy/: the privacy policy (docs/PRIVACY.md), in the reading
+// column. What stays on the device, then every connection Sadim makes on its
+// own (docs/NETWORK.md) with who receives it, when, what it receives and how
+// to turn it off, then what is never sent, crash summaries, websites and
+// add-ons, this website, and where to write. The Windows installer's first
+// screen links it (packaging/windows/installer/sadim-window.nsh, act
+// "privacy"), so its address stays /<lang>/privacy/.
+export function privacyPage(lang, { assets }) {
+  const t = COPY[lang];
+  const connections = t.privacyConnections
+    .map(([who, when, what, off]) => `<li>
+<h3>${esc(who)}</h3>
+<dl>
+<dt>${esc(t.privacyWhen)}</dt><dd>${esc(when)}</dd>
+<dt>${esc(t.privacyWhat)}</dt><dd>${esc(what)}</dd>
+<dt>${esc(t.privacyOff)}</dt><dd>${esc(off)}</dd>
+</dl>
+</li>`)
+    .join("\n");
+  const body = `<h1>${esc(t.privacyPageTitle)}</h1>
+<p class="lead">${esc(t.privacyPageLead)}</p>
+<p class="meta">${esc(fill(t.privacyUpdated, { date: formatDate(lang, PRIVACY_UPDATED) }))}</p>
+<section aria-labelledby="local">
+<h2 id="local">${esc(t.privacyLocalTitle)}</h2>
+<p>${esc(t.privacyLocal)}</p>
+</section>
+<section aria-labelledby="sends">
+<h2 id="sends">${esc(t.privacySendsTitle)}</h2>
+<p>${esc(t.privacySendsLead)}</p>
+<ul class="connections">
+${connections}
+</ul>
+<p>${arrowLink(`${SOURCE}/blob/main/docs/NETWORK.md`, t.privacyMore)}</p>
+</section>
+<section aria-labelledby="never">
+<h2 id="never">${esc(t.privacyNeverTitle)}</h2>
+<p>${esc(t.privacyNot)}</p>
+<p>${esc(t.privacyNever)}</p>
+</section>
+<section aria-labelledby="crash">
+<h2 id="crash">${esc(t.privacyCrashTitle)}</h2>
+<p>${esc(t.privacyCrash)}</p>
+<p>${esc(t.privacyCrashKept)}</p>
+</section>
+<section aria-labelledby="others">
+<h2 id="others">${esc(t.privacyOthersTitle)}</h2>
+<p>${esc(t.privacyOthers)}</p>
+</section>
+<section aria-labelledby="site">
+<h2 id="site">${esc(t.privacySiteTitle)}</h2>
+<p>${esc(t.privacySite)}</p>
+<p>${esc(t.privacyWaitlist)}</p>
+<p>${arrowLink(`/${lang}/waitlist/`, t.waitlistTitle)}</p>
+</section>
+<section aria-labelledby="contact">
+<h2 id="contact">${esc(t.privacyContactTitle)}</h2>
+<ul>
+<li><a href="${SOURCE}/blob/main/.github/SECURITY.md">${esc(t.privacySecurity)}</a></li>
+<li><a href="${SOURCE}/issues">${esc(t.privacyIssues)}</a></li>
+</ul>
+</section>`;
+  return layout(lang, { title: `${t.privacyPageTitle}: ${t.name}`, description: t.privacyPageLead, path: "/privacy/", body, assets });
+}
+
 // A page with one block per language, for the addresses that pick a language
 // in the browser (routePage). Kept out of search results, but a shared link
 // to it still gets a preview in both languages: `description` names each
@@ -925,21 +993,27 @@ ${iconLinks(assets)}<script src="${assets.prefs}"></script>
 `;
 }
 
-// /, /waitlist/, /update-log/ and /update-log/<version>/ (the address
-// release.yml gives the updater): route.js sends the reader on in their
-// language (?lang=, else the browser's); without script, a link in each
+// /, /waitlist/, /privacy/, /update-log/ and /update-log/<version>/ (the
+// address release.yml gives the updater): route.js sends the reader on in
+// their language (?lang=, else the browser's); without script, a link in each
 // language.
+const SINGLE = {
+  waitlist: ["waitlistTitle", "waitlistFormTitle", "waitlistLead"],
+  privacy: ["privacyPageTitle", "privacyPageTitle", "privacyPageLead"],
+};
+
 export function routePage(kind, { versions = [], version = null, assets }) {
-  if (kind === "waitlist") {
+  if (Object.hasOwn(SINGLE, kind)) {
+    const [title, link, lead] = SINGLE[kind];
     return bilingualPage({
       assets,
-      attrs: ' data-route="waitlist"',
+      attrs: ` data-route="${kind}"`,
       head: `<script type="module" src="${assets.route}"></script>\n`,
-      title: (lang) => COPY[lang].waitlistTitle,
-      description: (lang) => COPY[lang].waitlistLead,
-      path: "/waitlist/",
-      block: (lang, t) => `<h1>${esc(t.waitlistTitle)}</h1>
-<p><a href="/${lang}/waitlist/">${esc(t.waitlistFormTitle)}</a></p>`,
+      title: (lang) => COPY[lang][title],
+      description: (lang) => COPY[lang][lead],
+      path: `/${kind}/`,
+      block: (lang, t) => `<h1>${esc(t[title])}</h1>
+<p><a href="/${lang}/${kind}/">${esc(t[link])}</a></p>`,
     });
   }
   const log = kind !== "home";

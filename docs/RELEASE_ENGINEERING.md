@@ -241,8 +241,9 @@ PGO build compiles twice and runs a profile in between, so a plain build should 
 `mozconfigs/linux-x86_64` says "roughly halves" on that reasoning, not on a measurement.
 
 Cadence: Mozilla ships an ESR point release every two weeks in the current period ([F] "ESR point-release cadence";
-ESR 153.10.0 on 2027-01-12 is UNVERIFIED). Sadim ships each within two days (`docs/RELEASING.md`). A release is one
-beta run and one release run of `release.yml`, about $1.50 of builds; a Mozilla-fixes-only release skips the beta.
+ESR 153.10.0 on 2027-01-12 is UNVERIFIED). Sadim's target is to ship each within two days (`docs/RELEASING.md`); no
+release has met it yet, so no public page states it. A release is one beta run and one release run of `release.yml`,
+about $1.50 of builds; a Mozilla-fixes-only release skips the beta.
 Blacksmith gives 3,000 free minutes a month (https://www.blacksmith.sh/pricing, opened 2026-12-11) and has an open
 source programme `[CONFIRM]` apply now that the repository is public.
 
