@@ -264,6 +264,12 @@ one sentence in both languages.
 | `flexbox.noFlexboxeOnThisPage` | "Select a Flex container or item to continue." | "Select a flex container or a flex item to see its layout here." | «اختر حاوية مرنة أو عنصرًا داخلها لعرض تخطيطها هنا.» |
 | `webconsole.input.editor.onboarding.label` | "Iterate on your code faster with the new multi-line editor mode. Use %1$S to add new lines and %2$S to run." | "Write several lines at once in the multi-line editor. %1$S adds a line, %2$S runs the code." | «اكتب عدة أسطر دفعة واحدة في محرر الأسطر المتعددة: اضغط %1$S لإضافة سطر و%2$S للتشغيل.» |
 
+Three Arabic strings Mozilla has not translated yet, which showed in English on the panels' first screens, are added:
+the Layout panel's "Overlay Grid" («تراكب الشبكة»), the Network panel's Initiator column («البادئ») and the Debugger's "Pause on debugger statement" («ألبِث عند عبارة debugger», with
+the verb Mozilla's Arabic uses for the exception checkboxes beside it).
+Mozilla's Arabic leaves about 270 more DevTools keys untranslated in `netmonitor`, `debugger`, `inspector`,
+`toolbox`, `layout` and `webconsole` alone, mostly tooltips, context menus and rarer views; they stay for a translator.
+
 The Arabic is marked `[CONFIRM]` for native review, as every Arabic overlay is.
 
 ## Sources

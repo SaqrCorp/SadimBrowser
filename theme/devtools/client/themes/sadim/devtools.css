@@ -143,4 +143,16 @@
       outline-offset: 2px;
     }
   }
+
+  /* A sidebar's tab strip (the Inspector's Layout, Computed, Changes...) scrolls when its tabs do not fit, and
+     Firefox cuts the last one mid-word under the menu of the rest: a cut Arabic word reads as a different word. The
+     strip's last 32 px fade instead, so a partly shown tab reads as "more". Tabs that fit with that much room left
+     do not fade; only the paint changes. */
+  :root:not([forced-colors-active]) .tabs .tabs-navigation .tabs-menu {
+    mask-image: linear-gradient(to left, transparent, black 32px);
+
+    &:dir(rtl) {
+      mask-image: linear-gradient(to right, transparent, black 32px);
+    }
+  }
 }

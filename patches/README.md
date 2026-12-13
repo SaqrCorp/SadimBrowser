@@ -10,7 +10,7 @@ Before writing a patch, try in order a preference (`settings/prefs.js`), a polic
 needs a row below: `scripts/check-patches.py` fails a pull request that adds a patch without one (the Upstream check
 workflow), and `scripts/rebase.sh` reports every patch that no longer applies to a new Firefox ESR.
 
-On 2026-12-13 the set holds 78 patches; `scripts/check-patches.py` prints the current count.
+On 2026-12-13 the set holds 79 patches; `scripts/check-patches.py` prints the current count.
 
 | Patch | Reason |
 | --- | --- |
@@ -92,3 +92,4 @@ On 2026-12-13 the set holds 78 patches; `scripts/check-patches.py` prints the cu
 | `0191-sadim-date-time-pickers.patch` | The date and time pickers in Sadim's colours and shapes: one `@import` of `theme/toolkit/themes/shared/sadim/pickers.css` at the top of `datetimeinputpickers.css`, the only sheet the picker's own document (`datetimepicker.xhtml`) loads, and its line in `desktop-jar.inc.mn`. Colours, corners and the clear button only; sizes stay Firefox's, since `DateTimePickerPanel.sys.mjs` sizes the panel from them. High contrast keeps Firefox's look |
 | `0192-sadim-devtools-theme.patch` | Sadim's DevTools theme (`docs/research/devtools.md`): one `@import` of `theme/devtools/client/themes/sadim/devtools.css` at the top of DevTools' `variables.css`, which every DevTools document loads, and its line in `devtools/client/jar.mn`. The file sets only Firefox's own DevTools variables, for the light and dark DevTools themes: Sadim's surfaces, violet selection, steel focus, 12 px type. Forced colours keep DevTools' own values. No panel, feature or shortcut changes |
 | `0193-rtl-no-accesskey-underline.patch` | No access key underline in a right-to-left interface (owner's review, 2026-12-13): a line under one Arabic letter of a menu item cuts through the joined word. `nsCSSFrameConstructor.cpp` builds a XUL label's text (`-moz-label-content`) with the key underlined; in an RTL app locale it now takes its plain path, as when access keys are off. The key still works. Labels with child text get the same from a rule in `tokens.css`. Rebase note: one condition in `MozLabelContent` |
+| `0194-short-weekdays-when-unabbreviated.patch` | The date picker's weekday names in Arabic do not run together (owner's rule: no Arabic overlap, 2026-12-13). `DateTimePickerPanel.sys.mjs` asks for abbreviated weekday names; Arabic has none, so it got the full names («الأربعاء الخميس الجمعة»), which overflow the calendar's 3.3rem columns into each other. When any abbreviated name equals its full name, the panel now takes the locale's short names («أربعاء خميس جمعة»). Locales with abbreviations (English "Sun", "Mon") keep them; no size changes. Rebase note: one block in `initPickerImpl` |

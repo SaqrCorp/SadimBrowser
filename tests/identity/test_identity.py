@@ -330,6 +330,8 @@ class FormControls(unittest.TestCase):
             for state in ("", "Hover", "Active"):
                 thumb = pref_colour(f"ui.themedScrollbarThumb{state}{scheme}")
                 self.assertGreaterEqual(contrast(thumb, track), 3, (scheme, state))
+            row = pref_colour("ui.-moz-cellhighlight" + scheme)
+            self.assertGreaterEqual(contrast(pref_colour("ui.-moz_cellhighlighttext" + scheme), row), 4.5, scheme)
         self.assertEqual(pref_colour("ui.accentcolor"), token("--sadim-accent")[0])
         self.assertEqual(pref_colour("ui.accentcolor.dark"), token("--sadim-accent")[1])
 

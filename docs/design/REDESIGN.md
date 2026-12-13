@@ -164,3 +164,44 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 9. Round 3: form controls and DevTools (2026-12-13)
+
+The owner asked for native form controls and DevTools in Sadim's own look, light and dark, English and Arabic.
+Research: `docs/research/form-controls.md` and `docs/research/devtools.md`. Two rules shaped every choice: a page's own
+styles and its `accent-color` win, and nothing changes size, so no page reflows.
+
+| Change | Where |
+| --- | --- |
+| Unstyled checkboxes, radios, buttons, fields, selects, range, progress and meter take Sadim's palette: muted face, white field, `#6f7682` border (ink when pressed), steel focus ring, Sadim's success, warning and danger for the meter. Buttons are pills, fields and selects 8 px, nothing rounder than half its height. Sizes, border widths and padding stay Firefox's; the system colours a page can read (ButtonFace, Field) keep Firefox's values. High contrast and forced colours keep the system's colours | `patches/0190` (`widget/Theme.cpp`) |
+| The accent of an unstyled control and of focus rings is Sadim's violet (`#6c4f98`, lifted `#a795c1` in a dark scheme), with white or ink on it; on Windows too | `settings/prefs.js` (`ui.accentcolor`, `.dark` twins, `widget.non-native-theme.use-theme-accent`) |
+| The chosen row of an unfocused list box or tree: Sadim's selected tint with ink text, where Firefox draws the system's grey (black in dark). A focused list box keeps the system's selection colour | `settings/prefs.js` (`ui.-moz-cellhighlight`, `ui.-moz_cellhighlighttext`) |
+| Page scrollbars in Sadim's tones; the thumb 3:1 or more on its track, violet while dragged. A page's `scrollbar-color` wins | `settings/prefs.js` (`ui.themedScrollbar*`) |
+| Date and time picker: raised surface, 8 px corners, violet chosen day, a light tint for today, muted weekends where Firefox uses red, a pill Clear button. Its sizes stay Firefox's, since `DateTimePickerPanel.sys.mjs` sizes the panel from them | `patches/0191`, `theme/toolkit/themes/shared/sadim/pickers.css`, `browser.css` (`#DateTimePickerPanel`) |
+| Arabic weekday names in the date picker no longer run together: Arabic has no abbreviated names, so the picker showed full names that overflowed their columns; a locale like that now gets its short names («أربعاء») | `patches/0194` |
+| DevTools, both its themes: Sadim's surfaces, violet for selection, toggles and badges, steel focus, 12 px text (Firefox 11 px), Sadim's pill buttons in the notification bar, and a sidebar tab strip that does not fit fades at its end where Firefox cut the last tab mid-word. Forced colours and high contrast keep DevTools' own values | `patches/0192`, `theme/devtools/client/themes/sadim/devtools.css` |
+| DevTools tabs open as Inspector, Console, Network, Debugger | `settings/prefs.js` (`devtools.toolbox.tabsOrder`) |
+| Clearer DevTools strings, en-US and ar: the Network panel's empty list, the Flexbox prompt, the console's multi-line notice; "Overlay Grid", the Network Initiator column and the Debugger's "Pause on debugger statement", untranslated in Mozilla's Arabic, get Arabic. `.properties` overlays now reach DevTools (`devtools/client/x` is `devtools/client/locales/en-US/x`), may add a key Mozilla's Arabic has not translated, and are checked by the rebase check | `l10n/*/devtools/`, `scripts/apply-l10n.py`, `scripts/rebase-check.py`; strings in `docs/research/devtools.md` section 3.5 |
+| No access-key underline in a right-to-left interface: a line under one Arabic letter cuts the joined word. The key still works | `patches/0193` (`nsCSSFrameConstructor.cpp`), `tokens.css` (HTML `span.accesskey`) |
+
+Contrast, checked in `tests/identity` (`FormControls`). Text needs 4.5:1, control borders, focus rings and the parts of
+a control 3:1.
+
+| Pair | Light | Dark |
+| --- | --- | --- |
+| Text on the button face | 16.17 | 11.97 |
+| Text on a field | 18.22 | 13.29 |
+| Border on the page | 4.58 | 4.62 |
+| Border on the button face | 4.06 | 3.71 |
+| Border on a field | 4.58 | 4.12 |
+| Focus ring on the page | 7.18 | 6.23 |
+| Focus ring on the button face | 6.38 | 5.00 |
+| Accent on the page | 6.54 | 6.46 |
+| Check mark or text on the accent | 6.54 | 6.69 |
+| Text on an unfocused list box's chosen row | 15.32 | 9.74 |
+| Scrollbar thumb on its track | 3.31 | 3.67 |
+| Meter good, average, bad on its track | 4.15, 4.23, 5.12 | 7.39, 7.67, 5.07 |
+
+The range and progress track is a light fill (1.28:1 on white); its `#6f7682` border carries the 3:1.
+
+LAYOUT_RESULTS

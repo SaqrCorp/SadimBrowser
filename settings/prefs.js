@@ -588,6 +588,14 @@ pref("ui.themedScrollbar.dark", "#1e1e2a");
 pref("ui.themedScrollbarThumb.dark", "#76758a");
 pref("ui.themedScrollbarThumbHover.dark", "#8f8ea2");
 pref("ui.themedScrollbarThumbActive.dark", "#a795c1");
+// The chosen row of a list box or tree that does not have focus: Sadim's
+// selected tint with ink text (15.3:1 light, 9.7:1 dark), where Firefox
+// draws the system's grey, black in a dark scheme. A focused list box keeps
+// the system's selection colour.
+pref("ui.-moz-cellhighlight", "#edeaf3");
+pref("ui.-moz_cellhighlighttext", "#14151b");
+pref("ui.-moz-cellhighlight.dark", "#3a3843");
+pref("ui.-moz_cellhighlighttext.dark", "#ececee");
 // DevTools opens on the four panels people use most, in that order:
 // Inspector, Console, Network, Debugger (Firefox puts the Debugger before
 // Network). Dragging a tab still changes it.
