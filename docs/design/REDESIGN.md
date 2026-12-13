@@ -164,3 +164,73 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 9. Round 4: the browser's other surfaces and Arabic text (2026-12-13)
+
+The surfaces outside the toolbar, the tabs and Firefox's pages still looked like Firefox or like the system's
+toolkit. They now follow section 1: tone, not lines; pills; 8, 12, 24 and 28 px radii; no gradient, glow or coloured
+stripe. One file, `theme/toolkit/themes/shared/sadim/surfaces.css`, loads after `tokens.css` in every window that
+loads `global.css` (`patches/0186-sadim-surfaces.patch`); every colour sits behind the guard that keeps a user theme and
+high contrast on Firefox's look.
+
+| Surface | Before | Now | Where |
+| --- | --- | --- | --- |
+| Notification bars (page and window) | A violet, pink and orange gradient stripe, a shadow, a line, blue and yellow icons, 4 px inset | The raised tone, no stripe, shadow or line, 12 px radius, muted icon (red when critical), the 8 px inset | `surfaces.css` |
+| Prompts on the address bar | The system's caption font; the checkbox's words faded with the box | Sadim's face and size; muted words, a whole box. Saqr Icons for every permission, the add-on states and media | `surfaces.css`, `scripts/sync-icons.mjs` |
+| Find bar | A system line above, a square field with a line, yellow match flash | On the deck with no line; a pill field in the frame's tone, the page's tone and the steel line when focused; a red tint for no match, a violet one for the flash; round buttons | `surfaces.css` |
+| Extensions panel, empty | Mozilla's coloured picture and "Level up your browsing with extensions" | Saqr Icons' puzzle in the muted colour; "No extensions yet", «لا توجد امتدادات بعد» | `surfaces.css`, `l10n/*/browser/browser/unifiedExtensions.ftl` |
+| Screenshots buttons | The pill radius made the two tall buttons circles; Firefox's icons | 12 px buttons in a 24 px card; Saqr Icons at 32 px | `surfaces.css`, `scripts/sync-icons.mjs` |
+| Dialog in its own window | The system's grey, native buttons, a blue checkbox, a stock question icon | The raised tone; pill buttons with the default in ink (`theme/toolkit/themes/shared/sadim/dialog.css`, linked by `dialog.js`); a violet checkbox; Saqr Icons | `surfaces.css`, `dialog.css` |
+| Page Info | A coloured picture sprite, the system's selection blue, native radios, checkboxes and buttons, dotted lines between permissions | Saqr Icons, the accent's tint for the chosen section, Sadim's controls and pills, rows told apart by space | `surfaces.css` |
+| Library and Page Info lists | The system's selection blue with a yellow focus line | The accent's tint, the text colour, a steel focus line | `surfaces.css` |
+| Picture-in-picture | A black gradient under the controls, black icons on white corner buttons, Firefox's icons | A flat scrim, round buttons, white icons on dark discs, Saqr Icons | `surfaces.css`, `scripts/sync-icons.mjs` |
+| Private window mark | Mozilla's purple badge | Saqr Icons' mask in the toolbar's text colour | `scripts/sync-icons.mjs`, `surfaces.css` |
+| about:processes | Emoji as icons: a gear heading the actions column, an hourglass before a frozen process | Settings' icon and Saqr Icons' hourglass | `content.css` |
+
+Emoji are never icons. `tests/identity/test_emoji.py` fails on an emoji or pictograph in anything Sadim ships (the
+macOS key glyphs ⌘, ⌃ and ⌥ are not icons and pass; the Arc importer reads emoji to map them and is the one exception),
+and checks that the three Firefox strings that draw the menu as a symbol character have overlays in both languages.
+
+### Arabic text
+
+IBM Plex Sans Arabic is scaled to 130% with its ascent and descent cut to Sora's (`tokens.css`, IDENTITY.md section 7),
+so rows keep their height. At Firefox's `line-height: normal`, two wrapped Arabic lines then touch or overlap: the
+letters reach past the line box. Found on the Linux test build in Arabic: a prompt inside the tab, a prompt on the
+address bar (the add-on and permission prompts), the empty extensions panel, notification bars that wrap, and the
+screenshots buttons' two-line labels. Wrapped chrome text in Arabic now has 1.6, the height Sadim's pages already use
+(`content.css`); single-line text keeps its height. This rule is outside the colour guard, since the overlap is the same
+in high contrast. `tests/identity/arabic_layout.py` checks a built browser: it fails when wrapped Arabic text is under
+1.5 times its size, or a box that hides its overflow cuts a line off.
+
+Mozilla's Arabic word for a tab, «لسان», was left in its `.properties` strings (Page Info's "Switch to this tab"
+permission, the slow tab bar, the new tab button's tooltip). `scripts/apply-l10n.py` now converts those files to «تبويب»
+too, and `scripts/rebase-check.py` checks them for unknown forms.
+
+### Contrast
+
+Light and dark, from `tokens.css`; checked in `tests/identity/test_surfaces.py`. Text needs 4.5:1, controls and focus
+lines 3:1.
+
+| Pair | Light | Dark | Needs |
+| --- | --- | --- | --- |
+| Text on the raised tone (bars, prompts, dialogs) | 18.22 | 13.29 | 4.5 |
+| Text on the deck (find bar, Page Info's switch) | 16.50 | 13.97 | 4.5 |
+| Text on the frame (the find field) | 14.19 | 16.39 | 4.5 |
+| Muted text on the raised tone (checkbox words, icons) | 6.85 | 6.96 | 4.5 |
+| Muted text on the frame | 5.34 | 8.58 | 4.5 |
+| Text on the chosen tint over the page (Library, Page Info) | 15.32 | 11.10 | 4.5 |
+| Text on the find field's no-match tint | 13.93 | 11.76 | 4.5 |
+| Text on the find field's flash tint | 13.58 | 10.63 | 4.5 |
+| Text on a tonal button | 16.17 | 11.97 | 4.5 |
+| Words on the ink button | 18.22 | 14.90 | 4.5 |
+| A checkbox's edge on the raised tone | 4.58 | 4.12 | 3 |
+| A checked box (violet) on the raised tone | 6.54 | 5.76 | 3 |
+| The check on violet | 6.54 | 6.69 | 3 |
+| The steel focus line on the raised tone, page, deck and frame (lowest) | 5.59 | 5.55 | 3 |
+| A critical bar's icon on the raised tone | 6.57 | 5.63 | 3 |
+| Picture-in-picture: text on its tooltip, white icons on the scrim, the focus line on the scrim | 13.29, 16.94, 7.08 | same | 4.5, 4.5, 3 |
+
+Not changed here: the Tor window, its page, toolbar indicator, Settings section and language prompt (their own work);
+access key underlines in Arabic (the form controls work, `patches/0193`); the new tab's topic emoji (the new tab work);
+the private new tab's purple tab icon; the app menu's "New private window with Tor" row, cut short in Arabic (the Tor
+work).

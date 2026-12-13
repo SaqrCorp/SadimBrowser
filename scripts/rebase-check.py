@@ -210,7 +210,7 @@ def check_l10n(src, report, scratch, base=REPO / "l10n"):
             report.add(f"`l10n/{locale}/`", "pass", f"{ids} messages, each still in Firefox{mine}")
         if locale == "ar":
             unknown = set()
-            for path in sorted((l10n_root / locale).rglob("*.ftl")):
+            for path in sorted(p for pattern in tool.TAB_FILES for p in (l10n_root / locale).rglob(pattern)):
                 for word in tool.TAB_WORD.findall(path.read_text(encoding="utf-8")):
                     if tool.tab_word(word) is None:
                         unknown.add(word)

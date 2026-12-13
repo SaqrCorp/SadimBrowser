@@ -21,8 +21,9 @@ Sadim:
 - Coloured side stripes on cards, notices or panels.
 - Pastel tinted boxes as decoration (a tint is allowed only to mark a state, and then with words).
 - An icon on every line or every menu item; icons only where they help find or recognise.
-- Any icon that is not Saqr Icons (outline, 24 grid, 1.75 stroke, square caps), and emoji used as icons. Icons mirror
-  right to left only when they point a direction (`docs/ICON-LICENSES.md`).
+- Any icon that is not Saqr Icons (outline, 24 grid, 1.75 stroke, square caps), and emoji used as icons
+  (`tests/identity/test_emoji.py` fails on one). Icons mirror right to left only when they point a direction
+  (`docs/ICON-LICENSES.md`).
 - Gradients, gradient text, glows, halos, pulsing or glowing dots.
 - Status-pill clutter: badges and chips that repeat what the screen already says.
 - Uppercase eyebrows, emoji, sparkles as decoration, dashed borders.
@@ -58,6 +59,9 @@ rebuilt (direction A "Inset", `docs/design/IDENTITY.md`). Firefox's own pages (s
   and the new tab keep the radii of the owner's concept.
 - **Radii:** 4 px small controls, 8 px buttons, fields, rows, tabs and menus, 12 px at most; no pills (owner,
   2026-12-11; `docs/design/SYSTEM.md` section 3).
+- **The other surfaces** (notification bars, prompts on the address bar, the find bar, dialogs in their own window,
+  Page Info, the Library's lists, picture-in-picture) take Wasl's shapes from `surfaces.css`, and wrapped Arabic text in
+  the chrome is never tighter than 1.6 (`docs/design/REDESIGN.md` section 9).
 - **Every value is a token** (`tokens.css`), and every layout rule uses logical properties.
 - **How it is built (2026-12-10):** `theme/toolkit/themes/shared/sadim/tokens.css` sets Firefox's own design tokens
   (surfaces, text, accent, buttons, fields, tabs, panels, menus) to Sadim's colours in light and dark. Firefox keeps its

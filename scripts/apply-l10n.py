@@ -26,11 +26,12 @@ en-US lives in the source tree: firefox-l10n's browser/browser/x.ftl is
 browser/locales/en-US/browser/x.ftl. Other locales live in an l10n checkout
 given with --l10n-root, laid out as <root>/<locale>/<path>.
 
-For Arabic, every Mozilla string first gets Sadim's word for a tab, «تبويب»,
-in place of Mozilla's «لسان» (docs/ARCHITECTURE.md section 9; docs/DESIGN.md,
-Words). An unknown form of the word is an error, so a new string is not
-shipped half converted. After the overlays, the Arabic installer strings get
-right-to-left marks after their closing punctuation (rtl_marks).
+For Arabic, every Mozilla string (Fluent and .properties) first gets Sadim's
+word for a tab, «تبويب», in place of Mozilla's «لسان» (docs/ARCHITECTURE.md
+section 9; docs/DESIGN.md, Words). An unknown form of the word is an error, so
+a new string is not shipped half converted. After the overlays, the Arabic
+installer strings get right-to-left marks after their closing punctuation
+(rtl_marks).
 
 Usage: apply-l10n.py <firefox-source> [--l10n-root DIR] [--locale LOCALE ...]
 """
@@ -98,10 +99,15 @@ def tab_word(word):
     return None
 
 
+# Mozilla's Arabic keeps some strings in .properties files (the new tab button's tooltip, the slow tab bar, Page
+# Info's permissions), so those take the word too.
+TAB_FILES = ("*.ftl", "*.properties")
+
+
 def arabic_tabs(root):
     """Rewrite Mozilla's Arabic word for a tab in every file; return the count."""
     count, unknown = 0, set()
-    for path in sorted(root.rglob("*.ftl")):
+    for path in sorted(p for pattern in TAB_FILES for p in root.rglob(pattern)):
         text = path.read_text(encoding="utf-8")
 
         def swap(m):

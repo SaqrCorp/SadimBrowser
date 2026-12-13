@@ -36,7 +36,15 @@ const HOME_OUTPUT = resolve(import.meta.dirname, '../homepage/lib/icons');
 
 /** Firefox source file -> the Saqr Icons name that replaces it. Sorted by path. */
 const ICONS = {
+  'browser/components/screenshots/content/copied-notification.svg': 'clipboard-check', // Screenshots: copied to the clipboard
+  'browser/components/screenshots/content/menu-fullpage.svg': 'scroll-text', // Screenshots: save the full page
+  'browser/components/screenshots/content/menu-visible.svg': 'scan', // Screenshots: save the visible part
+  'browser/themes/shared/addons/addon-install-blocked.svg': 'shield-ban', // Add-on doorhanger: an install was blocked
+  'browser/themes/shared/addons/addon-install-downloading.svg': 'download', // Add-on doorhanger: downloading
+  'browser/themes/shared/addons/addon-install-installed.svg': 'circle-check', // Add-on doorhanger: installed
+  'browser/themes/shared/addons/extensions-panel-empty-illustration.svg': 'puzzle', // Extensions panel with no extension, in place of Mozilla's picture
   'browser/themes/shared/downloads/downloads.svg': 'download', // Downloads button
+  'browser/themes/shared/drm-icon.svg': 'circle-play', // Notification bars about playing media and speech
   'browser/themes/shared/icons/back.svg': 'arrow-left', // Back; Firefox mirrors it right to left
   'browser/themes/shared/icons/bookmark-hollow.svg': 'star', // Bookmark this page (address bar, context menu)
   'browser/themes/shared/icons/bookmark.svg': 'star', // A bookmarked page: drawn filled (FILLED below)
@@ -86,6 +94,30 @@ const ICONS = {
   'browser/themes/shared/identity-block/tracking-protection-disabled.svg': 'shield-off', // tracking protection off for a site
   'browser/themes/shared/identity-block/tracking-protection.svg': 'shield', // Tracking protection
   'browser/themes/shared/migration/progress-mask.svg': 'clock', // Import wizard: the still icon while a resource imports (patches/0145)
+  'browser/themes/shared/notification-icons/autoplay-media-blocked.svg': 'volume-x', // Autoplay blocked
+  'browser/themes/shared/notification-icons/autoplay-media.svg': 'circle-play', // Autoplay allowed
+  'browser/themes/shared/notification-icons/camera-blocked.svg': 'camera-off', // Camera blocked
+  'browser/themes/shared/notification-icons/camera.svg': 'camera', // Camera prompt and permission
+  'browser/themes/shared/notification-icons/desktop-notification-blocked.svg': 'bell-off', // Notifications blocked
+  'browser/themes/shared/notification-icons/desktop-notification.svg': 'bell', // Notifications prompt and permission
+  'browser/themes/shared/notification-icons/geo-blocked.svg': 'map-pin-off', // Location blocked
+  'browser/themes/shared/notification-icons/geo.svg': 'map-pin', // Location prompt and permission
+  'browser/themes/shared/notification-icons/local-host-blocked.svg': 'monitor-off', // This device's services blocked
+  'browser/themes/shared/notification-icons/local-host.svg': 'monitor', // This device's services prompt
+  'browser/themes/shared/notification-icons/local-network-blocked.svg': 'wifi-off', // Local network blocked
+  'browser/themes/shared/notification-icons/local-network.svg': 'network', // Local network prompt
+  'browser/themes/shared/notification-icons/microphone-blocked.svg': 'mic-off', // Microphone blocked
+  'browser/themes/shared/notification-icons/microphone.svg': 'mic', // Microphone prompt and permission
+  'browser/themes/shared/notification-icons/midi.svg': 'piano', // MIDI devices prompt
+  'browser/themes/shared/notification-icons/persistent-storage-blocked.svg': 'archive-x', // Persistent storage blocked
+  'browser/themes/shared/notification-icons/persistent-storage.svg': 'hard-drive', // Persistent storage prompt
+  'browser/themes/shared/notification-icons/popup.svg': 'app-window', // Pop-up windows blocked
+  'browser/themes/shared/notification-icons/screen-blocked.svg': 'screen-share-off', // Screen sharing blocked
+  'browser/themes/shared/notification-icons/screen.svg': 'screen-share', // Screen sharing prompt
+  'browser/themes/shared/notification-icons/serial.svg': 'usb', // Serial port prompt
+  'browser/themes/shared/notification-icons/speaker.svg': 'volume-2', // Speaker choice prompt
+  'browser/themes/shared/notification-icons/xr-blocked.svg': 'eye-off', // Virtual reality blocked
+  'browser/themes/shared/notification-icons/xr.svg': 'glasses', // Virtual reality prompt
   'layout/style/res/close-12.svg': 'x', // Close tab
   'toolkit/themes/shared/extensions/extension.svg': 'puzzle', // Extensions button
   'toolkit/themes/shared/icons/arrow-down.svg': 'arrow-down', // Panel and list arrows
@@ -106,6 +138,7 @@ const ICONS = {
   'toolkit/themes/shared/icons/eye.svg': 'eye', // Show
   'toolkit/themes/shared/icons/folder.svg': 'folder', // A bookmark folder
   'toolkit/themes/shared/icons/help.svg': 'circle-question-mark', // Help
+  'toolkit/themes/shared/icons/indicator-private-browsing.svg': 'venetian-mask', // Private window indicator, in place of Mozilla's purple badge
   'toolkit/themes/shared/icons/info.svg': 'info', // Information
   'toolkit/themes/shared/icons/link.svg': 'link', // Copy link
   'toolkit/themes/shared/icons/minus.svg': 'minus', // Zoom out
@@ -122,19 +155,38 @@ const ICONS = {
   'toolkit/themes/shared/icons/settings.svg': 'settings', // Settings' General section, the gear everywhere else
   'toolkit/themes/shared/icons/undo.svg': 'undo-2', // Undo
   'toolkit/themes/shared/icons/warning.svg': 'triangle-exclamation-point', // A warning
+  'toolkit/themes/shared/media/audio-muted.svg': 'volume-x', // Picture-in-picture: unmute
+  'toolkit/themes/shared/media/audio.svg': 'volume-2', // Picture-in-picture: mute
+  'toolkit/themes/shared/media/closed-caption-settings-button.svg': 'captions', // Picture-in-picture: subtitles
+  'toolkit/themes/shared/media/pause-fill.svg': 'pause', // Picture-in-picture: pause
+  'toolkit/themes/shared/media/picture-in-picture-closed.svg': 'picture-in-picture-2', // Picture-in-picture: back to the tab
+  'toolkit/themes/shared/media/picture-in-picture-enter-fullscreen-button.svg': 'maximize', // Picture-in-picture: full screen
+  'toolkit/themes/shared/media/picture-in-picture-exit-fullscreen-button.svg': 'minimize', // Picture-in-picture: leave full screen
+  'toolkit/themes/shared/media/picture-in-picture-seekBackward-button.svg': 'rewind', // Picture-in-picture: back 5 seconds
+  'toolkit/themes/shared/media/picture-in-picture-seekForward-button.svg': 'fast-forward', // Picture-in-picture: forward 5 seconds
+  'toolkit/themes/shared/media/play-fill.svg': 'play', // Picture-in-picture: play
 };
 
 /** Icons that show an "on" state: the same outline, filled with the icon colour. */
-const FILLED = new Set(['browser/themes/shared/icons/bookmark.svg']);
+const FILLED = new Set([
+  'browser/themes/shared/icons/bookmark.svg',
+  'toolkit/themes/shared/media/pause-fill.svg',
+  'toolkit/themes/shared/media/play-fill.svg',
+]);
 
 /**
  * Firefox files whose own paint has a fallback for a place with no context colour (an <img>, a mask), kept so the
  * icon still shows there: black in a light scheme, white in a dark one.
  */
 const FALLBACK = new Set([
+  'browser/components/screenshots/content/copied-notification.svg',
+  'browser/themes/shared/addons/addon-install-downloading.svg',
+  'browser/themes/shared/addons/addon-install-installed.svg',
+  'browser/themes/shared/addons/extensions-panel-empty-illustration.svg',
   'browser/themes/shared/icons/screenshot.svg',
   'browser/themes/shared/icons/translations.svg',
   'toolkit/themes/shared/icons/developer.svg',
+  'toolkit/themes/shared/icons/indicator-private-browsing.svg',
   'toolkit/themes/shared/icons/info.svg',
   'toolkit/themes/shared/icons/performance.svg',
   'toolkit/themes/shared/icons/settings.svg',
@@ -163,7 +215,9 @@ for (const name of [
   'flag', // Main menu: Report broken site
   'globe', // Address bar action: language settings; the Settings Regional group
   'globe-lock', // Main menu: New Tor window
+  'hourglass', // about:processes: a process that does not answer, in place of an emoji
   'house', // Address bar action: home settings
+  'image', // Page Info: Media
   'key-round', // Main menu: Passwords
   'languages', // Address bar action: translate this page; main menu: Translate page
   'layers', // Main menu: Tab groups

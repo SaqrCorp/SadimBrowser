@@ -345,3 +345,30 @@
     --button-background-color-primary-active: rgba(255, 255, 255, 0.7);
   }
 }
+
+/*
+ * about:processes draws two emoji as icons: a gear as the title of its actions column and an hourglass before a
+ * process that does not answer. Saqr Icons take their place (docs/design/REDESIGN.md, round 4): the gear's text is
+ * hidden and the column shows Settings' icon, and the hourglass is Saqr Icons' (scripts/sync-icons.mjs). The column
+ * keeps its "Actions" title for screen readers. tests/identity/test_emoji.py keeps emoji out of Sadim's own files.
+ */
+:root:has(link[href="chrome://global/content/aboutProcesses.css"]) {
+  #column-kill {
+    color: transparent;
+    background: url("chrome://global/skin/icons/settings.svg") center / 16px no-repeat;
+    -moz-context-properties: fill;
+    fill: var(--text-color-deemphasized);
+  }
+
+  .process.hung > :first-child > :not(.twisty)::before {
+    content: "";
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-inline-end: 4px;
+    vertical-align: text-bottom;
+    background: url("chrome://browser/skin/sadim/icons/hourglass.svg") center / 16px no-repeat;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
