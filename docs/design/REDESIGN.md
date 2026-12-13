@@ -164,3 +164,21 @@ The owner asked for the logo without its tile everywhere, tabs with no outline a
 This replaces rows I1, I3, I6 and I24 of `docs/design/IDENTITY.md` (noted there). Text keeps 4.5:1 on both tones
 (`#14151b` on the frame 14.2:1, on the deck 16.5:1; muted 5.3:1 and 6.2:1), checked in `tests/identity`. Vertical tabs
 keep round 1's look; only the horizontal strip joins the chosen tab to the toolbar.
+
+## 9. Round 3: error pages, menus, About, notifications and Arabic (2026-12-13)
+
+The owner asked for three surfaces to be redesigned in full and set three rules for every surface this round touches:
+no emoji as an icon or decoration (A); no Firefox-styled item left on a touched surface (B); Arabic that never
+overlaps, clips or crowds, with a line of about 1.6 to 1.8 of the drawn letter, no access key underline on an Arabic
+letter and Latin runs isolated (C).
+
+| Change | Where |
+| --- | --- |
+| Error pages and the VPN kill-switch page: one card with the plain mark, Sadim's wording, accent and lined pill buttons (row I31) | `theme/toolkit/themes/shared/sadim/content.css`, `l10n/*/toolkit/toolkit/neterror/` |
+| Context menus: Sadim's surface and rows, Saqr Icons on the common items in one column, Saqr checks and chevrons, no Arabic access key underline, 36 px Arabic rows (row I30) | `tokens.css`, `browser.css`, `scripts/sync-icons.mjs` |
+| About window: mark and live wordmark, one column, the strip at the bottom, Sadim's links, translated edition (row I33) | `branding/sadim/content/aboutDialog.css`, `l10n/*/browser/browser/aboutDialog.ftl`, `patches/0172` |
+| Notification bars, permission panels, prompts and the private badge (row I32); the Tor window's language question opens in its tab | `theme/browser/themes/shared/sadim/notifications.css`, `patches/0063` |
+| Arabic text in Firefox's pages at line height 2.2, 1.7 of Plex Arabic's drawn size | `content.css` (`:root:dir(rtl) body`) |
+| The address bar's actions list ends on a whole row; a middle dot, not an em dash, between a result and its action | `features/SadimActionsList.sys.mjs`, `features.css` |
+
+Captured on a packed Linux build in English and Arabic, light and dark; the grids are in SaqrCorp/SadimBrowser#42.
