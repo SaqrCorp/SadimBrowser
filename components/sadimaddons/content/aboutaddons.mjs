@@ -24,7 +24,7 @@ function addAppearanceLink() {
   document.l10n.setAttributes(link, "sadim-addons-appearance-link");
   link.addEventListener("click", event => {
     event.preventDefault();
-    window.windowRoot.ownerGlobal.openPreferences("paneAppearance");
+    window.browsingContext.topChromeWindow.openPreferences("paneAppearance");
   });
   line.append(link);
   list.before(line);
