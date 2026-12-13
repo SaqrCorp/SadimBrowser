@@ -307,7 +307,7 @@ test("a release lists each file with its size and checksum, the page's language 
   assert.ok(files(en).indexOf(".en-US.win64.installer.exe") < files(en).indexOf(".ar.win64.installer.exe"));
   assert.ok(files(en).indexOf(".win64.installer.exe") < files(en).indexOf(".win64.zip"));
   assert.match(en, /98\.0 MB/);
-  assert.match(ar, /120\.0 م\.ب/);
+  assert.match(ar, /120\.0 ميغابايت/);
   assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
   assert.ok(en.includes(esc(COPY.en.unsigned)));
   // The Linux steps name the real package.
@@ -512,7 +512,7 @@ test("the update log lists releases newest first and each walkthrough pages its 
   assert.match(page, /data-step-of="الخطوة \{n\} من \{total\}"/);
   assert.match(page, /<div class="controls" hidden>/);
   assert.match(page, /href="https:\/\/www\.mozilla\.org\/en-US\/security\/advisories\/mfsa2027-03\/"/);
-  assert.match(page, /data-updated-from data-template="حُدِّث سديم من الإصدار \u2066\{from\}\u2069\."/);
+  assert.match(page, /data-updated-from data-template="تم تحديث سديم من الإصدار \u2066\{from\}\u2069\."/);
   // The version keeps its order in a right-to-left heading.
   assert.match(page, /<h1>الجديد في سديم \u2066153\.10\.0-1\u2069<\/h1>/);
   assert.match(page, /<script src="\/assets\/walkthrough\.[0-9a-f]{10}\.js" defer><\/script>/);
@@ -818,7 +818,7 @@ test("every system is listed from PLATFORMS: files where there are some, planned
     const list = home.slice(home.indexOf('<ul class="platforms">'), home.indexOf("</ul>", home.indexOf('<ul class="platforms">')));
     for (const key of ["windows", "linux", "macos", "android"]) assert.ok(list.includes(esc(t[key])), `${lang} ${key}`);
     assert.equal(list.split(esc(t.platformPlanned)).length - 1, 2, lang);
-    assert.equal(list.split(esc(t.platformPending)).length - 1, 2, lang);
+    assert.equal(list.split(esc(t.notReleased)).length - 1, 2, lang);
   }
 });
 

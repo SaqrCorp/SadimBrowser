@@ -5,32 +5,32 @@
   "date": null,
   "advisory": null,
   "summary": {
-    "ar": "وصل ونور في متصفح واحد، وتبويبات في الأعلى أو في الجانب، ونافذة خاصة عبر تور، وشبكتك الخاصة.",
-    "en": "Wasl and Nour in one browser, tabs on top or at the side, a private window with Tor, and your own VPN."
+    "ar": "سديم متصفح يحجب الإعلانات وأدوات التتبع. التبويبات في الأعلى أو في شريط جانبي، والنافذة الخاصة تتصل عبر شبكة تور.",
+    "en": "Sadim is a browser that blocks ads and trackers. Tabs go on top or in a sidebar, and the private window connects through the Tor network."
   },
   "steps": [
     {
       "title": {
-        "ar": "وصل في الشريط الجانبي",
-        "en": "Wasl in the sidebar"
+        "ar": "\u2068SShield\u2069 يحجب الإعلانات وأدوات التتبع",
+        "en": "SShield blocks ads and trackers"
       },
       "body": {
-        "ar": "افتح الشريط الجانبي واختر وصل. أرفق الصفحة التي تريد أن تسأل عنها، فلا يقرأ وصل صفحة لم ترفقها.",
-        "en": "Open the sidebar and choose Wasl. Attach the page you want to ask about; Wasl never reads a page you did not attach."
+        "ar": "يحجب \u2068SShield\u2069 الإعلانات وأدوات التتبع قبل تحميلها. الرقم بجانب العنوان يبين عدد الطلبات التي أوقفها في الصفحة.",
+        "en": "SShield blocks ads and trackers before they load. The number beside the address shows how many requests it stopped on the page."
       },
       "where": {
-        "ar": "الشريط الجانبي",
-        "en": "The sidebar"
+        "ar": "شريط العنوان",
+        "en": "The address bar"
       }
     },
     {
       "title": {
-        "ar": "تبويبات في الأعلى أو في الجانب",
-        "en": "Tabs on top or at the side"
+        "ar": "التبويبات في الأعلى أو في شريط جانبي",
+        "en": "Tabs on top or in a sidebar"
       },
       "body": {
-        "ar": "التبويبات فوق شريط العنوان. شغّل التبويبات العمودية لتنقلها إلى شريط جانبي فيه المساحات والتبويبات المثبّتة والمجلدات.",
-        "en": "Tabs sit above the address bar. Turn on vertical tabs to move them to a sidebar with spaces, pinned tabs and folders."
+        "ar": "تبدأ التبويبات فوق شريط العنوان. شغّل التبويبات العمودية لتنقلها إلى شريط جانبي فيه المساحات والتبويبات المثبتة والمجلدات.",
+        "en": "Tabs start above the address bar. Turn on vertical tabs to move them to a sidebar with spaces, pinned tabs and folders."
       },
       "where": {
         "ar": "قائمة التبويب، أو الإعدادات",
@@ -40,11 +40,11 @@
     {
       "title": {
         "ar": "نافذة خاصة عبر تور",
-        "en": "A private window with Tor"
+        "en": "A private window through Tor"
       },
       "body": {
-        "ar": "افتح نافذة خاصة جديدة عبر تور بالاختصار Alt+Shift+N. لا تتصل هذه النافذة بالمواقع إلا عبر شبكة تور.",
-        "en": "Open a new private window with Tor with Alt+Shift+N. The window reaches sites only through the Tor network."
+        "ar": "اضغط Alt+Shift+N لتفتح نافذة خاصة جديدة. تتصل هذه النافذة بالمواقع عبر شبكة تور.",
+        "en": "Press Alt+Shift+N to open a new private window. This window reaches sites through the Tor network."
       },
       "where": {
         "ar": "قائمة ملف",

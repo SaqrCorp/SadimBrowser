@@ -80,8 +80,20 @@ body {
   font: 400 1rem/1.6 var(--font);
 }
 
-/* On body only: a bare :lang(ar) would beat the header links' line-height. */
+/* Arabic needs far more room between lines than Latin. IBM Plex Sans Arabic
+   is drawn at 130% of the font size (size-adjust, to match Sora's letters),
+   and its hamza, dots and tails reach far above and below the baseline,
+   further with a shadda or tanween. site/tests/overlap.mjs measures the
+   glyphs: on these pages at 320 to 1280 pixels, two lines kept a gap of 4%
+   of the font size only from 1.69 in headings and 1.86 in text. So text is
+   1.9 and headings 1.75, which is 1.46 and 1.35 of the drawn Arabic size. Set on body for text, so the header's one-line
+   controls keep their own; headings by selector, which beats each heading's
+   Latin value. A part marked lang="en" keeps the Latin values. */
 body:lang(ar) {
+  line-height: 1.9;
+}
+
+:is(h1, h2, h3, .hero h1, .feature h2, .band h2, .dl-head h1, .facts a, .pending-title):lang(ar) {
   line-height: 1.75;
 }
 
@@ -502,10 +514,6 @@ button:disabled {
 
 .hero h1:not(:lang(ar)) {
   letter-spacing: -0.02em;
-}
-
-.hero h1:lang(ar) {
-  line-height: 1.4;
 }
 
 .hero .lead {
