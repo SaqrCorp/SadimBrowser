@@ -19,7 +19,8 @@ studies and Mozilla's sponsored content are off and locked.
 | --- | --- | --- | --- |
 | Nour (`search.nourengine.workers.dev`), Saqr Tech's search engine | When you search from the address bar, and as you type for suggestions | The words you typed and your connection's address | Settings, Search: pick another engine or turn suggestions off |
 | Nour | While a new tab is open, at most every 30 minutes, for the weather | Your connection's address; a city's position if you picked one | New tab, Customise: weather off |
-| Wikimedia Commons | Once a day, for the new tab's picture | The date | New tab, Customise: picture off |
+| Nour | Only if you turn News on (off by default), at most every 30 minutes, for the news | The interface language, a fixed search word, and your connection's address | New tab, Customise: news off |
+| Wikimedia Commons | Once a day, for the new tab's picture | The date and a picture width that suits your screen | New tab, Customise: picture off |
 | SShield's list server (`sadim-shield.sqr.workers.dev`) | Every 30 minutes and every 6 hours | Nothing about you: it downloads signed block lists | Not needed |
 | GitHub (`github.com`), where Sadim's releases live | Every 6 hours, to check for updates | The version, channel and platform in the address | Settings, General, Updates chooses whether updates install on their own; the check stays on |
 | Wasl (`wasl.sqr.workers.dev`), Saqr Tech's assistant | Only when you attach a page or selection and send it | Your question and the text you attached | Do not open the Wasl panel; the Wasl service has its own terms |
@@ -79,7 +80,8 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 | --- | --- | --- | --- |
 | نور، محرّك بحث صقر تك | حين تبحث من شريط العنوان، وأثناء الكتابة للاقتراحات | ما كتبته وعنوان اتصالك | الإعدادات، البحث: اختر محرّكًا آخر أو أوقف الاقتراحات |
 | نور | ما دام تبويب جديد مفتوحًا، مرة كل 30 دقيقة على الأكثر، لحالة الطقس | عنوان اتصالك، وموقع المدينة إن اخترت واحدة | التبويب الجديد، التخصيص: أوقف الطقس |
-| ويكيميديا كومنز | مرة في اليوم، لصورة التبويب الجديد | التاريخ | التبويب الجديد، التخصيص: أوقف الصورة |
+| نور | فقط إن شغّلت الأخبار (متوقفة افتراضيًا)، مرة كل 30 دقيقة على الأكثر، للأخبار | لغة الواجهة وكلمة بحث ثابتة وعنوان اتصالك | التبويب الجديد، التخصيص: أوقف الأخبار |
+| ويكيميديا كومنز | مرة في اليوم، لصورة التبويب الجديد | التاريخ وعرض صورة يناسب شاشتك | التبويب الجديد، التخصيص: أوقف الصورة |
 | خادم قوائم SShield | كل 30 دقيقة وكل 6 ساعات | لا شيء عنك: ينزّل قوائم حجب موقّعة | لا حاجة |
 | GitHub، حيث تُنشر إصدارات سديم | كل 6 ساعات للتحقق من التحديثات | الإصدار والقناة والنظام في العنوان | الإعدادات، عام، التحديثات: تختار إن كانت التحديثات تُثبَّت وحدها؛ ويبقى التحقق |
 | وصل، مساعد صقر تك | فقط حين ترفق صفحة أو تحديدًا وترسله | سؤالك والنص الذي أرفقته | لا تفتح لوحة وصل؛ ولخدمة وصل شروطها |

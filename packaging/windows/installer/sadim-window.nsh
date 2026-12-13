@@ -445,13 +445,21 @@ Function SadimAct
   ${ElseIf} $0 == "privacy"
     ; The privacy policy on Sadim's website (site/lib/pages.mjs privacyPage),
     ; in the installer's language, in the default browser. The page's link on
-    ; the first screen is the only thing that opens it.
+    ; the first screen is the only thing that opens it. When Windows cannot
+    ; open it (no browser for https), a message gives the address instead.
     ${If} "${AB_CD}" == "ar"
-      ExecShell "open" "https://sadimbrowser.sqr.workers.dev/ar/privacy/"
+      StrCpy $1 "https://sadimbrowser.sqr.workers.dev/ar/privacy/"
     ${Else}
-      ExecShell "open" "https://sadimbrowser.sqr.workers.dev/en/privacy/"
+      StrCpy $1 "https://sadimbrowser.sqr.workers.dev/en/privacy/"
     ${EndIf}
-    Push "ok"
+    ClearErrors
+    ExecShell "open" "$1"
+    ${If} ${Errors}
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(SADIM_PRIVACY_FAILED)$\r$\n$\r$\n$1"
+      Push ""
+    ${Else}
+      Push "ok"
+    ${EndIf}
   ${ElseIf} $0 == "quit"
     Call SadimClose
     Push "ok"
