@@ -117,8 +117,8 @@ test("the module's preference names match prefs.js", () => {
 
 test("every pinned key is an Ed25519 public key, and never the TEST key", () => {
   const rules = read("components/sadimshield/SadimShieldRules.sys.mjs");
-  // scripts/setup-release.sh pins the production key (docs/SHIELD.md 6.2);
-  // until then the list is empty and a build verifies nothing.
+  // scripts/setup-release.sh pinned the production key on 2026-12-12
+  // (docs/SHIELD.md 6.2).
   const m = /^export const PINNED_KEYS = Object\.freeze\(\[(.*)\]\);$/m.exec(rules);
   assert.ok(m, "PINNED_KEYS is one line");
   const keys = m[1] ? JSON.parse(`[${m[1]}]`) : [];
@@ -164,7 +164,7 @@ test("no Sadim chrome module reads Element.ownerGlobal, which ESR 153 removed", 
       }
     }
   };
-  for (const dir of ["components", "features", "tabs", "privacy", "vpn", "arcimport", "international"]) {
+  for (const dir of ["components", "features", "tabs", "privacy", "vpn", "arcimport", "international", "homepage", "extensions", "sponsored"]) {
     walk(dir);
   }
   const offenders = files.filter(path => /\.ownerGlobal\b/.test(read(path)));
