@@ -100,6 +100,9 @@ test("no geolocation and no weather service but Nour, anywhere on the home page"
   const prefs = read("settings/prefs.js");
   assert.match(prefs, /^pref\("sadim\.home\.here\.endpoint", "https:\/\/search\.nourengine\.workers\.dev\/api\/v1\/here"\);$/m);
   assert.match(prefs, /^pref\("sadim\.home\.here\.testFile", ""\);$/m);
+  // The fixture that replaces Nour's answer is read only on the test update channel (pull request and hand builds).
+  assert.match(feed, /const TEST_CHANNEL = AppConstants\.MOZ_UPDATE_CHANNEL == "test";/);
+  assert.match(feed, /const fixture = TEST_CHANNEL \? Services\.prefs\.getStringPref\(HERE_FIXTURE_PREF, ""\) : "";/);
 });
 
 test("the hello says whether the tab is visible, so a preloaded hidden tab never asks for the weather", () => {

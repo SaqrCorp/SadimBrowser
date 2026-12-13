@@ -13,14 +13,32 @@
 // functions from the release's symbols and commits the public record
 // (internal crash-reports notes, Design).
 
+import { MemoryWindow, limiterKey, senderBucket } from "./limit.js";
+
 // Larger bodies are not a summary: the client sends no dump.
 export const MAX_BODY = 256 * 1024;
 // Frames kept from the crashing thread, enough for a signature.
 export const MAX_FRAMES = 40;
 // One stack counts at most this often a day, so a loop posting the same
-// stack stops writing. Posts with a different stack each time still write a
-// row each, so this alone does not keep D1 inside its free daily writes.
+// stack stops writing; past it, that stack's reports wait for the next day.
 export const DAILY_CAP = 1000;
+// D1's free plan allows 100,000 row writes a day for the whole database,
+// which the waitlist shares. A summary costs two writes (the day's tally and
+// its stack's count) and a new stack three, so at most DAY_SUMMARIES a day
+// are counted, at most DAY_STACKS of them as new rows; past either, a summary
+// is answered 429 and stays pending on the device until the next day. A sender
+// who varies the stack on every post therefore stops at DAY_STACKS rows.
+export const DAY_SUMMARIES = 10_000;
+export const DAY_STACKS = 2_000;
+// Per sender (limit.js: the address's bucket, in memory or hashed, never
+// stored): a crash reporter sends its pending reports one after another, so a
+// few a minute and a few dozen an hour is far more than one install makes.
+export const PER_MINUTE = 5;
+export const PER_HOUR = 30;
+const hourly = new MemoryWindow(PER_HOUR, 60 * 60 * 1000);
+export function forgetSenders() {
+  hourly.clear();
+}
 export const CHANNELS = ["dev", "beta", "release"];
 
 const VERSION = /^\d+\.\d+\.\d+\.\d+(?:a\d+|b\d+)?$/;
@@ -36,6 +54,32 @@ const TEXT = { "content-type": "text/plain; charset=utf-8", "cache-control": "no
 // anything else, and the report stays pending on the device.
 function discarded(reason, status = 400) {
   return new Response(`Discarded=${reason}\n`, { status, headers: TEXT });
+}
+
+// Not now: the report stays pending and the client tries again later.
+function later(reason, seconds) {
+  return new Response(`Discarded=${reason}\n`, {
+    status: 429,
+    headers: { ...TEXT, "retry-after": String(Math.max(1, Math.ceil(seconds))) },
+  });
+}
+
+function secondsToNextDay(now) {
+  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return (next - now.getTime()) / 1000;
+}
+
+// True when this sender may post now: the hour's count in this isolate's
+// memory, and the minute's count in Workers' Rate Limiting binding when the
+// deploy has one (wrangler.toml CRASH_LIMIT).
+async function senderAllowed(request, env, now) {
+  const sender = senderBucket(request);
+  if (!hourly.allow(sender, now.getTime())) return false;
+  if (env.CRASH_LIMIT?.limit) {
+    const { success } = await env.CRASH_LIMIT.limit({ key: await limiterKey("crash", sender) });
+    return success;
+  }
+  return true;
 }
 
 function short(value) {
@@ -102,16 +146,28 @@ export function summary(extra) {
   };
 }
 
-const UPSERT = `INSERT INTO crash_counts
+// The day's tally: one more summary, unless the day already has DAY_SUMMARIES.
+const CLAIM = `INSERT INTO crash_days (day, summaries, stacks) VALUES (?1, 1, 0)
+  ON CONFLICT (day) DO UPDATE SET summaries = summaries + 1 WHERE summaries < ${DAY_SUMMARIES}`;
+// A stack already counted today.
+const BUMP = `UPDATE crash_counts SET count = count + 1
+  WHERE day = ?1 AND build_id = ?2 AND channel = ?3 AND os = ?4 AND arch = ?5 AND process = ?6
+    AND crash_type = ?7 AND frames_key = ?8 AND count < ${DAILY_CAP}`;
+// A new stack, only while the day has fewer than DAY_STACKS rows.
+const ADD = `INSERT INTO crash_counts
   (day, version, build_id, channel, os, arch, process, crash_type, frames_key, frames, count)
-  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1)
-  ON CONFLICT (day, build_id, channel, os, arch, process, crash_type, frames_key)
-  DO UPDATE SET count = count + 1 WHERE count < ${DAILY_CAP}`;
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1
+  WHERE (SELECT stacks FROM crash_days WHERE day = ?1) < ${DAY_STACKS}
+  ON CONFLICT (day, build_id, channel, os, arch, process, crash_type, frames_key) DO NOTHING`;
+const ADDED = `UPDATE crash_days SET stacks = stacks + 1 WHERE day = ?1`;
+
+const changes = (result) => result?.meta?.changes ?? 0;
 
 async function submit(request, env, now) {
   if (request.method !== "POST") {
     return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "POST" } });
   }
+  if (!(await senderAllowed(request, env, now))) return later("rate_limited", 60);
   const length = Number(request.headers.get("content-length") ?? "0");
   if (length > MAX_BODY) return discarded("post_body_too_large", 413);
   const body = await request.arrayBuffer();
@@ -139,9 +195,18 @@ async function submit(request, env, now) {
   const day = now.toISOString().slice(0, 10);
   const frames = JSON.stringify(s.frames);
   const key = await sha256(frames);
-  await env.CRASHES.prepare(UPSERT)
-    .bind(day, s.version, s.buildId, s.channel, s.os, s.arch, s.process, s.crashType, key, frames)
-    .run();
+  const db = env.CRASHES;
+  if (!changes(await db.prepare(CLAIM).bind(day).run())) return later("daily_limit", secondsToNextDay(now));
+  const bumped = await db.prepare(BUMP).bind(day, s.buildId, s.channel, s.os, s.arch, s.process, s.crashType, key).run();
+  if (!changes(bumped)) {
+    const added = await db
+      .prepare(ADD)
+      .bind(day, s.version, s.buildId, s.channel, s.os, s.arch, s.process, s.crashType, key, frames)
+      .run();
+    // The day is full of stacks, or this stack reached DAILY_CAP: keep it pending.
+    if (!changes(added)) return later("daily_limit", secondsToNextDay(now));
+    await db.prepare(ADDED).bind(day).run();
+  }
   return new Response(`CrashID=bp-${crypto.randomUUID()}\n`, { headers: TEXT });
 }
 

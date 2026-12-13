@@ -43,6 +43,7 @@
 // email has not gone out) and a notified row 12 months after its email.
 
 import LIST from "../../waitlist/features.json" with { type: "json" };
+import { senderBucket } from "./limit.js";
 
 export const APP = LIST.app;
 export const FEATURES = LIST.features.map((f) => f.id);
@@ -54,7 +55,8 @@ const MAX_LOCAL = 64;
 // The form's body is a few hundred bytes; anything far larger is not it.
 export const MAX_BODY = 4096;
 
-// About 5 tries an hour from one connection, counted in this Worker
+// About 5 tries an hour from one connection (its address cut to a bucket,
+// limit.js), counted in this Worker
 // isolate's memory and never written anywhere. Workers' Rate Limiting
 // binding counts over 10 or 60 seconds only, so it cannot hold an hour.
 // Cloudflare runs several isolates and replaces them, so a sender spread
@@ -157,7 +159,7 @@ async function join(request, env, now) {
   if (!email || !features.length || picked.some((f) => !FEATURES.includes(f))) return seeOther(lang, "retry");
   // Only a sign-up that would be kept counts, so a mistyped address does not
   // use up the hour.
-  if (!allowed(request.headers.get("cf-connecting-ip") ?? "", now.getTime())) return seeOther(lang, "retry");
+  if (!allowed(senderBucket(request), now.getTime())) return seeOther(lang, "retry");
   const at = now.toISOString();
   const again = new Date(now.getTime() - CONFIRM_AGAIN_MS).toISOString();
   // One batch is one transaction: every feature's row is kept, or none is.

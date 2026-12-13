@@ -281,8 +281,11 @@ sequenceDiagram
   on-demand report requests. Strings: `l10n/*/toolkit/crashreporter/` and `l10n/*/browser/browser/aboutTabCrashed.ftl`.
 - **The Worker** (`worker/src/crash.js`) refuses bodies over 256 KB (`MAX_BODY`), anything but an `extra` part, and
   reports from the `test` channel (400, `Discarded=channel`). It keeps the crashing thread's first 40 frames
-  (`MAX_FRAMES`) as module, debug ID and offset, counts each stack at most 1,000 times a day (`DAILY_CAP`) so a loop
-  of posts cannot fill D1's free writes, and stores no address, identifier or request detail (`worker/schema.sql`).
+  (`MAX_FRAMES`) as module, debug ID and offset, and stores no address, identifier or request detail
+  (`worker/schema.sql`). So a loop of posts cannot fill D1's free writes, it counts each stack at most 1,000 times a
+  day (`DAILY_CAP`), at most 10,000 summaries and 2,000 new stacks a day in all (`DAY_SUMMARIES`, `DAY_STACKS`), and
+  at most 5 posts a minute and 30 an hour from one sender (`PER_MINUTE`, `PER_HOUR`; the address's bucket, never
+  stored). Past a limit it answers 429 and the report stays pending on the device (`docs/DEPLOYMENT.md`).
 - **The public record.** `crash-summary.yml` runs daily once the owner sets the variable `CRASH_SUMMARY_ENABLED` and
   the secret `CRASH_READ_TOKEN`. `scripts/crash-summary.py` names functions from the Breakpad symbols zips
   `release.yml` puts on each release and commits `crashes/YYYY-MM-DD.json` (signature, version, channel, OS, count) to

@@ -79,10 +79,12 @@ function prefs() {
       .map(s => s.trim())
       .filter(Boolean),
     dangerous: Services.prefs.getBoolPref(PREFS.dangerous, true),
-    // The TEST key's private half is public, so a release build never
-    // accepts it, whatever the preference says (docs/SECURITY.md R8.2).
+    // The TEST key's private half is public, so only a build on the test
+    // update channel (pull request and hand builds, mozconfigs/common) may
+    // accept it; dev, beta and release never do, whatever the preference
+    // says (docs/SECURITY.md R8.2).
     testKey:
-      AppConstants.MOZ_UPDATE_CHANNEL != "release" &&
+      AppConstants.MOZ_UPDATE_CHANNEL == "test" &&
       Services.prefs.getBoolPref(PREFS.testKey, false),
     bucket: bucket(),
     // Rule texts are kept so the site panel can say which rule acted and
