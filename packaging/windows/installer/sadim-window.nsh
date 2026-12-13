@@ -502,6 +502,22 @@ Function SadimInstallStart
   StrCpy $1 $SadimShortcuts 1 0
   StrCpy $2 $SadimShortcuts 1 1
   StrCpy $3 $SadimShortcuts 1 2
+  ; InstallOnInitCommon reads only "true" and "false"; anything else is its default, on.
+  ${If} $1 == "1"
+    StrCpy $1 "true"
+  ${Else}
+    StrCpy $1 "false"
+  ${EndIf}
+  ${If} $2 == "1"
+    StrCpy $2 "true"
+  ${Else}
+    StrCpy $2 "false"
+  ${EndIf}
+  ${If} $3 == "1"
+    StrCpy $3 "true"
+  ${Else}
+    StrCpy $3 "false"
+  ${EndIf}
   WriteINIStr "$PLUGINSDIR\sadim.ini" "Install" "DesktopShortcut" "$1"
   WriteINIStr "$PLUGINSDIR\sadim.ini" "Install" "StartMenuShortcuts" "$2"
   WriteINIStr "$PLUGINSDIR\sadim.ini" "Install" "TaskbarShortcut" "$3"
@@ -650,9 +666,11 @@ Function un.SadimGet
     ${Case} "data"
       Call un.SadimDataFolder
     ${Case} "hasdata"
+      ; Either folder patches/0023 deletes: the profile, or only its cache.
       Call un.SadimDataFolder
       Pop $1
       ${If} ${FileExists} "$1\*.*"
+      ${OrIf} ${FileExists} "$LOCALAPPDATA\${AppVendor}\${AppName}\*.*"
         Push "1"
       ${Else}
         Push "0"
@@ -691,6 +709,8 @@ Function un.SadimGet
       Push "$(SADIM_UN_DONE_KEPT)"
     ${Case} "s.UN_DONE_DELETED"
       Push "$(SADIM_UN_DONE_DELETED)"
+    ${Case} "s.UN_DONE_PENDING"
+      Push "$(SADIM_UN_DONE_PENDING)"
     ${Case} "s.UN_FAILED_TITLE"
       Push "$(SADIM_UN_FAILED_TITLE)"
     ${Case} "s.UN_FAILED_LEAD"

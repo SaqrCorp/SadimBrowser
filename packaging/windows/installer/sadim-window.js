@@ -45,11 +45,17 @@
     }
     return cache[key];
   }
+  /* The values go in literally: a callback keeps "$&" and the like in a path from being read as patterns */
   function fill(text, values) {
     for (var i = 0; i < values.length; i++) {
-      text = text.replace(i === 0 ? /%S|%1/ : new RegExp("%" + (i + 1)), values[i]);
+      text = text.replace(i === 0 ? /%S|%1/ : new RegExp("%" + (i + 1)), literal(values[i]));
     }
     return text;
+  }
+  function literal(value) {
+    return function () {
+      return value;
+    };
   }
   /* Numbers in the interface's digits: Arabic-Indic in Arabic */
   function num(n) {
@@ -491,7 +497,8 @@
   function uninstalled() {
     var nodes = [title(t("UN_DONE_TITLE"))];
     if (state.deleteData) {
-      nodes.push(el("p", "lead", t("UN_DONE_DELETED")));
+      /* RmDir /REBOOTOK leaves locked files until the next restart without an error */
+      nodes.push(el("p", "lead", ask("hasdata") === "1" ? t("UN_DONE_PENDING") : t("UN_DONE_DELETED")));
     } else if (ask("hasdata") === "1") {
       var p = el("p", "lead");
       var parts = t("UN_DONE_KEPT").split("%S");
@@ -537,7 +544,7 @@
       var css =
         '@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 400; src: url("' + base +
         'Regular.ttf") format("truetype"); }\n' +
-        '@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 600 700; src: url("' + base +
+        '@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 700; src: url("' + base +
         'Bold.ttf") format("truetype"); }';
       var style = el("style");
       style.appendChild(doc.createTextNode(css));
