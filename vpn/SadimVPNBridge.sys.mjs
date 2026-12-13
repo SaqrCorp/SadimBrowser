@@ -132,6 +132,8 @@ export function bridgePath() {
 export class WireGuardBridge {
   #process = null;
   #stopped = false;
+  // Set only by stop(): #stopped is also set when the process exits on its own.
+  #stopRequested = false;
 
   /**
    * @param {object} config Parsed WireGuard configuration (parseWireGuard).
@@ -229,7 +231,9 @@ export class WireGuardBridge {
       await new Promise(r => lazy.setTimeout(r, 150));
     }
     await IOUtils.remove(confPath, { ignoreAbsent: true });
-    if (this.#stopped && !exited) {
+    if (this.#stopRequested) {
+      // The kill can make the process exit before this check, so an exit
+      // here is still a stop, not a failed start.
       this.stop();
       throw new Error("stopped");
     }
@@ -241,6 +245,7 @@ export class WireGuardBridge {
   }
 
   stop() {
+    this.#stopRequested = true;
     this.#stopped = true;
     try {
       this.#process?.kill();
