@@ -306,11 +306,18 @@ class Workflows(unittest.TestCase):
             text = wf.read_text(encoding="utf-8")
             self.assertNotIn("write-all", text, wf.name)
             writes = write_grants(text)
-            if wf.name in ("publish-draft.yml", "delete-draft.yml"):
+            if wf.name in ("publish-draft.yml", "stage-release.yml"):
                 self.assertEqual(writes, ["contents"], wf.name)
+            elif wf.name == "delete-draft.yml":
+                # actions: write only to delete the closed pull request's own
+                # caches, in the one job that checks out nothing.
+                self.assertEqual(writes, ["contents", "actions"], wf.name)
+                self.assertEqual(text.count("actions/caches"), 2, wf.name)
             elif wf.name.startswith("build-"):
-                # The call to publish-draft.yml grants what that job needs.
-                self.assertEqual(writes, ["contents"], wf.name)
+                # The calls to publish-draft.yml (test builds) and
+                # stage-release.yml (release.yml's builds) grant what those
+                # jobs need; the build job itself only reads.
+                self.assertEqual(writes, ["contents", "contents"], wf.name)
             elif wf.name == "release.yml":
                 # Started by hand on main only (the plan job refuses another
                 # ref): the two build calls (their publish job is skipped for
@@ -374,6 +381,10 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("checkout", text.replace("checks out nothing", ""))
         self.assertIn("select(.draft and .name == env.RELEASE_NAME)", text)
         self.assertIn('RELEASE_NAME="Test build: $BRANCH"', text)
+        # Its caches step deletes only the closed pull request's own caches.
+        self.assertIn('ref="refs/pull/$PR_NUMBER/merge"', text)
+        self.assertIn('[[ "$PR_NUMBER" =~ ^[0-9]+$ ]]', text)
+        self.assertIn('actions/caches?ref=$ref&per_page=100', text)
 
     def test_builds_trigger_on_every_code_folder(self):
         # A list of included paths misses every new top-level folder; builds
@@ -400,9 +411,7 @@ class Workflows(unittest.TestCase):
             "steps.handoff.outputs.key",
             "steps.toolchains.outputs.cache-primary-key",
             "inputs.cache-key",
-            # release.yml restores the builds' handoff keys and its own run's update test files.
-            "needs.windows.outputs.cache-key",
-            "needs.linux.outputs.cache-key",
+            # release.yml's own run's update test files.
             "${{ github.run_id }}",
         )
         for wf in self.files:
@@ -626,6 +635,75 @@ class ReleaseChain(unittest.TestCase):
                 caches_build = ("SCCACHE_DIR" in block or "MOZBUILD_STATE_PATH" in block) and "actions/cache/" in block
                 if caches_build or "SADIM_SCCACHE=1" in block or "--stop-server" in block:
                     self.assertIn("inputs.version == ''", block, f"{name}: {lines[start].strip()}")
+
+    def step(self, text, name):
+        return text.split(f"      - name: {name}\n", 1)[1].split("\n      - ", 1)[0]
+
+    def test_sign_job_restores_no_package_from_the_actions_cache(self):
+        # Release run 49032482592: the Actions cache evicted the Windows
+        # packages while the sign job waited for approval. The sign job takes
+        # them from the run's staging draft and checks each against the sha256
+        # its build job printed, which reaches it through the run.
+        release = self.wf("release.yml")
+        sign = self.job(release, "sign")
+        self.assertNotIn("actions/cache/restore", sign)
+        self.assertNotIn("outputs.cache-key", release)
+        download = self.step(sign, "Download the builds from the staging draft")
+        self.assertIn("WIN_SHA256: ${{ needs.windows.outputs.sha256 }}", download)
+        self.assertIn("LINUX_SHA256: ${{ needs.linux.outputs.sha256 }}", download)
+        self.assertIn('export RELEASE_NAME="Staging: run $GITHUB_RUN_ID"', download)
+        self.assertIn("select(.draft and .name == env.RELEASE_NAME)", download)
+        self.assertIn('(cd out && sha256sum --check --strict "$sums")', download)
+        # Every file the signing step reads has a printed sha256.
+        self.assertIn("for f in $WIN_FILES $WIN_MAR $LINUX_FILE $LINUX_MAR $WIN_SYMBOLS $LINUX_SYMBOLS; do", download)
+        self.assertLess(sign.index("Download the builds from the staging draft"), sign.index("- name: Sign, verify"))
+
+    def test_staging_draft_is_kept_for_a_rerun_until_signed(self):
+        # The sign job deletes this run's staging draft last, and only when
+        # every step before it passed, so a rerun of that job alone finds it.
+        sign = self.job(self.wf("release.yml"), "sign")
+        delete = self.step(sign, "Delete the staging draft")
+        self.assertIn("        if: steps.key.outputs.present == 'true'\n", delete)
+        self.assertNotRegex(delete, r"always\(\)|failure\(\)|cancelled\(\)|continue-on-error")
+        self.assertIn('export RELEASE_NAME="Staging: run $GITHUB_RUN_ID"', delete)
+        self.assertIn("select(.draft and .name == env.RELEASE_NAME)", delete)
+        self.assertEqual(sign.rstrip().rsplit("\n      - name: ", 1)[1].split("\n", 1)[0], "Delete the staging draft")
+        # A rerun replaces only the draft an earlier attempt of the same run made.
+        staged = self.step(sign, "Stage a draft release")
+        self.assertIn('RUN_MARK="(release run $GITHUB_RUN_ID)"', staged)
+        self.assertIn("contains(env.RUN_MARK)", staged)
+
+    def test_release_builds_stage_their_files(self):
+        # Each release build hands its files to stage-release.yml as soon as it
+        # ends; the build job keeps a read-only token and prints the sha256.
+        for name in ("build-linux.yml", "build-windows.yml"):
+            text = self.wf(name)
+            build = self.job(text, "build")
+            self.assertIn("    permissions:\n      contents: read\n    outputs:\n", build, name)
+            self.assertIn("      sha256: ${{ steps.sums.outputs.sha256 }}\n", build, name)
+            self.assertIn('echo "sha256=${pairs% }" >> "$GITHUB_OUTPUT"', self.step(build, "Checksums"), name)
+            stage = self.job(text, "stage")
+            self.assertIn("    needs: build\n", stage, name)
+            self.assertIn("    if: inputs.version != ''\n", stage, name)
+            self.assertIn("    uses: ./.github/workflows/stage-release.yml\n", stage, name)
+            self.assertIn("      sha256: ${{ needs.build.outputs.sha256 }}\n", stage, name)
+            self.assertIn("        value: ${{ jobs.build.outputs.sha256 }}\n", text, name)
+
+    def test_stage_job_runs_no_build_code(self):
+        # stage-release.yml writes, so it checks out nothing, runs only the
+        # cache restore, checks every file and name, and never publishes.
+        text = self.wf("stage-release.yml")
+        self.assertRegex(text, r"(?m)^on:\n  workflow_call:\n")
+        self.assertNotRegex(text, r"(?m)^  (push|pull_request|schedule|workflow_dispatch):")
+        self.assertNotIn("checkout", text)
+        uses = re.findall(r"(?m)^\s*(?:-\s+)?uses:\s*(\S+)", text)
+        self.assertEqual(uses, ["actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"])
+        self.assertEqual(re.findall(r"(?m)^  ([\w-]+):\n", text.split("\njobs:\n", 1)[1]), ["stage"])
+        self.assertIn('(cd out && sha256sum --check --strict "$sums")', text)
+        self.assertIn(r'[[ "$name" =~ ^sadim-[A-Za-z0-9._-]+\.(zip|tar\.xz|installer\.exe|mar)$ ]]', text)
+        self.assertIn('export RELEASE_NAME="Staging: run $GITHUB_RUN_ID"', text)
+        self.assertIn("-F draft=true", text)
+        self.assertNotRegex(text, r"draft=false|gh release (edit|create)|-X PATCH")
 
     def test_release_needs_dangerous_site_protection(self):
         # H1: no release without dangerous-site protection,

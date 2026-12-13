@@ -5,6 +5,12 @@ name: Delete draft
 # <branch>") and that draft's tag, if one exists. Owner's decision,
 # 2026-12-10 (docs/SECURITY.md, finding L10).
 #
+# It also deletes the Actions caches the pull request's builds saved (its
+# toolchains, sccache and package handoffs; the Windows toolchains alone are
+# about 3.7 GB). Only that pull request could restore them (they are scoped
+# to refs/pull/<number>/merge), and while they stay they push other entries
+# out of the repository's 10 GB cache.
+#
 # Why pull_request: GitHub refuses the base-branch variant of this trigger on
 # public repositories by default, so every run of it failed to start. A
 # closed pull request from this repository's own branch can only come from
@@ -27,6 +33,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      # Only to delete this pull request's own caches (last step).
+      actions: write
     # The publish job's group: a publish that is running finishes first, and
     # one that starts later sees the closed pull request and stops.
     concurrency:
@@ -70,3 +78,19 @@ jobs:
             gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$TAG"
             echo "Deleted tag $TAG."
           fi
+
+      - name: Delete the pull request's caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "error: '$PR_NUMBER' is not a pull request number" >&2; exit 1; }
+          ref="refs/pull/$PR_NUMBER/merge"
+          ids="$(gh api --paginate "repos/$GH_REPO/actions/caches?ref=$ref&per_page=100" --jq '.actions_caches[].id')"
+          [ -n "$ids" ] || echo "No caches for $ref."
+          for id in $ids; do
+            gh api -X DELETE "repos/$GH_REPO/actions/caches/$id"
+            echo "Deleted cache $id ($ref)."
+          done

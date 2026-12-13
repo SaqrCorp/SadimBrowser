@@ -1,0 +1,114 @@
+name: Stage release build
+
+# Called by the build workflows for release.yml's builds only (dev, beta and
+# release; the only builds with a version). Puts the unsigned packages, the
+# unsigned MAR and the crash report symbols on a staging draft release of
+# this run ("Staging: run <run id>", tag staging-<run id>), right after the
+# build. release.yml's sign job downloads them from there after the owner
+# approves the `release` environment, checks every file against the sha256
+# the build job printed, and deletes the draft once everything is signed and
+# staged.
+#
+# Why not the Actions cache alone: the sign job waits for the owner's
+# approval, often an hour or more, and the repository's 10 GB Actions cache
+# evicts the oldest entries while pull request builds fill it. Release run
+# 49032482592 lost its Windows packages that way between the build (00:26 UTC)
+# and the approval (01:34 UTC). The cache now carries the packages only from
+# the build job to this job, which starts as soon as the build ends.
+# Why not an Actions artifact: artifact storage is full (publish-draft.yml).
+#
+# The staging draft is never published: it holds unsigned files, is seen only
+# by people with write access and makes no tag. A failed sign job leaves it,
+# so `gh run rerun <run id> --job <sign job id>` can sign it again.
+#
+# The build job has a read-only token; only this job, which runs no build
+# code and checks out nothing, can write.
+on:
+  workflow_call:
+    inputs:
+      cache-key:
+        description: Actions cache key the build job saved out/ under
+        required: true
+        type: string
+      sha256:
+        description: "The files to stage and their sha256, as name:sha256 pairs separated by spaces"
+        required: true
+        type: string
+
+# Nothing by default; only the stage job may write (docs/SECURITY.md, CI).
+permissions: {}
+
+jobs:
+  stage:
+    name: Stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    # The Windows and Linux builds of one run share one staging draft: one
+    # writer at a time, so they never make two.
+    concurrency:
+      group: stage-release-${{ github.run_id }}
+      cancel-in-progress: false
+    steps:
+      - name: Restore the build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: out
+          key: ${{ inputs.cache-key }}
+          fail-on-cache-miss: true
+
+      - name: Upload to the run's staging draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA256: ${{ inputs.sha256 }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # The pairs come from the build job; accept only package names and
+          # sha256 values, and check each file before it leaves the runner.
+          sums="$RUNNER_TEMP/expected.sha256"
+          : > "$sums"
+          files=()
+          for pair in $SHA256; do
+            name="${pair%%:*}"
+            hash="${pair#*:}"
+            [[ "$name" =~ ^sadim-[A-Za-z0-9._-]+\.(zip|tar\.xz|installer\.exe|mar)$ ]] \
+              || { echo "error: unexpected file name '$name'" >&2; exit 1; }
+            [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || { echo "error: '$hash' is not a sha256 for $name" >&2; exit 1; }
+            printf '%s  %s\n' "$hash" "$name" >> "$sums"
+            files+=("$name")
+          done
+          [ "${#files[@]}" -gt 0 ] || { echo "error: the build named no files" >&2; exit 1; }
+          (cd out && sha256sum --check --strict "$sums")
+          # Found by its name, which holds only the run id; release.yml's sign
+          # job looks it up the same way.
+          export RELEASE_NAME="Staging: run $GITHUB_RUN_ID"
+          tag="staging-$GITHUB_RUN_ID"
+          ids="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .name == env.RELEASE_NAME) | .id')"
+          id="${ids%%$'\n'*}"
+          if [ -z "$id" ]; then
+            notes="Unsigned files of release run $RUN_URL, waiting for its sign job. Never publish this draft: release.yml deletes it once the run has signed and staged the release."
+            id="$(gh api "repos/$GH_REPO/releases" -X POST \
+              -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -f name="$RELEASE_NAME" \
+              -f body="$notes" -F draft=true -F prerelease=true --jq .id)"
+          fi
+          for file in "${files[@]}"; do
+            # Replace a file of the same name from an earlier attempt. The
+            # filter reads the name from the environment, never from its own text.
+            export ASSET_NAME="$file"
+            old="$(gh api "repos/$GH_REPO/releases/$id/assets" --paginate --jq '.[] | select(.name == env.ASSET_NAME) | .id')"
+            [ -z "$old" ] || gh api "repos/$GH_REPO/releases/assets/$old" -X DELETE
+            gh api "https://uploads.github.com/repos/$GH_REPO/releases/$id/assets?name=$file" \
+              -X POST -H "Content-Type: application/octet-stream" --input "out/$file" --silent
+            echo "Staged $file"
+          done
+          {
+            echo "### Staged on the draft \"$RELEASE_NAME\""
+            echo
+            echo '```'
+            cat "$sums"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
