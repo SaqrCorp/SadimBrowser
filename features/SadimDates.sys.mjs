@@ -11,7 +11,7 @@
  * reader view shows an article's publication date from this module
  * (patches/0091-sadim-reader.patch): in the Gregorian calendar, followed by
  * the Hijri date only when the preference is on. It also words the reading
- * time beside it: Firefox writes a range with an en dash ("7–9 minutes"),
+ * time beside it: Firefox writes a range with an en dash ("7", U+2013, "9 minutes"),
  * Sadim says "7 to 9 minutes" in the interface's language.
  *
  * Runs in the parent process (Settings) and in content processes (the reader
