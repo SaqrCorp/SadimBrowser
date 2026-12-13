@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-; Sadim's one-window installer and uninstaller (docs/design/REDESIGN.md, round 3).
+; Sadim's one-window installer and uninstaller (internal redesign notes, round 3).
 ;
 ; Firefox's full installer is a wizard of eight pages (welcome, options,
 ; folder, components, shortcuts, extensions, summary, finish) drawn by NSIS's

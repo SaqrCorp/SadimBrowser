@@ -1,7 +1,7 @@
 # Research: Sadim's own installer and uninstaller window
 
 Written 2026-12-12 and 2026-12-13 for the installer PR (`patches/0026`, `packaging/windows/installer/`,
-`scripts/sadim-sfx.py`). The design and its contrast table are in `docs/design/REDESIGN.md`, round 3.
+`scripts/sadim-sfx.py`). The design and its contrast table are in the internal redesign notes, round 3.
 
 ## 1. The question
 
@@ -24,7 +24,7 @@ not 2026-12-12; the dates say which.
 | [DW] | Microsoft, `DWMWINDOWATTRIBUTE`, https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute | 2026-12-13 | `DWMWA_USE_IMMERSIVE_DARK_MODE` is 20; `DWMWA_CAPTION_COLOR` is 35 and takes a `COLORREF`; both from Windows 11 build 22000 |
 | [DT] | Microsoft, "Support Dark and Light themes in Win32 apps", https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-windows-themes | 2026-12-13 | A Win32 title bar is light unless the program asks for dark with `DwmSetWindowAttribute` and attribute 20 |
 | [SP] | Microsoft, `SystemParametersInfoW`, https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow | 2026-12-13 | `SPI_GETCLIENTAREAANIMATION` (0x1042) returns a `BOOL`, false when "Show animations in Windows" is off; `SPI_GETHIGHCONTRAST` (0x0042) fills a `HIGHCONTRAST` structure |
-| [WC] | W3C, Understanding SC 1.4.3 Contrast (Minimum), https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html | 2026-12-13 | 4.5:1 for text, 3:1 for large text, and the relative luminance formula the table in REDESIGN.md uses |
+| [WC] | W3C, Understanding SC 1.4.3 Contrast (Minimum), https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html | 2026-12-13 | 4.5:1 for text, 3:1 for large text, and the relative luminance formula the table in the redesign notes uses |
 | [SV] | W3C, SVG 1.1, 11.2 Specifying paint, https://www.w3.org/TR/SVG11/painting.html | 2026-12-13 | `fill: url(#id) <color>`: the colour is used when the reference cannot be resolved |
 | [CU] | Chromium Updater functional specification, https://chromium.googlesource.com/chromium/src/+/main/docs/updater/functional_spec.md | 2026-12-12, read again 2026-12-13 | Chrome's metainstaller carries an unsigned tag with a brand code, the usage-stats opt-in and an install ID "meant to enable the app distributor to correlate each installer's download with the outcome"; offline installers carry everything and finish without a network |
 
