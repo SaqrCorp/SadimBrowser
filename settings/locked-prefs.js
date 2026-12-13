@@ -85,7 +85,7 @@ pref("browser.ai.control.smartWindow", "blocked", locked);
 // (docs/SECURITY.md, finding H1).
 pref("browser.safebrowsing.blockedURIs.enabled", true, locked);
 
-// VPN handler kill switch (vpn/, docs/research/vpn-handler.md): no request in
+// VPN handler kill switch (vpn/, SadimBrowser-internal/docs/research/vpn-handler.md): no request in
 // a VPN scope may go direct. With retry_failed_proxies false the proxy service
 // drops a failed proxy and connects directly
 // (nsProtocolProxyService::PruneProxyInfo).

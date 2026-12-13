@@ -2,14 +2,14 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+# No access keys in Arabic: the underline falls on joined letters and breaks them (owner, 2026-12-13).
+
 ## قائمة التبويب
 
 sadim-tabs-context-vertical-on =
     .label = شغّل التبويبات العمودية
-    .accesskey = ع
 sadim-tabs-context-vertical-off =
     .label = أوقف التبويبات العمودية
-    .accesskey = ع
 
 ## الإعدادات، تحت «تخطيط المتصفح»؛ تظهر مع التبويبات العمودية فقط
 
@@ -38,7 +38,22 @@ sadim-spaces-add =
 sadim-space-new-name = مساحة { $number }
 sadim-space-menu-edit =
     .label = عدّل المساحة
-    .accesskey = ع
 sadim-space-menu-remove =
     .label = أزِل المساحة
-    .accesskey = ز
+
+## مجموعات التبويبات
+
+# ثلاثة تبويبات أو أكثر من الموقع نفسه
+sadim-tabs-context-group-site =
+    .label =
+        { $tabCount ->
+            [few] اجمع { $tabCount } تبويبات من { $site }
+            [many] اجمع { $tabCount } تبويبًا من { $site }
+           *[other] اجمع { $tabCount } تبويب من { $site }
+        }
+
+## العرض المنقسم: زر أسفل الجانب المختار
+
+sadim-split-close =
+    .title = أغلق هذا الجانب
+    .aria-label = أغلق هذا الجانب

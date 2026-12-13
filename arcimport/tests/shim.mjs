@@ -111,6 +111,7 @@ globalThis.PathUtils = {
 globalThis.Services = {
   prefs: {
     getBoolPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
+    setBoolPref: (name, value) => prefs.set(name, value),
     getStringPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
     getIntPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
   },

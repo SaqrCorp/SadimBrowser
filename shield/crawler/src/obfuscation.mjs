@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Features of script text that mark it as hidden on purpose (docs/SHIELD-DETECTION.md
+// Features of script text that mark it as hidden on purpose (docs/DETECTION.md
 // section 5.5). A minified script is short and dense but still plain code; the
 // features here are the ones a minifier does not produce: generated
 // identifiers, packed bodies, encoded blobs and code that decodes then runs.

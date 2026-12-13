@@ -8,7 +8,7 @@
 //!
 //! cargo run --release --example danger -- <hosts.txt> <links.txt> <pages.txt>
 //!
-//! The lists are shield/tools/dangerous.mjs's output; `pages.txt` has one
+//! The lists are tools/dangerous.mjs's output; `pages.txt` has one
 //! address a line, looked up by its host and its link as a top-level load
 //! is. Prints JSON.
 

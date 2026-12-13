@@ -6,7 +6,7 @@
  * Hiding rules a style sheet cannot express: `:has-text()`, `:upward()`,
  * `:xpath()` and the rest, plus the actions `:remove()`, `:style()`,
  * `:remove-attr()` and `:remove-class()`. Parsing has no browser API, so
- * Node tests it (tests/shield/procedural.test.mjs); `apply` takes a document.
+ * Node tests it (test/procedural.test.mjs); `apply` takes a document.
  * SadimShieldChild.sys.mjs runs it on each page that has such rules.
  *
  * A rule this file cannot parse is skipped, never applied in part.

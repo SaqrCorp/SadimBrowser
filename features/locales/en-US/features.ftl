@@ -57,7 +57,8 @@ sadim-actions-group-settings =
     .label = Settings
 
 ## Settings, Languages: the Regional group (sadim-regional.mjs). Every
-## regional feature in it is off by default.
+## regional feature in it is off by default except Retype, which is on
+## (owner, 2026-12-13) since it shows only for text typed in the wrong layout.
 
 sadim-regional-header =
     .label = Regional
@@ -66,6 +67,24 @@ sadim-regional-header =
 sadim-regional-hijri =
     .label = Show dates in the Hijri calendar (Umm al-Qura)
     .description = Today is { $today }. History, downloads and page details use it; the reader view shows both calendars.
+sadim-regional-layout-fix =
+    .label = Fix text typed with the wrong keyboard layout
+    .description = When a text field holds text typed in the wrong layout, such as lvpfh for ⁨مرحبا⁩, right-click it to retype it in Arabic or English. The item shows only for such text, and the text is converted on this device.
+
+## The page's context menu on a text field (SadimLayout.sys.mjs): the text
+## typed with the wrong keyboard layout, rewritten as if the other layout had
+## been on. Shown only when the field holds such text.
+
+# Variables:
+#   $text (String): the start of the text after the change, for example «مرحبا».
+sadim-layout-retype-arabic =
+    .label = Retype in Arabic: { $text }
+    .accesskey = y
+# Variables:
+#   $text (String): the start of the text after the change, for example "hello".
+sadim-layout-retype-english =
+    .label = Retype in English: { $text }
+    .accesskey = y
 
 ## Reader view: the article's publication date (SadimDates.sys.mjs)
 
@@ -77,6 +96,34 @@ sadim-reader-published = Published { $date }
 #   $hijri (String): the same date in the Hijri calendar, for example "Rajab 1, 1448 AH".
 sadim-reader-published-hijri = Published { $date }, { $hijri }
 
+## Reader view: the reading time, in place of Firefox's range with an en dash
+## (SadimDates.sys.mjs, patches/0091-sadim-reader.patch). Under two hours it
+## is in minutes, otherwise in whole hours.
+## Variables:
+##   $fast (Number): the shorter estimate, for example 7
+##   $slow (Number): the longer estimate, for example 9
+
+sadim-reader-time-minutes =
+    { $slow ->
+        [one] { $fast } to { $slow } minute
+       *[other] { $fast } to { $slow } minutes
+    }
+sadim-reader-time-minutes-about =
+    { $slow ->
+        [one] About { $slow } minute
+       *[other] About { $slow } minutes
+    }
+sadim-reader-time-hours =
+    { $slow ->
+        [one] { $fast } to { $slow } hour
+       *[other] { $fast } to { $slow } hours
+    }
+sadim-reader-time-hours-about =
+    { $slow ->
+        [one] About { $slow } hour
+       *[other] About { $slow } hours
+    }
+
 ## Address bar: the search button's menu, where the user picks an engine for
 ## one search or changes the default engine
 ## (patches/0164-sadim-urlbar-default-engine.patch).
@@ -87,3 +134,150 @@ sadim-default-engine-marker = Default
 sadim-default-engine-change = Change default search engine
 # The heading of that list.
 sadim-default-engine-heading = Default search engine
+
+## Address bar: SShield's button at the end of the field, and the line under
+## the list that says what Enter does (SadimUrlbar.sys.mjs). The term
+## -sshield-brand is in browser/sadim/shield.ftl.
+
+# The SShield button's tooltip and its name for screen readers.
+# Variables:
+#   $count (Number): how many requests SShield stopped on this page.
+sadim-urlbar-shield =
+    .tooltiptext =
+        { $count ->
+            [0] { -sshield-brand } is on. Nothing stopped on this page yet
+            [one] { -sshield-brand } stopped { $count } request on this page
+           *[other] { -sshield-brand } stopped { $count } requests on this page
+        }
+    .aria-label =
+        { $count ->
+            [0] { -sshield-brand } is on. Nothing stopped on this page yet
+            [one] { -sshield-brand } stopped { $count } request on this page
+           *[other] { -sshield-brand } stopped { $count } requests on this page
+        }
+# The same button when SShield is turned off on this site.
+sadim-urlbar-shield-site-off =
+    .tooltiptext = { -sshield-brand } is off on this site
+    .aria-label = { -sshield-brand } is off on this site
+# The same button when SShield is turned off everywhere, or has no lists yet.
+sadim-urlbar-shield-off =
+    .tooltiptext = { -sshield-brand } is off
+    .aria-label = { -sshield-brand } is off
+# The word beside the shield while SShield is off. Keep it short.
+sadim-urlbar-shield-off-label =
+    .value = Off
+# The button's right-click menu. A checkbox: hides or shows the number beside the shield.
+sadim-urlbar-shield-show-count =
+    .label = Show the count
+sadim-urlbar-shield-settings =
+    .label = { -sshield-brand } settings
+
+## The line under the address bar's list. Keys keep their Latin names.
+
+sadim-urlbar-key-enter = Enter
+sadim-urlbar-key-alt-enter = Alt+Enter
+# Variables:
+#   $engine (String): the search engine's name, for example "Nour".
+sadim-urlbar-enter-search = Search with { $engine }
+# The chosen row picks an engine for the next search instead of searching now.
+# Variables:
+#   $engine (String): the search engine's name.
+sadim-urlbar-enter-search-mode = Search only with { $engine }
+# Variables:
+#   $host (String): the site the row opens, for example "example.com".
+sadim-urlbar-enter-visit = Open { $host }
+sadim-urlbar-enter-open = Open the page
+sadim-urlbar-enter-switch = Go to the open tab
+sadim-urlbar-enter-action = Run the action
+# After Alt+Enter: Enter with Alt opens the row in a new tab.
+sadim-urlbar-enter-newtab = New tab
+# After the ">" and F2 keys: both open the list of actions.
+sadim-urlbar-enter-actions = Actions
+
+## Address bar list: the button at the end of a past search or a visited page
+## (patches/0166-sadim-urlbar-remove-button.patch). Its tooltip and its name
+## for screen readers.
+
+# On a past search: removes the search from search history.
+sadim-urlbar-remove-search =
+    .title = Remove from search history
+    .aria-label = Remove from search history
+# On a visited page: removes the page from browsing history.
+sadim-urlbar-remove-page =
+    .title = Remove from history
+    .aria-label = Remove from history
+## Settings: Sadim's own section for SShield, and "Built into Sadim", the first
+## card of General: one tile per feature Sadim adds, with its state now
+## (features/sadim-overview.mjs, patches/0185-sadim-settings-pages.patch).
+
+# The section in the Settings rail. SShield is the name of Sadim's blocker.
+sadim-shield-pane-title = SShield
+    .title = SShield
+sadim-shield-pane-header =
+    .heading = SShield
+sadim-overview-group =
+    .label = Built into { -brand-short-name }
+    .description = What { -brand-short-name } adds, and how each is set now. Each opens in one click.
+# Variables:
+#   $state (String): "off", or SShield's level: "standard" or "strict".
+sadim-overview-shield =
+    .label = SShield
+    .description =
+        { $state ->
+            [off] Off
+            [strict] On, strict
+           *[standard] On, standard
+        }
+# Variables:
+#   $state (String): "on" or "off".
+sadim-overview-vpn =
+    .label = VPN
+    .description =
+        { $state ->
+            [on] On
+           *[off] Off. Uses your own WireGuard or proxy
+        }
+sadim-overview-tor =
+    .label = Private window with Tor
+    .description = A new window that reaches sites through Tor
+sadim-overview-wasl =
+    .label = Wasl
+    .description = Open it in the sidebar (Ctrl+Alt+W)
+# Variables:
+#   $engine (String): the name of the default search engine, for example "Nour".
+sadim-overview-search =
+    .label = Search engine
+    .description = { $engine }
+# Variables:
+#   $layout (String): "top" or "sidebar".
+sadim-overview-tabs =
+    .label = Tab layout
+    .description =
+        { $layout ->
+            [sidebar] Tabs in the sidebar
+           *[top] Tabs above the address bar
+        }
+# Variables:
+#   $state (String): "both", "memory", "energy" or "off".
+sadim-overview-savers =
+    .label = Memory and energy savers
+    .description =
+        { $state ->
+            [both] Both on
+            [memory] Memory saver on
+            [energy] Energy saver on
+           *[off] Both off
+        }
+# Variables:
+#   $on (Number): how many of Hijri dates, prayer times and Arabic-Indic digits are on.
+sadim-overview-regional =
+    .label = Regional
+    .description =
+        { $on ->
+            [0] Hijri dates, prayer times, digits: all off
+            [one] One of three on
+           *[other] { $on } of three on
+        }
+sadim-overview-actions =
+    .label = Quick actions
+    .description = Press F2, or type > in the address bar

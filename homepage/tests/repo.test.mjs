@@ -113,48 +113,58 @@ test("the hello says whether the tab is visible, so a preloaded hidden tab never
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.weather", false\);$/m);
 });
 
-test("the style sheet's shade is the one the contrast test checks, as pills: no tint over the whole picture, no glow", () => {
+test("the style sheet's shade and tints are the ones the contrast test checks: no tint over the whole picture, no glow, no blur", () => {
   assert.match(css, new RegExp(`--sadim-shade: rgb\\(${SHADE.color.join(" ")} / ${SHADE.alpha}\\);`));
-  assert.doesNotMatch(css, /\.sadim-background::(before|after)/);
-  // Wasl has no glow (owner, 2026-12-12): the mark and the greeting sit on a pill of the shade, not a blurred ellipse
-  assert.doesNotMatch(css, /radial-gradient/);
-  assert.match(css, /body\.sadim-image \.sadim-greeting \{\s*box-sizing: border-box;\s*border-radius: var\(--sadim-radius-pill\);\s*background: var\(--sadim-shade\);/);
-});
-
-test("the clock and weather cards: the tints the contrast test checks, blur on the picture only, under the search box", () => {
   assert.match(css, new RegExp(`--sadim-card-tint: rgb\\(${CARD.color.join(" ")} / ${CARD.alpha}\\);`));
   assert.match(css, new RegExp(`--sadim-card-text-secondary: rgb\\(255 255 255 / ${CARD.secondary}\\);`));
-  // The one glass blur on the page, owner-approved for these two cards only (docs/design/IDENTITY.md, New tab)
-  const blurs = [...css.matchAll(/backdrop-filter: ([^;]+);/g)].map(m => m[1]);
-  assert.deepEqual(blurs, ["blur(14px) saturate(1.3)", "none"]);
-  assert.match(css, /body\.sadim-image \.sadim-widgets > :is\(\.sadim-clock, \.sadim-weather\) \{\s*background: var\(--sadim-card-tint\);\s*backdrop-filter: blur/);
-  const page = read("homepage/lib/SadimHome.mjs");
-  assert.match(page, /box\.after\(widgets, switches\)/);
-  assert.match(page, /topbar\.append\(gear\)/);
+  assert.doesNotMatch(css, /\.sadim-background::(before|after)/);
+  assert.doesNotMatch(css, /radial-gradient/);
+  // Wasl has no glass: the round 2 blur on the clock and weather cards went with them (round 3)
+  assert.doesNotMatch(css, /backdrop-filter: blur/);
+  assert.match(css, /body\.sadim-image \.sadim-block \{\s*background: var\(--sadim-card-tint\);\s*color: #ffffff;/);
 });
 
-test("the cards: Nour's sizes on Wasl's surface (a tone, no line, 24 px), together the search box's width", () => {
-  const tokens = {
-    "radius-card": "24px",
-    "card-big": "28px",
-    "card-words": "16px",
-    "card-sub": "14px",
-    "card-gap": "2px",
-    "card-icon": "24px",
-  };
-  for (const [name, value] of Object.entries(tokens)) {
+test("the top is four blocks in two columns of two: greeting over the day at the inline end, SShield over your sites at the start", () => {
+  const top = css.slice(css.indexOf(".sadim-top {"), css.indexOf("}", css.indexOf(".sadim-top {")));
+  assert.match(top, /display: grid;/);
+  assert.match(top, /grid-template-columns: minmax\(0, var\(--sadim-column\)\) minmax\(0, var\(--sadim-column\)\);/);
+  assert.match(top, /align-items: stretch;/);
+  // Grid columns follow the writing direction, so Arabic mirrors: column 2 is the right in English, the left in Arabic
+  const area = name => css.match(new RegExp(`\\.sadim-block-${name} \\{\\s*grid-area: (\\d) / (\\d);`))?.slice(1).join("/");
+  assert.equal(area("greet"), "1/2");
+  assert.equal(area("day"), "2/2");
+  assert.equal(area("shield"), "1/1");
+  assert.equal(area("sites"), "2/1");
+  // No physical left or right anywhere: logical properties only
+  assert.doesNotMatch(css, /\b(margin|padding|inset)-(left|right)\b|\b(left|right):/);
+  // The blocks: a tone, no line, the card radius
+  const block = css.slice(css.indexOf(".sadim-block {"), css.indexOf("}", css.indexOf(".sadim-block {")));
+  assert.match(block, /background: var\(--sadim-tone\);/);
+  assert.match(block, /border-radius: var\(--sadim-radius-card\);/);
+  assert.doesNotMatch(block, /border:/);
+  // In the page: the greeting first in reading order, then the day, SShield and your sites, before Firefox's page
+  assert.match(page, /el\("div", \{ class: "sadim-top" \}, greetBlock, clock, shieldBlock, sitesBlock\)/);
+  assert.match(page, /app\.before\(top\)/);
+  assert.match(page, /box\.after\(switches\)/);
+  for (const [name, value] of Object.entries({ "radius-card": "24px", "card-big": "28px", "card-sub": "14px", "search": "584px" })) {
     assert.match(css, new RegExp(`--sadim-${name}: ${value};`), name);
   }
-  const rule = css.slice(css.indexOf(".sadim-widgets {"), css.indexOf(".sadim-widgets p {"));
-  assert.match(rule, /inline-size: min\(var\(--sadim-search\), 100%\);/);
-  assert.match(rule, /gap: var\(--sadim-space-3\);/);
-  assert.match(rule, /flex: 0 1 calc\(\(100% - var\(--sadim-space-3\)\) \/ 2\);/);
-  assert.match(rule, /padding: var\(--sadim-space-3\) var\(--sadim-space-4\);/);
-  assert.match(rule, /border: 0;/);
-  assert.match(rule, /background: var\(--sadim-tone\);/);
-  assert.match(rule, /border-radius: var\(--sadim-radius-card\);/);
-  assert.match(rule, /align-items: stretch;/);
-  assert.match(css, /--sadim-search: 584px;/);
+});
+
+test("the protection blocks act: turn on, check for updates, turn a site back on, open Settings or the report; none in private", () => {
+  for (const op of ["on", "check", "settings", "resume"]) {
+    assert.match(feed, new RegExp(`op === "${op}"`), op);
+  }
+  assert.match(feed, /case "shield": \{\s*\/\/[^\n]*\n\s*if \(this\.isPrivate\(action\._target\?\.browser\)\)/);
+  // A site is turned back on only if the page was shown it as off, by its stored principal
+  assert.match(feed, /this\.exceptionPrincipals\.get\(site\)/);
+  assert.match(feed, /lazy\.SadimShield\.resumeSite\(principal\)/);
+  // Private windows get no protection state, and their decisions are never counted
+  assert.match(feed, /protection: null,\s*weather: null,\s*here: null,\s*news: null,\s*engines: \[\],/);
+  assert.match(feed, /privateBrowsingId > 0/);
+  // The ledger stays in the profile; clearing history clears today's sites
+  assert.match(feed, /PathUtils\.join\(PathUtils\.profileDir, LEDGER_FILE\)/);
+  assert.match(feed, /browser:purge-session-history/);
 });
 
 test("the search box is Nour's: 52 px, fully round, focus a 1 px steel line with no ring", () => {

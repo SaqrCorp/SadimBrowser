@@ -51,6 +51,15 @@ WASL = [
     "newtab/tippytop/sites.json",
 ]
 
+# SShield keeps its own mark (owner, 2026-12-12): the address bar's SShield
+# button and the site panel's SShield section show SShield's gold mark, copied
+# unchanged from SaqrCorp/SShield-Extended brand/sshield-icon.svg at 5ece7f2
+# (SShield's TRADEMARK.md: its logo files are used as they are). Like Wasl's,
+# it is another Saqr Tech product's own look, not Sadim's.
+SSHIELD = ["components/sadimshield/content/sshield-icon.svg"]
+SSHIELD_MARK_SHA256 = "332571859373de0d88ab89dac376042b8a2706fc916f2b9316582088c47c37b7"
+SSHIELD_GOLD = (0xE5, 0xB9, 0x43)
+
 TEXT = {".css", ".svg", ".mjs", ".js", ".json", ".py", ".sh", ".xml", ".nsi", ".ftl", ".html", ".patch", ".mn", ".inc"}
 
 
@@ -60,7 +69,7 @@ def shipped_files():
         files = [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.is_file())
         for f in files:
             rel = f.relative_to(REPO).as_posix()
-            if f.suffix in TEXT and rel not in WASL and "/tests/" not in f"/{rel}":
+            if f.suffix in TEXT and rel not in WASL + SSHIELD and "/tests/" not in f"/{rel}":
                 yield rel, f
 
 
@@ -259,10 +268,73 @@ class Critique(unittest.TestCase):
         self.assertIn('moz-button[view="wasl_sadim-sidebar-action"]', patch)
         self.assertIn("--icon-size: 20px;", patch)
 
+    def test_wasl_mark_in_sadims_colours(self):
+        # Owner, 2026-12-13: the Wasl mark follows Sadim's icon colours, never Wasl's gold. Recoloured, never redrawn:
+        # the bubble and eyes keep Wasl's geometry in every copy.
+        icons = REPO / "extensions/wasl/extension/icons"
+        full = (icons / "wasl.svg").read_text(encoding="utf-8")
+        small = (REPO / "theme/browser/themes/shared/sadim/wasl.svg").read_text(encoding="utf-8")
+        self.assertEqual((icons / "wasl-16.svg").read_text(encoding="utf-8"), small)
+        gold = re.compile(r"daa842|b38327|c99636|c0902f|8a6420", re.IGNORECASE)
+        for name, svg in (("wasl.svg", full), ("theme wasl.svg", small)):
+            self.assertIsNone(gold.search(svg), name)
+        self.assertIn('fill="context-fill"', small)
+        self.assertIn(".line { fill: none; stroke: #3a5a7a; stroke-width: 6.4; }", full)
+        self.assertIn(".eye { fill: #6c4f98; }", full)
+        self.assertIn(".line { stroke: #899caf; } .eye { fill: #a795c1; }", full)
+        shape = re.compile(r'(d="M13\.115 1A[^"]+"|<rect[^>]*x="(?:32\.1|67\.8)"[^>]*rx="2\.2")')
+        strip = lambda svg: [re.sub(r'\s(class|fill|stroke[-a-z]*)="[^"]*"', "", m) for m in shape.findall(svg)]
+        self.assertEqual(strip(full), strip(small))
+        self.assertEqual(len(strip(full)), 4)
+        # Steel and violet as graphics: 3:1 on the page in both schemes.
+        page = token("--sadim-page")
+        for scheme, (line, eye) in enumerate((("3a5a7a", "6c4f98"), ("899caf", "a795c1"))):
+            for colour in (line, eye):
+                rgb = tuple(int(colour[i : i + 2], 16) for i in (0, 2, 4))
+                self.assertGreaterEqual(contrast(rgb, page[scheme]), 3, (colour, scheme))
+
     def test_arabic_tab_hint(self):
         ftl = (REPO / "l10n/ar/browser/browser/browser.ftl").read_text(encoding="utf-8")
         self.assertIn("press-tab-label = اضغط على مفتاح Tab لتحديد:", ftl)
 
+    def test_arabic_line_height_fits_the_drawn_size(self):
+        # Plex Arabic is drawn at 130% (tokens.css); the line must be 1.6 to 1.8 of that size.
+        tokens = (REPO / "theme/toolkit/themes/shared/sadim/tokens.css").read_text(encoding="utf-8")
+        self.assertRegex(tokens, r"size-adjust:\s*130%")
+        css = (REPO / "theme/toolkit/themes/shared/sadim/content.css").read_text(encoding="utf-8")
+        m = re.search(r":root:dir\(rtl\) body \{\s*line-height: ([0-9.]+);", css)
+        self.assertIsNotNone(m, "content.css sets no right-to-left line height")
+        self.assertTrue(1.6 <= float(m.group(1)) / 1.3 <= 1.8, m.group(1))
+
+    def test_no_dash_between_a_result_and_its_action(self):
+        css = (REPO / "theme/browser/themes/shared/sadim/features.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r'\.urlbarView-title-separator::before \{\s*content: "\\00B7";')
+
+
+class SteelPrimary(unittest.TestCase):
+    """Primary buttons are steel everywhere Sadim styles one (owner, 2026-12-13); the Wasl panel keeps Wasl's."""
+
+    SHEETS = (
+        "theme/toolkit/themes/shared/sadim/tokens.css",
+        "theme/toolkit/themes/shared/sadim/content.css",
+        "theme/browser/themes/shared/sadim/notifications.css",
+        "branding/sadim/content/aboutDialog.css",
+    )
+
+    def test_steel_and_its_words(self):
+        light, dark = token("--sadim-primary")
+        self.assertEqual(light, (0x3A, 0x5A, 0x7A))
+        for fill in ("--sadim-primary", "--sadim-primary-hover", "--sadim-primary-active"):
+            for scheme, (fg, bg) in enumerate(zip(token("--sadim-on-primary"), token(fill))):
+                self.assertGreaterEqual(contrast(fg, bg), 4.5, f"{fill}, scheme {scheme}")
+
+    def test_every_primary_fill_is_steel(self):
+        fill = re.compile(r"--button-(?:background|text)-color-primary(?:-hover|-active)?:\s*var\((--[\w-]+)\)")
+        for sheet in self.SHEETS:
+            css = (REPO / sheet).read_text(encoding="utf-8")
+            for name in fill.findall(css):
+                self.assertIn(name, ("--sadim-primary", "--sadim-primary-hover", "--sadim-primary-active",
+                                     "--sadim-on-primary", "--button-text-color-primary"), sheet)
 
 class NebulaHeader(unittest.TestCase):
     """Round 2 (owner, 2026-12-12): no outline on the chosen tab, joined to the toolbar in the deck's tone."""
@@ -282,6 +354,198 @@ class NebulaHeader(unittest.TestCase):
     def test_menu_button_is_the_mark(self):
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertRegex(css, r"#PanelUI-menu-button \.toolbarbutton-icon \{\s*list-style-image: url\(\"chrome://global/skin/sadim/sadim-mark-auto\.svg\"\)")
+
+
+class SShieldMark(unittest.TestCase):
+    """SShield's mark is SShield's file, unchanged, and its gold stays in that file."""
+
+    def test_mark_is_sshields_file_unchanged(self):
+        import hashlib
+
+        data = (REPO / SSHIELD[0]).read_bytes()
+        self.assertEqual(hashlib.sha256(data).hexdigest(), SSHIELD_MARK_SHA256)
+
+    def test_gold_only_in_the_mark(self):
+        hits = [rel for rel, f in shipped_files() if re.search(r"e5b943", f.read_text(encoding="utf-8", errors="replace"), re.I)]
+        self.assertEqual(hits, [])
+
+    def test_mark_reads_on_light(self):
+        # In light the mark sits on an ink disc (--sadim-text): the gold alone is under 3:1 on the light field.
+        light_text, dark_text = token("--sadim-text")
+        light_frame, dark_frame = token("--sadim-frame")
+        self.assertLess(contrast(SSHIELD_GOLD, light_frame), 3)
+        self.assertGreaterEqual(contrast(SSHIELD_GOLD, light_text), 3)
+        self.assertGreaterEqual(contrast(light_text, light_frame), 3)
+        self.assertGreaterEqual(contrast(SSHIELD_GOLD, dark_frame), 3)
+        for rel in ("theme/browser/themes/shared/sadim/urlbar.css", "components/sadimshield/content/panel.css"):
+            css = (REPO / rel).read_text(encoding="utf-8")
+            self.assertIn("background-color: light-dark(var(--sadim-text), transparent);", css, rel)
+
+
+def pair(path, name):
+    """A light-dark() pair from a sheet; var(--sadim-x) on either side reads that token from tokens.css."""
+    css = (REPO / path).read_text(encoding="utf-8")
+    found = re.search(rf"{name}: light-dark\(([^,]+), ([^)]+\)?)\);", css)
+    if not found:
+        raise AssertionError(f"{name} is not a light-dark() pair in {path}")
+    out = []
+    for scheme, value in enumerate(found.groups()):
+        ref = re.fullmatch(r"var\((--sadim-[a-z-]+)\)", value.strip())
+        out.append(token(ref.group(1))[scheme] if ref else tuple(int(value[i : i + 2], 16) for i in (1, 3, 5)))
+    return tuple(out)
+
+
+class SettingsPages(unittest.TestCase):
+    """Round 3 (owner, 2026-12-12): Settings and the built-in pages in Sadim's own shapes (patches/0185)."""
+
+    SETTINGS = "theme/browser/themes/shared/sadim/settings.css"
+    PAGES = "theme/toolkit/themes/shared/sadim/pages.css"
+
+    def test_text_reads_on_every_tone(self):
+        for name in ("canvas", "card", "row", "row-hover"):
+            ground = pair(self.SETTINGS, f"--sadim-settings-{name}")
+            for scheme, back in enumerate(ground):
+                for ink in ("--sadim-text", "--sadim-text-muted"):
+                    self.assertGreaterEqual(contrast(token(ink)[scheme], back), 4.5, (name, ink, scheme))
+
+    def test_tones_step_apart(self):
+        canvas, card, row = (pair(self.SETTINGS, f"--sadim-settings-{n}") for n in ("canvas", "card", "row"))
+        for scheme in (0, 1):
+            self.assertGreater(contrast(canvas[scheme], card[scheme]), 1.05, scheme)
+            self.assertGreater(contrast(card[scheme], row[scheme]), 1.03, scheme)
+
+    def test_chosen_section_is_a_solid_pill(self):
+        css = (REPO / self.SETTINGS).read_text(encoding="utf-8")
+        self.assertIn("--page-nav-button-background-color-selected: var(--sadim-accent);", css)
+        canvas = pair(self.SETTINGS, "--sadim-settings-canvas")
+        for scheme, (accent, ink) in enumerate(zip(token("--sadim-accent"), token("--sadim-on-accent"))):
+            self.assertGreaterEqual(contrast(ink, accent), 4.5, scheme)
+            self.assertGreaterEqual(contrast(accent, canvas[scheme]), 3, scheme)
+
+    def test_pages_share_the_settings_tones(self):
+        for name in ("canvas", "card", "row", "row-hover", "hairline"):
+            self.assertEqual(pair(self.PAGES, f"--sadim-pages-{name}"), pair(self.SETTINGS, f"--sadim-settings-{name}"))
+
+    def test_primary_buttons_are_steel(self):
+        # Owner, 2026-12-13: primary buttons are steel everywhere, on these pages as in PR #42's
+        tokens = (REPO / "theme/toolkit/themes/shared/sadim/tokens.css").read_text(encoding="utf-8")
+        self.assertIn("--button-background-color-primary: var(--sadim-primary);", tokens)
+        self.assertIn("--button-text-color-primary: var(--sadim-on-primary);", tokens)
+        self.assertEqual(token("--sadim-primary")[0], (0x3A, 0x5A, 0x7A))
+        for fill in ("--sadim-primary", "--sadim-primary-hover", "--sadim-primary-active"):
+            for scheme, (fg, bg) in enumerate(zip(token("--sadim-on-primary"), token(fill))):
+                self.assertGreaterEqual(contrast(fg, bg), 4.5, (fill, scheme))
+        for scheme, ground in enumerate(pair(self.PAGES, "--sadim-pages-card")):
+            self.assertGreaterEqual(contrast(token("--sadim-primary")[scheme], ground), 3, scheme)
+
+    def test_sheets_are_linked_by_the_patch(self):
+        added = "\n".join(added_lines(REPO / "patches/0185-sadim-settings-pages.patch"))
+        self.assertIn("chrome://browser/skin/sadim/settings.css", added)
+        self.assertIn("pages.css", added)
+        self.assertIn('id="category-sadim-shield"', added)
+
+
+def hexes(text):
+    return [tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for h in text]
+
+
+def pref_colour(name):
+    prefs = (REPO / "settings/prefs.js").read_text(encoding="utf-8")
+    found = re.search(rf'^pref\("{re.escape(name)}", "#([0-9a-f]{{6}})"\);$', prefs, re.M)
+    if not found:
+        raise AssertionError(f"{name} is not a hex colour pref")
+    return hexes([found.group(1)])[0]
+
+
+class FormControls(unittest.TestCase):
+    """Round 3 (owner, 2026-12-13; docs/design/REDESIGN.md section 16): text 4.5:1, controls and borders 3:1."""
+
+    def palette(self, which):
+        added = "\n".join(added_lines(REPO / "patches/0190-sadim-form-controls.patch"))
+        block = re.search(rf"static constexpr SadimPalette {which}\{{(.*?)\}};", added, re.S).group(1)
+        names = ["face", "face_hover", "face_active", "face_disabled", "field", "field_disabled", "border",
+                 "border_hover", "border_active", "border_disabled", "track", "focus", "halo", "good", "average", "bad"]
+        values = re.findall(r"0x[0-9a-f]{2}([0-9a-f]{6})", block)
+        self.assertEqual(len(values), len(names), which)
+        return dict(zip(names, hexes(values)))
+
+    def test_controls_and_borders(self):
+        for which, page, text in (("sSadimLight", (255, 255, 255), (20, 21, 27)), ("sSadimDark", (24, 25, 28), (236, 236, 238))):
+            p = self.palette(which)
+            for ground in ("face", "face_hover", "face_active", "field"):
+                self.assertGreaterEqual(contrast(text, p[ground]), 4.5, (which, ground))
+            for ground in ("face", "field"):
+                self.assertGreaterEqual(contrast(p["border"], p[ground]), 3, (which, ground))
+            self.assertGreaterEqual(contrast(p["border"], page), 3, which)
+            self.assertGreaterEqual(contrast(p["focus"], page), 3, which)
+            self.assertGreaterEqual(contrast(p["focus"], p["halo"]), 3, which)
+            for state in ("good", "average", "bad"):
+                self.assertGreaterEqual(contrast(p[state], p["track"]), 3, (which, state))
+
+    def test_accent_and_scrollbars(self):
+        for scheme, page in (("", (255, 255, 255)), (".dark", (24, 25, 28))):
+            accent = pref_colour("ui.accentcolor" + scheme)
+            self.assertGreaterEqual(contrast(pref_colour("ui.accentcolortext" + scheme), accent), 4.5, scheme)
+            self.assertGreaterEqual(contrast(accent, page), 3, scheme)
+            track = pref_colour("ui.themedScrollbar" + scheme)
+            for state in ("", "Hover", "Active"):
+                thumb = pref_colour(f"ui.themedScrollbarThumb{state}{scheme}")
+                self.assertGreaterEqual(contrast(thumb, track), 3, (scheme, state))
+            row = pref_colour("ui.-moz-cellhighlight" + scheme)
+            self.assertGreaterEqual(contrast(pref_colour("ui.-moz_cellhighlighttext" + scheme), row), 4.5, scheme)
+        self.assertEqual(pref_colour("ui.accentcolor"), token("--sadim-accent")[0])
+        self.assertEqual(pref_colour("ui.accentcolor.dark"), token("--sadim-accent")[1])
+
+    def test_devtools_code_colours(self):
+        css = (REPO / "theme/devtools/client/themes/sadim/devtools.css").read_text(encoding="utf-8")
+        for name in ("--theme-highlight-blue", "--theme-highlight-purple", "--theme-highlight-bluegrey"):
+            light, dark = hexes(re.search(rf"{name}: light-dark\(#([0-9a-f]{{6}}), #([0-9a-f]{{6}})\);", css).groups())
+            self.assertGreaterEqual(contrast(light, token("--sadim-page")[0]), 4.5, name)
+            self.assertGreaterEqual(contrast(dark, token("--sadim-page")[1]), 4.5, name)
+        # Forced colours keep DevTools' own values
+        self.assertIn(":root:not([forced-colors-active])", css)
+class TorWindowPage(unittest.TestCase):
+    """Round 4 (2026-12-13): about:sadim-tor and the Tor window's panel, docs/design/REDESIGN.md section 18."""
+
+    CSS = REPO / "components/tor/content/aboutSadimTor.css"
+    PANEL = REPO / "components/tor/content/tor-window.css"
+
+    def tor(self, name, path=CSS):
+        css = path.read_text(encoding="utf-8")
+        found = re.search(rf"--tor-{name}: light-dark\((#[0-9a-f]{{6}}), (#[0-9a-f]{{6}})\);", css)
+        self.assertIsNotNone(found, name)
+        return tuple(tuple(int(c[i : i + 2], 16) for i in (1, 3, 5)) for c in found.groups())
+
+    def test_text_reads_at_4_5_to_1(self):
+        for text in ("text", "muted"):
+            for surface in ("canvas", "card", "row"):
+                for scheme, (fg, bg) in enumerate(zip(self.tor(text), self.tor(surface))):
+                    self.assertGreaterEqual(contrast(fg, bg), 4.5, (text, surface, scheme))
+
+    def test_marks_and_progress_at_3_to_1(self):
+        for mark in ("steel", "success"):
+            for scheme, (fg, bg) in enumerate(zip(self.tor(mark), self.tor("row"))):
+                self.assertGreaterEqual(contrast(fg, bg), 3, (mark, scheme))
+        for scheme, (fill, track) in enumerate(zip(self.tor("violet"), self.tor("track"))):
+            self.assertGreaterEqual(contrast(fill, track), 3, scheme)
+
+    def test_panel_shares_the_page_tones(self):
+        for name in ("hairline", "muted"):
+            self.tor(name, self.PANEL)
+        self.assertEqual(self.tor("hairline", self.PANEL), self.tor("hairline"))
+        self.assertEqual(self.tor("mark", self.PANEL), self.tor("steel"))
+        self.assertEqual(self.tor("onion", self.PANEL), self.tor("violet"))
+        # The panel is Firefox's arrow panel, on Sadim's raised tone; its rows use the page's row tone.
+        for surface in (token("--sadim-raised"), self.tor("row")):
+            for scheme, (fg, bg) in enumerate(zip(self.tor("muted", self.PANEL), surface)):
+                self.assertGreaterEqual(contrast(fg, bg), 4.5, scheme)
+        self.assertIn("background-color: light-dark(#f6f5fa, #262634);", self.PANEL.read_text(encoding="utf-8"))
+
+    def test_no_state_in_a_danger_colour(self):
+        # Wasl rule 11: blocked, not connected and errors are notices.
+        for path in (self.CSS, self.PANEL):
+            css = path.read_text(encoding="utf-8")
+            self.assertNotRegex(css, r"danger|error-color|#b3261e|#d32f2f", path.name)
 
 
 if __name__ == "__main__":

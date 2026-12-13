@@ -26,8 +26,15 @@ export async function applyBridgesTo(control, choice, paths) {
   let ptConfig = await IOUtils.readJSON(paths.ptConfig);
   let bridges = bridgeLinesFor(choice, ptConfig);
   let plugins = transportPluginsFor(bridges, ptConfig, paths.ptRelative);
-  for (let command of bridgeCommands(bridges, plugins)) {
-    await control.command(command);
+  try {
+    for (let command of bridgeCommands(bridges, plugins)) {
+      await control.command(command);
+    }
+  } catch (e) {
+    // tor refused the new route and keeps the old one: turn the network
+    // back on for it.
+    await control.command("SETCONF DisableNetwork=0").catch(() => {});
+    throw e;
   }
   // Nothing may keep using the old route: close every circuit built over it.
   for (let circuit of parseCircuits(await control.getInfo("circuit-status"))) {

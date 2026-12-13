@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Sadim's two tab layouts (docs/research/tab-layouts.md). Imported by Sadim's browser.css, so it applies from the
+ * Sadim's two tab layouts (SadimBrowser-internal/docs/research/tab-layouts.md). Imported by Sadim's browser.css, so it applies from the
  * window's first paint.
  *
  * Horizontal (the default, sidebar.verticalTabs false): Firefox's tab strip above the address bar, with the few
@@ -16,12 +16,18 @@
  * (SadimTabs.sys.mjs sets [sadim-compact-shown]). The sidebar is on the inline start: left in English, right in
  * Arabic, because Firefox places it with logical order.
  *
- * Rules (docs/design/SYSTEM.md): one type scale (Firefox's --font-size-*), weights 400 and 500, a 4 px grid
- * (Firefox's --space-*), the radii of docs/design/IDENTITY.md row I4, Firefox's own controls, no shadows, pills or gradients,
- * the selected item marked by tone, logical properties only. The only motion is the compact sidebar opening from
- * its edge (200 ms, decelerating) and closing to it (150 ms, accelerating), position only, instant with reduced
- * motion; hover colours change at once, and switching spaces, menus and tab rows have no motion. High contrast and
- * user themes keep Firefox's colours: every colour here is a Firefox token, which those modes set.
+ * Both layouts: Firefox's tab groups and split view, with the state of tabs picked by Ctrl or Shift made plain, a
+ * split view two tabs wide in the strip and a close button on the chosen side of a split (SadimTabGroups.sys.mjs).
+ *
+ * Rules (docs/design/SYSTEM.md, with the shapes of docs/design/REDESIGN.md round 1): one type scale (Firefox's
+ * --font-size-*), weights 400 and 500, a 4 px grid (Firefox's --space-*), tab rows and tiles 8 px round, buttons
+ * pills, surfaces apart by tone and not by lines, no shadows or gradients, the selected item marked by tone, logical
+ * properties only. The only motion is the compact sidebar opening from its edge (200 ms, decelerating) and closing
+ * to it (150 ms, accelerating), position only, instant with reduced motion; hover colours change at once, and
+ * switching spaces, menus and tab rows have no motion. A loading tab shows a still Saqr Icons loader, not Firefox's
+ * moving dots or burst: Firefox knows that a page is loading, not how far it has got, so there is no bar. High
+ * contrast and user themes keep Firefox's colours: every colour here is a Firefox or Sadim token, which those modes
+ * set.
  */
 
 /* Both layouts: no shadow under the selected tab; it stands apart by tone. Same selector as tokens.css, later. */
@@ -40,13 +46,14 @@
     --sadim-sidebar-inline-size: var(--sadim-sidebar-width, 248px);
     --sadim-toolbox-block-size: var(--sadim-toolbox-height, 76px);
 
-    /* The toolbar sits over the top of the sidebar, as wide as the sidebar. */
+    /* The toolbar sits over the top of the sidebar, as wide as the sidebar. It stacks above the sidebar and the page
+     * (Firefox's toolbox is 0, the sidebar 1, the page 2), or the sidebar takes the clicks on its buttons. */
     #navigator-toolbox {
       position: fixed;
       inset-block-start: 0;
       inset-inline-start: 0;
       inline-size: var(--sadim-sidebar-inline-size);
-      z-index: var(--browser-area-z-index-toolbox, 2);
+      z-index: var(--browser-area-z-index-sidebar-splitter, 3);
       background-color: transparent;
       border-block-end: none;
     }
@@ -88,7 +95,7 @@
     }
 
     /* While open, the address field and its list move over the page, clear of the tab column
-     * (docs/research/usable-browser-checklist.md row 70), as Arc's and Zen's do. Firefox shows it in the top layer, placed from the window's start. */
+     * (SadimBrowser-internal/docs/research/usable-browser-checklist.md row 70), as Arc's and Zen's do. Firefox shows it in the top layer, placed from the window's start. */
     #urlbar[breakout][breakout-extend] {
       inset-inline-start: calc(var(--sadim-sidebar-inline-size) + var(--space-large));
       width: min(75rem, 100vw - var(--sadim-sidebar-inline-size) - 2 * var(--space-large));
@@ -103,14 +110,176 @@
       --content-area-shadow: none;
     }
 
-    /* Pinned tabs: a grid of icons, quiet until hovered, the chosen one on the page's tone. */
-    #pinned-tabs-container[orient="vertical"] .tabbrowser-tab:not(:hover) > .tab-stack > .tab-background:not([selected], [multiselected]) {
-      background-color: transparent;
+    /* The address field sits on the frame here, not on the deck, so it takes the deck's tone to stand out from it,
+     * as the chosen tab does; focused, the page's tone and the steel line, as in the toolbar (browser.css). Its
+     * text keeps 16.5:1 (light) and 14.0:1 (dark). The field itself is docs/design/REDESIGN.md round 3's. */
+    &:not([lwtheme]) #urlbar:not([focused]) {
+      --urlbar-background-background-color: var(--sadim-deck);
+      --toolbar-field-background-color: var(--sadim-deck);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * The sidebar's tab column, Arc's shapes in Sadim's tones (owner, 2026-12-13): rows 32 px high, 36 px apart and
+ * 8 px round; the chosen row on the deck, a row under the pointer half a step towards it; pinned tabs as 40 px tiles
+ * on a tone; buttons as pills; no line between the tabs, the pinned tiles and the tools. Holds with the sidebar
+ * expanded or collapsed and with the address field in the toolbar. Colours stay Firefox's under a user theme and
+ * high contrast.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+@media -moz-pref("sidebar.verticalTabs") {
+  /* Firefox gives each row 4 px of margin above and below and 5 px of padding: 45 px a row. Arc and Zen place rows
+   * about 36 px apart. --tab-height-with-margin-padding follows, for Firefox's drag and pinned grid sizes. */
+  #tabbrowser-tabs[orient="vertical"] {
+    --tab-block-margin: 1px;
+    --tab-border-radius: 8px;
+    --tab-height-with-margin-padding: calc(2px + var(--tab-min-height) + 2 * var(--tab-block-margin));
+
+    .tabbrowser-tab,
+    .tabbrowser-tab:nth-child(1 of :not([hidden], [pinned])) {
+      padding-block: 1px;
     }
 
-    #vertical-pinned-tabs-splitter {
-      border-block-start-color: transparent;
+    /* Firefox's line under the tabs when they scroll */
+    &::after {
+      border-color: transparent;
     }
+  }
+
+  /* Pinned tabs: 40 px tiles, 8 px round, each on a step of the frame's tone so the grid reads as tiles; a step more
+   * under the pointer, the deck when chosen. */
+  #tabbrowser-tabs[orient="vertical"][expanded] > #pinned-tabs-container {
+    --tab-min-height: 40px;
+    --tab-height-with-margin-padding: calc(2px + 40px + 2 * var(--tab-block-margin));
+  }
+
+  :root:not([lwtheme]) #pinned-tabs-container[orient="vertical"] .tabbrowser-tab > .tab-stack > .tab-background:not([selected], [multiselected]) {
+    background-color: var(--sadim-hover);
+  }
+
+  :root:not([lwtheme]) #pinned-tabs-container[orient="vertical"] .tabbrowser-tab:hover > .tab-stack > .tab-background:not([selected], [multiselected]) {
+    background-color: var(--sadim-active);
+  }
+
+  #vertical-pinned-tabs-splitter {
+    border-block-start-color: transparent;
+  }
+
+  /* The sidebar's own line above its tools (sidebar-main.css), drawn with the collapsed sidebar */
+  sidebar-main {
+    --tabstrip-inner-border: 1px solid transparent;
+  }
+
+  /* New tab: a pill in the muted text colour (5.3:1 on the light frame, 8.6:1 on the dark one), the row's tone
+   * under the pointer. */
+  #tabbrowser-arrowscrollbox[orient="vertical"] > #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button,
+  #vertical-tabs-newtab-button {
+    --tab-border-radius: var(--border-radius-circle, 9999px);
+    border-radius: var(--border-radius-circle, 9999px);
+  }
+
+  :root:not([lwtheme]) :is(#tabbrowser-arrowscrollbox[orient="vertical"] > #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button, #vertical-tabs-newtab-button) {
+    color: var(--sadim-text-muted);
+
+    &:hover {
+      color: var(--sadim-text);
+    }
+  }
+
+  /* The close button keeps 4 px from the title, and a hovered or chosen title fades over 2 em, not 1, so a long
+   * title (Arabic ones run wider at the same size) does not run into the button. */
+  #tabbrowser-tabs[orient="vertical"] {
+    .tabbrowser-tab:is([visuallyselected], :hover) {
+      --tab-label-mask-size: 2em;
+    }
+
+    .tab-close-button {
+      margin-inline-start: var(--space-xsmall);
+    }
+  }
+}
+
+/* A split view, both layouts: two tiles side by side on a step of the frame's tone, where Firefox draws one outline
+ * and a dark line (the toolbar icon colour) between them. The chosen side stays on the deck. */
+:root:not([lwtheme]) #tabbrowser-tabs tab-split-view-wrapper {
+  outline-color: transparent;
+
+  > .tabbrowser-tab {
+    border-color: transparent;
+  }
+
+  > .tabbrowser-tab:not(:hover) > .tab-stack > .tab-background:not([selected], [multiselected]) {
+    background-color: var(--sadim-hover);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Both layouts: tab states in Saqr Icons and Sadim's colours, where Firefox draws its own art.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+/* Loading: a still loader in the muted text colour, the accent once the page answers ([progress]). Firefox's moving
+ * dots (and their #84c1ff on dark tabs), its reduced-motion spinner and the burst when a page finishes do not show.
+ * The loader keeps 5:1 or more on the frame and the deck, light and dark. */
+#tabbrowser-tabs .tab-throbber[busy] {
+  background: url("chrome://browser/content/sadim/tabs/icons/loader-circle.svg") center / 16px no-repeat;
+  -moz-context-properties: fill;
+  fill: var(--sadim-text-muted, currentColor);
+  opacity: 1;
+
+  &[progress] {
+    fill: var(--tab-loading-fill);
+  }
+
+  &::before {
+    content: none;
+  }
+}
+
+#tabbrowser-tabs .tab-loading-burst::before {
+  content: none;
+}
+
+/* The same loader and Saqr Icons' speaker in the list of all tabs */
+.tab-throbber-tabslist[busy] {
+  list-style-image: url("chrome://browser/content/sadim/tabs/icons/loader-circle.svg");
+  opacity: 1;
+}
+
+.all-tabs-mute-button[soundplaying] {
+  list-style-image: url("chrome://browser/content/sadim/tabs/icons/volume-2.svg");
+}
+
+.all-tabs-mute-button[muted] {
+  list-style-image: url("chrome://browser/content/sadim/tabs/icons/volume-x.svg");
+}
+
+/* A tab's close button is a pill (docs/design/REDESIGN.md round 1) */
+.tab-close-button {
+  border-radius: var(--border-radius-circle, 9999px);
+}
+
+/* Where a dragged link or tab will land in the strip: a 2 px line in the focus colour, where Firefox draws its blue
+ * pin (tab-drag-indicator.svg). */
+:root:not([lwtheme]) .tab-drop-indicator {
+  background: none;
+  border-inline-start: 2px solid var(--sadim-focus);
+  inline-size: 0;
+  margin-inline-start: -1px;
+}
+
+/* Tab group colours: Firefox's blue and purple become Sadim's steel and violet, the mark's two colours. White text
+ * on #3a5a7a is 7.2:1 and on #6c4f98 6.5:1; the colour on its pale tint 6.0:1 and 5.5:1; dark text on #899caf
+ * 6.5:1 and on #a795c1 6.7:1; as a folder icon on the frame 5.6:1 and 5.1:1 (light), 6.9:1 and 7.1:1 (dark). The
+ * other colours stay Firefox's. */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) {
+    --tab-group-color-blue: #3a5a7a;
+    --tab-group-color-blue-invert: #899caf;
+    --tab-group-color-blue-pale: #e7ecf1;
+    --tab-group-color-purple: #6c4f98;
+    --tab-group-color-purple-invert: #a795c1;
+    --tab-group-color-purple-pale: #eeeaf4;
   }
 }
 
@@ -141,9 +310,11 @@
       z-index: calc(var(--browser-area-z-index-sidebar-expand-on-hover, 3) + 1);
     }
 
+    /* Over the page, the sidebar stands apart by its tone and rounds its far corners as a panel; no line. */
     #sidebar-container {
       block-size: 100%;
-      border-inline-end: 1px solid var(--chrome-content-separator-color, var(--border-color-deemphasized));
+      border-start-end-radius: var(--sadim-panel-radius, 12px);
+      border-end-end-radius: var(--sadim-panel-radius, 12px);
     }
 
     &:has(#sidebar-container[sidebar-positionend]) :is(#navigator-toolbox, #sidebar-container) {
@@ -157,8 +328,9 @@
     }
 
     &:has(#sidebar-container[sidebar-positionend]) #sidebar-container {
-      border-inline-end: none;
-      border-inline-start: 1px solid var(--chrome-content-separator-color, var(--border-color-deemphasized));
+      border-radius: 0;
+      border-start-start-radius: var(--sadim-panel-radius, 12px);
+      border-end-start-radius: var(--sadim-panel-radius, 12px);
     }
 
     &[sadim-compact-shown] :is(#navigator-toolbox, #sidebar-container) {
@@ -237,6 +409,18 @@
     background-position: right var(--space-small) center;
   }
 
+  /* A folder's tabs are set in under it, as Arc's are; the folder icon carries the group's colour, so Firefox's
+   * coloured line down the side does not show. */
+  #tabbrowser-tabs[orient="vertical"][expanded] tab-group {
+    .tab-group-line {
+      display: none;
+    }
+
+    > :is(.tab-group-label-container, .tab-group-overflow-count-container)::after {
+      content: none;
+    }
+  }
+
   /* A group whose tabs are all in other spaces is not shown in this one. */
   tab-group:not(:has(.tabbrowser-tab:not([hidden]))) {
     display: none;
@@ -244,7 +428,7 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
+ * The spaces switcher (SadimSpaces.sys.mjs): a row of round icon buttons at the bottom of the sidebar, one per space,
  * each icon in its colour, the chosen one on the selected tab's tone; a button to add a space. Shown only with
  * vertical tabs. Switching is instant.
  * ------------------------------------------------------------------------------------------------------------ */
@@ -283,7 +467,7 @@
   padding: 0;
   margin: 0;
   border: none;
-  border-radius: var(--border-radius-medium);
+  border-radius: var(--border-radius-circle, 9999px);
   background-color: transparent;
   color: var(--toolbox-text-color);
   transition: none;
@@ -312,4 +496,77 @@
 #sadim-spaces-add > .sadim-space-icon,
 .sadim-space[data-user-context-id="0"] > .sadim-space-icon {
   fill: var(--toolbox-text-color);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Tab groups and split view, both layouts (SadimTabGroups.sys.mjs; docs/research/tab-groups.md). Firefox draws the
+ * groups, the editor and the split view; these rules mark what it leaves faint.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+/* The Tab groups button (open and saved groups) takes Saqr Icons' layers. */
+:root #tab-groups-button {
+  list-style-image: url("chrome://browser/content/sadim/tabs/icons/layers.svg");
+}
+
+/* Tabs selected with Ctrl or Shift and a click: Firefox draws a 1 px line only. Each also takes a tint of the focus
+ * colour, the state "picked for the next action", so a row of picked tabs reads at a glance in both layouts. The
+ * current tab keeps the deck's tone and its line. Text stays on Firefox's tab colours: 4.5:1 or more on the tint in
+ * light and dark. High contrast keeps Firefox's look. */
+@media not (forced-colors) {
+  :root:not([lwtheme]) .tabbrowser-tab[multiselected]:not([selected]) > .tab-stack > .tab-background {
+    background-color: color-mix(in srgb, var(--sadim-focus) 18%, transparent);
+    outline: 1px solid var(--sadim-focus);
+    outline-offset: -1px;
+  }
+}
+
+/* A split view in the tab strip is one capsule holding both tabs. Firefox lets it grow only to one tab's width, so
+ * each title shows a few letters; it may grow to two tabs' width, as two tabs side by side would. */
+#tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper {
+  flex-grow: 200;
+  max-width: calc(var(--tab-max-width) * 2);
+}
+
+/* The close button on the chosen side of a split view, where Firefox shows the other side's address: the same
+ * corner, surface, line and size as Firefox's address strip (split-view-footer), so the two read as a pair. */
+.sadim-split-close {
+  display: none;
+}
+
+#tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected > .browserContainer > .browserStack > .sadim-split-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  margin: 0;
+  padding: var(--space-xxsmall) var(--space-xsmall);
+  appearance: none;
+  border: 0 solid var(--sadim-line, var(--border-color));
+  border-block-start-width: 1px;
+  border-inline-start-width: 1px;
+  border-start-start-radius: var(--border-radius-medium);
+  border-end-end-radius: var(--border-radius-medium);
+  background-color: var(--sadim-raised, var(--background-color-box));
+  color: var(--sadim-text-muted, var(--text-color-deemphasized));
+
+  &:hover {
+    background-color: var(--button-background-color-ghost-hover);
+    color: var(--sadim-text, var(--text-color));
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: -2px;
+  }
+
+  > img {
+    inline-size: 16px;
+    block-size: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
 }

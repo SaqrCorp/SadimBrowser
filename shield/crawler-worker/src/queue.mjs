@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The queue of hosts waiting for a visit (docs/SHIELD-DETECTION.md section
+// The queue of hosts waiting for a visit (docs/DETECTION.md section
 // 10.4). One row per host; the most urgent goes first. Every function takes
 // the database (D1) and the time as arguments, and keeps to few queries: the
 // free plan allows 50 per invocation, and a batch counts as one.

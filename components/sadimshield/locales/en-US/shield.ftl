@@ -156,7 +156,9 @@ sadim-shield-lookalike =
 # Variables:
 #   $brand (string) - The brand the address imitates, for example PayPal
 #   $domain (string) - The page's own host, for example paypa1.com
-sadim-shield-lookalike-bar = { $domain } is not a { $brand } address, but it looks like one, and this page asks for a password or a card number. Check the address before you type anything.
+# No article before the brand: "a Absher address" read wrong for every brand
+# that starts with a vowel.
+sadim-shield-lookalike-bar = { $domain } does not belong to { $brand }, but it looks like it does, and this page asks for a password or a card number. Check the address before you type anything.
 sadim-shield-lookalike-back =
     .label = Go back
     .accesskey = B

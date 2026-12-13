@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The SShield crawler Worker "sadim-shield-crawler" (docs/SHIELD-DETECTION.md
+// The SShield crawler Worker "sadim-shield-crawler" (docs/DETECTION.md
 // section 10.4): one Cron Trigger that visits a small batch of queued hosts
 // in Cloudflare's own browser, and a few endpoints.
 //

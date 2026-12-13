@@ -236,7 +236,19 @@ export function parseBootstrap(line) {
     tag: kv.TAG ?? "",
     summary: kv.SUMMARY ?? "",
     warning: /^WARN\b|\bWARN BOOTSTRAP\b/.test(s) ? (kv.WARNING ?? kv.REASON ?? "") : null,
+    reason: /^WARN\b|\bWARN BOOTSTRAP\b/.test(s) ? (kv.REASON ?? null) : null,
   };
+}
+
+/**
+ * True for tor's STATUS_GENERAL CLOCK_SKEW event, sent when a relay or the
+ * consensus says this device's clock is far off: "WARN CLOCK_SKEW SKEW=-7200
+ * SOURCE=OR:...".
+ *
+ * @param {string} line
+ */
+export function isClockSkew(line) {
+  return /\bCLOCK_SKEW\b/.test(String(line ?? ""));
 }
 
 /** Keyword arguments of a control-port line, unquoting "..." values. */
@@ -259,37 +271,261 @@ export function quote(value) {
 
 /**
  * The control commands that switch a running tor to these bridges, or back
- * to a direct connection when there are none.
+ * to a direct connection when there are none. The network is off while the
+ * route changes: turning it back on starts tor's directory downloads afresh.
+ * Without that, a tor that failed to reach the network directly waits out
+ * its download backoff before it asks the new bridge for the consensus:
+ * connecting over a working obfs4 bridge took 105 seconds here, against 11
+ * with the network turned off and on (docs/research/tor-window.md section 7).
  *
  * @param {string[]} bridges
  * @param {string[]} plugins
  * @returns {string[]}
  */
 export function bridgeCommands(bridges, plugins) {
+  let change;
   if (!bridges.length) {
-    return ["SETCONF UseBridges=0", "RESETCONF Bridge ClientTransportPlugin"];
+    change = ["SETCONF UseBridges=0", "RESETCONF Bridge ClientTransportPlugin"];
+  } else {
+    let conf = [
+      ...plugins.map(p => `ClientTransportPlugin=${quote(p)}`),
+      ...bridges.map(b => `Bridge=${quote(b)}`),
+      "UseBridges=1",
+    ];
+    change = [`SETCONF ${conf.join(" ")}`];
   }
-  let conf = [
-    ...plugins.map(p => `ClientTransportPlugin=${quote(p)}`),
-    ...bridges.map(b => `Bridge=${quote(b)}`),
-    "UseBridges=1",
-  ];
-  return [`SETCONF ${conf.join(" ")}`];
+  return ["SETCONF DisableNetwork=1", ...change, "SETCONF DisableNetwork=0"];
 }
 
 /**
  * The circuits in a GETINFO circuit-status value, one per line:
- * "<id> <status> [<path>] <key=value>...".
+ * "<id> <status> [<path>] <key=value>...". The path is a list of relays,
+ * "$FINGERPRINT~nickname"; SOCKS_USERNAME and SOCKS_PASSWORD name the
+ * isolation the circuit was built for (the site and its nonce, see
+ * TorProcess.sys.mjs).
  *
  * @param {string} text
- * @returns {{id: string, status: string}[]}
+ * @returns {{id: string, status: string, path: {fingerprint: string, nickname: string}[], purpose: string, username: string|null, password: string|null}[]}
  */
 export function parseCircuits(text) {
-  return String(text ?? "")
-    .split(/\r?\n/)
-    .map(line => line.trim().split(" "))
-    .filter(([id, status]) => /^\d+$/.test(id) && /^[A-Z]+$/.test(status ?? ""))
-    .map(([id, status]) => ({ id, status }));
+  let out = [];
+  for (let line of String(text ?? "").split(/\r?\n/)) {
+    let words = line.trim().split(" ");
+    let [id, status, third] = words;
+    if (!/^\d+$/.test(id) || !/^[A-Z]+$/.test(status ?? "")) {
+      continue;
+    }
+    let path = [];
+    if (third && third.startsWith("$")) {
+      for (let hop of third.split(",")) {
+        let m = /^\$([0-9A-Fa-f]{40})(?:[~=](\w{1,19}))?$/.exec(hop);
+        if (m) {
+          path.push({ fingerprint: m[1].toUpperCase(), nickname: m[2] ?? "" });
+        }
+      }
+    }
+    let kv = parseKeywords(line);
+    out.push({
+      id,
+      status,
+      path,
+      purpose: kv.PURPOSE ?? "",
+      username: kv.SOCKS_USERNAME ?? null,
+      password: kv.SOCKS_PASSWORD ?? null,
+    });
+  }
+  return out;
+}
+
+/**
+ * The newest built circuit tor uses for one isolation (a site and its nonce),
+ * or null. Circuit ids grow, so the highest id is the newest.
+ *
+ * @param {ReturnType<typeof parseCircuits>} circuits
+ * @param {string} username
+ * @param {string} password
+ */
+export function circuitFor(circuits, username, password) {
+  let found = null;
+  for (let c of circuits) {
+    if (
+      c.status == "BUILT" &&
+      c.username == username &&
+      c.password == password &&
+      c.path.length &&
+      (!found || Number(c.id) > Number(found.id))
+    ) {
+      found = c;
+    }
+  }
+  return found;
+}
+
+/**
+ * A relay's nickname and address from a GETINFO ns/id/<fingerprint> value,
+ * whose first line is "r <nickname> <identity> <digest> <date> <time> <IP>
+ * <ORPort> <DirPort>".
+ *
+ * @param {string} text
+ * @returns {{nickname: string, address: string}|null}
+ */
+export function parseRelay(text) {
+  let m = /^r (\S+) \S+ \S+ \S+ \S+ ([0-9.]+) (\d+)/m.exec(String(text ?? ""));
+  return m ? { nickname: m[1], address: m[2] } : null;
+}
+
+// What the Tor window does when the direct connection does not get through:
+// the bridges built into tor's pt_config.json, in this order. obfs4 is the
+// bundle's recommended default; Snowflake and meek reach the network through
+// other people's browsers and a content delivery network, which are harder to
+// block but slower (docs/research/tor-window.md section 7).
+export const AUTO_BRIDGES = ["obfs4", "snowflake", "meek"];
+
+/**
+ * The next built-in bridge to try after `tried`, or null when every one was
+ * tried.
+ *
+ * @param {string[]} tried
+ */
+export function nextAutoBridge(tried) {
+  return AUTO_BRIDGES.find(type => !tried.includes(type)) ?? null;
+}
+
+// How long a connection may make no progress before the Tor window says it
+// is blocked. tor gives up on one relay after about 10 seconds and tries
+// another, so 30 seconds is three tries with nothing to show (measured on a
+// network that drops every packet: tor stays at 5% for minutes).
+export const STALL_MS = 30000;
+
+// The bootstrap REASON values (control-spec.txt, "Status events") that mean
+// tor's packets did not get through.
+const NETWORK_REASONS = new Set([
+  "CONNECTREFUSED",
+  "CONNECTRESET",
+  "TIMEOUT",
+  "NOROUTE",
+  "IOERROR",
+]);
+
+/**
+ * Why a connection is stuck, in words the page can show: "clock" when tor
+ * said the clock is wrong, "transport" when a bridge's program is missing or
+ * failed, "blocked" when tor could not reach a relay or a bridge, and "other"
+ * for the rest.
+ *
+ * @param {{progress: number, tag?: string, warning?: string|null, reason?: string|null, clockSkew?: boolean}} s
+ * @returns {"clock"|"transport"|"blocked"|"other"}
+ */
+export function problemKind(s) {
+  if (s.clockSkew) {
+    return "clock";
+  }
+  if (s.reason == "PT_MISSING" || /\bpluggable transport\b|\bPT\b/i.test(s.warning ?? "")) {
+    return "transport";
+  }
+  if (NETWORK_REASONS.has(s.reason ?? "") || (s.progress ?? 0) < 25) {
+    return "blocked";
+  }
+  return "other";
+}
+
+// The security level: what the Tor window turns off to leave pages less to
+// attack. Tor Browser's three levels (docs/research/tor-window.md section 7),
+// as far as Firefox's own preferences reach: Tor Browser also uses NoScript to
+// turn scripts off on http sites, which Sadim does not bundle. null keeps
+// Firefox's default.
+export const SECURITY_LEVELS = ["standard", "safer", "safest"];
+
+export const SECURITY_LEVEL_PREFS = {
+  // Just-in-time compilers, the part of a JavaScript engine most security
+  // bugs are found in, and WebAssembly and asm.js, which need them.
+  "javascript.options.ion": [null, false, false],
+  "javascript.options.baselinejit": [null, false, false],
+  "javascript.options.native_regexp": [null, false, false],
+  "javascript.options.asmjs": [null, false, false],
+  "javascript.options.wasm": [null, false, false],
+  // Font features that parse complex data: Graphite and SVG glyphs.
+  "gfx.font_rendering.graphite.enabled": [null, false, false],
+  "gfx.font_rendering.opentype_svg.enabled": [null, false, false],
+  // Maths markup.
+  "mathml.disabled": [null, true, true],
+  // Audio and video start only when the user presses play.
+  "media.autoplay.default": [null, 5, 5],
+  "media.autoplay.blocking_policy": [null, 2, 2],
+  // Safest: no scripts, no SVG images, no fonts downloaded from sites.
+  "javascript.enabled": [null, null, false],
+  "svg.disabled": [null, null, true],
+  "gfx.downloadable_fonts.enabled": [null, null, false],
+};
+
+/**
+ * The preferences of one level: [name, value] where value is null for
+ * Firefox's default.
+ *
+ * @param {string} level
+ * @returns {[string, boolean|number|null][]}
+ */
+export function securityLevelPrefs(level) {
+  let i = SECURITY_LEVELS.indexOf(level);
+  if (i == -1) {
+    i = 0;
+  }
+  return Object.entries(SECURITY_LEVEL_PREFS).map(([name, values]) => [name, values[i]]);
+}
+
+// The Tor window's own choices, kept beside bridges.json so the Tor window
+// and Settings share them: the security level, whether to try the built-in
+// bridges without asking, and the answer to "request English pages?" (""
+// until the user answers). There is deliberately no "open onion addresses by
+// themselves": Tor Browser removed that option in 13.0.12 over a
+// fingerprinting risk in automatic Onion-Location redirects
+// (docs/research/tor-window.md section 7), so the ".onion available" button
+// waits for the user.
+export const DEFAULT_SETTINGS = {
+  securityLevel: "standard",
+  autoBridges: false,
+  englishPages: "",
+};
+
+/**
+ * A saved settings object with every field checked; anything unknown or of
+ * the wrong type falls back to the default.
+ *
+ * @param {object} saved
+ */
+export function normalizeSettings(saved) {
+  let s = { ...DEFAULT_SETTINGS };
+  if (SECURITY_LEVELS.includes(saved?.securityLevel)) {
+    s.securityLevel = saved.securityLevel;
+  }
+  if (typeof saved?.autoBridges == "boolean") {
+    s.autoBridges = saved.autoBridges;
+  }
+  if (["yes", "no"].includes(saved?.englishPages)) {
+    s.englishPages = saved.englishPages;
+  }
+  return s;
+}
+
+/**
+ * The user.js lines for these settings, written after tor-window-prefs.js
+ * at every launch. privacy.spoof_english is always 1 or 2, so Firefox never
+ * shows its own language dialog: until the user answers on about:sadim-tor,
+ * the window asks for English pages, the choice that tells sites less.
+ *
+ * @param {object} settings normalized
+ * @returns {string}
+ */
+export function settingsUserJS(settings) {
+  let lines = [];
+  for (let [name, value] of securityLevelPrefs(settings.securityLevel)) {
+    if (value !== null) {
+      lines.push(`user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});`);
+    }
+  }
+  lines.push(`user_pref("privacy.spoof_english", ${settings.englishPages == "no" ? 1 : 2});`);
+  lines.push(`user_pref("sadim.tor.securityLevel", ${JSON.stringify(settings.securityLevel)});`);
+  return lines.join("\n") + "\n";
 }
 
 /**

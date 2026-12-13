@@ -1,0 +1,158 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Sadim's DevTools theme (docs/design/REDESIGN.md, round 3; research in docs/research/devtools.md). patches/0192
+ * imports it at the top of DevTools' variables.css, which every DevTools document loads (the toolbox, each panel,
+ * the tooltips). Firefox's light and dark DevTools themes stay the two choices; this file gives both Sadim's
+ * surfaces, violet for what is chosen, steel for focus, and a type size one step larger. DevTools' own forced
+ * colours block (:root[forced-colors-active]) and the OS's high contrast keep Firefox's values: every rule here sits
+ * under :root:not([forced-colors-active]) and outside forced-colors and prefers-contrast, where tokens.css defines
+ * no palette.
+ *
+ * Firefox's rules are on :root; these are on :root:not(...), one step more specific, so they win though this file
+ * loads first. Colours and the type size change, and the notification bar's buttons become Sadim's pill buttons;
+ * no panel's layout, feature or shortcut changes.
+ */
+@import url("chrome://global/skin/sadim/tokens.css");
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([forced-colors-active]) {
+    /* Type: 12 px for the interface and for code (Firefox: 11 px); Chrome's DevTools uses 12 px for its interface text.
+       Lines grow with it. */
+    --theme-body-font-size: 12px;
+    --theme-code-font-size: 12px;
+    --theme-code-line-height: calc(16 / 12);
+
+    /* Focus: Sadim's steel line, 2 px */
+    --theme-focus-outline-color: var(--sadim-focus);
+
+    /* Firefox's Photon blues, used directly by some panels (selected rows, toggles, badges, the network timeline),
+       become Sadim's violet; the lighter ones serve the dark theme as Firefox's do. */
+    --blue-30: #c4b9d6;
+    --blue-40: #b6a7cc;
+    --blue-50: #7d61a8;
+    --blue-50-a30: rgb(108 79 152 / 0.3);
+    --blue-55: #6c4f98;
+    --blue-60: #6c4f98;
+    --blue-70: #5b4183;
+    --blue-80: #4b356d;
+
+    /* Surfaces: the page tone for content, the deck for toolbars, the frame for the tab strip */
+    --theme-body-background: var(--sadim-page);
+    --theme-body-emphasized-background: var(--sadim-deck);
+    --theme-body-alternate-emphasized-background: var(--sadim-selected);
+    --theme-sidebar-background: var(--sadim-page);
+    --theme-tab-toolbar-background: var(--sadim-frame);
+    --theme-toolbar-background: var(--sadim-deck);
+    --theme-toolbar-alternate-background: var(--sadim-deck);
+    --theme-toolbar-background-alt: var(--sadim-deck);
+    --theme-toolbar-background-hover: var(--sadim-hover);
+    --theme-toolbar-hover: var(--sadim-hover);
+    --theme-toolbar-alternate-hover: var(--sadim-active);
+    --theme-toolbar-hover-active: var(--sadim-active);
+    --theme-toolbar-background-highlighted: var(--sadim-selected);
+    --theme-toolbar-color: var(--sadim-text-muted);
+    --theme-toolbar-selected-color: var(--sadim-text);
+    --theme-toolbar-separator: var(--sadim-line);
+    --toolbarbutton-background: var(--sadim-muted);
+    --toolbarbutton-hover-background: var(--sadim-active);
+    --toolbarbutton-hover-color: var(--sadim-text);
+
+    /* Selection: the accent, as a chosen row anywhere in Sadim */
+    --theme-selection-background: var(--sadim-accent);
+    --theme-selection-color: var(--sadim-on-accent);
+    --theme-selection-background-hover: var(--sadim-hover);
+    --theme-selection-focus-background: var(--sadim-active);
+    --theme-text-selection-background: light-dark(#ddd5ea, #463a5c);
+    --theme-text-selection-unfocused-background: light-dark(#e3e2ec, #34343c);
+
+    --theme-splitter-color: var(--sadim-line);
+    --theme-emphasized-splitter-color: var(--sadim-line);
+    --theme-emphasized-splitter-color-hover: var(--sadim-line-strong);
+
+    /* Icons in the text colour, the chosen one in the accent */
+    --theme-icon-color: var(--sadim-text-muted);
+    --theme-icon-hover-color: var(--sadim-text);
+    --theme-icon-checked-color: var(--sadim-accent);
+
+    /* Text: Sadim's two tones, links in the accent */
+    --theme-body-color: var(--sadim-text);
+    --theme-text-color-strong: var(--sadim-text);
+    --theme-text-color-alt: var(--sadim-text-muted);
+    --theme-text-color-inactive: var(--sadim-text-muted);
+    --theme-comment: var(--sadim-text-muted);
+    --theme-link-color: var(--sadim-accent);
+    --theme-internal-link-color: var(--sadim-accent);
+
+    /* Code colours: Firefox's blue and dark-blue tokens become steel and violet; green, red and orange keep their
+       meaning. Each is 4.5:1 or more on the page tone (tests/identity). */
+    --theme-highlight-blue: light-dark(#3a5a7a, #a9bdd0);
+    --theme-highlight-purple: light-dark(#6c4f98, #c4b9d6);
+    --theme-highlight-bluegrey: light-dark(#3a5a7a, #8ea3b8);
+
+    /* Popups, menus of autocomplete, and tooltips: the raised surface with Sadim's line */
+    --theme-popup-background: var(--sadim-raised);
+    --theme-popup-color: var(--sadim-text);
+    --theme-popup-border-color: var(--sadim-line);
+    --theme-popup-hover-background: var(--sadim-hover);
+
+    /* Toolbar buttons: a neutral tint under the pointer, the accent when on */
+    --theme-toolbarbutton-color: var(--sadim-text-muted);
+    --theme-toolbarbutton-hover-background: var(--sadim-hover);
+    --theme-toolbarbutton-hover-color: var(--sadim-text);
+    --theme-toolbarbutton-checked-color: var(--sadim-accent);
+    --theme-toolbarbutton-checked-background: var(--sadim-selected);
+    --theme-toolbarbutton-checked-hover-color: var(--sadim-accent);
+    --theme-toolbarbutton-active-background: var(--sadim-active);
+
+    /* Selects: the muted tone */
+    --theme-select-background: var(--sadim-muted);
+    --theme-select-color: var(--sadim-text);
+    --theme-select-hover-border-color: var(--sadim-line-strong);
+
+    --table-zebra-background: light-dark(rgb(20 21 27 / 0.025), rgb(255 255 255 / 0.03));
+  }
+
+  /* DevTools' notification bar (the Local Mode notice and others) and its buttons: Sadim's deck and pill buttons,
+     where Firefox draws the system's dialog colours and native grey buttons */
+  :root:not([forced-colors-active]) .notificationbox .notification[data-type="info"] {
+    color: var(--sadim-text);
+    background-color: var(--sadim-deck);
+  }
+
+  :root:not([forced-colors-active]) .notificationbox .notification .notificationButton {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 4px 12px;
+    color: var(--sadim-text);
+    background-color: var(--sadim-muted);
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
+    }
+
+    &:hover:active {
+      background-color: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sadim-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  /* A sidebar's tab strip (the Inspector's Layout, Computed, Changes...) scrolls when its tabs do not fit, and
+     Firefox cuts the last one mid-word under the menu of the rest: a cut Arabic word reads as a different word. The
+     strip's last 32 px fade instead, so a partly shown tab reads as "more". Tabs that fit with that much room left
+     do not fade; only the paint changes. */
+  :root:not([forced-colors-active]) .tabs .tabs-navigation .tabs-menu {
+    mask-image: linear-gradient(to left, transparent, black 32px);
+
+    &:dir(rtl) {
+      mask-image: linear-gradient(to right, transparent, black 32px);
+    }
+  }
+}

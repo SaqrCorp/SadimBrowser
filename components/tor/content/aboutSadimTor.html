@@ -19,43 +19,92 @@
     <script type="module" src="chrome://global/content/elements/moz-card.mjs"></script>
     <script type="module" src="chrome://global/content/elements/moz-fieldset.mjs"></script>
     <script type="module" src="chrome://global/content/elements/moz-radio-group.mjs"></script>
+    <script type="module" src="chrome://global/content/elements/moz-checkbox.mjs"></script>
     <script type="module" src="chrome://global/content/elements/moz-textarea.mjs"></script>
     <script type="module" src="chrome://global/content/elements/moz-button.mjs"></script>
     <script type="module" src="chrome://browser/content/sadimtor/aboutSadimTor.mjs"></script>
   </head>
   <body>
     <main>
-      <header>
-        <img class="mark" src="chrome://browser/content/sadimtor/icons/tor-window.svg" alt="" />
+      <header class="page-head">
         <h1 data-l10n-id="sadim-tor-heading"></h1>
+        <p id="intro" class="lede" data-l10n-id="sadim-tor-intro"></p>
       </header>
 
-      <p id="intro" data-l10n-id="sadim-tor-intro"></p>
-
-      <moz-card id="status" aria-live="polite" hidden>
-        <div class="status-row">
-          <img id="status-icon" class="status-icon" alt="" />
-          <div class="status-body">
-            <p id="status-text" class="status-text"></p>
-            <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-              <div id="progress-fill"></div>
-            </div>
-            <p id="status-detail" class="text-deemphasized"></p>
+      <!-- In a normal window, an onion address the user opened: the one
+           thing on the page, with the one way to open it. -->
+      <section id="onion" class="panel" hidden aria-labelledby="onion-title">
+        <div class="panel-head">
+          <span class="state-mark"><img src="chrome://browser/content/sadimtor/icons/onion.svg" alt="" /></span>
+          <div class="panel-text">
+            <h2 id="onion-title" data-l10n-id="sadim-tor-onion-page-heading"></h2>
+            <p data-l10n-id="sadim-tor-onion-page-text"></p>
+            <p id="onion-host" class="address" dir="ltr"></p>
           </div>
-          <moz-button id="retry" hidden data-l10n-id="sadim-tor-retry"></moz-button>
         </div>
+        <div class="actions">
+          <moz-button id="onion-open" type="primary" data-l10n-id="sadim-tor-onion-page-open"></moz-button>
+        </div>
+      </section>
+
+      <!-- The connection: one card whose title, words and buttons follow the
+           state. -->
+      <section id="connection" class="panel" data-state="stopped" aria-labelledby="state-title">
+        <div class="panel-head">
+          <span class="state-mark"><img id="state-icon" src="chrome://browser/content/sadimtor/icons/tor-window.svg" alt="" /></span>
+          <div class="panel-text" aria-live="polite">
+            <h2 id="state-title"></h2>
+            <p id="state-detail"></p>
+          </div>
+        </div>
+        <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="state-title" hidden>
+          <div id="progress-fill"></div>
+        </div>
+        <div class="actions">
+          <moz-button id="connect" type="primary" data-l10n-id="sadim-tor-connect-button" hidden></moz-button>
+          <moz-button id="try-bridges" type="primary" data-l10n-id="sadim-tor-try-bridges" hidden></moz-button>
+          <moz-button id="retry" data-l10n-id="sadim-tor-retry" hidden></moz-button>
+          <moz-button id="new-identity" data-l10n-id="sadim-tor-new-identity-button" hidden></moz-button>
+          <moz-button id="open-advanced" type="ghost" data-l10n-id="sadim-tor-open-advanced" hidden></moz-button>
+        </div>
+        <div id="identity-confirm" class="confirm" role="group" aria-labelledby="identity-confirm-text" hidden>
+          <p id="identity-confirm-text" data-l10n-id="sadim-tor-new-identity-confirm"></p>
+          <div class="actions">
+            <moz-button id="identity-go" type="primary" data-l10n-id="sadim-tor-new-identity-go"></moz-button>
+            <moz-button id="identity-cancel" data-l10n-id="sadim-tor-cancel"></moz-button>
+          </div>
+        </div>
+        <moz-checkbox id="auto-bridges" data-l10n-id="sadim-tor-auto-bridges" hidden></moz-checkbox>
+      </section>
+
+      <!-- Asked once, in an interface language other than English. Until it
+           is answered the window asks sites for English pages. -->
+      <section id="language" class="panel" hidden aria-labelledby="language-title">
+        <h2 id="language-title" data-l10n-id="sadim-tor-language-heading"></h2>
+        <p data-l10n-id="sadim-tor-language-text"></p>
+        <div class="actions">
+          <moz-button id="language-english" type="primary" data-l10n-id="sadim-tor-language-english"></moz-button>
+          <moz-button id="language-own" data-l10n-id="sadim-tor-language-own"></moz-button>
+        </div>
+      </section>
+
+      <moz-card id="security">
+        <moz-fieldset data-l10n-id="sadim-tor-security-group" headinglevel="2">
+          <moz-radio-group id="security-level" name="security-level" data-l10n-id="sadim-tor-security-choice">
+            <moz-radio value="standard" data-l10n-id="sadim-tor-security-standard"></moz-radio>
+            <moz-radio value="safer" data-l10n-id="sadim-tor-security-safer"></moz-radio>
+            <moz-radio value="safest" data-l10n-id="sadim-tor-security-safest"></moz-radio>
+          </moz-radio-group>
+          <p id="security-note" class="note"></p>
+          <moz-radio-group id="page-language" name="page-language" data-l10n-id="sadim-tor-page-language" hidden>
+            <moz-radio value="yes" data-l10n-id="sadim-tor-page-language-english"></moz-radio>
+            <moz-radio value="no" data-l10n-id="sadim-tor-page-language-own"></moz-radio>
+          </moz-radio-group>
+        </moz-fieldset>
       </moz-card>
 
-      <div id="open-section" hidden>
-        <moz-button id="open" type="primary" data-l10n-id="sadim-tor-open-button"></moz-button>
-      </div>
-
-      <moz-card id="bridges">
-        <moz-fieldset
-          data-l10n-id="sadim-tor-bridges-group"
-          headinglevel="3"
-          iconsrc="chrome://browser/content/sadimtor/icons/bridge.svg"
-        >
+      <moz-card id="advanced" type="accordion" data-l10n-id="sadim-tor-advanced">
+        <moz-fieldset data-l10n-id="sadim-tor-bridges-group" headinglevel="3">
           <moz-radio-group id="bridge-type" name="type" data-l10n-id="sadim-tor-bridges-choice">
             <moz-radio value="none" data-l10n-id="sadim-tor-settings-bridges-none"></moz-radio>
             <moz-radio value="obfs4" data-l10n-id="sadim-tor-settings-bridges-obfs4"></moz-radio>
@@ -67,26 +116,40 @@
                 id="custom"
                 rows="4"
                 spellcheck="false"
+                dir="ltr"
                 data-l10n-id="sadim-tor-settings-custom-lines"
               ></moz-textarea>
             </moz-radio>
           </moz-radio-group>
           <div class="actions">
             <moz-button id="save" type="primary" data-l10n-id="sadim-tor-bridges-save"></moz-button>
-            <p id="bridges-result" class="text-deemphasized" aria-live="polite"></p>
+            <p id="bridges-result" class="note" aria-live="polite"></p>
           </div>
         </moz-fieldset>
       </moz-card>
 
-      <moz-card id="limits">
-        <moz-fieldset data-l10n-id="sadim-tor-limits" headinglevel="3">
-          <ul>
-            <li data-l10n-id="sadim-tor-limits-network"></li>
-            <li data-l10n-id="sadim-tor-limits-signin"></li>
-            <li data-l10n-id="sadim-tor-limits-fingerprint"></li>
-            <li data-l10n-id="sadim-tor-limits-addons"></li>
-          </ul>
-        </moz-fieldset>
+      <moz-card id="promises">
+        <div class="promises">
+          <section aria-labelledby="does-title">
+            <h2 id="does-title" data-l10n-id="sadim-tor-does"></h2>
+            <ul>
+              <li data-l10n-id="sadim-tor-does-circuits"></li>
+              <li data-l10n-id="sadim-tor-does-names"></li>
+              <li data-l10n-id="sadim-tor-does-https"></li>
+              <li data-l10n-id="sadim-tor-does-size"></li>
+              <li data-l10n-id="sadim-tor-does-forget"></li>
+            </ul>
+          </section>
+          <section aria-labelledby="limits-title">
+            <h2 id="limits-title" data-l10n-id="sadim-tor-limits-heading"></h2>
+            <ul>
+              <li data-l10n-id="sadim-tor-limits-network"></li>
+              <li data-l10n-id="sadim-tor-limits-signin"></li>
+              <li data-l10n-id="sadim-tor-limits-fingerprint"></li>
+              <li data-l10n-id="sadim-tor-limits-addons"></li>
+            </ul>
+          </section>
+        </div>
       </moz-card>
     </main>
   </body>

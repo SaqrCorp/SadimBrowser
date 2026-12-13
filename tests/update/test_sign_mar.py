@@ -99,7 +99,7 @@ class SignMarTest(unittest.TestCase):
         self.assertNotEqual(self.sign("verify", str(out)).returncode, 0)
 
     def test_committed_placeholders_verify_nothing(self):
-        """The committed certificates' keys were destroyed: a test signature never verifies."""
+        """A test key's signature never verifies against the committed certificates (Sadim's own since 2026-12-12)."""
         out = self.tmp / "ph.mar"
         self.assertEqual(self.sign("sign", str(self.mar), str(out), key=self.key).returncode, 0)
         r = self.sign("verify", str(out), str(CERTS / "release_primary.der"), str(CERTS / "release_secondary.der"))

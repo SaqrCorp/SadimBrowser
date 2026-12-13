@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Sadim's installer and uninstaller window (sadim-window.nsh). Windows draws
+   - it with MSHTML in IE11's standards mode, so the script is ES5 and the
+   - styles use no custom properties. Nothing here loads from the network. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<link rel="stylesheet" href="sadim-window.css">
+<script src="sadim-icons.js"></script>
+<script src="sadim-mark.js"></script>
+<script src="sadim-window.js"></script>
+</head>
+<body>
+<header class="band">
+  <span class="mark" id="mark" aria-hidden="true"></span>
+  <span class="name" id="name"></span>
+</header>
+<main id="view" class="view" aria-live="polite"></main>
+<footer id="foot" class="foot"></footer>
+</body>
+</html>

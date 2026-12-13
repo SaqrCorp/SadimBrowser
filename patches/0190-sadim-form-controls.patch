@@ -1,0 +1,308 @@
+--- a/widget/Theme.cpp
++++ b/widget/Theme.cpp
+@@ -45,33 +45,76 @@
+ 
+ namespace {
+ 
+-static constexpr gfx::sRGBColor sColorGrey10(
+-    gfx::sRGBColor::UnusualFromARGB(0xffe9e9ed));
+-static constexpr gfx::sRGBColor sColorGrey10Alpha50(
+-    gfx::sRGBColor::UnusualFromARGB(0x7fe9e9ed));
+-static constexpr gfx::sRGBColor sColorGrey20(
+-    gfx::sRGBColor::UnusualFromARGB(0xffd0d0d7));
+-static constexpr gfx::sRGBColor sColorGrey40(
+-    gfx::sRGBColor::UnusualFromARGB(0xff8f8f9d));
+ static constexpr gfx::sRGBColor sColorGrey40Alpha50(
+     gfx::sRGBColor::UnusualFromARGB(0x7f8f8f9d));
+-static constexpr gfx::sRGBColor sColorGrey50(
+-    gfx::sRGBColor::UnusualFromARGB(0xff676774));
+-static constexpr gfx::sRGBColor sColorGrey60(
+-    gfx::sRGBColor::UnusualFromARGB(0xff484851));
+-
+-static constexpr gfx::sRGBColor sColorMeterGreen10(
+-    gfx::sRGBColor::UnusualFromARGB(0xff00ab60));
+-static constexpr gfx::sRGBColor sColorMeterGreen20(
+-    gfx::sRGBColor::UnusualFromARGB(0xff056139));
+-static constexpr gfx::sRGBColor sColorMeterYellow10(
+-    gfx::sRGBColor::UnusualFromARGB(0xffffbd4f));
+-static constexpr gfx::sRGBColor sColorMeterYellow20(
+-    gfx::sRGBColor::UnusualFromARGB(0xffd2811e));
+-static constexpr gfx::sRGBColor sColorMeterRed10(
+-    gfx::sRGBColor::UnusualFromARGB(0xffe22850));
+-static constexpr gfx::sRGBColor sColorMeterRed20(
+-    gfx::sRGBColor::UnusualFromARGB(0xff810220));
++
++// Sadim: the colours of a control the page has not styled, from Sadim's tokens
++// (theme/toolkit/themes/shared/sadim/tokens.css; docs/design/REDESIGN.md,
++// round 3). Only the paint changes: sizes, border widths and padding stay
++// Firefox's, so no page reflows, and the system colours a page can read in CSS
++// (ButtonFace, Field) keep Firefox's values. High contrast and forced colours
++// keep Firefox's system colours, and a page's accent-color still wins.
++struct SadimPalette {
++  gfx::sRGBColor mFace, mFaceHover, mFaceActive, mFaceDisabled;
++  gfx::sRGBColor mField, mFieldDisabled;
++  gfx::sRGBColor mBorder, mBorderHover, mBorderActive, mBorderDisabled;
++  gfx::sRGBColor mTrack;
++  gfx::sRGBColor mFocus, mFocusHalo;
++  gfx::sRGBColor mGood, mAverage, mBad;
++};
++
++static constexpr SadimPalette sSadimLight{
++    gfx::sRGBColor::UnusualFromARGB(0xfff1f1f5),  // --sadim-muted
++    gfx::sRGBColor::UnusualFromARGB(0xffdfdfe4),  // muted, 8% text
++    gfx::sRGBColor::UnusualFromARGB(0xffd2d2d7),  // muted, 14% text
++    gfx::sRGBColor::UnusualFromARGB(0x80f1f1f5),
++    gfx::sRGBColor::UnusualFromARGB(0xffffffff),  // --sadim-raised
++    gfx::sRGBColor::UnusualFromARGB(0x80ffffff),
++    gfx::sRGBColor::UnusualFromARGB(0xff6f7682),  // --sadim-line-strong
++    gfx::sRGBColor::UnusualFromARGB(0xff535b68),  // --sadim-text-muted
++    gfx::sRGBColor::UnusualFromARGB(0xff14151b),  // --sadim-text
++    gfx::sRGBColor::UnusualFromARGB(0x806f7682),
++    gfx::sRGBColor::UnusualFromARGB(0xffe3e2ec),  // --sadim-frame
++    gfx::sRGBColor::UnusualFromARGB(0xff3a5a7a),  // --sadim-focus
++    gfx::sRGBColor::UnusualFromARGB(0xffffffff),  // --sadim-page
++    gfx::sRGBColor::UnusualFromARGB(0xff0f7b47),  // --sadim-success
++    gfx::sRGBColor::UnusualFromARGB(0xffb54708),
++    gfx::sRGBColor::UnusualFromARGB(0xffb42318),  // --sadim-danger
++};
++
++static constexpr SadimPalette sSadimDark{
++    gfx::sRGBColor::UnusualFromARGB(0xff2a2b30),
++    gfx::sRGBColor::UnusualFromARGB(0xff3a3a3f),
++    gfx::sRGBColor::UnusualFromARGB(0xff45464b),
++    gfx::sRGBColor::UnusualFromARGB(0x802a2b30),
++    gfx::sRGBColor::UnusualFromARGB(0xff222328),
++    gfx::sRGBColor::UnusualFromARGB(0x80222328),
++    gfx::sRGBColor::UnusualFromARGB(0xff7d8390),
++    gfx::sRGBColor::UnusualFromARGB(0xffa8adb6),
++    gfx::sRGBColor::UnusualFromARGB(0xffececee),
++    gfx::sRGBColor::UnusualFromARGB(0x807d8390),
++    gfx::sRGBColor::UnusualFromARGB(0xff2a2b30),
++    gfx::sRGBColor::UnusualFromARGB(0xff899caf),
++    gfx::sRGBColor::UnusualFromARGB(0xff18191c),
++    gfx::sRGBColor::UnusualFromARGB(0xff32d583),
++    gfx::sRGBColor::UnusualFromARGB(0xfffdb022),
++    gfx::sRGBColor::UnusualFromARGB(0xfff97066),
++};
++
++static const SadimPalette& Sadim(const ThemeColors& aColors) {
++  return aColors.IsDark() ? sSadimDark : sSadimLight;
++}
++
++// Sadim's shapes: a button is a pill, a field or a select has 8 px corners,
++// and nothing is rounder than half its height.
++static CSSCoord SadimRadius(const LayoutDeviceRect& aRect,
++                            CSSToLayoutDeviceScale aDpiRatio,
++                            CSSCoord aMax) {
++  const CSSCoord half =
++      LayoutDeviceCoord(std::min(aRect.width, aRect.height) * 0.5f) /
++      aDpiRatio;
++  return std::min(half, aMax);
++}
+ 
+ static const CSSCoord kMinimumDropdownArrowButtonWidth = 18.0f;
+ static const CSSCoord kMinimumSpinnerButtonWidth = 18.0f;
+@@ -261,8 +304,10 @@
+   bool isActive =
+       aState.HasAllStates(ElementState::HOVER | ElementState::ACTIVE);
+   bool isHovered = aState.HasState(ElementState::HOVER);
++  const bool sadim = !aColors.HighContrast();
+   if (isDisabled) {
+-    return aColors.System(StyleSystemColor::MozButtondisabledborder);
++    return sadim ? Sadim(aColors).mBorderDisabled
++                 : aColors.System(StyleSystemColor::MozButtondisabledborder);
+   }
+   bool isFocused = aState.HasState(ElementState::FOCUSRING);
+   if (isFocused && aOutlineCoversBorder == OutlineCoversBorder::Yes) {
+@@ -274,6 +319,11 @@
+     // But this looks harder to mess up.
+     return sTransparent;
+   }
++  if (sadim) {
++    return isActive    ? Sadim(aColors).mBorderActive
++           : isHovered ? Sadim(aColors).mBorderHover
++                       : Sadim(aColors).mBorder;
++  }
+   if (isActive) {
+     return aColors.System(StyleSystemColor::MozButtonactiveborder);
+   }
+@@ -294,6 +344,14 @@
+     if (aState.HasState(ElementState::AUTOFILL)) {
+       return aColors.SystemNs(StyleSystemColor::MozAutofillBackground);
+     }
++    if (!aColors.HighContrast()) {
++      const SadimPalette& sadim = Sadim(aColors);
++      return (isDisabled    ? sadim.mFaceDisabled
++              : isActive    ? sadim.mFaceActive
++              : isHovered   ? sadim.mFaceHover
++                            : sadim.mFace)
++          .ToABGR();
++    }
+     if (isDisabled) {
+       return aColors.SystemNs(StyleSystemColor::MozButtondisabledface);
+     }
+@@ -317,6 +375,11 @@
+     if (aState.HasState(ElementState::AUTOFILL)) {
+       return aColors.SystemNs(StyleSystemColor::MozAutofillBackground);
+     }
++    if (!aColors.HighContrast()) {
++      return (aState.HasState(ElementState::DISABLED) ? Sadim(aColors).mFieldDisabled
++                                                      : Sadim(aColors).mField)
++          .ToABGR();
++    }
+     if (aState.HasState(ElementState::DISABLED)) {
+       return aColors.SystemNs(StyleSystemColor::MozDisabledfield);
+     }
+@@ -386,13 +449,14 @@
+                               StyleSystemColor::Buttontext);
+   }
+ 
++  const SadimPalette& sadim = Sadim(aColors);
+   if (isDisabled) {
+-    return std::make_pair(sColorGrey10Alpha50, sColorGrey40Alpha50);
++    return std::make_pair(sadim.mFaceDisabled, sadim.mBorderDisabled);
+   }
+   if (isActive || isHovered) {
+-    return std::make_pair(sColorGrey20, sColorGrey50);
++    return std::make_pair(sadim.mTrack, sadim.mBorderHover);
+   }
+-  return std::make_pair(sColorGrey10, sColorGrey40);
++  return std::make_pair(sadim.mTrack, sadim.mBorder);
+ }
+ 
+ std::pair<sRGBColor, sRGBColor> Theme::ComputeRangeThumbColors(
+@@ -415,20 +479,21 @@
+                               StyleSystemColor::Buttontext);
+   }
+ 
+-  const sRGBColor& backgroundColor = [&] {
++  // Sadim: the thumb is the accent, as the part of the track it fills.
++  const sRGBColor backgroundColor = [&] {
+     if (isDisabled) {
+-      return sColorGrey40;
++      return Sadim(aColors).mBorderDisabled;
+     }
+     if (isActive) {
+-      return aColors.Accent().Get();
++      return aColors.Accent().GetDarker();
+     }
+     if (isHovered) {
+-      return sColorGrey60;
++      return aColors.Accent().GetDark();
+     }
+-    return sColorGrey50;
++    return aColors.Accent().Get();
+   }();
+ 
+-  const sRGBColor borderColor = sRGBColor::OpaqueWhite();
++  const sRGBColor borderColor = Sadim(aColors).mField;
+   return std::make_pair(backgroundColor, borderColor);
+ }
+ 
+@@ -447,7 +512,7 @@
+     return aColors.SystemPair(StyleSystemColor::Selecteditemtext,
+                               StyleSystemColor::Windowtext);
+   }
+-  return std::make_pair(sColorGrey10, sColorGrey40);
++  return std::make_pair(Sadim(aColors).mTrack, Sadim(aColors).mBorder);
+ }
+ 
+ std::pair<sRGBColor, sRGBColor> Theme::ComputeMeterchunkColors(
+@@ -455,18 +520,16 @@
+   if (aColors.HighContrast()) {
+     return ComputeProgressColors(aColors);
+   }
+-  sRGBColor borderColor = sColorMeterGreen20;
+-  sRGBColor chunkColor = sColorMeterGreen10;
+-
++  // Sadim: one flat colour per state, Sadim's success, amber and danger.
++  const SadimPalette& sadim = Sadim(aColors);
++  sRGBColor chunkColor = sadim.mGood;
+   if (aMeterState.HasState(ElementState::SUB_OPTIMUM)) {
+-    borderColor = sColorMeterYellow20;
+-    chunkColor = sColorMeterYellow10;
++    chunkColor = sadim.mAverage;
+   } else if (aMeterState.HasState(ElementState::SUB_SUB_OPTIMUM)) {
+-    borderColor = sColorMeterRed20;
+-    chunkColor = sColorMeterRed10;
++    chunkColor = sadim.mBad;
+   }
+ 
+-  return std::make_pair(chunkColor, borderColor);
++  return std::make_pair(chunkColor, chunkColor);
+ }
+ 
+ void Theme::PaintCheckboxControl(DrawTarget& aDrawTarget,
+@@ -475,7 +538,7 @@
+                                  const Colors& aColors, DPIRatio aDpiRatio) {
+   auto [backgroundColor, borderColor, checkColor] =
+       ComputeCheckboxColors(aState, StyleAppearance::Checkbox, aColors);
+-  const CSSCoord radius = 2.0f;
++  const CSSCoord radius = 4.0f;  // Sadim: Firefox's is 2
+   {
+     CSSCoord borderWidth = kCheckboxRadioBorderWidth;
+     if (backgroundColor == borderColor) {
+@@ -674,7 +737,7 @@
+   auto [backgroundColor, borderColor] =
+       ComputeTextfieldColors(aState, aColors, OutlineCoversBorder::Yes);
+ 
+-  const CSSCoord radius = 2.0f;
++  const CSSCoord radius = SadimRadius(aRect, aDpiRatio, 8.0f);
+ 
+   ThemeDrawing::PaintRoundedRectWithRadius(aPaintData, aRect, backgroundColor,
+                                            borderColor, kTextFieldBorderWidth,
+@@ -772,8 +835,11 @@
+                                const Colors& aColors, DPIRatio aDpiRatio) {
+   auto [backgroundColor, borderColor] = ComputeButtonColors(aState, aColors);
+ 
+-  aDrawTarget.FillRect(aRect.ToUnknownRect(),
+-                       ColorPattern(ToDeviceColor(backgroundColor)));
++  // Sadim: the arrows alone at rest, the button's tone under the pointer.
++  if (aColors.HighContrast() || aState.HasState(ElementState::HOVER)) {
++    aDrawTarget.FillRect(aRect.ToUnknownRect(),
++                         ColorPattern(ToDeviceColor(backgroundColor)));
++  }
+ 
+   const float kPolygonX[] = {-3.5f, -0.5f, 0.5f, 3.5f,  3.5f,
+                              2.5f,  0.0f,  0.0f, -2.5f, -3.5f};
+@@ -880,15 +946,7 @@
+                                            trackColor, trackBorderColor,
+                                            borderWidth, radius, aDpiRatio);
+ 
+-  if (!aState.HasState(ElementState::DISABLED)) {
+-    // Ensure the shadow doesn't expand outside of our overflow rect declared in
+-    // GetWidgetOverflow().
+-    auto overflowRect = aRect;
+-    overflowRect.Inflate(CSSCoord(6.0f) * aDpiRatio);
+-    // Thumb shadow
+-    PaintCircleShadow(aPaintData, thumbRect, overflowRect, 0.3f,
+-                      CSSPoint(0.0f, 2.0f), 2.0f, aDpiRatio);
+-  }
++  // Sadim: no shadow under the thumb.
+ 
+   tickMarkDirection.x *= aRect.width - thumbRect.width;
+   tickMarkDirection.y *= aRect.height - thumbRect.height;
+@@ -1019,7 +1077,9 @@
+                         const LayoutDeviceRect& aRect,
+                         StyleAppearance aAppearance, const ElementState& aState,
+                         const Colors& aColors, DPIRatio aDpiRatio) {
+-  const CSSCoord radius = 4.0f;
++  const CSSCoord radius = SadimRadius(
++      aRect, aDpiRatio,
++      aAppearance == StyleAppearance::Button ? 20.0f : 8.0f);
+   auto [backgroundColor, borderColor] = ComputeButtonColors(aState, aColors);
+ 
+   if (aAppearance == StyleAppearance::Toolbarbutton &&
+@@ -1330,6 +1390,12 @@
+   auto secondaryColor = aColors.HighContrast()
+                             ? aColors.System(StyleSystemColor::Canvastext)
+                             : accentColor.GetForeground();
++  // Sadim: focus is steel, Sadim's focus line, unless the page set its own
++  // accent-color.
++  if (!aColors.HighContrast() && !accentColor.IsCustom()) {
++    primaryColor = Sadim(aColors).mFocus;
++    secondaryColor = Sadim(aColors).mFocusHalo;
++  }
+   if (aInvertColors == InvertColors::Yes) {
+     std::swap(primaryColor, secondaryColor);
+     std::swap(primaryStrokeWidth, secondaryStrokeWidth);

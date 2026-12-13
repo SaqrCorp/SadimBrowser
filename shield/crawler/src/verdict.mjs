@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// From signals to a verdict (docs/SHIELD-DETECTION.md section 7).
+// From signals to a verdict (docs/DETECTION.md section 7).
 //
 //   malicious   score 80 or more, and either one decisive signal or two
 //               signals of which one is strong. Still needs a second,

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// One scheduled run (docs/SHIELD-DETECTION.md section 10.4), in this order:
+// One scheduled run (docs/DETECTION.md section 10.4), in this order:
 //
 //   1. take the lease (two runs never overlap) and honour a back-off;
 //   2. reserve this run's share of today's browser minutes (budget.mjs);

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The shape of a capture and how one is put together (docs/SHIELD-DETECTION.md
+// The shape of a capture and how one is put together (docs/DETECTION.md
 // section 4). Pure functions with no Node-only import: browser.mjs (the
 // command line) and runner.mjs (the Cloudflare Worker's browser) both build
 // their captures here, so the signals read one shape whichever visited.

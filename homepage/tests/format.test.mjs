@@ -25,7 +25,7 @@ const CAIRO = city(360630);
 const RIYADH = city(108410);
 const DUBAI = city(292223);
 
-// Official timetables read on 2026-12-11 (docs/research/home-page.md, section 5): the Egyptian General Authority
+// Official timetables read on 2026-12-11 (SadimBrowser-internal/docs/research/home-page.md, section 5): the Egyptian General Authority
 // for Survey (esa.gov.eg), KACST's Umm al-Qura calendar (ummulqura.org.sa) and the UAE's Awqaf (awqaf.gov.ae).
 // 2027-03-01 is 22 Ramadan 1448, when Umm al-Qura puts Isha 30 minutes later. Cairo's 2027 timetable is not out
 // yet, so its Ramadan row is the official 2026-03-01.

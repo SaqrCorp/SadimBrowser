@@ -1,8 +1,8 @@
 # Sadim: performance measurements
 
 What Sadim costs on a machine, measured with `tests/bench/bench.py` against Brave on the same machine. The sources
-and the reasoning behind each candidate change are in `docs/research/performance-sources.md`; Sadim's memory and
-energy savers are in `docs/research/performance.md`. Nothing here is a claim about a machine it was not run on.
+and the reasoning behind each candidate change are in `SadimBrowser-internal/docs/research/performance-sources.md`; Sadim's memory and
+energy savers are in `SadimBrowser-internal/docs/research/performance.md`. Nothing here is a claim about a machine it was not run on.
 
 ## 1. Method
 

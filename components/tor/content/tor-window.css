@@ -3,40 +3,189 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Loaded only into the Tor window's process (TorStartup.sys.mjs), where the
- * root carries [sadimtor]. A violet line across the top of the frame and the
- * Tor badge before the address bar tell this window apart from a normal or
- * private one at a glance. */
+ * root carries [sadimtor]. A violet line across the top of the frame tells
+ * this window apart from a normal or private one at a glance. The indicator
+ * before the address bar (TorIndicator.sys.mjs) is an ordinary toolbar
+ * button in the toolbar's own colours: one icon and one word. */
 
 :root[sadimtor] #navigator-toolbox {
   border-block-start: 2px solid var(--sadim-accent, #6c4f98);
 }
 
-#sadim-tor-badge {
+#sadim-tor-indicator {
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
-  color: var(--sadim-accent, #6c4f98);
   margin-inline-end: 4px;
 }
 
-#sadim-tor-badge > .toolbarbutton-text {
+#sadim-tor-indicator > .toolbarbutton-text {
   display: flex !important;
   padding-inline: 4px 2px !important;
-  font-weight: 600;
 }
 
 /* One hover area for icon and label, with the toolbar's own colour and radius,
  * instead of a separate one behind each. */
-#sadim-tor-badge > .toolbarbutton-icon,
-#sadim-tor-badge > .toolbarbutton-text {
+#sadim-tor-indicator > .toolbarbutton-icon,
+#sadim-tor-indicator > .toolbarbutton-text {
   background-color: transparent !important;
 }
 
-#sadim-tor-badge:hover {
+#sadim-tor-indicator:hover,
+#sadim-tor-indicator[open] {
   border-radius: var(--toolbarbutton-border-radius);
   background-color: var(--toolbarbutton-hover-background);
 }
 
-#sadim-tor-badge[state="error"],
-#sadim-tor-badge[state="stopped"] {
-  color: var(--sadim-danger, #b3261e);
+/* Not connected is a state, not an alarm (Wasl rule 11): the same colour,
+ * the word says it. Connecting fades the icon a little. */
+#sadim-tor-indicator:is([state="starting"], [state="connecting"]) > .toolbarbutton-icon {
+  fill-opacity: 0.6;
+}
+
+/* The panel. */
+
+#sadim-tor-panel {
+  --panel-padding: 0;
+  --tor-hairline: light-dark(#e7e6ee, #2e2e3c);
+  --tor-muted: light-dark(#535b68, #a8adb6);
+  --tor-mark: light-dark(#3a5a7a, #899caf);
+  --tor-onion: light-dark(#6c4f98, #a795c1);
+}
+
+.sadim-tor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: 22em;
+  padding: 16px;
+  font: menu;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+.sadim-tor-panel :is(h2, h3, p, ol) {
+  margin: 0;
+}
+
+.sadim-tor-panel-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+#sadim-tor-panel-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: 1px;
+  fill: var(--tor-mark);
+}
+
+#sadim-tor-panel-title {
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+#sadim-tor-panel-detail,
+#sadim-tor-circuit-note {
+  color: var(--tor-muted);
+  margin-block-start: 2px;
+}
+
+#sadim-tor-circuit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--tor-hairline);
+}
+
+#sadim-tor-circuit[hidden] {
+  display: none;
+}
+
+#sadim-tor-circuit-heading {
+  font-size: 1em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The relays as a path down the page: a dot for each hop on one line. */
+#sadim-tor-circuit-list {
+  list-style: none;
+  padding: 0;
+}
+
+#sadim-tor-circuit-list:empty {
+  display: none;
+}
+
+#sadim-tor-circuit-list > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-block: 3px;
+  padding-inline-start: 20px;
+}
+
+#sadim-tor-circuit-list > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 3px;
+  inset-block-start: 0.65em;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background-color: var(--tor-mark);
+}
+
+#sadim-tor-circuit-list > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 6px;
+  inset-block: calc(0.65em + 8px) calc(-0.65em);
+  inline-size: 2px;
+  background-color: var(--tor-hairline);
+}
+
+#sadim-tor-circuit-list > li.site {
+  font-weight: 600;
+}
+
+#sadim-tor-circuit-list > li.site::before {
+  background-color: var(--tor-onion);
+}
+
+#sadim-tor-circuit-list .relay {
+  color: var(--tor-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#sadim-tor-circuit-list > li.site .relay {
+  color: inherit;
+}
+
+.sadim-tor-panel-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sadim-tor-panel-buttons[hidden],
+#sadim-tor-identity-confirm[hidden],
+.sadim-tor-panel moz-button[hidden] {
+  display: none;
+}
+
+#sadim-tor-identity-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background-color: light-dark(#f6f5fa, #262634);
+}
+
+#sadim-tor-open-page {
+  align-self: flex-start;
 }

@@ -25,7 +25,7 @@ close 150 to 250 ms, colour 100 ms, instant under reduced motion.
   pull request #31's description.
 
 What users praise and complain about in other browsers' chrome, with links, and how each row below stands against it:
-[docs/research/browser-ux-feedback.md](../research/browser-ux-feedback.md) ("IDENTITY rows against this feedback" and
+`SadimBrowser-internal/docs/research/browser-ux-feedback.md` ("IDENTITY rows against this feedback" and
 "Changes implied").
 
 ## 2. Element by element (measured)
@@ -72,11 +72,11 @@ Boards (before, after, and Sadim beside the others):
 | I8 | Right to left: reload and the menu button are not mirrored | Firefox flipped icons that do not point a direction, against Saqr Icons' rule | `.agents/memory/saqr-icons.md`; Chromium does not mirror them | [reload](https://backend.blacksmith.sh/api/attachments/01a264d0-4377-7223-80ed-e8518c3b9a09.5788bf6581ea83fe), [menu button](https://backend.blacksmith.sh/api/attachments/01a264d0-4a5d-7051-bafb-dafef5c230f7.16f20214ab3b9d56) |
 | I9 | Type: Sora for Latin and IBM Plex Sans Arabic for Arabic on the whole chrome (tabs, address bar, menus, panels, tooltips, sidebar, Firefox's own pages, the new tab), bundled and loaded from `chrome://` (`patches/0152`, `patches/0154`); one UI size, 13 px (`--sadim-text-ui`), one small size, 12 px (`--sadim-text-small`); weight 500 for the selected tab's title and for headings | The chrome took the system's message-box face and size (15 px on GNOME, 12 px on Windows), so Sadim looked like whichever desktop it ran on, and Arabic fell back to a system face with a short letter body | Every browser captured draws its strip, address bar and menus in one face at one size; Zen and Arc set their own. Arabic legibility: section 7 | final boards in PR #31 |
 | I10 | Focus: a 1 px line in `--sadim-focus` on the address bar and on the new tab's box; no ring, no glow, no shadow | Firefox drew a 2 px accent ring with an outer glow, the brief bans glow, and the owner asked for a quiet line | Chrome and Brave draw a 2 px ring with no dropdown and none with it open (section 8); WCAG 2.2 1.4.11 asks 3:1, Sadim's line is 4.73:1 or more against everything beside it | final boards in PR #31 |
-| I11 | Menus and panels: Sadim's raised surface, text and line in place of the system's Menu, MenuText and ThreeDShadow; 8 px radius; rows inset 4 px with a 4 px radius and a neutral hover (`--sadim-active`); on Windows 11 Sadim draws them, not the mica backdrop (`widget.windows.mica.popups` 0). macOS keeps its native menus | The context menu and other popups were GTK's or Windows' own, unlike the frame and the main menu | Chrome, Edge and Arc draw their own menus with inset rows; macOS browsers keep native menus | final boards in PR #31 |
+| I11 | Menus and panels: Sadim's raised surface, text and line in place of the system's Menu, MenuText and ThreeDShadow; 12 px radius; rows inset 4 px with an 8 px radius and a neutral hover (`--sadim-hover`), pressed `--sadim-active` (row I30); on Windows 11 Sadim draws them, not the mica backdrop (`widget.windows.mica.popups` 0). macOS keeps its native menus | The context menu and other popups were GTK's or Windows' own, unlike the frame and the main menu | Chrome, Edge and Arc draw their own menus with inset rows; macOS browsers keep native menus | final boards in PR #31 |
 | I12 | Compact toolbar: the extensions button shows only when an extension needs it (`extensions.unifiedExtensions.button.always_visible` false); Extensions and themes stays in the main menu | A puzzle piece with nothing behind it took a toolbar slot on every window | Chrome and Brave show the puzzle piece; Arc and Zen keep it out of the bar; Firefox's own pref, the one "Remove from toolbar" sets | final boards in PR #31 |
-| I13 | Icons: Saqr Icons on every toolbar, main menu, sidebar and address bar icon Firefox draws (114 icons over 133 files, `scripts/sync-icons.mjs`), the Extensions item included | Most menu, sidebar and identity icons were still Mozilla's, two families on one screen | `.agents/memory/saqr-icons.md`; every Chromium browser uses one icon family | final boards in PR #31 |
+| I13 | Icons: Saqr Icons on every toolbar, main menu, sidebar and address bar icon Firefox draws (134 icons over 170 files, `scripts/sync-icons.mjs`), the Extensions item included | Most menu, sidebar and identity icons were still Mozilla's, two families on one screen | `.agents/memory/saqr-icons.md`; every Chromium browser uses one icon family | final boards in PR #31 |
 | I14 | The new tab's mark: the plain one-colour mark (`sadim-mark-plain.svg`, `context-fill`), black on light, white on dark and on the photo, no tile, gradient or background; the wordmark "Sadim" / «سديم» set the same way; the new tab's tab icon is the same plain mark | The new tab showed the gradient tile, and its tab icon the tile too | the owner, 2026-12-11; Chrome, Edge and Brave show a one-colour logo on their new tab | final boards in PR #31 |
-| I15 | Settings: the page takes Sadim's tokens (accent on the selected section and the primary button, raised cards with the 1 px line, the faces of I9); no rule of its own | Settings took Saqr gold as its accent and the system's face | Chrome and Edge settings: one accent, flat cards | final boards in PR #31 |
+| I15 | Settings: the page takes Sadim's tokens (accent on the selected section, the primary button in steel, raised cards with the 1 px line, the faces of I9); no rule of its own | Settings took Saqr gold as its accent and the system's face | Chrome and Edge settings: one accent, flat cards | final boards in PR #31 |
 | I16 | Colours from Sadim's mark, no Saqr Tech colour (section 6) | The accent, focus, private tile and new tab card were Saqr gold and ink, the company's colours, not the product's | the owner, 2026-12-11 (`.agents/memory/no-saqr-colours.md`) | final boards in PR #31 |
 | I17 | (Round 2: the chatbot entry is off and its icon removed; only the Wasl panel's 20 px mark remains.) Sidebar: the chatbot entry (Wasl's web app, `viewGenaiChatSidebar`) gets the Saqr Icons chat icon `message-square-text` (`patches/0003`); the Wasl panel add-on keeps the Wasl mark, drawn at 20 px instead of 16 (`patches/0155`) | Both entries showed the same 16 px Wasl mark, which is 90 by 52 and so 9 px high: two identical smudges side by side | Chrome and Edge give each side panel its own icon; the Wasl mark is never redrawn (`.agents/memory/assistant-is-wasl.md`) | boards in PR #31 |
 | I18 | Address list rows: 4 px in from the list's edge, 4 px radius, the icons moved 3 px in to stay under the field's icon | Rows sat 7 px in at a 6 px radius, looser than the menus' 4 px rows (I11) | I11; Chrome and Edge inset their address list rows | boards in PR #31 |
@@ -87,9 +87,13 @@ Boards (before, after, and Sadim beside the others):
 | I23 | Settings: no "AI controls" section (`browser.preferences.aiControls` false). "VPN" stays: it is Sadim's own pane (`paneSadimVpn`, #20), not Mozilla's VPN, whose promo is already off (`browser.vpn_promo.enabled`) | The AI controls pane showed Mozilla's fox and offered Claude, ChatGPT, Copilot, Gemini and Le Chat, none of which Sadim lists; Wasl is the only chatbot (`browser.ml.chat.providers`) | the owner's critique, 2026-12-11; the pref only hides the pane, the chatbot entry keeps working | boards in PR #31 |
 | I24 | Selected tab's line: `--sadim-control-line` at 90% of `--sadim-line-strong` over the raised tone: `#7d848e` light, `#747986` dark (measured in the built browser: `#7d848f` and `#747986`) | At 50% the line was `#b7bbc1`, 1.58:1 on the light frame, and `#50535c`, 2.44:1 on the dark one, under WCAG's 3:1 | WCAG 2.2 1.4.11 | boards in PR #31 |
 | I25 | Address field: the same line as I24, also round the open list (Firefox used the panel border, `#e2e2e8`, 1.2:1); the placeholder in `--sadim-text-muted` at full opacity | The line was 1.58:1 on the light frame; the placeholder, Firefox's text at 69%, measured `#a7a8aa` on white (2.4:1) and `#6e6e72` on `#222328` (3.09:1) | WCAG 2.2 1.4.11 and 1.4.3 | boards in PR #31 |
-| I26 | New tab search box: its resting line is the control line of I24, `#7d848e` light and `#747986` dark, on the plain page and on a picture; the page's other lines stay `--sadim-line` `#e2e2e8` / `#2e2f35` | The `#e6e6e2` / `#2e2f35` line was about 1.24:1 on white and 1.3:1 on the dark page, so the box's edge failed 3:1; now 3.77:1 on white, 3.52:1 on `#f7f7f5`, 4.04:1 on `#18191c`, 3.60:1 on the box's raised `#222328` | WCAG 2.2 1.4.11; `docs/research/browser-ux-feedback.md` (faint edges) | `homepage/tests/repo.test.mjs` computes it; boards in PR #31 |
-| I27 | A tab that is not loaded (unloaded by Sadim, by the user or not yet restored) shows a grey icon at half opacity; its title keeps full contrast (`browser.tabs.fadeOutUnloadedTabs`, Firefox's own rule in `tabs.css`) | Firefox fades only tabs the user unloaded by hand, so a restored or low-memory-unloaded tab looked loaded | `docs/research/browser-ux-feedback.md` A4 (Zen users: loaded and unloaded tabs look the same) | `tests/defaults/test_defaults.py`; capture in PR #31 |
-| I28 | Compact density listed in Customize's Density menu (`browser.compactmode.show`); normal stays the default | Firefox hides compact density since Proton | `docs/research/browser-ux-feedback.md` B1 (Bugzilla 1698171, Hacker News) | `tests/defaults/test_defaults.py`; capture in PR #31 |
+| I26 | New tab search box: its resting line is the control line of I24, `#7d848e` light and `#747986` dark, on the plain page and on a picture; the page's other lines stay `--sadim-line` `#e2e2e8` / `#2e2f35` | The `#e6e6e2` / `#2e2f35` line was about 1.24:1 on white and 1.3:1 on the dark page, so the box's edge failed 3:1; now 3.77:1 on white, 3.52:1 on `#f7f7f5`, 4.04:1 on `#18191c`, 3.60:1 on the box's raised `#222328` | WCAG 2.2 1.4.11; `SadimBrowser-internal/docs/research/browser-ux-feedback.md` (faint edges) | `homepage/tests/repo.test.mjs` computes it; boards in PR #31 |
+| I27 | A tab that is not loaded (unloaded by Sadim, by the user or not yet restored) shows a grey icon at half opacity; its title keeps full contrast (`browser.tabs.fadeOutUnloadedTabs`, Firefox's own rule in `tabs.css`) | Firefox fades only tabs the user unloaded by hand, so a restored or low-memory-unloaded tab looked loaded | `SadimBrowser-internal/docs/research/browser-ux-feedback.md` A4 (Zen users: loaded and unloaded tabs look the same) | `tests/defaults/test_defaults.py`; capture in PR #31 |
+| I28 | Compact density listed in Customize's Density menu (`browser.compactmode.show`); normal stays the default | Firefox hides compact density since Proton | `SadimBrowser-internal/docs/research/browser-ux-feedback.md` B1 (Bugzilla 1698171, Hacker News) | `tests/defaults/test_defaults.py`; capture in PR #31 |
+| I30 | Context menus (page, link, image, text field, selection, tab in both layouts, toolbar): rows 4 px from every edge, 8 px rows in a 12 px surface, 6 px 12 px padding (4 px 12 px and a 28 px line box right to left: 1.66 of Plex Arabic's drawn 16.9 px, 36 px rows); hover `--sadim-hover`, pressed `--sadim-active`; the keyboard's row a 1 px `--sadim-focus` line; separators `--sadim-line` inset 8 px; disabled rows muted text 70% toward the surface; checks and radio dots in Saqr Icons and the accent; submenu chevron mirrored right to left; a Saqr Icons outline icon at 16 px in the muted colour on the common items, in one column that every row keeps; only undo, redo and the sidebar icon mirror; no access key underline on Arabic labels in any menu (the label draws `attr(value)`, right to left only; keys still work); the "New" badge accent on `--sadim-muted`; the navigation row as 32 px round buttons; Wasl's submenu in the one-colour mark; container and tab group icons from Saqr Icons. Firefox's item order kept | Plain Firefox menus: GTK checkboxes, Firefox's green badge, no icons, the Wasl mark in colour, underlined access keys cutting Arabic letters, Arabic rows at a 17 px line box | Chrome and Edge draw their own menus with inset rows; Edge marks its menus with icons; Windows and Chrome hide access key underlines until asked; owner rules A to C (2026-12-13) | `menu-*` grids in PR #42 |
+| I31 | Error pages (about:neterror, about:certerror, the VPN kill-switch page): one card, 24 px radius, at most 640 px, on the canvas; the plain Sadim mark at its top in place of Firefox's illustrations (also off by `browser.netError.illustration.enabled`); primary button in steel (7.18:1 / 6.45:1; owner, 2026-12-13), secondary muted with the 1 px control line (4.58:1 / 4.33:1 on the card), focus a 1 px steel line; "Advanced" is "Details"; Arabic card text at line height 2.1 (1.62 of the drawn letter) and 42.6 px pills; Latin words in the Arabic strings between U+2068 and U+2069. The rules sit in `content.css`, which the card's shadow root also loads through `aboutNetError.css` | Firefox's fox illustrations, an ink pill, Firefox's wording, an Arabic button cut on the kill-switch page | PR #41's pages; owner rules A to C (2026-12-13) | `errpage-*` grids in PR #42 |
+| I32 | Notification bars, permission panels and prompts: raised surface, 1 px `--sadim-line`, 12 px radius where floating, pill buttons 32 px at 0 16px with the primary in steel, round close, 1 px focus line, Arabic line height 1.8, no access key underline in Arabic; the private badge is Saqr Icons' venetian-mask in the text colour. The request for English pages in the Tor window opens in its tab (`patches/0063`) | Firefox's blue icon and gradient strip, grey GTK buttons, a parentless prompt window over the Tor window's card, the purple mask badge | owner rules A to C (2026-12-13) | `notif-*` and `private-indicator` grids in PR #42 |
+| I33 | About window: the gradient mark beside the wordmark as live text (Sora 600, Plex Arabic 700 right to left); one column of edition, version, update status, links and credits; a bottom strip on `--sadim-deck` with the licence and privacy links and the trademark line; accent links and update pill, `--sadim-success` check, 1 px focus line; "Extended Support Release" localised (`patches/0172`); channel in words; Arabic line height 2.2 (1.7 of the drawn letter), Latin runs isolated, no access key underline; the status icon a still Saqr Icon | Firefox's layout with the wordmark as an image, "Extended Support Release" in English in Arabic, Mozilla and Firefox runs breaking the Arabic line order, Firefox's spinner | owner rules A to C (2026-12-13) | `about` grids in PR #42 |
 
 Every rule sits under `@media not ((forced-colors) or (prefers-contrast))` and `:root:not([lwtheme])`, so high
 contrast and user themes keep Firefox's own look.
@@ -100,24 +104,31 @@ deck's tone and joins the toolbar, so the two read as one shape. I6: the address
 with no line at rest, rising to the page's tone with the steel line when focused. The line of I24 remains only round
 the open address list (I25), where it sits on the deck and the raised list.
 
+Round 3 (owner, 2026-12-12; `docs/design/REDESIGN.md`, section 13) replaces I21 in Settings and about:addons: the
+chosen section is a solid violet pill (`--sadim-accent`) with its words in `--sadim-on-accent`, not the selection fill
+inside a 1 px line. The pill stands 3:1 or more against the canvas and its words 4.5:1 or more on it, in both schemes
+(`tests/identity`, `SettingsPages`). Other pages that use `moz-page-nav` keep I21's line from `content.css`.
+
 ## 5. New tab
 
 Owner decisions of 2026-12-11. The new tab and Nour's home (SaqrCorp/NourSearch #49 at f594907) read as one family.
 
-### Clock and weather cards
+### The top blocks
 
-Two cards side by side under the search box, together exactly its width (`--sadim-search`, 584 px), the same height,
-12 px apart. They replace the clock and weather that sat as plain text in the top corner. Every value is copied from
-Nour's home card (`.hw`, `worker/public/home.css` at f594907):
+Round 3 (2026-12-12, `docs/design/REDESIGN.md` section 12): four cards at the top in two columns of two, each column
+400 px (`--sadim-column`). The greeting over the day (time, date, weather) at the inline end; SShield over "Today on
+your sites" at the inline start. Grid columns follow the writing direction, so Arabic mirrors. They replace the clock
+and weather cards that sat under the search box. Type sizes are still Nour's home card (`.hw`, `worker/public/home.css`
+at f594907); the surface is Wasl's, a tone with no line and no blur:
 
 | Property | Nour f594907 | Sadim |
 | --- | --- | --- |
 | Tint on a picture | `--hw-tint: rgb(10 11 14 / 0.62)` | `--sadim-card-tint: rgb(10 11 14 / 0.7)`, darker, since no veil covers the picture (row I22) |
-| Blur | `blur(14px) saturate(1.3)` | the same |
-| Border | 1 px `rgb(255 255 255 / 0.22)` | the same |
-| Radius | `--radius-lg` 16 px | `--sadim-radius-card` 16 px |
-| Padding | 12 px by 16 px (8 by 12 px on a phone) | the same (below 736 px wide) |
-| Gap between cards | 12 px (8 px on a phone) | the same |
+| Blur | `blur(14px) saturate(1.3)` | none since round 3: Wasl has no glass |
+| Border | 1 px `rgb(255 255 255 / 0.22)` | none since round 3; a 1 px CanvasText line in forced colours only |
+| Radius | `--radius-lg` 16 px | `--sadim-radius-card` 24 px, Wasl's card |
+| Padding | 12 px by 16 px (8 by 12 px on a phone) | 16 by 24 px (12 by 16 px below 736 px wide) |
+| Gap between cards | 12 px (8 px on a phone) | 12 px between rows, 24 px between columns |
 | Gap between lines | 0.125rem, 2 px | `--sadim-card-gap` 2 px |
 | Time, temperature | 1.75rem (28 px), weight 600, line height 1.15, tabular figures | `--sadim-card-big` 28 px, the same |
 | Day period, sky | `--text-md` 16 px, weight 500 | `--sadim-card-words` 16 px |
@@ -135,7 +146,7 @@ the pixels that differ are the glyphs (`measure.py` in the PR's capture notes).
 | Text | Computed, white picture | Measured, white picture | Measured, the photo (worst / median) |
 | --- | --- | --- | --- |
 | Mark and wordmark, in the shade | 5.6:1 | 5.58:1 | 5.63:1 / 9.29:1 to 11.9:1 (English), 6.01:1 / 8.52:1 to 9.12:1 (Arabic) |
-| Greeting, in the shade | 5.6:1 | 5.58:1 | 5.60:1 / 14.8:1 (English), 6.21:1 / 12.7:1 (Arabic) |
+| Greeting, in the shade (round 2; on the card tint since round 3, as card text) | 5.6:1 | 5.58:1 | 5.60:1 / 14.8:1 (English), 6.21:1 / 12.7:1 (Arabic) |
 | Card text, white | 7.5:1 | 7.58:1 | 9.69:1 / 10.3:1 (English), 10.2:1 / 16.0:1 (Arabic) |
 | Card secondary text, 0.86 white | 6.1:1 | 6.13:1 | 7.60:1 / 8.04:1 (English), 8.04:1 / 9.38:1 (Arabic) |
 | Shortcuts and News switches, the gear | 7.5:1 | 7.58:1 | 8.59:1 / 8.62:1 or more |
@@ -172,13 +183,16 @@ Captures, English and Arabic, light and dark:
 ## 6. Colours
 
 The owner's rule (2026-12-11): no Saqr Tech colour in a product. Gold (`#DAA842`, `#c0902f`, `#8a6420`) and Saqr ink
-(`#14171D`) as a brand colour are gone from everything Sadim draws; the Wasl panel and the Wasl chatbot entry keep
-Wasl's colours, since they are Wasl, though the chatbot entry's sidebar button is a chat icon (row I17). Sadim's colours come from its own mark: steel `#3a5a7a` and violet `#6c4f98`
+(`#14171D`) as a brand colour are gone from everything Sadim draws; the Wasl panel's own interface keeps Wasl's
+colours, since it is Wasl, but the Wasl mark takes Sadim's colours wherever Sadim shows it: the add-on's icon and the
+panel's mark in steel and violet (`extensions/wasl/extension/icons/wasl.svg`), the sidebar entry and the address bar's
+actions in the icon colour (`context-fill`) (owner, 2026-12-13; row I17). Sadim's colours come from its own mark: steel `#3a5a7a` and violet `#6c4f98`
 (`scripts/make-branding-art.py`, `INDIGO, PURPLE`). `tests/identity/` fails on a Saqr colour in a shipped file.
 
 | Token | Light | Dark | Contrast (WCAG 2.2) |
 | --- | --- | --- | --- |
-| Accent `--sadim-accent` (selected Settings section, primary buttons, tab loading, links on Sadim's pages) | `#6c4f98` violet | `#a795c1` | 6.54:1 on white; 5.32:1 on the light frame; 6.46:1 on the dark page `#18191c`; 5.76:1 on raised `#222328`; 6.89:1 on the dark frame |
+| Accent `--sadim-accent` (selected Settings section, tab loading, links on Sadim's pages) | `#6c4f98` violet | `#a795c1` | 6.54:1 on white; 5.32:1 on the light frame; 6.46:1 on the dark page `#18191c`; 5.76:1 on raised `#222328`; 6.89:1 on the dark frame |
+| Primary button `--sadim-primary` (every primary button Sadim styles, owner 2026-12-13; the Wasl panel keeps Wasl's, the deceptive-site page keeps white on red) | `#3a5a7a` steel, words `#ffffff` (7.18:1); hover `#324d69`, pressed `#2b435a` | `#899caf`, words `#14151b` (6.45:1); hover `#9aaaba`, pressed `#a8b6c4` | `tests/identity` `SteelPrimary` |
 | Text on the accent | white | `#14151b` | 6.54:1 and 6.69:1 |
 | Focus `--sadim-focus` | `#3a5a7a` steel | `#899caf` | light: 5.84:1 on the frame `#e7e7ee`, 7.18:1 on a white field, 6.38:1 on `#f1f1f5`; dark: 6.64:1 on the frame `#11111b`, 5.55:1 on raised, 6.23:1 on the page; against the box's resting line (row I26) 1.90:1 (`#7d848e`) and 1.54:1 (`#747986`): the focused line differs from the resting one by hue and lightness, under WCAG 2.4.13's 3:1 (AAA, not required), with the owner's 1 px rule kept `[CONFIRM]` |
 | Strong line `--sadim-line-strong` | `#6f7682` | `#7d8390` | 3.72:1 on the light frame |
@@ -229,7 +243,7 @@ both the frame and the field in each scheme, which Brave's dark ring does not.
 
 - The address bar's path stays dimmed by Firefox: `#8a8b8e` is 3.41:1 light, `#87888b` 4.42:1 dark, under 4.5:1.
   Gecko draws it at half the text's alpha in C++ (`nsTextPaintStyle::GetURLSecondaryColor`), so no CSS reaches
-  it; raising it to 4.5:1 needs a layout patch `[CONFIRM]` (`docs/research/browser-ux-feedback.md`, change 9).
+  it; raising it to 4.5:1 needs a layout patch `[CONFIRM]` (`SadimBrowser-internal/docs/research/browser-ux-feedback.md`, change 9).
 - Popup radii cannot be checked in the captures: Xvfb has no compositor, so popups draw square.
 - A Tor window does not open under Xvfb (cause unknown), so its new tab is not captured; its prefs turn the weather
   off (`components/tor/profile/tor-window-prefs.js`) and the page hides it in private windows.

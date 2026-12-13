@@ -9,12 +9,13 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { brotliCompressSync, constants as zlib } from "node:zlib";
 import { rawPublicKey, signPayload, testPrivateKey } from "../../shield/tools/sign.mjs";
 import { buildSite, liveData } from "../build.mjs";
 import { COPY, DEMO } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
-import { esc, fill, formatDate } from "../lib/html.mjs";
+import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -90,8 +91,8 @@ function shape(value) {
 test("both languages have the same strings", () => {
   assert.deepEqual(shape(COPY.ar), shape(COPY.en));
   assert.deepEqual(
-    COPY.ar.features.map((f) => f.id),
-    COPY.en.features.map((f) => f.id),
+    COPY.ar.scenes.map((s) => s.id),
+    COPY.en.scenes.map((s) => s.id),
   );
   for (const [key, value] of Object.entries(COPY.en)) {
     const placeholders = (s) => JSON.stringify(s).match(/\{\w+\}/g)?.sort() ?? [];
@@ -184,27 +185,43 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
-    // Radii from docs/DESIGN.md: 4, 6 and 8 px, 12 px at most; no pills, no
-    // shadows. Gradients only in the stage's glow.
-    const noGlow = code.replace(/\.glow(?:-low)? \{[^}]*\}/g, "");
-    assert.doesNotMatch(noGlow, /gradient|box-shadow|border-radius: (?!(?:4|6|8|12)px)/, path);
+    // Radii from docs/design/REDESIGN.md: pills for controls, 8, 12 and 24 px
+    // for surfaces; the pictures scale theirs in em. No shadow or gradient.
+    assert.doesNotMatch(code, /gradient|box-shadow/, path);
+    for (const [, value] of code.matchAll(/border-radius: ([^;}]+)/g)) {
+      for (const part of value.trim().split(/\s+/)) assert.match(part, /^(?:0|(?:4|8|12|24|999)px|\d*\.?\d+em)$/, `${path}: ${value}`);
+    }
   }
 });
 
 test("the pitch says what you get, briefly, with no internal terms or other names", () => {
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
-    const pitch = [t.heroTitle, t.heroLead, t.featuresTitle, ...t.features.flatMap((f) => [f.title, f.body]), ...t.more.flat(), t.statsLead];
+    const pitch = [
+      t.heroTitle,
+      t.heroLead,
+      ...t.scenes.flatMap((s) => [s.title, s.lead, ...s.steps.flat()]),
+      ...t.more.flat(),
+      t.statsLead,
+      t.privacyLead,
+      t.torLead,
+      t.speedLead,
+    ];
     for (const text of pitch) {
       assert.doesNotMatch(text, /\b(ESR|MAR|telemetry|signing key|Firefox|Mozilla)\b/i, text);
       assert.doesNotMatch(text, /\b(first|only|revolutionary|world-class|next-generation|game-changing|blazing|ultimate)\b/i, text);
     }
-    // Feature titles are 2 to 5 words; bodies one or two sentences.
-    for (const f of t.features) {
-      const words = f.title.replace(/[\u2066-\u2069]/g, "").split(/\s+/).filter(Boolean).length;
-      assert.ok(words >= 2 && words <= 5, `${lang} ${f.id}: ${f.title}`);
-      assert.ok(f.body.split(/[.؟?!](?:\s|$)/).filter((x) => x.trim()).length <= 2, `${lang} ${f.id}: ${f.body}`);
+    // Titles are 5 words at most (a scene's 2 at least); each lead and step
+    // one or two sentences.
+    const sentences = (text) => text.split(/[.؟?!](?:\s|$)/).filter((x) => x.trim()).length;
+    for (const s of t.scenes) {
+      for (const [title, body] of [[s.title, s.lead], ...s.steps]) {
+        const words = title.replace(/[\u2066-\u2069]/g, "").split(/\s+/).filter(Boolean).length;
+        assert.ok(words >= (title === s.title ? 2 : 1) && words <= 5, `${lang} ${s.id}: ${title}`);
+        assert.ok(sentences(body) <= 2, `${lang} ${s.id}: ${body}`);
+      }
     }
+    for (const text of pitch) assert.doesNotMatch(text, /!/, text);
     for (const [title] of t.more) assert.ok(title.split(/\s+/).length <= 5, title);
   }
   // The attribution the licence needs is in the footer.
@@ -219,6 +236,12 @@ test("every motion stops with reduced motion and nothing hides without script", 
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
   // A revealed section is hidden only once motion.js has marked the page.
   for (const [rule] of css.matchAll(/[^{}]*data-reveal[^{}]*\{[^}]*opacity: 0/g)) assert.match(rule, /\.js \[data-reveal\]/, rule);
+  // A scene's earlier states are drawn hidden: with no motion, no script or no
+  // scroll timelines, each picture shows where its steps end.
+  assert.match(css, /\[data-out\] \{\s*opacity: 0;\s*\}/);
+  // Scroll timelines where the browser has them, else the observer's classes.
+  assert.match(css, /@supports \(animation-timeline: view\(\)\)/);
+  assert.match(css, /\.io \.s2 \[data-in="2"\]/);
   // Animations move opacity, transform, colour, clip-path and visibility only.
   for (const [, body] of css.matchAll(/@keyframes [\w-]+ \{([\s\S]*?\n {2}\})/g)) {
     for (const [, prop] of body.matchAll(/([a-z-]+):/g)) {
@@ -228,9 +251,16 @@ test("every motion stops with reduced motion and nothing hides without script", 
   const home = site.read("en/index.html");
   assert.match(home, /<script src="\/assets\/motion\.[0-9a-f]{10}\.js" defer><\/script>/);
   assert.doesNotMatch(site.read("en/update-log/index.html"), /motion\./);
-  // The hero's numbers and answer are in the HTML; script only animates them.
-  assert.match(home, /<span class="count" data-count="6">6<\/span>/);
-  assert.ok(home.includes(`data-type>${esc(DEMO.en.answer)}`));
+  // Every scene is in the HTML with its steps; script only marks progress.
+  for (const scene of COPY.en.scenes) {
+    assert.equal([...home.matchAll(new RegExp(`<section class="scene" id="${scene.id}"[\\s\\S]*?</section>`, "g"))].length, 1, scene.id);
+  }
+  assert.match(home, /data-out="2"/);
+  assert.match(home, /data-in="2"/);
+  assert.doesNotMatch(home, /data-count|data-type/);
+  const motion = site.read(site.list.find((p) => /^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)));
+  assert.match(motion, /prefers-reduced-motion: reduce/);
+  assert.match(motion, /IntersectionObserver/);
 });
 
 test("before a release the site says so and offers no download", () => {
@@ -350,21 +380,33 @@ test("a release with only a Linux package keeps the Windows notice and lists the
   assert.match(en, /linux-x86_64\.tar\.xz/);
 });
 
-test("the home page shows the browser: a window picture and one picture per feature", () => {
+test("the home page shows the browser: the new tab, then one scroll scene per feature", () => {
   const site = build("home");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
     // Each picture is one image with a label in the page's language.
-    assert.ok(home.includes(`role="img" aria-label="${esc(t.shotLabel)}"`), lang);
-    for (const feature of t.features) {
-      assert.match(home, new RegExp(`<article class="feature" id="${feature.id}" data-reveal>`), feature.id);
-      assert.ok(home.includes(`role="img" aria-label="${esc(feature.label)}"`), feature.id);
+    for (const label of [t.heroLabel, t.settingsLabel, t.torLabel, t.vpnLabel, t.installerLabel]) {
+      assert.ok(home.includes(`role="img" aria-label="${esc(label)}"`), `${lang}: ${label}`);
     }
-    // The article and the Wasl exchange are in the page's language.
-    assert.ok(home.includes(`<div class="page article" lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), lang);
-    assert.ok(home.includes(`<p class="msg msg-wasl" data-type>${esc(DEMO[lang].answer)}</p>`), lang);
+    for (const scene of t.scenes) {
+      assert.ok(home.includes(`<section class="scene" id="${scene.id}" aria-labelledby="${scene.id}-title"`), scene.id);
+      assert.ok(home.includes(`role="img" aria-label="${esc(scene.label)}"`), scene.id);
+      // Every step's words are in the page, in order, without script.
+      let at = home.indexOf(`id="${scene.id}"`);
+      for (const [title, body] of scene.steps) {
+        const next = home.indexOf(esc(title), at);
+        assert.ok(next > at, `${lang} ${scene.id}: ${title}`);
+        assert.ok(home.includes(esc(body)), `${lang} ${scene.id}: ${body}`);
+        at = next;
+      }
+    }
+    // What Sadim sends is a table, with every row the page lists.
+    assert.match(home, /<table class="sends">/);
+    for (const [name] of t.privacyRows) assert.ok(home.includes(esc(name)), name);
+    // The Wasl answer is in the page's language.
+    assert.ok(home.includes(esc(DEMO[lang].answer)), lang);
     // The address stays left to right.
     assert.match(home, /<bdi class="url-text" dir="ltr">/);
     // Icons are the browser's own, inlined, hidden from screen readers.
@@ -743,14 +785,14 @@ test("SShield's figures come from a bundle signed by a pinned key, or are left o
   assert.equal(await fetchShieldStats({ repo: REPO, fetchImpl: answer("", false), keys, now: NOW }), null);
 });
 
-test("the home page shows SShield's figures when the build has them, as numbers that count up", () => {
+test("the home page shows SShield's figures when the build has them", () => {
   const shield = shieldStats(shieldManifest());
   const site = build("stats", { shield });
   for (const lang of ["ar", "en"]) {
     const home = site.read(`${lang}/index.html`);
     assert.match(home, /<section class="stats" aria-labelledby="stats-title" data-reveal>/);
-    assert.match(home, /<dd data-count="1500">1,500<\/dd>/);
-    assert.match(home, /<dd data-count="2000">2,000<\/dd>/);
+    assert.match(home, /<dd>1,500<\/dd>/);
+    assert.match(home, /<dd>2,000<\/dd>/);
     assert.ok(home.includes(esc(fill(COPY[lang].statLists, { date: formatDate(lang, "2027-01-19") }))));
   }
   assert.doesNotMatch(build("no-stats").read("en/index.html"), /class="stats"/);
@@ -777,4 +819,43 @@ test("the updater's address for a version routes to that version's page", () => 
   assert.equal(routeTarget("release", "?lang=ar&from=153.9.0", ["en"], ["153.9.0.1b2"]), "/ar/update-log/153.9.0.1b2/?from=153.9.0");
   assert.equal(routeTarget("release", "?from=%OLD_VERSION%", ["ar-EG"], ["153.9.0.1"]), "/ar/update-log/153.9.0.1/");
   assert.equal(routeTarget("release", "", ["en"], ["../x"]), "/en/update-log/");
+});
+
+test("a home page transfers at most 250 KB with brotli: HTML, styles, scripts and fonts", () => {
+  const site = build("weight");
+  const brotli = (path) => brotliCompressSync(readFileSync(join(site.out, path)), { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }).length;
+  for (const lang of ["ar", "en"]) {
+    const home = site.read(`${lang}/index.html`);
+    const assets = new Set([...home.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:css|js|svg))"/g)].map(([, path]) => path));
+    // Every face the styles name: the English page draws Arabic too (the
+    // Arabic scene), so both pages may fetch both scripts' faces.
+    const css = [...assets].filter((p) => p.endsWith(".css")).map((p) => site.read(p)).join("\n");
+    for (const [face] of css.matchAll(/@font-face \{[^}]*\}/g)) {
+      for (const [, url] of face.matchAll(/url\("\/([^"]+)"\)/g)) assets.add(url);
+    }
+    const total = brotli(`${lang}/index.html`) + [...assets].reduce((sum, path) => sum + brotli(path), 0);
+    assert.ok(total <= 250_000, `${lang}: ${total} bytes`);
+  }
+});
+
+test("versions show without esr and the primary buttons are steel (owner, 2026-12-13)", () => {
+  assert.equal(showVersion("153.9.0.1b1esr"), "153.9.0.1b1");
+  assert.equal(showVersion("153.9.0.1"), "153.9.0.1");
+  const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
+  const site = build("steel", { channels: withBuilds(["beta"], windows, null, { windows: "153.10.0.1b1esr" }) });
+  for (const lang of ["ar", "en"]) {
+    const home = site.read(`${lang}/index.html`);
+    assert.ok(home.includes("153.10.0.1b1"), lang);
+    assert.doesNotMatch(home, /\desr\b/i, lang);
+  }
+  const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p)));
+  assert.match(css, /--primary: light-dark\(#3a5a7a, #899caf\);/);
+  // The installer's shades (#43), so the site's buttons and its picture of the installer agree.
+  assert.match(css, /--primary-hover: light-dark\(#324d69, #9aaaba\);/);
+  assert.match(css, /--primary-pressed: light-dark\(#2b435a, #a8b6c4\);/);
+  assert.match(site.read("en/index.html"), /<span class="inst-btn inst-primary">/);
+  for (const selector of [".nav-cta {", ".button,\nbutton {", ".inst-primary {"]) {
+    const rule = css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
+    assert.match(rule, /background: var\(--primary\);/, selector);
+  }
 });

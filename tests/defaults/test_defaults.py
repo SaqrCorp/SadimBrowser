@@ -50,7 +50,7 @@ class FreshProfile(unittest.TestCase):
     def test_first_run_preselects_horizontal_tabs(self):
         for screen in json.loads((REPO / "settings/firstrun.json").read_text(encoding="utf-8")):
             for tile in screen.get("content", {}).get("tiles", []) or []:
-                if not isinstance(tile, dict):
+                if not isinstance(tile, dict) or tile.get("type") != "single-select":
                     continue
                 choices = {d["id"]: d for d in tile.get("data", [])}
                 if "top" not in choices:
@@ -137,9 +137,95 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["browser.region.update.enabled"], False)
 
     def test_unloaded_tabs_and_compact_density(self):
-        # docs/research/browser-ux-feedback.md, A4 and B1.
+        # SadimBrowser-internal/docs/research/browser-ux-feedback.md, A4 and B1.
         self.assertIs(self.prefs["browser.tabs.fadeOutUnloadedTabs"], True)
         self.assertIs(self.prefs["browser.compactmode.show"], True)
+
+
+def ftl_ids(locale):
+    text = (REPO / f"l10n/{locale}/browser/browser/sadim/firstrun.ftl").read_text(encoding="utf-8")
+    return set(re.findall(r"^([a-z][a-z0-9-]*)\s*=", text, re.M))
+
+
+def string_ids(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "string_id":
+                yield value
+            else:
+                yield from string_ids(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from string_ids(value)
+
+
+class FirstRunWelcome(unittest.TestCase):
+    # Round 3 (docs/design/REDESIGN.md, docs/research/welcome.md): one decision per screen, every step
+    # skippable, nothing ticked on the user's behalf, the default browser asked once.
+    @classmethod
+    def setUpClass(cls):
+        cls.screens = json.loads((REPO / "settings/firstrun.json").read_text(encoding="utf-8"))
+        cls.by_id = {s["id"]: s["content"] for s in cls.screens}
+
+    def test_every_step_can_be_skipped(self):
+        for screen in self.screens[:-1]:
+            content = screen["content"]
+            self.assertIs(content["secondary_button"]["action"].get("navigate"), True, screen["id"])
+            self.assertIs(content["secondary_button_top"]["action"].get("dismiss"), True, screen["id"])
+            self.assertEqual(content["secondary_button_top"]["label"]["string_id"], "sadim-firstrun-skip-setup")
+
+    def test_nothing_ticked_for_the_user(self):
+        # Single choices start on the setting a fresh profile already has; no checkbox or multi-select tile.
+        defaults = {"sidebar.verticalTabs": False, "sadim.shield.level": "standard"}
+        for screen in self.screens:
+            tiles = screen["content"].get("tiles") or []
+            for tile in tiles if isinstance(tiles, list) else [tiles]:
+                self.assertNotIn(tile["type"], ("multiselect", "checkbox"), screen["id"])
+                if tile["type"] != "single-select" or screen["id"].startswith("SADIM_FIRSTRUN_LANGUAGE"):
+                    continue
+                chosen = {d["id"]: d for d in tile["data"]}[tile["selected"]]
+                pref = chosen["action"]["data"]["pref"]
+                self.assertEqual(defaults[pref["name"]], pref["value"], screen["id"])
+
+    def test_default_browser_asked_once(self):
+        asking = [s for s in self.screens if "SET_DEFAULT_BROWSER" in json.dumps(s)]
+        self.assertEqual([s["id"] for s in asking], ["SADIM_FIRSTRUN_DEFAULT"])
+        self.assertEqual(asking[0]["targeting"], "!isDefaultBrowser")
+
+    def test_import_and_tab_layout_offered(self):
+        self.assertEqual(self.by_id["SADIM_FIRSTRUN_IMPORT"]["tiles"]["type"], "migration-wizard")
+        self.assertIs(self.by_id["SADIM_FIRSTRUN_IMPORT"]["migrate_close"]["action"]["navigate"], True)
+        side = {d["id"]: d for d in self.by_id["SADIM_FIRSTRUN_TABS"]["tiles"][0]["data"]}["side"]
+        self.assertIs(side["action"]["data"]["pref"]["value"], True)
+
+    def test_last_screen_lands_on_new_tab_or_opens_wasl(self):
+        last = self.screens[-1]["content"]
+        self.assertIs(last["primary_button"]["action"]["dismiss"], True)
+        self.assertNotIn("type", last["primary_button"]["action"])
+        wasl = last["secondary_button"]["action"]
+        self.assertEqual((wasl["type"], wasl["data"]), ("OPEN_SIDEBAR", "wasl_sadim-sidebar-action"))
+
+    def test_strings_in_both_languages(self):
+        used = set(string_ids(self.screens))
+        for locale in ("en-US", "ar"):
+            self.assertFalse(used - ftl_ids(locale), locale)
+        self.assertEqual(ftl_ids("en-US"), ftl_ids("ar"))
+
+    def test_tor_shortcut_matches_its_key(self):
+        # patches/0061: Alt+Shift+N on Linux and Windows, Cmd+Option+N on macOS.
+        patch = (REPO / "patches/0061-sadim-tor-menu.patch").read_text(encoding="utf-8")
+        self.assertIn('key="N" modifiers="alt,shift"', patch)
+        for locale in ("en-US", "ar"):
+            text = (REPO / f"l10n/{locale}/browser/browser/sadim/firstrun.ftl").read_text(encoding="utf-8")
+            self.assertIn("Alt+Shift+N", text, locale)
+            self.assertIn("Cmd+Option+N", text, locale)
+            self.assertNotIn("Ctrl+Alt+N", text, locale)
+
+    def test_art_and_shield_pref_allowed(self):
+        for name in re.findall(r"sadim-art:([\w-]+\.svg)", json.dumps(self.screens)):
+            self.assertTrue((REPO / "settings/firstrun-art" / name).is_file(), name)
+        patch = (REPO / "patches/0024-firstrun-locale-pref.patch").read_text(encoding="utf-8")
+        self.assertRegex(patch, r'(?m)^\+\s+"sadim.shield.level",')
 
 
 if __name__ == "__main__":

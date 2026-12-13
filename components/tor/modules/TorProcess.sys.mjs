@@ -5,15 +5,29 @@
 // Runs inside the Tor window's own Sadim process only. Starts the bundled
 // tor, owns it through the control port (tor exits when this process does),
 // points the proxy at tor's SOCKS port once tor has one, and reports progress
-// to the about:sadim-tor page through the "sadim-tor-status" notification.
+// to about:sadim-tor and the toolbar through the "sadim-tor-status"
+// notification.
+//
+// States: starting, connecting, connected, blocked (tor runs but has made no
+// progress for STALL_MS, or every built-in bridge was tried), error (tor
+// itself failed) and stopped. When the direct connection is blocked the page
+// offers the built-in bridges; with the user's "try them without asking" it
+// tries them at once. Either way they are tried one by one (AUTO_BRIDGES) and
+// the one that connects is saved for the next launch.
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import {
+  STALL_MS,
   bridgeLinesFor,
+  circuitFor,
+  isClockSkew,
+  nextAutoBridge,
   parseBootstrap,
   parseCircuits,
   parsePortFile,
+  parseRelay,
   parseSocksListeners,
+  problemKind,
   torArguments,
   transportPluginsFor,
 } from "resource:///modules/sadimtor/TorConfig.sys.mjs";
@@ -27,6 +41,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   Subprocess: "resource://gre/modules/Subprocess.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 // Until tor reports its SOCKS port the proxy points here. Nothing listens on
@@ -35,21 +50,40 @@ export const CLOSED_PORT = 9;
 const PORT_FILE_WAIT_MS = 30000;
 const LOG_LINES = 200;
 
-export const TorProcess = {
-  /** @type {{state: string, progress: number, tag: string, summary: string, warning: string|null, error: string|null}} */
-  status: {
+function freshStatus() {
+  return {
     state: "stopped",
     progress: 0,
     tag: "",
     summary: "",
     warning: null,
+    reason: null,
     error: null,
-  },
+    // Why a blocked connection is stuck: TorConfig.problemKind, or "bridges"
+    // once every built-in bridge was tried.
+    problem: null,
+    clockSkew: false,
+    // The bridge in use: "" for a direct connection.
+    bridge: "",
+    // Built-in bridges tried in this round, and whether the round runs.
+    tried: [],
+    trying: false,
+    // The built-in bridge that connected in this round, saved for next time.
+    found: "",
+  };
+}
+
+export const TorProcess = {
+  status: freshStatus(),
   log: [],
   control: null,
   process: null,
   _starting: null,
+  _stallTimer: null,
+  // The SOCKS password half of each site's isolation. A new nonce for a site
+  // gives it a new circuit; a new default nonce gives every site one.
   _nonce: crypto.randomUUID(),
+  _siteNonces: new Map(),
 
   _set(update) {
     Object.assign(this.status, update);
@@ -76,21 +110,23 @@ export const TorProcess = {
   async _start() {
     this._closePort();
     this._registerIsolation();
+    let paths = TorPaths.forTorInstance();
+    let [choice, settings] = await Promise.all([
+      TorPaths.readBridges(paths.bridges),
+      TorPaths.readSettings(paths.settings),
+    ]);
+    this.status = freshStatus();
     this._set({
       state: "starting",
-      progress: 0,
-      tag: "",
-      summary: "",
-      warning: null,
-      error: null,
+      bridge: choice.type == "none" ? "" : choice.type,
+      trying: false,
     });
-    let paths = TorPaths.forTorInstance();
+    this._autoBridges = settings.autoBridges;
     await IOUtils.makeDirectory(paths.data, { permissions: 0o700 });
     await IOUtils.write(paths.empty, new Uint8Array());
     await IOUtils.remove(paths.portFile, { ignoreAbsent: true });
 
     let ptConfig = await IOUtils.readJSON(paths.ptConfig);
-    let choice = await TorPaths.readBridges(paths.bridges);
     let bridges = bridgeLinesFor(choice, ptConfig);
     let args = torArguments({
       emptyFile: paths.empty,
@@ -125,7 +161,7 @@ export const TorProcess = {
     // window, even if Sadim crashes.
     await this.control.command("TAKEOWNERSHIP");
     await this.control.command("RESETCONF __OwningControllerProcess");
-    await this.control.command("SETEVENTS STATUS_CLIENT");
+    await this.control.command("SETEVENTS STATUS_CLIENT STATUS_GENERAL");
 
     let socks = parseSocksListeners(
       await this.control.getInfo("net/listeners/socks")
@@ -141,6 +177,7 @@ export const TorProcess = {
     if (phase) {
       this._bootstrap(phase);
     }
+    this._watchStall();
   },
 
   async _waitForPortFile(path) {
@@ -174,6 +211,10 @@ export const TorProcess = {
   },
 
   _event(line) {
+    if (isClockSkew(line)) {
+      this.status.clockSkew = true;
+      return;
+    }
     let phase = parseBootstrap(line);
     if (phase) {
       this._bootstrap(phase);
@@ -181,19 +222,114 @@ export const TorProcess = {
   },
 
   _bootstrap(phase) {
-    this._set({
-      state: phase.progress >= 100 ? "connected" : "connecting",
+    let moved = phase.progress != this.status.progress;
+    let connected = phase.progress >= 100;
+    let update = {
       progress: phase.progress,
       tag: phase.tag,
       summary: phase.summary,
-      warning: phase.warning ?? (phase.progress >= 100 ? null : this.status.warning),
+      warning: phase.warning ?? (connected ? null : this.status.warning),
+      reason: phase.reason ?? (connected ? null : this.status.reason),
       error: null,
+    };
+    if (connected) {
+      update.state = "connected";
+      update.problem = null;
+      if (this.status.trying) {
+        // Remember the bridge that got through, as Tor Browser's Connection
+        // Assist does, so the next launch starts with it.
+        update.trying = false;
+        update.found = this.status.bridge;
+        TorPaths.writeBridges(TorPaths.forTorInstance().bridges, {
+          type: this.status.bridge,
+        }).catch(e => console.error("Sadim Tor:", e));
+      }
+      this._clearStall();
+    } else if (this.status.state != "blocked" || moved) {
+      update.state = "connecting";
+      update.problem = null;
+    }
+    this._set(update);
+    if (!connected && moved) {
+      this._watchStall();
+    }
+  },
+
+  // Start, or start again, the wait for progress.
+  _watchStall() {
+    this._clearStall();
+    if (this.status.state == "connected") {
+      return;
+    }
+    this._stallTimer = lazy.setTimeout(() => this._stalled(), STALL_MS);
+  },
+
+  _clearStall() {
+    if (this._stallTimer) {
+      lazy.clearTimeout(this._stallTimer);
+      this._stallTimer = null;
+    }
+  },
+
+  _stalled() {
+    this._stallTimer = null;
+    if (!this.control || !["starting", "connecting"].includes(this.status.state)) {
+      return;
+    }
+    let kind = problemKind(this.status);
+    if (kind == "clock") {
+      this._set({ state: "blocked", problem: "clock", trying: false });
+      return;
+    }
+    if (this.status.trying || (this._autoBridges && !this.status.bridge)) {
+      this._tryNextBridge();
+      return;
+    }
+    this._set({ state: "blocked", problem: kind });
+  },
+
+  /**
+   * Try the built-in bridges one by one, starting now. Called from the
+   * "Connect with a bridge" button, or by itself when the user chose that.
+   */
+  async tryBridges() {
+    if (!this.control) {
+      await this.restart();
+    }
+    let tried = this.status.bridge && this.status.bridge != "custom" ? [this.status.bridge] : [];
+    this._set({ trying: true, tried, found: "" });
+    return this._tryNextBridge();
+  },
+
+  async _tryNextBridge() {
+    let type = nextAutoBridge(this.status.tried);
+    if (!type || !this.control) {
+      this._set({ state: "blocked", problem: "bridges", trying: false });
+      return;
+    }
+    this._set({
+      state: "connecting",
+      progress: 0,
+      warning: null,
+      reason: null,
+      problem: null,
+      bridge: type,
+      trying: true,
+      tried: [...this.status.tried, type],
     });
+    try {
+      await applyBridgesTo(this.control, { type }, TorPaths.forTorInstance());
+    } catch (e) {
+      console.error("Sadim Tor:", e);
+    }
+    this._watchStall();
+    this._waitForCircuit(this.control);
   },
 
   _exited(exitCode) {
     this.process = null;
     this._closePort();
+    this._clearStall();
     if (this.status.state != "stopped") {
       this._set({
         state: "error",
@@ -218,8 +354,20 @@ export const TorProcess = {
       return this.start();
     }
     let paths = TorPaths.forTorInstance();
-    this._set({ state: "connecting", progress: 0, warning: null, error: null });
+    this._set({
+      state: "connecting",
+      progress: 0,
+      warning: null,
+      reason: null,
+      error: null,
+      problem: null,
+      bridge: choice.type == "none" ? "" : choice.type,
+      trying: false,
+      tried: [],
+      found: "",
+    });
     await applyBridgesTo(this.control, choice, paths);
+    this._watchStall();
     this._waitForCircuit(this.control);
     return undefined;
   },
@@ -244,7 +392,7 @@ export const TorProcess = {
     }
   },
 
-  /** Retry after an error. */
+  /** Retry after an error or a block, with the saved bridge choice. */
   async restart() {
     this.stop();
     this._starting = null;
@@ -253,11 +401,104 @@ export const TorProcess = {
 
   stop() {
     this._closePort();
+    this._clearStall();
     this.status.state = "stopped";
     this.control?.close();
     this.control = null;
     this.process?.kill();
     this.process = null;
+  },
+
+  /** The SOCKS password for a site: its own nonce, or the window's. */
+  nonceFor(site) {
+    return this._siteNonces.get(site) ?? this._nonce;
+  },
+
+  /**
+   * "New circuit for this site": the site's next connections go over a new
+   * circuit, because tor isolates by SOCKS user name and password. The
+   * caller reloads the tab.
+   *
+   * @param {string} site
+   */
+  newCircuitFor(site) {
+    this._siteNonces.set(site, crypto.randomUUID());
+  },
+
+  /**
+   * The relays of the circuit a site's pages use now, entry first, or null
+   * before it has one.
+   *
+   * @param {string} site as isolationKey returns it
+   * @returns {Promise<{relays: {nickname: string, address: string}[], bridge: string}|null>}
+   */
+  async circuitForSite(site) {
+    let control = this.control;
+    if (!control || this.status.state != "connected") {
+      return null;
+    }
+    let circuit = circuitFor(
+      parseCircuits(await control.getInfo("circuit-status")),
+      site,
+      this.nonceFor(site)
+    );
+    if (!circuit) {
+      return null;
+    }
+    let relays = [];
+    for (let hop of circuit.path) {
+      let relay = null;
+      try {
+        relay = parseRelay(await control.getInfo(`ns/id/${hop.fingerprint}`));
+      } catch (e) {
+        // A bridge is not in the consensus.
+      }
+      relays.push(relay ?? { nickname: hop.nickname, address: "" });
+    }
+    return { relays, bridge: this.status.bridge };
+  },
+
+  /**
+   * New identity: close every Tor window's tabs and open one fresh window,
+   * clear everything the session kept (cookies, cache, site data,
+   * permissions, history of closed tabs), give every site a new circuit and
+   * ask tor for new circuits for everything else (SIGNAL NEWNYM).
+   */
+  async newIdentity() {
+    this._nonce = crypto.randomUUID();
+    this._siteNonces.clear();
+    let old = [...Services.wm.getEnumerator("navigator:browser")];
+    let win = Services.wm.getMostRecentWindow("navigator:browser");
+    let fresh = win.OpenBrowserWindow();
+    await new Promise(resolve => {
+      let observer = subject => {
+        if (subject == fresh) {
+          Services.obs.removeObserver(observer, "browser-delayed-startup-finished");
+          resolve();
+        }
+      };
+      Services.obs.addObserver(observer, "browser-delayed-startup-finished");
+    });
+    // No page may hold the windows open with a "leave this page?" question.
+    Services.prefs.setBoolPref("dom.disable_beforeunload", true);
+    try {
+      for (let w of old) {
+        w.close();
+      }
+    } finally {
+      Services.prefs.clearUserPref("dom.disable_beforeunload");
+    }
+    Services.obs.notifyObservers(null, "browser:purge-session-history");
+    await new Promise(resolve =>
+      Services.clearData.deleteData(Ci.nsIClearDataService.CLEAR_ALL, resolve)
+    );
+    let control = this.control;
+    if (control) {
+      for (let circuit of parseCircuits(await control.getInfo("circuit-status"))) {
+        await control.command(`CLOSECIRCUIT ${circuit.id}`).catch(() => {});
+      }
+      await control.command("SIGNAL NEWNYM").catch(() => {});
+    }
   },
 
   // Each site gets its own Tor circuit: tor isolates streams by SOCKS user
@@ -277,13 +518,14 @@ export const TorProcess = {
           "network.proxy.socks_port",
           CLOSED_PORT
         );
+        let site = isolationKey(channel);
         cb.onProxyFilterResult(
           pps.newProxyInfoWithAuth(
             "socks",
             "127.0.0.1",
             port,
-            isolationKey(channel),
-            this._nonce,
+            site,
+            this.nonceFor(site),
             "",
             "",
             Ci.nsIProxyInfo.TRANSPARENT_PROXY_RESOLVES_HOST,
@@ -297,7 +539,12 @@ export const TorProcess = {
   },
 };
 
-function isolationKey(channel) {
+/**
+ * The site a request belongs to: the site of the tab's top-level page.
+ *
+ * @param {nsIChannel} channel
+ */
+export function isolationKey(channel) {
   try {
     let info = channel.loadInfo;
     let uri =
@@ -306,13 +553,19 @@ function isolationKey(channel) {
         : (info?.browsingContext?.top?.currentURI ??
           info?.loadingPrincipal?.URI ??
           info?.triggeringPrincipal?.URI);
-    if (uri?.host) {
-      try {
-        return Services.eTLD.getSchemelessSite(uri);
-      } catch (e) {
-        return uri.host;
-      }
-    }
+    return siteOf(uri);
   } catch (e) {}
+  return "--unknown--";
+}
+
+/** @param {nsIURI} uri */
+export function siteOf(uri) {
+  if (uri?.host) {
+    try {
+      return Services.eTLD.getSchemelessSite(uri);
+    } catch (e) {
+      return uri.host;
+    }
+  }
   return "--unknown--";
 }

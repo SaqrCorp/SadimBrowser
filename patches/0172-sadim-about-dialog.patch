@@ -1,0 +1,37 @@
+--- a/browser/base/content/aboutDialog.xhtml
++++ b/browser/base/content/aboutDialog.xhtml
+@@ -35,16 +35,16 @@
+ 
+     <html:link rel="localization" href="branding/brand.ftl"/>
+     <html:link rel="localization" href="browser/aboutDialog.ftl"/>
++    <html:link rel="localization" href="browser/sadim/aboutDialog.ftl"/>
+   </linkset>
+ 
+   <html:div id="aboutDialogContainer">
+     <hbox id="clientBox">
+-      <vbox id="leftBox" flex="1"/>
++      <hbox id="leftBox" align="center">
++        <label id="sadimWordmark" data-l10n-id="sadim-about-wordmark"/>
++      </hbox>
+       <vbox id="rightBox">
+-        <label id="release" hidden="true">
+-        <!-- This string is explicitly not translated -->
+-          Extended Support Release
+-        </label>
++        <label id="release" hidden="true" data-l10n-id="sadim-about-release-esr"/>
+ #ifndef MOZ_UPDATER
+         <!-- This HBOX is duplicated below with class="update" -->
+         <hbox align="baseline">
+--- a/browser/base/content/aboutDialog.js
++++ b/browser/base/content/aboutDialog.js
+@@ -52,7 +52,9 @@
+   ]);
+   let versionIdKey = "base";
+   let versionAttributes = {
+-    version: AppConstants.MOZ_APP_VERSION_DISPLAY,
++    // Sadim: the build's display version ends in "esr" so it stays an ESR build (scripts/sadim-version.py); the
++    // window shows Sadim's own version, 153.9.0.1 or 153.9.0.1b2, and names the edition on its own line.
++    version: AppConstants.MOZ_APP_VERSION_DISPLAY.replace(/esr$/, ""),
+   };
+ 
+   let arch = Services.sysinfo.get("arch");

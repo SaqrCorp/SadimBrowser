@@ -2,8 +2,8 @@
 
 How a Firefox ESR point release becomes a Sadim release. Status, 2026-12-11: nothing is released yet. Pull request
 builds go to a draft release per branch; the updater and the release workflow are built and wait on the owner's keys
-(`docs/RELEASING-UPDATES.md`), and Authenticode signing on M9 (`docs/ROADMAP.md`). The method follows `docs/research/firefox-forks.md` ("What Sadim takes,
-adapts and leaves out": rebase procedure, patch-set discipline) and `docs/research/firefox-engineering.md` sections
+(`docs/RELEASING-UPDATES.md`), and Authenticode signing on M9 (`docs/ROADMAP.md`). The method follows `SadimBrowser-internal/docs/research/firefox-forks.md` ("What Sadim takes,
+adapts and leaves out": rebase procedure, patch-set discipline) and `SadimBrowser-internal/docs/research/firefox-engineering.md` sections
 5 and 7.4.
 
 ## Rules
@@ -11,14 +11,14 @@ adapts and leaves out": rebase procedure, patch-set discipline) and `docs/resear
 - **Mozilla's security releases ship before feature work.** When Mozilla publishes an ESR point release, the pull
   request that moves Sadim onto it is the next thing merged. Feature pull requests wait, then merge `main` into
   themselves.
-- **Within two days of Mozilla.** From Mozilla's release date to Sadim's (`docs/research/README.md`, "Budgets").
+- **Within two days of Mozilla.** From Mozilla's release date to Sadim's (`SadimBrowser-internal/docs/research/README.md`, "Budgets").
   The forks that ship the same day keep one branch per point release and automate the check
-  (`docs/research/firefox-forks.md`, summary table); Sadim does both (below).
+  (`SadimBrowser-internal/docs/research/firefox-forks.md`, summary table); Sadim does both (below).
 - **Budgets block a release.** A measure past its budget stops the release until it is fixed or the owner changes
   the budget in writing (`SAQR_AGENT_INSTRUCTIONS.md` section 1.6).
 - **Sadim's version is Firefox's.** `MOZ_APP_VERSION` stays the ESR version (153.10.0), so add-ons and Mozilla's
   advisories line up. A Sadim-only respin keeps the version and gets a newer build ID
-  (`docs/research/firefox-engineering.md` 7.4).
+  (`SadimBrowser-internal/docs/research/firefox-engineering.md` 7.4).
 
 ## Before the first public release
 
@@ -29,8 +29,25 @@ adapts and leaves out": rebase procedure, patch-set discipline) and `docs/resear
   use. Set up with `scripts/setup-release.sh` (`docs/SHIELD.md` section 11, item 1), which also makes the update
   signing keys. Reasoning: `docs/SECURITY.md`, H1.
 - [ ] **Windows code signing.** Installers are unsigned, so Windows SmartScreen warns. Free route for an MPL-2.0
-  project: SignPath Foundation (`docs/ARCHITECTURE.md` section 13), an application the owner submits once there is a
-  release.
+  project: SignPath Foundation (`docs/ARCHITECTURE.md` section 13, terms at https://signpath.org/terms). Done in the
+  repository: the "Code signing policy" section of `README.md` (roles, manual approval, CI-only builds) and
+  `docs/PRIVACY.md`. The owner's steps, in order:
+  1. Publish the first beta (`v153.9.0.1b1`): SignPath signs only projects already released in the form to be signed.
+  2. Turn on two-factor authentication for every member of the SaqrCorp organization (Settings, Authentication
+     security, require it).
+  3. Apply at https://signpath.org/apply as Saqr Tech, naming this repository, the download page
+     (`https://sadimbrowser.sqr.workers.dev/en/#download`) and `docs/PRIVACY.md`.
+  4. When granted: add the line "Free code signing provided by SignPath.io, certificate by SignPath Foundation" to the
+     README section and to the site's download section in both languages, store the SignPath token as a secret of the
+     `release` environment, and add SignPath's `submit-signing-request` action to `release.yml` after the build,
+     before the MARs are made, so the installers and `sadim.exe` inside the MAR are signed.
+
+  Risks SignPath may raise: its terms allow a modified upstream build only when the project is visibly a fork, and
+  this repository applies patches to Mozilla's source tarball instead of being a GitHub fork of Firefox; the built-in
+  Wasl add-on (Apache-2.0) talks to the proprietary Wasl service; SignPath also asks that the privacy policy be shown
+  at install, which the first-run screens (`settings/firstrun.json`) do not do yet. Signing does not end SmartScreen's
+  warning at once: reputation builds as signed downloads grow. The paid alternative is Microsoft's Trusted Signing,
+  about 10 USD a month.
 
 ## Owner steps
 
@@ -97,7 +114,7 @@ Measured on the Linux build against stock Firefox ESR of the same version, on on
 | Mozilla's release to Sadim's | Two days | Release dates |
 
 Record the numbers, the machine and the commit in the pull request, and update "Last measured" in
-`docs/research/README.md`.
+`SadimBrowser-internal/docs/research/README.md`.
 
 ### Smoke list
 
@@ -141,7 +158,7 @@ With a fresh profile, in Arabic and in English (`intl.locale.requested` `ar` or 
    section 7). Its update files become empty within a minute.
 2. Installs already on the bad build need a newer build: the previous good source as the **next build number**
    (`153.9.0.2` after a bad `153.9.0.1`). Never publish an older version: the updater refuses it and profiles refuse
-   to downgrade (`docs/research/firefox-engineering.md` 4.3 and 7.4).
+   to downgrade (`SadimBrowser-internal/docs/research/firefox-engineering.md` 4.3 and 7.4).
 3. Never roll back a Mozilla security fix. If the bad change is Mozilla's, wait for Mozilla's dot release or carry
    its fix as a patch with a reason in `patches/README.md`.
 
@@ -150,4 +167,4 @@ With a fresh profile, in Arabic and in English (`intl.locale.requested` `ar` or 
 ESR 175.0 ships 2027-06-29; ESR 153 ends 2027-09-21 (`docs/ROADMAP.md`). The Upstream check notes when Mozilla lists
 the next ESR ("the yearly rebase window is open"), and once Mozilla ends ESR 153 it proposes the new line. Start
 months before: run `scripts/rebase.sh` on the new version for the list of work, and keep a branch that follows it
-(`docs/research/firefox-forks.md`, "The ESR 175 move").
+(`SadimBrowser-internal/docs/research/firefox-forks.md`, "The ESR 175 move").

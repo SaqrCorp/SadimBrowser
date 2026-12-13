@@ -16,6 +16,8 @@ import {
 import {
   parseBootstrap,
   parsePortFile,
+  securityLevelPrefs,
+  settingsUserJS,
 } from "resource:///modules/sadimtor/TorConfig.sys.mjs";
 
 const lazy = {};
@@ -53,7 +55,7 @@ export const TorWindow = {
     await IOUtils.makeDirectory(paths.profile, { permissions: 0o700 });
     await IOUtils.writeUTF8(
       PathUtils.join(paths.profile, "user.js"),
-      this._userJS()
+      this._userJS(await TorPaths.readSettings(paths.settings))
     );
 
     let args = ["--profile", paths.profile];
@@ -72,8 +74,9 @@ export const TorWindow = {
 
   // The Tor window's preferences, rewritten before every launch so nothing
   // changed inside the Tor window outlives it. The interface language and the
-  // light or dark look follow the main window's.
-  _userJS() {
+  // light or dark look follow the main window's; the security level and the
+  // page language come from settings.json.
+  _userJS(settings) {
     let channel = lazy.NetUtil.newChannel({
       uri: PREFS_URL,
       loadUsingSystemPrincipal: true,
@@ -84,6 +87,8 @@ export const TorWindow = {
       { charset: "UTF-8" }
     );
     let locale = Services.prefs.getStringPref("intl.locale.requested", "");
+    text += `\n// From settings.json at launch (TorConfig.settingsUserJS).\n`;
+    text += settingsUserJS(settings);
     text += `\n// Copied from the main profile at launch.\n`;
     text += `user_pref("intl.locale.requested", ${JSON.stringify(locale)});\n`;
     // The main window's light or dark look, however it was chosen (the
@@ -122,33 +127,54 @@ export const TorWindow = {
   /**
    * The running Tor window's connection, for Settings.
    *
-   * @returns {Promise<{running: boolean, progress: number, summary: string, warning: string|null}>}
+   * @returns {Promise<{running: boolean, progress: number, tag: string, summary: string, warning: string|null}>}
    */
   async status() {
     let control = await this.connect();
     if (!control) {
-      return { running: false, progress: 0, summary: "", warning: null };
+      return { running: false, progress: 0, tag: "", summary: "", warning: null };
     }
     try {
       let phase = parseBootstrap(await control.getInfo("status/bootstrap-phase"));
       return {
         running: true,
         progress: phase?.progress ?? 0,
+        tag: phase?.tag ?? "",
         summary: phase?.summary ?? "",
         warning: phase?.warning ?? null,
       };
     } catch (e) {
-      return { running: false, progress: 0, summary: "", warning: null };
+      return { running: false, progress: 0, tag: "", summary: "", warning: null };
     } finally {
       control.close();
     }
   },
 
+  _paths() {
+    return this.isTorInstance ? TorPaths.forTorInstance() : TorPaths.forMainInstance();
+  },
+
   bridgesPath() {
-    return (this.isTorInstance
-      ? TorPaths.forTorInstance()
-      : TorPaths.forMainInstance()
-    ).bridges;
+    return this._paths().bridges;
+  },
+
+  readSettings() {
+    return TorPaths.readSettings(this._paths().settings);
+  },
+
+  /**
+   * Save some of the Tor window's settings. In the Tor window they apply at
+   * once; from Settings they apply when the next Tor window opens, because
+   * its preferences are written at launch.
+   *
+   * @param {object} changes
+   */
+  async saveSettings(changes) {
+    let settings = await TorPaths.writeSettings(this._paths().settings, changes);
+    if (this.isTorInstance) {
+      applySettings(settings);
+    }
+    return settings;
   },
 
   readBridges() {
@@ -181,3 +207,29 @@ export const TorWindow = {
     }
   },
 };
+
+/**
+ * Apply settings to the running Tor window's preferences, as
+ * TorConfig.settingsUserJS writes them at launch.
+ *
+ * @param {object} settings normalized
+ */
+export function applySettings(settings) {
+  for (let [name, value] of securityLevelPrefs(settings.securityLevel)) {
+    if (value === null) {
+      Services.prefs.clearUserPref(name);
+    } else if (typeof value == "boolean") {
+      Services.prefs.setBoolPref(name, value);
+    } else {
+      Services.prefs.setIntPref(name, value);
+    }
+  }
+  Services.prefs.setStringPref("sadim.tor.securityLevel", settings.securityLevel);
+  // 2 makes Firefox set intl.accept_languages to English; 1 leaves it, so
+  // clear what 2 set.
+  let english = settings.englishPages != "no";
+  Services.prefs.setIntPref("privacy.spoof_english", english ? 2 : 1);
+  if (!english) {
+    Services.prefs.clearUserPref("intl.accept_languages");
+  }
+}

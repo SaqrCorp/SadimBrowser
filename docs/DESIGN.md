@@ -21,8 +21,9 @@ Sadim:
 - Coloured side stripes on cards, notices or panels.
 - Pastel tinted boxes as decoration (a tint is allowed only to mark a state, and then with words).
 - An icon on every line or every menu item; icons only where they help find or recognise.
-- Any icon that is not Saqr Icons (outline, 24 grid, 1.75 stroke, square caps), and emoji used as icons. Icons mirror
-  right to left only when they point a direction (`docs/ICON-LICENSES.md`).
+- Any icon that is not Saqr Icons (outline, 24 grid, 1.75 stroke, square caps), and emoji used as icons
+  (`tests/identity/test_emoji.py` fails on one). Icons mirror right to left only when they point a direction
+  (`docs/ICON-LICENSES.md`).
 - Gradients, gradient text, glows, halos, pulsing or glowing dots.
 - Status-pill clutter: badges and chips that repeat what the screen already says.
 - Uppercase eyebrows, emoji, sparkles as decoration, dashed borders.
@@ -35,16 +36,22 @@ rebuilt (direction A "Inset", `docs/design/IDENTITY.md`). Firefox's own pages (s
 (`docs/ARCHITECTURE.md` section 1).
 
 - **One toolbar row** on desktop: the sidebar button, back, forward, reload, the address bar between Firefox's two
-  springs, downloads (once there is one), extensions, the menu (`browser.uiCustomization.state` in
-  `settings/prefs.js`). Settings opens from the main menu only. Tabs start above the address bar; one switch moves
+  springs, Tab groups (open and saved groups, put there once per profile by `tabs/SadimTabGroups.sys.mjs`),
+  downloads (once there is one), extensions, the menu (`browser.uiCustomization.state` in `settings/prefs.js`). Settings opens from the main menu only. Tabs start above the address bar; one switch moves
   them into Firefox's sidebar at the inline start, laid out like Arc, with history, bookmarks and Wasl below them
-  (owner, 2026-12-11; `docs/research/tab-layouts.md`, #29, which replaces #17's vertical default). Tab groups in the
-  sidebar show the folder icon (owner, 2026-12-11).
+  (owner, 2026-12-11; `SadimBrowser-internal/docs/research/tab-layouts.md`, #29, which replaces #17's vertical default). Tab groups in the
+  sidebar show the folder icon (owner, 2026-12-11). Groups and split view are Firefox's, with Brave's keys and a
+  few additions (`docs/research/tab-groups.md`, "What Sadim does"). The sidebar's column has Arc's shapes in Sadim's
+  tones (owner, 2026-12-13; `tabs/tabs.css`): 32 px rows 36 px apart, 8 px round; pinned tabs as 40 px tiles on a
+  tone; folders set in with no coloured side line; New tab, the close button and the spaces as pills; the address
+  field on the deck's tone; no line above the tools. A loading tab shows a still Saqr Icons loader and a tab with
+  sound Saqr Icons' speaker; Firefox's moving dots, burst, fox and blue group colour (now steel; purple is violet)
+  are gone in both layouts.
 - **Surfaces by tone, not lines.** The chrome is one neutral surface a step from the page; the active tab takes the
   page's surface, as in Wasl's sidebar rows.
 - **Colours from Sadim's mark, never Saqr Tech's** (owner, 2026-12-11; `.agents/memory/no-saqr-colours.md`): violet
   (`#6c4f98`, `#a795c1` dark) marks the selected Settings section and primary buttons; steel (`#3a5a7a`, `#899caf`
-  dark) is the focus line. No gold and no Saqr ink; only the Wasl panel keeps Wasl's colours. The selected tab is
+  dark) is the focus line. No gold and no Saqr ink; only the Wasl panel's own interface keeps Wasl's colours. The Wasl mark itself takes Sadim's colours wherever Sadim shows it (owner, 2026-12-13). The selected tab is
   marked by tone and a 1 px line, not a coloured indicator. Values and contrasts: `docs/design/IDENTITY.md` section 6.
 - **Focus is a 1 px line** in `--sadim-focus` on the address bar and the new tab's box: no ring, no glow, no shadow,
   at least 3:1 against what is beside it (`docs/design/IDENTITY.md` section 8).
@@ -58,6 +65,9 @@ rebuilt (direction A "Inset", `docs/design/IDENTITY.md`). Firefox's own pages (s
   and the new tab keep the radii of the owner's concept.
 - **Radii:** 4 px small controls, 8 px buttons, fields, rows, tabs and menus, 12 px at most; no pills (owner,
   2026-12-11; `docs/design/SYSTEM.md` section 3).
+- **The other surfaces** (notification bars, prompts on the address bar, the find bar, dialogs in their own window,
+  Page Info, the Library's lists, picture-in-picture) take Wasl's shapes from `surfaces.css`, and wrapped Arabic text in
+  the chrome is never tighter than 1.6 (`docs/design/REDESIGN.md` section 17).
 - **Every value is a token** (`tokens.css`), and every layout rule uses logical properties.
 - **How it is built (2026-12-10):** `theme/toolkit/themes/shared/sadim/tokens.css` sets Firefox's own design tokens
   (surfaces, text, accent, buttons, fields, tabs, panels, menus) to Sadim's colours in light and dark. Firefox keeps its
@@ -85,6 +95,23 @@ change and a 4 px move, only when reduced motion is off, and closes at once; the
 closes the same way; nothing else on the new tab moves. The
 Wasl panel has no motion (its loading icon is still, beside the words). Firefox's panels and menus open as Firefox opens them.
 
+The website (`site/`) is the one exception (owner, 2026-12-13). Its home page tells each feature as a scroll scene:
+a drawing of Sadim's real window, in HTML and CSS, that changes one step at a time as the reader scrolls past the
+step's text (the menu opens, the ads go, the tabs move to the side). The rules:
+
+- CSS scroll-driven animations (`animation-timeline: view()`, a named `view-timeline` per step), and where a browser
+  lacks them an IntersectionObserver in `site/assets/motion.js` adds the same classes. No library.
+- Only `transform` and `opacity` move, so a mid-range phone keeps 60 frames a second.
+- With reduced motion, or with no script and no scroll timelines, each scene shows its final state and every step's
+  text reads in order. Nothing is hidden without script.
+- In Arabic the window is mirrored, as Sadim mirrors it; addresses stay left to right.
+- Lighthouse mobile performance and accessibility at least 95 in both languages; a home page transfers at most
+  250 KB (brotli), checked by `site/tests/build.test.mjs`.
+- The site's controls are pills and its cards take the 24 px radius, as `docs/design/REDESIGN.md` sets for the
+  browser; there are no shadows, gradients or glows. Primary buttons (Download, Get Sadim) are steel, `#3a5a7a` with
+  white text in light and `#899caf` with ink text in dark (owner, 2026-12-13).
+- A version is shown as Sadim's own number, without "esr" (owner, 2026-12-13): `153.9.0.1b1`, not `153.9.0.1b1esr`.
+
 ## Address bar
 
 - Shows the host in full ink and the rest of the address muted; the full address on focus.
@@ -95,6 +122,17 @@ Wasl panel has no motion (its loading icon is still, beside the words). Firefox'
   engine. The default engine changes in the address bar itself: the unified search button's menu marks the default
   and ends with "Change default search engine", which turns the menu into the engine list with a check on the
   default (`patches/0164`); Settings, Search has the same switch. No trending searches in an empty address bar.
+- The site button is sliders on a secure page and an open lock with "Not secure" on one that is not; never a check
+  mark, which reads as a verdict on the site.
+- SShield's button sits at the end of the field: SShield's own gold mark, unchanged (on an ink disc in light, where
+  the gold alone is under 3:1), and how many requests it stopped on the page, no figures at 0, "99+" above 99, "Off"
+  when SShield is off. The count can be hidden from the button's menu. It opens the site panel.
+- Rows: the favicon in a 28 px tile, the title first, the host muted after a gap (no dash), a small glyph for where the
+  row comes from. Group labels name what is in the group. A past search or a visited page has an "x" at its end that
+  removes it from history (`patches/0166`).
+- The line under the list says what Enter does with the chosen row, and that ">" or F2 open the actions.
+- The field opens in place; no animation grows it. Round 3 in `docs/design/REDESIGN.md`; research in
+  `docs/research/urlbar.md`.
 
 ## Wasl panel
 
@@ -176,15 +214,16 @@ the same spec:
 ### Home page blocks
 
 The new tab is Firefox's page with Sadim's blocks added by `homepage/lib/SadimHome.mjs` (research and decisions:
-`docs/research/home-page.md`). The default is the picture, the clock, the weather and the search box; everything
+`SadimBrowser-internal/docs/research/home-page.md`). The default is the picture, the clock, the weather and the search box; everything
 else is off until the user turns it on, with one click on the page or in the customise panel:
 
 | Block | Default | What it shows |
 | --- | --- | --- |
 | Background | Picture of the day | Wikimedia Commons' picture of the day (landscape only), fetched once a day by the parent process; its title, author, licence and source open from the info button at the bottom inline end. No veil covers the picture: a soft shade, `rgb(10 11 14 / 0.62)` at its core, sits behind the mark and the greeting only, and every other text or button on it sits on the card tint `rgb(10 11 14 / 0.7)`; text on the picture is white (5.58:1 or more measured on a white picture; `docs/design/IDENTITY.md`, row I22). Plain is the page colour (`#ffffff`, `#18191c` dark); Sadim is a flat `#191929`, the mark's colours at 30% over black (`wallpaper.svg`). Until the day's picture is saved, and offline, the page shows the Sadim picture. The mark above the search box is white on a picture |
-| Clock and date | On | Time, the Gregorian date, and the Hijri date when that regional row is on, top inline start. The only block in a private or Tor window |
-| Privacy | Off | Trackers Sadim blocked this week, counted on this device, and no time figure; opens `about:protections` |
-| Weather | On | Beside the clock: icon, temperature, condition, place, high and low, and a "Change" link to the city picker. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
+| Greeting | On | Top inline end: good morning, afternoon or evening, with the name typed in Customize (`sadim.home.name`, empty by default, kept on the device) |
+| Clock and date | On | Under the greeting: time, the Gregorian date, and the Hijri date when that regional row is on. The only block in a private or Tor window |
+| Protection | On (round 3) | Two blocks at the top inline start (`homepage/lib/SadimHomeProtection.mjs`). SShield: its state, level and lists' date, one button when a state needs one (Turn on, Check for updates), Settings, and the sites where it is off with Turn back on. Today on your sites: what SShield stopped today by kind, the three sites with the most, seven days as bars, Firefox's other tracking protection this week, and "Full report" (`about:protections`). Counted on this device in `sadim-home-protection.json`, seven days; never a private or Tor window; no time or data estimate (`docs/research/newtab.md`) |
+| Weather | On | In the clock's block: icon, temperature, condition, place, high and low, and a "Change" link to the city picker. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
 | News | Off | Headlines from Nour (`sadim.home.news.endpoint` `[CONFIRM]`) in the interface language; hidden when empty |
 | Prayer times and qibla | Off | Worked out on the device for the chosen city (adhan, `homepage/lib/adhan.mjs`), the qibla as a still needle |
 | Ramadan times | Off | Suhoor and iftar under the clock, only in Ramadan |
@@ -193,9 +232,9 @@ else is off until the user turns it on, with one click on the page or in the cus
 Regional rows (Hijri, prayer, Ramadan, digits) are off by default in every region, MENA included (owner,
 2026-12-11), and use the `sadim.regional.*` prefs shared with the Regional Settings section.
 
-The gear at the top inline end opens the customise panel, a `<dialog>` under the button with Firefox's own controls
+The gear at the bottom inline start (round 3) opens the customise panel, a `<dialog>` above the button with Firefox's own controls
 (`moz-radio-group`, `moz-toggle`, `moz-select`, `moz-input-search`): Layout (Focused: search on the plain page;
-Inspirational, the default: the picture, the clock and the weather; Informational: adds privacy and news), Background, the blocks,
+Inspirational: the same on the picture; Informational: adds news), Background, your name, the blocks,
 the regional rows and the city. A layout never changes a regional row. Firefox's own customise button is hidden;
 the same rows are in Settings, Home, and its "Choose a wallpaper" link opens this panel (`about:home#sadim-customize`).
 No prompt, nag, upsell or assistant appears on the page.
@@ -207,6 +246,12 @@ Firefox's Settings, with Sadim's sections: the first is General (default browser
 Each section is Firefox's own config, with Firefox's controls (see "Firefox's controls" above). The default browser
 line is plain: "Sadim is not your default browser." «سديم ليس متصفحك المبدئي.» The default browser question appears
 at most twice, with "always check" unticked.
+
+Since round 3 (`docs/design/REDESIGN.md`, section 13) Settings has Sadim's own shapes: three tones with no outlines,
+the rail in three groups with the chosen section as a solid violet pill, SShield as its own section, and "Built into
+Sadim" at the top of General, a tile per Sadim feature with its state and one click to it. about:addons,
+about:protections, about:logins, about:downloads, about:sadim-tor and the error pages share those tones
+(`theme/toolkit/themes/shared/sadim/pages.css`).
 
 ## Words
 

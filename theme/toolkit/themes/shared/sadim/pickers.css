@@ -1,0 +1,54 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The date and time pickers in Sadim's shapes and colours (docs/design/REDESIGN.md, round 3). The picker is its
+ * own document (datetimepicker.xhtml) that loads only datetimeinputpickers.css; patches/0191 imports this file at
+ * the top of it. The rules below come first in the cascade, so each one is one step more specific than the rule it
+ * replaces. Only colours, corners and the face change: every size stays Firefox's, since
+ * DateTimePickerPanel.sys.mjs sizes the panel from them. High contrast and forced colours keep Firefox's look.
+ */
+@import url("chrome://global/skin/sadim/tokens.css");
+
+:root {
+  color-scheme: light dark;
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:root {
+    --border-radius: 8px;
+    --border-color: var(--sadim-line-strong);
+    --button-background: var(--sadim-muted);
+    --button-background-hover: var(--sadim-hover);
+    --button-background-active: var(--sadim-active);
+    --calendar-item-background-hover: var(--sadim-hover);
+    --today-background: var(--sadim-selected);
+    /* Weekends are a fact of the calendar, not a warning: muted text, not Firefox's red */
+    --weekend-font-color: var(--sadim-text-muted);
+    --disabled-background-color: var(--sadim-muted);
+  }
+
+  :root body {
+    background-color: var(--sadim-raised);
+    color: var(--sadim-text);
+  }
+
+  :root button:focus-visible,
+  :root .days-view > tr > td:focus-visible {
+    outline-color: var(--sadim-focus);
+  }
+
+  /* The chosen day, month or hour: the accent, as a chosen tile anywhere in Sadim */
+  :root .days-view > tr > td.selection,
+  :root .spinner-container > .spinner:not(.scrolling) > div.selection {
+    background-color: var(--sadim-accent);
+    color: var(--sadim-on-accent);
+  }
+
+  /* Firefox's clear button keeps its size; Sadim's buttons are pills */
+  :root #clear-button {
+    border-color: transparent;
+    border-radius: 999px;
+  }
+}

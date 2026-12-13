@@ -36,7 +36,7 @@ a year late. Revisit at the ESR 175 rebase (mid 2027): if the patch set stayed s
 option.
 
 Target: ship each ESR point release within two days of Mozilla's (`docs/RELEASING.md`; the budget in
-`docs/research/README.md`). For comparison, Waterfox (ESR) shipped
+`SadimBrowser-internal/docs/research/README.md`). For comparison, Waterfox (ESR) shipped
 0 to 8 days after Mozilla's ESR advisories in September and October 2026, and took 29 days to move to a new ESR
 major; LibreWolf (release) shipped 0 to 1 days after Firefox from October to December 2026.
 
@@ -214,7 +214,7 @@ sequenceDiagram
   new chat and when the panel closes. While it is on, chat requests declare Sadim's app tools (section 6); a reading
   step runs at once and shows as a line, and any step that changes the page waits for Run on its card.
 - **Page actions (2026-12-10).** The page's context menu has a Wasl submenu (the `menus` API): Summarise this page
-  and Ask about this page on a page, Explain and Translate on selected text (`docs/research/ai-page-actions.md`). A
+  and Ask about this page on a page, Explain and Translate on selected text (`SadimBrowser-internal/docs/research/ai-page-actions.md`). A
   click opens the panel and reads that tab's page or selection, nothing else; the panel shows what was read and
   marks the message "Page sent" or "Selection sent". Summarise, Explain and Translate send at once; Ask only attaches
   and waits for the question. Translate works on a selection; a whole page goes to Firefox Translations in the main
@@ -289,13 +289,13 @@ Tool descriptions are written for the model and stay English in every interface 
 | Mozilla telemetry, studies, crash reports | Built out | Section 3 |
 | Sadim telemetry | None; later an opt-in daily count (Wasl's `insights/consent.ts` pattern) | `[CONFIRM]` |
 | Default search | Nour, with its suggestions; «نور» with Arabic results when Sadim is in Arabic. Firefox's engines stay in the list, so the user can pick another in Settings, in the address bar's search button menu (`patches/0164`) or from the new tab's search box | Owner, 2026-12-10. A built-in add-on cannot add an engine (`SearchService.addEngineFromExtension` refuses app-provided add-ons) and an enterprise policy makes Settings say "managed by your organisation", so `patches/0043` renames the three search collections Firefox reads from Remote Settings to `sadim-*`. Mozilla's server has no collections by those names, so they never sync and only the copies in the build are read; `scripts/make-search-config.py` writes them from Mozilla's records plus `search/nour.json`. The cost: Mozilla's engine updates arrive only with a Sadim release. Checked with Firefox's own engine selector on stock ESR 153.9.0: Nour is the default for en-US, de, zh-CN in China and en-GB, and «نور» for Arabic in Saudi Arabia and Egypt. A first-run choice screen is not built `[CONFIRM]` |
-| Trending searches | Off | They are chosen by a server; top sites and the user's own recent searches stay (`docs/research/content-and-ranking.md` section 2.3) |
-| Tracking protection | Firefox's Enhanced Tracking Protection on Strict, set once per profile by `privacy/chrome/SadimPrivacy.sys.mjs` | Measured against Standard and an ad blocker add-on in `docs/research/privacy-security.md` section 2 |
+| Trending searches | Off | They are chosen by a server; top sites and the user's own recent searches stay (`SadimBrowser-internal/docs/research/content-and-ranking.md` section 2.3) |
+| Tracking protection | Firefox's Enhanced Tracking Protection on Strict, set once per profile by `privacy/chrome/SadimPrivacy.sys.mjs` | Measured against Standard and an ad blocker add-on in `SadimBrowser-internal/docs/research/privacy-security.md` section 2 |
 | HTTPS | HTTPS-Only Mode in every window (`dom.security.https_only_mode`) | Per-site exception in the site panel |
 | Cookie banners | Rejected where Firefox has a rule (`cookiebanners.service.mode` 1) | Mozilla may stop updating the rules |
 | Global Privacy Control | On | |
-| DNS | The system's resolver; DNS over HTTPS off (`network.trr.mode` 0), offered in Settings with Quad9 first | Off since 2026-12-11: 3 to 8 s page loads in stretches on Quad9 in the benchmark (`docs/research/protection-benchmark.md` section 4, "Slow windows"). `[CONFIRM]` on after a real-network test, and the resolver; `docs/research/privacy-security.md` section 5 |
-| Per-site controls | "This site" in the site panel: scripts, secure connection only, forget on close, permissions, reset | `docs/research/privacy-security.md` section 6 |
+| DNS | The system's resolver; DNS over HTTPS off (`network.trr.mode` 0), offered in Settings with Quad9 first | Off since 2026-12-11: 3 to 8 s page loads in stretches on Quad9 in the benchmark (`SadimBrowser-internal/docs/research/protection-benchmark.md` section 4, "Slow windows"). `[CONFIRM]` on after a real-network test, and the resolver; `SadimBrowser-internal/docs/research/privacy-security.md` section 5 |
+| Per-site controls | "This site" in the site panel: scripts, secure connection only, forget on close, permissions, reset | `SadimBrowser-internal/docs/research/privacy-security.md` section 6 |
 | Clear on exit | Off; per site through "Forget this site" | `[CONFIRM]` |
 | Content blocking beyond tracking protection | SShield, built in and on at Standard: ads, trackers and harmful sites, from signed list bundles that update without a restart; Strict adds annoyances; off per site in the site panel | Owner, 2026-12-11 (`docs/SHIELD.md`), replacing the add-on link; no lists ship until the owner makes the signing key. uBlock Origin is still not bundled |
 | Safe Browsing | Off in test builds; on in releases with Sadim's own key, which no release ships without (owner's decision, 2026-12-10) | Section 3, `docs/SECURITY.md` section 6 |

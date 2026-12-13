@@ -1,0 +1,21 @@
+--- a/devtools/client/themes/variables.css
++++ b/devtools/client/themes/variables.css
+@@ -2,6 +2,8 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
++@import url("chrome://devtools/skin/sadim/devtools.css");
++
+ /* The following properties values are consumed by the client for drawing in canvas
+  * (for the Netmonitor waterfall ticks, the Font preview, …).
+  * Since they're defined in :root with light-dark(), we need to register them so we'll get
+--- a/devtools/client/jar.mn
++++ b/devtools/client/jar.mn
+@@ -107,6 +107,7 @@
+ %   skin devtools classic/1.0 %skin/
+     skin/common.css (themes/common.css)
+     skin/variables.css (themes/variables.css)
++    skin/sadim/devtools.css (themes/sadim/devtools.css)
+     skin/splitters.css (themes/splitters.css)
+     skin/devtools-browser.css (themes/devtools-browser.css)
+     skin/dark-theme.css (themes/dark-theme.css)

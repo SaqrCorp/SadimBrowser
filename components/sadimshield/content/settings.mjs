@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Settings, Privacy and Security, SShield: on or off, the level, the
+ * Settings, SShield (its own section since patches/0185): on or off, the level, the
  * dangerous-site warning (docs/SHIELD.md section 12), the lists' state with a "Check now" button, and the sites where SShield is off.
  * Registered as the setting group sadimShield by Firefox's privacy.mjs and
  * listed in the privacy section of preferences.js

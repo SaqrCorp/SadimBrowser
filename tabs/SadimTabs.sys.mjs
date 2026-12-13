@@ -17,7 +17,9 @@
  * - the keys: Ctrl+Alt+C turns compact mode on and off, Ctrl+Alt+PageDown and
  *   Ctrl+Alt+PageUp go to the next and previous space;
  * - "Turn on vertical tabs" and "Turn off vertical tabs" in the tab context menu;
- * - spaces (SadimSpaces.sys.mjs).
+ * - spaces (SadimSpaces.sys.mjs);
+ * - tab group and split view keys, saved groups on the toolbar, grouping by
+ *   site and the split view close button (SadimTabGroups.sys.mjs).
  *
  * Nothing here listens to web pages: the keys belong to the window and the
  * pointer is read from the window's own chrome.
@@ -28,6 +30,7 @@ import {
   atRevealEdge,
 } from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
 import { SadimSpaces } from "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs";
+import { SadimTabGroups } from "moz-src:///browser/components/sadimtabs/SadimTabGroups.sys.mjs";
 
 export const TABS_FTL = "browser/sadim/tabs.ftl";
 
@@ -46,6 +49,7 @@ export const SadimTabs = {
     this.addContextMenuItem(win);
     this.initCompact(win);
     SadimSpaces.initWindow(win);
+    SadimTabGroups.initWindow(win);
   },
 
   /** Turns vertical tabs on or off in every window, as Firefox's own switch does. */

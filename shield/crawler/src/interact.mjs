@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The two things a visit may do besides look (docs/SHIELD-DETECTION.md section
+// The two things a visit may do besides look (docs/DETECTION.md section
 // 4): click up to two buttons that ask a visitor to prove they are human, and
 // type one marker into one field, never submitted, to see whether a script
 // sends it away. Shared by browser.mjs (the command line) and runner.mjs (the

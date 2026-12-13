@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // The list's life in D1. The rules are the command line's own
-// (shield/crawler/src/lifecycle.mjs: two separate checks at least 30 minutes
+// (crawler/src/lifecycle.mjs: two separate checks at least 30 minutes
 // apart, 14 days of life, release after two clean checks); this file only
 // moves entries between the database and the state object those rules work on.
 
@@ -130,7 +130,7 @@ export async function listedEntries(db, now) {
 
 /**
  * Build the two files the publish job reads and store them. A request then
- * reads one row and parses nothing (docs/SHIELD-DETECTION.md section 10.4).
+ * reads one row and parses nothing (docs/DETECTION.md section 10.4).
  */
 export async function rebuildExport(db, now) {
   const entries = await listedEntries(db, now);

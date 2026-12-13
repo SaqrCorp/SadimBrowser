@@ -1,13 +1,15 @@
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-<!-- The Wasl mark at rest, copied from SaqrCorp/Wasl apps/web/src/components/WaslMark.tsx (BUBBLE, EYES) and
-     styles/character.css (its mark-line and gold colours). Never redrawn: change it there first. -->
+<!-- The Wasl mark at rest, its shape copied from SaqrCorp/Wasl apps/web/src/components/WaslMark.tsx (BUBBLE, EYES).
+     Never redrawn: change the shape there first. In Sadim the mark takes Sadim's colours, as Sadim's other icons do,
+     not Wasl's gold (owner, 2026-12-13): the bubble in steel, the eyes in violet, lifted on dark
+     (tests/identity/test_identity.py, WaslMark). -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 90 52" width="16" height="16">
   <style>
-    .line { fill: none; stroke: #b38327; stroke-width: 6.4; }
-    .eye { fill: #daa842; }
-    @media (prefers-color-scheme: dark) { .line { stroke: #c99636; } }
+    .line { fill: none; stroke: #3a5a7a; stroke-width: 6.4; }
+    .eye { fill: #6c4f98; }
+    @media (prefers-color-scheme: dark) { .line { stroke: #899caf; } .eye { fill: #a795c1; } }
   </style>
   <defs>
     <clipPath id="bubble">

@@ -13,4 +13,5 @@
 -brand-full-name = سديم
 -brand-product-name = سديم
 -vendor-short-name = صقر تك
-trademarkInfo = سديم مبنيّ على الشيفرة المصدرية لـ Mozilla Firefox. لا ترتبط صقر تك ولا سديم رسميًا بـ Mozilla أو منتجاتها.
+# Mozilla and Firefox sit between U+2068 and U+2069 (invisible) so they cannot reorder the Arabic around them.
+trademarkInfo = سديم مبنيّ على الشيفرة المصدرية لـ ⁨Mozilla Firefox⁩. لا ترتبط صقر تك ولا سديم رسميًا بـ ⁨Mozilla⁩ أو منتجاتها.

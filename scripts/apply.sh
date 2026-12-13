@@ -45,7 +45,7 @@ for dir in "$repo"/components/tor/locales/*/; do
   echo "  sadimTor.ftl ($locale)"
 done
 
-# --- VPN handler (docs/research/vpn-handler.md) ------------------------------
+# --- VPN handler (SadimBrowser-internal/docs/research/vpn-handler.md) ------------------------------
 # Sadim's VPN component, new in Firefox's tree as browser/components/sadimvpn
 # and added to the build by patches/0070. It runs before the branding step, so
 # scripts/check-prefs.py finds the sadim.vpn.* names it reads. The WireGuard
@@ -140,13 +140,32 @@ cp -R "$src/browser/branding/unofficial" "$branding"
 cp -R "$repo/branding/sadim/." "$branding/"
 cp "$repo/settings/prefs.js" "$branding/pref/firefox-branding.js"
 
+# --- Windows installer window (patches/0026, docs/design/REDESIGN.md round 3) --
+# Sadim's one-window installer and uninstaller: the NSIS side, the page, its
+# icons, fonts and mark, into nsis/sadim/ (Makefile.in and moz.build list
+# them), and Sadim's icon for setup.exe and helper.exe over Firefox's.
+echo "Installer window: packaging/windows/installer/"
+installer="$src/browser/installer/windows/nsis/sadim"
+[ ! -e "$installer" ] || { echo "error: Firefox already has browser/installer/windows/nsis/sadim" >&2; exit 1; }
+mkdir -p "$installer"
+cp "$repo"/packaging/windows/installer/* "$installer/"
+cp "$repo/branding/sadim/setup.ico" "$src/toolkit/mozapps/installer/windows/nsis/setup.ico"
+# --- end of Windows installer window --------------------------------------------
+
 echo "First run: settings/firstrun.json"
 # The first-run screens (about:welcome) as one preference string, appended to
-# the branding prefs. JSON that does not parse fails here.
-python3 - "$repo/settings/firstrun.json" >> "$branding/pref/firefox-branding.js" <<'EOF'
-import json, sys
-screens = json.load(open(sys.argv[1], encoding="utf-8"))
+# the branding prefs. JSON that does not parse fails here. Round 3 (docs/design/REDESIGN.md): each
+# "sadim-art:<name>.svg" address becomes the SVG in settings/firstrun-art/ as a data: address, which
+# about:welcome's img-src allows, so the art needs no jar manifest line; a name with no file fails here.
+python3 - "$repo/settings/firstrun.json" "$repo/settings/firstrun-art" >> "$branding/pref/firefox-branding.js" <<'EOF'
+import json, re, sys, urllib.parse
+from pathlib import Path
+screens = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 value = json.dumps(screens, ensure_ascii=True, separators=(",", ":"))
+def art(m):
+    svg = re.sub(r"<!--.*?-->\s*", "", (Path(sys.argv[2]) / m.group(1)).read_text(encoding="utf-8"), flags=re.S)
+    return json.dumps("data:image/svg+xml," + urllib.parse.quote(" ".join(svg.split()), safe=" =:/;,"))[1:-1]
+value = re.sub(r"sadim-art:([a-z0-9-]+\.svg)", art, value)
 print()
 print("// Sadim's first-run screens, from settings/firstrun.json (scripts/apply.sh).")
 print(f"pref(\"browser.aboutwelcome.screens\", {json.dumps(value)});")
@@ -268,7 +287,7 @@ for dir in "$repo"/features/locales/*/; do
   echo "  features.ftl ($locale)"
 done
 
-# --- Arc import (arcimport/, docs/research/arc-import.md) ---------------------
+# --- Arc import (arcimport/, SadimBrowser-internal/docs/research/arc-import.md) ---------------------
 # The Arc migrator, new in Firefox's tree as browser/components/migration/sadim
 # and added to the build by patches/0140. Its Fluent file is read by the
 # import wizard (patches/0142); Arabic needs scripts/fetch-l10n.sh first. A
@@ -305,8 +324,11 @@ echo "Firefox art: the Sadim mark"
 # Firefox's logo in a window (Settings, Home), Lockwise's logo (about:protections'
 # passwords card) and the fox on an empty about:logins. The gradient mark takes
 # their place (docs/design/REDESIGN.md, round 2).
+# The sidebar's empty History (and Firefox View's) draws the fox in Firefox's
+# orange and blue, and the sidebar's pin promo has a fox of its own (foxy.svg).
 for f in browser/themes/shared/icons/window-firefox.svg browser/base/content/logos/lockwise.svg \
-  toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg; do
+  toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg \
+  browser/components/firefoxview/content/history-empty.svg browser/themes/shared/sidebar/foxy.svg; do
   target="$src/$f"
   [ -f "$target" ] || { echo "error: Firefox no longer has $f" >&2; exit 1; }
   cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target"
@@ -377,12 +399,10 @@ for dir in "$repo"/extensions/*/; do
   for f in LICENSE NOTICE; do [ ! -f "$dir/$f" ] || cp "$dir/$f" "$target/extension/$f"; done
   echo "  $name"
 done
-mkdir -p "$src/browser/extensions/wasl/extension/fonts"
-# Only the Arabic face the panel uses (extensions/wasl/extension/panel/panel.css): Wasl keeps its own look.
-cp "$repo"/theme/toolkit/themes/shared/sadim/fonts/IBMPlexSansArabic-* "$src/browser/extensions/wasl/extension/fonts/"
+# The Wasl panel's Arabic face is the copy in browser/fonts below (patches/0136), found with local().
 
 echo "Home page: homepage/"
-# The new tab's blocks (docs/research/home-page.md). The files go to
+# The new tab's blocks (SadimBrowser-internal/docs/research/home-page.md). The files go to
 # newtab/sadim/, which patches/0120 packages as data/sadim/: the page loads them
 # from chrome://newtab/content/sadim/ (module scripts need chrome://), the
 # parent from resource://newtab/data/sadim/. The strings join the new tab's

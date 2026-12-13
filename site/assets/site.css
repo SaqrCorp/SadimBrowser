@@ -3,34 +3,35 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
- * and brand/sadim/: violet accent, steel focus, 1 px lines, radii 4, 6, 8 and
- * 12 px (docs/DESIGN.md), no shadows.
+ * and brand/sadim/: violet accent, steel focus, 1 px lines, no shadows and no
+ * gradients. Controls are pills and surfaces take the browser's own radii
+ * (docs/design/REDESIGN.md), so the site's buttons look like Sadim's;
+ * primary buttons are steel (owner, 2026-12-13), with the hover and pressed
+ * shades of the installer (#43) and the browser's surfaces (#45). The
+ * pictures keep ink only where the product draws it (Wasl's gold).
  * site/build.mjs puts the @font-face rules above this and swaps each
  * picture it names (url) for the hashed asset.
  *
- * Motion: the website moves where the browser does not (owner, 2026-12-12,
- * for the site only; docs/DESIGN.md's motion rules still bind the browser).
- * The stage glows behind the hero and the download section (.glow, the one
- * place gradients are allowed), the hero's window plays once, sections fade
- * up as they come into view and each feature picture loops a short demo.
+ * Motion: the site moves where the browser does not (owner, 2026-12-13, for
+ * the site only; docs/DESIGN.md's motion rules still bind the browser). Each
+ * scene's picture changes as its steps scroll past, through CSS
+ * scroll-driven animations, with assets/motion.js where those are missing.
  * Every rule that moves something is inside prefers-reduced-motion:
- * no-preference, every one animates opacity, transform, colour or clip-path
- * only, so nothing shifts the layout, and the static styles are the last
- * frame, so a reader without motion sees the finished picture.
+ * no-preference and moves transform or opacity only, so nothing shifts the
+ * layout, and the static styles are the last frame, so a reader without
+ * motion sees the finished picture.
  *
  * The header, the home page's hero and download sections and the footer sit
  * on the stage. It follows the reader's light or dark setting like the rest
- * of the page: in light, a pale violet morning sky with a warm light low on
- * it; in dark, a deep violet from the private mark's gradient
- * (brand/sadim/sadim-mark-private.svg). Every text colour clears 4.5:1 on the
- * surface it sits on, and the focus line 3:1:
+ * of the page. Every text colour clears 4.5:1 on the surface it sits on, and
+ * the focus line 3:1:
  *   on the light stage #f7f4fc: text #14151b 17.6, muted #545a67 6.55,
  *     accent #6c4f98 6.17, focus #3a5a7a 6.75
  *   on the dark stage #2b203d: text #ececee 14.4, muted #c6bdd6 8.46,
  *     accent #a795c1 5.60, focus #899caf 5.40
  *   on the dark stage card #35294a: text 11.36, muted 7.43, accent 4.92, focus 4.75
  *   light page #ffffff: text #14151b, muted #5d6370 6.03, accent #6c4f98 6.54
-   dark page #18191c: muted #a8adb6 7.80, accent #a795c1 6.46 */
+ *   dark page #18191c: muted #a8adb6 7.80, accent #a795c1 6.46 */
 
 :root {
   color-scheme: light dark;
@@ -44,6 +45,17 @@
   --raised: light-dark(#ffffff, #222328);
   --muted-surface: light-dark(#f1f1f5, #222328);
   --hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
+  --active: light-dark(rgb(20 21 27 / 0.09), rgb(255 255 255 / 0.1));
+  --ink: light-dark(#14151b, #f4f3f8);
+  --ink-hover: light-dark(#393a3f, #c9c9d0);
+  --on-ink: light-dark(#ffffff, #14151b);
+  /* Primary buttons are steel, the focus colour of Sadim's mark (owner,
+     2026-12-13): white on #3a5a7a is 7.1:1, ink on #899caf 6.9:1. */
+  --primary: light-dark(#3a5a7a, #899caf);
+  --primary-hover: light-dark(#324d69, #9aaaba);
+  --primary-pressed: light-dark(#2b435a, #a8b6c4);
+  --on-primary: light-dark(#ffffff, #14151b);
+  --success: light-dark(#0f7b47, #32d583);
   --text: light-dark(#14151b, #ececee);
   --text-muted: light-dark(#5d6370, #a8adb6);
   --line: light-dark(#e2e2e8, #2e2f35);
@@ -193,17 +205,19 @@ html {
    a light page, the lifted one on a dark page, whether the reader's system or
    the theme button chose dark. */
 .mark,
-.fav-sadim {
+.fav-sadim,
+.w-menu,
+.nt-mark {
   background: url("sadim-mark.svg") center / contain no-repeat;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :is(.mark, .fav-sadim) {
+  :root:not([data-theme="light"]) :is(.mark, .fav-sadim, .w-menu, .nt-mark) {
     background-image: url("sadim-mark-dark.svg");
   }
 }
 
-:root[data-theme="dark"] :is(.mark, .fav-sadim) {
+:root[data-theme="dark"] :is(.mark, .fav-sadim, .w-menu, .nt-mark) {
   background-image: url("sadim-mark-dark.svg");
 }
 
@@ -217,8 +231,8 @@ html {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  padding-inline: 12px;
-  border-radius: 6px;
+  padding-inline: 14px;
+  border-radius: 999px;
   color: var(--text-muted);
   font-size: 0.9375rem;
   font-weight: 500;
@@ -250,7 +264,7 @@ html {
   margin: 0;
   padding-inline: 12px;
   border: 1px solid var(--stage-line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -304,9 +318,9 @@ html {
   gap: var(--space);
   min-height: 40px;
   padding-inline: 14px 16px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.4;
@@ -316,8 +330,12 @@ html {
 }
 
 .nav-cta:hover {
-  background: var(--accent-hover);
-  color: var(--on-accent);
+  background: var(--primary-hover);
+  color: var(--on-primary);
+}
+
+.nav-cta:active {
+  background: var(--primary-pressed);
 }
 
 /* Icons: Saqr Icons inlined by site/lib/icons.mjs, in the text colour. */
@@ -398,10 +416,10 @@ button {
   gap: var(--space);
   min-height: 44px;
   padding-inline: calc(var(--space) * 2);
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--on-accent);
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
   font: 500 1rem var(--font);
   text-decoration: none;
   cursor: pointer;
@@ -409,15 +427,20 @@ button {
 
 .button:hover,
 button:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--on-accent);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: var(--on-primary);
+}
+
+.button:active,
+button:active:not(:disabled) {
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
 }
 
 .button-big {
   min-height: 56px;
-  padding-inline: 22px 26px;
-  border-radius: 8px;
+  padding-inline: 24px 28px;
   font-size: 1.125rem;
   font-weight: 600;
 }
@@ -442,15 +465,9 @@ button:disabled {
 
 /* Home: hero */
 
-.hero,
-.download {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-
 .hero {
-  padding-block: 72px 80px;
+  padding-block: 72px 88px;
+  overflow: clip;
 }
 
 .hero-text {
@@ -463,7 +480,7 @@ button:disabled {
   margin-block-end: calc(var(--space) * 3);
   padding: 2px 12px;
   border: 1px solid var(--stage-line);
-  border-radius: 6px;
+  border-radius: 999px;
   color: var(--stage-muted);
   font-size: 0.875rem;
   font-weight: 500;
@@ -504,7 +521,8 @@ button:disabled {
   color: var(--text);
 }
 
-.button-source:hover {
+.button-source:hover,
+.button-source:active {
   border-color: var(--text-muted);
   background: var(--hover);
   color: var(--text);
@@ -527,7 +545,7 @@ button:disabled {
   display: inline-block;
   padding: 16px 24px 8px;
   border: 1px solid var(--stage-line);
-  border-radius: 8px;
+  border-radius: 24px;
 }
 
 .cta-pending-title,
@@ -539,6 +557,87 @@ button:disabled {
 
 .hero-shot {
   margin-block-start: 56px;
+}
+
+/* Home: scroll scenes. Each holds its picture in place (.scene-pin, sticky)
+   while its steps scroll past beside it; on a phone the picture holds at the
+   top and the steps pass under it. The steps column is the inline start, so
+   Arabic mirrors it. */
+
+.features h2,
+.more h2,
+.download h2 {
+  margin-block: 0 calc(var(--space) * 2);
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.scene {
+  padding-block-start: 112px;
+}
+
+.scene-head .lead,
+.privacy .lead,
+.tor .lead,
+.speed .lead {
+  max-width: 44rem;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.scene-body {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  column-gap: 48px;
+}
+
+.scene-stage {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.scene-pin {
+  position: sticky;
+  inset-block-start: max(88px, calc(50vh - 15rem));
+  padding-block: 24px;
+}
+
+.scene-steps {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene-steps li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 78vh;
+}
+
+.scene-steps h3 {
+  margin-block: 0 var(--space);
+  font-size: clamp(1.375rem, 2.4vw, 1.75rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.scene-steps p {
+  max-width: 30rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1.0625rem;
+}
+
+.pic-scene .pic-scale {
+  --pic-w: 62;
+}
+
+.pic-scene .w-body {
+  height: 27em;
 }
 
 /* Pictures of the browser. One em is set from the picture's width, so the
@@ -559,9 +658,7 @@ button:disabled {
   font-size: min(14px, calc(100cqi / var(--pic-w)));
 }
 
-.pic p,
-.pic ul,
-.pic ol {
+.pic :where(p, ul, ol) {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -572,8 +669,19 @@ button:disabled {
   height: 1.15em;
 }
 
+.stack {
+  display: grid;
+}
+
+.stack > * {
+  grid-area: 1 / 1;
+}
+
+/* The window as the browser draws it: tabs on the frame, the chosen tab and
+   the toolbar on the deck as one shape, no lines between them, the page
+   inset 8 px with 12 px corners (docs/design/REDESIGN.md). */
 .win {
-  width: 80em;
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -581,15 +689,12 @@ button:disabled {
   color: var(--text);
 }
 
-/* The window as the browser draws it: tabs on the frame, the chosen tab and
-   the toolbar on the deck as one shape, no lines (docs/design/REDESIGN.md,
-   round 2) */
-.win-tabs {
+.w-strip {
   display: flex;
   align-items: flex-end;
-  gap: 0.25em;
-  height: 2.9em;
-  padding-inline: 0.5em;
+  gap: 0.2em;
+  height: 2.85em;
+  padding-inline: 0.55em;
   color: var(--text-muted);
 }
 
@@ -597,22 +702,24 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 0.55em;
-  width: 15em;
+  width: 14.5em;
   min-width: 0;
-  height: 2.5em;
-  padding-inline: 0.75em 0.5em;
-  border-radius: 8px 8px 0 0;
+  height: 2.3em;
+  padding-inline: 0.75em 0.55em;
+  border-radius: 0.72em 0.72em 0 0;
 }
 
 .tab.is-on {
   background: var(--deck);
   color: var(--text);
+  font-weight: 500;
 }
 
 .tab-title {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
-  font-size: 0.92em;
+  font-size: 0.93em;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -633,12 +740,12 @@ button:disabled {
   mask: url("nour.svg") center / contain no-repeat;
 }
 
-.win-new {
+.w-new {
   align-self: center;
-  margin-inline-start: 0.35em;
+  margin-inline-start: 0.4em;
 }
 
-.win-caption {
+.w-caption {
   display: flex;
   gap: 1.4em;
   align-self: center;
@@ -646,42 +753,50 @@ button:disabled {
   padding-inline: 0.6em;
 }
 
-.win-bar {
+.w-bar {
   display: flex;
   align-items: center;
-  gap: 1em;
-  height: 3em;
-  padding-inline: 0.9em;
+  gap: 0.9em;
+  height: 3.1em;
+  padding-inline: 0.85em;
   background: var(--deck);
   color: var(--text-muted);
 }
 
+.w-menu {
+  flex: none;
+  width: 0.8em;
+  height: 1.25em;
+}
+
 .url {
   display: flex;
-  flex: 0 1 40em;
+  flex: 1 1 auto;
   align-items: center;
   gap: 0.5em;
   min-width: 0;
-  height: 2.25em;
+  max-width: 46em;
+  height: 2.3em;
   margin-inline: auto;
-  padding-inline: 0.35em 0.8em;
-  border-radius: 12px;
+  padding-inline: 0.3em;
+  border-radius: 999px;
   background: var(--frame);
 }
 
-.url-id {
+.url-site {
   display: flex;
-  gap: 0.3em;
-  padding: 0.2em 0.35em;
-  border-radius: 4px;
+  padding: 0.3em;
+  border-radius: 999px;
 }
 
-.url-id.is-open {
-  background: var(--hover);
-  color: var(--text);
+.url-glass {
+  margin-inline-start: 0.5em;
 }
 
-.url-text {
+.url-text,
+.url-ph {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   font-size: 0.95em;
   white-space: nowrap;
@@ -692,234 +807,471 @@ button:disabled {
   color: var(--text);
 }
 
-.url-path {
+.url-path,
+.url-ph {
   color: var(--text-muted);
 }
 
-.win-body {
+/* SShield's button (#39): a 22 px disc, ink in light and none in dark,
+   around its 16 px mark, then the count at 12 px. */
+.ss-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.29em;
+  height: 1.85em;
+  padding-inline: 0.43em 0.57em;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--text);
+}
+
+.ss-press {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--active);
+}
+
+.ss-disc {
+  position: relative;
   display: flex;
-  gap: 0.5em;
+  flex: none;
+  width: 1.57em;
+  height: 1.57em;
+  padding: 0.21em;
+  border-radius: 999px;
+  background: light-dark(#14151b, transparent);
+  color: light-dark(#ffffff, var(--text));
+}
+
+.pic .ss-disc .i,
+.ss-mark {
+  width: 100%;
+  height: 100%;
+}
+
+.ss-mark {
+  background: url("sshield-icon.svg") center / contain no-repeat;
+}
+
+.ss-count {
+  position: relative;
+  font-size: 0.86em;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-body {
+  display: flex;
+  gap: 0.57em;
   height: 30em;
-  padding: 0 0.5em 0.5em;
+  padding: 0 0.57em 0.57em;
   background: var(--deck);
 }
 
 .page {
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow: hidden;
   padding: 1.6em 2.2em;
-  border-radius: 12px;
+  border-radius: 0.86em;
   background: var(--page);
 }
 
-/* The Wasl panel, after extensions/wasl/extension/panel: flat, the user's
-   message on a tinted block, the composer a 1 px box at 4 px. */
-.wasl {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  width: 23em;
-}
-
-.wasl-head {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  height: 2.6em;
-  padding-inline: 0.75em;
-}
-
-.wasl-mark {
-  width: 1.75em;
-  height: 1em;
-  background: url("wasl.svg") center / contain no-repeat;
-}
-
-.wasl-name {
+.pic .art-title {
+  margin-block-end: 0.25em;
+  font-size: 1.55em;
   font-weight: 600;
+  line-height: 1.35;
 }
 
-.wasl-temp {
+.pic .art-byline {
+  margin-block-end: 1.1em;
   color: var(--text-muted);
   font-size: 0.85em;
 }
 
-.wasl-x {
-  margin-inline-start: auto;
-  color: var(--text-muted);
-}
-
-.wasl-thread {
+.art-body {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 0.9em;
-  padding: 0.5em 0.75em;
-  overflow: hidden;
-}
-
-.chip {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  padding: 0.5em 0.65em;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--raised);
-}
-
-.chip-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.chip-label,
-.chip-host {
-  overflow: hidden;
+  max-width: 32em;
   color: var(--text-muted);
-  font-size: 0.8em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.chip-host {
-  align-self: flex-start;
-  max-width: 100%;
-}
-
-.chip-title {
-  font-weight: 500;
-}
-
-.chip-preview {
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-  color: var(--accent);
-  font-size: 0.85em;
-  font-weight: 500;
-}
-
-.msg {
   line-height: 1.75;
 }
 
-.msg-user {
-  align-self: flex-end;
-  max-width: 88%;
-  padding: 0.45em 0.8em;
-  border-radius: 8px;
-  background: var(--muted-surface);
+/* The ads SShield blocks, over the page as sticky ads are, so blocking them
+   moves nothing. */
+.ads {
+  position: absolute;
+  inset: 0;
 }
 
-.wasl-empty {
-  color: var(--text-muted);
-}
-
-.composer {
+.ad {
+  position: absolute;
   display: flex;
   align-items: center;
-  gap: 0.55em;
-  margin: 0.5em 0.75em 0.75em;
-  padding-block: 0.45em;
-  padding-inline: 0.65em 0.45em;
+  gap: 0.8em;
+  padding: 0.8em;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  color: var(--text-muted);
-}
-
-.composer-text {
-  flex: 1;
-}
-
-.send {
-  display: flex;
-  padding: 0.3em;
-  border-radius: 4px;
+  border-radius: 0.57em;
   background: var(--muted-surface);
-  color: var(--text);
 }
 
-/* The site panel with SShield (components/sadimshield/content/panel.css). */
-.shield {
-  padding: 0.9em 1em;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--raised);
-}
-
-.shield-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65em;
-}
-
-.pic .shield-icon {
-  width: 1.5em;
-  height: 1.5em;
-  color: var(--accent);
-}
-
-.shield-text {
-  display: flex;
-  flex: 1;
+.ad-box {
+  inset-inline-end: 1.6em;
+  inset-block-start: 1.6em;
   flex-direction: column;
+  align-items: stretch;
+  width: 12em;
+  height: 13em;
 }
 
-.shield-site {
+.ad-banner {
+  inset-inline: 0.6em;
+  inset-block-end: 0.6em;
+  height: 4.4em;
+}
+
+.ad-label {
+  flex: none;
+  align-self: flex-start;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  background: var(--line-strong);
+  color: var(--page);
+  font-size: 0.75em;
   font-weight: 600;
 }
 
-.shield-desc {
+.ad-art {
+  flex: 1;
+  min-height: 1.6em;
+  border-radius: 0.43em;
+  background: light-dark(#d9d3e4, #3a3147);
+}
+
+.ad-art-2 {
+  flex: 0.6;
+  background: light-dark(#e4e0ec, #2f2a38);
+}
+
+/* The new tab (#40): four blocks in a 2 by 2 grid, SShield and today on the
+   inline start, the greeting and the day on the inline end, then the mark
+   and the search box. */
+.pic-hero .w-body {
+  height: auto;
+}
+
+.nt {
+  display: flex;
+  flex-direction: column;
+  gap: 2.3em;
+  padding: 1.7em 1.7em 2.6em;
+}
+
+.nt-top {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 28.5em));
+  justify-content: space-between;
+  gap: 0.86em 1.7em;
+}
+
+.nt-block {
+  display: grid;
+  align-content: start;
+  gap: 0.57em;
+  padding: 1.15em 1.7em;
+  border-radius: 1.7em;
+  background: var(--muted-surface);
+}
+
+.nt-shield {
+  grid-area: 1 / 1;
+}
+
+.nt-today {
+  grid-area: 2 / 1;
+}
+
+.nt-greet {
+  grid-area: 1 / 2;
+}
+
+.nt-day {
+  grid-area: 2 / 2;
+  align-self: start;
+}
+
+.nt-head,
+.nt-stopped,
+.nt-weather {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.nt-stopped {
+  align-items: baseline;
+}
+
+.pic .nt-icon {
+  width: 1.7em;
+  height: 1.7em;
+  color: var(--focus);
+}
+
+.nt-title {
+  font-size: 1.14em;
+  font-weight: 600;
+}
+
+.nt-meta {
+  color: var(--text-muted);
+}
+
+.nt-greeting {
+  font-size: 2.3em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.nt-time,
+.nt-big,
+.nt-temp {
+  font-size: 2em;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.pic .nt-sky {
+  width: 2em;
+  height: 2em;
+  color: var(--focus);
+}
+
+.nt-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1.2em;
+  color: var(--text-muted);
+}
+
+.nt-n {
+  margin-inline-start: 0.35em;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nt-week {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1.15em);
+  align-items: end;
+  gap: 0.29em;
+  height: 2.86em;
+}
+
+.wk {
+  border-radius: 0.57em 0.57em 0 0;
+  background: var(--focus);
+  opacity: 0.55;
+  transform-origin: bottom;
+}
+
+.b1 { height: 38%; }
+.b2 { height: 62%; }
+.b3 { height: 30%; }
+.b4 { height: 74%; }
+.b5 { height: 52%; }
+.b6 { height: 66%; }
+
+.b7 {
+  height: 100%;
+  background: var(--accent);
+  opacity: 1;
+}
+
+.nt-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  color: var(--text-muted);
+  font-size: 0.86em;
+}
+
+.nt-link {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.nt-search {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2em;
+}
+
+.nt-mark {
+  width: 2.2em;
+  height: 3.5em;
+}
+
+.nt-box {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: min(41.7em, 100%);
+  height: 3.4em;
+  padding-inline: 1.2em;
+  border-radius: 999px;
+  background: var(--muted-surface);
+  color: var(--text-muted);
+}
+
+/* Arabic: the field, its text and the menu with Retype (#42). */
+.site-field {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: 22em;
+  height: 2.6em;
+  margin-block-end: 1.6em;
+  padding-inline: 0.9em;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+}
+
+.field-text {
+  position: relative;
+  flex: 1;
+  height: 1.45em;
+  color: var(--text);
+}
+
+.ft {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  white-space: nowrap;
+}
+
+.ft-ph {
+  color: var(--text-muted);
+}
+
+.ft-done {
+  font-weight: 500;
+}
+
+.ctx {
+  position: absolute;
+  inset-block-start: 10.3em;
+  inset-inline-start: 4.5em;
+  width: 17em;
+}
+
+.menu {
+  padding: 0.3em;
+  border: 1px solid var(--line);
+  border-radius: 0.86em;
+  background: var(--raised);
+}
+
+.pic .menu li {
+  padding: 0.45em 0.7em;
+  border-radius: 0.57em;
+}
+
+.pic .menu .menu-sep {
+  height: 1px;
+  margin: 0.3em;
+  padding: 0;
+  background: var(--line);
+}
+
+.pic .menu .is-hi {
+  background: var(--active);
+}
+
+/* The site panel under SShield's button (#39). */
+.ss-panel {
+  position: absolute;
+  inset-block-start: 5.5em;
+  inset-inline-end: 3.4em;
+  display: grid;
+  gap: 0.55em;
+  width: 21em;
+  padding: 0.9em 1em;
+  border: 1px solid var(--line);
+  border-radius: 0.86em;
+  background: var(--raised);
+}
+
+.ssp-head {
+  display: flex;
+  align-items: center;
+  gap: 0.57em;
+  font-weight: 600;
+}
+
+.ssp-title {
+  flex: 1;
+}
+
+.ssp-desc,
+.ssp-hosts {
   color: var(--text-muted);
   font-size: 0.9em;
 }
 
-.shield-counts {
-  margin-block-start: 0.8em;
+.ssp-counts,
+.ssp-hosts,
+.pic .ssp-link {
   padding-block-start: 0.5em;
   border-block-start: 1px solid var(--line);
 }
 
-.pic .shield-counts li {
+.pic .ssp-counts li {
   display: flex;
   justify-content: space-between;
-  padding-block: 0.3em;
+  padding-block: 0.15em;
 }
 
-.count {
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.pic .shield-link {
-  margin-block-start: 0.4em;
-  padding-block-start: 0.5em;
-  border-block-start: 1px solid var(--line);
+.pic .ssp-link {
   color: var(--accent);
   font-size: 0.9em;
   font-weight: 500;
 }
 
-/* A switch, drawn as Sadim draws its toggles: on is the accent, at the
-   inline end, so it moves to the left in Arabic. */
+/* A switch as Sadim draws its toggles: on is the accent, the thumb at the
+   inline end, so it sits on the left in Arabic. */
 .toggle {
   display: flex;
   flex: none;
-  width: 2.5em;
-  height: 1.45em;
-  padding: 0.22em;
-  border-radius: 6px;
+  width: 2.3em;
+  height: 1.3em;
+  padding: 0.2em;
+  border-radius: 999px;
   background: var(--line-strong);
 }
 
 .toggle span {
-  width: 1em;
-  height: 1em;
-  border-radius: 4px;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 999px;
   background: var(--page);
 }
 
@@ -932,204 +1284,722 @@ button:disabled {
   background: var(--on-accent);
 }
 
-/* The site panel hangs below the window where the Nour page has no text.
-   That page is Arabic in both languages, so its empty side is its inline
-   end: the window's inline end in Arabic, just past the sidebar in English. */
-.float {
-  position: absolute;
-  inset-inline-end: 0;
-  inset-block-end: 0;
-  width: 24em;
+/* Tabs in the sidebar, the address bar at its top, a group as a folder and
+   the spaces at its foot (tabs/tabs.css, #38). */
+.win-v {
+  display: flex;
+  background: var(--deck);
 }
 
-.float:dir(ltr) {
-  inset-inline: 25em auto;
+.w-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.5em;
+  width: 17.7em;
+  padding: 0.57em;
+  color: var(--text-muted);
 }
 
-.pic-hero .pic-scale {
-  padding-block-end: 7.5em;
-}
-
-/* Home: features */
-
-.features {
-  padding-block: 80px 32px;
-}
-
-.features h2,
-.more h2,
-.download h2 {
-  margin-block: 0 calc(var(--space) * 2);
-  font-size: clamp(2rem, 4.5vw, 3rem);
-  line-height: 1.15;
-  text-wrap: balance;
-}
-
-.feature {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+.side-bar {
+  display: flex;
   align-items: center;
-  gap: 32px 64px;
-  padding-block: 56px;
-  border-block-end: 1px solid var(--line);
+  gap: 0.9em;
+  height: 2.3em;
+  padding-inline: 0.45em;
 }
 
-.feature:last-child {
-  border-block-end: 0;
+.side-bar .w-menu {
+  margin-inline-start: auto;
 }
 
-.feature:nth-of-type(even) .pic {
-  order: -1;
-}
-
-.feature h3 {
-  margin-block: 0 calc(var(--space) * 2);
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  line-height: 1.2;
-}
-
-.feature p {
+.pic .url-full {
+  flex: none;
+  max-width: none;
   margin: 0;
-  color: var(--text-muted);
-  font-size: 1.0625rem;
 }
 
-.feature-text p {
-  max-width: 34rem;
-}
-
-.pic-feature {
-  padding: 40px 32px;
-  border-radius: 12px;
-  background: var(--frame);
-}
-
-.pic-feature .pic-scale {
-  --pic-w: 26;
-  font-size: min(16px, calc(100cqi / var(--pic-w)));
-}
-
-.pic-arabic .pic-scale {
-  --pic-w: 36;
-}
-
-.pic-feature .pic-scale > * {
-  width: 100%;
-}
-
-.card {
-  padding: 1em;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--raised);
-}
-
-.card-panel {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.card-wasl {
-  padding: 0;
-  overflow: hidden;
-  background: var(--frame);
-  border-color: var(--line-strong);
-}
-
-.card-wasl .wasl {
-  width: auto;
-}
-
-.card-wasl .wasl-thread {
-  padding-block-end: 1.5em;
-}
-
-.pic .card-title {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  margin-block-end: 0.6em;
-  font-weight: 600;
-}
-
-.pic .settings li,
-.pic .addons li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8em;
-  padding-block: 0.7em;
-  border-block-start: 1px solid var(--line);
-}
-
-.pic .field {
-  display: flex;
-  align-items: center;
-  gap: 0.55em;
-  margin-block-end: 0.6em;
-  padding: 0.5em 0.65em;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  color: var(--text-muted);
-}
-
-.addon-icon {
-  display: flex;
-  padding: 0.45em;
-  border-radius: 6px;
-  background: var(--muted-surface);
-  color: var(--accent);
-}
-
-.addon-text {
+.vtabs {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 0.15em;
 }
 
-.addon-name {
+.vtab,
+.vgroup-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  height: 2.4em;
+  padding-inline: 0.7em;
+  border-radius: 0.57em;
+}
+
+.vtab.is-on {
+  background: var(--page);
+  color: var(--text);
   font-weight: 500;
 }
 
-.addon-desc {
-  color: var(--text-muted);
-  font-size: 0.85em;
+.vgroup-name {
+  color: var(--text);
+  font-weight: 600;
 }
 
-.win-small {
-  width: 36em;
+.vgroup-name .i {
+  color: var(--accent);
 }
 
-.win-small .tab {
-  width: 11em;
+.vtab-in {
+  padding-inline-start: 2.4em;
 }
 
-.win-small .win-body {
-  height: 14em;
+.spaces {
+  display: flex;
+  gap: 0.3em;
 }
 
-.page-menu {
-  padding: 0.6em;
-  background: var(--page);
+.space {
+  display: grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 999px;
 }
 
-.pic .menu {
-  width: 15em;
+.space.is-on {
+  background: var(--active);
+  color: var(--text);
+}
+
+.w-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 0.57em;
+  padding-inline-start: 0;
+}
+
+/* The Wasl panel (extensions/wasl/extension/panel) in Sadim's tones: the
+   message as a tonal bubble at 24 px, the answer as plain text, the
+   composer at 28 px. Its gold send button and avatar are ink here. */
+.wasl {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 23em;
+}
+
+.wasl-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  height: 2.7em;
+  padding-inline: 0.6em;
+}
+
+.wasl-mark {
+  flex: none;
+  width: 2em;
+  height: 1.15em;
+  background: url("wasl.svg") center / contain no-repeat;
+}
+
+.wasl-name {
+  font-weight: 600;
+}
+
+.wasl-new {
   margin-inline-start: auto;
-  padding: 0.4em;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  color: var(--text-muted);
+}
+
+.wasl-avatar {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.wasl-thread {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  padding: 0.6em;
+}
+
+.wasl-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 1em;
+  text-align: center;
+}
+
+.wasl-mark-big {
+  width: 3.4em;
+  height: 2em;
+}
+
+.wasl-hello {
+  font-size: 1.3em;
+  font-weight: 600;
+}
+
+.wasl-body {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.wasl-sugg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  margin-block-start: 0.4em;
+}
+
+.pic .wasl-sugg li {
+  padding: 0.35em 0.95em;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 0.92em;
+}
+
+.wasl-chat,
+.wasl-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.5em 0.65em;
+  border-radius: 0.86em;
   background: var(--raised);
 }
 
-.pic .menu li {
-  padding: 0.4em 0.7em;
-  border-radius: 4px;
+.chip-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.pic .menu li:first-child {
-  background: var(--hover);
+.chip-label {
+  color: var(--text-muted);
+  font-size: 0.8em;
+}
+
+.chip-title {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chip-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--accent);
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.msg-user {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 0.5em 0.95em;
+  border-radius: 1.7em;
+  background: var(--raised);
+}
+
+.msg-wasl {
+  line-height: 1.75;
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  margin: 0.6em;
+  padding: 0.4em;
+  padding-inline-start: 0.85em;
+  border-radius: 2em;
+  background: var(--raised);
+  color: var(--text-muted);
+}
+
+.composer-text {
+  flex: 1;
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* Settings (#41): "Built into Sadim", one tile per feature on the deck. */
+.pic-settings .pic-scale {
+  --pic-w: 40;
+}
+
+.set {
+  padding: 1.7em;
+  border-radius: 1.43em;
+  background: var(--deck);
+}
+
+.set-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-block-end: 1.1em;
+  font-size: 1.3em;
+  font-weight: 600;
+}
+
+.set-head {
+  font-size: 1.07em;
+  font-weight: 600;
+}
+
+.pic .set-desc {
+  margin-block: 0.2em 1em;
+  color: var(--text-muted);
+  font-size: 0.93em;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.57em;
+}
+
+.pic .tiles li {
+  display: grid;
+  align-content: start;
+  gap: 0.3em;
+  padding: 1em 1.15em;
+  border-radius: 1.3em;
+  background: light-dark(#ffffff, #1e1e2a);
+}
+
+.pic .tile-icon {
+  width: 1.43em;
+  height: 1.43em;
+}
+
+.tile-label {
+  font-weight: 600;
+}
+
+.tile-desc {
+  color: var(--text-muted);
+  font-size: 0.93em;
+}
+
+/* The Tor window: a 2 px violet line across the top, the badge before the
+   address bar, the connection page on the deck (components/tor). */
+.win-tor {
+  border-block-start: 2px solid var(--accent);
+}
+
+.tor-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding-inline: 0.5em;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pic-tor .pic-scale {
+  --pic-w: 56;
+}
+
+.pic-tor .w-body {
+  height: 20em;
+}
+
+.tor-page {
+  display: grid;
+  place-items: center;
+  background: var(--deck);
+}
+
+.tor-card {
+  display: grid;
+  gap: 0.8em;
+  width: min(36em, 100%);
+  padding: 1.4em 1.6em;
+  border-radius: 1.43em;
+  background: var(--page);
+}
+
+.tor-h,
+.tor-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.tor-h {
+  font-size: 1.3em;
+  font-weight: 600;
+}
+
+.pic .tor-big {
+  width: 1.3em;
+  height: 1.3em;
+  color: var(--accent);
+}
+
+.tor-intro,
+.tor-ready {
+  color: var(--text-muted);
+}
+
+.tor-status {
+  font-weight: 500;
+}
+
+.tor-status .i {
+  color: var(--success);
+}
+
+.tor-bar {
+  display: block;
+  height: 0.57em;
+  overflow: hidden;
+  border-radius: 0.29em;
+  background: var(--frame);
+}
+
+.tor-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.tor-fill:dir(rtl) {
+  transform-origin: right;
+}
+
+/* The VPN panel (vpn/): connected through the reader's own WireGuard file. */
+.pic-vpn .pic-scale {
+  --pic-w: 26;
+}
+
+.vpn {
+  display: grid;
+  gap: 0.7em;
+  padding: 1em 1.1em;
+  border: 1px solid var(--line);
+  border-radius: 0.86em;
+  background: var(--raised);
+}
+
+.vpn-status,
+.vpn-conn,
+.pic .vpn-scopes li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.vpn-status {
+  font-weight: 600;
+}
+
+.pic .vpn-icon {
+  width: 1.7em;
+  height: 1.7em;
+  color: var(--success);
+}
+
+.vpn-conn {
+  padding: 0.6em 0.7em;
+  border-radius: 0.57em;
+  background: var(--muted-surface);
+}
+
+.vpn-name {
+  display: grid;
+}
+
+.vpn-server,
+.vpn-label {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.vpn-label {
+  font-weight: 500;
+}
+
+.pic .vpn-scopes li {
+  padding-block: 0.3em;
+}
+
+.radio {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  border: 2px solid var(--line-strong);
+  border-radius: 999px;
+}
+
+.is-on .radio {
+  border: 0.33em solid var(--accent);
+}
+
+/* The installer's first screen (#43): the band, the card of three rows,
+   the note and the steel Install button. */
+.pic-installer {
+  margin-block-start: 24px;
+}
+
+.pic-installer .pic-scale {
+  --pic-w: 44;
+}
+
+.inst {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.86em;
+  background: var(--deck);
+  color: var(--text);
+  --text-muted: light-dark(#5d6370, #a8adb6);
+  --line: light-dark(#e2e2e8, #2e2f35);
+}
+
+.inst-band {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  height: 3.7em;
+  padding-inline: 2.3em;
+  background: var(--frame);
+  font-weight: 600;
+}
+
+.inst-band .w-menu {
+  width: 1.07em;
+  height: 1.7em;
+}
+
+.inst-body {
+  padding: 1.7em 2.3em 0;
+}
+
+.inst-title {
+  font-size: 1.7em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pic .inst-lead {
+  margin-block-start: 0.4em;
+  color: var(--text-muted);
+}
+
+.pic .inst-card {
+  margin-block-start: 1.4em;
+  padding: 0.3em 1.15em;
+  border-radius: 0.86em;
+  background: var(--raised);
+}
+
+.pic .inst-card li {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  min-height: 3.15em;
+}
+
+.pic .inst-card li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.inst-row {
+  flex: 1;
+}
+
+.inst-value {
+  color: var(--text-muted);
+  font-size: 0.93em;
+}
+
+.inst-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 1.2em 2.3em 1.7em;
+}
+
+.inst-note {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--text-muted);
+  font-size: 0.93em;
+}
+
+.inst-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 2.86em;
+  padding-inline: 1.4em;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.inst-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Home: what Sadim sends, beside Settings' first card. */
+.privacy {
+  padding-block-start: 112px;
+}
+
+.privacy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  gap: 40px 56px;
+}
+
+.privacy h2,
+.tor h2,
+.speed h2 {
+  margin-block-start: 0;
+}
+
+.sends {
+  width: 100%;
+  margin-block: 24px 16px;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.sends th,
+.sends td {
+  padding-block: 12px;
+  padding-inline: 0 16px;
+  border-block-start: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.sends thead th {
+  padding-block: 0 8px;
+  border: 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.sends tbody th {
+  font-weight: 600;
+}
+
+.sends td {
+  color: var(--text-muted);
+}
+
+.not-sent {
+  font-weight: 500;
+}
+
+.privacy-shot {
+  position: sticky;
+  inset-block-start: 96px;
+}
+
+/* Home: Tor and the VPN. */
+.tor {
+  padding-block-start: 112px;
+}
+
+.tor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  align-items: start;
+  gap: 32px 48px;
+  margin-block-start: 32px;
+}
+
+.tor-item > p {
+  margin-block: 16px 0;
+  color: var(--text-muted);
+}
+
+/* Home: measured figures, with the method under them. */
+.speed {
+  padding-block: 112px 88px;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin: 32px 0 20px;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-block-start: 18px;
+  border-block-start: 2px solid var(--focus);
+}
+
+.figure dd {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  color: var(--text-muted);
+  font-size: 0.45em;
+  font-weight: 500;
+}
+
+.figure dt .meta {
+  display: block;
+}
+
+.method {
+  max-width: 50rem;
 }
 
 /* Home: more */
@@ -1151,7 +2021,7 @@ button:disabled {
 .more-list li {
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 24px;
   background: var(--raised);
 }
 
@@ -1187,7 +2057,7 @@ button:disabled {
   --text-muted: var(--stage-muted);
   padding: 32px;
   border: 1px solid var(--stage-line);
-  border-radius: 12px;
+  border-radius: 24px;
   background: var(--stage-raised);
 }
 
@@ -1389,17 +2259,8 @@ code {
 }
 
 @media (max-width: 860px) {
-  .feature,
   .dl-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .feature:nth-of-type(even) .pic {
-    order: 0;
-  }
-
-  .feature {
-    padding-block: 40px;
   }
 }
 
@@ -1449,15 +2310,11 @@ code {
   }
 
   .hero {
-    padding-block: 48px 56px;
+    padding-block: 48px 64px;
   }
 
   .hero-shot {
     margin-block-start: 40px;
-  }
-
-  .pic-feature {
-    padding: 24px 16px;
   }
 
   .dl-card {
@@ -1465,29 +2322,6 @@ code {
   }
 }
 
-/* ------------------------------------------------------------------------
-   2026-12-12: the lively home page. Static styles first (the last frame),
-   then the motion, then the narrow screens.
-   ------------------------------------------------------------------------ */
-
-/* The stage's glow: soft lights in Sadim's violet and steel, and in light a
-   warm one low on the sky, so the page reads as morning, not night. */
-.glow {
-  position: absolute;
-  z-index: -1;
-  inset: -10%;
-  pointer-events: none;
-  background:
-    radial-gradient(52rem 30rem at 50% 22%, light-dark(rgb(167 149 193 / 0.34), rgb(167 149 193 / 0.3)), transparent 70%),
-    radial-gradient(40rem 26rem at 88% 62%, light-dark(rgb(255 196 150 / 0.3), rgb(137 156 175 / 0.22)), transparent 70%),
-    radial-gradient(36rem 24rem at 10% 70%, light-dark(rgb(137 180 210 / 0.24), rgb(167 149 193 / 0.18)), transparent 70%);
-}
-
-.glow-low {
-  background:
-    radial-gradient(44rem 28rem at 20% 90%, light-dark(rgb(255 196 150 / 0.3), rgb(167 149 193 / 0.26)), transparent 70%),
-    radial-gradient(36rem 24rem at 85% 30%, light-dark(rgb(167 149 193 / 0.3), rgb(137 156 175 / 0.18)), transparent 70%);
-}
 
 .hero h1 {
   text-wrap: balance;
@@ -1499,107 +2333,6 @@ code {
 
 .cta-pending .meta {
   margin-block: 4px 0;
-}
-
-/* The article in the hero's window, with the ads SShield blocks. */
-.article {
-  position: relative;
-  padding: 1.8em 2.4em;
-}
-
-.pic .art-title {
-  margin-block-end: 0.2em;
-  font-size: 1.6em;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.pic .art-byline {
-  margin-block-end: 1.2em;
-  color: var(--text-muted);
-  font-size: 0.85em;
-}
-
-.art-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9em;
-  max-width: 30em;
-  color: var(--text-muted);
-  line-height: 1.8;
-}
-
-.ad {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 0.8em;
-  padding: 0.8em;
-  overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--muted-surface);
-  visibility: hidden;
-  opacity: 0;
-}
-
-.ad-box {
-  inset-inline-end: 1.6em;
-  inset-block-start: 1.8em;
-  flex-direction: column;
-  align-items: stretch;
-  width: 12em;
-  height: 13em;
-}
-
-.ad-sticky {
-  inset-inline: 0.6em;
-  inset-block-end: 0.6em;
-  height: 4.4em;
-}
-
-.ad-label {
-  flex: none;
-  align-self: flex-start;
-  padding: 0 0.5em;
-  border-radius: 4px;
-  background: var(--line-strong);
-  color: var(--page);
-  font-size: 0.75em;
-  font-weight: 600;
-}
-
-.ad-art {
-  flex: 1;
-  min-height: 1.6em;
-  border-radius: 6px;
-  background: light-dark(#d9d3e4, #3a3147);
-}
-
-.ad-art-2 {
-  flex: 0.6;
-  background: light-dark(#e4e0ec, #2f2a38);
-}
-
-.ad-tag {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4em;
-  background: var(--raised);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-/* Wasl's answer, word by word (motion.js). */
-.is-typing .w {
-  visibility: hidden;
-}
-
-.is-typing .w-on {
-  visibility: visible;
 }
 
 /* SShield today: the figures from the signed bundle. */
@@ -1647,82 +2380,13 @@ code {
   color: var(--text-muted);
 }
 
-/* Feature pictures get a frame that lights up on hover. */
-.pic-feature {
-  border: 1px solid var(--line);
-  transition: border-color 200ms ease-out;
-}
-
-.feature:hover .pic-feature {
-  border-color: var(--accent);
-}
-
-.feature-text h3 {
-  text-wrap: balance;
-}
-
-/* The shield feature: a page whose ads go, above the site panel. */
-.pic-shield .pic-scale > * + * {
-  margin-block-start: 0.9em;
-}
-
-.mini-page {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6em;
-  padding: 1em;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--page);
-}
-
-.mini-line {
-  height: 0.6em;
-  border-radius: 4px;
-  background: var(--line);
-}
-
-.mini-short {
-  width: 60%;
-}
-
-.mini-ads {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6em;
-}
-
-.mini-ad {
-  display: flex;
-  align-items: flex-start;
-  height: 3.2em;
-  padding: 0.3em;
-  border-radius: 6px;
-  background: light-dark(#d9d3e4, #3a3147);
-  opacity: 0;
-}
-
-.mini-ad span {
-  padding: 0 0.4em;
-  border-radius: 4px;
-  background: var(--line-strong);
-  color: var(--page);
-  font-size: 0.7em;
-  font-weight: 600;
-}
-
-/* The Wasl feature: a question written in the message box. */
-.typed {
-  display: inline-block;
-  color: var(--text);
-}
 
 /* Tags for a version's channel. */
 .tag {
   display: inline-block;
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: 999px;
   color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -1772,7 +2436,7 @@ code {
 .news-card {
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 24px;
   background: var(--raised);
   transition: border-color 200ms ease-out;
 }
@@ -1881,7 +2545,7 @@ code {
   inset-block-start: 0.7em;
   width: 6px;
   height: 6px;
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--accent);
 }
 
@@ -1911,172 +2575,211 @@ code {
   transform: translateX(calc(var(--dir) * 3px));
 }
 
-/* ---- Motion ---- */
+
+/* ---- Scenes: the last step is the static picture ---- */
+
+/* What goes at a later step is gone in the last one; with motion, the rules
+   below bring it back for the steps before. */
+[data-out] {
+  opacity: 0;
+}
+
+/* ---- Motion ----
+   The owner's rule for the site (2026-12-13, .agents/memory/website-motion.md):
+   scenes move with scroll through CSS scroll-driven animations
+   (animation-timeline), with assets/motion.js and an IntersectionObserver
+   where those are missing; only transform and opacity move; no library;
+   with reduced motion every picture is its last step. */
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The glow drifts, slowly. */
-  .glow {
-    animation: glow-drift 22s ease-in-out infinite alternate;
-  }
-
-  @keyframes glow-drift {
-    0% {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-    50% {
-      transform: translate3d(calc(var(--dir) * 4%), 3%, 0) scale(1.08);
-    }
-    100% {
-      transform: translate3d(calc(var(--dir) * -3%), -2%, 0) scale(0.96);
+  @keyframes sc-in {
+    from {
+      opacity: 0;
+      transform: var(--t0, translateY(1em));
     }
   }
 
-  /* The hero's text arrives, then the window plays once. */
-  .hero-text > * {
-    animation: rise 700ms var(--ease-out) both;
-  }
-
-  .hero-text > :nth-child(2) {
-    animation-delay: 80ms;
-  }
-
-  .hero-text > :nth-child(3) {
-    animation-delay: 160ms;
-  }
-
-  .hero-text > :nth-child(4) {
-    animation-delay: 240ms;
-  }
-
-  .hero-shot {
-    animation: rise 900ms 200ms var(--ease-out) both;
+  @keyframes sc-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(18px);
+      transform: translateY(24px);
     }
   }
 
-  .pic-hero .tab {
-    animation: tab-in 500ms var(--ease-out) both;
-  }
-
-  .pic-hero .tab:nth-child(1) {
-    animation-delay: 500ms;
-  }
-
-  .pic-hero .tab:nth-child(2) {
-    animation-delay: 750ms;
-  }
-
-  .pic-hero .tab:nth-child(3) {
-    animation-delay: 1000ms;
-  }
-
-  @keyframes tab-in {
+  @keyframes settle {
     from {
-      opacity: 0;
-      transform: translateX(calc(var(--dir) * -20px));
+      transform: translateY(32px) scale(0.96);
     }
   }
 
-  .pic-hero .win-new {
-    animation: fade-in 300ms 1200ms both;
-  }
-
-  .pic-hero .article > :not(.ad) {
-    animation: fade-in 500ms 900ms both;
-  }
-
-  @keyframes fade-in {
+  @keyframes grow-x {
     from {
-      opacity: 0;
+      transform: scaleX(0);
     }
   }
 
-  /* The ads show, SShield marks them blocked at 2.3 s, and they go. */
-  .pic-hero .ad {
-    animation: ad-life 2.2s 1s both;
-  }
-
-  @keyframes ad-life {
-    0% {
-      visibility: visible;
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    12% {
-      opacity: 1;
-      transform: none;
-    }
-    70% {
-      opacity: 1;
-      transform: none;
-    }
-    99% {
-      visibility: visible;
-      opacity: 0;
-      transform: scale(0.94);
-    }
-    100% {
-      visibility: hidden;
-      opacity: 0;
-    }
-  }
-
-  .pic-hero .ad-tag {
-    animation: fade-in 250ms 2.3s both;
-  }
-
-  .pic-hero .url-id.is-open {
-    animation: id-open 300ms 1.9s both;
-  }
-
-  @keyframes id-open {
+  @keyframes grow-y {
     from {
-      background: none;
-      color: var(--text-muted);
+      transform: scaleY(0);
     }
   }
 
-  .pic-hero .float {
-    animation: pop-in 450ms 2s var(--ease-out) both;
+  /* How each part arrives. */
+  .stack > .win {
+    --t0: scale(0.97);
   }
 
-  @keyframes pop-in {
-    from {
-      opacity: 0;
-      transform: translateY(-10px) scale(0.97);
+  .ctx [data-in],
+  .ss-panel {
+    --t0: translateY(-0.6em);
+  }
+
+  .ss-btn {
+    --t0: scale(0.6);
+  }
+
+  .ss-press,
+  .ft,
+  .vgroup,
+  .spaces {
+    --t0: none;
+  }
+
+  /* The new tab's blocks rise in turn and the week's bars grow, once. */
+  .nt-block {
+    animation: rise 640ms var(--ease-out) both;
+  }
+
+  .nt-greet {
+    animation-delay: 90ms;
+  }
+
+  .nt-today {
+    animation-delay: 180ms;
+  }
+
+  .nt-day {
+    animation-delay: 270ms;
+  }
+
+  .wk {
+    animation: grow-y 720ms var(--ease-out) 520ms both;
+  }
+
+  .b2 { animation-delay: 570ms; }
+  .b3 { animation-delay: 620ms; }
+  .b4 { animation-delay: 670ms; }
+  .b5 { animation-delay: 720ms; }
+  .b6 { animation-delay: 770ms; }
+  .b7 { animation-delay: 820ms; }
+
+  /* Scroll-driven: each step of a scene is a view timeline its picture's
+     parts follow, so a part changes as its step's text reaches the middle
+     of the screen, and changes back on the way up. */
+  @supports (animation-timeline: view()) and (timeline-scope: --a) {
+    .scene-body {
+      timeline-scope: --s2, --s3, --s4;
+    }
+
+    .scene-steps [data-step="2"] {
+      view-timeline: --s2 block;
+    }
+
+    .scene-steps [data-step="3"] {
+      view-timeline: --s3 block;
+    }
+
+    .scene-steps [data-step="4"] {
+      view-timeline: --s4 block;
+    }
+
+    [data-in],
+    [data-out] {
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-range: cover 30% cover 46%;
+    }
+
+    [data-in] {
+      animation-name: sc-in;
+    }
+
+    [data-out] {
+      animation-name: sc-out;
+    }
+
+    [data-in="2"],
+    [data-out="2"] {
+      animation-timeline: --s2;
+    }
+
+    [data-in="3"],
+    [data-out="3"] {
+      animation-timeline: --s3;
+    }
+
+    [data-in="4"],
+    [data-out="4"] {
+      animation-timeline: --s4;
+    }
+
+    [data-reveal] {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+
+    .hero-shot .win {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 40%;
+    }
+
+    [data-fill] {
+      animation: grow-x linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 55%;
     }
   }
 
-  .pic-hero .chip {
-    animation: msg-in 400ms 3.1s var(--ease-out) both;
+  /* Without scroll-driven animations motion.js marks the page "js io" and
+     names the step in view on its scene (s2, s3, s4); the same parts move
+     with transitions. */
+  .io [data-in],
+  .io [data-out] {
+    transition:
+      opacity 420ms var(--ease-out),
+      transform 420ms var(--ease-out);
   }
 
-  .pic-hero .msg-user {
-    animation: msg-in 400ms 3.4s var(--ease-out) both;
+  .io [data-in] {
+    opacity: 0;
+    transform: var(--t0, translateY(1em));
   }
 
-  .pic-hero .msg-wasl {
-    animation: msg-in 400ms 3.9s var(--ease-out) both;
+  .io [data-out] {
+    opacity: 1;
   }
 
-  .pic-hero .msg-wasl.is-typing {
-    animation: none;
+  .io .s2 [data-in="2"],
+  .io .s3 [data-in="3"],
+  .io .s4 [data-in="4"] {
+    opacity: 1;
+    transform: none;
   }
 
-  .is-typing .w-on {
-    animation: fade-in 260ms ease-out both;
-  }
-
-  @keyframes msg-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
+  .io .s2 [data-out="2"],
+  .io .s3 [data-out="3"],
+  .io .s4 [data-out="4"] {
+    opacity: 0;
   }
 
   /* Sections fade up as they come into view (motion.js sets is-in). */
@@ -2091,6 +2794,14 @@ code {
     transform: translateY(28px);
   }
 
+  .js [data-fill] {
+    transition: transform 1200ms var(--ease-out) 300ms;
+  }
+
+  .js [data-reveal]:not(.is-in) [data-fill] {
+    transform: scaleX(0);
+  }
+
   .news-card:nth-child(2),
   .more-list li:nth-child(3n + 2) {
     transition-delay: 90ms;
@@ -2100,212 +2811,129 @@ code {
   .more-list li:nth-child(3n) {
     transition-delay: 180ms;
   }
-
-  /* Each feature picture loops its demo while it is on screen. */
-  .js .feature:not(.is-live) .pic * {
-    animation-play-state: paused;
-  }
-
-  .mini-ad {
-    animation: mini-ad 6s infinite;
-  }
-
-  .mini-ad:nth-child(2) {
-    animation-delay: 350ms;
-  }
-
-  .mini-ad:nth-child(3) {
-    animation-delay: 700ms;
-  }
-
-  @keyframes mini-ad {
-    0%,
-    30% {
-      opacity: 1;
-      transform: none;
-    }
-    40%,
-    86% {
-      opacity: 0;
-      transform: scale(0.85);
-    }
-    96%,
-    100% {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .pic-wasl .typed {
-    animation: type-ltr 6s steps(24, end) infinite;
-  }
-
-  .pic-wasl .typed:dir(rtl) {
-    animation-name: type-rtl;
-  }
-
-  @keyframes type-ltr {
-    0%,
-    8% {
-      clip-path: inset(0 100% 0 0);
-    }
-    50%,
-    88% {
-      clip-path: inset(0 0 0 0);
-    }
-    94%,
-    100% {
-      clip-path: inset(0 100% 0 0);
-    }
-  }
-
-  @keyframes type-rtl {
-    0%,
-    8% {
-      clip-path: inset(0 0 0 100%);
-    }
-    50%,
-    88% {
-      clip-path: inset(0 0 0 0);
-    }
-    94%,
-    100% {
-      clip-path: inset(0 0 0 100%);
-    }
-  }
-
-  .pic-wasl .send {
-    animation: send-ready 6s infinite;
-  }
-
-  @keyframes send-ready {
-    0%,
-    50%,
-    92%,
-    100% {
-      background: var(--muted-surface);
-      color: var(--text);
-    }
-    56%,
-    86% {
-      background: var(--accent);
-      color: var(--on-accent);
-    }
-  }
-
-  .pic .menu.loop li {
-    animation: menu-hi 5s infinite;
-  }
-
-  .pic .menu.loop li:nth-child(2) {
-    animation-delay: 1s;
-  }
-
-  .pic .menu.loop li:nth-child(3) {
-    animation-delay: 2s;
-  }
-
-  .pic .menu.loop li:nth-child(4) {
-    animation-delay: 3s;
-  }
-
-  .pic .menu.loop li:nth-child(5) {
-    animation-delay: 4s;
-  }
-
-  @keyframes menu-hi {
-    0%,
-    19% {
-      background: var(--hover);
-    }
-    20%,
-    100% {
-      background: none;
-    }
-  }
-
-  .flips {
-    animation: flip-track 7s infinite;
-  }
-
-  .flips span {
-    animation: flip-thumb 7s infinite;
-  }
-
-  li:nth-child(2) > .flips,
-  li:nth-child(2) > .flips span {
-    animation-delay: 400ms;
-  }
-
-  li:nth-child(3) > .flips,
-  li:nth-child(3) > .flips span {
-    animation-delay: 800ms;
-  }
-
-  li:nth-child(4) > .flips,
-  li:nth-child(4) > .flips span {
-    animation-delay: 1200ms;
-  }
-
-  @keyframes flip-track {
-    0%,
-    10%,
-    96%,
-    100% {
-      background: var(--line-strong);
-    }
-    16%,
-    90% {
-      background: var(--accent);
-    }
-  }
-
-  @keyframes flip-thumb {
-    0%,
-    10%,
-    96%,
-    100% {
-      background: var(--page);
-      transform: translateX(calc(var(--dir) * -1.06em));
-    }
-    16%,
-    90% {
-      background: var(--on-accent);
-      transform: none;
-    }
-  }
 }
 
 /* ---- Narrow screens ---- */
 
 @media (max-width: 860px) {
-  .stat-list {
+  .stat-list,
+  .privacy-grid,
+  .tor-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-}
 
-/* On a phone the hero's window keeps what reads at this size: the active
-   tab, the address, the Wasl panel with its answer and the site panel with
-   SShield's counts. The article and its ads, the other tabs and the window
-   buttons are left out rather than shrunk. */
-@media (max-width: 640px) {
-  .pic-hero .pic-scale {
-    --pic-w: 25;
-    width: 100%;
-    padding-block-end: 0;
+  .tor-grid {
+    gap: 40px;
   }
 
-  .pic-hero .win {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .privacy-shot {
+    position: static;
+  }
+
+  /* The picture holds at the top under the header; the steps pass under it. */
+  .scene-body {
+    display: block;
+  }
+
+  .scene-stage {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: 64px;
+    background: var(--page);
+  }
+
+  .scene-pin {
+    position: static;
+    padding-block: 16px;
+  }
+
+  .scene-steps li {
+    justify-content: flex-start;
+    min-height: 62vh;
+    padding-block-start: 24px;
+  }
+
+  .scene-steps li:last-child {
+    min-height: 40vh;
+  }
+
+  .pic-scene .pic-scale {
+    --pic-w: 46;
+  }
+
+  .pic-scene .w-body {
+    height: 25em;
+  }
+
+  .pic-scene .tab {
+    width: 10em;
+  }
+
+  .pic-scene .w-caption,
+  .pic-scene .w-extra,
+  .pic-scene .w-new,
+  .pic-wasl .article {
+    display: none;
+  }
+
+  .pic-wasl .wasl {
+    flex: 1;
+    width: auto;
+  }
+
+  .pic .art-body {
+    line-height: 1.6;
+  }
+
+  .ad-box {
+    width: 9em;
+    height: 9em;
+  }
+
+  .ss-panel {
+    inset-inline-end: 1em;
+  }
+
+  .ctx {
+    inset-inline-start: 1.5em;
+  }
+
+  .site-field {
     width: 100%;
+  }
+
+  .w-side {
+    width: 16em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (timeline-scope: --a) {
+      [data-in],
+      [data-out] {
+        animation-range: cover 14% cover 28%;
+      }
+    }
+  }
+}
+
+/* On a phone the hero's new tab keeps what reads at this size: the chosen
+   tab, the address field, the greeting, SShield and today, in one column. */
+@media (max-width: 640px) {
+  .pic-hero .pic-scale {
+    --pic-w: 32;
   }
 
   .pic-hero .tab:not(.is-on),
-  .pic-hero .win-new,
-  .pic-hero .win-caption,
-  .pic-hero .bar-extra,
-  .pic-hero .article,
-  .pic-arabic .win-caption {
+  .pic-hero .w-new,
+  .pic-hero .w-caption,
+  .pic-hero .w-extra,
+  .pic-hero .nt-day,
+  .pic-hero .nt-mark {
     display: none;
   }
 
@@ -2314,40 +2942,55 @@ code {
     width: auto;
   }
 
-  .pic-hero .win-bar {
-    gap: 0.6em;
+  .pic-hero .nt {
+    gap: 1.4em;
+    padding: 1.1em 1.1em 1.6em;
   }
 
-  .pic-hero .win-body {
-    height: auto;
+  .nt-top {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .pic-hero .wasl {
-    width: 100%;
+  .nt-greet {
+    grid-area: 1 / 1;
   }
 
-  .pic-hero .float,
-  .pic-hero .float:dir(ltr) {
-    position: static;
-    width: auto;
-    margin-block-start: 0.8em;
+  .nt-shield {
+    grid-area: 2 / 1;
   }
 
-  .pic-arabic .pic-scale {
-    --pic-w: 26;
+  .nt-today {
+    grid-area: 3 / 1;
   }
 
-  .pic-arabic .win-small {
-    width: 100%;
-  }
-
-  .pic-arabic .tab {
-    width: auto;
-    flex: 1;
+  .nt-block {
+    padding: 1em 1.15em;
+    border-radius: 1.4em;
   }
 
   .stats {
-    padding-block: 48px 8px;
+    padding-block: 64px 8px;
+  }
+
+  .sends thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sends tr {
+    display: grid;
+    gap: 2px;
+    padding-block: 12px;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .sends th,
+  .sends td {
+    padding: 0;
+    border: 0;
   }
 }
 
@@ -2363,17 +3006,26 @@ h4:lang(ar),
 .download h2:lang(ar),
 .news h2:lang(ar),
 .stats h2:lang(ar),
-.feature h3:lang(ar),
-.pic .art-title:lang(ar) {
+.scene-steps h3:lang(ar),
+.pic .art-title:lang(ar),
+.nt-greeting:lang(ar),
+.inst-title:lang(ar) {
   line-height: 1.45;
 }
 
 .button:lang(ar),
 .nav-cta:lang(ar),
 .bar-nav a:lang(ar),
-.pic :is(.shield-desc, .chip-preview, .addon-desc, .ad-tag):lang(ar),
-.wasl-empty:lang(ar) {
+.pic :is(.ssp-desc, .chip-preview, .tile-desc, .wasl-body, .nt-meta):lang(ar),
+.pic .msg:lang(ar) {
   line-height: 1.6;
+}
+
+/* Arabic in the browser's own pages reads larger (homepage/lib/home.css,
+   the Wasl panel): one step up inside the pictures. */
+.pic [lang="ar"] .art-body,
+.pic .art-body:lang(ar) {
+  line-height: 1.85;
 }
 
 /* With reduced motion every change is instant, hover colours included. */

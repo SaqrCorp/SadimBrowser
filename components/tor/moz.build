@@ -10,6 +10,7 @@ EXTRA_JS_MODULES.sadimtor += [
     "modules/AboutSadimTor.sys.mjs",
     "modules/TorConfig.sys.mjs",
     "modules/TorControl.sys.mjs",
+    "modules/TorIndicator.sys.mjs",
     "modules/TorPaths.sys.mjs",
     "modules/TorPreferences.sys.mjs",
     "modules/TorProcess.sys.mjs",

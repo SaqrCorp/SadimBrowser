@@ -1,0 +1,21 @@
+--- a/toolkit/themes/shared/datetimeinputpickers.css
++++ b/toolkit/themes/shared/datetimeinputpickers.css
+@@ -2,6 +2,8 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
++@import url("chrome://global/skin/sadim/pickers.css");
++
+ :root {
+   --border-style: 0.1rem solid;
+   --border-radius: 0.3rem;
+--- a/toolkit/themes/shared/desktop-jar.inc.mn
++++ b/toolkit/themes/shared/desktop-jar.inc.mn
+@@ -29,6 +29,7 @@
+   skin/classic/global/colorpicker.css                      (../../shared/colorpicker.css)
+   skin/classic/global/commonDialog.css                     (../../shared/commonDialog.css)
+   skin/classic/global/datetimeinputpickers.css             (../../shared/datetimeinputpickers.css)
++  skin/classic/global/sadim/pickers.css                    (../../shared/sadim/pickers.css)
+   skin/classic/global/design-system/panel.css              (../../shared/design-system/src/panel.css)
+   skin/classic/global/design-system/text-and-typography.css(../../shared/design-system/src/text-and-typography.css)
+   skin/classic/global/design-system/toolbar.css            (../../shared/design-system/src/toolbar.css)

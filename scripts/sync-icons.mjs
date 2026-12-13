@@ -33,10 +33,19 @@ const OUTPUT = resolve(import.meta.dirname, '../theme');
 const ADDON_OUTPUT = resolve(import.meta.dirname, '../extensions/wasl/extension/icons');
 const FEATURE_ICONS = 'browser/themes/shared/sadim/icons';
 const HOME_OUTPUT = resolve(import.meta.dirname, '../homepage/lib/icons');
+const INSTALLER_OUTPUT = resolve(import.meta.dirname, '../packaging/windows/installer/sadim-icons.js');
 
 /** Firefox source file -> the Saqr Icons name that replaces it. Sorted by path. */
 const ICONS = {
+  'browser/components/screenshots/content/copied-notification.svg': 'clipboard-check', // Screenshots: copied to the clipboard
+  'browser/components/screenshots/content/menu-fullpage.svg': 'scroll-text', // Screenshots: save the full page
+  'browser/components/screenshots/content/menu-visible.svg': 'scan', // Screenshots: save the visible part
+  'browser/themes/shared/addons/addon-install-blocked.svg': 'shield-ban', // Add-on doorhanger: an install was blocked
+  'browser/themes/shared/addons/addon-install-downloading.svg': 'download', // Add-on doorhanger: downloading
+  'browser/themes/shared/addons/addon-install-installed.svg': 'circle-check', // Add-on doorhanger: installed
+  'browser/themes/shared/addons/extensions-panel-empty-illustration.svg': 'puzzle', // Extensions panel with no extension, in place of Mozilla's picture
   'browser/themes/shared/downloads/downloads.svg': 'download', // Downloads button
+  'browser/themes/shared/drm-icon.svg': 'lock-keyhole', // Protected video: the page menu's "Learn more", the address bar and the notification bars about playing media and speech
   'browser/themes/shared/icons/back.svg': 'arrow-left', // Back; Firefox mirrors it right to left
   'browser/themes/shared/icons/bookmark-hollow.svg': 'star', // Bookmark this page (address bar, context menu)
   'browser/themes/shared/icons/bookmark.svg': 'star', // A bookmarked page: drawn filled (FILLED below)
@@ -86,6 +95,38 @@ const ICONS = {
   'browser/themes/shared/identity-block/tracking-protection-disabled.svg': 'shield-off', // tracking protection off for a site
   'browser/themes/shared/identity-block/tracking-protection.svg': 'shield', // Tracking protection
   'browser/themes/shared/migration/progress-mask.svg': 'clock', // Import wizard: the still icon while a resource imports (patches/0145)
+  'browser/themes/shared/notification-icons/autoplay-media-blocked.svg': 'volume-x', // Autoplay blocked
+  'browser/themes/shared/notification-icons/autoplay-media.svg': 'circle-play', // Autoplay allowed
+  'browser/themes/shared/notification-icons/camera-blocked.svg': 'camera-off', // Camera blocked
+  'browser/themes/shared/notification-icons/camera.svg': 'camera', // Camera prompt and permission
+  'browser/themes/shared/notification-icons/desktop-notification-blocked.svg': 'bell-off', // Notifications blocked
+  'browser/themes/shared/notification-icons/desktop-notification.svg': 'bell', // Notifications prompt and permission
+  'browser/themes/shared/notification-icons/geo-blocked.svg': 'map-pin-off', // Location blocked
+  'browser/themes/shared/notification-icons/geo.svg': 'map-pin', // Location prompt and permission
+  'browser/themes/shared/notification-icons/local-host-blocked.svg': 'monitor-off', // This device's services blocked
+  'browser/themes/shared/notification-icons/local-host.svg': 'monitor', // This device's services prompt
+  'browser/themes/shared/notification-icons/local-network-blocked.svg': 'wifi-off', // Local network blocked
+  'browser/themes/shared/notification-icons/local-network.svg': 'network', // Local network prompt
+  'browser/themes/shared/notification-icons/microphone-blocked.svg': 'mic-off', // Microphone blocked
+  'browser/themes/shared/notification-icons/microphone.svg': 'mic', // Microphone prompt and permission
+  'browser/themes/shared/notification-icons/midi.svg': 'piano', // MIDI devices prompt
+  'browser/themes/shared/notification-icons/persistent-storage-blocked.svg': 'archive-x', // Persistent storage blocked
+  'browser/themes/shared/notification-icons/persistent-storage.svg': 'hard-drive', // Persistent storage prompt
+  'browser/themes/shared/notification-icons/popup.svg': 'app-window', // Pop-up windows blocked
+  'browser/themes/shared/notification-icons/screen-blocked.svg': 'screen-share-off', // Screen sharing blocked
+  'browser/themes/shared/notification-icons/screen.svg': 'screen-share', // Screen sharing prompt
+  'browser/themes/shared/notification-icons/serial.svg': 'usb', // Serial port prompt
+  'browser/themes/shared/notification-icons/speaker.svg': 'volume-2', // Speaker choice prompt
+  'browser/themes/shared/notification-icons/xr-blocked.svg': 'eye-off', // Virtual reality blocked
+  'browser/themes/shared/notification-icons/xr.svg': 'glasses', // Virtual reality prompt
+  'browser/themes/shared/preferences/category-accessibility.svg': 'accessibility', // Settings rail: Accessibility
+  'browser/themes/shared/preferences/category-privacy-security.svg': 'lock', // Settings rail: Privacy and security
+  'browser/themes/shared/preferences/category-search.svg': 'search', // Settings rail: Search
+  'browser/themes/shared/tabbrowser/crashed.svg': 'circle-exclamation-point', // A tab whose page crashed
+  'browser/themes/shared/tabbrowser/tab-audio-blocked-circle-12.svg': 'play', // Play the sound a tab was kept from playing
+  'browser/themes/shared/tabbrowser/tab-audio-blocked-small.svg': 'play', // The same, on a pinned or collapsed tab
+  'browser/themes/shared/tabbrowser/tab-audio-muted-small.svg': 'volume-x', // A muted tab
+  'browser/themes/shared/tabbrowser/tab-audio-playing-small.svg': 'volume-2', // A tab playing sound
   'layout/style/res/close-12.svg': 'x', // Close tab
   'toolkit/themes/shared/extensions/extension.svg': 'puzzle', // Extensions button
   'toolkit/themes/shared/icons/arrow-down.svg': 'arrow-down', // Panel and list arrows
@@ -106,6 +147,7 @@ const ICONS = {
   'toolkit/themes/shared/icons/eye.svg': 'eye', // Show
   'toolkit/themes/shared/icons/folder.svg': 'folder', // A bookmark folder
   'toolkit/themes/shared/icons/help.svg': 'circle-question-mark', // Help
+  'toolkit/themes/shared/icons/indicator-private-browsing.svg': 'venetian-mask', // Private window indicator and badge (vertical tabs, the Tor window), in place of Mozilla's purple badge
   'toolkit/themes/shared/icons/info.svg': 'info', // Information
   'toolkit/themes/shared/icons/link.svg': 'link', // Copy link
   'toolkit/themes/shared/icons/minus.svg': 'minus', // Zoom out
@@ -122,19 +164,39 @@ const ICONS = {
   'toolkit/themes/shared/icons/settings.svg': 'settings', // Settings' General section, the gear everywhere else
   'toolkit/themes/shared/icons/undo.svg': 'undo-2', // Undo
   'toolkit/themes/shared/icons/warning.svg': 'triangle-exclamation-point', // A warning
+  'toolkit/themes/shared/media/audio-muted.svg': 'volume-x', // Picture-in-picture: unmute
+  'toolkit/themes/shared/media/audio.svg': 'volume-2', // Picture-in-picture: mute
+  'toolkit/themes/shared/media/closed-caption-settings-button.svg': 'captions', // Picture-in-picture: subtitles
+  'toolkit/themes/shared/media/pause-fill.svg': 'pause', // Picture-in-picture: pause
+  'toolkit/themes/shared/media/picture-in-picture-closed.svg': 'picture-in-picture-2', // Picture-in-picture: back to the tab
+  'toolkit/themes/shared/media/picture-in-picture-enter-fullscreen-button.svg': 'maximize', // Picture-in-picture: full screen
+  'toolkit/themes/shared/media/picture-in-picture-exit-fullscreen-button.svg': 'minimize', // Picture-in-picture: leave full screen
+  'toolkit/themes/shared/media/picture-in-picture-seekBackward-button.svg': 'rewind', // Picture-in-picture: back 5 seconds
+  'toolkit/themes/shared/media/picture-in-picture-seekForward-button.svg': 'fast-forward', // Picture-in-picture: forward 5 seconds
+  'toolkit/themes/shared/media/play-fill.svg': 'play', // Picture-in-picture: play
 };
 
 /** Icons that show an "on" state: the same outline, filled with the icon colour. */
-const FILLED = new Set(['browser/themes/shared/icons/bookmark.svg']);
+const FILLED = new Set([
+  'browser/themes/shared/icons/bookmark.svg',
+  'browser/themes/shared/sadim/icons/circle-small.svg', // the chosen row of a menu's radio group
+  'toolkit/themes/shared/media/pause-fill.svg',
+  'toolkit/themes/shared/media/play-fill.svg',
+]);
 
 /**
  * Firefox files whose own paint has a fallback for a place with no context colour (an <img>, a mask), kept so the
  * icon still shows there: black in a light scheme, white in a dark one.
  */
 const FALLBACK = new Set([
+  'browser/components/screenshots/content/copied-notification.svg',
+  'browser/themes/shared/addons/addon-install-downloading.svg',
+  'browser/themes/shared/addons/addon-install-installed.svg',
+  'browser/themes/shared/addons/extensions-panel-empty-illustration.svg',
   'browser/themes/shared/icons/screenshot.svg',
   'browser/themes/shared/icons/translations.svg',
   'toolkit/themes/shared/icons/developer.svg',
+  'toolkit/themes/shared/icons/indicator-private-browsing.svg',
   'toolkit/themes/shared/icons/info.svg',
   'toolkit/themes/shared/icons/performance.svg',
   'toolkit/themes/shared/icons/settings.svg',
@@ -147,26 +209,37 @@ const FALLBACK = new Set([
  */
 const ADDON_ICONS = ['arrow-up', 'file-text', 'info', 'loader', 'log-out', 'paperclip', 'square', 'square-pen', 'x'];
 /**
- * Icons for Sadim's own features (features/) and the main menu's rows (browser.css), new files in Firefox's tree.
- * None in the menu points a direction, so none mirrors. Sorted by name.
+ * Icons for Sadim's own features (features/), the main menu's rows (browser.css) and every menu's submenu arrow and
+ * radio mark (tokens.css), new files in Firefox's tree. None in the main menu points a direction, so none mirrors;
+ * the submenu chevron does, and tokens.css turns it round. Sorted by name.
  */
 for (const name of [
-  'app-window', // Address bar action: end split view; main menu: New window
+  'app-window', // Address bar action: end split view; main menu: New window; address bar list: an open tab (urlbar.css)
   'book-open-text', // Address bar action: reader view
   'bookmark', // Main menu: Bookmarks
-  'calendar-days', // Address bar action: Hijri date settings
+  'calendar-days', // Address bar action: Hijri date settings; Settings, Built into Sadim: Regional
+  'chevron-right', // Every menu: a submenu's arrow; mirrored right to left (tokens.css)
   'circle-question-mark', // Main menu: Help
-  'clock', // Main menu: History
+  'circle-small', // Every menu: the chosen row of a radio group, filled (tokens.css)
+  'clock', // Main menu: History; address bar list: a row from history (urlbar.css)
   'columns-2', // Address bar action: split view
+  'command', // Settings, Built into Sadim: Quick actions
   'copy-x', // Address bar action: close duplicate tabs
   'download', // Main menu: Downloads
   'flag', // Main menu: Report broken site
+  'gauge', // Settings, Built into Sadim: memory and energy savers
   'globe', // Address bar action: language settings; the Settings Regional group
-  'globe-lock', // Main menu: New Tor window
+  'globe-lock', // Main menu: New Tor window; Settings, Built into Sadim: Tor
+  'hourglass', // about:processes: a process that does not answer, in place of an emoji
   'house', // Address bar action: home settings
+  'image', // Page Info: Media
   'key-round', // Main menu: Passwords
+  'keyboard', // First run: the Actions row, F2 (settings/firstrun.json)
   'languages', // Address bar action: translate this page; main menu: Translate page
   'layers', // Main menu: Tab groups
+  'layout-panel-top', // Settings rail: Tabs and browsing
+  'lock-open', // Address bar: the site button on a page that is not secure (urlbar.css)
+  'network', // Settings rail and Built into Sadim: VPN
   'panel-left', // Address bar actions: tabs in the sidebar; mirrored right to left
   'panel-top', // Address bar action: tabs above the address bar
   'plus', // Main menu: New tab
@@ -178,9 +251,57 @@ for (const name of [
   'search', // Address bar action: search settings; main menu: Find in page
   'settings', // Main menu: Settings
   'shield', // Address bar action: privacy settings
+  'shield-check', // Settings rail and Built into Sadim: SShield
   'shield-half', // Address bar action: new Tor window
+  'sliders-horizontal', // Address bar: the site button (site details and permissions), in place of a lock (urlbar.css)
+  'star', // Address bar list: a bookmarked row (urlbar.css)
   'venetian-mask', // Main menu: New private window
   'wrench', // Main menu: More tools
+  'x', // Address bar list: remove a past search or a visited page from history (urlbar.css, patch 0166)
+]) {
+  ICONS[`${FEATURE_ICONS}/${name}.svg`] = name;
+}
+/**
+ * The context menus' row icons (page, link, image, text field, selection, tab and toolbar menus; browser.css), in
+ * the same folder. They also use app-window, bookmark, columns-2, copy-x, languages, layers, panel-left, panel-top,
+ * plus, printer, save, search and venetian-mask from the list above. Right to left, browser.css turns round only the
+ * ones that point: undo-2 and redo-2 (and panel-left, above). Sorted by name.
+ */
+for (const name of [
+  'arrow-left-right', // Swap text or page direction
+  'clipboard-paste', // Paste, paste without formatting
+  'code-xml', // View page source, view selection source
+  'copy', // Copy, copy image, duplicate tab
+  'eye', // Preview link, reveal password
+  'folder-plus', // Add tab to a new group (groups are folders in the sidebar)
+  'image', // Open image in new tab
+  'info', // View image info
+  'link', // Copy link, copy image or media link, copy link to highlight
+  'list-checks', // Select all tabs
+  'mail', // Email image, copy email address
+  'maximize', // Video full screen
+  'moon', // Unload tab
+  'move', // Move tab
+  'paintbrush', // Customize toolbar
+  'pause', // Pause media
+  'phone', // Copy phone number
+  'picture-in-picture-2', // Watch in picture-in-picture
+  'pin', // Pin tab
+  'pin-off', // Unpin tab
+  'play', // Play media, play tab
+  'redo-2', // Redo; mirrored right to left
+  'rotate-cw', // Reload tab, reload selected tab, reload image
+  'scan', // Take screenshot
+  'scan-text', // Copy text from image
+  'scissors', // Cut
+  'square-dashed-mouse-pointer', // Inspect
+  'square-dashed-text', // Select all
+  'star', // Bookmark link, bookmark tab
+  'trash', // Delete
+  'undo-2', // Undo, reopen closed tab; mirrored right to left
+  'volume-2', // Unmute media
+  'volume-x', // Mute tab, mute media
+  'x', // Close tab
 ]) {
   ICONS[`${FEATURE_ICONS}/${name}.svg`] = name;
 }
@@ -206,6 +327,8 @@ const HOME_ICONS = [
   'search',
   'settings',
   'shield-check',
+  'shield-exclamation-point',
+  'shield-off',
   'sun',
 ];
 
@@ -227,6 +350,8 @@ for (const name of [
   'folder-open', // An open tab group in the sidebar
   'gift', // Space icon: "gift"
   'house', // The main space
+  'layers', // The Tab groups toolbar button: open and saved groups
+  'loader-circle', // A loading tab, still (tabs.css), where Firefox animates dots
   'paw-print', // Space icon: "pet"
   'plane', // Space icon: "vacation"
   'plus', // Add a space
@@ -234,6 +359,9 @@ for (const name of [
   'sofa', // Space icon: "chill"
   'trees', // Space icon: "tree"
   'utensils', // Space icon: "food"
+  'volume-2', // The list of all tabs: a tab playing sound
+  'volume-x', // The list of all tabs: a muted tab
+  'x', // Close the chosen side of a split view
 ]) {
   ICONS[`${TABS_ICONS}/${name}.svg`] = name;
 }
@@ -253,7 +381,25 @@ function inner(svg, name) {
 
 const catalogue = await (await get('metadata/icons.json')).json();
 const outline = new Map(catalogue.filter((i) => i.style === 'outline').map((i) => [i.id, i]));
-const names = [...new Set([...Object.values(ICONS), ...ADDON_ICONS, ...HOME_ICONS])].sort();
+/**
+ * The Windows installer and uninstaller window's icons (packaging/windows/installer/), written as one script that
+ * the window's page reads: it runs in Windows' MSHTML, which draws inline SVG in currentColor. None points a
+ * direction, so none mirrors. Sorted by name.
+ */
+const INSTALLER_ICONS = [
+  'app-window', // Shortcuts row; the uninstaller's "Sadim and its files" row
+  'bookmark', // The uninstaller's browsing data row
+  'check', // A finished step
+  'chevron-down', // Details, folded
+  'circle-exclamation-point', // The installer could not finish
+  'folder', // The folder row
+  'hard-drive', // Not enough space
+  'mouse-pointer-click', // The uninstaller's shortcuts row
+  'shield-check', // "The installer sends nothing"
+  'triangle-exclamation-point', // Deleting browsing data cannot be undone; close Sadim first
+  'user', // For you only
+];
+const names = [...new Set([...Object.values(ICONS), ...ADDON_ICONS, ...HOME_ICONS, ...INSTALLER_ICONS])].sort();
 const unknown = names.filter((n) => !outline.has(n));
 if (unknown.length) throw new Error(`not in the Saqr Icons catalogue: ${unknown.join(', ')}`);
 
@@ -327,4 +473,17 @@ for (const notice of ['LICENSE-CC-BY-4.0', 'LICENSE-LUCIDE', 'NOTICE']) {
   await writeFile(resolve(HOME_OUTPUT, notice), await (await get(notice)).text());
 }
 console.log(`wrote ${HOME_ICONS.length} icons to homepage/lib/icons/`);
+// The installer window's icons, one script with the same notice.
+await writeFile(
+  INSTALLER_OUTPUT,
+  `// Saqr Icons at ${COMMIT.slice(0, 7)}, for the Windows installer and uninstaller window.
+// Generated by scripts/sync-icons.mjs. Do not edit by hand.
+// Icons provided by Saqr Icons (https://icons.sqr.workers.dev/), based on Lucide (https://lucide.dev/).
+// Licensed under CC BY 4.0 and ISC. See docs/ICON-LICENSES.md.
+var SADIM_ICONS = {
+${INSTALLER_ICONS.map((name) => `  ${JSON.stringify(name)}: ${JSON.stringify(bodies.get(name))}`).join(',\n')}
+};
+`,
+);
+console.log(`wrote ${INSTALLER_ICONS.length} icons to packaging/windows/installer/sadim-icons.js`);
 console.log(`wrote ${Object.keys(ICONS).length} files (${names.length} icons) from Saqr Icons ${COMMIT.slice(0, 7)} to theme/`);

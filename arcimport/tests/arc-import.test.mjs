@@ -331,7 +331,9 @@ test("opens each space as a container with pinned tabs and collapsed tab groups"
   await session.migrate((ok, details) => (result = { ok, details }));
 
   assert.equal(result.ok, true);
-  assert.deepEqual(result.details.created, { containers: 4, reusedContainers: 1, pinnedTabs: 7, groups: 3, tabs: 7, alreadyOpen: 0 });
+  assert.deepEqual(result.details.created, { containers: 4, reusedContainers: 1, pinnedTabs: 7, groups: 3, tabs: 7, alreadyOpen: 0, sidebarLayout: true });
+  // Spaces switch only from the tab sidebar, so the import turns it on.
+  assert.equal(prefs.get("sidebar.verticalTabs"), true);
   // Work reuses Firefox's own Work container (id 2, orange) instead of a
   // second one, and its groups take that colour.
   const containers = stubs.ContextualIdentityService.identities.slice(4);
@@ -361,8 +363,21 @@ test("opens each space as a container with pinned tabs and collapsed tab groups"
   await session.migrate((ok, details) => (again = details));
   assert.equal(stubs.ContextualIdentityService.identities.length, 8);
   assert.deepEqual(stubs.SadimSpaces.ids, [2, 5, 6, 7, 8], "a second import adds no space twice");
-  assert.deepEqual(again.created, { containers: 0, reusedContainers: 5, pinnedTabs: 0, groups: 1, tabs: 1, alreadyOpen: 13 });
+  assert.deepEqual(again.created, { containers: 0, reusedContainers: 5, pinnedTabs: 0, groups: 1, tabs: 1, alreadyOpen: 13, sidebarLayout: false });
   assert.equal(win.tabs.length, 15);
+});
+
+test("the sidebar layout stays as it is when spaces are off or no space is imported", async () => {
+  const { SadimArcWorkspaces } = modules.get(`${kSadim}SadimArcWorkspaces.sys.mjs`);
+  const win = fakeWindow();
+  stubs.ContextualIdentityService = fakeContainers(kDefaultContainers);
+  assert.equal(SadimArcWorkspaces.openWorkspaces(win, []).sidebarLayout, false);
+  assert.equal(prefs.has("sidebar.verticalTabs"), false);
+  prefs.set("sadim.spaces.enabled", false);
+  const plan = await parse(sampleSidebar());
+  const { workspaces } = Mapping.planWorkspaces(plan);
+  assert.equal(SadimArcWorkspaces.openWorkspaces(win, workspaces).sidebarLayout, false);
+  assert.equal(prefs.has("sidebar.verticalTabs"), false);
 });
 
 test("a startup import with no window opens the workspaces in the first window", async () => {

@@ -6,14 +6,14 @@
 // Make /shield/updates.json, the feed the website's update log reads for its
 // "SShield updates" section (docs/SHIELD.md section 8). Node only.
 //
-//   node shield/tools/feed.mjs <out.json> <payload.json>...
+//   node tools/feed.mjs <out.json> <payload.json>...
 //
 // Each argument is a published manifest or emergency payload. The feed lists
 // them newest first, at most 100, each with its notes in English and Arabic.
 // The feed is public and unsigned: the log shows it, Sadim never reads it.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { emergencyNotes, updateNotes } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+import { emergencyNotes, updateNotes } from "../lib/rules.mjs";
 
 export const FEED_MAX = 100;
 
