@@ -14,8 +14,10 @@
 # Arabic uninstaller and brand names (distribution/setup.ini, which the
 # installer and uninstaller read through SetBrandNameVars).
 #
-# Usage: scripts/make-installers.sh <firefox-source> <zip> <out-dir>
-# Prints one line per installer: <file> <bytes>.
+# Usage: scripts/make-installers.sh <firefox-source> <zip> <out-dir> [<programs-dir>]
+# Prints one line per installer: <file> <bytes>. With <programs-dir>, also
+# copies the programs packed inside the installers there (setup.<locale>.exe and
+# the Arabic helper.ar.exe), for scripts/check-package-names.py.
 set -euo pipefail
 
 src="$(cd "${1:?usage: scripts/make-installers.sh <firefox-source> <zip> <out-dir>}" && pwd)"
@@ -35,6 +37,8 @@ sfx="other-licenses/7zstub/firefox/7zSD.Win32.sfx"
 scripts="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+programs="${4:-}"
+[ -z "$programs" ] || mkdir -p "$programs"
 
 # The 7-Zip self-extractor's tag: the title on its "Extracting" window.
 tag() {
@@ -52,6 +56,7 @@ installer() {
     "$work/$locale.sfx"
   (cd "$src" && ./mach repackage installer -o "$exe" --package-name sadim --package "$package" \
     --tag "$work/$locale.tag" --setupexe "$inst/instgen-$locale/setup.exe" --sfx-stub "$work/$locale.sfx" --use-upx) >&2
+  [ -z "$programs" ] || cp "$inst/instgen-$locale/setup.exe" "$programs/setup.$locale.exe"
   echo "$(basename "$exe") $(stat -c %s "$exe")"
 }
 
@@ -69,6 +74,7 @@ ar=(AB_CD=ar IS_LANGUAGE_REPACK=1 REAL_LOCALE_MERGEDIR="$obj/browser/locales/mer
 # instgen-ar, so keep the helper aside.
 make -C "$inst" CONFIG_DIR=instgen-ar "${ar[@]}" instgen-ar/helper.exe >&2
 cp "$inst/instgen-ar/helper.exe" "$work/helper-ar.exe"
+[ -z "$programs" ] || cp "$work/helper-ar.exe" "$programs/helper.ar.exe"
 make -C "$inst" CONFIG_DIR=instgen-ar "${ar[@]}" instgen-ar/setup.exe >&2
 
 # The Arabic package: the same zip with the Arabic uninstaller and the Arabic

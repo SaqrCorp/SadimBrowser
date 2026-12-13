@@ -40,3 +40,23 @@ security-privacy-status-trackers-label = { $trackerCount ->
         [many] حُجب { $trackerCount } متعقّبًا خلال الشهر الماضي
        *[other] حُجب { $trackerCount } متعقّب خلال الشهر الماضي
     }
+
+# Sadim's Arabic for Firefox's Enhanced Tracking Protection: «الحماية من التتبع»,
+# with «التتبع», SShield's one word for tracking. [CONFIRM] native review.
+
+content-blocking-enhanced-tracking-protection = الحماية من التتبع
+
+security-privacy-status-ok-header = { -brand-short-name } يحميك
+
+security-privacy-status-ok-label = الحماية من التتبع مفعّلة
+
+preferences-etp-status-header =
+    .description = تستعمل المواقع أدوات التتبع لتتبعك من موقع إلى آخر. يحظرها { -brand-short-name } وأنت تتصفّح.
+    .label = الحماية من التتبع
+
+preferences-etp-header =
+    .heading = الحماية من التتبع
+
+preferences-etp-manage-exceptions-button =
+    .description = إدارة المواقع الإلكترونية التي تم تعطيل «الحماية من التتبع» فيها.
+    .label = أدر الاستثناءات

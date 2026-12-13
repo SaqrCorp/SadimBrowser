@@ -356,6 +356,40 @@ target="$src/browser/themes/shared/sidebar/firefox.svg"
 cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target"
 echo "  sidebar/firefox.svg"
 
+echo "Firefox art: branding/firefox-art.tsv"
+# The rest of Firefox's and Mozilla's art: the mark where Firefox shows its own
+# logo, an empty picture of the same format where the art is a promo Sadim turns
+# off or a decoration. scripts/check-package-names.py fails a package that
+# still has one of them.
+grep -v '^#' "$repo/branding/firefox-art.tsv" | while IFS=$'\t' read -r f kind _; do
+  target="$src/$f"
+  [ -f "$target" ] || { echo "error: branding/firefox-art.tsv: Firefox no longer has $f" >&2; exit 1; }
+  case "$kind" in
+    mark) cp "$repo/brand/sadim/sadim-mark-auto.svg" "$target" ;;
+    blank) cp "$repo/branding/blank/blank.${f##*.}" "$target" ;;
+    *) echo "error: branding/firefox-art.tsv: '$kind' for $f is not mark or blank" >&2; exit 1 ;;
+  esac
+  echo "  $kind $f"
+done
+
+echo "Windows manifests: sadim.exe and plugin-container.exe"
+# config/create_rc.py embeds <program>.manifest from the program's folder, so
+# the browser's manifest must be named after sadim.exe or the program ships
+# with none (no Windows 10 compatibility entry, no common controls 6). It is
+# Firefox's own, with Sadim's name; the content process's names no product.
+manifest="$src/browser/app/firefox.exe.manifest"
+[ -f "$manifest" ] || { echo "error: Firefox no longer has browser/app/firefox.exe.manifest" >&2; exit 1; }
+sed -e 's/name="Firefox"/name="SaqrTech.Sadim"/' -e 's|<description>Firefox</description>|<description>Sadim</description>|' \
+  "$manifest" > "$src/browser/app/sadim.exe.manifest"
+manifest="$src/ipc/app/plugin-container.exe.manifest"
+[ -f "$manifest" ] || { echo "error: Firefox no longer has ipc/app/plugin-container.exe.manifest" >&2; exit 1; }
+sed -i 's|<description>Firefox Runtime</description>|<description>Sadim content process</description>|' "$manifest"
+if grep -qi 'firefox' "$src/browser/app/sadim.exe.manifest" "$manifest"; then
+  echo "error: a Windows manifest still names Firefox; Firefox changed it" >&2
+  exit 1
+fi
+echo "  browser/app/sadim.exe.manifest, ipc/app/plugin-container.exe.manifest"
+
 echo "Search: search/"
 # Nour as the default engine and the source of suggestions, in Firefox's own
 # search configuration (patches/0043-nour-search-config.patch reads it).

@@ -1,0 +1,110 @@
+diff --git a/browser/branding/branding-common.mozbuild b/browser/branding/branding-common.mozbuild
+index dd02e32..253f9c4 100644
+--- a/browser/branding/branding-common.mozbuild
++++ b/browser/branding/branding-common.mozbuild
+@@ -16,7 +16,7 @@ def FirefoxBranding():
+ 
+     if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
+         FINAL_TARGET_FILES[".."] += [
+-            "firefox.VisualElementsManifest.xml",
+             "private_browsing.VisualElementsManifest.xml",
++            "sadim.VisualElementsManifest.xml",
+         ]
+         FINAL_TARGET_FILES.VisualElements += [
+diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
+index 9759768..a424cd1 100644
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -161,7 +161,7 @@
+ ; [Base Browser Files]
+ #ifndef XP_UNIX
+ @BINPATH@/@MOZ_APP_NAME@.exe
+-@BINPATH@/firefox.VisualElementsManifest.xml
++@BINPATH@/sadim.VisualElementsManifest.xml
+ @BINPATH@/browser/VisualElements/VisualElements_150.png
+ @BINPATH@/browser/VisualElements/VisualElements_70.png
+ @BINPATH@/private_browsing.exe
+diff --git a/browser/installer/windows/nsis/installer.nsi b/browser/installer/windows/nsis/installer.nsi
+index d6838be..28d6f05 100755
+--- a/browser/installer/windows/nsis/installer.nsi
++++ b/browser/installer/windows/nsis/installer.nsi
+@@ -400,11 +400,11 @@ Section "-Application" APP_IDX
+   ; In Win8, the delegate execute handler picks up the value in FirefoxURL- and
+   ; FirefoxHTML- to launch the desktop browser when it needs to.
+   ${AddDisabledDDEHandlerValues} "FirefoxHTML-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                 "${AppRegName} HTML Document" ""
++                                 "${BrandShortName} HTML Document" ""
+   ${AddDisabledDDEHandlerValues} "FirefoxPDF-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
+-                                 "${AppRegName} PDF Document" ""
++                                 "${BrandShortName} PDF Document" ""
+   ${AddDisabledDDEHandlerValues} "FirefoxURL-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                 "${AppRegName} URL" "true"
++                                 "${BrandShortName} URL" "true"
+ 
+   ; The keys below can be set in HKCU if needed.
+   ${If} $RegHive == "HKLM"
+diff --git a/browser/installer/windows/nsis/shared.nsh b/browser/installer/windows/nsis/shared.nsh
+index b81c7ef..a512caf 100755
+--- a/browser/installer/windows/nsis/shared.nsh
++++ b/browser/installer/windows/nsis/shared.nsh
+@@ -329,12 +329,12 @@ FunctionEnd
+   ; An empty string is used for the 5th param because FirefoxHTML- is not a
+   ; protocol handler.  Ditto for FirefoxPDF-.
+   ${AddDisabledDDEHandlerValues} "FirefoxHTML$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                 "${AppRegName} HTML Document" ""
++                                 "${BrandShortName} HTML Document" ""
+ 
+   ${AddDisabledDDEHandlerValues} "FirefoxPDF$5" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
+-                                 "${AppRegName} PDF Document" ""
++                                 "${BrandShortName} PDF Document" ""
+ 
+-  ${AddDisabledDDEHandlerValues} "FirefoxURL$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "${AppRegName} URL" \
++  ${AddDisabledDDEHandlerValues} "FirefoxURL$5" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" "${BrandShortName} URL" \
+                                  "true"
+   ; An empty string is used for the 4th & 5th params because the following
+   ; protocol handlers already have a display name and the additional keys
+@@ -701,7 +701,7 @@ FunctionEnd
+     ${WriteRegStr2} $RegHive "$0" "DisplayName" "${BrandFullNameInternal}$3 (${ARCH} ${AB_CD})" 0
+     ${WriteRegStr2} $RegHive "$0" "HelpLink" "${HelpLink}" 0
+     ${WriteRegStr2} $RegHive "$0" "InstallLocation" "$8" 0
+-    ${WriteRegStr2} $RegHive "$0" "Publisher" "Mozilla" 0
++    ${WriteRegStr2} $RegHive "$0" "Publisher" "${CompanyName}" 0
+     ${WriteRegStr2} $RegHive "$0" "UninstallString" "$\"$8\uninstall\helper.exe$\"" 0
+     DeleteRegValue SHCTX "$0" "URLInfoAbout"
+ ; Don't add URLUpdateInfo which is the release notes url except for the release
+@@ -814,12 +814,12 @@ FunctionEnd
+     ; An empty string is used for the 5th param because FirefoxHTML is not a
+     ; protocol handler.
+     ${AddDisabledDDEHandlerValues} "FirefoxHTML-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                   "${AppRegName} HTML Document" ""
++                                   "${BrandShortName} HTML Document" ""
+   ${Else}
+     ${IsHandlerForInstallDir} "FirefoxHTML" $R9
+     ${If} "$R9" == "true"
+       ${AddDisabledDDEHandlerValues} "FirefoxHTML" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                     "${AppRegName} HTML Document" ""
++                                     "${BrandShortName} HTML Document" ""
+     ${EndIf}
+   ${EndIf}
+ 
+@@ -829,17 +829,17 @@ FunctionEnd
+   ; being present, so the invocation here will only happen for installed
+   ; directories, not unpackaged directories.
+   ${AddDisabledDDEHandlerValues} "FirefoxPDF-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_PDF_ZERO_BASED}" \
+-                                 "${AppRegName} PDF Document" ""
++                                 "${BrandShortName} PDF Document" ""
+ 
+   ${IsHandlerForInstallDir} "FirefoxURL-$AppUserModelID" $R9
+   ${If} "$R9" == "true"
+     ${AddDisabledDDEHandlerValues} "FirefoxURL-$AppUserModelID" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                   "${AppRegName} URL" "true"
++                                   "${BrandShortName} URL" "true"
+   ${Else}
+     ${IsHandlerForInstallDir} "FirefoxURL" $R9
+     ${If} "$R9" == "true"
+       ${AddDisabledDDEHandlerValues} "FirefoxURL" "$2" "$8,${IDI_DOCUMENT_ZERO_BASED}" \
+-                                     "${AppRegName} URL" "true"
++                                     "${BrandShortName} URL" "true"
+     ${EndIf}
+   ${EndIf}
+ 
