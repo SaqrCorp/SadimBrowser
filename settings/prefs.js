@@ -71,10 +71,10 @@ pref("browser.tabs.splitView.enabled", true);
 pref("browser.tabs.unloadOnLowMemory", true);
 // A tab that is not loaded shows a grey, faded icon, whether Sadim or the
 // user unloaded it or a restored session has not loaded it yet; its title keeps
-// full contrast (docs/research/browser-ux-feedback.md, A4).
+// full contrast (SadimBrowser-internal/docs/research/browser-ux-feedback.md, A4).
 pref("browser.tabs.fadeOutUnloadedTabs", true);
 // Compact density one click away in Customize, as before Proton
-// (docs/research/browser-ux-feedback.md, B1).
+// (SadimBrowser-internal/docs/research/browser-ux-feedback.md, B1).
 pref("browser.compactmode.show", true);
 
 // Wasl in the sidebar (docs/ARCHITECTURE.md section 5): one Wasl, the built-in
@@ -111,6 +111,11 @@ pref("browser.preferences.aiControls", false);
 // site picks Arabic or English and keeps the #download fragment.
 pref("app.update.url.manual", "https://sadimbrowser.sqr.workers.dev/?lang=%LOCALE%#download");
 pref("app.update.url.details", "https://sadimbrowser.sqr.workers.dev/update-log/?lang=%LOCALE%");
+// The About window's links are Sadim's: What's new opens the update log, and
+// Send feedback opens Sadim's issues instead of Mozilla's ideas site (its Help
+// link is hidden until Sadim has a help site, branding/sadim/content/aboutDialog.css).
+pref("app.releaseNotesURL.aboutDialog", "https://sadimbrowser.sqr.workers.dev/update-log/?lang=%LOCALE%");
+pref("app.feedback.baseURL", "https://github.com/SaqrCorp/SadimBrowser/issues");
 pref("app.update.interval", 21600);
 pref("app.update.promptWaitTime", 691200);
 pref("app.update.checkInstallTime.days", 63);
@@ -121,7 +126,7 @@ pref("app.update.background.allowUpdatesForUnelevatedInstallations", true);
 // System add-ons update from Mozilla's server (aus5.mozilla.org,
 // archive.mozilla.org) and need Mozilla's signature; Sadim's built-in add-ons
 // ship inside the browser and update with it. Widevine and OpenH264 updates
-// stay on: video and calls need them (docs/research/usable-browser-checklist.md
+// stay on: video and calls need them (SadimBrowser-internal/docs/research/usable-browser-checklist.md
 // row 59).
 pref("extensions.systemAddon.update.enabled", false);
 pref("extensions.systemAddon.update.url", "");
@@ -199,7 +204,7 @@ pref("browser.urlbar.quicksuggest.enabled", false);
 pref("browser.urlbar.suggest.quicksuggest.sponsored", false);
 pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false);
 // No trending searches when the address bar is empty: they are chosen by a
-// server, not by the user (docs/research/content-and-ranking.md section 2.3).
+// server, not by the user (SadimBrowser-internal/docs/research/content-and-ranking.md section 2.3).
 // Top sites and the user's recent searches stay. Search suggestions while
 // typing stay on and come from Nour, the default engine (patches/0043).
 pref("browser.urlbar.suggest.trending", false);
@@ -260,11 +265,11 @@ pref("browser.safebrowsing.downloads.remote.enabled", false);
 pref("browser.settings-redesign.promo.dismissed", true);
 pref("toolkit.datacollection.infoURL", "");
 
-// Start where the user left off (docs/research/behaviour.md section 10)
+// Start where the user left off (SadimBrowser-internal/docs/research/behaviour.md section 10)
 // [CONFIRM]. With this setting the last session always comes back, after a
 // crash too: Firefox reports a resumed session before it checks for repeated
 // crashes, so its "restore previous session" page does not appear
-// (SessionStartup.sys.mjs; docs/research/usable-browser-checklist.md row 54).
+// (SessionStartup.sys.mjs; SadimBrowser-internal/docs/research/usable-browser-checklist.md row 54).
 pref("browser.startup.page", 3);
 
 // Settings: no Firefox Labs section (its features come from Mozilla's
@@ -276,7 +281,7 @@ pref("browser.startup.page", 3);
 pref("browser.preferences.experimental.hidden", true);
 pref("sadim.labs.enabled", false);
 
-// ---- Private window with Tor (components/tor/, docs/research/tor-window.md) ----
+// ---- Private window with Tor (components/tor/, SadimBrowser-internal/docs/research/tor-window.md) ----
 // The Tor window runs as its own Sadim process on its own profile; its
 // preferences are components/tor/profile/tor-window-prefs.js, written to that
 // profile's user.js at every launch, so nothing here changes how it connects.
@@ -285,7 +290,7 @@ pref("sadim.labs.enabled", false);
 pref("sadim.tor.onionLocation.enabled", true);
 // ---- end of Private window with Tor ----
 
-// VPN handler (vpn/, docs/research/vpn-handler.md).
+// VPN handler (vpn/, SadimBrowser-internal/docs/research/vpn-handler.md).
 // Read the exit's country through a new connection; off shows no country.
 pref("sadim.vpn.exitCheck", true);
 pref("sadim.vpn.exitCheck.url", "https://www.cloudflare.com/cdn-cgi/trace");
@@ -294,7 +299,7 @@ pref("sadim.vpn.exitCheck.url", "https://www.cloudflare.com/cdn-cgi/trace");
 // path that would show the real address.
 pref("media.peerconnection.ice.proxy_only_if_behind_proxy", true);
 
-// --- Privacy (docs/research/privacy-security.md) -----------------------------
+// --- Privacy (SadimBrowser-internal/docs/research/privacy-security.md) -----------------------------
 // Tracking protection is Strict: privacy/chrome/SadimPrivacy.sys.mjs sets it
 // once per profile, because Firefox resets a category that is only a default
 // back to "standard" (ContentBlockingPrefs.matchCBCategory). Strict brings
@@ -314,7 +319,7 @@ pref("cookiebanners.service.mode.privateBrowsing", 1);
 pref("privacy.globalprivacycontrol.enabled", true);
 // DNS over HTTPS is off by default (mode 0, Firefox's default): both benchmark
 // setups that resolved through Quad9 had stretches of 3 to 8 s page loads that
-// the others did not (docs/research/protection-benchmark.md, "Slow windows").
+// the others did not (SadimBrowser-internal/docs/research/protection-benchmark.md, "Slow windows").
 // [CONFIRM] turning it on after a test on a real network. Settings offers it
 // with Quad9 first: Quad9 keeps no IP addresses and blocks known malware
 // domains, which partly covers Safe Browsing being off. Settings lists these
@@ -332,7 +337,7 @@ pref("doh-rollout.provider-list", "[{\"uri\":\"https://dns.quad9.net/dns-query\"
 pref("doh-rollout.enabled", false);
 // --- end of privacy ------------------------------------------------------------
 
-// Sadim's features (features/, docs/research/unique-features.md).
+// Sadim's features (features/, SadimBrowser-internal/docs/research/unique-features.md).
 // Address bar actions: on, as in Firefox; ">" or F2 lists them. Translate this
 // page and Firefox's about:translations action stay available.
 pref("browser.urlbar.suggest.quickactions", true);
@@ -374,7 +379,7 @@ pref("sadim.shield.lookalike", true);
 pref("sadim.shield.dangerous.reportURL", "https://sadim-shield-crawler.sqr.workers.dev/report?site=");
 pref("sadim.shield.dangerous.sourceURL", "https://github.com/Phishing-Database/Phishing.Database");
 
-// Performance (components/sadimperformance, docs/research/performance.md).
+// Performance (components/sadimperformance, SadimBrowser-internal/docs/research/performance.md).
 // Memory saver: unload a tab not selected for this many minutes; Settings,
 // Performance offers 15, 30, 60, 120, 240, 360 and 720. Pinned tabs, tabs
 // playing sound, using the camera, microphone or screen sharing, in picture in
@@ -416,7 +421,7 @@ pref("sadim.regional.sponsored.enabled", false);
 // Reserved for a child's profile: no ads when true.
 pref("browser.sadim.kids.enabled", false);
 
-// Home page blocks (homepage/, docs/research/home-page.md, patches/0120 to
+// Home page blocks (homepage/, SadimBrowser-internal/docs/research/home-page.md, patches/0120 to
 // 0122, docs/design/IDENTITY.md "New tab"). The same defaults for everyone,
 // everywhere, Arabic included (owner, 2026-12-11): the picture of the day
 // behind the Sadim mark, a greeting, the search box, the clock and the
@@ -455,14 +460,14 @@ pref("sadim.regional.prayer.madhab", "shafi");
 pref("sadim.regional.ramadan.enabled", false);
 // The Hijri date block reads sadim.regional.hijri.enabled, set once above in
 // the features block, so one switch turns it on everywhere.
-// Where the news comes from when it is on (docs/research/home-page.md,
+// Where the news comes from when it is on (SadimBrowser-internal/docs/research/home-page.md,
 // section 7): Nour's search API, until Nour has a news address [CONFIRM]. The
 // contact goes in the User-Agent Wikimedia asks for [CONFIRM] a public address
 // of Saqr Tech's.
 pref("sadim.home.news.endpoint", "https://search.nourengine.workers.dev/api/v1/search");
 pref("sadim.home.contact", "https://github.com/SaqrCorp/SadimBrowser");
 
-// International (international/, docs/research/international.md). The same
+// International (international/, SadimBrowser-internal/docs/research/international.md). The same
 // defaults for everyone; regional features are switches in Settings,
 // Languages, Regional, off for every user and every interface language
 // (owner, 2026-12-11).
@@ -495,7 +500,7 @@ pref("sadim.regional.layoutFix.enabled", false);
 pref("font.name-list.sans-serif.ar", "IBM Plex Sans Arabic, Segoe UI, Tahoma, Arial, Geeza Pro, sans-serif");
 pref("font.name-list.monospace.ar", "Courier New, IBM Plex Sans Arabic, monospace");
 
-// --- Arc import (arcimport/, docs/research/arc-import.md) -------------------
+// --- Arc import (arcimport/, SadimBrowser-internal/docs/research/arc-import.md) -------------------
 // List Arc in the import wizard when Arc's data is found (MigratorBase reads
 // browser.migrate.<key>.enabled; Firefox ESR 153 has no Arc migrator, so the
 // name is Sadim's).
@@ -509,7 +514,7 @@ pref("sadim.arcImport.dataDir", "");
 pref("sadim.arcImport.maxTabs", 500);
 // --- end of Arc import ------------------------------------------------------
 
-// Tab layouts (tabs/, docs/research/tab-layouts.md). The owner's decision,
+// Tab layouts (tabs/, SadimBrowser-internal/docs/research/tab-layouts.md). The owner's decision,
 // 2026-12-11: "Make sure Sadim has both the normal tab placement and the
 // vertical one like in that browser that will shut down (Arc)." Tabs start
 // above the address bar; the Arc-style sidebar is one switch away (Settings,
@@ -522,7 +527,7 @@ pref("sidebar.verticalTabs", false);
 // below them sidebar, back, forward, reload, the address bar between Firefox's
 // two springs, downloads (shown once there is one) and extensions, the main
 // menu beside them. The springs keep the address bar and its list over the
-// page, clear of a tab column (docs/research/usable-browser-checklist.md row 70); in the Arc-style
+// page, clear of a tab column (SadimBrowser-internal/docs/research/usable-browser-checklist.md row 70); in the Arc-style
 // sidebar tabs/tabs.css hides them, since the address field has its own row. Firefox ESR 153
 // builds a broken toolbar when it has none to start from (see the AGENTS.md
 // note on toolbar order), so it is given here; a user's own layout replaces
@@ -542,7 +547,7 @@ pref("widget.windows.mica.popups", 0);
 // vertical tabs on from the first start, Firefox ESR 153 builds its own
 // toolbar wrongly (start 1 saves the address bar, then forward and back after
 // it, with no reload button; seen on stock ESR 153.9.0, 2026-12-10 and
-// 2026-12-11; docs/research/usable-browser-checklist.md row 68), so the layout
+// 2026-12-11; SadimBrowser-internal/docs/research/usable-browser-checklist.md row 68), so the layout
 // above is always given.
 pref("browser.proton.toolbar.version", 3);
 // No bookmarks toolbar until there are bookmarks to show (owner, 2026-12-11):
@@ -565,3 +570,8 @@ pref("sadim.spaces.enabled", true);
 pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 // The containers that are spaces, in order (tabs/SadimSpaces.sys.mjs).
 pref("sadim.spaces.ids", "");
+// Round 3, Settings and built-in pages (docs/design/REDESIGN.md): the error
+// pages show no mascot. Firefox's illustrations are its fox (Kit), which is
+// Mozilla's character, not Sadim's; with them off Firefox centres the text,
+// which theme/toolkit/themes/shared/sadim/pages.css sets on one card.
+pref("browser.netError.illustration.enabled", false);
