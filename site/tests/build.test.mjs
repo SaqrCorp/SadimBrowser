@@ -850,7 +850,11 @@ test("versions show without esr and the primary buttons are steel (owner, 2026-1
   }
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p)));
   assert.match(css, /--primary: light-dark\(#3a5a7a, #899caf\);/);
-  for (const selector of [".nav-cta {", ".button,\nbutton {"]) {
+  // The installer's shades (#43), so the site's buttons and its picture of the installer agree.
+  assert.match(css, /--primary-hover: light-dark\(#324d69, #9aaaba\);/);
+  assert.match(css, /--primary-pressed: light-dark\(#2b435a, #a8b6c4\);/);
+  assert.match(site.read("en/index.html"), /<span class="inst-btn inst-primary">/);
+  for (const selector of [".nav-cta {", ".button,\nbutton {", ".inst-primary {"]) {
     const rule = css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
     assert.match(rule, /background: var\(--primary\);/, selector);
   }

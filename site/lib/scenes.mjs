@@ -369,7 +369,7 @@ export function installerPicture(lang) {
 ${rows}
 </ul>
 </div>
-<p class="inst-foot"><span class="inst-note">${icon("shieldCheck")}<span>${esc(d.installNote)}</span></span><span class="inst-btn">${esc(d.installOptions)}</span><span class="inst-btn inst-ink">${esc(d.installButton)}</span></p>
+<p class="inst-foot"><span class="inst-note">${icon("shieldCheck")}<span>${esc(d.installNote)}</span></span><span class="inst-btn">${esc(d.installOptions)}</span><span class="inst-btn inst-primary">${esc(d.installButton)}</span></p>
 </div>`,
   );
 }

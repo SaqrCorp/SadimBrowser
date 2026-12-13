@@ -6,8 +6,9 @@
  * and brand/sadim/: violet accent, steel focus, 1 px lines, no shadows and no
  * gradients. Controls are pills and surfaces take the browser's own radii
  * (docs/design/REDESIGN.md), so the site's buttons look like Sadim's;
- * primary buttons are steel (owner, 2026-12-13). The pictures keep ink where
- * the product draws it (Wasl's gold, the installer's button).
+ * primary buttons are steel (owner, 2026-12-13), with the hover and pressed
+ * shades of the installer (#43) and the browser's surfaces (#45). The
+ * pictures keep ink only where the product draws it (Wasl's gold).
  * site/build.mjs puts the @font-face rules above this and swaps each
  * picture it names (url) for the hashed asset.
  *
@@ -51,7 +52,8 @@
   /* Primary buttons are steel, the focus colour of Sadim's mark (owner,
      2026-12-13): white on #3a5a7a is 7.1:1, ink on #899caf 6.9:1. */
   --primary: light-dark(#3a5a7a, #899caf);
-  --primary-hover: light-dark(#2f4a64, #a2b2c2);
+  --primary-hover: light-dark(#324d69, #9aaaba);
+  --primary-pressed: light-dark(#2b435a, #a8b6c4);
   --on-primary: light-dark(#ffffff, #14151b);
   --success: light-dark(#0f7b47, #32d583);
   --text: light-dark(#14151b, #ececee);
@@ -332,6 +334,10 @@ html {
   color: var(--on-primary);
 }
 
+.nav-cta:active {
+  background: var(--primary-pressed);
+}
+
 /* Icons: Saqr Icons inlined by site/lib/icons.mjs, in the text colour. */
 .i {
   flex: none;
@@ -426,6 +432,12 @@ button:hover:not(:disabled) {
   color: var(--on-primary);
 }
 
+.button:active,
+button:active:not(:disabled) {
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+}
+
 .button-big {
   min-height: 56px;
   padding-inline: 24px 28px;
@@ -509,7 +521,8 @@ button:disabled {
   color: var(--text);
 }
 
-.button-source:hover {
+.button-source:hover,
+.button-source:active {
   border-color: var(--text-muted);
   background: var(--hover);
   color: var(--text);
@@ -1762,7 +1775,7 @@ button:disabled {
 }
 
 /* The installer's first screen (#43): the band, the card of three rows,
-   the note and the ink Install button. */
+   the note and the steel Install button. */
 .pic-installer {
   margin-block-start: 24px;
 }
@@ -1864,9 +1877,9 @@ button:disabled {
   white-space: nowrap;
 }
 
-.inst-ink {
-  background: var(--ink);
-  color: var(--on-ink);
+.inst-primary {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 /* Home: what Sadim sends, beside Settings' first card. */
