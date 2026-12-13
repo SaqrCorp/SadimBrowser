@@ -108,6 +108,15 @@
   --font-weight-heading: var(--sadim-weight-medium);
   --button-font-weight: var(--sadim-weight-medium);
 }
+/* The sidebar's panels (History, Bookmarks, Customize) load this file through global.css but not content.css, so
+   their text keeps line-height normal: Sora's line box, which Plex Arabic's 130% letters overflow, and wrapped Arabic
+   lines touched (the empty History, 2026-12-13). Arabic there is never tighter than 1.6, as content.css sets for
+   Firefox's other pages. Only chrome sheets may use @-moz-document. */
+@-moz-document url-prefix("chrome://browser/content/sidebar/") {
+  :root:dir(rtl) body {
+    line-height: 1.6;
+  }
+}
 /* Firefox's pages size their text from --font-size-root (15 px); the new tab keeps its own scale (homepage/lib/home.css) */
 :root:not(:has(> body.activity-stream)),
 :host(.anonymous-content-host) {
