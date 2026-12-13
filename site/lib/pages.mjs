@@ -350,7 +350,7 @@ function platformList(lang, platforms, { files = false } = {}) {
   return `<ul class="platforms">
 ${PLATFORMS.map((platform) => {
   const build = platforms.find((p) => p.key === platform.key);
-  const state = build ? versionLine(lang, build) : platform.target ? t.platformPending : t.platformPlanned;
+  const state = build ? versionLine(lang, build) : platform.target ? t.notReleased : t.platformPlanned;
   const list = build && files ? `\n${fileList(lang, build.files)}` : "";
   return `<li class="platform" data-platform="${platform.key}"><span class="platform-name">${esc(t[platform.key])}</span><span class="meta">${esc(state)}</span>${list}</li>`;
 }).join("\n")}
@@ -365,7 +365,7 @@ function downloadBand(lang, platforms, log) {
   const release = isRelease(list[0]);
   const action = list.length
     ? downloadButtons(lang, list)
-    : `<p class="pending-title">${esc(t.notReleased)}</p>
+    : `<p class="pending-title">${esc(t.pendingTitle)}</p>
 <p class="meta">${esc(t.pendingBody)}</p>
 <p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
   return `<section id="download" class="download band band-tint rise" aria-labelledby="download-title">

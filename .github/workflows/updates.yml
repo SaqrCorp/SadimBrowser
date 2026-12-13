@@ -83,6 +83,14 @@ jobs:
           node site/build.mjs
           node --test site/tests/*.test.mjs
 
+      - name: Site text in a browser
+        # site/tests/overlap.mjs: no line of text draws into the next, in
+        # Arabic or English, at 320 to 1280 pixels. Chromium comes from the
+        # playwright-core that shield/crawler locks.
+        run: |
+          (cd shield/crawler && npm ci --ignore-scripts && npx playwright-core install --with-deps chromium)
+          node site/tests/overlap.mjs site/dist
+
       - name: Python packages
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
