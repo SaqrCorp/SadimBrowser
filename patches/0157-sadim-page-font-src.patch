@@ -1,0 +1,110 @@
+--- a/browser/components/aboutlogins/content/aboutLogins.html
++++ b/browser/components/aboutlogins/content/aboutLogins.html
+@@ -6,7 +6,7 @@
+ <html>
+   <head>
+     <meta charset="utf-8">
+-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; object-src 'none'; script-src resource: chrome:; img-src data: blob: https://firefoxusercontent.com https://profile.accounts.firefox.com;">
++    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src chrome:; object-src 'none'; script-src resource: chrome:; img-src data: blob: https://firefoxusercontent.com https://profile.accounts.firefox.com;">
+     <meta name="color-scheme" content="light dark">
+     <title data-l10n-id="about-logins-page-title-name"></title>
+     <link rel="localization" href="branding/brand.ftl">
+--- a/browser/components/aboutlogins/content/aboutLoginsImportReport.html
++++ b/browser/components/aboutlogins/content/aboutLoginsImportReport.html
+@@ -8,7 +8,7 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; img-src data: blob: https://firefoxusercontent.com;"
++      content="default-src 'none'; font-src chrome:; object-src 'none'; script-src resource: chrome:; img-src data: blob: https://firefoxusercontent.com;"
+     />
+     <meta name="color-scheme" content="light dark" />
+     <title data-l10n-id="about-logins-import-report-page-title"></title>
+--- a/browser/components/aboutwelcome/content/aboutwelcome.html
++++ b/browser/components/aboutwelcome/content/aboutwelcome.html
+@@ -9,7 +9,7 @@
+     <meta name="color-scheme" content="light dark" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; media-src resource: chrome: https://assets.mozilla.net  https://www.mozilla.org; connect-src https:; img-src https: data: blob: chrome:; style-src resource: chrome:;"
++      content="default-src 'none'; font-src chrome:; object-src 'none'; script-src resource: chrome:; media-src resource: chrome: https://assets.mozilla.net  https://www.mozilla.org; connect-src https:; img-src https: data: blob: chrome:; style-src resource: chrome:;"
+     />
+     <title data-l10n-id="onboarding-welcome-header"></title>
+     <link
+--- a/browser/components/aiwindow/ui/content/firstrun.html
++++ b/browser/components/aiwindow/ui/content/firstrun.html
+@@ -9,7 +9,7 @@
+     <meta name="color-scheme" content="light dark" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; img-src chrome:; style-src resource: chrome:;"
++      content="default-src 'none'; font-src chrome:; object-src 'none'; script-src resource: chrome:; img-src chrome:; style-src resource: chrome:;"
+     />
+     <title data-l10n-id="aiwindow-firstrun-title"></title>
+     <link
+--- a/browser/components/asrouter/content/asrouter-admin.html
++++ b/browser/components/asrouter/content/asrouter-admin.html
+@@ -8,7 +8,7 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:;"
++      content="default-src 'none'; font-src chrome:; object-src 'none'; script-src resource: chrome:;"
+     />
+     <meta name="color-scheme" content="light dark" />
+     <title>ASRouter Admin</title>
+--- a/browser/components/messagepreview/messagepreview.html
++++ b/browser/components/messagepreview/messagepreview.html
+@@ -10,7 +10,7 @@
+     <meta charset="utf-8" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src resource: chrome:; media-src resource: chrome:; img-src chrome:; style-src resource: chrome:;"
++      content="default-src 'none'; font-src chrome:; object-src 'none'; script-src resource: chrome:; media-src resource: chrome:; img-src chrome:; style-src resource: chrome:;"
+     />
+     <title>about:messagepreview</title>
+     <link
+--- a/browser/components/migration/content/migration-dialog-window.html
++++ b/browser/components/migration/content/migration-dialog-window.html
+@@ -8,7 +8,7 @@
+     <meta name="color-scheme" content="light dark" />
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; object-src 'none'; script-src chrome:; media-src chrome:; img-src chrome:; style-src chrome:;"
++      content="default-src 'none'; font-src chrome:; object-src 'none'; script-src chrome:; media-src chrome:; img-src chrome:; style-src chrome:;"
+     />
+     <link
+       rel="icon"
+--- a/toolkit/content/buildconfig.html
++++ b/toolkit/content/buildconfig.html
+@@ -7,7 +7,7 @@
+ #include @TOPOBJDIR@/source-repo.h
+ <html>
+   <head>
+-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src chrome:; object-src 'none'" />
++    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src chrome:; style-src chrome:; object-src 'none'" />
+     <meta charset="UTF-8">
+     <meta name="color-scheme" content="light dark">
+     <meta name="viewport" content="width=device-width; user-scalable=false;">
+--- a/toolkit/content/license.html
++++ b/toolkit/content/license.html
+@@ -5,7 +5,7 @@
+ 
+ <html lang="en">
+   <head>
+-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src chrome:; img-src chrome:; object-src 'none'">
++    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src chrome:; style-src chrome:; img-src chrome:; object-src 'none'">
+     <meta charset="utf-8">
+     <meta name="color-scheme" content="light dark">
+     <title>Licenses</title>
+--- a/toolkit/content/mozilla.html
++++ b/toolkit/content/mozilla.html
+@@ -8,7 +8,7 @@
+   <head>
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'none'; style-src chrome:; object-src 'none'"
++      content="default-src 'none'; font-src chrome:; style-src chrome:; object-src 'none'"
+     />
+     <meta charset="utf-8" />
+     <title data-l10n-id="about-mozilla-title-6-27"></title>

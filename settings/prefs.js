@@ -488,6 +488,12 @@ pref("sadim.home.contact", "https://github.com/SaqrCorp/SadimBrowser");
 // demand because all 103 built in would add about 16.7 MB. Sadim's names
 // replace Mozilla's in them (patches/0130-sadim-langpack-branding.patch).
 pref("intl.multilingual.downloadEnabled", true);
+// First run installs no language pack by itself. Firefox's about:welcome
+// asks addons.mozilla.org for the system's language and installs that pack
+// and switches to it with no screen and no click, because Sadim's first-run
+// screens have no language mismatch screen. The offer bar
+// (patches/0138) asks first instead.
+pref("intl.multilingual.aboutWelcome.languageMismatchEnabled", false);
 // The search region follows the system's locale (patches/0131), and the new
 // tab falls back to it too, with no request to Mozilla's location service
 // (location.services.mozilla.com).

@@ -1,6 +1,6 @@
 --- a/toolkit/components/extensions/Extension.sys.mjs
 +++ b/toolkit/components/extensions/Extension.sys.mjs
-@@ -4627,6 +4627,16 @@
+@@ -4627,6 +4627,26 @@
    }
  }
  
@@ -13,11 +13,21 @@
 +  app: ["resource://app/localization/en-US/", "branding/brand.ftl"],
 +  gre: ["resource://gre/localization/en-US/", "toolkit/branding/brandings.ftl"],
 +};
++// Sadim's own Fluent files (browser/sadim/*.ftl, sadimTor.ftl,
++// sadim-vpn.ftl and the rest) are not in any language pack, and a window
++// that loads one the pack lacks drops the pack's language for the whole
++// window. Sadim's English files sit under each pack's languages, tried
++// after the pack's own, so a file the pack lacks is read in English and
++// the rest of the window keeps the pack's language.
++const SADIM_ENGLISH_FTL = {
++  app: "resource://app/localization/en-US/",
++  gre: "resource://gre/localization/en-US/",
++};
 +
  export class Langpack extends ExtensionData {
    /**
     * Set of langpack ids (matching `langpackId`, which is also the
-@@ -4668,7 +4678,16 @@
+@@ -4668,7 +4688,16 @@
  
    async startup() {
      this.chromeRegistryHandle = null;
@@ -35,7 +45,7 @@
        const manifestURI = Services.io.newURI(
          "manifest.json",
          null,
-@@ -4676,7 +4695,7 @@
+@@ -4676,7 +4705,7 @@
        );
        this.chromeRegistryHandle = lazy.aomStartup.registerChrome(
          manifestURI,
@@ -44,10 +54,37 @@
        );
      }
  
-@@ -4694,6 +4713,21 @@
-         `resource://${langpackId}/${basePath}localization/{locale}/`
-       );
-     });
+@@ -4685,15 +4714,42 @@
+ 
+     lazy.resourceProtocol.setSubstitution(langpackId, this.rootURI);
+ 
+-    const fileSources = Object.entries(l10nRegistrySources).map(entry => {
++    // Sadim: first in the list, so tried after every other source.
++    const fileSources = Object.entries(SADIM_ENGLISH_FTL).map(
++      ([name, root]) =>
++        new L10nFileSource(
++          `sadim-english-${name}-${langpackId}`,
++          langpackId,
++          this.startupData.languages,
++          root
++        )
++    );
++    for (const entry of Object.entries(l10nRegistrySources)) {
+       const [sourceName, basePath] = entry;
+-      return new L10nFileSource(
+-        `${sourceName}-${langpackId}`,
+-        langpackId,
+-        this.startupData.languages,
+-        `resource://${langpackId}/${basePath}localization/{locale}/`
++      fileSources.push(
++        new L10nFileSource(
++          `${sourceName}-${langpackId}`,
++          langpackId,
++          this.startupData.languages,
++          `resource://${langpackId}/${basePath}localization/{locale}/`
++        )
++      );
++    }
 +    // Sadim: registered last because a metasource tries its newest source
 +    // first (l10nregistry-rs MetaSources::filesource), so Sadim's files
 +    // answer before the pack's.
@@ -61,18 +98,24 @@
 +          {},
 +          [root + path]
 +        )
-+      );
+       );
+-    });
 +    }
  
      L10nRegistry.getInstance().registerSources(fileSources);
  
-@@ -4715,6 +4749,11 @@
+@@ -4715,6 +4771,16 @@
      const sourcesToRemove = Object.keys(
        this.startupData.l10nRegistrySources
      ).map(sourceName => `${sourceName}-${this.startupData.langpackId}`);
 +    for (let name of Object.keys(SADIM_BRANDING_FTL)) {
 +      sourcesToRemove.push(
 +        `sadim-branding-${name}-${this.startupData.langpackId}`
++      );
++    }
++    for (let name of Object.keys(SADIM_ENGLISH_FTL)) {
++      sourcesToRemove.push(
++        `sadim-english-${name}-${this.startupData.langpackId}`
 +      );
 +    }
      L10nRegistry.getInstance().removeSources(sourcesToRemove);
