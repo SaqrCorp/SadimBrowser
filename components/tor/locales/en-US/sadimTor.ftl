@@ -10,8 +10,10 @@
 sadim-tor-menu-new-window =
     .label = New private window with Tor
     .accesskey = T
+# The main menu is narrow and its shortcut column takes room: the longer label
+# above was cut to "New private window wit…" there.
 sadim-tor-appmenu-new-window =
-    .label = New private window with Tor
+    .label = New Tor private window
 
 ## The Tor window's toolbar
 
