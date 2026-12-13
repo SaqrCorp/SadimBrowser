@@ -84,7 +84,18 @@ function shouldOffer() {
 let installing = false;
 
 export const LanguageOffer = {
+  // Neither call rejects: BrowserGlue and the bar's button do not wait for
+  // them, and a failure shows the "failed" bar instead of leaving the offer
+  // with a button that does nothing (docs/AUDIT-STABILITY-2026-12.md S-L4).
   async maybeOffer() {
+    try {
+      await this.offer();
+    } catch (e) {
+      console.error("Sadim: language offer", e);
+    }
+  },
+
+  async offer() {
     let info = shouldOffer();
     let win = lazy.BrowserWindowTracker.getTopWindow();
     if (
@@ -115,7 +126,9 @@ export const LanguageOffer = {
         {
           label: accept,
           callback: () => {
-            this.install(box, info, language);
+            this.install(box, info, language).catch(e =>
+              console.error("Sadim: language pack", e)
+            );
             // Keep the bar until the pack is in.
             return true;
           },
@@ -139,11 +152,17 @@ export const LanguageOffer = {
     }
     installing = true;
     try {
-      let { langPack } =
-        await lazy.LangPackMatcher.negotiateLangPackForLanguageMismatch();
-      let installed =
-        !!langPack &&
-        (await lazy.LangPackMatcher.ensureLangPackInstalled(langPack));
+      let installed = false;
+      try {
+        let { langPack } =
+          await lazy.LangPackMatcher.negotiateLangPackForLanguageMismatch();
+        installed =
+          !!langPack &&
+          (await lazy.LangPackMatcher.ensureLangPackInstalled(langPack));
+      } catch (e) {
+        // Offline, or addons.mozilla.org did not answer: say so below.
+        console.error("Sadim: language pack", e);
+      }
       let bar = box.getNotificationWithValue(NOTIFICATION);
       if (bar) {
         box.removeNotification(bar);

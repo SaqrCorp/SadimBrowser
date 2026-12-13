@@ -119,7 +119,9 @@ class Shield {
   #store = null;
   #updater = null;
   #timer = null;
-  // browserId -> record of the page in that tab.
+  // browserId -> record of the page in that tab. A record goes when its tab
+  // closes and, for a private tab, when the last private window closes
+  // (docs/AUDIT-STABILITY-2026-12.md S-S1).
   #tabs = new Map();
   #actorRegistered = false;
   #loginRegistered = false;
@@ -146,6 +148,8 @@ class Shield {
     });
     Services.obs.addObserver(this, "sadim-shield-acted");
     Services.obs.addObserver(this, "sadim-shield-installed");
+    Services.obs.addObserver(this, "browsing-context-discarded");
+    Services.obs.addObserver(this, "last-pb-context-exited");
     Services.prefs.addObserver("sadim.shield.", this);
     this.#applyEnabled();
     this.#updater
@@ -294,6 +298,20 @@ class Shield {
       case "sadim-shield-installed":
         this.#applyEnabled();
         break;
+      case "browsing-context-discarded":
+        // A tab's top-level context goes when the tab closes; "replace" is a
+        // process switch within the same tab, which keeps its browserId.
+        if (data != "replace" && !subject.parent) {
+          this.#tabs.delete(subject.browserId);
+        }
+        break;
+      case "last-pb-context-exited":
+        for (const [browserId, record] of this.#tabs) {
+          if (record.private) {
+            this.#tabs.delete(browserId);
+          }
+        }
+        break;
       case "nsPref:changed":
         if (data == PREFS.enabled) {
           this.#applyEnabled();
@@ -334,6 +352,7 @@ class Shield {
     let record = this.#tabs.get(top.browserId);
     if (!record || (record.innerWindowId != innerWindowId && !isPage)) {
       record = emptyRecord(innerWindowId);
+      record.private = !!top.usePrivateBrowsing;
       this.#tabs.set(top.browserId, record);
     }
     if (note.category && note.category in record.counts) {
