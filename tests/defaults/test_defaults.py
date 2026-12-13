@@ -80,7 +80,6 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["browser.shell.checkDefaultBrowser"], False)
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features"], False)
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons"], False)
-        self.assertIs(self.prefs["messaging-system.rsexperimentloader.enabled"], False)
         for provider in ("onboarding", "cfr"):
             config = json.loads(self.prefs[f"browser.newtabpage.activity-stream.asrouter.providers.{provider}"])
             self.assertEqual(config["id"], provider)

@@ -32,7 +32,6 @@ pref("browser.aboutwelcome.enabled", true);
 pref("browser.shell.checkDefaultBrowser", false);
 pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
 pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
-pref("messaging-system.rsexperimentloader.enabled", false);
 // Firefox's message sources off (round 2, internal redesign notes): the local
 // one still shows Mozilla's fox on the tab group and profile tips
 // (FeatureCalloutMessages.sys.mjs, groups []) and offers Firefox's infobars;

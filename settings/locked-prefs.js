@@ -52,7 +52,9 @@ pref("datareporting.healthreport.uploadEnabled", false, locked);
 pref("datareporting.usage.uploadEnabled", false, locked);
 pref("toolkit.coverage.opt-out", true, locked);
 pref("toolkit.telemetry.user_characteristics_ping.opt-out", true, locked);
-pref("toolkit.telemetry.dap_enabled", false, locked);
+// DAP measurements need no lock of their own: DAPTelemetrySender sends only with
+// datareporting.healthreport.uploadEnabled, locked false above, and ESR 153
+// reads no toolkit.telemetry.dap_enabled (docs/AUDIT-STABILITY-2026-12.md S-P1).
 pref("dom.private-attribution.submission.enabled", false, locked);
 pref("browser.newtabpage.activity-stream.telemetry", false, locked);
 

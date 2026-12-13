@@ -9,7 +9,13 @@ protects nothing. This reads every pref("name", value[, attr]); line in the
 given files and looks for the name in the extracted Firefox tree: as an entry
 in modules/libpref/init/StaticPrefList.yaml, or as a quoted string in its
 source. Prefs that Firefox reads relative to a branch (the new tab's and the
-address bar's) are also found by their name inside that branch.
+address bar's) are also found by their name inside that branch, and prefs it
+reads by a name it builds by the template it builds them from.
+
+A definition is not a read: Firefox's default pref files (all.js, firefox.js)
+and Sadim's own pref files copied into the tree (the branding prefs, which are
+settings/prefs.js itself, and the Tor window's) are left out of the search, or
+every name Sadim sets would find itself (docs/AUDIT-STABILITY-2026-12.md S-P1).
 
 Usage: check-prefs.py <firefox-source> <prefs file>...
 """
@@ -21,7 +27,15 @@ from pathlib import Path
 
 PREF = re.compile(r'^\s*pref\(\s*"([^"]+)"\s*,\s*(.+?)\s*(?:,\s*(locked|sticky)\s*)?\)\s*;\s*$')
 # Branches whose prefs Firefox reads by their short name.
-BRANCHES = ("browser.newtabpage.activity-stream.", "browser.urlbar.")
+BRANCHES = ("browser.newtabpage.activity-stream.", "browser.urlbar.", "browser.tabs.crashReporting.")
+# Prefs Firefox reads by a name it builds: the name passes when the template is in the source.
+BUILT_NAMES = {
+    r"browser\.migrate\.[\w-]+\.enabled": "browser.migrate.${key}.enabled",
+    r"browser\.backup\.template\.fallback-download\.\w+": "browser.backup.template.fallback-download.${updateChannel}",
+    r"font\.name-list\.[\w-]+\.[\w-]+": "font.name-list.",
+}
+# Files that define prefs without reading them.
+DEFINITIONS = ("all.js", "firefox.js", "firefox-branding.js", "tor-window-prefs.js")
 SOURCE_GLOBS = ["*.js", "*.mjs", "*.cpp", "*.h", "*.idl", "*.yaml", "*.toml", "*.css", "*.xhtml", "*.html", "*.rs"]
 
 
@@ -44,6 +58,7 @@ def known_names(src, wanted):
     patterns = set()
     for name in wanted - known:
         patterns.add(f'"{name}"')
+        patterns.update(f'"{t}' if t.endswith(".") else t for n_re, t in BUILT_NAMES.items() if re.fullmatch(n_re, name))
         for branch in BRANCHES:
             if name.startswith(branch):
                 patterns.add(f'"{name[len(branch):]}"')
@@ -51,6 +66,7 @@ def known_names(src, wanted):
         return known
     cmd = ["grep", "-rhoF", "--binary-files=without-match"]
     cmd += [f"--include={g}" for g in SOURCE_GLOBS]
+    cmd += [f"--exclude={f}" for f in DEFINITIONS]
     for p in sorted(patterns):
         cmd += ["-e", p]
     cmd.append(str(src))
@@ -60,7 +76,8 @@ def known_names(src, wanted):
     hits = {line.strip('"') for line in out.stdout.splitlines()}
     for name in wanted - known:
         short = [name[len(b):] for b in BRANCHES if name.startswith(b)]
-        if name in hits or any(s in hits for s in short):
+        built = [t.strip('"') for n_re, t in BUILT_NAMES.items() if re.fullmatch(n_re, name)]
+        if name in hits or any(s in hits for s in short) or any(t in hits for t in built):
             known.add(name)
     return known
 
