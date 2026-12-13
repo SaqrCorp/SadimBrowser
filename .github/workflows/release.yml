@@ -43,6 +43,21 @@ name: Release
 # The sign job runs only when the repository variable
 # SADIM_RELEASE_ENV_PROTECTED is true, which the owner sets after giving the
 # `release` environment a required reviewer (docs/AUDIT-2026-12.md S1).
+#
+# The builds hand their files to the sign job through a staging draft release
+# of this run ("Staging: run <run id>", tag staging-<run id>, never
+# published), not through the Actions cache: each build's stage job
+# (stage-release.yml) uploads them as soon as the build ends, and the sign job
+# downloads them after the approval and checks each against the sha256 its
+# build job printed. The sign job deletes the staging draft once it has
+# signed and staged everything; when it fails, the draft stays, and rerunning
+# only that job signs again without rebuilding:
+#
+#   gh run view <run id> --json jobs --jq '.jobs[] | select(.name == "Sign and stage") | .databaseId'
+#   gh run rerun <run id> --job <that id>
+#
+# A run whose sign job never ran (the variable above is not set) leaves its
+# staging draft on the Releases page; delete it there by hand.
 on:
   workflow_dispatch:
     inputs:
@@ -115,8 +130,9 @@ jobs:
   windows:
     needs: check
     uses: ./.github/workflows/build-windows.yml
-    # The called workflow's publish job asks for write access; it is skipped
-    # for release builds, and the build job keeps read-only access. A caller
+    # The called workflow's stage job (stage-release.yml) writes this run's
+    # staging draft, and its publish job, skipped for release builds, asks
+    # for write access too; the build job keeps read-only access. A caller
     # must grant every permission a called job asks for, even a skipped one,
     # or the run fails at startup: the publish job also reads pull requests.
     permissions:
@@ -203,21 +219,50 @@ jobs:
             fi
           done
 
-      - name: Restore the Windows build
+      - name: Download the builds from the staging draft
+        # Each build's stage job (stage-release.yml) put its files on this
+        # run's staging draft as soon as it ended. They come from there, not
+        # from the Actions cache, which evicted release run 49032482592's
+        # Windows packages during the wait for approval. Every file must match
+        # the sha256 its build job printed, which reaches this job through the
+        # run, never through the draft. Rerunning only this job
+        # (gh run rerun <run id> --job <job id>) downloads them again.
         if: steps.key.outputs.present == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: out
-          key: ${{ needs.windows.outputs.cache-key }}
-          fail-on-cache-miss: true
-
-      - name: Restore the Linux build
-        if: steps.key.outputs.present == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: out
-          key: ${{ needs.linux.outputs.cache-key }}
-          fail-on-cache-miss: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WIN_SHA256: ${{ needs.windows.outputs.sha256 }}
+          LINUX_SHA256: ${{ needs.linux.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          export RELEASE_NAME="Staging: run $GITHUB_RUN_ID"
+          ids="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .name == env.RELEASE_NAME) | .id')"
+          id="${ids%%$'\n'*}"
+          if [ -z "$id" ]; then
+            echo "::error title=No staging draft::This run has no draft named '$RELEASE_NAME'. A build's stage job did not finish; rerun the failed jobs of this run."
+            exit 1
+          fi
+          sums="$RUNNER_TEMP/expected.sha256"
+          : > "$sums"
+          mkdir -p out
+          for pair in $WIN_SHA256 $LINUX_SHA256; do
+            name="${pair%%:*}"
+            hash="${pair#*:}"
+            [[ "$name" =~ ^sadim-[A-Za-z0-9._-]+\.(zip|tar\.xz|installer\.exe|mar)$ ]] \
+              || { echo "error: unexpected file name '$name'" >&2; exit 1; }
+            [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || { echo "error: '$hash' is not a sha256 for $name" >&2; exit 1; }
+            printf '%s  %s\n' "$hash" "$name" >> "$sums"
+            export ASSET_NAME="$name"
+            asset="$(gh api --paginate "repos/$GH_REPO/releases/$id/assets" --jq '.[] | select(.name == env.ASSET_NAME) | .id')"
+            [ -n "$asset" ] || { echo "::error title=Missing file::$name is not on the staging draft." >&2; exit 1; }
+            gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/$asset" > "out/$name"
+          done
+          for f in $WIN_FILES $WIN_MAR $LINUX_FILE $LINUX_MAR $WIN_SYMBOLS $LINUX_SYMBOLS; do
+            awk -v f="$f" '$2 == f { found = 1 } END { exit !found }' "$sums" \
+              || { echo "error: the builds printed no sha256 for $f" >&2; exit 1; }
+          done
+          (cd out && sha256sum --check --strict "$sums")
 
       - name: Python packages
         if: steps.key.outputs.present == 'true'
@@ -311,6 +356,10 @@ jobs:
         run: rm -f "$RUNNER_TEMP/mar-key.pem"
 
       - name: Hand the builds to the update tests
+        # The update tests start as soon as this job ends, so this short
+        # handoff stays in the Actions cache. A rerun of this job finds the
+        # key taken and keeps the first attempt's files, made from the same
+        # builds and signed with the same key.
         if: steps.key.outputs.present == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -332,10 +381,20 @@ jobs:
         run: |
           flags=(--draft --target "$GITHUB_SHA" --title "Sadim $VERSION")
           [ "$PRERELEASE" = true ] && flags+=(--prerelease)
+          # A rerun of this job replaces the draft an earlier attempt of this
+          # run staged, found by its name and the run id in its first line;
+          # another run's draft is never touched.
+          export RELEASE_NAME="Sadim $VERSION" RUN_MARK="(release run $GITHUB_RUN_ID)"
+          earlier="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .name == env.RELEASE_NAME and ((.body // "") | contains(env.RUN_MARK))) | .id')"
+          for old in $earlier; do
+            gh api -X DELETE "repos/$GH_REPO/releases/$old"
+            echo "Deleted the draft $old from an earlier attempt of this run."
+          done
           esr="$(cut -d. -f1-3 <<<"$VERSION")"
           notes="$RUNNER_TEMP/notes.md"
           {
-            echo "Signed $CHANNEL build $VERSION of $GITHUB_REPOSITORY@$GITHUB_SHA. Publish only after the update tests pass, then merge channels.json into updates/channels.json; publish-updates.yml puts the update files online (docs/RELEASING-UPDATES.md)."
+            echo "Signed $CHANNEL build $VERSION of $GITHUB_REPOSITORY@$GITHUB_SHA $RUN_MARK. Publish only after the update tests pass, then merge channels.json into updates/channels.json; publish-updates.yml puts the update files online (docs/RELEASING-UPDATES.md)."
             echo
             echo "<!-- The website lists the lines below on its update log once this release is published. Write what changed for users, one line each, in both languages. -->"
             echo "## English"
@@ -363,6 +422,24 @@ jobs:
           gh release view updates >/dev/null 2>&1 || gh release create updates --prerelease --target "$GITHUB_SHA" \
             --title "Update files" --notes "Read by Sadim's updater (patches/0030). Written by release.yml and publish-updates.yml only."
           gh release upload updates manifests/*.xml --clobber
+
+      - name: Delete the staging draft
+        # Only once everything above has signed and staged the release. A
+        # failed step skips this, so the unsigned files stay on the draft for
+        # a rerun of this job. Only this run's draft, and only while a draft.
+        if: steps.key.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          export RELEASE_NAME="Staging: run $GITHUB_RUN_ID"
+          ids="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and .name == env.RELEASE_NAME) | .id')"
+          for id in $ids; do
+            gh api -X DELETE "repos/$GH_REPO/releases/$id"
+            echo "Deleted the staging draft $id."
+          done
 
   update-test-linux:
     permissions:

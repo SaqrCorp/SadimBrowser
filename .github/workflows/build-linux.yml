@@ -2,7 +2,8 @@ name: Build Linux
 
 # Builds Sadim for Linux x64 natively from the Firefox ESR source in
 # upstream.txt, and puts the tar.xz on the branch's draft release
-# (publish-draft.yml).
+# (publish-draft.yml). A build for release.yml goes to that run's staging
+# draft instead (stage-release.yml).
 # A pull request builds only while it carries the "build" label: adding the
 # label starts a build, and each push while it is on builds again. A pull
 # request from a fork never builds. A push to main and a run by hand always
@@ -101,6 +102,9 @@ on:
       cache-key:
         description: Actions cache key the build job saved out/ under
         value: ${{ jobs.build.outputs.cache-key }}
+      sha256:
+        description: "Every handed-over file and its sha256, as name:sha256 pairs separated by spaces"
+        value: ${{ jobs.build.outputs.sha256 }}
 
 # Nothing by default; each job asks for what it needs (docs/SECURITY.md, CI).
 permissions: {}
@@ -157,6 +161,8 @@ jobs:
       file: ${{ steps.package.outputs.file }}
       mar: ${{ steps.mar.outputs.file }}
       symbols: ${{ steps.symbols.outputs.file }}
+      # name:sha256 pairs; release.yml's sign job checks what it downloads against them.
+      sha256: ${{ steps.sums.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -446,11 +452,34 @@ jobs:
           echo "file=$(basename "$zip")" >> "$GITHUB_OUTPUT"
           echo "Symbols: \`$(basename "$zip")\`, $(du -h "$zip" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Checksums
+        # The sha256 of every file handed over, in the log and the step
+        # summary. release.yml's sign job checks each file it downloads from
+        # the staging draft (stage-release.yml) against this output, which
+        # reaches it through the run itself, not through the draft.
+        id: sums
+        env:
+          FILES: ${{ steps.package.outputs.files }} ${{ steps.mar.outputs.file }} ${{ steps.symbols.outputs.file }}
+        run: |
+          pairs=""
+          {
+            echo "### Checksums"
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for f in $FILES; do
+            sum="$(sha256sum "out/$f" | cut -d' ' -f1)"
+            echo "$sum  $f" | tee -a "$GITHUB_STEP_SUMMARY"
+            pairs+="$f:$sum "
+          done
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "sha256=${pairs% }" >> "$GITHUB_OUTPUT"
+
       - name: Key for the handoff
         id: handoff
         run: echo "key=sadim-linux64-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
 
-      - name: Hand the archive to the publish job
+      - name: Hand the archive to the publish or stage job
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: out
@@ -459,8 +488,8 @@ jobs:
   publish:
     needs: build
     # Only this repository's branches get a draft release: a pull request from
-    # a fork never receives a token that can write. Beta and release builds go
-    # to release.yml's signing job instead of a test draft.
+    # a fork never receives a token that can write. Dev, beta and release
+    # builds go to the run's staging draft (the stage job) instead.
     if: (inputs.channel || 'test') == 'test' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     uses: ./.github/workflows/publish-draft.yml
     permissions:
@@ -469,3 +498,17 @@ jobs:
     with:
       cache-key: ${{ needs.build.outputs.cache-key }}
       files: ${{ needs.build.outputs.files }}
+
+  stage:
+    needs: build
+    # Release builds only (release.yml, the only caller with a version): the
+    # packages, MAR and symbols go on the run's staging draft as soon as the
+    # build ends, so signing never depends on the Actions cache keeping them
+    # through the wait for the owner's approval.
+    if: inputs.version != ''
+    uses: ./.github/workflows/stage-release.yml
+    permissions:
+      contents: write
+    with:
+      cache-key: ${{ needs.build.outputs.cache-key }}
+      sha256: ${{ needs.build.outputs.sha256 }}
