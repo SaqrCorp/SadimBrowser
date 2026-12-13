@@ -6,15 +6,23 @@
  * The buttons of a dialog that opens as its own window (docs/design/REDESIGN.md, round 4). They live in the <dialog>
  * element's shadow tree, where the window's sheets cannot choose the default button, so dialog.js links this file
  * there, after button.css and dialog.css, for dialogs that are not inside a tab (patches/0186-sadim-surfaces.patch);
- * a dialog inside a tab takes Firefox's in-content buttons. Pills as Wasl's: the default button in ink, the others
- * in the quiet tonal fill, Sadim's face where Firefox sets the system's menu font. The colours are tokens.css's
- * button tokens, inherited from the window. High contrast keeps the system's buttons. A dialog window never carries
- * a user theme, so there is no lwtheme guard here.
+ * a dialog inside a tab takes Firefox's in-content buttons, made steel by surfaces.css. Pills as Wasl's: the default
+ * button in steel (owner, 2026-12-13; surfaces.css sets --sadim-steel on the window), the others in the quiet tonal
+ * fill, Sadim's face where Firefox sets the system's menu font. The tonal colours are tokens.css's button tokens,
+ * inherited from the window. High contrast keeps the system's buttons. A dialog window never carries a user theme,
+ * so there is no lwtheme guard here.
  */
 
 @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
 
 @media not ((forced-colors) or (prefers-contrast)) {
+  :host {
+    --button-background-color-primary: var(--sadim-steel);
+    --button-background-color-primary-hover: var(--sadim-steel-hover);
+    --button-background-color-primary-active: var(--sadim-steel-active);
+    --button-text-color-primary: var(--sadim-on-steel);
+  }
+
   button[dlgtype] {
     appearance: none;
     min-width: 6.3em;

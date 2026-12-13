@@ -14,7 +14,7 @@
  * pages load tokens-brand.css instead and take content.css.
  *
  * The rules follow Wasl's design language: surfaces are told apart by tone, not lines; buttons are pills, the primary
- * one in ink; radii are 8, 12, 24 and 28 px; no gradient, glow or coloured side stripe. Colours are tokens.css's
+ * one in steel (owner, 2026-12-13); radii are 8, 12, 24 and 28 px; no gradient, glow or coloured side stripe. Colours are tokens.css's
  * (violet #6c4f98 and steel #3a5a7a, neutral greys), never a Saqr Tech colour. Each rule sits behind the same guard
  * as tokens.css, so a user theme (lwtheme) and high contrast keep Firefox's own look; layouts use logical properties.
  */
@@ -43,6 +43,33 @@
 }
 
 @media not ((forced-colors) or (prefers-contrast)) {
+  /*
+   * Primary buttons are steel (owner, 2026-12-13): the mark's steel #3a5a7a with white words on light (7.18:1), the
+   * steel mixed 40% into white with the page's dark words on dark (6.45:1); hover and press step 14% and 26% away from
+   * the page. The steel is set on every window this file reaches and made the primary on the surfaces this file
+   * draws: dialogs in their own window (sadim/dialog.css takes it through the <dialog> host) and inside a tab, the
+   * prompts on the address bar, the notification bars, the extensions panel's "Discover extensions" and the
+   * screenshots buttons. The screenshots host sets the
+   * steel itself, as its other rules here do, so a user theme does not leave its primary button without a colour.
+   */
+  :root:not([lwtheme]),
+  :host(screenshots-buttons) {
+    --sadim-steel: light-dark(#3a5a7a, #899caf);
+    --sadim-steel-hover: light-dark(#324d69, #9aaaba);
+    --sadim-steel-active: light-dark(#2b435a, #a8b6c4);
+    --sadim-on-steel: light-dark(#ffffff, #14151b);
+  }
+  :root:not([lwtheme]):is([subdialog], #commonDialogWindow),
+  :root:not([lwtheme]) :is(popupnotification, notification-message, #unified-extensions-discover-extensions),
+  :host(screenshots-buttons) {
+    --button-background-color-primary: var(--sadim-steel);
+    --button-background-color-primary-hover: var(--sadim-steel-hover);
+    --button-background-color-primary-active: var(--sadim-steel-active);
+    --button-text-color-primary: var(--sadim-on-steel);
+    --button-text-color-primary-hover: var(--sadim-on-steel);
+    --button-text-color-primary-active: var(--sadim-on-steel);
+  }
+
   /*
    * Notification bars over the page and over the whole window. Firefox draws a 2 px stripe in a violet, pink and
    * orange gradient down the start edge, a shadow, a line and a blue or yellow icon. Sadim's bar is the raised tone

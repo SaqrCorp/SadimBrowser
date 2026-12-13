@@ -169,7 +169,8 @@ keep round 1's look; only the horizontal strip joins the chosen tab to the toolb
 
 The surfaces outside the toolbar, the tabs and Firefox's pages still looked like Firefox or like the system's
 toolkit. They now follow section 1: tone, not lines; pills; 8, 12, 24 and 28 px radii; no gradient, glow or coloured
-stripe. One file, `theme/toolkit/themes/shared/sadim/surfaces.css`, loads after `tokens.css` in every window that
+stripe. Primary buttons on these surfaces (dialogs in a window or a tab, the address bar's prompts, the notification
+bars, the extensions panel's "Discover extensions", the screenshots buttons) are steel, not ink (owner, 2026-12-13). One file, `theme/toolkit/themes/shared/sadim/surfaces.css`, loads after `tokens.css` in every window that
 loads `global.css` (`patches/0186-sadim-surfaces.patch`); every colour sits behind the guard that keeps a user theme and
 high contrast on Firefox's look.
 
@@ -180,7 +181,7 @@ high contrast on Firefox's look.
 | Find bar | A system line above, a square field with a line, yellow match flash | On the deck with no line; a pill field in the frame's tone, the page's tone and the steel line when focused; a red tint for no match, a violet one for the flash; round buttons | `surfaces.css` |
 | Extensions panel, empty | Mozilla's coloured picture and "Level up your browsing with extensions" | Saqr Icons' puzzle in the muted colour; "No extensions yet", «لا توجد امتدادات بعد» | `surfaces.css`, `l10n/*/browser/browser/unifiedExtensions.ftl` |
 | Screenshots buttons | The pill radius made the two tall buttons circles; Firefox's icons | 12 px buttons in a 24 px card; Saqr Icons at 32 px | `surfaces.css`, `scripts/sync-icons.mjs` |
-| Dialog in its own window | The system's grey, native buttons, a blue checkbox, a stock question icon | The raised tone; pill buttons with the default in ink (`theme/toolkit/themes/shared/sadim/dialog.css`, linked by `dialog.js`); a violet checkbox; Saqr Icons | `surfaces.css`, `dialog.css` |
+| Dialog in its own window | The system's grey, native buttons, a blue checkbox, a stock question icon | The raised tone; pill buttons with the default in steel (`theme/toolkit/themes/shared/sadim/dialog.css`, linked by `dialog.js`); a violet checkbox; Saqr Icons | `surfaces.css`, `dialog.css` |
 | Page Info | A coloured picture sprite, the system's selection blue, native radios, checkboxes and buttons, dotted lines between permissions | Saqr Icons, the accent's tint for the chosen section, Sadim's controls and pills, rows told apart by space | `surfaces.css` |
 | Library and Page Info lists | The system's selection blue with a yellow focus line | The accent's tint, the text colour, a steel focus line | `surfaces.css` |
 | Picture-in-picture | A black gradient under the controls, black icons on white corner buttons, Firefox's icons | A flat scrim, round buttons, white icons on dark discs, Saqr Icons | `surfaces.css`, `scripts/sync-icons.mjs` |
@@ -222,7 +223,8 @@ lines 3:1.
 | Text on the find field's no-match tint | 13.93 | 11.76 | 4.5 |
 | Text on the find field's flash tint | 13.58 | 10.63 | 4.5 |
 | Text on a tonal button | 16.17 | 11.97 | 4.5 |
-| Words on the ink button | 18.22 | 14.90 | 4.5 |
+| Words on the steel primary button (rest, hover, pressed; lowest) | 7.18 | 6.45 | 4.5 |
+| The steel primary button on the raised tone | 7.18 | 5.55 | 3 |
 | A checkbox's edge on the raised tone | 4.58 | 4.12 | 3 |
 | A checked box (violet) on the raised tone | 6.54 | 5.76 | 3 |
 | The check on violet | 6.54 | 6.69 | 3 |

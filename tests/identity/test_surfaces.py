@@ -35,6 +35,12 @@ def block_after(text, head):
     return text[start : i - 1]
 
 
+def steel_token(name):
+    """A light-dark() pair surfaces.css sets for the steel primary, as two RGB tuples."""
+    match = re.search(re.escape(name) + r": light-dark\(#([0-9a-f]{6}), #([0-9a-f]{6})\);", css("surfaces.css"))
+    return tuple(tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for h in match.groups())
+
+
 def rgba_token(name):
     """A light-dark() pair of rgb(r g b / a) values from tokens.css."""
     tokens = (SADIM / "tokens.css").read_text(encoding="utf-8")
@@ -120,12 +126,20 @@ class Shapes(unittest.TestCase):
         self.assertIn("--message-bar-border-color: transparent;", rule)
         self.assertIn("--message-bar-border-radius: 12px;", rule)
 
-    def test_dialog_buttons_are_pills_with_an_ink_default(self):
-        rule = block_after(css("dialog.css"), "button[dlgtype] {")
+    def test_dialog_buttons_are_pills_with_a_steel_default(self):
+        # Primary buttons are steel (owner, 2026-12-13), in a window dialog and on every surface surfaces.css draws
+        text = css("dialog.css")
+        rule = block_after(text, "button[dlgtype] {")
         self.assertIn("border-radius: 999px;", rule)
         self.assertRegex(rule, r"&\[default\] \{\s*background-color: var\(--button-background-color-primary\);")
-        tokens = (SADIM / "tokens.css").read_text(encoding="utf-8")
-        self.assertIn("--button-background-color-primary: var(--sadim-text);", tokens)
+        self.assertIn("--button-background-color-primary: var(--sadim-steel);", block_after(text, ":host {"))
+        surfaces = css("surfaces.css")
+        primary = block_after(surfaces, ":host(screenshots-buttons) {\n    --button-background-color-primary")
+        for head in ("--button-background-color-primary", "--button-text-color-primary"):
+            self.assertIn(head, primary)
+        self.assertIn("--button-background-color-primary: var(--sadim-steel);", surfaces)
+        self.assertIn(":root:not([lwtheme]):is([subdialog], #commonDialogWindow),", surfaces)
+        self.assertIn(":root:not([lwtheme]) :is(popupnotification, notification-message, #unified-extensions-discover-extensions),", surfaces)
 
 
 class ArabicLines(unittest.TestCase):
@@ -204,12 +218,18 @@ class Contrast(unittest.TestCase):
 
     def test_buttons(self):
         for scheme in (0, 1):
-            text, page, muted = (token(n)[scheme] for n in ("--sadim-text", "--sadim-page", "--sadim-muted"))
-            # The tonal button and the ink default
+            text, muted, raised = (token(n)[scheme] for n in ("--sadim-text", "--sadim-muted", "--sadim-raised"))
+            steel = steel_token("--sadim-steel")[scheme]
+            on_steel = steel_token("--sadim-on-steel")[scheme]
+            # The tonal button
             self.assertGreaterEqual(contrast(text, muted), 4.5, scheme)
-            self.assertGreaterEqual(contrast(page, text), 4.5, scheme)
-            # The ink default stands out from the raised dialog by 3:1
-            self.assertGreaterEqual(contrast(text, token("--sadim-raised")[scheme]), 3, scheme)
+            # The steel default: its words at rest, on hover and pressed, and the button against the raised dialog
+            for name in ("--sadim-steel", "--sadim-steel-hover", "--sadim-steel-active"):
+                self.assertGreaterEqual(contrast(on_steel, steel_token(name)[scheme]), 4.5, (name, scheme))
+            self.assertGreaterEqual(contrast(steel, raised), 3, scheme)
+            # The steel is the mark's: #3a5a7a on light
+            if scheme == 0:
+                self.assertEqual(steel, (0x3A, 0x5A, 0x7A))
 
     def test_picture_in_picture(self):
         # The player is dark in both schemes: tokens.css's dark values, written out in surfaces.css
