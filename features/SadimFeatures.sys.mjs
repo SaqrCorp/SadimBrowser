@@ -18,6 +18,8 @@
  *
  * - a check, when the address bar gets focus, of whether the page has selected
  *   text, so Wasl's selection actions show only then.
+ * - Retype in Arabic and Retype in English in the page's context menu on a
+ *   text field (SadimLayout.sys.mjs).
  *
  * Nothing here listens to web pages: the key belongs to the window, and the
  * actions run only when the user picks one.
@@ -28,6 +30,7 @@ import { FEATURES_FTL } from "./SadimDates.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  SadimLayout: "moz-src:///browser/components/sadimfeatures/SadimLayout.sys.mjs",
   SadimQuickActions:
     "moz-src:///browser/components/sadimfeatures/SadimQuickActions.sys.mjs",
 });
@@ -47,6 +50,7 @@ export const SadimFeatures = {
     win.gURLBar.inputField.addEventListener("focus", () =>
       lazy.SadimQuickActions.checkSelection(win)
     );
+    lazy.SadimLayout.init(win);
     // Actions offered by other features appear once their window hook exists.
     lazy.SadimQuickActions.refresh();
   },

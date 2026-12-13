@@ -160,6 +160,10 @@ class AssistantBoundary(unittest.TestCase):
             "SShield's actors: the cosmetic parent answers only its own child, read-only, for the frame's own document "
             "address, names clipped to 1,000; the look-alike child sends a bare message and its parent reads the "
             "address itself (docs/SECURITY.md R8.4)",
+        ("features/SadimLayout.sys.mjs", "registerWindowActor"):
+            "Retype in Arabic and English: the parent has no receiveMessage and answers nothing; only the browser "
+            "asks, when the user opens the context menu or picks the item, and the child's reply is clipped to "
+            "1,000 characters (docs/SECURITY.md R2.5)",
     }
     # Sadim's own code copied into the tree by scripts/apply.sh, beside the patches.
     CODE = ("arcimport", "components", "extensions", "features", "homepage", "international", "privacy",
@@ -191,6 +195,17 @@ class AssistantBoundary(unittest.TestCase):
                             seen.add((rel, pattern))
         stale = {k for k in self.ALLOWED if not k[0].endswith(".patch")} - seen
         self.assertEqual(stale, set(), "ALLOWED names a use that is gone; remove it")
+
+    def test_layout_actor_answers_no_page(self):
+        # R2.5: the page can send the browser side nothing it acts on, and the
+        # text read back is bounded.
+        parent = (REPO / "features/SadimLayoutParent.sys.mjs").read_text(encoding="utf-8")
+        child = (REPO / "features/SadimLayoutChild.sys.mjs").read_text(encoding="utf-8")
+        self.assertNotIn("receiveMessage", parent)
+        self.assertNotIn("sendAsyncMessage", child)
+        self.assertNotIn("sendQuery", child)
+        self.assertIn("export const READ_LIMIT = 1000;", child)
+        self.assertIn("text: field.text.slice(0, READ_LIMIT)", child)
 
     def test_wasl_address_is_https_and_the_chatbot_is_off(self):
         # R2.2: the one assistant is the Wasl add-on, whose default address is HTTPS; Firefox's chatbot sidebar is

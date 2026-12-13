@@ -7,7 +7,9 @@
  * is optional and off by default, for every user and every interface
  * language (owner, 2026-12-11). This file adds the Hijri dates checkbox
  * (sadim.regional.hijri.enabled) with today's Hijri date under it, so the
- * user sees what they turn on. Other regional features join this group
+ * user sees what they turn on, and Retype in Arabic and English
+ * (sadim.regional.layoutFix.enabled, SadimLayout.sys.mjs) with an example
+ * of what it does. Other regional features join this group
  * (group id sadimRegional) with their own sadim.regional.* preferences.
  * Imported by Firefox's languages.mjs and listed in the pane's groups
  * (patches/0093-sadim-settings-regional.patch).
@@ -19,17 +21,27 @@ import { SettingGroupManager } from "chrome://browser/content/preferences/config
 const { SadimDates, HIJRI_PREF, FEATURES_FTL } = ChromeUtils.importESModule(
   "moz-src:///browser/components/sadimfeatures/SadimDates.sys.mjs"
 );
+const { LAYOUT_PREF } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/sadimfeatures/SadimLayout.sys.mjs"
+);
 
 document.l10n.addResourceIds([FEATURES_FTL]);
 
 // Settings, Home (patches/0122) or the Regional switches may have added it first; adding it twice throws.
-if (!Preferences.get(HIJRI_PREF)) {
-  Preferences.addAll([{ id: HIJRI_PREF, type: "bool" }]);
+for (let pref of [HIJRI_PREF, LAYOUT_PREF]) {
+  if (!Preferences.get(pref)) {
+    Preferences.addAll([{ id: pref, type: "bool" }]);
+  }
 }
 
 Preferences.addSetting({
   id: "sadimHijriDates",
   pref: HIJRI_PREF,
+});
+
+Preferences.addSetting({
+  id: "sadimLayoutFix",
+  pref: LAYOUT_PREF,
 });
 
 SettingGroupManager.registerGroups({
@@ -44,6 +56,10 @@ SettingGroupManager.registerGroups({
         get l10nArgs() {
           return { today: SadimDates.todayHijri() };
         },
+      },
+      {
+        id: "sadimLayoutFix",
+        l10nId: "sadim-regional-layout-fix",
       },
     ],
   },

@@ -66,6 +66,24 @@ sadim-regional-header =
 sadim-regional-hijri =
     .label = Show dates in the Hijri calendar (Umm al-Qura)
     .description = Today is { $today }. History, downloads and page details use it; the reader view shows both calendars.
+sadim-regional-layout-fix =
+    .label = Fix text typed with the wrong keyboard layout
+    .description = Right-click a text field to retype it in Arabic or English, for example lvpfh as مرحبا. The text is converted on this device.
+
+## The page's context menu on a text field (SadimLayout.sys.mjs): the text
+## typed with the wrong keyboard layout, rewritten as if the other layout had
+## been on. Shown only when the field holds such text.
+
+# Variables:
+#   $text (String): the start of the text after the change, for example «مرحبا».
+sadim-layout-retype-arabic =
+    .label = Retype in Arabic: { $text }
+    .accesskey = y
+# Variables:
+#   $text (String): the start of the text after the change, for example "hello".
+sadim-layout-retype-english =
+    .label = Retype in English: { $text }
+    .accesskey = y
 
 ## Reader view: the article's publication date (SadimDates.sys.mjs)
 

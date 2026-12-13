@@ -98,10 +98,11 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 
 | ID | Requirement | Check |
 | --- | --- | --- |
-| R2.1 | No Sadim patch or copied-in file adds a window actor, message listener, `contentaccessible` package, `exportFunction`, `wrappedJSObject`, Experiment API or `URI_SAFE_FOR_UNTRUSTED_CONTENT` `about:` page. One that needs it is listed in the test's allowlist with its reason; a window actor only when its parent answers only its own child, read-only, with bounded inputs and the address from the actor's manager (SShield's, R8.4) | `AssistantBoundary.test_patches_open_no_page_to_chrome_path`, `test_sadim_code_opens_no_page_to_chrome_path` |
+| R2.1 | No Sadim patch or copied-in file adds a window actor, message listener, `contentaccessible` package, `exportFunction`, `wrappedJSObject`, Experiment API or `URI_SAFE_FOR_UNTRUSTED_CONTENT` `about:` page. One that needs it is listed in the test's allowlist with its reason; a window actor only when its parent answers only its own child, read-only, with bounded inputs and the address from the actor's manager (SShield's, R8.4), or when its parent answers nothing (Retype, R2.5) | `AssistantBoundary.test_patches_open_no_page_to_chrome_path`, `test_sadim_code_opens_no_page_to_chrome_path` |
 | R2.2 | The assistant's address is HTTPS, and Firefox's chatbot sidebar is off with no provider, so it is the only assistant page | `AssistantBoundary.test_wasl_address_is_https_and_the_chatbot_is_off` |
 | R2.3 | (M4) The Wasl add-on has no `externally_connectable`, no `runtime.onMessageExternal`, and no content script that listens to page messages; its `runtime.onMessage` handler drops any sender with a `tab` or a `url` outside the add-on | Manifest test, and a unit test sending a message with a page sender |
 | R2.4 | (M4) The Wasl session token is sent only to the Wasl gateway's origin and never to a content script | Unit test on the fetch wrapper |
+| R2.5 | The Retype in Arabic and English actor (`features/SadimLayout*.sys.mjs`) answers no page: its parent has no `receiveMessage`, so nothing the page side sends is acted on; the browser asks the child only when the user opens the context menu on a text field or picks the item; the child skips password, read-only and disabled fields and returns at most 1,000 characters; the text is replaced in the page with the editor's own insertText, so Undo restores it | `AssistantBoundary.test_layout_actor_answers_no_page`; `features/tests/layout.test.mjs` |
 
 ### R3. Add-ons: Mozilla's signature is required
 

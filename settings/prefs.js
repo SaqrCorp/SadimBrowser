@@ -484,6 +484,11 @@ pref("sadim.regional.arabicIndicDigits", false);
 // Franco-Arabic help in the address bar ("3arabi" offers a search for
 // «عربي»): off.
 pref("sadim.regional.francoArabic.enabled", false);
+// Retype in Arabic and Retype in English in a text field's context menu
+// (features/SadimLayout.sys.mjs): text typed with the wrong keyboard layout,
+// rewritten on this device. Off, like the other regional features, until the
+// user turns it on in Settings, Regional.
+pref("sadim.regional.layoutFix.enabled", false);
 // Arabic pages use the bundled IBM Plex Sans Arabic first (patches/0136). In
 // text boxes (monospace), Linux's usual DejaVu Sans Mono leaves Arabic
 // letters unjoined, so IBM Plex Sans Arabic follows Windows' Courier New.
