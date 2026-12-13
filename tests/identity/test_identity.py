@@ -302,6 +302,31 @@ class Critique(unittest.TestCase):
         self.assertRegex(css, r'\.urlbarView-title-separator::before \{\s*content: "\\00B7";')
 
 
+class SteelPrimary(unittest.TestCase):
+    """Primary buttons are steel everywhere Sadim styles one (owner, 2026-12-13); the Wasl panel keeps Wasl's."""
+
+    SHEETS = (
+        "theme/toolkit/themes/shared/sadim/tokens.css",
+        "theme/toolkit/themes/shared/sadim/content.css",
+        "theme/browser/themes/shared/sadim/notifications.css",
+        "branding/sadim/content/aboutDialog.css",
+    )
+
+    def test_steel_and_its_words(self):
+        light, dark = token("--sadim-primary")
+        self.assertEqual(light, (0x3A, 0x5A, 0x7A))
+        for fill in ("--sadim-primary", "--sadim-primary-hover", "--sadim-primary-active"):
+            for scheme, (fg, bg) in enumerate(zip(token("--sadim-on-primary"), token(fill))):
+                self.assertGreaterEqual(contrast(fg, bg), 4.5, f"{fill}, scheme {scheme}")
+
+    def test_every_primary_fill_is_steel(self):
+        fill = re.compile(r"--button-(?:background|text)-color-primary(?:-hover|-active)?:\s*var\((--[\w-]+)\)")
+        for sheet in self.SHEETS:
+            css = (REPO / sheet).read_text(encoding="utf-8")
+            for name in fill.findall(css):
+                self.assertIn(name, ("--sadim-primary", "--sadim-primary-hover", "--sadim-primary-active",
+                                     "--sadim-on-primary", "--button-text-color-primary"), sheet)
+
 class NebulaHeader(unittest.TestCase):
     """Round 2 (owner, 2026-12-12): no outline on the chosen tab, joined to the toolbar in the deck's tone."""
 

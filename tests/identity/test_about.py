@@ -50,7 +50,7 @@ class Surfaces(unittest.TestCase):
     def test_the_sheet_uses_the_tokens(self):
         css = CSS.read_text(encoding="utf-8")
         for name in ("--sadim-page", "--sadim-deck", "--sadim-text", "--sadim-text-muted", "--sadim-accent",
-                     "--sadim-focus", "--sadim-on-accent", "--sadim-line"):
+                     "--sadim-focus", "--sadim-primary", "--sadim-on-primary", "--sadim-line"):
             self.assertIn(f"var({name})", css, name)
 
     def test_text_on_both_surfaces(self):
@@ -61,7 +61,7 @@ class Surfaces(unittest.TestCase):
 
     def test_button_focus_and_icon(self):
         for scheme in (0, 1):
-            on, accent = token("--sadim-on-accent")[scheme], token("--sadim-accent")[scheme]
+            on, accent = token("--sadim-on-primary")[scheme], token("--sadim-primary")[scheme]
             self.assertGreaterEqual(contrast(on, accent), 4.5, f"button label, scheme {scheme}")
             for bg in ("--sadim-page", "--sadim-deck"):
                 surface = token(bg)[scheme]

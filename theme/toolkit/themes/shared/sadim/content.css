@@ -29,7 +29,7 @@
  * Prompts: an alert, a confirm or the request for English pages (commonDialog.xhtml) in a tab or window dialog box
  * (theme/browser/themes/shared/sadim/notifications.css draws the box). SubDialog adds in-content/common.css to the
  * document and the dialog's shadow root loads it too, so this file reaches both: the message wraps at Arabic's line
- * height, and the buttons are the notification bars' pills, 32 px at 0 16px, the primary in the accent. In Arabic the
+ * height, and the buttons are the notification bars' pills, 32 px at 0 16px, the primary in steel. In Arabic the
  * buttons' labels are drawn without the access key's underline, which falls on a letter's joining stroke («نعم»
  * read as «يعم»); the key itself keeps working.
  */
@@ -41,12 +41,12 @@
     line-height: 1.8;
   }
   :host(#commonDialog) {
-    --button-background-color-primary: var(--sadim-accent);
-    --button-background-color-primary-hover: var(--sadim-accent-hover);
-    --button-background-color-primary-active: var(--sadim-accent-active);
-    --button-text-color-primary: var(--sadim-on-accent);
-    --button-text-color-primary-hover: var(--sadim-on-accent);
-    --button-text-color-primary-active: var(--sadim-on-accent);
+    --button-background-color-primary: var(--sadim-primary);
+    --button-background-color-primary-hover: var(--sadim-primary-hover);
+    --button-background-color-primary-active: var(--sadim-primary-active);
+    --button-text-color-primary: var(--sadim-on-primary);
+    --button-text-color-primary-hover: var(--sadim-on-primary);
+    --button-text-color-primary-active: var(--sadim-on-primary);
     --focus-outline-width: 1px;
     --focus-outline: 1px solid var(--sadim-focus);
     --focus-outline-offset: 2px;
@@ -235,7 +235,7 @@
  * The first run, about:welcome, as Wasl's welcome (owner, 2026-12-12; docs/design/REDESIGN.md; docs/design/IDENTITY.md
  * row I29): a quiet full page in the page's colour, no card, line, shadow or gradient, one decision per screen
  * (settings/firstrun.json). Each choice is a tonal tile on the 24 px radius; the chosen one takes the accent's tint and
- * a 2 px accent line, the one thing in violet. The primary button is ink and a pill (tokens.css). The mark stays the
+ * a 2 px accent line, the one thing in violet. The primary button is steel and a pill (tokens.css; owner, 2026-12-13). The mark stays the
  * plain one-colour mark; text is Sadim's faces, not system-ui. aboutwelcome.css loads after this file, so each rule
  * starts with ":root body" to outrank its ".onboardingContainer" rules; the page's backdrop is an inline style built
  * from the two variables set here.
@@ -393,8 +393,8 @@
  * (vpn/, patches/0071): the words on one card in the middle of the canvas, with the plain Sadim mark at its top where
  * Firefox drew its fox. The same card as Settings' other pages (docs/design/REDESIGN.md, round 3): the canvas, a card
  * one step lighter with a 24 px radius and at most 640 px wide, no line or shadow round it (the words, not the edge,
- * show where it is), pill buttons. The primary button is the accent with the on-accent words (6.54:1 light, 6.69:1
- * dark; the accent is 6.54:1 and 6.05:1 against the card) and the secondary the muted tone with the 1 px control line
+ * show where it is), pill buttons. The primary button is steel with its words (7.18:1 light, 6.45:1 dark; owner,
+ * 2026-12-13: primary buttons are steel everywhere) and the secondary the muted tone with the 1 px control line
  * (4.58:1 and 4.33:1 against the card, 3.92:1 or more on the details' row tone), since the muted fill alone is 1.1:1.
  * Focus is the 1 px steel line (IDENTITY.md row I10). tests/identity/test_errorpages.py checks every pair.
  *
@@ -418,14 +418,14 @@
     --background-color-box-info: var(--sadim-errpage-row);
     --border-color: var(--sadim-line);
 
-    /* Buttons: the primary in the accent, the secondary tonal with the control line, both pills */
+    /* Buttons: the primary in steel, the secondary tonal with the control line, both pills */
     --button-border-radius: 999px;
-    --button-background-color-primary: var(--sadim-accent);
-    --button-background-color-primary-hover: var(--sadim-accent-hover);
-    --button-background-color-primary-active: var(--sadim-accent-active);
-    --button-text-color-primary: var(--sadim-on-accent);
-    --button-text-color-primary-hover: var(--sadim-on-accent);
-    --button-text-color-primary-active: var(--sadim-on-accent);
+    --button-background-color-primary: var(--sadim-primary);
+    --button-background-color-primary-hover: var(--sadim-primary-hover);
+    --button-background-color-primary-active: var(--sadim-primary-active);
+    --button-text-color-primary: var(--sadim-on-primary);
+    --button-text-color-primary-hover: var(--sadim-on-primary);
+    --button-text-color-primary-active: var(--sadim-on-primary);
     --button-border-color-primary: transparent;
     --button-background-color: var(--sadim-muted);
     --button-text-color: var(--sadim-text);

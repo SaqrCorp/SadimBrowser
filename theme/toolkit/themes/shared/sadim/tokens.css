@@ -162,6 +162,13 @@
     --sadim-accent-hover: light-dark(#5b4183, #b6a7cc);
     --sadim-accent-active: light-dark(#4b356d, #c4b9d6);
     --sadim-on-accent: light-dark(#ffffff, #14151b);
+    /* The primary button: steel, the mark's other colour (owner, 2026-12-13: primary buttons are steel everywhere).
+       White on #3a5a7a is 7.18:1; on dark, #14151b on #899caf is 6.45:1. Hover and press go one step further from
+       the page. */
+    --sadim-primary: light-dark(#3a5a7a, #899caf);
+    --sadim-primary-hover: light-dark(#2f4a65, #9eaebe);
+    --sadim-primary-active: light-dark(#253b51, #b2c0cd);
+    --sadim-on-primary: light-dark(#ffffff, #14151b);
     /* The focus line: steel blue, quieter than the accent (6.07:1 on the light frame, 6.64:1 on the dark one) */
     --sadim-focus: light-dark(#3a5a7a, #899caf);
     --sadim-page: light-dark(#ffffff, #18191c);
@@ -208,18 +215,18 @@
     --border-color-selected: var(--sadim-accent);
     --icon-color: var(--sadim-text-muted);
 
-    /* Buttons as Wasl's (owner, 2026-12-12; docs/design/REDESIGN.md): pills, the primary in ink (the text colour,
-       17.9:1 on white with white words), a quiet tonal secondary. Violet stays the one accent, for links, the chosen
+    /* Buttons as Wasl's in shape (owner, 2026-12-12; docs/design/REDESIGN.md): pills, a quiet tonal secondary, and
+       the primary in steel (owner, 2026-12-13; it was ink). Violet stays the one accent, for links, the chosen
        control and progress, so it marks one thing at a time. */
     --button-border-radius: 999px;
     --button-background-color: var(--sadim-muted);
     --button-background-color-hover: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
     --button-background-color-active: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
     --button-text-color: var(--sadim-text);
-    --button-background-color-primary: var(--sadim-text);
-    --button-background-color-primary-hover: color-mix(in srgb, var(--sadim-text), var(--sadim-page) 16%);
-    --button-background-color-primary-active: color-mix(in srgb, var(--sadim-text), var(--sadim-page) 28%);
-    --button-text-color-primary: var(--sadim-page);
+    --button-background-color-primary: var(--sadim-primary);
+    --button-background-color-primary-hover: var(--sadim-primary-hover);
+    --button-background-color-primary-active: var(--sadim-primary-active);
+    --button-text-color-primary: var(--sadim-on-primary);
     --button-text-color-primary-hover: var(--button-text-color-primary);
     --button-text-color-primary-active: var(--button-text-color-primary);
     --button-border-color-primary: transparent;

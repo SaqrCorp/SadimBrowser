@@ -7,7 +7,7 @@
  * address bar, the frame of a prompt that a page or a tab asks, and the private window's badge. Imported by
  * browser.css before any rule (chrome://browser/skin/sadim/notifications.css). Colours are tokens.css's, the shapes
  * Wasl's (owner, 2026-12-12; docs/design/REDESIGN.md): a raised surface with a 1 px hairline in --sadim-line, a 12 px
- * radius where a surface floats, pill buttons with the primary in the accent, a round close button and a 1 px focus
+ * radius where a surface floats, pill buttons with the primary in steel, a round close button and a 1 px focus
  * line in --sadim-focus. Logical properties only, so every rule mirrors in Arabic. A user theme, forced colours and
  * high contrast keep Firefox's look. No Saqr Tech colour (.agents/memory/no-saqr-colours.md).
  */
@@ -105,14 +105,14 @@
     }
 
     &:is(.primary, [default]) {
-      background-color: var(--sadim-accent);
-      color: var(--sadim-on-accent);
+      background-color: var(--sadim-primary);
+      color: var(--sadim-on-primary);
 
       &:not([disabled]):hover {
-        background-color: var(--sadim-accent-hover);
+        background-color: var(--sadim-primary-hover);
       }
       &:not([disabled]):hover:active {
-        background-color: var(--sadim-accent-active);
+        background-color: var(--sadim-primary-active);
       }
     }
   }
@@ -169,14 +169,14 @@
       flex-shrink: 0;
     }
 
-    /* The primary action in the accent, the one violet thing in the panel */
+    /* The primary action in steel (owner, 2026-12-13) */
     .popup-notification-primary-button {
-      --button-background-color-primary: var(--sadim-accent);
-      --button-background-color-primary-hover: var(--sadim-accent-hover);
-      --button-background-color-primary-active: var(--sadim-accent-active);
-      --button-text-color-primary: var(--sadim-on-accent);
-      --button-text-color-primary-hover: var(--sadim-on-accent);
-      --button-text-color-primary-active: var(--sadim-on-accent);
+      --button-background-color-primary: var(--sadim-primary);
+      --button-background-color-primary-hover: var(--sadim-primary-hover);
+      --button-background-color-primary-active: var(--sadim-primary-active);
+      --button-text-color-primary: var(--sadim-on-primary);
+      --button-text-color-primary-hover: var(--sadim-on-primary);
+      --button-text-color-primary-active: var(--sadim-on-primary);
       --button-border-color-primary: transparent;
     }
 

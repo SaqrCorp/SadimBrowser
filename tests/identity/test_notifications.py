@@ -111,9 +111,9 @@ class Contrast(unittest.TestCase):
             self.assertGreaterEqual(contrast(fg, bg), 4.5, scheme)
 
     def test_primary_button(self):
-        for fill in ("--sadim-accent", "--sadim-accent-hover", "--sadim-accent-active"):
-            for scheme, (fg, bg) in enumerate(zip(token("--sadim-on-accent"), token(fill))):
-                self.assertGreaterEqual(contrast(fg, bg), 4.5, f"--sadim-on-accent on {fill}, scheme {scheme}")
+        for fill in ("--sadim-primary", "--sadim-primary-hover", "--sadim-primary-active"):
+            for scheme, (fg, bg) in enumerate(zip(token("--sadim-on-primary"), token(fill))):
+                self.assertGreaterEqual(contrast(fg, bg), 4.5, f"--sadim-on-primary on {fill}, scheme {scheme}")
 
     def test_secondary_button(self):
         for scheme, (fg, bg) in enumerate(zip(token("--sadim-text"), token("--sadim-muted"))):
@@ -159,8 +159,8 @@ class Shapes(unittest.TestCase):
         self.assertIn("--button-min-height: 32px;", self.css)
         self.assertRegex(self.css, r"(?m)^\s+padding: 0 16px;")
         self.assertIn("--button-padding: 0 16px;", self.css)
-        self.assertIn("--button-background-color-primary: var(--sadim-accent);", self.css)
-        self.assertIn("--button-text-color-primary: var(--sadim-on-accent);", self.css)
+        self.assertIn("--button-background-color-primary: var(--sadim-primary);", self.css)
+        self.assertIn("--button-text-color-primary: var(--sadim-on-primary);", self.css)
         self.assertIn("background-color: var(--sadim-muted);", self.css)
         self.assertIn("outline: 1px solid var(--sadim-focus);", self.css)
         # Every outline is 1 px

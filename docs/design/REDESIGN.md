@@ -14,7 +14,7 @@ Source: SaqrCorp/Wasl `docs/UI_PRINCIPLES.md` and `.agents/memory/calm-chat-ui.m
 | Surfaces apart by tone, not lines | New tab cards and switches are a tone off the page with no border (`homepage/lib/home.css`); the page panel lost its outline (`browser.css`); the first run has no card, line or shadow (`content.css`) |
 | Pills for buttons and chips | Toolbar buttons, the URL bar, the new tab's gear, switches and engine button are pills (`tokens.css` `--button-border-radius: 999px`, `browser.css`, `home.css`) |
 | Radius scale 8 / 12 / 24 / 28 | Tabs and menu rows 8, panels and menus 12, cards and first-run tiles 24 |
-| One accent; primary buttons are ink | Primary buttons are ink on the page colour (`tokens.css`); violet marks only the chosen tile and focus |
+| One accent; primary buttons are ink | Primary buttons were ink; since 2026-12-13 they are steel, the mark's other colour (owner; `tokens.css` `--sadim-primary`). Violet marks only the chosen tile, links and progress |
 | No glow, gradient, eyebrow or emoji | The new tab's dark radial halo is gone; the first run's gradient and scrim are gone |
 | One decision per screen | The first run's combined language and tabs screen is now two screens (`settings/firstrun.json`); `tests/defaults` checks at most one choice per screen |
 | Arabic body 17 px, line height 1.8 | First-run subtitle and tile labels in Arabic (`content.css`) |
@@ -174,7 +174,7 @@ letter and Latin runs isolated (C).
 
 | Change | Where |
 | --- | --- |
-| Error pages and the VPN kill-switch page: one card with the plain mark, Sadim's wording, accent and lined pill buttons (row I31) | `theme/toolkit/themes/shared/sadim/content.css`, `l10n/*/toolkit/toolkit/neterror/` |
+| Error pages and the VPN kill-switch page: one card with the plain mark, Sadim's wording, steel primary and lined pill buttons (row I31) | `theme/toolkit/themes/shared/sadim/content.css`, `l10n/*/toolkit/toolkit/neterror/` |
 | Context menus: Sadim's surface and rows, Saqr Icons on the common items in one column, Saqr checks and chevrons, no Arabic access key underline, 36 px Arabic rows (row I30) | `tokens.css`, `browser.css`, `scripts/sync-icons.mjs` |
 | About window: mark and live wordmark, one column, the strip at the bottom, Sadim's links, translated edition (row I33) | `branding/sadim/content/aboutDialog.css`, `l10n/*/browser/browser/aboutDialog.ftl`, `patches/0172` |
 | Notification bars, permission panels, prompts and the private badge (row I32); the Tor window's language question opens in its tab | `theme/browser/themes/shared/sadim/notifications.css`, `patches/0063` |
@@ -182,3 +182,5 @@ letter and Latin runs isolated (C).
 | The address bar's actions list ends on a whole row; a middle dot, not an em dash, between a result and its action | `features/SadimActionsList.sys.mjs`, `features.css` |
 
 Captured on a packed Linux build in English and Arabic, light and dark; the grids are in SaqrCorp/SadimBrowser#42.
+
+Owner decisions on round 3 (2026-12-13): primary buttons are steel everywhere (`--sadim-primary`, also on #41's pages); the About window shows the version without "esr" (`patches/0172`); Arabic About buttons without access key underlines are approved; Retype in Arabic and English is on by default.

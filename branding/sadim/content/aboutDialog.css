@@ -256,17 +256,17 @@
       color: inherit;
     }
 
-    /* The update button: the accent primary */
+    /* The update button: the primary in steel (owner, 2026-12-13) */
     #updateDeck button {
-      background-color: var(--sadim-accent);
-      color: var(--sadim-on-accent);
+      background-color: var(--sadim-primary);
+      color: var(--sadim-on-primary);
 
       &:hover {
-        background-color: var(--sadim-accent-hover);
+        background-color: var(--sadim-primary-hover);
       }
 
       &:hover:active {
-        background-color: var(--sadim-accent-active);
+        background-color: var(--sadim-primary-active);
       }
 
       &:focus-visible {

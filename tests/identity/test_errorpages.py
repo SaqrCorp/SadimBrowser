@@ -52,8 +52,8 @@ class ErrorPageColours(unittest.TestCase):
         self.assertIn(PAGE, self.css)
         self.assertEqual(declared(self.css, "--background-color-canvas"), "var(--sadim-errpage-canvas)")
         self.assertEqual(declared(self.css, "background-color"), "var(--sadim-errpage-canvas)")
-        self.assertEqual(declared(self.css, "--button-background-color-primary"), "var(--sadim-accent)")
-        self.assertEqual(declared(self.css, "--button-text-color-primary"), "var(--sadim-on-accent)")
+        self.assertEqual(declared(self.css, "--button-background-color-primary"), "var(--sadim-primary)")
+        self.assertEqual(declared(self.css, "--button-text-color-primary"), "var(--sadim-on-primary)")
         self.assertEqual(declared(self.css, "--button-background-color"), "var(--sadim-muted)")
         self.assertEqual(declared(self.css, "--button-border-color"), "var(--sadim-line-strong)")
         self.assertEqual(declared(self.css, "--link-color"), "var(--sadim-accent)")
@@ -69,13 +69,13 @@ class ErrorPageColours(unittest.TestCase):
                 # Links are text in the accent
                 self.assertGreaterEqual(contrast(token("--sadim-accent")[scheme], surface), 4.5, scheme)
 
-    def test_primary_button_words_on_the_accent(self):
+    def test_primary_button_words_on_steel(self):
         for scheme in (0, 1):
-            for fill in ("--sadim-accent", "--sadim-accent-hover", "--sadim-accent-active"):
-                self.assertGreaterEqual(contrast(token("--sadim-on-accent")[scheme], token(fill)[scheme]), 4.5, (fill, scheme))
-            # The accent fill is the primary button's edge
+            for fill in ("--sadim-primary", "--sadim-primary-hover", "--sadim-primary-active"):
+                self.assertGreaterEqual(contrast(token("--sadim-on-primary")[scheme], token(fill)[scheme]), 4.5, (fill, scheme))
+            # The steel fill is the primary button's edge
             for surface in (self.card[scheme], self.row[scheme]):
-                self.assertGreaterEqual(contrast(token("--sadim-accent")[scheme], surface), 3, scheme)
+                self.assertGreaterEqual(contrast(token("--sadim-primary")[scheme], surface), 3, scheme)
 
     def test_secondary_button_words_and_edge(self):
         for scheme in (0, 1):
