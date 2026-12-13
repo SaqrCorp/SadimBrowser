@@ -17,8 +17,9 @@
 export const MAX_BODY = 256 * 1024;
 // Frames kept from the crashing thread, enough for a signature.
 export const MAX_FRAMES = 40;
-// One stack counts at most this often a day, so a loop of posts cannot fill
-// D1's free daily writes (100,000 rows).
+// One stack counts at most this often a day, so a loop posting the same
+// stack stops writing. Posts with a different stack each time still write a
+// row each, so this alone does not keep D1 inside its free daily writes.
 export const DAILY_CAP = 1000;
 export const CHANNELS = ["dev", "beta", "release"];
 

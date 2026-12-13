@@ -5,6 +5,11 @@ __pycache__/
 # Python virtual environment for scripts/requirements.txt
 .venv/
 
+# Benchmark drivers and results (tests/bench/, docs/ENGINEERING.md)
+tests/bench/geckodriver
+tests/bench/chromedriver
+tests/bench/out/
+
 # Cloudflare Worker tooling for worker/
 worker/.wrangler/
 worker/node_modules/

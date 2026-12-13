@@ -664,6 +664,8 @@ export class SadimHomeFeed {
       return true;
     } catch (e) {
       console.error("Sadim home: news", e);
+      // A failure waits as long as a success, so an unreachable Nour is not asked again on every new tab.
+      this.newsFetchedAt = now;
       return false;
     } finally {
       this.newsInFlight = false;

@@ -19,7 +19,7 @@
 # ignores its dates (internal firefox-engineering notes section 3.2). The
 # serial number, validity and subject length are fixed so that every
 # certificate this script makes has the same size, which lets
-# tests/update/replace_certs.py swap a test certificate into a built updater.
+# replace_certs in tests/update/updatetools.py swap a test certificate into a built updater.
 set -euo pipefail
 
 out="${1:?usage: scripts/make-mar-keys.sh <empty-directory>}"
