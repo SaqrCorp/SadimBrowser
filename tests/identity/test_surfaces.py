@@ -36,9 +36,16 @@ def block_after(text, head):
 
 
 def steel_token(name):
-    """A light-dark() pair surfaces.css sets for the steel primary, as two RGB tuples."""
-    match = re.search(re.escape(name) + r": light-dark\(#([0-9a-f]{6}), #([0-9a-f]{6})\);", css("surfaces.css"))
-    return tuple(tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for h in match.groups())
+    """A light-dark() pair surfaces.css sets for the steel primary, as two RGB tuples. Written as
+    var(--sadim-primary..., light-dark(...)), the token from tokens.css, which must match the fallback."""
+    match = re.search(
+        re.escape(name) + r": (?:var\((--sadim-[a-z-]+), )?light-dark\(#([0-9a-f]{6}), #([0-9a-f]{6})\)\)?;", css("surfaces.css")
+    )
+    ref, light, dark = match.groups()
+    fallback = tuple(tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for h in (light, dark))
+    if ref:
+        assert token(ref) == fallback, (name, ref)
+    return fallback
 
 
 def rgba_token(name):

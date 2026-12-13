@@ -1,0 +1,109 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -86,6 +86,7 @@
+ 
+ DIRS += ["build"]
+ DIRS += ["sadimperformance"]
++DIRS += ["sadimaddons"]
+ DIRS += ["sadimwarnings"]
+ 
+ if CONFIG["MOZ_SELECTABLE_PROFILES"]:
+--- a/browser/themes/BuiltInThemeConfig.sys.mjs
++++ b/browser/themes/BuiltInThemeConfig.sys.mjs
+@@ -20,30 +20,5 @@
+  *   non-native appearance. See Document.forceNonNativeTheme and the
+  *   (-moz-native-theme) media query.
+  */
+-export const BuiltInThemeConfig = new Map([
+-  [
+-    "firefox-compact-light@mozilla.org",
+-    {
+-      version: "1.3.4",
+-      path: "resource://builtin-themes/light/",
+-      inApp: true,
+-      nonNative: true,
+-    },
+-  ],
+-  [
+-    "firefox-compact-dark@mozilla.org",
+-    {
+-      version: "1.3.4",
+-      path: "resource://builtin-themes/dark/",
+-      inApp: true,
+-      nonNative: true,
+-    },
+-  ],
+-  [
+-    "firefox-alpenglow@mozilla.org",
+-    {
+-      version: "1.5.3",
+-      path: "resource://builtin-themes/alpenglow/",
+-    },
+-  ],
+-]);
++// Sadim: Sadim's own themes in place of Light, Dark and Alpenglow (browser/components/sadimaddons).
++export { SadimThemeConfig as BuiltInThemeConfig } from "moz-src:///browser/components/sadimaddons/SadimThemeConfig.sys.mjs";
+--- a/toolkit/themes/shared/design-system/dist/tokens-brand.css
++++ b/toolkit/themes/shared/design-system/dist/tokens-brand.css
+@@ -7,6 +7,7 @@
+ 
+ @import url("chrome://global/skin/design-system/tokens-shared.css");
+ @import url("chrome://global/skin/sadim/tokens.css");
++@import url("chrome://global/skin/sadim/appearance.css");
+ @import url("chrome://global/skin/sadim/content.css");
+ @import url("chrome://global/skin/sadim/sponsored.css");
+ @import url("chrome://global/skin/sadim/pages.css");
+--- a/toolkit/themes/shared/design-system/dist/tokens-platform.css
++++ b/toolkit/themes/shared/design-system/dist/tokens-platform.css
+@@ -7,6 +7,7 @@
+ 
+ @import url("chrome://global/skin/design-system/tokens-shared.css");
+ @import url("chrome://global/skin/sadim/tokens.css");
++@import url("chrome://global/skin/sadim/appearance.css");
+ @import url("chrome://global/skin/sadim/surfaces.css");
+ 
+ @layer tokens-foundation {
+--- a/toolkit/themes/shared/desktop-jar.inc.mn
++++ b/toolkit/themes/shared/desktop-jar.inc.mn
+@@ -40,6 +40,7 @@
+   skin/classic/global/design-system/tokens-platform.css    (../../shared/design-system/dist/tokens-platform.css)
+   skin/classic/global/design-system/tokens-shared.css      (../../shared/design-system/dist/tokens-shared.css)
+   skin/classic/global/sadim/tokens.css                     (../../shared/sadim/tokens.css)
++  skin/classic/global/sadim/appearance.css                 (../../shared/sadim/appearance.css)
+   skin/classic/global/sadim/sponsored.css                  (../../shared/sadim/sponsored.css)
+   skin/classic/global/sadim/content.css                    (../../shared/sadim/content.css)
+   skin/classic/global/sadim/pages.css                      (../../shared/sadim/pages.css)
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -244,7 +244,7 @@
+   },
+   appearance: {
+     l10nId: "preferences-appearance-header",
+-    groupIds: ["appearance", "browserTheme", "relatedSettings"],
++    groupIds: ["sadimAppearance", "appearance", "browserTheme", "relatedSettings"],
+     module: "chrome://browser/content/preferences/config/appearance.mjs",
+     iconSrc: "chrome://global/skin/icons/eye.svg",
+     visible: () => srdSectionPrefs.all,
+--- a/browser/components/preferences/config/appearance.mjs
++++ b/browser/components/preferences/config/appearance.mjs
+@@ -4,6 +4,7 @@
+ 
+ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
+ import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
++import "chrome://browser/content/sadimaddons/appearance-settings.mjs";
+ 
+ const FORCED_COLORS_QUERY = matchMedia("(forced-colors)");
+ 
+--- a/toolkit/mozapps/extensions/content/aboutaddons.html
++++ b/toolkit/mozapps/extensions/content/aboutaddons.html
+@@ -209,6 +209,10 @@
+       type="module"
+       src="chrome://mozapps/content/extensions/aboutaddons.mjs"
+     ></script>
++    <script
++      type="module"
++      src="chrome://browser/content/sadimaddons/aboutaddons.mjs"
++    ></script>
+   </head>
+   <body>
+     <drag-drop-addon-installer></drag-drop-addon-installer>

@@ -1,0 +1,17 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Settings, Appearance, Look and feel (appearance-settings.mjs, which links this file). The theme tiles show each
+   theme's small window (swatch.svg, 120 x 80) at 72 x 48, a little larger than Firefox's 54 px tiles so the
+   frame, toolbar and page tones read apart. The picker's row wraps (moz-fieldset), so seven tiles take a second row
+   on a narrow window. */
+.sadim-theme-choice {
+  flex: 1 0 auto;
+  min-width: 88px;
+
+  &::part(image) {
+    width: 72px;
+    height: 48px;
+  }
+}

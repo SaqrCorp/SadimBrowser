@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# Installed from resource://builtin-addons/wasl/ and listed in built_in_addons.json by
-# toolkit/mozapps/extensions/gen_built_in_addons.py, like Firefox's own built-in add-ons.
+# Packaged one folder deeper than Firefox's own built-in add-ons, at
+# resource://builtin-addons/sadim/wasl/. toolkit/mozapps/extensions/gen_built_in_addons.py
+# lists builtin-addons/*/manifest.json as hidden system add-ons, which about:addons never
+# lists; a nested path keeps Wasl out of that list. SadimAddons.sys.mjs
+# (components/sadimaddons) installs it from here as a built-in add-on, which Add-ons and
+# themes lists and the user can turn off.
 
 browser.jar:
-    builtin-addons/wasl/ (extension/**)
+    builtin-addons/sadim/wasl/ (extension/**)

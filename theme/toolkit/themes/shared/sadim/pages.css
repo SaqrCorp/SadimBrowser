@@ -27,11 +27,12 @@
       :has(link[href="chrome://browser/content/downloads/contentAreaDownloadsView.css"]),
       :has(link[href="chrome://browser/content/sadimtor/aboutSadimTor.css"])
     ) {
-    --sadim-pages-canvas: light-dark(var(--sadim-deck), #131319);
-    --sadim-pages-card: light-dark(#ffffff, #1e1e2a);
-    --sadim-pages-row: light-dark(#f6f5fa, #262634);
-    --sadim-pages-row-hover: light-dark(#eeedf4, #2d2d3c);
-    --sadim-pages-hairline: light-dark(#e7e6ee, #2e2e3c);
+    /* Settings' tones, from tokens.css, so a theme from Settings, Appearance reaches these pages (appearance.css) */
+    --sadim-pages-canvas: var(--sadim-canvas);
+    --sadim-pages-card: var(--sadim-card);
+    --sadim-pages-row: var(--sadim-row);
+    --sadim-pages-row-hover: var(--sadim-row-hover);
+    --sadim-pages-hairline: var(--sadim-hairline);
 
     --background-color-canvas: var(--sadim-pages-canvas);
     --background-color-box: var(--sadim-pages-card);
@@ -96,6 +97,38 @@
     & .category-badge {
       background-color: var(--sadim-accent);
       color: var(--sadim-on-accent);
+    }
+    /* Below 950 px the rail shows icons only, each in a 32 px square: Settings' 14 px side padding pushed the icon
+       off its centre there */
+    @media (max-width: 950px) {
+      & moz-page-nav-button {
+        --page-nav-button-padding: 8px;
+      }
+    }
+    /* The list takes the width the window has: Firefox's grid column grew to its widest line (a long name, the
+       heading and the search side by side), so a window beside the sidebar scrolled sideways */
+    & #full {
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    }
+    & :is(#main, .main-heading, .main-search, global-warnings) {
+      min-width: 0;
+    }
+    & .main-heading {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    & search-addons {
+      min-width: 0;
+      flex-shrink: 1;
+      > moz-input-search {
+        width: min(20em, 100%);
+        min-width: 0;
+      }
+    }
+    /* Themes: the line to Settings, Appearance above the list (components/sadimaddons/content/aboutaddons.mjs) */
+    & .sadim-addons-appearance {
+      margin-block: 0 16px;
+      color: var(--sadim-text-muted);
     }
   }
 

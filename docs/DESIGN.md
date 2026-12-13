@@ -45,6 +45,12 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
 - **Two tab layouts** ship: tabs above the address bar by default, or an Arc-style sidebar one switch away
   (`tabs/`). Every frame change is checked in both, in English and Arabic.
 - **Every value is a token**, and every layout rule uses logical properties.
+- **Themes are Sadim's own.** Settings, Appearance offers the mode, Sadim's default theme and six more (Dusk, Dune,
+  Oasis, Sea, Charcoal, Night), the accent colour, a tinted or neutral frame, density, text size, stronger contrast
+  and a space tint for the sidebar layout. Each theme is a set of `--sadim-*` values in light and dark
+  (`components/sadimaddons/palettes.json`), applied by `appearance.css` through `-moz-pref()` with no restart; the
+  pictures come from `scripts/make-theme-art.mjs`. Every set keeps text 4.5:1 and lines and focus 3:1
+  (`tests/appearance/`). Firefox's Light, Dark and Alpenglow are gone.
 
 ## Motion
 

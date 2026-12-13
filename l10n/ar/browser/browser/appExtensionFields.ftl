@@ -2,8 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Sadim overlay for browser/browser/appExtensionFields.ftl: the colourful theme gets an Arabic name in place of
-# "Firefox Alpenglow" (docs/DESIGN.md, Words). [CONFIRM] native review. The system theme's name without Firefox's dash (round 3).
+# Sadim overlay for browser/browser/appExtensionFields.ftl: the default theme is Sadim's own colours and carries
+# Sadim's name (patches/0187); Firefox's Light, Dark and Alpenglow are gone. [CONFIRM] native review.
 
-extension-firefox-alpenglow-name = شفق
-extension-default-theme-name-auto = سمة النظام (تلقائية)
+extension-default-theme-name-auto = سديم
+extension-default-theme-description = ألوان سديم نفسها، الفولاذي والبنفسجي، فاتحة أو داكنة.

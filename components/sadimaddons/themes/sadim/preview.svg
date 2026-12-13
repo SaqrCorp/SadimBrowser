@@ -1,0 +1,19 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="92" viewBox="0 0 680 92">
+  <style>.frame{fill:#e3e2ec}.deck{fill:#f4f3f8}.page{fill:#ffffff}.text{fill:#14151b}.muted{fill:#535b68}.accent{fill:#6c4f98}.primary{fill:#3a5a7a}.line{fill:none;stroke:#6f7682}@media (prefers-color-scheme: dark){.frame{fill:#0d0d16}.deck{fill:#1e1e2a}.page{fill:#18191c}.text{fill:#ececee}.muted{fill:#a8adb6}.accent{fill:#a795c1}.primary{fill:#899caf}.line{fill:none;stroke:#7d8390}}</style>
+  <rect class="frame" width="680" height="92"/>
+  <path class="deck" d="M24 34V16a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8v18z"/>
+  <rect class="text" x="44" y="19" width="104" height="4" rx="2"/>
+  <rect class="muted" x="224" y="19" width="104" height="4" rx="2"/>
+  <rect class="deck" y="34" width="680" height="30"/>
+  <circle class="muted" cx="36" cy="49" r="5"/>
+  <rect class="frame" x="60" y="40" width="560" height="18" rx="9"/>
+  <rect class="text" x="80" y="47" width="180" height="4" rx="2"/>
+  <circle class="muted" cx="644" cy="49" r="5"/>
+  <rect class="page" y="64" width="680" height="28"/>
+  <rect class="text" x="60" y="76" width="220" height="4" rx="2"/>
+  <rect class="accent" x="292" y="76" width="88" height="4" rx="2"/>
+  <rect class="primary" x="560" y="71" width="60" height="14" rx="7"/>
+</svg>

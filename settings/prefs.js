@@ -626,3 +626,15 @@ pref("ui.-moz_cellhighlighttext.dark", "#ececee");
 // Network). Dragging a tab still changes it.
 pref("devtools.toolbox.tabsOrder", "inspector,webconsole,netmonitor,jsdebugger,styleeditor,performance,memory,storage,accessibility,application");
 // --- end of form controls and DevTools ---
+
+// --- Appearance (components/sadimaddons, patches/0187) ---------------------
+// Settings, Appearance: the accent follows the theme, the tabs and toolbar
+// take the theme's tint, the one UI size, no extra contrast, and with vertical
+// tabs and spaces the strip takes a little of the chosen space's colour.
+// theme/toolkit/themes/shared/sadim/appearance.css reads each with -moz-pref().
+pref("sadim.appearance.accent", "theme");
+pref("sadim.appearance.frame", "tinted");
+pref("sadim.appearance.textSize", "standard");
+pref("sadim.appearance.contrast", false);
+pref("sadim.appearance.spaceTint", true);
+// --- end of Appearance ---------------------------------------------------------

@@ -1,0 +1,22 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Sadim's built-in add-ons: the Wasl panel's install, Sadim's themes and the
+# Appearance settings. scripts/apply.sh copies this folder to
+# browser/components/sadimaddons, and patches/0187 lists it in
+# browser/components/moz.build. Laid out like browser/components/sadimperformance.
+
+with Files("**"):
+    BUG_COMPONENT = ("Firefox", "Theme")
+
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "SadimAddons.sys.mjs",
+    "SadimThemeConfig.sys.mjs",
+]
+
+EXTRA_COMPONENTS += [
+    "sadimaddons.manifest",
+]

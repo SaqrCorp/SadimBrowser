@@ -383,8 +383,12 @@ class SShieldMark(unittest.TestCase):
 
 
 def pair(path, name):
-    """A light-dark() pair from a sheet; var(--sadim-x) on either side reads that token from tokens.css."""
+    """A light-dark() pair from a sheet; var(--sadim-x) on either side, or as the whole value, reads that token from
+    tokens.css."""
     css = (REPO / path).read_text(encoding="utf-8")
+    whole = re.search(rf"{name}: var\((--sadim-[a-z-]+)\);", css)
+    if whole:
+        return token(whole.group(1))
     found = re.search(rf"{name}: light-dark\(([^,]+), ([^)]+\)?)\);", css)
     if not found:
         raise AssertionError(f"{name} is not a light-dark() pair in {path}")

@@ -1,7 +1,7 @@
 # Unit tests for Sadim's own modules that need no browser: the VPN handler's
 # helpers, the memory and energy savers' rules, Settings' security warnings,
 # quick actions and dates, the tab spaces model, the Arc import, the Tor
-# configuration, and the Arabizi address bar row's held-out score floor, with
+# configuration, Sadim's themes and Settings, Appearance (tests/appearance), and the Arabizi address bar row's held-out score floor, with
 # Node's own test runner and no packages; and the benchmark's logic (tests/bench), which needs selenium.
 name: Unit tests
 
@@ -22,6 +22,11 @@ on:
       - tests/bench/**
       - patches/0095-sadim-actions-list.patch
       - theme/browser/themes/shared/sadim/**
+      - theme/toolkit/themes/shared/sadim/**
+      - tests/appearance/**
+      - scripts/make-theme-art.mjs
+      - extensions/wasl/jar.mn
+      - settings/prefs.js
       - .github/workflows/unit-tests.yml
   workflow_dispatch:
 
@@ -54,6 +59,7 @@ jobs:
           tabs/tests/*.test.mjs
           arcimport/tests/*.test.mjs
           components/tor/tests/*.test.mjs
+          tests/appearance/*.test.mjs
       - name: Arabizi score floor
         run: node tests/arabizi/run.mjs
       - name: Benchmark logic

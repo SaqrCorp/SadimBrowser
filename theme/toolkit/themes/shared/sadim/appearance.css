@@ -1,0 +1,369 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Settings, Appearance (components/sadimaddons): Sadim's themes, the accent, the frame, the text size, stronger
+ * contrast and the space tint. Imported after tokens.css by both token roots (patches/0187-sadim-appearance.patch),
+ * so the frame, Firefox's pages and the new tab change together, at once, with no restart: each block is keyed on a
+ * preference with -moz-pref(), which Gecko re-evaluates in every window when the preference changes.
+ *
+ * Only Sadim's own variables change (--sadim-*, tokens.css); everything Firefox draws from them follows. The selectors
+ * are tokens.css's, so a later block here wins over it, and a user theme, forced colours and high contrast keep
+ * Firefox's own colours as there. Every theme carries its light and dark set in light-dark(), so the mode stays the
+ * system's or Settings, Appearance, Mode (ui.systemUsesDarkTheme).
+ *
+ * The colours are components/sadimaddons/palettes.json, which also draws each theme's pictures
+ * (scripts/make-theme-art.mjs); tests/appearance checks every value here against it, and its contrast: text and
+ * muted text 4.5:1 on every surface, the accent 4.5:1 on the page and its panels, text on the accent and on a primary
+ * button 4.5:1, the focus line and the strong line 3:1.
+ */
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  /* Themes. Sadim (default-theme@mozilla.org) is tokens.css itself. */
+  @media -moz-pref("extensions.activeThemeID", "dusk@themes.sadim") {
+    /* Dusk, غسق: Plum and rose, the sky after sunset. */
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#8a3d6b, #d7a2c4);
+      --sadim-on-accent: light-dark(#ffffff, #1a1419);
+      --sadim-primary: light-dark(#5a4a78, #ab9ec6);
+      --sadim-on-primary: light-dark(#ffffff, #1a1419);
+      --sadim-focus: light-dark(#5a4a78, #ab9ec6);
+      --sadim-page: light-dark(#ffffff, #1c171c);
+      --sadim-frame: light-dark(#ebe1e8, #140d14);
+      --sadim-deck: light-dark(#f7f1f5, #241b24);
+      --sadim-raised: light-dark(#ffffff, #261f26);
+      --sadim-muted: light-dark(#f4eef2, #30282f);
+      --sadim-text: light-dark(#1a1419, #efe9ee);
+      --sadim-text-muted: light-dark(#5f5260, #b6a9b3);
+      --sadim-line: light-dark(#ebe2e8, #352c34);
+      --sadim-line-strong: light-dark(#7c6f7a, #8a7d88);
+      --sadim-canvas: light-dark(#f7f1f5, #181218);
+      --sadim-card: light-dark(#ffffff, #241b24);
+      --sadim-row: light-dark(#f9f6f8, #2c232c);
+      --sadim-row-hover: light-dark(#f4eff2, #342b34);
+      --sadim-row-active: light-dark(#efe7ed, #3c343c);
+      --sadim-hairline: light-dark(#eee6eb, #362e36);
+    }
+  }
+  @media -moz-pref("extensions.activeThemeID", "dune@themes.sadim") {
+    /* Dune, كثيب: Sand and clay, warm and quiet. */
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#94431c, #e2a882);
+      --sadim-on-accent: light-dark(#ffffff, #1b1712);
+      --sadim-primary: light-dark(#5e5243, #bdae9a);
+      --sadim-on-primary: light-dark(#ffffff, #1b1712);
+      --sadim-focus: light-dark(#5e5243, #bdae9a);
+      --sadim-page: light-dark(#ffffff, #1b1814);
+      --sadim-frame: light-dark(#ebe4d9, #13100c);
+      --sadim-deck: light-dark(#f7f3ec, #231f19);
+      --sadim-raised: light-dark(#ffffff, #26221c);
+      --sadim-muted: light-dark(#f4efe7, #302b24);
+      --sadim-text: light-dark(#1b1712, #efebe4);
+      --sadim-text-muted: light-dark(#5f5649, #b5ab9d);
+      --sadim-line: light-dark(#e9e2d7, #36302a);
+      --sadim-line-strong: light-dark(#7b7062, #8a8072);
+      --sadim-canvas: light-dark(#f7f3ec, #171410);
+      --sadim-card: light-dark(#ffffff, #231f19);
+      --sadim-row: light-dark(#f9f7f4, #2b2721);
+      --sadim-row-hover: light-dark(#f4f0ea, #332f29);
+      --sadim-row-active: light-dark(#efe9e1, #3b3731);
+      --sadim-hairline: light-dark(#eee8df, #35312b);
+    }
+  }
+  @media -moz-pref("extensions.activeThemeID", "oasis@themes.sadim") {
+    /* Oasis, واحة: Palm green and shade. */
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#1f6b47, #7fcaa2);
+      --sadim-on-accent: light-dark(#ffffff, #121914);
+      --sadim-primary: light-dark(#2d5c55, #90b9b1);
+      --sadim-on-primary: light-dark(#ffffff, #121914);
+      --sadim-focus: light-dark(#2d5c55, #90b9b1);
+      --sadim-page: light-dark(#ffffff, #151b18);
+      --sadim-frame: light-dark(#dde8e1, #0b130f);
+      --sadim-deck: light-dark(#f0f6f2, #18231d);
+      --sadim-raised: light-dark(#ffffff, #1d2521);
+      --sadim-muted: light-dark(#ecf3ee, #25302a);
+      --sadim-text: light-dark(#121914, #e8efea);
+      --sadim-text-muted: light-dark(#4f5d55, #a6b5ac);
+      --sadim-line: light-dark(#dfe8e2, #2a352f);
+      --sadim-line-strong: light-dark(#6a7a70, #7a8a80);
+      --sadim-canvas: light-dark(#f0f6f2, #101714);
+      --sadim-card: light-dark(#ffffff, #18231d);
+      --sadim-row: light-dark(#f5f8f6, #202b25);
+      --sadim-row-hover: light-dark(#ecf2ef, #29332d);
+      --sadim-row-active: light-dark(#e4ede7, #313b36);
+      --sadim-hairline: light-dark(#e2ebe6, #2b352f);
+    }
+  }
+  @media -moz-pref("extensions.activeThemeID", "sea@themes.sadim") {
+    /* Sea, بحر: Deep blue and sea spray. */
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#1d5c94, #92bce6);
+      --sadim-on-accent: light-dark(#ffffff, #11161b);
+      --sadim-primary: light-dark(#2b5370, #95b1c7);
+      --sadim-on-primary: light-dark(#ffffff, #11161b);
+      --sadim-focus: light-dark(#2b5370, #95b1c7);
+      --sadim-page: light-dark(#ffffff, #141a20);
+      --sadim-frame: light-dark(#dbe5ee, #0a1118);
+      --sadim-deck: light-dark(#eef4f9, #16202a);
+      --sadim-raised: light-dark(#ffffff, #1b232b);
+      --sadim-muted: light-dark(#ebf1f6, #232d37);
+      --sadim-text: light-dark(#11161b, #e7edf2);
+      --sadim-text-muted: light-dark(#4d5a66, #a4b1bd);
+      --sadim-line: light-dark(#dde5ec, #28323c);
+      --sadim-line-strong: light-dark(#687786, #788694);
+      --sadim-canvas: light-dark(#eef4f9, #0f161c);
+      --sadim-card: light-dark(#ffffff, #16202a);
+      --sadim-row: light-dark(#f4f7fa, #1e2832);
+      --sadim-row-hover: light-dark(#ebf1f6, #27303a);
+      --sadim-row-active: light-dark(#e2eaf1, #2f3942);
+      --sadim-hairline: light-dark(#e0e9f1, #29323c);
+    }
+  }
+  @media -moz-pref("extensions.activeThemeID", "charcoal@themes.sadim") {
+    /* Charcoal, فحم: Greys only, no colour in the frame. */
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#40464f, #c3c7cd);
+      --sadim-on-accent: light-dark(#ffffff, #151618);
+      --sadim-primary: light-dark(#40464f, #b2b7be);
+      --sadim-on-primary: light-dark(#ffffff, #151618);
+      --sadim-focus: light-dark(#40464f, #b2b7be);
+      --sadim-page: light-dark(#ffffff, #18181a);
+      --sadim-frame: light-dark(#e4e4e6, #0e0e0f);
+      --sadim-deck: light-dark(#f4f4f5, #1d1d1f);
+      --sadim-raised: light-dark(#ffffff, #222224);
+      --sadim-muted: light-dark(#f0f0f1, #2b2b2e);
+      --sadim-text: light-dark(#151618, #ececed);
+      --sadim-text-muted: light-dark(#55595f, #aaacb0);
+      --sadim-line: light-dark(#e3e3e5, #2f2f32);
+      --sadim-line-strong: light-dark(#72767c, #808388);
+      --sadim-canvas: light-dark(#f4f4f5, #131315);
+      --sadim-card: light-dark(#ffffff, #1d1d1f);
+      --sadim-row: light-dark(#f7f7f8, #252527);
+      --sadim-row-hover: light-dark(#f0f0f1, #2e2e2f);
+      --sadim-row-active: light-dark(#e9e9eb, #363638);
+      --sadim-hairline: light-dark(#e8e8ea, #303032);
+    }
+  }
+  @media -moz-pref("extensions.activeThemeID", "night@themes.sadim") {
+    /* Night, ليل: Indigo, the sky over the desert at night. */
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#3d419c, #a3a7f0);
+      --sadim-on-accent: light-dark(#ffffff, #12131c);
+      --sadim-primary: light-dark(#364578, #94a0d2);
+      --sadim-on-primary: light-dark(#ffffff, #12131c);
+      --sadim-focus: light-dark(#364578, #94a0d2);
+      --sadim-page: light-dark(#ffffff, #101122);
+      --sadim-frame: light-dark(#dfe0ee, #07081a);
+      --sadim-deck: light-dark(#f1f1f8, #13152d);
+      --sadim-raised: light-dark(#ffffff, #181a34);
+      --sadim-muted: light-dark(#eeeef6, #20223f);
+      --sadim-text: light-dark(#12131c, #e9e9f4);
+      --sadim-text-muted: light-dark(#50536a, #a8aac8);
+      --sadim-line: light-dark(#e0e0ec, #272a48);
+      --sadim-line-strong: light-dark(#6c6f88, #7b7fa4);
+      --sadim-canvas: light-dark(#f1f1f8, #0c0d1e);
+      --sadim-card: light-dark(#ffffff, #13152d);
+      --sadim-row: light-dark(#f5f6fa, #1c1d35);
+      --sadim-row-hover: light-dark(#edeef6, #24263d);
+      --sadim-row-active: light-dark(#e5e6f1, #2d2e45);
+      --sadim-hairline: light-dark(#e4e5f1, #26283f);
+    }
+  }
+
+  /* The accent, over the theme's. "theme" keeps the theme's own. */
+  @media -moz-pref("sadim.appearance.accent", "violet") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#6c4f98, #a795c1);
+      --sadim-on-accent: light-dark(#ffffff, #14151b);
+    }
+  }
+  @media -moz-pref("sadim.appearance.accent", "steel") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#3a5a7a, #899caf);
+      --sadim-on-accent: light-dark(#ffffff, #14151b);
+    }
+  }
+  @media -moz-pref("sadim.appearance.accent", "blue") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#1d5c94, #92bce6);
+      --sadim-on-accent: light-dark(#ffffff, #14151b);
+    }
+  }
+  @media -moz-pref("sadim.appearance.accent", "teal") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#11666a, #72c7c3);
+      --sadim-on-accent: light-dark(#ffffff, #14151b);
+    }
+  }
+  @media -moz-pref("sadim.appearance.accent", "green") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#2c6a2f, #8ccb8e);
+      --sadim-on-accent: light-dark(#ffffff, #14151b);
+    }
+  }
+  @media -moz-pref("sadim.appearance.accent", "copper") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#94431c, #e2a882);
+      --sadim-on-accent: light-dark(#ffffff, #14151b);
+    }
+  }
+  @media -moz-pref("sadim.appearance.accent", "rose") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#9c3458, #eba0b9);
+      --sadim-on-accent: light-dark(#ffffff, #14151b);
+    }
+  }
+  @media -moz-pref("sadim.appearance.accent", "graphite") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent: light-dark(#40464f, #c3c7cd);
+      --sadim-on-accent: light-dark(#ffffff, #14151b);
+    }
+  }
+
+  /* Hover and press for a theme's or a chosen accent: 14% and 26% toward black on light and toward white on dark, the
+     steps tokens.css takes by hand for Sadim's own violet and steel; the chosen tint, 12% and 18% of the accent. */
+  @media -moz-pref("extensions.activeThemeID", "dusk@themes.sadim"),
+    -moz-pref("extensions.activeThemeID", "dune@themes.sadim"),
+    -moz-pref("extensions.activeThemeID", "oasis@themes.sadim"),
+    -moz-pref("extensions.activeThemeID", "sea@themes.sadim"),
+    -moz-pref("extensions.activeThemeID", "charcoal@themes.sadim"),
+    -moz-pref("extensions.activeThemeID", "night@themes.sadim"),
+    -moz-pref("sadim.appearance.accent", "violet"),
+    -moz-pref("sadim.appearance.accent", "steel"),
+    -moz-pref("sadim.appearance.accent", "blue"),
+    -moz-pref("sadim.appearance.accent", "teal"),
+    -moz-pref("sadim.appearance.accent", "green"),
+    -moz-pref("sadim.appearance.accent", "copper"),
+    -moz-pref("sadim.appearance.accent", "rose"),
+    -moz-pref("sadim.appearance.accent", "graphite") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-accent-hover: color-mix(in srgb, var(--sadim-accent), light-dark(#000000, #ffffff) 14%);
+      --sadim-accent-active: color-mix(in srgb, var(--sadim-accent), light-dark(#000000, #ffffff) 26%);
+      --sadim-primary-hover: color-mix(in srgb, var(--sadim-primary), light-dark(#000000, #ffffff) 14%);
+      --sadim-primary-active: color-mix(in srgb, var(--sadim-primary), light-dark(#000000, #ffffff) 26%);
+      --sadim-selected: light-dark(
+        color-mix(in srgb, var(--sadim-accent) 12%, transparent),
+        color-mix(in srgb, var(--sadim-accent) 18%, transparent)
+      );
+    }
+  }
+
+  /* The frame in greys: the tabs and the toolbar without the theme's tint; the page and its panels keep it. */
+  @media -moz-pref("sadim.appearance.frame", "neutral") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-frame: light-dark(#e6e6e8, #0e0e10);
+      --sadim-deck: light-dark(#f5f5f6, #1d1d20);
+    }
+  }
+
+  /* Stronger contrast, short of the system's high contrast: muted text a step toward the text, every line at the
+     strong line's 3:1, and the strong line a step darker (lighter on dark). */
+  @media -moz-pref("sadim.appearance.contrast") {
+    :root:not([lwtheme]),
+    :root.nova-tokens:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      --sadim-text-muted: color-mix(in srgb, var(--sadim-text) 72%, var(--sadim-page));
+      --sadim-line-strong: color-mix(in srgb, var(--sadim-text) 58%, var(--sadim-page));
+      --sadim-line: var(--sadim-line-strong);
+    }
+  }
+
+  /* The space tint: with vertical tabs and spaces, the tab strip and the sidebar take a little of the chosen space's
+     colour, so the space shows at a glance (tabs/SadimSpaces.sys.mjs marks the chosen space's button). The colours
+     are Firefox's container colours. */
+  @media -moz-pref("sadim.appearance.spaceTint") and -moz-pref("sidebar.verticalTabs") {
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected].identity-color-blue) {
+      --sadim-space-tint: #37adff;
+    }
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected].identity-color-turquoise) {
+      --sadim-space-tint: #00c79a;
+    }
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected].identity-color-green) {
+      --sadim-space-tint: #51cd00;
+    }
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected].identity-color-yellow) {
+      --sadim-space-tint: #ffcb00;
+    }
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected].identity-color-orange) {
+      --sadim-space-tint: #ff9f00;
+    }
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected].identity-color-red) {
+      --sadim-space-tint: #ff613d;
+    }
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected].identity-color-pink) {
+      --sadim-space-tint: #ff4bda;
+    }
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected].identity-color-purple) {
+      --sadim-space-tint: #af51f5;
+    }
+    :root:not([lwtheme]):has(#sadim-spaces:not([hidden]) > .sadim-space[selected][class*="identity-color-"]) {
+      --toolbox-background-color: light-dark(
+        color-mix(in srgb, var(--sadim-space-tint) 16%, var(--sadim-frame)),
+        color-mix(in srgb, var(--sadim-space-tint) 12%, var(--sadim-frame))
+      );
+      --toolbox-background-color-inactive: var(--toolbox-background-color);
+      --sidebar-background-color: light-dark(
+        color-mix(in srgb, var(--sadim-space-tint) 10%, var(--sadim-deck)),
+        color-mix(in srgb, var(--sadim-space-tint) 8%, var(--sadim-deck))
+      );
+    }
+  }
+}
+
+/* The text size, in every theme and contrast mode, since it is not a colour: the one UI size and the small size
+   (tokens.css), for the frame, menus and Firefox's pages. The new tab keeps its own scale. */
+@media -moz-pref("sadim.appearance.textSize", "small") {
+  :root,
+  :host(.anonymous-content-host) {
+    --sadim-text-ui: 12px;
+    --sadim-text-small: 11px;
+  }
+}
+@media -moz-pref("sadim.appearance.textSize", "large") {
+  :root,
+  :host(.anonymous-content-host) {
+    --sadim-text-ui: 14px;
+    --sadim-text-small: 13px;
+  }
+}
+@media -moz-pref("sadim.appearance.textSize", "larger") {
+  :root,
+  :host(.anonymous-content-host) {
+    --sadim-text-ui: 15px;
+    --sadim-text-small: 14px;
+  }
+}

@@ -71,13 +71,15 @@
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root body.activity-stream {
-    --newtab-background-color-secondary: light-dark(#ffffff, #222328);
-    --newtab-background-card: light-dark(#ffffff, #222328);
-    --newtab-text-primary-color: light-dark(#14151b, #ececee);
-    --newtab-text-secondary-text: light-dark(#535b68, #a8adb6);
-    --newtab-contextual-text-primary-color: light-dark(#14151b, #ececee);
-    --newtab-primary-action-background: light-dark(#6c4f98, #a795c1);
-    --newtab-primary-element-text-color: light-dark(#ffffff, #14151b);
+    /* tokens.css's tones, so a theme from Settings, Appearance reaches the new tab (appearance.css); the fallbacks
+       are Sadim's own, for a user theme, which leaves tokens.css's values unset */
+    --newtab-background-color-secondary: var(--sadim-raised, light-dark(#ffffff, #222328));
+    --newtab-background-card: var(--sadim-raised, light-dark(#ffffff, #222328));
+    --newtab-text-primary-color: var(--sadim-text, light-dark(#14151b, #ececee));
+    --newtab-text-secondary-text: var(--sadim-text-muted, light-dark(#535b68, #a8adb6));
+    --newtab-contextual-text-primary-color: var(--sadim-text, light-dark(#14151b, #ececee));
+    --newtab-primary-action-background: var(--sadim-accent, light-dark(#6c4f98, #a795c1));
+    --newtab-primary-element-text-color: var(--sadim-on-accent, light-dark(#ffffff, #14151b));
     --newtab-element-hover-color: light-dark(rgb(20 21 27 / 0.05), rgb(255 255 255 / 0.06));
     --newtab-element-active-color: light-dark(rgb(20 21 27 / 0.09), rgb(255 255 255 / 0.1));
     --newtab-button-focus-border: light-dark(#3a5a7a, #899caf);
@@ -133,7 +135,7 @@
     --box-shadow-level-3: none;
     --content-search-handoff-ui-border-radius: 26px;
     --content-search-handoff-ui-border-width: 1px;
-    --content-search-handoff-ui-background-color: light-dark(#ffffff, #222328);
+    --content-search-handoff-ui-background-color: var(--sadim-raised, light-dark(#ffffff, #222328));
     --content-search-handoff-ui-unfocused-border-color: light-dark(#7d848e, #747986);
     --content-search-handoff-ui-fakefocus-border-color: light-dark(#3a5a7a, #899caf);
     --content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;
@@ -563,9 +565,9 @@
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"]) {
     /* The same three tones as Settings' pages (theme/toolkit/themes/shared/sadim/pages.css in round 3) */
-    --sadim-errpage-canvas: light-dark(#f4f3f8, #131319);
-    --sadim-errpage-card: light-dark(#ffffff, #1e1e2a);
-    --sadim-errpage-row: light-dark(#f6f5fa, #262634);
+    --sadim-errpage-canvas: var(--sadim-canvas);
+    --sadim-errpage-card: var(--sadim-card);
+    --sadim-errpage-row: var(--sadim-row);
 
     --background-color-canvas: var(--sadim-errpage-canvas);
     --background-color-box: var(--sadim-errpage-card);

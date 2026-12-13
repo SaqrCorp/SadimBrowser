@@ -16,3 +16,16 @@ discopane-intro3 =
     وتزيد الإنتاجية، وتحسن جودة الوسائط، وتغير مظهر { -brand-product-name }،
     وغير ذلك الكثير. غالبًا ما يطوّر هذه البرامج الصغيرة طرف ثالث. إليك مجموعة
     <a data-l10n-name="learn-more-trigger">توصي بها Mozilla</a> لأمانها وأدائها ووظائفها المميزة.
+
+# The page's name as the menu names it, and each list's heading as one plain word or two (patches/0187).
+# [CONFIRM] native review.
+addons-page-title = الامتدادات والسمات
+extension-heading = الامتدادات
+theme-heading = السمات
+plugin-heading = الملحقات
+dictionary-heading = القواميس
+locale-heading = اللغات
+updates-heading = التحديثات
+sitepermission-heading = تصاريح المواقع
+shortcuts-heading = اختصارات الامتدادات
+mlmodel-heading = نماذج الذكاء الاصطناعي على الجهاز

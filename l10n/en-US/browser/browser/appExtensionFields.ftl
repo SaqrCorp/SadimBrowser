@@ -2,8 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# The built-in colourful theme in Add-ons and themes and Customize toolbar: its name without Firefox's
-# (internal redesign notes, round 2). The system theme's name without Firefox's dash (round 3).
+# The default theme in Add-ons and themes, Customize toolbar and Settings, Appearance is Sadim's own colours, so it
+# carries Sadim's name (patches/0187). Firefox's Light, Dark and Alpenglow are gone; Sadim's other themes take their
+# names from their own manifests (components/sadimaddons/themes/).
 
-extension-firefox-alpenglow-name = Alpenglow
-extension-default-theme-name-auto = System theme (automatic)
+extension-default-theme-name-auto = Sadim
+extension-default-theme-description = Sadim's own colours, steel and violet, in light or dark.
