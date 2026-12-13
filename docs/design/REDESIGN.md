@@ -184,7 +184,7 @@ one window, the size of the stub installer's (Mozilla's `nsisui.exe` dialog), on
 | Band | 52 px on the frame tone (`#e3e2ec` / `#0d0d16`) with the gradient mark (inline SVG, `sadim-mark.js` from `scripts/make-branding-art.py`) and the name; on Windows 11 the title bar takes the same tone (DWM attributes 20 and 35) |
 | Body | The deck tone (`#f4f3f8` / `#1e1e2a`); one title, at most one lead line |
 | Rows | One raised card (white / `#2a2a38`), radius 12, rows of 44 px apart by space and a Saqr Icons outline icon, no lines; a tag at the row's end ("Kept", "Removed") |
-| Buttons | Pills. The primary is ink (`#14151b` on light, `#ececee` on dark), the secondary is text; red (`#b42318` / `#f97066`) only for "Remove and delete data". Confirm buttons repeat the verb |
+| Buttons | Pills. The primary is steel (`#3a5a7a` with white text on light, `#899caf` with `#14151b` on dark), as on every Sadim page (owner, 2026-12-13); the secondary is text; red (`#b42318` / `#f97066`) only for "Remove and delete data". Confirm buttons repeat the verb |
 | Checkboxes | 20 px with a 2 px border, radius 5, violet when ticked; the label is the click target |
 | Progress | An 8 px bar in violet on the frame tone, the percent in the reading language's digits, and the steps as a list (a ring, then the success colour with a check) |
 | Problems | What happened and what to do in two lines, an icon in the danger colour, Try again; the exit code and the log path folded under Details |
@@ -220,8 +220,10 @@ bars 3:1.
 | Link on deck | `#6c4f98` on `#f4f3f8` | 5.9 | `#a795c1` on `#1e1e2a` | 6.1 |
 | Danger text on deck | `#b42318` on `#f4f3f8` | 6.0 | `#f97066` on `#1e1e2a` | 5.9 |
 | Danger text on card | `#b42318` on `#ffffff` | 6.6 | `#f97066` on `#2a2a38` | 5.1 |
-| Ink button | `#ffffff` on `#14151b` | 18.2 | `#14151b` on `#ececee` | 15.4 |
-| Ink button, hover | `#ffffff` on `#393a3f` | 11.3 | `#14151b` on `#c9c9d0` | 11.1 |
+| Primary button | `#ffffff` on `#3a5a7a` | 7.18 | `#14151b` on `#899caf` | 6.45 |
+| Primary button, hover | `#ffffff` on `#324d69` | 8.75 | `#14151b` on `#9aaaba` | 7.66 |
+| Primary button, pressed | `#ffffff` on `#2b435a` | 10.23 | `#14151b` on `#a8b6c4` | 8.81 |
+| Primary button against the deck | `#3a5a7a` on `#f4f3f8` | 6.51 | `#899caf` on `#1e1e2a` | 5.84 |
 | Danger button | `#ffffff` on `#b42318` | 6.6 | `#14151b` on `#f97066` | 6.5 |
 | Danger button, hover | `#ffffff` on `#941d14` | 8.6 | `#14151b` on `#fa8b83` | 7.9 |
 | Text button, hover | `#14151b` on `#e3e2ec` | 14.2 | `#ececee` on `#33334a` | 10.4 |

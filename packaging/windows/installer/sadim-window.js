@@ -153,7 +153,7 @@
     var focus = null;
     for (var j = 0; j < buttons.length; j++) {
       add(foot, buttons[j]);
-      if (!focus && / btn-(ink|danger)/.test(" " + buttons[j].className)) {
+      if (!focus && / btn-(primary|danger)/.test(" " + buttons[j].className)) {
         focus = buttons[j];
       }
     }
@@ -218,7 +218,7 @@
     screen(
       [title(t("READY_TITLE")), el("p", "lead", t("READY_LEAD")), card],
       ["shield-check", t("SENDS_NOTHING")],
-      [button(t("OPTIONS"), "btn-text", options), button(t("INSTALL"), "btn-ink", install)]
+      [button(t("OPTIONS"), "btn-text", options), button(t("INSTALL"), "btn-primary", install)]
     );
   }
 
@@ -259,7 +259,7 @@
         }),
       ],
       null,
-      [button(t("BACK"), "btn-text", ready), button(t("INSTALL"), "btn-ink", install)]
+      [button(t("BACK"), "btn-text", ready), button(t("INSTALL"), "btn-primary", install)]
     );
   }
 
@@ -292,7 +292,7 @@
     var notice = add(el("div", "notice error"), icon(iconName), el("p", "", text));
     var buttons = [];
     buttons.push(change ? button(t("OPTIONS"), "btn-text", change) : button(t("CANCEL"), "btn-text", quit));
-    buttons.push(button(t("TRY_AGAIN"), "btn-ink", retry));
+    buttons.push(button(t("TRY_AGAIN"), "btn-primary", retry));
     screen([title(heading), notice], null, buttons);
   }
 
@@ -308,7 +308,7 @@
         ]),
       ],
       null,
-      [button(t("CLOSE"), "btn-text", quit), button(t("TRY_AGAIN"), "btn-ink", install)]
+      [button(t("CLOSE"), "btn-text", quit), button(t("TRY_AGAIN"), "btn-primary", install)]
     );
   }
 
@@ -403,7 +403,7 @@
       null,
       [
         button(t("CLOSE"), "btn-text", quit),
-        button(t("OPEN"), "btn-ink", function () {
+        button(t("OPEN"), "btn-primary", function () {
           perform("launch:0");
           quit();
         }),
@@ -425,7 +425,7 @@
     if (hasData) {
       add(card, add(row("bookmark", t("UN_ROW_DATA"), path(ask("data"), "value muted")), dataTag));
     }
-    var go = button("", "btn-ink", uninstall);
+    var go = button("", "btn-primary", uninstall);
     /* Ticked, the box says beside its label that deleting cannot be undone, the data row says Removed and the
        button turns red */
     var box = checkbox("delete", t("UN_DELETE_DATA"), state.deleteData, null, function (on) {
@@ -439,7 +439,7 @@
       dataTag.textContent = state.deleteData ? t("UN_REMOVED") : t("UN_KEPT");
       warn.style.display = state.deleteData ? "" : "none";
       go.textContent = state.deleteData ? t("UN_BUTTON_DELETE") : t("UN_BUTTON");
-      go.className = state.deleteData ? "btn btn-danger" : "btn btn-ink";
+      go.className = state.deleteData ? "btn btn-danger" : "btn btn-primary";
     }
     var nodes = [title(t("UN_TITLE")), card];
     if (hasData) {
@@ -498,7 +498,7 @@
       add(p, doc.createTextNode(parts[0]), path(ask("data")), doc.createTextNode(parts[1] || ""));
       nodes.push(p);
     }
-    screen(nodes, null, [button(t("CLOSE"), "btn-ink", quit)]);
+    screen(nodes, null, [button(t("CLOSE"), "btn-primary", quit)]);
   }
 
   function unFailed(code) {
@@ -506,7 +506,7 @@
     screen(
       [title(t("UN_FAILED_TITLE")), notice, details([code ? fill(t("DETAILS_CODE"), [code]) : "", state.folder])],
       null,
-      [button(t("CLOSE"), "btn-text", quit), button(t("TRY_AGAIN"), "btn-ink", uninstall)]
+      [button(t("CLOSE"), "btn-text", quit), button(t("TRY_AGAIN"), "btn-primary", uninstall)]
     );
   }
 

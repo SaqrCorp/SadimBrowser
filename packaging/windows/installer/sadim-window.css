@@ -8,9 +8,9 @@
  * Windows' app theme, read by sadim-window.nsh) and right to left under .rtl.
  *
  * The colours are Sadim's (theme/toolkit/themes/shared/sadim/tokens.css; docs/design/IDENTITY.md section 6): the
- * Nebula tones, frame for the top band and deck for the body, raised white or lifted rows, ink primary buttons
- * (Saqr Tech's rule: the primary action is ink, violet marks chosen controls), red only for deleting data, the steel
- * focus ring. Contrast for every pair is in docs/design/REDESIGN.md, round 3. Motion is 200 ms on the standard
+ * Nebula tones, frame for the top band and deck for the body, raised white or lifted rows, steel primary buttons
+ * as everywhere in Sadim (--sadim-primary in tokens.css; owner, 2026-12-13), violet for chosen controls, red only
+ * for deleting data, the steel focus ring. Contrast for every pair is in docs/design/REDESIGN.md, round 3. Motion is 200 ms on the standard
  * curve and nothing moves when Windows' animations are off (.rm).
  */
 
@@ -70,7 +70,7 @@ p { margin: 0; }
 .btn + .btn { margin-left: 8px; }
 .rtl .btn + .btn { margin-left: 0; margin-right: 8px; }
 
-/* Buttons: pills; the primary is ink, deleting data is red; a 2 px transparent border shows in high contrast */
+/* Buttons: pills; the primary is steel, deleting data is red; a 2 px transparent border shows in high contrast */
 .btn {
   height: 40px; padding: 0 20px; border-radius: 20px; border: 2px solid transparent; font-weight: 600;
   font-size: 15px; line-height: 36px; white-space: nowrap; cursor: pointer; outline: none;
@@ -146,8 +146,9 @@ p { margin: 0; }
 .t-light .band { background: #e3e2ec; }
 .t-light .muted, .t-light .group, .t-light .label, .t-light .ic, .t-light .live { color: #535b68; }
 .t-light .card, .t-light .path { background: #ffffff; }
-.t-light .btn-ink { background: #14151b; color: #ffffff; }
-.t-light .btn-ink:hover { background: #393a3f; }
+.t-light .btn-primary { background: #3a5a7a; color: #ffffff; }
+.t-light .btn-primary:hover { background: #324d69; }
+.t-light .btn-primary:active { background: #2b435a; }
 .t-light .btn-danger { background: #b42318; color: #ffffff; }
 .t-light .btn-danger:hover { background: #941d14; }
 .t-light .btn-text { color: #14151b; }
@@ -174,8 +175,9 @@ p { margin: 0; }
 .t-dark .band { background: #0d0d16; }
 .t-dark .muted, .t-dark .group, .t-dark .label, .t-dark .ic, .t-dark .live { color: #a8adb6; }
 .t-dark .card, .t-dark .path { background: #2a2a38; }
-.t-dark .btn-ink { background: #ececee; color: #14151b; }
-.t-dark .btn-ink:hover { background: #c9c9d0; }
+.t-dark .btn-primary { background: #899caf; color: #14151b; }
+.t-dark .btn-primary:hover { background: #9aaaba; }
+.t-dark .btn-primary:active { background: #a8b6c4; }
 .t-dark .btn-danger { background: #f97066; color: #14151b; }
 .t-dark .btn-danger:hover { background: #fa8b83; }
 .t-dark .btn-text { color: #ececee; }
