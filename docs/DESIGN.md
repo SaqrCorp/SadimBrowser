@@ -95,6 +95,9 @@ shown under reduced motion or without script.
 - An action Wasl proposes is a card with one sentence naming the real values, then Run and Skip; it runs only after
   the user presses Run.
 - Work in progress is an icon and words ("Reading the page", «جارٍ قراءة الصفحة»), never a spinner alone.
+- Signed out, the panel shows the shared Saqr ID button (SaqrCorp/Wasl `docs/SAQR_ID.md`): Saqr Icons
+  `circle-user-round` at the inline start, then "Sign in with Saqr ID" («الدخول باستخدام Saqr ID»), 8 px apart,
+  40 px high, on the panel's primary button. The panel and the assistant stay Wasl; only the account is Saqr ID.
 
 ## New tab
 
@@ -124,6 +127,8 @@ question appears at most twice, with "always check" unticked.
 | Search engine | search engine | محرك البحث | |
 | Add-on | add-on | إضافة | extension |
 | Sadim, Nour, Wasl | Sadim, Nour, Wasl | سديم، نور، وصل | Latin names inside Arabic text |
+| Saqr ID, the one account for Saqr Tech's products, which the Wasl panel signs in to (owner, 2026-12-14; SaqrCorp/Wasl `docs/SAQR_ID.md`) | Saqr ID, your Saqr ID | Saqr ID in Latin letters, حساب Saqr ID | هوية صقر, Wasl account, حساب وصل |
+| The sign-in button | Sign in with Saqr ID | الدخول باستخدام Saqr ID | Continue with Wasl, تابع عبر وصل |
 | Firefox's features that carried its name | Sadim View, Sadim Home, Sadim Suggest, Sadim Screenshots, Sadim Translations | واجهة عرض سديم، شاشة بداية سديم، اقتراحات سديم، لقطات سديم، ترجمات سديم | Firefox View, Firefox Home |
 | Mozilla's own services (Mozilla account, Sync, Relay, Monitor, VPN) | not shown; where a string still names one, it stays Mozilla's | | calling them Sadim's |
 

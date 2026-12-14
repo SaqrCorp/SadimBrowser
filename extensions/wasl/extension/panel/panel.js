@@ -228,7 +228,7 @@ function scrollDown(follow = true) {
   if (follow) $('main').scrollTop = $('main').scrollHeight;
 }
 
-/* Sign-in: Continue with Wasl */
+/* Sign-in: Sign in with Saqr ID */
 
 async function refresh() {
   view = await request('state');

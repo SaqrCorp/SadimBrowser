@@ -118,6 +118,9 @@ h1 {
 [data-icon="arrow-up"] {
   --icon: url("../icons/arrow-up.svg");
 }
+[data-icon="circle-user-round"] {
+  --icon: url("../icons/circle-user-round.svg");
+}
 [data-icon="file-text"] {
   --icon: url("../icons/file-text.svg");
 }
@@ -199,9 +202,17 @@ button:disabled {
 .icon-button:not(:disabled):active {
   background: var(--tonal-active);
 }
-.wide {
+/* The shared Saqr ID button (SaqrCorp/Wasl docs/SAQR_ID.md), regular size, on the panel's primary button: the
+ * icon first at the inline start, 8 px from the label, 40 px high, 16 px inline padding, a 20 px icon */
+.saqr-id {
   inline-size: 100%;
-  min-block-size: 44px;
+  min-block-size: 40px;
+  padding-inline: 16px;
+  gap: 8px;
+}
+.saqr-id > .icon {
+  inline-size: 20px;
+  block-size: 20px;
 }
 .icon-button {
   inline-size: var(--target);
