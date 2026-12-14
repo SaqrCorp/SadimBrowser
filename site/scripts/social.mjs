@@ -76,17 +76,17 @@ const FACES = `
   unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC; size-adjust: 130%; ascent-override: 75%; descent-override: 22%; line-gap-override: 0%; }
 `;
 
-// The card's words, all from copy.mjs: the name, the hero's line ("Pages
-// load. Ads don't."), the title's words after the name ("a browser that
-// blocks ads and trackers") and the byline. shareAlt and shareAltBoth say
-// the same for screen readers.
+// The card's words, all from copy.mjs: the name, the hero's line ("A web
+// browser that blocks ads and trackers."), the channel line ("Beta for
+// Windows and Linux"; redraw the cards when the first release replaces the
+// beta) and the byline. shareAlt and shareAltBoth say the same for screen
+// readers.
 export function cardWords(lang) {
   const t = COPY[lang];
-  const sub = t.titleRelease.slice(t.titleRelease.indexOf(": ") + 2);
   return {
     name: t.name,
     line: t.heroLine,
-    sub: `${sub.charAt(0).toUpperCase()}${sub.slice(1)}.`,
+    sub: `${t.channel}.`,
     by: t.shareBy,
   };
 }

@@ -418,6 +418,39 @@ test("the pitch says what you get, briefly, with no internal terms or other name
   assert.match(COPY.en.footer, /not officially associated with Mozilla/);
 });
 
+// docs/DESIGN.md, "Phrases we never write" (owner, 2026-12-14).
+const BANNED_EN = [
+  /\bseamless(ly)?\b/, /\bempower/, /\bunlock/, /\belevate/, /\b(designed to|built for|crafted for)\b/,
+  /\bwhether you(?:'|\u2019)?re\b/, /\bat its core\b/, /\b(not just|more than just)\b/, /\byour way\b/,
+  /\b(save time|work smarter|boost productivity|peace of mind|effortless|everything you need|in one place|like never before)\b/,
+  /^(meet|introducing|welcome to)\b/, /\bin today's world\b/,
+  /\b(powerful|cutting-edge|robust|intuitive|supercharge|harness|leverage|streamline|transform|journey|dive in|next level|game-changing)/,
+  /\bbilingual\b/, /\bin (Arabic and English|English and Arabic)\b/, /\?/,
+];
+const BANNED_AR = ["بسلاسة", "أطلق العنان", "ارتق ب", "مصمم ل", "صمم خصيصا", "سواء كنت", "في جوهره", "ليس مجرد", "أكثر من مجرد", "بطريقتك", "تجربة فريدة", "بكل سهولة", "كل ما تحتاجه", "عالم من", "اكتشف", "ثنائي اللغة", "؟", "?"];
+
+test("no banned phrase in the site's words", () => {
+  const strings = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : []);
+  // Harakat and shadda are dropped before matching, so «مصمَّم» counts as «مصمم».
+  const bare = (text) => text.replace(/[\u064B-\u065F\u0670]/g, "");
+  const notes = (lang) => RELEASES.flatMap((r) => [r.summary?.[lang], ...(r.steps ?? []).flatMap((s) => [s.title[lang], s.body[lang], s.where[lang]])]).filter(Boolean);
+  for (const text of [...strings(COPY.en), ...notes("en")]) {
+    for (const phrase of BANNED_EN) assert.doesNotMatch(text, new RegExp(phrase.source, "i"), text);
+  }
+  for (const text of [...strings(COPY.ar), ...notes("ar")]) {
+    // «يمكّنك» ("empowers you") keeps its shadda; without it, it is «يمكنك», "you can".
+    assert.ok(!text.includes("يمكّن"), text);
+    for (const phrase of BANNED_AR) assert.ok(!bare(text).includes(phrase), `${phrase}: ${text}`);
+  }
+  // The name leads the title without a colon-led tagline, and the line under it
+  // says what Sadim is.
+  for (const lang of ["ar", "en"]) {
+    for (const key of ["title", "titleRelease", "heroLine"]) assert.doesNotMatch(COPY[lang][key], /:/, `${lang} ${key}`);
+  }
+  assert.match(COPY.en.heroLine, /^A web browser /);
+  assert.match(COPY.ar.heroLine, /^متصفح ويب /);
+});
+
 test("motion: sections rise with scroll timelines only, and nothing hides without them", () => {
   const site = build("motion");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");

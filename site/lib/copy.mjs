@@ -16,8 +16,13 @@
 // what Sadim does for the reader (heroLine), in place of the earlier "no
 // taglines"; no line about which languages the site or Sadim speaks, about
 // how Saqr Tech works or learns, about plans, hosting or publishing, and no
-// internal build labels. Every claim names something the browser already
-// has, and the picture beside it is a screenshot of that thing in a built
+// internal build labels. The phrases the owner banned on 2026-12-14 (no
+// "seamless", "designed to", "everything you need", colon-led taglines,
+// rhetorical questions, three adjectives in a row, and their Arabic
+// counterparts) are listed in docs/DESIGN.md, "Phrases we never write", and
+// site/tests/build.test.mjs checks for them. heroLine says what Sadim is, so
+// a first-time reader knows at once. Every claim names something the browser
+// already has, and the picture beside it is a screenshot of that thing in a built
 // Sadim (site/assets/shots/README.md): SShield (components/sadimshield,
 // docs/SHIELD.md), the tab layouts (tabs/), the new tab (homepage/), the Tor
 // window (components/tor), the VPN (vpn/), Retype and the address bar actions
@@ -44,8 +49,8 @@ const SSHIELD_AR = iso("SShield");
 export const COPY = {
   ar: {
     name: "سديم",
-    title: "سديم: متصفح يحجب الإعلانات وأدوات التتبع. نسخة تجريبية لويندوز ولينكس",
-    titleRelease: "سديم: متصفح يحجب الإعلانات وأدوات التتبع",
+    title: "سديم، متصفح ويب يحجب الإعلانات وأدوات التتبع. نسخة تجريبية لويندوز ولينكس",
+    titleRelease: "سديم، متصفح ويب يحجب الإعلانات وأدوات التتبع",
     // Each indexed page's own description, about 150 to 160 characters, for
     // search results and link previews (og:description, twitter:description).
     description: "سديم متصفح ويب من صقر تك لويندوز ولينكس. يحجب SShield الإعلانات وأدوات التتبع قبل تحميل الصفحة، والتبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة عبر تور.",
@@ -54,12 +59,12 @@ export const COPY = {
     logDescription: "سجل تحديثات سديم: كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان في محركه. لكل إصدار صفحته، ومنها رابط ملفاته على GitHub مع بصمة SHA-256 لكل ملف.",
     waitlistDescription: "ميزات مدفوعة تخطط لها صقر تك في سديم: المزامنة بين أجهزتك، وشبكة VPN تديرها صقر تك. لا تباع بعد ولا سعر لها. سجّل بريدك لتصلك رسالة واحدة عند توفرها.",
     // The link preview card (site/scripts/social.mjs draws it from the name,
-    // heroLine, titleRelease and shareBy) and its description for screen
+    // heroLine, channel and shareBy) and its description for screen
     // readers, in og:image:alt and twitter:image:alt.
     shareBy: "من صقر تك",
-    shareAlt: "شعار سديم واسمه، وعبارة «الصفحة تحضر، والإعلان يُحظر.» وتحتها: متصفح يحجب الإعلانات وأدوات التتبع. من صقر تك.",
+    shareAlt: "شعار سديم واسمه، وعبارة «متصفح ويب يحجب الإعلانات وأدوات التتبع.» وتحتها: نسخة تجريبية لويندوز ولينكس. من صقر تك.",
     // The card with both names, for the addresses that pick a language.
-    shareAltBoth: "شعار سديم، والاسمان Sadim وسديم، والعبارتان Pages load. Ads don't. و«الصفحة تحضر، والإعلان يُحظر.» من صقر تك.",
+    shareAltBoth: "شعار سديم، والاسمان Sadim وسديم، والعبارتان A web browser that blocks ads and trackers. و«متصفح ويب يحجب الإعلانات وأدوات التتبع.» من صقر تك.",
     skip: "انتقل إلى المحتوى",
     navFeatures: "الميزات",
     navPrivacy: "الخصوصية",
@@ -75,8 +80,8 @@ export const COPY = {
     // that names the reader's system, then Sadim itself.
     channel: "نسخة تجريبية لويندوز ولينكس",
     heroTitle: "سديم",
-    heroLine: "الصفحة تحضر، والإعلان يُحظر.",
-    heroLead: `يحجب ${SSHIELD_AR} الإعلانات وأدوات التتبع قبل تحميل الصفحة. التبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة تصل إلى كل موقع عبر تور.`,
+    heroLine: "متصفح ويب يحجب الإعلانات وأدوات التتبع.",
+    heroLead: `يوقفها ${SSHIELD_AR} قبل تحميل الصفحة، ويبين الرقم بجانب العنوان عدد ما أوقفه. التبويبات في الأعلى أو في شريط جانبي، ويفتح Alt+Shift+N نافذة تصل إلى كل موقع عبر تور.`,
     heroAlt: "سديم والتبويبات فوق شريط العنوان، على صفحة «سديم» في ويكيبيديا.",
     shotNote: "صور سديم على لينكس، ديسمبر 2026.",
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
@@ -106,7 +111,7 @@ export const COPY = {
         id: "shield",
         shot: "shield",
         title: `${SSHIELD_AR} مدمج في سديم`,
-        body: `يحجب ${SSHIELD_AR} الإعلانات وأدوات التتبع والمواقع الضارة قبل تحميلها. يعمل بقوائم موقعة تتحدث تلقائيا.`,
+        body: `يحجب ${SSHIELD_AR} الإعلانات وأدوات التتبع والمواقع الضارة قبل تحميلها. ينزّل قوائم موقعة كل 6 ساعات، وقواعد عاجلة كل 30 دقيقة.`,
         points: [
           "بجانب العنوان رقم يبين عدد الطلبات التي أوقفها في هذه الصفحة.",
           "تعرض لوحة الموقع ما أوقفه حسب النوع، وأسماء الخوادم المحجوبة.",
@@ -154,7 +159,7 @@ export const COPY = {
       {
         id: "settings",
         shot: "settings",
-        title: "كل الميزات في مكان واحد",
+        title: "مربع لكل ميزة في الإعدادات",
         body: "يبدأ قسم «عام» في الإعدادات بمربعات «مدمج في سديم»: مربع لكل ميزة، يعرض حالتها ويفتحها بنقرة.",
         points: [],
         alt: "إعدادات سديم، قسم «عام»: مربعات «مدمج في سديم» لكل ميزة وحالتها.",
@@ -175,7 +180,7 @@ export const COPY = {
       ["languages", "إعادة الكتابة", "إذا كتبت بتخطيط لوحة المفاتيح الآخر، مثل lvpfh، تجد في قائمة الحقل خيارا يعيد كتابتها «مرحبا». يحدث ذلك على جهازك."],
       ["gauge", "موفر الذاكرة", "يفرغ التبويبات التي لم تستخدمها منذ مدة. يبقى كل تبويب في مكانه بعنوانه وموضع القراءة."],
       ["power", "موفر الطاقة", "عند العمل على البطارية يخفض سديم معدل الإطارات ومؤقتات الخلفية."],
-      ["arrowLeftRight", "انقل متصفحك إلى سديم", "انقل العلامات والسجل وكلمات المرور من متصفح آخر على جهازك. ومن متصفح بشريط جانبي تصبح المساحات حاويات، والمجلدات مجموعات تبويبات."],
+      ["arrowLeftRight", "الاستيراد من متصفح آخر", "انقل العلامات والسجل وكلمات المرور من متصفح آخر على جهازك. ومن متصفح بشريط جانبي تصبح المساحات حاويات، والمجلدات مجموعات تبويبات."],
       ["command", "الإجراءات", "اضغط F2 أو اكتب > في شريط العنوان للبحث في التبويبات والإعدادات والأدوات."],
       ["puzzle", "إضافات موقعة", "لا تثبت أي إضافة غير موقعة، ولا يمكن إيقاف هذا الفحص."],
       ["rotateCw", "تحديث تلقائي", "يبحث سديم عن التحديثات كل 6 ساعات ويثبتها في الخلفية، ثم يعرض لك ما تغير."],
@@ -317,8 +322,7 @@ export const COPY = {
     familyX: "\u2066@SaqrCorp\u2069 على X",
 
     // The paid features waitlist (site/lib/pages.mjs waitlistPage,
-    // worker/src/waitlist.js, docs/PRIVACY.md). The features come from the
-    // internal roadmap's paid wishes. Nothing is on sale and no price is set,
+    // worker/src/waitlist.js, docs/PRIVACY.md). Nothing is on sale and no price is set,
     // so none is shown. Each feature: its id (waitlist.js FEATURES), icon,
     // name, what it does, and a line beside it ("" for none).
     waitlistLink: "الميزات المدفوعة وقائمة انتظارها",
@@ -376,16 +380,16 @@ export const COPY = {
   },
   en: {
     name: "Sadim",
-    title: "Sadim: a browser that blocks ads and trackers. Beta for Windows and Linux",
-    titleRelease: "Sadim: a browser that blocks ads and trackers",
+    title: "Sadim, a web browser that blocks ads and trackers. Beta for Windows and Linux",
+    titleRelease: "Sadim, a web browser that blocks ads and trackers",
     description: "Sadim is a web browser by Saqr Tech for Windows and Linux. SShield blocks ads and trackers before a page loads, and tabs sit on top or in a sidebar.",
     downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file has its size and SHA-256 checksum from the GitHub release, with install steps for each system.",
     privacyDescription: "Sadim's privacy policy: what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
     logDescription: "Sadim's update log: every version with its date, what it added and fixed, and its engine's security fixes. Each version has a page linking its files on GitHub.",
     waitlistDescription: "Paid features Saqr Tech plans for Sadim: sync between your devices and a VPN run by Saqr Tech. Not on sale, no price set. Leave an email to hear once they open.",
     shareBy: "by Saqr Tech",
-    shareAlt: "Sadim's mark and name, with the line Pages load. Ads don't. Below it: A browser that blocks ads and trackers. By Saqr Tech.",
-    shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines Pages load. Ads don't. and الصفحة تحضر، والإعلان يُحظر. By Saqr Tech.",
+    shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. Below it: Beta for Windows and Linux. By Saqr Tech.",
+    shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and trackers. and متصفح ويب يحجب الإعلانات وأدوات التتبع. By Saqr Tech.",
     skip: "Skip to content",
     navFeatures: "Features",
     navPrivacy: "Privacy",
@@ -398,8 +402,8 @@ export const COPY = {
 
     channel: "Beta for Windows and Linux",
     heroTitle: "Sadim",
-    heroLine: "Pages load. Ads don't.",
-    heroLead: "SShield blocks ads and trackers before a page loads. Tabs sit on top or in a sidebar, and a private window reaches every site through Tor.",
+    heroLine: "A web browser that blocks ads and trackers.",
+    heroLead: "SShield stops them before the page loads, and the number beside the address counts what it stopped. Tabs sit on top or in a sidebar, and Alt+Shift+N opens a window that reaches every site through Tor.",
     heroAlt: "Sadim with tabs above the address bar, on the Wikipedia page Nebula.",
     shotNote: "Screenshots of Sadim on Linux, December 2026.",
     ctaWindows: "Download the beta for Windows",
@@ -424,7 +428,7 @@ export const COPY = {
         id: "shield",
         shot: "shield",
         title: "SShield is built into Sadim",
-        body: "SShield blocks ads, trackers and harmful sites before they load. It works from signed lists that update automatically.",
+        body: "SShield blocks ads, trackers and harmful sites before they load. It downloads signed lists every 6 hours and urgent rules every 30 minutes.",
         points: [
           "A number beside the address shows how many requests it stopped on this page.",
           "The site panel lists what it stopped by type, and the blocked servers.",
@@ -472,7 +476,7 @@ export const COPY = {
       {
         id: "settings",
         shot: "settings",
-        title: "Every feature in one place",
+        title: "A tile for each feature in Settings",
         body: "Settings, General starts with the Built into Sadim tiles: one per feature, showing its state and opening it in one click.",
         points: [],
         alt: "Sadim's Settings, General: the Built into Sadim tiles, one per feature with its state.",
@@ -492,7 +496,7 @@ export const COPY = {
       ["languages", "Retype", "If you type on the other keyboard layout, such as lvpfh, the field's menu offers to retype it as مرحبا. This happens on your device."],
       ["gauge", "Memory saver", "Unloads tabs you have not used for a while. Each tab keeps its place, title and scroll position."],
       ["power", "Energy saver", "On battery, Sadim lowers the frame rate and background timers."],
-      ["arrowLeftRight", "Bring your browser over", "Move bookmarks, history and passwords from another browser on this computer. From a sidebar browser, spaces become containers and folders become tab groups."],
+      ["arrowLeftRight", "Import from another browser", "Move bookmarks, history and passwords from another browser on this computer. From a sidebar browser, spaces become containers and folders become tab groups."],
       ["command", "Actions", "Press F2 or type > in the address bar to search tabs, settings and tools."],
       ["puzzle", "Signed add-ons", "Unsigned add-ons do not install, and this check cannot be turned off."],
       ["rotateCw", "Automatic updates", "Sadim checks for updates every 6 hours and installs them in the background, then shows you what changed."],

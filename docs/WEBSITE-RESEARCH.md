@@ -24,7 +24,7 @@ no Saqr Tech gold) and in the voice notes at the top of `site/lib/copy.mjs`.
 
 | Pattern | On Sadim's site |
 | --- | --- |
-| The name is the headline, one line says what it does for the person | The home h1 is "Sadim" («سديم»); under it the line from the README ("Pages load. Ads don't."), then two sentences of named features. |
+| The name is the headline, one line says what it does for the person | The home h1 is "Sadim" («سديم»); under it the line from the README that says what Sadim is ("A web browser that blocks ads and trackers."), then two sentences of named features. |
 | Sections named by what the person gets, with named features | Already the site's shape: SShield, tabs on top or in a sidebar, the private window through Tor, the new tab, Settings, each beside a screenshot of a built Sadim (`site/assets/shots/`). |
 | Proof is a number with its scope and source | The version, its date and each file's size come from `updates/channels.json` and the published release; SShield's rule counts from its signed bundle; speed from `docs/PERFORMANCE.md` with the machine and the method under the figures. |
 | A real screenshot is the main picture | The hero shows Sadim itself, in the page's language and scheme. |
