@@ -143,6 +143,7 @@ Arabic that Sadim bundles; in Firefox the panel falls back to the system font.
 
 ## Known limits
 
-- "Sign in with Saqr ID" needs Wasl's `/connect`, `/connect/done` and `POST /api/auth/connect/token`, which Wasl is
-  adding (SaqrCorp/Wasl PR #206, 2026-12-12). Until they ship, the panel can sign in only to a stand-in gateway that has them.
+- "Sign in with Saqr ID" needs a gateway with Wasl's Connect (`/connect`, `/connect/done` and
+  `POST /api/auth/connect/token`), which lists `sadim` in `/api/info`; Wasl's own service has it. A gateway without it
+  cannot sign the panel in.
 - Browse mode acts on the top frame only; links and fields inside frames are not listed.
