@@ -89,6 +89,12 @@ sadim-home-prayer-isha = Isha
 # $degrees (String) - a bearing from true north
 sadim-home-qibla = Qibla { $degrees }° from north
 sadim-home-news-title = News from Nour
+# Nour's markets under the news (NSEconomy): delayed figures, never stock indices
+sadim-home-markets-title = Markets
+sadim-home-markets-up = Up
+sadim-home-markets-down = Down
+sadim-home-markets-flat = Unchanged
+sadim-home-markets-note = Delayed figures Nour gathers from public sources, not for trading. No stock indices: their data is licensed.
 sadim-home-city-label = City
 sadim-home-city-placeholder = Search for a city
 sadim-home-city-results = Cities
@@ -152,6 +158,8 @@ sadim-home-ramadan = Ramadan times
 sadim-home-ramadan-description = Iftar and suhoor beside the clock during Ramadan
 sadim-home-digits = Arabic-Indic digits
 sadim-home-digits-description = ١٢٣ in place of 123 on this page
+sadim-home-markets-regional = Regional currencies in Markets
+sadim-home-markets-regional-description = The Egyptian pound and the Gulf’s currencies first, under News
 sadim-home-more-settings = More new tab settings
 # The search box's engine button and its menu. $engine (String) - the default search engine's name
 sadim-home-engine-button = Search engine: { $engine }

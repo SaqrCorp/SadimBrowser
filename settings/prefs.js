@@ -469,6 +469,9 @@ pref("sadim.regional.prayer.enabled", false);
 pref("sadim.regional.prayer.method", "auto");
 pref("sadim.regional.prayer.madhab", "shafi");
 pref("sadim.regional.ramadan.enabled", false);
+// Markets in the new tab's News (Nour's NSEconomy, /api/v1/markets) lead with
+// the Egyptian pound and the Gulf's currencies only when this is on.
+pref("sadim.regional.markets.enabled", false);
 // The Hijri date block reads sadim.regional.hijri.enabled, set once above in
 // the features block, so one switch turns it on everywhere.
 // Where the news comes from when it is on (internal home-page notes,

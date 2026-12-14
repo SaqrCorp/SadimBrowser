@@ -210,7 +210,7 @@ body.sadim-image :is(#sadim-home, .sadim-cards, .sadim-news),
 body.sadim-image .sadim-gear,
 body.sadim-image .sadim-credit-button,
 body.sadim-image .sadim-switch,
-body.sadim-image :is(#sadim-home, .sadim-cards, .sadim-news) :is(.sadim-note, a, .sadim-link),
+body.sadim-image :is(#sadim-home, .sadim-cards, .sadim-news) :is(.sadim-note, a, .sadim-link, .sadim-market-change),
 body.sadim-image #root .top-site-outer .title,
 body.sadim-image #root .top-site-outer .title .title-label,
 body.sadim-image #root .top-site-outer .sponsored-label,
@@ -977,6 +977,39 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
 }
 .sadim-news a:hover {
   text-decoration: underline;
+}
+/* Nour's markets under the stories: rows of equal height in as many columns as fit, the change in words for readers. */
+.sadim-news h3.sadim-markets-title {
+  margin: var(--sadim-space-8) 0 var(--sadim-space-2);
+  font-size: var(--sadim-type-body);
+  line-height: var(--sadim-type-body-line);
+  font-weight: 600;
+}
+.sadim-news ul.sadim-markets {
+  /* Three columns at most, two on a phone: Nour's six rows always fill whole lines */
+  grid-template-columns: repeat(auto-fill, minmax(max(144px, calc((100% - 2 * var(--sadim-space-6)) / 3)), 1fr));
+  gap: var(--sadim-space-4) var(--sadim-space-6);
+}
+.sadim-news ul.sadim-markets li {
+  align-content: start;
+}
+.sadim-market-name {
+  font-weight: 600;
+}
+.sadim-market-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sadim-space-2);
+  font-variant-numeric: tabular-nums;
+}
+.sadim-market-change {
+  color: var(--sadim-text-secondary);
+  font-size: var(--sadim-type-caption);
+  line-height: var(--sadim-type-caption-line);
+}
+.sadim-news > .sadim-note {
+  margin: var(--sadim-space-3) 0 0;
 }
 
 /* The customise panel: Firefox's moz- controls on a surface with one line, at the inline end under its button. */

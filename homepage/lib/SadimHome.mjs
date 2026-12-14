@@ -7,7 +7,7 @@
  * the top in two columns of two, the greeting over the time, date and weather at the inline end, SShield's state over
  * what it did on your sites today at the inline start (the columns mirror in Arabic, as every Sadim layout does); under
  * them Firefox's search box with the Sadim mark, two quiet switches (shortcuts and news), the cards (prayer times and
- * qibla), the news list, the picture's credit behind an info button, the customise button at the bottom inline start
+ * qibla), the news list with Nour's markets under it, the picture's credit behind an info button, the customise button at the bottom inline start
  * and its panel, and the search engine button at the start of the search box, where Firefox draws the engine's icon,
  * with its menu of engines. Firefox's React page keeps the Sadim mark, the search box and the shortcuts; this module adds
  * its own elements beside them (the engine button inside the search box's wrapper, over the icon) and never edits
@@ -60,6 +60,8 @@ const state = {
   weather: null,
   here: null,
   news: null,
+  // Nour's markets rows (SadimHomeFeed parseMarkets), shown under the news
+  markets: null,
   private: false,
   // The visible search engines ({ id, name, icon }) and the default's id, from the parent
   engines: [],
@@ -731,13 +733,62 @@ function prayerCard() {
   );
 }
 
+/** A market's day, `YYYY-MM-DD` as its source gives it, as a short date in the page's digits; never moved by the time zone. */
+function formatDay(day) {
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : new Intl.DateTimeFormat(`${locale}-u-nu-${digits()}`, { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
+}
+
+/** Nour's markets under the news: name, figure, change with its direction in words, then the day and the source. */
+function marketsList(rows, heading) {
+  const fixed = places => ({ minimumFractionDigits: places, maximumFractionDigits: places });
+  const items = rows.map(row => {
+    const value = formatNumber(row.value, locale, digits(), fixed(row.decimals)) + (row.percent ? "%" : "");
+    // A percent change when Nour gives one; a yield's change is in points, as Nour sends it
+    const change =
+      row.changePct !== null
+        ? `${formatNumber(row.changePct, locale, digits(), { ...fixed(2), signDisplay: "exceptZero" })}%`
+        : row.change !== null
+          ? formatNumber(row.change, locale, digits(), { ...fixed(row.decimals), signDisplay: "exceptZero" })
+          : null;
+    return el(
+      "li",
+      {},
+      el("bdi", { class: "sadim-market-name", title: row.name || null, text: row.short }),
+      el(
+        "span",
+        { class: "sadim-market-figure" },
+        el("bdi", { class: "sadim-number", text: value }),
+        change
+          ? el(
+              "span",
+              { class: "sadim-market-change" },
+              row.direction ? el("span", { class: "sadim-visually-hidden", text: t(`sadim-home-markets-${row.direction}`) }) : null,
+              el("bdi", { text: change })
+            )
+          : null
+      ),
+      // The day, then who published it, each isolated: a Latin source name keeps its order in Arabic
+      el("span", { class: "sadim-note" }, el("bdi", { text: formatDay(row.asOf) }), row.source ? " · " : null, row.source ? el("bdi", { text: row.source }) : null)
+    );
+  });
+  return [
+    el(heading, { class: "sadim-markets-title", text: t("sadim-home-markets-title") }),
+    el("ul", { class: "sadim-markets" }, items),
+    el("p", { class: "sadim-note", text: t("sadim-home-markets-note") }),
+  ];
+}
+
 function renderCards() {
   const s = state.settings;
   const list = [s.prayer && prayerCard()].filter(Boolean);
   cards.replaceChildren(...list);
   cards.hidden = !list.length;
-  // Nour's news: shown only when it has stories; an empty card is never drawn.
+  // Nour's news and markets: shown only when Nour has some; an empty card is never drawn.
   const stories = s.news ? state.news ?? [] : [];
+  const markets = s.news ? state.markets ?? [] : [];
   news.replaceChildren();
   if (stories.length) {
     news.append(
@@ -756,7 +807,10 @@ function renderCards() {
       )
     );
   }
-  news.hidden = !stories.length;
+  if (markets.length) {
+    news.append(...marketsList(markets, stories.length ? "h3" : "h2"));
+  }
+  news.hidden = !stories.length && !markets.length;
 }
 
 /**
@@ -966,6 +1020,9 @@ function renderPanel() {
       : null,
     toggle("sadim-toggle-ramadan", t("sadim-home-ramadan"), s.ramadan, v => set("ramadan", v), t("sadim-home-ramadan-description")),
     toggle("sadim-toggle-digits", t("sadim-home-digits"), s.digits === true, v => set("digits", v), t("sadim-home-digits-description")),
+    s.news
+      ? toggle("sadim-toggle-markets-regional", t("sadim-home-markets-regional"), s.marketsRegional, v => set("marketsRegional", v), t("sadim-home-markets-regional-description"))
+      : null,
     needsCity ? cityPicker() : null,
     el(
       "div",
@@ -1168,6 +1225,11 @@ const STRING_IDS = [
   ...PRAYERS.map(p => `sadim-home-prayer-${p}`),
   "sadim-home-qibla",
   "sadim-home-news-title",
+  "sadim-home-markets-title",
+  "sadim-home-markets-up",
+  "sadim-home-markets-down",
+  "sadim-home-markets-flat",
+  "sadim-home-markets-note",
   "sadim-home-city-label",
   "sadim-home-city-placeholder",
   "sadim-home-city-results",
@@ -1213,6 +1275,8 @@ const STRING_IDS = [
   "sadim-home-ramadan-description",
   "sadim-home-digits",
   "sadim-home-digits-description",
+  "sadim-home-markets-regional",
+  "sadim-home-markets-regional-description",
   "sadim-home-more-settings",
   "sadim-home-engine-button",
   "sadim-home-engine-menu",
