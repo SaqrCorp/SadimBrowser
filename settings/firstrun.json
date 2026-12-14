@@ -457,6 +457,53 @@
     }
   },
   {
+    "id": "SADIM_FIRSTRUN_SAQR_ID",
+    "content": {
+      "position": "center",
+      "logo": {},
+      "title": {
+        "string_id": "sadim-firstrun-saqrid-title"
+      },
+      "subtitle": {
+        "string_id": "sadim-firstrun-saqrid-subtitle"
+      },
+      "steps_indicator": {
+        "string_id": "sadim-firstrun-steps"
+      },
+      "primary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-saqrid-button"
+        },
+        "action": {
+          "type": "SET_PREF",
+          "data": {
+            "pref": {
+              "name": "messaging-system-action.sadim.saqrid.signIn",
+              "value": true
+            }
+          },
+          "navigate": true
+        }
+      },
+      "secondary_button": {
+        "label": {
+          "string_id": "sadim-firstrun-skip"
+        },
+        "action": {
+          "navigate": true
+        }
+      },
+      "secondary_button_top": {
+        "label": {
+          "string_id": "sadim-firstrun-skip-setup"
+        },
+        "action": {
+          "dismiss": true
+        }
+      }
+    }
+  },
+  {
     "id": "SADIM_FIRSTRUN_READY",
     "content": {
       "position": "center",

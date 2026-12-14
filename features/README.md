@@ -14,8 +14,10 @@ Research, choices and what was deferred: internal unique-features notes.
 | `SadimDates.sys.mjs` | Hijri date helpers and the publication date line in reader view (`patches/0091`); the Hijri date only with the preference on. `FEATURES_FTL`, the optional Fluent resource every Sadim document adds |
 | `SadimLayout.sys.mjs` | Retype in Arabic and Retype in English: the Arabic (101) and US key maps, when to offer a change, and the context menu item `context-sadim-layout` on a text field, added to every window by `SadimFeatures.init`. `sadim.regional.layoutFix.enabled`, on by default (owner, 2026-12-13) |
 | `SadimLayoutChild.sys.mjs`, `SadimLayoutParent.sys.mjs` | The `SadimLayout` window actor: reads the field the menu opened on and replaces the text with the editor's `insertText`, so Undo restores it |
+| `SadimSaqrId.sys.mjs` | Saqr ID for the whole browser: the frame's side of the sign-in the Wasl add-on runs. The add-on's parent script attaches and reports the account's name and email (never the token); Settings and the first run ask it to sign in, sign out or open Saqr ID's sign-out page. A request from a private window is refused, and one from no window uses the top normal window. The first run's button sets `messaging-system-action.sadim.saqrid.signIn`, which it reads once and clears |
+| `sadim-saqrid.mjs` | Settings, General: the Saqr ID group (`sadimSaqrId`, first in General, `patches/0185`), imported by `sadim-overview.mjs`: the account's name and email, "Sign in with Saqr ID" (off in a private window, with the reason), "Sign out of Saqr ID", then an offer of Saqr ID's own sign-out page |
 | `sadim-regional.mjs` | The Settings, Languages, Regional group («إقليمي», group id `sadimRegional`) with Hijri dates, `sadim.regional.hijri.enabled`, and Retype in Arabic and English, `sadim.regional.layoutFix.enabled`; Hijri dates off and Retype on by default (`patches/0093`). Other regional features join this group with `sadim.regional.*` preferences |
-| `moz.build`, `jar.mn` | Register the modules (`moz-src:///browser/components/sadimfeatures/`) and the Settings file |
+| `moz.build`, `jar.mn` | Register the modules (`moz-src:///browser/components/sadimfeatures/`) and the Settings files |
 | `locales/en-US/features.ftl`, `locales/ar/features.ftl` | Every string, English and Arabic; the Arabic word lists also carry the English words |
 | `tests/` | Node unit tests for the parts that need no browser |
 
@@ -34,6 +36,10 @@ never Wasl.
 
 The Tor window action runs the `Tools:SadimTorWindow` command (`patches/0061-sadim-tor-menu.patch`) and shows only
 while it is enabled: `components/tor/modules/TorStartup.sys.mjs` disables it in a build without tor.
+
+Saqr ID works the same way: the Wasl add-on's parent script (`extensions/wasl/extension/api/parent.js`) calls
+`SadimSaqrId.attach()` when the add-on starts and `detach()` when it stops. With the add-on off, Settings shows the
+browser signed out and its sign-in button off.
 
 `SadimQuickActions.refresh()` runs for every new window. A feature that sets its hook later in a window's life
 calls `SadimQuickActions.refresh()` itself. An action's `isVisible` checks for the hook on the top window, so a build

@@ -231,6 +231,7 @@ for (const name of [
   'chevron-right', // Every menu: a submenu's arrow; mirrored right to left (tokens.css)
   'circle-question-mark', // Main menu: Help
   'circle-small', // Every menu: the chosen row of a radio group, filled (tokens.css)
+  'circle-user-round', // Settings, General: Sign in with Saqr ID (features/sadim-saqrid.mjs)
   'clock', // Main menu: History; address bar list: a row from history (urlbar.css)
   'columns-2', // Address bar action: split view
   'command', // Settings, Built into Sadim: Quick actions

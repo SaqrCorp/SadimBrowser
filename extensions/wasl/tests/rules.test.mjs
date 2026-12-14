@@ -174,10 +174,34 @@ test('the token and the sign-in secrets stay in the background, and go only to t
   const client = code('lib/client.js');
   assert.match(client, /credentials: 'omit',/);
   assert.match(client, /redirect: 'manual',/);
-  // The sign-in reads only its own tab's address, and only the done page on the Wasl address.
+  // The sign-in reads only its own tab's address, and only a done page on Wasl's or Saqr ID's address.
   assert.match(fn('startConnect'), /if \(connecting !== flow \|\| tabId !== flow\.tabId\) return;/);
   assert.match(fn('startConnect'), /browser\.tabs\.onUpdated\.addListener\(onUpdated, \{ tabId: tab\.id, properties: \['url'\] \}\);/);
-  assert.match(code('lib/auth.js'), /url\.startsWith\(`\$\{server\}\/connect\/done#`\)/);
+  const auth = code('lib/auth.js');
+  assert.match(auth, /return doneOrigins\(server\)\.some\(\(origin\) => url\.startsWith\(`\$\{origin\}\/connect\/done#`\)\);/);
+  assert.match(auth, /return server === DEFAULT_SERVER \? \[DEFAULT_SERVER, SAQR_ID_ORIGIN\] : \[server\];/);
+});
+
+test('Saqr ID for the whole browser: the frame gets a name and an email, and nothing signs in from a private window', () => {
+  // The frame hears only who is signed in, through one function.
+  assert.match(fn('report'), /setAccount\(session \? \{ email: session\.email \?\? '', name: session\.name \?\? '' \} : null\)/);
+  assert.equal(count(background, /setAccount\(/g), 1);
+  assert.equal(count(background, /report\(/g), 3, 'report() is called from saveSession and at start only');
+  // A Saqr ID tab opens only in a window the add-on can see and that is not private.
+  assert.match(fn('normalWindow'), /if \(!win \|\| win\.incognito\) throw waslError\(/);
+  const start = fn('startConnect');
+  assert.ok(start.indexOf('await normalWindow(windowId)') < start.indexOf('tabs.create('), 'checked before the tab opens');
+  assert.match(fn('accountRequest'), /tabs\.create\(\{ url: auth\.signOutPageUrl\(\), \.\.\.\(await normalWindow\(windowId\)\) \}\)/);
+  // The frame's side names no private window and hears no page.
+  const parent = code('api/parent.js');
+  assert.match(parent, /if \(win && lazy\.PrivateBrowsingUtils\.isWindowPrivate\(win\)\) return false;/);
+  const saqrId = readFileSync(resolve(repo, 'features/SadimSaqrId.sys.mjs'), 'utf8');
+  assert.match(saqrId, /if \(lazy\.PrivateBrowsingUtils\.permanentPrivateBrowsing\) \{\n\s*return null;/);
+  assert.match(saqrId, /return lazy\.PrivateBrowsingUtils\.isWindowPrivate\(win\) \? null : win;/);
+  assert.match(saqrId, /return lazy\.BrowserWindowTracker\.getTopWindow\(\{ private: false \}\);/);
+  assert.ok(!/addMessageListener|registerWindowActor|RPMAddMessageListener|exportFunction|token/.test(saqrId.replace(/\/\*[\s\S]*?\*\//g, '')));
+  // The panel in a private window: the add-on never runs there, so the browser's sign-in never reaches one.
+  assert.equal(manifest.incognito, 'not_allowed');
 });
 
 test('no password, second factor or guest sign-in is left', () => {
@@ -198,7 +222,14 @@ test('the frame hook lives on browser windows only and returns nothing to its ca
   assert.match(parent, /win\.SadimWasl \|\| lazy\.PrivateBrowsingUtils\.isWindowPrivate\(win\)\) return;/);
   const schema = JSON.parse(read('api/schema.json'));
   assert.deepEqual(schema.map((ns) => ns.namespace), ['sadimWasl']);
-  assert.equal(schema[0].functions, undefined, 'the add-on calls nothing in the frame');
+  assert.deepEqual(schema[0].events.map((e) => e.name), ['onAction', 'onAccountRequest']);
+  // The one call into the frame tells it a Saqr ID's name and email, or null; no other field passes the schema.
+  assert.deepEqual(schema[0].functions.map((f) => f.name), ['setAccount']);
+  const [account] = schema[0].functions[0].parameters;
+  assert.deepEqual(account.choices.map((c) => c.type), ['object', 'null']);
+  assert.deepEqual(Object.keys(account.choices[0].properties).sort(), ['email', 'name']);
+  assert.equal(account.choices[0].additionalProperties, undefined);
+  assert.match(parent, /setAccount\(account\) \{\n\s*saqrId\(\)\?\.setAccount\(account \?\? null\);\n\s*\},/);
 });
 
 test('the panel never touches the network, the token, a tab or a page', () => {

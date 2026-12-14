@@ -49,6 +49,12 @@ sadim-firstrun-default-subtitle = ستُفتح في { -brand-short-name } الر
 sadim-firstrun-default-button = اجعله المتصفح المبدئي
 sadim-firstrun-not-now = ليس الآن
 
+## Saqr ID
+
+sadim-firstrun-saqrid-title = سجّل الدخول إلى { -brand-short-name } بحساب Saqr ID
+sadim-firstrun-saqrid-subtitle = ستستخدمه لوحة وصل ومواقع صقر تك. يُفتح تبويب في موقع Saqr ID، ويمكنك أيضًا تسجيل الدخول لاحقًا من الإعدادات.
+sadim-firstrun-saqrid-button = الدخول باستخدام Saqr ID
+
 ## Ready
 
 sadim-firstrun-ready-title = { -brand-short-name } جاهز

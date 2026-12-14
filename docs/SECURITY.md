@@ -17,7 +17,7 @@ to the research", Security and correctness), internal firefox-forks notes (Libre
 | --- | --- | --- |
 | The user's browsing: pages, history, cookies, passwords, form data | The profile (`%APPDATA%\SaqrTech\Sadim` on Windows) and the content processes | The reason to use a browser; never leaves the device unless the user sends it |
 | What the user tells or shows the assistant | The Wasl panel; Wasl's gateway | Only what the user attaches, types or lets Wasl browse may reach Wasl (R1) |
-| The Wasl session token | The Wasl add-on's background (since 2026-12-12) | Grants the user's Saqr ID (the account Wasl runs on) and its Wasl allowance |
+| The Wasl session token | The Wasl add-on's background (since 2026-12-12) | The browser's one Saqr ID sign-in (since 2026-12-14): grants the user's Saqr ID and its Wasl allowance. Settings sees only its name and email (R2.6) |
 | The browser's privileged code | The parent process, the omni jar, `browser/branding/sadim/pref/` | Runs with the user's full rights; a page must never reach it (R2) |
 | Add-on integrity | Mozilla's signature on every add-on | An add-on can read every site it has permission for (R3) |
 | The build and its inputs | Mozilla's source tarball, toolchains, this repository, CI caches | Everything users run comes from here (R5, R6) |
@@ -59,8 +59,11 @@ flowchart LR
   from the frame's own document address, never an address the child sends (R8.4).
 - **The Wasl sidebar (since 2026-12-12).** The one Wasl is the built-in add-on (`extensions/wasl/`): its panel is an
   extension page with no network access, and its background, in the extension process, holds the token and talks
-  to Wasl. It signs in to the user's Saqr ID through Wasl's website in a tab ("Sign in with Saqr ID", PKCE): the code comes back in the done
-  page's fragment, is bound to a verifier only the background holds, and is traded once for a token. Firefox's
+  to Wasl. It signs the browser in to the user's Saqr ID on Saqr ID's own site in a tab ("Sign in with Saqr ID", PKCE,
+  client `sadim`), from the panel, Settings or the first run: the code comes back in the done page's fragment (on
+  Wasl's or Saqr ID's address only), is bound to a verifier only the background holds, and is traded once for a token
+  at Saqr ID. Settings and the first run reach the add-on only through chrome code (`features/SadimSaqrId.sys.mjs` and
+  the add-on's parent script), which hears a name and an email back, never the token (R2.6). Firefox's
   chatbot sidebar, which loaded Wasl's web app in its own content process (M1 to round 1), is off with no provider
   set (L6, L7).
 - **Built-in branding prefs.** `browser/branding/sadim/pref/firefox-branding.js` (Sadim's defaults followed by the
@@ -88,7 +91,7 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 | ID | Requirement | Check |
 | --- | --- | --- |
 | R1.1 | No page content, address or selection is sent to Wasl unless the user picked it in that moment: the Wasl add-on's attach button, a suggestion or page action the user picked, or a reading step while the user has "Let Wasl browse" on for that chat (R1.6). Opening the panel, switching tabs, selecting text or loading a page sends nothing | `LockedPrefs.test_required_locks` (the chatbot's `browser.ml.chat.page`, `.menu`, `.shortcuts`, `.shortcuts.smartwindow` locked false); `extensions/wasl/tests/` |
-| R1.6 | Browse mode: Sadim's app tools go to Wasl only while the user has the switch on for that chat (off by default, off on a new chat and when the panel closes); a step that opens, clicks, types, scrolls or goes back runs only after the user presses Run; page code runs only in http and https pages, never in private windows or Wasl's sign-in pages; it never types into a password field or sends a form with a password or payment field; at most six steps per message | `extensions/wasl/tests/rules.test.mjs`, `background.test.mjs`, `lib.test.mjs` |
+| R1.6 | Browse mode: Sadim's app tools go to Wasl only while the user has the switch on for that chat (off by default, off on a new chat and when the panel closes); a step that opens, clicks, types, scrolls or goes back runs only after the user presses Run; page code runs only in http and https pages, never in private windows, Wasl's sign-in pages or any page of Saqr ID's site; it never types into a password field or sends a form with a password or payment field; at most six steps per message | `extensions/wasl/tests/rules.test.mjs`, `background.test.mjs`, `lib.test.mjs` |
 | R1.2 | Firefox's other page assistants stay off and locked: smart window, page assist | `LockedPrefs.test_required_locks` |
 | R1.3 | (M4) The Wasl add-on calls `scripting.executeScript` only for a tab id in its attached set; the set starts empty, gains a tab only from the attach control, and empties on a new chat, on closing the panel and when the tab navigates to another site | Unit test in `extensions/wasl/` with a mocked `scripting` API: no call without an attach event; a call with a stale tab id fails |
 | R1.4 | (M4) The chip shows exactly the text that will be sent, and the request body contains that text and nothing more from the page | Unit test comparing the chip text with the request body |
@@ -103,6 +106,7 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 | R2.3 | (M4) The Wasl add-on has no `externally_connectable`, no `runtime.onMessageExternal`, and no content script that listens to page messages; its `runtime.onMessage` handler drops any sender with a `tab` or a `url` outside the add-on | Manifest test, and a unit test sending a message with a page sender |
 | R2.4 | (M4) The Wasl session token is sent only to the Wasl gateway's origin and never to a content script | Unit test on the fetch wrapper |
 | R2.5 | The Retype in Arabic and English actor (`features/SadimLayout*.sys.mjs`) answers no page: its parent has no `receiveMessage`, so nothing the page side sends is acted on; the browser asks the child only when the user opens the context menu on a text field or picks the item; the child skips password, read-only and disabled fields and returns at most 1,000 characters; the text is replaced in the page with the editor's own insertText, so Undo restores it | `AssistantBoundary.test_layout_actor_answers_no_page`; `features/tests/layout.test.mjs` |
+| R2.6 | Saqr ID for the whole browser (since 2026-12-14): Settings and the first run ask the Wasl add-on to sign in or out through `features/SadimSaqrId.sys.mjs`, a chrome module with no message listener, and the add-on's parent script; the add-on answers with a name and an email (`setAccount`, whose schema lets nothing else through), never the token. Saqr ID's address is HTTPS. No Saqr ID tab opens from a private or Tor window (the request is refused in the module, the parent script and the background), and the add-on never runs in one, so the panel there never uses the browser's sign-in | `AssistantBoundary.test_wasl_address_is_https_and_the_chatbot_is_off`; `extensions/wasl/tests/rules.test.mjs`, `background.test.mjs` |
 
 ### R3. Add-ons: Mozilla's signature is required
 

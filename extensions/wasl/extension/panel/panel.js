@@ -67,6 +67,8 @@ port.onMessage.addListener((message) => {
     onStep(message.step);
   } else if (message?.type === 'connect') {
     onConnect(message);
+  } else if (message?.type === 'account') {
+    onAccount(message);
   } else if (message?.type === 'action') {
     onAction(message);
   }
@@ -254,6 +256,14 @@ function onConnect(message) {
   showNotice(message.ok ? null : message.error);
   render();
   if (message.ok) $('input').focus();
+}
+
+/** Sadim's Settings signed the browser out of Saqr ID: the panel signs out with it. */
+function onAccount(message) {
+  if (!message.view) return;
+  view = message.view;
+  if (!view.connection) clearChat();
+  render();
 }
 
 $('server-form').addEventListener('submit', async (event) => {

@@ -98,6 +98,7 @@ shown under reduced motion or without script.
 - Signed out, the panel shows the shared Saqr ID button (SaqrCorp/Wasl `docs/SAQR_ID.md`): Saqr Icons
   `circle-user-round` at the inline start, then "Sign in with Saqr ID" («الدخول باستخدام Saqr ID»), 8 px apart,
   40 px high, on the panel's primary button. The panel and the assistant stay Wasl; only the account is Saqr ID.
+  Its sign-in is the browser's, the same one Settings, General shows and the first run offers.
 
 ## New tab
 
@@ -109,7 +110,9 @@ and their network rules are in `homepage/` (`SadimHomeRules.mjs`), checked by `h
 ## Settings
 
 Firefox's Settings with Sadim's sections and Firefox's own controls (`moz-toggle`, `moz-checkbox`, `moz-radio-group`).
-The first section is General, because Sadim has no accounts; SShield has its own section. The default browser
+The first section is General; Mozilla accounts are off, so its first group is Saqr ID, the browser's one account: the
+name and email it is signed in as, "Sign in with Saqr ID" (off, with the reason, in a private window) and "Sign out of
+Saqr ID", then an offer to sign out on the Saqr ID site too. SShield has its own section. The default browser
 question appears at most twice, with "always check" unticked.
 
 ## Words
@@ -127,8 +130,9 @@ question appears at most twice, with "always check" unticked.
 | Search engine | search engine | محرك البحث | |
 | Add-on | add-on | إضافة | extension |
 | Sadim, Nour, Wasl | Sadim, Nour, Wasl | سديم، نور، وصل | Latin names inside Arabic text |
-| Saqr ID, the one account for Saqr Tech's products, which the Wasl panel signs in to (owner, 2026-12-14; SaqrCorp/Wasl `docs/SAQR_ID.md`) | Saqr ID, your Saqr ID | Saqr ID in Latin letters, حساب Saqr ID | هوية صقر, Wasl account, حساب وصل |
+| Saqr ID, the one account for Saqr Tech's products, which Sadim signs in to once for the browser and the Wasl panel uses (owner, 2026-12-14; SaqrCorp/Wasl `docs/SAQR_ID.md`) | Saqr ID, your Saqr ID | Saqr ID in Latin letters, حساب Saqr ID | هوية صقر, Wasl account, حساب وصل |
 | The sign-in button | Sign in with Saqr ID | الدخول باستخدام Saqr ID | Continue with Wasl, تابع عبر وصل |
+| The sign-out button | Sign out of Saqr ID | تسجيل الخروج من Saqr ID | Log out, Sign out of Wasl |
 | Firefox's features that carried its name | Sadim View, Sadim Home, Sadim Suggest, Sadim Screenshots, Sadim Translations | واجهة عرض سديم، شاشة بداية سديم، اقتراحات سديم، لقطات سديم، ترجمات سديم | Firefox View, Firefox Home |
 | Mozilla's own services (Mozilla account, Sync, Relay, Monitor, VPN) | not shown; where a string still names one, it stays Mozilla's | | calling them Sadim's |
 

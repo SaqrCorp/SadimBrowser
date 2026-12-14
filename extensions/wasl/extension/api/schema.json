@@ -1,7 +1,29 @@
 [
   {
     "namespace": "sadimWasl",
-    "description": "Sadim's own hook for the Wasl page actions: other parts of the browser frame ask the add-on to act on the current page.",
+    "description": "Sadim's own hooks between the browser frame and the Wasl add-on: the frame asks the add-on to act on the current page or on the browser's Saqr ID sign-in, and the add-on tells the frame which Saqr ID is signed in.",
+    "functions": [
+      {
+        "name": "setAccount",
+        "type": "function",
+        "description": "Tells the frame the Saqr ID the browser is signed in to, for Settings: its name and email only, never the session token. null when signed out.",
+        "parameters": [
+          {
+            "name": "account",
+            "choices": [
+              {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "maxLength": 320 },
+                  "name": { "type": "string", "maxLength": 200 }
+                }
+              },
+              { "type": "null" }
+            ]
+          }
+        ]
+      }
+    ],
     "events": [
       {
         "name": "onAction",
@@ -14,6 +36,21 @@
             "properties": {
               "action": { "type": "string", "enum": ["summarise", "translate", "explain-selection", "ask-page"] },
               "windowId": { "type": "integer" }
+            }
+          }
+        ]
+      },
+      {
+        "name": "onAccountRequest",
+        "type": "function",
+        "description": "The user asked Sadim's Settings or first run to sign the browser in to Saqr ID, sign it out, or open Saqr ID's sign-out page. windowId names the normal window to open a tab in.",
+        "parameters": [
+          {
+            "name": "request",
+            "type": "object",
+            "properties": {
+              "request": { "type": "string", "enum": ["signIn", "signOut", "openSignOutPage"] },
+              "windowId": { "type": "integer", "optional": true }
             }
           }
         ]

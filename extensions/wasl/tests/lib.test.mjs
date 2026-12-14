@@ -5,9 +5,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DEFAULT_SERVER, normalizeServer } from '../extension/lib/address.js';
+import { DEFAULT_SERVER, normalizeServer, SAQR_ID_ORIGIN } from '../extension/lib/address.js';
 import { isAttachable, MAX_PAGE_CHARS, sanitizeAttachment, toAttachment, withAttachment } from '../extension/lib/attach.js';
 import {
+  accountOrigin,
   base64url,
   challengeFor,
   connectResult,
@@ -18,6 +19,7 @@ import {
   isVerifier,
   makeState,
   makeVerifier,
+  signOutPageUrl,
 } from '../extension/lib/auth.js';
 import {
   APP_TOOL_LIMITS,
@@ -301,6 +303,56 @@ test('the connect address names Sadim, the state and the S256 challenge', () => 
   assert.deepEqual(Object.fromEntries(url.searchParams), { client: 'sadim', state: 'st_ate', code_challenge: 'chal-lenge', code_challenge_method: 'S256' });
 });
 
+test("Wasl's service signs in on Saqr ID's own site; a stand-in gateway keeps its own pages", () => {
+  assert.match(SAQR_ID_ORIGIN, /^https:\/\/[a-z0-9.-]+$/);
+  assert.notEqual(SAQR_ID_ORIGIN, DEFAULT_SERVER);
+  assert.equal(accountOrigin(DEFAULT_SERVER), SAQR_ID_ORIGIN);
+  assert.equal(accountOrigin('https://wasl.example'), 'https://wasl.example');
+  assert.equal(accountOrigin('http://localhost:8787'), 'http://localhost:8787');
+  const url = new URL(connectUrl(DEFAULT_SERVER, 'S'.repeat(32), 'chal-lenge'));
+  assert.equal(`${url.origin}${url.pathname}`, `${SAQR_ID_ORIGIN}/connect`);
+  assert.equal(url.searchParams.get('client'), 'sadim');
+  assert.equal(url.searchParams.get('prompt'), null, 'a sign-in the user asked for is never silent');
+  const out = new URL(signOutPageUrl());
+  assert.equal(`${out.origin}${out.pathname}`, `${SAQR_ID_ORIGIN}/signout`);
+  assert.deepEqual(Object.fromEntries(out.searchParams), { client: 'sadim' });
+});
+
+test("for Wasl's service, only Wasl's and Saqr ID's done pages end a sign-in", () => {
+  const state = 'S'.repeat(32);
+  for (const origin of [DEFAULT_SERVER, SAQR_ID_ORIGIN]) {
+    const url = `${origin}/connect/done#code=abc&state=${state}`;
+    assert.ok(isConnectDone(url, DEFAULT_SERVER), origin);
+    assert.deepEqual(connectResult(url, DEFAULT_SERVER, state), { code: 'abc' }, origin);
+  }
+  const saqrIdHost = new URL(SAQR_ID_ORIGIN).host;
+  for (const url of [
+    `https://${saqrIdHost}.evil.example/connect/done#code=a&state=${state}`,
+    `http://${saqrIdHost}/connect/done#code=a&state=${state}`,
+    `${SAQR_ID_ORIGIN}/connect/done?code=a&state=${state}`,
+    `${SAQR_ID_ORIGIN}/connect#code=a&state=${state}`,
+    `https://evil.example/connect/done#code=a&state=${state}`,
+  ]) {
+    assert.equal(isConnectDone(url, DEFAULT_SERVER), false, url);
+    assert.equal(connectResult(url, DEFAULT_SERVER, state).error.code, 'connect_failed', url);
+  }
+  // A stand-in gateway's sign-in ends only on its own done page.
+  assert.equal(isConnectDone(`${SAQR_ID_ORIGIN}/connect/done#code=a&state=${state}`, 'https://wasl.example'), false);
+  assert.equal(isConnectDone(`${DEFAULT_SERVER}/connect/done#code=a&state=${state}`, 'https://wasl.example'), false);
+});
+
+test('every Saqr ID page is a sign-in page, where no page code runs', () => {
+  for (const server of [DEFAULT_SERVER, 'https://wasl.example']) {
+    for (const url of [SAQR_ID_ORIGIN, `${SAQR_ID_ORIGIN}/`, `${SAQR_ID_ORIGIN}/account`, `${SAQR_ID_ORIGIN}/signout?client=sadim`, `${SAQR_ID_ORIGIN}/connect?client=sadim`]) {
+      assert.ok(isConnectPage(url, server), `${url} with ${server}`);
+      assert.equal(isBrowsable({ url, incognito: false }, server), false, url);
+    }
+  }
+  assert.ok(isConnectPage(`${DEFAULT_SERVER}/connect/done#code=a`, DEFAULT_SERVER));
+  assert.equal(isConnectPage(`${DEFAULT_SERVER}/c/123`, DEFAULT_SERVER), false, "Wasl's own pages stay browsable");
+  assert.equal(isConnectPage(`${SAQR_ID_ORIGIN}.evil.example/account`, DEFAULT_SERVER), false);
+});
+
 test('only the Wasl address ends a sign-in, and its connect pages are known', () => {
   const server = 'https://wasl.example';
   assert.ok(isConnectDone('https://wasl.example/connect/done#code=a&state=b', server));
@@ -364,6 +416,21 @@ test('the code and the verifier go to the token endpoint only, without cookies; 
   await assert.rejects(exchangeCode(async () => Response.json({ token: 'tok' }), 'https://w', 'c', verifier), { code: 'bad_response' });
   await assert.rejects(exchangeCode(async () => new Response(null, { status: 302, headers: { Location: 'https://evil.example' } }), 'https://w', 'c', verifier), { code: 'bad_response' });
   await assert.rejects(exchangeCode(async () => Response.json({}), 'https://w', 'c', 'short'), { code: 'bad_request' });
+  await assert.rejects(exchangeCode(async () => Response.json({ error: 'too_many_attempts' }, { status: 429 }), 'https://w', 'c', verifier), { code: 'too_many_attempts' });
+});
+
+test("Wasl's service trades the code at Saqr ID", async () => {
+  const seen = [];
+  await exchangeCode(
+    async (url) => {
+      seen.push(url);
+      return Response.json({ account: { email: 'a@b.c' }, token: 'tok' });
+    },
+    DEFAULT_SERVER,
+    'the-code',
+    makeVerifier(),
+  );
+  assert.deepEqual(seen, [`${SAQR_ID_ORIGIN}/api/auth/connect/token`]);
 });
 
 /* Browse mode: the tools Sadim declares and how a call is checked */

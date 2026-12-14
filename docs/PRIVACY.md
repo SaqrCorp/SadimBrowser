@@ -2,7 +2,7 @@
 
 [العربية](#سياسة-الخصوصية-في-سديم)
 
-Status: draft, 2026-12-13, pending legal review. It describes the code in this repository; every connection below has
+Status: draft, 2026-12-14, pending legal review. It describes the code in this repository; every connection below has
 a row in [NETWORK.md](NETWORK.md) with the preference or patch that controls it. The website publishes it at
 `https://sadimbrowser.sqr.workers.dev/en/privacy/` and `/ar/privacy/` (`site/lib/copy.mjs`, `privacyConnections`),
 and the Windows installer's first screen links that page. A change that adds a connection updates this file,
@@ -10,8 +10,9 @@ NETWORK.md and the website's page in the same pull request.
 
 ## What stays on your device
 
-History, bookmarks, passwords, open tabs, downloads and settings. Sadim itself has no account and no sync; only the
-Wasl panel signs in, with your Saqr ID, when you choose to. Telemetry,
+History, bookmarks, passwords, open tabs, downloads and settings. Sadim itself has no account and no sync; when you
+choose to, it signs in once with your Saqr ID, for the Wasl panel and Saqr Tech's sites. Settings, General shows the
+name and email it is signed in as; the session stays in the Wasl add-on, on your device. Telemetry,
 studies and Mozilla's sponsored content are off and locked.
 
 ## What Sadim sends, and to whom
@@ -24,7 +25,8 @@ studies and Mozilla's sponsored content are off and locked.
 | Wikimedia Commons | Once a day, for the new tab's picture | The date and a picture width that suits your screen | New tab, Customise: picture off |
 | SShield's list server (`sadim-shield.sqr.workers.dev`) | Every 30 minutes and every 6 hours | Nothing about you: it downloads signed block lists | Not needed |
 | GitHub (`github.com`), where Sadim's releases live | Every 6 hours, to check for updates | The version, channel and platform in the address | Settings, General, Updates chooses whether updates install on their own; the check stays on |
-| Wasl (`wasl.sqr.workers.dev`), Saqr Tech's assistant | When you sign in with your Saqr ID or send Wasl a message | Signing in: your Saqr ID sign-in on Wasl's page, then a one-time code that the panel trades for a session. Sending a message: your message and the pages or selection you attach | Do not open the Wasl panel; the Wasl service has its own terms |
+| Saqr ID (`id.sqr.workers.dev`), the account for Saqr Tech's products | When you choose Sign in with Saqr ID in the Wasl panel, Settings or the welcome screens, never from a private or Tor window; and when you open its sign-out page from Settings | Your sign-in on the Saqr ID page in a tab, then a one-time code and its check value, which Sadim trades for a session. Saqr ID keeps its own cookie in your normal profile, so Saqr Tech's sites you open in Sadim sign you in; private and Tor windows have their own cookies | Do not sign in. Once signed in: Settings, General, Sign out of Saqr ID, then sign out on the Saqr ID site too |
+| Wasl (`wasl.sqr.workers.dev`), Saqr Tech's assistant | When you send Wasl a message, and when you sign out. The Saqr ID sign-in tab ends on one of Wasl's pages | Sending a message: your message and the pages or selection you attach, with your session. Signing out: your session, which Wasl ends | Do not open the Wasl panel; the Wasl service has its own terms |
 | Saqr Tech's crash intake (`sadimbrowser.sqr.workers.dev`) | Only after a crash, and only if you tick "send" | The version, platform and the crashing code's location; no page address, no memory contents | Leave the box unticked (the default) |
 | Mozilla's services | At start and on Mozilla's schedule | Security and blocking lists, certificate revocations, translation models, site notifications you allowed, the video codec and DRM module (from Google for Widevine) | Mostly needed for security; listed in [NETWORK.md](NETWORK.md) |
 
@@ -66,14 +68,15 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 
 ## سياسة الخصوصية في سديم
 
-الحالة: مسودة بتاريخ 2026-12-13 بانتظار المراجعة القانونية. تصف الشيفرة الموجودة في هذا المستودع، ولكل اتصال أدناه سطر
+الحالة: مسودة بتاريخ 2026-12-14 بانتظار المراجعة القانونية. تصف الشيفرة الموجودة في هذا المستودع، ولكل اتصال أدناه سطر
 في [NETWORK.md](NETWORK.md) يذكر الإعداد أو التعديل الذي يتحكّم فيه. ينشرها الموقع في
 `https://sadimbrowser.sqr.workers.dev/ar/privacy/` و`/en/privacy/`، ويضع مثبّت ويندوز رابطًا إليها في شاشته الأولى.
 
 ### ما يبقى على جهازك
 
-السجلّ والإشارات المرجعية وكلمات المرور والتبويبات المفتوحة والتنزيلات والإعدادات. لا حساب لسديم نفسه ولا مزامنة، ولوحة وصل وحدها
-تسجّل الدخول بحساب Saqr ID حين تختار ذلك. جمع بيانات
+السجلّ والإشارات المرجعية وكلمات المرور والتبويبات المفتوحة والتنزيلات والإعدادات. لا حساب لسديم نفسه ولا مزامنة، وحين تختار
+ذلك يسجّل الدخول مرة واحدة بحساب Saqr ID للوحة وصل ومواقع صقر تك. وتعرض الإعدادات في «عام» الاسم والبريد اللذين سجّل الدخول
+بهما، وتبقى الجلسة في إضافة وصل على جهازك. جمع بيانات
 الاستخدام والدراسات ومحتوى موزيلا المموّل مطفأة ومقفلة.
 
 ### ما يرسله سديم، وإلى من
@@ -86,7 +89,8 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 | ويكيميديا كومنز | مرة في اليوم، لصورة التبويب الجديد | التاريخ وعرض صورة يناسب شاشتك | التبويب الجديد، التخصيص: أوقف الصورة |
 | خادم قوائم SShield | كل 30 دقيقة وكل 6 ساعات | لا شيء عنك: ينزّل قوائم حجب موقّعة | لا حاجة |
 | GitHub، حيث تُنشر إصدارات سديم | كل 6 ساعات للتحقق من التحديثات | الإصدار والقناة والنظام في العنوان | الإعدادات، عام، التحديثات: تختار إن كانت التحديثات تُثبَّت وحدها؛ ويبقى التحقق |
-| وصل، مساعد صقر تك | عند الدخول بحساب Saqr ID أو إرسال رسالة إلى وصل | عند الدخول: دخولك بحساب Saqr ID في صفحة وصل، ثم رمز لمرة واحدة تبادله اللوحة بجلسة. عند إرسال رسالة: رسالتك والصفحات أو النص الذي ترفقه | لا تفتح لوحة وصل؛ ولخدمة وصل شروطها |
+| Saqr ID، حساب منتجات صقر تك | حين تختار «الدخول باستخدام Saqr ID» في لوحة وصل أو الإعدادات أو شاشات الترحيب، ولا يحدث ذلك من نافذة خاصة أو نافذة تور؛ وحين تفتح صفحة الخروج منه من الإعدادات | دخولك في صفحة Saqr ID داخل تبويب، ثم رمز لمرة واحدة وقيمة التحقق منه، يبادلهما سديم بجلسة. ويحفظ Saqr ID ملف تعريف ارتباط خاصًا به في ملفك العادي، فتُدخلك مواقع صقر تك التي تفتحها في سديم؛ وللنوافذ الخاصة ونوافذ تور ملفاتها المنفصلة | لا تسجّل الدخول. وإن سجّلته: الإعدادات، عام، «تسجيل الخروج من Saqr ID»، ثم سجّل الخروج من موقع Saqr ID أيضًا |
+| وصل، مساعد صقر تك | عند إرسال رسالة إلى وصل، وعند تسجيل الخروج. وينتهي تبويب الدخول إلى Saqr ID بصفحة من صفحات وصل | عند إرسال رسالة: رسالتك والصفحات أو النص الذي ترفقه، مع جلستك. عند الخروج: جلستك، لينهيها وصل | لا تفتح لوحة وصل؛ ولخدمة وصل شروطها |
 | خادم تقارير الأعطال في صقر تك | فقط بعد عطل، وفقط إن أشّرت على "إرسال" | الإصدار والنظام وموضع الشيفرة التي تعطّلت؛ لا عنوان صفحة ولا محتوى ذاكرة | اترك المربع فارغًا (الافتراضي) |
 | خدمات موزيلا | عند البدء وحسب جدول موزيلا | قوائم الأمان والحجب، وإبطال الشهادات، ونماذج الترجمة، وإشعارات المواقع التي سمحت بها، ومكوّنات تشغيل الفيديو (ومن Google لـ Widevine) | أغلبها لازم للأمان؛ مفصّلة في [NETWORK.md](NETWORK.md) |
 
