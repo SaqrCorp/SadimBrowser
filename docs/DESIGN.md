@@ -141,6 +141,49 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   page still names who serves the site, because a policy must.
 - Calm and settled, as an established product page: no self-explanation. Learn from large product sites; never copy
   their words or pictures (`docs/WEBSITE-RESEARCH.md`).
+- The line under the name says what Sadim is ("A web browser that blocks ads and trackers."), so a first-time reader
+  knows at a glance. No wordplay in its place.
+
+## Phrases we never write (owner, 14 December 2026)
+
+Generic, machine-sounding copy is out. Every line says one thing only this product does, or a fact a reader can
+check. Short sentences, plain words, written the way a person would say it. If a line could sit on any other
+product's page, cut it or replace it with a fact.
+
+Never write these, in any form:
+
+- "seamless", "seamlessly"
+- "empower", "unlock", "elevate"
+- "designed to", "built for", "crafted for"
+- "whether you're ... or ..."
+- "at its core"
+- "not just X, but Y", "more than just X"
+- three adjectives in a row ("fast, simple and secure")
+- rhetorical questions ("Tired of slow search?")
+- "your X, your way"
+- vague benefit claims: "save time", "work smarter", "boost productivity", "peace of mind", "effortless",
+  "everything you need", "all in one place", "like never before"
+- filler intros: "Meet X", "Introducing X", "Welcome to X", "In today's world"
+- colon-led taglines ("Wasl: your AI companion")
+- the usual tells: "powerful", "cutting-edge", "robust", "intuitive", "supercharge", "harness", "leverage",
+  "streamline", "transform", "journey", "dive in", "next level", "game-changing"
+
+Arabic, the same spirit, written natively, never translated from the English: no «بسلاسة», «يمكّنك», «أطلق العنان»,
+«ارتقِ بـ», «مصمَّم لـ» or «صُمِّم خصيصًا», «سواء كنت ... أو ...», «في جوهره», «ليس مجرد ... بل», «بطريقتك»,
+«تجربة فريدة», «بكل سهولة», «كل ما تحتاجه», «عالم من», «اكتشف», «قوي» as praise, rhetorical questions or three
+adjectives in a row.
+
+| Instead of | Write |
+| --- | --- |
+| "Pages load. Ads don't." | "A web browser that blocks ads and trackers." |
+| "Every feature in one place." | "Settings, General starts with a tile for each feature." |
+| "Seamless browsing with built-in AI." | "Press Ctrl+Alt+W and Wasl opens beside the page." |
+| "Fast, private and secure." | "SShield downloads signed lists every 6 hours and urgent rules every 30 minutes." |
+| "Browse without a trace." | "Alt+Shift+N opens a window that reaches every site through Tor." |
+| "Whether you're a student or a professional..." | "Wasl reads a page only after you attach it." |
+
+`site/tests/build.test.mjs` ("no banned phrase in the site's words") checks every string in `site/lib/copy.mjs` and
+the release notes in `site/releases/` against this list.
 
 ## Checklist for a screen
 

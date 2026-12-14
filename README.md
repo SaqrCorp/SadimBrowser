@@ -7,8 +7,8 @@
 <h1 align="center">Sadim · سديم</h1>
 
 <p align="center">
-  Pages load. Ads don't.<br>
-  <bdi>الصفحة تحضر، والإعلان يُحظر.</bdi>
+  A web browser that blocks ads and trackers.<br>
+  <bdi>متصفح ويب يحجب الإعلانات وأدوات التتبع.</bdi>
 </p>
 
 <p align="center">
@@ -26,10 +26,10 @@ Sadim is a web browser by Saqr Tech, built on Firefox ESR.
 
 - **SShield** stops ads and trackers before a page loads. Built in, nothing to install
   ([docs/SHIELD.md](docs/SHIELD.md)).
-- **Wasl** waits in the sidebar. Attach a page, ask, get an answer. It sees the pages you attach and nothing else.
+- **Wasl** opens in the sidebar with Ctrl+Alt+W. It reads a page only after you attach it.
 - **Nour** is the default search, with suggestions as you type.
-- **Right to left, throughout.** Every menu in English and in Arabic; the interface follows the system language
-  until you pick one.
+- **A private window through Tor** opens with Alt+Shift+N. Sites see the address of a Tor relay.
+- **Tabs** start above the address bar. One switch moves them to a sidebar and back.
 - History, bookmarks and settings stay on your device. Telemetry is off.
 
 Sadim is in beta. Builds are not signed yet, so Windows SmartScreen warns once before the installer runs.
@@ -56,7 +56,7 @@ cd engine && ./mach configure && ./mach build && ./mach package-multi-locale --l
 What each step does, and how to add a preference, a patch, a string or an icon:
 [docs/ENGINEERING.md](docs/ENGINEERING.md). How a release ships: [docs/RELEASING.md](docs/RELEASING.md) and
 [docs/RELEASING-UPDATES.md](docs/RELEASING-UPDATES.md). The website and its Worker:
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Moving the hosts to Saqr Tech's own domain:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Launch steps:
 [docs/LAUNCH-RUNBOOK.md](docs/LAUNCH-RUNBOOK.md).
 
 ## Test
@@ -129,9 +129,10 @@ not licensed under the MPL.
 سديم متصفّح ويب من صقر تك، مبني على Firefox ESR.
 
 - **SShield** يحجب الإعلانات وأدوات التتبّع قبل أن تُحمَّل الصفحة. جزء من المتصفح نفسه، فلا شيء تثبّته.
-- **وصل** في الشريط الجانبي: أرفق صفحة واسأل، فيصلك الجواب. لا يرى صفحة لم ترفقها.
-- **نور** محرّك البحث الافتراضي، يقترح عليك وأنت تكتب. ابحث على نور.
-- **من اليمين، كما ينبغي.** كل قائمة بالعربية وبالإنجليزية، والواجهة تتبع لغة النظام حتى تختار لغتك.
+- **وصل** يفتح في الشريط الجانبي بالاختصار Ctrl+Alt+W، ولا يقرأ صفحة إلا بعد أن ترفقها.
+- **نور** محرّك البحث الافتراضي، يقترح عليك وأنت تكتب.
+- **نافذة خاصة عبر تور** تفتح بالاختصار Alt+Shift+N، فيرى كل موقع عنوان أحد خوادم تور.
+- **التبويبات** فوق شريط العنوان في البداية، ومفتاح واحد ينقلها إلى شريط جانبي ويعيدها.
 - سجلّك وإشاراتك المرجعية وإعداداتك على جهازك، وجمع بيانات الاستخدام مطفأ.
 
 سديم في مرحلته التجريبية. الملفات غير موقّعة بعد، لذا يحذّرك ويندوز مرة واحدة قبل تشغيل المثبّت.
