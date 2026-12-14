@@ -1,5 +1,5 @@
 {
-  "about": "The one place for Sadim's public hosts, its contact address and the operator's name. Defaults are today's free hosts. scripts/launch-hosts.py check lists every literal use and fails on an undeclared host; scripts/launch-hosts.py rewrite --to <new file> moves them on domain day. docs/LAUNCH-RUNBOOK.md has the steps.",
+  "about": "The one place for Sadim's public hosts, its contact address and the operator's name. The family block holds the Saqr Tech sites the website only links to (site/lib/pages.mjs FAMILY); they move with their own repositories, so their hosts are also allowed. scripts/launch-hosts.py check lists every literal use and fails on an undeclared host; scripts/launch-hosts.py rewrite --to <new file> moves them on domain day. docs/LAUNCH-RUNBOOK.md has the steps.",
   "hosts": {
     "site": "sadimbrowser.sqr.workers.dev",
     "crash": "sadimbrowser.sqr.workers.dev",
@@ -8,6 +8,11 @@
     "shield": "sadim-shield.sqr.workers.dev",
     "shieldReport": "sadim-shield-crawler.sqr.workers.dev",
     "icons": "icons.sqr.workers.dev"
+  },
+  "family": {
+    "company": "saqrtech.sqr.workers.dev",
+    "sshield": "secure.sshield.workers.dev",
+    "x": "x.com/SaqrCorp"
   },
   "contact": "saqrcorp@gmail.com",
   "operator": {
@@ -25,7 +30,7 @@
     { "file": "extensions/wasl/NOTICE", "text": "Copyright 2026 {en}" }
   ],
   "watch": ["workers.dev", "gmail.com"],
-  "allowed": ["sqr.workers.dev"],
+  "allowed": ["sqr.workers.dev", "saqrtech.sqr.workers.dev", "secure.sshield.workers.dev"],
   "skip": {
     "samples": [
       "worker/test/*",

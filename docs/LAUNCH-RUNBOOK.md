@@ -35,6 +35,7 @@ is what moves every installed build onto the new hosts (section 7). Nour and SSh
 | `hosts.shield` | `sadim-shield.sqr.workers.dev` | SShield's list server |
 | `hosts.shieldReport` | `sadim-shield-crawler.sqr.workers.dev` | SShield's report page and verdicts |
 | `hosts.icons` | `icons.sqr.workers.dev` | Saqr Icons' attribution link |
+| `family.company`, `family.sshield`, `family.x` | `saqrtech.sqr.workers.dev`, `secure.sshield.workers.dev`, `x.com/SaqrCorp` | The website's footer and header links to Saqr Tech's other sites (`site/lib/pages.mjs` `FAMILY`). They move with their own repositories, so the two hosts are also in `allowed` and `rewrite` leaves them alone |
 | `contact` | `saqrcorp@gmail.com` | Security reports, code of conduct, privacy page |
 | `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | The legal name, once registered, in the places listed in `operatorPlaces` |
 

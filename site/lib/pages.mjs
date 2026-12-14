@@ -16,6 +16,7 @@
 //
 // The pictures of the browser are screenshots of a built Sadim
 // (site/assets/shots/README.md), one per language and scheme at two widths.
+import { readFileSync } from "node:fs";
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
@@ -23,6 +24,21 @@ import { icon } from "./icons.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
+
+// Saqr Tech's other products, linked from every page's footer and the
+// header, with their hosts from launch/hosts.json (hosts for the ones Sadim
+// calls, family for the ones it only links). The company site has a page per
+// language. [copy key, address for a language].
+const HOSTS = JSON.parse(readFileSync(new URL("../../launch/hosts.json", import.meta.url), "utf8"));
+export const COMPANY = (lang) => `https://${HOSTS.family.company}/${lang}/`;
+export const FAMILY = [
+  ["familyCompany", COMPANY],
+  ["familyWasl", () => `https://${HOSTS.hosts.wasl}/`],
+  ["familyNour", () => `https://${HOSTS.hosts.nour}/`],
+  ["familySShield", () => `https://${HOSTS.family.sshield}/`],
+  ["familyIcons", () => `https://${HOSTS.hosts.icons}/`],
+  ["familyX", () => `https://${HOSTS.family.x}`],
+];
 
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one.
@@ -110,6 +126,7 @@ function shareTags(lang, { title, description, url, assets }) {
     .concat(
       [
         ["twitter:card", "summary_large_image"],
+        ["twitter:site", `@${HOSTS.family.x.split("/").pop()}`],
         ["twitter:title", title],
         ["twitter:description", description],
         ["twitter:image", image],
@@ -217,6 +234,7 @@ ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noin
 <a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
 <nav class="bar-nav">
 ${navLinks(lang, t).map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+<a class="bar-company" href="${COMPANY(lang)}">${esc(t.navCompany)}</a>
 </nav>
 <div class="bar-tools">
 ${switchLang("tool lang-switch")}
@@ -233,7 +251,7 @@ ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 <div class="foot-grid">
 <div class="foot-brand">
 <p class="brand"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</p>
-<p class="foot-about">${esc(t.description)}</p>
+<p class="foot-about">${esc(t.heroLine)}</p>
 </div>
 <nav class="foot-col" aria-labelledby="foot-download">
 <h2 class="foot-head" id="foot-download">${esc(t.footDownload)}</h2>
@@ -269,6 +287,12 @@ ${[
 <h2 class="foot-head">${esc(t.footLanguage)}</h2>
 <ul class="foot-links">
 <li>${switchLang("lang-switch")}</li>
+</ul>
+</nav>
+<nav class="foot-col" aria-labelledby="foot-family">
+<h2 class="foot-head" id="foot-family">${esc(t.footFamily)}</h2>
+<ul class="foot-links">
+${FAMILY.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 </ul>
 </nav>
 </div>
@@ -461,15 +485,16 @@ ${cards}
 </section>`;
 }
 
-// Every system in PLATFORMS: its build, or why there is none. `files` lists
-// each build's files (the download page); without it each system gets one
-// line (the home page).
+// Every system Sadim builds for (PLATFORMS with a target): its build, or
+// that it is not released. `files` lists each build's files (the download
+// page); without it each system gets one line (the home page). Systems
+// without a target are not shown: the site says what exists.
 function platformList(lang, platforms, { files = false } = {}) {
   const t = COPY[lang];
   return `<ul class="platforms">
-${PLATFORMS.map((platform) => {
+${PLATFORMS.filter((platform) => platform.target).map((platform) => {
   const build = platforms.find((p) => p.key === platform.key);
-  const state = build ? versionLine(lang, build) : platform.target ? t.notReleased : t.platformPlanned;
+  const state = build ? versionLine(lang, build) : t.notReleased;
   const list = build && files ? `\n${fileList(lang, build.files)}` : "";
   return `<li class="platform" data-platform="${platform.key}"><span class="platform-name">${esc(t[platform.key])}</span><span class="meta">${esc(state)}</span>${list}</li>`;
 }).join("\n")}
@@ -506,10 +531,7 @@ ${platformList(lang, platforms)}
 // One feature: its words, then its screenshot in a frame. Rows alternate
 // sides on a wide screen (site.css).
 function featureRow(lang, f, i, assets) {
-  const t = COPY[lang];
-  // "tabs-other": the tabs picture in the other language, beside the words
-  // about both languages.
-  const [name, shotLang] = f.shot === "tabs-other" ? ["tabs", otherLang(lang)] : [f.shot, lang];
+  const name = f.shot;
   const sizes = name === "shield" ? "(min-width: 960px) 560px, 92vw" : "(min-width: 960px) 680px, 92vw";
   const points = f.points.length ? `<ul class="points">\n${f.points.map((p) => `<li>${esc(p)}</li>`).join("\n")}\n</ul>\n` : "";
   const extra = f.extra ? `<h3>${icon("server")}<span>${esc(f.extraTitle)}</span></h3>\n<p>${esc(f.extra)}</p>\n` : "";
@@ -518,8 +540,8 @@ function featureRow(lang, f, i, assets) {
 <h2 id="${f.id}-title">${esc(f.title)}</h2>
 <p class="lead">${esc(f.body)}</p>
 ${points}${extra}</div>
-<figure class="frame frame-${name}"${shotLang === lang ? "" : ` lang="${shotLang}"`}>
-${shot(name, shotLang, f.alt, assets, { sizes })}
+<figure class="frame frame-${name}">
+${shot(name, lang, f.alt, assets, { sizes })}
 </figure>
 </section>`;
 }
@@ -579,6 +601,7 @@ export function homePage(lang, { platforms, log = [], shield = null, assets }) {
   const body = `<section class="hero" aria-labelledby="hero-title">
 <div class="wrap-wide hero-text">
 ${release ? "" : `<p class="channel">${esc(t.channel)}</p>\n`}<h1 id="hero-title">${esc(t.heroTitle)}</h1>
+<p class="hero-line">${esc(t.heroLine)}</p>
 <p class="lead">${esc(t.heroLead)}</p>
 ${heroAction(lang, platforms, log)}
 </div>
@@ -625,8 +648,7 @@ cp -r ~/.local/opt/sadim/icons ~/.local/share/</code></pre>`;
 }
 
 // /<lang>/download/: one card per system Sadim builds, with its files and how
-// to install them, then the systems that are planned, then how to check a
-// file. download.js marks the reader's system and says which it is.
+// to install them, then how to check a file and where every release is. download.js marks the reader's system and says which it is.
 export function downloadPage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   const card = (key) => {
@@ -651,9 +673,6 @@ ${files}
 ${install}
 </section>`;
   };
-  const planned = PLATFORMS.filter((p) => !p.target)
-    .map((p) => `<li class="platform" data-platform="${p.key}"><span class="platform-name">${esc(t[p.key])}</span><span class="meta">${esc(t.platformPlanned)}</span></li>`)
-    .join("\n");
   const body = `<section class="dl-head">
 <div class="wrap-wide">
 <h1>${esc(t.downloadPageTitle)}</h1>
@@ -666,15 +685,10 @@ ${install}
 ${PLATFORMS.filter((p) => p.target).map((p) => card(p.key)).join("\n")}
 </div>
 <div class="dl-more">
-<section class="dl-block" aria-labelledby="planned-title">
-<h2 id="planned-title">${esc(t.otherTitle)}</h2>
-<ul class="platforms">
-${planned}
-</ul>
-</section>
 <section class="dl-block" aria-labelledby="check-title">
 <h2 id="check-title">${icon("keyRound")}<span>${esc(t.checkTitle)}</span></h2>
 <p>${esc(t.checkBody)}</p>
+<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
 </section>
 <section class="dl-block" aria-labelledby="notes-title">
 <h2 id="notes-title">${esc(t.notesTitle)}</h2>
@@ -691,7 +705,7 @@ ${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
 </div>`;
   return layout(lang, {
     title: `${t.downloadPageTitle}: ${t.name}`,
-    description: t.downloadPageLead,
+    description: t.downloadDescription,
     path: "/download/",
     body,
     assets,
@@ -728,7 +742,7 @@ ${updatedFrom(lang)}
 ${empty}<ol class="log">
 ${items}
 </ol>`;
-  return layout(lang, { title: `${t.logTitle}: ${t.name}`, description: t.logIntro, path: "/update-log/", body, assets, scripts: [assets.js] });
+  return layout(lang, { title: `${t.logTitle}: ${t.name}`, description: t.logDescription, path: "/update-log/", body, assets, scripts: [assets.js] });
 }
 
 // One version's page. A version with a walkthrough (site/releases/) pages its
@@ -827,7 +841,7 @@ ${boxes}
 <p class="meta">${esc(t.waitlistKept)}</p>
 <p class="meta">${esc(t.waitlistLeave)}</p>
 </section>`;
-  return layout(lang, { title: `${t.waitlistTitle}: ${t.name}`, description: t.waitlistLead, path: "/waitlist/", body, assets });
+  return layout(lang, { title: `${t.waitlistTitle}: ${t.name}`, description: t.waitlistDescription, path: "/waitlist/", body, assets });
 }
 
 // The pages the Worker sends a reader to (worker/src/waitlist.js), each kept
@@ -934,7 +948,7 @@ ${connections}
 <li><a href="${SOURCE}/issues">${esc(t.privacyIssues)}</a></li>
 </ul>
 </section>`;
-  return layout(lang, { title: `${t.privacyPageTitle}: ${t.name}`, description: t.privacyPageLead, path: "/privacy/", body, assets });
+  return layout(lang, { title: `${t.privacyPageTitle}: ${t.name}`, description: t.privacyDescription, path: "/privacy/", body, assets });
 }
 
 // A page with one block per language, for the addresses that pick a language
