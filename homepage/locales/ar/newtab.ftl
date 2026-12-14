@@ -89,6 +89,12 @@ sadim-home-prayer-isha = العشاء
 # $degrees (String) - زاوية من الشمال الجغرافي
 sadim-home-qibla = القبلة { $degrees }° من الشمال
 sadim-home-news-title = أخبار من نور
+# Nour's markets under the news (NSEconomy): delayed figures, never stock indices
+sadim-home-markets-title = الأسواق
+sadim-home-markets-up = ارتفاع
+sadim-home-markets-down = انخفاض
+sadim-home-markets-flat = دون تغيير
+sadim-home-markets-note = أرقام متأخرة يجمعها نور من مصادر عامة، وليست للتداول. لا مؤشرات للأسهم لأن بياناتها مرخّصة.
 sadim-home-city-label = المدينة
 sadim-home-city-placeholder = ابحث عن مدينة
 sadim-home-city-results = المدن
@@ -152,6 +158,8 @@ sadim-home-ramadan = مواعيد رمضان
 sadim-home-ramadan-description = الإفطار والسحور بجانب الساعة في رمضان
 sadim-home-digits = الأرقام العربية المشرقية
 sadim-home-digits-description = ١٢٣ بدل 123 في هذه الصفحة
+sadim-home-markets-regional = العملات الإقليمية في الأسواق
+sadim-home-markets-regional-description = الجنيه المصري وعملات الخليج أولًا، ضمن الأخبار
 sadim-home-more-settings = المزيد من إعدادات التبويب الجديد
 # The search box's engine button and its menu. $engine (String) - the default search engine's name
 sadim-home-engine-button = محرك البحث: { $engine }

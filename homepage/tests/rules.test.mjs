@@ -49,7 +49,7 @@ test("defaults are the same everywhere: the plain page, the day, the weather and
   // The two protection blocks at the top are on (round 3); the greeting has no name until one is typed
   assert.equal(defaults.stats, true);
   assert.equal(defaults.name, "");
-  for (const name of ["news", "hijri", "prayer", "ramadan"]) {
+  for (const name of ["news", "hijri", "prayer", "ramadan", "marketsRegional"]) {
     assert.equal(defaults[name], false, name);
   }
   assert.equal(defaults.digits, false);
@@ -59,7 +59,7 @@ test("defaults are the same everywhere: the plain page, the day, the weather and
 
 test("layouts never turn on a regional block", () => {
   for (const preset of Object.values(LAYOUTS)) {
-    for (const name of ["hijri", "prayer", "ramadan", "digits", "city"]) {
+    for (const name of ["hijri", "prayer", "ramadan", "digits", "city", "marketsRegional"]) {
       assert.equal(name in preset, false);
     }
   }

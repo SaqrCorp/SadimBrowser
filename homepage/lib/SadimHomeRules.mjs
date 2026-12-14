@@ -48,6 +48,8 @@ export const SETTINGS = {
   method: { pref: "sadim.regional.prayer.method", type: "string", oneOf: PRAYER_METHODS, default: "auto" },
   madhab: { pref: "sadim.regional.prayer.madhab", type: "string", oneOf: ["shafi", "hanafi"], default: "shafi" },
   ramadan: { pref: "sadim.regional.ramadan.enabled", type: "boolean", default: false },
+  // Markets, under News: the Egyptian pound and the Gulf's currencies first (Nour's ?regional=1); off for everyone.
+  marketsRegional: { pref: "sadim.regional.markets.enabled", type: "boolean", default: false },
   // One pref with Settings, Regional (patches/0132): true is Arabic-Indic digits.
   digits: { pref: "sadim.regional.arabicIndicDigits", type: "boolean", default: false },
 };

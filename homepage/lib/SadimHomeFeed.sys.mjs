@@ -12,6 +12,8 @@
  * the picture is fetched at most once a day and kept in the profile, so opening a new tab sends nothing. The weather
  * is one request to Nour's GET /api/v1/here, only while a new tab is visible, cached 30 minutes in the profile, and
  * never in a private or Tor window (weatherPlan in SadimHomeRules.mjs). No geolocation, no other weather service.
+ * With News on, Markets come from Nour's GET /api/v1/markets beside it (NSEconomy, SaqrCorp/NourSearch #101): the
+ * interface language and, only with the Regional markets switch on, regional=1; at most every 30 minutes.
  *
  * The protection blocks (SadimHomeProtection.mjs) read SShield's state and its per-site exceptions, Firefox's own
  * protection log (TrackingDBService, as about:protections does) and a small ledger this feed keeps in the profile
@@ -102,6 +104,11 @@ const LEDGER_QUEUE_MAX = 5000;
 const OBSERVED = [...new Set(Object.values(SETTINGS).map(rule => rule.pref))];
 const DAY = 86400000;
 const NEWS_MIN_INTERVAL = 30 * 60000;
+// Markets rows the page shows, at most; Nour's /api/v1/markets is on the news endpoint's host.
+const MARKETS_MAX = 6;
+const MARKETS_PATH = "/api/v1/markets";
+// Bidi controls a source's name could carry; the page isolates every name in its own <bdi>.
+const BIDI_CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 // After the browser starts, wait before the first daily fetch, so it never competes with the first window.
 const STARTUP_DELAY = 15000;
 const WALLPAPER_PREFIX = "sadim-daily-";
@@ -151,11 +158,37 @@ function screenPixels(browser) {
   return win ? win.screen.width * win.devicePixelRatio : 0;
 }
 
+/** Nour's markets answer, as rows the page can draw: names and figures checked, at most MARKETS_MAX. */
+function parseMarkets(json) {
+  const text = (value, max) => (typeof value === "string" ? value.replace(BIDI_CONTROLS, "").trim().slice(0, max) : "");
+  const finite = value => (Number.isFinite(value) ? value : null);
+  const rows = (Array.isArray(json?.rows) ? json.rows : [])
+    .filter(r => r && text(r.short, 40) && Number.isFinite(r.value) && /^\d{4}-\d{2}-\d{2}$/.test(r.as_of))
+    .slice(0, MARKETS_MAX)
+    .map(r => ({
+      short: text(r.short, 40),
+      name: text(r.name, 80),
+      value: r.value,
+      change: finite(r.change),
+      changePct: finite(r.change_pct),
+      direction: ["up", "down", "flat"].includes(r.direction) ? r.direction : null,
+      percent: r.unit === "%",
+      decimals: Number.isInteger(r.decimals) && r.decimals >= 0 && r.decimals <= 6 ? r.decimals : 2,
+      asOf: r.as_of,
+      source: text(r.source?.name, 60),
+    }));
+  return rows.length ? rows : null;
+}
+
 export class SadimHomeFeed {
   constructor() {
     this.image = null;
     this.news = null;
     this.newsFetchedAt = 0;
+    // Markets from Nour, and the language and regional switch they were asked for
+    this.markets = null;
+    this.marketsFetchedAt = 0;
+    this.marketsKey = "";
     this.cities = null;
     this.timer = null;
     // Engine icons as data: URLs, by the URL the search service gave
@@ -466,6 +499,7 @@ export class SadimHomeFeed {
       s.background === "daily" ? this.refreshImage(browser) : false,
       s.weather && visible ? this.refreshWeather(s) : false,
       s.news ? this.refreshNews() : false,
+      s.news ? this.refreshMarkets(s) : false,
     ]);
     return changed.some(Boolean);
   }
@@ -499,6 +533,7 @@ export class SadimHomeFeed {
         news: null,
         engines: [],
         defaultId: null,
+        markets: null,
       };
     }
     const as = name => `browser.newtabpage.activity-stream.${name}`;
@@ -519,6 +554,7 @@ export class SadimHomeFeed {
       weather: null,
       here: null,
       news: null,
+      markets: null,
       ...(await this.engines()),
     };
     if (s.background === "daily") {
@@ -542,6 +578,7 @@ export class SadimHomeFeed {
     }
     if (s.news) {
       out.news = this.news;
+      out.markets = this.markets;
     }
     return out;
   }
@@ -673,6 +710,40 @@ export class SadimHomeFeed {
       return false;
     } finally {
       this.newsInFlight = false;
+    }
+  }
+
+  // Markets from Nour's NSEconomy: delayed figures with their day and source, in the interface language.
+
+  async refreshMarkets(s) {
+    const endpoint = Services.prefs.getStringPref(NEWS_PREF, "");
+    const lang = Services.locale.appLocaleAsBCP47.startsWith("ar") ? "ar" : "en";
+    const key = `${lang}:${s.marketsRegional ? 1 : 0}`;
+    const now = Date.now();
+    // A new language or regional switch asks again at once; otherwise at most every 30 minutes.
+    const due = key !== this.marketsKey || now - this.marketsFetchedAt >= NEWS_MIN_INTERVAL;
+    if (!endpoint.startsWith("https://") || !due || this.marketsInFlight) {
+      return false;
+    }
+    this.marketsInFlight = true;
+    try {
+      const url = new URL(MARKETS_PATH, endpoint);
+      url.searchParams.set("hl", lang);
+      if (s.marketsRegional) {
+        url.searchParams.set("regional", "1");
+      }
+      const json = await (await this.fetch(url.href)).json();
+      this.markets = parseMarkets(json);
+      return true;
+    } catch (e) {
+      console.error("Sadim home: markets", e);
+      // Kept like the news: a broken answer is not asked for again on every new tab.
+      this.markets = null;
+      return true;
+    } finally {
+      this.marketsKey = key;
+      this.marketsFetchedAt = now;
+      this.marketsInFlight = false;
     }
   }
 

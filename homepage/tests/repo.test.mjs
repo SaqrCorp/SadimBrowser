@@ -105,6 +105,17 @@ test("no geolocation and no weather service but Nour, anywhere on the home page"
   assert.match(feed, /const fixture = TEST_CHANNEL \? Services\.prefs\.getStringPref\(HERE_FIXTURE_PREF, ""\) : "";/);
 });
 
+test("markets come from Nour beside the news: only with News on, regional only when asked, none in private", () => {
+  assert.match(feed, /s\.news \? this\.refreshMarkets\(s\) : false,/);
+  assert.match(feed, /new URL\(MARKETS_PATH, endpoint\)/);
+  assert.match(feed, /const MARKETS_PATH = "\/api\/v1\/markets";/);
+  assert.match(feed, /if \(s\.marketsRegional\) \{\s*url\.searchParams\.set\("regional", "1"\);/);
+  assert.match(feed, /engines: \[\],\s*defaultId: null,\s*markets: null,\s*\};/);
+  assert.match(feed, /out\.news = this\.news;\s*out\.markets = this\.markets;/);
+  assert.match(page, /const markets = s\.news \? state\.markets \?\? \[\] : \[\];/);
+  assert.match(read("settings/prefs.js"), /^pref\("sadim\.regional\.markets\.enabled", false\);$/m);
+});
+
 test("the hello says whether the tab is visible, so a preloaded hidden tab never asks for the weather", () => {
   assert.match(page, /visible: document\.visibilityState === "visible"/);
   assert.doesNotMatch(page, /send\(\{ kind: "hello" \}\)/);
