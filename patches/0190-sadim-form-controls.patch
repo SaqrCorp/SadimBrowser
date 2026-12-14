@@ -33,7 +33,7 @@
 -    gfx::sRGBColor::UnusualFromARGB(0xff810220));
 +
 +// Sadim: the colours of a control the page has not styled, from Sadim's tokens
-+// (theme/toolkit/themes/shared/sadim/tokens.css; docs/design/REDESIGN.md,
++// (theme/toolkit/themes/shared/sadim/tokens.css; internal redesign notes,
 +// round 3). Only the paint changes: sizes, border widths and padding stay
 +// Firefox's, so no page reflows, and the system colours a page can read in CSS
 +// (ButtonFace, Field) keep Firefox's values. High contrast and forced colours
