@@ -226,6 +226,7 @@ for (const name of [
   'app-window', // Address bar action: end split view; main menu: New window; address bar list: an open tab (urlbar.css)
   'book-open-text', // Address bar action: reader view
   'bookmark', // Main menu: Bookmarks
+  'bot', // about:robots' title and tab icon, and the address bar under remote control, in place of Firefox's robot (patch 0173)
   'calendar-days', // Address bar action: Hijri date settings; Settings, Built into Sadim: Regional
   'chevron-right', // Every menu: a submenu's arrow; mirrored right to left (tokens.css)
   'circle-question-mark', // Main menu: Help

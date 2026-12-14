@@ -134,8 +134,8 @@ Sadim mark; "blank" is an empty picture; "icon" is a Saqr Icons outline from `sc
 | about:debugging's This Firefox, the profiler, Settings' Home, the sidebar's logo and pin promo, about:protections' passwords card | `aboutdebugging-firefox-*.svg`, `fox-smiling.svg`, `window-firefox.svg`, `sidebar/firefox.svg`, `foxy.svg`, `lockwise.svg` | Mark: these are the product's logo, not a picture of an event |
 | about:privatebrowsing | `privatebrowsing/pbm-logo.svg`, `fox-tail.svg` | Mark; the fox tail blank |
 | Onboarding (about:welcome), in-product messages, Mozilla's promos (VPN, Monitor, Relay, Focus, accounts, Sync, More from Mozilla, the AI window), the customise unicorn, the new tab's promos | The other `blank` rows of `branding/firefox-art.tsv` (83 in all) | Blank: Sadim's first run and home page replace them, the rest are off |
-| about:robots | `browser/base/content/aboutRobots-icon.png`, `static-robot.png` | Firefox's robot, kept for now: a PNG with no Mozilla mark on a hidden page; a drawing needs a registered SVG |
-| Import wizard | `browser/components/migration/content/brands/*.png` | Kept: the other browsers' own logos say which browser to import from |
+| about:robots, and the address bar under remote control | `browser/base/content/aboutRobots-icon.png`, `robot.ico`, `static-robot.png` | Icon: Saqr Icons' `bot` in the text colour (`patches/0173`); Firefox's robot pictures blank |
+| Import wizard | `browser/components/migration/content/brands/*.png` | Icon: the globe for every browser (`patches/0146`), as for Arc; the name says which browser. The other browsers' logos blank (owner, 2026-12-13) |
 | Add-ons manager theme previews | `toolkit/mozapps/extensions/default-theme/preview.svg`, `browser/themes/addons/*/preview.svg` | The themes work's |
 | New tab lists widget, wallpapers, World Cup widget | `browser/extensions/newtab/data/content/assets/lists-empty-state-*.svg`, `wallpapers/`, `worldcup-*.png` | Not shown: Sadim's home page replaces Firefox's new tab sections |
 | PDF viewer, reader view | pdf.js toolbar images; none | Icons only, no illustration |

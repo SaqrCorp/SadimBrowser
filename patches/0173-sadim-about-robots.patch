@@ -1,0 +1,38 @@
+--- a/browser/base/content/aboutRobots.css
++++ b/browser/base/content/aboutRobots.css
+@@ -3,5 +3,7 @@
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
+ .title {
+-  background-image: url("chrome://browser/content/aboutRobots-icon.png");
++  background-image: url("chrome://browser/skin/sadim/icons/bot.svg");
++  -moz-context-properties: fill;
++  fill: currentColor;
+ }
+--- a/browser/base/content/aboutRobots.xhtml
++++ b/browser/base/content/aboutRobots.xhtml
+@@ -18,9 +18,9 @@
+     />
+     <link
+       rel="icon"
+-      type="image/png"
++      type="image/svg+xml"
+       id="favicon"
+-      href="chrome://browser/content/robot.ico"
++      href="chrome://browser/skin/sadim/icons/bot.svg"
+     />
+     <link rel="stylesheet" href="chrome://browser/content/aboutRobots.css" />
+     <linkset>
+--- a/browser/themes/shared/urlbar-searchbar.css
++++ b/browser/themes/shared/urlbar-searchbar.css
+@@ -812,7 +812,9 @@
+   }
+ 
+   #remote-control-icon {
+-    list-style-image: url(chrome://browser/content/static-robot.png);
++    list-style-image: url(chrome://browser/skin/sadim/icons/bot.svg);
++    -moz-context-properties: fill;
++    fill: currentColor;
+     width: 16px;
+     height: 16px;
+   }
