@@ -126,6 +126,7 @@ function shareTags(lang, { title, description, url, assets }) {
     .concat(
       [
         ["twitter:card", "summary_large_image"],
+        ["twitter:site", `@${HOSTS.family.x.split("/").pop()}`],
         ["twitter:title", title],
         ["twitter:description", description],
         ["twitter:image", image],

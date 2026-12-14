@@ -321,8 +321,8 @@ export const COPY = {
     // internal roadmap's paid wishes. Nothing is on sale and no price is set,
     // so none is shown. Each feature: its id (waitlist.js FEATURES), icon,
     // name, what it does, and a line beside it ("" for none).
-    waitlistLink: "الميزات المدفوعة المخطط لها وقائمة انتظارها",
-    waitlistTitle: "ميزات مدفوعة مخطط لها",
+    waitlistLink: "الميزات المدفوعة وقائمة انتظارها",
+    waitlistTitle: "ميزات مدفوعة",
     waitlistLead: "تخطط صقر تك لتقديم هذه الميزات في سديم مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
@@ -627,8 +627,8 @@ export const COPY = {
     familyIcons: "Saqr Icons",
     familyX: "@SaqrCorp on X",
 
-    waitlistLink: "Planned paid features and their waitlist",
-    waitlistTitle: "Planned paid features",
+    waitlistLink: "Paid features and their waitlist",
+    waitlistTitle: "Paid features",
     waitlistLead: "Saqr Tech plans to offer these features in Sadim for a fee. They are not on sale yet, and no price is set.",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],
