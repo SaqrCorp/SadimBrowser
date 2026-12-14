@@ -29,12 +29,13 @@
     </div>
 
     <main id="main">
-      <!-- Signed out: one decision -->
+      <!-- Signed out: one decision, the shared Saqr ID button (SaqrCorp/Wasl docs/SAQR_ID.md): the icon at the
+         - inline start, then the label, which is the button's name -->
       <section id="signed-out" class="view center" hidden>
         <img class="mark large" src="../icons/wasl.svg" alt="" />
         <h1 data-i18n="signInTitle"></h1>
         <p class="lead" data-i18n="signInBody"></p>
-        <button type="button" class="primary wide" id="connect" data-i18n="continueWithWasl"></button>
+        <button type="button" class="primary saqr-id" id="connect"><span class="icon" data-icon="circle-user-round" aria-hidden="true"></span><span data-i18n="continueWithWasl"></span></button>
         <div id="connect-wait" class="wait" role="status" hidden>
           <p class="status-line"><span class="icon" data-icon="loader"></span><span data-i18n="connectWaiting"></span></p>
           <button type="button" class="tonal" id="connect-cancel" data-i18n="cancel"></button>

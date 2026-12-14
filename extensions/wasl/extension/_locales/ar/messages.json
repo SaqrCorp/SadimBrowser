@@ -12,7 +12,7 @@
     "description": "The keyboard shortcut's name in the add-ons manager"
   },
   "signInTitle": {
-    "message": "سجّل الدخول لاستخدام وصل",
+    "message": "استخدم وصل بحساب Saqr ID",
     "description": "Signed-out heading"
   },
   "signInBody": {
@@ -20,15 +20,15 @@
     "description": "Under the signed-out heading"
   },
   "continueWithWasl": {
-    "message": "تابع عبر وصل",
-    "description": "The one sign-in button"
+    "message": "الدخول باستخدام Saqr ID",
+    "description": "The one sign-in button, the shared Saqr ID button (SaqrCorp/Wasl docs/SAQR_ID.md). Saqr ID stays in Latin letters in every language"
   },
   "signInNote": {
-    "message": "يفتح هذا موقع وصل، وفيه يمكنك استخدام Google أو بريدك الإلكتروني. إن كنت قد سجّلت الدخول هناك، فهي نقرة واحدة.",
+    "message": "يفتح هذا تبويبًا في موقع وصل، وفيه يمكنك الدخول إلى حساب Saqr ID باستخدام Google أو بريدك الإلكتروني. إن كنت قد سجّلت الدخول هناك، فهي نقرة واحدة.",
     "description": "Under the sign-in button"
   },
   "connectWaiting": {
-    "message": "بانتظارك في تبويب وصل",
+    "message": "جارٍ الدخول… أكمِله في تبويب تسجيل الدخول.",
     "description": "While the sign-in waits on Wasl's website"
   },
   "cancel": {
@@ -499,35 +499,35 @@
     "description": "Notice"
   },
   "errAuthRequired": {
-    "message": "انتهت جلستك في وصل. اختر «تابع عبر وصل» لتسجيل الدخول من جديد.",
+    "message": "انتهت جلستك. سجّل الدخول من جديد باستخدام Saqr ID.",
     "description": "Error"
   },
   "errEmailUnverified": {
-    "message": "أكّد بريدك الإلكتروني أولًا: افتح الرابط الذي أرسله إليك وصل.",
+    "message": "أكّد البريد الإلكتروني لحساب Saqr ID أولًا: افتح الرابط المرسل إليه.",
     "description": "Error"
   },
   "errAccountDisabled": {
-    "message": "عُطِّل هذا الحساب. تواصل مع صقر تك إن كنت ترى أن في ذلك خطأ.",
+    "message": "عُطِّل حساب Saqr ID هذا. تواصل مع صقر تك إن كنت ترى أن في ذلك خطأ.",
     "description": "Error"
   },
   "errInvalidCode": {
-    "message": "لم يكتمل تسجيل الدخول: انتهت صلاحية رمزه أو استُخدم من قبل. اختر «تابع عبر وصل» لإعادة المحاولة.",
+    "message": "لم يكتمل تسجيل الدخول: انتهت صلاحية رمزه أو استُخدم من قبل. سجّل الدخول باستخدام Saqr ID مرة أخرى.",
     "description": "Error: the sign-in's one-time code was refused"
   },
   "errConnectDenied": {
-    "message": "اخترت «ألغِ» في موقع وصل، لذا لم يُسجَّل الدخول في سديم.",
-    "description": "Notice: the user chose Cancel on Wasl's website"
+    "message": "اخترت «ألغِ» في تبويب تسجيل الدخول، لذا لم يُسجَّل الدخول في سديم.",
+    "description": "Notice: the user chose Cancel on the sign-in page"
   },
   "errConnectClosed": {
-    "message": "أُغلق تبويب وصل قبل أن يكتمل تسجيل الدخول.",
+    "message": "أُغلق تبويب تسجيل الدخول قبل أن تُكمله.",
     "description": "Notice"
   },
   "errConnectTimeout": {
-    "message": "انتظر تسجيل الدخول ١٠ دقائق ثم توقّف. اختر «تابع عبر وصل» للبدء من جديد.",
+    "message": "انتظر تسجيل الدخول ١٠ دقائق ثم توقّف. سجّل الدخول باستخدام Saqr ID للبدء من جديد.",
     "description": "Notice"
   },
   "errConnectFailed": {
-    "message": "تعذّر تأكيد تسجيل الدخول. اختر «تابع عبر وصل» لإعادة المحاولة.",
+    "message": "تعذّر تأكيد تسجيل الدخول. سجّل الدخول باستخدام Saqr ID مرة أخرى.",
     "description": "Error"
   },
   "errFeatureOff": {
@@ -535,7 +535,7 @@
     "description": "Error"
   },
   "errNotConnected": {
-    "message": "لم تسجّل الدخول إلى وصل. اختر «تابع عبر وصل» لتسجيل الدخول.",
+    "message": "لم تسجّل الدخول بعد. سجّل الدخول باستخدام Saqr ID لاستخدام وصل.",
     "description": "Error"
   },
   "errInvalidServer": {

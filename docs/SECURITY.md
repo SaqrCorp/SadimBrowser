@@ -17,7 +17,7 @@ to the research", Security and correctness), internal firefox-forks notes (Libre
 | --- | --- | --- |
 | The user's browsing: pages, history, cookies, passwords, form data | The profile (`%APPDATA%\SaqrTech\Sadim` on Windows) and the content processes | The reason to use a browser; never leaves the device unless the user sends it |
 | What the user tells or shows the assistant | The Wasl panel; Wasl's gateway | Only what the user attaches, types or lets Wasl browse may reach Wasl (R1) |
-| The Wasl session token | The Wasl add-on's background (since 2026-12-12) | Grants the user's Wasl account and allowance |
+| The Wasl session token | The Wasl add-on's background (since 2026-12-12) | Grants the user's Saqr ID (the account Wasl runs on) and its Wasl allowance |
 | The browser's privileged code | The parent process, the omni jar, `browser/branding/sadim/pref/` | Runs with the user's full rights; a page must never reach it (R2) |
 | Add-on integrity | Mozilla's signature on every add-on | An add-on can read every site it has permission for (R3) |
 | The build and its inputs | Mozilla's source tarball, toolchains, this repository, CI caches | Everything users run comes from here (R5, R6) |
@@ -59,7 +59,7 @@ flowchart LR
   from the frame's own document address, never an address the child sends (R8.4).
 - **The Wasl sidebar (since 2026-12-12).** The one Wasl is the built-in add-on (`extensions/wasl/`): its panel is an
   extension page with no network access, and its background, in the extension process, holds the token and talks
-  to Wasl. It signs in through Wasl's website in a tab ("Continue with Wasl", PKCE): the code comes back in the done
+  to Wasl. It signs in to the user's Saqr ID through Wasl's website in a tab ("Sign in with Saqr ID", PKCE): the code comes back in the done
   page's fragment, is bound to a verifier only the background holds, and is traded once for a token. Firefox's
   chatbot sidebar, which loaded Wasl's web app in its own content process (M1 to round 1), is off with no provider
   set (L6, L7).

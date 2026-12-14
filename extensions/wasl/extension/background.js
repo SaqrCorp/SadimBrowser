@@ -76,7 +76,7 @@ function broadcast(message) {
   for (const port of panels) post(port, message);
 }
 
-/* Sign-in: "Continue with Wasl" (lib/auth.js) */
+/* Sign-in: "Sign in with Saqr ID" (lib/auth.js) */
 
 async function startConnect(server, windowId) {
   endConnect(connecting, true);

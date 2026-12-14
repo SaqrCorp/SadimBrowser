@@ -272,7 +272,7 @@ test('answers are split into paragraphs and code, as text', () => {
   assert.equal(panelLocale(undefined), 'en');
 });
 
-/* Continue with Wasl: PKCE (RFC 7636) and the connect page's answer */
+/* Sign in with Saqr ID: PKCE (RFC 7636) and the connect page's answer */
 
 /** A crypto whose random bytes are fixed, so the outputs can be checked exactly. */
 const fixedCrypto = (byte) => ({ getRandomValues: (buffer) => buffer.fill(byte), subtle: globalThis.crypto.subtle });

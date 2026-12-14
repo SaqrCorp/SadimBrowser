@@ -84,7 +84,7 @@ pref("browser.compactmode.show", true);
 
 // Wasl in the sidebar (internal architecture notes section 5): one Wasl, the built-in
 // Wasl panel add-on (extensions/wasl/, patches/0041), which signs in through
-// Wasl's website ("Continue with Wasl") and opens with Ctrl+Alt+W. Firefox's
+// Wasl's website ("Sign in with Saqr ID") and opens with Ctrl+Alt+W. Firefox's
 // chatbot sidebar is off and lists no provider, so the sidebar has no second
 // Wasl entry (redesign round 2, internal redesign notes). Its Ctrl+Alt+X key
 // stays in Firefox's keyset and does nothing while this is off. The chatbot's

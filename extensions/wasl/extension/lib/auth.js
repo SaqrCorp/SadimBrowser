@@ -2,8 +2,9 @@
 // Part of Sadim's Wasl panel (SaqrCorp/SadimBrowser), under the same licence as the port it extends.
 
 /**
- * "Continue with Wasl": the panel signs in through Wasl's own website, with a PKCE handoff (RFC 7636), so Wasl's
- * website runs its own sign-in (Google or email) and its own bot check, and the add-on never sees a password.
+ * "Sign in with Saqr ID" (SaqrCorp/Wasl docs/SAQR_ID.md): the panel signs in to the user's Saqr ID through Wasl's
+ * Connect page, with a PKCE handoff (RFC 7636), so Wasl's website runs its own sign-in (Google or email) and its own
+ * bot check, and the add-on never sees a password.
  *
  * 1. The background makes a verifier and a state, and keeps both in memory only.
  * 2. It opens `<wasl>/connect?client=sadim&state=...&code_challenge=...&code_challenge_method=S256` in a tab.

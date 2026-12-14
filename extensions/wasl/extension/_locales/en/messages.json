@@ -12,7 +12,7 @@
     "description": "The keyboard shortcut's name in the add-ons manager"
   },
   "signInTitle": {
-    "message": "Sign in to use Wasl",
+    "message": "Use Wasl with your Saqr ID",
     "description": "Signed-out heading"
   },
   "signInBody": {
@@ -20,15 +20,15 @@
     "description": "Under the signed-out heading"
   },
   "continueWithWasl": {
-    "message": "Continue with Wasl",
-    "description": "The one sign-in button"
+    "message": "Sign in with Saqr ID",
+    "description": "The one sign-in button, the shared Saqr ID button (SaqrCorp/Wasl docs/SAQR_ID.md). Saqr ID stays in Latin letters in every language"
   },
   "signInNote": {
-    "message": "This opens Wasl's website, where you can use Google or your email. If you are already signed in there, it is one click.",
+    "message": "This opens a tab on Wasl's website, where you can sign in to your Saqr ID with Google or your email. If you are already signed in there, it is one click.",
     "description": "Under the sign-in button"
   },
   "connectWaiting": {
-    "message": "Waiting for you in the Wasl tab",
+    "message": "Signing in… Finish in the sign-in tab.",
     "description": "While the sign-in waits on Wasl's website"
   },
   "cancel": {
@@ -499,35 +499,35 @@
     "description": "Notice"
   },
   "errAuthRequired": {
-    "message": "Your Wasl session ended. Choose Continue with Wasl to sign in again.",
+    "message": "Your session ended. Choose Sign in with Saqr ID to sign in again.",
     "description": "Error"
   },
   "errEmailUnverified": {
-    "message": "Confirm your email address first: open the link Wasl sent you.",
+    "message": "Confirm the email address of your Saqr ID first: open the link sent to it.",
     "description": "Error"
   },
   "errAccountDisabled": {
-    "message": "This account has been disabled. Contact Saqr Tech if you think this is a mistake.",
+    "message": "This Saqr ID has been disabled. Contact Saqr Tech if you think this is a mistake.",
     "description": "Error"
   },
   "errInvalidCode": {
-    "message": "The sign-in did not finish: its code expired or was already used. Choose Continue with Wasl to try again.",
+    "message": "The sign-in did not finish: its code expired or was already used. Choose Sign in with Saqr ID to try again.",
     "description": "Error: the sign-in's one-time code was refused"
   },
   "errConnectDenied": {
-    "message": "You chose Cancel on Wasl's website, so Sadim is not signed in.",
-    "description": "Notice: the user chose Cancel on Wasl's website"
+    "message": "You chose Cancel in the sign-in tab, so Sadim is not signed in.",
+    "description": "Notice: the user chose Cancel on the sign-in page"
   },
   "errConnectClosed": {
-    "message": "The Wasl tab was closed before the sign-in finished.",
+    "message": "The sign-in tab was closed before you finished signing in.",
     "description": "Notice"
   },
   "errConnectTimeout": {
-    "message": "The sign-in waited 10 minutes and stopped. Choose Continue with Wasl to start again.",
+    "message": "The sign-in waited 10 minutes and stopped. Choose Sign in with Saqr ID to start again.",
     "description": "Notice"
   },
   "errConnectFailed": {
-    "message": "The sign-in could not be confirmed. Choose Continue with Wasl to try again.",
+    "message": "The sign-in could not be confirmed. Choose Sign in with Saqr ID to try again.",
     "description": "Error"
   },
   "errFeatureOff": {
@@ -535,7 +535,7 @@
     "description": "Error"
   },
   "errNotConnected": {
-    "message": "You are not signed in to Wasl. Choose Continue with Wasl to sign in.",
+    "message": "You are not signed in. Choose Sign in with Saqr ID to use Wasl.",
     "description": "Error"
   },
   "errInvalidServer": {

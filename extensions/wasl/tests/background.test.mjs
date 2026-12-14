@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The background run against a fake `browser`: who it answers, when it reads or changes a tab, where the token
-// goes, the "Continue with Wasl" sign-in, and browse mode's steps.
+// goes, the "Sign in with Saqr ID" sign-in, and browse mode's steps.
 // Run: node --test extensions/wasl/tests/
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -252,7 +252,7 @@ test('a new server address drops the session', async () => {
   Object.assign(store, { server: SERVER, session: saved });
 });
 
-/* Continue with Wasl */
+/* Sign in with Saqr ID */
 
 async function startConnect(port, reply) {
   created.length = 0;
@@ -264,7 +264,7 @@ async function startConnect(port, reply) {
   return { url, tabId: nextTabId - 1 };
 }
 
-test('Continue with Wasl opens the connect page with a PKCE challenge and a state', async () => {
+test('Sign in with Saqr ID opens the connect page with a PKCE challenge and a state', async () => {
   const port = connect();
   const { url, tabId } = await startConnect(port, 1);
   assert.equal(`${url.origin}${url.pathname}`, `${SERVER}/connect`);

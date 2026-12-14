@@ -216,7 +216,7 @@ const FALLBACK = new Set([
  * The Wasl panel's icons (extensions/wasl/), written as <name>.svg in currentColor: the panel draws them as CSS
  * masks in its text colour. Sorted by name.
  */
-const ADDON_ICONS = ['arrow-up', 'file-text', 'info', 'loader', 'log-out', 'paperclip', 'square', 'square-pen', 'x'];
+const ADDON_ICONS = ['arrow-up', 'circle-user-round', 'file-text', 'info', 'loader', 'log-out', 'paperclip', 'square', 'square-pen', 'x'];
 /**
  * Icons for Sadim's own features (features/), the main menu's rows (browser.css) and every menu's submenu arrow and
  * radio mark (tokens.css), new files in Firefox's tree. None in the main menu points a direction, so none mirrors;
