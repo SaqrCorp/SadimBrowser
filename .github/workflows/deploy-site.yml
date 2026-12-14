@@ -7,7 +7,8 @@ name: Deploy site
 #
 # - on a push to main that changes the site, the Worker, the files the site
 #   reads (updates/channels.json, the notes in site/releases/, SShield's
-#   server address in settings/prefs.js) or what its drawings inline;
+#   server address in settings/prefs.js, the family sites' hosts in
+#   launch/hosts.json) or what its drawings inline;
 # - when a release is published: release.yml stages each beta or release as a
 #   draft, and publishing it is when the website should offer it. Only tags
 #   v<version> count, not the rolling dev build or the update files. Such a
@@ -38,6 +39,9 @@ on:
       - waitlist/**
       - updates/**
       - settings/prefs.js
+      # The header and footer links to the family sites read their hosts here
+      # (site/lib/pages.mjs).
+      - launch/hosts.json
       - components/sadimshield/SadimShieldRules.sys.mjs
       - brand/sadim/sadim-mark*.svg
       - theme/toolkit/themes/shared/sadim/fonts/**

@@ -656,6 +656,21 @@ test("the home page shows the browser: a screenshot hero, then one row per featu
   assert.doesNotMatch(site.read("en/index.html"), /\bfirst\b/i);
 });
 
+test("every page's footer links Sadim's help, forum and ideas on Saqr Tech Community", () => {
+  const site = build("help");
+  const host = JSON.parse(readFileSync(join(REPO, "launch/hosts.json"), "utf8")).family.community;
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`]) {
+      const footer = site.read(page).slice(site.read(page).indexOf("<footer"));
+      assert.ok(footer.includes(`<h2 class="foot-head" id="foot-help">${esc(t.footHelp)}</h2>`), page);
+      for (const [path, key] of [["help/sadim", "helpCentre"], ["forum/sadim", "helpCommunity"], ["forum/sadim?kind=idea", "helpFeedback"]]) {
+        assert.ok(footer.includes(`<a href="https://${host}/${lang}/${path}">${esc(t[key])}</a>`), `${page} ${key}`);
+      }
+    }
+  }
+});
+
 test("the download page has a card per system with files, the planned ones, and how to check a file", () => {
   const site = build("download");
   for (const lang of ["ar", "en"]) {

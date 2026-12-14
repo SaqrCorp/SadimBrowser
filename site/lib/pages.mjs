@@ -40,6 +40,17 @@ export const FAMILY = [
   ["familyX", () => `https://${HOSTS.family.x}`],
 ];
 
+// Saqr Tech Community, the forum and help centre, linked from every page's
+// footer: Sadim's help articles, its forum, and its ideas, where members
+// suggest changes and vote on them. Its host is in launch/hosts.json family.
+// [copy key, address for a language].
+const COMMUNITY = `https://${HOSTS.family.community}`;
+export const HELP = [
+  ["helpCentre", (lang) => `${COMMUNITY}/${lang}/help/sadim`],
+  ["helpCommunity", (lang) => `${COMMUNITY}/${lang}/forum/sadim`],
+  ["helpFeedback", (lang) => `${COMMUNITY}/${lang}/forum/sadim?kind=idea`],
+];
+
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one.
 export const SHOTS = {
@@ -274,6 +285,12 @@ ${[
   [`${SOURCE}/blob/main/docs/NETWORK.md`, t.footNetwork],
   [`/${lang}/waitlist/`, t.footWaitlist],
 ].map(link).join("\n")}
+</ul>
+</nav>
+<nav class="foot-col" aria-labelledby="foot-help">
+<h2 class="foot-head" id="foot-help">${esc(t.footHelp)}</h2>
+<ul class="foot-links">
+${HELP.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 </ul>
 </nav>
 <nav class="foot-col" aria-labelledby="foot-source">
