@@ -603,10 +603,6 @@ test("the home page shows the browser: a screenshot hero, then one row per featu
       for (const text of [f.body, ...f.points]) assert.ok(row.includes(esc(text)), `${lang} ${f.id}: ${text}`);
       assert.ok(row.includes(`alt="${esc(f.alt)}"`), f.id);
     }
-    // The languages row shows the browser in the other language, and says so.
-    const other = lang === "ar" ? "en" : "ar";
-    const languages = home.slice(home.indexOf('id="languages"'));
-    assert.match(languages, new RegExp(`<figure class="frame frame-tabs" lang="${other}">\\n<img class="shot shot-light" src="/assets/shots/tabs-${other}-light-1280`));
     // The strip under the hero links each row.
     for (const [id] of t.facts) assert.ok(home.includes(`<a href="#${id}">`), id);
     // What Sadim sends is a table, with every row the page lists.
@@ -638,7 +634,8 @@ test("the download page has a card per system with files, the planned ones, and 
     // download.js names the reader's system; without script it says nothing.
     assert.match(page, new RegExp(`<p class="detected" data-detected data-template="${esc(t.detected)}" data-other="${esc(t.detectedOther)}" hidden></p>`));
     assert.match(page, /<script src="\/assets\/download\.[0-9a-f]{10}\.js" defer><\/script>/);
-    for (const key of ["macos", "android"]) assert.ok(page.includes(`data-platform="${key}"`), key);
+    // Only the systems Sadim has a build target for (owner, 2026-12-14: no plans on the site).
+    for (const key of ["macos", "android"]) assert.ok(!page.includes(`data-platform="${key}"`), key);
     assert.ok(page.includes(esc(t.checkBody)));
     assert.match(page, /<pre dir="ltr"><code>mkdir -p ~\/\.local\/opt/);
     assert.match(page, new RegExp(`<link rel="canonical" href="https://sadimbrowser\\.sqr\\.workers\\.dev/${lang}/download/">`));
@@ -993,14 +990,14 @@ test("with GitHub's releases read, a channels.json build is offered only once it
   assert.equal(releaseDownloads(channels, []).length, 1);
 });
 
-test("every system is listed from PLATFORMS: files where there are some, planned where there is no target", () => {
+test("every system with a build target is listed from PLATFORMS, and none without one", () => {
   assert.deepEqual(PLATFORMS.map((p) => [p.key, Boolean(p.target)]), [["windows", true], ["linux", true], ["macos", false], ["android", false]]);
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const home = build(`platforms-${lang}`, { channels: CHANNELS }).read(`${lang}/index.html`);
     const list = home.slice(home.indexOf('<ul class="platforms">'), home.indexOf("</ul>", home.indexOf('<ul class="platforms">')));
-    for (const key of ["windows", "linux", "macos", "android"]) assert.ok(list.includes(esc(t[key])), `${lang} ${key}`);
-    assert.equal(list.split(esc(t.platformPlanned)).length - 1, 2, lang);
+    for (const key of ["windows", "linux"]) assert.ok(list.includes(esc(t[key])), `${lang} ${key}`);
+    for (const key of ["macos", "android"]) assert.ok(!list.includes(`data-platform="${key}"`), `${lang} ${key}`);
     assert.equal(list.split(esc(t.notReleased)).length - 1, 2, lang);
   }
 });

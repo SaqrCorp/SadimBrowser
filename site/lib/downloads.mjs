@@ -23,9 +23,9 @@
 
 import { compareVersions } from "./releases.mjs";
 
-// Every platform the site talks about, in the order it lists them. One with
-// no target is planned: the page says so until a build target is added here
-// and a release carries its files.
+// Every platform Sadim knows, in the order the site lists them. One with no
+// target is not shown (owner, 2026-12-14: the site says what exists) until a
+// build target is added here and a release carries its files.
 export const PLATFORMS = [
   { key: "windows", target: "WINNT_x86_64-msvc-x64", match: /\.win64\./ },
   { key: "linux", target: "Linux_x86_64-gcc3", match: /\.linux-x86_64\./ },

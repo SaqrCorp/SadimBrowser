@@ -127,6 +127,21 @@ question appears at most twice, with "always check" unticked.
 | Firefox's features that carried its name | Sadim View, Sadim Home, Sadim Suggest, Sadim Screenshots, Sadim Translations | واجهة عرض سديم، شاشة بداية سديم، اقتراحات سديم، لقطات سديم، ترجمات سديم | Firefox View, Firefox Home |
 | Mozilla's own services (Mozilla account, Sync, Relay, Monitor, VPN) | not shown; where a string still names one, it stays Mozilla's | | calling them Sadim's |
 
+## Website words
+
+The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself (owner, 2026-12-14):
+
+- The home page leads with the name, then one short line on what Sadim does for the reader, then named features with
+  real facts and numbers, each from a file in this repository or a published release.
+- No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and
+  every string is still written natively in each.
+- No line about how Saqr Tech works, learns or decides, and no values as slogans.
+- No internal facts as copy: no budget or free-tier talk, no "no domain yet", no planning status or planned systems,
+  no internal build labels, no hosting or tooling a visitor does not need, no repository or process notes. The privacy
+  page still names who serves the site, because a policy must.
+- Calm and settled, as an established product page: no self-explanation. Learn from large product sites; never copy
+  their words or pictures (`docs/WEBSITE-RESEARCH.md`).
+
 ## Checklist for a screen
 
 1. Both languages, light and dark, at 320 px and 1366 px: nothing cut, no sideways scroll.

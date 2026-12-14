@@ -5,13 +5,18 @@
 // Every string the website shows, Arabic first. Both languages must have the
 // same keys (site/tests/build.test.mjs) and tell the same story in the same
 // order: what Sadim is, what it does (SShield, tabs on top or in a sidebar,
-// the private window through Tor, Arabic and English), the screenshots that
-// show it, then the download. Each language says the same facts and nothing
+// the private window through Tor, the new tab), the screenshots that show
+// it, then the download. Each language says the same facts and nothing
 // more.
 //
-// Voice (owner, 2026-12-13): short, flat statements, one fact each. No
-// taglines, no hype words, no exclamation marks, no "free" or "independent",
-// no "X, not Y", no dashes. Every claim names something the browser already
+// Voice (owner, 2026-12-13): short, flat statements, one fact each. No hype
+// words, no exclamation marks, no "free" or "independent", no "X, not Y", no
+// dashes. The product speaks for itself (owner, 2026-12-14, docs/DESIGN.md
+// "Website words"): the home page leads with the name and one short line on
+// what Sadim does for the reader (heroLine), in place of the earlier "no
+// taglines"; no line about which languages the site or Sadim speaks, about
+// how Saqr Tech works or learns, about plans, hosting or publishing, and no
+// internal build labels. Every claim names something the browser already
 // has, and the picture beside it is a screenshot of that thing in a built
 // Sadim (site/assets/shots/README.md): SShield (components/sadimshield,
 // docs/SHIELD.md), the tab layouts (tabs/), the new tab (homepage/), the Tor
@@ -41,29 +46,39 @@ export const COPY = {
     name: "سديم",
     title: "سديم: متصفح يحجب الإعلانات وأدوات التتبع. نسخة تجريبية لويندوز ولينكس",
     titleRelease: "سديم: متصفح يحجب الإعلانات وأدوات التتبع",
-    description: "سديم متصفح يحجب الإعلانات وأدوات التتبع، بالعربية والإنجليزية. التبويبات في الأعلى أو في شريط جانبي، والنافذة الخاصة تتصل عبر شبكة تور.",
-    // The link preview card (site/scripts/social.mjs draws it from title,
-    // heroLead and shareBy) and its description for screen readers.
+    // Each indexed page's own description, about 150 to 160 characters, for
+    // search results and link previews (og:description, twitter:description).
+    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس. يحجب SShield الإعلانات وأدوات التتبع قبل تحميل الصفحة، والتبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة عبر تور.",
+    downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، 64 بت. لكل ملف حجمه وبصمة SHA-256 من صفحة الإصدار على GitHub، مع خطوات التثبيت لكل نظام، ويحدّث سديم نفسه بعد ذلك.",
+    privacyDescription: "سياسة الخصوصية في سديم: ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
+    logDescription: "سجل تحديثات سديم: كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان في محركه. لكل إصدار صفحته، ومنها رابط ملفاته على GitHub مع بصمة SHA-256 لكل ملف.",
+    waitlistDescription: "ميزات مدفوعة تخطط لها صقر تك في سديم: المزامنة بين أجهزتك، وشبكة VPN تديرها صقر تك. لا تباع بعد ولا سعر لها. سجّل بريدك لتصلك رسالة واحدة عند توفرها.",
+    // The link preview card (site/scripts/social.mjs draws it from the name,
+    // heroLine, titleRelease and shareBy) and its description for screen
+    // readers, in og:image:alt and twitter:image:alt.
     shareBy: "من صقر تك",
-    shareAlt: "شعار سديم واسمه، وتحتهما: متصفح يحجب الإعلانات وأدوات التتبع. يعمل على ويندوز ولينكس، بالعربية والإنجليزية. من صقر تك.",
-    // The card with both languages, for the addresses that pick one.
-    shareAltBoth: "شعار سديم واسمه بالعربية والإنجليزية، وعبارة «متصفح يحجب الإعلانات وأدوات التتبع» باللغتين. من صقر تك.",
+    shareAlt: "شعار سديم واسمه، وعبارة «الصفحة تحضر، والإعلان يُحظر.» وتحتها: متصفح يحجب الإعلانات وأدوات التتبع. من صقر تك.",
+    // The card with both names, for the addresses that pick a language.
+    shareAltBoth: "شعار سديم، والاسمان Sadim وسديم، والعبارتان Pages load. Ads don't. و«الصفحة تحضر، والإعلان يُحظر.» من صقر تك.",
     skip: "انتقل إلى المحتوى",
     navFeatures: "الميزات",
     navPrivacy: "الخصوصية",
     navWhatsNew: "الجديد",
     navDownload: "تنزيل",
     navUpdateLog: "سجل التحديثات",
+    navCompany: "صقر تك",
     switchLang: "English",
     themeDark: "الوضع الداكن",
 
-    // The hero (site/lib/pages.mjs homePage): what Sadim is, what it does,
-    // the download that names the reader's system, then Sadim itself.
+    // The hero (site/lib/pages.mjs homePage): the name, one line on what it
+    // does for the reader (README.md's), the named features, the download
+    // that names the reader's system, then Sadim itself.
     channel: "نسخة تجريبية لويندوز ولينكس",
-    heroTitle: "سديم متصفح يحجب الإعلانات وأدوات التتبع",
-    heroLead: "يعمل على ويندوز ولينكس، بالعربية والإنجليزية. التبويبات في الأعلى أو في شريط جانبي، والنافذة الخاصة تتصل عبر شبكة تور.",
+    heroTitle: "سديم",
+    heroLine: "الصفحة تحضر، والإعلان يُحظر.",
+    heroLead: `يحجب ${SSHIELD_AR} الإعلانات وأدوات التتبع قبل تحميل الصفحة. التبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة تصل إلى كل موقع عبر تور.`,
     heroAlt: "سديم والتبويبات فوق شريط العنوان، على صفحة «سديم» في ويكيبيديا.",
-    shotNote: "الصور من نسخة اختبار لسديم على لينكس، ديسمبر 2026.",
+    shotNote: "صور سديم على لينكس، ديسمبر 2026.",
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
     ctaWindowsRelease: "نزّل سديم لويندوز",
     ctaLinux: "نزّل النسخة التجريبية للينكس",
@@ -81,12 +96,11 @@ export const COPY = {
       ["shield", "shieldCheck", `${SSHIELD_AR} يحجب الإعلانات وأدوات التتبع`],
       ["tabs", "panelLeft", "التبويبات في الأعلى أو في شريط جانبي"],
       ["tor", "globeLock", "نافذة خاصة عبر تور"],
-      ["languages", "languages", "العربية والإنجليزية في كل الواجهة"],
+      ["newtab", "appWindow", "تبويب جديد بلا مربعات"],
     ],
 
     // The feature rows, picture and words side by side. `shot` names the
-    // screenshot (site/assets/shots/<shot>-<lang>-<scheme>-<width>.webp);
-    // "tabs-other" is the tabs picture in the other language.
+    // screenshot (site/assets/shots/<shot>-<lang>-<scheme>-<width>.webp).
     features: [
       {
         id: "shield",
@@ -127,17 +141,6 @@ export const COPY = {
         alt: "نافذة سديم عبر تور: صفحة الاتصال تقول «متصل بشبكة تور»، وتحتها مستوى الأمان.",
       },
       {
-        id: "languages",
-        shot: "tabs-other",
-        title: "العربية والإنجليزية في كل الواجهة",
-        body: "كل قائمة ولوحة وصفحة في سديم متوفرة باللغتين. بالعربية تتجه النافذة كلها من اليمين إلى اليسار، وتبقى عناوين المواقع من اليسار إلى اليمين.",
-        points: [
-          "إذا كتبت بتخطيط لوحة المفاتيح الآخر، مثل lvpfh، تجد في قائمة الحقل خيارا يعيد كتابتها «مرحبا». يحدث ذلك على جهازك.",
-          "اختر اللغة عند إعداد سديم أو من الإعدادات. اللغات الأخرى حزم موقعة تثبتها عند الحاجة.",
-        ],
-        alt: "سديم بالإنجليزية والتبويبات فوق شريط العنوان، على صفحة Nebula في ويكيبيديا.",
-      },
-      {
         id: "newtab",
         shot: "newtab",
         title: "تبويب جديد بلا مربعات",
@@ -159,7 +162,7 @@ export const COPY = {
     ],
 
     statsTitle: `${SSHIELD_AR} اليوم`,
-    statsLead: "أرقام من قوائم الحجب الموقعة التي يحمّلها سديم. تتجدد مع كل نشر لهذا الموقع.",
+    statsLead: "من قوائم الحجب الموقعة التي يحمّلها سديم.",
     statBlockRules: "قاعدة تحجب الإعلانات وأدوات التتبع",
     statDangerous: "موقع ورابط خطير يحذرك سديم منه",
     statLists: "قائمة، آخر تحديث {date}",
@@ -168,7 +171,8 @@ export const COPY = {
     moreTitle: "وفي سديم أيضا",
     more: [
       ["newChat", "وصل في الشريط الجانبي", "مساعد صقر تك، يفتح بجانب الصفحة بالاختصار Ctrl+Alt+W. يقرأ الصفحة بعد أن ترفقها."],
-      ["search", "البحث في نور", "نور محرك البحث الافتراضي، ويعمل بالعربية والإنجليزية."],
+      ["search", "البحث في نور", "نور، محرك بحث صقر تك، هو المحرك الافتراضي. ويمكنك اختيار غيره من الإعدادات."],
+      ["languages", "إعادة الكتابة", "إذا كتبت بتخطيط لوحة المفاتيح الآخر، مثل lvpfh، تجد في قائمة الحقل خيارا يعيد كتابتها «مرحبا». يحدث ذلك على جهازك."],
       ["gauge", "موفر الذاكرة", "يفرغ التبويبات التي لم تستخدمها منذ مدة. يبقى كل تبويب في مكانه بعنوانه وموضع القراءة."],
       ["power", "موفر الطاقة", "عند العمل على البطارية يخفض سديم معدل الإطارات ومؤقتات الخلفية."],
       ["arrowLeftRight", "انقل متصفحك إلى سديم", "انقل العلامات والسجل وكلمات المرور من متصفح آخر على جهازك. ومن متصفح بشريط جانبي تصبح المساحات حاويات، والمجلدات مجموعات تبويبات."],
@@ -240,7 +244,7 @@ export const COPY = {
       ["1,107.6", "ميغابايت", "من الذاكرة مع فتح صفحات قائمة الاختبار", "الوسيط من 3 جولات"],
       ["22.7", "", "في \u2066Speedometer 3.1\u2069", "الوسيط من 3 جولات على نواتين"],
     ],
-    speedMethod: "أوبونتو 24.04 تحت Xvfb دون معالج رسوميات، على نواتين و4 غيغابايت من الذاكرة، بنسخة لينكس \u2066a5237f7\u2069، في 11 ديسمبر 2026.",
+    speedMethod: "أوبونتو 24.04 تحت Xvfb دون معالج رسوميات، على نواتين و4 غيغابايت من الذاكرة، بسديم \u2066153.9.0\u2069 للينكس، في 11 ديسمبر 2026.",
     speedMore: "طريقة القياس وكل الأرقام",
 
     newTitle: "الجديد في سديم",
@@ -252,21 +256,18 @@ export const COPY = {
     // Download: the home page's section and the download page.
     downloadTitle: "جرّب النسخة التجريبية",
     downloadTitleRelease: "نزّل سديم",
-    downloadLead: "النسخة التجريبية لويندوز ولينكس. تضاف الأنظمة الأخرى هنا عندما تتوفر ملفاتها.",
+    downloadLead: "النسخة التجريبية لويندوز ولينكس.",
     downloadPageTitle: "نزّل سديم",
     downloadPageLead: "اختر نظامك. لكل ملف حجمه وبصمته، ولكل إصدار صفحة في سجل التحديثات.",
     detected: "يبدو أنك تستخدم {os}.",
-    detectedOther: "لا توجد ملفات لنظامك بعد. هذه الأنظمة لها ملفات:",
+    detectedOther: "لا توجد ملفات لنظامك. هذه الأنظمة لها ملفات:",
     notReleased: "لم تصدر بعد",
     version: "الإصدار \u2066{version}\u2069",
     betaVersion: "نسخة تجريبية، الإصدار \u2066{version}\u2069",
     windows: "ويندوز 10 و11، 64\u00a0بت",
     linux: "لينكس، 64\u00a0بت",
-    macos: "macOS",
-    android: "أندرويد",
     windowsName: "ويندوز",
     linuxName: "لينكس",
-    platformPlanned: "مخطط له",
     installerAr: "المثبت بالعربية",
     installerEn: "المثبت بالإنجليزية",
     portable: "دون مثبت (zip)",
@@ -285,9 +286,10 @@ export const COPY = {
       "نزّل الحزمة، ثم استخرجها وأضف مدخل القائمة لحسابك:",
       "يجب أن يكون \u2066~/.local/bin\u2069 ضمن \u2066PATH\u2069، وهو كذلك في أغلب أسطح المكتب.",
     ],
-    unsigned: "الملفات غير موقعة بعد، لذلك قد يعرض ويندوز تحذيرا قبل تشغيل المثبت.",
+    unsigned: "الملفات غير موقعة، لذلك قد يعرض ويندوز تحذيرا قبل تشغيل المثبت.",
     checkTitle: "تحقق من الملف",
     checkBody: "كل ملف من صفحة إصدار سديم على GitHub، ومعه بصمة SHA-256. قارنها ببصمة الملف الذي نزّلته قبل تشغيله.",
+    releasesLink: "كل الإصدارات وملفاتها على GitHub",
     notesTitle: "ملاحظات الإصدار",
     notesBody: "ما يضيفه كل إصدار، وإصلاحات الأمان فيه، في سجل التحديثات.",
     otherTitle: "كل الأنظمة",
@@ -305,6 +307,14 @@ export const COPY = {
     footLicence: "الرخصة",
     footNetwork: "ما يرسله سديم",
     footWaitlist: "قائمة انتظار الميزات المدفوعة",
+    // Saqr Tech's family in every footer (site/lib/pages.mjs FAMILY).
+    footFamily: "المزيد من صقر تك",
+    familyCompany: "صقر تك",
+    familyWasl: "وصل",
+    familyNour: "نور",
+    familySShield: "SShield",
+    familyIcons: "أيقونات صقر",
+    familyX: "\u2066@SaqrCorp\u2069 على X",
 
     // The paid features waitlist (site/lib/pages.mjs waitlistPage,
     // worker/src/waitlist.js, docs/PRIVACY.md). The features come from the
@@ -368,24 +378,30 @@ export const COPY = {
     name: "Sadim",
     title: "Sadim: a browser that blocks ads and trackers. Beta for Windows and Linux",
     titleRelease: "Sadim: a browser that blocks ads and trackers",
-    description: "Sadim is a browser that blocks ads and trackers, in Arabic and English. Tabs go on top or in a sidebar, and the private window connects through the Tor network.",
+    description: "Sadim is a web browser by Saqr Tech for Windows and Linux. SShield blocks ads and trackers before a page loads, and tabs sit on top or in a sidebar.",
+    downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file has its size and SHA-256 checksum from the GitHub release, with install steps for each system.",
+    privacyDescription: "Sadim's privacy policy: what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
+    logDescription: "Sadim's update log: every version with its date, what it added and fixed, and its engine's security fixes. Each version has a page linking its files on GitHub.",
+    waitlistDescription: "Paid features Saqr Tech plans for Sadim: sync between your devices and a VPN run by Saqr Tech. Not on sale, no price set. Leave an email to hear once they open.",
     shareBy: "by Saqr Tech",
-    shareAlt: "Sadim's mark and name, with the words: A browser that blocks ads and trackers. It runs on Windows and Linux, in Arabic and English. By Saqr Tech.",
-    shareAltBoth: "Sadim's mark and its name in English and Arabic, with the line A browser that blocks ads and trackers in both languages. By Saqr Tech.",
+    shareAlt: "Sadim's mark and name, with the line Pages load. Ads don't. Below it: A browser that blocks ads and trackers. By Saqr Tech.",
+    shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines Pages load. Ads don't. and الصفحة تحضر، والإعلان يُحظر. By Saqr Tech.",
     skip: "Skip to content",
     navFeatures: "Features",
     navPrivacy: "Privacy",
     navWhatsNew: "What's new",
     navDownload: "Download",
     navUpdateLog: "Update log",
+    navCompany: "Saqr Tech",
     switchLang: "العربية",
     themeDark: "Dark theme",
 
     channel: "Beta for Windows and Linux",
-    heroTitle: "Sadim is a browser that blocks ads and trackers",
-    heroLead: "It runs on Windows and Linux, in Arabic and English. Tabs go on top or in a sidebar, and the private window connects through the Tor network.",
+    heroTitle: "Sadim",
+    heroLine: "Pages load. Ads don't.",
+    heroLead: "SShield blocks ads and trackers before a page loads. Tabs sit on top or in a sidebar, and a private window reaches every site through Tor.",
     heroAlt: "Sadim with tabs above the address bar, on the Wikipedia page Nebula.",
-    shotNote: "Pictures from a test build of Sadim on Linux, December 2026.",
+    shotNote: "Screenshots of Sadim on Linux, December 2026.",
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
     ctaLinux: "Download the beta for Linux",
@@ -400,7 +416,7 @@ export const COPY = {
       ["shield", "shieldCheck", "SShield blocks ads and trackers"],
       ["tabs", "panelLeft", "Tabs on top or in a sidebar"],
       ["tor", "globeLock", "A private window through Tor"],
-      ["languages", "languages", "Arabic and English throughout"],
+      ["newtab", "appWindow", "A new tab without tiles"],
     ],
 
     features: [
@@ -443,17 +459,6 @@ export const COPY = {
         alt: "A Sadim window through Tor: the connection page says Connected to the Tor network, with the security level below.",
       },
       {
-        id: "languages",
-        shot: "tabs-other",
-        title: "Arabic and English throughout",
-        body: "Every menu, panel and page in Sadim is in both languages. In Arabic the whole window runs right to left, and web addresses stay left to right.",
-        points: [
-          "If you type on the other keyboard layout, such as lvpfh, the field's menu offers to retype it as مرحبا. This happens on your device.",
-          "Choose the language when you set up Sadim, or in Settings. Other languages are signed language packs you install when you need them.",
-        ],
-        alt: "Sadim in Arabic with tabs above the address bar, starting on the right, on the Arabic Wikipedia page about nebulae.",
-      },
-      {
         id: "newtab",
         shot: "newtab",
         title: "A new tab without tiles",
@@ -475,7 +480,7 @@ export const COPY = {
     ],
 
     statsTitle: "SShield today",
-    statsLead: "Figures from the signed block lists Sadim downloads. They refresh each time this site is published.",
+    statsLead: "Counted in the signed block lists Sadim downloads.",
     statBlockRules: "rules that block ads and trackers",
     statDangerous: "dangerous sites and links Sadim warns you about",
     statLists: "lists, updated {date}",
@@ -483,7 +488,8 @@ export const COPY = {
     moreTitle: "Also in Sadim",
     more: [
       ["newChat", "Wasl in the sidebar", "Saqr Tech's assistant opens beside the page with Ctrl+Alt+W. It reads a page after you attach it."],
-      ["search", "Search with Nour", "Nour is the default search engine, in Arabic and English."],
+      ["search", "Search with Nour", "Nour, Saqr Tech's search engine, is the default. You can pick another in Settings."],
+      ["languages", "Retype", "If you type on the other keyboard layout, such as lvpfh, the field's menu offers to retype it as مرحبا. This happens on your device."],
       ["gauge", "Memory saver", "Unloads tabs you have not used for a while. Each tab keeps its place, title and scroll position."],
       ["power", "Energy saver", "On battery, Sadim lowers the frame rate and background timers."],
       ["arrowLeftRight", "Bring your browser over", "Move bookmarks, history and passwords from another browser on this computer. From a sidebar browser, spaces become containers and folders become tab groups."],
@@ -551,7 +557,7 @@ export const COPY = {
       ["1,107.6", "MB", "of memory with the test list's pages open", "median of 3 rounds"],
       ["22.7", "", "in Speedometer 3.1", "median of 3 rounds on two cores"],
     ],
-    speedMethod: "Ubuntu 24.04 under Xvfb with no GPU, two cores and 4 GB of memory, Linux build a5237f7, 11 December 2026.",
+    speedMethod: "Ubuntu 24.04 under Xvfb with no GPU, two cores and 4 GB of memory, Sadim 153.9.0 for Linux, 11 December 2026.",
     speedMore: "The method and every figure",
 
     newTitle: "New in Sadim",
@@ -562,21 +568,18 @@ export const COPY = {
 
     downloadTitle: "Try the beta",
     downloadTitleRelease: "Download Sadim",
-    downloadLead: "The beta is for Windows and Linux. Other systems are added here when they have files.",
+    downloadLead: "The beta is for Windows and Linux.",
     downloadPageTitle: "Download Sadim",
     downloadPageLead: "Choose your system. Every file has its size and checksum, and every version has a page in the update log.",
     detected: "It looks like you use {os}.",
-    detectedOther: "There are no files for your system yet. These systems have files:",
+    detectedOther: "There are no files for your system. These systems have files:",
     notReleased: "Not released yet",
     version: "Version {version}",
     betaVersion: "Beta, version {version}",
-    windows: "Windows 10 and 11, 64-bit",
-    linux: "Linux, 64-bit",
-    macos: "macOS",
-    android: "Android",
+    windows: "Windows 10 and 11, 64\u2011bit",
+    linux: "Linux, 64\u2011bit",
     windowsName: "Windows",
     linuxName: "Linux",
-    platformPlanned: "Planned",
     installerAr: "Installer in Arabic",
     installerEn: "Installer in English",
     portable: "Without an installer (zip)",
@@ -595,9 +598,10 @@ export const COPY = {
       "Download the package, then extract it and add the menu entry for your account:",
       "~/.local/bin must be on your PATH, as it is on most desktops.",
     ],
-    unsigned: "The files are not signed yet, so Windows may show a warning before the installer runs.",
+    unsigned: "The files are not signed, so Windows may show a warning before the installer runs.",
     checkTitle: "Check your file",
     checkBody: "Every file comes from Sadim's release page on GitHub, with its SHA-256 checksum. Compare it with the checksum of your file before you run it.",
+    releasesLink: "Every release and its files on GitHub",
     notesTitle: "Release notes",
     notesBody: "What each version adds, and its security fixes, are in the update log.",
     otherTitle: "All systems",
@@ -615,6 +619,13 @@ export const COPY = {
     footLicence: "Licence",
     footNetwork: "What Sadim sends",
     footWaitlist: "Paid features waitlist",
+    footFamily: "More from Saqr Tech",
+    familyCompany: "Saqr Tech",
+    familyWasl: "Wasl",
+    familyNour: "Nour",
+    familySShield: "SShield",
+    familyIcons: "Saqr Icons",
+    familyX: "@SaqrCorp on X",
 
     waitlistLink: "Planned paid features and their waitlist",
     waitlistTitle: "Planned paid features",
