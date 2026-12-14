@@ -36,7 +36,7 @@ is what moves every installed build onto the new hosts (section 7). Nour and SSh
 | `hosts.shieldReport` | `sadim-shield-crawler.sqr.workers.dev` | SShield's report page and verdicts |
 | `hosts.icons` | `icons.sqr.workers.dev` | Saqr Icons' attribution link |
 | `family.company`, `family.sshield`, `family.x` | `saqrtech.sqr.workers.dev`, `secure.sshield.workers.dev`, `x.com/SaqrCorp` | The website's footer and header links to Saqr Tech's other sites (`site/lib/pages.mjs` `FAMILY`). They move with their own repositories, so the two hosts are also in `allowed` and `rewrite` leaves them alone |
-| `family.community` | `community.sshield.workers.dev` | Saqr Tech Community, the forum and help centre: the footer's Help links to Sadim's help articles, forum and ideas (`site/lib/pages.mjs` `HELP`). Community runs on SShield's Cloudflare account; it is also in `allowed`, so `rewrite` leaves it alone. When the host moves, change it here and in `allowed`, by hand |
+| `family.community` | `community.sqr.workers.dev` | Saqr Tech Community, the forum and help centre: the footer's Help links to Sadim's help articles, forum and ideas (`site/lib/pages.mjs` `HELP`). Its public address is on `kimo` (subdomain `sqr`), like `family.company`; it is also in `allowed`, so `rewrite` leaves it alone. It moves with the other `sqr` hosts on domain day: once Community answers on `community.DOMAIN`, change it here and in `allowed`, by hand |
 | `contact` | `saqrcorp@gmail.com` | Security reports, code of conduct, privacy page |
 | `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | The legal name, once registered, in the places listed in `operatorPlaces` |
 
@@ -151,7 +151,7 @@ any other URL baked into Sadim.
    | `newtab/tippytop/sites.json` | Add `wasl.DOMAIN` to `domains`, keeping the old hosts (the tile icons); `nour.DOMAIN` redirects to the host already listed |
    | `.github/SECURITY.md` | The contact becomes `security@DOMAIN` (the rewrite wrote the general contact) |
    | `docs/PRIVACY.md` (the waitlist sender, English and Arabic), `docs/DEPLOYMENT.md` | The address Wasl really sends from |
-   | `launch/hosts.json` | `DOMAIN` in `watch`, if not done in step 3 of section 4; `family.community` and its `allowed` entry, if Saqr Tech Community has a new host by then |
+   | `launch/hosts.json` | `DOMAIN` in `watch`, if not done in step 3 of section 4; `family.community` and its `allowed` entry to `community.DOMAIN`, once Saqr Tech Community answers there |
    | `docs/NETWORK.md` | Check each moved row still says what the build does |
    | `site/` | `security.txt` (section 6) |
 

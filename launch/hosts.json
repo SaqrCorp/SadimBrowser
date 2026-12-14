@@ -12,7 +12,7 @@
   "family": {
     "company": "saqrtech.sqr.workers.dev",
     "sshield": "secure.sshield.workers.dev",
-    "community": "community.sshield.workers.dev",
+    "community": "community.sqr.workers.dev",
     "x": "x.com/SaqrCorp"
   },
   "contact": "saqrcorp@gmail.com",
@@ -31,7 +31,7 @@
     { "file": "extensions/wasl/NOTICE", "text": "Copyright 2026 {en}" }
   ],
   "watch": ["workers.dev", "gmail.com"],
-  "allowed": ["sqr.workers.dev", "saqrtech.sqr.workers.dev", "secure.sshield.workers.dev", "community.sshield.workers.dev"],
+  "allowed": ["sqr.workers.dev", "saqrtech.sqr.workers.dev", "secure.sshield.workers.dev", "community.sqr.workers.dev"],
   "skip": {
     "samples": [
       "worker/test/*",
