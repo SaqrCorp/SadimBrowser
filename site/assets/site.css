@@ -1356,7 +1356,8 @@ code {
 }
 
 /* Footer: the name and what Sadim is, an index of the site's pages and
-   files, the language, then the legal line across the bottom. */
+   files, where to get help, the language, then the legal line across the
+   bottom. */
 
 .foot {
   border-block-start: 1px solid var(--line);
@@ -1366,7 +1367,7 @@ code {
 
 .foot-grid {
   display: grid;
-  grid-template-columns: 2fr repeat(4, 1fr);
+  grid-template-columns: 2fr repeat(5, 1fr);
   gap: 32px;
 }
 

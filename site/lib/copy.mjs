@@ -312,6 +312,11 @@ export const COPY = {
     footLicence: "الرخصة",
     footNetwork: "ما يرسله سديم",
     footWaitlist: "قائمة انتظار الميزات المدفوعة",
+    // Saqr Tech Community's pages for Sadim in every footer (site/lib/pages.mjs HELP).
+    footHelp: "المساعدة",
+    helpCentre: "مركز المساعدة",
+    helpCommunity: "المجتمع",
+    helpFeedback: "اقتراحاتك",
     // Saqr Tech's family in every footer (site/lib/pages.mjs FAMILY).
     footFamily: "المزيد من صقر تك",
     familyCompany: "صقر تك",
@@ -623,6 +628,10 @@ export const COPY = {
     footLicence: "Licence",
     footNetwork: "What Sadim sends",
     footWaitlist: "Paid features waitlist",
+    footHelp: "Help",
+    helpCentre: "Help centre",
+    helpCommunity: "Community",
+    helpFeedback: "Feedback",
     footFamily: "More from Saqr Tech",
     familyCompany: "Saqr Tech",
     familyWasl: "Wasl",
