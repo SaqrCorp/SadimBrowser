@@ -68,6 +68,22 @@ def entries(lines):
     return found
 
 
+ATTRIBUTE = re.compile(r"^[ \t]+\.([A-Za-z][A-Za-z0-9_-]*)[ \t]*=")
+
+
+def shape(lines, start, end):
+    """(has a value, sorted attribute names) of the entry at lines[start:end]."""
+    value = bool(lines[start].split("=", 1)[1].strip())
+    attributes = []
+    for line in lines[start + 1:end]:
+        m = ATTRIBUTE.match(line)
+        if m:
+            attributes.append(m.group(1))
+        elif line.strip() and not attributes:
+            value = True
+    return value, tuple(sorted(attributes))
+
+
 # Arabic: «لسان» (tab) and its plural «ألسنة» become «تبويب» and «تبويبات». Both
 # nouns are masculine in the singular and take feminine agreement in the
 # plural, so the words around them stay right. A word is split into an
@@ -208,7 +224,17 @@ def apply_file(overlay, target, english=None):
     over = overlay.read_text(encoding="utf-8").splitlines()
     lines = target.read_text(encoding="utf-8").splitlines()
     have = entries(lines)
-    english_ids = entries(english.read_text(encoding="utf-8").splitlines()) if english and english.is_file() else {}
+    english_lines = english.read_text(encoding="utf-8").splitlines() if english and english.is_file() else []
+    english_ids = entries(english_lines)
+    # The build merges a locale against en-US and drops a message that lacks the
+    # value or an attribute the English has, which shows the English instead.
+    # An access key a locale leaves out stays as an empty one: `{ "" }`.
+    for ident, (start, end) in entries(over).items():
+        if ident in english_ids:
+            mine, theirs = shape(over, start, end), shape(english_lines, *english_ids[ident])
+            if mine != theirs:
+                sys.exit(f"error: {overlay.relative_to(REPO)}: '{ident}' has {mine}, en-US has {theirs}; "
+                         "the build would drop it")
     # Replace from the bottom up so earlier ranges stay valid.
     replacements = []
     added = []

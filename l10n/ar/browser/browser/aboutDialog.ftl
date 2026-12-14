@@ -34,11 +34,14 @@ aboutdialog-version-arch = الإصدار ⁨{ $version }⁩ (⁨{ $arch }⁩)
 aboutdialog-version-arch-nightly = الإصدار ⁨{ $version }⁩ (بُني في ⁨{ $isodate }⁩، ⁨{ $arch }⁩)
 
 # No access key in Arabic: Firefox underlines the key's letter, which cuts through the joined Arabic word (owner's
-# rule C, 2026-12-13). The button has focus when the window opens, so Enter still presses it.
+# rule C, 2026-12-13). The button has focus when the window opens, so Enter still presses it. The `.accesskey`
+# stays, empty: the build drops a message whose Arabic lacks one, and the button then shows the English.
 update-checkForUpdatesButton =
     .label = تحقق مِن التحديثات
+    .accesskey = { "" }
 update-updateButton =
     .label = أعد التشغيل لتحديث { -brand-shorter-name }
+    .accesskey = { "" }
 
 # The address and the progress isolated; no dash in the progress line.
 aboutdialog-update-downloading = يجري تنزيل التحديث (<label data-l10n-name="download-status">⁨{ $transfer }⁩</label>)

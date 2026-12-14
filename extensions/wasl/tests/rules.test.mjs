@@ -114,7 +114,7 @@ test('app tools go to Wasl only while the user has browse mode on for this chat'
   assert.match(fn('chat'), /const browse = isBrowsing\(ctx, request\.chatId\);[\s\S]*if \(browse\) base\.appTools = APP_TOOLS;/);
   assert.match(fn('isBrowsing'), /ctx\.browse\.chatId === chatId/);
   // The switch is per panel: a new panel starts off, and closing it turns it off.
-  assert.match(background, /const ctx = \{ runs: new Map\(\), browse: null, lastRead: null \};/);
+  assert.match(background, /const ctx = \{ runs: new Map\(\), browse: null, lastRead: null, closed: false \};/);
   assert.match(background, /onDisconnect\.addListener\(\(\) => \{[\s\S]*?ctx\.browse = null;/);
   // A tool call in a chat without browse mode, or after it was switched off, never runs.
   assert.match(fn('chat'), /if \(!browse\) throw waslError\('bad_response'/);
@@ -193,6 +193,9 @@ test('the frame hook lives on browser windows only and returns nothing to its ca
   assert.match(parent, /win\.SadimWasl = Object\.freeze\(/);
   assert.ok(!/Services\.(obs|mm|ppmm)|MessageManager|JSWindowActor|addMessageListener|contentWindow|wrappedJSObject/.test(parent));
   assert.match(parent, /fire\.async\(\{ action, windowId \}\)/);
+  // No hook in private windows, where the add-on does not run (manifest.json "incognito": "not_allowed").
+  assert.equal(JSON.parse(read('manifest.json')).incognito, 'not_allowed');
+  assert.match(parent, /win\.SadimWasl \|\| lazy\.PrivateBrowsingUtils\.isWindowPrivate\(win\)\) return;/);
   const schema = JSON.parse(read('api/schema.json'));
   assert.deepEqual(schema.map((ns) => ns.namespace), ['sadimWasl']);
   assert.equal(schema[0].functions, undefined, 'the add-on calls nothing in the frame');

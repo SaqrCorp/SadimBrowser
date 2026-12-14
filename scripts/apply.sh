@@ -607,6 +607,10 @@ echo "Preference names"
 # Firefox source or a Sadim file copied above reads (docs/SECURITY.md).
 python3 "$repo/scripts/check-prefs.py" "$src" "$repo/settings/prefs.js" "$repo/settings/locked-prefs.js"
 
+echo "Font policy"
+# No page that loads Firefox's skin may block Sadim's fonts (patches/0157).
+python3 "$repo/scripts/check-font-csp.py" "$src"
+
 # Sadim's version (scripts/sadim-version.py): version.txt with the channel's
 # suffix, written where mozconfigs/common's --with-version-file-path reads it.
 # The build workflows set SADIM_VERSION; without it a build is a test build.

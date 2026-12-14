@@ -30,6 +30,7 @@ import {
   parseTrace,
   parseWireGuard,
   resolveRule,
+  retryGap,
 } from "moz-src:///browser/components/sadimvpn/SadimVPNConfig.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
@@ -87,7 +88,15 @@ class Connection {
   bridge = null;
   #settled = null;
   lastExitCheck = 0;
+  // When an attempt last started, for the reconnect-on-reload throttle.
   lastAttempt = 0;
+  // When an attempt last failed; the watch's retryGap counts from here.
+  failedAt = 0;
+  // Failed attempts in a row, for retryGap.
+  failures = 0;
+  // Raised by every attempt, so an attempt that a newer one replaced, or that
+  // ended with the connection dropped, stops what it started.
+  attempt = 0;
 
   constructor(id) {
     this.id = id;
@@ -404,9 +413,15 @@ class SadimVPNService extends EventTarget {
     c.exit = null;
     c.set(Status.CONNECTING);
     this.#changed();
+    let attempt = ++c.attempt;
+    let current = () =>
+      !this.#shutDown && c.attempt == attempt && this.#connections.get(c.id) === c;
     try {
       if (entry.kind == "wireguard") {
         let text = await this.#store.secret(c.id);
+        if (!current()) {
+          return;
+        }
         let parsed = parseWireGuard(text);
         if (!parsed.ok) {
           throw new Error("config");
@@ -418,7 +433,21 @@ class SadimVPNService extends EventTarget {
           }
         });
         c.bridge = bridge;
-        await bridge.start();
+        try {
+          await bridge.start();
+        } finally {
+          if (!current()) {
+            // Dropped, replaced or shut down while the bridge started: it
+            // must not keep running with no connection to stop it.
+            bridge.stop();
+            if (c.bridge === bridge) {
+              c.bridge = null;
+            }
+          }
+        }
+        if (!current()) {
+          return;
+        }
         c.proxyInfo = this.#proxyInfo({
           kind: "socks5",
           host: "127.0.0.1",
@@ -436,8 +465,17 @@ class SadimVPNService extends EventTarget {
       if (lazy.exitCheckEnabled || entry.kind == "wireguard") {
         await this.#exitCheck(c);
       }
+      if (!current()) {
+        return;
+      }
+      c.failures = 0;
       c.set(Status.ON);
     } catch (e) {
+      if (!current()) {
+        return;
+      }
+      c.failures++;
+      c.failedAt = Date.now();
       let code = String(e?.message || e);
       c.set(Status.FAILED, /^[a-z-]+$/.test(code) ? code : "unknown");
       if (!/^[a-z-]+$/.test(code)) {
@@ -504,7 +542,7 @@ class SadimVPNService extends EventTarget {
         continue;
       }
       if (c.status == Status.FAILED) {
-        if (Date.now() - c.lastAttempt > RECONNECT_GAP_MS) {
+        if (Date.now() - c.failedAt >= retryGap(c.error, c.failures)) {
           c.lastAttempt = Date.now();
           await this.#connect(c);
         }

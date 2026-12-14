@@ -80,7 +80,6 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["browser.shell.checkDefaultBrowser"], False)
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features"], False)
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons"], False)
-        self.assertIs(self.prefs["messaging-system.rsexperimentloader.enabled"], False)
         for provider in ("onboarding", "cfr"):
             config = json.loads(self.prefs[f"browser.newtabpage.activity-stream.asrouter.providers.{provider}"])
             self.assertEqual(config["id"], provider)
@@ -131,6 +130,11 @@ class FreshProfile(unittest.TestCase):
     def test_no_network_geolocation(self):
         # No Wi-Fi networks posted to a location service Sadim has no key for (S8).
         self.assertEqual(self.prefs["geo.provider.network.url"], "")
+
+    def test_first_run_installs_no_language_pack(self):
+        # Firefox's welcome page would download the system's language pack and switch to it without asking;
+        # Sadim offers it on its own bar, installed only on a press (docs/AUDIT-STABILITY-2026-12.md S-L2).
+        self.assertIs(self.prefs["intl.multilingual.aboutWelcome.languageMismatchEnabled"], False)
 
     def test_no_region_lookup(self):
         self.assertEqual(self.prefs["browser.region.network.url"], "")

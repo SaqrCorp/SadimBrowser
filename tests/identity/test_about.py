@@ -214,7 +214,9 @@ class Bidi(unittest.TestCase):
         ar = messages(REPO / OVERLAY.format("ar"))
         for ident in ("update-checkForUpdatesButton", "update-updateButton"):
             self.assertIn(".label", ar[ident], ident)
-            self.assertNotIn(".accesskey", ar[ident], ident)
+            # Empty, not missing: the build drops a message that lacks an attribute the English has
+            # (tests/identity/test_l10n.py).
+            self.assertIn('.accesskey = { "" }', ar[ident], ident)
 
     def test_arabic_lines_have_room(self):
         css = CSS.read_text(encoding="utf-8")

@@ -276,3 +276,16 @@ test("the SShield copy is pinned to a full SShield-Extended commit", () => {
   assert.equal(pin.repository, "SaqrCorp/SShield-Extended");
   assert.match(pin.commit, /^[0-9a-f]{40}$/);
 });
+
+test("a tab's counts go when the tab closes, and private ones with the private session", () => {
+  // docs/AUDIT-STABILITY-2026-12.md S-S1: the per-tab records held the hosts
+  // of every page since start, private windows' included.
+  const shield = read("components/sadimshield/SadimShield.sys.mjs");
+  for (const topic of ["browsing-context-discarded", "last-pb-context-exited"]) {
+    assert.match(shield, new RegExp(`addObserver\\(this, "${topic}"\\)`));
+    assert.match(shield, new RegExp(`case "${topic}":`));
+  }
+  assert.match(shield, /data != "replace" && !subject\.parent/);
+  assert.match(shield, /this\.#tabs\.delete\(subject\.browserId\)/);
+  assert.match(shield, /record\.private = !!top\.usePrivateBrowsing/);
+});

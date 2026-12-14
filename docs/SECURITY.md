@@ -162,7 +162,7 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 
 Sadim locks prefs in a default pref file, not with a `policies.json` and not with an autoconfig script:
 
-- `settings/locked-prefs.js` holds 28 `pref("name", value, locked);` lines. `scripts/apply.sh` appends it to
+- `settings/locked-prefs.js` holds 32 `pref("name", value, locked);` lines (2026-12-13). `scripts/apply.sh` appends it to
   `browser/branding/sadim/pref/firefox-branding.js` after `settings/prefs.js`, then runs `scripts/check-prefs.py`.
   Firefox's own parser (`modules/libpref/parser`, built and run on the generated file on 2026-12-10) read 97 prefs,
   28 locked, no errors. Firefox itself uses the same form (`pref("widget.support-xdg-config", true, locked);` in
