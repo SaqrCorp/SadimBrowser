@@ -487,7 +487,7 @@
     "description": "Notice"
   },
   "errQuota": {
-    "message": "انتهت رسائل اليوم في هذا الحساب.",
+    "message": "انتهت رسائل اليوم في حساب Saqr ID هذا.",
     "description": "Notice"
   },
   "errModerated": {

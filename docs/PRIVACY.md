@@ -10,7 +10,8 @@ NETWORK.md and the website's page in the same pull request.
 
 ## What stays on your device
 
-History, bookmarks, passwords, open tabs, downloads and settings. Sadim has no account and no sync. Telemetry,
+History, bookmarks, passwords, open tabs, downloads and settings. Sadim itself has no account and no sync; only the
+Wasl panel signs in, with your Saqr ID, when you choose to. Telemetry,
 studies and Mozilla's sponsored content are off and locked.
 
 ## What Sadim sends, and to whom
@@ -23,7 +24,7 @@ studies and Mozilla's sponsored content are off and locked.
 | Wikimedia Commons | Once a day, for the new tab's picture | The date and a picture width that suits your screen | New tab, Customise: picture off |
 | SShield's list server (`sadim-shield.sqr.workers.dev`) | Every 30 minutes and every 6 hours | Nothing about you: it downloads signed block lists | Not needed |
 | GitHub (`github.com`), where Sadim's releases live | Every 6 hours, to check for updates | The version, channel and platform in the address | Settings, General, Updates chooses whether updates install on their own; the check stays on |
-| Wasl (`wasl.sqr.workers.dev`), Saqr Tech's assistant | Only when you attach a page or selection and send it | Your question and the text you attached | Do not open the Wasl panel; the Wasl service has its own terms |
+| Wasl (`wasl.sqr.workers.dev`), Saqr Tech's assistant | When you sign in with your Saqr ID or send Wasl a message | Your message and the pages or selection you attach | Do not open the Wasl panel; the Wasl service has its own terms |
 | Saqr Tech's crash intake (`sadimbrowser.sqr.workers.dev`) | Only after a crash, and only if you tick "send" | The version, platform and the crashing code's location; no page address, no memory contents | Leave the box unticked (the default) |
 | Mozilla's services | At start and on Mozilla's schedule | Security and blocking lists, certificate revocations, translation models, site notifications you allowed, the video codec and DRM module (from Google for Widevine) | Mostly needed for security; listed in [NETWORK.md](NETWORK.md) |
 
@@ -71,7 +72,8 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 
 ### ما يبقى على جهازك
 
-السجلّ والإشارات المرجعية وكلمات المرور والتبويبات المفتوحة والتنزيلات والإعدادات. لا حساب في سديم ولا مزامنة. جمع بيانات
+السجلّ والإشارات المرجعية وكلمات المرور والتبويبات المفتوحة والتنزيلات والإعدادات. لا حساب لسديم نفسه ولا مزامنة، ولوحة وصل وحدها
+تسجّل الدخول بحساب Saqr ID حين تختار ذلك. جمع بيانات
 الاستخدام والدراسات ومحتوى موزيلا المموّل مطفأة ومقفلة.
 
 ### ما يرسله سديم، وإلى من
@@ -84,7 +86,7 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 | ويكيميديا كومنز | مرة في اليوم، لصورة التبويب الجديد | التاريخ وعرض صورة يناسب شاشتك | التبويب الجديد، التخصيص: أوقف الصورة |
 | خادم قوائم SShield | كل 30 دقيقة وكل 6 ساعات | لا شيء عنك: ينزّل قوائم حجب موقّعة | لا حاجة |
 | GitHub، حيث تُنشر إصدارات سديم | كل 6 ساعات للتحقق من التحديثات | الإصدار والقناة والنظام في العنوان | الإعدادات، عام، التحديثات: تختار إن كانت التحديثات تُثبَّت وحدها؛ ويبقى التحقق |
-| وصل، مساعد صقر تك | فقط حين ترفق صفحة أو تحديدًا وترسله | سؤالك والنص الذي أرفقته | لا تفتح لوحة وصل؛ ولخدمة وصل شروطها |
+| وصل، مساعد صقر تك | عند الدخول بحساب Saqr ID أو إرسال رسالة إلى وصل | رسالتك والصفحات أو النص الذي ترفقه | لا تفتح لوحة وصل؛ ولخدمة وصل شروطها |
 | خادم تقارير الأعطال في صقر تك | فقط بعد عطل، وفقط إن أشّرت على "إرسال" | الإصدار والنظام وموضع الشيفرة التي تعطّلت؛ لا عنوان صفحة ولا محتوى ذاكرة | اترك المربع فارغًا (الافتراضي) |
 | خدمات موزيلا | عند البدء وحسب جدول موزيلا | قوائم الأمان والحجب، وإبطال الشهادات، ونماذج الترجمة، وإشعارات المواقع التي سمحت بها، ومكوّنات تشغيل الفيديو (ومن Google لـ Widevine) | أغلبها لازم للأمان؛ مفصّلة في [NETWORK.md](NETWORK.md) |
 
