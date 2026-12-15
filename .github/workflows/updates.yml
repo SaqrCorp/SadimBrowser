@@ -49,8 +49,11 @@ jobs:
           node-version: 24
 
       - name: No private key in the repository
+        # An armour line that ends its line or runs into a key body (also
+        # through an escaped \n), so text that only names the armour, like
+        # shield/tools/sign.mjs's help, is not taken for a key.
         run: |
-          if git grep -n -I -E 'BEGIN ([A-Z]+ )?PRIVATE KEY'; then
+          if git grep -n -I -P 'BEGIN ([A-Z]+ )?PRIVATE KEY-----(\s*$|\\[rn]|[A-Za-z0-9+/])'; then
             echo "::error::A private key is committed. Remove it and rotate it (docs/RELEASING-UPDATES.md)."
             exit 1
           fi
