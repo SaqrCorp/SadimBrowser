@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The memory saver and energy saver rows of Settings, Performance. Loaded by
+ * The memory saver, energy saver and data saver rows of Settings, Performance. Loaded by
  * Firefox's tabs-browsing.mjs (patches/0100-sadim-performance.patch), which
  * adds SadimPerformanceSettingItems to its performance group. Strings are in
  * browser/sadim/performance.ftl, added to the Settings page here so Firefox's
@@ -28,6 +28,7 @@ Preferences.addAll([
   { id: "sadim.energysaver.enabled", type: "bool" },
   { id: "sadim.energysaver.mode", type: "string" },
   { id: "sadim.energysaver.lowBatteryPercent", type: "int" },
+  { id: "sadim.datasaver.enabled", type: "bool" },
 ]);
 
 Preferences.addSetting({
@@ -131,6 +132,11 @@ Preferences.addSetting({
   },
 });
 
+Preferences.addSetting({
+  id: "sadimDataSaver",
+  pref: "sadim.datasaver.enabled",
+});
+
 /** The rows added to the end of Settings, Performance. */
 export const SadimPerformanceSettingItems = [
   {
@@ -173,5 +179,10 @@ export const SadimPerformanceSettingItems = [
         control: "moz-box-item",
       },
     ],
+  },
+  {
+    id: "sadimDataSaver",
+    l10nId: "sadim-data-saver",
+    subcategory: "sadimSavers",
   },
 ];

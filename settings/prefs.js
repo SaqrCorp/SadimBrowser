@@ -402,6 +402,11 @@ pref("sadim.memorysaver.timeoutMinutes", 120);
 pref("sadim.energysaver.enabled", true);
 pref("sadim.energysaver.mode", "lowbattery");
 pref("sadim.energysaver.lowBatteryPercent", 20);
+// Data saver (Settings, Performance, "Use less data"): while on, no autoplay
+// and no video download before the user plays it, animated pictures play
+// once, and no prefetch, DNS prefetch or speculative connection (components/sadimperformance/SadimPerformanceRules.sys.mjs,
+// DATA_SAVER_PREFS). Off by default: it changes how pages behave.
+pref("sadim.datasaver.enabled", false);
 // Preloading that tells a server about a page the user has not chosen: no
 // connection to the address bar's autofill guess while typing, and no DNS
 // lookup of every link's host on an http page. Firefox's preloading a click

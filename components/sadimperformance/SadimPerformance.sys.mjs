@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Starts Sadim's memory saver and energy saver and dresses each browser
+ * Starts Sadim's memory saver, energy saver and data saver and dresses each browser
  * window for them. Called through the category manager
  * (sadimperformance.manifest), the way Firefox starts its own components
  * (browser/components/BrowserComponents.manifest), so no Firefox file calls
@@ -13,6 +13,7 @@
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  SadimDataSaver: "moz-src:///browser/components/sadimperformance/SadimDataSaver.sys.mjs",
   SadimEnergySaver: "moz-src:///browser/components/sadimperformance/SadimEnergySaver.sys.mjs",
   SadimMemorySaver: "moz-src:///browser/components/sadimperformance/SadimMemorySaver.sys.mjs",
 });
@@ -38,6 +39,9 @@ export const SadimPerformance = {
 
   /** browser-window-delayed-startup: every browser window. */
   windowDelayedStartup(win) {
+    // The data saver starts with the first window, before startup goes idle,
+    // so the pages a session restores already load under it.
+    lazy.SadimDataSaver.init();
     win.windowUtils.loadSheetUsingURIString(STYLESHEET, win.windowUtils.AUTHOR_SHEET);
     win.document.l10n.addResourceIds([STRINGS]);
     win.gBrowser.tabContainer.addEventListener("TabBrowserDiscarded", this);
@@ -53,8 +57,9 @@ export const SadimPerformance = {
     win.gBrowser?.tabContainer.removeEventListener("SSTabRestoring", this);
   },
 
-  /** browser-quit-application-granted: put back every default the energy saver changed. */
+  /** browser-quit-application-granted: put back every default the energy and data savers changed. */
   quit() {
+    lazy.SadimDataSaver.uninit();
     if (this._started) {
       lazy.SadimMemorySaver.uninit();
       lazy.SadimEnergySaver.uninit();

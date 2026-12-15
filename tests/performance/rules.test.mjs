@@ -2,17 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The memory saver's and energy saver's decisions, with no browser.
+// The memory saver's, energy saver's and data saver's decisions, with no browser.
 // Run: node --test tests/performance/*.test.mjs
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  DATA_SAVER_FALLBACKS,
+  DATA_SAVER_PREFS,
   ENERGY_SAVER_PREFS,
   MEMORY_SAVER_TIMEOUTS,
   energySaverActive,
   energySaverStatus,
   mayUnloadTab,
+  prefKind,
 } from "../../components/sadimperformance/SadimPerformanceRules.sys.mjs";
 
 const MINUTE = 60 * 1000;
@@ -108,4 +111,37 @@ test("energy saver only lowers rates", () => {
   assert.equal(ENERGY_SAVER_PREFS["layout.frame_rate"], 30);
   assert.ok(ENERGY_SAVER_PREFS["dom.timeout.throttling_delay"] < 30000);
   assert.ok(ENERGY_SAVER_PREFS["dom.timeout.background_budget_regeneration_rate"] > 100);
+});
+
+test("data saver only stops what the user did not ask for", () => {
+  assert.deepEqual(DATA_SAVER_PREFS, {
+    "media.autoplay.default": 5,
+    "media.preload.default": 1,
+    "media.preload.auto": 2,
+    "image.animation_mode": "once",
+    "network.prefetch-next": false,
+    "network.dns.disablePrefetch": true,
+    "network.http.speculative-parallel-limit": 0,
+    "browser.places.speculativeConnect.enabled": false,
+    "network.early-hints.preconnect.enabled": false,
+  });
+  // Nothing that would stop a page or its pictures from loading.
+  for (const pref of Object.keys(DATA_SAVER_PREFS)) {
+    assert.ok(!/^(permissions\.default\.image|network\.http\.max|browser\.display\.use_document_fonts)/.test(pref), pref);
+  }
+});
+
+test("data saver puts back Gecko's own preload fallbacks", () => {
+  // HTMLMediaElement::GetPreloadDefault and GetPreloadDefaultAuto: metadata (2) and enough (3).
+  assert.deepEqual(DATA_SAVER_FALLBACKS, { "media.preload.default": 2, "media.preload.auto": 3 });
+  for (const pref of Object.keys(DATA_SAVER_FALLBACKS)) assert.ok(pref in DATA_SAVER_PREFS, pref);
+});
+
+test("prefKind picks the preference type of each value", () => {
+  assert.equal(prefKind(true), "Bool");
+  assert.equal(prefKind(5), "Int");
+  assert.equal(prefKind("once"), "String");
+  assert.throws(() => prefKind(1.5));
+  assert.throws(() => prefKind(null));
+  for (const value of Object.values(DATA_SAVER_PREFS)) assert.ok(prefKind(value));
 });

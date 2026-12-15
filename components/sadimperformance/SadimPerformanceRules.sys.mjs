@@ -3,10 +3,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The decisions behind Sadim's memory saver and energy saver, as plain
+ * The decisions behind Sadim's memory saver, energy saver and data saver, as plain
  * functions of plain values. No Gecko service is used here, so
  * tests/performance/rules.test.mjs runs these under Node, and the browser
- * modules (SadimMemorySaver.sys.mjs, SadimEnergySaver.sys.mjs) only gather
+ * modules (SadimMemorySaver.sys.mjs, SadimEnergySaver.sys.mjs,
+ * SadimDataSaver.sys.mjs) only gather
  * the values and act on the answer. the internal performance notes explain
  * each choice.
  */
@@ -110,4 +111,69 @@ export function energySaverStatus(state) {
     l10nId: "sadim-energy-saver-status-waiting",
     l10nArgs: { percent, threshold: state.lowBatteryPercent },
   };
+}
+
+/**
+ * The default values the data saver puts in place while it is on, for people
+ * on a metered or slow connection. Like the energy saver's, they go on the
+ * default branch, so a value the user set in about:config still wins, and
+ * the originals come back when the saver turns off. Each one only stops a
+ * download or a connection the user did not ask for; pages and pictures load
+ * as before.
+ *
+ * media.autoplay.default: 5 blocks every video and sound from starting on its
+ * own, muted ones too (Firefox blocks only audible ones, 1).
+ * media.preload.default: 1 (none) downloads nothing of a video or sound the
+ * page does not start, until the user plays it; Firefox does the same on a
+ * cellular connection (media.preload.default.cellular). media.preload.auto: 2
+ * (metadata) for one whose page asks for preload="auto".
+ * image.animation_mode: "once" plays an animated picture once and stops.
+ * network.prefetch-next: no download of the pages a page names with
+ * rel=prefetch or rel=next.
+ * network.dns.disablePrefetch: no DNS lookup of hosts a page only links to.
+ * network.http.speculative-parallel-limit: 0 opens no connection before a
+ * request (mousedown on a link, the new tab's sites, rel=preconnect).
+ * browser.places.speculativeConnect.enabled: no connection to a bookmark or
+ * history result while the pointer is over it.
+ * network.early-hints.preconnect.enabled: no connection a server asks for in
+ * a 103 Early Hints answer.
+ *
+ * The address bar's connection to its autofill guess
+ * (browser.urlbar.speculativeConnect.enabled) is off in settings/prefs.js
+ * already, data saver or not.
+ */
+export const DATA_SAVER_PREFS = {
+  "media.autoplay.default": 5,
+  "media.preload.default": 1,
+  "media.preload.auto": 2,
+  "image.animation_mode": "once",
+  "network.prefetch-next": false,
+  "network.dns.disablePrefetch": true,
+  "network.http.speculative-parallel-limit": 0,
+  "browser.places.speculativeConnect.enabled": false,
+  "network.early-hints.preconnect.enabled": false,
+};
+
+/**
+ * The values Gecko uses for data saver preferences that have no default in
+ * the build (HTMLMediaElement::GetPreloadDefault and GetPreloadDefaultAuto
+ * read them with these fallbacks), put back when the saver turns off.
+ */
+export const DATA_SAVER_FALLBACKS = {
+  "media.preload.default": 2,
+  "media.preload.auto": 3,
+};
+
+/** Which Services.prefs getter and setter a value takes: "Bool", "Int" or "String". */
+export function prefKind(value) {
+  if (typeof value == "boolean") {
+    return "Bool";
+  }
+  if (Number.isInteger(value)) {
+    return "Int";
+  }
+  if (typeof value == "string") {
+    return "String";
+  }
+  throw new TypeError(`Not a preference value: ${value}`);
 }
