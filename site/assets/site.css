@@ -51,6 +51,9 @@
   --line: light-dark(#e2e2e8, #2e2f35);
   --line-strong: light-dark(#6f7682, #7d8390);
   --font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* Spaces are multiples of 4 px, most of them of this 8 px step; the
+     footer's icon gap and the 11 px that bring the checksum's disclosure to
+     44 px on a touch screen are the two exceptions. */
   --space: 8px;
   --gutter: 24px;
   --measure: 46rem;
@@ -248,7 +251,7 @@ main:focus,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space);
   min-width: 40px;
   min-height: 40px;
   margin: 0;
@@ -303,7 +306,7 @@ main:focus,
   align-items: center;
   gap: var(--space);
   min-height: 40px;
-  padding-inline: 14px 16px;
+  padding-inline: 12px 16px;
   border-radius: 8px;
   background: var(--primary);
   color: var(--on-primary);
@@ -820,7 +823,7 @@ button:disabled {
 
 .sends th,
 .sends td {
-  padding: 14px 16px 14px 0;
+  padding: 12px 16px 12px 0;
   border-block-end: 1px solid var(--line);
   text-align: start;
   vertical-align: top;
@@ -828,7 +831,7 @@ button:disabled {
 
 [dir="rtl"] .sends th,
 [dir="rtl"] .sends td {
-  padding: 14px 0 14px 16px;
+  padding: 12px 0 12px 16px;
 }
 
 .sends thead th {
@@ -1028,7 +1031,7 @@ button:disabled {
 
 .news-items li,
 .items li {
-  margin-block-end: 6px;
+  margin-block-end: var(--space);
 }
 
 /* One release so far: its card spans the row, its list in two columns. */
@@ -1165,7 +1168,7 @@ button:disabled {
 
 .install li,
 .tech li {
-  margin-block-end: 6px;
+  margin-block-end: var(--space);
 }
 
 pre {
@@ -1620,7 +1623,7 @@ code {
   }
 
   .nav-cta {
-    padding-inline: 10px;
+    padding-inline: 12px;
   }
 
   .facts ul {
