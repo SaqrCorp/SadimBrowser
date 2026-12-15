@@ -27,7 +27,7 @@ Sadim is a web browser by Saqr Tech, built on Firefox ESR.
 - **SShield** stops ads and trackers before a page loads. Built in, nothing to install
   ([docs/SHIELD.md](docs/SHIELD.md)).
 - **Wasl** opens in the sidebar with Ctrl+Alt+W. It reads a page only after you attach it.
-- **Saqr ID**: sign in once, from the welcome screens or Settings, and the Wasl panel and Saqr Tech's sites use it.
+- **Saqr ID** signs you in once, from the welcome screens or Settings, for the Wasl panel and Saqr Tech's sites.
   Private and Tor windows never sign in on their own.
 - **Nour** is the default search, with suggestions as you type.
 - **A private window through Tor** opens with Alt+Shift+N. Sites see the address of a Tor relay.
@@ -132,7 +132,7 @@ not licensed under the MPL.
 
 - **SShield** يحظر الإعلانات والمتتبعات قبل أن تُحمَّل الصفحة. جزء من المتصفح نفسه، فلا شيء تثبّته.
 - **وصل** يفتح في الشريط الجانبي بالاختصار Ctrl+Alt+W، ولا يقرأ صفحة إلا بعد أن ترفقها.
-- **حساب Saqr ID**: سجّل الدخول مرة واحدة من شاشات الترحيب أو الإعدادات، فتستخدمه لوحة وصل ومواقع صقر تك. ولا تسجّل
+- **حساب Saqr ID** تسجّل به الدخول مرة واحدة، من شاشات الترحيب أو الإعدادات، فتستخدمه لوحة وصل ومواقع صقر تك. ولا تسجّل
   النوافذ الخاصة ونوافذ تور الدخول من تلقاء نفسها.
 - **نور** محرّك البحث الافتراضي، يقترح عليك وأنت تكتب.
 - **نافذة خاصة عبر تور** تفتح بالاختصار Alt+Shift+N، فيرى كل موقع عنوان أحد خوادم تور.
@@ -149,7 +149,7 @@ not licensed under the MPL.
 
 ### البناء من المصدر
 
-يحتاج البناء إلى لينكس وقرابة 40 جيجابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه، وشرح كل خطوة في
+يحتاج البناء إلى لينكس وقرابة ٤٠ غيغابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه، وشرح كل خطوة في
 [docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 ### سياسة توقيع الشيفرة
@@ -166,9 +166,13 @@ not licensed under the MPL.
 ### المساهمة
 
 اقرأ [CONTRIBUTING.md](.github/CONTRIBUTING.md) قبل فتح طلب دمج. أبلغ عن الثغرات الأمنية سرًّا كما في
-[SECURITY.md](.github/SECURITY.md)، لا في بلاغ عام.
+[SECURITY.md](.github/SECURITY.md)، لا في بلاغ عام. وللأسئلة [SUPPORT.md](.github/SUPPORT.md). ويلتزم كل مشارك
+[بقواعد السلوك](.github/CODE_OF_CONDUCT.md)، وتُتخذ القرارات كما في [GOVERNANCE.md](.github/GOVERNANCE.md).
 
 ### الترخيص
 
 شيفرة سديم مرخّصة برخصة موزيلا العامة 2.0 ([LICENSE](LICENSE))، وهي رخصة Firefox نفسها. وللمكوّنات الأخرى رخصها، وقائمتها في
-[licenses/sadim-licenses.html](licenses/sadim-licenses.html). سديم غير تابع لموزيلا رسميًا، ولا يستخدم اسم Firefox أو شعاراته.
+[licenses/sadim-licenses.html](licenses/sadim-licenses.html).
+
+Firefox وMozilla علامتان تجاريتان لمؤسسة موزيلا. سديم غير تابع لموزيلا رسميًا، ولا يستخدم أسماءها أو شعاراتها. والأسماء
+سديم وصقر تك ووصل ونور وشعاراتها ملك لصقر تك، ولا تشملها رخصة موزيلا العامة.
