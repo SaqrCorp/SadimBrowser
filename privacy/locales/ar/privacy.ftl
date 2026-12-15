@@ -19,16 +19,17 @@ sadim-privacy-forget =
     .description = يحذف ملفات تعريف الارتباط وبيانات الموقع عند إغلاقك { -brand-short-name }.
 
 # Variables:
-#   $count (Number) - Permissions this site has, such as camera or location.
+#   $count (Number) - Permissions this site has, such as camera or location; picks the plural form.
+#   $shown (String) - The same number, already in the reader's digits (privacy/chrome/sitePanel.js).
 sadim-privacy-permissions =
     .label =
         { $count ->
             [0] لا أذونات لهذا الموقع
             [one] إذن واحد لهذا الموقع
             [two] إذنان لهذا الموقع
-            [few] { $count } أذونات لهذا الموقع
-            [many] { $count } إذنًا لهذا الموقع
-           *[other] { $count } إذن لهذا الموقع
+            [few] { $shown } أذونات لهذا الموقع
+            [many] { $shown } إذنًا لهذا الموقع
+           *[other] { $shown } إذن لهذا الموقع
         }
 
 sadim-privacy-reset =

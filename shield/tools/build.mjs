@@ -9,11 +9,14 @@
 //   node tools/build.mjs --lists <dir> --out <dir>
 //       [--sources sources.json] [--canaries canaries.json]
 //       [--previous <dir>] [--resources <file>] [--serial <n>]
+//       [--resources-source <url> --resources-licence <id>
+//        --resources-licence-url <url>]
 //       [--days <n>] [--rollout <percent>] [--allowlist allowlist.txt]
 //
 // <lists>/<id>.txt holds each list of sources.json (tools/fetch.mjs
 // writes them). The output folder gets files/<sha256>.txt for every list, the
-// resources file if given, and manifest.payload.json, which
+// resources file if given (tools/resources.mjs; its origin and licence go in
+// the manifest beside it), and manifest.payload.json, which
 // tools/sign.mjs signs. --previous is the last published output
 // folder: the change counts and the drop guard compare against it, and the
 // serial goes up by one from it.
@@ -30,6 +33,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   FORMAT,
   LIMITS,
@@ -123,6 +127,7 @@ const sha256 = data => createHash("sha256").update(data).digest("hex");
  * @param {Map<string, string>} o.texts List id to its text.
  * @param {object|null} o.previous {manifest, texts: Map} of the last bundle.
  * @param {string|null} o.resources The resources file's text.
+ * @param {object|null} o.resourcesOrigin {source, licence, licenceUrl} of it.
  * @param {object} o.canaries {block: [], allow: []}
  * @param {object} o.allowlist parseAllowlist's result, for dangerous sources.
  * @param {number} o.now
@@ -133,6 +138,7 @@ export function buildManifest({
   texts,
   previous = null,
   resources = null,
+  resourcesOrigin = null,
   canaries,
   now = Date.now(),
   serial,
@@ -211,6 +217,7 @@ export function buildManifest({
       path: `files/${hash}.json`,
       sha256: hash,
       bytes: Buffer.byteLength(resources),
+      ...(resourcesOrigin ?? {}),
     };
   }
   parseManifest(manifest, { now });
@@ -230,6 +237,24 @@ function args(argv) {
     out[argv[i].slice(2)] = argv[i + 1];
   }
   return out;
+}
+
+/** --resources-source and its licence, all three or none. */
+export function resourcesOrigin(a) {
+  const origin = { source: a["resources-source"], licence: a["resources-licence"], licenceUrl: a["resources-licence-url"] };
+  const given = Object.values(origin).filter(v => v !== undefined).length;
+  if (!given) {
+    return null;
+  }
+  if (given != 3 || !a.resources) {
+    throw new Error("--resources-source, --resources-licence and --resources-licence-url go together, with --resources");
+  }
+  for (const url of [origin.source, origin.licenceUrl]) {
+    if (!url.startsWith("https://")) {
+      throw new Error(`${url}: the address must be https`);
+    }
+  }
+  return origin;
 }
 
 function readPrevious(dir) {
@@ -253,6 +278,7 @@ function main(argv) {
     texts,
     previous: a.previous ? readPrevious(a.previous) : null,
     resources: a.resources ? readFileSync(a.resources, "utf8") : null,
+    resourcesOrigin: resourcesOrigin(a),
     canaries: JSON.parse(readFileSync(a.canaries ?? "canaries.json", "utf8")),
     serial: a.serial ? Number(a.serial) : undefined,
     days: a.days ? Number(a.days) : 30,
@@ -277,7 +303,7 @@ function main(argv) {
   console.log(`bundle ${manifest.serial}: ${manifest.lists.length} lists`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     main(process.argv.slice(2));
   } catch (e) {

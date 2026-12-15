@@ -13,12 +13,14 @@
 // from src/js/redirect-resources.js and src/web_accessible_resources/; the
 // scriptlets from src/js/resources/scriptlets.js, each function's own source.
 // They are GPL-3.0 data shipped in the bundle, never compiled into Sadim
-// (docs/SHIELD.md section 4.2). Scriptlets meant for an isolated world are
-// left out: Sadim runs scriptlets in the page's world only.
+// (docs/SHIELD.md section 4.2). Sadim runs every scriptlet in the page's
+// world, including the 22 uBlock Origin marks for an isolated world (cookie,
+// storage, attribute and click scriptlets): they use only the DOM, so they work
+// there, and the cookie-notice list needs most of them (docs/SHIELD.md 5.6).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // The adblock crate's MIME names (adblock src/resources/mod.rs).
 const MIME = {
@@ -61,9 +63,6 @@ export function standIns(redirects, readFile) {
 export function scriptlets(builtin) {
   const out = [];
   for (const s of builtin) {
-    if (s.world === "ISOLATED") {
-      continue;
-    }
     if (typeof s.fn !== "function") {
       throw new Error(`scriptlet ${s.name} has no function`);
     }
@@ -77,9 +76,15 @@ export function scriptlets(builtin) {
       permission: s.requiresTrust ? TRUSTED : 0,
     });
   }
-  // A scriptlet whose helper was left out could never run.
-  const names = new Set(out.map(r => r.name));
-  return out.filter(r => r.dependencies.every(d => names.has(d)));
+  // A scriptlet whose helper is missing could never run. Dropping one can
+  // strand another that needs it, so repeat until nothing more drops.
+  let kept = out;
+  for (;;) {
+    const names = new Set(kept.map(r => r.name));
+    const next = kept.filter(r => r.dependencies.every(d => names.has(d)));
+    if (next.length == kept.length) return next;
+    kept = next;
+  }
 }
 
 export async function buildResources(checkout) {
@@ -99,7 +104,7 @@ async function main(argv) {
   console.log(`${resources.length} resources written to ${argv[1]}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch(e => {
     console.error(e.message);
     process.exit(1);

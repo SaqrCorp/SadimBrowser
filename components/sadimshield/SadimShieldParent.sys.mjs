@@ -6,7 +6,9 @@
  * Answers SadimShieldChild's questions about a page: which elements to hide,
  * which stand-in scripts to run. The engine lives in the parent process, so
  * the child asks once per document. Nothing comes back when SShield is off,
- * paused for the site, or has no lists.
+ * paused for the site, or has no lists. The elements a person hid on the
+ * document's site with "Hide this element" are hidden with the lists' own
+ * (pick(), called from content/panel.js).
  */
 
 import { SadimShield } from "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs";
@@ -31,7 +33,43 @@ export class SadimShieldParent extends JSWindowActorParent {
     return lazy.service.current;
   }
 
-  receiveMessage({ name, data }) {
+  /**
+   * "Hide this element": the child hides the element the context menu was
+   * opened on and says how to find it again; it is hidden on the site's pages
+   * from then on. Resolves to whether it was hidden.
+   */
+  async pick(target) {
+    if (!this.#engine()) {
+      return false;
+    }
+    const principal = this.manager.documentPrincipal;
+    // Reset SShield, "Show hidden elements" or the private session's end
+    // meanwhile forgets this pick (hideElement).
+    const token = SadimShield.hiddenToken(principal);
+    let selector;
+    try {
+      selector = await this.sendQuery("Pick", { target });
+    } catch {
+      return false; // The page went away.
+    }
+    if (!selector) {
+      return false;
+    }
+    let saved = false;
+    try {
+      saved = await SadimShield.hideElement(principal, selector, token);
+    } finally {
+      if (!saved) {
+        // Not kept: show the element again, so the page matches the panel.
+        try {
+          this.sendAsyncMessage("Unpick", { selector });
+        } catch {}
+      }
+    }
+    return saved;
+  }
+
+  async receiveMessage({ name, data }) {
     const engine = this.#engine();
     if (!engine) {
       return null;
@@ -44,8 +82,9 @@ export class SadimShieldParent extends JSWindowActorParent {
       }
       const cosmetic = JSON.parse(engine.cosmetic(url));
       const { css, procedural } = splitSelectors(cosmetic.hide);
+      const hidden = await SadimShield.hiddenSelectors(this.manager.documentPrincipal);
       return {
-        css,
+        css: [...css, ...hidden],
         procedural,
         actions: cosmetic.procedural,
         exceptions: cosmetic.exceptions,

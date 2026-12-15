@@ -13,6 +13,7 @@
 // The feed is public and unsigned: the log shows it, Sadim never reads it.
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { emergencyNotes, updateNotes } from "../lib/rules.mjs";
 
 export const FEED_MAX = 100;
@@ -44,7 +45,7 @@ export function buildFeed(payloads, now = Date.now()) {
   return { format: 1, generated: new Date(now).toISOString(), updates };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [out, ...files] = process.argv.slice(2);
   if (!out || !files.length) {
     console.error("error: feed.mjs <out.json> <payload.json>...");

@@ -20,6 +20,7 @@
 
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { launchBrowser, visit } from "./browser.mjs";
 import { CT, LIFECYCLE, LIMITS } from "./config.mjs";
 import { candidatesFromNames, fetchJson, pickLogs, queryCrtSh, scanLog, selectLogs } from "./ct.mjs";
@@ -285,7 +286,7 @@ async function main(argv) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch(e => {
     console.error(`error: ${e.message}`);
     process.exit(1);

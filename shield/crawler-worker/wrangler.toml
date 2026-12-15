@@ -5,6 +5,10 @@
 name = "sadim-shield-crawler"
 main = "src/index.mjs"
 compatibility_date = "2026-12-01"
+# Stays true after the move to Saqr Tech's own domain: installed Sadim builds
+# open the report form on this host. The domain's route for server.json's
+# canonical.reportURL goes right after workers_dev then
+# (docs/LAUNCH-RUNBOOK.md).
 workers_dev = true
 
 # One Cron Trigger: the account's free plan allows five, and the account's

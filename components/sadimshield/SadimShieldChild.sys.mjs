@@ -12,6 +12,10 @@
  * run before the stand-ins do (docs/SHIELD.md 5.5, UNVERIFIED how often it
  * matters). Hiding rules are a user style sheet, which a page cannot
  * override.
+ *
+ * "Hide this element" (content/panel.js) asks this actor, through its parent,
+ * to hide the element the context menu was opened on: it hides it at once and
+ * answers with a selector that finds it again, for the site's next pages.
  */
 
 import {
@@ -24,6 +28,7 @@ import { hidingSheet } from "moz-src:///browser/components/sadimshield/SadimShie
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  ContentDOMReference: "resource://gre/modules/ContentDOMReference.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -32,6 +37,66 @@ const MAX_NAMES = GENERIC_NAMES.maxNames;
 const PROCEDURAL_DELAY_MS = 100;
 // A page that keeps changing gets the procedural rules at most this often.
 const PROCEDURAL_MAX_RUNS = 600;
+
+// A picked element's selector climbs at most this many levels.
+const PICK_DEPTH = 16;
+
+/** Whether SadimShield.hideElement keeps a selector: its HIDDEN_SELECTOR_MAX and brace rule. */
+function storable(selector) {
+  return !!selector && selector.length <= 1024 && !/[{}]/.test(selector);
+}
+
+/**
+ * The element "Hide this element" hides: the one clicked, or the outermost
+ * box around it that holds nothing else, so an ad's empty frame goes with it.
+ * Never the page's root or body.
+ */
+export function pickTarget(el) {
+  const doc = el?.ownerDocument;
+  if (!doc || el == doc.documentElement || el == doc.body) {
+    return null;
+  }
+  while (
+    el.parentElement &&
+    el.parentElement != doc.body &&
+    el.parentElement != doc.documentElement &&
+    el.parentElement.childElementCount == 1 &&
+    el.parentElement.textContent.trim() == el.textContent.trim()
+  ) {
+    el = el.parentElement;
+  }
+  return el;
+}
+
+/**
+ * A CSS selector that finds exactly this element: its id when the id is
+ * unique, else the path of tags and positions from the nearest unique id or
+ * the body (from the body alone when ids is false). null when there is none
+ * within PICK_DEPTH levels.
+ */
+export function selectorFor(el, escape, ids = true) {
+  const doc = el.ownerDocument;
+  const parts = [];
+  for (let node = el; node && parts.length < PICK_DEPTH; node = node.parentElement) {
+    if (node == doc.body || node == doc.documentElement) {
+      parts.unshift(node.localName);
+      break;
+    }
+    if (ids && node.id && doc.querySelectorAll(`#${escape(node.id)}`).length == 1) {
+      parts.unshift(`#${escape(node.id)}`);
+      break;
+    }
+    const tag = node.localName;
+    const same = [...(node.parentElement?.children ?? [])].filter(c => c.localName == tag);
+    parts.unshift(same.length > 1 ? `${escape(tag)}:nth-of-type(${same.indexOf(node) + 1})` : escape(tag));
+  }
+  const selector = parts.join(" > ");
+  try {
+    return doc.querySelectorAll(selector).length == 1 && doc.querySelector(selector) == el ? selector : null;
+  } catch {
+    return null;
+  }
+}
 
 // Compiled stand-in scripts, by their text, for this content process.
 const compiled = new Map();
@@ -58,6 +123,9 @@ export class SadimShieldChild extends JSWindowActorChild {
   #observer = null;
   #timer = null;
   #runs = 0;
+  // Selector -> sheet address of elements picked on this document, so an
+  // unsaved pick can be shown again ("Unpick").
+  #picked = new Map();
 
   handleEvent(event) {
     if (event.type == "DOMDocElementInserted") {
@@ -69,6 +137,51 @@ export class SadimShieldChild extends JSWindowActorChild {
     }
   }
 
+  receiveMessage({ name, data }) {
+    if (name == "Pick") {
+      return this.#pick(data?.target);
+    }
+    if (name == "Unpick") {
+      // The parent did not keep the pick: show the element again.
+      const uri = this.#picked.get(data?.selector);
+      if (uri) {
+        this.#picked.delete(data.selector);
+        try {
+          this.contentWindow?.windowUtils.removeSheetUsingURIString(uri, Ci.nsIDOMWindowUtils.USER_SHEET);
+        } catch {}
+      }
+    }
+    return null;
+  }
+
+  #pick(target) {
+    let el;
+    try {
+      el = pickTarget(lazy.ContentDOMReference.resolve(target));
+    } catch {
+      return null;
+    }
+    if (!el || el.ownerDocument != this.document) {
+      return null;
+    }
+    const escape = name => this.contentWindow.CSS.escape(name);
+    // An id too long, or with braces, would hide the element now but not be kept.
+    let selector = selectorFor(el, escape);
+    if (!storable(selector)) {
+      selector = selectorFor(el, escape, false);
+    }
+    if (!storable(selector)) {
+      return null;
+    }
+    if (!this.#picked.has(selector)) {
+      const uri = this.#sheet(hidingSheet([selector]));
+      if (uri) {
+        this.#picked.set(selector, uri);
+      }
+    }
+    return selector;
+  }
+
   didDestroy() {
     this.#observer?.disconnect();
     this.#observer = null;
@@ -77,15 +190,18 @@ export class SadimShieldChild extends JSWindowActorChild {
     }
   }
 
+  /** Add a user style sheet; returns its address, or null when none was added. */
   #sheet(css) {
     if (!css) {
-      return;
+      return null;
     }
     const utils = this.contentWindow?.windowUtils;
-    utils?.loadSheetUsingURIString(
-      `data:text/css;charset=utf-8,${encodeURIComponent(css)}`,
-      utils.USER_SHEET
-    );
+    if (!utils) {
+      return null;
+    }
+    const uri = `data:text/css;charset=utf-8,${encodeURIComponent(css)}`;
+    utils.loadSheetUsingURIString(uri, utils.USER_SHEET);
+    return uri;
   }
 
   async #start() {
