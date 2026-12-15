@@ -1661,6 +1661,24 @@ code {
     min-width: 44px;
     justify-content: center;
   }
+
+  /* The rest of the page's own controls, which stand alone on their line:
+     the footer's links (36 px with a mouse, one as narrow as 19 px), a
+     version's title on the home page, and the checksum's disclosure (22 px). */
+  .foot-links a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .news-card h3 a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  summary {
+    padding-block: 11px;
+  }
 }
 
 /* Motion: each section slides a little into place as it enters the screen,
