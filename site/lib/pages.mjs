@@ -131,9 +131,10 @@ function shot(name, lang, alt, assets, { sizes, eager = false }) {
 export const THEME = "#6c4f98";
 export const CARD = { width: 1200, height: 630 };
 const OG_LOCALE = { ar: "ar_AR", en: "en_GB" };
-// Saqr Tech, who publishes Sadim (the footer, README.md), and its GitHub
-// organisation, the owner of SOURCE.
-const PUBLISHER = { name: "Saqr Tech", alternateName: "صقر تك", sameAs: SOURCE.slice(0, SOURCE.lastIndexOf("/")) };
+// Saqr Tech, who publishes Sadim (the footer, README.md): its name from
+// launch/hosts.json, its website, and its GitHub organisation, the owner of
+// SOURCE.
+const PUBLISHER = { name: OPERATOR.en, alternateName: OPERATOR.ar, sameAs: SOURCE.slice(0, SOURCE.lastIndexOf("/")) };
 
 // The icons every page names: the mark that follows the page's scheme, PNGs
 // for search results and systems that want a raster (48 is the smallest
@@ -200,7 +201,7 @@ function systems(platforms) {
 function structuredData(lang, { crumbs, software, assets }) {
   const t = COPY[lang];
   const home = `${SITE}/${lang}/`;
-  const org = { "@type": "Organization", "@id": `${SITE}/#publisher`, name: PUBLISHER.name, alternateName: PUBLISHER.alternateName, sameAs: [PUBLISHER.sameAs] };
+  const org = { "@type": "Organization", "@id": `${SITE}/#publisher`, name: PUBLISHER.name, alternateName: PUBLISHER.alternateName, url: COMPANY(lang), sameAs: [PUBLISHER.sameAs] };
   const graph = [
     { "@type": "WebSite", "@id": `${home}#website`, url: home, name: COPY.en.name, alternateName: COPY.ar.name, inLanguage: lang, publisher: { "@id": org["@id"] } },
     org,
