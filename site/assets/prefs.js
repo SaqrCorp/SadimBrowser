@@ -2,13 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-// The reader's two choices on the website: light or dark, and the language.
-// A classic script in <head>, so the stored theme is on <html> before the
-// first paint and the page never flashes the other one. Without script the
-// page follows the system's light or dark setting and the theme button stays
-// hidden; the language link is a plain link either way.
+// The reader's choices on the website: light or dark, the language, and a
+// closed waitlist panel. A classic script in <head>, so the stored theme is
+// on <html> before the first paint and the page never flashes the other one,
+// nor a panel the reader closed. Without script the page follows the system's
+// light or dark setting, the theme button and the panel's close button stay
+// hidden, and the panel shows; the language link is a plain link either way.
 //
-// Both choices live in localStorage on this site only. The language is read
+// All three live in localStorage on this site only. The language is read
 // by route.js on the addresses that have none (/, /update-log/).
 //
 // A classic script shares the page's global scope with walkthrough.js and
@@ -17,6 +18,10 @@
 (() => {
   const THEME_KEY = "sadim-theme";
   const LANG_KEY = "sadim-lang";
+  // When the reader closed the waitlist panel (pages.mjs waitlistPanel), in
+  // milliseconds; it stays closed for 30 days from then.
+  const PANEL_KEY = "sadim-waitlist-panel-closed";
+  const PANEL_DAYS = 30;
   const root = document.documentElement;
 
   // Storage can be off (a private window, a blocked site); the choice then
@@ -40,6 +45,12 @@
   const stored = read(THEME_KEY);
   if (stored === "light" || stored === "dark") root.dataset.theme = stored;
 
+  // site.css hides the panel while <html> says it is closed. A time ahead of
+  // the clock (the clock was set back) counts as not closed.
+  const closedAt = Number(read(PANEL_KEY));
+  const closedFor = Date.now() - closedAt;
+  if (closedAt > 0 && closedFor >= 0 && closedFor < PANEL_DAYS * 24 * 60 * 60 * 1000) root.dataset.waitlistPanel = "closed";
+
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
   const isDark = () => (root.dataset.theme ?? (systemDark.matches ? "dark" : "light")) === "dark";
 
@@ -61,6 +72,16 @@
       });
     }
     sync();
+    // Closing the panel moves focus to the page, so it is not lost with the
+    // button.
+    for (const button of document.querySelectorAll("[data-waitlist-panel-close]")) {
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        root.dataset.waitlistPanel = "closed";
+        save(PANEL_KEY, String(Date.now()));
+        document.getElementById("main")?.focus({ preventScroll: true });
+      });
+    }
   });
 
   // The language link remembers the choice and keeps the reader's place.

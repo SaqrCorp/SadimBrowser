@@ -354,6 +354,11 @@ export const COPY = {
     waitlistLink: "الميزات المدفوعة وقائمة انتظارها",
     waitlistTitle: "ميزات مدفوعة",
     waitlistLead: "هذه الميزات مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
+    // The panel under the header on the other pages (pages.mjs
+    // waitlistPanel): the two features by the names above, then a link to
+    // join (waitlistFormTitle) and its close button.
+    waitlistPanel: `المزامنة بين أجهزتك وشبكة ${iso("VPN")} تديرها صقر تك ميزتان مدفوعتان في سديم، ولا تباع أي منهما بعد.`,
+    waitlistPanelClose: "إغلاق",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
       ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `يمكنك الآن إضافة ملف ${iso("WireGuard")} أو خادم وسيط خاص بك من الإعدادات، دون تكلفة.`],
@@ -690,6 +695,8 @@ export const COPY = {
     waitlistLink: "Paid features and their waitlist",
     waitlistTitle: "Paid features",
     waitlistLead: "These features cost a fee. They are not on sale yet, and no price is set.",
+    waitlistPanel: "Sync between your devices and a VPN run by Saqr Tech are paid features of Sadim. Neither is on sale yet.",
+    waitlistPanelClose: "Close",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],
       ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "You can already add your own WireGuard file or proxy in Settings, at no cost."],

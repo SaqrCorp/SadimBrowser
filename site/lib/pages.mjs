@@ -275,6 +275,22 @@ ${switchTo ? `${langSwitch(lang, switchTo, "tool lang-switch")}\n` : ""}<button 
 </header>`;
 }
 
+// The panel under the header that names the paid features and links the
+// waitlist in the page's language. Without script it simply shows and its
+// close button stays hidden; prefs.js shows the button, and once it is
+// pressed hides the panel for 30 days on this device (localStorage, nothing
+// sent). prefs.js runs in <head>, so a closed panel never flashes.
+function waitlistPanel(lang) {
+  const t = COPY[lang];
+  return `<aside class="waitlist-panel wrap-wide" aria-label="${esc(t.waitlistTitle)}">
+<div class="waitlist-panel-box">
+<p>${esc(t.waitlistPanel)} <a href="/${lang}/waitlist/">${esc(t.waitlistFormTitle)}</a></p>
+<button class="tool waitlist-panel-close" type="button" data-waitlist-panel-close aria-label="${esc(t.waitlistPanelClose)}" title="${esc(t.waitlistPanelClose)}" hidden>${icon("x")}</button>
+</div>
+</aside>
+`;
+}
+
 // The header and footer on every page. A `wide` page (home, download) lays
 // out its own sections; the others sit in one reading column. The footer
 // follows the pattern of other software companies' product sites: the
@@ -286,9 +302,11 @@ ${switchTo ? `${langSwitch(lang, switchTo, "tool lang-switch")}\n` : ""}<button 
 // (prefs.js); the button is hidden without script.
 // `crumbs` are the steps after the home page to this one, [name, path] each
 // (default: this page, named by its title before ": Sadim"); `software` is
-// the builds on a page that offers the browser (structuredData).
+// the builds on a page that offers the browser (structuredData). Every page
+// but the waitlist's own shows the waitlist panel (waitlistPanel).
 function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null }) {
   const t = COPY[lang];
+  const panel = path.startsWith("/waitlist/") ? "" : waitlistPanel(lang);
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
   const url = `${SITE}${alt(lang, canonical)}`;
@@ -319,7 +337,7 @@ ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${hr
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets })}</head>
 <body>
 ${header(lang, { switchTo: alt(other) })}
-<main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
+${panel}<main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
 <footer class="foot">
