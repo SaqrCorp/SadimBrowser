@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Sadim's memory saver and energy saver: Settings, Performance, the dialog of
+# Sadim's memory, energy and data savers: Settings, Performance, the dialog of
 # sites that stay active, and what a screen reader hears on an unloaded tab.
 # Arabic: ../ar/performance.ftl.
 
@@ -75,3 +75,9 @@ sadim-energy-saver-status-plugged-in =
 #   $threshold (number) - The level at which saving starts
 sadim-energy-saver-status-waiting =
     .label = Not saving energy now. It starts when the battery reaches { $threshold }%.
+
+## Data saver
+
+sadim-data-saver =
+    .label = Use less data
+    .description = Videos and sounds wait until you play them, animated pictures play once, and nothing is downloaded or connected to before you open it. Pages and their pictures load as usual.

@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Sadim's memory saver and energy saver. scripts/apply.sh copies this folder
+# Sadim's memory saver, energy saver and data saver. scripts/apply.sh copies this folder
 # to browser/components/sadimperformance, and patches/0100 lists it in
 # browser/components/moz.build. Laid out like browser/components/tabnotes.
 
@@ -12,6 +12,8 @@ with Files("**"):
 JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
+    "SadimDataSaver.sys.mjs",
+    "SadimDefaultPrefs.sys.mjs",
     "SadimEnergySaver.sys.mjs",
     "SadimMemorySaver.sys.mjs",
     "SadimPerformance.sys.mjs",

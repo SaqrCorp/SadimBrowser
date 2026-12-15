@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# نصوص موفِّر الذاكرة وموفِّر الطاقة في سديم. الإنجليزية: ../en-US/performance.ftl.
+# نصوص موفِّر الذاكرة وموفِّر الطاقة وموفِّر البيانات في سديم. الإنجليزية: ../en-US/performance.ftl.
 # عربية مكتوبة مباشرة، ويُسمّى «Tab» «تبويبًا» كما في بقية سديم.
 
 ## موفِّر الذاكرة
@@ -77,3 +77,9 @@ sadim-energy-saver-status-plugged-in =
 #   $threshold (عدد) - الشحن الذي يبدأ عنده التوفير
 sadim-energy-saver-status-waiting =
     .label = لا يوفِّر الطاقة الآن، وسيبدأ عندما يصل شحن البطارية إلى { $threshold }٪.
+
+## موفِّر البيانات
+
+sadim-data-saver =
+    .label = استخدم بيانات أقل
+    .description = لا تبدأ مقاطع الفيديو والأصوات حتى تشغّلها، وتتحرك الصور المتحركة مرة واحدة، ولا يُنزَّل شيء ولا يُتصل بموقع قبل أن تفتحه. وتُفتح الصفحات وصورها كالمعتاد.

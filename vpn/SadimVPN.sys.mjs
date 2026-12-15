@@ -39,6 +39,10 @@ const lazy = XPCOMUtils.declareLazy({
     iid: Ci.nsIProtocolProxyService,
   },
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
+  holdDefaults:
+    "moz-src:///browser/components/sadimperformance/SadimDefaultPrefs.sys.mjs",
+  releaseDefaults:
+    "moz-src:///browser/components/sadimperformance/SadimDefaultPrefs.sys.mjs",
   SadimVPNStore:
     "moz-src:///browser/components/sadimvpn/SadimVPNStore.sys.mjs",
   WireGuardBridge:
@@ -136,7 +140,7 @@ class SadimVPNService extends EventTarget {
   #loadDone = false;
   #shutDown = false;
   #rules = { profile: OFF, private: INHERIT, containers: {} };
-  #speculativeDefaults = null;
+  #speculativeHeld = false;
 
   // The service is an EventTarget, a DOM object XPConnect cannot hand to the
   // proxy service as an XPCOM interface, so the filter is a plain object.
@@ -371,21 +375,26 @@ class SadimVPNService extends EventTarget {
    */
   #speculative(off) {
     let branch = Services.prefs.getDefaultBranch("");
-    if (off && !this.#speculativeDefaults) {
-      this.#speculativeDefaults = {
-        limit: branch.getIntPref("network.http.speculative-parallel-limit", 20),
-        urlbar: branch.getBoolPref("browser.urlbar.speculativeConnect.enabled", true),
-        places: branch.getBoolPref("browser.places.speculativeConnect.enabled", true),
-      };
-      branch.setIntPref("network.http.speculative-parallel-limit", 0);
-      branch.setBoolPref("browser.urlbar.speculativeConnect.enabled", false);
-      branch.setBoolPref("browser.places.speculativeConnect.enabled", false);
-    } else if (!off && this.#speculativeDefaults) {
-      let d = this.#speculativeDefaults;
-      branch.setIntPref("network.http.speculative-parallel-limit", d.limit);
-      branch.setBoolPref("browser.urlbar.speculativeConnect.enabled", d.urlbar);
-      branch.setBoolPref("browser.places.speculativeConnect.enabled", d.places);
-      this.#speculativeDefaults = null;
+    if (off && !this.#speculativeHeld) {
+      // Held, not saved: the data saver turns two of these off too.
+      lazy.holdDefaults(
+        "sadim.vpn",
+        {
+          "network.http.speculative-parallel-limit": 0,
+          "browser.urlbar.speculativeConnect.enabled": false,
+          "browser.places.speculativeConnect.enabled": false,
+        },
+        branch,
+        {
+          "network.http.speculative-parallel-limit": 20,
+          "browser.urlbar.speculativeConnect.enabled": true,
+          "browser.places.speculativeConnect.enabled": true,
+        }
+      );
+      this.#speculativeHeld = true;
+    } else if (!off && this.#speculativeHeld) {
+      lazy.releaseDefaults("sadim.vpn", branch);
+      this.#speculativeHeld = false;
     }
   }
 

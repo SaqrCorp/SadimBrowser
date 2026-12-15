@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
-"""Check the memory saver, the energy saver and their Settings rows in a built Sadim.
+"""Check the memory saver, the energy saver, the data saver and their Settings rows in a built Sadim.
 
 Setup as tests/bench/bench.py (selenium from tests/bench/requirements.txt, geckodriver, an X display).
 Run:
@@ -135,11 +135,28 @@ def energy_saver(d):
     check("off again when charging, defaults restored", r["charging"] == [False, -1, 30000, False], r["charging"])
 
 
+def data_saver(d):
+    r = chrome(d, """
+      const read = () => [Services.prefs.getIntPref("media.autoplay.default"),
+                          Services.prefs.getCharPref("image.animation_mode"),
+                          Services.prefs.getBoolPref("network.prefetch-next"),
+                          Services.prefs.getIntPref("network.http.speculative-parallel-limit")];
+      const off = read();
+      Services.prefs.setBoolPref("sadim.datasaver.enabled", true);
+      const on = read();
+      Services.prefs.setBoolPref("sadim.datasaver.enabled", false);
+      return { off, on, again: read() };
+    """)
+    check("data saver ran", isinstance(r, dict), r)
+    check("data saver on", r["on"] == [5, "once", False, 0], r["on"])
+    check("data saver off, defaults restored", r["again"] == r["off"], r)
+
+
 def settings(d):
     d.get("about:preferences#tabsBrowsing")
     time.sleep(3)
     ids = d.execute_script("return ['sadimMemorySaver', 'sadimMemorySaverTimeout', 'sadimMemorySaverExceptions',"
-                           " 'sadimEnergySaver', 'sadimEnergySaverMode', 'sadimEnergySaverStatus']"
+                           " 'sadimEnergySaver', 'sadimEnergySaverMode', 'sadimEnergySaverStatus', 'sadimDataSaver']"
                            ".filter(id => !document.getElementById(id));")
     check("Settings shows every row", ids == [], ids)
 
@@ -154,6 +171,7 @@ def main():
     try:
         memory_saver(d)
         energy_saver(d)
+        data_saver(d)
         settings(d)
     finally:
         d.quit()
