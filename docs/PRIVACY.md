@@ -20,9 +20,9 @@ studies and Mozilla's sponsored content are off and locked.
 | Where | When | What it receives | How to turn it off |
 | --- | --- | --- | --- |
 | Nour (`search.nourengine.workers.dev`), Saqr Tech's search engine | When you search from the address bar, and as you type for suggestions | The words you typed and your connection's address | Settings, Search: pick another engine or turn suggestions off |
-| Nour | While a new tab is open, at most every 30 minutes, for the weather | Your connection's address; a city's position if you picked one | New tab, Customise: weather off |
-| Nour | Only if you turn News on (off by default), at most every 30 minutes, for the news | The interface language, a fixed search word, and your connection's address | New tab, Customise: news off |
-| Wikimedia Commons | Once a day, for the new tab's picture | The date and a picture width that suits your screen | New tab, Customise: picture off |
+| Nour | While a new tab is open, at most every 30 minutes, for the weather | Your connection's address; a city's position if you picked one | In Customize new tab, turn Weather off |
+| Nour | Only if you turn News on (off by default), at most every 30 minutes, for the news | The interface language, a fixed search word, and your connection's address | In Customize new tab, turn News off |
+| Wikimedia Commons | Once a day, for the new tab's picture | The date and a picture width that suits your screen | In Customize new tab, pick the Plain or Sadim background |
 | SShield's list server (`sadim-shield.sqr.workers.dev`) | Every 30 minutes and every 6 hours | Nothing about you: it downloads signed block lists | Not needed |
 | GitHub (`github.com`), where Sadim's releases live | Every 6 hours, to check for updates | The version, channel and platform in the address | Settings, General, Updates chooses whether updates install on their own; the check stays on |
 | Saqr ID (`id.sqr.workers.dev`), the account for Saqr Tech's products | When you choose Sign in with Saqr ID in the Wasl panel, Settings or the welcome screens, never from a private or Tor window; and when you open its sign-out page from Settings | Your sign-in on the Saqr ID page in a tab, then a one-time code and its check value, which Sadim trades for a session. Saqr ID keeps its own cookie in your normal profile, so Saqr Tech's sites you open in Sadim sign you in; private and Tor windows have their own cookies | Do not sign in. Once signed in: Settings, General, Sign out of Saqr ID, then sign out on the Saqr ID site too |
@@ -68,7 +68,7 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 
 ## سياسة الخصوصية في سديم
 
-الحالة: مسودة بتاريخ 2026-12-14 بانتظار المراجعة القانونية. تصف الشيفرة الموجودة في هذا المستودع، ولكل اتصال أدناه سطر
+الحالة: مسودة بتاريخ ١٤ ديسمبر ٢٠٢٦ بانتظار المراجعة القانونية. تصف الشيفرة الموجودة في هذا المستودع، ولكل اتصال أدناه سطر
 في [NETWORK.md](NETWORK.md) يذكر الإعداد أو التعديل الذي يتحكّم فيه. ينشرها الموقع في
 `https://sadimbrowser.sqr.workers.dev/ar/privacy/` و`/en/privacy/`، ويضع مثبّت ويندوز رابطًا إليها في شاشته الأولى.
 
@@ -84,14 +84,14 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 | الجهة | متى | ما يصلها | كيف توقفه |
 | --- | --- | --- | --- |
 | نور، محرّك بحث صقر تك | حين تبحث من شريط العنوان، وأثناء الكتابة للاقتراحات | ما كتبته وعنوان اتصالك | الإعدادات، البحث: اختر محرّكًا آخر أو أوقف الاقتراحات |
-| نور | ما دام تبويب جديد مفتوحًا، مرة كل 30 دقيقة على الأكثر، لحالة الطقس | عنوان اتصالك، وموقع المدينة إن اخترت واحدة | التبويب الجديد، التخصيص: أوقف الطقس |
-| نور | فقط إن شغّلت الأخبار (متوقفة افتراضيًا)، مرة كل 30 دقيقة على الأكثر، للأخبار | لغة الواجهة وكلمة بحث ثابتة وعنوان اتصالك | التبويب الجديد، التخصيص: أوقف الأخبار |
-| ويكيميديا كومنز | مرة في اليوم، لصورة التبويب الجديد | التاريخ وعرض صورة يناسب شاشتك | التبويب الجديد، التخصيص: أوقف الصورة |
+| نور | ما دام تبويب جديد مفتوحًا، مرة كل ٣٠ دقيقة على الأكثر، لحالة الطقس | عنوان اتصالك، وموقع المدينة إن اخترت واحدة | في لوحة «خصّص التبويب الجديد»، أوقف «الطقس» |
+| نور | فقط إن شغّلت الأخبار (متوقفة افتراضيًا)، مرة كل ٣٠ دقيقة على الأكثر، للأخبار | لغة الواجهة وكلمة بحث ثابتة وعنوان اتصالك | في لوحة «خصّص التبويب الجديد»، أوقف «الأخبار» |
+| ويكيميديا كومنز | مرة في اليوم، لصورة التبويب الجديد | التاريخ وعرض صورة يناسب شاشتك | في لوحة «خصّص التبويب الجديد»، اختر خلفية «سادة» أو «سديم» |
 | خادم قوائم SShield | كل ٣٠ دقيقة وكل ٦ ساعات | لا شيء عنك: ينزّل قوائم حظر موقّعة | لا حاجة |
-| GitHub، حيث تُنشر إصدارات سديم | كل 6 ساعات للتحقق من التحديثات | الإصدار والقناة والنظام في العنوان | الإعدادات، عام، التحديثات: تختار إن كانت التحديثات تُثبَّت وحدها؛ ويبقى التحقق |
+| GitHub، حيث تُنشر إصدارات سديم | كل ٦ ساعات للتحقق من التحديثات | الإصدار والقناة والنظام في العنوان | الإعدادات، عام، التحديثات: تختار إن كانت التحديثات تُثبَّت وحدها؛ ويبقى التحقق |
 | Saqr ID، حساب منتجات صقر تك | حين تختار «الدخول باستخدام Saqr ID» في لوحة وصل أو الإعدادات أو شاشات الترحيب، ولا يحدث ذلك من نافذة خاصة أو نافذة تور؛ وحين تفتح صفحة الخروج منه من الإعدادات | دخولك في صفحة Saqr ID داخل تبويب، ثم رمز لمرة واحدة وقيمة التحقق منه، يبادلهما سديم بجلسة. ويحفظ Saqr ID ملف تعريف ارتباط خاصًا به في ملفك العادي، فتُدخلك مواقع صقر تك التي تفتحها في سديم؛ وللنوافذ الخاصة ونوافذ تور ملفاتها المنفصلة | لا تسجّل الدخول. وإن سجّلته: الإعدادات، عام، «تسجيل الخروج من Saqr ID»، ثم سجّل الخروج من موقع Saqr ID أيضًا |
 | وصل، مساعد صقر تك | عند إرسال رسالة إلى وصل، وعند تسجيل الخروج. وينتهي تبويب الدخول إلى Saqr ID بصفحة من صفحات وصل | عند إرسال رسالة: رسالتك والصفحات أو النص الذي ترفقه، مع جلستك. عند الخروج: جلستك، لينهيها وصل. وينسى سديم الجلسة في كل الأحوال، حتى لو تعذّر الوصول إلى وصل لتأكيد إنهائها | لا تفتح لوحة وصل؛ ولخدمة وصل شروطها |
-| خادم تقارير الأعطال في صقر تك | فقط بعد عطل، وفقط إن أشّرت على "إرسال" | الإصدار والنظام وموضع الشيفرة التي تعطّلت؛ لا عنوان صفحة ولا محتوى ذاكرة | اترك المربع فارغًا (الافتراضي) |
+| خادم تقارير الأعطال في صقر تك | فقط بعد عطل، وفقط إن حددت مربع الإرسال | الإصدار والنظام وموضع الشيفرة التي تعطّلت؛ لا عنوان صفحة ولا محتوى ذاكرة | اترك المربع فارغًا (الافتراضي) |
 | خدمات موزيلا | عند البدء وحسب جدول موزيلا | قوائم الأمان والحظر، وإبطال الشهادات، ونماذج الترجمة، وإشعارات المواقع التي سمحت بها، ومكوّنات تشغيل الفيديو (ومن Google لـ Widevine) | أغلبها لازم للأمان؛ مفصّلة في [NETWORK.md](NETWORK.md) |
 
 المواقع التي تزورها تصلها ما يرسله أي متصفح. والإضافات التي تثبّتها لها سياساتها.
@@ -112,14 +112,14 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 - تاريخ انضمامك، وتاريخ إرسال رسالة التأكيد، وتاريخ إرسال رسالة توفر الميزة.
 
 لا يحفظ شيء غير ذلك: لا عنوان IP، ولا بيانات المتصفح، ولا ملفات تعريف الارتباط. يعد الخادم المحاولات من الاتصال
-الواحد في الذاكرة لمدة ساعة (نحو 5) لمنع التسجيل الآلي، ولا يكتب هذا العدد في أي مكان.
+الواحد في الذاكرة لمدة ساعة (نحو ٥) لمنع التسجيل الآلي، ولا يكتب هذا العدد في أي مكان.
 
 نرسل إليك رسالة واحدة للتأكيد، ثم رسالة واحدة عند توفر الميزة. في كل رسالة رابط لمغادرة القائمة. لا يرسل إلى عنوان لم
 يؤكد شيء غير الرسالة الأولى. تأتي الرسائل من saqrcorp@gmail.com: تقرأ خدمة وصل، مساعد صقر تك، القائمة من خادم الموقع
 عبر اتصال موقع، وترسلها عبر Gmail، ويرى فريق صقر تك القائمة في صفحة الإدارة في وصل.
 
 يفتح رابط المغادرة صفحة فيها زر واحد؛ الضغط عليه، أو على زر المغادرة في برنامج بريدك، يحذف عنوانك من قائمة كل ميزة فورا.
-يحذف العنوان الذي لا يؤكد خلال 7 أيام من رسالة التأكيد، ويحذف كل صف بعد 12 شهرا من
+يحذف العنوان الذي لا يؤكد خلال ٧ أيام من رسالة التأكيد، ويحذف كل صف بعد ١٢ شهرا من
 رسالة توفر ميزته. الشيفرة: `worker/src/waitlist.js` و`worker/schema.sql` و`waitlist/features.json`.
 
 ### الإزالة
