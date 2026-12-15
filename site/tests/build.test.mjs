@@ -148,6 +148,38 @@ test("the site loads nothing from another origin and has no inline script or sty
   assert.match(site.read("_headers"), /manifest-src 'self';/);
 });
 
+// _headers as { pattern: [[lower-case name, value] or ["!", name]] }, in file order.
+function headerRules(text) {
+  const rules = {};
+  let current;
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    if (!/^\s/.test(line)) rules[line.trim()] = current = [];
+    else if (line.trim().startsWith("!")) current.push(["!", line.trim().slice(1).trim().toLowerCase()]);
+    else current.push([line.slice(0, line.indexOf(":")).trim().toLowerCase(), line.slice(line.indexOf(":") + 1).trim()]);
+  }
+  return rules;
+}
+
+test("every file carries SShield's security baseline with the Worker's values, and only the site's own assets are same-origin", async () => {
+  const { BASELINE_HEADERS } = await import("../../worker/src/headers.js");
+  const rules = headerRules(build("headers").read("_headers"));
+  const all = Object.fromEntries(rules["/*"]);
+  assert.equal(all["strict-transport-security"], "max-age=31536000; includeSubDomains");
+  assert.equal(all["cross-origin-opener-policy"], "same-origin");
+  // The same values as the answers the Worker makes itself; only the policy differs (pages load styles and scripts).
+  for (const [name, value] of Object.entries(BASELINE_HEADERS)) {
+    if (name !== "content-security-policy") assert.equal(all[name], value, name);
+  }
+  assert.match(all["content-security-policy"], /default-src 'none';.*base-uri 'none'; form-action 'self'; frame-ancestors 'none'/);
+  assert.equal(all["cross-origin-resource-policy"], undefined);
+  assert.deepEqual(Object.fromEntries(rules["/assets/*"])["cross-origin-resource-policy"], "same-origin");
+  // Link previews on other sites may load the cards and icons: the broader rule is dropped, after it.
+  const keys = Object.keys(rules);
+  assert.ok(keys.indexOf("/assets/social/*") > keys.indexOf("/assets/*"));
+  assert.deepEqual(rules["/assets/social/*"], [["!", "cross-origin-resource-policy"], ["cross-origin-resource-policy", "cross-origin"]]);
+});
+
 // A PNG's width, height and whether it has an alpha channel, from its header.
 function png(bytes) {
   assert.equal(bytes.subarray(1, 4).toString("latin1"), "PNG");

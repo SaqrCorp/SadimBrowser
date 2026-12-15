@@ -10,14 +10,20 @@
 // static asset). Updates are not here: Firefox's updater reads static files
 // on GitHub Releases (patches/0030, docs/RELEASING-UPDATES.md).
 import { crash } from "./crash.js";
+import { withBaseline } from "./headers.js";
 import { site } from "./site.js";
 import { prune, waitlist } from "./waitlist.js";
 
+function route(request, env) {
+  const path = new URL(request.url).pathname;
+  if (path.startsWith("/crash/")) return crash(request, env);
+  return waitlist(request, env) ?? site(request, env);
+}
+
 export default {
-  fetch(request, env = {}) {
-    const path = new URL(request.url).pathname;
-    if (path.startsWith("/crash/")) return crash(request, env);
-    return waitlist(request, env) ?? site(request, env);
+  // Every answer gets the security headers it does not set itself (headers.js).
+  async fetch(request, env = {}) {
+    return withBaseline(await route(request, env));
   },
   // The daily Cron Trigger in wrangler.toml: the waitlist's deletions.
   scheduled(controller, env, ctx) {

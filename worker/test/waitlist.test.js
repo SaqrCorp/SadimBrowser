@@ -293,6 +293,9 @@ test("the confirm link confirms only its own row and goes to the row's language"
   assert.equal(res.status, 303);
   assert.equal(res.headers.get("location"), "/ar/waitlist/confirmed/");
   assert.equal(res.headers.get("cache-control"), "no-store");
+  // The redirect gets the baseline the Worker adds to every answer (src/headers.js).
+  assert.equal(res.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
+  assert.equal(res.headers.get("cross-origin-opener-policy"), "same-origin");
   assert.deepEqual(e.CRASHES.rows().map((r) => r.state), ["confirmed", "unconfirmed"]);
   // Twice is the same page; a notified row stays notified.
   e.CRASHES.db.prepare("UPDATE waitlist_entries SET state = 'notified' WHERE id = ?").run(sync.id);
@@ -329,6 +332,10 @@ test("the leave link's GET deletes nothing: it shows the row's language's page w
   assert.equal(res.headers.get("referrer-policy"), "no-referrer");
   assert.equal(res.headers.get("x-robots-tag"), "noindex");
   assert.match(res.headers.get("content-security-policy"), /form-action 'self'/);
+  // The page keeps its own policy and referrer rule, and gets the rest of the baseline.
+  assert.equal(res.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
+  assert.equal(res.headers.get("cross-origin-opener-policy"), "same-origin");
+  assert.equal(res.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
   // Opened any number of times, as a link scanner would: every row stays.
   await leaveGet(e, aSync.token);
   assert.equal(e.CRASHES.rows().length, 2);

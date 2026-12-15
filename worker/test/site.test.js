@@ -40,6 +40,28 @@ test("a path the assets lack gets the 404 page with status 404 and the page head
   assert.match(res.headers.get("cache-control"), /max-age=3600/);
 });
 
+test("every answer the Worker makes carries the security baseline, and keeps the headers it sets itself", async () => {
+  const { BASELINE_HEADERS } = await import("../src/headers.js");
+  const answers = {
+    "404 page": await get("/nothing/here"),
+    "405 on the site": await get("/nothing", { method: "POST" }),
+    "405 on the crash intake": await get("/crash/submit"),
+    "404 on the waitlist API": await get("/waitlist/api/entries"),
+  };
+  for (const [what, res] of Object.entries(answers)) {
+    for (const name of Object.keys(BASELINE_HEADERS)) assert.ok(res.headers.get(name), `${what} has no ${name}`);
+    assert.equal(res.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains", what);
+    assert.equal(res.headers.get("cross-origin-opener-policy"), "same-origin", what);
+    assert.equal(res.headers.get("x-frame-options"), "DENY", what);
+    assert.match(res.headers.get("content-security-policy"), /default-src 'none'.*frame-ancestors 'none'/, what);
+  }
+  // The 404 page's own policy wins over the plain one: it loads styles and fonts.
+  assert.match(answers["404 page"].headers.get("content-security-policy"), /style-src 'self'/);
+  assert.doesNotMatch(answers["405 on the site"].headers.get("content-security-policy"), /style-src/);
+  // No Cross-Origin-Resource-Policy on the Worker's answers.
+  for (const res of Object.values(answers)) assert.equal(res.headers.get("cross-origin-resource-policy"), null);
+});
+
 test("HEAD gets the 404 status without a body", async () => {
   const res = await get("/nothing", { method: "HEAD" });
   assert.equal(res.status, 404);

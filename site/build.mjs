@@ -53,14 +53,25 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt"];
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
 // manifest-src 'self': each page's /<lang>/manifest.webmanifest.
+// Strict-Transport-Security and Cross-Origin-Opener-Policy are also on every
+// answer the Worker makes itself (worker/src/headers.js, with the same values).
+// Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
+// fonts and pictures, but not on the link preview cards and icons in
+// /assets/social/, which other sites' link previews may load.
 const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Resource-Policy: same-origin
+/assets/social/*
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
 `;
 
 function hashed(name, bytes) {
