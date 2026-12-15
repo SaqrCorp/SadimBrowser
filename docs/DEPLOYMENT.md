@@ -21,8 +21,11 @@ and `icons`, and soon `nour` and `nour-ingest`; all of them share Workers Free's
 | Anything else | `worker/src/site.js`: the 404 page in one language (the path's `/ar/` or `/en/`, else the browser's, else English) | Yes |
 
 Static assets are served before the Worker runs; there is no `run_worker_first`. The `_headers` file in `site/dist/`
-sets the content security policy and cache lifetimes on static responses only, so the Worker sets the same headers on
-the 404 page itself.
+sets the security headers and cache lifetimes on static responses only, so the Worker sets its own content security
+policy on the 404 and leave pages, and `worker/src/index.js` adds SShield's baseline (`worker/src/headers.js`: HSTS,
+`Cross-Origin-Opener-Policy`, frame and referrer rules, `Permissions-Policy`, a closed policy for text, JSON and
+redirects) to every answer the Worker makes that does not set its own. `Cross-Origin-Resource-Policy: same-origin` is on
+`/assets/` only, never on `/assets/social/` (link preview cards) or on the Worker's answers.
 
 ## Crash summaries (owner, once, before the daily record)
 
