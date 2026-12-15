@@ -122,7 +122,12 @@ test("the missing page exists once per language and speaks only that language", 
     const html = site.read(`${lang}/404.html`);
     assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
     assert.match(html, /<meta name="robots" content="noindex">/);
-    assert.match(html, new RegExp(`<a href="/${lang}/">`));
+    // The site's header, the browser's broken-link drawing without its own
+    // <style> (the policy has no inline styles), then Home and Download.
+    assert.match(html, /<header class="bar">/);
+    assert.match(html, /<svg class="ill" aria-hidden="true" focusable="false"/);
+    assert.match(html, new RegExp(`<a class="button" href="/${lang}/">`));
+    assert.match(html, new RegExp(`<a class="button button-quiet" href="/${lang}/download/">`));
     assert.doesNotMatch(html, new RegExp(`lang="${other}"|href="/${other}/`));
   }
   assert.match(site.read("ar/404.html"), /الصفحة غير موجودة/);
@@ -390,11 +395,12 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
-    // Radii from the internal redesign notes: pills for controls, 8, 12 and 24 px
-    // for surfaces; the pictures scale theirs in em. No shadow or gradient.
+    // Radii from docs/DESIGN.md, Shapes: no pills; 4 px for a tag, 8 px for
+    // controls, 12 and 24 px for surfaces; the pictures scale theirs in em.
+    // No shadow or gradient.
     assert.doesNotMatch(code, /gradient|box-shadow/, path);
     for (const [, value] of code.matchAll(/border-radius: ([^;}]+)/g)) {
-      for (const part of value.trim().split(/\s+/)) assert.match(part, /^(?:0|(?:4|8|12|24|999)px|\d*\.?\d+em)$/, `${path}: ${value}`);
+      for (const part of value.trim().split(/\s+/)) assert.match(part, /^(?:0|(?:4|8|12|24)px|\d*\.?\d+em)$/, `${path}: ${value}`);
     }
   }
 });
@@ -669,9 +675,11 @@ test("the home page shows the browser: a screenshot hero, then one row per featu
     }
     // The strip under the hero links each row.
     for (const [id] of t.facts) assert.ok(home.includes(`<a href="#${id}">`), id);
-    // What Sadim sends is a table, with every row the page lists.
-    assert.match(home, /<table class="sends">/);
+    // What Sadim sends is a table, with every row the page lists; each value
+    // names its column for the phone layout, where the header row is hidden.
+    assert.match(home, /<table class="sends" role="table" aria-labelledby="privacy-title">/);
     for (const [name] of t.privacyRows) assert.ok(home.includes(esc(name)), name);
+    for (const head of t.privacyHead.slice(1)) assert.equal(home.split(`data-label="${esc(head)}"`).length - 1, t.privacyRows.length, head);
     // Icons are the browser's own, inlined, hidden from screen readers.
     for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
     assert.doesNotMatch(home, /context-fill/);

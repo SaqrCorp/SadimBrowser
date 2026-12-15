@@ -5,8 +5,10 @@
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
  * and brand/sadim/: violet accent, steel focus and primary buttons (owner,
  * 2026-12-13, with the installer's hover and pressed shades, #43), 1 px
- * lines, no shadows and no gradients. Small controls are pills, as Sadim's
- * are; the download buttons are 12 px rectangles so they read as the page's
+ * lines, no shadows and no gradients. No pills (docs/DESIGN.md, Shapes):
+ * links, buttons and fields in the header and the page take the browser's
+ * 8 px button radius, as Saqr Tech's own site does, and a version's tag
+ * 4 px; the download buttons are 12 px rectangles so they read as the page's
  * one main action; surfaces take the browser's own radii, 12 px for a
  * screenshot and 24 px for the flat violet tint it sits on. site/build.mjs
  * puts the @font-face rules above this and swaps each picture it names
@@ -49,6 +51,9 @@
   --line: light-dark(#e2e2e8, #2e2f35);
   --line-strong: light-dark(#6f7682, #7d8390);
   --font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* Spaces are multiples of 4 px, most of them of this 8 px step; the
+     footer's icon gap and the 11 px that bring the checksum's disclosure to
+     44 px on a touch screen are the two exceptions. */
   --space: 8px;
   --gutter: 24px;
   --measure: 46rem;
@@ -215,7 +220,7 @@ main:focus,
   align-items: center;
   min-height: 40px;
   padding-inline: 12px;
-  border-radius: 999px;
+  border-radius: 8px;
   color: var(--text-muted);
   font-size: 0.9375rem;
   font-weight: 500;
@@ -246,13 +251,13 @@ main:focus,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space);
   min-width: 40px;
   min-height: 40px;
   margin: 0;
   padding-inline: 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -301,8 +306,8 @@ main:focus,
   align-items: center;
   gap: var(--space);
   min-height: 40px;
-  padding-inline: 14px 16px;
-  border-radius: 999px;
+  padding-inline: 12px 16px;
+  border-radius: 8px;
   background: var(--primary);
   color: var(--on-primary);
   font-size: 0.9375rem;
@@ -322,7 +327,11 @@ main:focus,
   background: var(--primary-pressed);
 }
 
-/* Type */
+/* Type. One scale for every page: 13, 14, 15 (the header and footer
+   links), 16, 18, 20, 24, 32, 40 and 48 px, and the name on the home page.
+   Headings step up a size each, the figures share 40 px with the section
+   headings, and a size between two steps comes only from a clamp() between
+   them on a mid-size screen. */
 
 main {
   padding-block: calc(var(--space) * 6);
@@ -345,12 +354,12 @@ h1 {
 }
 
 h2 {
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   margin-block: calc(var(--space) * 6) var(--space);
 }
 
 h3 {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   margin-block: calc(var(--space) * 3) calc(var(--space) / 2);
 }
 
@@ -385,8 +394,8 @@ p {
   height: 1.1em;
 }
 
-/* Buttons. The download buttons are 12 px rectangles; the update log's
-   controls stay pills, as the browser's are. */
+/* Buttons. The download buttons are 12 px rectangles; every other button,
+   the update log's controls included, takes the browser's 8 px. */
 
 .button,
 button {
@@ -397,7 +406,7 @@ button {
   min-height: 44px;
   padding-inline: calc(var(--space) * 2);
   border: 1px solid var(--primary);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--primary);
   color: var(--on-primary);
   font: 500 1rem var(--font);
@@ -423,7 +432,7 @@ button:active:not(:disabled) {
   min-height: 56px;
   padding-inline: 24px 28px;
   border-radius: 12px;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -506,7 +515,7 @@ button:disabled {
   margin-block-end: calc(var(--space) * 3);
   padding: 2px 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 4px;
   color: var(--text-muted);
   font-size: 0.875rem;
   font-weight: 500;
@@ -525,7 +534,7 @@ button:disabled {
 
 .hero-line {
   margin-block-end: calc(var(--space) * 3);
-  font-size: clamp(1.5rem, 3.6vw, 2.25rem);
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -539,7 +548,7 @@ button:disabled {
   margin-inline: auto;
   margin-block-end: calc(var(--space) * 4);
   color: var(--text-muted);
-  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  font-size: clamp(1.125rem, 2vw, 1.25rem);
 }
 
 .cta,
@@ -703,6 +712,13 @@ button:disabled {
   padding-block: 0 clamp(56px, 8vw, 96px);
 }
 
+/* The section sits inside the features' own column, so it takes no second
+   gutter: its heading and cards line up with the feature beside them. */
+.features .wrap-wide {
+  max-width: none;
+  padding-inline: 0;
+}
+
 .stats h2 {
   margin-block-start: 0;
 }
@@ -719,9 +735,12 @@ button:disabled {
   margin: calc(var(--space) * 3) 0 0;
 }
 
+/* The figure on top of each card and its caption under it; the cards pack
+   from the top, so the figures share one line however long a caption is. */
 .stat {
   display: flex;
   flex-direction: column-reverse;
+  justify-content: flex-end;
   padding: 20px 24px;
   border-radius: 24px;
   background: var(--tint);
@@ -763,9 +782,11 @@ button:disabled {
 
 /* Also in Sadim */
 
+/* Three columns on a wide screen, so the nine features fill three rows with
+   none left alone on a fourth. */
 .more-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
   gap: 40px 32px;
   margin: calc(var(--space) * 5) 0 0;
   padding: 0;
@@ -802,7 +823,7 @@ button:disabled {
 
 .sends th,
 .sends td {
-  padding: 14px 16px 14px 0;
+  padding: 12px 16px 12px 0;
   border-block-end: 1px solid var(--line);
   text-align: start;
   vertical-align: top;
@@ -810,7 +831,7 @@ button:disabled {
 
 [dir="rtl"] .sends th,
 [dir="rtl"] .sends td {
-  padding: 14px 0 14px 16px;
+  padding: 12px 0 12px 16px;
 }
 
 .sends thead th {
@@ -829,6 +850,64 @@ button:disabled {
 
 .not-sent {
   font-weight: 500;
+}
+
+/* A phone: each connection as a block, its name, then "When" and "What it
+   carries" over their values (data-label, pages.mjs), so the third column is
+   never cut off at the screen's edge and nothing scrolls sideways. The header
+   row stays for screen readers; the labels are drawn only, with empty
+   alternative text, so a screen reader does not hear each one twice. */
+@media (max-width: 720px) {
+  .sends {
+    min-width: 0;
+  }
+
+  .sends thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sends,
+  .sends tbody,
+  .sends tr,
+  .sends th,
+  .sends td {
+    display: block;
+  }
+
+  .sends tr {
+    padding-block: 16px;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .sends tbody tr:first-child {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .sends th,
+  .sends td,
+  [dir="rtl"] .sends th,
+  [dir="rtl"] .sends td {
+    padding: 0;
+    border: 0;
+  }
+
+  .sends td {
+    margin-block-start: var(--space);
+    color: var(--text);
+  }
+
+  .sends td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
 }
 
 /* Measured */
@@ -851,7 +930,7 @@ button:disabled {
 
 .figure dd {
   margin: 0 0 var(--space);
-  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 600;
   line-height: 1.1;
 }
@@ -877,7 +956,7 @@ button:disabled {
   display: inline-block;
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 4px;
   color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -928,7 +1007,7 @@ button:disabled {
 
 .news-card h3 {
   margin-block: 0 var(--space);
-  font-size: 1.1875rem;
+  font-size: 1.25rem;
 }
 
 .news-card h3 a {
@@ -952,7 +1031,7 @@ button:disabled {
 
 .news-items li,
 .items li {
-  margin-block-end: 6px;
+  margin-block-end: var(--space);
 }
 
 /* One release so far: its card spans the row, its list in two columns. */
@@ -1019,7 +1098,7 @@ button:disabled {
 
 .dl-head h1 {
   font-size: clamp(2rem, 4.5vw, 3rem);
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .dl-head .lead {
@@ -1089,7 +1168,7 @@ button:disabled {
 
 .install li,
 .tech li {
-  margin-block-end: 6px;
+  margin-block-end: var(--space);
 }
 
 pre {
@@ -1230,6 +1309,45 @@ code {
 
 .not-found section + section {
   margin-block-start: calc(var(--space) * 6);
+}
+
+/* The missing page: the drawing, the heading, then Home and Download, from
+   the start of the reading column as on Saqr Tech's own missing page. */
+.not-found .cta-row {
+  justify-content: flex-start;
+  margin-block-start: calc(var(--space) * 3);
+}
+
+/* Sadim's drawings (docs/design/ILLUSTRATIONS.md, icons.mjs drawing): steel
+   for the object, violet for the meaning and the ground line, and their
+   tints, the same four values as the browser's copy in light and dark. */
+.ill {
+  --ill-steel-tint: light-dark(rgb(58 90 122 / 0.1), rgb(137 156 175 / 0.16));
+  --ill-violet-tint: light-dark(rgb(108 79 152 / 0.14), rgb(167 149 193 / 0.2));
+  display: block;
+  width: clamp(160px, 24vw, 240px);
+  height: auto;
+  margin-block-end: calc(var(--space) * 2);
+}
+
+.ill .s {
+  stroke: var(--primary);
+}
+
+.ill .v {
+  stroke: var(--accent);
+}
+
+.ill .t {
+  fill: var(--ill-steel-tint);
+}
+
+.ill .u {
+  fill: var(--ill-violet-tint);
+}
+
+.ill .f {
+  fill: var(--accent);
 }
 
 /* The paid features waitlist: each feature as a row with its icon, then a
@@ -1510,7 +1628,7 @@ code {
   }
 
   .nav-cta {
-    padding-inline: 10px;
+    padding-inline: 12px;
   }
 
   .facts ul {
@@ -1550,6 +1668,27 @@ code {
   .nav-cta {
     min-width: 44px;
     justify-content: center;
+  }
+
+  /* The rest of the page's own controls, which stand alone on their line:
+     the footer's links (36 px with a mouse, one as narrow as 19 px), a
+     version's title on the home page and the update log (22 px), the privacy
+     page's two ways to write (21 px), and the checksum's disclosure (22 px). */
+  .foot-links a {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .news-card h3 a,
+  .log h2 a,
+  [aria-labelledby="contact"] li > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  summary {
+    padding-block: 11px;
   }
 }
 
