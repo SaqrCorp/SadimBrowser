@@ -35,6 +35,14 @@ sadim-quickactions-unsplit = أنهِ العرض المنقسم
 sadim-quickactions-cmd-unsplit = أنه العرض المنقسم, إنهاء العرض المنقسم, العرض المنقسم, unsplit, end split view, split view
 sadim-quickactions-reader = افتح وضع القراءة أو أغلقه
 sadim-quickactions-cmd-reader = القراءة, قراءة, وضع القراءة, القارئ, منظور القارئ, reader, reader view, reading
+# للقراءة لاحقًا: مقال الصفحة محفوظ على هذا الجهاز، ومدرج في مجلد
+# «للقراءة لاحقًا» في قائمة العلامات (اسمها في واجهة Firefox العربية).
+sadim-quickactions-read-later = احفظ هذه الصفحة للقراءة لاحقًا
+sadim-quickactions-cmd-read-later = للقراءة لاحقا, اقرأ لاحقا, قراءة لاحقا, احفظ للقراءة, احفظ الصفحة, قائمة القراءة, بلا اتصال, لاحقا, read later, save for later, reading list, save page, offline, later
+sadim-quickactions-read-later-remove = أزِل هذه الصفحة من «للقراءة لاحقًا»
+sadim-quickactions-cmd-read-later-remove = أزل, إزالة, للقراءة لاحقا, قائمة القراءة, أزل من قائمة القراءة, remove, read later, reading list, remove from reading list
+sadim-quickactions-read-later-list = افتح قائمة «للقراءة لاحقًا»
+sadim-quickactions-cmd-read-later-list = للقراءة لاحقا, قائمة القراءة, الصفحات المحفوظة, بلا اتصال, لاحقا, read later, reading list, saved pages, offline pages, later
 sadim-quickactions-translate-page = ترجم هذه الصفحة
 sadim-quickactions-cmd-translate-page = ترجم, ترجمة, ترجم الصفحة, translate, translate page, translation
 sadim-quickactions-tor = افتح نافذة تور جديدة
@@ -66,6 +74,15 @@ sadim-confirmation-hint-unused-closed =
     }
 # تحت السطر السابق. Ctrl+Shift+T هو «أعد فتح التبويبات المغلقة» في Firefox.
 sadim-confirmation-hint-unused-closed-undo = اضغط ⁨Ctrl+Shift+T⁩ لإعادة فتح ما أُغلق.
+# بعد «احفظ هذه الصفحة للقراءة لاحقًا».
+sadim-confirmation-hint-read-later-saved = حُفظت في «للقراءة لاحقًا»
+# تحت السطر السابق.
+sadim-confirmation-hint-read-later-saved-where = تجدها في قائمة العلامات، ويُفتح نصها دون اتصال أيضًا.
+sadim-confirmation-hint-read-later-removed = أُزيلت من «للقراءة لاحقًا»
+sadim-confirmation-hint-read-later-private = لا تُحفظ الصفحات من نافذة خاصة
+# لم يجد وضع القراءة مقالًا في الصفحة (صفحة رئيسية، بحث، تطبيق).
+sadim-confirmation-hint-read-later-none = لا مقال في هذه الصفحة لحفظه
+sadim-confirmation-hint-read-later-too-long = هذه الصفحة أطول من أن تُحفظ
 
 ## عناوين المجموعات في قائمة إجراءات شريط العنوان.
 
@@ -106,6 +123,15 @@ sadim-layout-retype-arabic =
 sadim-layout-retype-english =
     .label = أعِد الكتابة بالإنجليزية: { $text }
     .accesskey = ج
+
+## للقراءة لاحقًا: العنصر بعد «احفظ الصفحة باسم» في قائمة الصفحة السياقية،
+## واسم المجلد في قائمة العلامات الذي يضم الصفحات المحفوظة. يبقى
+## للمجلد الاسم الذي أُنشئ به.
+
+sadim-read-later-context =
+    .label = احفظ الصفحة للقراءة لاحقًا
+    .accesskey = ق
+sadim-read-later-folder = للقراءة لاحقًا
 
 ## وضع القراءة: تاريخ نشر المقال
 

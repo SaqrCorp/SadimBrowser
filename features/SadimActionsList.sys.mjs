@@ -45,6 +45,8 @@ export const GROUPS = [
     [
       "sadim-copy-address",
       "sadim-reader",
+      "sadim-read-later",
+      "sadim-read-later-remove",
       "sadim-translate-page",
       "translate",
       "sadim-wasl-summarise",
@@ -64,6 +66,7 @@ export const GROUPS = [
     [
       "downloads",
       "bookmarks",
+      "sadim-read-later-list",
       "library",
       "clear",
       "restart",

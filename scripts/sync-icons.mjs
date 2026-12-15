@@ -226,6 +226,8 @@ for (const name of [
   'app-window', // Address bar action: end split view; main menu: New window; address bar list: an open tab (urlbar.css)
   'book-open-text', // Address bar action: reader view
   'bookmark', // Main menu: Bookmarks
+  'bookmark-minus', // Address bar action: remove this page from Read later
+  'bookmark-plus', // Address bar action and page context menu: save this page to read later
   'bot', // about:robots' title and tab icon, and the address bar under remote control, in place of Firefox's robot (patch 0173)
   'calendar-days', // Address bar action: Hijri date settings; Settings, Built into Sadim: Regional
   'chevron-right', // Every menu: a submenu's arrow; mirrored right to left (tokens.css)
@@ -249,6 +251,7 @@ for (const name of [
   'languages', // Address bar action: translate this page; main menu: Translate page
   'layers', // Main menu: Tab groups
   'layout-panel-top', // Settings rail: Tabs and browsing
+  'library-big', // Address bar action: open the Read later list
   'lock-open', // Address bar: the site button on a page that is not secure (urlbar.css)
   'network', // Settings rail and Built into Sadim: VPN
   'panel-left', // Address bar actions: tabs in the sidebar; mirrored right to left

@@ -1,0 +1,21 @@
+--- a/browser/actors/AboutReaderParent.sys.mjs
++++ b/browser/actors/AboutReaderParent.sys.mjs
+@@ -8,6 +8,7 @@
+   PageActions: "resource:///modules/PageActions.sys.mjs",
+   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
++  SadimReadLater: "moz-src:///browser/components/sadimfeatures/SadimReadLater.sys.mjs",
+ });
+ 
+ // A set of all of the AboutReaderParent actors that exist.
+@@ -93,7 +94,9 @@
+       case "Reader:GetCachedArticle": {
+         let cachedArticle = gCachedArticles.get(message.data.url);
+         gCachedArticles.delete(message.data.url);
+-        return cachedArticle;
++        // Sadim: a page saved with Read later opens from this device, found
++        // by the address this reader view loaded (features/SadimReadLater.sys.mjs).
++        return cachedArticle ?? (await lazy.SadimReadLater.articleFor(this));
+       }
+       case "Reader:FaviconRequest": {
+         try {

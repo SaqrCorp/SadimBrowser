@@ -212,3 +212,11 @@
 .urlbarView-title-separator::before {
   content: "\00B7";
 }
+
+/* Read later's item in the page's context menu (features/SadimReadLater.sys.mjs), in the icon column browser.css
+   gives the context menus' rows. */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) #context-sadim-read-later {
+    --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/bookmark-plus.svg");
+  }
+}
