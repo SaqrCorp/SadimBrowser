@@ -192,7 +192,8 @@ only, from trusted lists only, and only to an `http` or `https` address (`rust/c
 list `shield/filters/sshield-tracking-params.txt` adds 17 tracking parameters the other lists leave in.
 
 A cleaned address is no block: the tab's record counts it apart (`record.cleaned`), so it is in neither the button's
-count nor the panel's status line; the panel shows it on its own line (section 7), and the new tab page's ledger has
+count nor the panel's status line; the panel shows it on its own line (section 7). A cleaned page address counts on the page
+it opens, not on the page being left (verified on a Test build, 2026-12-15), and the new tab page's ledger has
 always counted it apart (`homepage/lib/SadimHomeProtection.mjs`).
 
 ### 5.3 Page loads

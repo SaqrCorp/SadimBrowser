@@ -376,9 +376,21 @@ class Shield {
     // page that will show the warning.
     const innerWindowId = isPage ? 0 : top.currentWindowGlobal?.innerWindowId ?? 0;
     let record = this.#tabs.get(top.browserId);
-    if (!record || (record.innerWindowId != innerWindowId && !isPage)) {
+    if (record?.next && !isPage) {
+      if (innerWindowId == record.before) {
+        return; // A last request of the page being left, which no panel shows now.
+      }
+      // The page whose address was cleaned has its window now.
+      record.innerWindowId = innerWindowId;
+      record.next = false;
+    }
+    // A cleaned page load belongs to the page it opens, not the one before.
+    const nextPage = isPage && note.action == "rewrite" && !record?.next;
+    if (!record || nextPage || (record.innerWindowId != innerWindowId && !isPage)) {
       record = emptyRecord(innerWindowId);
       record.private = !!top.usePrivateBrowsing;
+      record.next = nextPage;
+      record.before = top.currentWindowGlobal?.innerWindowId ?? 0;
       this.#tabs.set(top.browserId, record);
     }
     const host = channel.URI.host;

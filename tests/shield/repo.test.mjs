@@ -336,6 +336,8 @@ test("cleaned addresses are counted apart from what was blocked", () => {
   const panel = read("components/sadimshield/content/panel.js");
   assert.match(shield, /cleaned: 0,/);
   assert.match(shield, /if \(note\.action == "rewrite"\) \{\s*record\.cleaned\+\+;/);
+  // The page's own cleaned address counts on the page it opens, not the one being left
+  assert.match(shield, /const nextPage = isPage && note\.action == "rewrite" && !record\?\.next;/);
   // The status line's total stays what was blocked, the number on the button
   assert.match(panel, /"sadim-shield-cleaned", \{ count: digits\.format\(record\.cleaned\) \}/);
   assert.doesNotMatch(panel, /total \+ record\.other \+ record\.cleaned/);
