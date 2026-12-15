@@ -40,6 +40,11 @@ const PROCEDURAL_MAX_RUNS = 600;
 // A picked element's selector climbs at most this many levels.
 const PICK_DEPTH = 16;
 
+/** Whether SadimShield.hideElement keeps a selector: its HIDDEN_SELECTOR_MAX and brace rule. */
+function storable(selector) {
+  return !!selector && selector.length <= 1024 && !/[{}]/.test(selector);
+}
+
 /**
  * The element "Hide this element" hides: the one clicked, or the outermost
  * box around it that holds nothing else, so an ad's empty frame goes with it.
@@ -65,9 +70,10 @@ export function pickTarget(el) {
 /**
  * A CSS selector that finds exactly this element: its id when the id is
  * unique, else the path of tags and positions from the nearest unique id or
- * the body. null when there is none within PICK_DEPTH levels.
+ * the body (from the body alone when ids is false). null when there is none
+ * within PICK_DEPTH levels.
  */
-export function selectorFor(el, escape) {
+export function selectorFor(el, escape, ids = true) {
   const doc = el.ownerDocument;
   const parts = [];
   for (let node = el; node && parts.length < PICK_DEPTH; node = node.parentElement) {
@@ -75,7 +81,7 @@ export function selectorFor(el, escape) {
       parts.unshift(node.localName);
       break;
     }
-    if (node.id && doc.querySelectorAll(`#${escape(node.id)}`).length == 1) {
+    if (ids && node.id && doc.querySelectorAll(`#${escape(node.id)}`).length == 1) {
       parts.unshift(`#${escape(node.id)}`);
       break;
     }
@@ -144,10 +150,16 @@ export class SadimShieldChild extends JSWindowActorChild {
     if (!el || el.ownerDocument != this.document) {
       return null;
     }
-    const selector = selectorFor(el, name => this.contentWindow.CSS.escape(name));
-    if (selector) {
-      this.#sheet(hidingSheet([selector]));
+    const escape = name => this.contentWindow.CSS.escape(name);
+    // An id too long, or with braces, would hide the element now but not be kept.
+    let selector = selectorFor(el, escape);
+    if (!storable(selector)) {
+      selector = selectorFor(el, escape, false);
     }
+    if (!storable(selector)) {
+      return null;
+    }
+    this.#sheet(hidingSheet([selector]));
     return selector;
   }
 

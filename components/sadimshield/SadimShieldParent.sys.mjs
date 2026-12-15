@@ -43,11 +43,15 @@ export class SadimShieldParent extends JSWindowActorParent {
     if (!this.#engine()) {
       return false;
     }
+    const generation = SadimShield.hiddenGeneration;
     let selector;
     try {
       selector = await this.sendQuery("Pick", { target });
     } catch {
       return false; // The page went away.
+    }
+    if (SadimShield.hiddenGeneration != generation) {
+      return false; // Reset SShield ran meanwhile; it forgot hidden elements.
     }
     return SadimShield.hideElement(this.manager.documentPrincipal, selector);
   }

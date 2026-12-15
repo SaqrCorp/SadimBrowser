@@ -322,12 +322,21 @@ var gSadimShieldPanel = {
   /** "Show hidden elements (N)", when the person hid any on the site. */
   _showHidden(browser) {
     let button = this._el("sadim-shield-show-hidden");
-    let n = this.shield.hiddenCount(browser.contentPrincipal);
-    button.hidden = n == 0;
-    if (n) {
-      let digits = new Intl.NumberFormat(Services.locale.regionalPrefsLocales);
-      document.l10n.setAttributes(button, "sadim-shield-show-hidden", { count: digits.format(n) });
-    }
+    let principal = browser.contentPrincipal;
+    // The count waits for hidden.json; by then the panel may show another page.
+    this.shield
+      .hiddenCount(principal)
+      .then(n => {
+        if (gBrowser.selectedBrowser != browser || !browser.contentPrincipal.equals(principal)) {
+          return;
+        }
+        button.hidden = n == 0;
+        if (n) {
+          let digits = new Intl.NumberFormat(Services.locale.regionalPrefsLocales);
+          document.l10n.setAttributes(button, "sadim-shield-show-hidden", { count: digits.format(n) });
+        }
+      })
+      .catch(e => console.error("SShield: hidden elements not counted", e));
   },
 
   _hidePanel() {

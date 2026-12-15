@@ -426,6 +426,9 @@ class Gecko:
                     self.shield != "on" or self.shield_status()["serial"]):
                 return round(time.monotonic() - t0, 1)
             time.sleep(1)
+        if self.shield == "on":
+            # A shield run with no bundle installed would measure no SShield at all.
+            raise RuntimeError(f"SShield installed no bundle in {timeout} s")
         return None
 
     # The tab API the measurements use.
@@ -758,10 +761,16 @@ class Chromium:
         return rows
 
 
+def profile_dir(name, a):
+    """A shield profile keeps the bundle it installed, so live and local bundles each get their own."""
+    live = SHIELD.get(name) == "on" and a.shield_live and not a.shield_bundle
+    return Path(a.profiles) / (f"{name}-live" if live else name)
+
+
 def make(name, binary, a):
     k, path = kind(binary)
     cls = Gecko if k == "gecko" else Chromium
-    return cls(name, path, Path(a.profiles) / name, a)
+    return cls(name, path, profile_dir(name, a), a)
 
 
 # --- Measurements -----------------------------------------------------------------------------------------
@@ -1437,7 +1446,7 @@ def main():
         chosen[name] = path or BROWSERS[name]
     if a.reset_profiles:
         for name in chosen:
-            shutil.rmtree(Path(a.profiles) / name, ignore_errors=True)
+            shutil.rmtree(profile_dir(name, a), ignore_errors=True)
     a.shield_url = ""
     if any(SHIELD.get(n) == "on" for n in chosen):
         if a.shield_bundle:

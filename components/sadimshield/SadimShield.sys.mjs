@@ -136,10 +136,14 @@ class Shield {
   #loginRegistered = false;
   // Hidden elements: site -> selectors. A normal window's are saved in
   // hidden.json (SadimShieldStore); a private window's stay in memory and go
-  // with the private session. #hidden is null until hidden.json is read.
-  #hidden = null;
+  // with the private session. Changes, and Reset's clearing of them, run one
+  // at a time in #hiddenQueue, so a save never lands after a reset.
+  // #hiddenGeneration counts resets, so a pick that started before one is
+  // dropped (SadimShieldParent).
   #hiddenLoading = null;
   #hiddenPrivate = new Map();
+  #hiddenQueue = Promise.resolve();
+  #hiddenGeneration = 0;
 
   get updater() {
     return this.#updater;
@@ -301,10 +305,12 @@ class Shield {
   /** Settings' "Reset SShield": forget every saved file, hidden elements too, and download again. */
   async reset() {
     lazy.service.uninstall();
-    await this.#store.clear();
-    this.#hidden = null;
-    this.#hiddenLoading = null;
-    this.#hiddenPrivate.clear();
+    this.#hiddenGeneration++;
+    await this.#hiddenChange(async () => {
+      await this.#store.clear();
+      this.#hiddenLoading = null;
+      this.#hiddenPrivate.clear();
+    });
     await this.#updater.loadSaved();
     return this.checkNow();
   }
@@ -419,15 +425,29 @@ class Shield {
 
   /** The saved hidden elements, read once from hidden.json. */
   #hiddenSites() {
-    this.#hiddenLoading ??= this.#store.readHidden().then(saved => {
-      this.#hidden = new Map(
-        Object.entries(saved).filter(
-          ([site, list]) => siteOf(site) == site && Array.isArray(list) && list.every(s => typeof s == "string")
-        )
+    this.#hiddenLoading ??= this.#store
+      .readHidden()
+      .then(
+        saved =>
+          new Map(
+            Object.entries(saved).filter(
+              ([site, list]) => siteOf(site) == site && Array.isArray(list) && list.every(s => typeof s == "string")
+            )
+          )
       );
-      return this.#hidden;
-    });
     return this.#hiddenLoading;
+  }
+
+  /** Run a change to the hidden elements after the ones before it, failed or not. */
+  #hiddenChange(task) {
+    const run = this.#hiddenQueue.then(task);
+    this.#hiddenQueue = run.catch(() => {});
+    return run;
+  }
+
+  /** Bumped by every reset; a pick that saw another value is dropped. */
+  get hiddenGeneration() {
+    return this.#hiddenGeneration;
   }
 
   /** The map a document's hidden elements live in, and its site, or null. */
@@ -449,11 +469,9 @@ class Shield {
     return map.get(place.site) ?? [];
   }
 
-  /** How many elements are hidden on a site, for the panel; 0 until hidden.json is read. */
-  hiddenCount(principal) {
-    const place = this.#hiddenPlace(principal);
-    const map = place?.isPrivate ? this.#hiddenPrivate : this.#hidden;
-    return (place && map?.get(place.site)?.length) ?? 0;
+  /** How many elements are hidden on a site, for the panel. */
+  async hiddenCount(principal) {
+    return (await this.hiddenSelectors(principal)).length;
   }
 
   /** Remember an element hidden on a site with "Hide this element". */
@@ -467,14 +485,18 @@ class Shield {
     if (!place || !valid) {
       return false;
     }
-    const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
-    const list = (map.get(place.site) ?? []).filter(s => s != selector);
-    list.push(selector);
-    map.set(place.site, list.slice(-HIDDEN_PER_SITE));
-    if (!place.isPrivate) {
-      await this.#store.writeHidden(Object.fromEntries(map));
-    }
-    return true;
+    return this.#hiddenChange(async () => {
+      const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
+      const list = (map.get(place.site) ?? []).filter(s => s != selector);
+      list.push(selector);
+      const next = new Map(map).set(place.site, list.slice(-HIDDEN_PER_SITE));
+      // Memory changes only once the file has, so a failed save can be retried.
+      if (!place.isPrivate) {
+        await this.#store.writeHidden(Object.fromEntries(next));
+      }
+      map.set(place.site, next.get(place.site));
+      return true;
+    });
   }
 
   /** The panel's "Show hidden elements": forget every element hidden on a site. */
@@ -483,10 +505,18 @@ class Shield {
     if (!place) {
       return;
     }
-    const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
-    if (map.delete(place.site) && !place.isPrivate) {
-      await this.#store.writeHidden(Object.fromEntries(map));
-    }
+    await this.#hiddenChange(async () => {
+      const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
+      if (!map.has(place.site)) {
+        return;
+      }
+      if (!place.isPrivate) {
+        const next = new Map(map);
+        next.delete(place.site);
+        await this.#store.writeHidden(Object.fromEntries(next));
+      }
+      map.delete(place.site);
+    });
   }
 
   /** Whether SShield works at all: on, with lists installed. */
