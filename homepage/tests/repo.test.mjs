@@ -115,7 +115,8 @@ test("markets come from Nour beside the news: only with News on, regional only w
   assert.match(feed, /if \(s\.marketsRegional\) \{\s*url\.searchParams\.set\("regional", "1"\);/);
   assert.match(feed, /engines: \[\],\s*defaultId: null,\s*markets: null,\s*\};/);
   assert.match(feed, /out\.news = this\.news;\s*out\.markets = this\.markets;/);
-  assert.match(page, /const markets = s\.news \? state\.markets \?\? \[\] : \[\];/);
+  assert.match(page, /const on = s\.news && !state\.private;/);
+  assert.match(page, /const markets = on \? state\.markets \?\? \[\] : \[\];/);
   assert.match(read("settings/prefs.js"), /^pref\("sadim\.regional\.markets\.enabled", false\);$/m);
 });
 
