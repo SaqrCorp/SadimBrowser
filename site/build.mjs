@@ -16,7 +16,8 @@
 // stops the build; SShield's figures are left out instead. With the releases
 // read, a channels.json build is offered only once its release is published.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
-// Also sitemap.xml (from the pages as built), robots.txt, /favicon.ico and
+// Also sitemap.xml (from the pages as built), robots.txt,
+// /.well-known/security.txt, /favicon.ico and
 // a web manifest per language; the link preview cards and icons are drawn by
 // site/scripts/social.mjs into site/assets/social/.
 import { createHash } from "node:crypto";
@@ -26,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
-import { downloadPage, homePage, logPage, manifest, notFoundPage, privacyPage, releasePage, routePage, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, homePage, logPage, manifest, notFoundPage, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 import { fetchShieldStats } from "./lib/shield.mjs";
 
@@ -148,6 +149,7 @@ export function buildSite({
   published = [],
   checked = false,
   shield = null,
+  now = new Date(),
 } = {}) {
   rmSync(out, { recursive: true, force: true });
   const assets = buildAssets(out);
@@ -184,6 +186,7 @@ export function buildSite({
   write(out, "_headers", HEADERS);
   write(out, "sitemap.xml", sitemap(pages));
   write(out, "robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  write(out, ".well-known/security.txt", securityTxt(now));
   // Asked for by name, so never hashed.
   write(out, "favicon.ico", readFileSync(join(SOCIAL_DIR, "favicon.ico")));
   write(out, "apple-touch-icon.png", readFileSync(join(SOCIAL_DIR, "apple-touch-icon.png")));
