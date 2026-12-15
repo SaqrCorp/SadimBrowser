@@ -43,19 +43,28 @@ var gSadimShieldPanel = {
     this.shield = SadimShield;
     window.windowUtils.loadSheetUsingURIString(this.STYLE, window.windowUtils.AUTHOR_SHEET);
     window.addEventListener("popupshowing", this, true);
-    Services.obs.addObserver(this, "sadim-shield-counted");
-    window.addEventListener("unload", () => Services.obs.removeObserver(this, "sadim-shield-counted"), {
-      once: true,
-    });
+    for (let topic of ["sadim-shield-counted", "sadim-shield-installed"]) {
+      Services.obs.addObserver(this, topic);
+    }
+    window.addEventListener(
+      "unload",
+      () => {
+        for (let topic of ["sadim-shield-counted", "sadim-shield-installed"]) {
+          Services.obs.removeObserver(this, topic);
+        }
+      },
+      { once: true }
+    );
   },
 
   observe(subject, topic, data) {
-    // Keep an open panel's counts current.
+    // Keep an open panel's counts current, and its state once SShield's lists
+    // are installed (that notification names no browser).
     let panel = this._el("trustpanel-popup");
     if (
       this._built &&
       panel?.state == "open" &&
-      data == String(gBrowser.selectedBrowser.browserId)
+      (topic == "sadim-shield-installed" || data == String(gBrowser.selectedBrowser.browserId))
     ) {
       this.update();
     }

@@ -247,7 +247,8 @@ def seen(host, path=None):
 def open_panel(d):
     if shutil.which("xdotool"):
         subprocess.run(["xdotool", "mousemove", "0", "0"], check=False)
-    chrome(d, "gTrustPanelHandler.showPopup({});")
+    # Anchored to the SShield button, as its click does: only then does the panel show the SShield section.
+    chrome(d, "gTrustPanelHandler.showPopup({ anchor: document.getElementById('sadim-shield-button') });")
     return wait(d, "return document.getElementById('trustpanel-popup')?.state == 'open' && "
                    "!document.getElementById('sadim-shield-section')?.hidden;")
 

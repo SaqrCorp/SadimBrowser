@@ -511,7 +511,9 @@ pref("browser.region.update.enabled", false);
 // in dates and numbers (patches/0132) and the Settings switch shows it on. A
 // user value wins in every language. Turning the switch on or off also sets
 // bidi.numeral for digits in web pages; until then pages keep their own.
-pref("sadim.regional.arabicIndicDigits", false);
+// Sticky, so a user value that matches another language's default is still
+// saved and survives the next start in Arabic.
+pref("sadim.regional.arabicIndicDigits", false, sticky);
 // Franco-Arabic help in the address bar ("3arabi" offers a search for
 // «عربي»): off.
 pref("sadim.regional.francoArabic.enabled", false);

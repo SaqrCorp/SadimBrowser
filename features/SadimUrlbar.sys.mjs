@@ -40,6 +40,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
 /** Shows the number beside the shield; the user turns it off from the button's menu. */
 export const COUNT_PREF = "sadim.urlbar.shieldCount";
 const SHIELD_ENABLED_PREF = "sadim.shield.enabled";
+// Arabic-Indic or Western digits for the tally (patches/0132).
+const DIGITS_PREF = "sadim.regional.arabicIndicDigits";
 /** More than this many shows as "99+", as Brave's badge does. */
 export const COUNT_CAP = 99;
 
@@ -248,6 +250,7 @@ class ShieldButton {
     }
     Services.prefs.addObserver(COUNT_PREF, this);
     Services.prefs.addObserver(SHIELD_ENABLED_PREF, this);
+    Services.prefs.addObserver(DIGITS_PREF, this);
     this.update();
   }
 
@@ -258,6 +261,7 @@ class ShieldButton {
     }
     Services.prefs.removeObserver(COUNT_PREF, this);
     Services.prefs.removeObserver(SHIELD_ENABLED_PREF, this);
+    Services.prefs.removeObserver(DIGITS_PREF, this);
   }
 
   // nsIWebProgressListener, for the selected tab only (addProgressListener).
