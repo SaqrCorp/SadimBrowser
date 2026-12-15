@@ -32,7 +32,11 @@ function pageSteps(root) {
     steps.forEach((step, k) => {
       step.hidden = k !== i;
     });
-    count.textContent = root.dataset.stepOf.replace("{n}", i + 1).replace("{total}", steps.length);
+    // In the page's digits: Arabic-Indic on Arabic pages (owner, 2026-12-15).
+    const digits = new Intl.NumberFormat(document.documentElement.lang === "ar" ? "ar-EG-u-nu-arab" : "en-GB");
+    count.textContent = root.dataset.stepOf
+      .replace("{n}", digits.format(i + 1))
+      .replace("{total}", digits.format(steps.length));
     back.disabled = i === 0;
     next.disabled = i === steps.length - 1;
     if (focus) steps[i].querySelector("h2").focus();

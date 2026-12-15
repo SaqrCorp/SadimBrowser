@@ -5,7 +5,7 @@
          document.documentElement.hasAttribute("subdialog")
            ? this.inContentStyle
 -          : ""
-+          : // Sadim: pill buttons for a dialog in its own window
++          : // Sadim: steel and tonal buttons for a dialog in its own window
 +            // (patches/0186-sadim-surfaces.patch).
 +            `<html:link rel="stylesheet" href="chrome://global/skin/sadim/dialog.css"/>`
        }

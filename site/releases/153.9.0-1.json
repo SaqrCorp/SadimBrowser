@@ -5,17 +5,17 @@
   "date": null,
   "advisory": null,
   "summary": {
-    "ar": "سديم متصفح يحجب الإعلانات وأدوات التتبع. التبويبات في الأعلى أو في شريط جانبي، والنافذة الخاصة تتصل عبر شبكة تور.",
+    "ar": "سديم متصفح يحظر الإعلانات والمتتبعات. التبويبات في الأعلى أو في شريط جانبي، والنافذة الخاصة تتصل عبر شبكة تور.",
     "en": "Sadim is a browser that blocks ads and trackers. Tabs go on top or in a sidebar, and the private window connects through the Tor network."
   },
   "steps": [
     {
       "title": {
-        "ar": "\u2068SShield\u2069 يحجب الإعلانات وأدوات التتبع",
+        "ar": "\u2068SShield\u2069 يحظر الإعلانات والمتتبعات",
         "en": "SShield blocks ads and trackers"
       },
       "body": {
-        "ar": "يحجب \u2068SShield\u2069 الإعلانات وأدوات التتبع قبل تحميلها. الرقم بجانب العنوان يبين عدد الطلبات التي أوقفها في الصفحة.",
+        "ar": "يحظر \u2068SShield\u2069 الإعلانات والمتتبعات قبل تحميلها. الرقم بجانب العنوان يبين عدد الطلبات التي أوقفها في الصفحة.",
         "en": "SShield blocks ads and trackers before they load. The number beside the address shows how many requests it stopped on the page."
       },
       "where": {

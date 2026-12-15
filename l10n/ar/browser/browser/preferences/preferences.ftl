@@ -33,16 +33,17 @@ is-not-default-browser-2 =
 
 # Mozilla's Arabic has no translation of this message yet, so Firefox showed it in English; added here.
 security-privacy-status-trackers-label = { $trackerCount ->
-        [zero] لم يُحجب أي متعقّب خلال الشهر الماضي
-        [one] حُجب متعقّب واحد خلال الشهر الماضي
-        [two] حُجب متعقّبان خلال الشهر الماضي
-        [few] حُجبت { $trackerCount } متعقّبات خلال الشهر الماضي
-        [many] حُجب { $trackerCount } متعقّبًا خلال الشهر الماضي
-       *[other] حُجب { $trackerCount } متعقّب خلال الشهر الماضي
+        [zero] لم يُحظر أي متتبع خلال الشهر الماضي
+        [one] حُظر متتبع واحد خلال الشهر الماضي
+        [two] حُظر متتبعان خلال الشهر الماضي
+        [few] حُظرت { $trackerCount } متتبعات خلال الشهر الماضي
+        [many] حُظر { $trackerCount } متتبعًا خلال الشهر الماضي
+       *[other] حُظر { $trackerCount } متتبع خلال الشهر الماضي
     }
 
 # Sadim's Arabic for Firefox's Enhanced Tracking Protection: «الحماية من التتبع»,
-# with «التتبع», SShield's one word for tracking. [CONFIRM] native review.
+# with «التتبع», SShield's one word for tracking; trackers are «المتتبعات», one
+# «متتبع», and block is «يحظر» (owner, 2026-12-15). [CONFIRM] native review.
 
 content-blocking-enhanced-tracking-protection = الحماية من التتبع
 
@@ -51,7 +52,7 @@ security-privacy-status-ok-header = { -brand-short-name } يحميك
 security-privacy-status-ok-label = الحماية من التتبع مفعّلة
 
 preferences-etp-status-header =
-    .description = تستعمل المواقع أدوات التتبع لتتبعك من موقع إلى آخر. يحظرها { -brand-short-name } وأنت تتصفّح.
+    .description = تستعمل المواقع المتتبعات لتتبعك من موقع إلى آخر. يحظرها { -brand-short-name } وأنت تتصفّح.
     .label = الحماية من التتبع
 
 preferences-etp-header =

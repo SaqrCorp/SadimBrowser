@@ -337,7 +337,8 @@ ${FAMILY.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 `;
 }
 
-const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
+// In the page's digits: Arabic-Indic on Arabic pages (owner, 2026-12-15).
+const megabytes = (lang, bytes) => formatNumber(lang, Number((bytes / 1e6).toFixed(1)), { minimumFractionDigits: 1 });
 
 // The installer in the page's language comes first.
 function fileOrder(lang) {
@@ -352,7 +353,7 @@ function fileList(lang, files) {
     .map((f) => {
       const sum = f.sha256 ? `\n<details><summary>${esc(t.checksum)}</summary><code dir="ltr">${esc(f.sha256)}</code></details>` : "";
       return `<li>
-<a href="${esc(f.url)}">${icon("download")}<span>${esc(t[f.label])}</span></a> <span class="meta">${esc(fill(t.size, { size: megabytes(f.size) }))}</span>${sum}
+<a href="${esc(f.url)}">${icon("download")}<span>${esc(t[f.label])}</span></a> <span class="meta">${esc(fill(t.size, { size: megabytes(lang, f.size) }))}</span>${sum}
 </li>`;
     })
     .join("\n");

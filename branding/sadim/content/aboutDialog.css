@@ -10,7 +10,7 @@
  * the wordmark "Sadim" in Sora SemiBold or «سديم» in IBM Plex Sans Arabic Bold, live text from brand.ftl until the
  * owner draws a wordmark (internal identity notes row I14). patches/0172-sadim-about-dialog.patch puts the wordmark
  * in #leftBox and gives "Extended Support Release" its string. Under it: the edition, the version, the update
- * status with its pill button, the links, the channel in words and the credits; the licence and privacy links and
+ * status with its button, the links, the channel in words and the credits; the licence and privacy links and
  * the trademark line sit on the deck below.
  *
  * The layout holds in every mode, so the mark and the wordmark never show twice; the colours are Sadim's tokens
@@ -165,7 +165,7 @@
   margin: 0 0 12px;
 }
 
-/* The update button: Sadim's pill */
+/* The update button: Firefox's button radius */
 #updateDeck button {
   appearance: none;
   margin: 0;
@@ -174,7 +174,7 @@
   padding-block: 0;
   padding-inline: 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--button-border-radius);
   font-weight: 500;
 }
 
@@ -227,7 +227,7 @@
       border-top: 1px solid var(--sadim-line);
     }
 
-    /* Links: the accent, underlined inside a sentence, plain where they stand alone; a 1 px steel focus line */
+    /* Links: the accent, underlined inside a sentence, plain where they stand alone; a 2 px steel focus line */
     .text-link {
       color: var(--sadim-accent) !important;
       text-decoration: none;
@@ -243,7 +243,7 @@
       }
 
       &:focus-visible {
-        outline: 1px solid var(--sadim-focus);
+        outline: 2px solid var(--sadim-focus);
         outline-offset: 2px;
       }
     }
@@ -270,7 +270,7 @@
       }
 
       &:focus-visible {
-        outline: 1px solid var(--sadim-focus);
+        outline: 2px solid var(--sadim-focus);
         outline-offset: 2px;
       }
     }

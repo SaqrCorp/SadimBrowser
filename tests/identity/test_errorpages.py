@@ -99,15 +99,16 @@ class ErrorPageColours(unittest.TestCase):
             self.assertGreaterEqual(contrast(token("--sadim-text")[scheme], self.canvas[scheme]), 4.5, scheme)
         self.assertNotIn("box-shadow: 0", self.css)
 
-    def test_focus_is_a_1px_steel_line(self):
-        self.assertEqual(declared(self.css, "--focus-outline-width"), "1px")
+    def test_focus_is_a_2px_steel_line(self):
+        # Owner, 2026-12-15: focus is 2 px, as in Saqr Tech's other products
+        self.assertEqual(declared(self.css, "--focus-outline-width"), "2px")
         for scheme in (0, 1):
             for surface in (self.card[scheme], self.row[scheme], self.canvas[scheme]):
                 self.assertGreaterEqual(contrast(token("--sadim-focus")[scheme], surface), 3, scheme)
 
 
 class ErrorPageShapes(unittest.TestCase):
-    """One card, at most 640 px, 24 px radius, pill buttons: the round 3 page card (PR #41)."""
+    """One card, at most 640 px, 24 px radius, buttons in Firefox's shape: the round 3 page card (PR #41)."""
 
     def test_card(self):
         css = block()
@@ -116,7 +117,9 @@ class ErrorPageShapes(unittest.TestCase):
         self.assertIn("border-radius: 24px;", card)
         self.assertNotIn("box-shadow", card)
         self.assertNotIn("border:", card)
-        self.assertEqual(declared(css, "--button-border-radius"), "999px")
+        # Firefox's --button-border-radius (8 px), never a pill
+        self.assertIsNone(declared(css, "--button-border-radius"))
+        self.assertNotIn("999px", css)
 
     def test_the_shadow_dom_is_styled(self):
         css = block()

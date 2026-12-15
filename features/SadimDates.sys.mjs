@@ -14,11 +14,24 @@
  * time beside it: Firefox writes a range with an en dash ("7", U+2013, "9 minutes"),
  * Sadim says "7 to 9 minutes" in the interface's language.
  *
- * Runs in the parent process (Settings) and in content processes (the reader
- * view), so it uses only Services, Intl and the document it is given.
+ * Digits: Arabic-Indic in an Arabic interface and Western in every other
+ * (owner, 2026-12-15). beforeUIStartup (browser-before-ui-startup,
+ * patches/0090) gives DIGITS_PREF that default for the interface's language,
+ * before the first window and again when the language changes; a choice the
+ * user made in Settings, Regional or the new tab's panel wins in every
+ * language. patches/0132 applies it to the interface's dates and numbers.
+ *
+ * Runs in the parent process (Settings, startup) and in content processes (the
+ * reader view), so it uses only Services, Intl and the document it is given.
  */
 
 export const HIJRI_PREF = "sadim.regional.hijri.enabled";
+export const DIGITS_PREF = "sadim.regional.arabicIndicDigits";
+
+/** Whether the interface is in Arabic, whose default digits are Arabic-Indic. */
+export function isArabicLocale(locale) {
+  return /^ar(-|$)/i.test(locale);
+}
 
 /**
  * Sadim's strings, optional: a language pack from addons.mozilla.org has no
@@ -117,6 +130,19 @@ export function readerTime(fast, slow) {
 }
 
 export const SadimDates = {
+  /** Called before the first window opens (browser-before-ui-startup, patches/0090). */
+  beforeUIStartup() {
+    this.setDigitsDefault();
+    Services.obs.addObserver(() => this.setDigitsDefault(), "intl:app-locales-changed");
+  },
+
+  /** The default digits for the interface's language; a user value is left as the user set it. */
+  setDigitsDefault() {
+    Services.prefs
+      .getDefaultBranch("")
+      .setBoolPref(DIGITS_PREF, isArabicLocale(Services.locale.appLocaleAsBCP47));
+  },
+
   hijriEnabled() {
     return Services.prefs.getBoolPref(HIJRI_PREF, false);
   },

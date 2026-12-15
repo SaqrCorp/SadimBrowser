@@ -3,16 +3,30 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * SShield's part of the site panel (Firefox's trust panel): one switch
- * for this site, what SShield stopped on this page by category, and the hosts
- * it stopped. Loaded into every browser window by browser-main.js
- * (patches/0160-sadim-shield.patch), after privacy/chrome/sitePanel.js;
- * strings in browser/sadim/shield.ftl. docs/SHIELD.md section 7.
+ * The site panel's one protection area (Firefox's trust panel), led by
+ * SShield: one status line (what SShield blocked on this page, or that it
+ * blocked nothing), the counts by category and the hosts, the switch for this
+ * site, Firefox's tracking protection as a quiet row under it, Firefox's hint
+ * for a broken site said once, and SShield's settings. Loaded into every
+ * browser window by browser-main.js (patches/0160-sadim-shield.patch), after
+ * privacy/chrome/sitePanel.js; strings in browser/sadim/shield.ftl.
+ * docs/SHIELD.md section 7.
+ *
+ * The panel shows the area whichever button opens it. Firefox's own
+ * protection headline ("Sadim is protecting you") is hidden and its tracking
+ * protection section and tracker count are moved into the area, so the panel
+ * states protection once (owner, 2026-12-15). Firefox still fills those
+ * elements by id (browser-trustPanel.js), so moving them keeps them working.
  *
  * Turning the switch off pauses SShield on the site for an hour and reloads.
  * A bar then asks whether the site works now: "No" turns SShield back on,
  * since SShield was not the cause. While paused, the panel says until when
  * and offers to keep it off.
+ *
+ * While SShield blocks on the page, Firefox's own "trackers blocked" count is
+ * hidden (panel.css, the popup's sadim-shield-on attribute): it counts only
+ * what Firefox's tracking protection stopped, so it would contradict
+ * SShield's count on its button.
  */
 
 "use strict";
@@ -31,19 +45,28 @@ var gSadimShieldPanel = {
     this.shield = SadimShield;
     window.windowUtils.loadSheetUsingURIString(this.STYLE, window.windowUtils.AUTHOR_SHEET);
     window.addEventListener("popupshowing", this, true);
-    Services.obs.addObserver(this, "sadim-shield-counted");
-    window.addEventListener("unload", () => Services.obs.removeObserver(this, "sadim-shield-counted"), {
-      once: true,
-    });
+    for (let topic of ["sadim-shield-counted", "sadim-shield-installed"]) {
+      Services.obs.addObserver(this, topic);
+    }
+    window.addEventListener(
+      "unload",
+      () => {
+        for (let topic of ["sadim-shield-counted", "sadim-shield-installed"]) {
+          Services.obs.removeObserver(this, topic);
+        }
+      },
+      { once: true }
+    );
   },
 
   observe(subject, topic, data) {
-    // Keep an open panel's counts current.
+    // Keep an open panel's counts current, and its state once SShield's lists
+    // are installed (that notification names no browser).
     let panel = this._el("trustpanel-popup");
     if (
       this._built &&
       panel?.state == "open" &&
-      data == String(gBrowser.selectedBrowser.browserId)
+      (topic == "sadim-shield-installed" || data == String(gBrowser.selectedBrowser.browserId))
     ) {
       this.update();
     }
@@ -79,9 +102,10 @@ var gSadimShieldPanel = {
               <html:span class="sadim-shield-count-value"/>
             </html:div>`
     ).join("");
-    anchor.after(
+    // In the tracking protection section's place, after the header's line
+    // (privacy/chrome/sitePanel.js) and before the "This site" section.
+    anchor.before(
       MozXULElement.parseXULToFragment(`
-        <toolbarseparator id="sadim-shield-separator"/>
         <vbox id="sadim-shield-section" role="group" aria-labelledby="sadim-shield-header">
           <hbox id="sadim-shield-heading" align="center">
             <image id="sadim-shield-mark" role="presentation"
@@ -89,11 +113,11 @@ var gSadimShieldPanel = {
             <label id="sadim-shield-header" class="trustpanel-header" role="heading" aria-level="2"
                    data-l10n-id="sadim-shield-header"/>
           </hbox>
-          <html:moz-toggle id="sadim-shield-site" data-l10n-id="sadim-shield-site-on"
-                           data-l10n-attrs="label, description"/>
           <html:p id="sadim-shield-note" class="sadim-shield-note"/>
           <html:div id="sadim-shield-counts" role="list">${rows}</html:div>
           <html:ul id="sadim-shield-hosts" data-l10n-id="sadim-shield-hosts" data-l10n-attrs="aria-label"/>
+          <html:moz-toggle id="sadim-shield-site" data-l10n-id="sadim-shield-site-on"
+                           data-l10n-attrs="label, description"/>
         </vbox>
         <vbox id="sadim-shield-actions">
           <toolbarbutton id="sadim-shield-keep-off" class="subviewbutton"
@@ -102,6 +126,15 @@ var gSadimShieldPanel = {
                          data-l10n-id="sadim-shield-settings"/>
         </vbox>`)
     );
+    // Firefox's tracker count goes under SShield's counts, and its tracking
+    // protection section (switch, then the hint for a broken site) under
+    // SShield's switch: one area, one hint.
+    let section = this._el("sadim-shield-section");
+    let blocker = this._el("trustpanel-blocker-section");
+    if (blocker) {
+      this._el("sadim-shield-hosts").after(blocker);
+    }
+    section.append(anchor);
     for (let row of this._el("sadim-shield-counts").children) {
       row.setAttribute("role", "listitem");
     }
@@ -130,13 +163,26 @@ var gSadimShieldPanel = {
     document.l10n.setAttributes(note, l10nId, args);
   },
 
+  /** Whether SShield blocks on this tab's page now: on everywhere, its lists loaded, not off for the site. */
+  _blocking(browser) {
+    return (
+      this._applies(browser) &&
+      Services.prefs.getBoolPref("sadim.shield.enabled", true) &&
+      this.shield.active &&
+      !this.shield.siteState(browser.contentPrincipal).off
+    );
+  },
+
   update() {
     if (!this._built) {
       return;
     }
     let browser = gBrowser.selectedBrowser;
+    this._el("trustpanel-popup")?.toggleAttribute("sadim-shield-on", this._blocking(browser));
     let applies = this._applies(browser);
-    for (let id of ["sadim-shield-separator", "sadim-shield-section", "sadim-shield-actions"]) {
+    // Firefox's headline goes only where the area shows (panel.css).
+    this._el("trustpanel-popup")?.toggleAttribute("sadim-shield-area", applies);
+    for (let id of ["sadim-shield-section", "sadim-shield-actions"]) {
       this._el(id).hidden = !applies;
     }
     if (!applies) {
@@ -184,12 +230,14 @@ var gSadimShieldPanel = {
     let hosts = this._el("sadim-shield-hosts");
     hosts.replaceChildren();
     let total = 0;
+    // In the reader's digits: Arabic-Indic in an Arabic interface unless turned off in Settings, Regional (owner,
+    // 2026-12-15; patches/0132). Fluent would format with the app locale, "ar", in Western digits.
+    let digits = new Intl.NumberFormat(Services.locale.regionalPrefsLocales);
     for (let row of counts.children) {
       let n = record?.counts[row.dataset.category] ?? 0;
       total += n;
       row.hidden = n == 0;
-      // Fluent formats the number for the reader's locale.
-      document.l10n.setAttributes(row.lastElementChild, "sadim-shield-count", { count: n });
+      document.l10n.setAttributes(row.lastElementChild, "sadim-shield-count", { count: digits.format(n) });
     }
     counts.hidden = !record || total == 0;
     if (!record) {
@@ -200,7 +248,8 @@ var gSadimShieldPanel = {
       hosts.hidden = true;
       return;
     }
-    this._note(null);
+    // The status line: everything SShield stopped, the number on its button.
+    this._note("sadim-shield-blocked", { count: digits.format(total + record.other) });
     let top = [...record.hosts].sort((a, b) => b[1] - a[1]).slice(0, this.HOSTS_SHOWN);
     for (let [host] of top) {
       let li = document.createElementNS("http://www.w3.org/1999/xhtml", "li");

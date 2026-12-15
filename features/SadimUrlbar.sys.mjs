@@ -40,15 +40,19 @@ ChromeUtils.defineESModuleGetters(lazy, {
 /** Shows the number beside the shield; the user turns it off from the button's menu. */
 export const COUNT_PREF = "sadim.urlbar.shieldCount";
 const SHIELD_ENABLED_PREF = "sadim.shield.enabled";
+// Arabic-Indic or Western digits for the tally (patches/0132).
+const DIGITS_PREF = "sadim.regional.arabicIndicDigits";
 /** More than this many shows as "99+", as Brave's badge does. */
 export const COUNT_CAP = 99;
 
 /**
  * The figures beside the shield: nothing for none, the number up to the cap,
- * then the cap and a plus, in the interface language's digits.
+ * then the cap and a plus, in the reader's digits: Arabic-Indic in an Arabic
+ * interface unless turned off in Settings, Regional (owner, 2026-12-15), as
+ * Services.locale.regionalPrefsLocales gives them (patches/0132).
  *
  * @param {number} count
- * @param {string} locale
+ * @param {string|string[]} locale
  * @returns {string}
  */
 export function tallyText(count, locale) {
@@ -189,7 +193,6 @@ class ShieldButton {
   constructor(win) {
     this.win = win;
     const doc = win.document;
-    this.locale = Services.locale.appLocaleAsBCP47;
     this.pending = false;
 
     const box = doc.createXULElement("hbox");
@@ -247,6 +250,7 @@ class ShieldButton {
     }
     Services.prefs.addObserver(COUNT_PREF, this);
     Services.prefs.addObserver(SHIELD_ENABLED_PREF, this);
+    Services.prefs.addObserver(DIGITS_PREF, this);
     this.update();
   }
 
@@ -257,6 +261,7 @@ class ShieldButton {
     }
     Services.prefs.removeObserver(COUNT_PREF, this);
     Services.prefs.removeObserver(SHIELD_ENABLED_PREF, this);
+    Services.prefs.removeObserver(DIGITS_PREF, this);
   }
 
   // nsIWebProgressListener, for the selected tab only (addProgressListener).
@@ -346,7 +351,7 @@ class ShieldButton {
     }
     // The figures are set here, not by Fluent, so they change without a round trip.
     const showCount = Services.prefs.getBoolPref(COUNT_PREF, true);
-    const text = showCount ? tallyText(total, this.locale) : "";
+    const text = showCount ? tallyText(total, Services.locale.regionalPrefsLocales) : "";
     this.tally.value = text;
     box.toggleAttribute("counted", !!text);
     doc.l10n.setAttributes(box, "sadim-urlbar-shield", { count: total });

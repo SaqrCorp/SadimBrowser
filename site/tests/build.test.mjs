@@ -481,15 +481,26 @@ test("motion: sections rise with scroll timelines only, and nothing hides withou
   const moving = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
   assert.doesNotMatch(without(moving, "@supports (animation-timeline: view())"), /@keyframes|animation(?:-[a-z]+)?:/);
   assert.match(css, /animation-timeline: view\(\);/);
-  // Keyframes move opacity and transform only.
+  // Keyframes move transform only, so a section is visible from its first frame (S10): nothing fades in.
   for (const [, body] of css.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n {4}\}/g)) {
-    for (const [, prop] of body.matchAll(/([a-z-]+):/g)) assert.ok(["opacity", "transform"].includes(prop), prop);
+    for (const [, prop] of body.matchAll(/([a-z-]+):/g)) assert.equal(prop, "transform", prop);
   }
   const home = site.read("en/index.html");
   assert.match(home, /class="feature rise"/);
   // No script moves anything.
   assert.ok(!site.list.some((p) => /motion\./.test(p)));
   for (const p of site.list.filter((f) => f.endsWith(".js"))) assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame|IntersectionObserver/, p);
+});
+
+test("on touch every header control is at least 44 px", () => {
+  const site = build("touch");
+  const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
+  const touch = css.slice(css.indexOf("@media (any-pointer: coarse) {"));
+  assert.ok(touch.length < css.length, "an any-pointer: coarse block");
+  const tall = touch.match(/^ {2}([^{}]+?) \{\s*min-height: 44px;/m)[1].split(/,\s*/);
+  const wide = touch.match(/^ {2}([^{}]+?) \{\s*min-width: 44px;/m)[1].split(/,\s*/);
+  for (const control of [".brand", ".bar-nav a", ".tool", ".nav-cta"]) assert.ok(tall.includes(control), control);
+  for (const control of [".tool", ".nav-cta"]) assert.ok(wide.includes(control), control);
 });
 
 test("before a release the site says so and offers no download", () => {
@@ -525,8 +536,8 @@ test("the hero links the source code on GitHub after its main button, with or wi
       assert.ok(main !== -1 && main < hero.indexOf(source), lang);
     }
   }
-  // "64 بت" never splits across lines.
-  assert.ok(COPY.ar.windows.endsWith("64\u00a0بت"));
+  // "٦٤ بت" never splits across lines.
+  assert.ok(COPY.ar.windows.endsWith("٦٤\u00a0بت"));
 });
 
 test("a release lists each file with its size and checksum, the page's language first", () => {
@@ -543,7 +554,7 @@ test("a release lists each file with its size and checksum, the page's language 
   assert.ok(files(en).indexOf(".en-US.win64.installer.exe") < files(en).indexOf(".ar.win64.installer.exe"));
   assert.ok(files(en).indexOf(".win64.installer.exe") < files(en).indexOf(".win64.zip"));
   assert.match(en, /98\.0 MB/);
-  assert.match(ar, /120\.0 ميغابايت/);
+  assert.match(ar, /١٢٠٫٠ ميغابايت/);
   assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
   assert.ok(en.includes(esc(COPY.en.unsigned)));
   // The Linux steps name the real package.
@@ -1126,8 +1137,9 @@ test("the home page shows SShield's figures when the build has them", () => {
   for (const lang of ["ar", "en"]) {
     const home = site.read(`${lang}/index.html`);
     assert.match(home, /<section class="stats rise" aria-labelledby="stats-title">/);
-    assert.match(home, /<dd>1,500<\/dd>/);
-    assert.match(home, /<dd>2,000<\/dd>/);
+    // Arabic pages write figures in Arabic-Indic digits (owner, 2026-12-15).
+    assert.match(home, lang === "ar" ? /<dd>١٬٥٠٠<\/dd>/ : /<dd>1,500<\/dd>/);
+    assert.match(home, lang === "ar" ? /<dd>٢٬٠٠٠<\/dd>/ : /<dd>2,000<\/dd>/);
     assert.ok(home.includes(esc(fill(COPY[lang].statLists, { date: formatDate(lang, "2027-01-19") }))));
   }
   assert.doesNotMatch(build("no-stats").read("en/index.html"), /class="stats"/);
@@ -1323,6 +1335,10 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
   // The VPN line says what people can already do without paying.
   assert.match(COPY.en.waitlistFeatures.find(([id]) => id === "vpn")[4], /your own WireGuard file or proxy/);
   assert.match(COPY.en.waitlistLead, /not on sale yet, and no price is set/);
+  // No planning status on a public page (docs/DESIGN.md, "Website words")
+  for (const lang of ["ar", "en"]) {
+    for (const key of ["waitlistLead", "waitlistDescription"]) assert.doesNotMatch(COPY[lang][key], /\bplan|تخطط|مخطط/i, `${lang} ${key}`);
+  }
   assert.equal(COPY.en.waitlistPromise, "We send you one email to confirm, then one when it opens. Every email has a link to leave.");
 });
 

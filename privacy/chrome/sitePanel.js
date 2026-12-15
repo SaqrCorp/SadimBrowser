@@ -4,9 +4,10 @@
 
 /*
  * Sadim's controls for one site, added to Firefox's site panel (the trust
- * panel the shield in the address bar opens) below its tracking protection
- * switch: scripts, HTTPS, forgetting the site on close, the site's permissions
- * and a reset. Loaded into every browser window by browser-main.js
+ * panel the shield in the address bar opens) below its protection area
+ * (components/sadimshield/content/panel.js, which moves Firefox's tracking
+ * protection switch into that area): scripts, HTTPS, forgetting the site on
+ * close, the site's permissions and a reset. Loaded into every browser window by browser-main.js
  * (patches/0080-sadim-privacy-panel.patch); strings in
  * browser/sadim/privacy.ftl; styles in chrome://browser/skin/sadim/privacy-panel.css.
  *

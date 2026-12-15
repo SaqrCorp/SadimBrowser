@@ -43,7 +43,8 @@ test("every string exists in English and Arabic, and Arabic is Arabic", () => {
   for (const attr of [".label", ".description", ".tooltiptext", ".title", ".message"]) {
     assert.equal(ar.split(attr).length, en.split(attr).length, attr);
   }
-  // Sadim's words: «تبويب» for a tab, «التتبع» for tracking. The name is the Latin
+  // Sadim's words: «تبويب» for a tab, «التتبع» for tracking, «المتتبعات» for
+  // trackers and «يحظر» for block (owner, 2026-12-15). The name is the Latin
   // SShield in every language, isolated in Arabic, never translated (owner, 2026-12-11).
   assert.match(en, /^-sshield-brand = SShield$/m);
   assert.match(ar, /^-sshield-brand = \{ "\\u2068" \}SShield\{ "\\u2069" \}$/m);
@@ -52,6 +53,9 @@ test("every string exists in English and Arabic, and Arabic is Arabic", () => {
   }
   assert.doesNotMatch(ar, /لسان|ألسن/);
   assert.doesNotMatch(ar, /تعقب|تعقّب|الملاحقة/);
+  const bare = ar.replace(/[\u064B-\u065F\u0670]/g, "");
+  assert.doesNotMatch(bare, /أدوات التتبع|أداة تتبع|حجب|محجوب|تحجب/);
+  assert.match(ar, /^sadim-shield-category-trackers = المتتبعات$/m);
   assert.match(ar, /^sadim-shield-header = \{ -sshield-brand \}$/m);
 });
 
@@ -288,4 +292,31 @@ test("a tab's counts go when the tab closes, and private ones with the private s
   assert.match(shield, /data != "replace" && !subject\.parent/);
   assert.match(shield, /this\.#tabs\.delete\(subject\.browserId\)/);
   assert.match(shield, /record\.private = !!top\.usePrivateBrowsing/);
+});
+
+test("the site panel: one protection area led by SShield, its counts in the reader's digits, no contradicting count", () => {
+  const panel = read("components/sadimshield/content/panel.js");
+  const css = read("components/sadimshield/content/panel.css");
+  // The area shows whichever button opens the panel (owner, 2026-12-15: keep it; remove the repeated status)
+  assert.doesNotMatch(panel, /_fromButton|sadim-shield-button/);
+  assert.match(panel, /let applies = this\._applies\(browser\);/);
+  // Firefox's headline ("Sadim is protecting you") goes; its tracking protection section and tracker count move in
+  assert.match(panel, /toggleAttribute\("sadim-shield-area", applies\)/);
+  assert.match(css, /#trustpanel-popup\[sadim-shield-area\] #trustpanel-graphic-section \{[^}]*> \.trustpanel-card-main \{\s*display: none;/);
+  assert.match(panel, /section\.append\(anchor\);/);
+  assert.match(panel, /this\._el\("sadim-shield-hosts"\)\.after\(blocker\);/);
+  // Tracking protection is a quiet row: not a heading
+  assert.match(css, /> #trustpanel-etp-label \{\s*font-weight: normal;/);
+  // One status line: the total, in the reader's digits, or nothing blocked
+  assert.match(panel, /this\._note\("sadim-shield-blocked", \{ count: digits\.format\(total \+ record\.other\) \}\)/);
+  assert.match(panel, /this\._note\("sadim-shield-nothing"\)/);
+  // Counts in Arabic-Indic digits in an Arabic interface (patches/0132), not Fluent's Western ones
+  assert.match(panel, /new Intl\.NumberFormat\(Services\.locale\.regionalPrefsLocales\)/);
+  assert.match(panel, /"sadim-shield-count", \{ count: digits\.format\(n\) \}/);
+  // While SShield blocks, Firefox's own "trackers blocked" count is hidden
+  assert.match(panel, /toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
+  assert.match(css, /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section \{\s*display: none;/);
+  for (const lang of ["en-US", "ar"]) {
+    assert.match(read(`components/sadimshield/locales/${lang}/shield.ftl`), /^sadim-shield-blocked = .*\{ \$count \}$/m);
+  }
 });

@@ -3,8 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * SShield's section of the site panel (content/panel.js). Plain rows on
- * the panel's surface with Firefox's panel spacing, as the "This site"
+ * The site panel's protection area, led by SShield (content/panel.js). Plain
+ * rows on the panel's surface with Firefox's panel spacing, as the "This site"
  * section (theme/browser/themes/shared/sadim/privacy-panel.css). Logical
  * properties only, so it mirrors in Arabic. No motion: the panel's own open
  * and close are the only movement.
@@ -37,7 +37,75 @@
   background-color: light-dark(var(--sadim-text), transparent);
 }
 
-:is(#sadim-shield-separator, #sadim-shield-section, #sadim-shield-actions)[hidden],
+/* Firefox's protection headline and its shield ("Sadim is protecting you") would say again what the area says, so it
+   goes wherever the area shows (owner, 2026-12-15). Firefox's warning for a connection that is not secure stays. */
+#trustpanel-popup[sadim-shield-area] #trustpanel-graphic-section {
+  padding-block: 0;
+
+  > .trustpanel-card-main {
+    display: none;
+  }
+
+  > .trustpanel-graphic-inner {
+    margin-block: var(--space-small);
+  }
+}
+
+/* Firefox's tracking protection is a quiet row under SShield's switch: its switch first, as SShield's, then its
+   name in the body weight, not a second heading; its hint for a broken site follows once. */
+#sadim-shield-section > #trustpanel-toggle-section {
+  margin: 0;
+  padding: 0;
+  gap: var(--space-small);
+
+  > #trustpanel-toggle-checkbox-container {
+    justify-content: start;
+    align-items: center;
+    gap: var(--space-small);
+
+    > #trustpanel-toggle {
+      order: -1;
+    }
+
+    > #trustpanel-etp-label {
+      font-weight: normal;
+      margin: 0;
+    }
+  }
+
+  > #trustpanel-etp-description {
+    margin: 0;
+    color: var(--text-color-deemphasized);
+  }
+}
+
+/* Firefox's tracker count, shown only while SShield does not block here: one line under SShield's status, without
+   Firefox's slogan, its "See all" a plain text button (privacy/chrome/sitePanel.js). */
+#sadim-shield-section > #trustpanel-blocker-section {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  gap: var(--space-xsmall);
+
+  > #trustpanel-blocker-section-header {
+    font-weight: normal;
+    margin: 0;
+  }
+
+  > label:not(#trustpanel-blocker-section-header) {
+    display: none;
+  }
+}
+
+/* While SShield blocks on the page, Firefox's "trackers blocked" count is hidden: it counts only what Firefox's
+   tracking protection stopped and would contradict SShield's count on its button (content/panel.js). Firefox's
+   switch for the site's tracking protection stays below. */
+#trustpanel-popup[sadim-shield-on] #trustpanel-blocker-section {
+  display: none;
+}
+
+:is(#sadim-shield-section, #sadim-shield-actions)[hidden],
 :is(#sadim-shield-note, #sadim-shield-counts, #sadim-shield-hosts, .sadim-shield-count)[hidden] {
   display: none;
 }

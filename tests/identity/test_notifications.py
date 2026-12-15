@@ -127,7 +127,7 @@ class Contrast(unittest.TestCase):
 
 class Shapes(unittest.TestCase):
     """The hairline and edge rule: a floating surface is raised, ringed by the 1 px --sadim-line hairline at 12 px,
-    with no shadow of its own; a control's edge is its focus line, 1 px in --sadim-focus."""
+    with no shadow of its own; a control's edge is its focus line, 2 px in --sadim-focus (owner, 2026-12-15)."""
 
     def setUp(self):
         self.css = without_comments(CSS.read_text(encoding="utf-8"))
@@ -143,10 +143,11 @@ class Shapes(unittest.TestCase):
             "box-shadow: none;",
             "--message-bar-border-color: var(--sadim-line);",
             "--icon-color-information: var(--sadim-accent);",
-            "--button-border-radius: 999px;",
-            "--focus-outline: 1px solid var(--sadim-focus);",
+            "--focus-outline: 2px solid var(--sadim-focus);",
         ):
             self.assertIn(declaration, bar)
+        # Buttons keep Firefox's radius (no pills): nothing here sets its own
+        self.assertNotIn("999px", self.css)
         self.assertRegex(bar, r"&::before \{\s*display: none;")
 
     def test_panel_and_prompt_frame(self):
@@ -162,10 +163,12 @@ class Shapes(unittest.TestCase):
         self.assertIn("--button-background-color-primary: var(--sadim-primary);", self.css)
         self.assertIn("--button-text-color-primary: var(--sadim-on-primary);", self.css)
         self.assertIn("background-color: var(--sadim-muted);", self.css)
-        self.assertIn("outline: 1px solid var(--sadim-focus);", self.css)
-        # Every outline is 1 px
-        for width in re.findall(r"outline(?:-width)?: (\d+)px", self.css):
-            self.assertEqual(width, "1")
+        self.assertIn("outline: 2px solid var(--sadim-focus);", self.css)
+        # Every focus outline is 2 px; the prompt frame's hairline stays 1 px
+        for width in re.findall(r"focus-outline(?:-width)?: (\d+)px", self.css):
+            self.assertEqual(width, "2")
+        for width, colour in re.findall(r"(?<!-)outline: (\d+)px solid var\(--sadim-(\w+)\)", self.css):
+            self.assertEqual(width, "2" if colour == "focus" else "1", colour)
 
     def test_only_tokens(self):
         # Colours come from tokens.css: no literal colour, no Firefox blue, no Saqr Tech colour

@@ -238,10 +238,10 @@
     --border-color-selected: var(--sadim-accent);
     --icon-color: var(--sadim-text-muted);
 
-    /* Buttons as Wasl's in shape (owner, 2026-12-12; internal redesign notes): pills, a quiet tonal secondary, and
-       the primary in steel (owner, 2026-12-13; it was ink). Violet stays the one accent, for links, the chosen
-       control and progress, so it marks one thing at a time. */
-    --button-border-radius: 999px;
+    /* Buttons keep Firefox's shape (its --button-border-radius, 8 px; no pills: Wasl's UI and UX
+       research of 2026-12-15, Sadim row 4), a quiet tonal secondary, and the primary in steel (owner,
+       2026-12-13; it was ink). Violet stays the one accent, for links, the chosen control and progress, so it marks
+       one thing at a time. */
     --button-background-color: var(--sadim-muted);
     --button-background-color-hover: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
     --button-background-color-active: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
@@ -353,14 +353,14 @@
       background-color: var(--sadim-active);
     }
     /*
-     * The row the keyboard is on: the hover tone and a 1 px line in --sadim-focus, as the address bar's focus (row
+     * The row the keyboard is on: the hover tone and a 2 px line in --sadim-focus (owner, 2026-12-15), as the address bar's focus (row
      * I10): 7.18:1 on the light surface and 5.55:1 on the dark one, 6.48:1 and 4.66:1 on the hover tone. Menus have
      * no :focus-visible; a row the pointer put there is :hover, one the arrow keys put there is not. A row whose
      * submenu is open hands the line to it.
      */
     :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive]:not(:hover, [open]) {
-      outline: 1px solid var(--sadim-focus);
-      outline-offset: -1px;
+      outline: 2px solid var(--sadim-focus);
+      outline-offset: -2px;
     }
     :root:not([lwtheme]) menupopup :is(menu, menuitem)[disabled] {
       color: var(--sadim-menu-disabled);

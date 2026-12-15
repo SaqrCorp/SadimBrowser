@@ -247,7 +247,8 @@ def seen(host, path=None):
 def open_panel(d):
     if shutil.which("xdotool"):
         subprocess.run(["xdotool", "mousemove", "0", "0"], check=False)
-    chrome(d, "gTrustPanelHandler.showPopup({});")
+    # Anchored to the SShield button, as its click does; the site information button shows the same area.
+    chrome(d, "gTrustPanelHandler.showPopup({ anchor: document.getElementById('sadim-shield-button') });")
     return wait(d, "return document.getElementById('trustpanel-popup')?.state == 'open' && "
                    "!document.getElementById('sadim-shield-section')?.hidden;")
 
@@ -324,10 +325,16 @@ def run(args):
             const count = c => q('sadim-shield-counts').querySelector(`[data-category=${c}]`);
             return {pressed: q('sadim-shield-site').pressed, ads: !count('ads').hidden,
                     trackers: !count('trackers').hidden, adsText: count('ads').lastElementChild.textContent,
-                    hosts: [...q('sadim-shield-hosts').children].map(li => li.textContent)};""")
+                    hosts: [...q('sadim-shield-hosts').children].map(li => li.textContent),
+                    status: q('sadim-shield-note').getAttribute('data-l10n-id'),
+                    headline: getComputedStyle(q('trustpanel-graphic-section-text').parentNode).display,
+                    etp: q('trustpanel-toggle-section').parentNode.id};""")
         check("the panel counts ads and trackers on this page",
               panel["pressed"] and panel["ads"] and panel["trackers"] and "ads.test" in panel["hosts"]
               and "track.test" in panel["hosts"], panel)
+        check("one protection area: SShield's status line, no Firefox headline, tracking protection inside",
+              panel["status"] == "sadim-shield-blocked" and panel["headline"] == "none"
+              and panel["etp"] == "sadim-shield-section", panel)
 
         # 5. Pause, "working now?", keep off.
         before = len(seen("ads.test"))

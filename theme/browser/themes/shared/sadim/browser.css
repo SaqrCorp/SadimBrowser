@@ -4,7 +4,7 @@
 
 /*
  * Sadim's frame: the few rules the tokens in chrome://global/skin/sadim/tokens.css cannot express. Imported last
- * by browser-shared.css (patches/0002-sadim-theme.patch). Surfaces are set apart by tone, not lines; a 1 px steel
+ * by browser-shared.css (patches/0002-sadim-theme.patch). Surfaces are set apart by tone, not lines; a 2 px steel
  * blue line marks the focused address bar and nothing else at rest. Logical properties only, so the frame mirrors in
  * Arabic. No Saqr Tech colour (internal no-saqr-colours decision).
  */
@@ -13,7 +13,7 @@
    comes before every rule, or the browser drops it. */
 @import url("chrome://browser/content/sadim/tabs/tabs.css");
 /* Round 3: the address bar's own shapes, the SShield button and the line under its list (urlbar.css, registered by
-   patches/0094). The field's pill and focus line stay below. */
+   patches/0094). The field's tone and focus line stay below. */
 @import url("chrome://browser/skin/sadim/urlbar.css");
 /* The notification bars, permission panels, prompt frames and the private window's badge (notifications.css, packed
    beside this file by patches/0002) */
@@ -44,9 +44,8 @@
        read as one shape. It replaces row I1's one frame tone and row I3's outlined tab; repeated here, after the
        platform's browser.css */
     --toolbar-background-color: var(--sadim-deck);
-    /* Wasl's shapes (owner, 2026-12-12; internal redesign notes): toolbar buttons are pills, a tab 8 px, popups
-       12 px and the page panel 12 px, so an inner radius is never larger than its container (row I4) */
-    --toolbarbutton-border-radius: 999px;
+    /* Toolbar buttons keep Firefox's radius (--button-border-radius, 8 px; no pills), a tab 10 px, popups 12 px and
+       the page panel 12 px, so an inner radius is never larger than its container (row I4) */
     --tab-border-radius: 10px;
     --panel-border-radius: 12px;
     /* The page panel (row I2) */
@@ -63,23 +62,18 @@
     --tab-block-margin: 4px;
   }
 
-  /* The address field: a pill in the frame's tone set into the deck, with no line at rest (round 2, replacing row
-     I6's line), as Wasl's composer sits on its panel; open, its list takes the 12 px of every popup so the pill does
-     not stretch round a tall panel */
+  /* The address field: Firefox's shape (10 px, its --urlbarview-border-radius, closed and open) in the frame's tone
+     set into the deck, with no line at rest (round 2, replacing row I6's line) */
   :root:not([lwtheme]) #urlbar {
     --urlbar-background-border: 1px solid transparent;
-    --urlbar-background-border-radius: 999px;
     --urlbar-background-background-color: var(--sadim-frame);
-    /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
-       the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
-    --urlbar-background-outline-focused: none;
+    /* Focus is a 2 px line in steel blue, Firefox's focus outline in place of the resting line, with no glow (owner,
+       2026-12-15, replacing 2026-12-11's 1 px line; row I10): 5.84:1 on the light frame and 7.18:1 on the field,
+       6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
+    --urlbar-background-outline-focused: var(--focus-outline-width) solid var(--sadim-focus);
     /* Open, the field and its list are one panel inside the same line, not Firefox's panel border, 1.2:1 on the
        page (row I25) */
     --urlbar-background-border-breakout: 1px solid var(--sadim-control-line);
-
-    &[breakout-extend] {
-      --urlbar-background-border-radius: 16px;
-    }
   }
   /* The placeholder in the muted text colour, 6.85:1 on the light field and 6.96:1 on the dark one (row I25).
      Firefox fades the text colour to 69% instead. */
@@ -97,12 +91,6 @@
   }
   :root:not([lwtheme]) .urlbarView-row {
     border-radius: calc(var(--urlbarView-row-gutter) + 4px);
-  }
-  :root:not([lwtheme]) #urlbar[focused]:not([suppress-focus-border]) > .urlbar-background {
-    border-color: var(--sadim-focus);
-  }
-  :root:not([lwtheme]) #searchbar:focus-within {
-    outline-width: 1px;
   }
 
   :root:not([lwtheme]) #nav-bar {
@@ -244,8 +232,8 @@
  * shows and hides items and separators by their place in the markup.
  */
 @media not ((forced-colors) or (prefers-contrast)) {
-  /* The navigation row: Back, Forward, Reload or Stop and Bookmark as 32 px round buttons, as the toolbar's
-     pills, spread across the menu, in Saqr Icons (scripts/sync-icons.mjs) */
+  /* The navigation row: Back, Forward, Reload or Stop and Bookmark as 32 px round icon buttons, spread across the
+     menu, in Saqr Icons (scripts/sync-icons.mjs) */
   :root:not([lwtheme]) #context-navigation {
     justify-content: space-between;
     padding-inline: 4px;

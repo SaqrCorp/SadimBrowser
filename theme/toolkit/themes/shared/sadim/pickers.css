@@ -46,9 +46,9 @@
     color: var(--sadim-on-accent);
   }
 
-  /* Firefox's clear button keeps its size; Sadim's buttons are pills */
+  /* Firefox's clear button keeps its size and Firefox's button radius */
   :root #clear-button {
     border-color: transparent;
-    border-radius: 999px;
+    border-radius: var(--button-border-radius, 8px);
   }
 }

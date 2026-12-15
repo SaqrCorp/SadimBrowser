@@ -136,13 +136,14 @@ class LinesAndEdges(unittest.TestCase):
 
 
 class KeyboardFocus(unittest.TestCase):
-    """The row the arrow keys are on gets a 1 px --sadim-focus line, 3:1 or more on every tone it can sit on."""
+    """The row the arrow keys are on gets a 2 px --sadim-focus line (owner, 2026-12-15), 3:1 or more on every tone it
+    can sit on."""
 
     def test_rule(self):
         self.assertRegex(
             menu_block(),
             r"menupopup :is\(menu, menuitem\)\[_moz-menuactive\]:not\(:hover, \[open\]\) \{\s*"
-            r"outline: 1px solid var\(--sadim-focus\);\s*outline-offset: -1px;",
+            r"outline: 2px solid var\(--sadim-focus\);\s*outline-offset: -2px;",
         )
 
     def test_contrast(self):

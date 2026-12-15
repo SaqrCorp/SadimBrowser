@@ -6,8 +6,8 @@
  * The buttons of a dialog that opens as its own window (internal redesign notes, round 4). They live in the <dialog>
  * element's shadow tree, where the window's sheets cannot choose the default button, so dialog.js links this file
  * there, after button.css and dialog.css, for dialogs that are not inside a tab (patches/0186-sadim-surfaces.patch);
- * a dialog inside a tab takes Firefox's in-content buttons, made steel by surfaces.css. Pills as Wasl's: the default
- * button in steel (owner, 2026-12-13; surfaces.css sets --sadim-steel on the window), the others in the quiet tonal
+ * a dialog inside a tab takes Firefox's in-content buttons, made steel by surfaces.css. Firefox's button radius: the
+ * default button in steel (owner, 2026-12-13; surfaces.css sets --sadim-steel on the window), the others in the quiet tonal
  * fill, Sadim's face where Firefox sets the system's menu font. The tonal colours are tokens.css's button tokens,
  * inherited from the window. High contrast keeps the system's buttons. A dialog window never carries a user theme,
  * so there is no lwtheme guard here.
@@ -32,7 +32,7 @@
     padding-block: 0;
     padding-inline: 16px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--button-border-radius);
     background-color: var(--button-background-color);
     color: var(--button-text-color);
     font-family: var(--sadim-font);

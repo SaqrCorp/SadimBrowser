@@ -9,15 +9,16 @@
  * features/SadimUrlbar.sys.mjs.
  *
  * - The site button: Saqr Icons' sliders on a secure page, as Chrome's tune icon (only 11% of people read the lock
- *   right, blog.chromium.org, 2023-05), and an open lock with the words "Not secure" in a capsule on a page that is not.
+ *   right, blog.chromium.org, 2023-05), and an open lock with the words "Not secure" in a chiclet on a page that is not.
  * - The SShield button at the inline end: SShield's own gold mark (owner, 2026-12-12; the file is SShield's, unchanged)
- *   and the page's count in a neutral capsule, as Brave's badge.
+ *   and the page's count in a neutral chiclet beside it.
  * - The list: each favicon in a 28 px tile, a small glyph before the host saying where the row comes from (history,
  *   bookmark, open tab), the host muted rather than in the link colour, no dash between title and host, group labels
  *   in the muted colour at full opacity, and the line under the list.
  *
  * Colours are tokens (chrome://global/skin/sadim/tokens.css); a user theme keeps Firefox's look, as in browser.css.
- * Radii are Wasl's: 8 (tiles, keys), 12 (rows' outer shape set by browser.css), 999 (capsules). Motion is one
+ * Radii: 8 (tiles, keys), rows as browser.css sets them, and Firefox's --urlbar-inner-border-radius for the chiclets
+ * inside the field and the list (the site button's words, SShield's button, an open tab), never a pill. Motion is one
  * 150 ms colour change, none with reduced motion. Logical properties only, so everything mirrors in Arabic.
  */
 
@@ -33,7 +34,7 @@
       list-style-image: url(chrome://browser/skin/sadim/icons/lock-open.svg);
       gap: 4px;
       padding-inline: 8px 10px;
-      border-radius: 999px;
+      border-radius: var(--urlbar-inner-border-radius);
     }
 
     > #trust-icon {
@@ -53,7 +54,7 @@
   background-color: color-mix(in srgb, var(--sadim-frame) 70%, var(--sadim-hover));
 }
 
-/* SShield's button: SShield's mark, and the count beside it in a neutral capsule once something is stopped. */
+/* SShield's button: SShield's mark, and the count beside it in a neutral chiclet once something is stopped. */
 #sadim-shield-button {
   -moz-context-properties: fill, fill-opacity;
   fill: currentColor;
@@ -61,7 +62,7 @@
   inline-size: auto !important;
   min-inline-size: var(--urlbar-basic-component-size);
   padding-inline: 6px;
-  border-radius: 999px;
+  border-radius: var(--urlbar-inner-border-radius);
   margin-inline-start: 2px;
   color: inherit;
 
@@ -94,8 +95,8 @@
     display: none;
   }
 
-  /* With a count: the capsule in the hover tone, the figures in the text colour (Brave's badge is white on grey;
-     here the figures are 12.9:1 on the light capsule and 14.3:1 on the dark one). */
+  /* With a count: the chiclet in the hover tone, the figures in the text colour (Brave's badge is white on grey;
+     here the figures are 12.9:1 on the light chiclet and 14.3:1 on the dark one). */
   &[counted] {
     padding-inline: 6px 8px;
     background-color: var(--sadim-hover);
@@ -103,7 +104,7 @@
   }
 
   /* Off: the mark stays as it is (it may not be greyed or struck), and the word says Off, in the muted colour
-     (5.34:1 on the light field, 8.58:1 on the dark), no capsule. */
+     (5.34:1 on the light field, 8.58:1 on the dark), no chiclet. */
   &[state="off"] {
     padding-inline: 6px 8px;
     color: var(--sadim-text-muted);
@@ -119,7 +120,7 @@
   }
 
   &:focus-visible {
-    outline: 1px solid var(--sadim-focus);
+    outline: 2px solid var(--sadim-focus);
     outline-offset: 1px;
   }
 
@@ -209,11 +210,11 @@
   .urlbarView-row[type="bookmark"] .urlbarView-url::before {
     background-image: url(chrome://browser/skin/sadim/icons/star.svg);
   }
-  /* An open tab: Firefox's capsule, as a pill with Saqr Icons' window at 12 px (Firefox sizes its icon by the
+  /* An open tab: Firefox's chiclet with Saqr Icons' window at 12 px (Firefox sizes its icon by the
      favicon's width, which the tile makes 28 px). */
   .urlbarView-row[type="switchtab"] > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-action.urlbarView-switchToTab {
     padding-inline: 24px 10px;
-    border-radius: 999px;
+    border-radius: var(--urlbar-inner-border-radius);
     background-image: url(chrome://browser/skin/sadim/icons/app-window.svg);
     background-size: 12px;
     background-position: 8px center;

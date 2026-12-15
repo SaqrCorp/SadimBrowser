@@ -10,7 +10,7 @@ sadim-privacy-site-header = هذا الموقع
 
 sadim-privacy-scripts =
     .label = البرامج النصية
-    .description = أوقفها لمنع البرامج النصية لهذا الموقع. تحتاجها مواقع كثيرة لتعمل.
+    .description = أوقفها لحظر البرامج النصية لهذا الموقع. تحتاجها مواقع كثيرة لتعمل.
 sadim-privacy-https =
     .label = الاتصال الآمن فقط
     .description = يفتح هذا الموقع عبر HTTPS، وينبّهك أولًا إن تعذّر ذلك.

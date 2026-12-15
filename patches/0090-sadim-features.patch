@@ -10,11 +10,12 @@
      "search",
 --- a/browser/components/BrowserComponents.manifest
 +++ b/browser/components/BrowserComponents.manifest
-@@ -63,6 +63,7 @@
+@@ -63,6 +63,8 @@
  category browser-window-delayed-startup moz-src:///browser/components/reportbrokensite/ReportBrokenSite.sys.mjs ReportBrokenSite.init
  category browser-window-delayed-startup moz-src:///browser/components/search/SearchUIUtils.sys.mjs SearchUIUtils.init
  category browser-window-delayed-startup resource:///modules/taskbartabs/TaskbarTabsPageAction.sys.mjs TaskbarTabsPageAction.init
 +category browser-window-delayed-startup moz-src:///browser/components/sadimfeatures/SadimFeatures.sys.mjs SadimFeatures.init
++category browser-before-ui-startup moz-src:///browser/components/sadimfeatures/SadimDates.sys.mjs SadimDates.beforeUIStartup
  
  category browser-window-location-change chrome://browser/content/browser-places.js BookmarkingUI.onLocationChange
  category browser-window-location-change chrome://browser/content/browser-sitePermissionPanel.js gPermissionPanel.onLocationChange

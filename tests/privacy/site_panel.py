@@ -5,7 +5,9 @@
 
 Starts the build in a fresh profile, serves a page with a script on two local
 origins, and checks: the defaults in settings/prefs.js and Strict tracking
-protection are in effect; the panel shows the section with Sadim's shield;
+protection are in effect; the panel shows the section and one protection
+area led by SShield, with tracking protection inside it and no Firefox
+headline;
 turning scripts off stops the page's script after the reload and leaves the
 other origin alone; "forget this site" saves the session cookie rule; reset
 removes every rule. Then the same panel in Arabic. Prints one line per check
@@ -100,10 +102,22 @@ def english(args, base, other):
         state = chrome(d, """const q = id => document.getElementById(id);
             return {header: q('sadim-site-header').textContent, scripts: q('sadim-site-scripts').pressed,
                     https: q('sadim-site-https').pressed, forget: q('sadim-site-forget').pressed,
-                    image: getComputedStyle(q('trustpanel-popup')).getPropertyValue('--trustpanel-image-legacy')};""")
+                    image: getComputedStyle(q('trustpanel-popup')).getPropertyValue('--trustpanel-image-legacy'),
+                    headline: getComputedStyle(q('trustpanel-header').parentNode.parentNode).display,
+                    area: q('sadim-shield-section') && !q('sadim-shield-section').hidden,
+                    etp: q('trustpanel-toggle-section').parentNode.id,
+                    etpLabel: q('trustpanel-etp-label').textContent,
+                    etpHint: q('trustpanel-etp-description').textContent};""")
         check("section header", state["header"] == "This site", state["header"])
         check("toggles start on, on, off", [state["scripts"], state["https"], state["forget"]] == [True, True, False])
         check("Saqr shield instead of the mascot", "sadim/privacy/shield" in state["image"], state["image"])
+        check("no \"Sadim is protecting you\" headline", state["headline"] == "none", state["headline"])
+        check("one protection area led by SShield", state["area"] and state["etp"] == "sadim-shield-section",
+              [state["area"], state["etp"]])
+        check("tracking protection is a quiet row with the hint once",
+              state["etpLabel"] == "Tracking protection"
+              and state["etpHint"] == "If something looks broken on this site, try turning off protections.",
+              [state["etpLabel"], state["etpHint"]])
 
         click_toggle(d, "sadim-site-scripts")
         check("scripts off after reload", wait(d, "return gBrowser.selectedBrowser.contentTitle == 'no script ran';"))
@@ -131,13 +145,16 @@ def arabic(args, base):
     try:
         d.get(base)
         check("Arabic panel opens", open_panel(d))
-        wait(d, "return document.getElementById('sadim-site-header').textContent != '';")
+        wait(d, "return document.getElementById('sadim-site-header').textContent != '' && "
+                "document.getElementById('trustpanel-etp-label').textContent != '';")
         text = chrome(d, """return [document.getElementById('sadim-site-header').textContent,
-                                    document.getElementById('trustpanel-header').textContent,
-                                    getComputedStyle(document.getElementById('trustpanel-popup')).direction];""")
+                                    document.getElementById('trustpanel-etp-label').textContent,
+                                    getComputedStyle(document.getElementById('trustpanel-popup')).direction,
+                                    getComputedStyle(document.getElementById('trustpanel-header').parentNode.parentNode).display];""")
         check("Arabic section header", text[0] == "هذا الموقع", text[0])
-        check("Arabic panel headline", text[1].endswith("يحميك"), text[1])
+        check("Arabic tracking protection row", text[1] == "الحماية من التتبع", text[1])
         check("panel is right to left", text[2] == "rtl", text[2])
+        check("no Arabic headline either", text[3] == "none", text[3])
     finally:
         d.quit()
 

@@ -4,7 +4,7 @@
 """Static checks for Sadim's identity (internal identity notes).
 
 No Saqr Tech colour in the product (internal no-saqr-colours decision), the
-faces bundled and loaded from chrome:// only, the 1 px focus line, and the
+faces bundled and loaded from chrome:// only, the 2 px focus line, and the
 plain one-colour mark on the new tab. They read the repository only: no Firefox
 source, no network, no build. Run them with
   python3 -m unittest discover -s tests/identity -v
@@ -157,18 +157,30 @@ class Faces(unittest.TestCase):
 
 
 class FocusLine(unittest.TestCase):
-    """A 1 px muted line on the address bar and the new tab's box: no ring, no glow (owner, 2026-12-11)."""
+    """A 2 px steel line on the address bar and the new tab's box, as in Saqr Tech's other products: no glow (owner,
+    2026-12-15, replacing 2026-12-11's 1 px line)."""
 
     def test_address_bar(self):
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
-        self.assertIn("--urlbar-background-outline-focused: none;", css)
-        self.assertRegex(css, r"#urlbar\[focused\]:not\(\[suppress-focus-border\]\) > \.urlbar-background \{\s*border-color: var\(--sadim-focus\);")
+        self.assertIn("--urlbar-background-outline-focused: var(--focus-outline-width) solid var(--sadim-focus);", css)
+        # Firefox's focus width, 2 px: Sadim no longer narrows it on the address bar or the search bar
+        self.assertNotIn("--focus-outline-width: 1px", css)
+        self.assertNotRegex(css, r"outline-width: 1px")
 
     def test_new_tab_box(self):
         for path in ("theme/toolkit/themes/shared/sadim/content.css", "homepage/lib/home.css"):
             css = (REPO / path).read_text(encoding="utf-8")
             self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;", css, path)
             self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;", css, path)
+        # Focused, the box's line is 2 px, on the new tab and in a private window
+        css = (REPO / "theme/toolkit/themes/shared/sadim/content.css").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"content-search-handoff-ui\[fakefocus\] \{\s*--content-search-handoff-ui-border-width: 2px;", css)), 2)
+
+    def test_new_tab_focus_follows_the_theme(self):
+        # One steel focus colour: a theme from Settings, Appearance sets --sadim-focus, and the new tab's focus takes it
+        css = (REPO / "theme/toolkit/themes/shared/sadim/content.css").read_text(encoding="utf-8")
+        for prop in ("--newtab-button-focus-border", "--content-search-handoff-ui-fakefocus-border-color"):
+            self.assertRegex(css, rf"{prop}: var\(--sadim-focus, light-dark\(#3a5a7a, #899caf\)\);", prop)
 
 
 class GradientMark(unittest.TestCase):
@@ -418,9 +430,11 @@ class SettingsPages(unittest.TestCase):
             self.assertGreater(contrast(canvas[scheme], card[scheme]), 1.05, scheme)
             self.assertGreater(contrast(card[scheme], row[scheme]), 1.03, scheme)
 
-    def test_chosen_section_is_a_solid_pill(self):
+    def test_chosen_section_is_a_solid_row(self):
         css = (REPO / self.SETTINGS).read_text(encoding="utf-8")
         self.assertIn("--page-nav-button-background-color-selected: var(--sadim-accent);", css)
+        # Firefox's radius, not a pill
+        self.assertNotIn("--page-nav-button-border-radius", css)
         canvas = pair(self.SETTINGS, "--sadim-settings-canvas")
         for scheme, (accent, ink) in enumerate(zip(token("--sadim-accent"), token("--sadim-on-accent"))):
             self.assertGreaterEqual(contrast(ink, accent), 4.5, scheme)

@@ -46,8 +46,8 @@
   }
 
   /*
-   * about:addons: the rail is Settings' rail (a 40 px row per section, the chosen one a solid violet pill with white
-   * words), the add-ons are cards with no line, and a turned-off add-on is drawn at full strength with its switch
+   * about:addons: the rail is Settings' rail (a 40 px row per section, the chosen one a solid violet row with white
+   * words, in Firefox's radius), the add-ons are cards with no line, and a turned-off add-on is drawn at full strength with its switch
    * saying it is off, because 60% opacity took its name under 4.5:1.
    */
   :root:not([lwtheme]):has(link[href="chrome://mozapps/content/extensions/aboutaddons.css"]) {
@@ -59,12 +59,10 @@
       --page-nav-border-color: transparent;
     }
     & search-addons > moz-input-search {
-      --input-text-border-radius: 999px;
       --input-text-min-height: 36px;
       --input-text-background-color: var(--sadim-pages-card);
     }
     & moz-page-nav-button {
-      --page-nav-button-border-radius: 999px;
       --page-nav-button-padding: 10px 14px;
       --page-nav-button-text-color: var(--sadim-text);
       --page-nav-button-text-color-hover: var(--sadim-text);

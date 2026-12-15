@@ -30,6 +30,11 @@ sadim-shield-paused-until = Off until { DATETIME($time, hour: "numeric", minute:
 sadim-shield-off-here = Off on this site until you turn it back on.
 sadim-shield-off-everywhere = { -sshield-brand } is off in Settings.
 sadim-shield-no-lists = { -sshield-brand } has no lists yet. It downloads them shortly after { -brand-short-name } starts.
+# The protection area's status line: everything SShield stopped on the page,
+# the number on its button. No plural forms, since $count comes formatted.
+# Variables:
+#   $count (string) - The total, already in the reader's digits (content/panel.js)
+sadim-shield-blocked = Blocked on this page: { $count }
 sadim-shield-nothing = Nothing blocked on this page.
 sadim-shield-save-error = Could not save. Try again.
 
@@ -41,7 +46,8 @@ sadim-shield-category-fixes = Site fixes
 sadim-shield-category-dangerous = Dangerous sites
 
 # Variables:
-#   $count (number) - How many requests SShield stopped in one category
+#   $count (string) - How many requests SShield stopped in one category, already
+#   in the reader's digits (content/panel.js)
 sadim-shield-count = { $count }
 
 sadim-shield-hosts =

@@ -60,8 +60,8 @@
 
   /*
    * The section rail: no line beside it, no logo tile. Each section is a row of 40 px with its Saqr Icons icon; the
-   * hover is a step of tone; the chosen one is a solid violet pill with its words in white (6.54:1; dark: #14151b on
-   * #a795c1, 7.4:1). The pill itself stands 5.9:1 against the light canvas and 7.1:1 against the dark one, so the
+   * hover is a step of tone; the chosen one is a solid violet row in Firefox's radius with its words in white (6.54:1;
+   * dark: #14151b on #a795c1, 7.4:1). The row itself stands 5.9:1 against the light canvas and 7.1:1 against the dark one, so the
    * state is found without the colour of the words (WCAG 2.2 1.4.11). It replaces the 1 px line of row I21.
    */
   :root#preferences-root:not([lwtheme]) #categories {
@@ -73,7 +73,6 @@
     background-color: var(--sadim-settings-canvas);
   }
   :root#preferences-root:not([lwtheme]) moz-page-nav-button {
-    --page-nav-button-border-radius: 999px;
     --page-nav-button-padding: 10px 14px;
     --page-nav-button-text-color: var(--sadim-text);
     --page-nav-button-text-color-hover: var(--sadim-text);
@@ -94,7 +93,7 @@
   }
 
   /*
-   * Search at the top of every section: a 44 px pill on the card tone with the control line (3.77:1 on white,
+   * Search at the top of every section: a 44 px field in Firefox's radius on the card tone with the control line (3.77:1 on white,
    * internal identity notes row I26), the steel focus line inside it. It stays at the top while the page scrolls,
    * on the canvas.
    */
@@ -104,13 +103,12 @@
   }
   :root#preferences-root:not([lwtheme]) #searchInput {
     --input-text-min-height: 44px;
-    --input-text-border-radius: 999px;
     --input-text-background-color: var(--sadim-settings-card);
     --input-text-border-color: var(--sadim-control-line, light-dark(#7d848e, #747986));
     --input-text-border: 1px solid var(--input-text-border-color);
     --input-text-icon-size: 16px;
-    --focus-outline-offset: -1px;
-    --focus-outline-width: 1px;
+    --focus-outline-offset: -2px;
+    --focus-outline-width: 2px;
   }
 
   /*
@@ -165,13 +163,12 @@
     --box-border-color: transparent;
     --box-border-width: 0px;
     background-color: var(--sadim-settings-row);
-    border-radius: 14px;
+    border-radius: var(--input-text-border-radius);
   }
 
   /* Selects and plain buttons inside a card sit on the row tone, not an outline */
   :root#preferences-root:not([lwtheme]) moz-select {
     --select-border: 1px solid transparent;
-    --select-border-radius: 999px;
     --select-background-color: var(--sadim-settings-row);
     --select-background-color-hover: var(--sadim-settings-row-hover);
   }

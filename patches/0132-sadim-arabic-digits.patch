@@ -1,18 +1,46 @@
 --- a/intl/locale/LocaleService.cpp
 +++ b/intl/locale/LocaleService.cpp
-@@ -523,6 +523,15 @@
-   }
+@@ -516,6 +516,27 @@
+   AutoTArray<nsCString, 10> regionalPrefsLocales;
+   LocaleService::GetInstance()->GetAppLocaleAsBCP47(appLocale);
  
-   if (LocaleService::LanguagesMatch(appLocale, regionalPrefsLocales[0])) {
-+    // Sadim: an Arabic interface keeps Western digits in dates and numbers
-+    // unless the user turns on Arabic-Indic digits in Settings, Regional.
-+    // Many Arabic system locales (ar-EG, ar-SA) use Arabic-Indic digits; the
-+    // app locale "ar" uses Western ones (CLDR).
-+    if (LocaleService::LanguagesMatch(appLocale, "ar"_ns) &&
-+        !Preferences::GetBool("sadim.regional.arabicIndicDigits", false)) {
-+      GetAppLocalesAsBCP47(aRetVal);
-+      return NS_OK;
++  // Sadim: an Arabic interface writes dates and numbers in Arabic-Indic
++  // digits (owner, 2026-12-15), whatever the system's region, unless the user
++  // turns them off in Settings, Regional; then Western ones, as the app
++  // locale "ar" has them (CLDR). Until the user chooses, Arabic-Indic, so the
++  // answer does not wait for SadimDates.beforeUIStartup to set the
++  // preference's default for the interface's language.
++  if (LocaleService::LanguagesMatch(appLocale, "ar"_ns)) {
++    const char* digitsPref = "sadim.regional.arabicIndicDigits";
++    bool arabicIndic = !Preferences::HasUserValue(digitsPref) ||
++                       Preferences::GetBool(digitsPref, true);
++    GetAppLocalesAsBCP47(aRetVal);
++    if (arabicIndic) {
++      for (auto& locale : aRetVal) {
++        if (LocaleService::LanguagesMatch(locale, "ar"_ns)) {
++          locale.AppendLiteral("-u-nu-arab");
++        }
++      }
 +    }
-     aRetVal = regionalPrefsLocales.Clone();
++    return NS_OK;
++  }
++
+   if (NS_FAILED(OSPreferences::GetInstance()->GetRegionalPrefsLocales(
+           regionalPrefsLocales))) {
+     GetAppLocalesAsBCP47(aRetVal);
+@@ -545,6 +566,15 @@
      return NS_OK;
    }
+ 
++  // Sadim: pages see an Arabic interface's app locale, never its digits
++  // choice (above): their own numbers keep the page's digits.
++  nsAutoCString appLocale;
++  GetAppLocaleAsBCP47(appLocale);
++  if (LocaleService::LanguagesMatch(appLocale, "ar"_ns)) {
++    GetAppLocalesAsBCP47(aRetVal);
++    return NS_OK;
++  }
++
+   return GetRegionalPrefsLocales(aRetVal);
+ }
+ 
