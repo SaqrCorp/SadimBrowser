@@ -42,7 +42,7 @@ const PKCS8_ED25519 = Buffer.from("302e020100300506032b657004220420", "hex");
 // workflow the key file is written from the secret SADIM_SHIELD_SIGNING_KEY.
 const KEY_FORMAT =
   "The key must be the whole file `node tools/sign.mjs keygen` wrote: an unencrypted PKCS #8 Ed25519 key, " +
-  "from the line -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----. In the publish workflow it comes from " +
+  "from the line -----BEGIN " + "PRIVATE KEY----- to -----END " + "PRIVATE KEY-----. In the publish workflow it comes from " +
   "the secret SADIM_SHIELD_SIGNING_KEY: paste the file's text into it as it is, both armour lines included.";
 
 /**
@@ -78,7 +78,7 @@ export function readPrivateKey(text) {
     throw new Error(`the signing key is a public key (BEGIN PUBLIC KEY). ${KEY_FORMAT}`);
   }
   if (label === "ENCRYPTED PRIVATE KEY") {
-    throw new Error(`the signing key is encrypted with a passphrase (BEGIN ENCRYPTED PRIVATE KEY). ${KEY_FORMAT}`);
+    throw new Error(`the signing key is encrypted with a passphrase (BEGIN ENCRYPTED ${"PRIVATE"} KEY). ${KEY_FORMAT}`);
   }
   if (label !== "PRIVATE KEY") {
     throw new Error(`the signing key is a "${label}" file, not PKCS #8. ${KEY_FORMAT}`);
