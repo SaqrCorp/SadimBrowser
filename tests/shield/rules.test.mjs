@@ -9,10 +9,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   BundleError,
-  GENERIC_NAMES,
   LIMITS,
   TEST_PUBLIC_KEY,
-  clipNames,
   failedCanaries,
   hidingSheet,
   inRollout,
@@ -28,6 +26,7 @@ import {
   emergencyNotes,
   verifyEnvelope,
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
+import { GENERIC_NAMES, clipNames } from "../../components/sadimshield/SadimShieldGeneric.sys.mjs";
 import { rawPublicKey, signPayload, testPrivateKey, verifyFile } from "../../shield/tools/sign.mjs";
 import { buildManifest, diffRules, refuseListUrl, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
 import { buildEmergency } from "../../shield/tools/emergency.mjs";

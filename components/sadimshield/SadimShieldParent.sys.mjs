@@ -10,11 +10,8 @@
  */
 
 import { SadimShield } from "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs";
-import {
-  GENERIC_NAMES,
-  clipNames,
-  splitSelectors,
-} from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
+import { GENERIC_NAMES, clipNames } from "moz-src:///browser/components/sadimshield/SadimShieldGeneric.sys.mjs";
+import { splitSelectors } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineLazyGetter(lazy, "service", () =>

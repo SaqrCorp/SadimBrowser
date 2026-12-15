@@ -19,7 +19,8 @@ import {
   fromEngineJSON,
   parse,
 } from "moz-src:///browser/components/sadimshield/SadimShieldProcedural.sys.mjs";
-import { GENERIC_NAMES, hidingSheet } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
+import { GENERIC_NAMES } from "moz-src:///browser/components/sadimshield/SadimShieldGeneric.sys.mjs";
+import { hidingSheet } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {

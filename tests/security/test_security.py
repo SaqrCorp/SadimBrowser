@@ -231,7 +231,7 @@ class AssistantBoundary(unittest.TestCase):
     def test_shield_parent_bounds_what_a_frame_sends(self):
         # R8.4: the page picks its class names and ids, and SShield's parent in
         # the browser's process hashes every one; each list goes through
-        # clipNames (SadimShieldRules.sys.mjs: count and length) before the engine.
+        # clipNames (SadimShieldGeneric.sys.mjs: count and length) before the engine.
         parent = (REPO / "components/sadimshield/SadimShieldParent.sys.mjs").read_text(encoding="utf-8")
         generic = parent.split('if (name == "Generic") {', 1)[1].split("\n    }", 1)[0]
         for field in ("classes", "ids", "exceptions"):
