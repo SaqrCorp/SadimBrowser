@@ -33,7 +33,9 @@ word for a tab, «تبويب», in place of Mozilla's «لسان» (internal arc
 section 9; docs/DESIGN.md, Words). An unknown form of the word is an error, so
 a new string is not shipped half converted. Then Sadim's words for trackers and
 block (owner, 2026-12-15; docs/DESIGN.md, Words): «المتتبعات» for Mozilla's
-«المتعقّبات» and «أدوات التتبع», «يحظر» for «يحجب» (arabic_glossary). After the overlays, the Arabic
+«المتعقّبات» and «أدوات التتبع», «يحظر» for «يحجب», and the words docs/DESIGN.md's Words
+table already gives: «السجل» for Mozilla's «التأريخ» (history) and «شريط العنوان» for
+«شريط العناوين» (arabic_glossary). After the overlays, the Arabic
 installer strings get right-to-left marks after their closing punctuation
 (rtl_marks).
 
@@ -165,11 +167,21 @@ TRACKER_TOOLS = (
 )
 
 
+# History is «السجل» and the address bar «شريط العنوان» (docs/DESIGN.md, Words), as Sadim's own Arabic already
+# says them (features.ftl, browser.ftl). Mozilla writes history «التأريخ», which reads as historiography, in the
+# menu bar, the main menu, the Library, Settings and the address bar's @ keyword; it never means a date there
+# (a date is «تاريخ», without the hamza, and stays). «تأريخ» and «سجل» are both masculine nouns, so a word keeps
+# its prefixes (ال، و، ل), endings (ك، ي) and case marks (تأريخًا, سجلًا) and every adjective still agrees.
+HISTORY_WORD = re.compile(f"ت{MARKS}أ{MARKS}ر{MARKS}ي{MARKS}خ")
+ADDRESS_BAR = (("شريط العناوين", "شريط العنوان"),)
+
+
 def glossary_text(text):
-    """Sadim's Arabic words for trackers and block in one string."""
-    for old, new in TRACKER_TOOLS:
+    """Sadim's Arabic words for trackers, block, history and the address bar in one string."""
+    for old, new in TRACKER_TOOLS + ADDRESS_BAR:
         text = text.replace(old, new)
     text = TRACKER_ROOT.sub("متتبع", text)
+    text = HISTORY_WORD.sub("سجل", text)
     return BLOCK_ROOT.sub(lambda m: f"ح{m.group(1)}ظ{m.group(2)}{m.group(3)}{m.group(4)}ر", text)
 
 
@@ -305,7 +317,7 @@ def main():
     for locale in locales:
         if locale == "ar" and args.l10n_root:
             print(f"ar: «تبويب» for «لسان» in {arabic_tabs(args.l10n_root / locale)} words")
-            print(f"ar: «المتتبعات» and «يحظر» in {arabic_glossary(args.l10n_root / locale)} files")
+            print(f"ar: «المتتبعات», «يحظر», «السجل» and «شريط العنوان» in {arabic_glossary(args.l10n_root / locale)} files")
         overlays = [p for p in (base / locale).rglob("*") if p.suffix in (".ftl", ".properties")]
         for overlay in sorted(overlays):
             rel = overlay.relative_to(base / locale)
