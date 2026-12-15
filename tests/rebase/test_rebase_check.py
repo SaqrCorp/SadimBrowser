@@ -144,7 +144,8 @@ al_spec.loader.exec_module(al)
 
 
 class ArabicGlossary(unittest.TestCase):
-    """Mozilla's Arabic takes Sadim's words: «المتتبعات» for trackers, «يحظر» for block (owner, 2026-12-15)."""
+    """Mozilla's Arabic takes Sadim's words: «المتتبعات» for trackers, «يحظر» for block (owner, 2026-12-15), «السجل»
+    for history and «شريط العنوان» for the address bar (docs/DESIGN.md, Words)."""
 
     def test_trackers(self):
         for old, new in (
@@ -166,8 +167,22 @@ class ArabicGlossary(unittest.TestCase):
         ):
             self.assertEqual(al.glossary_text(old), new)
 
+    def test_history(self):
+        for old, new in (
+            ("التأريخ", "السجل"),
+            ("امسح التأريخ الحالي…", "امسح السجل الحالي…"),
+            ("زامن علاماتك وتأريخك", "زامن علاماتك وسجلك"),
+            ("إعدادات مخصّصة لتأريخ التصفح", "إعدادات مخصّصة لسجل التصفح"),
+            ("يحتوي تأريخًا", "يحتوي سجلًا"),
+            ("لن يُحفظ التأريخ.", "لن يُحفظ السجل."),
+        ):
+            self.assertEqual(al.glossary_text(old), new)
+
+    def test_address_bar(self):
+        self.assertEqual(al.glossary_text("نتائج شريط العناوين"), "نتائج شريط العنوان")
+
     def test_tracking_and_other_words_stay(self):
-        for text in ("الحماية من التتبع", "تتعقّبك هذه الكعكات", "الحجاب", "احتجب"):
+        for text in ("الحماية من التتبع", "تتعقّبك هذه الكعكات", "الحجاب", "احتجب", "تاريخ الإضافة", "شريط عنوانك"):
             self.assertEqual(al.glossary_text(text), text)
 
     def test_every_file(self):

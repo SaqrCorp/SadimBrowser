@@ -15,6 +15,8 @@ connectionFailure-title = تعذّر الاتصال بهذا الموقع
 netTimeout-title = استغرق الموقع وقتًا طويلًا للرد
 proxyConnectFailure-title = رفض الخادوم الوسيط الاتصال
 fp-certerror-body-title = انتبه: في هذا الاتصال مشكلة أمنية
+# عنوان التبويب، كلمتان تقولان ما في الصفحة (Mozilla: «تحذير: خطر أمني»).
+fp-certerror-page-title = مشكلة أمنية
 fp-certerror-intro = وجد { -brand-short-name } مشكلة أمنية في <strong>{ $hostname }</strong>. قد يحاول من ينتحل هوية هذا الموقع سرقة بيانات بطاقتك أو كلمات السر أو بريدك الإلكتروني.
 fp-certerror-advanced-button = التفاصيل
 fp-certerror-hide-advanced-button = أخفِ التفاصيل

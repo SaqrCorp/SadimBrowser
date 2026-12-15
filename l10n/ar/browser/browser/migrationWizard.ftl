@@ -86,3 +86,8 @@ migration-wizard-progress-success-payment-methods =
         [many] { $quantity } طريقة دفع
        *[other] { $quantity } طريقة دفع
     }
+
+# When no other browser is found, said plainly, with «إشارات مرجعية» for bookmarks and «سجل» for history
+# (docs/DESIGN.md, Words). Mozilla's Arabic listed «بيانات أو علامات أو تأريخ أو كلمات سر».
+
+migration-wizard-import-browser-no-browsers = لم يجد { -brand-short-name } على هذا الحاسوب متصفحًا آخر فيه إشارات مرجعية أو سجل أو كلمات سر لاستيرادها.
