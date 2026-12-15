@@ -176,8 +176,8 @@ to, so older code meets newer tables it does not read.
 (`waitlist_entries`: email addresses; `waitlist_seen`). Its backup is D1 Time Travel: always on, at no cost, it
 restores the database to any minute of the last 7 days on Workers Free (30 on Workers Paid). Nothing to set up
 (https://developers.cloudflare.com/d1/reference/time-travel/, read 2026-12-15). It needs a database on D1's
-production storage; `npx wrangler@4.173.1 d1 info sadim-crashes` shows `version: production` for one (not yet checked
-for this database).
+production storage, which `sadim-crashes` is: Cloudflare's API gave `version: production`, created
+2026-12-11T22:49Z, 4 tables, 94,208 bytes, on 2026-12-15 (`npx wrangler@4.173.1 d1 info sadim-crashes` shows the same).
 
 To restore, from `worker/`, signed in as `kimo`:
 
@@ -234,11 +234,12 @@ checks again.
 strings removed. What is kept, for 7 days, on the `kimo` account: the lines `worker/src/` logs itself (a waitlist join
 that could not be stored, Wasl's key not read, the daily prune's counts) and uncaught errors. What is not kept: a log
 per request, which would hold the request's headers, the sender's address (`cf-connecting-ip`) among them, and its
-query string, which for the waitlist's links is the row's token. Cloudflare turns logs on by default for new Workers,
-with invocation logs (https://developers.cloudflare.com/workers/observability/logs/workers-logs/, read 2026-12-15),
-so before this setting the Worker very likely kept a log per request; UNVERIFIED, as nobody has looked at the
-dashboard. UNVERIFIED too: whether a line the Worker logs or an uncaught error carries the request's headers when
-invocation logs are off. Look once at one such event (dashboard, `sadimbrowser`, Observability) and, if it holds a
+query string, which for the waitlist's links is the row's token. Cloudflare turns logs on by default for Workers
+made in the dashboard, with invocation logs
+(https://developers.cloudflare.com/workers/observability/logs/workers-logs/, read 2026-12-15). Before this setting the
+deployed Worker had none: its script settings read `observability: null` through Cloudflare's API on 2026-12-15, so
+no log was kept and no error was seen. UNVERIFIED: whether a line the Worker logs or an uncaught error carries the
+request's headers when invocation logs are off. Look once at one such event (dashboard, `sadimbrowser`, Observability) and, if it holds a
 `cf-connecting-ip`, set `enabled = false` here and say so in this section.
 
 Cost: Workers Free includes 0.5 GB of logs a day for the whole account, kept 7 days; past it Cloudflare stops taking
