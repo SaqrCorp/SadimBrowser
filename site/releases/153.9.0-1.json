@@ -5,8 +5,8 @@
   "date": null,
   "advisory": null,
   "summary": {
-    "ar": "سديم متصفح يحظر الإعلانات والمتتبعات. التبويبات في الأعلى أو في شريط جانبي، والنافذة الخاصة تتصل عبر شبكة تور.",
-    "en": "Sadim is a browser that blocks ads and trackers. Tabs go on top or in a sidebar, and the private window connects through the Tor network."
+    "ar": "سديم متصفح يحظر الإعلانات والمتتبعات. التبويبات في الأعلى أو في شريط جانبي، ويفتح Alt+Shift+N نافذة خاصة تتصل عبر شبكة تور.",
+    "en": "Sadim is a browser that blocks ads and trackers. Tabs go on top or in a sidebar, and Alt+Shift+N opens a private window that connects through the Tor network."
   },
   "steps": [
     {
@@ -43,8 +43,8 @@
         "en": "A private window through Tor"
       },
       "body": {
-        "ar": "اضغط Alt+Shift+N لتفتح نافذة خاصة جديدة. تتصل هذه النافذة بالمواقع عبر شبكة تور.",
-        "en": "Press Alt+Shift+N to open a new private window. This window reaches sites through the Tor network."
+        "ar": "اضغط Alt+Shift+N، أو اختر «نافذة خاصة جديدة عبر تور» من قائمة ملف. تصل هذه النافذة إلى كل موقع عبر شبكة تور.",
+        "en": "Press Alt+Shift+N, or choose New private window with Tor in the File menu. That window reaches every site through the Tor network."
       },
       "where": {
         "ar": "قائمة ملف",
