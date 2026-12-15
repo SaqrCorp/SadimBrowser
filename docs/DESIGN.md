@@ -171,6 +171,13 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   their words or pictures (`docs/WEBSITE-RESEARCH.md`).
 - The line under the name says what Sadim is ("A web browser that blocks ads and trackers."), so a first-time reader
   knows at a glance. No wordplay in its place.
+- Saqr Tech appears as a software and research company with a family of products, never as local, regional or a
+  services business. The footer follows the product sites of other software companies (Firefox's "Powered by
+  Mozilla", Orion's "Made by Kagi", Linear's and Cloudflare's Company and Legal columns): the name, then "Sadim by
+  Saqr Tech" («سديم من صقر تك») linking the company site; Download, Sadim, Help, Company (About, News, Contact and
+  the other products) and Legal (Sadim's privacy policy, Saqr Tech's privacy policy and terms, the licence); then the
+  copyright line and the notice Mozilla's trademark policy asks for. The operator's name comes from
+  `launch/hosts.json` and the company's pages from `COMPANY` in `site/lib/pages.mjs`, so neither is written twice.
 
 ## Phrases we never write (owner, 14 December 2026)
 

@@ -313,6 +313,9 @@ export const COPY = {
       "لا يجمع سديم بيانات الاستخدام، ولا يرسل ملخص عطل إلا بموافقتك.",
     ],
 
+    // The footer (site/lib/pages.mjs layout): the endorsement under the name,
+    // with {name} and {operator} from launch/hosts.json, then the columns.
+    footBy: "{name} من {operator}",
     footDownload: "التنزيل",
     footSadim: "سديم",
     footSource: "الشيفرة المصدرية",
@@ -327,13 +330,20 @@ export const COPY = {
     helpFeedback: "اقتراحاتك",
     helpSecurity: "الإبلاغ عن ثغرة",
     helpEmail: "راسلنا",
-    // Saqr Tech's family in every footer (site/lib/pages.mjs FAMILY).
-    footFamily: "المزيد من صقر تك",
-    familyCompany: "صقر تك",
+    // Saqr Tech's pages and products in every footer (site/lib/pages.mjs
+    // COMPANY_PAGES, FAMILY, LEGAL), named as the company site names them.
+    footCompany: "الشركة",
+    companyAbout: "عن صقر تك",
+    companyNews: "الأخبار",
+    companyContact: "التواصل",
+    footFamily: "المنتجات",
     familyWasl: "وصل",
     familyNour: "نور",
     familySShield: "SShield",
     familyIcons: "أيقونات صقر",
+    footLegal: "قانوني",
+    legalCompanyPrivacy: "خصوصية صقر تك",
+    legalCompanyTerms: "شروط صقر تك",
 
     // The paid features waitlist (site/lib/pages.mjs waitlistPage,
     // worker/src/waitlist.js, docs/PRIVACY.md). Nothing is on sale and no price is set,
@@ -390,7 +400,9 @@ export const COPY = {
     notFoundTitle: "الصفحة غير موجودة",
     notFoundBody: "لا توجد صفحة على هذا العنوان.",
     home: "الصفحة الرئيسية",
-    footer: "سديم من صقر تك. مبني على Firefox ESR، ولا يرتبط رسميا بـ Mozilla. ‏Firefox علامة تجارية لمؤسسة Mozilla. الشيفرة المصدرية متاحة بموجب رخصة Mozilla العامة 2.0.",
+    // The line under the copyright: the notice Mozilla's trademark policy
+    // asks for, and the licence.
+    footer: "سديم مبني على Firefox ESR، ولا يرتبط رسميا بـ Mozilla. ‏Firefox علامة تجارية لمؤسسة Mozilla. شيفرة سديم المصدرية متاحة بموجب رخصة Mozilla العامة 2.0.",
   },
   en: {
     name: "Sadim",
@@ -644,6 +656,7 @@ export const COPY = {
       "Sadim collects no usage data, and sends a crash summary only with your consent.",
     ],
 
+    footBy: "{name} by {operator}",
     footDownload: "Download",
     footSadim: "Sadim",
     footSource: "Source code",
@@ -657,12 +670,18 @@ export const COPY = {
     helpFeedback: "Feedback",
     helpSecurity: "Report a security problem",
     helpEmail: "Email us",
-    footFamily: "More from Saqr Tech",
-    familyCompany: "Saqr Tech",
+    footCompany: "Company",
+    companyAbout: "About Saqr Tech",
+    companyNews: "News",
+    companyContact: "Contact",
+    footFamily: "Products",
     familyWasl: "Wasl",
     familyNour: "Nour",
     familySShield: "SShield",
     familyIcons: "Saqr Icons",
+    footLegal: "Legal",
+    legalCompanyPrivacy: "Saqr Tech privacy",
+    legalCompanyTerms: "Saqr Tech terms",
 
     waitlistLink: "Paid features and their waitlist",
     waitlistTitle: "Paid features",
@@ -715,6 +734,6 @@ export const COPY = {
     notFoundTitle: "Page not found",
     notFoundBody: "There is no page at this address.",
     home: "Home",
-    footer: "Sadim, by Saqr Tech. It is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. The source code is available under the Mozilla Public License 2.0.",
+    footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim's source code is available under the Mozilla Public License 2.0.",
   },
 };

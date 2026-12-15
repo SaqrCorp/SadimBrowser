@@ -1447,6 +1447,11 @@ code {
   font-size: 0.8125rem;
 }
 
+/* The copyright line, then the trademark and licence notice. */
+.foot-text p:last-child {
+  margin-block-end: 0;
+}
+
 /* Narrow screens: the header keeps the name, the language, the theme and
    Download; the site's links move to the footer's index. */
 

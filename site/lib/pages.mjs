@@ -31,8 +31,11 @@ export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
 // language. [copy key, address for a language].
 const HOSTS = JSON.parse(readFileSync(new URL("../../launch/hosts.json", import.meta.url), "utf8"));
 export const COMPANY = (lang) => `https://${HOSTS.family.company}/${lang}/`;
+// The operator's name in each language, the one legal-name constant
+// (launch/hosts.json operator): the footer's endorsement and copyright line
+// and the publisher in structured data read it from here.
+export const OPERATOR = HOSTS.operator;
 export const FAMILY = [
-  ["familyCompany", COMPANY],
   ["familyWasl", () => `https://${HOSTS.hosts.wasl}/`],
   ["familyNour", () => `https://${HOSTS.hosts.nour}/`],
   ["familySShield", () => `https://${HOSTS.family.sshield}/`],
@@ -50,6 +53,24 @@ export const HELP = [
   ["helpFeedback", (lang) => `${COMMUNITY}/${lang}/forum/sadim?kind=idea`],
   ["helpSecurity", () => `${SOURCE}/blob/main/.github/SECURITY.md`],
   ["helpEmail", () => `mailto:${HOSTS.contact}`],
+];
+
+// Saqr Tech's own pages on the company site, as product sites of other
+// software companies link theirs: who makes the product, its news and how to
+// reach it (Company), and the company's privacy policy and terms beside
+// Sadim's own policy and licence (Legal). Each page exists in both languages
+// (checked 2026-12-15). [copy key, address for a language].
+const companyContact = (lang) => `${COMPANY(lang)}company/contact/`;
+export const COMPANY_PAGES = [
+  ["companyAbout", (lang) => `${COMPANY(lang)}company/`],
+  ["companyNews", (lang) => `${COMPANY(lang)}news/`],
+  ["companyContact", companyContact],
+];
+export const LEGAL = [
+  ["privacyPageTitle", (lang) => `/${lang}/privacy/`],
+  ["legalCompanyPrivacy", (lang) => `${COMPANY(lang)}legal/privacy/`],
+  ["legalCompanyTerms", (lang) => `${COMPANY(lang)}legal/terms/`],
+  ["footLicence", () => `${SOURCE}/blob/main/LICENSE`],
 ];
 
 // /.well-known/security.txt (RFC 9116): where to report a security problem,
@@ -215,6 +236,10 @@ function structuredData(lang, { crumbs, software, assets }) {
   return `<script type="application/ld+json">${json}</script>\n`;
 }
 
+// The year on the copyright line: the build's, as the site is built at least
+// once a day (deploy-site.yml).
+const YEAR = new Date().getUTCFullYear();
+
 const navLinks = (lang, t) => [
   [`/${lang}/#features`, t.navFeatures],
   [`/${lang}/#privacy`, t.navPrivacy],
@@ -223,7 +248,12 @@ const navLinks = (lang, t) => [
 ];
 
 // The header and footer on every page. A `wide` page (home, download) lays
-// out its own sections; the others sit in one reading column. Everything follows the reader's light
+// out its own sections; the others sit in one reading column. The footer
+// follows the pattern of other software companies' product sites: the
+// product's name with "Sadim by Saqr Tech" (Firefox's "Powered by Mozilla",
+// Orion's "Made by Kagi"), then Download, Sadim, Help, Company (with Saqr
+// Tech's other products) and Legal, then the copyright line and the notice
+// Mozilla's trademark policy asks for. Everything follows the reader's light
 // or dark setting, or the header's theme button once they press it
 // (prefs.js); the button is hidden without script.
 // `crumbs` are the steps after the home page to this one, [name, path] each
@@ -238,6 +268,12 @@ function layout(lang, { title, description, path, canonical = path, body, assets
   const switchLang = (cls) =>
     `<a class="${cls}" href="${alt(other)}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("languages")}<span class="lang-name">${esc(t.switchLang)}</span></a>`;
   const link = ([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`;
+  // The copyright line names the operator from launch/hosts.json, in the
+  // page's digits. Once Saqr Tech is registered, its registered legal name,
+  // registered address and registration number go on this line (as Proton AG
+  // and Brave Software, Inc. show theirs), and operator.en and operator.ar in
+  // launch/hosts.json become the registered name.
+  const copyright = `© ${formatNumber(lang, YEAR, { useGrouping: false })} ${OPERATOR[lang]}`;
   return `<!doctype html>
 <html lang="${lang}" dir="${dirOf(lang)}">
 <head>
@@ -279,6 +315,7 @@ ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 <div class="foot-brand">
 <p class="brand"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</p>
 <p class="foot-about">${esc(t.heroLine)}</p>
+<p class="foot-about"><a href="${COMPANY(lang)}">${esc(fill(t.footBy, { name: t.name, operator: OPERATOR[lang] }))}</a></p>
 </div>
 <nav class="foot-col" aria-labelledby="foot-download">
 <h2 class="foot-head" id="foot-download">${esc(t.footDownload)}</h2>
@@ -296,10 +333,10 @@ ${[
 <ul class="foot-links">
 ${[
   [`/${lang}/#features`, t.navFeatures],
-  [`/${lang}/privacy/`, t.privacyPageTitle],
   [`/${lang}/#whats-new`, t.navWhatsNew],
   [`${SOURCE}/blob/main/docs/NETWORK.md`, t.footNetwork],
   [`/${lang}/waitlist/`, t.footWaitlist],
+  [SOURCE, t.footSource],
 ].map(link).join("\n")}
 </ul>
 </nav>
@@ -309,27 +346,31 @@ ${[
 ${HELP.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 </ul>
 </nav>
-<nav class="foot-col" aria-labelledby="foot-source">
-<h2 class="foot-head" id="foot-source">${esc(t.footSource)}</h2>
+<nav class="foot-col" aria-labelledby="foot-company">
+<h2 class="foot-head" id="foot-company">${esc(t.footCompany)}</h2>
 <ul class="foot-links">
-${[
-  [SOURCE, "GitHub"],
-  [`${SOURCE}/blob/main/LICENSE`, t.footLicence],
-].map(link).join("\n")}
+${COMPANY_PAGES.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
+</ul>
+<h2 class="foot-head">${esc(t.footFamily)}</h2>
+<ul class="foot-links">
+${FAMILY.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
+</ul>
+</nav>
+<nav class="foot-col" aria-labelledby="foot-legal">
+<h2 class="foot-head" id="foot-legal">${esc(t.footLegal)}</h2>
+<ul class="foot-links">
+${LEGAL.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 </ul>
 <h2 class="foot-head">${esc(t.footLanguage)}</h2>
 <ul class="foot-links">
 <li>${switchLang("lang-switch")}</li>
 </ul>
 </nav>
-<nav class="foot-col" aria-labelledby="foot-family">
-<h2 class="foot-head" id="foot-family">${esc(t.footFamily)}</h2>
-<ul class="foot-links">
-${FAMILY.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
-</ul>
-</nav>
 </div>
-<p class="foot-text">${esc(t.footer)}</p>
+<div class="foot-text">
+<p>${esc(copyright)}</p>
+<p>${esc(t.footer)}</p>
+</div>
 </div>
 </footer>
 </body>
