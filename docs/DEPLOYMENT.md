@@ -152,8 +152,56 @@ later. Stopping updates is not here: `docs/RELEASING-UPDATES.md` section 7.
 
 ## Roll back the Worker
 
-Workers keep the last 100 versions. Dashboard, `sadimbrowser`, Deployments, pick the previous version, Rollback; or
-`npx wrangler@4.173.1 rollback` in `worker/`. Then revert the change on `main`, or the next deploy brings it back.
+1. **Stop deploys first.** Set the repository variable `DEPLOY_ENABLED` to anything but `true`. The daily run (04:17
+   UTC) and every push to the paths `deploy-site.yml` watches deploy `main` again, so without this a rollback lasts
+   until the next run, at most a day, even with no new commit. Vercel does the same on its own: after an Instant
+   Rollback, new pushes do not replace the rolled-back deployment until it is undone
+   (https://vercel.com/docs/instant-rollback, read 2026-12-15).
+2. **Roll back.** In `worker/`: `npx wrangler@4.173.1 rollback <version id> -m "<reason>"`, or dashboard,
+   `sadimbrowser`, Deployments, the version, Rollback. A failed live check prints the version that served before it;
+   otherwise `npx wrangler@4.173.1 deployments list` shows each version with its message, `main <commit>, Actions run
+   <id>`, since 2026-12-15.
+3. **Fix `main`**: revert or fix the change, set `DEPLOY_ENABLED` back to `true`, run Deploy site by hand, and check
+   that "Check the live site" passes.
+
+Cloudflare keeps the 100 most recent versions; older ones may be deleted after 30 days
+(https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/, read 2026-12-15). Every
+run makes a version, the daily one included: 20 deploys from 2026-12-13 to 2026-12-15, so 100 versions is about two
+weeks at that pace. A rollback changes no binding and no data: D1 keeps its tables, which `schema.sql` only ever adds
+to, so older code meets newer tables it does not read.
+
+## Back up and restore the database
+
+`sadim-crashes` holds the crash counts (`crash_counts`, `crash_days`; no personal data) and the waitlist
+(`waitlist_entries`: email addresses; `waitlist_seen`). Its backup is D1 Time Travel: always on, at no cost, it
+restores the database to any minute of the last 7 days on Workers Free (30 on Workers Paid). Nothing to set up
+(https://developers.cloudflare.com/d1/reference/time-travel/, read 2026-12-15). It needs a database on D1's
+production storage; `npx wrangler@4.173.1 d1 info sadim-crashes` shows `version: production` for one (not yet checked
+for this database).
+
+To restore, from `worker/`, signed in as `kimo`:
+
+```sh
+npx wrangler@4.173.1 d1 time-travel info sadim-crashes          # note the current bookmark: it undoes the restore
+npx wrangler@4.173.1 d1 time-travel restore sadim-crashes --timestamp=2026-12-15T10:00:00Z
+npx wrangler@4.173.1 d1 execute sadim-crashes --remote \
+  --command "SELECT day, summaries, stacks FROM crash_days ORDER BY day DESC LIMIT 3"
+```
+
+A restore overwrites the whole database in place and cancels the queries running at that moment. It also brings back
+every waitlist row deleted after that minute, by the leave link or the daily prune, which `docs/PRIVACY.md` promises
+stay deleted. So first save the waitlist as it is now, on the owner's computer:
+`npx wrangler@4.173.1 d1 export sadim-crashes --remote --table waitlist_entries --no-schema --output waitlist-now.sql`.
+After the restore, delete again every `waitlist_entries` row whose email and feature are not in that file, then delete
+the file. To undo a restore, restore to the bookmark noted first.
+
+Past 7 days: the daily public crash record on the `crash-data` branch already keeps the counts. To keep a copy of the
+crash tables themselves, export only those, on the owner's computer:
+`npx wrangler@4.173.1 d1 export sadim-crashes --remote --table crash_counts --table crash_days --output crashes-YYYY-MM-DD.sql`.
+An export blocks other requests to the database while it runs
+(https://developers.cloudflare.com/d1/best-practices/import-export-data/, read 2026-12-15). Do not export the
+waitlist tables: a copy kept past the waitlist's deletion rules breaks them. Never put an export in this repository or
+in an Actions artifact, which anyone can download from a public repository.
 
 ## Watch deploys and the Worker
 
