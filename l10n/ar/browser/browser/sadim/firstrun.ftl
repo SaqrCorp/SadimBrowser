@@ -23,7 +23,7 @@ sadim-firstrun-welcome-subtitle = اختر لغة القوائم والصفحا�
 
 ## Import from another browser
 
-sadim-firstrun-import-title = انقل علاماتك وكلمات السر
+sadim-firstrun-import-title = انقل إشاراتك المرجعية وكلمات السر
 sadim-firstrun-import-subtitle = اختر المتصفح وما تريد نقله منه. من Arc تنتقل مساحاتك وتبويباتك المثبتة أيضًا.
 
 ## Tabs
