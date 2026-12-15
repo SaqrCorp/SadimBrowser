@@ -51,6 +51,8 @@ enum Step {
 #[derive(Debug)]
 pub struct Skip {
     steps: Vec<Step>,
+    /// The steps as written, to drop a directive the lists repeat.
+    text: String,
     /// `-blocked`: skip even when a list would stop the page.
     blocked: bool,
     /// The rule as the list wrote it, for the site panel.
@@ -212,11 +214,12 @@ fn unescape(text: &str, plus_is_space: bool, strict: bool) -> Option<Vec<u8>> {
 
 /// A query string's pairs, decoded as `URLSearchParams` decodes them.
 fn query_pairs(url: &str) -> Vec<(String, String)> {
+    // A `?` in the fragment starts no query.
+    let url = url.split('#').next().unwrap_or("");
     let Some(start) = url.find('?') else {
         return Vec::new();
     };
     let query = &url[start + 1..];
-    let query = query.split('#').next().unwrap_or("");
     let decode = |s: &str| {
         String::from_utf8_lossy(&unescape(s, true, false).unwrap_or_default()).into_owned()
     };
@@ -333,12 +336,31 @@ impl Skip {
     }
 }
 
+/// One matcher rule and every distinct set of steps written for it.
+struct Matcher {
+    /// An engine with this rule alone, to ask whether it matches a page the
+    /// layer's engine reported another rule for.
+    engine: Engine,
+    skips: Vec<Skip>,
+}
+
 /// The `urlskip=` rules of a layer's lists.
 pub struct Skips {
+    /// Every matcher rule with the exceptions, for the first answer.
     engine: Option<Engine>,
-    // The matcher rule's text -> its steps. The engine reports the text of
-    // the rule that matched.
-    rules: HashMap<String, Skip>,
+    matchers: Vec<Matcher>,
+    // The matcher rule's text -> its index in `matchers`. The engine reports
+    // the text of the rule that matched.
+    index: HashMap<String, usize>,
+    count: usize,
+}
+
+/// An engine over these rules. Not optimized: the optimizer joins rules, and
+/// each rule's text must come back as written.
+fn engine(text: &str) -> Engine {
+    let mut set = FilterSet::new(true);
+    set.add_filter_list(text, ParseOptions::default());
+    Engine::from_filter_set(set, false)
 }
 
 impl Skips {
@@ -346,7 +368,9 @@ impl Skips {
     /// each list's text. A line whose steps or options cannot be read is left
     /// out.
     pub fn build<'a>(lists: impl Iterator<Item = &'a str>) -> Skips {
-        let mut rules = HashMap::new();
+        let mut matchers: Vec<Matcher> = Vec::new();
+        let mut index: HashMap<String, usize> = HashMap::new();
+        let mut count = 0;
         let mut text = String::new();
         for (list, body) in lists.enumerate() {
             for line in body.lines().filter(|l| l.contains("urlskip")) {
@@ -359,49 +383,48 @@ impl Skips {
                     continue;
                 }
                 if !matcher.starts_with("@@") {
-                    let Some((steps, blocked)) = parse_steps(&steps) else {
+                    let Some((parsed, blocked)) = parse_steps(&steps) else {
                         continue;
                     };
-                    if rules.contains_key(&matcher) {
+                    let at = *index.entry(matcher.clone()).or_insert_with(|| {
+                        matchers.push(Matcher {
+                            engine: engine(&matcher),
+                            skips: Vec::new(),
+                        });
+                        matchers.len() - 1
+                    });
+                    let skips = &mut matchers[at].skips;
+                    if skips.iter().any(|s| s.text == steps) {
                         continue;
                     }
-                    rules.insert(
-                        matcher.clone(),
-                        Skip {
-                            steps,
-                            blocked,
-                            rule: line.trim().to_string(),
-                            list,
-                        },
-                    );
+                    skips.push(Skip {
+                        steps: parsed,
+                        text: steps,
+                        blocked,
+                        rule: line.trim().to_string(),
+                        list,
+                    });
+                    count += 1;
                 }
                 text.push_str(&matcher);
                 text.push('\n');
             }
         }
-        if rules.is_empty() {
-            return Skips {
-                engine: None,
-                rules,
-            };
-        }
-        let mut set = FilterSet::new(true);
-        set.add_filter_list(&text, ParseOptions::default());
         Skips {
-            // Not optimized: the optimizer joins rules, and each rule's text
-            // must come back as written.
-            engine: Some(Engine::from_filter_set(set, false)),
-            rules,
+            engine: (count > 0).then(|| engine(&text)),
+            matchers,
+            index,
+            count,
         }
     }
 
     /// How many rules were read.
     pub fn len(&self) -> usize {
-        self.rules.len()
+        self.count
     }
 
     pub fn is_empty(&self) -> bool {
-        self.rules.is_empty()
+        self.count == 0
     }
 
     /// The rule that skips this page load and where it goes. `blocked` says
@@ -411,12 +434,24 @@ impl Skips {
         if !result.matched || result.exception.is_some() {
             return None;
         }
-        let skip = self.rules.get(result.filter?.trim())?;
-        if blocked && !skip.blocked {
-            return None;
-        }
-        let target = skip.target(&request.url)?;
-        Some((skip, target))
+        // The engine names one matching rule; when none of its steps lead
+        // anywhere, every other rule that matches the page gets its turn.
+        let first = self.index.get(result.filter?.trim()).copied();
+        let others = (0..self.matchers.len())
+            .filter(|&i| Some(i) != first)
+            .filter(|&i| {
+                self.matchers[i]
+                    .engine
+                    .check_network_request(request)
+                    .matched
+            });
+        first.into_iter().chain(others).find_map(|i| {
+            self.matchers[i]
+                .skips
+                .iter()
+                .filter(|skip| !blocked || skip.blocked)
+                .find_map(|skip| Some((skip, skip.target(&request.url)?)))
+        })
     }
 }
 
@@ -428,6 +463,7 @@ mod tests {
         let (steps, blocked) = parse_steps(steps).expect("steps");
         Skip {
             steps,
+            text: String::new(),
             blocked,
             rule: String::new(),
             list: 0,
@@ -543,5 +579,71 @@ mod tests {
         assert!(parse_steps("&0").is_none());
         assert!(parse_steps("-blocked").is_none());
         assert!(skip("?u -blocked").blocked);
+    }
+
+    #[test]
+    fn a_query_in_the_fragment_is_no_query() {
+        let nested = "https%3A%2F%2Fnested.example%2F%23%3Fu%3Dhttps%3A%2F%2Fdest.example%2F";
+        assert_eq!(
+            skip("?outer ?u").target(&format!("https://r.example/?outer={nested}")),
+            None
+        );
+        assert_eq!(
+            skip("?u").target("https://r.example/?u=https://b.example/#?u=https://c.example/"),
+            Some("https://b.example/".into())
+        );
+        assert_eq!(
+            skip("&1").target("https://r.example/#?https://c.example/"),
+            None
+        );
+    }
+
+    fn find(skips: &Skips, url: &str, blocked: bool) -> Option<String> {
+        let request = Request::new(url, url, "document").expect("request");
+        skips.find(&request, blocked).map(|(_, target)| target)
+    }
+
+    #[test]
+    fn every_matching_directive_gets_its_turn() {
+        let skips = Skips::build(
+            ["||r.example^$doc,urlskip=?first\n\
+                 ||r.example^$doc,urlskip=?second\n\
+                 ||r.example^$doc,urlskip=?second\n\
+                 ||m.example^$doc,urlskip=?first\n\
+                 ||m.example^$doc,1p,urlskip=?second\n\
+                 ||b.example^$doc,urlskip=?first\n\
+                 ||b.example^$doc,1p,urlskip=?second -blocked"]
+            .into_iter(),
+        );
+        assert_eq!(skips.len(), 6);
+        let dest = "https%3A%2F%2Fdest.example%2F";
+        for host in ["r", "m"] {
+            assert_eq!(
+                find(
+                    &skips,
+                    &format!("https://{host}.example/?second={dest}"),
+                    false
+                ),
+                Some("https://dest.example/".into())
+            );
+            assert_eq!(
+                find(
+                    &skips,
+                    &format!("https://{host}.example/?first={dest}"),
+                    false
+                ),
+                Some("https://dest.example/".into())
+            );
+        }
+        // Only the directive with -blocked skips a page a list would stop.
+        let url = format!("https://b.example/?first={dest}&second={dest}");
+        assert_eq!(
+            find(&skips, &url, true),
+            Some("https://dest.example/".into())
+        );
+        assert_eq!(
+            find(&skips, &format!("https://b.example/?first={dest}"), true),
+            None
+        );
     }
 }

@@ -33,6 +33,7 @@ import { buildFeed } from "../../shield/tools/feed.mjs";
 import { fetchList, readLocalList, refusedHost } from "../../shield/tools/fetch.mjs";
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const NOW = Date.parse("2026-12-11T12:00:00Z");
 const DAY = 86400e3;
@@ -352,7 +353,7 @@ test("the build refuses list URLs on abuse.ch and openphish.com", () => {
 });
 
 test("a list kept in the repository is read from filters/ only", () => {
-  const root = new URL("../../shield/", import.meta.url).pathname;
+  const root = fileURLToPath(new URL("../../shield/", import.meta.url));
   const text = readLocalList({ id: "p", file: "filters/sshield-tracking-params.txt" }, root);
   assert.ok(ruleLines(text).has("$removeparam=li_fat_id"));
   for (const file of ["sources.json", "filters/../sources.json", "/etc/passwd", "filters", "filtersx/a.txt"]) {
@@ -371,7 +372,7 @@ test("the shipped sources and canaries are well formed", () => {
     if (s.file) {
       assert.equal(s.url, undefined, s.id);
       assert.equal(s.licence, "MPL-2.0", s.id);
-      assert.match(readLocalList(s, new URL("../../shield/", import.meta.url).pathname), /^! License: MPL-2\.0/m, s.id);
+      assert.match(readLocalList(s, fileURLToPath(new URL("../../shield/", import.meta.url))), /^! License: MPL-2\.0/m, s.id);
       continue;
     }
     assert.match(s.url, /^https:\/\//, s.id);
