@@ -118,11 +118,18 @@ export function updateLog(local, published = []) {
   return entries.sort(compareReleases);
 }
 
+// The CMS (SaqrCorp/saqrcorp.github.io docs/CMS.md) writes an empty date or
+// advisory as "", never null; a notes file means the same by either.
+function fromFile(release) {
+  for (const key of ["date", "advisory"]) if (release[key] === "") release[key] = null;
+  return release;
+}
+
 export function loadReleases(dir) {
   return readdirSync(dir)
     .filter((name) => name.endsWith(".json"))
     .map((name) => {
-      const release = validateRelease(JSON.parse(readFileSync(join(dir, name), "utf8")), name);
+      const release = validateRelease(fromFile(JSON.parse(readFileSync(join(dir, name), "utf8"))), name);
       if (name !== `${release.version}.json`) throw new Error(`${name}: the file must be named ${release.version}.json`);
       return release;
     })

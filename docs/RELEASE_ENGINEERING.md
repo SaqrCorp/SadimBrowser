@@ -163,6 +163,8 @@ What Sadim does:
   version, the date, a line naming the version the reader came from, a summary, at most three steps
   (`site/lib/releases.mjs`, `MAX_STEPS`) and a link to Mozilla's security advisory for the ESR version. With script
   the steps show one at a time with Back, Next, the arrow keys and Show all; without script all steps are listed.
+- Notes files can be edited by hand or in Saqr Tech's CMS (SaqrCorp/saqrcorp.github.io `docs/CMS.md`), which writes
+  an empty `date` or `advisory` as `""`; `loadReleases` reads `""` as `null`, so both forms are the same.
 - `[CONFIRM]` An off switch in Settings (rule 15) needs a small patch to Settings, Updates; not built. Until then
   `browser.startup.homepage_override.mstone` set to `ignore` in `about:config` turns it off.
 - UNVERIFIED: whether the page opens in a window that starts in permanent private browsing mode.
