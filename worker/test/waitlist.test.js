@@ -14,6 +14,7 @@ import LIST from "../../waitlist/features.json" with { type: "json" };
 import worker from "../src/index.js";
 import {
   cleanEmail,
+  DAY_JOINS,
   FEATURES,
   forgetKey,
   forgetTries,
@@ -249,6 +250,23 @@ test(`about ${JOINS_PER_HOUR} tries an hour from one connection, then the retry 
   assert.equal((await join(e, { email: "ok@example.org", feature: "vpn" }, { ip: "192.0.2.9" })).headers.get("location"), "/en/waitlist/joined/");
 });
 
+test(`at most ${DAY_JOINS} sign-ups are kept a day for everyone together, whatever the connection; the day's count is all that is stored`, async () => {
+  const e = env();
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal((await join(e, { email: "first@example.org", feature: ["sync", "vpn"] })).headers.get("location"), "/en/waitlist/joined/");
+  assert.deepEqual({ ...e.CRASHES.db.prepare("SELECT * FROM waitlist_days").get() }, { day: today, joins: 1 });
+  e.CRASHES.db.prepare("UPDATE waitlist_days SET joins = ? WHERE day = ?").run(DAY_JOINS, today);
+  for (const [i, ip] of ["198.51.100.20", "2001:db8:5::1"].entries()) {
+    const res = await join(e, { email: `late${i}@example.org`, feature: "sync", lang: "ar" }, { ip });
+    assert.equal(res.headers.get("location"), "/ar/waitlist/retry/");
+  }
+  assert.deepEqual(e.CRASHES.rows().map((r) => r.email), ["first@example.org", "first@example.org"]);
+  // The next day starts again.
+  e.CRASHES.db.prepare("UPDATE waitlist_days SET day = '2000-01-01'").run();
+  assert.equal((await join(e, { email: "next@example.org", feature: "vpn" }, { ip: "198.51.100.21" })).headers.get("location"), "/en/waitlist/joined/");
+  assert.deepEqual(Object.keys(e.CRASHES.db.prepare("SELECT * FROM waitlist_days").get()).sort(), ["day", "joins"]);
+});
+
 test("a failed write sends the reader to try again, and keeps no feature's row", async () => {
   const e = env();
   e.CRASHES.db.exec("DROP TABLE waitlist_entries");
@@ -271,6 +289,22 @@ test("the join takes a small form POST only", async () => {
   assert.equal((await join(e, {}, { method: "GET" })).status, 405);
   assert.equal((await join(e, { email: "a@example.org", feature: "sync" }, { type: "application/json" })).status, 400);
   assert.equal((await join(e, { email: "a@example.org", feature: "sync", pad: "x".repeat(MAX_BODY) })).status, 400);
+  // Sent in chunks with no Content-Length: read only up to MAX_BODY.
+  let sent = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      sent += 1024;
+      controller.enqueue(new TextEncoder().encode("x".repeat(1024)));
+    },
+  });
+  const chunked = new Request(`${HOST}/waitlist/join`, {
+    method: "POST",
+    body: stream,
+    duplex: "half",
+    headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": "203.0.113.7" },
+  });
+  assert.equal((await worker.fetch(chunked, e)).status, 400);
+  assert.ok(sent <= MAX_BODY + 3 * 1024, `read ${sent} bytes`);
   assert.equal(e.CRASHES.rows().length, 0);
 });
 

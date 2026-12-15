@@ -13,7 +13,7 @@
 // functions from the release's symbols and commits the public record
 // (internal crash-reports notes, Design).
 
-import { MemoryWindow, limiterKey, senderBucket } from "./limit.js";
+import { MemoryWindow, limiterKey, readCapped, senderBucket } from "./limit.js";
 
 // Larger bodies are not a summary: the client sends no dump.
 export const MAX_BODY = 256 * 1024;
@@ -168,10 +168,9 @@ async function submit(request, env, now) {
     return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "POST" } });
   }
   if (!(await senderAllowed(request, env, now))) return later("rate_limited", 60);
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (length > MAX_BODY) return discarded("post_body_too_large", 413);
-  const body = await request.arrayBuffer();
-  if (body.byteLength > MAX_BODY) return discarded("post_body_too_large", 413);
+  // Read no further than MAX_BODY, with or without a Content-Length (limit.js).
+  const body = await readCapped(request, MAX_BODY);
+  if (body === null) return discarded("post_body_too_large", 413);
   let form;
   try {
     form = await new Request(request.url, { method: "POST", headers: request.headers, body }).formData();

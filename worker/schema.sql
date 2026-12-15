@@ -58,6 +58,13 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 CREATE INDEX IF NOT EXISTS waitlist_entries_state ON waitlist_entries (state, created_at);
 
+-- The waitlist's daily cap (src/waitlist.js DAY_JOINS): sign-ups kept that
+-- day, for everyone together. A count only; no address or identifier.
+CREATE TABLE IF NOT EXISTS waitlist_days (
+  day TEXT PRIMARY KEY,
+  joins INTEGER NOT NULL
+);
+
 -- Signatures of Wasl's requests to /waitlist/api/ seen in the last minutes,
 -- so a request sent again is refused (src/waitlist.js verifySigned). seen_at
 -- is the request's unix seconds; the daily Cron Trigger deletes old ones.

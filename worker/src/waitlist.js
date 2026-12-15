@@ -43,7 +43,7 @@
 // email has not gone out) and a notified row 12 months after its email.
 
 import LIST from "../../waitlist/features.json" with { type: "json" };
-import { senderBucket } from "./limit.js";
+import { readCapped, senderBucket } from "./limit.js";
 
 export const APP = LIST.app;
 export const FEATURES = LIST.features.map((f) => f.id);
@@ -83,6 +83,17 @@ export function allowed(key, now) {
 export function forgetTries() {
   tries.clear();
 }
+
+// Sign-ups kept a day, for everyone together (schema.sql waitlist_days). The
+// count per connection above lives in each isolate's memory, and an IPv6
+// sender has a new /64 for every try, so on its own it bounds nothing: a flood
+// of made-up addresses would write four rows per feature (the row and its
+// three indexes) until D1's 100,000 row writes a day, which the crash intake
+// shares, ran out, and would have Wasl mail every one of them. Past the cap a
+// sign-up gets the retry page until 00:00 UTC.
+export const DAY_JOINS = 1_000;
+const CLAIM_JOIN = `INSERT INTO waitlist_days (day, joins) VALUES (?1, 1)
+ON CONFLICT (day) DO UPDATE SET joins = joins + 1 WHERE joins < ${DAY_JOINS}`;
 
 // How long a row may stay unconfirmed after its confirm email, and how long a
 // notified row is kept.
@@ -141,14 +152,14 @@ async function join(request, env, now) {
   if (request.method !== "POST") {
     return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "POST" } });
   }
-  const length = Number(request.headers.get("content-length") ?? 0);
   const type = request.headers.get("content-type") ?? "";
-  if (length > MAX_BODY || !type.startsWith("application/x-www-form-urlencoded")) {
+  if (!type.startsWith("application/x-www-form-urlencoded")) {
     return new Response("Bad request\n", { status: 400, headers: TEXT });
   }
-  const body = await request.text();
-  if (body.length > MAX_BODY) return new Response("Bad request\n", { status: 400, headers: TEXT });
-  const form = new URLSearchParams(body);
+  // Read no further than MAX_BODY, with or without a Content-Length (limit.js).
+  const bytes = await readCapped(request, MAX_BODY);
+  if (bytes === null) return new Response("Bad request\n", { status: 400, headers: TEXT });
+  const form = new URLSearchParams(new TextDecoder().decode(bytes));
   const lang = LANGS.includes(form.get("lang")) ? form.get("lang") : DEFAULT_LANG;
   // A person never sees the honeypot; whatever fills it gets the thank-you
   // page and nothing is kept.
@@ -164,6 +175,8 @@ async function join(request, env, now) {
   const again = new Date(now.getTime() - CONFIRM_AGAIN_MS).toISOString();
   // One batch is one transaction: every feature's row is kept, or none is.
   try {
+    const claimed = await env.CRASHES.prepare(CLAIM_JOIN).bind(at.slice(0, 10)).run();
+    if (!claimed?.meta?.changes) return seeOther(lang, "retry");
     await env.CRASHES.batch(
       features.map((feature) => env.CRASHES.prepare(INSERT).bind(email, feature, lang, newToken(), at, again)),
     );
@@ -218,7 +231,9 @@ async function leave(request, env) {
   }
   // Every feature's row for the address goes, not only this one's.
   if (row) await env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE email = ?1").bind(row.email).run();
-  const body = (await request.text().catch(() => "")).slice(0, MAX_BODY);
+  // The one-click body is a few bytes; a larger one is not it.
+  const bytes = await readCapped(request, MAX_BODY).catch(() => null);
+  const body = bytes ? new TextDecoder().decode(bytes) : "";
   if (new URLSearchParams(body).get("List-Unsubscribe") === "One-Click") {
     return new Response("You have left the list.\n", { headers: TEXT });
   }
@@ -291,9 +306,9 @@ async function verifySigned(request, env, now) {
   if (!match) return notFound();
   const seconds = Number(match[1]);
   if (Math.abs(now.getTime() / 1000 - seconds) > SKEW_SECONDS) return notFound();
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_API_BODY) return notFound();
-  const body = await request.text();
-  if (body.length > MAX_API_BODY) return notFound();
+  const bytes = await readCapped(request, MAX_API_BODY);
+  if (bytes === null) return notFound();
+  const body = new TextDecoder().decode(bytes);
   const key = await waslKey(now.getTime(), env);
   if (!key) return new Response("Key unavailable\n", { status: 503, headers: TEXT });
   const url = new URL(request.url);

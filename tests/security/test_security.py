@@ -160,8 +160,8 @@ class AssistantBoundary(unittest.TestCase):
             "tells the frame a name and an email, never the token; no page reaches either (docs/SECURITY.md R2.6)",
         ("components/sadimshield/SadimShield.sys.mjs", "registerWindowActor"):
             "SShield's actors: the cosmetic parent answers only its own child, read-only, for the frame's own document "
-            "address, names clipped to 1,000; the look-alike child sends a bare message and its parent reads the "
-            "address itself (docs/SECURITY.md R8.4)",
+            "address, names clipped to 1,000 of at most 256 characters; the look-alike child sends a bare message and "
+            "its parent reads the address itself (docs/SECURITY.md R8.4)",
         ("features/SadimLayout.sys.mjs", "registerWindowActor"):
             "Retype in Arabic and English: the parent has no receiveMessage and answers nothing; only the browser "
             "asks, when the user opens the context menu or picks the item, and the child's reply is clipped to "
@@ -227,6 +227,17 @@ class AssistantBoundary(unittest.TestCase):
         self.assertIn("actor.manager?.documentURI?.spec", module)
         self.assertIn("isPrivate(win)", module)
         self.assertIn("lazy.SadimReadLater.articleFor(this)", patch)
+
+    def test_shield_parent_bounds_what_a_frame_sends(self):
+        # R8.4: the page picks its class names and ids, and SShield's parent in
+        # the browser's process hashes every one; each list goes through
+        # clipNames (SadimShieldGeneric.sys.mjs: count and length) before the engine.
+        parent = (REPO / "components/sadimshield/SadimShieldParent.sys.mjs").read_text(encoding="utf-8")
+        generic = parent.split('if (name == "Generic") {', 1)[1].split("\n    }", 1)[0]
+        for field in ("classes", "ids", "exceptions"):
+            self.assertRegex(generic, rf"clipNames\(data\?\.{field}\b", field)
+        self.assertEqual(generic.count("data?."), 3, "every field from the frame is clipped")
+        self.assertIn("this.manager.documentURI", parent, "the address comes from the actor's manager")
 
     def test_wasl_address_is_https_and_the_chatbot_is_off(self):
         # R2.2: the one assistant is the Wasl add-on, whose default address is HTTPS; Firefox's chatbot sidebar is
@@ -587,6 +598,42 @@ class Workflows(unittest.TestCase):
             text = (REPO / ".github/workflows" / name).read_text(encoding="utf-8")
             self.assertNotIn("SADIM_SHIELD_SIGNING_KEY", text, name)
             self.assertNotIn("sign.mjs", text, name)
+
+    # Every secret a workflow names: the workflows that may name it, and the
+    # environments a job naming it must run in (None: a repository secret,
+    # with the reason). A new secret needs a row here.
+    SECRET_HOMES = {
+        # Signs what every install runs: only behind the release environment's
+        # required reviewer (R6.7, H3).
+        "SADIM_MAR_KEY_PRIMARY": ({"release.yml", "check-setup.yml"}, {"release"}),
+        "SADIM_SHIELD_SIGNING_KEY": ({"shield-publish.yml"}, {"shield"}),
+        "CLOUDFLARE_API_TOKEN": ({"deploy-site.yml", "shield-publish.yml", "shield-crawler-deploy.yml"},
+                                 {"production", "shield"}),
+        "SHIELD_CRAWLER_TOKEN": ({"shield-publish.yml", "shield-crawler-deploy.yml", "shield-crawler-feed.yml"},
+                                 {"shield"}),
+        "TURNSTILE_SECRET_KEY": ({"shield-crawler-deploy.yml"}, {"shield"}),
+        # Ships inside the browser; the builds that compile it run outside any
+        # environment (docs/SECURITY.md section 6, step 5).
+        "SADIM_SAFEBROWSING_KEY": ({"release.yml", "check-setup.yml"}, None),
+        "safebrowsing_key": ({"build-linux.yml", "build-windows.yml"}, None),
+        # Reads the day's crash counts only (docs/SECURITY.md, Workflows).
+        "CRASH_READ_TOKEN": ({"crash-summary.yml"}, None),
+    }
+
+    def test_secrets_only_in_their_jobs(self):
+        for wf in self.files:
+            text = wf.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"secrets:\s*inherit", f"{wf.name} hands every secret on")
+            jobs = re.split(r"(?m)^  ([\w-]+):\n", text.split("\njobs:\n", 1)[1])[1:]
+            for name, body in zip(jobs[::2], jobs[1::2]):
+                env = re.search(r"(?m)^    environment: *(\S+)\s*$", body)
+                for secret in set(re.findall(r"secrets\.([A-Za-z_][\w]*)", body)):
+                    self.assertIn(secret, self.SECRET_HOMES, f"{wf.name}: job {name} names {secret}, which has no row")
+                    workflows, environments = self.SECRET_HOMES[secret]
+                    self.assertIn(wf.name, workflows, f"{wf.name}: job {name} may not name {secret}")
+                    if environments is not None:
+                        self.assertIsNotNone(env, f"{wf.name}: job {name} names {secret} outside an environment")
+                        self.assertIn(env.group(1), environments, f"{wf.name}: job {name} names {secret} in {env.group(1)}")
 
     def test_publish_skips_forks(self):
         for name in ("build-linux.yml", "build-windows.yml"):

@@ -63,6 +63,38 @@ export class MemoryWindow {
   }
 }
 
+// A request's body as bytes, read only up to `max`: null when it is larger.
+// Content-Length is checked first, but a chunked body has none and a sender
+// can send more than it says, and Request.arrayBuffer() or .text() would hold
+// the whole body (up to the plan's 100 MB) in the isolate's 128 MB before any
+// check could run. So the bytes are counted as they arrive and the read stops
+// at the cap.
+export async function readCapped(request, max) {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > max) return null;
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return bytes;
+}
+
 // The key Workers' Rate Limiting binding counts by: a hash of the bucket and
 // the path's name, so the binding never holds an address.
 export async function limiterKey(name, sender) {

@@ -52,7 +52,9 @@ Cloudflare D1 database:
 - when you joined, when the confirm email was sent and when the email that a feature is open was sent.
 
 Nothing else is stored: no IP address, no browser details, no cookie. The Worker counts tries from one connection in
-memory for an hour (about 5) to stop automated sign-ups, and that count is never written anywhere.
+memory for an hour (about 5) to stop automated sign-ups, and that count is never written anywhere. The database also
+counts the sign-ups it kept each day, a number that says nothing about who, so a flood of made-up addresses stops at
+1,000 a day.
 
 We send you one email to confirm, then one when it opens. Every email has a link to leave. Nothing is sent to an address
 that has not confirmed, except that first email. The emails come from saqrcorp@gmail.com: Wasl, Saqr Tech's assistant
@@ -120,7 +122,8 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 - تاريخ انضمامك، وتاريخ إرسال رسالة التأكيد، وتاريخ إرسال رسالة توفر الميزة.
 
 لا يحفظ شيء غير ذلك: لا عنوان IP، ولا بيانات المتصفح، ولا ملفات تعريف الارتباط. يعد الخادم المحاولات من الاتصال
-الواحد في الذاكرة لمدة ساعة (نحو ٥) لمنع التسجيل الآلي، ولا يكتب هذا العدد في أي مكان.
+الواحد في الذاكرة لمدة ساعة (نحو ٥) لمنع التسجيل الآلي، ولا يكتب هذا العدد في أي مكان. وتعد قاعدة البيانات أيضا
+التسجيلات التي حفظتها كل يوم، رقما لا يدل على أحد، فيتوقف سيل العناوين المختلقة عند ١٬٠٠٠ تسجيل في اليوم.
 
 نرسل إليك رسالة واحدة للتأكيد، ثم رسالة واحدة عند توفر الميزة. في كل رسالة رابط لمغادرة القائمة. لا يرسل إلى عنوان لم
 يؤكد شيء غير الرسالة الأولى. تأتي الرسائل من saqrcorp@gmail.com: تقرأ خدمة وصل، مساعد صقر تك، القائمة من خادم الموقع

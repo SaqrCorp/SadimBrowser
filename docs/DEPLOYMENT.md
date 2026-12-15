@@ -104,8 +104,12 @@ table and the rows already there are left alone; a worker test fails if a statem
 The rate limit is about 5 tries an hour per connection (its address cut to a bucket, the /64 for IPv6:
 `worker/src/limit.js`), counted in the Worker isolate's memory and never stored.
 Workers' Rate Limiting binding counts over 10 or 60 seconds only, so it cannot hold an hour; several isolates each keep
-their own count, and `UNIQUE (email, feature)` keeps a repeat from adding rows. A join writes one row per feature and
-each email one update, well inside D1's 100,000 row writes a day; the Cron Trigger is one of the account's five.
+their own count, and `UNIQUE (email, feature)` keeps a repeat from adding rows. Neither bounds a flood of made-up
+addresses from many connections (one IPv6 host has a new /64 for every try), so at most 1,000 sign-ups a day are kept
+for everyone together (`DAY_JOINS`, the `waitlist_days` table, a count only); past it a sign-up gets the retry page
+until 00:00 UTC. A join writes the day's count and four rows per feature (the row and its three indexes), and each
+email one update: at most about 10,000 rows a day, beside the crash intake's 30,000, inside D1's 100,000 row writes a
+day. The Cron Trigger is one of the account's five.
 
 ## Deploy from CI (the normal way)
 
@@ -176,7 +180,7 @@ to, so older code meets newer tables it does not read.
 ## Back up and restore the database
 
 `sadim-crashes` holds the crash counts (`crash_counts`, `crash_days`; no personal data) and the waitlist
-(`waitlist_entries`: email addresses; `waitlist_seen`). Its backup is D1 Time Travel: always on, at no cost, it
+(`waitlist_entries`: email addresses; `waitlist_seen`; `waitlist_days`, a count a day). Its backup is D1 Time Travel: always on, at no cost, it
 restores the database to any minute of the last 7 days on Workers Free (30 on Workers Paid). Nothing to set up
 (https://developers.cloudflare.com/d1/reference/time-travel/, read 2026-12-15). It needs a database on D1's
 production storage, which `sadim-crashes` is: Cloudflare's API gave `version: production`, created
