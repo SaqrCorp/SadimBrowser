@@ -5,8 +5,10 @@
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
  * and brand/sadim/: violet accent, steel focus and primary buttons (owner,
  * 2026-12-13, with the installer's hover and pressed shades, #43), 1 px
- * lines, no shadows and no gradients. Small controls are pills, as Sadim's
- * are; the download buttons are 12 px rectangles so they read as the page's
+ * lines, no shadows and no gradients. No pills (docs/DESIGN.md, Shapes):
+ * links, buttons and fields in the header and the page take the browser's
+ * 8 px button radius, as Saqr Tech's own site does, and a version's tag
+ * 4 px; the download buttons are 12 px rectangles so they read as the page's
  * one main action; surfaces take the browser's own radii, 12 px for a
  * screenshot and 24 px for the flat violet tint it sits on. site/build.mjs
  * puts the @font-face rules above this and swaps each picture it names
@@ -215,7 +217,7 @@ main:focus,
   align-items: center;
   min-height: 40px;
   padding-inline: 12px;
-  border-radius: 999px;
+  border-radius: 8px;
   color: var(--text-muted);
   font-size: 0.9375rem;
   font-weight: 500;
@@ -252,7 +254,7 @@ main:focus,
   margin: 0;
   padding-inline: 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -302,7 +304,7 @@ main:focus,
   gap: var(--space);
   min-height: 40px;
   padding-inline: 14px 16px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--primary);
   color: var(--on-primary);
   font-size: 0.9375rem;
@@ -385,8 +387,8 @@ p {
   height: 1.1em;
 }
 
-/* Buttons. The download buttons are 12 px rectangles; the update log's
-   controls stay pills, as the browser's are. */
+/* Buttons. The download buttons are 12 px rectangles; every other button,
+   the update log's controls included, takes the browser's 8 px. */
 
 .button,
 button {
@@ -397,7 +399,7 @@ button {
   min-height: 44px;
   padding-inline: calc(var(--space) * 2);
   border: 1px solid var(--primary);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--primary);
   color: var(--on-primary);
   font: 500 1rem var(--font);
@@ -506,7 +508,7 @@ button:disabled {
   margin-block-end: calc(var(--space) * 3);
   padding: 2px 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 4px;
   color: var(--text-muted);
   font-size: 0.875rem;
   font-weight: 500;
@@ -877,7 +879,7 @@ button:disabled {
   display: inline-block;
   padding: 0 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 4px;
   color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
