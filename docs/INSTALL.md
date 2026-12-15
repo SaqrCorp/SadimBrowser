@@ -104,8 +104,7 @@ Mozilla's ESR installer for the same language plus 10% (`.github/workflows/build
 The one-window installer and uninstaller were run under Wine 9 on 2026-12-13, in English and Arabic, light and dark:
 every screen, a full download file from its self-extractor to the window, installs and uninstalls with and without
 deleting data, Sadim held open, and an install stopped by hand. Wine draws the window with Gecko, where Windows uses
-its own engine (MSHTML), so the real look on Windows is checked by the CI build and by a person on Windows
-(internal redesign notes, round 3).
+its own engine (MSHTML), so the real look on Windows is checked by the CI build and by a person on Windows.
 
 ---
 
@@ -138,7 +137,7 @@ SHA-256. وكل بناء لطلب دمج يضع أيضًا حِزمًا تجري
 في كل حزمة اللغتان معًا. تتبع واجهة سديم لغة النظام حتى تختار لغة في شاشة البدء الأولى أو في الإعدادات. ولغة المثبّت
 لا تحدد إلا كلمات المثبّت وأداة الإزالة.
 
-## Windows
+## ويندوز
 
 شغّل المثبّت. يثبّت سديم للمستخدم الحالي وحده، ولا يطلب صلاحيات المدير أبدًا:
 
@@ -168,7 +167,7 @@ SHA-256. وكل بناء لطلب دمج يضع أيضًا حِزمًا تجري
 
 للإزالة الصامتة: `helper.exe /S` يُبقي بياناتك، و`helper.exe /S /DeleteData` يحذفها أيضًا.
 
-## Linux
+## لينكس
 
 استخرج الأرشيف وأضف مدخل القائمة لمستخدمك بالأوامر في القسم الإنجليزي أعلاه. يجب أن يكون `~/.local/bin` ضمن
 `PATH`، وهو كذلك في أغلب أسطح المكتب. لإزالة سديم احذف الملفات الأربعة المذكورة هناك. يبقى ملفك الشخصي، وتعرض
