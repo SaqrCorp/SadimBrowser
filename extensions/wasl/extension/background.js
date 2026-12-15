@@ -637,7 +637,8 @@ browser.menus.onClicked.addListener((info, tab) => {
 browser.sadimWasl?.onAction.addListener(({ action, windowId }) => runAction(action, windowId));
 
 // Saqr ID for the whole browser: Settings and the first run ask through the frame, which learns who is signed in.
-browser.sadimWasl?.onAccountRequest.addListener(({ request, windowId }) => accountRequest(request, windowId).catch(() => {}));
+// The frame hears only whether the request worked (SadimSaqrId restores its sign-out offer on false).
+browser.sadimWasl?.onAccountRequest.addListener(({ request, windowId }) => accountRequest(request, windowId).then(() => true, () => false));
 load().then(({ session }) => report(session));
 
 // A page action picked in a window whose panel never took it goes with the window.

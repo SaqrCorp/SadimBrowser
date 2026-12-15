@@ -18,9 +18,9 @@
  * sees the token, and no web page can reach it: it is a chrome module with no
  * message listener.
  *
- * Nothing signs in from a private window: a request from one is refused, and
- * a request from no window (the first run) uses the top normal window, or
- * nothing. The Private window with Tor runs on its own profile, whose add-on
+ * Nothing signs in from a private window: a request from one is refused. The
+ * first run's request names no window, so it comes from the top window, where
+ * the user just clicked; when that one is private, nothing opens. The Private window with Tor runs on its own profile, whose add-on
  * has its own storage and starts signed out.
  */
 
@@ -42,7 +42,7 @@ export const FIRST_RUN_PREF = "messaging-system-action.sadim.saqrid.signIn";
 let request = null;
 /** { name, email } of the signed-in Saqr ID, or null. */
 let account = null;
-/** After a sign-out from Settings, until the user acts on it: offer Saqr ID's own sign-out page. */
+/** After a sign-out (Settings or the panel), until the user acts on it: offer Saqr ID's own sign-out page. */
 let offerWebSignOut = false;
 
 function changed() {
@@ -66,7 +66,9 @@ const firstRun = {
       return;
     }
     Services.prefs.clearUserPref(FIRST_RUN_PREF);
-    SadimSaqrId.signIn(null);
+    // The pref names no window: the button was clicked in the top window, of
+    // any kind, and signIn refuses it when it is private.
+    SadimSaqrId.signIn(lazy.BrowserWindowTracker.getTopWindow());
   },
 };
 
@@ -115,12 +117,13 @@ export const SadimSaqrId = {
     if (!request || !account) {
       return false;
     }
-    offerWebSignOut = true;
-    changed();
     return request("signOut", null);
   },
 
-  /** Open Saqr ID's sign-out page in a normal window, to end its session on the web too. */
+  /**
+   * Open Saqr ID's sign-out page in a normal window, to end its session on the
+   * web too. The offer comes back if the add-on could not open the tab.
+   */
   openSignOutPage(win) {
     let target = normalWindow(win);
     if (!request || !target) {
@@ -128,7 +131,13 @@ export const SadimSaqrId = {
     }
     offerWebSignOut = false;
     changed();
-    return request("openSignOutPage", target);
+    Promise.resolve(request("openSignOutPage", target)).then(opened => {
+      if (opened === false && !account) {
+        offerWebSignOut = true;
+        changed();
+      }
+    });
+    return true;
   },
 
   /* The add-on's side (extensions/wasl/extension/api/parent.js) */
@@ -150,14 +159,22 @@ export const SadimSaqrId = {
     changed();
   },
 
-  /** What the add-on says: `{ name, email }` while signed in, null when not. */
+  /**
+   * What the add-on says: `{ name, email }` while signed in (either may be
+   * empty, from a stand-in gateway), null when not. Going from signed in to
+   * signed out, from Settings or the panel, offers Saqr ID's sign-out page;
+   * starting signed out does not.
+   */
   setAccount(value) {
-    let email = typeof value?.email == "string" ? value.email.slice(0, 320) : "";
-    let name = typeof value?.name == "string" ? value.name.slice(0, 200) : "";
-    account = email ? { name, email } : null;
-    if (account) {
-      offerWebSignOut = false;
+    let next = null;
+    if (value && typeof value == "object") {
+      next = {
+        name: typeof value.name == "string" ? value.name.slice(0, 200) : "",
+        email: typeof value.email == "string" ? value.email.slice(0, 320) : "",
+      };
     }
+    offerWebSignOut = !next && (!!account || offerWebSignOut);
+    account = next;
     changed();
   },
 };

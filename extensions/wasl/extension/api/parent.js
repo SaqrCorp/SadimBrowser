@@ -84,14 +84,14 @@ function saqrId() {
 
 /**
  * A request from SadimSaqrId, for the background. A window is named only to open a Saqr ID tab in it, and only a
- * normal one: nothing signs in from a private or Tor window.
+ * normal one: nothing signs in from a private or Tor window. Resolves to false when the background could not act.
  */
 function accountRequest(request, win) {
   if (!ACCOUNT_REQUESTS.has(request) || !accountListeners.size) return false;
   if (win && lazy.PrivateBrowsingUtils.isWindowPrivate(win)) return false;
   const windowId = win ? lazy.windowTracker.getId(win) : undefined;
-  for (const fire of accountListeners) fire.async({ request, windowId });
-  return true;
+  const done = [...accountListeners].map((fire) => fire.async({ request, windowId }));
+  return Promise.all(done).then((results) => !results.includes(false), () => false);
 }
 
 this.sadimWasl = class extends ExtensionAPI {

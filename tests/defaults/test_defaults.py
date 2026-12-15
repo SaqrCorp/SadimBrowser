@@ -212,7 +212,7 @@ class FirstRunWelcome(unittest.TestCase):
     def test_saqr_id_sign_in_is_offered_and_can_be_skipped(self):
         # Sadim signs in to Saqr ID once for the whole browser. The screen only sets the trigger that
         # features/SadimSaqrId.sys.mjs watches (about:welcome writes any pref off its list under
-        # "messaging-system-action."); the Wasl add-on then opens Saqr ID in the top normal window.
+        # "messaging-system-action."); the Wasl add-on then opens Saqr ID in the top window, unless it is private.
         content = self.by_id["SADIM_FIRSTRUN_SAQR_ID"]
         action = content["primary_button"]["action"]
         self.assertEqual(action["type"], "SET_PREF")
