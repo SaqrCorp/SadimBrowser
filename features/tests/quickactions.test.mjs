@@ -12,6 +12,8 @@ import { stubs, prefs } from './shim.mjs';
 const { ACTIONS, REMOVED_ACTIONS, SadimQuickActions, availableActions, commandWords, hook, pageHasSelection } = await import(
   '../SadimQuickActions.sys.mjs'
 );
+const { STRIP_ON_SHARE_PREF, UNUSED_DAYS, canCopyAddress, cleanAddress, closeUnusedTabs, copyAddress, unusedTabs } =
+  await import('../SadimQuickActions.sys.mjs');
 
 const repo = resolve(import.meta.dirname, '../..');
 
@@ -226,4 +228,196 @@ test('a whole page is translated by Firefox Translations, never by Wasl', () => 
   ACTIONS['sadim-translate-page'].onPick(null, { browserWindow });
   assert.deepEqual(calls, ['cmd_translate']);
   assert.equal(ACTIONS['sadim-translate-page'].hook, undefined);
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.UTC(2026, 11, 15, 12);
+
+/** A tab as gBrowser.tabs holds it, opened `daysAgo` days ago. */
+function fakeTab(label, daysAgo, extra = {}) {
+  return { label, pinned: false, selected: false, hidden: false, lastAccessed: NOW - daysAgo * DAY, ...extra };
+}
+
+/** An nsIURI with just what the copy action reads. */
+function fakeURI(spec) {
+  const scheme = spec.slice(0, spec.indexOf(':'));
+  return { spec, displaySpec: spec, schemeIs: (s) => s == scheme };
+}
+
+test('unusedTabs takes tabs not opened for a week and keeps the ones people keep on purpose', () => {
+  assert.equal(UNUSED_DAYS, 7);
+  const tabs = [
+    fakeTab('old', 8),
+    fakeTab('six days', 6),
+    fakeTab('just over a week', 7.01),
+    fakeTab('pinned', 30, { pinned: true }),
+    fakeTab('current', 30, { selected: true }),
+    fakeTab('in a group', 30, { group: {} }),
+    fakeTab('in a split view', 30, { splitview: {} }),
+    fakeTab('playing', 30, { soundPlaying: true }),
+    fakeTab('another space', 30, { hidden: true }),
+    fakeTab('never opened', 0, { lastAccessed: 0 }),
+    fakeTab('older', 40),
+  ];
+  assert.deepEqual(
+    unusedTabs(tabs, NOW).map((t) => t.label),
+    ['old', 'just over a week', 'older'],
+  );
+  assert.deepEqual(unusedTabs(tabs, NOW, 30).map((t) => t.label), ['older']);
+  assert.deepEqual(unusedTabs([], NOW), []);
+});
+
+test('closeUnusedTabs closes them in one batch after the usual question and says how many', () => {
+  const calls = [];
+  let answer = true;
+  const tabs = [fakeTab('old', 9), fakeTab('new', 1), fakeTab('older', 20)];
+  const win = {
+    gURLBar: { checkVisibility: () => true },
+    gBrowser: {
+      tabs,
+      selectedBrowser: {},
+      closingTabsEnum: { MULTI_SELECTED: 4 },
+      warnAboutClosingTabs: (count, kind) => {
+        calls.push(['warn', count, kind]);
+        return answer;
+      },
+      removeTabs: (closing, options) => calls.push(['remove', closing.map((t) => t.label), options]),
+    },
+    ConfirmationHint: { show: (anchor, id, options) => calls.push(['hint', anchor, id, options]) },
+  };
+  const realNow = Date.now;
+  Date.now = () => NOW;
+  try {
+    assert.equal(closeUnusedTabs(win), 2);
+    assert.deepEqual(calls, [
+      ['warn', 2, 4],
+      ['remove', ['old', 'older'], { isUserTriggered: true }],
+      [
+        'hint',
+        win.gURLBar,
+        'sadim-confirmation-hint-unused-closed',
+        {
+          hideCheckmark: true,
+          position: 'after_start',
+          l10nArgs: { tabCount: 2 },
+          descriptionId: 'sadim-confirmation-hint-unused-closed-undo',
+          showDescription: true,
+        },
+      ],
+    ]);
+
+    // The user says no: nothing closes and nothing is said.
+    calls.length = 0;
+    answer = false;
+    assert.equal(closeUnusedTabs(win), 0);
+    assert.deepEqual(calls, [['warn', 2, 4]]);
+
+    // Nothing unused: no question.
+    calls.length = 0;
+    win.gBrowser.tabs = [fakeTab('new', 1)];
+    assert.equal(closeUnusedTabs(win), 0);
+    assert.deepEqual(calls, []);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test('canCopyAddress offers the copy action on web pages and files only', () => {
+  assert.equal(canCopyAddress(fakeURI('https://example.com/')), true);
+  assert.equal(canCopyAddress(fakeURI('http://example.com/')), true);
+  assert.equal(canCopyAddress(fakeURI('file:///home/a.html')), true);
+  assert.equal(canCopyAddress(fakeURI('about:newtab')), false);
+  assert.equal(canCopyAddress(fakeURI('moz-extension://x/page.html')), false);
+  assert.equal(canCopyAddress(undefined), false);
+});
+
+test('cleanAddress copies the readable address without trackers, and falls back when a step fails', () => {
+  const page = fakeURI('https://example.com/a?utm_source=x&id=1');
+  const reader = fakeURI('about:reader?url=https://example.com/a?utm_source=x&id=1');
+  const readable = (u) => (u === reader ? page : u);
+  const strip = (u) => (u.spec.includes('utm_source') ? fakeURI('https://example.com/a?id=1') : null);
+  assert.equal(cleanAddress(reader, { readable, strip }), 'https://example.com/a?id=1');
+  assert.equal(cleanAddress(page, { readable, strip: null }), 'https://example.com/a?utm_source=x&id=1');
+  // Nothing to strip: the stripper answers null and the address stays.
+  assert.equal(cleanAddress(fakeURI('https://example.com/'), { readable, strip }), 'https://example.com/');
+  const fail = () => {
+    throw new Error('no');
+  };
+  assert.equal(cleanAddress(page, { readable: fail, strip: fail }), 'https://example.com/a?utm_source=x&id=1');
+  // Letters stay letters: displaySpec, not the punycode spec.
+  const arabic = { ...fakeURI('https://xn--mgbh0fb.example/'), displaySpec: 'https://مثال.example/' };
+  assert.equal(cleanAddress(arabic, { readable, strip: null }), 'https://مثال.example/');
+});
+
+test("copyAddress copies the clean address, follows Firefox's strip switch and says so", () => {
+  const copied = [];
+  const hints = [];
+  const stripped = [];
+  stubs.ClipboardHelper = { copyString: (s) => copied.push(s) };
+  stubs.QueryStringStripper = {
+    stripForCopyOrShare: (u) => {
+      stripped.push(u.spec);
+      return fakeURI('https://example.com/a');
+    },
+  };
+  const win = {
+    gURLBar: { checkVisibility: () => false, makeURIReadable: (u) => u },
+    gBrowser: { selectedBrowser: { currentURI: fakeURI('https://example.com/a?fbclid=1') } },
+    ConfirmationHint: { show: (anchor, id, options) => hints.push([anchor, id, options]) },
+  };
+
+  prefs.set(STRIP_ON_SHARE_PREF, true);
+  assert.equal(copyAddress(win), true);
+  assert.deepEqual(copied, ['https://example.com/a']);
+  assert.deepEqual(stripped, ['https://example.com/a?fbclid=1']);
+  // Full screen hides the toolbar: the hint sits over the page.
+  assert.deepEqual(hints, [
+    [win.gBrowser.selectedBrowser, 'sadim-confirmation-hint-address-copied', { hideCheckmark: true, position: 'overlap' }],
+  ]);
+
+  prefs.set(STRIP_ON_SHARE_PREF, false);
+  assert.equal(copyAddress(win), true);
+  assert.deepEqual(copied, ['https://example.com/a', 'https://example.com/a?fbclid=1']);
+  assert.equal(stripped.length, 1);
+
+  win.gBrowser.selectedBrowser.currentURI = fakeURI('about:newtab');
+  assert.equal(copyAddress(win), false);
+  assert.equal(copied.length, 2);
+  assert.equal(hints.length, 2);
+  prefs.delete(STRIP_ON_SHARE_PREF);
+  assert.equal(SadimQuickActions.copyAddress, copyAddress);
+});
+
+test('the unused and copy actions show only when they have something to do', () => {
+  const win = {
+    gBrowser: { tabs: [fakeTab('new', 1)], selectedBrowser: { currentURI: fakeURI('about:newtab') } },
+  };
+  stubs.BrowserWindowTracker = { orderedWindows: [win], getTopWindow: () => win };
+  const realNow = Date.now;
+  Date.now = () => NOW;
+  try {
+    assert.equal(ACTIONS['sadim-unused'].isVisible(), false);
+    assert.equal(ACTIONS['sadim-copy-address'].isVisible(), false);
+    win.gBrowser.tabs.push(fakeTab('old', 10));
+    win.gBrowser.selectedBrowser.currentURI = fakeURI('https://example.com/');
+    assert.equal(ACTIONS['sadim-unused'].isVisible(), true);
+    assert.equal(ACTIONS['sadim-copy-address'].isVisible(), true);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test('the confirmation hints have the same ids in English and Arabic, with Arabic plural forms', () => {
+  const ids = [
+    'sadim-confirmation-hint-address-copied',
+    'sadim-confirmation-hint-unused-closed',
+    'sadim-confirmation-hint-unused-closed-undo',
+  ];
+  for (const locale of ['en-US', 'ar']) {
+    const messages = fluent(locale);
+    for (const id of ids) assert.ok(messages.has(id), `${locale} ${id}`);
+  }
+  const ar = readFileSync(resolve(repo, 'features/locales/ar/features.ftl'), 'utf8');
+  const plural = ar.slice(ar.indexOf('sadim-confirmation-hint-unused-closed ='));
+  for (const form of ['[one]', '[two]', '[few]', '[many]', '*[other]']) assert.ok(plural.includes(form), form);
 });

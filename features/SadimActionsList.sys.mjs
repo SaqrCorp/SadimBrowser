@@ -29,6 +29,7 @@ export const GROUPS = [
     [
       "sadim-tabs",
       "sadim-duplicates",
+      "sadim-unused",
       "sadim-split",
       "sadim-unsplit",
       "sadim-sidebar-tabs",
@@ -42,6 +43,7 @@ export const GROUPS = [
   [
     "page",
     [
+      "sadim-copy-address",
       "sadim-reader",
       "sadim-translate-page",
       "translate",
@@ -97,12 +99,14 @@ const PLACES = new Map(
 const DEFAULT_RANK = GROUPS.findIndex(([group]) => group == DEFAULT_GROUP) * 1000 + 999;
 
 /**
- * The <key> elements of browser-sets.inc.xhtml that run the same command as
- * an action, by action key. The first one the window has and has not
- * disabled is shown (key_sanitize_mac replaces key_sanitize on macOS).
- * Firefox's split view keys have no key assigned yet, so they show nothing.
+ * The <key> elements of browser-sets.inc.xhtml, or Sadim's own keysets, that
+ * run the same command as an action, by action key. The first one the window
+ * has and has not disabled is shown (key_sanitize_mac replaces key_sanitize
+ * on macOS). Firefox's split view keys have no key assigned yet, so they show
+ * nothing.
  */
 export const SHORTCUT_KEYS = {
+  "sadim-copy-address": ["key_sadimCopyAddress"],
   "sadim-reader": ["key_toggleReaderMode"],
   "sadim-split": ["key_addTabSplitView"],
   "sadim-unsplit": ["key_separateTabSplitView"],

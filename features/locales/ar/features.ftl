@@ -19,6 +19,12 @@ sadim-quickactions-tabs = ابحث في التبويبات المفتوحة
 sadim-quickactions-cmd-tabs = التبويبات, تبويبات, تبويب, ابحث في التبويبات, التبويبات المفتوحة, انتقل إلى تبويب, tabs, search tabs, find tab, open tabs, switch tab
 sadim-quickactions-duplicates = أغلِق التبويبات المكرّرة
 sadim-quickactions-cmd-duplicates = المكررة, مكررة, التبويبات المكررة, أغلق المكررة, duplicates, duplicate tabs, close duplicates
+# تبويبات هذه المساحة التي لم يفتحها أحد منذ سبعة أيام؛ تبقى المثبتة
+# والمجمّعة والحالية والتي تشغّل صوتًا.
+sadim-quickactions-unused = أغلِق التبويبات التي لم تُفتح منذ أسبوع
+sadim-quickactions-cmd-unused = القديمة, التبويبات القديمة, غير المستخدمة, التبويبات غير المستخدمة, أغلق القديمة, رتب التبويبات, unused tabs, old tabs, close old tabs, inactive tabs, declutter, clean up tabs
+sadim-quickactions-copy-address = انسخ عنوان هذه الصفحة
+sadim-quickactions-cmd-copy-address = انسخ, نسخ, انسخ العنوان, انسخ الرابط, الرابط, رابط, العنوان, شارك, copy, copy address, copy link, copy url, link, address, share
 sadim-quickactions-sidebar-tabs = انقل التبويبات إلى الشريط الجانبي
 sadim-quickactions-cmd-sidebar-tabs = التبويبات العمودية, تبويبات عمودية, الشريط الجانبي, vertical tabs, sidebar tabs, side tabs
 sadim-quickactions-top-tabs = انقل التبويبات فوق شريط العنوان
@@ -41,6 +47,25 @@ sadim-quickactions-wasl-explain = اشرح النص المحدد مع وصل
 sadim-quickactions-cmd-wasl-explain = اشرح, شرح, اشرح التحديد, وصل, explain, explain selection, wasl
 sadim-quickactions-wasl-ask = اسأل وصل عن هذه الصفحة
 sadim-quickactions-cmd-wasl-ask = اسأل, اسأل وصل, سؤال, وصل, ask, ask wasl, wasl
+
+## ما فعله الإجراء، يظهر بضع ثوانٍ تحت شريط العنوان
+## (SadimQuickActions.sys.mjs، تلميح التأكيد في Firefox).
+
+# بعد «انسخ عنوان هذه الصفحة» أو Alt+Shift+L.
+sadim-confirmation-hint-address-copied = نُسخ العنوان
+# بعد «أغلِق التبويبات التي لم تُفتح منذ أسبوع».
+# Variables:
+#   $tabCount (Number): عدد التبويبات التي أُغلقت، واحد على الأقل.
+sadim-confirmation-hint-unused-closed =
+    { $tabCount ->
+        [one] أُغلق تبويب واحد
+        [two] أُغلق تبويبان
+        [few] أُغلقت { $tabCount } تبويبات
+        [many] أُغلق { $tabCount } تبويبًا
+       *[other] أُغلق { $tabCount } تبويب
+    }
+# تحت السطر السابق. Ctrl+Shift+T هو «أعد فتح التبويبات المغلقة» في Firefox.
+sadim-confirmation-hint-unused-closed-undo = اضغط ⁨Ctrl+Shift+T⁩ لإعادة فتح ما أُغلق.
 
 ## عناوين المجموعات في قائمة إجراءات شريط العنوان.
 

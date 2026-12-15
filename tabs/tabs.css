@@ -167,6 +167,14 @@
   content: none;
 }
 
+/* Unloaded: the icon greys at once (browser.tabs.fadeOutUnloadedTabs, settings/prefs.js). Firefox fades it over one
+ * second, and a one second fade on a tab that was put to sleep while the user looked elsewhere reads as something
+ * still happening; Sadim's motion is 150 to 250 ms and only where it explains a change. Same specificity as
+ * Firefox's rule, later. */
+.tab-icon-image[pending] {
+  transition: none;
+}
+
 /* The same loader and Saqr Icons' speaker in the list of all tabs */
 .tab-throbber-tabslist[busy] {
   list-style-image: url("chrome://browser/content/sadim/tabs/icons/loader-circle.svg");
