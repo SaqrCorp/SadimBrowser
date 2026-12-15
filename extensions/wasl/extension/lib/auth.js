@@ -2,26 +2,31 @@
 // Part of Sadim's Wasl panel (SaqrCorp/SadimBrowser), under the same licence as the port it extends.
 
 /**
- * "Sign in with Saqr ID" (SaqrCorp/Wasl docs/SAQR_ID.md): the panel signs in to the user's Saqr ID through Wasl's
- * Connect page, with a PKCE handoff (RFC 7636), so Wasl's website runs its own sign-in (Google or email) and its own
- * bot check, and the add-on never sees a password.
+ * "Sign in with Saqr ID" (SaqrCorp/Wasl docs/SAQR_ID.md): Sadim signs in to the user's Saqr ID once, for the whole
+ * browser, on Saqr ID's own site (client "sadim"), with a PKCE handoff (RFC 7636), so Saqr ID runs its own sign-in
+ * (Google or email) and its own bot check, and the add-on never sees a password. The Wasl panel uses the session it
+ * gives, and Settings shows its name and email (features/SadimSaqrId.sys.mjs).
  *
  * 1. The background makes a verifier and a state, and keeps both in memory only.
- * 2. It opens `<wasl>/connect?client=sadim&state=...&code_challenge=...&code_challenge_method=S256` in a tab.
- * 3. The user signs in there if needed and presses Allow or Cancel. The page ends on `<wasl>/connect/done#code=...&state=...`
- *    or `<wasl>/connect/done#error=access_denied&state=...`.
+ * 2. It opens `<saqr id>/connect?client=sadim&state=...&code_challenge=...&code_challenge_method=S256` in a tab of a
+ *    normal window. A browser already signed in to Saqr ID asks once ("Continue as ..."), then never again.
+ * 3. The page ends on `<wasl>/connect/done#code=...&state=...` or `<wasl>/connect/done#error=access_denied&state=...`
+ *    (Saqr ID keeps Wasl's done address); a done page on Saqr ID's own origin is accepted too.
  * 4. The background reads that fragment (connectResult), checks the state, closes the tab, and trades the code and
- *    the verifier for a session token at `POST <wasl>/api/auth/connect/token` (exchangeCode).
+ *    the verifier for a session token at `POST <saqr id>/api/auth/connect/token` (exchangeCode).
+ *
+ * With a stand-in gateway set in the panel (`http://localhost:8787`), every step stays on that gateway.
  *
  * Nothing here uses a browser API, so the tests run it in Node.
  */
 
+import { DEFAULT_SERVER, SAQR_ID_ORIGIN } from './address.js';
 import { requestJson } from './client.js';
 import { waslError } from './errors.js';
 
-/** The connect page's client name, which Wasl's website shows on its consent screen. */
+/** The connect page's client name, which Saqr ID shows on its consent screen. */
 export const CONNECT_CLIENT = 'sadim';
-/** How long the background waits for the user on Wasl's website. */
+/** How long the background waits for the user on Saqr ID's site. */
 export const CONNECT_TIMEOUT_MS = 10 * 60_000;
 /** 32 random bytes: a 43-character verifier, the shortest RFC 7636 allows and 256 bits of chance. */
 const VERIFIER_BYTES = 32;
@@ -65,22 +70,45 @@ export async function challengeFor(verifier, cryptoImpl = globalThis.crypto) {
   return base64url(new Uint8Array(digest));
 }
 
-/** The page on Wasl's website that signs the user in and asks them to allow Sadim. */
+/** Where the sign-in runs: Saqr ID for Wasl's own service, or a stand-in gateway's own pages. */
+export function accountOrigin(server) {
+  return server === DEFAULT_SERVER ? SAQR_ID_ORIGIN : server;
+}
+
+/** The origins whose done page may end a sign-in: Wasl's and Saqr ID's for Wasl's service, else the gateway's. */
+function doneOrigins(server) {
+  return server === DEFAULT_SERVER ? [DEFAULT_SERVER, SAQR_ID_ORIGIN] : [server];
+}
+
+/** The page on Saqr ID's site that signs the user in and asks them to allow Sadim. */
 export function connectUrl(server, state, challenge) {
   const query = new URLSearchParams({ client: CONNECT_CLIENT, state, code_challenge: challenge, code_challenge_method: 'S256' });
-  return `${server}/connect?${query}`;
+  return `${accountOrigin(server)}/connect?${query}`;
+}
+
+/** Saqr ID's sign-out page, which ends its own session on the web for Sadim's client. */
+export function signOutPageUrl() {
+  return `${SAQR_ID_ORIGIN}/signout?${new URLSearchParams({ client: CONNECT_CLIENT })}`;
 }
 
 /** Where the connect page ends, with the answer in the fragment. `server` is an origin without a trailing slash. */
 export function isConnectDone(url, server) {
-  return typeof url === 'string' && typeof server === 'string' && url.startsWith(`${server}/connect/done#`);
+  if (typeof url !== 'string' || typeof server !== 'string') return false;
+  return doneOrigins(server).some((origin) => url.startsWith(`${origin}/connect/done#`));
 }
 
-/** Wasl's own connect pages, where the add-on never runs page code. */
+/** `base` itself, or an address under it: a deeper path, a query or a fragment. */
+function under(url, base) {
+  return url === base || (url.startsWith(base) && /^[/?#]/.test(url.slice(base.length)));
+}
+
+/**
+ * The sign-in's pages, where the add-on never runs page code and browse mode never goes: the connect pages, and
+ * every page of Saqr ID's site (its account page can remove access or sign out everywhere).
+ */
 export function isConnectPage(url, server) {
   if (typeof url !== 'string' || typeof server !== 'string') return false;
-  const base = `${server}/connect`;
-  return url === base || (url.startsWith(base) && /^[/?#]/.test(url.slice(base.length)));
+  return under(url, SAQR_ID_ORIGIN) || doneOrigins(server).some((origin) => under(url, `${origin}/connect`));
 }
 
 /** Equal strings, compared without stopping at the first difference. */
@@ -124,14 +152,15 @@ export function sessionFrom(answer) {
 }
 
 /**
- * Trade the one-time code and the verifier for a session token. No cookies, no redirects (client.js), so the
- * answer can only come from the Wasl address. A 400 or 401 is an expired, used or wrong code: `invalid_code`.
+ * Trade the one-time code and the verifier for a session token, at Saqr ID (or the stand-in gateway). No cookies,
+ * no redirects (client.js), so the answer can only come from that address. A 400 or 401 is an expired, used or
+ * wrong code: `invalid_code`; a 429 is `too_many_attempts`.
  */
 export async function exchangeCode(fetchFn, server, code, codeVerifier) {
   if (!isVerifier(codeVerifier)) throw waslError('bad_request', 'No code verifier.');
   let answer;
   try {
-    answer = await requestJson(fetchFn, `${server}/api/auth/connect/token`, { method: 'POST', body: { code, codeVerifier } });
+    answer = await requestJson(fetchFn, `${accountOrigin(server)}/api/auth/connect/token`, { method: 'POST', body: { code, codeVerifier } });
   } catch (error) {
     if (error?.status === 400 || error?.status === 401) {
       throw waslError('invalid_code', String(error.message ?? ''), { status: error.status });
@@ -141,7 +170,10 @@ export async function exchangeCode(fetchFn, server, code, codeVerifier) {
   return sessionFrom(answer);
 }
 
-/** End the session on the server, best effort: the add-on forgets the token either way. */
+/**
+ * End the session on Wasl's server (the same sessions as Saqr ID), best effort: the add-on forgets the token either
+ * way. Saqr ID's own session on the web ends only on its sign-out page (signOutPageUrl).
+ */
 export async function signOut(fetchFn, server, session) {
   if (session?.kind !== 'account' || !session.token) return;
   await requestJson(fetchFn, `${server}/api/auth/logout`, { method: 'POST', body: {}, token: session.token }).catch(() => {});

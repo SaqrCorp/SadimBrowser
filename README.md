@@ -27,6 +27,8 @@ Sadim is a web browser by Saqr Tech, built on Firefox ESR.
 - **SShield** stops ads and trackers before a page loads. Built in, nothing to install
   ([docs/SHIELD.md](docs/SHIELD.md)).
 - **Wasl** opens in the sidebar with Ctrl+Alt+W. It reads a page only after you attach it.
+- **Saqr ID**: sign in once, from the welcome screens or Settings, and the Wasl panel and Saqr Tech's sites use it.
+  Private and Tor windows never sign in on their own.
 - **Nour** is the default search, with suggestions as you type.
 - **A private window through Tor** opens with Alt+Shift+N. Sites see the address of a Tor relay.
 - **Tabs** start above the address bar. One switch moves them to a sidebar and back.
@@ -130,6 +132,8 @@ not licensed under the MPL.
 
 - **SShield** يحجب الإعلانات وأدوات التتبّع قبل أن تُحمَّل الصفحة. جزء من المتصفح نفسه، فلا شيء تثبّته.
 - **وصل** يفتح في الشريط الجانبي بالاختصار Ctrl+Alt+W، ولا يقرأ صفحة إلا بعد أن ترفقها.
+- **حساب Saqr ID**: سجّل الدخول مرة واحدة من شاشات الترحيب أو الإعدادات، فتستخدمه لوحة وصل ومواقع صقر تك. ولا تسجّل
+  النوافذ الخاصة ونوافذ تور الدخول من تلقاء نفسها.
 - **نور** محرّك البحث الافتراضي، يقترح عليك وأنت تكتب.
 - **نافذة خاصة عبر تور** تفتح بالاختصار Alt+Shift+N، فيرى كل موقع عنوان أحد خوادم تور.
 - **التبويبات** فوق شريط العنوان في البداية، ومفتاح واحد ينقلها إلى شريط جانبي ويعيدها.

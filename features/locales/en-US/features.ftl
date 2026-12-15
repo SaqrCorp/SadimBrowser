@@ -281,3 +281,42 @@ sadim-overview-regional =
 sadim-overview-actions =
     .label = Quick actions
     .description = Press F2, or type > in the address bar
+
+## Settings, General: Saqr ID, the one account for the browser, where Firefox
+## shows its own account (features/sadim-saqrid.mjs). Saqr ID is always
+## written in Latin letters (SaqrCorp/Wasl docs/SAQR_ID.md); Wasl is the
+## assistant's name, never the account's.
+
+sadim-saqrid-group =
+    .label = Saqr ID
+    .description = Sign in once: the Wasl panel uses your Saqr ID, and Saqr Tech's sites that use Saqr ID sign you in when you open them in { -brand-short-name }. Private and Tor windows never sign in on their own.
+# Variables:
+#   $name (String): the name on the Saqr ID
+#   $email (String): its email address
+sadim-saqrid-account =
+    .label = Signed in as { $name }
+    .description = { $email }
+# A Saqr ID with an email address and no name.
+# Variables:
+#   $email (String): its email address
+sadim-saqrid-account-email =
+    .label = { $email }
+    .description = Signed in to Saqr ID
+sadim-saqrid-signed-out =
+    .label = Not signed in
+    .description = { -brand-short-name } is not signed in to a Saqr ID yet.
+# The shared Saqr ID button. It opens a tab on the Saqr ID site.
+sadim-saqrid-sign-in =
+    .label = Sign in with Saqr ID
+    .description = Opens a tab on the Saqr ID site. If you are already signed in there, it takes one click at most.
+# The same button, off, in Settings opened from a private window.
+sadim-saqrid-sign-in-private =
+    .label = Sign in with Saqr ID
+    .description = Open Settings in a normal window to sign in. { -brand-short-name } never signs in from a private window.
+sadim-saqrid-sign-out =
+    .label = Sign out of Saqr ID
+    .description = { -brand-short-name } and the Wasl panel sign out. Saqr Tech's sites stay signed in until you also sign out on the Saqr ID site.
+# Shown after signing out, until it is used or the browser signs in again.
+sadim-saqrid-web-sign-out =
+    .label = Also sign out on the Saqr ID site
+    .description = { -brand-short-name } is signed out. This ends your Saqr ID session on the web too, so Saqr Tech's sites no longer sign you in on their own.

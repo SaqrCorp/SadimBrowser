@@ -902,7 +902,7 @@ export function waitlistLeavePage(lang, { assets }) {
 }
 
 // The day the privacy page's text last changed; change it with the text.
-export const PRIVACY_UPDATED = "2026-12-13";
+export const PRIVACY_UPDATED = "2026-12-14";
 
 // /<lang>/privacy/: the privacy policy (docs/PRIVACY.md), in the reading
 // column. What stays on the device, then every connection Sadim makes on its

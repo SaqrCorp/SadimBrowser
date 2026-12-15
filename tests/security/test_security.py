@@ -155,7 +155,8 @@ class AssistantBoundary(unittest.TestCase):
         ("homepage/lib/SadimHome.mjs", "RPMAddMessageListener"):
             "about:newtab's own page hears its feed's SADIM_HOME_STATE; the page is privileged and loads no web content",
         ("extensions/wasl/extension/manifest.json", "experiment_apis"):
-            "window.SadimWasl in the parent; it answers the built-in add-on only (docs/SECURITY.md R2)",
+            "window.SadimWasl and the Saqr ID hook in the parent: chrome code asks the built-in add-on, which "
+            "tells the frame a name and an email, never the token; no page reaches either (docs/SECURITY.md R2.6)",
         ("components/sadimshield/SadimShield.sys.mjs", "registerWindowActor"):
             "SShield's actors: the cosmetic parent answers only its own child, read-only, for the frame's own document "
             "address, names clipped to 1,000; the look-alike child sends a bare message and its parent reads the "
@@ -213,6 +214,9 @@ class AssistantBoundary(unittest.TestCase):
         address = (REPO / "extensions/wasl/extension/lib/address.js").read_text(encoding="utf-8")
         server = re.search(r"export const DEFAULT_SERVER = '([^']+)';", address).group(1)
         self.assertTrue(server.startswith("https://"), server)
+        # R2.6: Saqr ID, where Sadim signs in, is HTTPS too.
+        saqr_id = re.search(r"export const SAQR_ID_ORIGIN = '([^']+)';", address).group(1)
+        self.assertTrue(saqr_id.startswith("https://"), saqr_id)
         defaults = prefs("settings/prefs.js")
         self.assertEqual(defaults["browser.ml.chat.enabled"][0], "false")
         self.assertNotIn("browser.ml.chat.provider", defaults)

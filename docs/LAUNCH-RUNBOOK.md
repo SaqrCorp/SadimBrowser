@@ -14,6 +14,7 @@ re-check each source before relying on it.
 | `sadimbrowser.sqr.workers.dev` | Worker `sadimbrowser` (`worker/`): the website (`site/`, static assets), the 404 page, `/crash/submit` (opt-in crash summaries, D1 `sadim-crashes`), `/crash/aggregate` (read by `crash-summary.yml`), the waitlist pages and its signed API for Wasl | `kimo`, subdomain `sqr` | Yes: `/crash/submit` is compiled in (`mozconfigs/common`); the download, update log and backup pages are default prefs |
 | `search.nourengine.workers.dev` | Nour: results page, suggestions, `/api/v1/here` (the new tab's weather), `/api/v1/search` (the optional news) | Nour's own account, subdomain `nourengine` | Yes: `search/nour.json` and two prefs |
 | `wasl.sqr.workers.dev` | The Wasl gateway the built-in add-on talks to; the waitlist key the site Worker fetches | `kimo` | Yes: `DEFAULT_SERVER` in the add-on |
+| `id.sqr.workers.dev` | Saqr ID, Wasl's accounts on their own site: where Sadim signs in (`/connect`, `/api/auth/connect/token`) and Settings' offer of its `/signout` page | `kimo` (Wasl's runbook) | Yes: `SAQR_ID_ORIGIN` in the add-on |
 | `sadim-shield.sqr.workers.dev` | Worker `sadim-shield`: SShield's signed bundles (`manifest.json`, `emergency.json`, `files/`) | `kimo` | Yes: pref `sadim.shield.server` |
 | `sadim-shield-crawler.sqr.workers.dev` | The crawler Worker: the "report a mistake" page (Turnstile widget "SShield report form") and the verdicts list | `kimo` | Yes: pref `sadim.shield.dangerous.reportURL` |
 | `icons.sqr.workers.dev` | Saqr Icons' catalogue, named only in licence notices and comments; icons are fetched from GitHub at a pinned commit, never from this host | `kimo` | Only as a link on about:license |
@@ -32,6 +33,7 @@ is what moves every installed build onto the new hosts (section 7). Nour and SSh
 | `hosts.crash` | `sadimbrowser.sqr.workers.dev` | Only `<host>/crash`: the crash reporter's URL, so the intake can move apart from the site |
 | `hosts.nour` | `search.nourengine.workers.dev` | Search, suggestions, weather, news |
 | `hosts.wasl` | `wasl.sqr.workers.dev` | The Wasl add-on's default gateway, the waitlist key |
+| `hosts.saqrId` | `id.sqr.workers.dev` | Saqr ID, where the browser signs in (`SAQR_ID_ORIGIN` in the add-on) |
 | `hosts.shield` | `sadim-shield.sqr.workers.dev` | SShield's list server |
 | `hosts.shieldReport` | `sadim-shield-crawler.sqr.workers.dev` | SShield's report page and verdicts |
 | `hosts.icons` | `icons.sqr.workers.dev` | Saqr Icons' attribution link |
@@ -71,6 +73,7 @@ First level subdomains only, so Universal SSL covers them on the Free plan. Sadi
 | `sadimbrowser.sqr.workers.dev/crash` | `sadim.DOMAIN/crash` | Endpoint compiled into builds | Keeps answering, never redirects |
 | `search.nourengine.workers.dev` | unchanged (`hosts.nour`) | Endpoints baked into builds | Stays the host builds call; `nour.DOMAIN` is only a redirect to it |
 | `wasl.sqr.workers.dev` | `wasl.DOMAIN` | API baked into the add-on | Keeps answering (Wasl's runbook) |
+| `id.sqr.workers.dev` | Saqr ID's host in Wasl's runbook | Sign-in pages and token endpoint baked into the add-on | Keeps answering (Wasl's runbook) |
 | `sadim-shield.sqr.workers.dev` | unchanged (`hosts.shield`) | Lists baked into builds | Stays the host builds call |
 | `sadim-shield-crawler.sqr.workers.dev` | unchanged (`hosts.shieldReport`) | Page opened by builds | Stays the host builds call |
 | `icons.sqr.workers.dev` | `icons.DOMAIN` | Pages | Keeps serving (links in shipped about:license) |
@@ -120,8 +123,8 @@ any other URL baked into Sadim.
    a second domain there.
 3. Agree the final hosts with the Wasl, Nour and SShield repositories' runbooks, then copy `launch/hosts.json` to a
    file outside the repository (for example `/tmp/hosts-new.json`) and write the new values in it: `site`, `crash`,
-   `wasl`, `icons` and `contact`. `nour`, `shield` and `shieldReport` keep their values. Add `DOMAIN` to its `watch`
-   list.
+   `wasl`, `saqrId` (Saqr ID's host from Wasl's runbook), `icons` and `contact`. `nour`, `shield` and
+   `shieldReport` keep their values. Add `DOMAIN` to its `watch` list.
 
 ## 5. Domain day, in order
 
@@ -157,18 +160,18 @@ any other URL baked into Sadim.
 
    What the rewrite changes, so a reviewer knows what to expect (paths from `check`): the crash URL in
    `mozconfigs/common` and the read URL in `crash-summary.yml`; in `settings/prefs.js` the download, update log,
-   About and backup pages; the add-on's `DEFAULT_SERVER` and its example address in both languages; `SITE` in
-   `site/lib/pages.mjs`; the update log URL in `release.yml` and `updates/channels.json`; `WASL_KEY_URL` in
-   `worker/src/waitlist.js`; the waitlist links in `waitlist/features.json`; the icon notices (every generated icon's
-   header and the sync scripts together, so the Generated files check still matches); `README.md`, the docs, and the
-   tests that pin a moved value (for example `site/tests/build.test.mjs`). It leaves Nour's and SShield's URLs alone:
-   `sadim.shield.server`, `sadim.shield.dangerous.reportURL`, `sadim.home.here.endpoint`,
-   `sadim.home.news.endpoint`, `search/nour.json`, `scripts/check-nour.sh`, `scripts/setup-release.sh`'s crawler
-   host and the tests that pin them.
+   About and backup pages; the add-on's `DEFAULT_SERVER`, `SAQR_ID_ORIGIN` and its example address in both
+   languages; `SITE` in `site/lib/pages.mjs`; the update log URL in `release.yml` and `updates/channels.json`;
+   `WASL_KEY_URL` in `worker/src/waitlist.js`; the waitlist links in `waitlist/features.json`; the icon notices
+   (every generated icon's header and the sync scripts together, so the Generated files check still matches);
+   `README.md`, the docs, and the tests that pin a moved value (for example `site/tests/build.test.mjs`). It leaves
+   Nour's and SShield's URLs alone: `sadim.shield.server`, `sadim.shield.dangerous.reportURL`,
+   `sadim.home.here.endpoint`, `sadim.home.news.endpoint`, `search/nour.json`, `scripts/check-nour.sh`,
+   `scripts/setup-release.sh`'s crawler host and the tests that pin them.
 
    The Wasl add-on needs no permission change: its manifest asks for `<all_urls>` and its panel's CSP names no
-   network host, so only `DEFAULT_SERVER` moves. The gateway's side (its sign-in page, allowed origins and the
-   waitlist API's caller) is in Wasl's runbook.
+   network host, so only `DEFAULT_SERVER` and `SAQR_ID_ORIGIN` move. The gateway's side (Saqr ID's sign-in pages,
+   allowed origins and the waitlist API's caller) is in Wasl's runbook.
 8. **Merge and deploy.** Merge the pull request; `deploy-site.yml` deploys the site with the new `SITE` (both hosts
    serve the same build). Check section 8.
 9. **Ship a build.** `release.yml` on `dev`, then `beta`, then `release` (`docs/RELEASING.md`). Only builds made
@@ -213,6 +216,7 @@ server or changed a pref keeps their own value); verify that on the first update
 | --- | --- | --- |
 | `sadimbrowser.sqr.workers.dev` (`/crash/submit`, pages) | Crash summaries from old builds; their download, update log and backup links | Until no build older than the first release with the new hosts is in use |
 | `wasl.sqr.workers.dev` | The add-on in old builds | Same |
+| `id.sqr.workers.dev` | The sign-in in old builds | Same |
 | `icons.sqr.workers.dev` | about:license links in old builds | Same |
 | `search.nourengine.workers.dev` | Search, suggestions, weather and news of every build, and the target of `nour.DOMAIN` | For good: it is still the host (section 3) |
 | `sadim-shield.sqr.workers.dev` | List updates of every build; without it their blocking lists go stale | For good |

@@ -24,12 +24,12 @@
     "description": "The one sign-in button, the shared Saqr ID button (SaqrCorp/Wasl docs/SAQR_ID.md). Saqr ID stays in Latin letters in every language"
   },
   "signInNote": {
-    "message": "This opens a tab on Wasl's website, where you can sign in to your Saqr ID with Google or your email. If you are already signed in there, it is one click.",
+    "message": "This opens a tab on the Saqr ID site, where you sign in with Google or your email. If you are already signed in there, it takes one click at most. Sadim then stays signed in, and Saqr Tech's sites can use it too.",
     "description": "Under the sign-in button"
   },
   "connectWaiting": {
     "message": "Signing in… Finish in the sign-in tab.",
-    "description": "While the sign-in waits on Wasl's website"
+    "description": "While the sign-in waits on the Saqr ID site"
   },
   "cancel": {
     "message": "Cancel",

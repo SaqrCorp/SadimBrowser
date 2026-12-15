@@ -53,6 +53,13 @@ sadim-firstrun-default-subtitle = Links you open in other apps will open in { -b
 sadim-firstrun-default-button = Make default
 sadim-firstrun-not-now = Not now
 
+## Saqr ID: Sadim signs in once for the whole browser (features/SadimSaqrId.sys.mjs).
+## Saqr ID is written in Latin letters in every language.
+
+sadim-firstrun-saqrid-title = Sign in to { -brand-short-name } with your Saqr ID
+sadim-firstrun-saqrid-subtitle = The Wasl panel and Saqr Tech's sites will use it. A tab opens on the Saqr ID site, and you can also sign in later from Settings.
+sadim-firstrun-saqrid-button = Sign in with Saqr ID
+
 ## Ready: what to try first, each with the way to reach it
 
 sadim-firstrun-ready-title = { -brand-short-name } is ready

@@ -23,10 +23,13 @@
        "ipprotection",
        // Sadim: Private window with Tor, registered by
        // browser/components/sadimtor/modules/TorPreferences.sys.mjs.
-@@ -422,6 +421,10 @@ const CONFIG_PANES = Object.freeze({
+@@ -422,6 +421,13 @@ const CONFIG_PANES = Object.freeze({
      l10nId: "account-sync-section",
      iconSrc: "chrome://global/skin/icons/settings.svg",
      groupIds: [
++      // Sadim: the browser's Saqr ID, where Firefox shows its own account
++      // (config/sadim-saqrid.mjs, imported by sadim-overview.mjs).
++      "sadimSaqrId",
 +      // Sadim: Built into Sadim, one tile per Sadim feature with its state
 +      // (browser/components/preferences/config/sadim-overview.mjs, imported
 +      // by account-sync.mjs; patches/0185-sadim-settings-pages.patch).
@@ -34,7 +37,7 @@
        "defaultBrowserSync",
        "accountDisabled",
        "account",
-@@ -451,7 +454,7 @@ const CONFIG_PANES = Object.freeze({
+@@ -451,7 +457,7 @@ const CONFIG_PANES = Object.freeze({
        "performance",
        "recommendations",
      ],
@@ -43,7 +46,7 @@
      module: "chrome://browser/content/preferences/config/tabs-browsing.mjs",
      visible: () => srdSectionEnabled("tabsBrowsing"),
    },
-@@ -466,10 +469,19 @@ const CONFIG_PANES = Object.freeze({
+@@ -466,10 +472,19 @@ const CONFIG_PANES = Object.freeze({
      module: "chrome://browser/content/preferences/config/translations.mjs",
      visible: () => srdSectionEnabled("translations"),
    },

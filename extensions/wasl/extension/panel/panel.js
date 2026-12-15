@@ -67,6 +67,8 @@ port.onMessage.addListener((message) => {
     onStep(message.step);
   } else if (message?.type === 'connect') {
     onConnect(message);
+  } else if (message?.type === 'account') {
+    onAccount(message);
   } else if (message?.type === 'action') {
     onAction(message);
   }
@@ -256,6 +258,14 @@ function onConnect(message) {
   if (message.ok) $('input').focus();
 }
 
+/** Sadim's Settings signed the browser out of Saqr ID: the panel signs out with it. */
+function onAccount(message) {
+  if (!message.view) return;
+  view = message.view;
+  if (!view.connection) clearChat();
+  render();
+}
+
 $('server-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   showNotice(null);
@@ -438,6 +448,9 @@ $('composer-form').addEventListener('submit', async (event) => {
   } catch (error) {
     current.error ??= error;
   }
+  // A new chat or a sign-out cleared this chat while the reply was on its way: nothing of it comes back.
+  if (run !== current) return;
+  run = null;
   const follow = atBottom();
   if (current.reply.text || current.steps.size) {
     messages.push(current.reply);
@@ -451,7 +464,6 @@ $('composer-form').addEventListener('submit', async (event) => {
     attachment ??= sent.attachment;
     growInput();
   }
-  if (run === current) run = null;
   if (current.error) {
     const again = current.reply.text || current.steps.size ? null : () => $('composer-form').requestSubmit();
     showNotice(current.error, again);

@@ -7,6 +7,11 @@
  * answers the panel in the sidebar and nothing else (lib/guard.js); the token goes only to the Wasl server the
  * panel is set to, and never back to the panel.
  *
+ * The session is Sadim's one Saqr ID sign-in for the whole browser. Besides the panel, Sadim's Settings and first
+ * run ask for a sign-in or a sign-out through the frame's hook (api/parent.js, onAccountRequest), and the
+ * background tells the frame the account's name and email (setAccount), never the token. A sign-in tab opens only
+ * in a normal window: the add-on does not run in private windows, and a request naming one is refused.
+ *
  * It reads a tab only when the user asks: Attach or a suggestion in the panel, a Wasl page action in the context
  * menu or the address bar, or, with "Let Wasl browse" on for the chat, a reading step Wasl asks for. A browse step
  * that changes anything (open, click, type, scroll, back) runs only after the user presses Run on its card.
@@ -44,7 +49,7 @@ const panels = new Set();
 /** windowId -> the page action the user picked there, read and waiting for that window's panel. */
 const picked = new Map();
 /**
- * The sign-in waiting on Wasl's website: the tab, the state and the PKCE verifier. In memory only, never in
+ * The sign-in waiting on Saqr ID's site: the tab, the state and the PKCE verifier. In memory only, never in
  * storage and never sent to the panel; gone when the sign-in ends or the browser closes.
  */
 let connecting = null;
@@ -78,7 +83,34 @@ function broadcast(message) {
 
 /* Sign-in: "Sign in with Saqr ID" (lib/auth.js) */
 
+/**
+ * Tell the browser frame who is signed in, for Settings (api/parent.js, features/SadimSaqrId.sys.mjs): the name and
+ * email only, never the token.
+ */
+function report(session) {
+  try {
+    browser.sadimWasl?.setAccount(session ? { email: session.email ?? '', name: session.name ?? '' } : null);
+  } catch {
+    // A build without the frame's hook shows the account in the panel only.
+  }
+}
+
+/** Store the session (null forgets it), with any other values that change with it, and tell the frame. */
+async function saveSession(session, values = {}) {
+  await browser.storage.local.set({ ...values, session });
+  report(session);
+}
+
+/** The window a Saqr ID tab may open in: a normal one, never a private one. */
+async function normalWindow(windowId) {
+  if (!Number.isSafeInteger(windowId)) return {};
+  const win = await browser.windows.get(windowId).catch(() => null);
+  if (!win || win.incognito) throw waslError('connect_failed', 'Saqr ID opens only in a normal window.');
+  return { windowId };
+}
+
 async function startConnect(server, windowId) {
+  const target = await normalWindow(windowId);
   endConnect(connecting, true);
   const verifier = auth.makeVerifier();
   const state = auth.makeState();
@@ -99,7 +131,6 @@ async function startConnect(server, windowId) {
     browser.tabs.onRemoved.removeListener(onRemoved);
   };
   try {
-    const target = Number.isSafeInteger(windowId) ? { windowId } : {};
     const tab = await browser.tabs.create({ url: auth.connectUrl(server, state, challenge), ...target });
     flow.tabId = tab.id;
     browser.tabs.onRemoved.addListener(onRemoved);
@@ -135,10 +166,34 @@ async function finishConnect(flow, url) {
     const session = await auth.exchangeCode(fetchFn, flow.server, result.code, flow.verifier);
     // The token belongs to the server that issued it; a server changed meanwhile drops it.
     if ((await load()).server !== flow.server) throw waslError('connect_failed', 'The server address changed during sign-in.');
-    await browser.storage.local.set({ session });
+    await saveSession(session);
     broadcast({ type: 'connect', ok: true, view: view(await load()) });
   } catch (error) {
     broadcast({ type: 'connect', ok: false, error: toWaslError(error), view: view(await load()) });
+  }
+}
+
+/** Sign out: end the session on Wasl's server with the bearer token, then forget it. */
+async function endSession(state) {
+  await auth.signOut(fetchFn, state.server, state.session);
+  await saveSession(null);
+}
+
+/**
+ * Sadim's Settings or first run, through the frame's hook (api/parent.js): sign in, sign out, or open Saqr ID's
+ * sign-out page. The frame names only a normal window; a private one is refused here too.
+ */
+async function accountRequest(request, windowId) {
+  const state = await load();
+  if (request === 'signIn') {
+    if (!state.session) await startConnect(state.server, windowId);
+  } else if (request === 'signOut') {
+    endConnect(connecting, true);
+    await endSession(state);
+    // Open panels sign out with the browser.
+    broadcast({ type: 'account', view: view(await load()) });
+  } else if (request === 'openSignOutPage') {
+    await browser.tabs.create({ url: auth.signOutPageUrl(), ...(await normalWindow(windowId)) });
   }
 }
 
@@ -155,7 +210,7 @@ async function handle(request, port, ctx) {
       // A new address drops the session, which only the old server can honour, and any sign-in on the old one.
       if (server !== state.server) {
         endConnect(connecting, true);
-        await browser.storage.local.set({ server, session: null });
+        await saveSession(null, { server });
       }
       return view(await load());
     }
@@ -166,8 +221,7 @@ async function handle(request, port, ctx) {
       endConnect(connecting, true);
       return view(state);
     case 'signOut':
-      await auth.signOut(fetchFn, state.server, state.session);
-      await browser.storage.local.set({ session: null });
+      await endSession(state);
       return view(await load());
     case 'openWasl':
       await browser.tabs.create({ url: `${state.server}/`, ...(Number.isSafeInteger(request.windowId) ? { windowId: request.windowId } : {}) });
@@ -300,7 +354,7 @@ async function chat(request, state, port, ctx) {
     }
   } catch (error) {
     // A session the server no longer knows is dropped.
-    if (error?.status === 401) await browser.storage.local.set({ session: null });
+    if (error?.status === 401) await saveSession(null);
     throw error;
   } finally {
     run.waiting?.resolve(false);
@@ -581,6 +635,11 @@ browser.menus.onClicked.addListener((info, tab) => {
 // The same actions from the browser frame (the address bar's actions), which opens the panel itself
 // (api/parent.js).
 browser.sadimWasl?.onAction.addListener(({ action, windowId }) => runAction(action, windowId));
+
+// Saqr ID for the whole browser: Settings and the first run ask through the frame, which learns who is signed in.
+// The frame hears only whether the request worked (SadimSaqrId restores its sign-out offer on false).
+browser.sadimWasl?.onAccountRequest.addListener(({ request, windowId }) => accountRequest(request, windowId).then(() => true, () => false));
+load().then(({ session }) => report(session));
 
 // A page action picked in a window whose panel never took it goes with the window.
 browser.windows?.onRemoved.addListener((windowId) => picked.delete(windowId));

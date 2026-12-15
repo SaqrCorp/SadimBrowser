@@ -5,6 +5,7 @@
     "crash": "sadimbrowser.sqr.workers.dev",
     "nour": "search.nourengine.workers.dev",
     "wasl": "wasl.sqr.workers.dev",
+    "saqrId": "id.sqr.workers.dev",
     "shield": "sadim-shield.sqr.workers.dev",
     "shieldReport": "sadim-shield-crawler.sqr.workers.dev",
     "icons": "icons.sqr.workers.dev"

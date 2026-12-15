@@ -60,6 +60,7 @@ export const ERROR_KEYS = {
   email_unverified: 'errEmailUnverified',
   account_disabled: 'errAccountDisabled',
   invalid_code: 'errInvalidCode',
+  too_many_attempts: 'errConnectFailed',
   connect_denied: 'errConnectDenied',
   connect_closed: 'errConnectClosed',
   connect_timeout: 'errConnectTimeout',

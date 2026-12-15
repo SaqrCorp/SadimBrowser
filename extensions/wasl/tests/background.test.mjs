@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // The background run against a fake `browser`: who it answers, when it reads or changes a tab, where the token
-// goes, the "Sign in with Saqr ID" sign-in, and browse mode's steps.
+// goes, the "Sign in with Saqr ID" sign-in (from the panel, Settings and the first run), and browse mode's steps.
 // Run: node --test extensions/wasl/tests/
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+
+import { DEFAULT_SERVER, SAQR_ID_ORIGIN } from '../extension/lib/address.js';
 
 const PANEL = 'moz-extension://uuid/panel/panel.html';
 const SERVER = 'https://wasl.example';
@@ -20,6 +22,12 @@ let onConnect;
 let onMenuClicked;
 let onAction;
 let onWindowRemoved;
+let onAccountRequest;
+/** What the background told the frame about the account (setAccount), oldest first. */
+const accounts = [];
+/** A private window the add-on cannot see (Firefox refuses its id), and one it is told is private. */
+const HIDDEN_PRIVATE_WINDOW = 3;
+const PRIVATE_WINDOW = 4;
 const menus = [];
 const created = [];
 const removed = [];
@@ -97,8 +105,18 @@ globalThis.browser = {
     onClicked: { addListener: (listener) => (onMenuClicked = listener) },
   },
   sidebarAction: { open: async () => (sidebarOpened += 1) },
-  sadimWasl: { onAction: { addListener: (listener) => (onAction = listener) } },
-  windows: { onRemoved: { addListener: (listener) => (onWindowRemoved = listener) } },
+  sadimWasl: {
+    onAction: { addListener: (listener) => (onAction = listener) },
+    onAccountRequest: { addListener: (listener) => (onAccountRequest = listener) },
+    setAccount: (account) => accounts.push(structuredClone(account)),
+  },
+  windows: {
+    get: async (windowId) => {
+      if (windowId === HIDDEN_PRIVATE_WINDOW) throw new Error(`Invalid window ID: ${windowId}`);
+      return { id: windowId, incognito: windowId === PRIVATE_WINDOW };
+    },
+    onRemoved: { addListener: (listener) => (onWindowRemoved = listener) },
+  },
 };
 
 function sse(...events) {
@@ -361,6 +379,104 @@ test('sign out ends the session on the server with the bearer token, then forget
   assert.equal(fetched[0].url, `${SERVER}/api/auth/logout`);
   assert.equal(fetched[0].init.headers.Authorization, 'Bearer secret-token');
   assert.equal(store.session, null);
+  assert.equal(accounts.at(-1), null, 'the frame hears the browser signed out');
+  store.session = saved;
+});
+
+/* Saqr ID for the whole browser: the frame's side is features/SadimSaqrId.sys.mjs, through api/parent.js */
+
+test('the frame learns who is signed in, never the token', () => {
+  assert.deepEqual(accounts[0], { email: 'a@b.c', name: 'A' }, 'told at start');
+  assert.ok(!JSON.stringify(accounts).includes('token'));
+});
+
+test("Wasl's own service signs in on Saqr ID's site, and ends on Wasl's or Saqr ID's done page only", async () => {
+  // The contract's addresses (SaqrCorp/Wasl docs/SAQR_ID.md).
+  assert.equal(SAQR_ID_ORIGIN, 'https://id.sqr.workers.dev');
+  assert.equal(DEFAULT_SERVER, 'https://wasl.sqr.workers.dev');
+  const saved = { server: store.server, session: store.session };
+  Object.assign(store, { server: DEFAULT_SERVER, session: null });
+  const port = connect();
+
+  for (const doneOrigin of [DEFAULT_SERVER, SAQR_ID_ORIGIN]) {
+    fetched.length = 0;
+    port.sent.length = 0;
+    store.session = null;
+    const { url, tabId } = await startConnect(port, 1);
+    assert.equal(`${url.origin}${url.pathname}`, `${SAQR_ID_ORIGIN}/connect`);
+    assert.equal(url.searchParams.get('client'), 'sadim');
+    const state = url.searchParams.get('state');
+    fireUpdated(tabId, { url: `${SAQR_ID_ORIGIN}.evil.example/connect/done#code=stolen&state=${state}` });
+    fireUpdated(tabId, { url: `https://evil.example/connect/done#code=stolen&state=${state}` });
+    await settle();
+    assert.equal(fetched.length, 0, 'another origin ends nothing');
+
+    fireUpdated(tabId, { url: `${doneOrigin}/connect/done#code=one-time&state=${state}` });
+    const done = await until(() => port.sent.find((m) => m.type === 'connect'), 'the sign-in');
+    assert.equal(done.ok, true, doneOrigin);
+    assert.deepEqual(fetched.map((f) => f.url), [`${SAQR_ID_ORIGIN}/api/auth/connect/token`]);
+    assert.equal(fetched[0].init.credentials, 'omit');
+    assert.equal(store.session.token, 'fresh-token');
+    assert.deepEqual(accounts.at(-1), { email: 'new@b.c', name: 'New' }, 'the frame hears the new account');
+  }
+
+  // The panel signs in with the same session from then on: its chats carry it to Wasl's service.
+  fetched.length = 0;
+  await port.ask({ type: 'chat', reply: 9, id: 'sso', chatId: 'sadim-sso', windowId: 1, locale: 'en', messages: [{ role: 'user', text: 'Hi' }] });
+  assert.equal(chatCalls()[0].url, `${DEFAULT_SERVER}/api/chat`);
+  assert.equal(chatCalls()[0].init.headers.Authorization, 'Bearer fresh-token');
+  Object.assign(store, saved);
+});
+
+test('Settings and the first run sign in through a normal window only, never a private one', async () => {
+  const saved = store.session;
+  store.session = null;
+  created.length = 0;
+  for (const windowId of [HIDDEN_PRIVATE_WINDOW, PRIVATE_WINDOW]) {
+    onAccountRequest({ request: 'signIn', windowId });
+    onAccountRequest({ request: 'openSignOutPage', windowId });
+  }
+  await settle();
+  await settle();
+  assert.deepEqual(created, [], 'no Saqr ID tab in a private window');
+
+  const port = connect();
+  const refused = await port.ask({ type: 'connect', reply: 1, windowId: PRIVATE_WINDOW });
+  assert.equal(refused.ok, false);
+  assert.equal(created.length, 0);
+
+  onAccountRequest({ request: 'signIn', windowId: 1 });
+  await until(() => created.length === 1, 'the sign-in tab');
+  assert.equal(created[0].windowId, 1);
+  assert.equal(new URL(created[0].url).pathname, '/connect');
+  fireRemoved(nextTabId - 1);
+  await until(() => port.sent.find((m) => m.type === 'connect'), 'the closed tab');
+
+  onAccountRequest({ request: 'openSignOutPage', windowId: 1 });
+  await until(() => created.length === 2, "Saqr ID's sign-out page");
+  assert.deepEqual(created[1], { url: `${SAQR_ID_ORIGIN}/signout?client=sadim`, windowId: 1 });
+  store.session = saved;
+});
+
+test('a browser already signed in opens no second sign-in', async () => {
+  created.length = 0;
+  onAccountRequest({ request: 'signIn', windowId: 1 });
+  await settle();
+  await settle();
+  assert.equal(created.length, 0);
+});
+
+test('Sign out of Saqr ID in Settings ends the session, then tells the frame and every panel', async () => {
+  const saved = store.session;
+  fetched.length = 0;
+  const port = connect();
+  onAccountRequest({ request: 'signOut' });
+  const signedOut = await until(() => port.sent.find((m) => m.type === 'account'), 'the panels');
+  assert.equal(signedOut.view.connection, null);
+  assert.deepEqual(fetched.map((f) => [f.url, f.init.headers.Authorization]), [[`${SERVER}/api/auth/logout`, 'Bearer secret-token']]);
+  assert.equal(store.session, null);
+  assert.equal(accounts.at(-1), null);
+  assert.ok(!JSON.stringify(port.sent).includes('secret-token'));
   store.session = saved;
 });
 

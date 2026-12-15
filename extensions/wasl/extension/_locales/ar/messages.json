@@ -24,12 +24,12 @@
     "description": "The one sign-in button, the shared Saqr ID button (SaqrCorp/Wasl docs/SAQR_ID.md). Saqr ID stays in Latin letters in every language"
   },
   "signInNote": {
-    "message": "يفتح هذا تبويبًا في موقع وصل، وفيه يمكنك الدخول إلى حساب Saqr ID باستخدام Google أو بريدك الإلكتروني. إن كنت قد سجّلت الدخول هناك، فهي نقرة واحدة.",
+    "message": "يفتح هذا تبويبًا في موقع Saqr ID، وفيه تدخل باستخدام Google أو بريدك الإلكتروني. إن كنت قد سجّلت الدخول هناك، فلن يطلب منك أكثر من نقرة واحدة. ويبقى سديم بعدها مسجّل الدخول، وتستطيع مواقع صقر تك أن تستخدم حسابك فيه أيضًا.",
     "description": "Under the sign-in button"
   },
   "connectWaiting": {
     "message": "جارٍ الدخول… أكمِله في تبويب تسجيل الدخول.",
-    "description": "While the sign-in waits on Wasl's website"
+    "description": "While the sign-in waits on the Saqr ID site"
   },
   "cancel": {
     "message": "ألغِ",

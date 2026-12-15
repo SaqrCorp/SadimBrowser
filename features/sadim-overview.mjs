@@ -20,6 +20,8 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+// Saqr ID, the group above this one in General (sadim-saqrid.mjs).
+import "chrome://browser/content/preferences/config/sadim-saqrid.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {

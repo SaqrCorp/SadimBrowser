@@ -276,3 +276,32 @@ sadim-overview-regional =
 sadim-overview-actions =
     .label = الإجراءات السريعة
     .description = اضغط F2، أو اكتب > في شريط العنوان
+
+## الإعدادات، عام: Saqr ID، الحساب الواحد للمتصفح، في مكان حساب Firefox
+## (features/sadim-saqrid.mjs). يُكتب Saqr ID بالحروف اللاتينية دائمًا
+## (SaqrCorp/Wasl docs/SAQR_ID.md)، ووصل اسم المساعد لا اسم الحساب.
+
+sadim-saqrid-group =
+    .label = Saqr ID
+    .description = يكفي أن تسجّل الدخول مرة واحدة: تستخدم لوحة وصل حسابك، ومواقع صقر تك التي تعمل بحساب Saqr ID تُدخلك تلقائيًا حين تفتحها في { -brand-short-name }. ولا تسجّل النوافذ الخاصة ونوافذ تور الدخول من تلقاء نفسها.
+sadim-saqrid-account =
+    .label = مسجّل الدخول باسم { $name }
+    .description = { $email }
+sadim-saqrid-account-email =
+    .label = { $email }
+    .description = مسجّل الدخول بحساب Saqr ID
+sadim-saqrid-signed-out =
+    .label = لم تسجّل الدخول
+    .description = لم تسجّل الدخول بحساب Saqr ID في { -brand-short-name } بعد.
+sadim-saqrid-sign-in =
+    .label = الدخول باستخدام Saqr ID
+    .description = يفتح تبويبًا في موقع Saqr ID. إن كنت قد سجّلت الدخول هناك، فلن يطلب منك أكثر من نقرة واحدة.
+sadim-saqrid-sign-in-private =
+    .label = الدخول باستخدام Saqr ID
+    .description = افتح الإعدادات في نافذة عادية لتسجّل الدخول. لا يسجّل { -brand-short-name } الدخول من نافذة خاصة.
+sadim-saqrid-sign-out =
+    .label = تسجيل الخروج من Saqr ID
+    .description = يسجّل { -brand-short-name } ولوحة وصل الخروج. وتبقى مواقع صقر تك مسجّلة الدخول حتى تسجّل الخروج من موقع Saqr ID أيضًا.
+sadim-saqrid-web-sign-out =
+    .label = تسجيل الخروج من موقع Saqr ID أيضًا
+    .description = سجّل { -brand-short-name } الخروج. وهذا ينهي جلستك على موقع Saqr ID أيضًا، فلا تُدخلك مواقع صقر تك تلقائيًا بعد ذلك.

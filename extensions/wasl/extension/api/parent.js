@@ -11,8 +11,12 @@
  * that window and tells the add-on's background, which reads the page or the selection because the user asked for
  * it there.
  *
- * Only chrome code sees the hook: it lives on the browser window object, which no web page, add-on page or
- * content script can reach, and it answers nothing back.
+ * Saqr ID for the whole browser: Sadim's Settings and first run ask features/SadimSaqrId.sys.mjs to sign in or out;
+ * that module hands the request here, and the background acts on it (onAccountRequest). The background tells the
+ * module who is signed in (setAccount): a name and an email, never the session token.
+ *
+ * Only chrome code sees either hook: the run hook lives on the browser window object and SadimSaqrId is a chrome
+ * module, which no web page, add-on page or content script can reach, and neither answers anything back.
  */
 
 const lazy = {};
@@ -25,9 +29,14 @@ ChromeUtils.defineLazyGetter(lazy, 'windowTracker', () => lazy.ExtensionParent.a
 const ACTIONS = new Set(['summarise', 'translate', 'explain-selection', 'ask-page']);
 /** Sadim's address bar actions (features/SadimQuickActions.sys.mjs), when the build has them. */
 const QUICK_ACTIONS = 'moz-src:///browser/components/sadimfeatures/SadimQuickActions.sys.mjs';
+/** Saqr ID for the whole browser (features/SadimSaqrId.sys.mjs), when the build has it. */
+const SAQR_ID = 'moz-src:///browser/components/sadimfeatures/SadimSaqrId.sys.mjs';
+const ACCOUNT_REQUESTS = new Set(['signIn', 'signOut', 'openSignOutPage']);
 
 /** The background's onAction listeners: one per running add-on. */
 const listeners = new Set();
+/** The background's onAccountRequest listeners. */
+const accountListeners = new Set();
 let sidebarId = null;
 
 function install(win) {
@@ -64,16 +73,39 @@ function refreshQuickActions() {
   }
 }
 
+function saqrId() {
+  try {
+    return ChromeUtils.importESModule(SAQR_ID).SadimSaqrId;
+  } catch {
+    // This build has no browser-level Saqr ID; the panel signs in on its own.
+    return null;
+  }
+}
+
+/**
+ * A request from SadimSaqrId, for the background. A window is named only to open a Saqr ID tab in it, and only a
+ * normal one: nothing signs in from a private or Tor window. Resolves to false when the background could not act.
+ */
+function accountRequest(request, win) {
+  if (!ACCOUNT_REQUESTS.has(request) || !accountListeners.size) return false;
+  if (win && lazy.PrivateBrowsingUtils.isWindowPrivate(win)) return false;
+  const windowId = win ? lazy.windowTracker.getId(win) : undefined;
+  const done = [...accountListeners].map((fire) => fire.async({ request, windowId }));
+  return Promise.all(done).then((results) => !results.includes(false), () => false);
+}
+
 this.sadimWasl = class extends ExtensionAPI {
   onStartup() {
     sidebarId = `${ExtensionCommon.makeWidgetId(this.extension.id)}-sidebar-action`;
     for (const win of lazy.windowTracker.browserWindows()) install(win);
     lazy.windowTracker.addOpenListener(onOpen);
     refreshQuickActions();
+    saqrId()?.attach(accountRequest);
   }
 
   onShutdown(isAppShutdown) {
     lazy.windowTracker.removeOpenListener(onOpen);
+    saqrId()?.detach(accountRequest);
     if (isAppShutdown) return;
     for (const win of lazy.windowTracker.browserWindows()) uninstall(win);
   }
@@ -89,6 +121,18 @@ this.sadimWasl = class extends ExtensionAPI {
             return () => listeners.delete(fire);
           },
         }).api(),
+        onAccountRequest: new ExtensionCommon.EventManager({
+          context,
+          name: 'sadimWasl.onAccountRequest',
+          register: (fire) => {
+            accountListeners.add(fire);
+            return () => accountListeners.delete(fire);
+          },
+        }).api(),
+        // The schema lets through a name and an email and nothing else.
+        setAccount(account) {
+          saqrId()?.setAccount(account ?? null);
+        },
       },
     };
   }

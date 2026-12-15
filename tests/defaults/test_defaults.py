@@ -209,6 +209,22 @@ class FirstRunWelcome(unittest.TestCase):
         wasl = last["secondary_button"]["action"]
         self.assertEqual((wasl["type"], wasl["data"]), ("OPEN_SIDEBAR", "wasl_sadim-sidebar-action"))
 
+    def test_saqr_id_sign_in_is_offered_and_can_be_skipped(self):
+        # Sadim signs in to Saqr ID once for the whole browser. The screen only sets the trigger that
+        # features/SadimSaqrId.sys.mjs watches (about:welcome writes any pref off its list under
+        # "messaging-system-action."); the Wasl add-on then opens Saqr ID in the top window, unless it is private.
+        content = self.by_id["SADIM_FIRSTRUN_SAQR_ID"]
+        action = content["primary_button"]["action"]
+        self.assertEqual(action["type"], "SET_PREF")
+        self.assertIs(action["navigate"], True)
+        pref = action["data"]["pref"]
+        self.assertEqual(pref, {"name": "messaging-system-action.sadim.saqrid.signIn", "value": True})
+        module = (REPO / "features/SadimSaqrId.sys.mjs").read_text(encoding="utf-8")
+        self.assertIn(f'export const FIRST_RUN_PREF = "{pref["name"]}";', module)
+        self.assertEqual(content["secondary_button"]["label"]["string_id"], "sadim-firstrun-skip")
+        ids = [s["id"] for s in self.screens]
+        self.assertEqual(ids.index("SADIM_FIRSTRUN_SAQR_ID"), len(ids) - 2, "just before the last screen")
+
     def test_strings_in_both_languages(self):
         used = set(string_ids(self.screens))
         for locale in ("en-US", "ar"):
