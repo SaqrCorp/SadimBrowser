@@ -1,0 +1,36 @@
+# Dependabot version updates for the actions in .github/workflows.
+#
+# Every `uses:` there is pinned to a full commit SHA (tests/security
+# Workflows), with its version in a comment on the same line. Dependabot
+# alerts skip actions pinned to a SHA, so these version updates are how a
+# fixed release of an action reaches this repository: once a week, one pull
+# request that moves every action with a newer release, keeping the SHA pin
+# and moving the comment (docs.github.com, "Keeping your actions up to date
+# with Dependabot" and "Secure use reference", read 2026-12-15).
+#
+# A release is proposed only 7 days after it is published, so a release that
+# is pulled or found bad in its first week never reaches a pull request here.
+# Security updates are not delayed by this.
+#
+# Not here, on purpose: Cargo (components/sadimshield/rust/core pins the crate
+# versions Firefox ESR vendors), Python (scripts/requirements*.txt are pinned
+# with hashes and reviewed by hand) and npm (shield/crawler's one package is
+# pinned by its lockfile). docs/ENGINEERING.md, Debug CI.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
+    open-pull-requests-limit: 2

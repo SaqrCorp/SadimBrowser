@@ -146,6 +146,11 @@ By hand, on a built browser: `tests/shield/smoke.py`, `tabs/tests/check_browser.
 | Build | A compile error, or memory | Search the log for `error:`; the Resources step prints peak memory |
 | Package | A locale file missing from the merge | Check `browser/locales/l10n.toml` and `scripts/apply.sh` |
 
+Actions are pinned to a full commit SHA with the version in a comment. `.github/dependabot.yml` opens one pull request
+on Mondays (`ci: bump the actions group ...`) when any action has a release at least 7 days old; it keeps the SHA pin
+and moves the comment. Read the actions' release notes, let the checks run, and merge it like any other pull request.
+The merge builds both platforms on `main`; add the `build` label first to see a build before merging.
+
 ## Run the benchmark
 
 `tests/bench/bench.py` compares a Sadim build with stock Firefox ESR of the same version on one Linux machine,
