@@ -10,7 +10,8 @@ Browsers (name=path for Gecko, name=chromium:path for a Chromium browser; BROWSE
   sadim-ubo      sadim-privacy plus uBlock Origin, installed in the profile
   brave          Brave, default Shields (Standard), launched by this script and driven over CDP
   esr-ubo        stock Firefox ESR plus uBlock Origin
-  shield         a Sadim build with SShield (docs/SHIELD.md), Standard level, lists from --shield-bundle
+  shield         a Sadim build with SShield (docs/SHIELD.md), Standard level, lists from --shield-bundle, or
+                 with --shield-live the signed bundle SShield's server publishes
   shield-off     the same build with SShield off
   shield-off-ubo the same build with SShield off, plus uBlock Origin
   chrome, edge   optional Chromium entries, not run unless named in --browsers
@@ -367,9 +368,10 @@ class Gecko:
             o.set_preference(k, v)
         if self.shield == "off":
             o.set_preference("sadim.shield.enabled", False)
-        elif self.shield == "on":
+        elif self.shield == "on" and self.a.shield_url:
             # The bundle is signed with the TEST key and served from this machine over HTTPS with a
-            # self-signed certificate, which only this browser is told to accept.
+            # self-signed certificate, which only this browser is told to accept. Without it (--shield-live)
+            # the browser keeps its own server and pinned keys, as a user's browser does.
             o.accept_insecure_certs = True
             o.set_preference("sadim.shield.testKey", True)
             o.set_preference("sadim.shield.server", self.a.shield_url)
@@ -418,12 +420,22 @@ class Gecko:
         and SShield's bundle in the browser with SShield on."""
         self.chrome(LISTS_READY)
         t0 = time.monotonic()
+        def mozilla_ready():
+            return self.chrome('return Services.prefs.getCharPref('
+                               '"browser.safebrowsing.provider.mozilla.lastupdatetime", "") != "";')
+
+        def shield_ready():
+            return self.shield != "on" or bool(self.shield_status()["serial"])
+
         while time.monotonic() - t0 < timeout:
-            if self.chrome('return Services.prefs.getCharPref('
-                           '"browser.safebrowsing.provider.mozilla.lastupdatetime", "") != "";') and (
-                    self.shield != "on" or self.shield_status()["serial"]):
+            if mozilla_ready() and shield_ready():
                 return round(time.monotonic() - t0, 1)
             time.sleep(1)
+        if not shield_ready():
+            # A shield run with no bundle installed would measure no SShield at all.
+            raise RuntimeError(f"SShield installed no bundle in {timeout} s")
+        if self.shield == "on" and not mozilla_ready():
+            raise RuntimeError(f"Firefox's tracking lists did not update in {timeout} s")
         return None
 
     # The tab API the measurements use.
@@ -756,10 +768,16 @@ class Chromium:
         return rows
 
 
+def profile_dir(name, a):
+    """A shield profile keeps the bundle it installed, so live and local bundles each get their own."""
+    live = SHIELD.get(name) == "on" and a.shield_live and not a.shield_bundle
+    return Path(a.profiles) / (f"{name}-live" if live else name)
+
+
 def make(name, binary, a):
     k, path = kind(binary)
     cls = Gecko if k == "gecko" else Chromium
-    return cls(name, path, Path(a.profiles) / name, a)
+    return cls(name, path, profile_dir(name, a), a)
 
 
 # --- Measurements -----------------------------------------------------------------------------------------
@@ -1415,6 +1433,9 @@ def main():
     ap.add_argument("--shield-bundle", default="",
                     help="for shield: a folder with shield/manifest.json, built and signed with the TEST key "
                          "(docs/SHIELD.md section 9); served over HTTPS on this machine")
+    ap.add_argument("--shield-live", action="store_true",
+                    help="for shield: no local bundle; the browser downloads the bundle SShield's server publishes, "
+                         "signed by a pinned key, as a user's browser does")
     a = ap.parse_args()
     out = Path(a.out)
     if a.summarize:
@@ -1432,12 +1453,13 @@ def main():
         chosen[name] = path or BROWSERS[name]
     if a.reset_profiles:
         for name in chosen:
-            shutil.rmtree(Path(a.profiles) / name, ignore_errors=True)
+            shutil.rmtree(profile_dir(name, a), ignore_errors=True)
     a.shield_url = ""
     if any(SHIELD.get(n) == "on" for n in chosen):
-        if not a.shield_bundle:
-            raise SystemExit("shield needs --shield-bundle")
-        a.shield_url = serve_shield(a.shield_bundle, out / "logs")
+        if a.shield_bundle:
+            a.shield_url = serve_shield(a.shield_bundle, out / "logs")
+        elif not a.shield_live:
+            raise SystemExit("shield needs --shield-bundle or --shield-live")
     sites = load_sites(a.sites_file, a.sites)
     res_path = out / "results.json"
     res = {"started": time.strftime("%Y-%m-%d %H:%M:%S %Z"), "args": vars(a), "machine": machine(),

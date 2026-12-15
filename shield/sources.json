@@ -1,5 +1,5 @@
 {
-  "comment": "The lists SShield ships, in compile order (docs/SHIELD.md section 4). Each is a separate data file in the bundle, never compiled into the browser. category decides the level: standard compiles ads, trackers, harmful and fixes; strict adds annoyances. dangerous lists (hosts or links, see entries) have their own switch and are cleaned by tools/dangerous.mjs before they ship (docs/SHIELD.md section 12); notice is carried in each cleaned file. trusted lists may use scriptlets that need trust. Licences checked 2026-12-11 (docs/SHIELD.md section 4.2). Lists whose data comes from abuse.ch or OpenPhish are refused by tools/build.mjs (docs/SHIELD.md section 4.3).",
+  "comment": "The lists SShield ships, in compile order (docs/SHIELD.md section 4). Each is a separate data file in the bundle, never compiled into the browser. category decides the level: standard compiles ads, trackers, harmful and fixes; strict adds annoyances. dangerous lists (hosts or links, see entries) have their own switch and are cleaned by tools/dangerous.mjs before they ship (docs/SHIELD.md section 12); notice is carried in each cleaned file. A list with `file` instead of `url` is SShield's own, kept in filters/ (tools/fetch.mjs). trusted lists may use scriptlets that need trust. Licences checked 2026-12-11 (docs/SHIELD.md section 4.2). Lists whose data comes from abuse.ch or OpenPhish are refused by tools/build.mjs (docs/SHIELD.md section 4.3).",
   "lists": [
     {
       "id": "easylist",
@@ -112,6 +112,16 @@
       "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
     },
     {
+      "id": "sshield-params",
+      "title": "SShield tracking parameters",
+      "category": "trackers",
+      "trusted": false,
+      "file": "filters/sshield-tracking-params.txt",
+      "source": "https://github.com/SaqrCorp/SShield-Extended/blob/main/filters/sshield-tracking-params.txt",
+      "licence": "MPL-2.0",
+      "licenceUrl": "https://github.com/SaqrCorp/SShield-Extended/blob/main/LICENSE"
+    },
+    {
       "id": "phishing-domains",
       "title": "Phishing.Database domains",
       "category": "dangerous",
@@ -141,7 +151,7 @@
       "category": "dangerous",
       "trusted": false,
       "entries": "hosts",
-      "url": "https://sadim-shield-crawler.sqr.workers.dev/verdicts.txt",
+      "url": "https://sadim-shield-crawler.sshield.workers.dev/verdicts.txt",
       "tokenEnv": "SHIELD_CRAWLER_TOKEN",
       "optional": true,
       "source": "https://github.com/SaqrCorp/SShield-Extended/tree/main/crawler-worker",

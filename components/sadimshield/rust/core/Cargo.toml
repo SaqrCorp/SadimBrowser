@@ -18,6 +18,9 @@ path = "src/lib.rs"
 # Gecko's public suffix list. `single-thread` means an engine is used by one
 # thread at a time; ../ffi holds each engine behind a lock.
 adblock = { version = "=0.12.1", default-features = false, features = ["full-regex-handling", "single-thread"] }
+# The `urlskip=` rules' regular expressions (src/urlskip.rs). Firefox ESR 153
+# vendors regex 1.12.3 for adblock itself, so this adds no crate to the tree.
+regex = "=1.12.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # The dangerous lists' link hashes (src/danger.rs). Firefox ESR 153 vendors

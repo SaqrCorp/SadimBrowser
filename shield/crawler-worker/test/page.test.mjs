@@ -4,11 +4,13 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { REPORT_URL } from "../../lib/hosts.mjs";
 import { handle } from "../src/index.mjs";
 import { csp, renderForm, renderResult } from "../src/page.mjs";
 import { NOW, makeDb } from "./helpers.mjs";
 
-const ORIGIN = "https://sadim-shield-crawler.sqr.workers.dev";
+// The report form's public origin (server.json through lib/hosts.mjs), where GET /report answers without a redirect.
+const ORIGIN = new URL(REPORT_URL).origin;
 const get = (path, env = {}) => handle(new Request(`${ORIGIN}${path}`), { DB: makeDb(), ...env }, { now: NOW });
 const NONCE = "bm9uY2Utb25lLXR3bw==";
 

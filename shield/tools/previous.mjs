@@ -20,6 +20,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   LIMITS,
   PINNED_KEYS,
@@ -115,7 +116,7 @@ async function main([dir, server = JSON.parse(readFileSync(new URL("../server.js
   console.log(manifest ? `previous bundle ${manifest.serial}, issued ${manifest.issued}` : "no bundle published yet");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch(e => {
     console.error(`error: ${e.message}`);
     process.exit(1);

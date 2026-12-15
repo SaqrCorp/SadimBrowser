@@ -19,6 +19,7 @@
 // bundle should carry any rule that must stay.
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { FORMAT, parseEmergency } from "../lib/rules.mjs";
 import { cleanHost, linkHash, linkKey, normalLink } from "./dangerous.mjs";
 
@@ -41,6 +42,11 @@ export function dangerousLine(entry) {
 }
 
 export function buildEmergency(entries, { serial, hours = 72, rollout, now = Date.now() }) {
+  entries.forEach((e, i) => {
+    if (typeof e?.rule != "string" && typeof e?.dangerous != "string") {
+      throw new Error(`entry ${i + 1} needs a "rule" or a "dangerous" string`);
+    }
+  });
   const payload = {
     format: FORMAT,
     serial,
@@ -79,7 +85,7 @@ function main([entriesFile, out, ...rest]) {
   console.log(`emergency ${payload.serial}: ${payload.entries.length} rules, expires ${payload.expires}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     main(process.argv.slice(2));
   } catch (e) {

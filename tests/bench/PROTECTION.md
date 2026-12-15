@@ -28,6 +28,9 @@ accept that certificate and to accept the TEST key (`sadim.shield.testKey`, whic
 set-up waits until SShield reports a serial, and every round records SShield's status (level, serial, lists, engine
 size). The pairs (shield-off, shield) and (shield-off, shield-off-ubo) compare SShield and uBlock Origin on the same
 build.
+With `--shield-live` instead, the `shield` browser keeps its own server and downloads the signed bundle SShield's
+server publishes, as a person's browser does; the run then measures the lists in production, not a local build. Its
+profile is `shield-live`, apart from the local bundle's, and a start that installs no bundle fails.
 
 **Sites.** A fixed list of 50 pages in `sites.json`: 25 international and 25 Arabic (news, reference, shopping,
 sport, recipes, technology), plus one YouTube video (Big Buck Bunny). Pages are fixed URLs. A challenge or

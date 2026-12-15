@@ -272,7 +272,12 @@ test("the browser's SShield defaults are SShield-Extended's server.json", () => 
   assert.equal(pref("sadim.shield.server"), server.server);
   assert.equal(pref("sadim.shield.checkHours"), server.checkHours);
   assert.equal(pref("sadim.shield.emergencyMinutes"), server.emergencyMinutes);
-  assert.equal(pref("sadim.shield.dangerous.reportURL"), server.reportURL);
+  // SShield-Extended's reportURL names the crawler it deploys on its own
+  // account; builds keep the report page on launch/hosts.json's shieldReport
+  // host until the cutover in SShield-Extended's docs/SHIELD.md section 11.1.
+  const hosts = JSON.parse(read("launch/hosts.json")).hosts;
+  assert.equal(pref("sadim.shield.dangerous.reportURL"), `https://${hosts.shieldReport}/report?site=`);
+  assert.equal(new URL(server.reportURL).pathname, "/report");
 });
 
 test("the SShield copy is pinned to a full SShield-Extended commit", () => {
@@ -313,10 +318,58 @@ test("the site panel: one protection area led by SShield, its counts in the read
   // Counts in Arabic-Indic digits in an Arabic interface (patches/0132), not Fluent's Western ones
   assert.match(panel, /new Intl\.NumberFormat\(Services\.locale\.regionalPrefsLocales\)/);
   assert.match(panel, /"sadim-shield-count", \{ count: digits\.format\(n\) \}/);
+  // The "This site" part's permission count too: $count picks the plural, $shown is in the reader's digits
+  assert.match(read("privacy/chrome/sitePanel.js"), /"sadim-privacy-permissions", \{ count, shown \}/);
+  for (const lang of ["en-US", "ar"]) {
+    assert.doesNotMatch(read(`privacy/locales/${lang}/privacy.ftl`), /\{ \$count \} /);
+  }
   // While SShield blocks, Firefox's own "trackers blocked" count is hidden
   assert.match(panel, /toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
   assert.match(css, /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section \{\s*display: none;/);
   for (const lang of ["en-US", "ar"]) {
     assert.match(read(`components/sadimshield/locales/${lang}/shield.ftl`), /^sadim-shield-blocked = .*\{ \$count \}$/m);
   }
+});
+
+test("cleaned addresses are counted apart from what was blocked", () => {
+  const shield = read("components/sadimshield/SadimShield.sys.mjs");
+  const panel = read("components/sadimshield/content/panel.js");
+  assert.match(shield, /cleaned: 0,/);
+  assert.match(shield, /if \(note\.action == "rewrite"\) \{\s*record\.cleaned\+\+;/);
+  // The page's own cleaned address counts on the page it opens, not the one being left
+  assert.match(shield, /const nextPage = isPage && note\.action == "rewrite" && !record\?\.next;/);
+  // The status line's total stays what was blocked, the number on the button
+  assert.match(panel, /"sadim-shield-cleaned", \{ count: digits\.format\(record\.cleaned\) \}/);
+  assert.doesNotMatch(panel, /total \+ record\.other \+ record\.cleaned/);
+});
+
+test("hidden elements: picked from the context menu, kept per site, private ones only in memory", () => {
+  const shield = read("components/sadimshield/SadimShield.sys.mjs");
+  const store = read("components/sadimshield/SadimShieldStore.sys.mjs");
+  const parent = read("components/sadimshield/SadimShieldParent.sys.mjs");
+  const child = read("components/sadimshield/SadimShieldChild.sys.mjs");
+  const panel = read("components/sadimshield/content/panel.js");
+  // The context menu item runs after Firefox makes gContextMenu, on the top page only
+  assert.match(panel, /window\.addEventListener\("load", \(\) => this\._addHideItem\(\), \{ once: true \}\)/);
+  assert.match(panel, /this\._el\("inspect-separator"\)/);
+  assert.match(panel, /context\.inFrame \|\|/);
+  assert.match(panel, /\.getActor\("SadimShield"\)\s*\.pick\(targetIdentifier\)/);
+  // The child resolves the target and never hides the page's root or body
+  assert.match(child, /lazy\.ContentDOMReference\.resolve\(target\)/);
+  assert.match(child, /el == doc\.documentElement \|\| el == doc\.body/);
+  // The parent checks what it keeps, and hides it with the lists' rules
+  assert.match(parent, /const principal = this\.manager\.documentPrincipal;/);
+  assert.match(parent, /SadimShield\.hideElement\(principal, selector, token\)/);
+  // A pick that is not kept is shown again
+  assert.match(parent, /this\.sendAsyncMessage\("Unpick", \{ selector \}\)/);
+  assert.match(child, /name == "Unpick"/);
+  assert.match(parent, /css: \[\.\.\.css, \.\.\.hidden\]/);
+  assert.match(shield, /!\/\[\{\}\]\/\.test\(selector\)/);
+  assert.match(shield, /\.slice\(-HIDDEN_PER_SITE\)/);
+  // A private window's go with the private session and never reach the disk
+  assert.match(shield, /this\.#hiddenPrivate\.clear\(\);\s*break;/);
+  assert.match(shield, /if \(!place\.isPrivate\) \{\s*await this\.#store\.writeHidden/);
+  assert.match(store, /hidden\.json/);
+  // Show hidden elements brings the site's back
+  assert.match(panel, /\.showHidden\(browser\.contentPrincipal\)\s*\.then\(\(\) => this\._reload\(browser\)\)/);
 });

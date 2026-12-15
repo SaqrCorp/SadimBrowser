@@ -27,12 +27,13 @@ import {
   verifyEnvelope,
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
 import { rawPublicKey, signPayload, testPrivateKey, verifyFile } from "../../shield/tools/sign.mjs";
-import { buildManifest, diffRules, refuseListUrl, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
+import { buildManifest, diffRules, refuseListUrl, resourcesOrigin, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
 import { buildEmergency } from "../../shield/tools/emergency.mjs";
 import { buildFeed } from "../../shield/tools/feed.mjs";
-import { fetchList, refusedHost } from "../../shield/tools/fetch.mjs";
+import { fetchList, readLocalList, refusedHost } from "../../shield/tools/fetch.mjs";
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const NOW = Date.parse("2026-12-11T12:00:00Z");
 const DAY = 86400e3;
@@ -119,6 +120,26 @@ test("signatures fail closed", async () => {
   assert.equal(await verifyEnvelope(JSON.stringify({ v: 1, payload: "%%%", signature: "%%%" }), [TEST_PUBLIC_KEY], 1e6), null);
   assert.ok(await verifyEnvelope(text, ["broken", TEST_PUBLIC_KEY], LIMITS.manifestBytes), "a bad key is skipped");
   await assert.rejects(verifyFile(text, { test: false, now: NOW }), /no pinned key/);
+});
+
+test("the resources file ships with where it comes from and its licence", () => {
+  const origin = {
+    source: "https://github.com/gorhill/uBlock/tree/1.77.4",
+    licence: "GPL-3.0",
+    licenceUrl: "https://github.com/gorhill/uBlock/blob/1.77.4/LICENSE.txt",
+  };
+  const { manifest, files } = bundle({ resources: "[]", resourcesOrigin: origin });
+  assert.deepEqual(Object.keys(manifest.resources), ["path", "sha256", "bytes", "source", "licence", "licenceUrl"]);
+  assert.equal(manifest.resources.licence, "GPL-3.0");
+  assert.equal(files.get(manifest.resources.sha256), "[]");
+  assert.equal(parseManifest(manifest, { now: NOW }).resources.bytes, 2);
+
+  const flags = { resources: "r.json", "resources-source": origin.source, "resources-licence": "GPL-3.0", "resources-licence-url": origin.licenceUrl };
+  assert.deepEqual(resourcesOrigin(flags), origin);
+  assert.equal(resourcesOrigin({ resources: "r.json" }), null);
+  assert.throws(() => resourcesOrigin({ ...flags, "resources-licence": undefined }), /go together/);
+  assert.throws(() => resourcesOrigin({ ...flags, resources: undefined }), /go together/);
+  assert.throws(() => resourcesOrigin({ ...flags, "resources-source": "http://x.example/" }), /https/);
 });
 
 test("the manifest's checks name the first problem", () => {
@@ -331,14 +352,30 @@ test("the build refuses list URLs on abuse.ch and openphish.com", () => {
   }
 });
 
+test("a list kept in the repository is read from filters/ only", () => {
+  const root = fileURLToPath(new URL("../../shield/", import.meta.url));
+  const text = readLocalList({ id: "p", file: "filters/sshield-tracking-params.txt" }, root);
+  assert.ok(ruleLines(text).has("$removeparam=li_fat_id"));
+  for (const file of ["sources.json", "filters/../sources.json", "/etc/passwd", "filters", "filtersx/a.txt"]) {
+    assert.throws(() => readLocalList({ id: "p", file }, root), /is not under filters\//, file);
+  }
+});
+
 test("the shipped sources and canaries are well formed", () => {
   const sources = JSON.parse(readFileSync(new URL("../../shield/sources.json", import.meta.url))).lists;
   const ids = new Set(sources.map(s => s.id));
   assert.equal(ids.size, sources.length);
   for (const s of sources) {
-    assert.match(s.url, /^https:\/\//, s.id);
     assert.match(s.licenceUrl, /^https:\/\//, s.id);
     assert.ok(["ads", "trackers", "harmful", "annoyances", "fixes", "dangerous"].includes(s.category), s.id);
+    // SShield's own lists are files in this repository, read by tools/fetch.mjs.
+    if (s.file) {
+      assert.equal(s.url, undefined, s.id);
+      assert.equal(s.licence, "MPL-2.0", s.id);
+      assert.match(readLocalList(s, fileURLToPath(new URL("../../shield/", import.meta.url))), /^! License: MPL-2\.0/m, s.id);
+      continue;
+    }
+    assert.match(s.url, /^https:\/\//, s.id);
     assert.equal(refusedHost(s.url), null, s.id);
     if (s.category == "dangerous") {
       assert.ok(["hosts", "links"].includes(s.entries), s.id);

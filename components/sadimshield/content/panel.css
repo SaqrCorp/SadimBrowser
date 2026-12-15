@@ -106,13 +106,18 @@
 }
 
 :is(#sadim-shield-section, #sadim-shield-actions)[hidden],
-:is(#sadim-shield-note, #sadim-shield-counts, #sadim-shield-hosts, .sadim-shield-count)[hidden] {
+:is(#sadim-shield-note, #sadim-shield-counts, #sadim-shield-cleaned, #sadim-shield-hosts, .sadim-shield-count)[hidden] {
   display: none;
 }
 
 .sadim-shield-note {
   margin: 0;
   color: var(--text-color-deemphasized);
+}
+
+/* Cleaned addresses: a quiet line under the counts, apart from what was blocked. */
+#sadim-shield-cleaned {
+  margin-block-start: var(--space-small);
 }
 
 #sadim-shield-counts {

@@ -9,7 +9,7 @@ import { rebuildExport } from "../src/entries.mjs";
 import { handle } from "../src/index.mjs";
 import { DAY, HOUR, NOW, makeDb } from "./helpers.mjs";
 
-const ORIGIN = "https://sadim-shield-crawler.sqr.workers.dev";
+const ORIGIN = "https://sadim-shield-crawler.sshield.workers.dev";
 const TOKEN = "k".repeat(40);
 const req = (path, { method = "GET", token = TOKEN, body } = {}) => new Request(`${ORIGIN}${path}`, { method, headers: token ? { authorization: `Bearer ${token}` } : {}, body });
 

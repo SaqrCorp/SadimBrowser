@@ -18,6 +18,13 @@
  * states protection once (owner, 2026-12-15). Firefox still fills those
  * elements by id (browser-trustPanel.js), so moving them keeps them working.
  *
+ * Under the counts, how many addresses SShield cleaned of tracking parameters
+ * on the page; cleaning is no block, so it is not in the status line's count.
+ *
+ * "Hide this element", in the page's context menu, hides the element under
+ * the pointer on the site from then on (SadimShieldParent.pick). The panel's
+ * "Show hidden elements (N)" brings the site's back and reloads.
+ *
  * Turning the switch off pauses SShield on the site for an hour and reloads.
  * A bar then asks whether the site works now: "No" turns SShield back on,
  * since SShield was not the cause. While paused, the panel says until when
@@ -57,6 +64,48 @@ var gSadimShieldPanel = {
       },
       { once: true }
     );
+    // After browser-context.js's DOMContentLoaded listener has added its own
+    // popupshowing listener, which makes gContextMenu, so ours runs after it.
+    window.addEventListener("load", () => this._addHideItem(), { once: true });
+  },
+
+  /** The context menu's "Hide this element", before the page source items. */
+  _addHideItem() {
+    let menu = this._el("contentAreaContextMenu");
+    let before = this._el("inspect-separator");
+    if (!menu || !before) {
+      return;
+    }
+    MozXULElement.insertFTLIfNeeded("browser/sadim/shield.ftl");
+    let item = document.createXULElement("menuitem");
+    item.id = "sadim-shield-hide-element";
+    item.hidden = true;
+    document.l10n.setAttributes(item, "sadim-shield-hide-element");
+    before.before(item);
+    menu.addEventListener("popupshowing", event => {
+      if (event.target == menu) {
+        // On the top page only: what is hidden belongs to the site the panel
+        // shows, and Show hidden elements can bring it back.
+        let context = window.gContextMenu;
+        item.hidden =
+          !context?.browser ||
+          context.inFrame ||
+          context.onTextInput ||
+          context.onEditable ||
+          !this._blocking(context.browser);
+      }
+    });
+    item.addEventListener("command", () => {
+      let { actor, targetIdentifier } = window.gContextMenu ?? {};
+      try {
+        actor.manager
+          .getActor("SadimShield")
+          .pick(targetIdentifier)
+          .catch(e => console.error("SShield: the element was not hidden", e));
+      } catch (e) {
+        console.error("SShield: the element was not hidden", e);
+      }
+    });
   },
 
   observe(subject, topic, data) {
@@ -115,6 +164,7 @@ var gSadimShieldPanel = {
           </hbox>
           <html:p id="sadim-shield-note" class="sadim-shield-note"/>
           <html:div id="sadim-shield-counts" role="list">${rows}</html:div>
+          <html:p id="sadim-shield-cleaned" class="sadim-shield-note" hidden="true"/>
           <html:ul id="sadim-shield-hosts" data-l10n-id="sadim-shield-hosts" data-l10n-attrs="aria-label"/>
           <html:moz-toggle id="sadim-shield-site" data-l10n-id="sadim-shield-site-on"
                            data-l10n-attrs="label, description"/>
@@ -122,6 +172,8 @@ var gSadimShieldPanel = {
         <vbox id="sadim-shield-actions">
           <toolbarbutton id="sadim-shield-keep-off" class="subviewbutton"
                          data-l10n-id="sadim-shield-keep-off" hidden="true"/>
+          <toolbarbutton id="sadim-shield-show-hidden" class="subviewbutton"
+                         data-l10n-id="sadim-shield-show-hidden" hidden="true"/>
           <toolbarbutton id="sadim-shield-settings" class="subviewbutton"
                          data-l10n-id="sadim-shield-settings"/>
         </vbox>`)
@@ -139,7 +191,7 @@ var gSadimShieldPanel = {
       row.setAttribute("role", "listitem");
     }
     this._el("sadim-shield-site").addEventListener("toggle", this);
-    for (let id of ["sadim-shield-keep-off", "sadim-shield-settings"]) {
+    for (let id of ["sadim-shield-keep-off", "sadim-shield-show-hidden", "sadim-shield-settings"]) {
       this._el(id).addEventListener("command", this);
     }
     this._built = true;
@@ -192,6 +244,7 @@ var gSadimShieldPanel = {
     let keepOff = this._el("sadim-shield-keep-off");
     keepOff.hidden = true;
     this._showCounts(null);
+    this._showHidden(browser);
 
     if (!Services.prefs.getBoolPref("sadim.shield.enabled", true)) {
       toggle.hidden = true;
@@ -240,6 +293,11 @@ var gSadimShieldPanel = {
       document.l10n.setAttributes(row.lastElementChild, "sadim-shield-count", { count: digits.format(n) });
     }
     counts.hidden = !record || total == 0;
+    let cleaned = this._el("sadim-shield-cleaned");
+    cleaned.hidden = !record?.cleaned;
+    if (record?.cleaned) {
+      document.l10n.setAttributes(cleaned, "sadim-shield-cleaned", { count: digits.format(record.cleaned) });
+    }
     if (!record) {
       return;
     }
@@ -259,6 +317,26 @@ var gSadimShieldPanel = {
       hosts.append(li);
     }
     hosts.hidden = top.length == 0;
+  },
+
+  /** "Show hidden elements (N)", when the person hid any on the site. */
+  _showHidden(browser) {
+    let button = this._el("sadim-shield-show-hidden");
+    let principal = browser.contentPrincipal;
+    // The count waits for hidden.json; by then the panel may show another page.
+    this.shield
+      .hiddenCount(principal)
+      .then(n => {
+        if (gBrowser.selectedBrowser != browser || !browser.contentPrincipal.equals(principal)) {
+          return;
+        }
+        button.hidden = n == 0;
+        if (n) {
+          let digits = new Intl.NumberFormat(Services.locale.regionalPrefsLocales);
+          document.l10n.setAttributes(button, "sadim-shield-show-hidden", { count: digits.format(n) });
+        }
+      })
+      .catch(e => console.error("SShield: hidden elements not counted", e));
   },
 
   _hidePanel() {
@@ -334,6 +412,12 @@ var gSadimShieldPanel = {
         return;
       }
       this.update();
+    } else if (id == "sadim-shield-show-hidden") {
+      this._hidePanel();
+      this.shield
+        .showHidden(browser.contentPrincipal)
+        .then(() => this._reload(browser))
+        .catch(e => console.error("SShield: hidden elements not shown", e));
     } else if (id == "sadim-shield-settings") {
       this._hidePanel();
       openPreferences("sadimShield");

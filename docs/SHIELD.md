@@ -186,6 +186,16 @@ refuse a `data:` stand-in is UNVERIFIED.
 `fetch`/XHR only, as uBlock Origin does (verified in the adblock source and by `removeparam_types` in
 `rust/core/src/tests.rs`); images and scripts keep their parameters. Only `http` and `https` results are accepted.
 
+`urlskip=` (since SShield-Extended 514d0a3) takes a redirect page's real destination out of its address, as uBlock
+Origin documents it (written from the documented steps, not from its code), and opens that instead: top-level pages
+only, from trusted lists only, and only to an `http` or `https` address (`rust/core/src/urlskip.rs`). SShield's own
+list `shield/filters/sshield-tracking-params.txt` adds 17 tracking parameters the other lists leave in.
+
+A cleaned address is no block: the tab's record counts it apart (`record.cleaned`), so it is in neither the button's
+count nor the panel's status line; the panel shows it on its own line (section 7). A cleaned page address counts on the page
+it opens, not on the page being left (verified on a Test build, 2026-12-15), and the new tab page's ledger has
+always counted it apart (`homepage/lib/SadimHomeProtection.mjs`).
+
 ### 5.3 Page loads
 
 A page the user opens is stopped only by a list in the harmful or dangerous category or by an emergency rule
@@ -202,6 +212,17 @@ group; a page cannot override a user sheet. Procedural selectors and `:style()`/
 `SadimShieldProcedural.sys.mjs`, again after `DOMContentLoaded` and when the page changes: 100 ms after a change, at
 most 600 times per page.
 Generic hiding rules follow the classes and ids the page uses, unless the page has `$generichide`.
+
+**Elements the person hid.** The page's context menu has "Hide this element" on a top-level page where SShield is
+blocking (`content/panel.js`). The child resolves the element under the pointer (`ContentDOMReference`), climbs to
+the outermost box that holds nothing else (never the body), hides it at once and answers with a selector that finds
+exactly it: its id when unique, else a path of tags and `:nth-of-type()` from the nearest unique id or the body, at
+most 16 levels (`SadimShieldChild.sys.mjs`). The parent keeps the selector for the page's site, at most 100 per site
+and 1024 characters each, without `{` or `}` (`SadimShield.hideElement`), and adds the site's selectors to the
+cosmetic answer of its next pages, so they are hidden by the same user sheet. A normal window's are saved in
+`sadim-shield/hidden.json`; a private window's stay in memory and go with the private session. "Reset SShield"
+deletes them. A path selector breaks when the site changes its layout; the element then shows again (UNVERIFIED how
+often).
 
 ### 5.5 Scriptlets
 
@@ -357,7 +378,9 @@ counts only what Firefox's tracking protection stopped and would contradict SShi
 Firefox's slogan, only while SShield is off or paused on the site. Turning the switch off pauses SShield on the site
 for an hour and reloads; a notification bar then asks "Is the site working now?". "No, turn SShield back on" turns it
 on and reloads, since SShield was not the cause; the bar stays through the reload. While paused, the panel says until
-when and offers "Keep SShield off on this site".
+when and offers "Keep SShield off on this site". Under the counts, "Addresses cleaned of tracking: 3" when SShield
+cleaned any on the page (section 5.2). When the person hid elements on the site (section 5.4), "Show hidden elements
+(2)" above "SShield settings" brings them all back and reloads.
 
 **Settings**, its own section "SShield" (second group of the rail, round 3; `patches/0185`): the on and off checkbox, Standard or Strict, a status row ("Lists
 from <date>", with "The last check failed" or "These lists are old" when so), "Check now", and "Sites where SShield is
