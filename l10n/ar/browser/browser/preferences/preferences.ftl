@@ -90,3 +90,18 @@ preferences-etp-status-protections-dashboard-link =
 addressbar-header-1 =
     .label = شريط العنوان
     .description = اختر الاقتراحات التي تظهر في شريط العنوان.
+
+# DNS over HTTPS: Sadim turns off Mozilla's rollout by region, so «المبدئي» uses the system's DNS until the user
+# chooses «مخصّص». Mozilla's Arabic also gave «مخصّص» the description of «المبدئي»; it gets its own here.
+
+preferences-doh-overview-default =
+    .label = المبدئي
+    .description = استخدم نظام أسماء النطاقات (DNS) في جهازك. لا يستخدم { -brand-short-name } DNS الآمن إلا إذا اخترت «مخصّص».
+
+preferences-doh-radio-default =
+    .label = المبدئي
+    .description = استخدم نظام أسماء النطاقات (DNS) في جهازك. لا يستخدم { -brand-short-name } DNS الآمن إلا إذا اخترت «مخصّص»
+
+preferences-doh-radio-custom =
+    .label = مخصّص
+    .description = استخدم دائمًا DNS آمنًا مع التحكم في مزوّد الخدمة وسلوك التراجع

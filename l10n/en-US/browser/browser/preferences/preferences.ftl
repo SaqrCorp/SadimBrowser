@@ -72,3 +72,14 @@ preferences-etp-status-protections-dashboard-link =
 addressbar-header-1 =
     .label = Address bar
     .description = Choose which suggestions appear in your address bar.
+
+# DNS over HTTPS: Sadim turns off Mozilla's rollout by region (doh-rollout.enabled, docs/NETWORK.md), so "Default"
+# uses the system's DNS until the user chooses Custom. Firefox's "in regions where it's available" is not true here.
+
+preferences-doh-overview-default =
+    .label = Default
+    .description = Use your system’s DNS. { -brand-short-name } uses secure DNS only when you choose Custom.
+
+preferences-doh-radio-default =
+    .label = Default
+    .description = Use your system’s DNS. { -brand-short-name } uses secure DNS only when you choose Custom
