@@ -48,7 +48,25 @@ export const HELP = [
   ["helpCentre", (lang) => `${COMMUNITY}/${lang}/help/sadim`],
   ["helpCommunity", (lang) => `${COMMUNITY}/${lang}/forum/sadim`],
   ["helpFeedback", (lang) => `${COMMUNITY}/${lang}/forum/sadim?kind=idea`],
+  ["helpSecurity", () => `${SOURCE}/blob/main/.github/SECURITY.md`],
+  ["helpEmail", () => `mailto:${HOSTS.contact}`],
 ];
+
+// /.well-known/security.txt (RFC 9116): where to report a security problem,
+// as .github/SECURITY.md says. It expires 180 days after the build; the site
+// is built at least once a day (deploy-site.yml).
+export function securityTxt(now = new Date()) {
+  const expires = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 180));
+  return [
+    `Contact: ${SOURCE}/security/advisories/new`,
+    `Contact: mailto:${HOSTS.contact}`,
+    `Expires: ${expires.toISOString()}`,
+    "Preferred-Languages: en, ar",
+    `Canonical: ${SITE}/.well-known/security.txt`,
+    `Policy: ${SOURCE}/blob/main/.github/SECURITY.md`,
+    "",
+  ].join("\n");
+}
 
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one.
@@ -473,11 +491,13 @@ function releaseMeta(lang, entry) {
 const MAX_CARDS = 3;
 const MAX_CARD_ITEMS = 4;
 
-// Published versions first, newest first, then what is planned.
+// Published versions, newest first; what is planned only while nothing is
+// published (docs/DESIGN.md: no planning status beside a real release).
 function newsSection(lang, log) {
   if (!log.length) return "";
   const t = COPY[lang];
-  const cards = [...log.filter((e) => !e.draft), ...log.filter((e) => e.draft)]
+  const published = log.filter((e) => !e.draft);
+  const cards = (published.length ? published : log)
     .slice(0, MAX_CARDS)
     .map((entry) => {
       const items = entryItems(lang, entry).slice(0, MAX_CARD_ITEMS).map((item) => `<li>${esc(item)}</li>`).join("\n");

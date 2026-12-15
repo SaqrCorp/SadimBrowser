@@ -325,6 +325,8 @@ export const COPY = {
     helpCentre: "مركز المساعدة",
     helpCommunity: "المجتمع",
     helpFeedback: "اقتراحاتك",
+    helpSecurity: "الإبلاغ عن ثغرة",
+    helpEmail: "راسلنا",
     // Saqr Tech's family in every footer (site/lib/pages.mjs FAMILY).
     footFamily: "المزيد من صقر تك",
     familyCompany: "صقر تك",
@@ -653,6 +655,8 @@ export const COPY = {
     helpCentre: "Help centre",
     helpCommunity: "Community",
     helpFeedback: "Feedback",
+    helpSecurity: "Report a security problem",
+    helpEmail: "Email us",
     footFamily: "More from Saqr Tech",
     familyCompany: "Saqr Tech",
     familyWasl: "Wasl",

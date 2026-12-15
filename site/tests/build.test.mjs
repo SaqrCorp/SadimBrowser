@@ -329,6 +329,25 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
   assert.equal(site.read("robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${HOST}/sitemap.xml\n`);
 });
 
+test("security.txt says where to report a security problem and expires 180 days after the build", () => {
+  const contact = JSON.parse(readFileSync(join(REPO, "launch/hosts.json"), "utf8")).contact;
+  const site = build("security-txt", { now: new Date("2026-12-15T16:00:00Z") });
+  assert.equal(
+    site.read(".well-known/security.txt"),
+    [
+      `Contact: ${REPO_URL}/security/advisories/new`,
+      `Contact: mailto:${contact}`,
+      "Expires: 2027-06-13T00:00:00.000Z",
+      "Preferred-Languages: en, ar",
+      `Canonical: ${HOST}/.well-known/security.txt`,
+      `Policy: ${REPO_URL}/blob/main/.github/SECURITY.md`,
+      "",
+    ].join("\n"),
+  );
+  // .github/SECURITY.md names the same address.
+  assert.ok(readFileSync(join(REPO, ".github/SECURITY.md"), "utf8").includes(`**${contact}**`));
+});
+
 test("assets are named by their hash and every reference resolves", () => {
   const site = build("assets");
   const css = site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p));
@@ -658,7 +677,9 @@ test("the home page shows the browser: a screenshot hero, then one row per featu
 
 test("every page's footer links Sadim's help, forum and ideas on Saqr Tech Community", () => {
   const site = build("help");
-  const host = JSON.parse(readFileSync(join(REPO, "launch/hosts.json"), "utf8")).family.community;
+  const hosts = JSON.parse(readFileSync(join(REPO, "launch/hosts.json"), "utf8"));
+  const host = hosts.family.community;
+  const contact = hosts.contact;
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`]) {
@@ -667,6 +688,9 @@ test("every page's footer links Sadim's help, forum and ideas on Saqr Tech Commu
       for (const [path, key] of [["help/sadim", "helpCentre"], ["forum/sadim", "helpCommunity"], ["forum/sadim?kind=idea", "helpFeedback"]]) {
         assert.ok(footer.includes(`<a href="https://${host}/${lang}/${path}">${esc(t[key])}</a>`), `${page} ${key}`);
       }
+      // How to report a security problem, and the contact address.
+      assert.ok(footer.includes(`<a href="${REPO_URL}/blob/main/.github/SECURITY.md">${esc(t.helpSecurity)}</a>`), page);
+      assert.ok(footer.includes(`<a href="mailto:${contact}">${esc(t.helpEmail)}</a>`), page);
     }
   }
 });
@@ -963,9 +987,10 @@ test("a published GitHub release is offered and logged before channels.json is m
     assert.ok(files.includes(`<code dir="ltr">${"cd".repeat(32)}</code>`));
     assert.doesNotMatch(files + home, /\.mar"|SHA256SUMS/);
     assert.match(home, /linux-x86_64\.tar\.xz/);
-    // What's new: the beta's notes, newest first, then the planned version.
+    // What's new: the beta's notes; the planned version is left out beside it.
     const news = home.slice(home.indexOf('id="whats-new"'), home.indexOf('id="download"'));
-    assert.ok(news.indexOf("153.9.0.1b2") < news.indexOf("153.9.0-1"), lang);
+    assert.ok(news.includes("153.9.0.1b2"), lang);
+    assert.ok(!news.includes("153.9.0-1") && !news.includes("tag-planned"), lang);
     assert.ok(news.includes(esc(parseNotes(NOTES)[lang][0])), lang);
     // Its own page, with its notes and the GitHub release, at the address the updater opens.
     const page = site.read(`${lang}/update-log/153.9.0.1b2/index.html`);
