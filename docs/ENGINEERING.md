@@ -145,6 +145,7 @@ By hand, on a built browser: `tests/shield/smoke.py`, `tabs/tests/check_browser.
 | Configure | A bootstrap download failed | Rerun the job |
 | Build | A compile error, or memory | Search the log for `error:`; the Resources step prints peak memory |
 | Package | A locale file missing from the merge | Check `browser/locales/l10n.toml` and `scripts/apply.sh` |
+| Check the live site (Deploy site) | The deployed version serves other pages than this run built, or the Worker fails | The run's error gives the rollback command; `docs/DEPLOYMENT.md`, Watch deploys and the Worker |
 
 Actions are pinned to a full commit SHA with the version in a comment. `.github/dependabot.yml` opens one pull request
 on Mondays (`ci: bump the actions group ...`) when any action has a release at least 7 days old; it keeps the SHA pin

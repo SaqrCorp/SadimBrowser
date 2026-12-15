@@ -111,9 +111,10 @@ SShield server address in `settings/prefs.js`, the Sadim mark or the bundled fac
 once a day (04:17 UTC); and by hand from the Actions tab. It builds the site with `SITE_LIVE_DATA=1`, which reads the
 published releases from GitHub's API with the job's read-only token and SShield's signed bundle from its server
 (`site/lib/github.mjs`, `site/lib/shield.mjs`; a failed releases request stops the deploy, SShield's figures are
-left out instead). Then it runs the site's and the Worker's tests, checks the D1 id, and runs
-`npx wrangler@4.173.1 deploy`. A run started by a release checks out `main`, not the tag. It does nothing until the
-owner does these steps, once:
+left out instead). Then it runs the site's and the Worker's tests, checks the D1 id, applies `schema.sql`, notes the
+version serving now, runs `npx wrangler@4.173.1 deploy --message "main <commit>, Actions run <id>"`, and checks the
+live site (Watch deploys and the Worker, below). A run started by a release checks out `main`, not the tag. It does
+nothing until the owner does these steps, once:
 
 1. Cloudflare dashboard, account `kimo`: My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers", and
    add the permission Account, D1, Edit. Limit it to the account `kimo` (Account Resources) and no zones (Zone
@@ -153,6 +154,33 @@ later. Stopping updates is not here: `docs/RELEASING-UPDATES.md` section 7.
 
 Workers keep the last 100 versions. Dashboard, `sadimbrowser`, Deployments, pick the previous version, Rollback; or
 `npx wrangler@4.173.1 rollback` in `worker/`. Then revert the change on `main`, or the next deploy brings it back.
+
+## Watch deploys and the Worker
+
+Status, 2026-12-15. After `wrangler deploy`, the step "Check the live site" in `deploy-site.yml` passes only when all
+of these hold, retried for up to two minutes while the new version reaches every Cloudflare location:
+
+| Check | What it shows |
+| --- | --- |
+| `/en/`, `/ar/` and `/` are byte for byte the files this run built in `site/dist/` | The new static assets are live. Cloudflare serves them unchanged: on 2026-12-15 `/assets/prefs.6735575167.js` and `/assets/download.b36e6a80df.js` had the same sha256 as `site/assets/prefs.js` and `download.js` |
+| A path no file matches answers 404 | The Worker's script runs (`worker/src/site.js`) |
+| `GET /crash/submit` answers 405 | The crash intake that installed builds post to answers; nothing is written to D1 |
+
+The hosts come from `launch/hosts.json` (`hosts.site`, `hosts.crash`). The daily run at 04:17 UTC deploys `main`
+again and runs the same checks, so it is also a daily check of the live site.
+
+When a check fails, the run fails with "The deployed site is not right", the version before and after, and the
+rollback command (Roll back the Worker, above). The commit shows a red cross on `main`, and GitHub notifies the person
+who started the run: the person who merged, or for the daily run the last person to edit its schedule
+(https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs, read 2026-12-15).
+GitHub's default for Actions is "Don't notify", so that person must turn it on once: Settings, Notifications, System,
+Actions, choose "Email" and "Only notify for failed workflows", Save, and watch this repository
+(https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications, read
+2026-12-15). A deploy started by publishing a release is run again on `main` by the
+workflow itself, so GitHub notifies nobody for that run; its result is on the Actions tab, and the next daily run
+checks again.
+
+Not watched by any of this: Worker errors between deploys, and D1 itself.
 
 ## Watch the free limit
 
