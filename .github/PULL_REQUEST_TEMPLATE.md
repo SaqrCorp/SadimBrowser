@@ -1,6 +1,6 @@
 <!--
 Thanks for contributing. See .github/CONTRIBUTING.md for the full guide.
-Title: use a Conventional Commits prefix, e.g. "fix: keep the error status when a request fails".
+Title: use a Conventional Commits prefix, e.g. "fix(site): link the company's news page in the footer".
 Security fixes: do not open a public pull request. Follow .github/SECURITY.md.
 -->
 

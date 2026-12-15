@@ -34,8 +34,8 @@ How decisions are made is described in [GOVERNANCE.md](GOVERNANCE.md).
   [Conventional Commits](https://www.conventionalcommits.org/) style:
 
   ```text
-  feat: add the first search endpoint
-  fix: keep the error status when a request fails
+  feat(tabs): keep a pinned tab's place after a restart
+  fix(site): link the company's news page in the footer
   docs: document the release secrets
   ```
 
