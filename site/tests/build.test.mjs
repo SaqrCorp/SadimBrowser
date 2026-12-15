@@ -686,7 +686,11 @@ test("the download page has a card per system with files, the planned ones, and 
     // Only the systems Sadim has a build target for (owner, 2026-12-14: no plans on the site).
     for (const key of ["macos", "android"]) assert.ok(!page.includes(`data-platform="${key}"`), key);
     assert.ok(page.includes(esc(t.checkBody)));
-    assert.match(page, /<pre dir="ltr"><code>mkdir -p ~\/\.local\/opt/);
+    assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir -p ~\/\.local\/opt/);
+    // What each system needs, and the commands that print a file's checksum.
+    for (const key of ["windowsNeeds", "linuxNeeds", "checkLinux", "checkWindows"]) assert.ok(page.includes(esc(t[key])), `${lang} ${key}`);
+    assert.match(page, /<code dir="ltr">sha256sum sadim-/);
+    assert.match(page, /<code dir="ltr">Get-FileHash \.\\sadim-/);
     assert.match(page, new RegExp(`<link rel="canonical" href="https://sadimbrowser\\.sqr\\.workers\\.dev/${lang}/download/">`));
   }
 });
@@ -718,7 +722,7 @@ test("download.js shows the reader's system where it has files and leaves the re
   const mac = run(ua("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Darwin", "MacIntel"), both);
   assert.deepEqual([mac.shown, mac.note], [["windows"], "No files."]);
   assert.deepEqual(run(ua("Mozilla/5.0 (Linux; Android 15; Pixel 9)", "Linux armv8l"), both).note, "No files.");
-  assert.deepEqual(run(ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "iPhone"), both), { shown: ["windows"], note: null, cards: run(ua("x"), both).cards });
+  assert.deepEqual(run(ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "iPhone"), both), { shown: ["windows"], note: "No files.", cards: run(ua("x"), both).cards });
   // A system with no button of its own leaves the buttons as they are.
   assert.deepEqual(run({ userAgentData: { platform: "Linux" }, userAgent: "" }, ["windows"]).shown, ["windows"]);
 });
