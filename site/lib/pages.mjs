@@ -1040,7 +1040,9 @@ ${connections}
 </section>
 <section aria-labelledby="contact">
 <h2 id="contact">${esc(t.privacyContactTitle)}</h2>
+<p>${esc(t.privacyContact)}</p>
 <ul>
+<li><a href="${companyContact(lang)}">${esc(t.privacyContactCompany)}</a></li>
 <li><a href="${SOURCE}/blob/main/.github/SECURITY.md">${esc(t.privacySecurity)}</a></li>
 <li><a href="${SOURCE}/issues">${esc(t.privacyIssues)}</a></li>
 </ul>

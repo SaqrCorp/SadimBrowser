@@ -240,8 +240,10 @@ export const COPY = {
     privacySite: "تقدم Cloudflare هذا الموقع لصقر تك. لا يضع الموقع ملفات تعريف الارتباط، ولا يحمّل شيئا من مواقع أخرى. ويبقى اختيارك للغة وللوضع الفاتح أو الداكن في تخزين متصفحك لهذا الموقع.",
     privacyWaitlist: "تحفظ قائمة انتظار الميزات المدفوعة ما تذكره صفحتها، وهل أكدت اشتراكك، ورمزا عشوائيا للروابط في رسائلها. ولا تحفظ شيئا غير ذلك.",
     privacyContactTitle: "للتواصل",
+    privacyContact: "تنشر صقر تك سديم وهذه السياسة، فراسلها بأي سؤال عنها.",
+    privacyContactCompany: "التواصل مع صقر تك",
     privacySecurity: "كيف تبلغ عن مشكلة أمنية",
-    privacyIssues: "البلاغات الأخرى على GitHub",
+    privacyIssues: "الإبلاغ عن خلل على GitHub",
 
     speedTitle: "أرقام مقيسة، مع طريقة القياس",
     speedLead: "قيست هذه الأرقام على جهاز اختبار واحد، وقد تختلف على جهازك.",
@@ -578,8 +580,10 @@ export const COPY = {
     privacySite: "Cloudflare serves this website for Saqr Tech. The site sets no cookies and loads nothing from other sites. Your language and light or dark choices stay in your browser's storage for this site.",
     privacyWaitlist: "The paid features waitlist keeps what its page lists, whether you confirmed, and a random code for the links in its emails. It keeps nothing else.",
     privacyContactTitle: "Contact",
+    privacyContact: "Saqr Tech publishes Sadim and this policy. Write to Saqr Tech with any question about it.",
+    privacyContactCompany: "Contact Saqr Tech",
     privacySecurity: "How to report a security problem",
-    privacyIssues: "Other reports on GitHub",
+    privacyIssues: "Report a bug on GitHub",
 
     speedTitle: "Measured figures, with the method",
     speedLead: "These figures were measured on one test machine, and may differ on yours.",
