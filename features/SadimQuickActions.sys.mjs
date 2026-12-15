@@ -25,6 +25,14 @@
  * Wasl's selection actions (explain, translate) show only when the page has
  * selected text, as Wasl's own menu does; a whole page is translated by the
  * translate-page action, which is Firefox Translations.
+ *
+ * Two actions answer what people praise in other browsers
+ * (docs/research/browser-ui-2026-12.md): copying the page's address with
+ * the trackers Firefox knows taken out (Arc's Ctrl+Shift+C; here Alt+Shift+L,
+ * SadimFeatures.sys.mjs, since Ctrl+Shift+C is the Inspector), and closing
+ * the tabs of this space that no one opened for a week (Chrome's tab
+ * declutter, Safari's "close tabs after one week"), only when asked. Each
+ * says what it did in Firefox's confirmation hint under the address bar.
  */
 
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";
@@ -40,6 +48,22 @@ ChromeUtils.defineLazyGetter(
   "l10n",
   () => new Localization([FEATURES_FTL], true)
 );
+ChromeUtils.defineLazyGetter(lazy, "ClipboardHelper", () =>
+  Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper)
+);
+ChromeUtils.defineLazyGetter(lazy, "QueryStringStripper", () =>
+  Cc["@mozilla.org/url-query-string-stripper;1"].getService(
+    Ci.nsIURLQueryStringStripper
+  )
+);
+
+/** Firefox's switch for "Copy Clean Link"; the copy action follows it. */
+export const STRIP_ON_SHARE_PREF =
+  "privacy.query_stripping.strip_on_share.enabled";
+
+/** A tab nobody opened for this many days counts as unused. */
+export const UNUSED_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const ICONS = "chrome://browser/skin/sadim/icons/";
 const WASL_ICON = "chrome://browser/skin/sadim/wasl.svg";
@@ -118,6 +142,144 @@ export async function pageHasSelection(browser) {
 /** Whether each window's selected tab had a selection when last checked. */
 const selections = new WeakMap();
 
+/**
+ * Whether the copy action has an address to copy: a web page or a file, not
+ * the new tab or Firefox's own pages.
+ *
+ * @param {nsIURI} [uri] The tab's address.
+ */
+export function canCopyAddress(uri) {
+  return !!uri && ["http", "https", "file"].some(scheme => uri.schemeIs(scheme));
+}
+
+/**
+ * The address the copy action puts on the clipboard, as the address bar's
+ * "Copy Clean Link" does: the page's own address (reader view's original
+ * page, no user name or password), less the tracking parameters Firefox's
+ * strip list names when its switch is on. Arabic and other letters stay
+ * letters (displaySpec), so the address reads the same where it is pasted.
+ *
+ * @param {nsIURI} uri The tab's address.
+ * @param {{readable: function, strip: function|null}} how readable is the
+ *   address bar's makeURIReadable; strip is the query string stripper's
+ *   stripForCopyOrShare, or null when stripping is off. Either may throw.
+ * @returns {string}
+ */
+export function cleanAddress(uri, { readable, strip }) {
+  let shown = uri;
+  try {
+    shown = readable(uri) ?? uri;
+  } catch {}
+  if (strip) {
+    try {
+      shown = strip(shown) ?? shown;
+    } catch {}
+  }
+  return shown.displaySpec;
+}
+
+/**
+ * The tabs a window can close as unused: not opened for `days` days, and
+ * none the user keeps on purpose or would miss now. Pinned tabs, tabs in a
+ * group or a split view, the current tab, tabs playing sound and tabs hidden
+ * from this space (another space's, or an add-on's) stay.
+ *
+ * @param {Iterable<{pinned: boolean, selected: boolean, group?: object|null,
+ *   splitview?: object|null, soundPlaying?: boolean, hidden: boolean,
+ *   lastAccessed: number}>} tabs The window's tabs.
+ * @param {number} now The time, in ms since the epoch.
+ * @param {number} [days]
+ * @returns {Array} The tabs to close, in their order.
+ */
+export function unusedTabs(tabs, now, days = UNUSED_DAYS) {
+  let before = now - days * DAY_MS;
+  return [...tabs].filter(
+    tab =>
+      !tab.pinned &&
+      !tab.selected &&
+      !tab.group &&
+      !tab.splitview &&
+      !tab.soundPlaying &&
+      !tab.hidden &&
+      tab.lastAccessed > 0 &&
+      tab.lastAccessed < before
+  );
+}
+
+/**
+ * Says what an action did in Firefox's confirmation hint, under the address
+ * bar, or over the page when the toolbar is hidden (full screen). No moving
+ * check mark: the words say it (docs/DESIGN.md, "Motion").
+ *
+ * @param {Window} win A browser window.
+ * @param {string} messageId A message of features.ftl, which every browser
+ *   window has (SadimFeatures.init).
+ * @param {object} [options] ConfirmationHint.show's options.
+ */
+export function showConfirmation(win, messageId, options = {}) {
+  let urlbar = win.gURLBar;
+  let onToolbar = !!urlbar?.checkVisibility?.();
+  let anchor = onToolbar ? urlbar : win.gBrowser.selectedBrowser;
+  win.ConfirmationHint?.show(anchor, messageId, {
+    hideCheckmark: true,
+    position: onToolbar ? "after_start" : "overlap",
+    ...options,
+  });
+}
+
+/**
+ * Copies the current tab's address, cleaned (cleanAddress), and says so.
+ *
+ * @param {Window} win A browser window.
+ * @returns {boolean} Whether there was an address to copy.
+ */
+export function copyAddress(win) {
+  let uri = win.gBrowser.selectedBrowser?.currentURI;
+  if (!canCopyAddress(uri)) {
+    return false;
+  }
+  let strip = Services.prefs.getBoolPref(STRIP_ON_SHARE_PREF, false)
+    ? u => lazy.QueryStringStripper.stripForCopyOrShare(u)
+    : null;
+  let address = cleanAddress(uri, {
+    readable: u => win.gURLBar.makeURIReadable(u),
+    strip,
+  });
+  lazy.ClipboardHelper.copyString(address);
+  showConfirmation(win, "sadim-confirmation-hint-address-copied");
+  return true;
+}
+
+/**
+ * Closes the window's unused tabs (unusedTabs) at once, after Firefox's
+ * usual question when there are more than Ctrl+Shift+T can bring back, and
+ * says how many closed and how to reopen them.
+ *
+ * @param {Window} win A browser window.
+ * @returns {number} How many tabs closed.
+ */
+export function closeUnusedTabs(win) {
+  let { gBrowser } = win;
+  let tabs = unusedTabs(gBrowser.tabs, Date.now());
+  if (
+    !tabs.length ||
+    !gBrowser.warnAboutClosingTabs(
+      tabs.length,
+      gBrowser.closingTabsEnum.MULTI_SELECTED
+    )
+  ) {
+    return 0;
+  }
+  // One batch, so Ctrl+Shift+T ("Reopen closed tabs") brings all of them back.
+  gBrowser.removeTabs(tabs, { isUserTriggered: true });
+  showConfirmation(win, "sadim-confirmation-hint-unused-closed", {
+    l10nArgs: { tabCount: tabs.length },
+    descriptionId: "sadim-confirmation-hint-unused-closed-undo",
+    showDescription: true,
+  });
+  return tabs.length;
+}
+
 /** Asks Wasl to do something with the current page or its selection. */
 const wasl = (action, { selection = false } = {}) => ({
   hook: ["SadimWasl", "run"],
@@ -184,6 +346,23 @@ export const ACTIONS = {
       !!topWindow()?.gBrowser.getAllDuplicateTabsToClose().length,
     onPick: (_queryContext, controller) => {
       controller.browserWindow.gBrowser.removeAllDuplicateTabs();
+    },
+  },
+  "sadim-unused": {
+    name: "unused",
+    icon: ICONS + "hourglass.svg",
+    isVisible: () =>
+      unusedTabs(topWindow()?.gBrowser.tabs ?? [], Date.now()).length > 0,
+    onPick: (_queryContext, controller) => {
+      closeUnusedTabs(controller.browserWindow);
+    },
+  },
+  "sadim-copy-address": {
+    name: "copy-address",
+    icon: ICONS + "link.svg",
+    isVisible: () => canCopyAddress(selectedBrowser()?.currentURI),
+    onPick: (_queryContext, controller) => {
+      copyAddress(controller.browserWindow);
     },
   },
   "sadim-sidebar-tabs": {
@@ -305,6 +484,9 @@ export const SadimQuickActions = {
   async checkSelection(win) {
     selections.set(win, await pageHasSelection(win.gBrowser?.selectedBrowser));
   },
+
+  /** The copy action, for its key (Alt+Shift+L, SadimFeatures.sys.mjs). */
+  copyAddress,
 
   /**
    * Adds Sadim's actions to Firefox's provider and drops Mozilla's help and

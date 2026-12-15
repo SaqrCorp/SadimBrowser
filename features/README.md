@@ -7,8 +7,8 @@ Research, choices and what was deferred: internal unique-features notes.
 
 | File | What it does |
 | --- | --- |
-| `SadimFeatures.sys.mjs` | Runs for every browser window at delayed startup (`patches/0090`): adds `features.ftl` as an optional Fluent resource, loads `chrome://browser/skin/sadim/features.css`, adds the F2 key (`key_sadimActions`), and refreshes the actions |
-| `SadimQuickActions.sys.mjs` | Sadim's address bar actions, added to Firefox's quick actions provider from `QuickActionsLoaderDefault.load()` (`patches/0090`); removes Firefox's help and Labs actions |
+| `SadimFeatures.sys.mjs` | Runs for every browser window at delayed startup (`patches/0090`): adds `features.ftl` as an optional Fluent resource, loads `chrome://browser/skin/sadim/features.css`, adds the F2 key (`key_sadimActions`) and Alt+Shift+L, which copies the page's address (`key_sadimCopyAddress`), and refreshes the actions |
+| `SadimQuickActions.sys.mjs` | Sadim's address bar actions, added to Firefox's quick actions provider from `QuickActionsLoaderDefault.load()` (`patches/0090`); removes Firefox's help and Labs actions. "Copy this page's address" copies the address as Firefox's "Copy Clean Link" does (reader view's original page, Firefox's tracker list taken out while `privacy.query_stripping.strip_on_share.enabled` is on) and "Close tabs not opened for a week" closes this space's tabs unused for 7 days in one batch, keeping pinned, grouped, split, playing and current tabs; each says what it did in Firefox's confirmation hint, restyled in `theme/browser/themes/shared/sadim/notifications.css`. Why: `docs/research/browser-ui-2026-12.md` |
 | `SadimActionsList.sys.mjs` | The list ">" and F2 open: the groups (Tabs, Page, Sadim, Settings) and their order, each group's heading, and each action's shortcut from its Firefox `<key>`; called by Firefox's actions-mode provider (`patches/0095`) |
 | `SadimUrlbar.sys.mjs` | The address bar's own parts (round 3, internal redesign notes): the SShield button at the end of the field, SShield's own mark (`components/sadimshield/content/sshield-icon.svg`) with the page's count (none at 0, "99+" above 99, "Off" when SShield is off; right click hides the count, `sadim.urlbar.shieldCount`), which opens the site panel under it (`patches/0165`); the line under the list that says what Enter does; the default engine's mark on the first row (`--sadim-engine-icon`). Styles in `theme/browser/themes/shared/sadim/urlbar.css` |
 | `SadimDates.sys.mjs` | Hijri date helpers and the publication date line in reader view (`patches/0091`); the Hijri date only with the preference on. `FEATURES_FTL`, the optional Fluent resource every Sadim document adds |
@@ -77,8 +77,11 @@ Firefox ESR 153's. The tests are not run in CI yet.
 - The list selects nothing until an arrow key is pressed, as Firefox's Actions mode does, so Enter right after typing
   runs nothing. Firefox's split view keys have no key assigned, so those rows show no shortcut.
 
-- about:keyboard lists only the keys named in `browser/components/customkeys/CustomKeysParent.sys.mjs`, so F2 is not
-  listed and cannot be changed there.
+- about:keyboard lists only the keys named in `browser/components/customkeys/CustomKeysParent.sys.mjs`, so F2 and
+  Alt+Shift+L are not listed and cannot be changed there.
+- A tab restored from the last session keeps its last access time, so the first "Close tabs not opened for a week"
+  after a long break offers every tab not opened in that week. Ctrl+Shift+T reopens the batch, and when it holds
+  more tabs than Ctrl+Shift+T can bring back (`browser.sessionstore.max_tabs_undo`, 25), Firefox asks first.
 - Text selected inside a text field counts as a selection, but Wasl reads only the page's selection, so Wasl answers
   that nothing is selected.
 - The sidebar history and Firefox View headings format dates with Fluent's `DATETIME()` in C++, and the Library's

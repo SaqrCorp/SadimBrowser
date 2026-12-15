@@ -21,6 +21,12 @@ sadim-quickactions-tabs = Search open tabs
 sadim-quickactions-cmd-tabs = tabs, search tabs, find tab, open tabs, switch tab
 sadim-quickactions-duplicates = Close duplicate tabs
 sadim-quickactions-cmd-duplicates = duplicates, duplicate tabs, close duplicates
+# Tabs of this space nobody opened for seven days; pinned tabs, grouped tabs,
+# the current tab and tabs playing sound stay.
+sadim-quickactions-unused = Close tabs not opened for a week
+sadim-quickactions-cmd-unused = unused tabs, old tabs, close old tabs, inactive tabs, declutter, clean up tabs
+sadim-quickactions-copy-address = Copy this page’s address
+sadim-quickactions-cmd-copy-address = copy, copy address, copy link, copy url, link, address, share
 sadim-quickactions-sidebar-tabs = Move tabs to the sidebar
 sadim-quickactions-cmd-sidebar-tabs = vertical tabs, sidebar tabs, side tabs
 sadim-quickactions-top-tabs = Move tabs above the address bar
@@ -43,6 +49,22 @@ sadim-quickactions-wasl-explain = Explain the selection with Wasl
 sadim-quickactions-cmd-wasl-explain = explain, explain selection, wasl
 sadim-quickactions-wasl-ask = Ask Wasl about this page
 sadim-quickactions-cmd-wasl-ask = ask, ask wasl, wasl
+
+## What an action did, shown for a few seconds under the address bar
+## (SadimQuickActions.sys.mjs, Firefox's confirmation hint).
+
+# After "Copy this page’s address" or Alt+Shift+L.
+sadim-confirmation-hint-address-copied = Address copied
+# After "Close tabs not opened for a week".
+# Variables:
+#   $tabCount (Number): how many tabs closed, at least 1.
+sadim-confirmation-hint-unused-closed =
+    { $tabCount ->
+        [one] Closed 1 tab
+       *[other] Closed { $tabCount } tabs
+    }
+# Under the line above. Ctrl+Shift+T is Firefox's "Reopen closed tabs".
+sadim-confirmation-hint-unused-closed-undo = Press Ctrl+Shift+T to reopen them.
 
 ## Headings over the groups in the address bar's list of actions
 ## (SadimActionsList.sys.mjs). Shown as the label of a group's first row.

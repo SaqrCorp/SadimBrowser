@@ -15,6 +15,7 @@
  * - F2, which opens the address bar's list of actions, the same list ">"
  *   opens. Firefox does not use F2. about:keyboard lists only the keys
  *   Firefox names in CustomKeysParent.sys.mjs, so it does not offer F2 yet.
+ * - Alt+Shift+L, which copies the page's address (COPY_ADDRESS_KEY).
  *
  * - the address bar's SShield button, Enter line and engine mark
  *   (SadimUrlbar.sys.mjs);
@@ -41,6 +42,14 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 export const ACTIONS_KEY = "VK_F2";
+/**
+ * Alt+Shift+L copies the page's address without its trackers, as Arc's and
+ * Zen's Ctrl+Shift+C does. Ctrl+Shift+C is Firefox's Inspector, and Firefox
+ * 161 leaves its own copy key unassigned for that reason; L is for link and
+ * is free among Sadim's Alt+Shift keys (tabs/SadimTabsModel.sys.mjs,
+ * TAKEN_ALT_SHIFT_KEYS).
+ */
+export const COPY_ADDRESS_KEY = { id: "key_sadimCopyAddress", key: "L", modifiers: "alt,shift" };
 // UrlbarShared.RESTRICT_TOKENS.ACTION: the address bar's actions mode.
 const ACTIONS_TOKEN = ">";
 
@@ -76,6 +85,15 @@ export const SadimFeatures = {
     key.setAttribute("keycode", ACTIONS_KEY);
     key.addEventListener("command", () => this.openActions(win));
     keyset.append(key);
+    let copy = doc.createXULElement("key");
+    copy.id = COPY_ADDRESS_KEY.id;
+    copy.setAttribute("key", COPY_ADDRESS_KEY.key);
+    copy.setAttribute("modifiers", COPY_ADDRESS_KEY.modifiers);
+    copy.setAttribute("reserved", "false");
+    copy.addEventListener("command", () =>
+      lazy.SadimQuickActions.copyAddress(win)
+    );
+    keyset.append(copy);
     // A <keyset> added after load counts only once inserted beside the main one (bug 832984).
     let mainKeyset = doc.getElementById("mainKeyset");
     mainKeyset.parentNode.insertBefore(keyset, mainKeyset);

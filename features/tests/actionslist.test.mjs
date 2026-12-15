@@ -13,6 +13,8 @@ const { GROUPS, SHORTCUT_KEYS, actionGroup, actionShortcut, groupLabel, orderAct
   '../SadimActionsList.sys.mjs'
 );
 const { ACTIONS, REMOVED_ACTIONS } = await import('../SadimQuickActions.sys.mjs');
+const { COPY_ADDRESS_KEY } = await import('../SadimFeatures.sys.mjs');
+const { GROUP_KEYS, TAKEN_ALT_SHIFT_KEYS } = await import('../../tabs/SadimTabsModel.sys.mjs');
 
 const repo = resolve(import.meta.dirname, '../..');
 const read = (path) => readFileSync(resolve(repo, path), 'utf8');
@@ -90,17 +92,26 @@ test("actionShortcut shows the first enabled key Firefox defines for the action'
   assert.equal(actionShortcut('downloads', null), '');
 });
 
-test("shortcut keys are ids in Firefox's browser-sets.inc.xhtml", () => {
+test("shortcut keys are ids in Firefox's browser-sets.inc.xhtml or Sadim's keyset", () => {
   // The ids checked against Firefox ESR 153.9.0's browser/base/content/browser-sets.inc.xhtml.
   const known = new Set([
     'key_toggleReaderMode', 'key_addTabSplitView', 'key_separateTabSplitView', 'manBookmarkKb', 'key_sanitize',
     'key_sanitize_mac', 'key_openDownloads', 'key_openAddons', 'key_toggleMute', 'printKb', 'key_privatebrowsing',
     'key_screenshot', 'key_viewSource',
   ]);
+  // Sadim's own keys, added by SadimFeatures.sys.mjs.
+  known.add(COPY_ADDRESS_KEY.id);
   for (const [key, ids] of Object.entries(SHORTCUT_KEYS)) {
     assert.ok(GROUPS.some(([, keys]) => keys.includes(key)), `${key} is a listed action`);
     for (const id of ids) assert.ok(known.has(id), `${key}: ${id}`);
   }
+});
+
+test('the copy key is Alt+Shift+L, shown beside its action and kept from the tab group keys', () => {
+  assert.deepEqual(COPY_ADDRESS_KEY, { id: 'key_sadimCopyAddress', key: 'L', modifiers: 'alt,shift' });
+  assert.deepEqual(SHORTCUT_KEYS['sadim-copy-address'], [COPY_ADDRESS_KEY.id]);
+  assert.ok(TAKEN_ALT_SHIFT_KEYS.includes('L'));
+  assert.ok(!GROUP_KEYS.some(({ key }) => key == 'L'));
 });
 
 test('the patch asks this module for the order, the headings and the shortcuts', () => {

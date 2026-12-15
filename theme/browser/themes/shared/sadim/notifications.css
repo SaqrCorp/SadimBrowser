@@ -4,12 +4,13 @@
 
 /*
  * Sadim's notification surfaces in the browser window: the bars above the page, the permission panels under the
- * address bar, the frame of a prompt that a page or a tab asks, and the private window's badge. Imported by
- * browser.css before any rule (chrome://browser/skin/sadim/notifications.css). Colours are tokens.css's, the shapes
- * Wasl's (owner, 2026-12-12; internal redesign notes): a raised surface with a 1 px hairline in --sadim-line, a 12 px
- * radius where a surface floats, pill buttons with the primary in steel, a round close button and a 1 px focus
- * line in --sadim-focus. Logical properties only, so every rule mirrors in Arabic. A user theme, forced colours and
- * high contrast keep Firefox's look. No Saqr Tech colour (internal no-saqr-colours decision).
+ * address bar, the frame of a prompt that a page or a tab asks, the private window's badge and the hint that says an
+ * action worked. Imported by browser.css before any rule (chrome://browser/skin/sadim/notifications.css). Colours
+ * are tokens.css's, the shapes Wasl's (owner, 2026-12-12; internal redesign notes): a raised surface with a 1 px
+ * hairline in --sadim-line, a 12 px radius where a surface floats, pill buttons with the primary in steel, a round
+ * close button and a 1 px focus line in --sadim-focus. Logical properties only, so every rule mirrors in Arabic. A
+ * user theme, forced colours and high contrast keep Firefox's colours. No Saqr Tech colour (internal
+ * no-saqr-colours decision).
  */
 
 @media not ((forced-colors) or (prefers-contrast)) {
@@ -217,6 +218,47 @@
       font-weight: var(--sadim-weight-medium);
     }
   }
+
+  /*
+   * Firefox's confirmation hint, the few words that say an action worked ("Saved to bookmarks", "Address copied",
+   * "Closed 3 tabs"): a raised panel with the hairline and the text's colour, 12 px, where Firefox draws a bubble in
+   * its blue #0060df. The line under the first (how to undo) is the muted text colour: 6.9:1 on the light panel,
+   * 7.0:1 on the dark one.
+   */
+  :root:not([lwtheme]) #confirmation-hint {
+    --panel-background-color: var(--sadim-raised);
+    --panel-border-color: var(--sadim-line);
+    --panel-text-color: var(--sadim-text);
+    --panel-border-radius: 12px;
+    --panel-padding: 8px 12px;
+  }
+  :root:not([lwtheme]) #confirmation-hint-description {
+    color: var(--sadim-text-muted);
+  }
+}
+
+/*
+ * The confirmation hint in every theme and contrast mode, since this is type and motion, not colour: the words
+ * alone, at the UI size and weight 500, with no check mark that draws itself and no text that grows into place
+ * with an overshoot (docs/DESIGN.md, "Motion": no animated icons, no overshooting springs). The panel still opens
+ * from the address bar as Firefox's panels do.
+ */
+#confirmation-hint {
+  font-size: var(--sadim-text-ui);
+}
+#confirmation-hint #confirmation-hint-checkmark-animation-container {
+  display: none;
+}
+#confirmation-hint #confirmation-hint-message-container {
+  margin-inline-start: 0;
+  transform: none;
+  opacity: 1;
+  transition: none;
+}
+/* Firefox sets 1.2em and 600 on the first line when a second follows (.with-description); the same weight here */
+#confirmation-hint:is(*, .with-description) #confirmation-hint-message {
+  font-size: inherit;
+  font-weight: var(--sadim-weight-medium);
 }
 
 /*

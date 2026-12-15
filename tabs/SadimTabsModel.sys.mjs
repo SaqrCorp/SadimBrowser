@@ -327,11 +327,13 @@ export const GROUP_KEYS = Object.freeze([
 
 /**
  * Alt+Shift letters already taken in a browser window. N opens a private
- * window with Tor (patches/0061-sadim-tor-menu.patch). The rest open Firefox's
- * menu bar menus, even with Shift and even while the menu bar is hidden: File,
- * Edit, View, History (S), Bookmarks, Profiles (P), Tools and Help.
+ * window with Tor (patches/0061-sadim-tor-menu.patch) and L copies the page's
+ * address (features/SadimFeatures.sys.mjs, COPY_ADDRESS_KEY). The rest open
+ * Firefox's menu bar menus, even with Shift and even while the menu bar is
+ * hidden: File, Edit, View, History (S), Bookmarks, Profiles (P), Tools and
+ * Help.
  */
-export const TAKEN_ALT_SHIFT_KEYS = Object.freeze(["N", "F", "E", "V", "S", "B", "P", "T", "H"]);
+export const TAKEN_ALT_SHIFT_KEYS = Object.freeze(["N", "L", "F", "E", "V", "S", "B", "P", "T", "H"]);
 
 /**
  * The group a "next group" or "previous group" key goes to: the one after (or
