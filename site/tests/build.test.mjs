@@ -476,8 +476,8 @@ test("motion: sections rise with scroll timelines only, and nothing hides withou
 test("on touch every header control is at least 44 px", () => {
   const site = build("touch");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
-  const touch = css.slice(css.indexOf("@media (pointer: coarse) {"));
-  assert.ok(touch.length < css.length, "a coarse pointer block");
+  const touch = css.slice(css.indexOf("@media (any-pointer: coarse) {"));
+  assert.ok(touch.length < css.length, "an any-pointer: coarse block");
   const tall = touch.match(/^ {2}([^{}]+?) \{\s*min-height: 44px;/m)[1].split(/,\s*/);
   const wide = touch.match(/^ {2}([^{}]+?) \{\s*min-width: 44px;/m)[1].split(/,\s*/);
   for (const control of [".brand", ".bar-nav a", ".tool", ".nav-cta"]) assert.ok(tall.includes(control), control);

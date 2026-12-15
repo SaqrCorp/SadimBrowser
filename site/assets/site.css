@@ -1498,10 +1498,11 @@ code {
 }
 
 /* Touch: every control in the header is at least 44 by 44 px (WCAG 2.5.8,
-   Wasl docs/UI_PRINCIPLES.md S3), the name included; the mouse keeps the
+   Wasl docs/UI_PRINCIPLES.md S3), the name included. any-pointer, so a
+   laptop with a touchscreen counts too; a mouse-only device keeps the
    40 px row. */
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .brand,
   .bar-nav a,
   .tool,
