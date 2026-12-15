@@ -237,9 +237,21 @@ Measured on this repository's CI, `blacksmith-8vcpu-ubuntu-2404` at $0.016 a min
 | Windows x64 cross-build | 554 to 583 s | $0.15 |
 | Whole repository, 2026-11-27 to 2026-12-11 | 325 jobs | $69.44 |
 
-UNVERIFIED: the Linux build time without PGO and LTO; no plain Linux build has run with the current cache keys. A
-PGO build compiles twice and runs a profile in between, so a plain build should take about half; the comment in
-`mozconfigs/linux-x86_64` says "roughly halves" on that reasoning, not on a measurement.
+Every job runs on GitHub's `ubuntu-24.04` since 2026-12-11 (owner's decision), free for a public
+repository and slower than the table above. Measured on that runner, the build job only, from `gh run list` and
+`gh run view` on 2026-12-15:
+
+| Build | Runs | Minutes |
+| --- | --- | --- |
+| Linux x64 with PGO and LTO, no cache (`release.yml`) | 3 successful releases, 2026-12-12 to 2026-12-14 | 163, 175, 232 |
+| Windows x64 cross-build, no cache (`release.yml`) | the same 3 | 78, 106, 113 |
+| Linux x64 without PGO and LTO, pull requests and pushes to `main` | 30 successful builds, 2026-12-13 to 2026-12-15 | 15 to 20 in 15 of them, 21 to 115 in the other 15 (sccache cold or partly warm) |
+| Windows x64, pushes to `main` | 6 successful builds, 2026-12-14 and 2026-12-15 | 23 to 30 |
+| Windows x64, pull requests | 2 successful builds, 2026-12-15 | 89, 109 |
+
+A release run took 2 h 50 min to 5 h 28 min from start to signed draft, waiting for the owner's approval included.
+The release Linux build at 232 minutes was the reason `build-linux.yml`'s timeout went from 300 to 345 minutes on
+2026-12-15; GitHub stops any job at 6 hours.
 
 Cadence: Mozilla ships an ESR point release every two weeks in the current period ([F] "ESR point-release cadence";
 ESR 153.10.0 on 2027-01-12 is UNVERIFIED). Sadim's target is to ship each within two days (`docs/RELEASING.md`); no
@@ -359,7 +371,6 @@ rules, the pictures, the release notes, the GitHub data, SShield's figures, the 
 
 - A build on the `beta` update channel (section 3).
 - GitHub's limits on release downloads (section 4).
-- The Linux build time without PGO and LTO (section 9).
 - The crash client on a built Sadim and on Windows (section 10).
 - ESR 153.10.0's date.
 - Whether the post-update page opens in permanent private browsing mode (section 6).
