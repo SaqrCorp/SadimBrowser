@@ -318,6 +318,11 @@ test("the site panel: one protection area led by SShield, its counts in the read
   // Counts in Arabic-Indic digits in an Arabic interface (patches/0132), not Fluent's Western ones
   assert.match(panel, /new Intl\.NumberFormat\(Services\.locale\.regionalPrefsLocales\)/);
   assert.match(panel, /"sadim-shield-count", \{ count: digits\.format\(n\) \}/);
+  // The "This site" part's permission count too: $count picks the plural, $shown is in the reader's digits
+  assert.match(read("privacy/chrome/sitePanel.js"), /"sadim-privacy-permissions", \{ count, shown \}/);
+  for (const lang of ["en-US", "ar"]) {
+    assert.doesNotMatch(read(`privacy/locales/${lang}/privacy.ftl`), /\{ \$count \} /);
+  }
   // While SShield blocks, Firefox's own "trackers blocked" count is hidden
   assert.match(panel, /toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
   assert.match(css, /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section \{\s*display: none;/);
