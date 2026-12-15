@@ -18,6 +18,13 @@
   <a href="LICENSE">MPL-2.0</a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/shots/tabs-en-dark-1280.webp">
+    <img src="site/assets/shots/tabs-en-light-1280.webp" alt="Sadim with tabs above the address bar, open on Wikipedia's article Nebula" width="800">
+  </picture>
+</p>
+
 [العربية](#بالعربية)
 
 ## What it is
