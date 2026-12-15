@@ -45,6 +45,7 @@
     "keep": [
       "launch/hosts.json",
       "docs/LAUNCH-RUNBOOK.md",
+      "docs/HANDOVER.md",
       "newtab/tippytop/sites.json"
     ],
     "upstream": [
