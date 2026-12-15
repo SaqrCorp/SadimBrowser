@@ -14,6 +14,8 @@ connectionFailure-title = Can’t connect to this site
 netTimeout-title = The site took too long to answer
 proxyConnectFailure-title = The proxy server refused the connection
 fp-certerror-body-title = Be careful: this connection has a security problem
+# The tab's title, in sentence case as every Sadim label (Firefox: "Warning: Security Risk").
+fp-certerror-page-title = Security problem
 fp-certerror-intro = { -brand-short-name } found a security problem with <strong>{ $hostname }</strong>. Someone pretending to be this site could try to steal card details, passwords or emails.
 fp-certerror-advanced-button = Details
 fp-certerror-hide-advanced-button = Hide details
