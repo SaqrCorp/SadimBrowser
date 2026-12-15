@@ -222,7 +222,7 @@
   /*
    * Firefox's confirmation hint, the few words that say an action worked ("Saved to bookmarks", "Address copied",
    * "Closed 3 tabs"): a raised panel with the hairline and the text's colour, 12 px, where Firefox draws a bubble in
-   * its blue #0060df. The line under the first (how to undo) is the muted text colour: 6.9:1 on the light panel,
+   * its blue. The line under the first (how to undo) is the muted text colour: 6.9:1 on the light panel,
    * 7.0:1 on the dark one.
    */
   :root:not([lwtheme]) #confirmation-hint {

@@ -20,7 +20,7 @@ claim about Sadim names the file that ships it.
   the links are below.
 - **Sadim's side** was read in this repository and in Firefox ESR 153.9.0's source.
 - The owner's rules come from `docs/DESIGN.md` and `docs/ENGINEERING.md`. The brief also named `AGENTS.md`,
-  `docs/design/SYSTEM.md`, `docs/research/tab-layouts.md` and `.agents/memory/`; none of them exists in this
+  `docs/design/SYSTEM.md`, a tab layouts research note and `.agents/memory/`; none of them exists in this
   repository or its history.
 
 ## 2. Desktop
