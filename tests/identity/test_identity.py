@@ -170,6 +170,12 @@ class FocusLine(unittest.TestCase):
             self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;", css, path)
             self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;", css, path)
 
+    def test_new_tab_focus_follows_the_theme(self):
+        # One steel focus colour: a theme from Settings, Appearance sets --sadim-focus, and the new tab's focus takes it
+        css = (REPO / "theme/toolkit/themes/shared/sadim/content.css").read_text(encoding="utf-8")
+        for prop in ("--newtab-button-focus-border", "--content-search-handoff-ui-fakefocus-border-color"):
+            self.assertRegex(css, rf"{prop}: var\(--sadim-focus, light-dark\(#3a5a7a, #899caf\)\);", prop)
+
 
 class GradientMark(unittest.TestCase):
     """The Sadim mark is the gradient mark alone, with no tile, everywhere (owner, 2026-12-12)."""
@@ -418,9 +424,11 @@ class SettingsPages(unittest.TestCase):
             self.assertGreater(contrast(canvas[scheme], card[scheme]), 1.05, scheme)
             self.assertGreater(contrast(card[scheme], row[scheme]), 1.03, scheme)
 
-    def test_chosen_section_is_a_solid_pill(self):
+    def test_chosen_section_is_a_solid_row(self):
         css = (REPO / self.SETTINGS).read_text(encoding="utf-8")
         self.assertIn("--page-nav-button-background-color-selected: var(--sadim-accent);", css)
+        # Firefox's radius, not a pill
+        self.assertNotIn("--page-nav-button-border-radius", css)
         canvas = pair(self.SETTINGS, "--sadim-settings-canvas")
         for scheme, (accent, ink) in enumerate(zip(token("--sadim-accent"), token("--sadim-on-accent"))):
             self.assertGreaterEqual(contrast(ink, accent), 4.5, scheme)

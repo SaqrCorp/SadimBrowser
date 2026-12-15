@@ -20,8 +20,8 @@
  * split view two tabs wide in the strip and a close button on the chosen side of a split (SadimTabGroups.sys.mjs).
  *
  * Rules (internal design-system notes, with the shapes of internal redesign notes round 1): one type scale (Firefox's
- * --font-size-*), weights 400 and 500, a 4 px grid (Firefox's --space-*), tab rows and tiles 8 px round, buttons
- * pills, surfaces apart by tone and not by lines, no shadows or gradients, the selected item marked by tone, logical
+ * --font-size-*), weights 400 and 500, a 4 px grid (Firefox's --space-*), tab rows and tiles 8 px round, buttons in
+ * Firefox's radius (no pills), surfaces apart by tone and not by lines, no shadows or gradients, the selected item marked by tone, logical
  * properties only. The only motion is the compact sidebar opening from its edge (200 ms, decelerating) and closing
  * to it (150 ms, accelerating), position only, instant with reduced motion; hover colours change at once, and
  * switching spaces, menus and tab rows have no motion. A loading tab shows a still Saqr Icons loader, not Firefox's
@@ -50,7 +50,7 @@
 /* ---------------------------------------------------------------------------------------------------------------
  * The sidebar's tab column, Arc's shapes in Sadim's tones (owner, 2026-12-13): rows 32 px high, 36 px apart and
  * 8 px round; the chosen row on the deck, a row under the pointer half a step towards it; pinned tabs as 40 px tiles
- * on a tone; buttons as pills; no line between the tabs, the pinned tiles and the tools. Holds with the sidebar
+ * on a tone; buttons in Firefox's radius; no line between the tabs, the pinned tiles and the tools. Holds with the sidebar
  * expanded or collapsed. Colours stay Firefox's under a user theme and
  * high contrast.
  * ------------------------------------------------------------------------------------------------------------ */
@@ -98,12 +98,12 @@
     --tabstrip-inner-border: 1px solid transparent;
   }
 
-  /* New tab: a pill in the muted text colour (5.3:1 on the light frame, 8.6:1 on the dark one), the row's tone
-   * under the pointer. */
+  /* New tab: Firefox's toolbar button radius, in the muted text colour (5.3:1 on the light frame, 8.6:1 on the dark
+   * one), the row's tone under the pointer. */
   #tabbrowser-arrowscrollbox[orient="vertical"] > #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button,
   #vertical-tabs-newtab-button {
-    --tab-border-radius: var(--border-radius-circle, 9999px);
-    border-radius: var(--border-radius-circle, 9999px);
+    --tab-border-radius: var(--toolbarbutton-border-radius);
+    border-radius: var(--toolbarbutton-border-radius);
   }
 
   :root:not([lwtheme]) :is(#tabbrowser-arrowscrollbox[orient="vertical"] > #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button, #vertical-tabs-newtab-button) {
@@ -187,11 +187,6 @@
 
 .all-tabs-mute-button[muted] {
   list-style-image: url("chrome://browser/content/sadim/tabs/icons/volume-x.svg");
-}
-
-/* A tab's close button is a pill (internal redesign notes round 1) */
-.tab-close-button {
-  border-radius: var(--border-radius-circle, 9999px);
 }
 
 /* Where a dragged link or tab will land in the strip: a 2 px line in the focus colour, where Firefox draws its blue

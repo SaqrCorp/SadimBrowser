@@ -12,7 +12,7 @@
  * no palette.
  *
  * Firefox's rules are on :root; these are on :root:not(...), one step more specific, so they win though this file
- * loads first. Colours and the type size change, and the notification bar's buttons become Sadim's pill buttons;
+ * loads first. Colours and the type size change, and the notification bar's buttons become Sadim's tonal buttons;
  * no panel's layout, feature or shortcut changes.
  */
 @import url("chrome://global/skin/sadim/tokens.css");
@@ -115,8 +115,8 @@
     --table-zebra-background: light-dark(rgb(20 21 27 / 0.025), rgb(255 255 255 / 0.03));
   }
 
-  /* DevTools' notification bar (the Local Mode notice and others) and its buttons: Sadim's deck and pill buttons,
-     where Firefox draws the system's dialog colours and native grey buttons */
+  /* DevTools' notification bar (the Local Mode notice and others) and its buttons: Sadim's deck and tonal buttons in
+     Firefox's button radius, where Firefox draws the system's dialog colours and native grey buttons */
   :root:not([forced-colors-active]) .notificationbox .notification[data-type="info"] {
     color: var(--sadim-text);
     background-color: var(--sadim-deck);
@@ -125,7 +125,7 @@
   :root:not([forced-colors-active]) .notificationbox .notification .notificationButton {
     appearance: none;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--button-border-radius, 8px);
     padding: 4px 12px;
     color: var(--sadim-text);
     background-color: var(--sadim-muted);

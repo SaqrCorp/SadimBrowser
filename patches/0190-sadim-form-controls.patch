@@ -89,8 +89,8 @@
 +  return aColors.IsDark() ? sSadimDark : sSadimLight;
 +}
 +
-+// Sadim's shapes: a button is a pill, a field or a select has 8 px corners,
-+// and nothing is rounder than half its height.
++// Sadim's shapes: a button keeps Firefox's 4 px, a field or a select has 8 px
++// corners, and nothing is rounder than half its height.
 +static CSSCoord SadimRadius(const LayoutDeviceRect& aRect,
 +                            CSSToLayoutDeviceScale aDpiRatio,
 +                            CSSCoord aMax) {
@@ -289,7 +289,7 @@
 -  const CSSCoord radius = 4.0f;
 +  const CSSCoord radius = SadimRadius(
 +      aRect, aDpiRatio,
-+      aAppearance == StyleAppearance::Button ? 20.0f : 8.0f);
++      aAppearance == StyleAppearance::Button ? 4.0f : 8.0f);
    auto [backgroundColor, borderColor] = ComputeButtonColors(aState, aColors);
  
    if (aAppearance == StyleAppearance::Toolbarbutton &&

@@ -13,8 +13,8 @@
  * window, the picture-in-picture player and the shadow trees that link global.css (the screenshots buttons). Firefox's
  * pages load tokens-brand.css instead and take content.css.
  *
- * The rules follow Wasl's design language: surfaces are told apart by tone, not lines; buttons are pills, the primary
- * one in steel (owner, 2026-12-13); radii are 8, 12, 24 and 28 px; no gradient, glow or coloured side stripe. Colours are tokens.css's
+ * The rules follow Wasl's design language: surfaces are told apart by tone, not lines; buttons and fields keep
+ * Firefox's radii (no pills), the primary button in steel (owner, 2026-12-13); radii are 8, 12, 24 and 28 px; no gradient, glow or coloured side stripe. Colours are tokens.css's
  * (violet #6c4f98 and steel #3a5a7a, neutral greys), never a Saqr Tech colour. Each rule sits behind the same guard
  * as tokens.css, so a user theme (lwtheme) and high contrast keep Firefox's own look; layouts use logical properties.
  */
@@ -115,9 +115,9 @@
   }
 
   /*
-   * The find bar: on the deck with no line above it; the field a pill in the frame's tone with no line, as the
-   * address field is; focused, it rises to the page's tone with a 1 px steel line. Not found is a red tint and the
-   * match flash a violet one, never Firefox's yellow. Round buttons.
+   * The find bar: on the deck with no line above it; the field in the frame's tone with no line, as the address field
+   * is; focused, it rises to the page's tone with a 1 px steel line. Not found is a red tint and the match flash a
+   * violet one, never Firefox's yellow. The field and the buttons keep Firefox's 4 px corners (findbar.css).
    */
   :root:not([lwtheme]) findbar {
     border-block-start: none;
@@ -128,7 +128,6 @@
     background-color: var(--sadim-frame);
     color: var(--sadim-text);
     border-color: transparent;
-    border-radius: 999px;
     padding-inline: 12px;
 
     &:focus {
@@ -147,8 +146,6 @@
     }
   }
   :root:not([lwtheme]) :is(.findbar-find-previous, .findbar-find-next, .close-icon.findbar-closebutton) {
-    border-radius: 999px;
-
     &:not([disabled]):hover {
       background-color: var(--sadim-hover);
     }
@@ -178,8 +175,8 @@
 
   /*
    * The two screenshots buttons. This sheet is linked inside their shadow tree (through global.css), so the rules
-   * name the host. The pill radius would turn the two tall buttons into circles: they take 12 px inside the 24 px
-   * card (12 px inner radius plus the 12 px padding), and the icons are 32 px, not Firefox's 46 px.
+   * name the host. The two tall buttons take 12 px inside the 24 px card (12 px inner radius plus the 12 px
+   * padding), and the icons are 32 px, not Firefox's 46 px.
    */
   :host(screenshots-buttons) {
     border-radius: 24px;
@@ -283,7 +280,7 @@
   /*
    * Page Info: the page's tone, the section switch on the deck with no line under it, Saqr Icons where Firefox has a
    * coloured picture sprite, the chosen section in the accent's tint instead of the system's selection blue, rows of
-   * permissions told apart by space, not dotted lines, and pill buttons.
+   * permissions told apart by space, not dotted lines, and buttons in Firefox's shape.
    */
   :root:not([lwtheme])[windowtype="Browser:page-info"] {
     background-color: var(--sadim-page);
@@ -367,7 +364,7 @@
       margin: 4px;
       padding: 4px 14px;
       border: none;
-      border-radius: 999px;
+      border-radius: var(--button-border-radius);
       background-color: var(--button-background-color);
       color: var(--button-text-color);
       font-weight: var(--button-font-weight);
@@ -423,7 +420,7 @@
 
   /*
    * Picture-in-picture. The player is dark in both schemes, so the values are tokens.css's dark ones. A flat scrim
-   * under the controls where Firefox has a black gradient, round buttons, and the two corner buttons on a dark
+   * under the controls where Firefox has a black gradient, Firefox's 4 px buttons, and the two corner buttons on a dark
    * glassless disc with a white icon, where Firefox puts a black icon on white.
    */
   :root:not([lwtheme])[windowtype="Toolkit:PictureInPicture"] {
@@ -432,8 +429,6 @@
     }
 
     .control-button {
-      border-radius: 999px;
-
       &:hover:enabled {
         background-color: rgb(255 255 255 / 0.16);
       }

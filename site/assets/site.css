@@ -12,11 +12,11 @@
  * puts the @font-face rules above this and swaps each picture it names
  * (url) for the hashed asset.
  *
- * Motion: the site's only motion is each section rising into place as it
- * scrolls into view, with CSS scroll timelines where the browser has them.
- * It is inside prefers-reduced-motion: no-preference and moves transform and
- * opacity only, so nothing shifts the layout, and without it every section
- * is simply there.
+ * Motion: the site's only motion is each section sliding a little into
+ * place as it scrolls into view, with CSS scroll timelines where the browser
+ * has them. It is inside prefers-reduced-motion: no-preference and moves
+ * transform only, from a visible start, so no section is ever hidden and
+ * nothing shifts the layout; without it every section is simply there.
  *
  * Every text colour clears 4.5:1 on the surface it sits on, and the focus
  * line 3:1:
@@ -1497,9 +1497,30 @@ code {
   }
 }
 
-/* Motion: each section rises into place as it enters the screen, where the
-   browser has scroll timelines. Without motion or without them it is
-   simply there. */
+/* Touch: every control in the header is at least 44 by 44 px (WCAG 2.5.8,
+   Wasl docs/UI_PRINCIPLES.md S3), the name included; the mouse keeps the
+   40 px row. */
+
+@media (pointer: coarse) {
+  .brand,
+  .bar-nav a,
+  .tool,
+  .nav-cta {
+    min-height: 44px;
+  }
+
+  .tool,
+  .nav-cta {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+
+/* Motion: each section slides a little into place as it enters the screen,
+   where the browser has scroll timelines. It starts and stays fully visible
+   (only transform moves), so nothing is hidden before or without the motion
+   (S10). With reduced motion or without scroll timelines it is simply there,
+   and the page scrolls to a link instantly. */
 
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -1515,12 +1536,10 @@ code {
 
     @keyframes rise {
       from {
-        opacity: 0;
-        transform: translateY(32px);
+        transform: translateY(24px);
       }
 
       to {
-        opacity: 1;
         transform: none;
       }
     }

@@ -143,10 +143,11 @@ class Shapes(unittest.TestCase):
             "box-shadow: none;",
             "--message-bar-border-color: var(--sadim-line);",
             "--icon-color-information: var(--sadim-accent);",
-            "--button-border-radius: 999px;",
             "--focus-outline: 1px solid var(--sadim-focus);",
         ):
             self.assertIn(declaration, bar)
+        # Buttons keep Firefox's radius (no pills): nothing here sets its own
+        self.assertNotIn("999px", self.css)
         self.assertRegex(bar, r"&::before \{\s*display: none;")
 
     def test_panel_and_prompt_frame(self):

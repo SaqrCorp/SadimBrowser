@@ -7,8 +7,8 @@
  * address bar, the frame of a prompt that a page or a tab asks, the private window's badge and the hint that says an
  * action worked. Imported by browser.css before any rule (chrome://browser/skin/sadim/notifications.css). Colours
  * are tokens.css's, the shapes Wasl's (owner, 2026-12-12; internal redesign notes): a raised surface with a 1 px
- * hairline in --sadim-line, a 12 px radius where a surface floats, pill buttons with the primary in steel, a round
- * close button and a 1 px focus line in --sadim-focus. Logical properties only, so every rule mirrors in Arabic. A
+ * hairline in --sadim-line, a 12 px radius where a surface floats, buttons and the close button in Firefox's radius
+ * with the primary in steel, and a 1 px focus line in --sadim-focus. Logical properties only, so every rule mirrors in Arabic. A
  * user theme, forced colours and high contrast keep Firefox's colours. No Saqr Tech colour (internal
  * no-saqr-colours decision).
  */
@@ -38,8 +38,7 @@
     --link-color: var(--sadim-accent);
     --link-color-hover: var(--sadim-accent-hover);
     --link-color-active: var(--sadim-accent-active);
-    /* The close button (moz-button, ghost and icon) is round and takes a neutral fill under the pointer */
-    --button-border-radius: 999px;
+    /* The close button (moz-button, ghost and icon) keeps Firefox's radius and takes a neutral fill under the pointer */
     --button-background-color-ghost: transparent;
     --button-background-color-ghost-hover: var(--sadim-hover);
     --button-background-color-ghost-active: var(--sadim-active);
@@ -76,7 +75,7 @@
     }
   }
 
-  /* The bar's buttons: Sadim's pills, 32 px tall at 0 16px, never cut (they keep their whole width and the row
+  /* The bar's buttons: Firefox's radius, 32 px tall at 0 16px, never cut (they keep their whole width and the row
      wraps under the message instead) */
   :root:not([lwtheme]) notification-message .notification-button {
     appearance: none;
@@ -87,7 +86,7 @@
     margin: 0;
     padding: 0 16px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--button-border-radius);
     background-color: var(--sadim-muted);
     color: var(--sadim-text);
     font-size: var(--sadim-text-ui);
@@ -150,14 +149,9 @@
       stroke: var(--sadim-text-muted);
     }
 
-    .popup-notification-closebutton {
-      border-radius: 999px;
-    }
-
     :is(.popup-notification-primary-button, .popup-notification-secondary-button) {
       --button-min-height: 32px;
       --button-padding: 0 16px;
-      --button-border-radius: 999px;
       --button-font-size: var(--sadim-text-ui);
       --button-font-weight: var(--sadim-weight-medium);
       --button-background-color: var(--sadim-muted);
@@ -181,7 +175,7 @@
       --button-border-color-primary: transparent;
     }
 
-    /* The dropmarker of the split secondary button: the same pill's end, narrower */
+    /* The dropmarker of the split secondary button: the same button's end, narrower */
     .popup-notification-secondary-button::part(chevron-button) {
       padding-inline: 10px;
     }

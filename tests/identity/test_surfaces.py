@@ -88,7 +88,8 @@ class Wiring(unittest.TestCase):
 
 
 class Shapes(unittest.TestCase):
-    """Wasl's design language (owner, 2026-12-12): tone not lines, pills, the owner's radii, no gradient or glow."""
+    """Wasl's design language (owner, 2026-12-12): tone not lines, the owner's radii, no gradient or glow; buttons and
+    fields keep Firefox's radii, never a pill (SaqrCorp/Wasl docs/research/2026-12-15-ui-ux.md, Sadim row 4)."""
 
     FILES = ("surfaces.css", "dialog.css")
 
@@ -100,8 +101,9 @@ class Shapes(unittest.TestCase):
             self.assertNotRegex(text, r"border-inline-start: \d+px solid (?!transparent)", name)
 
     def test_radii(self):
-        # 8, 12, 24 and 28 px; pills and circles; 4 px for a checkbox, as a page's checkbox (form-controls.md)
-        allowed = {"4px", "8px", "12px", "24px", "28px", "999px", "50%"}
+        # 8, 12, 24 and 28 px; circles; 4 px for a checkbox, as a page's checkbox (form-controls.md); Firefox's button
+        # radius for buttons. No pills.
+        allowed = {"4px", "8px", "12px", "24px", "28px", "50%", "var(--button-border-radius)"}
         for name in self.FILES:
             for value in re.findall(r"border-radius: ([^;]+);", css(name)):
                 self.assertIn(value, allowed, name)
@@ -133,11 +135,11 @@ class Shapes(unittest.TestCase):
         self.assertIn("--message-bar-border-color: transparent;", rule)
         self.assertIn("--message-bar-border-radius: 12px;", rule)
 
-    def test_dialog_buttons_are_pills_with_a_steel_default(self):
+    def test_dialog_buttons_keep_firefoxs_shape_with_a_steel_default(self):
         # Primary buttons are steel (owner, 2026-12-13), in a window dialog and on every surface surfaces.css draws
         text = css("dialog.css")
         rule = block_after(text, "button[dlgtype] {")
-        self.assertIn("border-radius: 999px;", rule)
+        self.assertIn("border-radius: var(--button-border-radius);", rule)
         self.assertRegex(rule, r"&\[default\] \{\s*background-color: var\(--button-background-color-primary\);")
         self.assertIn("--button-background-color-primary: var(--sadim-steel);", block_after(text, ":host {"))
         surfaces = css("surfaces.css")

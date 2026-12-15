@@ -40,8 +40,11 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
 - **Type:** Sora for Latin and IBM Plex Sans Arabic for Arabic, bundled (`patches/0152`); one UI size (13 px), one
   small size (12 px), weight 500 for the selected tab and headings. Plex Arabic is enlarged so its letter body
   matches Sora's x-height. Wrapped Arabic text is never tighter than 1.6.
-- **Shapes:** buttons and chips are pills (`--button-border-radius`); tabs and menu rows 8 px; panels and menus
-  12 px; cards 24 px.
+- **Shapes:** Firefox's, never pills. Buttons, toolbar buttons and fields keep Firefox's radius
+  (`--button-border-radius`, 8 px; the address field 10 px; buttons on web pages 4 px), chiclets inside the address
+  field Firefox's `--urlbar-inner-border-radius`; tabs and menu rows 8 px; panels and menus 12 px; cards 24 px. The
+  new tab's search box stays round, as Firefox 153's own is; the new tab's own blocks (`homepage/`) and the Wasl
+  panel keep Wasl's shapes.
 - **Two tab layouts** ship: tabs above the address bar by default, or an Arc-style sidebar one switch away
   (`tabs/`). Every frame change is checked in both, in English and Arabic.
 - **Every value is a token**, and every layout rule uses logical properties.
