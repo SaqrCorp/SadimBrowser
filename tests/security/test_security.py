@@ -116,7 +116,8 @@ class LockedPrefs(unittest.TestCase):
 
     def test_defaults_lock_nothing(self):
         for name, (_, attr) in self.defaults.items():
-            self.assertIsNone(attr, f"{name}: locks belong in settings/locked-prefs.js")
+            # sticky only keeps a user value that equals the default; it locks nothing.
+            self.assertNotEqual(attr, "locked", f"{name}: locks belong in settings/locked-prefs.js")
 
     def test_apply_appends_locks(self):
         apply = (REPO / "scripts/apply.sh").read_text(encoding="utf-8")
