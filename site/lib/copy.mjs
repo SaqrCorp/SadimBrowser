@@ -326,7 +326,6 @@ export const COPY = {
     familyNour: "نور",
     familySShield: "SShield",
     familyIcons: "أيقونات صقر",
-    familyX: "\u2066@SaqrCorp\u2069 على X",
 
     // The paid features waitlist (site/lib/pages.mjs waitlistPage,
     // worker/src/waitlist.js, docs/PRIVACY.md). Nothing is on sale and no price is set,
@@ -642,7 +641,6 @@ export const COPY = {
     familyNour: "Nour",
     familySShield: "SShield",
     familyIcons: "Saqr Icons",
-    familyX: "@SaqrCorp on X",
 
     waitlistLink: "Paid features and their waitlist",
     waitlistTitle: "Paid features",
