@@ -3,6 +3,7 @@
 ## يُلحق scripts/apply.sh هذا الملف بـ browser/newtab/newtab.ftl.
 
 sadim-home-customise = خصّص التبويب الجديد
+sadim-home-customise-button = خصّص
 sadim-home-clock-label = الوقت والتاريخ والطقس
 sadim-home-cards-label = بطاقاتك
 # $author (String) - المصوّر أو الفنان كما تسمّيه ويكيميديا كومنز
@@ -89,6 +90,8 @@ sadim-home-prayer-isha = العشاء
 # $degrees (String) - زاوية من الشمال الجغرافي
 sadim-home-qibla = القبلة { $degrees }° من الشمال
 sadim-home-news-title = أخبار من نور
+sadim-home-news-loading = نجلب أخبار اليوم من نور
+sadim-home-news-empty = لا أخبار لدى نور الآن
 # Nour's markets under the news (NSEconomy): delayed figures, never stock indices
 sadim-home-markets-title = الأسواق
 sadim-home-markets-up = ارتفاع
@@ -119,11 +122,16 @@ sadim-home-background-daily-description = من ويكيميديا كومنز، �
 sadim-home-background-plain = سادة
 sadim-home-background-sadim = سديم
 sadim-home-blocks = في هذه الصفحة
+sadim-home-optional = أضف إلى هذه الصفحة
+sadim-home-optional-description = كلٌّ منها متوقف حتى تشغّله.
 sadim-home-mark = شعار سديم
+sadim-home-mark-description = فوق مربع البحث
 sadim-home-shortcuts = الاختصارات
+sadim-home-shortcuts-description = المواقع التي تفتحها كثيرًا، تحت مربع البحث
 sadim-home-shortcuts-rows = صفوف الاختصارات
 sadim-home-sponsored = اختصار مموّل
 sadim-home-clock = الساعة والتاريخ
+sadim-home-clock-description = أعلى الصفحة، تحت التحية
 sadim-home-stats = الحماية
 sadim-home-stats-description = حالة SShield وما أوقفه في مواقعك، محسوبة على هذا الجهاز
 sadim-home-weather = الطقس
@@ -135,6 +143,7 @@ sadim-home-news = الأخبار
 sadim-home-news-description = أخبار اليوم من نور بلغة الواجهة
 sadim-home-regional = إقليمي
 sadim-home-hijri = التاريخ الهجري
+sadim-home-hijri-description = تحت التاريخ أعلى الصفحة
 sadim-home-prayer = مواقيت الصلاة والقبلة
 sadim-home-prayer-description = تُحسب على هذا الجهاز للمدينة التي تختارها
 sadim-home-method = طريقة الحساب

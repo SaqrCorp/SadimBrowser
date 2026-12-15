@@ -3,6 +3,7 @@
 ## scripts/apply.sh appends this file to browser/newtab/newtab.ftl.
 
 sadim-home-customise = Customize new tab
+sadim-home-customise-button = Customize
 sadim-home-clock-label = Time, date and weather
 sadim-home-cards-label = Your cards
 # $author (String) - the photographer or artist, as Wikimedia Commons names them
@@ -89,6 +90,8 @@ sadim-home-prayer-isha = Isha
 # $degrees (String) - a bearing from true north
 sadim-home-qibla = Qibla { $degrees }° from north
 sadim-home-news-title = News from Nour
+sadim-home-news-loading = Getting today’s news from Nour
+sadim-home-news-empty = Nour has no news right now
 # Nour's markets under the news (NSEconomy): delayed figures, never stock indices
 sadim-home-markets-title = Markets
 sadim-home-markets-up = Up
@@ -119,11 +122,16 @@ sadim-home-background-daily-description = From Wikimedia Commons, fetched once a
 sadim-home-background-plain = Plain
 sadim-home-background-sadim = Sadim
 sadim-home-blocks = On this page
+sadim-home-optional = Add to this page
+sadim-home-optional-description = Each is off until you turn it on.
 sadim-home-mark = Sadim mark
+sadim-home-mark-description = Above the search box
 sadim-home-shortcuts = Shortcuts
+sadim-home-shortcuts-description = Sites you open often, under the search box
 sadim-home-shortcuts-rows = Rows of shortcuts
 sadim-home-sponsored = Sponsored shortcut
 sadim-home-clock = Clock and date
+sadim-home-clock-description = At the top, under the greeting
 sadim-home-stats = Protection
 sadim-home-stats-description = SShield’s state and what it stopped on your sites, counted on this device
 sadim-home-weather = Weather
@@ -135,6 +143,7 @@ sadim-home-news = News
 sadim-home-news-description = Today’s stories from Nour, in the interface language
 sadim-home-regional = Regional
 sadim-home-hijri = Hijri date
+sadim-home-hijri-description = Under the date at the top
 sadim-home-prayer = Prayer times and qibla
 sadim-home-prayer-description = Worked out on this device for the city you choose
 sadim-home-method = Calculation method

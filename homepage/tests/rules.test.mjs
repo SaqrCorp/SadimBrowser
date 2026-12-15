@@ -19,6 +19,7 @@ import {
   isEngineIcon,
   menuMove,
   contrast,
+  dayToneOf,
   freshCache,
   greetingOf,
   hereURL,
@@ -217,6 +218,20 @@ test("the greeting follows the hour", () => {
   assert.equal(greetingOf(12), "afternoon");
   assert.equal(greetingOf(18), "evening");
   assert.equal(greetingOf(2), "evening");
+});
+
+test("the day's frame takes the greeting's tone, and a fourth for the night from 22:00 to 05:00", () => {
+  assert.deepEqual([5, 11, 12, 17, 18, 21, 22, 0, 4].map(dayToneOf), [
+    "morning",
+    "morning",
+    "afternoon",
+    "afternoon",
+    "evening",
+    "evening",
+    "night",
+    "night",
+    "night",
+  ]);
 });
 
 test("city search folds accents and Arabic letter forms, larger cities first", () => {

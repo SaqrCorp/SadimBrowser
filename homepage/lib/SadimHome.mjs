@@ -3,15 +3,19 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Sadim's home page on Firefox's new tab (internal newtab notes; internal redesign notes, Round 3): four blocks at
- * the top in two columns of two, the greeting over the time, date and weather at the inline end, SShield's state over
- * what it did on your sites today at the inline start (the columns mirror in Arabic, as every Sadim layout does); under
- * them Firefox's search box with the Sadim mark, two quiet switches (shortcuts and news), the cards (prayer times and
- * qibla), the news list with Nour's markets under it, the picture's credit behind an info button, the customise button at the bottom inline start
- * and its panel, and the search engine button at the start of the search box, where Firefox draws the engine's icon,
- * with its menu of engines. Firefox's React page keeps the Sadim mark, the search box and the shortcuts; this module adds
- * its own elements beside them (the engine button inside the search box's wrapper, over the icon) and never edits
- * Firefox's, except one id on the shortcuts' section for its switch's aria-controls.
+ * Sadim's home page on Firefox's new tab (internal newtab notes; owner, 2026-12-15): at the top the day, a wide frame
+ * with the greeting, the time, the date and the weather at its bottom inline start, on the picture of the day (its
+ * credit always shown at the bottom inline end) or on a flat tone that follows the hour; under it Firefox's search box
+ * with the Sadim mark, two quiet switches (shortcuts and news), the news list with Nour's markets under it where News
+ * opens, the cards (prayer times and qibla), SShield's state beside what it did on your sites today, the labelled
+ * Customize button at the bottom inline start and its panel, and the search engine button at the start of the search
+ * box, where Firefox draws the engine's icon, with its menu of engines. Firefox's React page keeps the Sadim mark, the
+ * search box and the shortcuts; this module adds its own elements beside them (the engine button inside the search
+ * box's wrapper, over the icon) and never edits Firefox's, except one id on the shortcuts' section for its switch's
+ * aria-controls.
+ *
+ * A new state redraws only what changed (update): a switch never rebuilds the page around it, and News opens at once,
+ * with a note while Nour's stories are on their way (showNews).
  *
  * It runs in the new tab's content process and only talks to SadimHomeFeed in the parent, through the page's own
  * activity-stream channel. Nothing here fetches from the network.
@@ -25,6 +29,7 @@ import {
   NAME_MAX,
   PRAYER_METHODS,
   cleanName,
+  dayToneOf,
   greetingOf,
   keepFocus,
   layoutOf,
@@ -71,6 +76,9 @@ const state = {
 };
 let strings = {};
 let locale = "en-US";
+// News as the person last switched it, until a state from the parent agrees (a state sent before the click says
+// otherwise and must not turn the switch back); null when they agree.
+let newsWanted = null;
 
 /** Hello, with whether this tab is on screen: the weather is asked for only for a visible new tab. */
 function hello() {
@@ -107,6 +115,21 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+/**
+ * Puts `nodes` (elements and strings; null and false are skipped) in `part` only when they differ from what it shows,
+ * compared by their markup. A state that changes nothing in a part leaves its elements, its focus and its pictures
+ * alone, so the page never visibly rebuilds when one switch changes. Every handler on these elements is drawn from
+ * what the markup shows, so equal markup means equal behaviour.
+ */
+function update(part, nodes) {
+  const next = nodes.flat().filter(n => n !== null && n !== undefined && n !== false);
+  const signature = next.map(n => (typeof n === "string" ? n : n.outerHTML)).join("\u0000");
+  if (part.sadimSignature !== signature) {
+    part.sadimSignature = signature;
+    part.replaceChildren(...next);
+  }
+}
+
 function icon(name, extra = "") {
   return el("span", { class: `sadim-icon ${extra}`, "aria-hidden": "true", style: `--icon: url("${ICONS}${name}.svg")` });
 }
@@ -127,20 +150,25 @@ function cityName(city) {
 // Elements, made once.
 
 const root = el("div", { id: "sadim-home" });
-const background = el("div", { class: "sadim-background", "aria-hidden": "true" });
 const topbar = el("footer", { class: "sadim-topbar" });
 /*
- * The four blocks at the top (owner, 2026-12-12): two columns of two, each pair in one row so their edges line up.
- * In the source the greeting comes first, so a screen reader starts with it; the grid places the columns.
+ * The day at the top (owner, 2026-12-15): one wide frame, the picture of the day or a flat tone for the hour, with the
+ * greeting over the time, date and weather at its bottom inline start and the picture's credit at the other end. In
+ * the source the greeting comes first, so a screen reader starts with it.
  */
-const greetBlock = el("section", { class: "sadim-block sadim-block-greet" });
-const clock = el("section", { class: "sadim-block sadim-block-day", role: "group" });
+const background = el("div", { class: "sadim-background", "aria-hidden": "true" });
+const greetBlock = el("div", { class: "sadim-hero-greet" });
+const clock = el("div", { class: "sadim-hero-day", role: "group" });
+const heroPanel = el("div", { class: "sadim-hero-panel" }, greetBlock, clock);
+const credit = el("p", { class: "sadim-credit" });
+const hero = el("section", { class: "sadim-hero" }, background, heroPanel, credit);
+// SShield's state beside what it did on your sites today, under the search box and whatever the switches open.
 const shieldBlock = el("section", { class: "sadim-block sadim-block-shield" });
 const sitesBlock = el("section", { class: "sadim-block sadim-block-sites" });
-const top = el("div", { class: "sadim-top" }, greetBlock, clock, shieldBlock, sitesBlock);
+const protection = el("div", { class: "sadim-protection" }, shieldBlock, sitesBlock);
 const switches = el("div", { class: "sadim-switches", role: "group" });
-const gear = el("button", {
-  class: "sadim-gear",
+const customise = el("button", {
+  class: "sadim-customise",
   type: "button",
   "aria-haspopup": "dialog",
   "aria-expanded": "false",
@@ -148,15 +176,6 @@ const gear = el("button", {
 });
 const cards = el("section", { class: "sadim-cards" });
 const news = el("section", { class: "sadim-news", id: "sadim-news" });
-const creditButton = el("button", {
-  class: "sadim-credit-button",
-  type: "button",
-  "aria-expanded": "false",
-  "aria-controls": "sadim-credit-text",
-  onclick: () => toggleCredit(),
-});
-const creditText = el("p", { class: "sadim-credit-text", id: "sadim-credit-text" });
-const credit = el("div", { class: "sadim-credit" }, creditButton, creditText);
 const panel = el("dialog", { class: "sadim-panel" });
 const engineButton = el("button", {
   class: "sadim-engine",
@@ -183,9 +202,9 @@ const engineMenu = el("div", {
 });
 const enginePicker = el("div", { class: "sadim-engine-picker", hidden: true }, engineButton, engineMenu);
 
-// The background: the picture of the day, Sadim's own picture, or the page's plain surface.
+// The day's frame: the picture of the day, Sadim's own picture, or a flat tone for the hour, framed at the top.
 
-function renderBackground() {
+function renderHero() {
   const s = state.settings;
   let url = null;
   if (s.background === "daily") {
@@ -194,30 +213,26 @@ function renderBackground() {
     url = BUILT_IN;
   }
   document.body.classList.toggle("sadim-image", !!url);
+  background.hidden = !url;
   background.style.backgroundImage = url ? `url("${url}")` : "";
-  creditText.replaceChildren();
-  if (s.background === "daily" && state.image) {
-    const image = state.image;
-    const licence = image.licenceURL
-      ? el("a", { href: image.licenceURL, rel: "noreferrer", text: image.licence })
-      : image.licence;
-    const comma = t("sadim-home-credit-separator");
-    creditText.append(
-      el("a", { href: image.pageURL, rel: "noreferrer", text: image.title }),
-      comma,
-      t("sadim-home-credit-by", { author: image.author || t("sadim-home-credit-unknown") }),
-      comma,
-      licence,
-      comma,
-      t("sadim-home-credit-source")
-    );
-  }
-  credit.hidden = !creditText.childNodes.length;
-}
-
-/** The credit opens from its info button on a click or on keyboard focus, and closes with Escape or a second click. */
-function toggleCredit(open = creditButton.getAttribute("aria-expanded") !== "true") {
-  creditButton.setAttribute("aria-expanded", String(open));
+  // The credit is always shown under the picture it names (title, author, licence and source, as CC BY-SA asks)
+  const image = s.background === "daily" ? state.image : null;
+  const comma = t("sadim-home-credit-separator");
+  const parts = image
+    ? [
+        el("span", { class: "sadim-visually-hidden", text: `${t("sadim-home-credit-label")}: ` }),
+        el("a", { href: image.pageURL, rel: "noreferrer", text: image.title }),
+        comma,
+        t("sadim-home-credit-by", { author: image.author || t("sadim-home-credit-unknown") }),
+        comma,
+        image.licenceURL ? el("a", { href: image.licenceURL, rel: "noreferrer", text: image.licence }) : image.licence,
+        comma,
+        t("sadim-home-credit-source"),
+      ]
+    : [];
+  update(credit, parts);
+  credit.hidden = !image;
+  hero.hidden = greetBlock.hidden && clock.hidden && !url;
 }
 
 // The clock card: the time, the Gregorian date and the Hijri date, each isolated so its digits keep their order.
@@ -272,8 +287,12 @@ function renderClock() {
       );
     }
   }
+  // When (time, dates, Ramadan) and the sky side by side in the frame, wrapping under each other when narrow
   const sky = weatherLines();
-  clock.replaceChildren(...lines, ...sky);
+  update(clock, [
+    lines.length ? el("div", { class: "sadim-day-when" }, lines) : null,
+    sky.length ? el("div", { class: "sadim-day-sky" }, sky) : null,
+  ]);
   clock.hidden = !lines.length && !sky.length;
   clock.setAttribute("aria-label", t("sadim-home-clock-label"));
 }
@@ -356,7 +375,7 @@ function renderEngine() {
   const label = t("sadim-home-engine-button", { engine: current.name });
   engineButton.setAttribute("aria-label", label);
   engineButton.title = label;
-  engineButton.replaceChildren(engineIcon(current), icon("chevron-down", "sadim-engine-chevron"));
+  update(engineButton, [engineIcon(current), icon("chevron-down", "sadim-engine-chevron")]);
   if (!engineMenu.hidden) {
     renderEngineMenu();
   }
@@ -472,14 +491,19 @@ function pickEngine(id) {
   }
 }
 
-/** The greeting, by the hour on this device, with the name typed in the customise panel when there is one. */
+/**
+ * The greeting, by the hour on this device, with the name typed in the customise panel when there is one; the frame's
+ * plain tone follows the same hour (dayToneOf), with a fourth for the night.
+ */
 function renderGreeting() {
-  const period = greetingOf(new Date().getHours());
+  const hour = new Date().getHours();
+  const period = greetingOf(hour);
   const name = state.settings.name;
   // The name between isolates, so a Latin name keeps its place in an Arabic greeting and the other way round
   const text = name ? t(`sadim-home-greeting-named-${period}`, { name: `\u2068${name}\u2069` }) : t(`sadim-home-greeting-${period}`);
-  greetBlock.replaceChildren(el("h1", { class: "sadim-greeting", text }));
+  update(greetBlock, [el("h1", { class: "sadim-greeting", text })]);
   greetBlock.hidden = !!state.private;
+  hero.dataset.tone = dayToneOf(hour);
 }
 
 // The two protection blocks (SadimHomeProtection.mjs): SShield's state with the one thing to do about it and the sites
@@ -512,7 +536,7 @@ function renderShield() {
   const p = state.settings.stats && !state.private ? state.protection : null;
   shieldBlock.hidden = !p;
   if (!p) {
-    shieldBlock.replaceChildren();
+    update(shieldBlock, []);
     return;
   }
   const level = p.level === "strict" ? t("sadim-home-shield-level-strict") : t("sadim-home-shield-level-standard");
@@ -520,7 +544,7 @@ function renderShield() {
     p.state === "current" || p.state === "stale"
       ? [level, p.issued ? t("sadim-home-shield-lists", { date: formatShortDate(p.issued) }) : null].filter(Boolean).join(" · ")
       : null;
-  // A state that needs something gets one pill for it; Settings is always a link at the head's end
+  // A state that needs something gets one button for it; Settings is always a link at the head's end
   let action = null;
   if (state.busy === "check") {
     action = el("p", { class: "sadim-note", role: "status", text: t("sadim-home-shield-checking") });
@@ -567,7 +591,7 @@ function renderShield() {
     : null;
   shieldBlock.className = `sadim-block sadim-block-shield sadim-shield-${p.state}`;
   shieldBlock.setAttribute("aria-label", t("sadim-home-shield-title"));
-  shieldBlock.replaceChildren(
+  update(shieldBlock, [
     el(
       "div",
       { class: "sadim-shield-head" },
@@ -580,8 +604,9 @@ function renderShield() {
       ),
       settings
     ),
-    ...[action, exceptions].filter(Boolean)
-  );
+    action,
+    exceptions,
+  ]);
 }
 
 /** A short date ("11 Dec", «١١ ديسمبر») for when SShield's lists were issued. */
@@ -596,7 +621,7 @@ function renderSites() {
   const p = state.settings.stats && !state.private ? state.protection : null;
   sitesBlock.hidden = !p;
   if (!p) {
-    sitesBlock.replaceChildren();
+    update(sitesBlock, []);
     return;
   }
   const today = p.today;
@@ -668,38 +693,67 @@ function renderSites() {
       el("button", { class: "sadim-link", type: "button", text: t("sadim-home-sites-report"), onclick: () => send({ kind: "protections" }) })
     ),
   ];
-  sitesBlock.replaceChildren(...parts.filter(Boolean));
+  update(sitesBlock, parts);
 }
 
 /**
  * Two quiet text switches under the search box, Shortcuts and News, off by default: Nour's words with a chevron that
  * turns while the section is shown. Each is a real button that says open or closed (aria-expanded) and names the
- * section it shows (aria-controls).
+ * section it shows (aria-controls). The buttons are made once and only their state changes, so a click keeps focus
+ * on the button that was clicked, whatever the parent sends afterwards.
  */
 const SHORTCUTS_ID = "sadim-shortcuts";
-function renderSwitches() {
-  const quiet = (id, label, on, controls, onToggle) =>
-    el(
-      "button",
-      {
-        class: "sadim-switch",
-        type: "button",
-        id,
-        "aria-expanded": String(!!on),
-        "aria-controls": controls,
-        onclick: () => onToggle(!on),
-      },
-      el("span", { text: label }),
-      icon("chevron-down")
-    );
-  switches.replaceChildren(
-    quiet("sadim-switch-shortcuts", t("sadim-home-shortcuts"), state.firefox.topsites, SHORTCUTS_ID, v =>
-      send({ kind: "firefox", name: "feeds.topsites", value: v })
-    ),
-    quiet("sadim-switch-news", t("sadim-home-news"), state.settings.news, news.id, v => set("news", v))
+function quietSwitch(id, label, controls, onToggle) {
+  return el(
+    "button",
+    {
+      class: "sadim-switch",
+      type: "button",
+      id,
+      "aria-expanded": "false",
+      "aria-controls": controls,
+      onclick: e => onToggle(e.currentTarget.getAttribute("aria-expanded") !== "true"),
+    },
+    el("span", { text: label }),
+    icon("chevron-down")
   );
-  switches.setAttribute("aria-label", t("sadim-home-blocks"));
+}
+
+function renderSwitches() {
+  if (!switches.childElementCount) {
+    switches.append(
+      quietSwitch("sadim-switch-shortcuts", t("sadim-home-shortcuts"), SHORTCUTS_ID, showShortcuts),
+      quietSwitch("sadim-switch-news", t("sadim-home-news"), news.id, showNews)
+    );
+    switches.setAttribute("aria-label", t("sadim-home-blocks"));
+  }
+  const [shortcutsSwitch, newsSwitch] = switches.children;
+  shortcutsSwitch.setAttribute("aria-expanded", String(!!state.firefox.topsites));
+  newsSwitch.setAttribute("aria-expanded", String(!!state.settings.news));
   switches.hidden = !!state.private;
+}
+
+/** Firefox draws the shortcuts itself when its pref changes; the switch says so at once. */
+function showShortcuts(on) {
+  state.firefox.topsites = on;
+  renderSwitches();
+  send({ kind: "firefox", name: "feeds.topsites", value: on });
+}
+
+/**
+ * News opens where it is asked for, at once (owner, 2026-12-15): the switch, the panel's toggle and the list change
+ * before the parent answers, the list saying Nour's stories are on their way until they come. Before, the page waited
+ * for the parent's whole state (the news fetched, then the engines and SShield read) and then drew every block again,
+ * which looked like the page reloading.
+ */
+function showNews(on) {
+  newsWanted = on;
+  state.settings.news = on;
+  renderSwitches();
+  renderCards();
+  place();
+  rerenderPanel();
+  set("news", on);
 }
 
 function prayerCard() {
@@ -784,48 +838,59 @@ function marketsList(rows, heading) {
 function renderCards() {
   const s = state.settings;
   const list = [s.prayer && prayerCard()].filter(Boolean);
-  cards.replaceChildren(...list);
+  update(cards, list);
   cards.hidden = !list.length;
-  // Nour's news and markets: shown only when Nour has some; an empty card is never drawn.
-  const stories = s.news ? state.news ?? [] : [];
-  const markets = s.news ? state.markets ?? [] : [];
-  news.replaceChildren();
-  if (stories.length) {
-    news.append(
-      el("h2", { text: t("sadim-home-news-title") }),
-      el(
-        "ul",
-        {},
-        stories.map(story =>
-          el(
-            "li",
-            {},
-            el("a", { href: story.url, rel: "noreferrer", text: story.title }),
-            el("span", { class: "sadim-note", text: story.site })
+  /*
+   * Nour's news and markets, under the switches as soon as News is on: the stories, each a whole row that takes a tone
+   * on hover; while they are on their way (the parent has none yet: null) a note says so, and when Nour has none
+   * another note says that, so the switch always opens something.
+   */
+  const on = s.news && !state.private;
+  const stories = on ? state.news ?? [] : [];
+  const markets = on ? state.markets ?? [] : [];
+  const waiting = on && state.news === null;
+  update(news, [
+    on ? el("h2", { text: t("sadim-home-news-title") }) : null,
+    stories.length
+      ? el(
+          "ul",
+          { class: "sadim-stories" },
+          stories.map(story =>
+            el(
+              "li",
+              {},
+              el(
+                "a",
+                { class: "sadim-story", href: story.url, rel: "noreferrer" },
+                el("span", { class: "sadim-story-title", text: story.title }),
+                el("span", { class: "sadim-note", text: story.site })
+              )
+            )
           )
         )
-      )
-    );
-  }
-  if (markets.length) {
-    news.append(...marketsList(markets, stories.length ? "h3" : "h2"));
-  }
-  news.hidden = !stories.length && !markets.length;
+      : null,
+    on && !stories.length
+      ? el("p", { class: "sadim-note sadim-news-state", role: "status", text: t(waiting ? "sadim-home-news-loading" : "sadim-home-news-empty") })
+      : null,
+    markets.length ? marketsList(markets, "h3") : null,
+  ]);
+  news.hidden = !on;
 }
 
 /**
- * Keep the four blocks at the top of the page, before Firefox's own page, the two switches just under the search box,
- * and the cards and news after the shortcuts, inside Firefox's content column, whatever React re-renders.
+ * Keep the day's frame at the top of the page, before Firefox's own page, the two switches just under the search box,
+ * and after the shortcuts the news (where its switch opens it), the cards and the protection blocks, inside Firefox's
+ * content column, whatever React re-renders.
  */
 function place() {
   const app = document.getElementById("root");
-  if (app && top.nextElementSibling !== app) {
-    app.before(top);
+  if (app && hero.nextElementSibling !== app) {
+    app.before(hero);
   }
   const content = document.querySelector("#root main.content");
   if (!content) {
-    if (cards.parentNode !== root) {
-      root.append(cards, news);
+    if (news.parentNode !== root) {
+      root.append(news, cards, protection);
     }
     return;
   }
@@ -844,12 +909,18 @@ function place() {
   if (shortcuts && shortcuts.id !== SHORTCUTS_ID) {
     shortcuts.id = SHORTCUTS_ID;
   }
-  const after = anchor ?? (switches.parentNode === content ? switches : content.lastElementChild);
-  if (after?.nextElementSibling !== cards || cards.nextElementSibling !== news) {
+  // With neither, at the column's end; never placed after one of its own, which would move them on every mutation
+  const after = anchor ?? (switches.parentNode === content ? switches : null);
+  const placed =
+    news.parentNode === content &&
+    news.nextElementSibling === cards &&
+    cards.nextElementSibling === protection &&
+    (after ? after.nextElementSibling === news : !protection.nextElementSibling);
+  if (!placed) {
     if (after) {
-      after.after(cards, news);
+      after.after(news, cards, protection);
     } else {
-      content.append(cards, news);
+      content.append(news, cards, protection);
     }
   }
 }
@@ -981,9 +1052,21 @@ function renderPanel() {
         set("name", name);
       },
     }),
+    // What the page shows by default, then what it adds only when asked, then the regional blocks (off everywhere)
     el("h3", { text: t("sadim-home-blocks") }),
-    toggle("sadim-toggle-mark", t("sadim-home-mark"), ff.mark, v => send({ kind: "firefox", name: "hideLogo", value: !v })),
-    toggle("sadim-toggle-shortcuts", t("sadim-home-shortcuts"), ff.topsites, v => send({ kind: "firefox", name: "feeds.topsites", value: v })),
+    toggle("sadim-toggle-mark", t("sadim-home-mark"), ff.mark, v => send({ kind: "firefox", name: "hideLogo", value: !v }), t("sadim-home-mark-description")),
+    toggle("sadim-toggle-clock", t("sadim-home-clock"), s.clock, v => set("clock", v), t("sadim-home-clock-description")),
+    toggle("sadim-toggle-weather", t("sadim-home-weather"), s.weather, v => set("weather", v), t("sadim-home-weather-description")),
+    s.weather
+      ? select("sadim-units", t("sadim-home-units"), s.units, [["c", t("sadim-home-units-c")], ["f", t("sadim-home-units-f")]], v =>
+          set("units", v)
+        )
+      : null,
+    toggle("sadim-toggle-stats", t("sadim-home-stats"), s.stats, v => set("stats", v), t("sadim-home-stats-description")),
+    el("h3", { text: t("sadim-home-optional") }),
+    el("p", { class: "sadim-note", text: t("sadim-home-optional-description") }),
+    toggle("sadim-toggle-news", t("sadim-home-news"), s.news, showNews, t("sadim-home-news-description")),
+    toggle("sadim-toggle-shortcuts", t("sadim-home-shortcuts"), ff.topsites, showShortcuts, t("sadim-home-shortcuts-description")),
     ff.topsites
       ? select(
           "sadim-rows",
@@ -998,17 +1081,8 @@ function renderPanel() {
           send({ kind: "firefox", name: "showSponsoredTopSites", value: v })
         )
       : null,
-    toggle("sadim-toggle-clock", t("sadim-home-clock"), s.clock, v => set("clock", v)),
-    toggle("sadim-toggle-stats", t("sadim-home-stats"), s.stats, v => set("stats", v), t("sadim-home-stats-description")),
-    toggle("sadim-toggle-weather", t("sadim-home-weather"), s.weather, v => set("weather", v), t("sadim-home-weather-description")),
-    s.weather
-      ? select("sadim-units", t("sadim-home-units"), s.units, [["c", t("sadim-home-units-c")], ["f", t("sadim-home-units-f")]], v =>
-          set("units", v)
-        )
-      : null,
-    toggle("sadim-toggle-news", t("sadim-home-news"), s.news, v => set("news", v), t("sadim-home-news-description")),
     el("h3", { text: t("sadim-home-regional") }),
-    toggle("sadim-toggle-hijri", t("sadim-home-hijri"), s.hijri, v => set("hijri", v)),
+    toggle("sadim-toggle-hijri", t("sadim-home-hijri"), s.hijri, v => set("hijri", v), t("sadim-home-hijri-description")),
     toggle("sadim-toggle-prayer", t("sadim-home-prayer"), s.prayer, v => set("prayer", v), t("sadim-home-prayer-description")),
     s.prayer
       ? select("sadim-method", t("sadim-home-method"), s.method, PRAYER_METHODS.map(m => [m, t(`sadim-home-method-${m}`)]), v => set("method", v))
@@ -1043,7 +1117,7 @@ function openPanel(section) {
   renderPanel();
   if (!panel.open) {
     panel.showModal();
-    gear.setAttribute("aria-expanded", "true");
+    customise.setAttribute("aria-expanded", "true");
     panel.classList.remove("sadim-open");
     // The opening state is drawn first, then the open one, so the 150 ms opacity and move run once.
     requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add("sadim-open")));
@@ -1059,8 +1133,8 @@ function closePanel() {
 }
 
 panel.addEventListener("close", () => {
-  gear.setAttribute("aria-expanded", "false");
-  gear.focus();
+  customise.setAttribute("aria-expanded", "false");
+  customise.focus();
 });
 // A click on the backdrop closes the panel, as Firefox's own customise panel does.
 panel.addEventListener("click", e => {
@@ -1094,14 +1168,13 @@ function render() {
   }
   document.documentElement.toggleAttribute("sadim-home-ready", true);
   document.body.classList.toggle("sadim-private", !!state.private);
-  gear.hidden = !!state.private;
-  renderBackground();
+  customise.hidden = !!state.private;
   renderClock();
   renderGreeting();
+  renderHero();
   renderShield();
   renderSites();
-  top.hidden = [greetBlock, clock, shieldBlock, sitesBlock].every(block => block.hidden);
-  top.classList.toggle("sadim-top-one", shieldBlock.hidden && sitesBlock.hidden);
+  protection.hidden = shieldBlock.hidden && sitesBlock.hidden;
   renderSwitches();
   renderEngine();
   renderCards();
@@ -1113,27 +1186,21 @@ async function start() {
   locale = document.documentElement.lang || "en-US";
   const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
   strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
-  gear.setAttribute("aria-label", t("sadim-home-customise"));
-  gear.title = t("sadim-home-customise");
-  gear.append(icon("settings"));
+  // A labelled button (owner, 2026-12-15), so the panel and the blocks it adds are easy to find
+  customise.title = t("sadim-home-customise");
+  customise.append(icon("settings"), el("span", { text: t("sadim-home-customise-button") }));
   panel.setAttribute("aria-labelledby", "sadim-panel-title");
-  credit.hidden = true;
-  top.setAttribute("aria-label", t("sadim-home-top-label"));
+  hero.setAttribute("aria-label", t("sadim-home-top-label"));
   cards.hidden = true;
   news.hidden = true;
+  protection.hidden = true;
   cards.setAttribute("aria-label", t("sadim-home-cards-label"));
-  creditButton.setAttribute("aria-label", t("sadim-home-credit-label"));
-  creditButton.title = t("sadim-home-credit-label");
-  creditButton.append(icon("info"));
   // The engine menu closes on a click outside it or when focus leaves it, as a native menu does.
   document.addEventListener("pointerdown", e => !enginePicker.contains(e.target) && closeEngineMenu(false));
   enginePicker.addEventListener("focusout", e => e.relatedTarget && !enginePicker.contains(e.relatedTarget) && closeEngineMenu(false));
-  creditButton.addEventListener("focus", () => creditButton.matches(":focus-visible") && toggleCredit(true));
-  credit.addEventListener("keydown", e => e.key === "Escape" && toggleCredit(false));
-  credit.addEventListener("focusout", e => !credit.contains(e.relatedTarget) && toggleCredit(false));
-  topbar.append(gear);
-  // Before the four blocks in the page, so the customise panel is reached early by keyboard
-  root.append(background, topbar, credit, panel);
+  topbar.append(customise);
+  // Before Firefox's page, so the customise panel is reached early by keyboard
+  root.append(topbar, panel);
   document.body.append(root);
 
   stringsReady = true;
@@ -1150,6 +1217,7 @@ async function start() {
       keepFocus(document, [clock, greetBlock, cards, news], () => {
         renderClock();
         renderGreeting();
+        renderHero();
         if (state.settings.prayer) {
           renderCards();
           place();
@@ -1168,6 +1236,7 @@ async function start() {
 
 const STRING_IDS = [
   "sadim-home-customise",
+  "sadim-home-customise-button",
   "sadim-home-clock-label",
   "sadim-home-cards-label",
   "sadim-home-credit-by",
@@ -1225,6 +1294,8 @@ const STRING_IDS = [
   ...PRAYERS.map(p => `sadim-home-prayer-${p}`),
   "sadim-home-qibla",
   "sadim-home-news-title",
+  "sadim-home-news-loading",
+  "sadim-home-news-empty",
   "sadim-home-markets-title",
   "sadim-home-markets-up",
   "sadim-home-markets-down",
@@ -1248,11 +1319,16 @@ const STRING_IDS = [
   "sadim-home-background-plain",
   "sadim-home-background-sadim",
   "sadim-home-blocks",
+  "sadim-home-optional",
+  "sadim-home-optional-description",
   "sadim-home-mark",
+  "sadim-home-mark-description",
   "sadim-home-shortcuts",
+  "sadim-home-shortcuts-description",
   "sadim-home-shortcuts-rows",
   "sadim-home-sponsored",
   "sadim-home-clock",
+  "sadim-home-clock-description",
   "sadim-home-stats",
   "sadim-home-stats-description",
   "sadim-home-weather",
@@ -1264,6 +1340,7 @@ const STRING_IDS = [
   "sadim-home-news-description",
   "sadim-home-regional",
   "sadim-home-hijri",
+  "sadim-home-hijri-description",
   "sadim-home-prayer",
   "sadim-home-prayer-description",
   "sadim-home-method",
@@ -1304,6 +1381,13 @@ RPMAddMessageListener(FROM_MAIN, ({ data: action }) => {
   const first = !state.settings;
   Object.assign(state, action.data);
   state.busy = null;
+  if (newsWanted !== null && !state.private) {
+    if (state.settings.news === newsWanted) {
+      newsWanted = null;
+    } else {
+      state.settings.news = newsWanted;
+    }
+  }
   render();
   rerenderPanel();
   if (first) {

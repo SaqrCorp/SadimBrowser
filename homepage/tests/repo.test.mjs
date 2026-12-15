@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CARD, SETTINGS, SHADE, contrast } from "../lib/SadimHomeRules.mjs";
+import { CARD, SETTINGS, SHADE, contrast, dayToneOf } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].map(m => m[1]));
@@ -63,16 +63,19 @@ test("every icon the page names is a generated Saqr Icon", () => {
   }
 });
 
-test("no animation but the panel's and the engine menu's 150 ms opening and the switches' 150 ms chevron, none with reduced motion", () => {
+test("no animation but the panel's and the engine menu's 150 ms opening, the switches' 150 ms chevron and 100 ms hover colours, none with reduced motion", () => {
   // One gradient only: the soft shade behind the mark and the greeting (owner, 2026-12-11; row I22)
   assert.doesNotMatch(css.replace("radial-gradient(closest-side, var(--sadim-shade) 70%, transparent)", ""), /@keyframes|animation|box-shadow:\s*[^n]|gradient|scale\(/);
   const transitions = [...css.matchAll(/transition:([^;]+);/g)].map(m => m[1].trim());
   assert.deepEqual(transitions.filter(t => t !== "none"), [
     "rotate 150ms ease-out",
+    // Hover and focus change colour only (docs/DESIGN.md, Motion)
+    "background-color 100ms ease-out, color 100ms ease-out",
     "opacity 150ms ease-out, translate 150ms ease-out",
     "opacity 150ms ease-out, translate 150ms ease-out",
   ]);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-switch \.sadim-icon \{\s*transition: rotate 150ms/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*:is\([^)]*\) \{\s*transition: background-color 100ms/);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-panel\.sadim-open \{\s*transition/);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-engine-menu\.sadim-open \{\s*transition/);
 });
@@ -135,34 +138,69 @@ test("the style sheet's shade and tints are the ones the contrast test checks: n
   assert.doesNotMatch(css, /radial-gradient/);
   // Wasl has no glass: the round 2 blur on the clock and weather cards went with them (round 3)
   assert.doesNotMatch(css, /backdrop-filter: blur/);
-  assert.match(css, /body\.sadim-image \.sadim-block \{\s*background: var\(--sadim-card-tint\);\s*color: #ffffff;/);
+  // On the picture the day's words sit on one panel of the card tint, and the credit on the tint too
+  assert.match(css, /body\.sadim-image \.sadim-hero-panel \{[^}]*background: var\(--sadim-card-tint\);\s*color: #ffffff;/);
+  assert.match(css, /\.sadim-credit \{[^}]*background: var\(--sadim-card-tint\);\s*color: #ffffff;/);
 });
 
-test("the top is four blocks in two columns of two: greeting over the day at the inline end, SShield over your sites at the start", () => {
-  const top = css.slice(css.indexOf(".sadim-top {"), css.indexOf("}", css.indexOf(".sadim-top {")));
-  assert.match(top, /display: grid;/);
-  assert.match(top, /grid-template-columns: minmax\(0, var\(--sadim-column\)\) minmax\(0, var\(--sadim-column\)\);/);
-  assert.match(top, /align-items: stretch;/);
-  // Grid columns follow the writing direction, so Arabic mirrors: column 2 is the right in English, the left in Arabic
-  const area = name => css.match(new RegExp(`\\.sadim-block-${name} \\{\\s*grid-area: (\\d) / (\\d);`))?.slice(1).join("/");
-  assert.equal(area("greet"), "1/2");
-  assert.equal(area("day"), "2/2");
-  assert.equal(area("shield"), "1/1");
-  assert.equal(area("sites"), "2/1");
+test("the day's frame is at the top: the greeting, the time, the date and the weather, the picture or the hour's tone, and the credit", () => {
+  const rule = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
+  const hero = rule(".sadim-hero");
+  assert.match(hero, /min-block-size: var\(--sadim-hero\);/);
+  assert.match(hero, /border-radius: var\(--sadim-radius-card\);/);
+  assert.match(hero, /background: var\(--sadim-hero-tone\);/);
+  assert.doesNotMatch(hero, /border:/);
+  assert.match(css, /--sadim-hero: clamp\(232px, 36vh, 400px\);/);
+  // In the page: the picture, then the greeting first in reading order, then the day, then the credit, before Firefox's page
+  assert.match(page, /el\("section", \{ class: "sadim-hero" \}, background, heroPanel, credit\)/);
+  assert.match(page, /el\("div", \{ class: "sadim-hero-panel" \}, greetBlock, clock\)/);
+  assert.match(page, /app\.before\(hero\)/);
+  assert.match(page, /box\.after\(switches\)/);
+  // The credit is always shown with the picture of the day, never behind a button
+  assert.match(page, /credit\.hidden = !image;/);
+  assert.doesNotMatch(page, /sadim-credit-button|toggleCredit/);
+  // The picture is framed: nothing is fixed behind the whole page
+  assert.doesNotMatch(rule(".sadim-background"), /position: fixed/);
+  // The plain tone follows the hour, four of them
+  assert.match(page, /hero\.dataset\.tone = dayToneOf\(hour\);/);
   // No physical left or right anywhere: logical properties only
   assert.doesNotMatch(css, /\b(margin|padding|inset)-(left|right)\b|\b(left|right):/);
+  for (const [name, value] of Object.entries({ "radius-card": "24px", "card-big": "28px", "card-sub": "14px", search: "584px", "type-hero": "40px", "hero-time": "56px" })) {
+    assert.match(css, new RegExp(`--sadim-${name}: ${value};`), name);
+  }
+});
+
+test("each of the frame's plain tones carries its words: ink 13:1 or more, secondary words 7:1 or more, light and dark", () => {
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const pair = name => css.match(new RegExp(`--sadim-${name}: light-dark\\((#[0-9a-f]{6}), (#[0-9a-f]{6})\\);`)).slice(1).map(rgb);
+  const [ink, inkDark] = pair("hero-ink");
+  const [secondary, secondaryDark] = pair("hero-secondary");
+  const tones = [...new Set([0, 6, 13, 19, 23].map(dayToneOf))];
+  assert.deepEqual(tones, ["night", "morning", "afternoon", "evening"]);
+  for (const tone of tones) {
+    const [light, dark] = css
+      .match(new RegExp(`\\.sadim-hero\\[data-tone="${tone}"\\] \\{\\s*--sadim-hero-tone: light-dark\\((#[0-9a-f]{6}), (#[0-9a-f]{6})\\);`))
+      .slice(1)
+      .map(rgb);
+    assert.ok(contrast(ink, light) >= 13, `${tone} light`);
+    assert.ok(contrast(inkDark, dark) >= 13, `${tone} dark`);
+    assert.ok(contrast(secondary, light) >= 7, `${tone} light secondary`);
+    assert.ok(contrast(secondaryDark, dark) >= 7, `${tone} dark secondary`);
+  }
+});
+
+test("SShield and your sites sit side by side under the search box and what its switches open, cards on a tone", () => {
+  const protection = css.slice(css.indexOf(".sadim-protection {"), css.indexOf("}", css.indexOf(".sadim-protection {")));
+  assert.match(protection, /grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, var\(--sadim-column\)\), 1fr\)\);/);
+  assert.match(protection, /align-items: stretch;/);
+  assert.match(page, /el\("div", \{ class: "sadim-protection" \}, shieldBlock, sitesBlock\)/);
+  // The news first, where its switch opens it, then the cards and the protection blocks
+  assert.match(page, /after\.after\(news, cards, protection\)/);
   // The blocks: a tone, no line, the card radius
   const block = css.slice(css.indexOf(".sadim-block {"), css.indexOf("}", css.indexOf(".sadim-block {")));
   assert.match(block, /background: var\(--sadim-tone\);/);
   assert.match(block, /border-radius: var\(--sadim-radius-card\);/);
   assert.doesNotMatch(block, /border:/);
-  // In the page: the greeting first in reading order, then the day, SShield and your sites, before Firefox's page
-  assert.match(page, /el\("div", \{ class: "sadim-top" \}, greetBlock, clock, shieldBlock, sitesBlock\)/);
-  assert.match(page, /app\.before\(top\)/);
-  assert.match(page, /box\.after\(switches\)/);
-  for (const [name, value] of Object.entries({ "radius-card": "24px", "card-big": "28px", "card-sub": "14px", "search": "584px" })) {
-    assert.match(css, new RegExp(`--sadim-${name}: ${value};`), name);
-  }
 });
 
 test("the protection blocks act: turn on, check for updates, turn a site back on, open Settings or the report; none in private", () => {
@@ -234,7 +272,9 @@ test("the Arabic search box says «ابحث في نور أو أدخل عنوان
 
 test("Shortcuts and News are buttons that say open or closed, name their section and turn a chevron", () => {
   const page = read("homepage/lib/SadimHome.mjs");
-  assert.match(page, /"button",\s*\{\s*class: "sadim-switch",\s*type: "button",\s*id,\s*"aria-expanded": String\(!!on\),\s*"aria-controls": controls,/);
+  assert.match(page, /"button",\s*\{\s*class: "sadim-switch",\s*type: "button",\s*id,\s*"aria-expanded": "false",\s*"aria-controls": controls,/);
+  // Made once; a state only changes what they say, so the clicked button keeps focus
+  assert.match(page, /newsSwitch\.setAttribute\("aria-expanded", String\(!!state\.settings\.news\)\);/);
   assert.match(page, /icon\("chevron-down"\)/);
   assert.match(page, /const news = el\("section", \{ class: "sadim-news", id: "sadim-news" \}\);/);
   assert.match(page, /shortcuts\.id = SHORTCUTS_ID;/);
@@ -243,22 +283,41 @@ test("Shortcuts and News are buttons that say open or closed, name their section
   assert.doesNotMatch(css, /\.sadim-switch:dir\(rtl\) \.sadim-icon/);
 });
 
-test("the design system: sizes and spaces from the tokens on a 4 px grid, one type scale, pills from one token", () => {
+test("News opens in place: shown before the parent answers, a note while the stories come, and no block redrawn that did not change", () => {
+  // The switch and the panel's toggle both show the news at once, then tell the parent
+  const showNews = page.slice(page.indexOf("function showNews("), page.indexOf("}", page.indexOf("function showNews(")));
+  assert.match(showNews, /state\.settings\.news = on;\s*renderSwitches\(\);\s*renderCards\(\);\s*place\(\);[\s\S]*set\("news", on\);/);
+  assert.match(page, /toggle\("sadim-toggle-news", t\("sadim-home-news"\), s\.news, showNews,/);
+  // A state sent before the click does not turn the switch back
+  assert.match(page, /if \(state\.settings\.news === newsWanted\) \{\s*newsWanted = null;\s*\} else \{\s*state\.settings\.news = newsWanted;/);
+  // On its way while the parent has no news yet; none when Nour has none, which the feed says with an empty list
+  assert.match(page, /const waiting = on && state\.news === null;/);
+  assert.match(page, /t\(waiting \? "sadim-home-news-loading" : "sadim-home-news-empty"\)/);
+  assert.match(feed, /if \(this\.news === null\) \{\s*this\.news = \[\];\s*return true;/);
+  // Every block draws through update(), which swaps a part's children only when their markup changed
+  assert.match(page, /if \(part\.sadimSignature !== signature\) \{\s*part\.sadimSignature = signature;\s*part\.replaceChildren\(\.\.\.next\);/);
+  for (const part of ["credit", "clock", "greetBlock", "shieldBlock", "sitesBlock", "cards", "news", "engineButton"]) {
+    assert.match(page, new RegExp(`update\\(${part}, `), part);
+    assert.doesNotMatch(page, new RegExp(`\\b${part}\\.replaceChildren\\(`), part);
+  }
+});
+
+test("the design system: sizes and spaces from the tokens on a 4 px grid, one type scale, no pills", () => {
   const tokens = css.slice(0, css.indexOf("/* The plain page"));
   for (const [, name, value] of tokens.matchAll(/--sadim-(space-\d+|type-[a-z-]+|radius[a-z-]*|icon|control): (\d+)px;/g)) {
     // Font sizes follow the scale; every line height, space and size sits on the grid
-    if (!/^type-[a-z]+$/.test(name) && name !== "radius-pill") {
+    if (!/^type-[a-z]+$/.test(name)) {
       assert.equal(Number(value) % 4, 0, name);
     }
   }
   const rules = css.slice(css.indexOf("/* The plain page"));
   // Outside the tokens, no font size, line height, gap, margin or padding is a raw length
   assert.doesNotMatch(rules, /(font-size|line-height|gap|margin[a-z-]*|padding[a-z-]*):[^;]*\d(px|rem|em)\b/);
-  // Every control is a pill (Wasl's rule), always through --sadim-radius-pill
-  assert.doesNotMatch(css, /border-radius:\s*(999|100)\d*px/);
-  assert.match(css, /--sadim-radius-pill: 999px;/);
-  for (const control of ["sadim-gear", "sadim-switch", "sadim-credit-button", "sadim-engine"]) {
+  // No pills on the new tab (owner, 2026-12-15): every control on the 8 px radius
+  assert.doesNotMatch(css, /border-radius:\s*(999|100)\d*px|radius-pill|border-radius: 50vh/);
+  assert.match(css, /--sadim-radius-small: 8px;/);
+  for (const control of ["sadim-customise", "sadim-switch", "sadim-engine", "sadim-action", "sadim-credit"]) {
     const rule = css.slice(css.indexOf(`.${control} {`), css.indexOf("}", css.indexOf(`.${control} {`)));
-    assert.match(rule, /border-radius: var\(--sadim-radius-pill\);/, control);
+    assert.match(rule, /border-radius: var\(--sadim-radius-small\);/, control);
   }
 });

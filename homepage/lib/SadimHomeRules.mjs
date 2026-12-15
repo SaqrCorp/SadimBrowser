@@ -433,6 +433,14 @@ export function greetingOf(hour) {
   return hour >= 12 && hour < 18 ? "afternoon" : "evening";
 }
 
+/**
+ * The tone of the day's frame on the plain page (home.css, [data-tone]), by the same hour as the greeting, with a
+ * fourth tone for the night, from 22:00 to 05:00, while the greeting still says good evening.
+ */
+export function dayToneOf(hour) {
+  return hour >= 22 || hour < 5 ? "night" : greetingOf(hour);
+}
+
 export function toFahrenheit(celsius) {
   return (celsius * 9) / 5 + 32;
 }
