@@ -55,9 +55,9 @@ export const COPY = {
     // search results and link previews (og:description, twitter:description).
     description: "سديم متصفح ويب من صقر تك لويندوز ولينكس. يحظر SShield الإعلانات والمتتبعات قبل تحميل الصفحة، والتبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة عبر تور.",
     downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، ٦٤ بت. لكل ملف حجمه وبصمة SHA-256 من صفحة الإصدار على GitHub، مع خطوات التثبيت لكل نظام، ويحدّث سديم نفسه بعد ذلك.",
-    privacyDescription: "سياسة الخصوصية في سديم: ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
-    logDescription: "سجل تحديثات سديم: كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان في محركه. لكل إصدار صفحته، ومنها رابط ملفاته على GitHub مع بصمة SHA-256 لكل ملف.",
-    waitlistDescription: "ميزات مدفوعة في سديم: المزامنة بين أجهزتك، وشبكة VPN تديرها صقر تك. لا تباع بعد ولا سعر لها. سجّل بريدك لتصلك رسالة واحدة عند توفرها.",
+    privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
+    logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان في محركه. لكل إصدار صفحته، ومنها رابط ملفاته على GitHub مع بصمة SHA-256 لكل ملف.",
+    waitlistDescription: "المزامنة بين أجهزتك وشبكة VPN تديرها صقر تك ميزتان مدفوعتان في سديم. لا تباع أي منهما بعد ولا سعر لهما. سجّل بريدك لتصلك رسالة واحدة عند توفرها.",
     // The link preview card (site/scripts/social.mjs draws it from the name,
     // heroLine, channel and shareBy) and its description for screen
     // readers, in og:image:alt and twitter:image:alt.
@@ -193,7 +193,7 @@ export const COPY = {
     privacyRows: [
       ["التحقق من التحديثات", "كل ٦ ساعات، إلى GitHub", "القناة والإصدار في العنوان، دون أي معرف."],
       [`قوائم ${SSHIELD_AR}`, "كل ٣٠ دقيقة وكل ٦ ساعات", "طلبات عادية دون ملفات تعريف الارتباط، ولا شيء عنك."],
-      ["قوائم الأمان", "عند التشغيل ثم بانتظام، من خوادم Mozilla", "الشهادات الملغاة، والإضافات المحظورة، وقوائم الحماية من التتبع."],
+      ["قوائم الأمان", "عند التشغيل ثم بانتظام، من خوادم Mozilla", "الشهادات الملغاة، والإضافات المحظورة، وقوائم حظر المتتبعات."],
       ["طقس التبويب الجديد", "مرة كل ٣٠ دقيقة على الأكثر", "عنوان اتصالك كما يراه أي موقع. لا يرسل من نافذة خاصة أو نافذة تور."],
       ["صورة اليوم", "مرة في اليوم، من ويكيميديا", "التاريخ، وعرض الصورة المناسب لحجم شاشتك، ولا شيء غيرهما."],
       ["Saqr ID", "عند اختيارك تسجيل الدخول", "دخولك في صفحة Saqr ID، ثم رمز لمرة واحدة لسديم. لا يرسل من نافذة خاصة أو نافذة تور."],
@@ -410,11 +410,11 @@ export const COPY = {
     name: "Sadim",
     title: "Sadim, a web browser that blocks ads and trackers. Beta for Windows and Linux",
     titleRelease: "Sadim, a web browser that blocks ads and trackers",
-    description: "Sadim is a web browser by Saqr Tech for Windows and Linux. SShield blocks ads and trackers before a page loads, and tabs sit on top or in a sidebar.",
+    description: "A web browser by Saqr Tech for Windows and Linux. SShield blocks ads and trackers before a page loads, tabs sit on top or in a sidebar, and a private window runs through Tor.",
     downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file has its size and SHA-256 checksum from the GitHub release, with install steps for each system.",
-    privacyDescription: "Sadim's privacy policy: what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
-    logDescription: "Sadim's update log: every version with its date, what it added and fixed, and its engine's security fixes. Each version has a page linking its files on GitHub.",
-    waitlistDescription: "Paid features in Sadim: sync between your devices and a VPN run by Saqr Tech. Not on sale, no price set. Leave an email to hear once they open.",
+    privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
+    logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and its engine's security fixes. Each version has a page linking its files on GitHub.",
+    waitlistDescription: "Sync between your devices and a VPN run by Saqr Tech are paid features of Sadim. Neither is on sale and no price is set. Leave an email to hear once one opens.",
     shareBy: "by Saqr Tech",
     shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. Below it: Beta for Windows and Linux. By Saqr Tech.",
     shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and trackers. and متصفح ويب يحظر الإعلانات والمتتبعات. By Saqr Tech.",
