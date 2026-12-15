@@ -188,9 +188,9 @@ test("every page a reader can share has a preview card in its language, and inde
     assert.equal(tag(html, "property", "og:image:alt"), esc(COPY[lang].shareAlt), path);
     assert.equal(tag(html, "name", "twitter:image:alt"), esc(COPY[lang].shareAlt), path);
     assert.equal(tag(html, "name", "theme-color"), "#6c4f98", path);
-    // The X account is Saqr Tech's own (owner, 2026-12-14).
-    assert.equal(tag(html, "name", "twitter:site"), "@SaqrCorp", path);
-    assert.doesNotMatch(html, /twitter:creator/, path);
+    // Saqr Tech has no X account; x.com/SaqrCorp is someone else's (owner, 2026-12-15).
+    assert.doesNotMatch(html, /twitter:(?:site|creator)/, path);
+    assert.doesNotMatch(html, /(?:x|twitter)\.com\/SaqrCorp|@SaqrCorp/i, path);
     // Before the styles and scripts, so a crawler that reads only the start sees them.
     assert.ok(html.indexOf('property="og:image"') < html.indexOf('rel="stylesheet"'), path);
     assert.match(html, /<link rel="icon" href="\/assets\/social\/icon-48\.[0-9a-f]{10}\.png" sizes="48x48" type="image\/png">/, path);

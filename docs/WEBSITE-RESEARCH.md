@@ -29,7 +29,7 @@ no Saqr Tech gold) and in the voice notes at the top of `site/lib/copy.mjs`.
 | Proof is a number with its scope and source | The version, its date and each file's size come from `updates/channels.json` and the published release; SShield's rule counts from its signed bundle; speed from `docs/PERFORMANCE.md` with the machine and the method under the figures. |
 | A real screenshot is the main picture | The hero shows Sadim itself, in the page's language and scheme. |
 | One primary action, one secondary | The download button names the reader's system (`download.js`); the second is the source code. The download page keeps one card per system with its own button, and links the release on GitHub. |
-| A footer that links the company's other products | Every page's footer has a Saqr Tech column: the company site, Wasl, Nour, SShield, Saqr Icons and @SaqrCorp on X, the hosts read from `launch/hosts.json`. The header links the company site. |
+| A footer that links the company's other products | Every page's footer has a Saqr Tech column: the company site, Wasl, Nour, SShield and Saqr Icons, the hosts read from `launch/hosts.json`. The header links the company site. |
 | A title, description and card per page | Each indexed page has its own description in both languages (about 150 to 160 characters), Open Graph and X tags with `summary_large_image`, and `og:image:alt` and `twitter:image:alt` in the page's language. |
 | Calm tone, no self-explanation | Lines about which languages the site or browser speaks, about plans, about how the site is published, and internal build labels are gone (owner, 2026-12-14; `docs/DESIGN.md`, "Website words"). |
 

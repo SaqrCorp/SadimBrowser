@@ -37,7 +37,7 @@ is what moves every installed build onto the new hosts (section 7). Nour and SSh
 | `hosts.shield` | `sadim-shield.sqr.workers.dev` | SShield's list server |
 | `hosts.shieldReport` | `sadim-shield-crawler.sqr.workers.dev` | SShield's report page and verdicts |
 | `hosts.icons` | `icons.sqr.workers.dev` | Saqr Icons' attribution link |
-| `family.company`, `family.sshield`, `family.x` | `saqrtech.sqr.workers.dev`, `secure.sshield.workers.dev`, `x.com/SaqrCorp` | The website's footer and header links to Saqr Tech's other sites (`site/lib/pages.mjs` `FAMILY`). They move with their own repositories, so the two hosts are also in `allowed` and `rewrite` leaves them alone |
+| `family.company`, `family.sshield` | `saqrtech.sqr.workers.dev`, `secure.sshield.workers.dev` | The website's footer and header links to Saqr Tech's other sites (`site/lib/pages.mjs` `FAMILY`). They move with their own repositories, so the two hosts are also in `allowed` and `rewrite` leaves them alone |
 | `family.community` | `community.sqr.workers.dev` | Saqr Tech Community, the forum and help centre: the footer's Help links to Sadim's help articles, forum and ideas (`site/lib/pages.mjs` `HELP`). Its public address is on `kimo` (subdomain `sqr`), like `family.company`; it is also in `allowed`, so `rewrite` leaves it alone. It moves with the other `sqr` hosts on domain day: once Community answers on `community.DOMAIN`, change it here and in `allowed`, by hand |
 | `contact` | `saqrcorp@gmail.com` | Security reports, code of conduct, privacy page |
 | `operator.en`, `operator.ar` | `Saqr Tech`, «صقر تك» | The legal name, once registered, in the places listed in `operatorPlaces` |
