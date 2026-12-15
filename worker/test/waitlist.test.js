@@ -14,6 +14,7 @@ import LIST from "../../waitlist/features.json" with { type: "json" };
 import worker from "../src/index.js";
 import {
   cleanEmail,
+  DAY_JOINS,
   FEATURES,
   forgetKey,
   forgetTries,
@@ -247,6 +248,23 @@ test(`about ${JOINS_PER_HOUR} tries an hour from one connection, then the retry 
   // Mistyped addresses do not use up the hour.
   for (let i = 0; i < JOINS_PER_HOUR; i++) await join(e, { email: "x", lang: "en" }, { ip: "192.0.2.9" });
   assert.equal((await join(e, { email: "ok@example.org", feature: "vpn" }, { ip: "192.0.2.9" })).headers.get("location"), "/en/waitlist/joined/");
+});
+
+test(`at most ${DAY_JOINS} sign-ups are kept a day for everyone together, whatever the connection; the day's count is all that is stored`, async () => {
+  const e = env();
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal((await join(e, { email: "first@example.org", feature: ["sync", "vpn"] })).headers.get("location"), "/en/waitlist/joined/");
+  assert.deepEqual({ ...e.CRASHES.db.prepare("SELECT * FROM waitlist_days").get() }, { day: today, joins: 1 });
+  e.CRASHES.db.prepare("UPDATE waitlist_days SET joins = ? WHERE day = ?").run(DAY_JOINS, today);
+  for (const [i, ip] of ["198.51.100.20", "2001:db8:5::1"].entries()) {
+    const res = await join(e, { email: `late${i}@example.org`, feature: "sync", lang: "ar" }, { ip });
+    assert.equal(res.headers.get("location"), "/ar/waitlist/retry/");
+  }
+  assert.deepEqual(e.CRASHES.rows().map((r) => r.email), ["first@example.org", "first@example.org"]);
+  // The next day starts again.
+  e.CRASHES.db.prepare("UPDATE waitlist_days SET day = '2000-01-01'").run();
+  assert.equal((await join(e, { email: "next@example.org", feature: "vpn" }, { ip: "198.51.100.21" })).headers.get("location"), "/en/waitlist/joined/");
+  assert.deepEqual(Object.keys(e.CRASHES.db.prepare("SELECT * FROM waitlist_days").get()).sort(), ["day", "joins"]);
 });
 
 test("a failed write sends the reader to try again, and keeps no feature's row", async () => {

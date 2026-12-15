@@ -84,6 +84,17 @@ export function forgetTries() {
   tries.clear();
 }
 
+// Sign-ups kept a day, for everyone together (schema.sql waitlist_days). The
+// count per connection above lives in each isolate's memory, and an IPv6
+// sender has a new /64 for every try, so on its own it bounds nothing: a flood
+// of made-up addresses would write four rows per feature (the row and its
+// three indexes) until D1's 100,000 row writes a day, which the crash intake
+// shares, ran out, and would have Wasl mail every one of them. Past the cap a
+// sign-up gets the retry page until 00:00 UTC.
+export const DAY_JOINS = 1_000;
+const CLAIM_JOIN = `INSERT INTO waitlist_days (day, joins) VALUES (?1, 1)
+ON CONFLICT (day) DO UPDATE SET joins = joins + 1 WHERE joins < ${DAY_JOINS}`;
+
 // How long a row may stay unconfirmed after its confirm email, and how long a
 // notified row is kept.
 export const UNCONFIRMED_DAYS = 7;
@@ -164,6 +175,8 @@ async function join(request, env, now) {
   const again = new Date(now.getTime() - CONFIRM_AGAIN_MS).toISOString();
   // One batch is one transaction: every feature's row is kept, or none is.
   try {
+    const claimed = await env.CRASHES.prepare(CLAIM_JOIN).bind(at.slice(0, 10)).run();
+    if (!claimed?.meta?.changes) return seeOther(lang, "retry");
     await env.CRASHES.batch(
       features.map((feature) => env.CRASHES.prepare(INSERT).bind(email, feature, lang, newToken(), at, again)),
     );
