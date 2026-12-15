@@ -55,9 +55,9 @@ export const COPY = {
     // search results and link previews (og:description, twitter:description).
     description: "سديم متصفح ويب من صقر تك لويندوز ولينكس. يحظر SShield الإعلانات والمتتبعات قبل تحميل الصفحة، والتبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة عبر تور.",
     downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، ٦٤ بت. لكل ملف حجمه وبصمة SHA-256 من صفحة الإصدار على GitHub، مع خطوات التثبيت لكل نظام، ويحدّث سديم نفسه بعد ذلك.",
-    privacyDescription: "سياسة الخصوصية في سديم: ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
-    logDescription: "سجل تحديثات سديم: كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان في محركه. لكل إصدار صفحته، ومنها رابط ملفاته على GitHub مع بصمة SHA-256 لكل ملف.",
-    waitlistDescription: "ميزات مدفوعة في سديم: المزامنة بين أجهزتك، وشبكة VPN تديرها صقر تك. لا تباع بعد ولا سعر لها. سجّل بريدك لتصلك رسالة واحدة عند توفرها.",
+    privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
+    logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان في محركه. لكل إصدار صفحته، ومنها رابط ملفاته على GitHub مع بصمة SHA-256 لكل ملف.",
+    waitlistDescription: "المزامنة بين أجهزتك وشبكة VPN تديرها صقر تك ميزتان مدفوعتان في سديم. لا تباع أي منهما بعد ولا سعر لهما. سجّل بريدك لتصلك رسالة واحدة عند توفرها.",
     // The link preview card (site/scripts/social.mjs draws it from the name,
     // heroLine, channel and shareBy) and its description for screen
     // readers, in og:image:alt and twitter:image:alt.
@@ -193,7 +193,7 @@ export const COPY = {
     privacyRows: [
       ["التحقق من التحديثات", "كل ٦ ساعات، إلى GitHub", "القناة والإصدار في العنوان، دون أي معرف."],
       [`قوائم ${SSHIELD_AR}`, "كل ٣٠ دقيقة وكل ٦ ساعات", "طلبات عادية دون ملفات تعريف الارتباط، ولا شيء عنك."],
-      ["قوائم الأمان", "عند التشغيل ثم بانتظام، من خوادم Mozilla", "الشهادات الملغاة، والإضافات المحظورة، وقوائم الحماية من التتبع."],
+      ["قوائم الأمان", "عند التشغيل ثم بانتظام، من خوادم Mozilla", "الشهادات الملغاة، والإضافات المحظورة، وقوائم حظر المتتبعات."],
       ["طقس التبويب الجديد", "مرة كل ٣٠ دقيقة على الأكثر", "عنوان اتصالك كما يراه أي موقع. لا يرسل من نافذة خاصة أو نافذة تور."],
       ["صورة اليوم", "مرة في اليوم، من ويكيميديا", "التاريخ، وعرض الصورة المناسب لحجم شاشتك، ولا شيء غيرهما."],
       ["Saqr ID", "عند اختيارك تسجيل الدخول", "دخولك في صفحة Saqr ID، ثم رمز لمرة واحدة لسديم. لا يرسل من نافذة خاصة أو نافذة تور."],
@@ -240,8 +240,10 @@ export const COPY = {
     privacySite: "تقدم Cloudflare هذا الموقع لصقر تك. لا يضع الموقع ملفات تعريف الارتباط، ولا يحمّل شيئا من مواقع أخرى. ويبقى اختيارك للغة وللوضع الفاتح أو الداكن في تخزين متصفحك لهذا الموقع.",
     privacyWaitlist: "تحفظ قائمة انتظار الميزات المدفوعة ما تذكره صفحتها، وهل أكدت اشتراكك، ورمزا عشوائيا للروابط في رسائلها. ولا تحفظ شيئا غير ذلك.",
     privacyContactTitle: "للتواصل",
+    privacyContact: "تنشر صقر تك سديم وهذه السياسة، فراسلها بأي سؤال عنها.",
+    privacyContactCompany: "التواصل مع صقر تك",
     privacySecurity: "كيف تبلغ عن مشكلة أمنية",
-    privacyIssues: "البلاغات الأخرى على GitHub",
+    privacyIssues: "الإبلاغ عن خلل على GitHub",
 
     speedTitle: "أرقام مقيسة، مع طريقة القياس",
     speedLead: "قيست هذه الأرقام على جهاز اختبار واحد، وقد تختلف على جهازك.",
@@ -313,6 +315,9 @@ export const COPY = {
       "لا يجمع سديم بيانات الاستخدام، ولا يرسل ملخص عطل إلا بموافقتك.",
     ],
 
+    // The footer (site/lib/pages.mjs layout): the endorsement under the name,
+    // with {name} and {operator} from launch/hosts.json, then the columns.
+    footBy: "{name} من {operator}",
     footDownload: "التنزيل",
     footSadim: "سديم",
     footSource: "الشيفرة المصدرية",
@@ -327,13 +332,20 @@ export const COPY = {
     helpFeedback: "اقتراحاتك",
     helpSecurity: "الإبلاغ عن ثغرة",
     helpEmail: "راسلنا",
-    // Saqr Tech's family in every footer (site/lib/pages.mjs FAMILY).
-    footFamily: "المزيد من صقر تك",
-    familyCompany: "صقر تك",
+    // Saqr Tech's pages and products in every footer (site/lib/pages.mjs
+    // COMPANY_PAGES, FAMILY, LEGAL), named as the company site names them.
+    footCompany: "الشركة",
+    companyAbout: "عن صقر تك",
+    companyNews: "الأخبار",
+    companyContact: "التواصل",
+    footFamily: "المنتجات",
     familyWasl: "وصل",
     familyNour: "نور",
     familySShield: "SShield",
     familyIcons: "أيقونات صقر",
+    footLegal: "قانوني",
+    legalCompanyPrivacy: "خصوصية صقر تك",
+    legalCompanyTerms: "شروط صقر تك",
 
     // The paid features waitlist (site/lib/pages.mjs waitlistPage,
     // worker/src/waitlist.js, docs/PRIVACY.md). Nothing is on sale and no price is set,
@@ -390,17 +402,19 @@ export const COPY = {
     notFoundTitle: "الصفحة غير موجودة",
     notFoundBody: "لا توجد صفحة على هذا العنوان.",
     home: "الصفحة الرئيسية",
-    footer: "سديم من صقر تك. مبني على Firefox ESR، ولا يرتبط رسميا بـ Mozilla. ‏Firefox علامة تجارية لمؤسسة Mozilla. الشيفرة المصدرية متاحة بموجب رخصة Mozilla العامة 2.0.",
+    // The line under the copyright: the notice Mozilla's trademark policy
+    // asks for, and the licence.
+    footer: "سديم مبني على Firefox ESR، ولا يرتبط رسميا بـ Mozilla. ‏Firefox علامة تجارية لمؤسسة Mozilla. شيفرة سديم المصدرية متاحة بموجب رخصة Mozilla العامة 2.0.",
   },
   en: {
     name: "Sadim",
     title: "Sadim, a web browser that blocks ads and trackers. Beta for Windows and Linux",
     titleRelease: "Sadim, a web browser that blocks ads and trackers",
-    description: "Sadim is a web browser by Saqr Tech for Windows and Linux. SShield blocks ads and trackers before a page loads, and tabs sit on top or in a sidebar.",
+    description: "A web browser by Saqr Tech for Windows and Linux. SShield blocks ads and trackers before a page loads, tabs sit on top or in a sidebar, and a private window runs through Tor.",
     downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file has its size and SHA-256 checksum from the GitHub release, with install steps for each system.",
-    privacyDescription: "Sadim's privacy policy: what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
-    logDescription: "Sadim's update log: every version with its date, what it added and fixed, and its engine's security fixes. Each version has a page linking its files on GitHub.",
-    waitlistDescription: "Paid features in Sadim: sync between your devices and a VPN run by Saqr Tech. Not on sale, no price set. Leave an email to hear once they open.",
+    privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
+    logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and its engine's security fixes. Each version has a page linking its files on GitHub.",
+    waitlistDescription: "Sync between your devices and a VPN run by Saqr Tech are paid features of Sadim. Neither is on sale and no price is set. Leave an email to hear once one opens.",
     shareBy: "by Saqr Tech",
     shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. Below it: Beta for Windows and Linux. By Saqr Tech.",
     shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and trackers. and متصفح ويب يحظر الإعلانات والمتتبعات. By Saqr Tech.",
@@ -566,8 +580,10 @@ export const COPY = {
     privacySite: "Cloudflare serves this website for Saqr Tech. The site sets no cookies and loads nothing from other sites. Your language and light or dark choices stay in your browser's storage for this site.",
     privacyWaitlist: "The paid features waitlist keeps what its page lists, whether you confirmed, and a random code for the links in its emails. It keeps nothing else.",
     privacyContactTitle: "Contact",
+    privacyContact: "Saqr Tech publishes Sadim and this policy. Write to Saqr Tech with any question about it.",
+    privacyContactCompany: "Contact Saqr Tech",
     privacySecurity: "How to report a security problem",
-    privacyIssues: "Other reports on GitHub",
+    privacyIssues: "Report a bug on GitHub",
 
     speedTitle: "Measured figures, with the method",
     speedLead: "These figures were measured on one test machine, and may differ on yours.",
@@ -644,6 +660,7 @@ export const COPY = {
       "Sadim collects no usage data, and sends a crash summary only with your consent.",
     ],
 
+    footBy: "{name} by {operator}",
     footDownload: "Download",
     footSadim: "Sadim",
     footSource: "Source code",
@@ -657,12 +674,18 @@ export const COPY = {
     helpFeedback: "Feedback",
     helpSecurity: "Report a security problem",
     helpEmail: "Email us",
-    footFamily: "More from Saqr Tech",
-    familyCompany: "Saqr Tech",
+    footCompany: "Company",
+    companyAbout: "About Saqr Tech",
+    companyNews: "News",
+    companyContact: "Contact",
+    footFamily: "Products",
     familyWasl: "Wasl",
     familyNour: "Nour",
     familySShield: "SShield",
     familyIcons: "Saqr Icons",
+    footLegal: "Legal",
+    legalCompanyPrivacy: "Saqr Tech privacy",
+    legalCompanyTerms: "Saqr Tech terms",
 
     waitlistLink: "Paid features and their waitlist",
     waitlistTitle: "Paid features",
@@ -715,6 +738,6 @@ export const COPY = {
     notFoundTitle: "Page not found",
     notFoundBody: "There is no page at this address.",
     home: "Home",
-    footer: "Sadim, by Saqr Tech. It is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. The source code is available under the Mozilla Public License 2.0.",
+    footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim's source code is available under the Mozilla Public License 2.0.",
   },
 };

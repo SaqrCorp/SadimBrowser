@@ -1,6 +1,6 @@
 # Security policy
 
-Thank you for helping keep SadimBrowser and its users safe.
+Thank you for helping keep Sadim and its users safe.
 
 ## Reporting a vulnerability
 
