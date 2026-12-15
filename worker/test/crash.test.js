@@ -19,7 +19,7 @@ import {
   PER_MINUTE,
   summary,
 } from "../src/crash.js";
-import { bucket, limiterKey } from "../src/limit.js";
+import { bucket, limiterKey, readCapped } from "../src/limit.js";
 import worker from "../src/index.js";
 
 const HOST = "https://sadimbrowser.sqr.workers.dev";
@@ -188,6 +188,44 @@ test("bodies over MAX_BODY are refused with 413", async () => {
   const res = await post(form({ extra: extraPart(extra({ StackTraces: "x".repeat(MAX_BODY) })) }), env);
   assert.equal(res.status, 413);
   assert.equal(env.CRASHES.rows.size, 0);
+});
+
+// A body sent in chunks with no Content-Length, endless unless the reader stops.
+function endlessBody(chunk = 64 * 1024) {
+  const sent = { bytes: 0 };
+  const stream = new ReadableStream({
+    pull(controller) {
+      sent.bytes += chunk;
+      controller.enqueue(new Uint8Array(chunk));
+    },
+  });
+  return { stream, sent };
+}
+
+test("a chunked body with no Content-Length is read only up to MAX_BODY, then refused with 413", async () => {
+  const env = { CRASHES: fakeD1() };
+  const { stream, sent } = endlessBody();
+  const request = new Request(`${HOST}/crash/submit`, {
+    method: "POST",
+    body: stream,
+    duplex: "half",
+    headers: { "cf-connecting-ip": "203.0.113.7", "content-type": "multipart/form-data; boundary=x" },
+  });
+  assert.equal(request.headers.get("content-length"), null);
+  const res = await crash(request, env, NOW);
+  assert.equal(res.status, 413);
+  assert.ok(sent.bytes <= MAX_BODY + 3 * 64 * 1024, `read ${sent.bytes} bytes`);
+  assert.equal(env.CRASHES.rows.size, 0);
+});
+
+test("readCapped returns the bytes up to the cap, and null past it or past a declared length", async () => {
+  const body = (text) => new Request(`${HOST}/x`, { method: "POST", body: text });
+  assert.equal(new TextDecoder().decode(await readCapped(body("abcd"), 4)), "abcd");
+  assert.equal(await readCapped(body("abcde"), 4), null);
+  // A declared length over the cap is refused before anything is read.
+  const declared = { headers: new Headers({ "content-length": "5" }), body: { getReader: () => assert.fail("read") } };
+  assert.equal(await readCapped(declared, 4), null);
+  assert.equal((await readCapped(new Request(`${HOST}/x`), 4)).byteLength, 0);
 });
 
 test("a stack counts at most DAILY_CAP times a day; past it the report waits for the next day", async () => {

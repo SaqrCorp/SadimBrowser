@@ -271,6 +271,22 @@ test("the join takes a small form POST only", async () => {
   assert.equal((await join(e, {}, { method: "GET" })).status, 405);
   assert.equal((await join(e, { email: "a@example.org", feature: "sync" }, { type: "application/json" })).status, 400);
   assert.equal((await join(e, { email: "a@example.org", feature: "sync", pad: "x".repeat(MAX_BODY) })).status, 400);
+  // Sent in chunks with no Content-Length: read only up to MAX_BODY.
+  let sent = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      sent += 1024;
+      controller.enqueue(new TextEncoder().encode("x".repeat(1024)));
+    },
+  });
+  const chunked = new Request(`${HOST}/waitlist/join`, {
+    method: "POST",
+    body: stream,
+    duplex: "half",
+    headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": "203.0.113.7" },
+  });
+  assert.equal((await worker.fetch(chunked, e)).status, 400);
+  assert.ok(sent <= MAX_BODY + 3 * 1024, `read ${sent} bytes`);
   assert.equal(e.CRASHES.rows().length, 0);
 });
 
