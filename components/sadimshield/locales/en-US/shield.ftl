@@ -41,7 +41,8 @@ sadim-shield-category-fixes = Site fixes
 sadim-shield-category-dangerous = Dangerous sites
 
 # Variables:
-#   $count (number) - How many requests SShield stopped in one category
+#   $count (string) - How many requests SShield stopped in one category, already
+#   in the reader's digits (content/panel.js)
 sadim-shield-count = { $count }
 
 sadim-shield-hosts =

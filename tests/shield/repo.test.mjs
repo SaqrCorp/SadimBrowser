@@ -293,3 +293,17 @@ test("a tab's counts go when the tab closes, and private ones with the private s
   assert.match(shield, /this\.#tabs\.delete\(subject\.browserId\)/);
   assert.match(shield, /record\.private = !!top\.usePrivateBrowsing/);
 });
+
+test("the site panel: SShield's section only from its button, its counts in the reader's digits, no contradicting count", () => {
+  const panel = read("components/sadimshield/content/panel.js");
+  const css = read("components/sadimshield/content/panel.css");
+  // Opened from the site information button the panel has no SShield section (owner, 2026-12-15)
+  assert.match(panel, /anchorNode\?\.id == "sadim-shield-button"/);
+  assert.match(panel, /let applies = this\._fromButton && this\._applies\(browser\);/);
+  // Counts in Arabic-Indic digits in an Arabic interface (patches/0132), not Fluent's Western ones
+  assert.match(panel, /new Intl\.NumberFormat\(Services\.locale\.regionalPrefsLocales\)/);
+  assert.match(panel, /"sadim-shield-count", \{ count: digits\.format\(n\) \}/);
+  // While SShield blocks, Firefox's own "trackers blocked" count is hidden
+  assert.match(panel, /toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
+  assert.match(css, /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section \{\s*display: none;/);
+});

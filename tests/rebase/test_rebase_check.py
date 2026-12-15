@@ -136,3 +136,45 @@ class Preprocessed(Tree):
         write(self.src, "toolkit/a.css", "%include b.css\n")
         write(self.src, "browser/base/content/plain.html", "<html>\n")
         self.assertEqual(rc.preprocessed_without_directive(self.src), [])
+
+
+al_spec = importlib.util.spec_from_file_location("apply_l10n", REPO / "scripts/apply-l10n.py")
+al = importlib.util.module_from_spec(al_spec)
+al_spec.loader.exec_module(al)
+
+
+class ArabicGlossary(unittest.TestCase):
+    """Mozilla's Arabic takes Sadim's words: «المتتبعات» for trackers, «يحظر» for block (owner, 2026-12-15)."""
+
+    def test_trackers(self):
+        for old, new in (
+            ("حُجب { $count } متعقِّبات على هذا الموقع", "حُظر { $count } متتبعات على هذا الموقع"),
+            ("المُتعقّبات التي حجبها", "المتتبعات التي حظرها"),
+            ("والمتعقّبات في النوافذ", "والمتتبعات في النوافذ"),
+            ("تستعمل المواقع أدوات التتبع لتتبعك", "تستعمل المواقع المتتبعات لتتبعك"),
+            ("قد تحتوي على أدوات تتبع.", "قد تحتوي على متتبعات."),
+            ("لأدوات التتبع", "للمتتبعات"),
+        ):
+            self.assertEqual(al.glossary_text(old), new)
+
+    def test_block(self):
+        for old, new in (
+            ("احجبه", "احظره"),
+            ("الصفحة محجوبة", "الصفحة محظورة"),
+            ("لم يُحجب شيء", "لم يُحظر شيء"),
+            ("على قائمة الحجب", "على قائمة الحظر"),
+        ):
+            self.assertEqual(al.glossary_text(old), new)
+
+    def test_tracking_and_other_words_stay(self):
+        for text in ("الحماية من التتبع", "تتعقّبك هذه الكعكات", "الحجاب", "احتجب"):
+            self.assertEqual(al.glossary_text(text), text)
+
+    def test_every_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root, "browser/browser/x.ftl", "a = احجب المتعقّبات\nb = الحماية من التتبع\n")
+            write(root, "browser/chrome/y.properties", "c=محجوب\n")
+            self.assertEqual(al.arabic_glossary(root), 2)
+            self.assertEqual((root / "browser/browser/x.ftl").read_text(encoding="utf-8"), "a = احظر المتتبعات\nb = الحماية من التتبع\n")
+            self.assertEqual(al.arabic_glossary(root), 0)

@@ -37,6 +37,13 @@
   background-color: light-dark(var(--sadim-text), transparent);
 }
 
+/* While SShield blocks on the page, Firefox's "trackers blocked" count is hidden: it counts only what Firefox's
+   tracking protection stopped and would contradict SShield's count on its button (content/panel.js). Firefox's
+   switch for the site's tracking protection stays below. */
+#trustpanel-popup[sadim-shield-on] #trustpanel-blocker-section {
+  display: none;
+}
+
 :is(#sadim-shield-separator, #sadim-shield-section, #sadim-shield-actions)[hidden],
 :is(#sadim-shield-note, #sadim-shield-counts, #sadim-shield-hosts, .sadim-shield-count)[hidden] {
   display: none;

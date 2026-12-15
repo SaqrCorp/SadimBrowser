@@ -344,9 +344,12 @@ whose hash does not match; in each case the lists in use stay (verified).
 
 **Site panel.** Opened from the SShield button in the address bar (`features/SadimUrlbar.sys.mjs`, `patches/0165`),
 Firefox's trust panel gets an SShield section after the tracking protection row. Opened from the site information
-button it has none, since the SShield button already shows SShield's state (owner, 2026-12-15). The section: a
+button it has none, since the SShield button already shows SShield's state (owner, 2026-12-15). While SShield blocks
+on the page, Firefox's own "trackers blocked" count at the top of the panel is hidden either way: it counts only what
+Firefox's tracking protection stopped and would contradict SShield's count; Firefox's switch for the site's tracking
+protection stays. The section: a
 `moz-toggle` "SShield on this site", the categories with counts for this page (Ads, Trackers, Harmful sites, Annoyances, Site fixes; rows
-with 0 are hidden), the hosts stopped, and "SShield settings". Turning the switch off pauses SShield on the site for an
+with 0 are hidden; the figures in the reader's digits, Arabic-Indic in Arabic), the hosts stopped, and "SShield settings". Turning the switch off pauses SShield on the site for an
 hour and reloads; a notification bar then asks "Is the site working now?". "No, turn SShield back on" turns it on and
 reloads, since SShield was not the cause; the bar stays through the reload. While paused, the panel says until when
 and offers "Keep SShield off on this site".

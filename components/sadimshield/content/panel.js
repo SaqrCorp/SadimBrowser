@@ -18,6 +18,11 @@
  * A bar then asks whether the site works now: "No" turns SShield back on,
  * since SShield was not the cause. While paused, the panel says until when
  * and offers to keep it off.
+ *
+ * While SShield blocks on the page, Firefox's own "trackers blocked" count at
+ * the top of the panel is hidden (panel.css, the popup's sadim-shield-on
+ * attribute): it counts only what Firefox's tracking protection stopped, so it
+ * would contradict SShield's count on its button.
  */
 
 "use strict";
@@ -138,11 +143,22 @@ var gSadimShieldPanel = {
     document.l10n.setAttributes(note, l10nId, args);
   },
 
+  /** Whether SShield blocks on this tab's page now: on everywhere, its lists loaded, not off for the site. */
+  _blocking(browser) {
+    return (
+      this._applies(browser) &&
+      Services.prefs.getBoolPref("sadim.shield.enabled", true) &&
+      this.shield.active &&
+      !this.shield.siteState(browser.contentPrincipal).off
+    );
+  },
+
   update() {
     if (!this._built) {
       return;
     }
     let browser = gBrowser.selectedBrowser;
+    this._el("trustpanel-popup")?.toggleAttribute("sadim-shield-on", this._blocking(browser));
     let applies = this._fromButton && this._applies(browser);
     for (let id of ["sadim-shield-separator", "sadim-shield-section", "sadim-shield-actions"]) {
       this._el(id).hidden = !applies;
@@ -192,12 +208,14 @@ var gSadimShieldPanel = {
     let hosts = this._el("sadim-shield-hosts");
     hosts.replaceChildren();
     let total = 0;
+    // In the reader's digits: Arabic-Indic in an Arabic interface unless turned off in Settings, Regional (owner,
+    // 2026-12-15; patches/0132). Fluent would format with the app locale, "ar", in Western digits.
+    let digits = new Intl.NumberFormat(Services.locale.regionalPrefsLocales);
     for (let row of counts.children) {
       let n = record?.counts[row.dataset.category] ?? 0;
       total += n;
       row.hidden = n == 0;
-      // Fluent formats the number for the reader's locale.
-      document.l10n.setAttributes(row.lastElementChild, "sadim-shield-count", { count: n });
+      document.l10n.setAttributes(row.lastElementChild, "sadim-shield-count", { count: digits.format(n) });
     }
     counts.hidden = !record || total == 0;
     if (!record) {

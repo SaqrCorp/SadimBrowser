@@ -135,6 +135,10 @@ question appears at most twice, with "always check" unticked.
 | Search engine | search engine | محرك البحث | |
 | Trackers (owner, 2026-12-15) | trackers | المتتبعات (one: متتبع) | أدوات التتبع, المتعقّبات |
 | Block (owner, 2026-12-15) | block, blocked | يحظر، حظر، محظور | يحجب، محجوب |
+
+Mozilla's own Arabic strings take the same two words at build time: `scripts/apply-l10n.py` (`arabic_glossary`) turns
+«المتعقّبات» and «أدوات التتبع» into «المتتبعات», and the root of «يحجب» into «يحظر», in every Arabic file, as it
+turns «لسان» into «تبويب».
 | Add-on | add-on | إضافة | extension |
 | Sadim, Nour, Wasl | Sadim, Nour, Wasl | سديم، نور، وصل | Latin names inside Arabic text |
 | Saqr ID, the one account for Saqr Tech's products, which Sadim signs in to once for the browser and the Wasl panel uses (owner, 2026-12-14; SaqrCorp/Wasl `docs/SAQR_ID.md`) | Saqr ID, your Saqr ID | Saqr ID in Latin letters, حساب Saqr ID | هوية صقر, Wasl account, حساب وصل |

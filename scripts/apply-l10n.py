@@ -31,7 +31,9 @@ given with --l10n-root, laid out as <root>/<locale>/<path>.
 For Arabic, every Mozilla string (Fluent and .properties) first gets Sadim's
 word for a tab, «تبويب», in place of Mozilla's «لسان» (internal architecture notes
 section 9; docs/DESIGN.md, Words). An unknown form of the word is an error, so
-a new string is not shipped half converted. After the overlays, the Arabic
+a new string is not shipped half converted. Then Sadim's words for trackers and
+block (owner, 2026-12-15; docs/DESIGN.md, Words): «المتتبعات» for Mozilla's
+«المتعقّبات» and «أدوات التتبع», «يحظر» for «يحجب» (arabic_glossary). After the overlays, the Arabic
 installer strings get right-to-left marks after their closing punctuation
 (rtl_marks).
 
@@ -142,6 +144,44 @@ def arabic_tabs(root):
             path.write_text(new_text, encoding="utf-8")
     if unknown:
         sys.exit("error: unknown Arabic forms of «لسان»: " + " ".join(sorted(unknown)))
+    return count
+
+
+# Arabic: trackers are «المتتبعات» and block is «يحظر» (owner, 2026-12-15). Mozilla writes trackers «المتعقّبات»
+# (the form V participle of ع ق ب) or «أدوات التتبع», and block with the root ح ج ب. «متتبّع» is the same form of
+# ت ب ع and «حظر» the same pattern as «حجب» (يحجب يحظر، محجوب محظور، احجب احظر), so a word keeps its prefixes,
+# endings and agreement when only its root changes; vowel marks inside the root are dropped, as Sadim writes it.
+# «التتبع» (tracking) and the verb «يتعقّب» (to track) are not trackers and stay.
+MARKS = "[\u064B-\u0652]*"
+TRACKER_ROOT = re.compile(f"م{MARKS}ت{MARKS}ع{MARKS}ق{MARKS}ب{MARKS}")
+BLOCK_ROOT = re.compile(f"ح({MARKS})ج({MARKS})(و?)({MARKS})ب")
+TRACKER_TOOLS = (
+    ("لأدوات التتبع", "للمتتبعات"),
+    ("أدوات التتبع", "المتتبعات"),
+    ("أدوات تتبع", "متتبعات"),
+    ("لأداة التتبع", "للمتتبع"),
+    ("أداة التتبع", "المتتبع"),
+    ("أداة تتبع", "متتبع"),
+)
+
+
+def glossary_text(text):
+    """Sadim's Arabic words for trackers and block in one string."""
+    for old, new in TRACKER_TOOLS:
+        text = text.replace(old, new)
+    text = TRACKER_ROOT.sub("متتبع", text)
+    return BLOCK_ROOT.sub(lambda m: f"ح{m.group(1)}ظ{m.group(2)}{m.group(3)}{m.group(4)}ر", text)
+
+
+def arabic_glossary(root):
+    """Rewrite Mozilla's Arabic words for trackers and block in every file; return the files changed."""
+    count = 0
+    for path in sorted(p for pattern in TAB_FILES for p in root.rglob(pattern)):
+        text = path.read_text(encoding="utf-8")
+        new_text = glossary_text(text)
+        if new_text != text:
+            path.write_text(new_text, encoding="utf-8")
+            count += 1
     return count
 
 
@@ -265,6 +305,7 @@ def main():
     for locale in locales:
         if locale == "ar" and args.l10n_root:
             print(f"ar: «تبويب» for «لسان» in {arabic_tabs(args.l10n_root / locale)} words")
+            print(f"ar: «المتتبعات» and «يحظر» in {arabic_glossary(args.l10n_root / locale)} files")
         overlays = [p for p in (base / locale).rglob("*") if p.suffix in (".ftl", ".properties")]
         for overlay in sorted(overlays):
             rel = overlay.relative_to(base / locale)

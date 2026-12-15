@@ -27,9 +27,11 @@ test('the tally: nothing at 0, the number up to 99, then 99+', () => {
   assert.equal(tallyText(4321, 'en-US'), '99+');
 });
 
-test('the tally is in the interface language digits', () => {
-  assert.equal(tallyText(12, 'ar'), new Intl.NumberFormat('ar').format(12));
-  assert.equal(tallyText(250, 'ar'), `${new Intl.NumberFormat('ar').format(99)}+`);
+test("the tally is in the reader's digits: Arabic-Indic in Arabic unless turned off (owner, 2026-12-15)", () => {
+  // Services.locale.regionalPrefsLocales gives ar-u-nu-arab by default in Arabic (patches/0132)
+  assert.equal(tallyText(12, ['ar-u-nu-arab']), '١٢');
+  assert.equal(tallyText(250, ['ar-u-nu-arab']), '٩٩+');
+  assert.equal(tallyText(12, ['ar']), new Intl.NumberFormat('ar').format(12));
 });
 
 test('the total counts every category and the rest', () => {
