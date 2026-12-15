@@ -10,14 +10,16 @@
  */
 
 import { SadimShield } from "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs";
-import { splitSelectors } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
+import {
+  GENERIC_NAMES,
+  clipNames,
+  splitSelectors,
+} from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineLazyGetter(lazy, "service", () =>
   Cc["@saqrtech/sadim-shield;1"].getService(Ci.nsISadimShield)
 );
-
-const MAX_NAMES = 1000;
 
 export class SadimShieldParent extends JSWindowActorParent {
   /** The engine to use for this frame, or null when SShield must not act. */
@@ -55,9 +57,13 @@ export class SadimShieldParent extends JSWindowActorParent {
       };
     }
     if (name == "Generic") {
-      const clip = list =>
-        Array.isArray(list) ? list.filter(s => typeof s == "string").slice(0, MAX_NAMES) : [];
-      return engine.genericSelectors(clip(data?.classes), clip(data?.ids), clip(data?.exceptions));
+      // The page chose these names: a bounded count of bounded strings. An
+      // exception is a selector, one character longer than its name.
+      return engine.genericSelectors(
+        clipNames(data?.classes),
+        clipNames(data?.ids),
+        clipNames(data?.exceptions, GENERIC_NAMES.maxChars + 1)
+      );
     }
     return null;
   }

@@ -19,7 +19,7 @@ import {
   fromEngineJSON,
   parse,
 } from "moz-src:///browser/components/sadimshield/SadimShieldProcedural.sys.mjs";
-import { hidingSheet } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
+import { GENERIC_NAMES, hidingSheet } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -27,7 +27,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
-const MAX_NAMES = 1000;
+const MAX_NAMES = GENERIC_NAMES.maxNames;
 const PROCEDURAL_DELAY_MS = 100;
 // A page that keeps changing gets the procedural rules at most this often.
 const PROCEDURAL_MAX_RUNS = 600;
@@ -137,11 +137,14 @@ export class SadimShieldChild extends JSWindowActorChild {
     const classes = new Set();
     const ids = new Set();
     for (const el of this.document.querySelectorAll("[class],[id]")) {
-      if (el.id) {
+      // Longer names are never in a list, and the parent drops them anyway.
+      if (el.id && el.id.length <= GENERIC_NAMES.maxChars) {
         ids.add(el.id);
       }
       for (const name of el.classList) {
-        classes.add(name);
+        if (name.length <= GENERIC_NAMES.maxChars) {
+          classes.add(name);
+        }
       }
       if (classes.size >= MAX_NAMES && ids.size >= MAX_NAMES) {
         break;

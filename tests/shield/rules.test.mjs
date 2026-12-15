@@ -9,8 +9,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   BundleError,
+  GENERIC_NAMES,
   LIMITS,
   TEST_PUBLIC_KEY,
+  clipNames,
   failedCanaries,
   hidingSheet,
   inRollout,
@@ -357,4 +359,17 @@ test("the shipped sources and canaries are well formed", () => {
   for (const c of [...canaries.block, ...canaries.allow]) {
     assert.ok(!c.list || ids.has(c.list), c.url);
   }
+});
+
+test("the generic lookup takes at most 1,000 names from a frame, each at most 256 characters", () => {
+  // The page chooses its class names and ids; the parent process hashes what it gets.
+  assert.deepEqual(GENERIC_NAMES, { maxNames: 1000, maxChars: 256 });
+  assert.deepEqual(clipNames(["ad", "x".repeat(256), "y".repeat(257), "", 7, null, "banner"]), ["ad", "x".repeat(256), "banner"]);
+  assert.deepEqual(clipNames("ad"), []);
+  assert.deepEqual(clipNames(undefined), []);
+  assert.equal(clipNames(Array.from({ length: 5000 }, (_, i) => `c${i}`)).length, 1000);
+  // Long names do not use up the 1,000 places.
+  const names = [...Array.from({ length: 2000 }, () => "z".repeat(10_000)), "kept"];
+  assert.deepEqual(clipNames(names), ["kept"]);
+  assert.deepEqual(clipNames([".".concat("x".repeat(256))], GENERIC_NAMES.maxChars + 1), [".".concat("x".repeat(256))]);
 });

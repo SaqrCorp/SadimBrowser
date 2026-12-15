@@ -160,8 +160,8 @@ class AssistantBoundary(unittest.TestCase):
             "tells the frame a name and an email, never the token; no page reaches either (docs/SECURITY.md R2.6)",
         ("components/sadimshield/SadimShield.sys.mjs", "registerWindowActor"):
             "SShield's actors: the cosmetic parent answers only its own child, read-only, for the frame's own document "
-            "address, names clipped to 1,000; the look-alike child sends a bare message and its parent reads the "
-            "address itself (docs/SECURITY.md R8.4)",
+            "address, names clipped to 1,000 of at most 256 characters; the look-alike child sends a bare message and "
+            "its parent reads the address itself (docs/SECURITY.md R8.4)",
         ("features/SadimLayout.sys.mjs", "registerWindowActor"):
             "Retype in Arabic and English: the parent has no receiveMessage and answers nothing; only the browser "
             "asks, when the user opens the context menu or picks the item, and the child's reply is clipped to "
@@ -227,6 +227,17 @@ class AssistantBoundary(unittest.TestCase):
         self.assertIn("actor.manager?.documentURI?.spec", module)
         self.assertIn("isPrivate(win)", module)
         self.assertIn("lazy.SadimReadLater.articleFor(this)", patch)
+
+    def test_shield_parent_bounds_what_a_frame_sends(self):
+        # R8.4: the page picks its class names and ids, and SShield's parent in
+        # the browser's process hashes every one; each list goes through
+        # clipNames (SadimShieldRules.sys.mjs: count and length) before the engine.
+        parent = (REPO / "components/sadimshield/SadimShieldParent.sys.mjs").read_text(encoding="utf-8")
+        generic = parent.split('if (name == "Generic") {', 1)[1].split("\n    }", 1)[0]
+        for field in ("classes", "ids", "exceptions"):
+            self.assertRegex(generic, rf"clipNames\(data\?\.{field}\b", field)
+        self.assertEqual(generic.count("data?."), 3, "every field from the frame is clipped")
+        self.assertIn("this.manager.documentURI", parent, "the address comes from the actor's manager")
 
     def test_wasl_address_is_https_and_the_chatbot_is_off(self):
         # R2.2: the one assistant is the Wasl add-on, whose default address is HTTPS; Firefox's chatbot sidebar is
