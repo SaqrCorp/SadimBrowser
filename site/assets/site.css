@@ -849,6 +849,64 @@ button:disabled {
   font-weight: 500;
 }
 
+/* A phone: each connection as a block, its name, then "When" and "What it
+   carries" over their values (data-label, pages.mjs), so the third column is
+   never cut off at the screen's edge and nothing scrolls sideways. The header
+   row stays for screen readers; the labels are drawn only, with empty
+   alternative text, so a screen reader does not hear each one twice. */
+@media (max-width: 720px) {
+  .sends {
+    min-width: 0;
+  }
+
+  .sends thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sends,
+  .sends tbody,
+  .sends tr,
+  .sends th,
+  .sends td {
+    display: block;
+  }
+
+  .sends tr {
+    padding-block: 16px;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .sends tbody tr:first-child {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .sends th,
+  .sends td,
+  [dir="rtl"] .sends th,
+  [dir="rtl"] .sends td {
+    padding: 0;
+    border: 0;
+  }
+
+  .sends td {
+    margin-block-start: var(--space);
+    color: var(--text);
+  }
+
+  .sends td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+}
+
 /* Measured */
 
 .figures {

@@ -584,18 +584,24 @@ ${shot(name, lang, f.alt, assets, { sizes })}
 </section>`;
 }
 
-// What Sadim sends (docs/NETWORK.md), with the way to the privacy page.
+// What Sadim sends (docs/NETWORK.md), with the way to the privacy page. On a
+// phone each row stands as a block with its column names above the values
+// (site.css, data-label), so nothing scrolls sideways; the ARIA roles keep it
+// a table to a screen reader once CSS changes its display.
 function privacySection(lang) {
   const t = COPY[lang];
-  const rows = t.privacyRows.map(([what, when, carries]) => `<tr><th scope="row">${esc(what)}</th><td>${esc(when)}</td><td>${esc(carries)}</td></tr>`).join("\n");
+  const [, whenHead, carriesHead] = t.privacyHead;
+  const rows = t.privacyRows
+    .map(([what, when, carries]) => `<tr role="row"><th scope="row" role="rowheader">${esc(what)}</th><td role="cell" data-label="${esc(whenHead)}">${esc(when)}</td><td role="cell" data-label="${esc(carriesHead)}">${esc(carries)}</td></tr>`)
+    .join("\n");
   return `<section id="privacy" class="privacy band rise" aria-labelledby="privacy-title">
 <div class="wrap-wide">
 <h2 id="privacy-title">${esc(t.privacyTitle)}</h2>
 <p class="lead">${esc(t.privacyLead)}</p>
 <div class="table-scroll">
-<table class="sends">
-<thead><tr>${t.privacyHead.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
-<tbody>
+<table class="sends" role="table" aria-labelledby="privacy-title">
+<thead role="rowgroup"><tr role="row">${t.privacyHead.map((h) => `<th scope="col" role="columnheader">${esc(h)}</th>`).join("")}</tr></thead>
+<tbody role="rowgroup">
 ${rows}
 </tbody>
 </table>

@@ -670,9 +670,11 @@ test("the home page shows the browser: a screenshot hero, then one row per featu
     }
     // The strip under the hero links each row.
     for (const [id] of t.facts) assert.ok(home.includes(`<a href="#${id}">`), id);
-    // What Sadim sends is a table, with every row the page lists.
-    assert.match(home, /<table class="sends">/);
+    // What Sadim sends is a table, with every row the page lists; each value
+    // names its column for the phone layout, where the header row is hidden.
+    assert.match(home, /<table class="sends" role="table" aria-labelledby="privacy-title">/);
     for (const [name] of t.privacyRows) assert.ok(home.includes(esc(name)), name);
+    for (const head of t.privacyHead.slice(1)) assert.equal(home.split(`data-label="${esc(head)}"`).length - 1, t.privacyRows.length, head);
     // Icons are the browser's own, inlined, hidden from screen readers.
     for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
     assert.doesNotMatch(home, /context-fill/);
