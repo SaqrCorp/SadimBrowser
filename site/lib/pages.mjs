@@ -373,7 +373,8 @@ function bigButton(t, build) {
 
 // The download button for the reader's system. Without script it is the
 // first system with files (Windows); download.js shows the reader's own
-// when it has files. Each system's button is in the page either way.
+// when it has files, and on a phone or another system without files says
+// so under the button. Each system's button is in the page either way.
 function downloadButtons(lang, list) {
   const t = COPY[lang];
   return `<div class="cta-os" data-os-pick>
@@ -385,6 +386,7 @@ ${bigButton(t, build)}
 </div>`,
   )
   .join("\n")}
+<p class="meta no-files" data-no-files hidden>${esc(t.noFiles)}</p>
 </div>`;
 }
 
@@ -655,11 +657,17 @@ ${downloadBand(lang, platforms, log)}`;
 // name once there is one (docs/INSTALL.md).
 function linuxCommands(build) {
   const name = build?.files.find((f) => f.label === "linuxPackage")?.name ?? "sadim-<version>.en-US.linux-x86_64.tar.xz";
-  return `<pre dir="ltr"><code>mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications
-tar -xJf ${esc(name)} -C ~/.local/opt
-ln -sf ~/.local/opt/sadim/sadim ~/.local/bin/sadim
-cp ~/.local/opt/sadim/sadim.desktop ~/.local/share/applications/
-cp -r ~/.local/opt/sadim/icons ~/.local/share/</code></pre>`;
+  // One block per command: a long one wraps with its continuation indented,
+  // so each still reads as one line and copies as one (site.css .cmd).
+  const lines = [
+    "mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications ~/.local/share/icons",
+    `tar -xJf ${name} -C ~/.local/opt`,
+    "ln -sf ~/.local/opt/sadim/sadim ~/.local/bin/sadim",
+    "cp ~/.local/opt/sadim/sadim.desktop ~/.local/share/applications/",
+    // hicolor only: icons/ also holds the updater's own picture.
+    "cp -r ~/.local/opt/sadim/icons/hicolor ~/.local/share/icons/",
+  ];
+  return `<pre dir="ltr"><code>${lines.map((line) => `<span class="cmd">${esc(line)}\n</span>`).join("")}</code></pre>`;
 }
 
 // /<lang>/download/: one card per system Sadim builds, with its files and how
@@ -679,15 +687,26 @@ ${fileList(lang, build.files)}`
 <p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
     const install =
       key === "windows"
-        ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p class="meta">${esc(t.unsigned)}</p>`
+        ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p>${esc(t.unsigned)}</p>`
         : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
     return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title">
 ${head}
 ${files}
 <h3>${esc(t.installTitle)}</h3>
 ${install}
+<h3>${esc(t.needsTitle)}</h3>
+<p>${esc(t[`${key}Needs`])}</p>
 </section>`;
   };
+  // The commands that print a file's SHA-256, for each system with a file.
+  const fileName = (key, label) => platforms.find((p) => p.key === key)?.files.find((f) => f.label === label)?.name;
+  const checks = [
+    [t.checkLinux, "sha256sum ", fileName("linux", "linuxPackage")],
+    [t.checkWindows, "Get-FileHash .\\", fileName("windows", lang === "ar" ? "installerAr" : "installerEn")],
+  ].filter(([, , name]) => name);
+  const checkList = checks.length
+    ? `<dl class="check-cmds">\n${checks.map(([where, cmd, name]) => `<dt>${esc(where)}</dt><dd><code dir="ltr">${esc(cmd + name)}</code></dd>`).join("\n")}\n</dl>\n`
+    : "";
   const body = `<section class="dl-head">
 <div class="wrap-wide">
 <h1>${esc(t.downloadPageTitle)}</h1>
@@ -703,7 +722,7 @@ ${PLATFORMS.filter((p) => p.target).map((p) => card(p.key)).join("\n")}
 <section class="dl-block" aria-labelledby="check-title">
 <h2 id="check-title">${icon("keyRound")}<span>${esc(t.checkTitle)}</span></h2>
 <p>${esc(t.checkBody)}</p>
-<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
+${checkList}<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
 </section>
 <section class="dl-block" aria-labelledby="notes-title">
 <h2 id="notes-title">${esc(t.notesTitle)}</h2>

@@ -1102,10 +1102,41 @@ pre {
   line-height: 1.6;
 }
 
+/* A long command wraps inside the card instead of running out of it, so
+   nothing is hidden and nothing needs scrolling. Each command is its own
+   block, and a wrapped one is indented after its first line. */
 pre code {
   display: block;
-  white-space: pre;
-  overflow-wrap: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+pre .cmd {
+  display: block;
+  padding-inline-start: 2ch;
+  text-indent: -2ch;
+}
+
+.check-cmds {
+  margin: 0 0 calc(var(--space) * 2);
+}
+
+.check-cmds dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.check-cmds dd {
+  margin: 4px 0 var(--space);
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tint);
+  font-size: 0.8125rem;
+}
+
+.no-files {
+  margin-block-start: 8px;
+  color: var(--text);
 }
 
 /* Download files, update log, walkthrough */
