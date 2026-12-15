@@ -180,7 +180,25 @@ Actions, choose "Email" and "Only notify for failed workflows", Save, and watch 
 workflow itself, so GitHub notifies nobody for that run; its result is on the Actions tab, and the next daily run
 checks again.
 
-Not watched by any of this: Worker errors between deploys, and D1 itself.
+### Logs
+
+`worker/wrangler.toml` sets Workers Logs explicitly (`[observability]`): on, with invocation logs off and query
+strings removed. What is kept, for 7 days, on the `kimo` account: the lines `worker/src/` logs itself (a waitlist join
+that could not be stored, Wasl's key not read, the daily prune's counts) and uncaught errors. What is not kept: a log
+per request, which would hold the request's headers, the sender's address (`cf-connecting-ip`) among them, and its
+query string, which for the waitlist's links is the row's token. Cloudflare turns logs on by default for new Workers,
+with invocation logs (https://developers.cloudflare.com/workers/observability/logs/workers-logs/, read 2026-12-15),
+so before this setting the Worker very likely kept a log per request; UNVERIFIED, as nobody has looked at the
+dashboard. UNVERIFIED too: whether a line the Worker logs or an uncaught error carries the request's headers when
+invocation logs are off. Look once at one such event (dashboard, `sadimbrowser`, Observability) and, if it holds a
+`cf-connecting-ip`, set `enabled = false` here and say so in this section.
+
+Cost: Workers Free includes 0.5 GB of logs a day for the whole account, kept 7 days; past it Cloudflare stops taking
+logs until 00:00 UTC and charges nothing (https://developers.cloudflare.com/observability/pricing/, read 2026-12-15).
+Read them in the dashboard (`sadimbrowser`, Observability), or live with `npx wrangler@4.173.1 tail` in `worker/`.
+
+Not watched by any of this: errors between deploys raise no alert. Cloudflare's Workers Issues can group failures and
+send them to a webhook; that is an owner decision, not set up.
 
 ## Watch the free limit
 
