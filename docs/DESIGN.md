@@ -36,7 +36,8 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
 - **Colours come from Sadim's mark.** Violet (`--sadim-accent`) marks the selected item and links; steel
   (`--sadim-primary`) fills primary buttons and is the focus line (`--sadim-focus`). The Wasl mark takes Sadim's
   colours wherever Sadim shows it.
-- **Focus is a 1 px line** at least 3:1 against what is beside it: no ring, glow or shadow.
+- **Focus is a 2 px line** in `--sadim-focus` (owner, 2026-12-15, as in Saqr Tech's other products), at least 3:1
+  against what is beside it: no glow or shadow.
 - **Type:** Sora for Latin and IBM Plex Sans Arabic for Arabic, bundled (`patches/0152`); one UI size (13 px), one
   small size (12 px), weight 500 for the selected tab and headings. Plex Arabic is enlarged so its letter body
   matches Sora's x-height. Wrapped Arabic text is never tighter than 1.6.
@@ -106,8 +107,9 @@ shown under reduced motion or without script.
 ## New tab
 
 The picture of the day, the plain Sadim mark, a greeting, one search box, and the clock and the weather. No default
-or pinned tiles; shortcuts and news are opt-in. Regional blocks (Hijri date, prayer times, Ramadan times,
-Arabic-Indic digits) are off by default in every region. No prompt, nag, upsell or assistant on the page. The blocks
+or pinned tiles; shortcuts and news are opt-in. Regional blocks (Hijri date, prayer times, Ramadan times) are off
+by default in every region. Digits follow the interface: Arabic-Indic in Arabic, Western in English (owner,
+2026-12-15; see Digits). No prompt, nag, upsell or assistant on the page. The blocks
 and their network rules are in `homepage/` (`SadimHomeRules.mjs`), checked by `homepage/tests/`.
 
 ## Settings
@@ -131,6 +133,8 @@ question appears at most twice, with "always check" unticked.
 | Attach this page | Attach this page | أرفق هذه الصفحة | Share page context |
 | Run / Dismiss | Run, Dismiss | شغّل، تجاهل | OK, Yes, No |
 | Search engine | search engine | محرك البحث | |
+| Trackers (owner, 2026-12-15) | trackers | المتتبعات (one: متتبع) | أدوات التتبع, المتعقّبات |
+| Block (owner, 2026-12-15) | block, blocked | يحظر، حظر، محظور | يحجب، محجوب |
 | Add-on | add-on | إضافة | extension |
 | Sadim, Nour, Wasl | Sadim, Nour, Wasl | سديم، نور، وصل | Latin names inside Arabic text |
 | Saqr ID, the one account for Saqr Tech's products, which Sadim signs in to once for the browser and the Wasl panel uses (owner, 2026-12-14; SaqrCorp/Wasl `docs/SAQR_ID.md`) | Saqr ID, your Saqr ID | Saqr ID in Latin letters, حساب Saqr ID | هوية صقر, Wasl account, حساب وصل |
@@ -138,6 +142,14 @@ question appears at most twice, with "always check" unticked.
 | The sign-out button | Sign out of Saqr ID | تسجيل الخروج من Saqr ID | Log out, Sign out of Wasl |
 | Firefox's features that carried its name | Sadim View, Sadim Home, Sadim Suggest, Sadim Screenshots, Sadim Translations | واجهة عرض سديم، شاشة بداية سديم، اقتراحات سديم، لقطات سديم، ترجمات سديم | Firefox View, Firefox Home |
 | Mozilla's own services (Mozilla account, Sync, Relay, Monitor, VPN) | not shown; where a string still names one, it stays Mozilla's | | calling them Sadim's |
+
+## Digits
+
+Owner, 2026-12-15: Arabic pages and Arabic interface text use Arabic-Indic digits (١٢٣), English ones Western digits
+(123). Western digits stay in code, addresses, version numbers, phone numbers, and wherever a test or a standard
+needs them. In the browser an Arabic interface starts with Arabic-Indic digits in dates and numbers
+(`sadim.regional.arabicIndicDigits`, `features/SadimDates.sys.mjs`, `patches/0132`), and the switch in Settings,
+Regional still lets anyone choose; web pages keep their own digits unless the user turns that switch on.
 
 ## Website words
 

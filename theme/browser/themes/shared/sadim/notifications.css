@@ -8,8 +8,8 @@
  * action worked. Imported by browser.css before any rule (chrome://browser/skin/sadim/notifications.css). Colours
  * are tokens.css's, the shapes Wasl's (owner, 2026-12-12; internal redesign notes): a raised surface with a 1 px
  * hairline in --sadim-line, a 12 px radius where a surface floats, buttons and the close button in Firefox's radius
- * with the primary in steel, and a 1 px focus line in --sadim-focus. Logical properties only, so every rule mirrors in Arabic. A
- * user theme, forced colours and high contrast keep Firefox's colours. No Saqr Tech colour (internal
+ * with the primary in steel, and a 2 px focus line in --sadim-focus (owner, 2026-12-15). Logical properties only,
+ * so every rule mirrors in Arabic. A user theme, forced colours and high contrast keep Firefox's colours. No Saqr Tech colour (internal
  * no-saqr-colours decision).
  */
 
@@ -45,8 +45,8 @@
     --button-text-color-ghost: var(--sadim-text-muted);
     --button-text-color-ghost-hover: var(--sadim-text);
     --button-text-color-ghost-active: var(--sadim-text);
-    --focus-outline-width: 1px;
-    --focus-outline: 1px solid var(--sadim-focus);
+    --focus-outline-width: 2px;
+    --focus-outline: 2px solid var(--sadim-focus);
     --focus-outline-offset: 2px;
 
     /* An extension or feature that picks its own bar colour keeps it */
@@ -100,7 +100,7 @@
       background-color: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
     }
     &:focus-visible {
-      outline: 1px solid var(--sadim-focus);
+      outline: 2px solid var(--sadim-focus);
       outline-offset: 2px;
     }
 
@@ -158,8 +158,8 @@
       --button-background-color-hover: color-mix(in srgb, var(--sadim-muted), currentColor 8%);
       --button-background-color-active: color-mix(in srgb, var(--sadim-muted), currentColor 14%);
       --button-text-color: var(--sadim-text);
-      --focus-outline-width: 1px;
-      --focus-outline: 1px solid var(--sadim-focus);
+      --focus-outline-width: 2px;
+      --focus-outline: 2px solid var(--sadim-focus);
       --focus-outline-offset: 2px;
       flex-shrink: 0;
     }

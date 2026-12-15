@@ -69,10 +69,11 @@ class Surfaces(unittest.TestCase):
                 self.assertGreaterEqual(contrast(accent, surface), 3, f"button on {bg}")
                 self.assertGreaterEqual(contrast(token("--sadim-success")[scheme], surface), 3, f"check on {bg}")
 
-    def test_focus_is_a_1px_line(self):
+    def test_focus_is_a_2px_line(self):
+        # Owner, 2026-12-15: focus is 2 px, as in Saqr Tech's other products
         css = CSS.read_text(encoding="utf-8")
-        self.assertEqual(css.count("outline: 1px solid var(--sadim-focus);"), 2)
-        self.assertNotRegex(css, r"outline: [2-9]px")
+        self.assertEqual(css.count("outline: 2px solid var(--sadim-focus);"), 2)
+        self.assertNotRegex(css, r"outline: (1|[3-9])px")
 
     def test_colours_only_outside_high_contrast(self):
         css = CSS.read_text(encoding="utf-8")

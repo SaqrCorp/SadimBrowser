@@ -3,7 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 # Sadim's Arabic for Firefox's Enhanced Tracking Protection: «الحماية من التتبع»,
-# with «التتبع», SShield's one word for tracking. [CONFIRM] native review.
+# with «التتبع», SShield's one word for tracking; trackers are «المتتبعات», one
+# «متتبع», and block is «يحظر» (owner, 2026-12-15). [CONFIRM] native review.
 
 protections-panel-etp-more-info =
     .aria-label = معلومات أخرى حول الحماية من التتبع

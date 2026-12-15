@@ -243,7 +243,7 @@ body.sadim-image :is(.sadim-gear, .sadim-credit-button, .sadim-switch):hover {
   background: color-mix(in srgb, #ffffff 12%, var(--sadim-card-tint));
 }
 /*
- * On the picture the search box keeps Nour's light box whatever the theme; its focus is the same 1 px line in steel
+ * On the picture the search box keeps Nour's light box whatever the theme; its focus is the same 2 px line in steel
  * blue (7.18:1 on the white box, 5.74:1 against the line it replaces), as on the plain page (content.css).
  */
 :root body.activity-stream.sadim-image .search-wrapper content-search-handoff-ui {

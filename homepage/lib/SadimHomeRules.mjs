@@ -50,7 +50,8 @@ export const SETTINGS = {
   ramadan: { pref: "sadim.regional.ramadan.enabled", type: "boolean", default: false },
   // Markets, under News: the Egyptian pound and the Gulf's currencies first (Nour's ?regional=1); off for everyone.
   marketsRegional: { pref: "sadim.regional.markets.enabled", type: "boolean", default: false },
-  // One pref with Settings, Regional (patches/0132): true is Arabic-Indic digits.
+  // One pref with Settings, Regional (patches/0132): true is Arabic-Indic digits. Its default is true in an Arabic
+  // interface (features/SadimDates.sys.mjs, owner, 2026-12-15); this false is the fallback when it cannot be read.
   digits: { pref: "sadim.regional.arabicIndicDigits", type: "boolean", default: false },
 };
 

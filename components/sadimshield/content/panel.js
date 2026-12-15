@@ -9,6 +9,11 @@
  * (patches/0160-sadim-shield.patch), after privacy/chrome/sitePanel.js;
  * strings in browser/sadim/shield.ftl. docs/SHIELD.md section 7.
  *
+ * It shows only when the SShield button in the address bar opens the panel
+ * (features/SadimUrlbar.sys.mjs, patches/0165). Opened from the site
+ * information button, the panel has no SShield section, since the SShield
+ * button already shows SShield's state (owner, 2026-12-15).
+ *
  * Turning the switch off pauses SShield on the site for an hour and reloads.
  * A bar then asks whether the site works now: "No" turns SShield back on,
  * since SShield was not the cause. While paused, the panel says until when
@@ -25,6 +30,8 @@ var gSadimShieldPanel = {
   HOSTS_SHOWN: 8,
 
   _built: false,
+  // Whether the panel being shown was opened by the SShield button.
+  _fromButton: false,
 
   init() {
     let { SadimShield } = ChromeUtils.importESModule(this.MODULE);
@@ -51,6 +58,7 @@ var gSadimShieldPanel = {
 
   handleEvent(event) {
     if (event.type == "popupshowing" && event.target.id == "trustpanel-popup") {
+      this._fromButton = event.target.anchorNode?.id == "sadim-shield-button";
       this._build();
       this.update();
     } else if (event.type == "toggle") {
@@ -135,7 +143,7 @@ var gSadimShieldPanel = {
       return;
     }
     let browser = gBrowser.selectedBrowser;
-    let applies = this._applies(browser);
+    let applies = this._fromButton && this._applies(browser);
     for (let id of ["sadim-shield-separator", "sadim-shield-section", "sadim-shield-actions"]) {
       this._el(id).hidden = !applies;
     }

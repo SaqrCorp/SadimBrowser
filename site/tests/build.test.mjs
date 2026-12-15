@@ -517,8 +517,8 @@ test("the hero links the source code on GitHub after its main button, with or wi
       assert.ok(main !== -1 && main < hero.indexOf(source), lang);
     }
   }
-  // "64 بت" never splits across lines.
-  assert.ok(COPY.ar.windows.endsWith("64\u00a0بت"));
+  // "٦٤ بت" never splits across lines.
+  assert.ok(COPY.ar.windows.endsWith("٦٤\u00a0بت"));
 });
 
 test("a release lists each file with its size and checksum, the page's language first", () => {
@@ -535,7 +535,7 @@ test("a release lists each file with its size and checksum, the page's language 
   assert.ok(files(en).indexOf(".en-US.win64.installer.exe") < files(en).indexOf(".ar.win64.installer.exe"));
   assert.ok(files(en).indexOf(".win64.installer.exe") < files(en).indexOf(".win64.zip"));
   assert.match(en, /98\.0 MB/);
-  assert.match(ar, /120\.0 ميغابايت/);
+  assert.match(ar, /١٢٠٫٠ ميغابايت/);
   assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
   assert.ok(en.includes(esc(COPY.en.unsigned)));
   // The Linux steps name the real package.
@@ -1108,8 +1108,9 @@ test("the home page shows SShield's figures when the build has them", () => {
   for (const lang of ["ar", "en"]) {
     const home = site.read(`${lang}/index.html`);
     assert.match(home, /<section class="stats rise" aria-labelledby="stats-title">/);
-    assert.match(home, /<dd>1,500<\/dd>/);
-    assert.match(home, /<dd>2,000<\/dd>/);
+    // Arabic pages write figures in Arabic-Indic digits (owner, 2026-12-15).
+    assert.match(home, lang === "ar" ? /<dd>١٬٥٠٠<\/dd>/ : /<dd>1,500<\/dd>/);
+    assert.match(home, lang === "ar" ? /<dd>٢٬٠٠٠<\/dd>/ : /<dd>2,000<\/dd>/);
     assert.ok(home.includes(esc(fill(COPY[lang].statLists, { date: formatDate(lang, "2027-01-19") }))));
   }
   assert.doesNotMatch(build("no-stats").read("en/index.html"), /class="stats"/);

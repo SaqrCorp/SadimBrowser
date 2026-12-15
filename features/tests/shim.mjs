@@ -11,6 +11,9 @@
 
 export const stubs = {};
 export const prefs = new Map();
+// The default branch, as getDefaultBranch("") sets it, and the observers added.
+export const defaultPrefs = new Map();
+export const observers = [];
 
 globalThis.ChromeUtils = {
   defineESModuleGetters(target, modules) {
@@ -27,7 +30,9 @@ globalThis.Services = {
   prefs: {
     getBoolPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
     getCharPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
+    getDefaultBranch: () => ({ setBoolPref: (name, value) => defaultPrefs.set(name, value) }),
   },
+  obs: { addObserver: (fn, topic) => observers.push({ fn, topic }) },
   locale: {
     appLocalesAsBCP47: ['en-US'],
     regionalPrefsLocales: ['en-US'],

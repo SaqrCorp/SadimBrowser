@@ -21,17 +21,19 @@ export function fill(text, values = {}) {
 export const dirOf = (lang) => (lang === "ar" ? "rtl" : "ltr");
 export const otherLang = (lang) => (lang === "ar" ? "en" : "ar");
 
-// Numbers and dates in the page's language, with Latin digits in Arabic as
-// the rest of the site writes them.
-const LOCALES = { ar: "ar-EG-u-nu-latn", en: "en-GB" };
+// Numbers and dates in the page's language: Arabic pages use Arabic-Indic
+// digits, with «٬» for thousands and «٫» for decimals (owner, 2026-12-15).
+// Versions, addresses and code are never formatted here, so they keep Latin
+// digits.
+const LOCALES = { ar: "ar-EG-u-nu-arab", en: "en-GB" };
 
-export const formatNumber = (lang, n) => new Intl.NumberFormat(LOCALES[lang]).format(n);
+export const formatNumber = (lang, n, options) => new Intl.NumberFormat(LOCALES[lang], options).format(n);
 
 // A version as the site shows it: Sadim's own number, never the "esr" the
 // build's display version ends in (owner, 2026-12-13).
 export const showVersion = (version) => String(version).replace(/esr$/i, "");
 
-// "2026-12-12" to "12 December 2026" or "12 ديسمبر 2026".
+// "2026-12-12" to "12 December 2026" or "١٢ ديسمبر ٢٠٢٦".
 export function formatDate(lang, iso) {
   const date = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) throw new Error(`not a date: ${iso}`);

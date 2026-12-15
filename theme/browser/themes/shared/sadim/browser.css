@@ -4,7 +4,7 @@
 
 /*
  * Sadim's frame: the few rules the tokens in chrome://global/skin/sadim/tokens.css cannot express. Imported last
- * by browser-shared.css (patches/0002-sadim-theme.patch). Surfaces are set apart by tone, not lines; a 1 px steel
+ * by browser-shared.css (patches/0002-sadim-theme.patch). Surfaces are set apart by tone, not lines; a 2 px steel
  * blue line marks the focused address bar and nothing else at rest. Logical properties only, so the frame mirrors in
  * Arabic. No Saqr Tech colour (internal no-saqr-colours decision).
  */
@@ -67,9 +67,10 @@
   :root:not([lwtheme]) #urlbar {
     --urlbar-background-border: 1px solid transparent;
     --urlbar-background-background-color: var(--sadim-frame);
-    /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
-       the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
-    --urlbar-background-outline-focused: none;
+    /* Focus is a 2 px line in steel blue, Firefox's focus outline in place of the resting line, with no glow (owner,
+       2026-12-15, replacing 2026-12-11's 1 px line; row I10): 5.84:1 on the light frame and 7.18:1 on the field,
+       6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
+    --urlbar-background-outline-focused: var(--focus-outline-width) solid var(--sadim-focus);
     /* Open, the field and its list are one panel inside the same line, not Firefox's panel border, 1.2:1 on the
        page (row I25) */
     --urlbar-background-border-breakout: 1px solid var(--sadim-control-line);
@@ -90,12 +91,6 @@
   }
   :root:not([lwtheme]) .urlbarView-row {
     border-radius: calc(var(--urlbarView-row-gutter) + 4px);
-  }
-  :root:not([lwtheme]) #urlbar[focused]:not([suppress-focus-border]) > .urlbar-background {
-    border-color: var(--sadim-focus);
-  }
-  :root:not([lwtheme]) #searchbar:focus-within {
-    outline-width: 1px;
   }
 
   :root:not([lwtheme]) #nav-bar {

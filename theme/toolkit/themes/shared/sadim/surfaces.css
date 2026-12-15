@@ -116,7 +116,7 @@
 
   /*
    * The find bar: on the deck with no line above it; the field in the frame's tone with no line, as the address field
-   * is; focused, it rises to the page's tone with a 1 px steel line. Not found is a red tint and the match flash a
+   * is; focused, it rises to the page's tone with a 2 px steel line (owner, 2026-12-15). Not found is a red tint and the match flash a
    * violet one, never Firefox's yellow. The field and the buttons keep Firefox's 4 px corners (findbar.css).
    */
   :root:not([lwtheme]) findbar {
@@ -133,7 +133,8 @@
     &:focus {
       background-color: var(--sadim-page);
       border-color: var(--sadim-focus);
-      outline: none;
+      outline: 2px solid var(--sadim-focus);
+      outline-offset: -2px;
       box-shadow: none;
     }
 

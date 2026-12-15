@@ -7,7 +7,9 @@
  * defaults are the same for everyone; every regional feature is a switch
  * here, off by default for every user and every interface language (owner,
  * 2026-12-11, internal international notes). Retype
- * (features/sadim-regional.mjs) is the one that is on (owner, 2026-12-13).
+ * (features/sadim-regional.mjs) is the one that is on (owner, 2026-12-13),
+ * and Arabic-Indic digits are on by default in an Arabic interface only
+ * (owner, 2026-12-15; features/SadimDates.sys.mjs).
  *
  * A switch shows only when its preference has a default, so a feature's
  * switch appears in the build that ships the feature. features/sadim-regional.mjs

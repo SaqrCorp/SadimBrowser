@@ -461,10 +461,11 @@ pref("sadim.home.here.endpoint", "https://search.nourengine.workers.dev/api/v1/h
 pref("sadim.home.here.cache", "");
 pref("sadim.home.here.testFile", "");
 // Regional blocks, in the sadim.regional. branch that Settings, Regional uses
-// (international/.../regional.mjs): off for everyone. Digits are Western unless
-// the user picks Arabic-Indic, whatever the interface language: the home page
-// reads sadim.regional.arabicIndicDigits, set in the international block below,
-// so one switch is one pref (2026-12-11).
+// (international/.../regional.mjs): off for everyone. Digits follow the
+// interface: Arabic-Indic in Arabic, Western in every other language, until
+// the user picks (owner, 2026-12-15): the home page reads
+// sadim.regional.arabicIndicDigits, set in the international block below, so
+// one switch is one pref.
 pref("sadim.regional.prayer.enabled", false);
 pref("sadim.regional.prayer.method", "auto");
 pref("sadim.regional.prayer.madhab", "shafi");
@@ -502,9 +503,14 @@ pref("intl.multilingual.aboutWelcome.languageMismatchEnabled", false);
 // (location.services.mozilla.com).
 pref("browser.region.network.url", "");
 pref("browser.region.update.enabled", false);
-// Arabic-Indic digits (١٢٣): off, so an Arabic interface shows Western digits
-// in dates and numbers (patches/0132). The switch also sets
-// bidi.numeral for digits in web pages.
+// Arabic-Indic digits (١٢٣): the default in an Arabic interface, Western
+// digits in every other (owner, 2026-12-15, replacing 2026-12-11's Western
+// everywhere). false here is the default for other languages;
+// SadimDates.beforeUIStartup (features/) sets true as the default when the
+// interface is Arabic, so a fresh Arabic profile shows Arabic-Indic digits
+// in dates and numbers (patches/0132) and the Settings switch shows it on. A
+// user value wins in every language. Turning the switch on or off also sets
+// bidi.numeral for digits in web pages; until then pages keep their own.
 pref("sadim.regional.arabicIndicDigits", false);
 // Franco-Arabic help in the address bar ("3arabi" offers a search for
 // «عربي»): off.

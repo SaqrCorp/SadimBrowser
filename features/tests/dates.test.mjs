@@ -5,11 +5,10 @@
 // Run: node --test features/tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prefs } from './shim.mjs';
+import { defaultPrefs, observers, prefs } from './shim.mjs';
 
-const { HIJRI_CALENDAR, HIJRI_PREF, SadimDates, formatDate, parsePublished, readerDate, readerTime } = await import(
-  '../SadimDates.sys.mjs'
-);
+const { DIGITS_PREF, HIJRI_CALENDAR, HIJRI_PREF, SadimDates, formatDate, isArabicLocale, parsePublished, readerDate, readerTime } =
+  await import('../SadimDates.sys.mjs');
 
 test('publication times parse; anything else is no date', () => {
   assert.equal(parsePublished('2026-12-10').dateOnly, true);
@@ -24,6 +23,25 @@ test('Hijri dates are a regional preference, off unless the user turns them on',
   // An Arabic interface gets no Hijri dates either: that is localisation, not a regional feature.
   const ar = readerDate('2026-12-10', { locales: ['ar'], hijriPref: false });
   assert.equal(ar.hijri, null);
+});
+
+test('digits default to Arabic-Indic in an Arabic interface and Western in every other (owner, 2026-12-15)', () => {
+  assert.equal(DIGITS_PREF, 'sadim.regional.arabicIndicDigits');
+  for (const [locale, arabic] of [['ar', true], ['ar-EG', true], ['en-US', false], ['fr', false], ['arn', false]]) {
+    assert.equal(isArabicLocale(locale), arabic, locale);
+  }
+  const before = Services.locale.appLocaleAsBCP47;
+  try {
+    SadimDates.beforeUIStartup();
+    assert.equal(defaultPrefs.get(DIGITS_PREF), false);
+    // The default follows a change of interface language; a user value is never written.
+    Services.locale.appLocaleAsBCP47 = 'ar';
+    observers.find(o => o.topic === 'intl:app-locales-changed').fn();
+    assert.equal(defaultPrefs.get(DIGITS_PREF), true);
+    assert.equal(prefs.has(DIGITS_PREF), false);
+  } finally {
+    Services.locale.appLocaleAsBCP47 = before;
+  }
 });
 
 test('10 December 2026 is 1 Rajab 1448 in Umm al-Qura', () => {

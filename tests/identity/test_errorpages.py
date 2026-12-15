@@ -99,8 +99,9 @@ class ErrorPageColours(unittest.TestCase):
             self.assertGreaterEqual(contrast(token("--sadim-text")[scheme], self.canvas[scheme]), 4.5, scheme)
         self.assertNotIn("box-shadow: 0", self.css)
 
-    def test_focus_is_a_1px_steel_line(self):
-        self.assertEqual(declared(self.css, "--focus-outline-width"), "1px")
+    def test_focus_is_a_2px_steel_line(self):
+        # Owner, 2026-12-15: focus is 2 px, as in Saqr Tech's other products
+        self.assertEqual(declared(self.css, "--focus-outline-width"), "2px")
         for scheme in (0, 1):
             for surface in (self.card[scheme], self.row[scheme], self.canvas[scheme]):
                 self.assertGreaterEqual(contrast(token("--sadim-focus")[scheme], surface), 3, scheme)

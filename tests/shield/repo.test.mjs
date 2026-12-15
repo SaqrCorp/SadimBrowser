@@ -43,7 +43,8 @@ test("every string exists in English and Arabic, and Arabic is Arabic", () => {
   for (const attr of [".label", ".description", ".tooltiptext", ".title", ".message"]) {
     assert.equal(ar.split(attr).length, en.split(attr).length, attr);
   }
-  // Sadim's words: «تبويب» for a tab, «التتبع» for tracking. The name is the Latin
+  // Sadim's words: «تبويب» for a tab, «التتبع» for tracking, «المتتبعات» for
+  // trackers and «يحظر» for block (owner, 2026-12-15). The name is the Latin
   // SShield in every language, isolated in Arabic, never translated (owner, 2026-12-11).
   assert.match(en, /^-sshield-brand = SShield$/m);
   assert.match(ar, /^-sshield-brand = \{ "\\u2068" \}SShield\{ "\\u2069" \}$/m);
@@ -52,6 +53,9 @@ test("every string exists in English and Arabic, and Arabic is Arabic", () => {
   }
   assert.doesNotMatch(ar, /لسان|ألسن/);
   assert.doesNotMatch(ar, /تعقب|تعقّب|الملاحقة/);
+  const bare = ar.replace(/[\u064B-\u065F\u0670]/g, "");
+  assert.doesNotMatch(bare, /أدوات التتبع|أداة تتبع|حجب|محجوب|تحجب/);
+  assert.match(ar, /^sadim-shield-category-trackers = المتتبعات$/m);
   assert.match(ar, /^sadim-shield-header = \{ -sshield-brand \}$/m);
 });
 

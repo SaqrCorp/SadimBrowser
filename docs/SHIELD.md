@@ -34,7 +34,7 @@ environment, this repository's `shield-publish.yml` and crawler workflows keep p
 | Hiding | Content process, every frame | Hides ad slots with a user style sheet and procedural rules (`:has-text()`, `:upward()`) |
 | Scriptlets | Content process, the page's own world | Runs the lists' small fix-up scripts (for example, stopping an anti-ad-blocker check) |
 | Updates | Parent process | Downloads a signed bundle every 6 hours and signed emergency rules every 30 minutes, checks them, compiles a new engine off the main thread and swaps it in |
-| Site panel | Firefox's trust panel | One switch for the site, what was stopped by category, and the hosts |
+| Site panel | Firefox's trust panel, opened from the SShield button | One switch for the site, what was stopped by category, and the hosts |
 | Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", list status, "Check now", the sites where SShield is off |
 
 ## 2. Why built in
@@ -342,8 +342,10 @@ whose hash does not match; in each case the lists in use stay (verified).
 
 ## 7. Interface
 
-**Site panel.** Firefox's trust panel gets an SShield section after the tracking protection row: a `moz-toggle` "SShield
-on this site", the categories with counts for this page (Ads, Trackers, Harmful sites, Annoyances, Site fixes; rows
+**Site panel.** Opened from the SShield button in the address bar (`features/SadimUrlbar.sys.mjs`, `patches/0165`),
+Firefox's trust panel gets an SShield section after the tracking protection row. Opened from the site information
+button it has none, since the SShield button already shows SShield's state (owner, 2026-12-15). The section: a
+`moz-toggle` "SShield on this site", the categories with counts for this page (Ads, Trackers, Harmful sites, Annoyances, Site fixes; rows
 with 0 are hidden), the hosts stopped, and "SShield settings". Turning the switch off pauses SShield on the site for an
 hour and reloads; a notification bar then asks "Is the site working now?". "No, turn SShield back on" turns it on and
 reloads, since SShield was not the cause; the bar stays through the reload. While paused, the panel says until when

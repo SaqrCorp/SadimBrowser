@@ -107,8 +107,8 @@
     --input-text-border-color: var(--sadim-control-line, light-dark(#7d848e, #747986));
     --input-text-border: 1px solid var(--input-text-border-color);
     --input-text-icon-size: 16px;
-    --focus-outline-offset: -1px;
-    --focus-outline-width: 1px;
+    --focus-outline-offset: -2px;
+    --focus-outline-width: 2px;
   }
 
   /*

@@ -210,7 +210,7 @@ class Contrast(unittest.TestCase):
             page, text = token("--sadim-page")[scheme], token("--sadim-text")[scheme]
             for name, share in (("--sadim-danger", 0.16), ("--sadim-accent", 0.20)):
                 self.assertGreaterEqual(contrast(text, mix(token(name)[scheme], page, share)), 4.5, (name, scheme))
-            # The focused field's 1 px steel line on the page
+            # The focused field's 2 px steel line on the page
             self.assertGreaterEqual(contrast(token("--sadim-focus")[scheme], page), 3, scheme)
 
     def test_controls(self):

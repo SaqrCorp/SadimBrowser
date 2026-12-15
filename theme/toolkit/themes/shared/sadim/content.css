@@ -48,8 +48,8 @@
     --button-text-color-primary: var(--sadim-on-primary);
     --button-text-color-primary-hover: var(--sadim-on-primary);
     --button-text-color-primary-active: var(--sadim-on-primary);
-    --focus-outline-width: 1px;
-    --focus-outline: 1px solid var(--sadim-focus);
+    --focus-outline-width: 2px;
+    --focus-outline: 2px solid var(--sadim-focus);
     --focus-outline-offset: 2px;
   }
   :host(#commonDialog) button[dlgtype] {
@@ -127,8 +127,8 @@
 
   /*
    * The search box is Nour's home box (SaqrCorp/NourSearch f594907, .search-home .search-field): 52 px high, its ends
-   * fully round (half its height), a 1 px line, the raised fill, no shadow. Focus turns the same 1 px line steel
-   * blue, with no ring or glow (owner, 2026-12-11): 7.18:1 against the light box, 5.55:1 against the dark one. The
+   * fully round (half its height), a 1 px line, the raised fill, no shadow. Focus turns the line steel blue and 2 px
+   * wide, with no glow (owner, 2026-12-15): 7.18:1 against the light box, 5.55:1 against the dark one. The
    * resting line is the chosen tab's control line, 3:1 or more against the page and the box in both schemes (WCAG 2.2
    * 1.4.11; internal identity notes row I26).
    */
@@ -141,6 +141,9 @@
     --content-search-handoff-ui-fakefocus-border-color: var(--sadim-focus, light-dark(#3a5a7a, #899caf));
     --content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;
     --content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;
+  }
+  :root body.activity-stream .search-wrapper content-search-handoff-ui[fakefocus] {
+    --content-search-handoff-ui-border-width: 2px;
   }
   :root body.activity-stream .search-wrapper :is(content-search-handoff-ui, .search-inner-wrapper) {
     block-size: 52px;
@@ -485,6 +488,9 @@
     --content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;
     --content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;
   }
+  :root.private content-search-handoff-ui[fakefocus] {
+    --content-search-handoff-ui-border-width: 2px;
+  }
   :root.private .search-inner-wrapper {
     block-size: 52px;
     box-shadow: none;
@@ -556,7 +562,7 @@
  * primary button is steel with its words (7.18:1 light, 6.45:1 dark; owner, 2026-12-13: primary buttons are steel
  * everywhere) and the secondary the muted tone with the 1 px control line
  * (4.58:1 and 4.33:1 against the card, 3.92:1 or more on the details' row tone), since the muted fill alone is 1.1:1.
- * Focus is the 1 px steel line (internal identity notes, row I10). tests/identity/test_errorpages.py checks every pair.
+ * Focus is the 2 px steel line (owner, 2026-12-15; internal identity notes, row I10). tests/identity/test_errorpages.py checks every pair.
  *
  * Firefox 153 draws the page as one net-error-card element whose text and buttons are in its shadow DOM. That shadow
  * root links aboutNetError.css, which imports error-pages.css, info-pages.css, common.css, common-shared.css and
@@ -590,12 +596,12 @@
     --button-text-color: var(--sadim-text);
     --button-border-color: var(--sadim-line-strong);
 
-    /* Links in the accent, never Firefox's blue; focus is a 1 px steel line */
+    /* Links in the accent, never Firefox's blue; focus is a 2 px steel line (owner, 2026-12-15) */
     --link-color: var(--sadim-accent);
     --link-color-hover: var(--sadim-accent-hover);
     --link-color-active: var(--sadim-accent-active);
     --focus-outline-color: var(--sadim-focus);
-    --focus-outline-width: 1px;
+    --focus-outline-width: 2px;
     --focus-outline-offset: 2px;
     --link-focus-outline-offset: 2px;
 

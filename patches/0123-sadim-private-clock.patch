@@ -16,8 +16,8 @@
    }
  
 +  // Sadim: the clock, the only block of Sadim's new tab in a private window
-+  // (patches/0123). Worked out on the device; nothing is fetched. Western
-+  // digits unless Settings, Regional chose Arabic-Indic ones.
++  // (patches/0123). Worked out on the device; nothing is fetched. The digits
++  // follow Settings, Regional: Arabic-Indic by default in Arabic.
 +  const clock = document.getElementById("sadim-private-clock");
 +  const digits = RPMGetBoolPref("sadim.regional.arabicIndicDigits", false)
 +    ? "arab"

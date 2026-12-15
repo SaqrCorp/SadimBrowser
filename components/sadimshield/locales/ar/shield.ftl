@@ -2,9 +2,11 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# SShield، حاجب المحتوى في سديم. scripts/apply.sh installs this file as
+# SShield، أداة الحظر في سديم. scripts/apply.sh installs this file as
 # browser/sadim/shield.ftl in the Arabic l10n checkout. Written in Arabic, not
 # translated; [CONFIRM] native review. One word for tracking: «التتبع».
+# Trackers are «المتتبعات», one «متتبع», and block is «يحظر» with its forms
+# «حظر», «محظور», «احظر» (owner, 2026-12-15).
 
 # The feature's name stays the Latin "SShield" with no Arabic translation
 # (owner, 2026-12-11), between first-strong and pop isolates (U+2068, U+2069)
@@ -18,13 +20,13 @@ sadim-shield-header = { -sshield-brand }
 
 sadim-shield-site-on =
     .label = { -sshield-brand } في هذا الموقع
-    .description = يحظر الإعلانات وأدوات التتبع والمواقع الضارة.
+    .description = يحظر الإعلانات والمتتبعات والمواقع الضارة.
 sadim-shield-site-on-strict =
     .label = { -sshield-brand } في هذا الموقع
     .description = صارم: يخفي أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة. قد تتعطل بعض المواقع.
 sadim-shield-site-off =
     .label = { -sshield-brand } في هذا الموقع
-    .description = متوقف. تُحمَّل إعلانات هذا الموقع وأدوات التتبع فيه.
+    .description = متوقف. تُحمَّل إعلانات هذا الموقع والمتتبعات فيه.
 
 # Variables:
 #   $time (number) - When SShield turns back on, as a time of day
@@ -32,11 +34,11 @@ sadim-shield-paused-until = متوقف حتى { DATETIME($time, hour: "numeric",
 sadim-shield-off-here = متوقف في هذا الموقع حتى تعيد تشغيله.
 sadim-shield-off-everywhere = { -sshield-brand } متوقف من الإعدادات.
 sadim-shield-no-lists = لا قوائم لدى { -sshield-brand } بعد. سيُنزّلها بعد قليل من تشغيل { -brand-short-name }.
-sadim-shield-nothing = لم يُحجب شيء في هذه الصفحة.
+sadim-shield-nothing = لم يُحظر شيء في هذه الصفحة.
 sadim-shield-save-error = تعذّر الحفظ. حاول مرة أخرى.
 
 sadim-shield-category-ads = الإعلانات
-sadim-shield-category-trackers = أدوات التتبع
+sadim-shield-category-trackers = المتتبعات
 sadim-shield-category-harmful = المواقع الضارة
 sadim-shield-category-annoyances = المزعجات
 sadim-shield-category-fixes = إصلاحات المواقع
@@ -47,7 +49,7 @@ sadim-shield-category-dangerous = المواقع الخطرة
 sadim-shield-count = { $count }
 
 sadim-shield-hosts =
-    .aria-label = المواقع المحجوبة في هذه الصفحة
+    .aria-label = المواقع المحظورة في هذه الصفحة
 
 sadim-shield-keep-off =
     .label = أبقِ { -sshield-brand } متوقفًا في هذا الموقع
@@ -68,16 +70,16 @@ sadim-shield-working-no =
 
 sadim-shield-group =
     .label = { -sshield-brand }
-    .description = يحظر الإعلانات وأدوات التتبع والمواقع الضارة قبل تحميلها. تتحدّث قوائمه وحدها دون إعادة التشغيل.
+    .description = يحظر الإعلانات والمتتبعات والمواقع الضارة قبل تحميلها. تتحدّث قوائمه وحدها دون إعادة التشغيل.
 
 sadim-shield-enabled =
-    .label = احظر الإعلانات وأدوات التتبع والمواقع الضارة
+    .label = احظر الإعلانات والمتتبعات والمواقع الضارة
 
 sadim-shield-level =
     .label = المستوى
 sadim-shield-level-standard =
     .label = قياسي
-    .description = موصى به. يحظر الإعلانات وأدوات التتبع والمواقع الضارة.
+    .description = موصى به. يحظر الإعلانات والمتتبعات والمواقع الضارة.
 sadim-shield-level-strict =
     .label = صارم
     .description = يخفي أيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة وغيرها من المزعجات. قد تتعطل بعض المواقع.

@@ -35,10 +35,10 @@ sadim-firstrun-tabs-side = في شريط جانبي مع المساحات
 
 ## SShield
 
-sadim-firstrun-shield-title = يحظر { -brand-short-name } الإعلانات وأدوات التتبع بـ SShield
+sadim-firstrun-shield-title = يحظر { -brand-short-name } الإعلانات والمتتبعات بـ SShield
 sadim-firstrun-shield-subtitle = ‏SShield مدمج في المتصفح ويعمل الآن، وينبّهك قبل أن يُفتح موقع خطر. اختر مقدار ما يحظره.
 sadim-firstrun-shield-standard = قياسي
-sadim-firstrun-shield-standard-body = الإعلانات وأدوات التتبع والمواقع الضارة. موصى به.
+sadim-firstrun-shield-standard-body = الإعلانات والمتتبعات والمواقع الضارة. موصى به.
 sadim-firstrun-shield-strict = صارم
 sadim-firstrun-shield-strict-body = وأيضًا إشعارات ملفات تعريف الارتباط والنوافذ المنبثقة. قد تتعطل بعض المواقع.
 

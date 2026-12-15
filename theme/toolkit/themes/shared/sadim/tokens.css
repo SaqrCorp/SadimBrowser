@@ -353,14 +353,14 @@
       background-color: var(--sadim-active);
     }
     /*
-     * The row the keyboard is on: the hover tone and a 1 px line in --sadim-focus, as the address bar's focus (row
+     * The row the keyboard is on: the hover tone and a 2 px line in --sadim-focus (owner, 2026-12-15), as the address bar's focus (row
      * I10): 7.18:1 on the light surface and 5.55:1 on the dark one, 6.48:1 and 4.66:1 on the hover tone. Menus have
      * no :focus-visible; a row the pointer put there is :hover, one the arrow keys put there is not. A row whose
      * submenu is open hands the line to it.
      */
     :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive]:not(:hover, [open]) {
-      outline: 1px solid var(--sadim-focus);
-      outline-offset: -1px;
+      outline: 2px solid var(--sadim-focus);
+      outline-offset: -2px;
     }
     :root:not([lwtheme]) menupopup :is(menu, menuitem)[disabled] {
       color: var(--sadim-menu-disabled);
