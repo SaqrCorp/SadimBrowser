@@ -1,8 +1,12 @@
 # Sadim's website and crash summary intake on Cloudflare Workers' free plan
 # (docs/DEPLOYMENT.md). .github/workflows/deploy-site.yml builds site/ and
 # deploys this from main once the owner sets DEPLOY_ENABLED. The crash
-# reporter posts to https://sadimbrowser.sqr.workers.dev/crash/submit
-# (mozconfigs/common).
+# reporter posts to https://sadim.saqrcorp.tech/crash/submit
+# (mozconfigs/common). The custom domain sadim.saqrcorp.tech is attached
+# to this Worker on the account, not here, so a deploy needs no access to
+# the zone (docs/LAUNCH-RUNBOOK.md). workers_dev stays true for good:
+# builds made before 2026-12-15 post crashes to, and link pages on,
+# sadimbrowser.sqr.workers.dev, which serves the same Worker.
 name = "sadimbrowser"
 main = "src/index.js"
 compatibility_date = "2026-12-01"

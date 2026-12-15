@@ -22,7 +22,7 @@ import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
 import { drawing, icon } from "./icons.mjs";
 
-export const SITE = "https://sadimbrowser.sqr.workers.dev";
+export const SITE = "https://sadim.saqrcorp.tech";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
 
 // Saqr Tech's other products, linked from every page's footer and the
@@ -37,7 +37,7 @@ export const COMPANY = (lang) => `https://${HOSTS.family.company}/${lang}/`;
 export const OPERATOR = HOSTS.operator;
 export const FAMILY = [
   ["familyWasl", () => `https://${HOSTS.hosts.wasl}/`],
-  ["familyNour", () => `https://${HOSTS.hosts.nour}/`],
+  ["familyNour", () => `https://${HOSTS.family.nour}/`],
   ["familySShield", () => `https://${HOSTS.family.sshield}/`],
   ["familyIcons", () => `https://${HOSTS.hosts.icons}/`],
 ];
@@ -80,7 +80,7 @@ export function securityTxt(now = new Date()) {
   const expires = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 180));
   return [
     `Contact: ${SOURCE}/security/advisories/new`,
-    `Contact: mailto:${HOSTS.contact}`,
+    `Contact: mailto:${HOSTS.securityContact}`,
     `Expires: ${expires.toISOString()}`,
     "Preferred-Languages: en, ar",
     `Canonical: ${SITE}/.well-known/security.txt`,

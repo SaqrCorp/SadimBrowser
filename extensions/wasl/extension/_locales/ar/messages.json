@@ -539,7 +539,7 @@
     "description": "Error"
   },
   "errInvalidServer": {
-    "message": "أدخل عنوانًا يبدأ بـ https، مثل https://wasl.sqr.workers.dev. لا يعمل http إلا مع هذا الحاسوب.",
+    "message": "أدخل عنوانًا يبدأ بـ https، مثل https://wasl.saqrcorp.tech. لا يعمل http إلا مع هذا الحاسوب.",
     "description": "Error"
   },
   "errUnreachable": {

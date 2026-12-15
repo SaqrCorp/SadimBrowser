@@ -392,8 +392,8 @@ test('the frame learns who is signed in, never the token', () => {
 
 test("Wasl's own service signs in on Saqr ID's site, and ends on Wasl's or Saqr ID's done page only", async () => {
   // The contract's addresses (SaqrCorp/Wasl docs/SAQR_ID.md).
-  assert.equal(SAQR_ID_ORIGIN, 'https://id.sqr.workers.dev');
-  assert.equal(DEFAULT_SERVER, 'https://wasl.sqr.workers.dev');
+  assert.equal(SAQR_ID_ORIGIN, 'https://id.saqrcorp.tech');
+  assert.equal(DEFAULT_SERVER, 'https://wasl.saqrcorp.tech');
   const saved = { server: store.server, session: store.session };
   Object.assign(store, { server: DEFAULT_SERVER, session: null });
   const port = connect();

@@ -98,7 +98,7 @@ class FreshProfile(unittest.TestCase):
         for channel in ("release", "beta"):
             link = self.prefs[f"browser.backup.template.fallback-download.{channel}"]
             self.assertNotIn("firefox.com", link)
-            self.assertTrue(link.startswith("https://sadimbrowser."), link)
+            self.assertTrue(link.startswith("https://sadim.saqrcorp.tech/"), link)
 
     def test_no_empty_bookmarks_toolbar(self):
         self.assertEqual(self.prefs["browser.toolbars.bookmarks.visibility"], "never")

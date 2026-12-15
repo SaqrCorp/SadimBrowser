@@ -59,8 +59,8 @@ Every signed file carries the product name Sadim and the version from `version.t
 
 ## Privacy
 
-Sadim's privacy policy: https://sadimbrowser.sqr.workers.dev/en/privacy/ (Arabic:
-https://sadimbrowser.sqr.workers.dev/ar/privacy/), from `docs/PRIVACY.md`. It lists every connection Sadim makes on
+Sadim's privacy policy: https://sadim.saqrcorp.tech/en/privacy/ (Arabic:
+https://sadim.saqrcorp.tech/ar/privacy/), from `docs/PRIVACY.md`. It lists every connection Sadim makes on
 its own, who receives it, what it receives and the setting that turns it off; `docs/NETWORK.md` lists each one as
 measured. Crash summaries are sent only when the user ticks the box. The Windows installer links the policy on its
 first screen.
@@ -130,8 +130,8 @@ install, not installer options `[CONFIRM]` whether that is enough or the install
 
 ### الخصوصية
 
-سياسة الخصوصية في سديم: https://sadimbrowser.sqr.workers.dev/ar/privacy/ (بالإنجليزية:
-https://sadimbrowser.sqr.workers.dev/en/privacy/)، من `docs/PRIVACY.md`. تذكر كل اتصال يجريه سديم من تلقاء نفسه، ومن
+سياسة الخصوصية في سديم: https://sadim.saqrcorp.tech/ar/privacy/ (بالإنجليزية:
+https://sadim.saqrcorp.tech/en/privacy/)، من `docs/PRIVACY.md`. تذكر كل اتصال يجريه سديم من تلقاء نفسه، ومن
 يتلقاه، وما يتلقاه، والإعداد الذي يوقفه؛ ويذكر `docs/NETWORK.md` كل اتصال كما قيس. لا ترسل ملخصات الأعطال إلا إذا حدد
 المستخدم المربع. ويضع مثبت ويندوز رابطا إلى السياسة في شاشته الأولى.
 

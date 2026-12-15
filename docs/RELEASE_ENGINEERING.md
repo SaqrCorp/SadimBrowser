@@ -118,7 +118,7 @@ What this costs and what it gives up:
   checks a day per install, a large user base may meet one. If it does, the same files can move to Cloudflare R2 or
   the Worker's static assets with a new `patches/0030` shipped before the move.
 
-`app.update.url.manual` is `https://sadimbrowser.sqr.workers.dev/?lang=%LOCALE%#download` and
+`app.update.url.manual` is `https://sadim.saqrcorp.tech/?lang=%LOCALE%#download` and
 `app.update.url.details` is `.../update-log/?lang=%LOCALE%`, both static pages on the website.
 
 ## 5. Stop and roll back
@@ -159,7 +159,7 @@ What Sadim does:
 - `release.yml` adds `openURL` only for a beta or release whose notes are published, `site/releases/<version>.json`
   with `draft: false`. A release with nothing but Mozilla's security fixes has no notes file and opens nothing. Every
   release has `detailsURL`, which About links to.
-- The address is `https://sadimbrowser.sqr.workers.dev/update-log/<version>/?from=%OLD_VERSION%`. The page has the
+- The address is `https://sadim.saqrcorp.tech/update-log/<version>/?from=%OLD_VERSION%`. The page has the
   version, the date, a line naming the version the reader came from, a summary, at most three steps
   (`site/lib/releases.mjs`, `MAX_STEPS`) and a link to Mozilla's security advisory for the ESR version. With script
   the steps show one at a time with Back, Next, the arrow keys and Show all; without script all steps are listed.
@@ -286,7 +286,7 @@ sequenceDiagram
 ```
 
 - **The client.** `mozconfigs/common` builds the crash reporter with `--with-crashreporter-url` pointing at
-  `https://sadimbrowser.sqr.workers.dev/crash`. `patches/0035` starts the crash window with "send" unticked, removes
+  `https://sadim.saqrcorp.tech/crash`. `patches/0035` starts the crash window with "send" unticked, removes
   its crash ping to Mozilla, and keeps only `SADIM_REPORT_ANNOTATIONS` (`ProductName`, `Vendor`, `Version`,
   `BuildID`, `ReleaseChannel`, `OS`, `CPUArchitecture`, `ProcessType`, `StackTraces`). `patches/0036` stops the
   minidump and the memory report from being attached, in the crash window and in the browser's own submitter.

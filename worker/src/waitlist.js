@@ -237,7 +237,7 @@ async function leave(request, env) {
 // signs the same message the same way, so Wasl adds a random query parameter
 // `n` to every request (ignored here): two alike in one second then differ.
 
-export const WASL_KEY_URL = "https://wasl.sqr.workers.dev/.well-known/saqr-waitlist-key";
+export const WASL_KEY_URL = "https://wasl.saqrcorp.tech/.well-known/saqr-waitlist-key";
 export const SIGNATURE_HEADER = "x-saqr-waitlist";
 export const SKEW_SECONDS = 300;
 const KEY_TTL = HOUR;

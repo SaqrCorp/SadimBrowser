@@ -43,7 +43,7 @@ in Latin letters in both languages, never translated), Saqr Icons `circle-user-r
 button. Message keys (`continueWithWasl`), request names, storage keys and Wasl's routes keep their old names.
 
 Sadim signs in to Saqr ID once for the whole browser, as it would to a browser profile (owner, 2026-12-14), on Saqr
-ID's own site (`SAQR_ID_ORIGIN`, `https://id.sqr.workers.dev`, the same accounts and sessions as Wasl's service), with
+ID's own site (`SAQR_ID_ORIGIN`, `https://id.saqrcorp.tech`, the same accounts and sessions as Wasl's service), with
 the native client `sadim`. Saqr ID runs the sign-in (Google or email) and its own bot check, and the add-on never sees
 a password. The sign-in starts from the panel's button, from Settings, General, Saqr ID, or from the first run's
 Saqr ID screen (`settings/firstrun.json`, with a Skip); the last two reach the add-on through

@@ -42,7 +42,7 @@ sequenceDiagram
   `app.update.background.allowUpdatesForUnelevatedInstallations` is true (`settings/prefs.js`; firefox-engineering.md
   4.7). System add-on updates are off: they come from Mozilla's server and need Mozilla's signature.
 - **About and the manual download** link to the website: `app.update.url.details` is
-  `https://sadimbrowser.sqr.workers.dev/update-log/?lang=%LOCALE%` and `app.update.url.manual` is
+  `https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%` and `app.update.url.manual` is
   `.../?lang=%LOCALE%#download`.
 
 `settings/prefs.js` becomes `firefox-branding.js`, which Firefox reads after `firefox.js`, so its values win: Firefox
@@ -218,8 +218,8 @@ free, no egress fees; internal research notes section 4) `[CONFIRM]`.
       "targets": {
         "WINNT_x86_64-msvc-x64": {
           "current": { "appVersion": "153.9.0.1", "displayVersion": "153.9.0.1", "buildID": "20261211130633",
-                       "detailsURL": "https://sadimbrowser.sqr.workers.dev/update-log/153.9.0.1/",
-                       "openURL": "https://sadimbrowser.sqr.workers.dev/update-log/153.9.0.1/?from=%OLD_VERSION%",
+                       "detailsURL": "https://sadim.saqrcorp.tech/update-log/153.9.0.1/",
+                       "openURL": "https://sadim.saqrcorp.tech/update-log/153.9.0.1/?from=%OLD_VERSION%",
                        "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1/sadim-153.9.0.1.en-US.win64.complete.mar",
                        "size": 97775940, "hashFunction": "sha512", "hashValue": "...",
                        "downloads": [{ "name": "sadim-153.9.0.1.ar.win64.installer.exe", "url": "https://...",
@@ -305,7 +305,7 @@ The updater accepts a MAR that verifies against the primary or the secondary cer
 
 - Decided 2026-12-11: updates come from GitHub Releases on this repository, which is public, so clients download
   MARs without signing in; the website and the crash intake are the Worker `sadimbrowser` on the `kimo` account
-  (`sadimbrowser.sqr.workers.dev`).
+  (`sadim.saqrcorp.tech`).
 - Decided 2026-12-11: versions and channels as in section 2, after twlm-playground's scheme.
 - `[CONFIRM]` If GitHub limits release downloads at scale, move the update files to R2 or the Worker's static assets
   with a new `patches/0030`, shipped before the move.

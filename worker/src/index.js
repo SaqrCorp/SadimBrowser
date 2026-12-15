@@ -2,7 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-// Cloudflare Worker entry point for sadimbrowser.sqr.workers.dev: crash
+// Cloudflare Worker entry point for sadim.saqrcorp.tech, and for
+// sadimbrowser.sqr.workers.dev, which builds made before 2026-12-15 call and
+// which answers the same (wrangler.toml workers_dev): crash
 // summaries users choose to send (/crash/), the paid features waitlist (its
 // form, confirm and leave links, and the signed API Wasl reads it through:
 // src/waitlist.js), and the 404

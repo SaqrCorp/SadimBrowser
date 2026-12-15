@@ -58,7 +58,7 @@ jobs:
             exit 1
           fi
           curl --fail --silent --show-error --retry 3 -H "Authorization: Bearer $TOKEN" \
-            "https://sadimbrowser.sqr.workers.dev/crash/aggregate?day=$DAY" -o "$RUNNER_TEMP/counts.json"
+            "https://sadim.saqrcorp.tech/crash/aggregate?day=$DAY" -o "$RUNNER_TEMP/counts.json"
           echo "Rows: $(jq '.rows | length' "$RUNNER_TEMP/counts.json")"
 
       - name: Symbols

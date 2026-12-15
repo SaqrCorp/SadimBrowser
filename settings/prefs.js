@@ -115,12 +115,12 @@ pref("browser.preferences.aiControls", false);
 // the menu 4 days after an update is ready. The manual download and the
 // release notes are on Sadim's site (site/); Firefox fills %LOCALE%, the bare
 // site picks Arabic or English and keeps the #download fragment.
-pref("app.update.url.manual", "https://sadimbrowser.sqr.workers.dev/?lang=%LOCALE%#download");
-pref("app.update.url.details", "https://sadimbrowser.sqr.workers.dev/update-log/?lang=%LOCALE%");
+pref("app.update.url.manual", "https://sadim.saqrcorp.tech/?lang=%LOCALE%#download");
+pref("app.update.url.details", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%");
 // The About window's links are Sadim's: What's new opens the update log, and
 // Send feedback opens Sadim's issues instead of Mozilla's ideas site (its Help
 // link is hidden until Sadim has a help site, branding/sadim/content/aboutDialog.css).
-pref("app.releaseNotesURL.aboutDialog", "https://sadimbrowser.sqr.workers.dev/update-log/?lang=%LOCALE%");
+pref("app.releaseNotesURL.aboutDialog", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%");
 pref("app.feedback.baseURL", "https://github.com/SaqrCorp/SadimBrowser/issues");
 pref("app.update.interval", 21600);
 pref("app.update.promptWaitTime", 691200);
@@ -240,8 +240,8 @@ pref("identity.fxaccounts.toolbar.pxiToolbarEnabled", false);
 // A backup's archive page links a reader without Sadim to Sadim's site, not to
 // firefox.com (BackupService.resolveDownloadLink reads the pref of the build's
 // update channel; other channels fall back to firefox.com).
-pref("browser.backup.template.fallback-download.release", "https://sadimbrowser.sqr.workers.dev/");
-pref("browser.backup.template.fallback-download.beta", "https://sadimbrowser.sqr.workers.dev/");
+pref("browser.backup.template.fallback-download.release", "https://sadim.saqrcorp.tech/");
+pref("browser.backup.template.fallback-download.beta", "https://sadim.saqrcorp.tech/");
 
 // Passwords stay on the device. Relay masks need a Mozilla account. Empty, not
 // "disabled": "disabled" still counts as available and Settings shows an

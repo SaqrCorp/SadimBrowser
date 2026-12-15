@@ -539,7 +539,7 @@
     "description": "Error"
   },
   "errInvalidServer": {
-    "message": "Enter an https address, such as https://wasl.sqr.workers.dev. Plain http works only for this computer.",
+    "message": "Enter an https address, such as https://wasl.saqrcorp.tech. Plain http works only for this computer.",
     "description": "Error"
   },
   "errUnreachable": {

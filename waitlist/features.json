@@ -4,13 +4,13 @@
     {
       "id": "sync",
       "name": { "en": "Sadim sync", "ar": "المزامنة في سديم" },
-      "link": "https://sadimbrowser.sqr.workers.dev/",
+      "link": "https://sadim.saqrcorp.tech/",
       "open": false
     },
     {
       "id": "vpn",
       "name": { "en": "Sadim's VPN", "ar": "شبكة VPN في سديم" },
-      "link": "https://sadimbrowser.sqr.workers.dev/",
+      "link": "https://sadim.saqrcorp.tech/",
       "open": false
     }
   ]

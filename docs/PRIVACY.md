@@ -4,7 +4,7 @@
 
 Status: draft, 2026-12-14, pending legal review. It describes the code in this repository; every connection below has
 a row in [NETWORK.md](NETWORK.md) with the preference or patch that controls it. The website publishes it at
-`https://sadimbrowser.sqr.workers.dev/en/privacy/` and `/ar/privacy/` (`site/lib/copy.mjs`, `privacyConnections`),
+`https://sadim.saqrcorp.tech/en/privacy/` and `/ar/privacy/` (`site/lib/copy.mjs`, `privacyConnections`),
 and the Windows installer's first screen links that page. A change that adds a connection updates this file,
 NETWORK.md and the website's page in the same pull request.
 
@@ -29,9 +29,9 @@ removes the text. Nothing is saved from a private window.
 | Wikimedia Commons | Once a day, for the new tab's picture | The date and a picture width that suits your screen | In Customize new tab, pick the Plain or Sadim background |
 | SShield's list server (`sadim-shield.sqr.workers.dev`) | Every 30 minutes and every 6 hours | Nothing about you: it downloads signed block lists | Not needed |
 | GitHub (`github.com`), where Sadim's releases live | Every 6 hours, to check for updates | The version, channel and platform in the address | Settings, General, Updates chooses whether updates install on their own; the check stays on |
-| Saqr ID (`id.sqr.workers.dev`), the account for Saqr Tech's products | When you choose Sign in with Saqr ID in the Wasl panel, Settings or the welcome screens, never from a private or Tor window; and when you open its sign-out page from Settings | Your sign-in on the Saqr ID page in a tab, then a one-time code and its check value, which Sadim trades for a session. Saqr ID keeps its own cookie in your normal profile, so Saqr Tech's sites you open in Sadim sign you in; private and Tor windows have their own cookies | Do not sign in. Once signed in: Settings, General, Sign out of Saqr ID, then sign out on the Saqr ID site too |
-| Wasl (`wasl.sqr.workers.dev`), Saqr Tech's assistant | When you send Wasl a message, and when you sign out. The Saqr ID sign-in tab ends on one of Wasl's pages | Sending a message: your message and the pages or selection you attach, with your session. Signing out: your session, so Wasl can end it. Sadim forgets the session either way, even if Wasl cannot be reached to confirm | Do not open the Wasl panel; the Wasl service has its own terms |
-| Saqr Tech's crash intake (`sadimbrowser.sqr.workers.dev`) | Only after a crash, and only if you tick "send" | The version, platform and the crashing code's location; no page address, no memory contents | Leave the box unticked (the default) |
+| Saqr ID (`id.saqrcorp.tech`), the account for Saqr Tech's products | When you choose Sign in with Saqr ID in the Wasl panel, Settings or the welcome screens, never from a private or Tor window; and when you open its sign-out page from Settings | Your sign-in on the Saqr ID page in a tab, then a one-time code and its check value, which Sadim trades for a session. Saqr ID keeps its own cookie in your normal profile, so Saqr Tech's sites you open in Sadim sign you in; private and Tor windows have their own cookies | Do not sign in. Once signed in: Settings, General, Sign out of Saqr ID, then sign out on the Saqr ID site too |
+| Wasl (`wasl.saqrcorp.tech`), Saqr Tech's assistant | When you send Wasl a message, and when you sign out. The Saqr ID sign-in tab ends on one of Wasl's pages | Sending a message: your message and the pages or selection you attach, with your session. Signing out: your session, so Wasl can end it. Sadim forgets the session either way, even if Wasl cannot be reached to confirm | Do not open the Wasl panel; the Wasl service has its own terms |
+| Saqr Tech's crash intake (`sadim.saqrcorp.tech`) | Only after a crash, and only if you tick "send" | The version, platform and the crashing code's location; no page address, no memory contents | Leave the box unticked (the default) |
 | Mozilla's services | At start and on Mozilla's schedule | Security and blocking lists, certificate revocations, translation models, site notifications you allowed, the video codec and DRM module (from Google for Widevine) | Mostly needed for security; listed in [NETWORK.md](NETWORK.md) |
 
 Websites you visit receive what any browser sends them. Add-ons you install have their own policies.
@@ -42,7 +42,7 @@ Contact: [SECURITY.md](../.github/SECURITY.md) for security reports, the
 ## The paid features waitlist on Sadim's website
 
 Saqr Tech plans paid features for Sadim (sync between devices, a VPN run by Saqr Tech). None is on sale and no price
-is set. If you join the waitlist at `https://sadimbrowser.sqr.workers.dev/en/waitlist/`, Saqr Tech keeps, in its
+is set. If you join the waitlist at `https://sadim.saqrcorp.tech/en/waitlist/`, Saqr Tech keeps, in its
 Cloudflare D1 database:
 
 - your email address, trimmed and in lower case;
@@ -74,7 +74,7 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 
 الحالة: مسودة بتاريخ ١٤ ديسمبر ٢٠٢٦ بانتظار المراجعة القانونية. تصف الشيفرة الموجودة في هذا المستودع، ولكل اتصال أدناه سطر
 في [NETWORK.md](NETWORK.md) يذكر الإعداد أو التعديل الذي يتحكّم فيه. ينشرها الموقع في
-`https://sadimbrowser.sqr.workers.dev/ar/privacy/` و`/en/privacy/`، ويضع مثبّت ويندوز رابطًا إليها في شاشته الأولى.
+`https://sadim.saqrcorp.tech/ar/privacy/` و`/en/privacy/`، ويضع مثبّت ويندوز رابطًا إليها في شاشته الأولى.
 
 ### ما يبقى على جهازك
 
@@ -110,7 +110,7 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 ### قائمة انتظار الميزات المدفوعة على موقع سديم
 
 تخطط صقر تك لميزات مدفوعة في سديم (المزامنة بين الأجهزة، وشبكة VPN تديرها صقر تك). لا تباع أي منها بعد، ولم يحدد لها
-سعر. إذا انضممت إلى قائمة الانتظار في `https://sadimbrowser.sqr.workers.dev/ar/waitlist/`، تحفظ صقر تك في قاعدة
+سعر. إذا انضممت إلى قائمة الانتظار في `https://sadim.saqrcorp.tech/ar/waitlist/`، تحفظ صقر تك في قاعدة
 بياناتها على Cloudflare D1:
 
 - بريدك الإلكتروني، دون مسافات وبأحرف صغيرة؛
