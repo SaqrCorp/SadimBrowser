@@ -13,9 +13,12 @@
 // list costs its host a 304, and keeps the old file when a download fails.
 // A source may name `tokenEnv` (an environment variable holding a bearer
 // token) and `optional: true` (an unreadable list is empty, not fatal).
+// SShield's own lists live in this repository's filters/ folder: such a
+// source names `file` instead of `url` and is copied, never downloaded.
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { LIMITS } from "../lib/rules.mjs";
 
 const USER_AGENT = "SShieldBundler/1 (+https://github.com/SaqrCorp/SShield-Extended)";
@@ -87,6 +90,23 @@ export async function fetchList(source, etag = "", fetchImpl = fetch, env = proc
   return { text, etag: response.headers.get("etag") ?? "" };
 }
 
+/**
+ * The text of a list kept in this repository (`file`, relative to the folder
+ * of sources.json). Only files under filters/ are read.
+ */
+export function readLocalList(source, root) {
+  const path = resolve(root, source.file);
+  const inside = relative(resolve(root, "filters"), path);
+  if (!inside || inside.startsWith("..") || isAbsolute(inside)) {
+    throw new Error(`${source.id}: ${source.file} is not under filters/`);
+  }
+  const text = readFileSync(path, "utf8");
+  if (Buffer.byteLength(text) > LIMITS.listBytes) {
+    throw new Error(`${source.id}: over ${LIMITS.listBytes} bytes`);
+  }
+  return text;
+}
+
 async function main([dir, sourcesFile = "sources.json"]) {
   if (!dir) {
     throw new Error("fetch.mjs <dir> [sources.json]");
@@ -98,6 +118,12 @@ async function main([dir, sourcesFile = "sources.json"]) {
   let failed = 0;
   for (const source of sources) {
     const file = join(dir, `${source.id}.txt`);
+    if (source.file) {
+      const text = readLocalList(source, dirname(resolve(sourcesFile)));
+      writeFileSync(file, text);
+      console.log(`${source.id}: ${Buffer.byteLength(text)} bytes, from ${source.file}`);
+      continue;
+    }
     // A list behind a token that this job does not hold, already fetched by
     // the job that does (shield-publish.yml's crawler job), is kept as is.
     if (source.tokenEnv && !process.env[source.tokenEnv] && existsSync(file)) {
@@ -132,7 +158,7 @@ async function main([dir, sourcesFile = "sources.json"]) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch(e => {
     console.error(`error: ${e.message}`);
     process.exit(1);

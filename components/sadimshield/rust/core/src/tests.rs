@@ -198,6 +198,101 @@ fn removeparam_rewrites_without_blocking() {
 }
 
 #[test]
+fn shipped_tracking_params_list_cleans_but_keeps_unsubscribe_identifiers() {
+    let text = include_str!("../../../../../shield/filters/sshield-tracking-params.txt");
+    let s = shield(&[list("sshield-params", Category::Trackers, text)], &[]);
+    let v = s.check_url(
+        "https://shop.example.com/p?id=7&li_fat_id=abc&_hsmi=9",
+        "https://shop.example.com/",
+        "document",
+    );
+    assert!(!v.block);
+    assert_eq!(
+        v.rewritten.as_deref(),
+        Some("https://shop.example.com/p?id=7")
+    );
+    let v = s.check_url(
+        "https://mail.example.com/unsubscribe?mkt_tok=abc&_kx=1",
+        "https://mail.example.com/",
+        "document",
+    );
+    assert_eq!(
+        v.rewritten.as_deref(),
+        Some("https://mail.example.com/unsubscribe?mkt_tok=abc")
+    );
+}
+
+#[test]
+fn urlskip_sends_a_page_load_past_a_redirect_page() {
+    let s = shield(
+        &[
+            list(
+                "easylist",
+                Category::Ads,
+                "||ads.example.net^\n||out.example.org/?u=$doc,urlskip=?u",
+            ),
+            ListInput {
+                trusted: true,
+                ..list(
+                    "ubo-privacy",
+                    Category::Trackers,
+                    "||l.facebook.com/l.php?u=$doc,urlskip=?u\n\
+                     ||go.example.net/c/*^url=http$doc,urlskip=?url -blocked\n\
+                     ||go.example.net^\n\
+                     @@||l.facebook.com/l.php?u=https%3A%2F%2Fkept.example$urlskip",
+                )
+            },
+        ],
+        &[],
+    );
+    // As in uBlock Origin, only a trusted list may send a page elsewhere.
+    assert_eq!(s.stats().skip_rules, 2);
+    let v = s.check(&doc(
+        "https://out.example.org/?u=https%3A%2F%2Fnews.example.com%2F",
+        "out.example.org",
+    ));
+    assert_eq!(v, Verdict::default());
+    let v = s.check(&doc(
+        "https://l.facebook.com/l.php?u=https%3A%2F%2Fnews.example.com%2Fa%3Fid%3D1&h=AT0",
+        "l.facebook.com",
+    ));
+    assert!(!v.block);
+    assert_eq!(
+        v.rewritten.as_deref(),
+        Some("https://news.example.com/a?id=1")
+    );
+    assert_eq!(v.list.as_deref(), Some("ubo-privacy"));
+    assert_eq!(v.category, Some(Category::Trackers));
+    assert_eq!(
+        v.rule.as_deref(),
+        Some("||l.facebook.com/l.php?u=$doc,urlskip=?u")
+    );
+    // A redirect page a list names is skipped only with -blocked.
+    let v = s.check(&doc(
+        "https://go.example.net/c/1?url=https://shop.example.com/p",
+        "go.example.net",
+    ));
+    assert_eq!(v.rewritten.as_deref(), Some("https://shop.example.com/p"));
+    // An exception keeps the redirect page.
+    let v = s.check(&doc(
+        "https://l.facebook.com/l.php?u=https%3A%2F%2Fkept.example%2F",
+        "l.facebook.com",
+    ));
+    assert_eq!(v, Verdict::default());
+    // Only page loads: the same address fetched by a page is left alone, and
+    // the urlskip line is no blocking rule.
+    let v = s.check_url(
+        "https://l.facebook.com/l.php?u=https%3A%2F%2Fnews.example.com%2F",
+        "https://www.facebook.com/",
+        "xmlhttprequest",
+    );
+    assert_eq!(v, Verdict::default());
+    // A page with no address to go to loads as it is.
+    let v = s.check(&doc("https://l.facebook.com/l.php?x=1", "l.facebook.com"));
+    assert_eq!(v, Verdict::default());
+}
+
+#[test]
 fn emergency_block_beats_a_list_exception() {
     let s = shield(
         &[list("l", Category::Ads, "@@||scam.example.com^")],

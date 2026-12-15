@@ -312,7 +312,7 @@ test("lists from refused hosts are never fetched, matched on the host", async ()
   }
   // No shipped source is on a refused host, and the licence-refused URLhaus list is gone.
   const sources = JSON.parse(readFileSync(new URL("../../shield/sources.json", import.meta.url))).lists;
-  for (const source of sources) {
+  for (const source of sources.filter(s => s.url)) {
     assert.equal(refusedHost(source.url), null, source.id);
   }
   assert.ok(!sources.some(s => s.id == "urlhaus"));

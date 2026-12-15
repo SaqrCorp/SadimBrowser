@@ -41,6 +41,11 @@ sadim-shield-no-lists = لا قوائم لدى { -sshield-brand } بعد. سيُ
 sadim-shield-blocked = المحظور في هذه الصفحة: { $count }
 sadim-shield-nothing = لم يُحظر شيء في هذه الصفحة.
 sadim-shield-save-error = تعذّر الحفظ. حاول مرة أخرى.
+# Under the counts: addresses SShield cleaned of tracking parameters on the
+# page. Cleaning is not blocking, so it is not in the status line's count.
+# Variables:
+#   $count (string) - How many, already in the reader's digits (content/panel.js)
+sadim-shield-cleaned = عناوين نُظِّفت من التتبع: { $count }
 
 sadim-shield-category-ads = الإعلانات
 sadim-shield-category-trackers = المتتبعات
@@ -59,6 +64,11 @@ sadim-shield-hosts =
 
 sadim-shield-keep-off =
     .label = أبقِ { -sshield-brand } متوقفًا في هذا الموقع
+# Brings back the elements the person hid on this site with "Hide this element".
+# Variables:
+#   $count (string) - How many, already in the reader's digits (content/panel.js)
+sadim-shield-show-hidden =
+    .label = أظهِر العناصر المخفية ({ $count })
 sadim-shield-settings =
     .label = إعدادات { -sshield-brand }
 
@@ -179,3 +189,8 @@ sadim-shield-lookalike-back =
 sadim-shield-lookalike-trust =
     .label = أثق بهذا الموقع
     .accesskey = ث
+
+# The page's context menu: hide the element under the pointer on this site from now on.
+sadim-shield-hide-element =
+    .label = أخفِ هذا العنصر
+    .accesskey = خ

@@ -109,12 +109,31 @@ jobs:
         # set up) the list is empty and build.mjs leaves it out.
         run: node shield/tools/fetch.mjs lists shield/sources.json
 
+      - name: uBlock Origin 1.77.4
+        # The stand-ins and scriptlets the uAssets lists name (redirect=,
+        # ##+js). Pinned to the tag's commit; GPL-3.0 data shipped in the
+        # bundle, never compiled into Sadim (SShield-Extended's docs/SHIELD.md
+        # sections 4.3 and 5.5).
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: gorhill/uBlock
+          ref: 107ff911f2c091fb38ef9b3d3c7e84e2d0eb18fa # 1.77.4
+          path: ubo
+          persist-credentials: false
+
+      - name: Resources
+        run: node shield/tools/resources.mjs ubo resources.json
+
       - name: Build
         # The serial is the time in seconds, so it only goes up. An emergency
         # file in force is carried over; the next step signs it again as is.
         run: |
           args=(--lists lists --out bundle --serial "$(date +%s)"
-            --sources shield/sources.json --canaries shield/canaries.json --allowlist shield/allowlist.txt)
+            --sources shield/sources.json --canaries shield/canaries.json --allowlist shield/allowlist.txt
+            --resources resources.json
+            --resources-source https://github.com/gorhill/uBlock/tree/1.77.4
+            --resources-licence GPL-3.0
+            --resources-licence-url https://github.com/gorhill/uBlock/blob/1.77.4/LICENSE.txt)
           if [ -f previous/manifest.payload.json ]; then
             args+=(--previous previous)
           fi

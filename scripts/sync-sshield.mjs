@@ -34,6 +34,7 @@ export const TREES = [
   ["tools/", "shield/tools/"],
   ["crawler/", "shield/crawler/"],
   ["crawler-worker/", "shield/crawler-worker/"],
+  ["filters/", "shield/filters/"],
   ["sources.json", "shield/sources.json"],
   ["allowlist.txt", "shield/allowlist.txt"],
   ["canaries.json", "shield/canaries.json"],
@@ -54,10 +55,11 @@ const VECTORS_HERE = `    serde_json::from_str(include_str!(
     ))
     .expect("vectors")`;
 
-/** Upstream files (path -> text) to Sadim files (path -> text). */
-export function mapFiles(upstream) {
+/** Upstream files (path -> text) to Sadim files (path -> text), at the pinned { repository, commit }. */
+export function mapFiles(upstream, pin) {
   const out = new Map();
-  for (const [path, text] of upstream) {
+  for (const [path, upText] of upstream) {
+    const text = researchLinks(upText, pin);
     for (const [from, to] of TREES) {
       if (path == from || (from.endsWith("/") && path.startsWith(from))) {
         out.set(to + path.slice(from.length), path == "engine/src/tests.rs" ? engineTests(text) : text);
@@ -71,10 +73,23 @@ export function mapFiles(upstream) {
   return out;
 }
 
-/** The engine's tests read the shared vectors from where Sadim keeps them. */
+// The same pattern tests/identity/test_citations.py reads as a local citation.
+const RESEARCH = /(?<![\w/-])docs\/research\//g;
+
+/** Upstream's docs/research/ stays upstream, so a citation of it links to upstream at the pinned commit. */
+export function researchLinks(text, { repository, commit }) {
+  return text.replace(RESEARCH, `https://github.com/${repository}/blob/${commit}/docs/research/`);
+}
+
+// SShield's own lists, which the engine's tests read too.
+const FILTERS_UP = `include_str!("../../filters/`;
+const FILTERS_HERE = `include_str!("../../../../../shield/filters/`;
+
+/** The engine's tests read the shared vectors and SShield's own lists from where Sadim keeps them. */
 export function engineTests(text) {
   if (!text.includes(VECTORS_UP)) throw new Error("engine/src/tests.rs: the vectors include moved; update sync-sshield.mjs");
-  return text.replace(VECTORS_UP, VECTORS_HERE);
+  if (!text.includes(FILTERS_UP)) throw new Error("engine/src/tests.rs: the filters include moved; update sync-sshield.mjs");
+  return text.replace(VECTORS_UP, VECTORS_HERE).replaceAll(FILTERS_UP, FILTERS_HERE);
 }
 
 /** lib/<name>.mjs imports its siblings as ./<name>.mjs; the browser's copies are SadimShield<Name>.sys.mjs. */
@@ -129,7 +144,7 @@ function main(args) {
     pin.commit = commit;
     writeFileSync(join(ROOT, PIN), `${JSON.stringify(pin, null, 2)}\n`);
   }
-  const want = mapFiles(download(pin.repository, pin.commit));
+  const want = mapFiles(download(pin.repository, pin.commit), pin);
   const differ = [];
   for (const [path, text] of want) {
     const file = join(ROOT, path);

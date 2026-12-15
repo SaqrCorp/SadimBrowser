@@ -18,6 +18,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { LIMITS, PINNED_KEYS, parseManifest, verifyEnvelope } from "../lib/rules.mjs";
 
 export const MAX_LIST_AGE_DAYS = 7;
@@ -108,7 +109,7 @@ async function main(argv) {
   console.log(`SShield's dangerous list is live: ${result.note}.`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch(e => {
     console.log(`::error title=Check failed::${e.message}`);
     process.exit(1);

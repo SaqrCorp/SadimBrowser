@@ -14,7 +14,9 @@
 //   node tools/sign.mjs sign <private-key.pem|--test> <payload.json> <out.json>
 //       Sign a manifest or emergency payload into the envelope Sadim
 //       downloads. --test signs with the public TEST key, which Sadim accepts
-//       only with sadim.shield.testKey set.
+//       only with sadim.shield.testKey set. Any other key must be the PEM
+//       file keygen wrote and its public half must be in PINNED_KEYS; if not,
+//       it stops and says which, without printing the key.
 //   node tools/sign.mjs verify <envelope.json> [--test]
 //       Check the signature and the payload as Sadim would, now.
 //   node tools/sign.mjs test-key
@@ -22,6 +24,7 @@
 
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   LIMITS,
   PINNED_KEYS,
@@ -34,6 +37,82 @@ import {
 
 // PKCS #8 header for a raw 32-byte Ed25519 seed (RFC 8410).
 const PKCS8_ED25519 = Buffer.from("302e020100300506032b657004220420", "hex");
+
+// What a signing key must be, said in every error about one. In the publish
+// workflow the key file is written from the secret SADIM_SHIELD_SIGNING_KEY.
+const KEY_FORMAT =
+  "The key must be the whole file `node tools/sign.mjs keygen` wrote: an unencrypted PKCS #8 Ed25519 key, " +
+  "from the line -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----. In the publish workflow it comes from " +
+  "the secret SADIM_SHIELD_SIGNING_KEY: paste the file's text into it as it is, both armour lines included.";
+
+/**
+ * Reads a signing key from the text of a key file, or throws an error that
+ * says what is wrong with it without repeating any of it. Line endings
+ * written as CRLF or as the two characters \n (a secret pasted from a JSON
+ * string) are read as newlines, and whitespace inside the base64 body is
+ * ignored; nothing else is guessed.
+ */
+export function readPrivateKey(text) {
+  let pem = String(text).trim();
+  if (/^(["']).*\1$/s.test(pem)) {
+    pem = pem.slice(1, -1).trim();
+  }
+  pem = pem.replace(/\\r/g, "").replace(/\\n/g, "\n").replace(/\r\n?/g, "\n");
+  if (!pem) {
+    throw new Error(`the signing key is empty. ${KEY_FORMAT}`);
+  }
+  const armour = /^-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----$/.exec(pem);
+  if (!armour) {
+    if (/^[A-Za-z0-9+/]{43}=$/.test(pem) && Buffer.from(pem, "base64").length === 32) {
+      const what = PINNED_KEYS.includes(pem) ? "the public key in PINNED_KEYS" : "a raw 32-byte key";
+      throw new Error(`the signing key is 44 base64 characters, ${what}, not a private key file. ${KEY_FORMAT}`);
+    }
+    const lines = pem.split("\n").length;
+    throw new Error(
+      `the signing key is not a PEM file: its text (${pem.length} characters, ${lines} lines) does not run from a ` +
+        `-----BEGIN ...----- line to the matching -----END ...----- line. ${KEY_FORMAT}`
+    );
+  }
+  const [, label, body] = armour;
+  if (label === "PUBLIC KEY") {
+    throw new Error(`the signing key is a public key (BEGIN PUBLIC KEY). ${KEY_FORMAT}`);
+  }
+  if (label === "ENCRYPTED PRIVATE KEY") {
+    throw new Error(`the signing key is encrypted with a passphrase (BEGIN ENCRYPTED PRIVATE KEY). ${KEY_FORMAT}`);
+  }
+  if (label !== "PRIVATE KEY") {
+    throw new Error(`the signing key is a "${label}" file, not PKCS #8. ${KEY_FORMAT}`);
+  }
+  const base64 = body.replace(/\s+/g, "");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+    throw new Error(`the signing key's body between its armour lines is not base64. ${KEY_FORMAT}`);
+  }
+  let key;
+  try {
+    key = createPrivateKey({ key: Buffer.from(base64, "base64"), format: "der", type: "pkcs8" });
+  } catch {
+    throw new Error(`the signing key's body does not decode as a PKCS #8 private key (it may be cut short). ${KEY_FORMAT}`);
+  }
+  if (key.asymmetricKeyType !== "ed25519") {
+    throw new Error(`the signing key is a ${key.asymmetricKeyType} key; SShield signs with Ed25519. ${KEY_FORMAT}`);
+  }
+  return key;
+}
+
+/**
+ * Throws unless the key's public half is in `pinned`: a bundle signed by any
+ * other key is refused by every client, so it is not worth signing.
+ */
+export function assertPinned(privateKey, pinned = PINNED_KEYS) {
+  const half = rawPublicKey(privateKey);
+  if (!pinned.includes(half)) {
+    throw new Error(
+      `the signing key's public half ${half} is not in PINNED_KEYS in lib/rules.mjs, so no client would accept what ` +
+        "it signs. Use the key whose public half is pinned there (the one SaqrCorp/SadimBrowser's shield environment " +
+        "signs the live lists with), or pin a new key first: a new key needs a client release before it is used."
+    );
+  }
+}
 
 export function testPrivateKey() {
   const seed = createHash("sha256").update(TEST_KEY_SEED).digest();
@@ -77,6 +156,10 @@ export async function verifyFile(text, { test = false, now = Date.now() } = {}) 
 
 function fail(message) {
   console.error(`error: ${message}`);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    // An annotation on the run's summary, not only a line in the log.
+    console.log(`::error title=tools/sign.mjs::${message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A")}`);
+  }
   process.exit(1);
 }
 
@@ -97,7 +180,17 @@ async function main([command, ...args]) {
       if (!keyFile || !payloadFile || !out) {
         fail("sign <private-key.pem|--test> <payload.json> <out.json>");
       }
-      const key = keyFile === "--test" ? testPrivateKey() : createPrivateKey(readFileSync(keyFile));
+      let key;
+      if (keyFile === "--test") {
+        key = testPrivateKey();
+      } else {
+        try {
+          key = readPrivateKey(readFileSync(keyFile, "utf8"));
+          assertPinned(key);
+        } catch (e) {
+          fail(e.message);
+        }
+      }
       writeFileSync(out, `${signPayload(key, JSON.parse(readFileSync(payloadFile, "utf8")))}\n`);
       break;
     }
@@ -121,6 +214,6 @@ async function main([command, ...args]) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await main(process.argv.slice(2));
 }

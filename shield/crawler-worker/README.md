@@ -49,6 +49,10 @@ flowchart LR
 
 Token endpoints compare `SHIELD_CRAWLER_TOKEN` in constant time. With no token set they answer 401.
 
+Once `server.json` names the form's address on Saqr Tech's own domain (`canonical.reportURL`), `GET /report` on any other
+host answers 301 there with the same `?site=`. Every other path answers on every host, with no redirect: installed
+browsers and the GitHub jobs call them at the workers.dev host (`docs/LAUNCH-RUNBOOK.md`).
+
 ### Reports
 
 - A report names a **bare host** (`example.com`). A scheme, path, query, fragment, user name, port or space is refused,
@@ -64,15 +68,17 @@ Token endpoints compare `SHIELD_CRAWLER_TOKEN` in constant time. With no token s
 
 ## Set it up once
 
-SaqrCorp/SadimBrowser's `scripts/setup-release.sh` does all of it with SShield's signing key (`docs/SHIELD.md` section 11, item 1): it finds or
-creates the Turnstile widget for `sadim-shield-crawler.sqr.workers.dev`, and puts these in the `shield` environment:
-the secrets `CLOUDFLARE_API_TOKEN`, `SHIELD_CRAWLER_TOKEN` (random) and `TURNSTILE_SECRET_KEY`, the variable
-`CLOUDFLARE_ACCOUNT_ID`; and the repository variables `SHIELD_TURNSTILE_SITE_KEY` and `SHIELD_CRAWLER_ENABLED`
-(`true`). It then runs "Deploy SShield crawler". The Cloudflare token needs Account, D1, Edit, Account, Browser
+`docs/SHIELD.md` section 11 lists the steps. The secrets `CLOUDFLARE_API_TOKEN` and `SHIELD_CRAWLER_TOKEN` (random), the
+account ID `CLOUDFLARE_ACCOUNT_ID` (a secret or a variable) and the repository variable `SHIELD_CRAWLER_ENABLED`
+(`true`) are needed; repository secrets work, and a `shield` environment secret of the same name wins.
+`TURNSTILE_SECRET_KEY` and `SHIELD_TURNSTILE_SITE_KEY` are optional: without them "Deploy SShield crawler" finds or
+creates the Turnstile widget for the Worker's host with the token (`tools/cloudflare.mjs turnstile`). The deploy first
+checks that the token reaches the account and that the account's workers.dev subdomain is `server.json`'s; on another
+account run `node tools/set-host.mjs <subdomain>` first. The Cloudflare token needs Account, D1, Edit, Account, Browser
 Rendering, Edit and Account, Turnstile, Edit on top of the "Edit Cloudflare Workers" template (**UNVERIFIED**: which
 permission the browser binding needs was not found in the documentation).
 
-Check it at `https://sadim-shield-crawler.sqr.workers.dev/status`.
+Check it at `https://sadim-shield-crawler.sshield.workers.dev/status`.
 
 ## Using it from `shield-publish.yml`
 

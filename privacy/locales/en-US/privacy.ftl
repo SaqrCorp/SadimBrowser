@@ -18,13 +18,14 @@ sadim-privacy-forget =
     .description = Deletes its cookies and site data when you close { -brand-short-name }.
 
 # Variables:
-#   $count (Number) - Permissions this site has, such as camera or location.
+#   $count (Number) - Permissions this site has, such as camera or location; picks the plural form.
+#   $shown (String) - The same number, already in the reader's digits (privacy/chrome/sitePanel.js).
 sadim-privacy-permissions =
     .label =
         { $count ->
             [0] No site permissions
             [one] One site permission
-           *[other] { $count } site permissions
+           *[other] { $shown } site permissions
         }
 
 sadim-privacy-reset =

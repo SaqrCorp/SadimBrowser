@@ -9,7 +9,8 @@
  * Network blocking runs in C++ (SadimShield.cpp, called from Necko's URL
  * classifier). This module gives that service its engine, keeps it up to
  * date, and registers the window actor that hides page elements and runs
- * stand-in scripts (SadimShieldParent/Child.sys.mjs), and a second actor
+ * stand-in scripts (SadimShieldParent/Child.sys.mjs), keeps the elements a
+ * person hid with "Hide this element" (content/panel.js), and a second actor
  * that warns on look-alike sign-in pages (SadimShieldLoginParent/Child, section
  * 12.7 of docs/SHIELD.md), which needs no lists.
  *
@@ -66,6 +67,10 @@ export const LOOKALIKE_PERMISSION = "sadim-shield-lookalike";
 const ACTOR = "SadimShield";
 const LOGIN_ACTOR = "SadimShieldLogin";
 const RECENT_MAX = 50;
+// Elements hidden with "Hide this element": at most this many per site, each
+// selector at most this long (the child builds it; docs/SHIELD.md section 5.4).
+export const HIDDEN_PER_SITE = 100;
+export const HIDDEN_SELECTOR_MAX = 1024;
 
 function prefs() {
   const level = Services.prefs.getStringPref(PREFS.level, "standard");
@@ -103,12 +108,16 @@ function bucket() {
   return value;
 }
 
-/** One tab's record: what SShield did on the page it shows. */
+/**
+ * One tab's record: what SShield did on the page it shows. cleaned counts the
+ * addresses it rewrote ($removeparam, urlskip=), which it did not block.
+ */
 function emptyRecord(innerWindowId) {
   return {
     innerWindowId,
     counts: Object.fromEntries(CATEGORIES.map(c => [c, 0])),
     other: 0,
+    cleaned: 0,
     hosts: new Map(),
     recent: [],
   };
@@ -125,6 +134,19 @@ class Shield {
   #tabs = new Map();
   #actorRegistered = false;
   #loginRegistered = false;
+  // Hidden elements: site -> selectors. A normal window's are saved in
+  // hidden.json (SadimShieldStore); a private window's stay in memory and go
+  // with the private session. Changes, and Reset's clearing of them, run one
+  // at a time in #hiddenQueue, so a save never lands after a reset.
+  // #hiddenGeneration counts resets, #hiddenPrivateGeneration private
+  // sessions and #hiddenSiteGeneration each site's "Show hidden elements", so
+  // a pick that started before one is dropped (hiddenToken).
+  #hiddenLoading = null;
+  #hiddenPrivate = new Map();
+  #hiddenQueue = Promise.resolve();
+  #hiddenGeneration = 0;
+  #hiddenPrivateGeneration = 0;
+  #hiddenSiteGeneration = new Map();
 
   get updater() {
     return this.#updater;
@@ -150,11 +172,13 @@ class Shield {
     Services.obs.addObserver(this, "sadim-shield-installed");
     Services.obs.addObserver(this, "browsing-context-discarded");
     Services.obs.addObserver(this, "last-pb-context-exited");
+    Services.obs.addObserver(this, "window-global-created");
     Services.prefs.addObserver("sadim.shield.", this);
     this.#applyEnabled();
     this.#updater
       .loadSaved()
       .catch(e => console.warn("SShield: saved rules not loaded:", e.message));
+    this.#hiddenSites().catch(e => console.warn("SShield: hidden elements not read:", e.message));
   }
 
   /** Called when the browser is idle after startup: start checking. */
@@ -282,10 +306,15 @@ class Shield {
     return { bundle, emergency };
   }
 
-  /** Settings' "Reset SShield": forget every saved file and download again. */
+  /** Settings' "Reset SShield": forget every saved file, hidden elements too, and download again. */
   async reset() {
     lazy.service.uninstall();
-    await this.#store.clear();
+    this.#hiddenGeneration++;
+    await this.#hiddenChange(async () => {
+      await this.#store.clear();
+      this.#hiddenLoading = null;
+      this.#hiddenPrivate.clear();
+    });
     await this.#updater.loadSaved();
     return this.checkNow();
   }
@@ -311,7 +340,19 @@ class Shield {
             this.#tabs.delete(browserId);
           }
         }
+        this.#hiddenPrivateGeneration++;
+        this.#hiddenPrivate.clear();
         break;
+      case "window-global-created": {
+        // A pending cleaned address belongs to the next page its tab opens.
+        const context = subject.browsingContext;
+        const record = context && !context.parent && this.#tabs.get(context.browserId);
+        if (record?.next && !subject.isInitialDocument) {
+          record.innerWindowId = subject.innerWindowId;
+          record.next = false;
+        }
+        break;
+      }
       case "nsPref:changed":
         if (data == PREFS.enabled) {
           this.#applyEnabled();
@@ -350,18 +391,33 @@ class Shield {
     // page that will show the warning.
     const innerWindowId = isPage ? 0 : top.currentWindowGlobal?.innerWindowId ?? 0;
     let record = this.#tabs.get(top.browserId);
-    if (!record || (record.innerWindowId != innerWindowId && !isPage)) {
+    if (!isPage && record?.before && innerWindowId == record.before && record.innerWindowId != innerWindowId) {
+      return; // A last request of the page being left, which no panel shows now.
+    }
+    // A cleaned page load belongs to the page it opens, not the one before;
+    // that page's window binds it ("window-global-created"), and any other
+    // window starts a fresh record.
+    const nextPage = isPage && note.action == "rewrite" && !record?.next;
+    if (!record || nextPage || (record.innerWindowId != innerWindowId && !isPage)) {
       record = emptyRecord(innerWindowId);
       record.private = !!top.usePrivateBrowsing;
+      record.next = nextPage;
+      record.before = nextPage ? top.currentWindowGlobal?.innerWindowId ?? 0 : 0;
       this.#tabs.set(top.browserId, record);
     }
-    if (note.category && note.category in record.counts) {
-      record.counts[note.category]++;
-    } else {
-      record.other++;
-    }
     const host = channel.URI.host;
-    record.hosts.set(host, (record.hosts.get(host) ?? 0) + 1);
+    // A cleaned address loaded: it is no block, so it adds to neither the
+    // counts nor the hosts blocked.
+    if (note.action == "rewrite") {
+      record.cleaned++;
+    } else {
+      if (note.category && note.category in record.counts) {
+        record.counts[note.category]++;
+      } else {
+        record.other++;
+      }
+      record.hosts.set(host, (record.hosts.get(host) ?? 0) + 1);
+    }
     record.recent.unshift({
       host,
       action: note.action,
@@ -389,6 +445,140 @@ class Shield {
 
   forgetTab(browser) {
     this.#tabs.delete(browser.browserId);
+  }
+
+  /**
+   * The saved hidden elements, read once from hidden.json. A failed read is
+   * not kept, so the next call reads again and no save replaces the file
+   * until a read succeeds.
+   */
+  #hiddenSites() {
+    if (!this.#hiddenLoading) {
+      const loading = this.#store.readHidden().then(
+        saved =>
+          new Map(
+            Object.entries(saved).filter(
+              ([site, list]) => siteOf(site) == site && Array.isArray(list) && list.every(s => typeof s == "string")
+            )
+          ),
+        e => {
+          if (this.#hiddenLoading == loading) {
+            this.#hiddenLoading = null;
+          }
+          throw e;
+        }
+      );
+      this.#hiddenLoading = loading;
+    }
+    return this.#hiddenLoading;
+  }
+
+  /** Run a change to the hidden elements after the ones before it, failed or not. */
+  #hiddenChange(task) {
+    const run = this.#hiddenQueue.then(task);
+    this.#hiddenQueue = run.catch(() => {});
+    return run;
+  }
+
+  /**
+   * Changes when Reset SShield, the site's "Show hidden elements" or, for a
+   * private document, the end of the private session forgets its hidden
+   * elements; a pick that saw another value is dropped.
+   */
+  hiddenToken(principal) {
+    const place = this.#hiddenPlace(principal);
+    if (!place) {
+      return "";
+    }
+    const key = `${place.isPrivate}:${place.site}`;
+    const session = place.isPrivate ? this.#hiddenPrivateGeneration : 0;
+    return `${this.#hiddenGeneration}/${session}/${this.#hiddenSiteGeneration.get(key) ?? 0}`;
+  }
+
+  /** The map a document's hidden elements live in, and its site, or null. */
+  #hiddenPlace(principal) {
+    const site = siteOf(principal?.URI?.spec ?? "");
+    if (!site) {
+      return null;
+    }
+    return { site, isPrivate: principal.originAttributes.privateBrowsingId > 0 };
+  }
+
+  /** The selectors of the elements hidden on a document's site. */
+  async hiddenSelectors(principal) {
+    const place = this.#hiddenPlace(principal);
+    if (!place) {
+      return [];
+    }
+    if (place.isPrivate) {
+      return this.#hiddenPrivate.get(place.site) ?? [];
+    }
+    try {
+      return (await this.#hiddenSites()).get(place.site) ?? [];
+    } catch (e) {
+      console.warn("SShield: hidden elements not read:", e.message);
+      return []; // The lists' own hiding still applies.
+    }
+  }
+
+  /** How many elements are hidden on a site, for the panel. */
+  async hiddenCount(principal) {
+    return (await this.hiddenSelectors(principal)).length;
+  }
+
+  /**
+   * Remember an element hidden on a site with "Hide this element". token is
+   * hiddenToken() from when the pick started; the pick is dropped when it
+   * changed before the save runs.
+   */
+  async hideElement(principal, selector, token = this.hiddenToken(principal)) {
+    const place = this.#hiddenPlace(principal);
+    const valid =
+      typeof selector == "string" &&
+      selector.length > 0 &&
+      selector.length <= HIDDEN_SELECTOR_MAX &&
+      !/[{}]/.test(selector);
+    if (!place || !valid) {
+      return false;
+    }
+    return this.#hiddenChange(async () => {
+      if (this.hiddenToken(principal) != token) {
+        return false;
+      }
+      const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
+      const list = (map.get(place.site) ?? []).filter(s => s != selector);
+      list.push(selector);
+      const next = new Map(map).set(place.site, list.slice(-HIDDEN_PER_SITE));
+      // Memory changes only once the file has, so a failed save can be retried.
+      if (!place.isPrivate) {
+        await this.#store.writeHidden(Object.fromEntries(next));
+      }
+      map.set(place.site, next.get(place.site));
+      return true;
+    });
+  }
+
+  /** The panel's "Show hidden elements": forget every element hidden on a site. */
+  async showHidden(principal) {
+    const place = this.#hiddenPlace(principal);
+    if (!place) {
+      return;
+    }
+    // Picks started before this are dropped, not saved after the clear.
+    const key = `${place.isPrivate}:${place.site}`;
+    this.#hiddenSiteGeneration.set(key, (this.#hiddenSiteGeneration.get(key) ?? 0) + 1);
+    await this.#hiddenChange(async () => {
+      const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
+      if (!map.has(place.site)) {
+        return;
+      }
+      if (!place.isPrivate) {
+        const next = new Map(map);
+        next.delete(place.site);
+        await this.#store.writeHidden(Object.fromEntries(next));
+      }
+      map.delete(place.site);
+    });
   }
 
   /** Whether SShield works at all: on, with lists installed. */

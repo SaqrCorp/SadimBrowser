@@ -44,7 +44,7 @@ test("the dangerous sources are Phishing.Database and SShield's own crawler", ()
   for (const s of dangerous) {
     assert.match(
       s.url,
-      /^https:\/\/(raw\.githubusercontent\.com\/Phishing-Database\/Phishing\.Database\/|sadim-shield-crawler\.sqr\.workers\.dev\/verdicts\.txt$)/,
+      /^https:\/\/(raw\.githubusercontent\.com\/Phishing-Database\/Phishing\.Database\/|sadim-shield-crawler\.sshield\.workers\.dev\/verdicts\.txt$)/,
       s.id
     );
   }

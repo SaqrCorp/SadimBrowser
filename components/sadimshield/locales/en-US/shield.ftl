@@ -37,6 +37,11 @@ sadim-shield-no-lists = { -sshield-brand } has no lists yet. It downloads them s
 sadim-shield-blocked = Blocked on this page: { $count }
 sadim-shield-nothing = Nothing blocked on this page.
 sadim-shield-save-error = Could not save. Try again.
+# Under the counts: addresses SShield cleaned of tracking parameters on the
+# page. Cleaning is not blocking, so it is not in the status line's count.
+# Variables:
+#   $count (string) - How many, already in the reader's digits (content/panel.js)
+sadim-shield-cleaned = Addresses cleaned of tracking: { $count }
 
 sadim-shield-category-ads = Ads
 sadim-shield-category-trackers = Trackers
@@ -55,6 +60,11 @@ sadim-shield-hosts =
 
 sadim-shield-keep-off =
     .label = Keep { -sshield-brand } off on this site
+# Brings back the elements the person hid on this site with "Hide this element".
+# Variables:
+#   $count (string) - How many, already in the reader's digits (content/panel.js)
+sadim-shield-show-hidden =
+    .label = Show hidden elements ({ $count })
 sadim-shield-settings =
     .label = { -sshield-brand } settings
 
@@ -171,3 +181,8 @@ sadim-shield-lookalike-back =
 sadim-shield-lookalike-trust =
     .label = I trust this site
     .accesskey = T
+
+# The page's context menu: hide the element under the pointer on this site from now on.
+sadim-shield-hide-element =
+    .label = Hide this element
+    .accesskey = H

@@ -153,7 +153,10 @@ var gSadimSitePanel = {
     // each one with its own remove button; without, it only says so.
     let count = this.privacy.sitePermissions(browser).length;
     let permissions = this._el("sadim-site-permissions");
-    document.l10n.setAttributes(permissions, "sadim-privacy-permissions", { count });
+    // $count picks the plural form; $shown is the figure in the reader's digits, Arabic-Indic in Arabic (patches/0132),
+    // which Fluent would write in Western digits.
+    let shown = new Intl.NumberFormat(Services.locale.regionalPrefsLocales).format(count);
+    document.l10n.setAttributes(permissions, "sadim-privacy-permissions", { count, shown });
     permissions.disabled = count == 0;
     permissions.classList.toggle("subviewbutton-nav", count > 0);
   },
