@@ -685,7 +685,11 @@ export class SadimHomeFeed {
   async refreshNews() {
     const endpoint = Services.prefs.getStringPref(NEWS_PREF, "");
     const now = Date.now();
-    if (!endpoint.startsWith("https://") || now - this.newsFetchedAt < NEWS_MIN_INTERVAL || this.newsInFlight) {
+    if (!endpoint.startsWith("https://")) {
+      this.news ??= [];
+      return false;
+    }
+    if (now - this.newsFetchedAt < NEWS_MIN_INTERVAL || this.newsInFlight) {
       return false;
     }
     this.newsInFlight = true;
@@ -707,6 +711,11 @@ export class SadimHomeFeed {
       console.error("Sadim home: news", e);
       // A failure waits as long as a success, so an unreachable Nour is not asked again on every new tab.
       this.newsFetchedAt = now;
+      // The page shows "on its way" while the news is null; with none to come it says Nour has none.
+      if (this.news === null) {
+        this.news = [];
+        return true;
+      }
       return false;
     } finally {
       this.newsInFlight = false;

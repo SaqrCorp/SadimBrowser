@@ -106,10 +106,15 @@ shown under reduced motion or without script.
 
 ## New tab
 
-The picture of the day, the plain Sadim mark, a greeting, one search box, and the clock and the weather. No default
-or pinned tiles; shortcuts and news are opt-in. Regional blocks (Hijri date, prayer times, Ramadan times) are off
-by default in every region. Digits follow the interface: Arabic-Indic in Arabic, Western in English (owner,
-2026-12-15; see Digits). No prompt, nag, upsell or assistant on the page. The blocks
+One focus: the search box at the centre, about 40% down, with the small Sadim mark above it, on the picture of the
+day, full-bleed and fixed behind the page (on by default; plain is one switch away in Customize and is the page
+colour, with no tone or frame). Quiet corners around it: the greeting, the time with the weather beside it and the
+date at the top inline start, on a soft shade only where the words sit, the page's one gradient; SShield's small
+block with this week's count at the top inline end; Customize at the bottom inline start; the picture's credit at the
+bottom inline end. Everything else on the picture sits on the card tint. No default or pinned tiles; shortcuts and
+news are opt-in. The research behind it is `docs/research/new-tab-2026-12.md`. Regional blocks (Hijri date, prayer
+times, Ramadan times) are off by default in every region. Digits follow the interface: Arabic-Indic in Arabic,
+Western in English (owner, 2026-12-15; see Digits). No prompt, nag, upsell or assistant on the page. The blocks
 and their network rules are in `homepage/` (`SadimHomeRules.mjs`), checked by `homepage/tests/`.
 
 ## Settings

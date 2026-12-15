@@ -6,9 +6,10 @@
  * Sadim's home page (SadimHome.mjs), loaded by the new tab after Firefox's activity-stream.css (patches/0121) from
  * chrome://newtab/content/sadim/. The design follows Wasl's (SaqrCorp/Wasl docs/UI_PRINCIPLES.md, owner 2026-12-12;
  * internal redesign notes): one type scale, a 4 px grid, surfaces set apart by tone and never by a line or a shadow,
- * controls as pills, cards on the 24 px radius, no glow or gradient, logical properties only, so Arabic mirrors the
- * layout and the order of the shortcuts and nothing else: no icon or picture is flipped. Every size and space below
- * comes from the tokens here.
+ * controls on the 8 px radius and never a pill (owner, 2026-12-15), cards on the 24 px radius, no glow, no gradient but
+ * the soft shade behind the day's words on the picture, logical properties only, so Arabic mirrors the layout and the
+ * order of the shortcuts and nothing else: no icon or picture is flipped. Every size and space below comes from the
+ * tokens here.
  */
 
 /* On :root, because the blocks sit inside Firefox's content column and the tint also covers Firefox's shortcuts. */
@@ -31,11 +32,10 @@
   --sadim-space-8: 32px;
   --sadim-space-12: 48px;
   --sadim-space-16: 64px;
-  /* Wasl's radius scale: 8 px for rows inside a menu, 12 px for menus and panels, 24 px for cards, a pill for every
-     control (the gear, the switches, the info button) */
+  /* The radius scale: 8 px for every control and for rows inside a menu (no pills on the new tab, owner 2026-12-15),
+     12 px for menus, panels, SShield's block and the shortcuts on the picture, 24 px for cards */
   --sadim-radius: 12px;
   --sadim-radius-small: 8px;
-  --sadim-radius-pill: 999px;
   --sadim-radius-card: 24px;
   --sadim-card-big: 28px;
   --sadim-card-words: 16px;
@@ -47,21 +47,26 @@
   --sadim-control: 32px;
   /* The search box at 1440 px: 584 px, inside the owner's 560 to 600 (internal identity notes, New tab) */
   --sadim-search: 584px;
-  /* The four blocks at the top: each column 352 px, the two inside the page's 1120 px */
-  --sadim-column: 400px;
-  --sadim-bars: 40px;
-  /* The one primary button (a state's action): ink on the page, as Wasl's primary buttons; 15.9:1 and 14.6:1 */
-  --sadim-ink: light-dark(#14151b, #f4f3f8);
-  --sadim-on-ink: light-dark(#ffffff, #14151b);
-  /* The soft shade behind the mark and the greeting only, a neutral near-black at 0.62 at its core: white on it is
-     5.6:1 even on a white picture (SadimHomeRules.mjs SHADE; internal identity notes row I22) */
+  /* The day at the top inline start: the greeting, then the time, light and large, with the weather beside it */
+  --sadim-type-greeting: 20px;
+  --sadim-type-greeting-line: 28px;
+  --sadim-day-time: 48px;
+  /* The search box's top at about 40% of the window's height, never under the day's words */
+  --sadim-search-top: max(184px, calc(40vh - 120px));
+  /* The Sadim mark above the search box, small: 40 px high, the wordmark at 28 px */
+  --sadim-mark: 40px;
+  --sadim-mark-word: 28px;
+  /* SShield's block at the top inline end */
+  --sadim-shield-width: 264px;
+  /* A neutral near-black at 0.62: white on it is 5.6:1 even on a white picture (SadimHomeRules.mjs SHADE; internal
+     identity notes row I22) */
   --sadim-shade: rgb(10 11 14 / 0.62);
   /* The tone of a card and a chip on the plain page: one step off the page, no line (Wasl's tonal surfaces) */
   --sadim-tone: light-dark(#f1f1f5, #222328);
   --sadim-tone-hover: light-dark(#e7e7ee, #2a2b30);
   /*
-   * The tint of every block on the picture (the clock and weather cards, the switches, the buttons, the shortcuts, the
-   * blocks and the news), darker than Nour's --hw-tint now that no tint covers the whole picture: over a pure white
+   * The tint of every block and control on the picture (SShield, the credit, Customize, the switches, the shortcuts,
+   * the news and the cards), darker than Nour's --hw-tint since nothing covers the whole picture: over a pure white
    * picture white text is 7.5:1 and secondary text 6.1:1 (SadimHomeRules.mjs CARD).
    */
   --sadim-card-tint: rgb(10 11 14 / 0.7);
@@ -87,6 +92,8 @@
   --sadim-type-title: 20px;
   --sadim-type-title-line: 32px;
   --sadim-type-display-line: 48px;
+  --sadim-type-greeting: 22px;
+  --sadim-type-greeting-line: 32px;
 }
 
 /* The plain page is white, or Sadim's page tone in dark mode (tokens.css --sadim-page). */
@@ -113,8 +120,9 @@
 }
 
 /*
- * The picture: fixed and full-bleed behind the page, never mirrored, and not veiled (row I22): the picture shows as it
- * is. Text on it sits either in the soft shade behind the mark and the greeting, or on a block with the card tint.
+ * The picture: fixed and full-bleed behind the whole page, never mirrored, and not veiled (row I22): the picture shows
+ * as it is. Words on it sit either on the soft shade behind the day or on a block with the card tint. Sadim's night
+ * blue under it while it loads, the colour of its own picture.
  */
 .sadim-background {
   position: fixed;
@@ -123,29 +131,15 @@
   background: center / cover no-repeat;
   pointer-events: none;
 }
-/*
- * On a picture the mark and the greeting each sit on a pill of the shade (white on it is 5.6:1 even on a white
- * picture), the same calm shape as every other control there. No blurred ellipse: Wasl has no glow
- * (owner, 2026-12-12; internal redesign notes).
- */
-body.sadim-image #root .logo-and-wordmark {
-  box-sizing: border-box;
-  border-radius: var(--sadim-radius-pill);
-  background: var(--sadim-shade);
-}
-body.sadim-image #root .logo-and-wordmark {
-  justify-self: center;
-  inline-size: fit-content;
-  padding: var(--sadim-space-2) var(--sadim-space-6);
+.sadim-background[hidden] {
+  display: none;
 }
 body.activity-stream.sadim-image {
   background-color: #191929;
 }
 
-/*
- * Nova keeps two empty rows above the search for its side widgets, which Sadim leaves off; with the four blocks
- * above it, the page goes straight on to the mark and the search box.
- */
+
+/* Nova keeps two empty rows above the search for its side widgets, which Sadim leaves off. */
 :root[sadim-home-ready] body.activity-stream #root .nova-outer-wrapper {
   padding-block-start: 0;
 }
@@ -153,7 +147,7 @@ body.activity-stream.sadim-image {
   grid-row: 1 / span 2;
 }
 
-/* The customise button at the bottom inline start, so the top is the four blocks' alone; the credit is at the other end. */
+/* The Customize button at the bottom inline start, out of the way of the day and the search box. */
 .sadim-topbar {
   position: fixed;
   inset-block-end: var(--sadim-space-4);
@@ -173,102 +167,52 @@ body.activity-stream.sadim-image {
   gap: var(--sadim-space-3);
   font-weight: 600;
 }
-/* The gear: an icon only, in the secondary colour, so the page reads as the search box and the shortcuts. */
-.sadim-gear {
-  display: grid;
-  place-items: center;
+/*
+ * Customize: the gear and the word on the tone, so the panel (and the blocks it adds) is easy to find (owner,
+ * 2026-12-15; Chrome's and Firefox's new tabs both name theirs).
+ */
+.sadim-customise {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sadim-space-2);
   flex: none;
-  inline-size: var(--sadim-control);
-  block-size: var(--sadim-control);
-  padding: 0;
+  min-block-size: var(--sadim-control);
+  padding-block: 0;
+  padding-inline: var(--sadim-space-2) var(--sadim-space-3);
   border: 0;
-  border-radius: var(--sadim-radius-pill);
-  background: transparent;
-  color: var(--sadim-text-secondary);
+  border-radius: var(--sadim-radius-small);
+  background: var(--sadim-tone);
+  color: var(--sadim-text);
+  font: inherit;
+  font-size: var(--sadim-card-sub);
+  cursor: pointer;
 }
-.sadim-gear[hidden],
+.sadim-customise .sadim-icon {
+  --sadim-icon: 16px;
+}
+.sadim-customise[hidden],
 .sadim-switches[hidden] {
   display: none;
 }
-.sadim-gear:hover {
-  background: var(--sadim-hover);
-  color: var(--sadim-text);
+.sadim-customise:hover,
+.sadim-customise[aria-expanded="true"] {
+  background: var(--sadim-tone-hover);
 }
-.sadim-gear:focus-visible,
-.sadim-credit-button:focus-visible,
+.sadim-customise:focus-visible,
+.sadim-credit a:focus-visible,
 .sadim-switch:focus-visible,
 .sadim-link:focus-visible,
-.sadim-action:focus-visible,
 .sadim-news a:focus-visible,
 .sadim-cities button:focus-visible {
   outline: 2px solid var(--sadim-focus);
   outline-offset: 2px;
 }
 
-/* On the picture every Sadim text and Firefox's shortcut names are white, on the shade or the card tint. */
-body.sadim-image :is(#sadim-home, .sadim-cards, .sadim-news),
-body.sadim-image .sadim-gear,
-body.sadim-image .sadim-credit-button,
-body.sadim-image .sadim-switch,
-body.sadim-image :is(#sadim-home, .sadim-cards, .sadim-news) :is(.sadim-note, a, .sadim-link, .sadim-market-change),
-body.sadim-image #root .top-site-outer .title,
-body.sadim-image #root .top-site-outer .title .title-label,
-body.sadim-image #root .top-site-outer .sponsored-label,
-body.sadim-image #root .top-site-outer.add-button .title {
-  color: #ffffff;
-}
-/*
- * With no tint over the whole picture, every other text and button on it sits on the card tint (row I22): the gear,
- * the credit's button and text, the switches, the shortcuts, the blocks and the news. White on it is 7.5:1 on a pure
- * white picture. Small controls take the small radius, the blocks the cards' 16 px.
- */
-body.sadim-image :is(.sadim-gear, .sadim-credit-button, .sadim-switch, .sadim-credit-text) {
-  background: var(--sadim-card-tint);
-}
-body.sadim-image .sadim-credit-text {
-  padding: var(--sadim-space-1) var(--sadim-space-3);
-  border-radius: var(--sadim-radius-pill);
-}
-body.sadim-image :is(.sadim-cards > .sadim-card, .sadim-news),
-body.sadim-image #root main.content section.top-sites {
-  box-sizing: border-box;
-  padding: var(--sadim-space-4);
-  border-radius: var(--sadim-radius-card);
-  background: var(--sadim-card-tint);
-}
-body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hover, :focus-within, .active) {
-  background: rgb(255 255 255 / 0.12);
-}
-body.sadim-image :is(.sadim-gear, .sadim-credit-button, .sadim-switch):hover {
-  background: color-mix(in srgb, #ffffff 12%, var(--sadim-card-tint));
-}
-/*
- * On the picture the search box keeps Nour's light box whatever the theme; its focus is the same 1 px line in steel
- * blue (7.18:1 on the white box, 5.74:1 against the line it replaces), as on the plain page (content.css).
- */
-:root body.activity-stream.sadim-image .search-wrapper content-search-handoff-ui {
-  /* The engine's icon follows the box, not the page: Nour's dark mark on the light box */
-  color-scheme: light;
-  --content-search-handoff-ui-background-color: #ffffff;
-  /* With no tint over the picture the box needs its own edge: 3.77:1 on a white picture (row I22) */
-  --content-search-handoff-ui-unfocused-border-color: #7d848e;
-  --content-search-handoff-ui-fakefocus-border-color: #3a5a7a;
-  --content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;
-  --content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;
-  --content-search-handoff-ui-color: #14151b;
-  --content-search-handoff-ui-fill: #14151b;
-}
-/* On the picture the wordmark is white and the mark takes its lifted stops, as on dark (content.css) */
-body.sadim-image #root .logo-and-wordmark {
-  --newtab-wordmark-color: #ffffff;
-}
-body.sadim-image #root .logo-and-wordmark .logo {
-  background-image: url("chrome://global/skin/sadim/sadim-mark-dark.svg");
-}
 
 /*
- * The hero: the mark, the greeting, the search box and two quiet switches, centred in the window's upper half. The
- * search box is --sadim-search wide; Chrome's is 744 px and Sadim's was 852 px at 1440 (internal identity notes).
+ * The one focus: the small mark, the search box and two quiet switches, centred, the box at about 40% of the window's
+ * height (--sadim-search-top). The search box is --sadim-search wide; Chrome's is 744 px and Sadim's was 852 px at 1440
+ * (internal identity notes).
  */
 body.activity-stream #root main.content > .search-wrapper,
 body.activity-stream #root main.content .search-wrapper .search-inner-wrapper {
@@ -285,7 +229,16 @@ body.activity-stream #root main.content > .sadim-switches {
   margin-block-start: 0;
 }
 :root[sadim-home-ready] body.activity-stream #root main.content {
-  padding-block-start: var(--sadim-space-6);
+  padding-block-start: var(--sadim-search-top);
+}
+/* The mark is small above the box, so the box is the page's one strong thing (the mark's own 41 by 64 proportions) */
+body.activity-stream #root .logo-and-wordmark .logo {
+  inline-size: calc(var(--sadim-mark) * 41 / 64);
+  block-size: var(--sadim-mark);
+}
+body.activity-stream #root .logo-and-wordmark .wordmark::before {
+  font-size: var(--sadim-mark-word);
+  line-height: var(--sadim-mark);
 }
 .sadim-switches {
   display: flex;
@@ -293,8 +246,7 @@ body.activity-stream #root main.content > .sadim-switches {
   gap: var(--sadim-space-2);
 }
 /*
- * A switch is a small tonal pill, as Wasl's starting points under its composer: the word and a chevron, secondary
- * until open. The chevron turns half round while its section shows (aria-expanded), in 150 ms, at once with reduced
+ * A switch is a small tonal button on the 8 px radius: the word and a chevron, secondary until open. The chevron turns half round while its section shows (aria-expanded), in 150 ms, at once with reduced
  * motion. The chevron is symmetric, so Arabic does not mirror it.
  */
 .sadim-switch {
@@ -304,7 +256,7 @@ body.activity-stream #root main.content > .sadim-switches {
   min-block-size: var(--sadim-control);
   padding: 0 var(--sadim-space-2) 0 var(--sadim-space-3);
   border: 0;
-  border-radius: var(--sadim-radius-pill);
+  border-radius: var(--sadim-radius-small);
   background: var(--sadim-tone);
   color: var(--sadim-text-secondary);
   font: inherit;
@@ -328,12 +280,18 @@ body.activity-stream #root main.content > .sadim-switches {
     transition: rotate 150ms ease-out;
   }
 }
+/* Hover and focus change colour only, in 100 ms (docs/DESIGN.md, Motion); at once with reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.sadim-customise, .sadim-switch, .sadim-engine, .sadim-engine-item, .sadim-story, .sadim-cities button) {
+    transition: background-color 100ms ease-out, color 100ms ease-out;
+  }
+}
 
 /*
  * The search engine button (SadimHome.mjs renderEngine): the default engine's icon and a small chevron where Firefox
  * draws the engine's icon, at the inline start of the search box, so the box reads as before with a control in it.
  * Firefox's icon is hidden, and its words and caret move 16 px along to make room: the box's start padding is twice
- * --space-xlarge, its only use of that token. On the picture the box is always light, so the button is too.
+ * --space-xlarge, its only use of that token.
  */
 body.activity-stream #root .search-wrapper .search-inner-wrapper {
   position: relative;
@@ -350,6 +308,7 @@ body.activity-stream #root .search-wrapper .search-inner-wrapper {
   display: flex;
   align-items: center;
 }
+/* On the picture the box stays light whatever the theme, so the engine's icon and its menu follow the box */
 body.sadim-image .sadim-engine-picker {
   color-scheme: light;
 }
@@ -365,7 +324,7 @@ body.sadim-image .sadim-engine-picker {
   padding-block: 0;
   padding-inline: var(--sadim-space-2) var(--sadim-space-1);
   border: 0;
-  border-radius: var(--sadim-radius-pill);
+  border-radius: var(--sadim-radius-small);
   background: transparent;
   color: var(--sadim-engine-ink);
 }
@@ -473,277 +432,276 @@ img.sadim-engine-icon {
 }
 
 /*
- * The four blocks at the top (owner, 2026-12-12; internal redesign notes, Round 3): two columns of two, each pair in
- * one grid row so the blocks beside each other share their top and bottom edges. The greeting and the day (time, date
- * and weather) take the inline end column, SShield and your sites the inline start one, so in English the greeting is
- * at the top right and in Arabic at the top left, as every Sadim layout mirrors. Each block is a card on Wasl's
- * surface: one tone off the page, no line, the 24 px radius. Nothing moves on load.
+ * The top corners, over the top of the page and scrolling with it: the day at the inline start, SShield's block at the
+ * inline end. Grid columns follow the writing direction, so Arabic mirrors them.
  */
 .sadim-top {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 2;
   box-sizing: border-box;
-  display: grid;
-  grid-template-columns: minmax(0, var(--sadim-column)) minmax(0, var(--sadim-column));
-  grid-auto-rows: auto;
+  display: flex;
   justify-content: space-between;
-  align-items: stretch;
-  gap: var(--sadim-space-3) var(--sadim-space-6);
-  inline-size: 100%;
-  padding: var(--sadim-space-6) var(--sadim-space-6) 0;
+  align-items: start;
+  gap: var(--sadim-space-6);
+  padding: var(--sadim-space-6);
   color: var(--sadim-text);
+  pointer-events: none;
 }
-.sadim-top[hidden],
-.sadim-block[hidden] {
-  display: none;
+.sadim-top > * {
+  pointer-events: auto;
 }
-.sadim-block-greet {
-  grid-area: 1 / 2;
-}
-.sadim-block-day {
-  grid-area: 2 / 2;
-}
-.sadim-block-shield {
-  grid-area: 1 / 1;
-}
-.sadim-block-sites {
-  grid-area: 2 / 1;
-}
-/* With the protection blocks off, the day's column keeps its place at the inline end */
-.sadim-top-one {
-  justify-content: end;
-  grid-template-columns: minmax(0, var(--sadim-column));
-}
-.sadim-top-one :is(.sadim-block-greet, .sadim-block-day) {
-  grid-column: 1;
-}
-.sadim-block {
-  box-sizing: border-box;
-  display: grid;
-  align-content: start;
-  gap: var(--sadim-space-2);
-  min-inline-size: 0;
-  padding: var(--sadim-space-4) var(--sadim-space-6);
-  border-radius: var(--sadim-radius-card);
-  background: var(--sadim-tone);
-  line-height: var(--sadim-card-leading);
-}
-.sadim-block-greet {
-  align-content: center;
-}
-.sadim-block :is(p, h1, h2, h3, ul, ol) {
+.sadim-top :is(p, h1, h2, h3) {
   margin: 0;
 }
-.sadim-block h2 {
-  font-size: var(--sadim-type-title);
-  line-height: var(--sadim-type-title-line);
-  font-weight: 600;
+.sadim-day[hidden],
+.sadim-day-greet[hidden],
+.sadim-day-clock[hidden],
+.sadim-shield[hidden] {
+  display: none;
 }
-.sadim-block h3 {
-  font-size: var(--sadim-type-body);
-  line-height: var(--sadim-type-body-line);
-  font-weight: 600;
+/* The day: light words with no card or line, the greeting, the time with the weather beside it, the date */
+.sadim-day {
+  display: grid;
+  gap: var(--sadim-space-1);
+  min-inline-size: 0;
+}
+.sadim-day-clock {
+  display: grid;
+  gap: var(--sadim-space-1);
 }
 .sadim-greeting {
-  font-size: var(--sadim-type-display);
-  line-height: var(--sadim-type-display-line);
-  font-weight: 600;
+  font-size: var(--sadim-type-greeting);
+  line-height: var(--sadim-type-greeting-line);
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
-/* Every figure, date, name and site is isolated, so "3:32 ص", "22°C" and "example.com" keep their order in Arabic */
-.sadim-top bdi,
-.sadim-top :is(.sadim-time, .sadim-date, .sadim-hijri) {
-  unicode-bidi: isolate;
+.sadim-day-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sadim-space-1) var(--sadim-space-4);
 }
-.sadim-number {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-/* The large line of the day: the time and its day period; under it the date, then the weather */
-.sadim-time,
-.sadim-weather-now {
+.sadim-time {
   display: flex;
   align-items: baseline;
   gap: var(--sadim-space-2);
-  margin: 0;
-  font-size: var(--sadim-card-big);
-  font-weight: 600;
-  line-height: 1.15;
+  font-size: var(--sadim-day-time);
+  font-weight: 300;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.sadim-weather-now {
-  margin-block-start: var(--sadim-space-2);
+.sadim-ampm {
+  font-size: var(--sadim-type-title);
+  font-weight: 400;
 }
-.sadim-weather-now .sadim-icon {
-  --sadim-icon: var(--sadim-card-icon);
-  align-self: center;
-}
-.sadim-ampm,
-.sadim-weather-condition {
-  font-size: var(--sadim-card-words);
-  font-weight: 500;
-}
-.sadim-date,
-.sadim-hijri,
-.sadim-weather-sky,
-.sadim-weather-place {
-  max-inline-size: 100%;
-  overflow: hidden;
-  color: var(--sadim-text-secondary);
-  font-size: var(--sadim-card-sub);
-  text-overflow: ellipsis;
+.sadim-weather {
+  display: flex;
+  align-items: center;
+  gap: var(--sadim-space-1);
+  font-size: var(--sadim-type-body);
   white-space: nowrap;
+}
+.sadim-weather .sadim-icon {
+  margin-inline-end: var(--sadim-space-1);
+}
+.sadim-weather-temp {
+  font-weight: 600;
+}
+.sadim-date {
+  color: var(--sadim-text-secondary);
+  font-size: var(--sadim-type-body);
+}
+/* Every figure, date, name and count is isolated, so "3:32 ص", "22°C" and "1,284" keep their order in Arabic */
+.sadim-top bdi,
+.sadim-time {
+  unicode-bidi: isolate;
 }
 .sadim-top .sadim-link {
   color: inherit;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-
-/* SShield: its state at a glance, the one thing to do about it, and the sites where it is off */
-.sadim-shield-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--sadim-space-3);
+/*
+ * On the picture the day's words are white on a soft shade that starts at the page's corner and fades out well past the
+ * words, so it has no edge: --sadim-shade under every word (white on it is 5.6:1 even on a white picture,
+ * SadimHomeRules.mjs SHADE), then nothing. It grows with the words, scrolls with them, and is the page's only gradient;
+ * Arabic's starts at the other corner.
+ */
+body.sadim-image .sadim-day {
+  position: relative;
+  isolation: isolate;
+  color: #ffffff;
 }
-.sadim-shield-head > .sadim-link {
-  white-space: nowrap;
+body.sadim-image .sadim-day::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(-1 * var(--sadim-space-6)) -100%;
+  inset-inline: calc(-1 * var(--sadim-space-6)) -80%;
+  z-index: -1;
+  background: radial-gradient(farthest-side at 0 0, var(--sadim-shade) 72%, transparent);
+  pointer-events: none;
+}
+body.sadim-image .sadim-day:dir(rtl)::before {
+  background: radial-gradient(farthest-side at 100% 0, var(--sadim-shade) 72%, transparent);
+}
+body.sadim-image .sadim-day .sadim-date {
+  color: var(--sadim-card-text-secondary);
+}
+body.sadim-image .sadim-day :is(a, .sadim-link):focus-visible {
+  outline-color: #ffffff;
+}
+
+/*
+ * SShield: one small block at the top inline end (owner, 2026-12-15): its state, this week's count or a calm line
+ * before the first block, and two links. The tone on the plain page, the card tint on the picture, the 12 px radius.
+ */
+.sadim-shield {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--sadim-space-1);
+  inline-size: min(var(--sadim-shield-width), 100%);
+  padding: var(--sadim-space-3) var(--sadim-space-4);
+  border-radius: var(--sadim-radius);
+  background: var(--sadim-tone);
+  font-size: var(--sadim-type-body);
+  line-height: var(--sadim-type-body-line);
+}
+.sadim-shield h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sadim-space-2);
+  font-size: var(--sadim-type-body);
+  line-height: var(--sadim-type-body-line);
+  font-weight: 600;
 }
 .sadim-shield-icon {
-  --sadim-icon: var(--sadim-card-icon);
-  margin-block-start: var(--sadim-space-1);
   color: var(--sadim-focus);
 }
-.sadim-shield-off .sadim-shield-icon,
-:is(.sadim-shield-expired, .sadim-shield-none, .sadim-shield-failed, .sadim-shield-unavailable) .sadim-shield-icon {
+:is(.sadim-shield-off, .sadim-shield-expired, .sadim-shield-none, .sadim-shield-failed, .sadim-shield-unavailable) .sadim-shield-icon {
   color: var(--sadim-text-secondary);
 }
 .sadim-shield-state {
-  font-weight: 500;
+  font-weight: 400;
 }
-/* The one action a state needs: a pill in ink, Wasl's primary button */
-.sadim-action {
-  justify-self: start;
-  min-block-size: var(--sadim-control);
-  padding: 0 var(--sadim-space-4);
-  border: 0;
-  border-radius: var(--sadim-radius-pill);
-  background: var(--sadim-ink);
-  color: var(--sadim-on-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+.sadim-shield-week {
+  font-variant-numeric: tabular-nums;
 }
-.sadim-exceptions {
-  display: grid;
-  gap: var(--sadim-space-1);
-}
-.sadim-exceptions ul,
-.sadim-sites,
-.sadim-kinds {
-  display: grid;
-  gap: var(--sadim-space-1);
-  padding: 0;
-  list-style: none;
-}
-/* One line a site: the site, how long, and the way back; the site gives way first */
-.sadim-exceptions li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  gap: var(--sadim-space-3);
-}
-.sadim-exceptions li > :not(.sadim-site) {
-  white-space: nowrap;
-}
-.sadim-site {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Today on your sites: what was stopped, by kind, on which sites beside the week as seven bars */
-.sadim-stopped,
-.sadim-week-head,
-.sadim-sites li,
-.sadim-kinds li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sadim-space-3);
-}
-.sadim-stopped .sadim-number {
-  font-size: var(--sadim-card-big);
-  line-height: 1.15;
-}
-.sadim-kinds {
+.sadim-shield-links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sadim-space-1) var(--sadim-space-4);
-  color: var(--sadim-text-secondary);
+  font-size: var(--sadim-type-caption);
+  line-height: var(--sadim-type-caption-line);
 }
-.sadim-kinds li {
-  justify-content: start;
-  gap: var(--sadim-space-1);
+.sadim-shield .sadim-link {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
-.sadim-sites-week {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--sadim-space-6);
+.sadim-shield .sadim-note {
+  margin: 0;
 }
-.sadim-kinds .sadim-number {
-  color: var(--sadim-text);
+
+/* The picture's credit: a small chip at the bottom inline end; its title and licence are links */
+.sadim-credit {
+  position: fixed;
+  inset-block-end: var(--sadim-space-4);
+  inset-inline-end: var(--sadim-space-6);
+  z-index: 4;
+  box-sizing: border-box;
+  max-inline-size: min(56ch, calc(100vw - 2 * var(--sadim-space-6) - 160px));
+  margin: 0;
+  padding: var(--sadim-space-1) var(--sadim-space-3);
+  border-radius: var(--sadim-radius-small);
+  background: var(--sadim-card-tint);
+  color: #ffffff;
+  font-size: var(--sadim-type-caption);
+  line-height: var(--sadim-type-caption-line);
 }
-.sadim-kinds .sadim-strong {
-  color: var(--sadim-text);
+.sadim-credit[hidden] {
+  display: none;
+}
+.sadim-credit a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.sadim-credit a:focus-visible {
+  outline-color: #ffffff;
+}
+
+/* On the picture every Sadim text and Firefox's shortcut names are white, on the shade or the card tint. */
+body.sadim-image :is(.sadim-shield, .sadim-cards, .sadim-news),
+body.sadim-image :is(.sadim-customise, .sadim-switch),
+body.sadim-image :is(.sadim-shield, .sadim-cards, .sadim-news) :is(.sadim-note, a, .sadim-link, .sadim-market-change),
+body.sadim-image #root .top-site-outer .title,
+body.sadim-image #root .top-site-outer .title .title-label,
+body.sadim-image #root .top-site-outer .sponsored-label,
+body.sadim-image #root .top-site-outer.add-button .title {
+  color: #ffffff;
+}
+/*
+ * With no tint over the whole picture, every other block and control on it sits on the card tint (row I22): SShield,
+ * Customize, the switches, each shortcut, the news and the cards. White on it is 7.5:1 on a pure white picture.
+ */
+body.sadim-image :is(.sadim-shield, .sadim-customise, .sadim-switch) {
+  background: var(--sadim-card-tint);
+}
+body.sadim-image :is(.sadim-customise, .sadim-switch):is(:hover, [aria-expanded="true"]) {
+  background: color-mix(in srgb, #ffffff 12%, var(--sadim-card-tint));
+}
+body.sadim-image .sadim-shield-icon {
+  color: #ffffff;
+}
+body.sadim-image :is(.sadim-cards > .sadim-card, .sadim-news) {
+  box-sizing: border-box;
+  padding: var(--sadim-space-4) var(--sadim-space-6);
+  border-radius: var(--sadim-radius-card);
+  background: var(--sadim-card-tint);
+}
+body.sadim-image .sadim-story:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+body.sadim-image #root .top-site-outer {
+  border-radius: var(--sadim-radius);
+  background: var(--sadim-card-tint);
+}
+body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hover, :focus-within, .active) {
+  background: color-mix(in srgb, #ffffff 12%, var(--sadim-card-tint));
+}
+body.sadim-image :is(.sadim-shield, .sadim-cards, .sadim-news, .sadim-customise, .sadim-switch) :focus-visible,
+body.sadim-image :is(.sadim-customise, .sadim-switch):focus-visible {
+  outline-color: #ffffff;
+}
+/*
+ * On the picture the search box keeps Nour's light box whatever the theme; its focus is the same 1 px line in steel
+ * blue (7.18:1 on the white box, 5.74:1 against the line it replaces), as on the plain page (content.css).
+ */
+:root body.activity-stream.sadim-image .search-wrapper content-search-handoff-ui {
+  /* The engine's icon follows the box, not the page: Nour's dark mark on the light box */
+  color-scheme: light;
+  --content-search-handoff-ui-background-color: #ffffff;
+  /* With no tint over the picture the box needs its own edge: 3.77:1 on a white picture (row I22) */
+  --content-search-handoff-ui-unfocused-border-color: #7d848e;
+  --content-search-handoff-ui-fakefocus-border-color: #3a5a7a;
+  --content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;
+  --content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;
+  --content-search-handoff-ui-color: #14151b;
+  --content-search-handoff-ui-fill: #14151b;
+}
+/* On the picture the wordmark is white and the mark takes its lifted stops, as on dark (content.css) */
+body.sadim-image #root .logo-and-wordmark {
+  --newtab-wordmark-color: #ffffff;
+}
+body.sadim-image #root .logo-and-wordmark .logo {
+  background-image: url("chrome://global/skin/sadim/sadim-mark-dark.svg");
+}
+
+.sadim-number {
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-.sadim-sites {
-  padding-block: var(--sadim-space-1);
-}
-.sadim-week {
-  display: grid;
-  gap: var(--sadim-space-1);
-}
-.sadim-week-head {
-  color: var(--sadim-text-secondary);
-}
-.sadim-bars {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  align-items: end;
-  gap: var(--sadim-space-1);
-  block-size: var(--sadim-bars);
-  padding: 0;
-  list-style: none;
-}
-.sadim-bars li {
-  display: flex;
-  align-items: end;
-  block-size: 100%;
-}
-.sadim-bar {
-  inline-size: 100%;
-  min-block-size: 2px;
-  block-size: calc(var(--bar) * 100%);
-  border-radius: var(--sadim-radius-small) var(--sadim-radius-small) 0 0;
-  background: var(--sadim-focus);
-  opacity: 0.55;
-}
-.sadim-bars .sadim-today .sadim-bar {
-  background: var(--sadim-accent);
-  opacity: 1;
-}
-.sadim-tracking {
-  overflow-wrap: anywhere;
-}
-.sadim-block-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sadim-space-2);
 }
 .sadim-visually-hidden {
   position: absolute;
@@ -754,44 +712,23 @@ img.sadim-engine-icon {
   white-space: nowrap;
 }
 
-/* On a picture each block is the card tint with white text, as every other block there; no blur (Wasl has no glass) */
-body.sadim-image .sadim-block {
-  background: var(--sadim-card-tint);
-  color: #ffffff;
-}
-body.sadim-image .sadim-top :is(.sadim-date, .sadim-hijri, .sadim-weather-sky, .sadim-weather-place, .sadim-note, .sadim-kinds, .sadim-week-head) {
-  color: var(--sadim-card-text-secondary);
-}
-body.sadim-image .sadim-top :is(.sadim-shield-icon, .sadim-kinds .sadim-number, .sadim-kinds .sadim-strong) {
-  color: #ffffff;
-}
-body.sadim-image .sadim-bar,
-body.sadim-image .sadim-bars .sadim-today .sadim-bar {
-  background: #ffffff;
-}
-body.sadim-image .sadim-action {
-  background: #ffffff;
-  color: #14151b;
-}
-/* A narrow window: one column, the greeting first, Nour's phone sizes */
+/* A narrow window: Nour's phone sizes; SShield's block goes under the day */
 @media (max-width: 735px) {
   :root {
     --sadim-card-big: 22px;
     --sadim-card-words: 14px;
     --sadim-card-sub: 12px;
     --sadim-card-icon: 20px;
+    --sadim-day-time: 36px;
+    --sadim-search-top: max(264px, calc(40vh - 120px));
   }
   :root:dir(rtl) {
     --sadim-card-sub: 13px;
   }
-  .sadim-top,
-  .sadim-top-one {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--sadim-space-4) var(--sadim-space-4) 0;
-  }
-  .sadim-top .sadim-block {
-    grid-area: auto;
-    padding: var(--sadim-space-3) var(--sadim-space-4);
+  .sadim-top {
+    flex-direction: column;
+    gap: var(--sadim-space-4);
+    padding: var(--sadim-space-4);
   }
 }
 
@@ -817,51 +754,6 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   transform: none;
 }
 
-
-/*
- * The picture's credit (title, author, licence and source, as CC BY-SA asks) behind an info button at the bottom
- * inline end: shown on a click or on keyboard focus, hidden again with Escape, a second click or leaving it. It is
- * text on the card tint, like everything else on the picture.
- */
-.sadim-credit {
-  position: fixed;
-  inset-block-end: var(--sadim-space-4);
-  inset-inline-end: var(--sadim-space-6);
-  z-index: 4;
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: var(--sadim-space-2);
-  max-inline-size: min(60ch, 60vw);
-}
-.sadim-credit[hidden],
-.sadim-credit-text {
-  display: none;
-}
-.sadim-credit:has(> [aria-expanded="true"]) .sadim-credit-text {
-  display: block;
-}
-.sadim-credit-button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: var(--sadim-control);
-  block-size: var(--sadim-control);
-  padding: 0;
-  border: 0;
-  border-radius: var(--sadim-radius-pill);
-  background: transparent;
-  color: var(--sadim-text-secondary);
-}
-.sadim-credit-text {
-  min-inline-size: 0;
-  margin: 0;
-  font-size: var(--sadim-type-caption);
-  line-height: var(--sadim-type-caption-line);
-}
-.sadim-credit-text a {
-  color: inherit;
-}
 
 /* Blocks under the shortcuts: columns of text on the page itself, separated by space alone. */
 .sadim-cards,
@@ -954,11 +846,15 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   justify-self: start;
 }
 
-/* Nour's news, under the blocks; only drawn when there are stories. */
+/*
+ * Nour's news, right under the switch that opens it (and the shortcuts, when they are on): each story a whole row that
+ * takes the tone on hover, its title in the page's ink and its site under it; a note while the stories are on their way
+ * or when Nour has none.
+ */
 .sadim-news {
   box-sizing: border-box;
   inline-size: min(720px, 100%);
-  margin: var(--sadim-space-12) auto 0;
+  margin: var(--sadim-space-8) auto 0;
 }
 .sadim-news ul {
   display: grid;
@@ -966,6 +862,9 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.sadim-news ul.sadim-stories {
+  gap: var(--sadim-space-1);
 }
 .sadim-news li {
   display: grid;
@@ -975,8 +874,21 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   color: var(--sadim-text);
   text-decoration: none;
 }
-.sadim-news a:hover {
-  text-decoration: underline;
+.sadim-story {
+  display: grid;
+  gap: var(--sadim-space-1);
+  margin-inline: calc(-1 * var(--sadim-space-3));
+  padding: var(--sadim-space-2) var(--sadim-space-3);
+  border-radius: var(--sadim-radius-small);
+}
+.sadim-story:hover {
+  background: var(--sadim-tone);
+}
+.sadim-story-title {
+  font-weight: 500;
+}
+.sadim-news-state {
+  margin: 0;
 }
 /* Nour's markets under the stories: rows of equal height in as many columns as fit, the change in words for readers. */
 .sadim-news h3.sadim-markets-title {
@@ -1115,28 +1027,22 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
 }
 
 @media (forced-colors) {
-  .sadim-background,
-  body.sadim-image #root .logo-and-wordmark::after {
+  .sadim-background {
     display: none;
   }
-  body.sadim-image #sadim-home,
-  body.sadim-image .sadim-gear,
-  body.sadim-image :is(.sadim-switch, .sadim-credit-button),
-  body.sadim-image #root .top-site-outer .title,
-  .sadim-top :is(.sadim-block, .sadim-note, .sadim-date, .sadim-hijri, .sadim-weather-sky, .sadim-weather-place, .sadim-link, .sadim-kinds, .sadim-week-head) {
+  body.sadim-image .sadim-day::before {
+    display: none;
+  }
+  .sadim-top,
+  body.sadim-image .sadim-day,
+  .sadim-credit,
+  :is(.sadim-top, .sadim-credit) :is(.sadim-note, .sadim-date, .sadim-link, a) {
     color: CanvasText;
   }
-  .sadim-block {
+  .sadim-shield,
+  .sadim-credit,
+  .sadim-customise {
     border: 1px solid CanvasText;
-  }
-  .sadim-bar,
-  .sadim-bars .sadim-today .sadim-bar {
-    background: CanvasText;
-  }
-  .sadim-action {
-    border: 1px solid ButtonText;
-    background: ButtonFace;
-    color: ButtonText;
   }
   .sadim-engine-menu {
     border-color: CanvasText;

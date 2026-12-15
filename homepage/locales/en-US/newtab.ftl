@@ -3,6 +3,7 @@
 ## scripts/apply.sh appends this file to browser/newtab/newtab.ftl.
 
 sadim-home-customise = Customize new tab
+sadim-home-customise-button = Customize
 sadim-home-clock-label = Time, date and weather
 sadim-home-cards-label = Your cards
 # $author (String) - the photographer or artist, as Wikimedia Commons names them
@@ -18,7 +19,6 @@ sadim-home-greeting-evening = Good evening
 sadim-home-iftar = Iftar { $time }
 sadim-home-suhoor = Suhoor ends { $time }
 sadim-home-ramadan-city = Choose a city for iftar and suhoor times
-sadim-home-top-label = At a glance
 # $name (String) - the name the person typed in Customize
 sadim-home-greeting-named-morning = Good morning, { $name }
 sadim-home-greeting-named-afternoon = Good afternoon, { $name }
@@ -31,40 +31,14 @@ sadim-home-shield-none = has no lists yet
 sadim-home-shield-failed = could not get its lists
 sadim-home-shield-off = is off
 sadim-home-shield-unavailable = state not available
-sadim-home-shield-level-standard = Standard
-sadim-home-shield-level-strict = Strict
-# $date (String) - the day SShield's lists were issued, for example 11 Dec
-sadim-home-shield-lists = lists of { $date }
 sadim-home-shield-checking = Checking for updates
 sadim-home-shield-do-on = Turn on
 sadim-home-shield-do-check = Check for updates
 sadim-home-shield-settings = SShield settings
-sadim-home-shield-off-on = Off on these sites
-sadim-home-shield-off-count = Sites with SShield off:
-# $time (String) - when SShield turns back on, as a time of day
-sadim-home-shield-until = until { $time }
-sadim-home-shield-always = always
-sadim-home-shield-resume = Turn back on
-# $site (String) - a site's address, for example example.com
-sadim-home-shield-resume-label = Turn SShield back on for { $site }
-sadim-home-sites-title = Today on your sites
-sadim-home-sites-stopped = Stopped today
-sadim-home-sites-list = Sites where SShield stopped the most today
-sadim-home-sites-empty = Nothing stopped yet today.
-sadim-home-sites-week = This week
-sadim-home-sites-local = Counted on this device only
+# $count (String) - how many requests SShield blocked in the last seven days, already formatted
+sadim-home-shield-week = Blocked { $count } this week
+sadim-home-shield-week-none = Nothing blocked yet this week
 sadim-home-sites-report = Full report
-sadim-home-kind-ads = Ads
-sadim-home-kind-trackers = Trackers
-sadim-home-kind-dangerous = Harmful pages
-sadim-home-kind-other = Other
-sadim-home-kind-cleaned = Links cleaned
-sadim-home-tracking-title = Tracking protection this week:
-sadim-home-tracking-trackers = trackers
-sadim-home-tracking-cookies = tracking cookies
-sadim-home-tracking-cryptominers = cryptominers
-sadim-home-tracking-fingerprinters = fingerprinters
-sadim-home-tracking-social = social trackers
 sadim-home-name = Your name
 sadim-home-name-description = Shown in the greeting. Kept on this device.
 sadim-home-weather-title = Weather
@@ -75,9 +49,7 @@ sadim-home-weather-fog = Fog
 sadim-home-weather-rain = Rain
 sadim-home-weather-snow = Snow
 sadim-home-weather-thunder = Thunderstorms
-# $high (String) and $low (String) - temperatures, for example 21°C
-sadim-home-weather-range = High { $high }, low { $low }
-sadim-home-weather-change = Change
+sadim-home-weather-change = Change city
 sadim-home-choose-city = Choose a city
 sadim-home-prayer-title = Prayer times
 sadim-home-prayer-fajr = Fajr
@@ -89,6 +61,8 @@ sadim-home-prayer-isha = Isha
 # $degrees (String) - a bearing from true north
 sadim-home-qibla = Qibla { $degrees }° from north
 sadim-home-news-title = News from Nour
+sadim-home-news-loading = Getting today’s news from Nour
+sadim-home-news-empty = Nour has no news right now
 # Nour's markets under the news (NSEconomy): delayed figures, never stock indices
 sadim-home-markets-title = Markets
 sadim-home-markets-up = Up
@@ -119,13 +93,18 @@ sadim-home-background-daily-description = From Wikimedia Commons, fetched once a
 sadim-home-background-plain = Plain
 sadim-home-background-sadim = Sadim
 sadim-home-blocks = On this page
+sadim-home-optional = Add to this page
+sadim-home-optional-description = Each is off until you turn it on.
 sadim-home-mark = Sadim mark
+sadim-home-mark-description = Above the search box
 sadim-home-shortcuts = Shortcuts
+sadim-home-shortcuts-description = Sites you open often, under the search box
 sadim-home-shortcuts-rows = Rows of shortcuts
 sadim-home-sponsored = Sponsored shortcut
 sadim-home-clock = Clock and date
+sadim-home-clock-description = At the top, under the greeting
 sadim-home-stats = Protection
-sadim-home-stats-description = SShield’s state and what it stopped on your sites, counted on this device
+sadim-home-stats-description = SShield’s state and this week’s count at the top of the page, counted on this device
 sadim-home-weather = Weather
 sadim-home-weather-description = The new tab asks Nour for the weather. Nour sees your connection’s address, as any site does, and keeps nothing. Never in private windows.
 sadim-home-units = Temperature
@@ -135,6 +114,7 @@ sadim-home-news = News
 sadim-home-news-description = Today’s stories from Nour, in the interface language
 sadim-home-regional = Regional
 sadim-home-hijri = Hijri date
+sadim-home-hijri-description = Beside the date at the top
 sadim-home-prayer = Prayer times and qibla
 sadim-home-prayer-description = Worked out on this device for the city you choose
 sadim-home-method = Calculation method
