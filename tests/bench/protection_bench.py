@@ -420,15 +420,22 @@ class Gecko:
         and SShield's bundle in the browser with SShield on."""
         self.chrome(LISTS_READY)
         t0 = time.monotonic()
+        def mozilla_ready():
+            return self.chrome('return Services.prefs.getCharPref('
+                               '"browser.safebrowsing.provider.mozilla.lastupdatetime", "") != "";')
+
+        def shield_ready():
+            return self.shield != "on" or bool(self.shield_status()["serial"])
+
         while time.monotonic() - t0 < timeout:
-            if self.chrome('return Services.prefs.getCharPref('
-                           '"browser.safebrowsing.provider.mozilla.lastupdatetime", "") != "";') and (
-                    self.shield != "on" or self.shield_status()["serial"]):
+            if mozilla_ready() and shield_ready():
                 return round(time.monotonic() - t0, 1)
             time.sleep(1)
-        if self.shield == "on":
+        if not shield_ready():
             # A shield run with no bundle installed would measure no SShield at all.
             raise RuntimeError(f"SShield installed no bundle in {timeout} s")
+        if self.shield == "on" and not mozilla_ready():
+            raise RuntimeError(f"Firefox's tracking lists did not update in {timeout} s")
         return None
 
     # The tab API the measurements use.

@@ -160,13 +160,18 @@ export class SadimShieldStore {
     }
   }
 
-  /** The hidden elements, {site: [selectors]}; a missing or broken file is none. */
+  /**
+   * The hidden elements, {site: [selectors]}; a missing or broken file is
+   * none. Rejects when the file is there but could not be read, so the caller
+   * does not save over it.
+   */
   async readHidden() {
+    const text = await this.#readText(this.#path("hidden.json"));
     try {
-      const saved = JSON.parse((await this.#readText(this.#path("hidden.json"))) ?? "{}");
+      const saved = JSON.parse(text ?? "{}");
       return saved && typeof saved == "object" && !Array.isArray(saved) ? saved : {};
     } catch (e) {
-      console.warn("SShield: hidden.json is unreadable; no elements hidden", e);
+      console.warn("SShield: hidden.json is broken; no elements hidden", e);
       return {};
     }
   }

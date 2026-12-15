@@ -122,6 +122,9 @@ export class SadimShieldChild extends JSWindowActorChild {
   #observer = null;
   #timer = null;
   #runs = 0;
+  // Selector -> sheet address of elements picked on this document, so an
+  // unsaved pick can be shown again ("Unpick").
+  #picked = new Map();
 
   handleEvent(event) {
     if (event.type == "DOMDocElementInserted") {
@@ -136,6 +139,16 @@ export class SadimShieldChild extends JSWindowActorChild {
   receiveMessage({ name, data }) {
     if (name == "Pick") {
       return this.#pick(data?.target);
+    }
+    if (name == "Unpick") {
+      // The parent did not keep the pick: show the element again.
+      const uri = this.#picked.get(data?.selector);
+      if (uri) {
+        this.#picked.delete(data.selector);
+        try {
+          this.contentWindow?.windowUtils.removeSheetUsingURIString(uri, Ci.nsIDOMWindowUtils.USER_SHEET);
+        } catch {}
+      }
     }
     return null;
   }
@@ -159,7 +172,12 @@ export class SadimShieldChild extends JSWindowActorChild {
     if (!storable(selector)) {
       return null;
     }
-    this.#sheet(hidingSheet([selector]));
+    if (!this.#picked.has(selector)) {
+      const uri = this.#sheet(hidingSheet([selector]));
+      if (uri) {
+        this.#picked.set(selector, uri);
+      }
+    }
     return selector;
   }
 
@@ -171,15 +189,18 @@ export class SadimShieldChild extends JSWindowActorChild {
     }
   }
 
+  /** Add a user style sheet; returns its address, or null when none was added. */
   #sheet(css) {
     if (!css) {
-      return;
+      return null;
     }
     const utils = this.contentWindow?.windowUtils;
-    utils?.loadSheetUsingURIString(
-      `data:text/css;charset=utf-8,${encodeURIComponent(css)}`,
-      utils.USER_SHEET
-    );
+    if (!utils) {
+      return null;
+    }
+    const uri = `data:text/css;charset=utf-8,${encodeURIComponent(css)}`;
+    utils.loadSheetUsingURIString(uri, utils.USER_SHEET);
+    return uri;
   }
 
   async #start() {

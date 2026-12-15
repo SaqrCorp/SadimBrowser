@@ -138,12 +138,15 @@ class Shield {
   // hidden.json (SadimShieldStore); a private window's stay in memory and go
   // with the private session. Changes, and Reset's clearing of them, run one
   // at a time in #hiddenQueue, so a save never lands after a reset.
-  // #hiddenGeneration counts resets, so a pick that started before one is
-  // dropped (SadimShieldParent).
+  // #hiddenGeneration counts resets, #hiddenPrivateGeneration private
+  // sessions and #hiddenSiteGeneration each site's "Show hidden elements", so
+  // a pick that started before one is dropped (hiddenToken).
   #hiddenLoading = null;
   #hiddenPrivate = new Map();
   #hiddenQueue = Promise.resolve();
   #hiddenGeneration = 0;
+  #hiddenPrivateGeneration = 0;
+  #hiddenSiteGeneration = new Map();
 
   get updater() {
     return this.#updater;
@@ -169,6 +172,7 @@ class Shield {
     Services.obs.addObserver(this, "sadim-shield-installed");
     Services.obs.addObserver(this, "browsing-context-discarded");
     Services.obs.addObserver(this, "last-pb-context-exited");
+    Services.obs.addObserver(this, "window-global-created");
     Services.prefs.addObserver("sadim.shield.", this);
     this.#applyEnabled();
     this.#updater
@@ -336,8 +340,19 @@ class Shield {
             this.#tabs.delete(browserId);
           }
         }
+        this.#hiddenPrivateGeneration++;
         this.#hiddenPrivate.clear();
         break;
+      case "window-global-created": {
+        // A pending cleaned address belongs to the next page its tab opens.
+        const context = subject.browsingContext;
+        const record = context && !context.parent && this.#tabs.get(context.browserId);
+        if (record?.next && !subject.isInitialDocument) {
+          record.innerWindowId = subject.innerWindowId;
+          record.next = false;
+        }
+        break;
+      }
       case "nsPref:changed":
         if (data == PREFS.enabled) {
           this.#applyEnabled();
@@ -376,21 +391,18 @@ class Shield {
     // page that will show the warning.
     const innerWindowId = isPage ? 0 : top.currentWindowGlobal?.innerWindowId ?? 0;
     let record = this.#tabs.get(top.browserId);
-    if (record?.next && !isPage) {
-      if (innerWindowId == record.before) {
-        return; // A last request of the page being left, which no panel shows now.
-      }
-      // The page whose address was cleaned has its window now.
-      record.innerWindowId = innerWindowId;
-      record.next = false;
+    if (!isPage && record?.before && innerWindowId == record.before && record.innerWindowId != innerWindowId) {
+      return; // A last request of the page being left, which no panel shows now.
     }
-    // A cleaned page load belongs to the page it opens, not the one before.
+    // A cleaned page load belongs to the page it opens, not the one before;
+    // that page's window binds it ("window-global-created"), and any other
+    // window starts a fresh record.
     const nextPage = isPage && note.action == "rewrite" && !record?.next;
     if (!record || nextPage || (record.innerWindowId != innerWindowId && !isPage)) {
       record = emptyRecord(innerWindowId);
       record.private = !!top.usePrivateBrowsing;
       record.next = nextPage;
-      record.before = top.currentWindowGlobal?.innerWindowId ?? 0;
+      record.before = nextPage ? top.currentWindowGlobal?.innerWindowId ?? 0 : 0;
       this.#tabs.set(top.browserId, record);
     }
     const host = channel.URI.host;
@@ -435,18 +447,29 @@ class Shield {
     this.#tabs.delete(browser.browserId);
   }
 
-  /** The saved hidden elements, read once from hidden.json. */
+  /**
+   * The saved hidden elements, read once from hidden.json. A failed read is
+   * not kept, so the next call reads again and no save replaces the file
+   * until a read succeeds.
+   */
   #hiddenSites() {
-    this.#hiddenLoading ??= this.#store
-      .readHidden()
-      .then(
+    if (!this.#hiddenLoading) {
+      const loading = this.#store.readHidden().then(
         saved =>
           new Map(
             Object.entries(saved).filter(
               ([site, list]) => siteOf(site) == site && Array.isArray(list) && list.every(s => typeof s == "string")
             )
-          )
+          ),
+        e => {
+          if (this.#hiddenLoading == loading) {
+            this.#hiddenLoading = null;
+          }
+          throw e;
+        }
       );
+      this.#hiddenLoading = loading;
+    }
     return this.#hiddenLoading;
   }
 
@@ -457,9 +480,19 @@ class Shield {
     return run;
   }
 
-  /** Bumped by every reset; a pick that saw another value is dropped. */
-  get hiddenGeneration() {
-    return this.#hiddenGeneration;
+  /**
+   * Changes when Reset SShield, the site's "Show hidden elements" or, for a
+   * private document, the end of the private session forgets its hidden
+   * elements; a pick that saw another value is dropped.
+   */
+  hiddenToken(principal) {
+    const place = this.#hiddenPlace(principal);
+    if (!place) {
+      return "";
+    }
+    const key = `${place.isPrivate}:${place.site}`;
+    const session = place.isPrivate ? this.#hiddenPrivateGeneration : 0;
+    return `${this.#hiddenGeneration}/${session}/${this.#hiddenSiteGeneration.get(key) ?? 0}`;
   }
 
   /** The map a document's hidden elements live in, and its site, or null. */
@@ -477,8 +510,15 @@ class Shield {
     if (!place) {
       return [];
     }
-    const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
-    return map.get(place.site) ?? [];
+    if (place.isPrivate) {
+      return this.#hiddenPrivate.get(place.site) ?? [];
+    }
+    try {
+      return (await this.#hiddenSites()).get(place.site) ?? [];
+    } catch (e) {
+      console.warn("SShield: hidden elements not read:", e.message);
+      return []; // The lists' own hiding still applies.
+    }
   }
 
   /** How many elements are hidden on a site, for the panel. */
@@ -486,8 +526,12 @@ class Shield {
     return (await this.hiddenSelectors(principal)).length;
   }
 
-  /** Remember an element hidden on a site with "Hide this element". */
-  async hideElement(principal, selector) {
+  /**
+   * Remember an element hidden on a site with "Hide this element". token is
+   * hiddenToken() from when the pick started; the pick is dropped when it
+   * changed before the save runs.
+   */
+  async hideElement(principal, selector, token = this.hiddenToken(principal)) {
     const place = this.#hiddenPlace(principal);
     const valid =
       typeof selector == "string" &&
@@ -498,6 +542,9 @@ class Shield {
       return false;
     }
     return this.#hiddenChange(async () => {
+      if (this.hiddenToken(principal) != token) {
+        return false;
+      }
       const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
       const list = (map.get(place.site) ?? []).filter(s => s != selector);
       list.push(selector);
@@ -517,6 +564,9 @@ class Shield {
     if (!place) {
       return;
     }
+    // Picks started before this are dropped, not saved after the clear.
+    const key = `${place.isPrivate}:${place.site}`;
+    this.#hiddenSiteGeneration.set(key, (this.#hiddenSiteGeneration.get(key) ?? 0) + 1);
     await this.#hiddenChange(async () => {
       const map = place.isPrivate ? this.#hiddenPrivate : await this.#hiddenSites();
       if (!map.has(place.site)) {

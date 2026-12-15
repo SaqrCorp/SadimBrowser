@@ -43,17 +43,31 @@ export class SadimShieldParent extends JSWindowActorParent {
     if (!this.#engine()) {
       return false;
     }
-    const generation = SadimShield.hiddenGeneration;
+    const principal = this.manager.documentPrincipal;
+    // Reset SShield, "Show hidden elements" or the private session's end
+    // meanwhile forgets this pick (hideElement).
+    const token = SadimShield.hiddenToken(principal);
     let selector;
     try {
       selector = await this.sendQuery("Pick", { target });
     } catch {
       return false; // The page went away.
     }
-    if (SadimShield.hiddenGeneration != generation) {
-      return false; // Reset SShield ran meanwhile; it forgot hidden elements.
+    if (!selector) {
+      return false;
     }
-    return SadimShield.hideElement(this.manager.documentPrincipal, selector);
+    let saved = false;
+    try {
+      saved = await SadimShield.hideElement(principal, selector, token);
+    } finally {
+      if (!saved) {
+        // Not kept: show the element again, so the page matches the panel.
+        try {
+          this.sendAsyncMessage("Unpick", { selector });
+        } catch {}
+      }
+    }
+    return saved;
   }
 
   async receiveMessage({ name, data }) {
