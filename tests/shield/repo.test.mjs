@@ -294,16 +294,29 @@ test("a tab's counts go when the tab closes, and private ones with the private s
   assert.match(shield, /record\.private = !!top\.usePrivateBrowsing/);
 });
 
-test("the site panel: SShield's section only from its button, its counts in the reader's digits, no contradicting count", () => {
+test("the site panel: one protection area led by SShield, its counts in the reader's digits, no contradicting count", () => {
   const panel = read("components/sadimshield/content/panel.js");
   const css = read("components/sadimshield/content/panel.css");
-  // Opened from the site information button the panel has no SShield section (owner, 2026-12-15)
-  assert.match(panel, /anchorNode\?\.id == "sadim-shield-button"/);
-  assert.match(panel, /let applies = this\._fromButton && this\._applies\(browser\);/);
+  // The area shows whichever button opens the panel (owner, 2026-12-15: keep it; remove the repeated status)
+  assert.doesNotMatch(panel, /_fromButton|sadim-shield-button/);
+  assert.match(panel, /let applies = this\._applies\(browser\);/);
+  // Firefox's headline ("Sadim is protecting you") goes; its tracking protection section and tracker count move in
+  assert.match(panel, /toggleAttribute\("sadim-shield-area", applies\)/);
+  assert.match(css, /#trustpanel-popup\[sadim-shield-area\] #trustpanel-graphic-section \{[^}]*> \.trustpanel-card-main \{\s*display: none;/);
+  assert.match(panel, /section\.append\(anchor\);/);
+  assert.match(panel, /this\._el\("sadim-shield-hosts"\)\.after\(blocker\);/);
+  // Tracking protection is a quiet row: not a heading
+  assert.match(css, /> #trustpanel-etp-label \{\s*font-weight: normal;/);
+  // One status line: the total, in the reader's digits, or nothing blocked
+  assert.match(panel, /this\._note\("sadim-shield-blocked", \{ count: digits\.format\(total \+ record\.other\) \}\)/);
+  assert.match(panel, /this\._note\("sadim-shield-nothing"\)/);
   // Counts in Arabic-Indic digits in an Arabic interface (patches/0132), not Fluent's Western ones
   assert.match(panel, /new Intl\.NumberFormat\(Services\.locale\.regionalPrefsLocales\)/);
   assert.match(panel, /"sadim-shield-count", \{ count: digits\.format\(n\) \}/);
   // While SShield blocks, Firefox's own "trackers blocked" count is hidden
   assert.match(panel, /toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
   assert.match(css, /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section \{\s*display: none;/);
+  for (const lang of ["en-US", "ar"]) {
+    assert.match(read(`components/sadimshield/locales/${lang}/shield.ftl`), /^sadim-shield-blocked = .*\{ \$count \}$/m);
+  }
 });

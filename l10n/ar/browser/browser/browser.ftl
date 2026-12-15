@@ -33,11 +33,13 @@ urlbar-placeholder-with-name =
 
 # Sadim's Arabic for Firefox's Enhanced Tracking Protection: «الحماية من التتبع»,
 # with «التتبع», SShield's one word for tracking; trackers are «المتتبعات», one
-# «متتبع», and block is «يحظر» (owner, 2026-12-15). [CONFIRM] native review.
+# «متتبع», and block is «يحظر» (owner, 2026-12-15). In the site panel it is a
+# quiet row under SShield's switch: the name only, the switch shows on or off
+# (components/sadimshield/content/panel.js). [CONFIRM] native review.
 
-trustpanel-etp-label-enabled = الحماية من التتبع مفعّلة
+trustpanel-etp-label-enabled = الحماية من التتبع
 
-trustpanel-etp-label-disabled = الحماية من التتبع معطّلة
+trustpanel-etp-label-disabled = الحماية من التتبع
 
 trustpanel-etp-toggle-on =
     .aria-label = الحماية من التتبع مفعّلة لـ{ $host }

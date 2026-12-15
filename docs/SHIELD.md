@@ -34,7 +34,7 @@ environment, this repository's `shield-publish.yml` and crawler workflows keep p
 | Hiding | Content process, every frame | Hides ad slots with a user style sheet and procedural rules (`:has-text()`, `:upward()`) |
 | Scriptlets | Content process, the page's own world | Runs the lists' small fix-up scripts (for example, stopping an anti-ad-blocker check) |
 | Updates | Parent process | Downloads a signed bundle every 6 hours and signed emergency rules every 30 minutes, checks them, compiles a new engine off the main thread and swaps it in |
-| Site panel | Firefox's trust panel, opened from the SShield button | One switch for the site, what was stopped by category, and the hosts |
+| Site panel | Firefox's trust panel, from the SShield or the site information button | One protection area: what was stopped on the page, by category and host, the switch for the site, and tracking protection as a row under it |
 | Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", list status, "Check now", the sites where SShield is off |
 
 ## 2. Why built in
@@ -342,17 +342,22 @@ whose hash does not match; in each case the lists in use stay (verified).
 
 ## 7. Interface
 
-**Site panel.** Opened from the SShield button in the address bar (`features/SadimUrlbar.sys.mjs`, `patches/0165`),
-Firefox's trust panel gets an SShield section after the tracking protection row. Opened from the site information
-button it has none, since the SShield button already shows SShield's state (owner, 2026-12-15). While SShield blocks
-on the page, Firefox's own "trackers blocked" count at the top of the panel is hidden either way: it counts only what
-Firefox's tracking protection stopped and would contradict SShield's count; Firefox's switch for the site's tracking
-protection stays. The section: a
-`moz-toggle` "SShield on this site", the categories with counts for this page (Ads, Trackers, Harmful sites, Annoyances, Site fixes; rows
-with 0 are hidden; the figures in the reader's digits, Arabic-Indic in Arabic), the hosts stopped, and "SShield settings". Turning the switch off pauses SShield on the site for an
-hour and reloads; a notification bar then asks "Is the site working now?". "No, turn SShield back on" turns it on and
-reloads, since SShield was not the cause; the bar stays through the reload. While paused, the panel says until when
-and offers "Keep SShield off on this site".
+**Site panel.** Firefox's trust panel, opened from the SShield button in the address bar (`features/SadimUrlbar.sys.mjs`,
+`patches/0165`) or the site information button, has one protection area, led by SShield (owner, 2026-12-15:
+protection is stated once). Firefox's headline ("Sadim is protecting you" and its shield) is hidden on web pages, and
+its tracking protection section and tracker count move into the area (`content/panel.js`, `content/panel.css`;
+Firefox still fills them by id). The area, top to bottom: SShield's mark and name; one status line ("Blocked on this
+page: 12", "Nothing blocked on this page.", or why SShield is not blocking: off in Settings, off here, paused until a
+time, no lists yet); the categories with counts for this page (Ads, Trackers, Harmful sites, Annoyances, Site fixes;
+rows with 0 are hidden) and the hosts stopped; the `moz-toggle` "SShield on this site"; tracking protection as a quiet
+row (its switch, then "Tracking protection" in the body weight, not a heading); Firefox's hint "If something looks
+broken on this site, try turning off protections.", said once; and "SShield settings". Every figure is in the reader's
+digits, Arabic-Indic in Arabic. While SShield blocks on the page, Firefox's own "trackers blocked" count is hidden: it
+counts only what Firefox's tracking protection stopped and would contradict SShield's count; it shows, without
+Firefox's slogan, only while SShield is off or paused on the site. Turning the switch off pauses SShield on the site
+for an hour and reloads; a notification bar then asks "Is the site working now?". "No, turn SShield back on" turns it
+on and reloads, since SShield was not the cause; the bar stays through the reload. While paused, the panel says until
+when and offers "Keep SShield off on this site".
 
 **Settings**, its own section "SShield" (second group of the rail, round 3; `patches/0185`): the on and off checkbox, Standard or Strict, a status row ("Lists
 from <date>", with "The last check failed" or "These lists are old" when so), "Check now", and "Sites where SShield is

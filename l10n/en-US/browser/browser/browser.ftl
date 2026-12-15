@@ -24,11 +24,13 @@ urlbar-switch-to-tab =
 urlbar-trust-icon-notsecure-label = Not secure
 
 # Sadim names Firefox's Enhanced Tracking Protection "tracking protection", its
-# own words, and says it is protecting you (as the site panel does).
+# own words. In the site panel it is a quiet row under SShield's switch, so its
+# label is the name only and the switch beside it shows on or off
+# (components/sadimshield/content/panel.js; owner, 2026-12-15).
 
-trustpanel-etp-label-enabled = Tracking protection is on
+trustpanel-etp-label-enabled = Tracking protection
 
-trustpanel-etp-label-disabled = Tracking protection is off
+trustpanel-etp-label-disabled = Tracking protection
 
 trustpanel-etp-toggle-on =
   .aria-label = Tracking protection: On for { $host }

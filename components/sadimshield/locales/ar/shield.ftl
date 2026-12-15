@@ -34,6 +34,11 @@ sadim-shield-paused-until = متوقف حتى { DATETIME($time, hour: "numeric",
 sadim-shield-off-here = متوقف في هذا الموقع حتى تعيد تشغيله.
 sadim-shield-off-everywhere = { -sshield-brand } متوقف من الإعدادات.
 sadim-shield-no-lists = لا قوائم لدى { -sshield-brand } بعد. سيُنزّلها بعد قليل من تشغيل { -brand-short-name }.
+# The protection area's status line: everything SShield stopped on the page,
+# the number on its button. No plural forms, since $count comes formatted.
+# Variables:
+#   $count (string) - The total, already in the reader's digits (content/panel.js)
+sadim-shield-blocked = المحظور في هذه الصفحة: { $count }
 sadim-shield-nothing = لم يُحظر شيء في هذه الصفحة.
 sadim-shield-save-error = تعذّر الحفظ. حاول مرة أخرى.
 
