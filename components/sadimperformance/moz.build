@@ -13,6 +13,7 @@ JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
     "SadimDataSaver.sys.mjs",
+    "SadimDefaultPrefs.sys.mjs",
     "SadimEnergySaver.sys.mjs",
     "SadimMemorySaver.sys.mjs",
     "SadimPerformance.sys.mjs",

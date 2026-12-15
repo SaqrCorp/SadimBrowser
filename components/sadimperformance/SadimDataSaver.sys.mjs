@@ -17,9 +17,12 @@
  */
 
 import {
+  holdDefaults,
+  releaseDefaults,
+} from "moz-src:///browser/components/sadimperformance/SadimDefaultPrefs.sys.mjs";
+import {
   DATA_SAVER_FALLBACKS,
   DATA_SAVER_PREFS,
-  prefKind,
 } from "moz-src:///browser/components/sadimperformance/SadimPerformanceRules.sys.mjs";
 
 export const DATA_SAVER_PREF = "sadim.datasaver.enabled";
@@ -27,8 +30,6 @@ export const DATA_SAVER_PREF = "sadim.datasaver.enabled";
 export const SadimDataSaver = {
   active: false,
   _started: false,
-  /** The defaults the saver replaced, by preference, while it is on. */
-  _saved: null,
 
   init() {
     if (this._started) {
@@ -61,27 +62,12 @@ export const SadimDataSaver = {
 
   _apply(on) {
     const defaults = Services.prefs.getDefaultBranch("");
-    if (on && !this._saved) {
-      this._saved = {};
-      for (const [pref, value] of Object.entries(DATA_SAVER_PREFS)) {
-        const kind = prefKind(value);
-        try {
-          this._saved[pref] = defaults[`get${kind}Pref`](pref);
-        } catch {
-          // No default in this build: Gecko's own fallback comes back, or,
-          // for a preference the saver does not know, it is left alone.
-          if (!(pref in DATA_SAVER_FALLBACKS)) {
-            continue;
-          }
-          this._saved[pref] = DATA_SAVER_FALLBACKS[pref];
-        }
-        defaults[`set${kind}Pref`](pref, value);
-      }
-    } else if (!on && this._saved) {
-      for (const [pref, value] of Object.entries(this._saved)) {
-        defaults[`set${prefKind(value)}Pref`](pref, value);
-      }
-      this._saved = null;
+    if (on && !this.active) {
+      // Held, not saved: the VPN turns some of these off too
+      // (SadimDefaultPrefs.sys.mjs).
+      holdDefaults(DATA_SAVER_PREF, DATA_SAVER_PREFS, defaults, DATA_SAVER_FALLBACKS);
+    } else if (!on && this.active) {
+      releaseDefaults(DATA_SAVER_PREF, defaults);
     }
     this.active = on;
   },
