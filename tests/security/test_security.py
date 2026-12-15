@@ -599,6 +599,42 @@ class Workflows(unittest.TestCase):
             self.assertNotIn("SADIM_SHIELD_SIGNING_KEY", text, name)
             self.assertNotIn("sign.mjs", text, name)
 
+    # Every secret a workflow names: the workflows that may name it, and the
+    # environments a job naming it must run in (None: a repository secret,
+    # with the reason). A new secret needs a row here.
+    SECRET_HOMES = {
+        # Signs what every install runs: only behind the release environment's
+        # required reviewer (R6.7, H3).
+        "SADIM_MAR_KEY_PRIMARY": ({"release.yml", "check-setup.yml"}, {"release"}),
+        "SADIM_SHIELD_SIGNING_KEY": ({"shield-publish.yml"}, {"shield"}),
+        "CLOUDFLARE_API_TOKEN": ({"deploy-site.yml", "shield-publish.yml", "shield-crawler-deploy.yml"},
+                                 {"production", "shield"}),
+        "SHIELD_CRAWLER_TOKEN": ({"shield-publish.yml", "shield-crawler-deploy.yml", "shield-crawler-feed.yml"},
+                                 {"shield"}),
+        "TURNSTILE_SECRET_KEY": ({"shield-crawler-deploy.yml"}, {"shield"}),
+        # Ships inside the browser; the builds that compile it run outside any
+        # environment (docs/SECURITY.md section 6, step 5).
+        "SADIM_SAFEBROWSING_KEY": ({"release.yml", "check-setup.yml"}, None),
+        "safebrowsing_key": ({"build-linux.yml", "build-windows.yml"}, None),
+        # Reads the day's crash counts only (docs/SECURITY.md, Workflows).
+        "CRASH_READ_TOKEN": ({"crash-summary.yml"}, None),
+    }
+
+    def test_secrets_only_in_their_jobs(self):
+        for wf in self.files:
+            text = wf.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"secrets:\s*inherit", f"{wf.name} hands every secret on")
+            jobs = re.split(r"(?m)^  ([\w-]+):\n", text.split("\njobs:\n", 1)[1])[1:]
+            for name, body in zip(jobs[::2], jobs[1::2]):
+                env = re.search(r"(?m)^    environment: *(\S+)\s*$", body)
+                for secret in set(re.findall(r"secrets\.([A-Za-z_][\w]*)", body)):
+                    self.assertIn(secret, self.SECRET_HOMES, f"{wf.name}: job {name} names {secret}, which has no row")
+                    workflows, environments = self.SECRET_HOMES[secret]
+                    self.assertIn(wf.name, workflows, f"{wf.name}: job {name} may not name {secret}")
+                    if environments is not None:
+                        self.assertIsNotNone(env, f"{wf.name}: job {name} names {secret} outside an environment")
+                        self.assertIn(env.group(1), environments, f"{wf.name}: job {name} names {secret} in {env.group(1)}")
+
     def test_publish_skips_forks(self):
         for name in ("build-linux.yml", "build-windows.yml"):
             text = (REPO / ".github/workflows" / name).read_text(encoding="utf-8")
