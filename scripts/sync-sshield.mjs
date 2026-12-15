@@ -55,10 +55,11 @@ const VECTORS_HERE = `    serde_json::from_str(include_str!(
     ))
     .expect("vectors")`;
 
-/** Upstream files (path -> text) to Sadim files (path -> text). */
-export function mapFiles(upstream) {
+/** Upstream files (path -> text) to Sadim files (path -> text), at the pinned { repository, commit }. */
+export function mapFiles(upstream, pin) {
   const out = new Map();
-  for (const [path, text] of upstream) {
+  for (const [path, upText] of upstream) {
+    const text = researchLinks(upText, pin);
     for (const [from, to] of TREES) {
       if (path == from || (from.endsWith("/") && path.startsWith(from))) {
         out.set(to + path.slice(from.length), path == "engine/src/tests.rs" ? engineTests(text) : text);
@@ -70,6 +71,14 @@ export function mapFiles(upstream) {
     }
   }
   return out;
+}
+
+// The same pattern tests/identity/test_citations.py reads as a local citation.
+const RESEARCH = /(?<![\w/-])docs\/research\//g;
+
+/** Upstream's docs/research/ stays upstream, so a citation of it links to upstream at the pinned commit. */
+export function researchLinks(text, { repository, commit }) {
+  return text.replace(RESEARCH, `https://github.com/${repository}/blob/${commit}/docs/research/`);
 }
 
 // SShield's own lists, which the engine's tests read too.
@@ -135,7 +144,7 @@ function main(args) {
     pin.commit = commit;
     writeFileSync(join(ROOT, PIN), `${JSON.stringify(pin, null, 2)}\n`);
   }
-  const want = mapFiles(download(pin.repository, pin.commit));
+  const want = mapFiles(download(pin.repository, pin.commit), pin);
   const differ = [];
   for (const [path, text] of want) {
     const file = join(ROOT, path);
