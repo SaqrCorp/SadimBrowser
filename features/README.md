@@ -14,6 +14,9 @@ Research, choices and what was deferred: internal unique-features notes.
 | `SadimDates.sys.mjs` | Hijri date helpers and the publication date line in reader view (`patches/0091`); the Hijri date only with the preference on. `FEATURES_FTL`, the optional Fluent resource every Sadim document adds |
 | `SadimLayout.sys.mjs` | Retype in Arabic and Retype in English: the Arabic (101) and US key maps, when to offer a change, and the context menu item `context-sadim-layout` on a text field, added to every window by `SadimFeatures.init`. `sadim.regional.layoutFix.enabled`, on by default (owner, 2026-12-13) |
 | `SadimLayoutChild.sys.mjs`, `SadimLayoutParent.sys.mjs` | The `SadimLayout` window actor: reads the field the menu opened on and replaces the text with the editor's `insertText`, so Undo restores it |
+| `SadimReadLater.sys.mjs` | Read later: "Save page to read later" after "Save page as" in the page's context menu (`context-sadim-read-later`, added to every window by `SadimFeatures.init`), and the actions "Save this page to read later", "Remove this page from Read later" and "Open the Read later list". Saves the page's article to `<profile>/sadim-read-later/<sha256 of the address>.json` and a bookmark to it in the "Read later" folder of the Bookmarks menu (the folder's GUID in `sadim.readlater.folder`); removing the last bookmark to a page removes its file. Nothing is saved from a private window. `articleFor` gives Firefox's reader view the saved article (`patches/0097`) |
+| `SadimReadLaterChild.sys.mjs`, `SadimReadLaterParent.sys.mjs` | The `SadimReadLater` window actor, top page only: on request, the article reader view shows, or the page parsed by Firefox's reader parser (`ReaderMode.parseDocument`) |
+| `SadimReadLaterRules.sys.mjs` | Read later's rules without the browser: which pages can be saved, the reader view address (`about:reader?url=`), the fields and limits kept of an article (`cleanArticle`), the file name |
 | `SadimSaqrId.sys.mjs` | Saqr ID for the whole browser: the frame's side of the sign-in the Wasl add-on runs. The add-on's parent script attaches and reports the account's name and email (never the token); Settings and the first run ask it to sign in, sign out or open Saqr ID's sign-out page. A request from a private window is refused. The first run's request comes from the top window, where the button was clicked, and is refused too when that window is private. The first run's button sets `messaging-system-action.sadim.saqrid.signIn`, which it reads once and clears |
 | `sadim-saqrid.mjs` | Settings, General: the Saqr ID group (`sadimSaqrId`, first in General, `patches/0185`), imported by `sadim-overview.mjs`: the account's name and email, "Sign in with Saqr ID" (off in a private window, with the reason), "Sign out of Saqr ID", then an offer of Saqr ID's own sign-out page |
 | `sadim-regional.mjs` | The Settings, Languages, Regional group («إقليمي», group id `sadimRegional`) with Hijri dates, `sadim.regional.hijri.enabled`, and Retype in Arabic and English, `sadim.regional.layoutFix.enabled`; Hijri dates off and Retype on by default (`patches/0093`). Other regional features join this group with `sadim.regional.*` preferences |
@@ -63,7 +66,24 @@ The key maps are Windows' and Linux's Arabic (101) layout; the Mac's Arabic layo
 «لا» is one key (B) and also G then H; it becomes "gh" after i or u at the end of a word or before t (night, though),
 "b" elsewhere. Nothing leaves the device.
 
-## Tests
+## Read later
+
+Pocket closed in July 2025 and Firefox has no reading list on the desktop since
+(`docs/research/competitors-2026-12-15.md`). Read later keeps the article, not the page: the text, headings, links
+and the addresses of its pictures, as reader view shows them, in one file on this device. No account and no server.
+
+- Save: the page's context menu, or the action (">" or F2). On a reader view page, the article it shows is saved.
+  Reader view's parser decides what the article is, so a page reader view cannot read (a home page, a search, an
+  app) has nothing to save, and the hint says so.
+- Read: the bookmark opens the reader view address, `about:reader?url=<page>`. Reader view asks its parent for a
+  cached article first; `patches/0097` makes the parent ask `SadimReadLater.articleFor`, which reads the file for the
+  address the reader view itself loaded. Reader view sanitizes it as it does any article. With a connection, the
+  page's pictures load; without one, the text shows and the pictures do not.
+- Remove: the action, or delete the bookmark anywhere (menu, sidebar, Library). The file goes once no bookmark opens
+  the page.
+- The list is a bookmarks folder, so it shows in the Bookmarks menu, the sidebar and the address bar's results, and a
+  bookmark backup carries the list but not the saved text.
+
 
 ```sh
 TZ=America/Los_Angeles node --test 'features/tests/*.test.mjs'
@@ -84,5 +104,8 @@ Firefox ESR 153's. The tests are not run in CI yet.
   more tabs than Ctrl+Shift+T can bring back (`browser.sessionstore.max_tabs_undo`, 25), Firefox asks first.
 - Text selected inside a text field counts as a selection, but Wasl reads only the page's selection, so Wasl answers
   that nothing is selected.
+- Read later: the folder keeps the name it was made with, in the interface's language at the time. A saved page holds
+  the article only, without the page's pictures, so pictures need a connection. Saving needs reader view to find an
+  article. A saved copy is not updated when the page changes; remove it and save it again for the new text.
 - The sidebar history and Firefox View headings format dates with Fluent's `DATETIME()` in C++, and the Library's
   month folders come from `nsNavHistory::GetMonthName`; both stay Gregorian.

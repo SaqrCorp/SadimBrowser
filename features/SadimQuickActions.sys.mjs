@@ -33,6 +33,9 @@
  * the tabs of this space that no one opened for a week (Chrome's tab
  * declutter, Safari's "close tabs after one week"), only when asked. Each
  * says what it did in Firefox's confirmation hint under the address bar.
+ *
+ * Read later saves the page's article to this device, removes it, and opens
+ * the list (SadimReadLater.sys.mjs; docs/research/competitors-2026-12-15.md).
  */
 
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";
@@ -41,6 +44,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  SadimReadLater: "moz-src:///browser/components/sadimfeatures/SadimReadLater.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(
@@ -219,7 +223,10 @@ export function unusedTabs(tabs, now, days = UNUSED_DAYS) {
 export function showConfirmation(win, messageId, options = {}) {
   let urlbar = win.gURLBar;
   let onToolbar = !!urlbar?.checkVisibility?.();
-  let anchor = onToolbar ? urlbar : win.gBrowser.selectedBrowser;
+  // The field's box, not the address bar itself: a popup marks its anchor
+  // "open", which on the address bar opens its list under the hint.
+  let field = urlbar?.querySelector?.(".urlbar-input-container") ?? urlbar;
+  let anchor = onToolbar ? field : win.gBrowser.selectedBrowser;
   win.ConfirmationHint?.show(anchor, messageId, {
     hideCheckmark: true,
     position: onToolbar ? "after_start" : "overlap",
@@ -417,6 +424,29 @@ export const ACTIONS = {
       );
     },
     onPick: command("View:ReaderView"),
+  },
+  "sadim-read-later": {
+    name: "read-later",
+    icon: ICONS + "bookmark-plus.svg",
+    isVisible: () => !!lazy.SadimReadLater?.canSave(topWindow()),
+    onPick: (_queryContext, controller) => {
+      lazy.SadimReadLater.save(controller.browserWindow);
+    },
+  },
+  "sadim-read-later-remove": {
+    name: "read-later-remove",
+    icon: ICONS + "bookmark-minus.svg",
+    isVisible: () => !!lazy.SadimReadLater?.isSaved(topWindow()),
+    onPick: (_queryContext, controller) => {
+      lazy.SadimReadLater.remove(controller.browserWindow);
+    },
+  },
+  "sadim-read-later-list": {
+    name: "read-later-list",
+    icon: ICONS + "library-big.svg",
+    onPick: (_queryContext, controller) => {
+      lazy.SadimReadLater.showList(controller.browserWindow);
+    },
   },
   "sadim-translate-page": {
     name: "translate-page",

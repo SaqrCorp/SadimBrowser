@@ -15,6 +15,10 @@ choose to, it signs in once with your Saqr ID, for the Wasl panel and Saqr Tech'
 name and email it is signed in as; the session stays in the Wasl add-on, on your device. Telemetry,
 studies and Mozilla's sponsored content are off and locked.
 
+Pages you save with Read later are kept as their article's text in your profile (the `sadim-read-later` folder),
+listed in the Read later bookmarks folder. Saving sends nothing; the page is already open. Removing the bookmark
+removes the text. Nothing is saved from a private window.
+
 ## What Sadim sends, and to whom
 
 | Where | When | What it receives | How to turn it off |
@@ -78,6 +82,10 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 ذلك يسجّل الدخول مرة واحدة بحساب Saqr ID للوحة وصل ومواقع صقر تك. وتعرض الإعدادات في «عام» الاسم والبريد اللذين سجّل الدخول
 بهما، وتبقى الجلسة في إضافة وصل على جهازك. جمع بيانات
 الاستخدام والدراسات ومحتوى موزيلا المموّل مطفأة ومقفلة.
+
+والصفحات التي تحفظها «للقراءة لاحقًا» يُحفظ نص مقالها في ملف تعريفك (مجلد `sadim-read-later`)، وتُدرج في مجلد الإشارات
+المرجعية «للقراءة لاحقًا». لا يرسل الحفظ شيئًا، فالصفحة مفتوحة أصلًا. وإزالة الإشارة المرجعية تزيل النص. ولا يُحفظ شيء من
+نافذة خاصة.
 
 ### ما يرسله سديم، وإلى من
 

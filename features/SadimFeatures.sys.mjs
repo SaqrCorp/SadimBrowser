@@ -23,6 +23,8 @@
  *   text, so Wasl's selection actions show only then.
  * - Retype in Arabic and Retype in English in the page's context menu on a
  *   text field (SadimLayout.sys.mjs).
+ * - "Save page to read later" in the page's context menu, after "Save page
+ *   as" (SadimReadLater.sys.mjs).
  *
  * Nothing here listens to web pages: the key belongs to the window, and the
  * actions run only when the user picks one.
@@ -38,6 +40,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SadimLayout: "moz-src:///browser/components/sadimfeatures/SadimLayout.sys.mjs",
   SadimQuickActions:
     "moz-src:///browser/components/sadimfeatures/SadimQuickActions.sys.mjs",
+  SadimReadLater: "moz-src:///browser/components/sadimfeatures/SadimReadLater.sys.mjs",
   SadimUrlbar: "moz-src:///browser/components/sadimfeatures/SadimUrlbar.sys.mjs",
 });
 
@@ -65,6 +68,7 @@ export const SadimFeatures = {
       lazy.SadimQuickActions.checkSelection(win)
     );
     lazy.SadimLayout.init(win);
+    lazy.SadimReadLater.init(win);
     // The list of actions shows whole rows only, in either language.
     lazy.SadimActionsList.watchListHeight(win);
     // Actions offered by other features appear once their window hook exists.

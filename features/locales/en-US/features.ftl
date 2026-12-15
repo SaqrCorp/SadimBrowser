@@ -37,6 +37,14 @@ sadim-quickactions-unsplit = End split view
 sadim-quickactions-cmd-unsplit = unsplit, end split view, split view
 sadim-quickactions-reader = Open or close reader view
 sadim-quickactions-cmd-reader = reader, reader view, reading
+# Read later (SadimReadLater.sys.mjs): the page's article, kept on this device
+# and listed in the "Read later" folder of the Bookmarks menu.
+sadim-quickactions-read-later = Save this page to read later
+sadim-quickactions-cmd-read-later = read later, save for later, reading list, save page, offline, later
+sadim-quickactions-read-later-remove = Remove this page from Read later
+sadim-quickactions-cmd-read-later-remove = remove, read later, reading list, remove from reading list
+sadim-quickactions-read-later-list = Open the Read later list
+sadim-quickactions-cmd-read-later-list = read later, reading list, saved pages, offline pages, later
 sadim-quickactions-translate-page = Translate this page
 sadim-quickactions-cmd-translate-page = translate, translate page, translation
 sadim-quickactions-tor = Open a new Tor window
@@ -65,6 +73,15 @@ sadim-confirmation-hint-unused-closed =
     }
 # Under the line above. Ctrl+Shift+T is Firefox's "Reopen closed tabs".
 sadim-confirmation-hint-unused-closed-undo = Press Ctrl+Shift+T to reopen them.
+# After "Save this page to read later".
+sadim-confirmation-hint-read-later-saved = Saved to Read later
+# Under the line above.
+sadim-confirmation-hint-read-later-saved-where = Find it in the Bookmarks menu. The text opens offline too.
+sadim-confirmation-hint-read-later-removed = Removed from Read later
+sadim-confirmation-hint-read-later-private = Pages are not saved from a private window
+# Reader view finds no article on the page (a home page, a search, an app).
+sadim-confirmation-hint-read-later-none = This page has no article to save
+sadim-confirmation-hint-read-later-too-long = This page is too long to save
 
 ## Headings over the groups in the address bar's list of actions
 ## (SadimActionsList.sys.mjs). Shown as the label of a group's first row.
@@ -107,6 +124,15 @@ sadim-layout-retype-arabic =
 sadim-layout-retype-english =
     .label = Retype in English: { $text }
     .accesskey = y
+
+## Read later (SadimReadLater.sys.mjs): the item after "Save page as" in the
+## page's context menu, and the name of the folder in the Bookmarks menu that
+## lists the saved pages. The folder keeps the name it was made with.
+
+sadim-read-later-context =
+    .label = Save page to read later
+    .accesskey = L
+sadim-read-later-folder = Read later
 
 ## Reader view: the article's publication date (SadimDates.sys.mjs)
 

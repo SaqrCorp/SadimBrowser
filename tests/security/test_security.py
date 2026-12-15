@@ -165,6 +165,10 @@ class AssistantBoundary(unittest.TestCase):
             "Retype in Arabic and English: the parent has no receiveMessage and answers nothing; only the browser "
             "asks, when the user opens the context menu or picks the item, and the child's reply is clipped to "
             "1,000 characters (docs/SECURITY.md R2.5)",
+        ("features/SadimReadLater.sys.mjs", "registerWindowActor"):
+            "Read later: the parent has no receiveMessage and answers nothing; only the browser asks, when the user "
+            "picks Save, and checks the article again with cleanArticle under the address it reads itself "
+            "(docs/SECURITY.md R2.7)",
     }
     # Sadim's own code copied into the tree by scripts/apply.sh, beside the patches.
     CODE = ("arcimport", "components", "extensions", "features", "homepage", "international", "privacy",
@@ -207,6 +211,21 @@ class AssistantBoundary(unittest.TestCase):
         self.assertNotIn("sendQuery", child)
         self.assertIn("export const READ_LIMIT = 1000;", child)
         self.assertIn("text: field.text.slice(0, READ_LIMIT)", child)
+
+    def test_read_later_actor_answers_no_page(self):
+        # R2.7: the page can send the browser side nothing it acts on; the
+        # browser checks the article again and uses its own address for it.
+        parent = (REPO / "features/SadimReadLaterParent.sys.mjs").read_text(encoding="utf-8")
+        child = (REPO / "features/SadimReadLaterChild.sys.mjs").read_text(encoding="utf-8")
+        module = (REPO / "features/SadimReadLater.sys.mjs").read_text(encoding="utf-8")
+        patch = (REPO / "patches/0097-sadim-read-later.patch").read_text(encoding="utf-8")
+        self.assertNotIn("receiveMessage", parent)
+        self.assertNotIn("sendAsyncMessage", child)
+        self.assertNotIn("sendQuery", child)
+        self.assertIn("return cleanArticle(reply?.article, url);", module)
+        self.assertIn("actor.manager?.documentURI?.spec", module)
+        self.assertIn("isPrivate(win)", module)
+        self.assertIn("lazy.SadimReadLater.articleFor(this)", patch)
 
     def test_wasl_address_is_https_and_the_chatbot_is_off(self):
         # R2.2: the one assistant is the Wasl add-on, whose default address is HTTPS; Firefox's chatbot sidebar is
