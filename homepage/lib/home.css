@@ -505,7 +505,6 @@ img.sadim-engine-icon {
   white-space: nowrap;
 }
 .sadim-weather .sadim-icon {
-  --sadim-icon: 18px;
   margin-inline-end: var(--sadim-space-1);
 }
 .sadim-weather-temp {
@@ -579,7 +578,6 @@ body.sadim-image .sadim-day :is(a, .sadim-link):focus-visible {
   font-weight: 600;
 }
 .sadim-shield-icon {
-  --sadim-icon: 18px;
   color: var(--sadim-focus);
 }
 :is(.sadim-shield-off, .sadim-shield-expired, .sadim-shield-none, .sadim-shield-failed, .sadim-shield-unavailable) .sadim-shield-icon {
