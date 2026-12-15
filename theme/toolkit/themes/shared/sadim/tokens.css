@@ -238,8 +238,8 @@
     --border-color-selected: var(--sadim-accent);
     --icon-color: var(--sadim-text-muted);
 
-    /* Buttons keep Firefox's shape (its --button-border-radius, 8 px; no pills: SaqrCorp/Wasl
-       docs/research/2026-12-15-ui-ux.md, Sadim row 4), a quiet tonal secondary, and the primary in steel (owner,
+    /* Buttons keep Firefox's shape (its --button-border-radius, 8 px; no pills: Wasl's UI and UX
+       research of 2026-12-15, Sadim row 4), a quiet tonal secondary, and the primary in steel (owner,
        2026-12-13; it was ink). Violet stays the one accent, for links, the chosen control and progress, so it marks
        one thing at a time. */
     --button-background-color: var(--sadim-muted);

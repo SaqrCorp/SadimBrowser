@@ -89,7 +89,7 @@ class Wiring(unittest.TestCase):
 
 class Shapes(unittest.TestCase):
     """Wasl's design language (owner, 2026-12-12): tone not lines, the owner's radii, no gradient or glow; buttons and
-    fields keep Firefox's radii, never a pill (SaqrCorp/Wasl docs/research/2026-12-15-ui-ux.md, Sadim row 4)."""
+    fields keep Firefox's radii, never a pill (Wasl's UI and UX research of 2026-12-15, Sadim row 4)."""
 
     FILES = ("surfaces.css", "dialog.css")
 
