@@ -324,7 +324,11 @@ main:focus,
   background: var(--primary-pressed);
 }
 
-/* Type */
+/* Type. One scale for every page: 13, 14, 15 (the header and footer
+   links), 16, 18, 20, 24, 32, 40 and 48 px, and the name on the home page.
+   Headings step up a size each, the figures share 40 px with the section
+   headings, and a size between two steps comes only from a clamp() between
+   them on a mid-size screen. */
 
 main {
   padding-block: calc(var(--space) * 6);
@@ -347,12 +351,12 @@ h1 {
 }
 
 h2 {
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   margin-block: calc(var(--space) * 6) var(--space);
 }
 
 h3 {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   margin-block: calc(var(--space) * 3) calc(var(--space) / 2);
 }
 
@@ -425,7 +429,7 @@ button:active:not(:disabled) {
   min-height: 56px;
   padding-inline: 24px 28px;
   border-radius: 12px;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -527,7 +531,7 @@ button:disabled {
 
 .hero-line {
   margin-block-end: calc(var(--space) * 3);
-  font-size: clamp(1.5rem, 3.6vw, 2.25rem);
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -541,7 +545,7 @@ button:disabled {
   margin-inline: auto;
   margin-block-end: calc(var(--space) * 4);
   color: var(--text-muted);
-  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  font-size: clamp(1.125rem, 2vw, 1.25rem);
 }
 
 .cta,
@@ -863,7 +867,7 @@ button:disabled {
 
 .figure dd {
   margin: 0 0 var(--space);
-  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 600;
   line-height: 1.1;
 }
@@ -940,7 +944,7 @@ button:disabled {
 
 .news-card h3 {
   margin-block: 0 var(--space);
-  font-size: 1.1875rem;
+  font-size: 1.25rem;
 }
 
 .news-card h3 a {
@@ -1031,7 +1035,7 @@ button:disabled {
 
 .dl-head h1 {
   font-size: clamp(2rem, 4.5vw, 3rem);
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .dl-head .lead {
