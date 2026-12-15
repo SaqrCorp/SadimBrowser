@@ -119,6 +119,7 @@ Sadim mark; "blank" is an empty picture; "icon" is a Saqr Icons outline from `sc
 | Error pages: certificate errors and every other page Sadim will not load | `illustrations/security-error.svg` | Drawing `security-error` (was the mark) |
 | The older error page Firefox keeps for a few errors | none | The mark, as before |
 | Certificate viewer's error | `illustrations/error-malformed-url.svg` | Drawing `error-malformed-url` (was the `link-2-off` icon) |
+| The website's missing page (`site/`, `/<lang>/404`) | none | Drawing `error-malformed-url`, inlined by `site/lib/icons.mjs` without its `<style>` (the site's policy has no inline styles); `site/assets/site.css` gives its classes the same four values |
 | about:license | `illustrations/about-license.svg` | Drawing `about-license` (was the `scroll-text` icon) |
 | Crashed tab (about:tabcrashed), crashed frame | `browser/themes/shared/incontent-icons/tab-crashed.svg` | Drawing `tab-crashed`; about:tabcrashed had no picture, it now shows the drawing at 80 px |
 | Settings, Privacy and security card | `illustrations/shield-check.svg`, `shield-alert.svg` | Drawings `shield-check`, `shield-alert` (were icons) |

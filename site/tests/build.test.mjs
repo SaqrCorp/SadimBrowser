@@ -122,7 +122,12 @@ test("the missing page exists once per language and speaks only that language", 
     const html = site.read(`${lang}/404.html`);
     assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
     assert.match(html, /<meta name="robots" content="noindex">/);
-    assert.match(html, new RegExp(`<a href="/${lang}/">`));
+    // The site's header, the browser's broken-link drawing without its own
+    // <style> (the policy has no inline styles), then Home and Download.
+    assert.match(html, /<header class="bar">/);
+    assert.match(html, /<svg class="ill" aria-hidden="true" focusable="false"/);
+    assert.match(html, new RegExp(`<a class="button" href="/${lang}/">`));
+    assert.match(html, new RegExp(`<a class="button button-quiet" href="/${lang}/download/">`));
     assert.doesNotMatch(html, new RegExp(`lang="${other}"|href="/${other}/`));
   }
   assert.match(site.read("ar/404.html"), /الصفحة غير موجودة/);

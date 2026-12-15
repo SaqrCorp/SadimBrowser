@@ -1308,6 +1308,45 @@ code {
   margin-block-start: calc(var(--space) * 6);
 }
 
+/* The missing page: the drawing, the heading, then Home and Download, from
+   the start of the reading column as on Saqr Tech's own missing page. */
+.not-found .cta-row {
+  justify-content: flex-start;
+  margin-block-start: calc(var(--space) * 3);
+}
+
+/* Sadim's drawings (docs/design/ILLUSTRATIONS.md, icons.mjs drawing): steel
+   for the object, violet for the meaning and the ground line, and their
+   tints, the same four values as the browser's copy in light and dark. */
+.ill {
+  --ill-steel-tint: light-dark(rgb(58 90 122 / 0.1), rgb(137 156 175 / 0.16));
+  --ill-violet-tint: light-dark(rgb(108 79 152 / 0.14), rgb(167 149 193 / 0.2));
+  display: block;
+  width: clamp(160px, 24vw, 240px);
+  height: auto;
+  margin-block-end: calc(var(--space) * 2);
+}
+
+.ill .s {
+  stroke: var(--primary);
+}
+
+.ill .v {
+  stroke: var(--accent);
+}
+
+.ill .t {
+  fill: var(--ill-steel-tint);
+}
+
+.ill .u {
+  fill: var(--ill-violet-tint);
+}
+
+.ill .f {
+  fill: var(--accent);
+}
+
 /* The paid features waitlist: each feature as a row with its icon, then a
    form of one field, the features to tick and the button. The honeypot is
    moved out of sight and out of the accessibility tree (aria-hidden). */

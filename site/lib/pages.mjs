@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
-import { icon } from "./icons.mjs";
+import { drawing, icon } from "./icons.mjs";
 
 export const SITE = "https://sadimbrowser.sqr.workers.dev";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -222,6 +222,33 @@ const navLinks = (lang, t) => [
   [`/${lang}/update-log/`, t.navUpdateLog],
 ];
 
+// The link to this page in the other language, in the header and the footer.
+const langSwitch = (lang, href, cls) => {
+  const other = otherLang(lang);
+  return `<a class="${cls}" href="${href}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("languages")}<span class="lang-name">${esc(COPY[lang].switchLang)}</span></a>`;
+};
+
+// The header on every page: the name, the site's links, then the language,
+// the theme and Download. `switchTo` is this page in the other language;
+// the missing page has none, since it has no address of its own.
+function header(lang, { switchTo = null } = {}) {
+  const t = COPY[lang];
+  return `<a class="skip" href="#main">${esc(t.skip)}</a>
+<header class="bar">
+<div class="wrap-wide bar-inner">
+<a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
+<nav class="bar-nav">
+${navLinks(lang, t).map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+<a class="bar-company" href="${COMPANY(lang)}">${esc(t.navCompany)}</a>
+</nav>
+<div class="bar-tools">
+${switchTo ? `${langSwitch(lang, switchTo, "tool lang-switch")}\n` : ""}<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
+<a class="nav-cta" href="/${lang}/download/">${icon("download")}<span>${esc(t.navDownload)}</span></a>
+</div>
+</div>
+</header>`;
+}
+
 // The header and footer on every page. A `wide` page (home, download) lays
 // out its own sections; the others sit in one reading column. Everything follows the reader's light
 // or dark setting, or the header's theme button once they press it
@@ -235,8 +262,7 @@ function layout(lang, { title, description, path, canonical = path, body, assets
   const alt = (l, p = path) => `/${l}${p}`;
   const url = `${SITE}${alt(lang, canonical)}`;
   const steps = canonical === "/" ? [] : (crumbs ?? [[title.endsWith(`: ${t.name}`) ? title.slice(0, -`: ${t.name}`.length) : title, canonical]]);
-  const switchLang = (cls) =>
-    `<a class="${cls}" href="${alt(other)}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("languages")}<span class="lang-name">${esc(t.switchLang)}</span></a>`;
+  const switchLang = (cls) => langSwitch(lang, alt(other), cls);
   const link = ([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`;
   return `<!doctype html>
 <html lang="${lang}" dir="${dirOf(lang)}">
@@ -255,21 +281,7 @@ ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${hr
 <link rel="stylesheet" href="${assets.css}">
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets })}</head>
 <body>
-<a class="skip" href="#main">${esc(t.skip)}</a>
-<header class="bar">
-<div class="wrap-wide bar-inner">
-<a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
-<nav class="bar-nav">
-${navLinks(lang, t).map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
-<a class="bar-company" href="${COMPANY(lang)}">${esc(t.navCompany)}</a>
-</nav>
-<div class="bar-tools">
-${switchLang("tool lang-switch")}
-<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
-<a class="nav-cta" href="/${lang}/download/">${icon("download")}<span>${esc(t.navDownload)}</span></a>
-</div>
-</div>
-</header>
+${header(lang, { switchTo: alt(other) })}
 <main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
@@ -1043,7 +1055,11 @@ const LANG_ORDER = ["ar", "en"];
 
 // A missing page, in one language: site/dist/<lang>/404.html. The Worker
 // answers a path no asset matches with the one in the reader's language
-// (worker/src/site.js).
+// (worker/src/site.js). It keeps the site's header, so the name, the links
+// and Download are where they are on every page, and shows the drawing the
+// browser's own error pages use for a broken link, then the way home and
+// the way to the files. No language switch: the address has no page in the
+// other language either.
 export function notFoundPage(lang, { assets }) {
   const t = COPY[lang];
   return `<!doctype html>
@@ -1058,10 +1074,15 @@ ${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 </head>
 <body>
-<main id="main" class="wrap not-found">
+${header(lang)}
+<main id="main" tabindex="-1" class="wrap not-found">
+${drawing("error-malformed-url")}
 <h1>${esc(t.notFoundTitle)}</h1>
-<p>${esc(t.notFoundBody)}</p>
-<p><a href="/${lang}/">${esc(t.home)}</a></p>
+<p class="lead">${esc(t.notFoundBody)}</p>
+<div class="cta-row">
+<a class="button" href="/${lang}/">${esc(t.home)}</a>
+<a class="button button-quiet" href="/${lang}/download/">${icon("download")}<span>${esc(t.navDownload)}</span></a>
+</div>
 </main>
 </body>
 </html>
