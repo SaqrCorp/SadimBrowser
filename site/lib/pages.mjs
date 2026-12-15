@@ -660,11 +660,12 @@ function linuxCommands(build) {
   // One block per command: a long one wraps with its continuation indented,
   // so each still reads as one line and copies as one (site.css .cmd).
   const lines = [
-    "mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications",
+    "mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications ~/.local/share/icons",
     `tar -xJf ${name} -C ~/.local/opt`,
     "ln -sf ~/.local/opt/sadim/sadim ~/.local/bin/sadim",
     "cp ~/.local/opt/sadim/sadim.desktop ~/.local/share/applications/",
-    "cp -r ~/.local/opt/sadim/icons ~/.local/share/",
+    // hicolor only: icons/ also holds the updater's own picture.
+    "cp -r ~/.local/opt/sadim/icons/hicolor ~/.local/share/icons/",
   ];
   return `<pre dir="ltr"><code>${lines.map((line) => `<span class="cmd">${esc(line)}\n</span>`).join("")}</code></pre>`;
 }

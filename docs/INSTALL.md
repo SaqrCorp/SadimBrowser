@@ -67,11 +67,11 @@ Silent uninstall: `helper.exe /S` keeps your data; `helper.exe /S /DeleteData` d
 Extract the archive and add the menu entry for your user:
 
 ```sh
-mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications
+mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications ~/.local/share/icons
 tar -xJf sadim-<version>.en-US.linux-x86_64.tar.xz -C ~/.local/opt
 ln -sf ~/.local/opt/sadim/sadim ~/.local/bin/sadim
 cp ~/.local/opt/sadim/sadim.desktop ~/.local/share/applications/
-cp -r ~/.local/opt/sadim/icons ~/.local/share/
+cp -r ~/.local/opt/sadim/icons/hicolor ~/.local/share/icons/
 ```
 
 `~/.local/bin` must be on your `PATH`, as it is on most desktops. To remove Sadim, delete `~/.local/opt/sadim`,
@@ -80,13 +80,18 @@ Your profile stays; `about:profiles` shows where it is.
 
 ## First run
 
-The first start shows three short screens, each of which can be skipped:
+The first start shows up to seven screens. Each but the last can be skipped, and Skip setup ends them at once:
 
-1. Language (العربية or English) and where the tabs go (side or top). Both change at once.
-2. Make Sadim the default browser, or Not now. Skipped when Sadim already is.
-3. Start browsing.
+1. Language: العربية or English. Shown only when no language has been chosen yet.
+2. Bring bookmarks and passwords from another browser, or from a file.
+3. Tabs at the top or in a sidebar.
+4. How much SShield blocks: Standard or Strict.
+5. Make Sadim the default browser, or Not now. Skipped when Sadim already is.
+6. Sign in with Saqr ID, or skip it. You can sign in later from Settings.
+7. Sadim is ready, with four things to try.
 
-No account is asked for and nothing is pre-ticked. Light and dark follow the system.
+Light and dark follow the system. The screens are listed in `settings/firstrun.json`. Beta 153.9.0.1b1 was built
+before the Saqr ID screen was added, so it shows six.
 
 ## How this was tested
 
@@ -171,10 +176,15 @@ SHA-256. وكل بناء لطلب دمج يضع أيضًا حِزمًا تجري
 
 ## البدء الأول
 
-يعرض التشغيل الأول ثلاث شاشات قصيرة، ويمكن تخطي كل منها:
+يعرض التشغيل الأول حتى سبع شاشات، ويمكن تخطي كل منها إلا الأخيرة، و«تخطَّ الإعداد» ينهيها كلها:
 
-1. اللغة (العربية أو English) ومكان التبويبات (على الجانب أو في الأعلى). يتغير الاثنان في الحال.
-2. اجعل سديم متصفحك الافتراضي، أو «ليس الآن». لا تظهر إذا كان سديم المتصفح الافتراضي أصلًا.
-3. «ابدأ التصفح».
+- اللغة: العربية أو English. لا تظهر إلا إذا لم تُختر لغة بعد.
+- انقل إشاراتك المرجعية وكلمات السر من متصفح آخر أو من ملف.
+- التبويبات في الأعلى أو في شريط جانبي.
+- مقدار ما يحظره SShield: قياسي أو صارم.
+- اجعل سديم متصفحك الافتراضي، أو «ليس الآن». لا تظهر إذا كان سديم المتصفح الافتراضي أصلًا.
+- سجّل الدخول بحساب Saqr ID أو تخطَّ ذلك. يمكنك تسجيل الدخول لاحقًا من الإعدادات.
+- سديم جاهز، مع أربعة أشياء تجربها.
 
-لا يُطلب حساب، ولا شيء محدد مسبقًا. يتبع الوضعان الفاتح والداكن النظام.
+يتبع الوضعان الفاتح والداكن النظام. الشاشات مذكورة في `settings/firstrun.json`. بُنيت النسخة التجريبية 153.9.0.1b1
+قبل إضافة شاشة Saqr ID، فهي تعرض ست شاشات.
