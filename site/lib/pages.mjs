@@ -36,7 +36,10 @@ export const COMPANY = (lang) => `https://${HOSTS.family.company}/${lang}/`;
 // and the publisher in structured data read it from here.
 export const OPERATOR = HOSTS.operator;
 export const FAMILY = [
-  ["familyWasl", () => `https://${HOSTS.hosts.wasl}/`],
+  // ?ref= is the sign-up code (SaqrCorp/Wasl packages/core/src/signupRef.ts):
+  // Wasl keeps the first code a device sees and counts the accounts made after
+  // it. A channel label, nothing about the reader.
+  ["familyWasl", () => `https://${HOSTS.hosts.wasl}/?ref=sadim`],
   ["familyNour", () => `https://${HOSTS.family.nour}/`],
   ["familySShield", () => `https://${HOSTS.family.sshield}/`],
   ["familyIcons", () => `https://${HOSTS.hosts.icons}/`],

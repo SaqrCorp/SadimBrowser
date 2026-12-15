@@ -22,6 +22,7 @@ import {
   MAX_EMAIL,
   newToken,
   prune,
+  REVENUE,
   SIGNATURE_HEADER,
   SKEW_SECONDS,
   TOKEN_SLOT,
@@ -546,6 +547,31 @@ test("entries gives counts per feature and state, the features, and the rows wit
   assert.equal(data.rows.length, 3);
   assert.deepEqual(Object.keys(data.rows[0]).sort(), ["confirm_mailed_at", "created_at", "email", "feature", "notified_at", "state"]);
   assert.doesNotMatch(JSON.stringify(data), new RegExp(aSync.token));
+});
+
+test("revenue tells Wasl the sponsored shortcut is off and sync and the VPN are planned, signed only", async () => {
+  const e = env();
+  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/api/revenue`), e)).status, 404);
+  const res = await call(e, "GET", "/waitlist/api/revenue");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await res.json(), {
+    streams: [
+      { id: "sponsored-shortcut", state: "off", switchName: "browser.sadim.sponsored.listURL", priced: false },
+      { id: "sync", state: "planned", switchName: null, priced: false },
+      { id: "vpn", state: "planned", switchName: null, priced: false },
+    ],
+    sponsored: { on: false, switchName: "browser.sadim.sponsored.listURL", live: 0, signed: false },
+    plans: [],
+    keys: [],
+  });
+  // Every planned stream is a waitlist feature, and the answer holds while the browser's pref is empty.
+  assert.deepEqual(
+    REVENUE.streams.filter((s) => s.state === "planned").map((s) => s.id),
+    FEATURES,
+  );
+  const prefs = readFileSync(new URL("../../settings/prefs.js", import.meta.url), "utf8");
+  assert.match(prefs, /^pref\("browser\.sadim\.sponsored\.listURL", ""\);$/m);
 });
 
 // --- The daily prune -------------------------------------------------------
