@@ -1,6 +1,6 @@
 # Deployment
 
-How Sadim's website, crash summary intake and paid features waitlist reach `https://sadimbrowser.sqr.workers.dev`. Status, 2026-12-11:
+How Sadim's website, crash summary intake and paid features waitlist reach `https://sadim.saqrcorp.tech`. Status, 2026-12-11:
 deployed from `main` by `deploy-site.yml`. Updates are not here: Sadim's updater reads static files on GitHub Releases
 (`docs/RELEASING-UPDATES.md`). Why it is built this way: `docs/RELEASE_ENGINEERING.md` sections 4 and 10.
 
@@ -89,7 +89,7 @@ Ed25519 in base64url over `"<METHOD> <path and query> <unix seconds> <sha256 hex
 | `GET /waitlist/api/entries` | `{app, features, counts, rows}`: counts per feature and state, and each row's address, feature, state and dates (no token) |
 
 The Worker reads Wasl's public key, 32 raw bytes in base64url, from
-`https://wasl.sqr.workers.dev/.well-known/saqr-waitlist-key` and keeps it an hour. It refuses a request more than 5
+`https://wasl.saqrcorp.tech/.well-known/saqr-waitlist-key` and keeps it an hour. It refuses a request more than 5
 minutes from its clock and a signature it has seen (`waitlist_seen` in D1). Ed25519 signs the same message the same
 way, so Wasl adds a random `n` query parameter to every request. Anything unsigned under `/waitlist/api/` is a 404, so
 there is no secret on this side.
@@ -123,7 +123,7 @@ owner does these steps, once:
    deploy again on `main`). Add the environment secret `CLOUDFLARE_API_TOKEN` (the token) and the environment variable
    `CLOUDFLARE_ACCOUNT_ID` (the `kimo` account's ID, shown on the account's Workers overview page).
 3. Repository Settings, Secrets and variables, Actions, Variables: add `DEPLOY_ENABLED` with the value `true`.
-4. Actions, Deploy site, Run workflow, on `main`. The site is then at `https://sadimbrowser.sqr.workers.dev/`.
+4. Actions, Deploy site, Run workflow, on `main`. The site is then at `https://sadim.saqrcorp.tech/`.
 
 To pause deploys, set `DEPLOY_ENABLED` to anything but `true`; the deployed version keeps serving.
 

@@ -17,7 +17,7 @@
  * that changes anything (open, click, type, scroll, back) runs only after the user presses Run on its card.
  */
 
-import { DEFAULT_SERVER, normalizeServer } from './lib/address.js';
+import { DEFAULT_SERVER, serverFor } from './lib/address.js';
 import { ACTIONS, isAction, readSelection } from './lib/actions.js';
 import { isAttachable, MAX_PAGE_CHARS, readPage, sanitizeAttachment, toAttachment, withAttachment } from './lib/attach.js';
 import * as auth from './lib/auth.js';
@@ -56,7 +56,7 @@ let connecting = null;
 
 async function load() {
   const { server, session } = await browser.storage.local.get(['server', 'session']);
-  return { server: normalizeServer(server) ?? DEFAULT_SERVER, session: session ?? null };
+  return { server: serverFor(server) ?? DEFAULT_SERVER, session: session ?? null };
 }
 
 /** What the panel may see: never the token, the verifier or the state. */
@@ -205,7 +205,7 @@ async function handle(request, port, ctx) {
     case 'state':
       return view(state);
     case 'setServer': {
-      const server = normalizeServer(request.server);
+      const server = serverFor(request.server);
       if (!server) throw waslError('invalid_server', 'Use an https address, or http only for this computer.');
       // A new address drops the session, which only the old server can honour, and any sign-in on the old one.
       if (server !== state.server) {

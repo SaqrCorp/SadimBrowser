@@ -1,7 +1,7 @@
 name: Deploy site
 
 # Builds the website (site/) and deploys it with the crash summary intake
-# (worker/) to sadimbrowser.sqr.workers.dev on Cloudflare Workers' free plan.
+# (worker/) to sadim.saqrcorp.tech on Cloudflare Workers' free plan.
 # The site is built from data, so it follows Sadim's releases with no edit
 # (docs/RELEASE_ENGINEERING.md section 12). It runs:
 #

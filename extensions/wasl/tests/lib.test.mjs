@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DEFAULT_SERVER, normalizeServer, SAQR_ID_ORIGIN } from '../extension/lib/address.js';
+import { DEFAULT_SERVER, FORMER_DEFAULT_SERVERS, normalizeServer, SAQR_ID_ORIGIN, serverFor } from '../extension/lib/address.js';
 import { isAttachable, MAX_PAGE_CHARS, sanitizeAttachment, toAttachment, withAttachment } from '../extension/lib/attach.js';
 import {
   accountOrigin,
@@ -46,6 +46,15 @@ test('server addresses keep the origin', () => {
   assert.equal(normalizeServer('http://127.0.0.1:8787/api'), 'http://127.0.0.1:8787');
   assert.equal(normalizeServer('http://[::1]:8787'), 'http://[::1]:8787');
   assert.equal(normalizeServer(DEFAULT_SERVER), DEFAULT_SERVER);
+});
+
+test("Wasl's former address is Wasl's own service, other servers stay as they are", () => {
+  assert.deepEqual(FORMER_DEFAULT_SERVERS, ['https://wasl.sqr.workers.dev']);
+  assert.equal(serverFor('https://wasl.sqr.workers.dev'), DEFAULT_SERVER);
+  assert.equal(serverFor('https://wasl.sqr.workers.dev/chat'), DEFAULT_SERVER);
+  assert.equal(serverFor(DEFAULT_SERVER), DEFAULT_SERVER);
+  assert.equal(serverFor('https://wasl.example'), 'https://wasl.example');
+  assert.equal(serverFor('http://example.com'), null);
 });
 
 test('unsafe server addresses are refused', () => {

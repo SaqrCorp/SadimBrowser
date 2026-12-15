@@ -448,9 +448,9 @@ Function SadimAct
     ; the first screen is the only thing that opens it. When Windows cannot
     ; open it (no browser for https), a message gives the address instead.
     ${If} "${AB_CD}" == "ar"
-      StrCpy $1 "https://sadimbrowser.sqr.workers.dev/ar/privacy/"
+      StrCpy $1 "https://sadim.saqrcorp.tech/ar/privacy/"
     ${Else}
-      StrCpy $1 "https://sadimbrowser.sqr.workers.dev/en/privacy/"
+      StrCpy $1 "https://sadim.saqrcorp.tech/en/privacy/"
     ${EndIf}
     ClearErrors
     ExecShell "open" "$1"

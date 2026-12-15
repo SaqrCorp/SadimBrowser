@@ -89,7 +89,7 @@ fi
 # (internal crash-reports notes). The client posts to
 # <url>/submit, so reports reach /crash/submit on the Worker.
 ac_add_options --enable-crashreporter
-ac_add_options --with-crashreporter-url=https://sadimbrowser.sqr.workers.dev/crash
+ac_add_options --with-crashreporter-url=https://sadim.saqrcorp.tech/crash
 
 # Updates: Firefox's updater, from Sadim's GitHub Releases, trusting only
 # Sadim's keys (docs/RELEASING-UPDATES.md; internal firefox-engineering notes

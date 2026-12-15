@@ -108,8 +108,8 @@ test("every page exists in Arabic and English with its language and direction", 
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`, `${lang}/update-log/153.9.0-1/index.html`]) {
       const html = site.read(page);
       assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), page);
-      assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadimbrowser\.sqr\.workers\.dev\/ar\//, page);
-      assert.match(html, /<link rel="alternate" hreflang="en" href="https:\/\/sadimbrowser\.sqr\.workers\.dev\/en\//, page);
+      assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadim\.saqrcorp\.tech\/ar\//, page);
+      assert.match(html, /<link rel="alternate" hreflang="en" href="https:\/\/sadim\.saqrcorp\.tech\/en\//, page);
     }
   }
   assert.ok(site.list.includes("_headers"));
@@ -154,7 +154,7 @@ function png(bytes) {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), alpha: [4, 6].includes(bytes[25]) };
 }
 
-const HOST = "https://sadimbrowser.sqr.workers.dev";
+const HOST = "https://sadim.saqrcorp.tech";
 const tag = (html, attr, key) => html.match(new RegExp(`<meta ${attr}="${key.replace(/[+.]/g, "\\$&")}" content="([^"]*)">`))?.[1];
 const ldJson = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1] ?? "null");
 
@@ -330,7 +330,8 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
 });
 
 test("security.txt says where to report a security problem and expires 180 days after the build", () => {
-  const contact = JSON.parse(readFileSync(join(REPO, "launch/hosts.json"), "utf8")).contact;
+  // The security address, not the general one (launch/hosts.json securityContact, 2026-12-15).
+  const contact = JSON.parse(readFileSync(join(REPO, "launch/hosts.json"), "utf8")).securityContact;
   const site = build("security-txt", { now: new Date("2026-12-15T16:00:00Z") });
   assert.equal(
     site.read(".well-known/security.txt"),
@@ -726,7 +727,7 @@ test("the download page has a card per system with files, the planned ones, and 
     for (const key of ["windowsNeeds", "linuxNeeds", "checkLinux", "checkWindows"]) assert.ok(page.includes(esc(t[key])), `${lang} ${key}`);
     assert.match(page, /<code dir="ltr">sha256sum sadim-/);
     assert.match(page, /<code dir="ltr">Get-FileHash \.\\sadim-/);
-    assert.match(page, new RegExp(`<link rel="canonical" href="https://sadimbrowser\\.sqr\\.workers\\.dev/${lang}/download/">`));
+    assert.match(page, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/download/">`));
   }
 });
 
@@ -1035,7 +1036,7 @@ test("publishing the release build turns the planned notes into a released versi
     assert.match(page, /<li class="step" id="step-1">/);
     // The tag's address (release.yml's details URL) has the same page, pointing home.
     const alias = site.read(`${lang}/update-log/153.9.0.1/index.html`);
-    assert.match(alias, new RegExp(`<link rel="canonical" href="https://sadimbrowser\\.sqr\\.workers\\.dev/${lang}/update-log/153\\.9\\.0-1/">`));
+    assert.match(alias, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/update-log/153\\.9\\.0-1/">`));
     assert.ok(!site.read(`${lang}/update-log/index.html`).includes(esc(COPY[lang].logEmpty)));
     const home = site.read(`${lang}/index.html`);
     assert.match(home, /data-channel="release"/);
@@ -1359,7 +1360,7 @@ test("the privacy page lists every connection with when, what it receives and ho
     const t = COPY[lang];
     const html = site.read(`${lang}/privacy/index.html`);
     assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
-    assert.match(html, new RegExp(`<link rel="canonical" href="https://sadimbrowser\\.sqr\\.workers\\.dev/${lang}/privacy/">`));
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/privacy/">`));
     assert.doesNotMatch(html, /<meta name="robots" content="noindex">/);
     assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, lang);
     assert.ok(html.includes(`<h1>${esc(t.privacyPageTitle)}</h1>`), lang);

@@ -14,7 +14,7 @@ Report it privately through GitHub:
    ([direct link](https://github.com/SaqrCorp/SadimBrowser/security/advisories/new)).
 3. Fill in the advisory form.
 
-If you cannot use GitHub, email **saqrcorp@gmail.com** with "SECURITY" in the
+If you cannot use GitHub, email **security@saqrcorp.tech** with "SECURITY" in the
 subject line.
 
 ### What to include

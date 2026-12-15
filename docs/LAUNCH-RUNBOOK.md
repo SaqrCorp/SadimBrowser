@@ -7,6 +7,54 @@ every value below defaults to today's free hosts.
 Status, 2026-12-13: no domain, no zone, the company is not registered. Prices and limits were read on that date;
 re-check each source before relying on it.
 
+## Status, 2026-12-15: saqrcorp.tech
+
+Saqr Tech bought `saqrcorp.tech` (owner, 2026-12-15). The zone is on the `kimo` account, waiting for the .tech
+registry to serve its nameservers. The company is not registered yet, so `operator` stays the trade name. The rewrite
+of section 5, step 6 is done on the branch `iiGreenFOXYT/move-to-saqrcorp-tech`, to merge once the zone is live and the
+custom domains answer:
+
+| Key | Value now | Who serves it |
+| --- | --- | --- |
+| `hosts.site`, `hosts.crash` | `sadim.saqrcorp.tech` | Worker `sadimbrowser`, custom domain |
+| `hosts.wasl` | `wasl.saqrcorp.tech` | Worker `wasl`, custom domain |
+| `hosts.saqrId` | `id.saqrcorp.tech` | Worker `id`, custom domain |
+| `hosts.icons` | `icons.saqrcorp.tech` | Worker `icons`, custom domain |
+| `hosts.nour` | `search.nourengine.workers.dev`, unchanged | Nour's own account |
+| `hosts.shield`, `hosts.shieldReport` | unchanged | `kimo` workers.dev; shipped builds pin them |
+| `family.company` | `saqrcorp.tech` | Worker `saqrtech`, custom domain |
+| `family.nour` | `nour.saqrcorp.tech` | A forwarding Worker on `kimo` to Nour's own host; links for people only |
+| `family.sshield` | `sshield.saqrcorp.tech` | A forwarding Worker on `kimo` to SShield's page |
+| `family.community` | `community.saqrcorp.tech` | Worker `community`, custom domain |
+| `contact`, `securityContact` | `hello@saqrcorp.tech`, `security@saqrcorp.tech` | Email Routing to the owner's inbox; mail is still sent from `saqrcorp@gmail.com` |
+
+Nour behind a forwarder, not a redirect (section 3 planned a Single Redirect). Builds keep calling
+`search.nourengine.workers.dev` for search, suggestions, the new tab's weather and the news, for three reasons:
+
+- Suggestions are fetched on every keystroke. Through `nour.saqrcorp.tech` each one is a request to the forwarder
+  on `kimo` and another to Nour, so every keystroke counts twice against the Workers Free plan's 100,000 requests a
+  day, and the forwarder's share comes out of the quota `kimo`'s other Workers (the site, Wasl, Saqr ID, Community,
+  the company site, icons) share (https://developers.cloudflare.com/workers/platform/limits/, read 2026-12-15).
+- The weather is placed by `request.cf` (city, latitude, longitude; Nour's `worker/src/home/here.ts`). A subrequest
+  from a Worker in one zone to another zone arrives from Cloudflare's Worker address `2a06:98c0:3600::103`
+  (https://developers.cloudflare.com/fundamentals/reference/http-headers/, read 2026-12-15), so `request.cf` would
+  describe the forwarder's connection, not the reader's. The `x-saqr-client-ip` header restores the address for rate
+  limits, not the place.
+- Nour's per-address limits (search, suggestions) would see one address for every forwarded reader until Nour trusts
+  `x-saqr-client-ip` under the `CF-Worker` check below.
+
+`CF-Worker`, as read in Cloudflare's documentation on 2026-12-15 (same page): Cloudflare adds it to every Worker
+subrequest made with `fetch()`, set to the name of the zone that owns the Worker making it, so a subrequest from the
+forwarder on `nour.saqrcorp.tech` carries `CF-Worker: saqrcorp.tech`. The page says WAF rules should match
+`cf.worker.upstream_zone` instead, since WAF runs before the header is added. It does not say in so many words that
+a Worker cannot set the header itself; a target that trusts `x-saqr-client-ip` only when `CF-Worker` is
+`saqrcorp.tech` relies on Cloudflare setting it. Sadim's own Worker needs none of this: `sadim.saqrcorp.tech` is a
+custom domain on `sadimbrowser`, so `cf-connecting-ip` is still the sender (`worker/src/limit.js`).
+
+Not moved: the waitlist emails' sender, SShield's list server and report page, the update files on GitHub Releases,
+and `operator` (section 5, step 11). No page redirects its old host (section 6): both hosts serve the same build,
+and its canonical and `hreflang` links name `sadim.saqrcorp.tech`.
+
 ## 1. What is hosted where today
 
 | Host today | What it serves for Sadim | Cloudflare account | Called by installed builds? |

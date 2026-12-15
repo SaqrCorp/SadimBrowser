@@ -1,6 +1,6 @@
 # Icon licences
 
-All interface icons Sadim adds come from **Saqr Icons** (https://icons.sqr.workers.dev/, source
+All interface icons Sadim adds come from **Saqr Icons** (https://icons.saqrcorp.tech/, source
 https://github.com/SaqrCorp/icons.saqrtech.github.io), pulled by `node scripts/sync-icons.mjs` into `theme/`. The
 icons used are listed in `scripts/sync-icons.mjs`. This follows Wasl's `docs/ICON-LICENSES.md` and its
 `scripts/sync-icons.mjs`.
@@ -34,7 +34,7 @@ MPL-2.0, with no outside artwork (`docs/design/ILLUSTRATIONS.md`).
 
 ## Names and geometry
 
-Icons use the catalogue's own kebab-case names, exactly as shown on icons.sqr.workers.dev, for example
+Icons use the catalogue's own kebab-case names, exactly as shown on icons.saqrcorp.tech, for example
 `arrow-left`, `rotate-cw`, `puzzle`. There are no aliases or Sadim-specific names.
 
 The geometry is Saqr Icons' own: 24 grid, 1.75 stroke, square caps, mitred joins. In the Firefox frame,
@@ -44,7 +44,7 @@ direction (back, forward).
 
 ## Adding an icon
 
-1. Find the icon on https://icons.sqr.workers.dev/ and copy its name.
+1. Find the icon on https://icons.saqrcorp.tech/ and copy its name.
 2. Add the Firefox path it replaces and the name to `ICONS` in `scripts/sync-icons.mjs`, keeping the list sorted.
    An icon for the Wasl panel goes in `ADDON_ICONS` instead: it is written to `extensions/wasl/extension/icons/` in
    `currentColor` (the panel draws it as a CSS mask), with the same three notices beside it. Icons for Sadim's
@@ -80,7 +80,7 @@ change both scripts' `COMMIT` together.
 
 Attribution, as Saqr Icons asks for it:
 
-> Icons provided by Saqr Icons (https://icons.sqr.workers.dev/), based on Lucide (https://lucide.dev/).
+> Icons provided by Saqr Icons (https://icons.saqrcorp.tech/), based on Lucide (https://lucide.dev/).
 > Licensed under CC BY 4.0 and ISC.
 
 - Saqr Tech's changes to the artwork (1.75 stroke, square caps, mitred joins): CC BY 4.0.
@@ -118,6 +118,6 @@ section 3).
 
 | File | Site | Taken from (2026-12-10) | Owner |
 | --- | --- | --- | --- |
-| `newtab/tippytop/images/wasl@2x.png`, `favicons/wasl.png` | Wasl | `https://wasl.sqr.workers.dev/icon-192.png`, byte for byte Wasl's `apps/web/public/icon-192.png` in SaqrCorp/Wasl (blob `ff6fd9bc`, checked 2026-12-11 at Wasl `45d93e3`); the 32 px favicon resized from it | Saqr Tech |
+| `newtab/tippytop/images/wasl@2x.png`, `favicons/wasl.png` | Wasl | `https://wasl.saqrcorp.tech/icon-192.png`, byte for byte Wasl's `apps/web/public/icon-192.png` in SaqrCorp/Wasl (blob `ff6fd9bc`, checked 2026-12-11 at Wasl `45d93e3`); the 32 px favicon resized from it | Saqr Tech |
 | `newtab/tippytop/images/nour@2x.png`, `favicons/nour.png` | Nour | `https://search.nourengine.workers.dev/apple-touch-icon.png` (resized to 192 px) and `favicon-32.png` | Saqr Tech |
 | `search/nour.svg` | Nour | `https://search.nourengine.workers.dev/favicon.svg`, Nour's mark from `docs/design/Branding.svg` row 3 | Saqr Tech |

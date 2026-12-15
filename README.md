@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sadimbrowser.sqr.workers.dev/">
+  <a href="https://sadim.saqrcorp.tech/">
     <img src="branding/sadim/default128.png" alt="" width="96" height="96">
   </a>
 </p>
@@ -12,9 +12,9 @@
 </p>
 
 <p align="center">
-  <a href="https://sadimbrowser.sqr.workers.dev/en/"><strong>Website and download</strong></a> ·
-  <a href="https://sadimbrowser.sqr.workers.dev/ar/"><strong>الموقع والتنزيل</strong></a> ·
-  <a href="https://sadimbrowser.sqr.workers.dev/en/update-log/">Update log</a> ·
+  <a href="https://sadim.saqrcorp.tech/en/"><strong>Website and download</strong></a> ·
+  <a href="https://sadim.saqrcorp.tech/ar/"><strong>الموقع والتنزيل</strong></a> ·
+  <a href="https://sadim.saqrcorp.tech/en/update-log/">Update log</a> ·
   <a href="LICENSE">MPL-2.0</a>
 </p>
 
@@ -38,7 +38,7 @@ Sadim is in beta. Builds are not signed yet, so Windows SmartScreen warns once b
 
 ## Download
 
-Get it from the [website](https://sadimbrowser.sqr.workers.dev/en/#download): an installer for Windows 10 and 11
+Get it from the [website](https://sadim.saqrcorp.tech/en/#download): an installer for Windows 10 and 11
 (64-bit, per user, no administrator rights) and an archive for Linux x64. Every file is listed with its size and
 SHA-256. Installing, silent options and uninstalling: [docs/INSTALL.md](docs/INSTALL.md). Sadim updates itself
 from this repository's [releases](https://github.com/SaqrCorp/SadimBrowser/releases).
@@ -143,7 +143,7 @@ not licensed under the MPL.
 
 ### التنزيل
 
-من [الموقع](https://sadimbrowser.sqr.workers.dev/ar/#download): مثبّت لويندوز 10 و11 (64&nbsp;بت، للمستخدم الحالي
+من [الموقع](https://sadim.saqrcorp.tech/ar/#download): مثبّت لويندوز 10 و11 (64&nbsp;بت، للمستخدم الحالي
 بلا صلاحيات المدير)، وأرشيف للينكس. بجانب كل ملف حجمه وبصمته SHA-256. خطوات التثبيت والإزالة في
 [docs/INSTALL.md](docs/INSTALL.md#تثبيت-سديم). ويحدّث سديم نفسه من [إصدارات هذا المستودع](https://github.com/SaqrCorp/SadimBrowser/releases).
 

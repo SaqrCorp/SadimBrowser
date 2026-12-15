@@ -284,7 +284,7 @@ jobs:
           read -r -a win_files <<<"$WIN_FILES"
           cp "${win_files[@]/#/out/}" "out/$LINUX_FILE" release/
           base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
-          site="https://sadimbrowser.sqr.workers.dev/update-log"
+          site="https://sadim.saqrcorp.tech/update-log"
           details="$site/$VERSION/"
           # Dev builds go straight to the dev update files. A beta goes to
           # beta; a release to beta and release, so beta users move on to it
