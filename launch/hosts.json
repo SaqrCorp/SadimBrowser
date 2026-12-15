@@ -33,7 +33,7 @@
     { "file": "extensions/wasl/NOTICE", "text": "Copyright 2026 {en}" }
   ],
   "watch": ["workers.dev", "gmail.com", "saqrcorp.tech"],
-  "allowed": ["sqr.workers.dev", "saqrtech.sqr.workers.dev", "secure.sshield.workers.dev", "community.sqr.workers.dev", "sadimbrowser.sqr.workers.dev", "wasl.sqr.workers.dev", "id.sqr.workers.dev", "icons.sqr.workers.dev", "saqrcorp@gmail.com", "saqrcorp.tech", "nour.saqrcorp.tech", "sshield.saqrcorp.tech", "community.saqrcorp.tech", "security@saqrcorp.tech"],
+  "allowed": ["sqr.workers.dev", "saqrtech.sqr.workers.dev", "secure.sshield.workers.dev", "community.sqr.workers.dev", "sadimbrowser.sqr.workers.dev", "wasl.sqr.workers.dev", "id.sqr.workers.dev", "icons.sqr.workers.dev", "saqrcorp@gmail.com", "saqrcorp.tech", "nour.saqrcorp.tech", "sshield.saqrcorp.tech", "community.saqrcorp.tech", "security@saqrcorp.tech", "sadim-shield-crawler.sshield.workers.dev"],
   "skip": {
     "samples": [
       "worker/test/*",

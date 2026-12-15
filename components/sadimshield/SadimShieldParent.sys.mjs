@@ -6,7 +6,9 @@
  * Answers SadimShieldChild's questions about a page: which elements to hide,
  * which stand-in scripts to run. The engine lives in the parent process, so
  * the child asks once per document. Nothing comes back when SShield is off,
- * paused for the site, or has no lists.
+ * paused for the site, or has no lists. The elements a person hid on the
+ * document's site with "Hide this element" are hidden with the lists' own
+ * (pick(), called from content/panel.js).
  */
 
 import { SadimShield } from "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs";
@@ -32,7 +34,25 @@ export class SadimShieldParent extends JSWindowActorParent {
     return lazy.service.current;
   }
 
-  receiveMessage({ name, data }) {
+  /**
+   * "Hide this element": the child hides the element the context menu was
+   * opened on and says how to find it again; it is hidden on the site's pages
+   * from then on. Resolves to whether it was hidden.
+   */
+  async pick(target) {
+    if (!this.#engine()) {
+      return false;
+    }
+    let selector;
+    try {
+      selector = await this.sendQuery("Pick", { target });
+    } catch {
+      return false; // The page went away.
+    }
+    return SadimShield.hideElement(this.manager.documentPrincipal, selector);
+  }
+
+  async receiveMessage({ name, data }) {
     const engine = this.#engine();
     if (!engine) {
       return null;
@@ -45,8 +65,9 @@ export class SadimShieldParent extends JSWindowActorParent {
       }
       const cosmetic = JSON.parse(engine.cosmetic(url));
       const { css, procedural } = splitSelectors(cosmetic.hide);
+      const hidden = await SadimShield.hiddenSelectors(this.manager.documentPrincipal);
       return {
-        css,
+        css: [...css, ...hidden],
         procedural,
         actions: cosmetic.procedural,
         exceptions: cosmetic.exceptions,

@@ -10,6 +10,8 @@
  *   manifest.json   the installed bundle's signed manifest, as downloaded
  *   emergency.json  the installed emergency file, as downloaded
  *   files/<sha256>  the lists and resources the manifest names, by hash
+ *   hidden.json     the elements the person hid with "Hide this element",
+ *                   {site: [selectors]}, normal windows only
  *
  * Every write goes to a temporary file first and is renamed into place, so a
  * crash leaves the old file or the new one, never half of one. A file is
@@ -156,6 +158,21 @@ export class SadimShieldStore {
         await IOUtils.remove(path, { ignoreAbsent: true });
       }
     }
+  }
+
+  /** The hidden elements, {site: [selectors]}; a missing or broken file is none. */
+  async readHidden() {
+    try {
+      const saved = JSON.parse((await this.#readText(this.#path("hidden.json"))) ?? "{}");
+      return saved && typeof saved == "object" && !Array.isArray(saved) ? saved : {};
+    } catch (e) {
+      console.warn("SShield: hidden.json is unreadable; no elements hidden", e);
+      return {};
+    }
+  }
+
+  writeHidden(sites) {
+    return this.#write(this.#path("hidden.json"), JSON.stringify(sites));
   }
 
   /** Delete everything: used by Settings' "Reset SShield". */

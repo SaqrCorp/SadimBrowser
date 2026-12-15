@@ -378,6 +378,7 @@ name = "sadim_shield_core"
 version = "0.1.0"
 dependencies = [
  "adblock",
+ "regex",
  "serde",
  "serde_json",
  "sha2",

@@ -109,7 +109,7 @@ export function render() {
   return `// Made by crawler-worker/build/bundle.mjs from crawler/src and crawler/data. Do not edit.\n// The Worker replaces __INPUT__ with the targets of one run and sends this to Browser Run.\nexport const RUNNER_SOURCE = ${JSON.stringify(bundle())};\n`;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const text = render();
   if (process.argv.includes("--check")) {
     if (!existsSync(OUT) || readFileSync(OUT, "utf8") != text) {

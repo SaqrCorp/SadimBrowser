@@ -12,6 +12,10 @@
  * run before the stand-ins do (docs/SHIELD.md 5.5, UNVERIFIED how often it
  * matters). Hiding rules are a user style sheet, which a page cannot
  * override.
+ *
+ * "Hide this element" (content/panel.js) asks this actor, through its parent,
+ * to hide the element the context menu was opened on: it hides it at once and
+ * answers with a selector that finds it again, for the site's next pages.
  */
 
 import {
@@ -23,6 +27,7 @@ import { hidingSheet } from "moz-src:///browser/components/sadimshield/SadimShie
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  ContentDOMReference: "resource://gre/modules/ContentDOMReference.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -31,6 +36,60 @@ const MAX_NAMES = 1000;
 const PROCEDURAL_DELAY_MS = 100;
 // A page that keeps changing gets the procedural rules at most this often.
 const PROCEDURAL_MAX_RUNS = 600;
+
+// A picked element's selector climbs at most this many levels.
+const PICK_DEPTH = 16;
+
+/**
+ * The element "Hide this element" hides: the one clicked, or the outermost
+ * box around it that holds nothing else, so an ad's empty frame goes with it.
+ * Never the page's root or body.
+ */
+export function pickTarget(el) {
+  const doc = el?.ownerDocument;
+  if (!doc || el == doc.documentElement || el == doc.body) {
+    return null;
+  }
+  while (
+    el.parentElement &&
+    el.parentElement != doc.body &&
+    el.parentElement != doc.documentElement &&
+    el.parentElement.childElementCount == 1 &&
+    el.parentElement.textContent.trim() == el.textContent.trim()
+  ) {
+    el = el.parentElement;
+  }
+  return el;
+}
+
+/**
+ * A CSS selector that finds exactly this element: its id when the id is
+ * unique, else the path of tags and positions from the nearest unique id or
+ * the body. null when there is none within PICK_DEPTH levels.
+ */
+export function selectorFor(el, escape) {
+  const doc = el.ownerDocument;
+  const parts = [];
+  for (let node = el; node && parts.length < PICK_DEPTH; node = node.parentElement) {
+    if (node == doc.body || node == doc.documentElement) {
+      parts.unshift(node.localName);
+      break;
+    }
+    if (node.id && doc.querySelectorAll(`#${escape(node.id)}`).length == 1) {
+      parts.unshift(`#${escape(node.id)}`);
+      break;
+    }
+    const tag = node.localName;
+    const same = [...(node.parentElement?.children ?? [])].filter(c => c.localName == tag);
+    parts.unshift(same.length > 1 ? `${escape(tag)}:nth-of-type(${same.indexOf(node) + 1})` : escape(tag));
+  }
+  const selector = parts.join(" > ");
+  try {
+    return doc.querySelectorAll(selector).length == 1 && doc.querySelector(selector) == el ? selector : null;
+  } catch {
+    return null;
+  }
+}
 
 // Compiled stand-in scripts, by their text, for this content process.
 const compiled = new Map();
@@ -66,6 +125,30 @@ export class SadimShieldChild extends JSWindowActorChild {
     } else if (event.type == "DOMContentLoaded") {
       this.#loaded();
     }
+  }
+
+  receiveMessage({ name, data }) {
+    if (name == "Pick") {
+      return this.#pick(data?.target);
+    }
+    return null;
+  }
+
+  #pick(target) {
+    let el;
+    try {
+      el = pickTarget(lazy.ContentDOMReference.resolve(target));
+    } catch {
+      return null;
+    }
+    if (!el || el.ownerDocument != this.document) {
+      return null;
+    }
+    const selector = selectorFor(el, name => this.contentWindow.CSS.escape(name));
+    if (selector) {
+      this.#sheet(hidingSheet([selector]));
+    }
+    return selector;
   }
 
   didDestroy() {

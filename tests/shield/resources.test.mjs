@@ -80,12 +80,23 @@ test("stand-ins and scriptlets in the adblock crate's format", async () => {
   assert.equal(by["trusted-set.js"].permission, 1);
 });
 
-test("isolated-world scriptlets and what needs them are left out", async () => {
-  const names = (await buildResources(checkout())).map(r => r.name);
-  assert.ok(!names.includes("isolated.fn"));
-  assert.ok(!names.includes("uses-isolated.js"));
+test("isolated-world scriptlets ship too, to run in the page's world", async () => {
+  const by = Object.fromEntries((await buildResources(checkout())).map(r => [r.name, r]));
+  assert.equal(by["isolated.fn"].kind.mime, "fn/javascript");
+  assert.deepEqual(by["uses-isolated.js"].dependencies, ["isolated.fn"]);
 });
 
 test("a scriptlet with no function is refused", () => {
   assert.throws(() => scriptlets([{ name: "broken.js" }]), /broken\.js has no function/);
+});
+
+test("a scriptlet whose helper needs a missing helper is left out too", () => {
+  const fn = () => {};
+  const names = scriptlets([
+    { name: "middle.fn", fn, dependencies: ["missing.fn"] },
+    { name: "top.js", fn, dependencies: ["middle.fn"] },
+    { name: "isolated.js", fn, world: "ISOLATED" },
+    { name: "plain.js", fn },
+  ]).map(r => r.name);
+  assert.deepEqual(names, ["isolated.js", "plain.js"]);
 });

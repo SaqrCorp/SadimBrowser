@@ -29,6 +29,8 @@ use std::hash::{Hash, Hasher};
 
 mod danger;
 pub use danger::{link_hash, link_key, url_expressions, DangerMatch, DangerSet, MAX_EXPRESSIONS};
+mod urlskip;
+pub use urlskip::{split_rule as split_urlskip_rule, Skips};
 
 /// The bit that lets a list use scriptlets marked "requires trust" (uBlock
 /// Origin's `requiresTrust`, adblock-rust's permission mask). Only lists the
@@ -118,7 +120,7 @@ pub struct Verdict {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub redirect: Option<String>,
     /// When set and the request is not stopped, load this address instead (a
-    /// tracking parameter removed).
+    /// tracking parameter removed, or a redirect page skipped).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rewritten: Option<String>,
     /// The rule that matched, when the engine kept it (debug engines only).
@@ -161,6 +163,8 @@ pub struct BuildStats {
     pub indexed_rules: usize,
     pub resources: usize,
     pub emergency_rules: usize,
+    /// `urlskip=` rules: redirect pages a page load skips (`urlskip.rs`).
+    pub skip_rules: usize,
     /// The compiled engine's size in bytes (adblock-rust's flatbuffer).
     pub engine_bytes: usize,
     /// Hosts and links (hashed URL expressions) in the dangerous lists.
@@ -305,11 +309,12 @@ impl Layer {
     }
 }
 
-/// The two layers, the dangerous sites and the resources.
+/// The two layers, the dangerous sites and the redirect pages to skip.
 pub struct Shield {
     lists: Layer,
     emergency: Option<Layer>,
     danger: DangerSet,
+    skips: Skips,
     stats: BuildStats,
 }
 
@@ -335,6 +340,13 @@ impl Shield {
         let danger = DangerSet::build(dangerous.iter().map(|l| (l.id.as_str(), l.text.as_str())));
         let filters: Vec<ListInput> = filters.into_iter().cloned().collect();
         let (layer, engine_bytes) = build_layer(&filters, &resources, debug);
+        // Only a trusted list may send a page load elsewhere, as in uBlock
+        // Origin; the others stay in the order so the indexes name the list.
+        let skips = Skips::build(
+            filters
+                .iter()
+                .map(|l| if l.trusted { l.text.as_str() } else { "" }),
+        );
         let emergency_rules = emergency
             .iter()
             .flat_map(|l| l.text.lines())
@@ -352,6 +364,7 @@ impl Shield {
             indexed_rules,
             resources: resources.len(),
             emergency_rules,
+            skip_rules: skips.len(),
             engine_bytes,
             dangerous_hosts: danger.hosts(),
             dangerous_links: danger.links(),
@@ -360,6 +373,7 @@ impl Shield {
             lists: layer,
             emergency: emergency_layer,
             danger,
+            skips,
             stats,
         })
     }
@@ -463,7 +477,7 @@ impl Shield {
             if matches!(request.request_type, RequestType::Document)
                 && category != Some(Category::Harmful)
             {
-                return Verdict::default();
+                return self.skip(request, true).unwrap_or_default();
             }
             return Verdict {
                 block: true,
@@ -475,6 +489,11 @@ impl Shield {
                 emergency: false,
             };
         }
+        if matches!(request.request_type, RequestType::Document) {
+            if let Some(skipped) = self.skip(request, false) {
+                return skipped;
+            }
+        }
         match result.rewritten_url {
             Some(rewritten) => Verdict {
                 rewritten: Some(rewritten),
@@ -482,6 +501,19 @@ impl Shield {
             },
             None => Verdict::default(),
         }
+    }
+
+    /// A page load to a redirect page goes to the address it carries
+    /// (`urlskip.rs`). `blocked`: a list would stop the page.
+    fn skip(&self, request: &Request, blocked: bool) -> Option<Verdict> {
+        let (skip, target) = self.skips.find(request, blocked)?;
+        Some(Verdict {
+            rewritten: Some(target),
+            rule: Some(skip.rule.clone()),
+            list: self.lists.ids.get(skip.list).cloned(),
+            category: self.lists.categories.get(skip.list).copied(),
+            ..Verdict::default()
+        })
     }
 
     /// The cosmetic work for a page: hiding selectors, procedural filters and

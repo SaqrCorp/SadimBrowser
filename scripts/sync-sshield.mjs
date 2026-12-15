@@ -34,6 +34,7 @@ export const TREES = [
   ["tools/", "shield/tools/"],
   ["crawler/", "shield/crawler/"],
   ["crawler-worker/", "shield/crawler-worker/"],
+  ["filters/", "shield/filters/"],
   ["sources.json", "shield/sources.json"],
   ["allowlist.txt", "shield/allowlist.txt"],
   ["canaries.json", "shield/canaries.json"],
@@ -71,10 +72,15 @@ export function mapFiles(upstream) {
   return out;
 }
 
-/** The engine's tests read the shared vectors from where Sadim keeps them. */
+// SShield's own lists, which the engine's tests read too.
+const FILTERS_UP = `include_str!("../../filters/`;
+const FILTERS_HERE = `include_str!("../../../../../shield/filters/`;
+
+/** The engine's tests read the shared vectors and SShield's own lists from where Sadim keeps them. */
 export function engineTests(text) {
   if (!text.includes(VECTORS_UP)) throw new Error("engine/src/tests.rs: the vectors include moved; update sync-sshield.mjs");
-  return text.replace(VECTORS_UP, VECTORS_HERE);
+  if (!text.includes(FILTERS_UP)) throw new Error("engine/src/tests.rs: the filters include moved; update sync-sshield.mjs");
+  return text.replace(VECTORS_UP, VECTORS_HERE).replaceAll(FILTERS_UP, FILTERS_HERE);
 }
 
 /** lib/<name>.mjs imports its siblings as ./<name>.mjs; the browser's copies are SadimShield<Name>.sys.mjs. */

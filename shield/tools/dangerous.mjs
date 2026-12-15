@@ -10,8 +10,7 @@
 //
 //   node tools/dangerous.mjs <hosts.txt> [<links.txt>] [--allowlist allowlist.txt]
 //
-// A cleaned list has one entry a line, as engine/
-// src/danger.rs reads it: a host (that host and every host under it), or "="
+// A cleaned list has one entry a line, as engine/src/danger.rs reads it: a host (that host and every host under it), or "="
 // and 16 hex digits, the first 8 bytes of SHA-256 of one link's key
 // (linkKey). Links travel as hashes: the browser hashes the page it opens
 // and compares, so the list never carries the addresses themselves and is
@@ -22,6 +21,7 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 /** Why a host line was left out. */
 export const HOST_DROPS = Object.freeze(["invalid", "ip", "topDomain", "allowlisted", "duplicate", "coveredByParent"]);
@@ -477,7 +477,7 @@ function main(argv) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     main(process.argv.slice(2));
   } catch (e) {

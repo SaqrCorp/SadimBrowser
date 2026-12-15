@@ -9,10 +9,10 @@ import { PRIORITY, REPORTS } from "../src/limits.mjs";
 import { limitKey, reportHost } from "../src/report.mjs";
 import { HOUR, MIN, NOW, fakeFetch, makeDb } from "./helpers.mjs";
 
-const ORIGIN = "https://sadim-shield-crawler.sqr.workers.dev";
+const ORIGIN = "https://sadim-shield-crawler.sshield.workers.dev";
 const SECRET = "turnstile-secret-for-tests";
 const TOKEN = "t".repeat(32);
-const turnstile = (answer = { success: true, hostname: "sadim-shield-crawler.sqr.workers.dev", action: "report" }) => fakeFetch({ "challenges.cloudflare.com": { body: JSON.stringify(answer) } });
+const turnstile = (answer = { success: true, hostname: "sadim-shield-crawler.sshield.workers.dev", action: "report" }) => fakeFetch({ "challenges.cloudflare.com": { body: JSON.stringify(answer) } });
 const env = db => ({ DB: db, TURNSTILE_SECRET_KEY: SECRET, TURNSTILE_SITE_KEY: "site-key", SHIELD_CRAWLER_TOKEN: TOKEN });
 
 function post(body, { headers = {}, ip = "198.51.100.7", raw } = {}) {
@@ -78,7 +78,7 @@ test("Turnstile fails closed: no secret, a failed check, a wrong host, a bad tok
   assert.equal((await handle(post(body), { ...env(db), TURNSTILE_SECRET_KEY: "" }, { now: NOW, fetchImpl: turnstile() })).status, 503);
   assert.equal((await send(db, body, {}, turnstile({ success: false }))).status, 403);
   assert.equal((await send(db, body, {}, turnstile({ success: true, hostname: "evil.example", action: "report" }))).status, 403);
-  assert.equal((await send(db, body, {}, turnstile({ success: true, hostname: "sadim-shield-crawler.sqr.workers.dev", action: "login" }))).status, 403);
+  assert.equal((await send(db, body, {}, turnstile({ success: true, hostname: "sadim-shield-crawler.sshield.workers.dev", action: "login" }))).status, 403);
   assert.equal((await send(db, body, {}, turnstile({ success: true }))).status, 403, "an answer with no host or action is not enough");
   assert.equal((await send(db, { ...body, token: "short" }, {}, turnstile())).status, 403);
   assert.equal((await send(db, body, {}, fakeFetch({}))).status, 403);

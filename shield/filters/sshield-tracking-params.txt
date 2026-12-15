@@ -1,0 +1,33 @@
+! Title: SShield tracking parameters
+! Expires: 1 day
+! Homepage: https://github.com/SaqrCorp/SShield-Extended
+! License: MPL-2.0. Copyright (c) 2026 Saqr Tech. This Source Code Form is subject to the terms of the Mozilla
+! Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at
+! https://mozilla.org/MPL/2.0/.
+!
+! Query parameters that carry a per-click or per-subscriber identifier, removed from the addresses of pages, frames
+! and fetches before they load. Only parameters the other SShield lists do not already remove; campaign labels
+! (utm_*) stay, because they name a campaign, not a person, and some sites read them. Identifiers an unsubscribe
+! page needs (mkt_tok, ck_subscriber_id) stay too: the engine cannot yet keep them on those pages only.
+! docs/research/2026-12-15-sshield-vs-ublock-origin-brave.md says where each name comes from.
+!
+! Ad click identifiers
+$removeparam=epik
+$removeparam=li_fat_id
+$removeparam=rdt_cid
+$removeparam=ScCid
+$removeparam=sccid
+$removeparam=irclickid
+$removeparam=s_kwcid
+$removeparam=mibextid
+$removeparam=qclid
+$removeparam=ndclid
+$removeparam=tblci
+$removeparam=syclid
+!
+! Mail subscriber identifiers
+$removeparam=oly_enc_id
+$removeparam=__s
+$removeparam=_kx
+$removeparam=_hsmi
+$removeparam=dm_i

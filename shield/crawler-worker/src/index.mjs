@@ -16,7 +16,13 @@
 //
 // This Worker never signs anything and holds no signing key. The daily publish
 // job reads /verdicts.txt and signs it with the rest of the bundle.
+//
+// Once server.json names the report form's canonical address
+// (canonical.reportURL), GET /report on another host answers 301 to it, with
+// the same ?site=. Posts, /status and the token endpoints keep answering on
+// every host: installed Sadim builds and the GitHub jobs call them there.
 
+import { canonicalRedirect } from "../../lib/hosts.mjs";
 import { authorized } from "./auth.mjs";
 import { remaining } from "./budget.mjs";
 import { pushCandidates } from "./candidates.mjs";
@@ -37,6 +43,8 @@ export async function handle(request, env, { now = Date.now(), fetchImpl = fetch
   const path = url.pathname;
 
   if (path == "/report" && method == "GET") {
+    const moved = canonicalRedirect(request, "reportURL");
+    if (moved) return moved;
     const nonce = makeNonce();
     const html = renderForm({ siteKey: env.TURNSTILE_SITE_KEY ?? "", site: url.searchParams.get("site"), nonce });
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": csp(nonce), "cache-control": "no-store", ...SECURE, "x-frame-options": "DENY" } });
