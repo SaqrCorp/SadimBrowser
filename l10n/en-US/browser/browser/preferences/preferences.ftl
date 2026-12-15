@@ -56,3 +56,19 @@ preferences-etp-header =
 preferences-etp-manage-exceptions-button =
     .label = Manage exceptions
     .description = Manage websites where tracking protection is disabled.
+
+# The privacy card's update line: the About window's words, without Firefox's "safest", which no build can show.
+
+security-privacy-status-up-to-date-label = { -brand-short-name } is up to date
+
+# The protections dashboard row in plain words: no "sneaky", no "personalized".
+
+preferences-etp-status-protections-dashboard-link =
+    .label = View your protections dashboard
+    .description = See which trackers { -brand-short-name } has blocked: social media trackers, fingerprinters and cryptominers.
+
+# Settings, Search: section headings in sentence case, as every other heading on the page.
+
+addressbar-header-1 =
+    .label = Address bar
+    .description = Choose which suggestions appear in your address bar.

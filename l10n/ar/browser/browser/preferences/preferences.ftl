@@ -61,3 +61,32 @@ preferences-etp-header =
 preferences-etp-manage-exceptions-button =
     .description = إدارة المواقع الإلكترونية التي تم تعطيل «الحماية من التتبع» فيها.
     .label = أدر الاستثناءات
+
+# The section names without the space Mozilla's Arabic leaves after «و», which Arabic writes joined to the next word.
+
+pane-privacy-title3 = الخصوصية والأمان
+    .title = الخصوصية والأمان
+
+pane-privacy-section =
+    .heading = الخصوصية والأمان
+
+# Settings, Search: the page heading is the section's name, «البحث», as in the list of sections, not the verb «ابحث».
+
+search-section =
+    .heading = البحث
+
+# The privacy card's update line: the About window's words, without Mozilla's «أكثر أمانًا».
+
+security-privacy-status-up-to-date-label = { -brand-short-name } مُحدَّث
+
+# The protections dashboard row in plain words.
+
+preferences-etp-status-protections-dashboard-link =
+    .label = اعرض لوحة الحماية
+    .description = اطّلع على المتتبعات التي حظرها { -brand-short-name }: متتبعات وسائل التواصل الاجتماعي وأدوات البصمة الرقمية وبرمجيات تعدين العملات الرقمية.
+
+# Settings, Search: the address bar group, in DESIGN.md's word «شريط العنوان».
+
+addressbar-header-1 =
+    .label = شريط العنوان
+    .description = اختر الاقتراحات التي تظهر في شريط العنوان.
