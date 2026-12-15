@@ -40,7 +40,7 @@ test("every string the page and Settings use exists", () => {
 test("settings/prefs.js sets every home pref to the rules' default", () => {
   const prefs = read("settings/prefs.js");
   for (const [name, rule] of Object.entries(SETTINGS)) {
-    const match = prefs.match(new RegExp(`^pref\\("${rule.pref.replaceAll(".", "\\.")}", (.+)\\);$`, "m"));
+    const match = prefs.match(new RegExp(`^pref\\("${rule.pref.replaceAll(".", "\\.")}", (.+?)(?:, sticky)?\\);$`, "m"));
     assert.ok(match, `${rule.pref} is set`);
     const value = rule.type === "city" ? "" : rule.default;
     assert.equal(JSON.parse(match[1]), value, name);
