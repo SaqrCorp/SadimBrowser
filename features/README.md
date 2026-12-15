@@ -69,7 +69,7 @@ The key maps are Windows' and Linux's Arabic (101) layout; the Mac's Arabic layo
 ## Read later
 
 Pocket closed in July 2025 and Firefox has no reading list on the desktop since
-(`docs/research/competitors-2026-12-15.md`). Read later keeps the article, not the page: the text, headings, links
+(the competitor research of 2026-12-15). Read later keeps the article, not the page: the text, headings, links
 and the addresses of its pictures, as reader view shows them, in one file on this device. No account and no server.
 
 - Save: the page's context menu, or the action (">" or F2). On a reader view page, the article it shows is saved.

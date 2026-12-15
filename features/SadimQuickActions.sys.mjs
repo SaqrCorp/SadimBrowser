@@ -35,7 +35,7 @@
  * says what it did in Firefox's confirmation hint under the address bar.
  *
  * Read later saves the page's article to this device, removes it, and opens
- * the list (SadimReadLater.sys.mjs; docs/research/competitors-2026-12-15.md).
+ * the list (SadimReadLater.sys.mjs; the competitor research of 2026-12-15).
  */
 
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";

@@ -21,7 +21,7 @@
  * but the article's pictures, which load only when online. articleFor reads
  * the address from the reader view's own actor, never from a message.
  *
- * Nothing is saved from a private window. Why: docs/research/competitors-2026-12-15.md.
+ * Nothing is saved from a private window. Why: the competitor research of 2026-12-15.
  */
 
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";
