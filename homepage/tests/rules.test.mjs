@@ -19,7 +19,6 @@ import {
   isEngineIcon,
   menuMove,
   contrast,
-  dayToneOf,
   freshCache,
   greetingOf,
   hereURL,
@@ -43,11 +42,11 @@ import {
 
 const defaults = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.default]));
 
-test("defaults are the same everywhere: the plain page, the day, the weather and protection on, nothing else", () => {
-  assert.equal(defaults.background, "plain");
+test("defaults are the same everywhere: the picture of the day, the day, the weather and SShield on, nothing else", () => {
+  assert.equal(defaults.background, "daily");
   assert.equal(defaults.clock, true);
   assert.equal(defaults.weather, true);
-  // The two protection blocks at the top are on (round 3); the greeting has no name until one is typed
+  // SShield's block at the top is on; the greeting has no name until one is typed
   assert.equal(defaults.stats, true);
   assert.equal(defaults.name, "");
   for (const name of ["news", "hijri", "prayer", "ramadan", "marketsRegional"]) {
@@ -55,7 +54,7 @@ test("defaults are the same everywhere: the plain page, the day, the weather and
   }
   assert.equal(defaults.digits, false);
   assert.equal(defaults.city, "");
-  assert.equal(layoutOf(defaults), "focused");
+  assert.equal(layoutOf(defaults), "inspirational");
 });
 
 test("layouts never turn on a regional block", () => {
@@ -218,20 +217,6 @@ test("the greeting follows the hour", () => {
   assert.equal(greetingOf(12), "afternoon");
   assert.equal(greetingOf(18), "evening");
   assert.equal(greetingOf(2), "evening");
-});
-
-test("the day's frame takes the greeting's tone, and a fourth for the night from 22:00 to 05:00", () => {
-  assert.deepEqual([5, 11, 12, 17, 18, 21, 22, 0, 4].map(dayToneOf), [
-    "morning",
-    "morning",
-    "afternoon",
-    "afternoon",
-    "evening",
-    "evening",
-    "night",
-    "night",
-    "night",
-  ]);
 });
 
 test("city search folds accents and Arabic letter forms, larger cities first", () => {

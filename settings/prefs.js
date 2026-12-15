@@ -430,15 +430,17 @@ pref("browser.sadim.kids.enabled", false);
 
 // Home page blocks (homepage/, internal home-page notes, patches/0120 to
 // 0122, internal identity notes "New tab"). The same defaults for everyone,
-// everywhere, Arabic included (owner, 2026-12-11): the picture of the day
-// behind the Sadim mark, a greeting, the search box, the clock and the
-// weather. Nothing under the search box: the shortcuts and the news are off,
+// everywhere, Arabic included (owner, 2026-12-11; the picture again on
+// 2026-12-15, docs/research/new-tab-2026-12.md): the picture of the day
+// behind the whole page, the search box at the centre with the small Sadim
+// mark above it, the greeting, the time, the weather and the date in the top
+// corner. Nothing under the search box: the shortcuts and the news are off,
 // behind two quiet switches under it and in the customise panel, and stay as
-// the user leaves them. The regional blocks are off.
-// Round 3, new tab (internal redesign notes): the four top blocks. The
-// protection pair (sadim.home.stats) is on by default and counts on this
-// device only; the greeting's name (sadim.home.name) is empty until typed.
-pref("sadim.home.background", "plain");
+// the user leaves them. The regional blocks are off. SShield's small block
+// (sadim.home.stats) is on by default and counts on this device only; the
+// greeting's name (sadim.home.name) is empty until typed. A Tor window keeps
+// the plain page (components/tor/profile/tor-window-prefs.js).
+pref("sadim.home.background", "daily");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("sadim.home.clock", true);

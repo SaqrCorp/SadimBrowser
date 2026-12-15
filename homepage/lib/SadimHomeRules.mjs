@@ -27,13 +27,14 @@ export const PRAYER_METHODS = [
 /**
  * The settings the page may change: the pref behind each, its type and its allowed values. A value outside this list
  * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11; the
- * plain page since 2026-12-12; the four top blocks since round 3, 2026-12-12): the greeting, the date with the weather
- * from Nour, and the two protection blocks at the top, the Sadim mark and the search box under them; the shortcuts,
- * the news and every other block are off. The name in the greeting is empty until the person types one. The regional ones share the sadim.regional. branch with Settings,
- * Regional, so one switch is one pref wherever it is shown.
+ * picture of the day again since 2026-12-15): the picture of the day behind the page, the greeting, the time with
+ * the weather from Nour and the date at the top inline start, SShield's block at the top inline end, the Sadim mark
+ * and the search box at the centre; the shortcuts, the news and every other block are off. The name in the greeting
+ * is empty until the person types one. The regional ones share the sadim.regional. branch with Settings, Regional, so
+ * one switch is one pref wherever it is shown.
  */
 export const SETTINGS = {
-  background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "plain" },
+  background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "daily" },
   clock: { pref: "sadim.home.clock", type: "boolean", default: true },
   // The two protection blocks at the top (SadimHomeProtection.mjs), on by default since round 3
   stats: { pref: "sadim.home.stats", type: "boolean", default: true },
@@ -94,7 +95,7 @@ export function cleanName(value) {
   return [...kept].slice(0, NAME_MAX).join("").trim();
 }
 
-/** The three layouts, as values of the settings they set; a mix of them is "custom". The default is "focused". */
+/** The three layouts, as values of the settings they set; a mix of them is "custom". The default is "inspirational". */
 export const LAYOUTS = {
   focused: { background: "plain", clock: true, stats: true, weather: true, news: false },
   inspirational: { background: "daily", clock: true, stats: true, weather: true, news: false },
@@ -431,14 +432,6 @@ export function greetingOf(hour) {
     return "morning";
   }
   return hour >= 12 && hour < 18 ? "afternoon" : "evening";
-}
-
-/**
- * The tone of the day's frame on the plain page (home.css, [data-tone]), by the same hour as the greeting, with a
- * fourth tone for the night, from 22:00 to 05:00, while the greeting still says good evening.
- */
-export function dayToneOf(hour) {
-  return hour >= 22 || hour < 5 ? "night" : greetingOf(hour);
 }
 
 export function toFahrenheit(celsius) {

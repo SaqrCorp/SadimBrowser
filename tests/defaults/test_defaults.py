@@ -113,8 +113,8 @@ class FreshProfile(unittest.TestCase):
         self.assertFalse([s for s in sites if "aljazeera.net" in s["domains"]])
 
     def test_new_tab_hero(self):
-        # The plain page, the mark, the clock and the weather on; shortcuts and news off (owner, 2026-12-12).
-        self.assertEqual(self.prefs["sadim.home.background"], "plain")
+        # The picture of the day, the mark, the clock and the weather on; shortcuts and news off (owner, 2026-12-15).
+        self.assertEqual(self.prefs["sadim.home.background"], "daily")
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.hideLogo"], False)
         self.assertIs(self.prefs["sadim.home.clock"], True)
         self.assertIs(self.prefs["sadim.home.weather"], True)
