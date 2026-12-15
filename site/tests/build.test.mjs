@@ -4,7 +4,7 @@
 
 // Run: node --test site/tests/*.test.mjs (Node 24, no packages).
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -850,6 +850,18 @@ test("release notes are checked before anything is built", () => {
     [{ steps: [{ title: { ar: "أ", en: "A" }, body: { ar: " ", en: "B" }, where: { ar: "هنا", en: "Here" } }] }, /steps\[0\]\.body: needs ar/],
   ];
   for (const [overrides, message] of bad) assert.throws(() => validateRelease(release(overrides)), message);
+});
+
+test("a notes file saved by the CMS, with an empty date and advisory, reads as null", () => {
+  const dir = mkdtempSync(join(tmp, "cms-notes-"));
+  const planned = release({ draft: true, date: "", advisory: "" });
+  writeFileSync(join(dir, `${planned.version}.json`), JSON.stringify(planned, null, 2));
+  const [loaded] = loadReleases(dir);
+  assert.equal(loaded.date, null);
+  assert.equal(loaded.advisory, null);
+  // A released version still needs both.
+  writeFileSync(join(dir, `${planned.version}.json`), JSON.stringify({ ...planned, draft: false }, null, 2));
+  assert.throws(() => loadReleases(dir), /date/);
 });
 
 test("the committed release notes are valid and named for their version", () => {
