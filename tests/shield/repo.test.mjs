@@ -358,7 +358,11 @@ test("hidden elements: picked from the context menu, kept per site, private ones
   assert.match(child, /lazy\.ContentDOMReference\.resolve\(target\)/);
   assert.match(child, /el == doc\.documentElement \|\| el == doc\.body/);
   // The parent checks what it keeps, and hides it with the lists' rules
-  assert.match(parent, /SadimShield\.hideElement\(this\.manager\.documentPrincipal, selector\)/);
+  assert.match(parent, /const principal = this\.manager\.documentPrincipal;/);
+  assert.match(parent, /SadimShield\.hideElement\(principal, selector, token\)/);
+  // A pick that is not kept is shown again
+  assert.match(parent, /this\.sendAsyncMessage\("Unpick", \{ selector \}\)/);
+  assert.match(child, /name == "Unpick"/);
   assert.match(parent, /css: \[\.\.\.css, \.\.\.hidden\]/);
   assert.match(shield, /!\/\[\{\}\]\/\.test\(selector\)/);
   assert.match(shield, /\.slice\(-HIDDEN_PER_SITE\)/);
