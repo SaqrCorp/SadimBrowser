@@ -44,8 +44,8 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
 - **Shapes:** Firefox's, never pills. Buttons, toolbar buttons and fields keep Firefox's radius
   (`--button-border-radius`, 8 px; the address field 10 px; buttons on web pages 4 px), chiclets inside the address
   field Firefox's `--urlbar-inner-border-radius`; tabs and menu rows 8 px; panels and menus 12 px; cards 24 px. The
-  new tab's search box stays round, as Firefox 153's own is; the new tab's own blocks (`homepage/`) and the Wasl
-  panel keep Wasl's shapes.
+  new tab follows the same rule: no pills, and its search box and its own controls (`homepage/`) take the same small
+  corner radius as every other control.
 - **Two tab layouts** ship: tabs above the address bar by default, or an Arc-style sidebar one switch away
   (`tabs/`). Every frame change is checked in both, in English and Arabic.
 - **Every value is a token**, and every layout rule uses logical properties.
