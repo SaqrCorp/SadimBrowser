@@ -186,7 +186,7 @@ test("the search box is Nour's: 52 px, fully round, focus a 1 px steel line with
   assert.match(content, /--content-search-handoff-ui-border-radius: 26px;/);
   assert.match(content, /:is\(content-search-handoff-ui, \.search-inner-wrapper\) \{\s*block-size: 52px;/);
   assert.match(content, /--content-search-handoff-ui-border-width: 1px;/);
-  assert.match(content, /--content-search-handoff-ui-fakefocus-border-color: light-dark\(#3a5a7a, #899caf\);/);
+  assert.match(content, /--content-search-handoff-ui-fakefocus-border-color: var\(--sadim-focus, light-dark\(#3a5a7a, #899caf\)\);/);
   assert.match(content, /--content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;/);
   assert.match(css, /--content-search-handoff-ui-fakefocus-border-color: #3a5a7a;/);
 });
