@@ -150,7 +150,11 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository)
     # Mozilla's toolchains are untested on Ubuntu 26.04 (internal architecture notes section 11).
     runs-on: ${{ (inputs.runner || vars.SADIM_RUNNER || 'github') == 'blacksmith' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
-    timeout-minutes: 300
+    # A release build (PGO and LTO, no cache) took 163, 175 and 232 minutes on
+    # ubuntu-24.04 in release.yml's three successful runs to 2026-12-14, too
+    # close to the old 300. GitHub stops any job at 6 hours (docs.github.com,
+    # Actions limits, read 2026-12-15); this leaves room to clean up.
+    timeout-minutes: 345
     permissions:
       contents: read
     outputs:

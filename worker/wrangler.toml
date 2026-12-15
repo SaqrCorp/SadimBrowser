@@ -59,3 +59,22 @@ WASL_WAITLIST_KEY = "YR-tdraSZfSnIIKprRtvX-zvPdF0dWkmip5zxDTc12E"
 
 [triggers]
 crons = ["41 3 * * *"]
+
+# Workers Logs (docs/DEPLOYMENT.md, Logs). Free on Workers Free: 0.5 GB a day
+# for the whole account, kept 7 days, and ingestion stops at the allowance
+# instead of billing (https://developers.cloudflare.com/observability/pricing/,
+# read 2026-12-15). Until 2026-12-15 the Worker kept no logs (its script
+# settings read observability: null), so no error was ever seen. Cloudflare's
+# default invocation log keeps each request's URL with its query string and
+# its headers, the sender's address (cf-connecting-ip) among them
+# (https://developers.cloudflare.com/workers/observability/logs/workers-logs/,
+# read 2026-12-15). This Worker stores no address (docs/PRIVACY.md), so only
+# what src/ logs itself and uncaught errors are kept: invocation logs are off,
+# and query strings (the waitlist's ?t= tokens) are removed from any URL a log
+# keeps.
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+invocation_logs = false

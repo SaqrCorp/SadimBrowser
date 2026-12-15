@@ -111,9 +111,10 @@ SShield server address in `settings/prefs.js`, the Sadim mark or the bundled fac
 once a day (04:17 UTC); and by hand from the Actions tab. It builds the site with `SITE_LIVE_DATA=1`, which reads the
 published releases from GitHub's API with the job's read-only token and SShield's signed bundle from its server
 (`site/lib/github.mjs`, `site/lib/shield.mjs`; a failed releases request stops the deploy, SShield's figures are
-left out instead). Then it runs the site's and the Worker's tests, checks the D1 id, and runs
-`npx wrangler@4.173.1 deploy`. A run started by a release checks out `main`, not the tag. It does nothing until the
-owner does these steps, once:
+left out instead). Then it runs the site's and the Worker's tests, checks the D1 id, applies `schema.sql`, notes the
+version serving now, runs `npx wrangler@4.173.1 deploy --message "main <commit>, Actions run <id>"`, and checks the
+live site (Watch deploys and the Worker, below). A run started by a release checks out `main`, not the tag. It does
+nothing until the owner does these steps, once:
 
 1. Cloudflare dashboard, account `kimo`: My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers", and
    add the permission Account, D1, Edit. Limit it to the account `kimo` (Account Resources) and no zones (Zone
@@ -151,8 +152,102 @@ later. Stopping updates is not here: `docs/RELEASING-UPDATES.md` section 7.
 
 ## Roll back the Worker
 
-Workers keep the last 100 versions. Dashboard, `sadimbrowser`, Deployments, pick the previous version, Rollback; or
-`npx wrangler@4.173.1 rollback` in `worker/`. Then revert the change on `main`, or the next deploy brings it back.
+1. **Stop deploys first.** Set the repository variable `DEPLOY_ENABLED` to anything but `true`. The daily run (04:17
+   UTC) and every push to the paths `deploy-site.yml` watches deploy `main` again, so without this a rollback lasts
+   until the next run, at most a day, even with no new commit. Vercel does the same on its own: after an Instant
+   Rollback, new pushes do not replace the rolled-back deployment until it is undone
+   (https://vercel.com/docs/instant-rollback, read 2026-12-15).
+2. **Roll back.** In `worker/`: `npx wrangler@4.173.1 rollback <version id> -m "<reason>"`, or dashboard,
+   `sadimbrowser`, Deployments, the version, Rollback. A failed live check prints the version that served before it;
+   otherwise `npx wrangler@4.173.1 deployments list` shows each version with its message, `main <commit>, Actions run
+   <id>`, since 2026-12-15.
+3. **Fix `main`**: revert or fix the change, set `DEPLOY_ENABLED` back to `true`, run Deploy site by hand, and check
+   that "Check the live site" passes.
+
+Cloudflare keeps the 100 most recent versions; older ones may be deleted after 30 days
+(https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/, read 2026-12-15). Every
+run makes a version, the daily one included: 20 deploys from 2026-12-13 to 2026-12-15, so 100 versions is about two
+weeks at that pace. A rollback changes no binding and no data: D1 keeps its tables, which `schema.sql` only ever adds
+to, so older code meets newer tables it does not read.
+
+## Back up and restore the database
+
+`sadim-crashes` holds the crash counts (`crash_counts`, `crash_days`; no personal data) and the waitlist
+(`waitlist_entries`: email addresses; `waitlist_seen`). Its backup is D1 Time Travel: always on, at no cost, it
+restores the database to any minute of the last 7 days on Workers Free (30 on Workers Paid). Nothing to set up
+(https://developers.cloudflare.com/d1/reference/time-travel/, read 2026-12-15). It needs a database on D1's
+production storage, which `sadim-crashes` is: Cloudflare's API gave `version: production`, created
+2026-12-11T22:49Z, 4 tables, 94,208 bytes, on 2026-12-15 (`npx wrangler@4.173.1 d1 info sadim-crashes` shows the same).
+
+To restore, from `worker/`, signed in as `kimo`:
+
+```sh
+npx wrangler@4.173.1 d1 time-travel info sadim-crashes          # note the current bookmark: it undoes the restore
+npx wrangler@4.173.1 d1 time-travel restore sadim-crashes --timestamp=2026-12-15T10:00:00Z
+npx wrangler@4.173.1 d1 execute sadim-crashes --remote \
+  --command "SELECT day, summaries, stacks FROM crash_days ORDER BY day DESC LIMIT 3"
+```
+
+A restore overwrites the whole database in place and cancels the queries running at that moment. It also brings back
+every waitlist row deleted after that minute, by the leave link or the daily prune, which `docs/PRIVACY.md` promises
+stay deleted. So first save the waitlist as it is now, on the owner's computer:
+`npx wrangler@4.173.1 d1 export sadim-crashes --remote --table waitlist_entries --no-schema --output waitlist-now.sql`.
+After the restore, delete again every `waitlist_entries` row whose email and feature are not in that file, then delete
+the file. To undo a restore, restore to the bookmark noted first.
+
+Past 7 days: the daily public crash record on the `crash-data` branch already keeps the counts. To keep a copy of the
+crash tables themselves, export only those, on the owner's computer:
+`npx wrangler@4.173.1 d1 export sadim-crashes --remote --table crash_counts --table crash_days --output crashes-YYYY-MM-DD.sql`.
+An export blocks other requests to the database while it runs
+(https://developers.cloudflare.com/d1/best-practices/import-export-data/, read 2026-12-15). Do not export the
+waitlist tables: a copy kept past the waitlist's deletion rules breaks them. Never put an export in this repository or
+in an Actions artifact, which anyone can download from a public repository.
+
+## Watch deploys and the Worker
+
+Status, 2026-12-15. After `wrangler deploy`, the step "Check the live site" in `deploy-site.yml` passes only when all
+of these hold, retried for up to two minutes while the new version reaches every Cloudflare location:
+
+| Check | What it shows |
+| --- | --- |
+| `/en/`, `/ar/` and `/` are byte for byte the files this run built in `site/dist/` | The new static assets are live. Cloudflare serves them unchanged: on 2026-12-15 `/assets/prefs.6735575167.js` and `/assets/download.b36e6a80df.js` had the same sha256 as `site/assets/prefs.js` and `download.js` |
+| A path no file matches answers 404 | The Worker's script runs (`worker/src/site.js`) |
+| `GET /crash/submit` answers 405 | The crash intake that installed builds post to answers; nothing is written to D1 |
+
+The hosts come from `launch/hosts.json` (`hosts.site`, `hosts.crash`). The daily run at 04:17 UTC deploys `main`
+again and runs the same checks, so it is also a daily check of the live site.
+
+When a check fails, the run fails with "The deployed site is not right", the version before and after, and the
+rollback command (Roll back the Worker, above). The commit shows a red cross on `main`, and GitHub notifies the person
+who started the run: the person who merged, or for the daily run the last person to edit its schedule
+(https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs, read 2026-12-15).
+GitHub's default for Actions is "Don't notify", so that person must turn it on once: Settings, Notifications, System,
+Actions, choose "Email" and "Only notify for failed workflows", Save, and watch this repository
+(https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications, read
+2026-12-15). A deploy started by publishing a release is run again on `main` by the
+workflow itself, so GitHub notifies nobody for that run; its result is on the Actions tab, and the next daily run
+checks again.
+
+### Logs
+
+`worker/wrangler.toml` sets Workers Logs explicitly (`[observability]`): on, with invocation logs off and query
+strings removed. What is kept, for 7 days, on the `kimo` account: the lines `worker/src/` logs itself (a waitlist join
+that could not be stored, Wasl's key not read, the daily prune's counts) and uncaught errors. What is not kept: a log
+per request, which would hold the request's headers, the sender's address (`cf-connecting-ip`) among them, and its
+query string, which for the waitlist's links is the row's token. Cloudflare turns logs on by default for Workers
+made in the dashboard, with invocation logs
+(https://developers.cloudflare.com/workers/observability/logs/workers-logs/, read 2026-12-15). Before this setting the
+deployed Worker had none: its script settings read `observability: null` through Cloudflare's API on 2026-12-15, so
+no log was kept and no error was seen. UNVERIFIED: whether a line the Worker logs or an uncaught error carries the
+request's headers when invocation logs are off. Look once at one such event (dashboard, `sadimbrowser`, Observability) and, if it holds a
+`cf-connecting-ip`, set `enabled = false` here and say so in this section.
+
+Cost: Workers Free includes 0.5 GB of logs a day for the whole account, kept 7 days; past it Cloudflare stops taking
+logs until 00:00 UTC and charges nothing (https://developers.cloudflare.com/observability/pricing/, read 2026-12-15).
+Read them in the dashboard (`sadimbrowser`, Observability), or live with `npx wrangler@4.173.1 tail` in `worker/`.
+
+Not watched by any of this: errors between deploys raise no alert. Cloudflare's Workers Issues can group failures and
+send them to a webhook; that is an owner decision, not set up.
 
 ## Watch the free limit
 
