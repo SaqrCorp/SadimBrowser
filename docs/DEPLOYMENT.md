@@ -12,7 +12,8 @@ and `icons`, and soon `nour` and `nour-ingest`; all of them share Workers Free's
 
 | Path | Answered by | Counts toward the daily limit |
 | --- | --- | --- |
-| Every page and file of the website, including `/` and `/update-log/` | Static assets from `site/dist/` | No |
+| Every file of the website (`/assets/`, `/.well-known/`, robots.txt, the sitemap, the icons, the manifests) | Static assets from `site/dist/` | No |
+| Every page of the website, including `/` and `/update-log/` | `worker/src/index.js` first: on `sadimbrowser.sqr.workers.dev` a GET or HEAD answers 301 to the same path on `CANONICAL_ORIGIN` (`worker/src/moved.js`); otherwise the static page from `site/dist/` | Yes |
 | `POST /crash/submit` (crash summaries users chose to send) | `worker/src/crash.js`, into D1 | Yes |
 | `GET /crash/aggregate?day=YYYY-MM-DD` (read by `crash-summary.yml`) | `worker/src/crash.js`, behind `CRASH_READ_TOKEN` | Yes |
 | `POST /waitlist/join` (the form on `/<lang>/waitlist/`) | `worker/src/waitlist.js`, into D1; a 303 to the static `/<lang>/waitlist/joined/` or `/<lang>/waitlist/retry/` | Yes |
@@ -20,7 +21,7 @@ and `icons`, and soon `nour` and `nour-ingest`; all of them share Workers Free's
 | `/waitlist/api/pending`, `/waitlist/api/sent`, `/waitlist/api/entries` (read by Wasl) | `worker/src/waitlist.js`, signed by Wasl's Ed25519 key; 404 without a good signature | Yes |
 | Anything else | `worker/src/site.js`: the 404 page in one language (the path's `/ar/` or `/en/`, else the browser's, else English) | Yes |
 
-Static assets are served before the Worker runs; there is no `run_worker_first`. The `_headers` file in `site/dist/`
+The files listed in `run_worker_first` with `!` are served before the Worker runs; every other path runs it first. The `_headers` file in `site/dist/`
 sets the security headers and cache lifetimes on static responses only (the pages' policy allows one connection, to
 Wasl's origin from `hosts.wasl`, where `prefs.js` reads the panel under the header; deploy the site after Wasl serves
 `/api/panels`, though without it the panel only stays hidden), so the Worker sets its own content security
