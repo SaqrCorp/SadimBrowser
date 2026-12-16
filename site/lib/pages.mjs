@@ -726,8 +726,8 @@ export function logPage(lang, { log, assets }) {
     .map((entry) => {
       const meta = releaseMeta(lang, entry);
       return `<li>
-<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
 <h2><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</a></h2>
+<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
 ${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}${itemList(lang, entry)}
 </li>`;
     })
@@ -781,9 +781,9 @@ ${entry.steps
 <p>${esc(fill(t.securityBody, { esr: entry.esr }))}${entry.advisory ? ` <a href="${esc(entry.advisory)}">${esc(t.advisory)}</a>` : ""}</p>
 </section>\n`;
   const github = entry.url ? `<p>${arrowLink(esc(entry.url), t.releaseFiles)}</p>\n` : "";
-  const body = `${notice}<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
-<h1>${esc(heading)}</h1>
-${updatedFrom(lang)}
+  const body = `<h1>${esc(heading)}</h1>
+<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
+${notice}${updatedFrom(lang)}
 ${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${items}${steps}${security}${github}<p><a href="/${lang}/update-log/">${esc(t.allVersions)}</a></p>`;
   const description = releaseDescription(lang, entry);
   return layout(lang, {

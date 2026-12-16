@@ -193,6 +193,9 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - Headings are what the reader does or gets ("See what each site tried to load", "Choose where your tabs sit"), never
   feature labels or values ("Your data stays yours", "Calm, not scary"). A claim is backed by a screenshot of the
   browser doing it, never by a self-description. No zero counts on display.
+- No small label above a heading (owner, 2026-12-16): no eyebrow, kicker or overline, no coloured line with a small
+  word over an H1 or a section heading, in either language. The heading opens its block; a tag, date or notice that
+  belongs to it goes under it (the update log's channel and date). `site/tests/build.test.mjs` checks every page.
 - No spec sheet above the fold (owner, 2026-12-16): versions, dates, checksums and limits sit on the download page,
   beside the file they describe. The hero names the systems only.
 - Products are shown as bands in Sadim's own look (owner, 2026-12-16: take the idea, never the look): one band per

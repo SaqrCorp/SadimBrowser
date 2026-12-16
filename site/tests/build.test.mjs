@@ -1540,3 +1540,17 @@ test("a published version's page is an Article by Saqr Tech on its release day, 
   const releasePage = build("article-release", { published: publishedReleases([ghRelease("v153.10.0.1", { body: plain, date: "2027-03-01T08:00:00Z" })]) }).read("en/update-log/153.10.0.1/index.html");
   assert.ok(releasePage.includes(`<meta name="description" content="${esc(fill(COPY.en.releaseDescription, { version: "153.10.0.1", date: formatDate("en", "2027-03-01") }))} `));
 });
+
+test("no small label above a heading: each h1 and h2 opens its block, with any tag, date or notice under it (owner, 2026-12-16)", () => {
+  const site = build("no-labels");
+  const pages = site.list.filter((f) => f.endsWith(".html"));
+  assert.ok(pages.some((f) => f.includes("update-log/") && site.read(f).includes('class="news-meta"')));
+  for (const path of pages) {
+    const html = site.read(path);
+    // No eyebrow, kicker or overline anywhere, by class name.
+    assert.doesNotMatch(html, /class="[^"]*\b(eyebrow|kicker|overline)\b/, path);
+    // The version's channel and date, and the draft notice, come after its heading.
+    assert.doesNotMatch(html, /<p class="(?:news-meta|notice)">(?:(?!<\/p>)[\s\S])*<\/p>\s*<h[12][ >]/, path);
+  }
+  assert.doesNotMatch(readFileSync(join(SITE, "assets/site.css"), "utf8"), /\.(eyebrow|kicker|overline)\b/);
+});
