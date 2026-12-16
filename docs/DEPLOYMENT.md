@@ -117,11 +117,10 @@ day. The Cron Trigger is one of the account's five.
 ## Deploy from CI (the normal way)
 
 `.github/workflows/deploy-site.yml` runs on every push to `main` that changes `site/`, `worker/`, `waitlist/`, `updates/`, the
-SShield server address in `settings/prefs.js`, the Sadim mark or the bundled faces; when a release `v*` is published;
+Sadim mark or the bundled faces; when a release `v*` is published;
 once a day (04:17 UTC); and by hand from the Actions tab. It builds the site with `SITE_LIVE_DATA=1`, which reads the
-published releases from GitHub's API with the job's read-only token and SShield's signed bundle from its server
-(`site/lib/github.mjs`, `site/lib/shield.mjs`; a failed releases request stops the deploy, SShield's figures are
-left out instead). Then it runs the site's and the Worker's tests, checks the D1 id, applies `schema.sql`, notes the
+published releases from GitHub's API with the job's read-only token (`site/lib/github.mjs`; a failed releases
+request stops the deploy). Then it runs the site's and the Worker's tests, checks the D1 id, applies `schema.sql`, notes the
 version serving now, runs `npx wrangler@4.173.1 deploy --message "main <commit>, Actions run <id>"`, and checks the
 live site (Watch deploys and the Worker, below). Last, it sends IndexNow the pages whose `<lastmod>` in `sitemap.xml`
 changed since the sitemap served before the deploy (`site/lib/indexnow.mjs`; every page when that could not be read).

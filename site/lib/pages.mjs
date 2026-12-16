@@ -5,14 +5,13 @@
 // The website's pages as HTML strings. Everything is readable without
 // script: download.js only picks the reader's system for the download
 // button, walkthrough.js pages through a release's steps and names the
-// version the reader updated from, and the sections rise into place with
-// CSS scroll timelines where the browser has them (site.css).
+// version the reader updated from, and prefs.js keeps the theme and closes
+// the menus. Nothing moves on scroll (owner, 2026-12-16).
 //
 // What changes with each release is data, never text in this file: the
-// download buttons and versions (downloads.mjs), the update log and the
-// "What's new" cards (releases.mjs updateLog, from site/releases/ and the
-// published GitHub releases), SShield's figures (shield.mjs) and which
-// systems have files (downloads.mjs PLATFORMS).
+// download buttons and versions (downloads.mjs), the update log
+// (releases.mjs updateLog, from site/releases/ and the published GitHub
+// releases) and which systems have files (downloads.mjs PLATFORMS).
 //
 // The pictures of the browser are screenshots of a built Sadim
 // (site/assets/shots/README.md), one per language and scheme at two widths.
@@ -59,18 +58,12 @@ export const HELP = [
 ];
 
 // Saqr Tech's own pages on the company site, as product sites of other
-// software companies link theirs: who makes the product, its news and how to
-// reach it (Company), and the company's privacy policy and terms beside
-// Sadim's own policy and licence (Legal). Each page exists in both languages
+// software companies link theirs: who makes the product (Company), and the
+// company's privacy policy and terms beside Sadim's licence (Legal). Each page exists in both languages
 // (checked 2026-12-15). [copy key, address for a language].
 const companyContact = (lang) => `${COMPANY(lang)}company/contact/`;
-export const COMPANY_PAGES = [
-  ["companyAbout", (lang) => `${COMPANY(lang)}company/`],
-  ["companyNews", (lang) => `${COMPANY(lang)}news/`],
-  ["companyContact", companyContact],
-];
+export const COMPANY_PAGES = [["companyAbout", (lang) => `${COMPANY(lang)}company/`]];
 export const LEGAL = [
-  ["privacyPageTitle", (lang) => `/${lang}/privacy/`],
   ["legalCompanyPrivacy", (lang) => `${COMPANY(lang)}legal/privacy/`],
   ["legalCompanyTerms", (lang) => `${COMPANY(lang)}legal/terms/`],
   ["footLicence", () => `${SOURCE}/blob/main/LICENSE`],
@@ -99,7 +92,6 @@ export const SHOTS = {
   sidebar: { widths: [720, 1280], height: 800 },
   newtab: { widths: [720, 1280], height: 800 },
   tor: { widths: [720, 1280], height: 800 },
-  settings: { widths: [720, 1280], height: 800 },
   shield: { widths: [600, 880], height: 720 },
 };
 
@@ -266,87 +258,82 @@ const titled = (t, heading) => (heading.includes(t.name) ? heading : `${heading}
 
 const navLinks = (lang, t) => [
   [`/${lang}/#features`, t.navFeatures],
-  [`/${lang}/#privacy`, t.navPrivacy],
-  [`/${lang}/#whats-new`, t.navWhatsNew],
+  [`/${lang}/privacy/`, t.navPrivacy],
   [`/${lang}/update-log/`, t.navUpdateLog],
 ];
 
-// The link to this page in the other language, in the header and the footer.
-const langSwitch = (lang, href, cls) => {
+// The language menu, in the header's end and the footer (owner, 2026-12-16):
+// a globe and this page's language by its own name, which opens a small menu
+// of both languages, as large sites' language pickers do. A <details>, so it
+// opens without script; prefs.js only closes it on a click outside or
+// Escape. The other language's entry is a plain link to this page in it.
+// `href` is this page in the other language; the missing page has none.
+function langMenu(lang, href, cls) {
+  const t = COPY[lang];
   const other = otherLang(lang);
-  return `<a class="${cls}" href="${href}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("languages")}<span class="lang-name">${esc(COPY[lang].switchLang)}</span></a>`;
-};
+  const items = ["ar", "en"]
+    .map((l) =>
+      l === lang
+        ? `<li><span class="menu-item" aria-current="true" lang="${l}">${icon("check")}<span>${esc(COPY[l].langName)}</span></span></li>`
+        : `<li><a class="menu-item" href="${href}" lang="${other}" hreflang="${other}" data-lang-switch><span class="i"></span><span>${esc(COPY[l].langName)}</span></a></li>`,
+    )
+    .join("\n");
+  return `<details class="menu lang-menu ${cls}" data-menu>
+<summary class="tool" aria-label="${esc(t.footLanguage)}: ${esc(t.langName)}">${icon("globe")}<span class="lang-name">${esc(t.langName)}</span></summary>
+<ul class="menu-list">
+${items}
+</ul>
+</details>`;
+}
 
 // The header on every page: the name, the site's links, then the language,
-// the theme and Download. `switchTo` is this page in the other language;
-// the missing page has none, since it has no address of its own.
+// the theme and Download. Under 960 px the links move into the menu button's
+// list. `switchTo` is this page in the other language; the missing page has
+// none, since it has no address of its own.
 function header(lang, { switchTo = null } = {}) {
   const t = COPY[lang];
+  const links = navLinks(lang, t);
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="bar">
 <div class="wrap-wide bar-inner">
 <a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
 <nav class="bar-nav">
-${navLinks(lang, t).map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
-<a class="bar-company" href="${COMPANY(lang)}">${esc(t.navCompany)}</a>
+${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 </nav>
 <div class="bar-tools">
-${switchTo ? `${langSwitch(lang, switchTo, "tool lang-switch")}\n` : ""}<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
+${switchTo ? `${langMenu(lang, switchTo, "bar-lang")}\n` : ""}<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
 <a class="nav-cta" href="/${lang}/download/">${icon("download")}<span>${esc(t.navDownload)}</span></a>
+<details class="menu nav-menu" data-menu>
+<summary class="tool" aria-label="${esc(t.menu)}">${icon("menu")}</summary>
+<nav class="nav-menu-list">
+${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+</nav>
+</details>
 </div>
 </div>
 </header>`;
 }
 
-// The panel under the header. Its words are the owner's, written and turned
-// on or off on Wasl's dashboard, so the page holds only an empty, hidden
-// frame: prefs.js asks Wasl's list of panels (PANELS) for the one with the
-// id "sadim", fills the text and the link in the page's language and shows
-// it, unless the reader closed that version of it in the last 30 days.
-// Without script, or when Wasl does not answer or lists no "sadim" panel,
-// nothing shows. The link is left out unless the panel has a label and the
-// address is a path on this site or https on one of PANEL_LINK_HOSTS.
-export const PANELS = `https://${HOSTS.hosts.wasl}/api/panels`;
-// Saqr Tech's hosts a panel may link to, each with its subdomains: the
-// company's domain and the two workers.dev subdomains its Workers answer on.
-const PANEL_LINK_HOSTS = [HOSTS.family.company, "sqr.workers.dev", "sshield.workers.dev"];
-const panelAttrs = ` data-panels="${esc(PANELS)}" data-panel-hosts="${esc(PANEL_LINK_HOSTS.join(" "))}"`;
-
-function waitlistPanel(lang) {
-  const t = COPY[lang];
-  return `<aside class="waitlist-panel wrap-wide" data-waitlist-panel hidden>
-<div class="waitlist-panel-box">
-<p><span data-waitlist-panel-text></span> <a data-waitlist-panel-link hidden></a></p>
-<button class="tool waitlist-panel-close" type="button" data-waitlist-panel-close aria-label="${esc(t.waitlistPanelClose)}" title="${esc(t.waitlistPanelClose)}">${icon("x")}</button>
-</div>
-</aside>
-`;
-}
-
 // The header and footer on every page. A `wide` page (home, download) lays
-// out its own sections; the others sit in one reading column. The footer
-// follows the pattern of other software companies' product sites: the
-// product's name with "Sadim by Saqr Tech" (Firefox's "Powered by Mozilla",
-// Orion's "Made by Kagi"), then Download, Sadim, Help, Company (with Saqr
-// Tech's other products) and Legal, then the copyright line and the notice
-// Mozilla's trademark policy asks for. Everything follows the reader's light
-// or dark setting, or the header's theme button once they press it
-// (prefs.js); the button is hidden without script.
+// out its own sections; the others sit in one reading column. The footer is
+// short (owner, 2026-12-16: under 0.6 of a phone screen): the name with
+// "Sadim by Saqr Tech" (Firefox's "Powered by Mozilla", Orion's "Made by
+// Kagi"), three short columns (Sadim, Help, and Saqr Tech with its other
+// products), then one line with the copyright, Saqr Tech's privacy policy
+// and terms, the licence and the language menu, and the notice Mozilla's
+// trademark policy asks for. Everything follows the reader's light or dark
+// setting, or the header's theme button once they press it (prefs.js); the
+// button is hidden without script.
 // `crumbs` are the steps after the home page to this one, [name, path] each
 // (default: this page, named by its title before ": Sadim"); `software` is
 // the builds on a page that offers the browser and `nodes` the page's own
-// schema.org nodes (structuredData). Every page
-// but the waitlist's own carries the panel (waitlistPanel), and its <html>
-// tells prefs.js where to ask for the panel's words.
+// schema.org nodes (structuredData).
 function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null, nodes = [] }) {
   const t = COPY[lang];
-  const hasPanel = !path.startsWith("/waitlist/");
-  const panel = hasPanel ? waitlistPanel(lang) : "";
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
   const url = `${SITE}${alt(lang, canonical)}`;
   const steps = canonical === "/" ? [] : (crumbs ?? [[title.endsWith(`: ${t.name}`) ? title.slice(0, -`: ${t.name}`.length) : title, canonical]]);
-  const switchLang = (cls) => langSwitch(lang, alt(other), cls);
   const link = ([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`;
   // The copyright line names the operator from launch/hosts.json, in the
   // page's digits. Once Saqr Tech is registered, its registered legal name,
@@ -354,8 +341,14 @@ function layout(lang, { title, description, path, canonical = path, body, assets
   // and Brave Software, Inc. show theirs), and operator.en and operator.ar in
   // launch/hosts.json become the registered name.
   const copyright = `© ${formatNumber(lang, YEAR, { useGrouping: false })} ${OPERATOR[lang]}`;
+  const column = (id, head, links) => `<nav class="foot-col" aria-labelledby="foot-${id}">
+<h2 class="foot-head" id="foot-${id}">${esc(head)}</h2>
+<ul class="foot-links">
+${links.map(link).join("\n")}
+</ul>
+</nav>`;
   return `<!doctype html>
-<html lang="${lang}" dir="${dirOf(lang)}"${hasPanel ? panelAttrs : ""}>
+<html lang="${lang}" dir="${dirOf(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -372,7 +365,7 @@ ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${hr
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets, nodes })}</head>
 <body>
 ${header(lang, { switchTo: alt(other) })}
-${panel}<main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
+<main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
 <footer class="foot">
@@ -380,61 +373,26 @@ ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 <div class="foot-grid">
 <div class="foot-brand">
 <p class="brand"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</p>
-<p class="foot-about">${esc(t.heroLine)}</p>
 <p class="foot-about"><a href="${COMPANY(lang)}">${esc(fill(t.footBy, { name: t.name, operator: OPERATOR[lang] }))}</a></p>
 </div>
-<nav class="foot-col" aria-labelledby="foot-download">
-<h2 class="foot-head" id="foot-download">${esc(t.footDownload)}</h2>
-<ul class="foot-links">
-${[
-  [`/${lang}/download/#windows`, t.windowsName],
-  [`/${lang}/download/#linux`, t.linuxName],
-  [`/${lang}/download/`, t.allFiles],
+${column("sadim", t.footSadim, [
+  [`/${lang}/download/`, t.navDownload],
   [`/${lang}/update-log/`, t.navUpdateLog],
-].map(link).join("\n")}
-</ul>
-</nav>
-<nav class="foot-col" aria-labelledby="foot-sadim">
-<h2 class="foot-head" id="foot-sadim">${esc(t.footSadim)}</h2>
-<ul class="foot-links">
-${[
-  [`/${lang}/#features`, t.navFeatures],
-  [`/${lang}/#whats-new`, t.navWhatsNew],
-  [`${SOURCE}/blob/main/docs/NETWORK.md`, t.footNetwork],
+  [`/${lang}/privacy/`, t.privacyPageTitle],
   [`/${lang}/waitlist/`, t.footWaitlist],
   [SOURCE, t.footSource],
-].map(link).join("\n")}
-</ul>
-</nav>
-<nav class="foot-col" aria-labelledby="foot-help">
-<h2 class="foot-head" id="foot-help">${esc(t.footHelp)}</h2>
-<ul class="foot-links">
-${HELP.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
-</ul>
-</nav>
-<nav class="foot-col" aria-labelledby="foot-company">
-<h2 class="foot-head" id="foot-company">${esc(t.footCompany)}</h2>
-<ul class="foot-links">
-${COMPANY_PAGES.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
-</ul>
-<h2 class="foot-head">${esc(t.footFamily)}</h2>
-<ul class="foot-links">
-${FAMILY.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
-</ul>
-</nav>
-<nav class="foot-col" aria-labelledby="foot-legal">
-<h2 class="foot-head" id="foot-legal">${esc(t.footLegal)}</h2>
-<ul class="foot-links">
-${LEGAL.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
-</ul>
-<h2 class="foot-head">${esc(t.footLanguage)}</h2>
-<ul class="foot-links">
-<li>${switchLang("lang-switch")}</li>
-</ul>
-</nav>
+])}
+${column("help", t.footHelp, HELP.map(([key, href]) => [href(lang), t[key]]))}
+${column("company", t.footCompany, [...COMPANY_PAGES, ...FAMILY].map(([key, href]) => [href(lang), t[key]]))}
 </div>
 <div class="foot-text">
+<div class="foot-line">
 <p>${esc(copyright)}</p>
+<ul class="foot-legal">
+${LEGAL.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
+</ul>
+${langMenu(lang, alt(other), "foot-lang")}
+</div>
 <p>${esc(t.footer)}</p>
 </div>
 </div>
@@ -497,7 +455,9 @@ function bigButton(t, build) {
   return `<a class="button button-big" href="${esc(build.file.url)}" data-channel="${build.channel}">${icon("download")}<span>${esc(t[isRelease(build) ? release : beta])}</span></a>`;
 }
 
-// The download button for the reader's system. Without script it is the
+// The download button for the reader's system, with the systems it runs on
+// under it; the version and date are on the download page, beside the files
+// (owner, 2026-12-16: no spec sheet above the fold). Without script it is the
 // first system with files (Windows); download.js shows the reader's own
 // when it has files, and on a phone or another system without files says
 // so under the button. Each system's button is in the page either way.
@@ -508,7 +468,7 @@ ${list
   .map(
     (build, i) => `<div class="cta-one" data-os="${build.key}"${i ? " hidden" : ""}>
 ${bigButton(t, build)}
-<p class="meta">${esc(versionLine(lang, build))} · ${esc(t[build.key])}</p>
+<p class="meta">${esc(t[build.key])}</p>
 </div>`,
   )
   .join("\n")}
@@ -554,27 +514,6 @@ ${downloadButtons(lang, list)}
 </div>`;
 }
 
-// SShield's figures from the signed bundle (shield.mjs); none, no section.
-function statsSection(lang, shield) {
-  if (!shield) return "";
-  const t = COPY[lang];
-  const stat = (n, caption) => `<div class="stat">
-<dt>${esc(caption)}</dt>
-<dd>${esc(formatNumber(lang, n))}</dd>
-</div>`;
-  return `<section class="stats rise" aria-labelledby="stats-title">
-<div class="wrap-wide">
-<h2 id="stats-title">${esc(t.statsTitle)}</h2>
-<p class="lead">${esc(t.statsLead)}</p>
-<dl class="stat-list">
-${stat(shield.blockRules, t.statBlockRules)}
-${stat(shield.dangerous, t.statDangerous)}
-${stat(shield.lists, fill(t.statLists, { date: formatDate(lang, shield.issued) }))}
-</dl>
-</div>
-</section>`;
-}
-
 // What a version brings, as lines: its GitHub notes, else its walkthrough's
 // step titles, else the security line every version carries.
 export function entryItems(lang, entry) {
@@ -593,59 +532,9 @@ function releaseMeta(lang, entry) {
   return entry.draft ? "" : fill(COPY[lang].released, { date: formatDate(lang, entry.date) });
 }
 
-const MAX_CARDS = 3;
-const MAX_CARD_ITEMS = 4;
-
-// Published versions, newest first; what is planned only while nothing is
-// published (docs/DESIGN.md: no planning status beside a real release).
-function newsSection(lang, log) {
-  if (!log.length) return "";
-  const t = COPY[lang];
-  const published = log.filter((e) => !e.draft);
-  const cards = (published.length ? published : log)
-    .slice(0, MAX_CARDS)
-    .map((entry) => {
-      const items = entryItems(lang, entry).slice(0, MAX_CARD_ITEMS).map((item) => `<li>${esc(item)}</li>`).join("\n");
-      const meta = releaseMeta(lang, entry);
-      return `<li class="news-card">
-<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
-<h3><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</a></h3>
-${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}<ul class="news-items">
-${items}
-</ul>
-</li>`;
-    })
-    .join("\n");
-  return `<section id="whats-new" class="news band rise" aria-labelledby="news-title">
-<div class="wrap-wide">
-<h2 id="news-title">${esc(t.newTitle)}</h2>
-<ol class="news-list">
-${cards}
-</ol>
-<p>${arrowLink(`/${lang}/update-log/`, t.newAll)}</p>
-</div>
-</section>`;
-}
-
-// Every system Sadim builds for (PLATFORMS with a target): its build, or
-// that it is not released. `files` lists each build's files (the download
-// page); without it each system gets one line (the home page). Systems
-// without a target are not shown: the site says what exists.
-function platformList(lang, platforms, { files = false } = {}) {
-  const t = COPY[lang];
-  return `<ul class="platforms">
-${PLATFORMS.filter((platform) => platform.target).map((platform) => {
-  const build = platforms.find((p) => p.key === platform.key);
-  const state = build ? versionLine(lang, build) : t.notReleased;
-  const list = build && files ? `\n${fileList(lang, build.files)}` : "";
-  return `<li class="platform" data-platform="${platform.key}"><span class="platform-name">${esc(t[platform.key])}</span><span class="meta">${esc(state)}</span>${list}</li>`;
-}).join("\n")}
-</ul>`;
-}
-
-// The home page's download band: the button for the reader's system, the
-// systems Sadim runs on, and the way to every file. Nothing that is not on
-// sale yet: the paid features' waitlist is linked from the footer.
+// The home page's download band at the end: the button for the reader's
+// system and the way to every file. Nothing that is not on sale yet: the
+// paid features' waitlist is a plain link in the footer.
 function downloadBand(lang, platforms, log) {
   const t = COPY[lang];
   const list = buttons(lang, platforms);
@@ -655,106 +544,70 @@ function downloadBand(lang, platforms, log) {
     : `<p class="pending-title">${esc(t.pendingTitle)}</p>
 <p class="meta">${esc(t.pendingBody)}</p>
 <p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
-  return `<section id="download" class="download band band-tint rise" aria-labelledby="download-title">
-<div class="wrap-wide download-grid">
-<div class="download-main">
+  return `<section id="download" class="download band band-tint" aria-labelledby="download-title">
+<div class="wrap-wide download-main">
 <h2 id="download-title">${esc(release ? t.downloadTitleRelease : t.downloadTitle)}</h2>
 ${action}
 <p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
 </div>
-<div class="download-side">
-<h3>${esc(t.otherTitle)}</h3>
-${platformList(lang, platforms)}
-</div>
-</div>
 </section>`;
 }
 
-// One feature: its words, then its screenshot in a frame. Rows alternate
-// sides on a wide screen (site.css).
-function featureRow(lang, f, i, assets) {
-  const name = f.shot;
-  const sizes = name === "shield" ? "(min-width: 960px) 560px, 92vw" : "(min-width: 960px) 680px, 92vw";
-  const points = f.points.length ? `<ul class="points">\n${f.points.map((p) => `<li>${esc(p)}</li>`).join("\n")}\n</ul>\n` : "";
-  const extra = f.extra ? `<h3>${icon("server")}<span>${esc(f.extraTitle)}</span></h3>\n<p>${esc(f.extra)}</p>\n` : "";
-  return `<section class="feature${i % 2 ? " feature-flip" : ""} rise" id="${f.id}" aria-labelledby="${f.id}-title">
+// The features, one band each in Sadim's own look: the words on one side,
+// the screenshot on its violet tint on the other, sides alternating on a
+// wide screen (site.css). Each heading is what the reader does or gets; the
+// blocker comes first, shown at work in the browser. The research behind
+// the page decided what to say and in what order, never how it looks
+// (owner, 2026-12-16).
+function featuresSection(lang, assets) {
+  const t = COPY[lang];
+  const rows = t.features
+    .map((f, i) => {
+      const sizes = f.shot === "shield" ? "(min-width: 960px) 440px, 80vw" : "(min-width: 960px) 680px, 92vw";
+      return `<section class="feature${i % 2 ? " feature-flip" : ""}" id="${f.id}" aria-labelledby="${f.id}-title">
 <div class="feature-text">
-<h2 id="${f.id}-title">${esc(f.title)}</h2>
+<h3 id="${f.id}-title">${esc(f.title)}</h3>
 <p class="lead">${esc(f.body)}</p>
-${points}${extra}</div>
-<figure class="frame frame-${name}">
-${shot(name, lang, f.alt, assets, { sizes })}
+</div>
+<figure class="frame frame-${f.shot}">
+${shot(f.shot, lang, f.alt, assets, { sizes })}
 </figure>
 </section>`;
-}
-
-// What Sadim sends (docs/NETWORK.md), with the way to the privacy page. On a
-// phone each row stands as a block with its column names above the values
-// (site.css, data-label), so nothing scrolls sideways; the ARIA roles keep it
-// a table to a screen reader once CSS changes its display.
-function privacySection(lang) {
-  const t = COPY[lang];
-  const [, whenHead, carriesHead] = t.privacyHead;
-  const rows = t.privacyRows
-    .map(([what, when, carries]) => `<tr role="row"><th scope="row" role="rowheader">${esc(what)}</th><td role="cell" data-label="${esc(whenHead)}">${esc(when)}</td><td role="cell" data-label="${esc(carriesHead)}">${esc(carries)}</td></tr>`)
+    })
     .join("\n");
-  return `<section id="privacy" class="privacy band rise" aria-labelledby="privacy-title">
+  return `<section id="features" class="features" aria-labelledby="features-title">
 <div class="wrap-wide">
-<h2 id="privacy-title">${esc(t.privacyTitle)}</h2>
-<p class="lead">${esc(t.privacyLead)}</p>
-<div class="table-scroll">
-<table class="sends" role="table" aria-labelledby="privacy-title">
-<thead role="rowgroup"><tr role="row">${t.privacyHead.map((h) => `<th scope="col" role="columnheader">${esc(h)}</th>`).join("")}</tr></thead>
-<tbody role="rowgroup">
+<h2 id="features-title" class="features-title">${esc(t.featuresTitle)}</h2>
 ${rows}
-</tbody>
-</table>
-</div>
-<p class="not-sent">${esc(t.privacyNot)}</p>
-<p>${arrowLink(`/${lang}/privacy/`, t.privacyPageLink)}</p>
-<p>${arrowLink(`${SOURCE}/blob/main/docs/NETWORK.md`, t.privacyMore)}</p>
 </div>
 </section>`;
 }
 
-export function homePage(lang, { platforms, log = [], shield = null, assets }) {
+// The home page (owner, 2026-12-16): one fixed headline, the outcome for the
+// person, with one word in the accent colour; one line on what Sadim is; the
+// download; and a real screenshot under it, all on Sadim's violet. Then the
+// features as bands, the blocker first, shown at work in the browser, and
+// the download again. No other Saqr Tech product and no
+// claim without its picture. About four phone screens.
+export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
   const release = isRelease(buttons(lang, platforms)[0]);
-  const facts = t.facts.map(([id, name, text]) => `<li><a href="#${id}">${icon(name)}<span>${esc(text)}</span></a></li>`).join("\n");
-  const features = t.features.map((f, i) => featureRow(lang, f, i, assets) + (f.id === "shield" ? `\n${statsSection(lang, shield)}` : "")).join("\n");
-  const more = t.more.map(([name, title, body]) => `<li>${icon(name)}<h3>${esc(title)}</h3><p>${esc(body)}</p></li>`).join("\n");
+  const [before, after] = t.heroTitle.split(t.heroAccent);
+  const headline = `${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}`;
   const body = `<section class="hero" aria-labelledby="hero-title">
 <div class="wrap-wide hero-text">
-${release ? "" : `<p class="channel">${esc(t.channel)}</p>\n`}<h1 id="hero-title">${esc(t.heroTitle)}</h1>
-<p class="hero-line">${esc(t.heroLine)}</p>
+<h1 id="hero-title">${headline}</h1>
+<p class="hero-sub">${esc(t.heroSub)}</p>
 ${heroAction(lang, platforms, log)}
 </div>
 <div class="wrap-wide">
 <figure class="frame frame-hero">
 ${shot("tabs", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1160px, 94vw", eager: true })}
 </figure>
-<p class="meta shot-note">${esc(t.shotNote)}</p>
 </div>
 </section>
-<nav class="facts" aria-label="${esc(t.navFeatures)}">
-<ul class="wrap-wide">
-${facts}
-</ul>
-</nav>
-<div id="features" class="features wrap-wide">
-${features}
-</div>
-<section class="more band rise" aria-labelledby="more-title">
-<div class="wrap-wide">
-<h2 id="more-title">${esc(t.moreTitle)}</h2>
-<ul class="more-list">
-${more}
-</ul>
-</div>
-</section>
-${privacySection(lang)}
-${newsSection(lang, log)}
+${featuresSection(lang, assets)}
 ${downloadBand(lang, platforms, log)}`;
   const title = release ? t.titleRelease : t.title;
   return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download], wide: true, software: platforms });
@@ -865,7 +718,7 @@ function itemList(lang, entry) {
 }
 
 // Published versions only; a planned one is listed only while nothing is
-// published, as on the home page (newsSection).
+// published.
 export function logPage(lang, { log, assets }) {
   const t = COPY[lang];
   const published = log.filter((e) => !e.draft);
@@ -1067,7 +920,7 @@ export function waitlistLeavePage(lang, { assets }) {
 }
 
 // The day the privacy page's text last changed; change it with the text.
-export const PRIVACY_UPDATED = "2026-12-14";
+export const PRIVACY_UPDATED = "2026-12-16";
 
 // The day each indexed page's own words last changed (copy.mjs and this
 // file), YYYY-MM-DD; change it with them, as PRIVACY_UPDATED. Search engines
@@ -1090,14 +943,14 @@ const newest = (dates) => dates.filter(Boolean).sort().at(-1);
 // as its release day (`entry`); a planned version has none, so it takes the
 // update log's words' day. Everything here comes from the build's inputs, so
 // two builds of the same data give the same days.
-export function pageUpdated(kind, { log = [], platforms = [], shield = null, entry = null } = {}) {
+export function pageUpdated(kind, { log = [], platforms = [], entry = null } = {}) {
   const released = log.filter((e) => !e.draft).map((e) => e.date);
   const files = platforms.map((p) => p.date);
   switch (kind) {
     case "release":
       return entry.date ?? PAGE_UPDATED["update-log"];
     case "home":
-      return newest([PAGE_UPDATED.home, ...released, ...files, shield?.issued]);
+      return newest([PAGE_UPDATED.home, ...released, ...files]);
     case "download":
       return newest([PAGE_UPDATED.download, ...released, ...files]);
     case "update-log":

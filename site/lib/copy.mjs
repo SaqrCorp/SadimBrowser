@@ -4,10 +4,17 @@
 
 // Every string the website shows, Arabic first. Both languages must have the
 // same keys (site/tests/build.test.mjs) and tell the same story in the same
-// order: what Sadim is, what it does (SShield, tabs on top or in a sidebar,
-// the private window through Tor, the new tab), the screenshots that show
-// it, then the download. Each language says the same facts and nothing
-// more.
+// order: what Sadim is, what it does (tabs on top or in a sidebar, the new
+// tab, the private window through Tor, Settings), SShield, what Sadim sends,
+// then the download. Each language says the same facts and nothing more.
+//
+// One headline (owner, 2026-12-16): heroTitle is the home page's only
+// headline, one outcome for the person in place of a mechanism. It never
+// lists Saqr Tech's products and never rotates or changes between visits;
+// heroAccent is the one word of it drawn in the accent colour. Each product
+// stands alone: the home page names no other Saqr Tech product, which go in
+// the footer only. No version strings, checksums or limits above the fold;
+// they sit on the download page beside the file they describe.
 //
 // Voice (owner, 2026-12-13): short, flat statements, one fact each. No hype
 // words, no exclamation marks, no "free" or "independent", no "X, not Y", no
@@ -80,22 +87,27 @@ export const COPY = {
     skip: "انتقل إلى المحتوى",
     navFeatures: "الميزات",
     navPrivacy: "الخصوصية",
-    navWhatsNew: "الجديد",
     navDownload: "تنزيل",
     navUpdateLog: "سجل التحديثات",
-    navCompany: "صقر تك",
-    switchLang: "English",
+    // The phone's menu button (pages.mjs header) and the language menu:
+    // a globe and the page's language by its own name, then both languages.
+    menu: "القائمة",
+    langName: "العربية",
     themeDark: "الوضع الداكن",
 
-    // The hero (site/lib/pages.mjs homePage): the name, one line on what it
-    // does for the reader (README.md's), the download that names the
-    // reader's system, then Sadim itself. The named features follow in the
-    // strip under it (facts), so the hero does not say them twice.
+    // The hero (site/lib/pages.mjs homePage): one fixed headline, heroTitle,
+    // the outcome for the person, with one word in the accent colour
+    // (heroAccent, a word of heroTitle); then heroSub, which says what Sadim
+    // is; the download that names the reader's system; then Sadim itself.
+    // The headline never lists products and never changes (owner,
+    // 2026-12-16, docs/DESIGN.md "Website words"). heroLine, what Sadim is,
+    // is the title's, the description's and the share card's line.
     channel: "نسخة تجريبية لويندوز ولينكس",
-    heroTitle: "سديم",
     heroLine: "متصفح ويب يحظر الإعلانات والمتتبعات.",
+    heroTitle: "الويب دون إعلانات ولا متتبعات.",
+    heroAccent: "دون",
+    heroSub: "سديم متصفح ويب يوقفها قبل تحميل الصفحة. يعمل على ويندوز ولينكس.",
     heroAlt: "سديم والتبويبات فوق شريط العنوان، على صفحة «سديم» في ويكيبيديا.",
-    shotNote: "صور سديم على لينكس، ديسمبر ٢٠٢٦.",
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
     ctaWindowsRelease: "نزّل سديم لويندوز",
     ctaLinux: "نزّل النسخة التجريبية للينكس",
@@ -105,110 +117,43 @@ export const COPY = {
     pendingBody: "عند صدورها تظهر هنا أزرار التنزيل لويندوز ولينكس.",
     pendingPlanned: "ما في النسخة التجريبية",
 
-    // The strip under the hero: one line per feature row, each a link, in
-    // the rows' order.
-    facts: [
-      ["shield", "shieldCheck", `${SSHIELD_AR} يحظر الإعلانات والمتتبعات`],
-      ["tabs", "panelLeft", "التبويبات في الأعلى أو في شريط جانبي"],
-      ["tor", "globeLock", "نافذة خاصة عبر تور"],
-      ["newtab", "appWindow", "تبويب جديد بلا مربعات"],
-    ],
-
-    // The feature rows, picture and words side by side. `shot` names the
-    // screenshot (site/assets/shots/<shot>-<lang>-<scheme>-<width>.webp).
+    // The features, one band each with its screenshot
+    // (site/assets/shots/<shot>-<lang>-<scheme>-<width>.webp).
+    // Each title is something the reader does or gets (owner, 2026-12-16),
+    // and no line names another Saqr Tech product: the blocker is shown in
+    // the browser doing its work.
+    featuresTitle: "ما يمكنك فعله في سديم",
     features: [
       {
-        id: "shield",
+        id: "blocked",
         shot: "shield",
-        title: `${SSHIELD_AR} مدمج في سديم`,
-        body: `يحظر ${SSHIELD_AR} الإعلانات والمتتبعات والمواقع الضارة قبل تحميلها. ينزّل قوائم موقعة كل ٦ ساعات، وقواعد عاجلة كل ٣٠ دقيقة.`,
-        points: [
-          "بجانب العنوان رقم يبين عدد الطلبات التي أوقفها في هذه الصفحة.",
-          "تعرض لوحة الموقع ما أوقفه حسب النوع، وأسماء الخوادم المحظورة.",
-          `إذا تعطل موقع، يوقف مفتاح واحد ${SSHIELD_AR} فيه لمدة ساعة. بعدها يسألك سديم هل يعمل الموقع.`,
-        ],
-        alt: `لوحة الموقع على موقع وصفات: ${SSHIELD_AR} يعمل في هذا الموقع، وأوقف ٣ إعلانات و٥ متتبعات، وتحتها أسماء الخوادم.`,
+        title: "اعرف ما حاول كل موقع تحميله",
+        body: "انقر الدرع بجانب العنوان لترى الإعلانات والمتتبعات التي أوقفها سديم في الموقع، وأوقف الحظر في موقع تثق به.",
+        alt: "لوحة الموقع على موقع وصفات: الحظر يعمل في هذا الموقع، وأوقف سديم ٣ إعلانات و٥ متتبعات، وتحتها أسماء الخوادم.",
       },
       {
         id: "tabs",
         shot: "sidebar",
-        title: "التبويبات في الأعلى أو في شريط جانبي",
-        body: "تبدأ التبويبات فوق شريط العنوان. مفتاح في الإعدادات أو في قائمة التبويب ينقلها إلى شريط جانبي ويعيدها.",
-        points: [
-          "مع التبويبات في الشريط الجانبي يبقى حقل العنوان في شريط الأدوات، والتبويبات المثبتة في شبكة.",
-          "تظهر مجموعة التبويبات على شكل مجلد تفتحه وتطويه.",
-          "المساحات في أسفل الشريط تفصل تبويبات العمل عن تبويبات البيت.",
-        ],
+        title: "اختر مكان التبويبات",
+        body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
         alt: "سديم والتبويبات في شريط جانبي على اليمين، وحقل العنوان في شريط الأدوات فوق صفحة «سديم» في ويكيبيديا.",
-      },
-      {
-        id: "tor",
-        shot: "tor",
-        title: "نافذة خاصة عبر تور",
-        body: "يفتح Alt+Shift+N نافذة منفصلة تتصل بكل موقع عبر شبكة تور. يرى الموقع عنوان أحد خوادم تور.",
-        points: [
-          "لكل موقع مسار اتصال خاص به في تور.",
-          "إذا كانت شبكتك تحظر تور، أضف جسرا من الإعدادات أو من صفحة الاتصال.",
-          "عند إغلاق كل نوافذ تور لا يحتفظ سديم بشيء منها.",
-        ],
-        extraTitle: `شبكة ${iso("VPN")} خاصة بك`,
-        extra: `أضف ملف ${iso("WireGuard")} أو خادما وسيطا في الإعدادات، واختر ما يمر عبره: نافذة، أو حاوية، أو النوافذ الخاصة، أو كل شيء. سديم لا يقدم خدمة ${iso("VPN")}. وإذا انقطع الاتصال لا تفتح الصفحات خارجه.`,
-        alt: "نافذة سديم عبر تور: صفحة الاتصال تقول «متصل بشبكة تور»، وتحتها مستوى الأمان.",
       },
       {
         id: "newtab",
         shot: "newtab",
-        title: "تبويب جديد بلا مربعات",
-        body: `في التبويب الجديد خانة البحث في نور، والساعة والطقس، وما أوقفه ${SSHIELD_AR} اليوم. لا توجد مربعات مواقع، ولا أخبار إلا إذا شغلتها.`,
-        points: [
-          "الطقس طلب واحد إلى نور، ولا يرسل من نافذة خاصة أو نافذة تور.",
-        ],
-        alt: `التبويب الجديد في سديم: «صباح الخير»، والساعة والطقس، وحالة ${SSHIELD_AR}، والشعار وخانة البحث في نور.`,
+        title: "ابدأ كل تبويب بصفحة هادئة",
+        body: "البحث والساعة والطقس فوق صورة اليوم. لا مربعات مواقع، ولا أخبار حتى تشغلها.",
+        alt: "التبويب الجديد في سديم: «صباح الخير»، والساعة والطقس، وحالة الحظر، والشعار وخانة البحث.",
       },
       {
-        id: "settings",
-        shot: "settings",
-        title: "مربع لكل ميزة في الإعدادات",
-        body: "يبدأ قسم «عام» في الإعدادات بمربعات «مدمج في سديم»: مربع لكل ميزة، يعرض حالتها ويفتحها بنقرة.",
-        points: [],
-        alt: "إعدادات سديم، قسم «عام»: مربعات «مدمج في سديم» لكل ميزة وحالتها.",
+        id: "tor",
+        shot: "tor",
+        title: "افتح نافذة تمر عبر تور",
+        body: "يتصل كل موقع فيها عبر شبكة تور، ولا يبقى منها شيء حين تُغلق آخر نافذة تور.",
+        alt: "نافذة سديم عبر تور: صفحة الاتصال تقول «متصل بشبكة تور»، وتحتها مستوى الأمان.",
       },
     ],
 
-    statsTitle: `${SSHIELD_AR} اليوم`,
-    statsLead: "من قوائم الحظر الموقعة التي يحمّلها سديم.",
-    statBlockRules: "قاعدة تحظر الإعلانات والمتتبعات",
-    statDangerous: "موقع ورابط خطير يحذرك سديم منه",
-    statLists: "قائمة، آخر تحديث {date}",
-
-    // The rest, one icon each (site/lib/icons.mjs).
-    moreTitle: "وفي سديم أيضا",
-    more: [
-      ["newChat", "وصل في الشريط الجانبي", "مساعد صقر تك، يفتح بجانب الصفحة بالاختصار Ctrl+Alt+W. يقرأ الصفحة بعد أن ترفقها."],
-      ["search", "البحث في نور", "نور، محرك بحث صقر تك، هو المحرك الافتراضي. ويمكنك اختيار غيره من الإعدادات."],
-      ["languages", "إعادة الكتابة", "إذا كتبت بتخطيط لوحة المفاتيح الآخر، مثل lvpfh، تجد في قائمة الحقل خيارا يعيد كتابتها «مرحبا». يحدث ذلك على جهازك."],
-      ["gauge", "موفر الذاكرة", "يفرغ التبويبات التي لم تستخدمها منذ مدة. يبقى كل تبويب في مكانه بعنوانه وموضع القراءة."],
-      ["power", "موفر الطاقة", "عند العمل على البطارية يخفض سديم معدل الإطارات ومؤقتات الخلفية."],
-      ["arrowLeftRight", "الاستيراد من متصفح آخر", "انقل العلامات والسجل وكلمات المرور من متصفح آخر على جهازك. ومن متصفح بشريط جانبي تصبح المساحات حاويات، والمجلدات مجموعات تبويبات."],
-      ["command", "الإجراءات", "اضغط F2 أو اكتب > في شريط العنوان للبحث في التبويبات والإعدادات والأدوات."],
-      ["puzzle", "إضافات موقعة", "لا تثبت أي إضافة غير موقعة، ولا يمكن إيقاف هذا الفحص."],
-      ["rotateCw", "تحديث تلقائي", "يبحث سديم عن التحديثات كل ٦ ساعات ويثبتها في الخلفية، ثم يعرض لك ما تغير."],
-    ],
-
-    // What Sadim sends (docs/NETWORK.md).
-    privacyTitle: "ما يرسله سديم",
-    privacyLead: "هذه الاتصالات التي يجريها سديم من تلقاء نفسه، وما يحمله كل منها.",
-    privacyHead: ["الاتصال", "متى", "ما يحمله"],
-    privacyRows: [
-      ["التحقق من التحديثات", "كل ٦ ساعات، إلى GitHub", "القناة والإصدار في العنوان، دون أي معرف."],
-      [`قوائم ${SSHIELD_AR}`, "كل ٣٠ دقيقة وكل ٦ ساعات", "طلبات عادية دون ملفات تعريف الارتباط، ولا شيء عنك."],
-      ["قوائم الأمان", "عند التشغيل ثم بانتظام، من خوادم Mozilla", "الشهادات الملغاة، والإضافات المحظورة، وقوائم حظر المتتبعات."],
-      ["طقس التبويب الجديد", "مرة كل ٣٠ دقيقة على الأكثر", "عنوان اتصالك كما يراه أي موقع. لا يرسل من نافذة خاصة أو نافذة تور."],
-      ["صورة اليوم", "مرة في اليوم، من ويكيميديا", "التاريخ، وعرض الصورة المناسب لحجم شاشتك، ولا شيء غيرهما."],
-      ["Saqr ID", "عند اختيارك تسجيل الدخول", "دخولك في صفحة Saqr ID، ثم رمز لمرة واحدة لسديم. لا يرسل من نافذة خاصة أو نافذة تور."],
-      ["وصل", "عند إرسال رسالة أو تسجيل الخروج", "رسالتك والصفحات التي ترفقها."],
-      ["ملخص العطل", "بعد العطل، عندما تختار إرساله", "الإصدار والنظام ومكدس الاستدعاءات، دون عنوان الصفحة."],
-    ],
     privacyNot: "لا يرسل سديم بيانات الاستخدام، ولا طلبات إعلانات، ولا اقتراحات بحث قبل أن تكتب.",
     privacyMore: "القائمة الكاملة كما قيست، مع اسم كل خادم",
     privacyPageLink: "سياسة الخصوصية كاملة",
@@ -246,7 +191,7 @@ export const COPY = {
     privacyOthersTitle: "المواقع والإضافات",
     privacyOthers: "تتلقى المواقع التي تزورها ما يرسله إليها أي متصفح. وللإضافات التي تثبتها سياساتها الخاصة.",
     privacySiteTitle: "هذا الموقع",
-    privacySite: "تقدم Cloudflare هذا الموقع لصقر تك، ولا يضع الموقع ملفات تعريف الارتباط ولا يحمّل نصوصا برمجية أو خطوطا أو صورا من مواقع أخرى. وتطلب الصفحات من وصل، مساعد صقر تك، نص اللوحة التي تحت رأس الصفحة، دون ملف تعريف ارتباط ودون أي شيء عنك أو عن الصفحة التي تقرؤها. ويبقى اختيارك للغة وللوضع الفاتح أو الداكن وإغلاقك للوحة في تخزين متصفحك لهذا الموقع.",
+    privacySite: "تقدم Cloudflare هذا الموقع لصقر تك، ولا يضع الموقع ملفات تعريف الارتباط ولا يحمّل نصوصا برمجية أو خطوطا أو صورا من مواقع أخرى. ويبقى اختيارك للغة وللوضع الفاتح أو الداكن في تخزين متصفحك لهذا الموقع.",
     privacyWaitlist: "تحفظ قائمة انتظار الميزات المدفوعة ما تذكره صفحتها، وهل أكدت اشتراكك، ورمزا عشوائيا للروابط في رسائلها. ولا تحفظ شيئا غير ذلك.",
     privacyContactTitle: "للتواصل",
     privacyContact: "تنشر صقر تك سديم وهذه السياسة، فراسلها بأي سؤال عنها.",
@@ -254,8 +199,6 @@ export const COPY = {
     privacySecurity: "كيف تبلغ عن مشكلة أمنية",
     privacyIssues: "الإبلاغ عن خلل على GitHub",
 
-    newTitle: "الجديد في سديم",
-    newAll: "سجل التحديثات كاملا",
     channelBeta: "تجريبي",
     channelRelease: "إصدار",
     autoSecurity: "أحدث إصلاحات الأمان في المحرك \u2066{esr}\u2069.",
@@ -304,7 +247,6 @@ export const COPY = {
     releasesLink: "كل الإصدارات وملفاتها على GitHub",
     notesTitle: "ملاحظات الإصدار",
     notesBody: "ما يضيفه كل إصدار، وإصلاحات الأمان فيه، في سجل التحديثات.",
-    otherTitle: "كل الأنظمة",
     // The update files are signed with Sadim's key and the updater refuses
     // one that does not verify (docs/RELEASING-UPDATES.md).
     techTitle: "التحديثات",
@@ -315,13 +257,11 @@ export const COPY = {
     // The footer (site/lib/pages.mjs layout): the endorsement under the name,
     // with {name} and {operator} from launch/hosts.json, then the columns.
     footBy: "{name} من {operator}",
-    footDownload: "التنزيل",
     footSadim: "سديم",
     footSource: "الشيفرة المصدرية",
     footLanguage: "اللغة",
     footLicence: "الرخصة",
-    footNetwork: "ما يرسله سديم",
-    footWaitlist: "قائمة انتظار الميزات المدفوعة",
+    footWaitlist: "قائمة الانتظار",
     // Saqr Tech Community's pages for Sadim in every footer (site/lib/pages.mjs HELP).
     footHelp: "المساعدة",
     helpCentre: "مركز المساعدة",
@@ -333,14 +273,10 @@ export const COPY = {
     // COMPANY_PAGES, FAMILY, LEGAL), named as the company site names them.
     footCompany: "الشركة",
     companyAbout: "عن صقر تك",
-    companyNews: "الأخبار",
-    companyContact: "التواصل",
-    footFamily: "المنتجات",
     familyWasl: "وصل",
     familyNour: "نور",
     familySShield: "SShield",
     familyIcons: "أيقونات صقر",
-    footLegal: "قانوني",
     legalCompanyPrivacy: "خصوصية صقر تك",
     legalCompanyTerms: "شروط صقر تك",
 
@@ -350,9 +286,6 @@ export const COPY = {
     // name, what it does, and a line beside it ("" for none).
     waitlistTitle: "ميزات مدفوعة",
     waitlistLead: "هذه الميزات مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
-    // The close button of the panel under the header (pages.mjs
-    // waitlistPanel); the panel's own words come from Wasl.
-    waitlistPanelClose: "إغلاق",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
       ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `يمكنك الآن إضافة ملف ${iso("WireGuard")} أو خادم وسيط خاص بك من الإعدادات.`],
@@ -423,18 +356,18 @@ export const COPY = {
     skip: "Skip to content",
     navFeatures: "Features",
     navPrivacy: "Privacy",
-    navWhatsNew: "What's new",
     navDownload: "Download",
     navUpdateLog: "Update log",
-    navCompany: "Saqr Tech",
-    switchLang: "العربية",
+    menu: "Menu",
+    langName: "English",
     themeDark: "Dark theme",
 
     channel: "Beta for Windows and Linux",
-    heroTitle: "Sadim",
     heroLine: "A web browser that blocks ads and trackers.",
+    heroTitle: "The web without ads or trackers.",
+    heroAccent: "without",
+    heroSub: "Sadim is a web browser that stops them before a page loads. It runs on Windows and Linux.",
     heroAlt: "Sadim with tabs above the address bar, on the Wikipedia page Nebula.",
-    shotNote: "Screenshots of Sadim on Linux, December 2026.",
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
     ctaLinux: "Download the beta for Linux",
@@ -443,104 +376,38 @@ export const COPY = {
     pendingBody: "When it is released, download buttons for Windows and Linux appear here.",
     pendingPlanned: "What the beta includes",
 
-    facts: [
-      ["shield", "shieldCheck", "SShield blocks ads and trackers"],
-      ["tabs", "panelLeft", "Tabs on top or in a sidebar"],
-      ["tor", "globeLock", "A private window through Tor"],
-      ["newtab", "appWindow", "A new tab without tiles"],
-    ],
-
+    featuresTitle: "What you can do with Sadim",
     features: [
       {
-        id: "shield",
+        id: "blocked",
         shot: "shield",
-        title: "SShield is built into Sadim",
-        body: "SShield blocks ads, trackers and harmful sites before they load. It downloads signed lists every 6 hours and urgent rules every 30 minutes.",
-        points: [
-          "A number beside the address shows how many requests it stopped on this page.",
-          "The site panel lists what it stopped by type, and the blocked servers.",
-          "If a site breaks, one switch turns SShield off there for an hour. Then Sadim asks whether the site works.",
-        ],
-        alt: "The site panel on a recipe site: SShield is on for this site, 5 ads and 47 trackers stopped, with the servers it blocked.",
+        title: "See what each site tried to load",
+        body: "Click the shield beside the address to see the ads and trackers Sadim stopped on that site, and turn blocking off on a site you trust.",
+        alt: "The site panel on a recipe site: blocking is on for this site, 5 ads and 47 trackers stopped, with the servers blocked.",
       },
       {
         id: "tabs",
         shot: "sidebar",
-        title: "Tabs on top or in a sidebar",
-        body: "Tabs start above the address bar. A switch in Settings or the tab menu moves them to a sidebar and back.",
-        points: [
-          "With tabs in the sidebar, the address field stays in the toolbar and pinned tabs sit in a grid.",
-          "A tab group appears as a folder you open and fold.",
-          "Spaces at the bottom of the sidebar keep work tabs apart from home tabs.",
-        ],
+        title: "Choose where your tabs sit",
+        body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
         alt: "Sadim with tabs in a sidebar on the left and the address field in the toolbar above the Wikipedia page Nebula.",
-      },
-      {
-        id: "tor",
-        shot: "tor",
-        title: "A private window through Tor",
-        body: "Alt+Shift+N opens a separate window that reaches every site through the Tor network. Sites see the address of a Tor relay.",
-        points: [
-          "Each site gets its own Tor circuit.",
-          "If your network blocks Tor, add a bridge in Settings or on the connection page.",
-          "When you close every Tor window, Sadim keeps nothing from them.",
-        ],
-        extraTitle: "Your own VPN",
-        extra: "Add a WireGuard file or a proxy in Settings, and choose what goes through it: one window, a container, private windows or everything. Sadim does not provide a VPN service. If the connection drops, pages do not load outside it.",
-        alt: "A Sadim window through Tor: the connection page says Connected to the Tor network, with the security level below.",
       },
       {
         id: "newtab",
         shot: "newtab",
-        title: "A new tab without tiles",
-        body: "The new tab has Nour's search box, the time, the weather and what SShield stopped today. It has no site tiles, and no news unless you turn it on.",
-        points: [
-          "The weather is one request to Nour, and it is never sent from a private or Tor window.",
-        ],
-        alt: "Sadim's new tab: Good morning, the time and the weather, SShield's state, the mark and Nour's search box.",
+        title: "Start each tab on a calm page",
+        body: "Search, the time and the weather over the picture of the day. No site tiles, and news stays off until you turn it on.",
+        alt: "Sadim's new tab: Good morning, the time and the weather, the blocking state, the mark and the search box.",
       },
       {
-        id: "settings",
-        shot: "settings",
-        title: "A tile for each feature in Settings",
-        body: "Settings, General starts with the Built into Sadim tiles: one per feature, showing its state and opening it in one click.",
-        points: [],
-        alt: "Sadim's Settings, General: the Built into Sadim tiles, one per feature with its state.",
+        id: "tor",
+        shot: "tor",
+        title: "Open a window that goes through Tor",
+        body: "Every site in it connects through the Tor network, and nothing stays once you close the last Tor window.",
+        alt: "A Sadim window through Tor: the connection page says Connected to the Tor network, with the security level below.",
       },
     ],
 
-    statsTitle: "SShield today",
-    statsLead: "Counted in the signed block lists Sadim downloads.",
-    statBlockRules: "rules that block ads and trackers",
-    statDangerous: "dangerous sites and links Sadim warns you about",
-    statLists: "lists, updated {date}",
-
-    moreTitle: "Also in Sadim",
-    more: [
-      ["newChat", "Wasl in the sidebar", "Saqr Tech's assistant opens beside the page with Ctrl+Alt+W. It reads a page after you attach it."],
-      ["search", "Search with Nour", "Nour, Saqr Tech's search engine, is the default. You can pick another in Settings."],
-      ["languages", "Retype", "If you type on the other keyboard layout, such as lvpfh, the field's menu offers to retype it as مرحبا. This happens on your device."],
-      ["gauge", "Memory saver", "Unloads tabs you have not used for a while. Each tab keeps its place, title and scroll position."],
-      ["power", "Energy saver", "On battery, Sadim lowers the frame rate and background timers."],
-      ["arrowLeftRight", "Import from another browser", "Move bookmarks, history and passwords from another browser on this computer. From a sidebar browser, spaces become containers and folders become tab groups."],
-      ["command", "Actions", "Press F2 or type > in the address bar to search tabs, settings and tools."],
-      ["puzzle", "Signed add-ons", "Unsigned add-ons do not install, and this check cannot be turned off."],
-      ["rotateCw", "Automatic updates", "Sadim checks for updates every 6 hours and installs them in the background, then shows you what changed."],
-    ],
-
-    privacyTitle: "What Sadim sends",
-    privacyLead: "These are the connections Sadim makes on its own, and what each one carries.",
-    privacyHead: ["Connection", "When", "What it carries"],
-    privacyRows: [
-      ["Update check", "Every 6 hours, to GitHub", "The channel and version in the address. No identifier."],
-      ["SShield's lists", "Every 30 minutes and every 6 hours", "Plain requests with no cookies and nothing about you."],
-      ["Security lists", "At start, then regularly, from Mozilla's servers", "Revoked certificates, blocked add-ons and tracking protection lists."],
-      ["New tab weather", "At most once every 30 minutes", "Your connection's address, as any site sees it. Never sent from a private or Tor window."],
-      ["Picture of the day", "Once a day, from Wikimedia", "The date and the picture width that suits your screen size, nothing else."],
-      ["Saqr ID", "When you choose to sign in", "Your sign-in on the Saqr ID page, then a one-time code for Sadim. Never sent from a private or Tor window."],
-      ["Wasl", "When you send a message or sign out", "Your message and the pages you attach."],
-      ["Crash summary", "After a crash, when you choose to send it", "The version, the system and the call stack. No page address."],
-    ],
     privacyNot: "Sadim does not send usage data, ad requests, or search suggestions before you type.",
     privacyMore: "The full list as measured, with every server name",
     privacyPageLink: "The full privacy policy",
@@ -575,7 +442,7 @@ export const COPY = {
     privacyOthersTitle: "Websites and add-ons",
     privacyOthers: "Websites you visit receive what any browser sends them. Add-ons you install have their own policies.",
     privacySiteTitle: "This website",
-    privacySite: "Cloudflare serves this website for Saqr Tech, and the site sets no cookies and loads no scripts, fonts or pictures from other sites. The pages ask Wasl, Saqr Tech's assistant, for the current words of the panel under the header, with no cookie and nothing about you or the page you are reading. Your language and light or dark choices, and a panel you closed, stay in your browser's storage for this site.",
+    privacySite: "Cloudflare serves this website for Saqr Tech, and the site sets no cookies and loads no scripts, fonts or pictures from other sites. Your language and light or dark choices stay in your browser's storage for this site.",
     privacyWaitlist: "The paid features waitlist keeps what its page lists, whether you confirmed, and a random code for the links in its emails. It keeps nothing else.",
     privacyContactTitle: "Contact",
     privacyContact: "Saqr Tech publishes Sadim and this policy. Write to Saqr Tech with any question about it.",
@@ -583,8 +450,6 @@ export const COPY = {
     privacySecurity: "How to report a security problem",
     privacyIssues: "Report a bug on GitHub",
 
-    newTitle: "New in Sadim",
-    newAll: "The full update log",
     channelBeta: "Beta",
     channelRelease: "Release",
     autoSecurity: "The latest security fixes for the engine ({esr}).",
@@ -638,20 +503,17 @@ export const COPY = {
     releasesLink: "Every release and its files on GitHub",
     notesTitle: "Release notes",
     notesBody: "What each version adds, and its security fixes, are in the update log.",
-    otherTitle: "All systems",
     techTitle: "Updates",
     techRows: [
       "Every update is signed with Sadim's key, and Sadim installs none that fails the check.",
     ],
 
     footBy: "{name} by {operator}",
-    footDownload: "Download",
     footSadim: "Sadim",
     footSource: "Source code",
     footLanguage: "Language",
     footLicence: "Licence",
-    footNetwork: "What Sadim sends",
-    footWaitlist: "Paid features waitlist",
+    footWaitlist: "Waitlist",
     footHelp: "Help",
     helpCentre: "Help centre",
     helpCommunity: "Community",
@@ -660,20 +522,15 @@ export const COPY = {
     helpEmail: "Email us",
     footCompany: "Company",
     companyAbout: "About Saqr Tech",
-    companyNews: "News",
-    companyContact: "Contact",
-    footFamily: "Products",
     familyWasl: "Wasl",
     familyNour: "Nour",
     familySShield: "SShield",
     familyIcons: "Saqr Icons",
-    footLegal: "Legal",
     legalCompanyPrivacy: "Saqr Tech privacy",
     legalCompanyTerms: "Saqr Tech terms",
 
     waitlistTitle: "Paid features",
     waitlistLead: "These features cost a fee. They are not on sale yet, and no price is set.",
-    waitlistPanelClose: "Close",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],
       ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "You can already add your own WireGuard file or proxy in Settings."],

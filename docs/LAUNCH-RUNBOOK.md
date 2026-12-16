@@ -80,7 +80,7 @@ is what moves every installed build onto the new hosts (section 7). Nour and SSh
 | `hosts.site` | `sadimbrowser.sqr.workers.dev` | Website, download and update log pages, canonical links (`site/lib/pages.mjs` `SITE`) |
 | `hosts.crash` | `sadimbrowser.sqr.workers.dev` | Only `<host>/crash`: the crash reporter's URL, so the intake can move apart from the site |
 | `hosts.nour` | `search.nourengine.workers.dev` | Search, suggestions, weather, news |
-| `hosts.wasl` | `wasl.sqr.workers.dev` | The Wasl add-on's default gateway, the waitlist key, the website's panel (`site/lib/pages.mjs` `PANELS`, and `connect-src` in `site/build.mjs`) |
+| `hosts.wasl` | `wasl.sqr.workers.dev` | The Wasl add-on's default gateway, the waitlist key |
 | `hosts.saqrId` | `id.sqr.workers.dev` | Saqr ID, where the browser signs in (`SAQR_ID_ORIGIN` in the add-on) |
 | `hosts.shield` | `sadim-shield.sqr.workers.dev` | SShield's list server |
 | `hosts.shieldReport` | `sadim-shield-crawler.sqr.workers.dev` | SShield's report page and verdicts |

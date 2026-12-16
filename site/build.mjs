@@ -11,9 +11,8 @@
 // pages its form and its emails' links lead to (worker/src/waitlist.js), /<lang>/update-log/ and one page
 // per version, from data only (site/lib/pages.mjs): updates/channels.json
 // and the notes in site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
-// published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs)
-// and SShield's signed bundle (lib/shield.mjs). A failed releases request
-// stops the build; SShield's figures are left out instead. With the releases
+// published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs).
+// A failed releases request stops the build. With the releases
 // read, a channels.json build is offered only once its release is published.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 // Also sitemap.xml (from the pages as built, each with the day it last
@@ -29,9 +28,8 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
-import { downloadPage, homePage, logPage, manifest, notFoundPage, PANELS, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, homePage, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
-import { fetchShieldStats } from "./lib/shield.mjs";
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO = dirname(SITE_DIR);
@@ -55,8 +53,6 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt"];
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
 // manifest-src 'self': each page's /<lang>/manifest.webmanifest.
-// connect-src: Wasl's origin only, where prefs.js asks for the words of the
-// panel under the header (pages.mjs PANELS, from launch/hosts.json).
 // Strict-Transport-Security and Cross-Origin-Opener-Policy are also on every
 // answer the Worker makes itself (worker/src/headers.js, with the same values).
 // Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
@@ -66,7 +62,7 @@ const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src ${new URL(PANELS).origin}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
@@ -163,7 +159,6 @@ export function buildSite({
   releases = loadReleases(join(SITE_DIR, "releases")),
   published = [],
   checked = false,
-  shield = null,
   now = new Date(),
 } = {}) {
   rmSync(out, { recursive: true, force: true });
@@ -177,9 +172,9 @@ export function buildSite({
   };
   const platforms = releaseDownloads(channels, published, { checked });
   const log = updateLog(releases, published);
-  const updated = (kind, entry) => pageUpdated(kind, { log, platforms, shield, entry });
+  const updated = (kind, entry) => pageUpdated(kind, { log, platforms, entry });
   for (const lang of LANGS) {
-    page(`${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }), updated("home"));
+    page(`${lang}/index.html`, homePage(lang, { platforms, log, assets }), updated("home"));
     page(`${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }), updated("download"));
     page(`${lang}/privacy/index.html`, privacyPage(lang, { assets }), updated("privacy"));
     page(`${lang}/update-log/index.html`, logPage(lang, { log, assets }), updated("update-log"));
@@ -216,12 +211,9 @@ export function buildSite({
 // local build, which uses the repository's files only.
 export async function liveData(env = process.env) {
   if (env.SITE_LIVE_DATA !== "1") return {};
-  const [published, shield] = await Promise.all([
-    fetchReleases({ repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN }),
-    fetchShieldStats({ repo: REPO }),
-  ]);
-  console.log(`${published.length} published releases; SShield figures ${shield ? "from bundle " + shield.issued : "left out"}`);
-  return { published, checked: true, shield };
+  const published = await fetchReleases({ repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN });
+  console.log(`${published.length} published releases`);
+  return { published, checked: true };
 }
 
 if (process.argv[1] && basename(process.argv[1]) === "build.mjs") {

@@ -16,36 +16,21 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const SADIM = "theme/browser/themes/shared/sadim/icons";
 
 const FILES = {
-  // The header: the language, the theme switch (the home page's own copies)
-  // and Download.
-  languages: `${SADIM}/languages.svg`,
+  // The header: the language menu, the theme switch (the home page's own
+  // copies), Download and the phone's menu button.
+  globe: `${SADIM}/globe.svg`,
+  check: "homepage/lib/icons/check.svg",
   sun: "homepage/lib/icons/sun.svg",
   moon: "homepage/lib/icons/moon.svg",
   download: `${SADIM}/download.svg`,
-  // The strip under the hero, as Settings' "Built into Sadim" draws each.
-  shieldCheck: `${SADIM}/shield-check.svg`,
-  panelLeft: `${SADIM}/panel-left.svg`,
-  globeLock: `${SADIM}/globe-lock.svg`,
-  // "Also in Sadim": the Wasl panel's new chat, then the address bar's
-  // actions and Settings' rows for each.
-  newChat: "extensions/wasl/extension/icons/square-pen.svg",
-  search: `${SADIM}/search.svg`,
-  gauge: `${SADIM}/gauge.svg`,
-  power: `${SADIM}/power.svg`,
-  arrowLeftRight: `${SADIM}/arrow-left-right.svg`,
-  command: `${SADIM}/command.svg`,
-  puzzle: `${SADIM}/puzzle.svg`,
-  rotateCw: `${SADIM}/rotate-cw.svg`,
+  menu: "theme/browser/themes/shared/icons/menu.svg",
   // The download page and links.
-  appWindow: `${SADIM}/app-window.svg`,
   keyRound: `${SADIM}/key-round.svg`,
   chevron: `${SADIM}/chevron-right.svg`,
-  server: "vpn/icons/server.svg",
   // The waitlist's features: the bookmarks sync starts with, and the VPN's
   // server.
   bookmark: `${SADIM}/bookmark.svg`,
-  // The waitlist panel's close button, the browser's own close icon.
-  x: `${SADIM}/x.svg`,
+  server: "vpn/icons/server.svg",
 };
 
 const cache = new Map();
