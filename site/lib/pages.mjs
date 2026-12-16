@@ -259,6 +259,10 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
 // once a day (deploy-site.yml).
 const YEAR = new Date().getUTCFullYear();
 
+// An inner page's title: its heading, then ": Sadim", unless the heading
+// already names Sadim ("Download Sadim", not "Download Sadim: Sadim").
+const titled = (t, heading) => (heading.includes(t.name) ? heading : `${heading}: ${t.name}`);
+
 const navLinks = (lang, t) => [
   [`/${lang}/#features`, t.navFeatures],
   [`/${lang}/#privacy`, t.navPrivacy],
@@ -329,10 +333,11 @@ function waitlistPanel(lang) {
 // (prefs.js); the button is hidden without script.
 // `crumbs` are the steps after the home page to this one, [name, path] each
 // (default: this page, named by its title before ": Sadim"); `software` is
-// the builds on a page that offers the browser (structuredData). Every page
+// the builds on a page that offers the browser and `nodes` the page's own
+// schema.org nodes (structuredData). Every page
 // but the waitlist's own carries the panel (waitlistPanel), and its <html>
 // tells prefs.js where to ask for the panel's words.
-function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null }) {
+function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null, nodes = [] }) {
   const t = COPY[lang];
   const hasPanel = !path.startsWith("/waitlist/");
   const panel = hasPanel ? waitlistPanel(lang) : "";
@@ -363,7 +368,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="canonical
 ${shareTags(lang, { title, description, url, assets })}${iconLinks(assets)}<link rel="manifest" href="/${lang}/manifest.webmanifest">
 ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`).join("") : ""}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
-${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets })}</head>
+${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets, nodes })}</head>
 <body>
 ${header(lang, { switchTo: alt(other) })}
 ${panel}<main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
@@ -839,7 +844,7 @@ ${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
 </div>
 </div>`;
   return layout(lang, {
-    title: `${t.downloadPageTitle}: ${t.name}`,
+    title: titled(t, t.downloadPageTitle),
     description: t.downloadDescription,
     path: "/download/",
     body,
@@ -880,7 +885,7 @@ ${updatedFrom(lang)}
 ${empty}<ol class="log">
 ${items}
 </ol>`;
-  return layout(lang, { title: `${t.logTitle}: ${t.name}`, description: t.logDescription, path: "/update-log/", body, assets, scripts: [assets.js] });
+  return layout(lang, { title: titled(t, t.logTitle), description: t.logDescription, path: "/update-log/", body, assets, scripts: [assets.js] });
 }
 
 // One version's page. A version with a walkthrough (site/releases/) pages its
@@ -926,9 +931,10 @@ ${entry.steps
 <h1>${esc(heading)}</h1>
 ${updatedFrom(lang)}
 ${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${items}${steps}${security}${github}<p><a href="/${lang}/update-log/">${esc(t.allVersions)}</a></p>`;
+  const description = releaseDescription(lang, entry);
   return layout(lang, {
-    title: `${heading}: ${t.name}`,
-    description: entry.summary?.[lang] ?? entryItems(lang, entry).join(" "),
+    title: titled(t, heading),
+    description,
     path: `/update-log/${version}/`,
     canonical: `/update-log/${entry.version}/`,
     crumbs: [
@@ -938,7 +944,44 @@ ${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${ite
     body,
     assets,
     scripts: [assets.js],
+    nodes: entry.draft ? [] : [releaseArticle(lang, { entry, heading, description, assets })],
   });
+}
+
+// A version's search description: its summary, or for a GitHub release
+// without one, which version it is and when it came out, then its lines, so
+// two versions with the same lines (the security line alone) still differ.
+function releaseDescription(lang, entry) {
+  if (entry.summary) return entry.summary[lang];
+  const t = COPY[lang];
+  const line = entry.date ? fill(entry.channel === "beta" ? t.betaDescription : t.releaseDescription, { version: showVersion(entry.version), date: formatDate(lang, entry.date) }) : "";
+  return [line, ...entryItems(lang, entry)].filter(Boolean).join(" ");
+}
+
+// A published version's page as an Article: written and published by Saqr
+// Tech (the shared company node) on the day it came out, with the card in the
+// page's language as its picture. A planned version has no date yet, so it
+// gets none. The headline drops the marks that keep a version left to right
+// in Arabic text (whatsNew), which only a page needs. dateModified is the
+// release day as well: the site has no later date for a version's notes, and
+// sitemap.xml gives the same day (pageUpdated).
+function releaseArticle(lang, { entry, heading, description, assets }) {
+  const url = `${SITE}/${lang}/update-log/${entry.version}/`;
+  return {
+    "@type": "Article",
+    "@id": `${url}#article`,
+    headline: heading.replace(/[\u2066-\u2069]/g, ""),
+    description,
+    url,
+    mainEntityOfPage: url,
+    inLanguage: lang,
+    datePublished: entry.date,
+    dateModified: pageUpdated("release", { entry }),
+    author: ORGANIZATION_REF,
+    publisher: ORGANIZATION_REF,
+    image: `${SITE}${assets.social.card[lang]}`,
+    isPartOf: { "@id": `${SITE}/${lang}/#website` },
+  };
 }
 
 // /<lang>/waitlist/: Sadim's planned paid features, then a form that asks
@@ -979,7 +1022,7 @@ ${boxes}
 <p class="meta">${esc(t.waitlistKept)}</p>
 <p class="meta">${esc(t.waitlistLeave)}</p>
 </section>`;
-  return layout(lang, { title: `${t.waitlistTitle}: ${t.name}`, description: t.waitlistDescription, path: "/waitlist/", body, assets });
+  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets });
 }
 
 // The pages the Worker sends a reader to (worker/src/waitlist.js), each kept
@@ -1003,7 +1046,7 @@ export function waitlistDonePage(lang, { page, assets }) {
   const body = `<h1>${esc(title)}</h1>
 <p class="lead">${esc(text)}</p>
 ${page === "joined" ? `<p class="meta">${esc(t.waitlistLeave)}</p>\n` : ""}${back}`;
-  return layout(lang, { title: `${title}: ${t.name}`, description: text, path: `/waitlist/${page}/`, body, assets, noindex: true });
+  return layout(lang, { title: titled(t, title), description: text, path: `/waitlist/${page}/`, body, assets, noindex: true });
 }
 
 // /<lang>/waitlist/leave/: what the email's leave link opens. The Worker
@@ -1019,7 +1062,7 @@ export function waitlistLeavePage(lang, { assets }) {
 <button class="button-big" type="submit">${esc(t.waitlistLeaveButton)}</button>
 </form>
 <p><a href="/${lang}/">${esc(t.home)}</a></p>`;
-  return layout(lang, { title: `${t.waitlistLeaveTitle}: ${t.name}`, description: t.waitlistLeaveBody, path: "/waitlist/leave/", body, assets, noindex: true });
+  return layout(lang, { title: titled(t, t.waitlistLeaveTitle), description: t.waitlistLeaveBody, path: "/waitlist/leave/", body, assets, noindex: true });
 }
 
 // The day the privacy page's text last changed; change it with the text.
@@ -1127,7 +1170,7 @@ ${connections}
 <li><a href="${SOURCE}/issues">${esc(t.privacyIssues)}</a></li>
 </ul>
 </section>`;
-  return layout(lang, { title: `${t.privacyPageTitle}: ${t.name}`, description: t.privacyDescription, path: "/privacy/", body, assets });
+  return layout(lang, { title: titled(t, t.privacyPageTitle), description: t.privacyDescription, path: "/privacy/", body, assets });
 }
 
 // A page with one block per language, for the addresses that pick a language

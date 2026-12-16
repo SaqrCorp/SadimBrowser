@@ -384,6 +384,17 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
   assert.equal(site.read("robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${HOST}/sitemap.xml\n`);
 });
 
+test("inner page titles name Sadim once", () => {
+  const site = build("titles");
+  for (const lang of ["ar", "en"]) {
+    for (const path of ["download/", "privacy/", "waitlist/", "update-log/", "update-log/153.9.0-1/"]) {
+      const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
+      assert.equal(title.split(COPY[lang].name).length - 1, 1, `${lang}/${path}: ${title}`);
+    }
+  }
+  assert.equal(site.read("en/download/index.html").match(/<title>([^<]*)<\/title>/)[1], "Download Sadim");
+});
+
 test("security.txt says where to report a security problem and expires 180 days after the build", () => {
   // The security address, not the general one (launch/hosts.json securityContact, 2026-12-15).
   const contact = JSON.parse(readFileSync(join(REPO, "launch/hosts.json"), "utf8")).securityContact;
@@ -1530,4 +1541,46 @@ test("sitemap.xml gives each page the day it last changed, from the build's data
   for (const day of Object.values(PAGE_UPDATED)) assert.match(day, /^\d{4}-\d{2}-\d{2}$/);
   // An indexed page with no day stops the build.
   assert.throws(() => sitemap([["en/new/", `<link rel="canonical" href="${HOST}/en/new/">`]]), /needs the day it last changed/);
+});
+
+test("a published version's page is an Article by Saqr Tech on its release day, and versions with the same lines have their own descriptions", () => {
+  const plain = "Signed beta build.";
+  const published = publishedReleases([
+    ghRelease("v153.9.0.1b1", { body: plain, date: "2027-01-02T08:00:00Z" }),
+    ghRelease("v153.9.0.1b2", { body: plain, date: "2027-01-09T08:00:00Z" }),
+  ]);
+  const site = build("article", { published });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const descriptions = [];
+    for (const [version, day] of [["153.9.0.1b1", "2027-01-02"], ["153.9.0.1b2", "2027-01-09"]]) {
+      const html = site.read(`${lang}/update-log/${version}/index.html`);
+      const url = `${HOST}/${lang}/update-log/${version}/`;
+      const graph = ldJson(html)["@graph"];
+      const article = graph.find((n) => n["@type"] === "Article");
+      const heading = fill(t.whatsNew, { version });
+      assert.equal(article.headline, heading.replace(/[\u2066-\u2069]/g, ""), url);
+      assert.ok(article.headline.length <= 110, article.headline);
+      assert.deepEqual([article.datePublished, article.dateModified, article.inLanguage], [day, day, lang], url);
+      assert.deepEqual([article.url, article.mainEntityOfPage], [url, url]);
+      assert.deepEqual(article.author, { "@id": COMPANY_NODE["@id"] }, url);
+      assert.deepEqual(article.publisher, { "@id": COMPANY_NODE["@id"] }, url);
+      assert.deepEqual(graph.find((n) => n["@type"] === "Organization"), COMPANY_NODE, url);
+      assert.equal(article.image, tag(html, "property", "og:image"), url);
+      // The title names Sadim once; the description says which version and when.
+      assert.equal(html.match(/<title>([^<]*)<\/title>/)[1], esc(heading), url);
+      const description = html.match(/<meta name="description" content="([^"]*)">/)[1];
+      assert.equal(description, esc(article.description), url);
+      assert.ok(description.startsWith(esc(fill(t.betaDescription, { version, date: formatDate(lang, day) }))), description);
+      descriptions.push(description);
+    }
+    assert.notEqual(descriptions[0], descriptions[1], lang);
+    // A planned version has no release day, so it is no Article.
+    const draft = ldJson(site.read(`${lang}/update-log/153.9.0-1/index.html`))["@graph"];
+    assert.equal(draft.find((n) => n["@type"] === "Article"), undefined, lang);
+    assert.ok(draft.find((n) => n["@type"] === "BreadcrumbList"), lang);
+  }
+  // A release, not a beta, says so.
+  const releasePage = build("article-release", { published: publishedReleases([ghRelease("v153.10.0.1", { body: plain, date: "2027-03-01T08:00:00Z" })]) }).read("en/update-log/153.10.0.1/index.html");
+  assert.ok(releasePage.includes(`<meta name="description" content="${esc(fill(COPY.en.releaseDescription, { version: "153.10.0.1", date: formatDate("en", "2027-03-01") }))} `));
 });
