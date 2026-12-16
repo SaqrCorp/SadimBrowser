@@ -62,7 +62,8 @@ export function mapFiles(upstream, pin) {
     const text = researchLinks(upText, pin);
     for (const [from, to] of TREES) {
       if (path == from || (from.endsWith("/") && path.startsWith(from))) {
-        out.set(to + path.slice(from.length), path == "engine/src/tests.rs" ? engineTests(text) : text);
+        const here = to + path.slice(from.length);
+        out.set(here, path == "engine/src/tests.rs" ? engineTests(text) : crawlerHere(here, text));
       }
     }
     const lib = /^lib\/([a-z]+)\.mjs$/.exec(path);
@@ -71,6 +72,19 @@ export function mapFiles(upstream, pin) {
     }
   }
   return out;
+}
+
+// Until the cutover (docs/SHIELD.md section 11) Sadim deploys, feeds and reads
+// the crawler Worker on its own account, workers.dev subdomain sqr, with the
+// token in its own shield environment. Upstream's server.json and sources.json
+// name SShield-Extended's account, whose Worker answers 401 to that token.
+const CRAWLER_FILES = ["shield/server.json", "shield/sources.json"];
+const CRAWLER_UP = /\bsadim-shield-crawler\.[a-z0-9-]+\.workers\.dev\b/g;
+export const CRAWLER_HERE = "sadim-shield-crawler.sqr.workers.dev";
+
+/** Points Sadim's copies of server.json and sources.json at the crawler Worker Sadim runs. */
+export function crawlerHere(path, text) {
+  return CRAWLER_FILES.includes(path) ? text.replace(CRAWLER_UP, CRAWLER_HERE) : text;
 }
 
 // The same pattern tests/identity/test_citations.py reads as a local citation.
