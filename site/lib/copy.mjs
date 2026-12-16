@@ -21,7 +21,19 @@
 // rhetorical questions, three adjectives in a row, and their Arabic
 // counterparts) are listed in docs/DESIGN.md, "Phrases we never write", and
 // site/tests/build.test.mjs checks for them. heroLine says what Sadim is, so
-// a first-time reader knows at once. Every claim names something the browser
+// a first-time reader knows at once.
+//
+// Languages and price (owner, 2026-12-16): no page sells Sadim by its
+// languages or by what it costs. Never "bilingual", "in Arabic and English",
+// "both languages", "free", "for free", "free to use", "no cost", and never
+// «بالعربية والإنجليزية», «بلغتين», «باللغتين», «ثنائي اللغة», «مجاني»,
+// «مجانًا», «بلا مقابل», «دون مقابل», «دون تكلفة», in headlines, titles,
+// descriptions, share cards, JSON-LD (no Offer with a price of 0), the
+// manifest, buttons or help text. The language switch stays, and so do the
+// installer's language choice on the download page, licence text and code
+// names. A line says what Sadim does for the reader instead.
+//
+// Every claim names something the browser
 // already has, and the picture beside it is a screenshot of that thing in a built
 // Sadim (site/assets/shots/README.md): SShield (components/sadimshield,
 // docs/SHIELD.md), the tab layouts (tabs/), the new tab (homepage/), the Tor
@@ -343,7 +355,7 @@ export const COPY = {
     waitlistPanelClose: "إغلاق",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
-      ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `يمكنك الآن إضافة ملف ${iso("WireGuard")} أو خادم وسيط خاص بك من الإعدادات، دون تكلفة.`],
+      ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `يمكنك الآن إضافة ملف ${iso("WireGuard")} أو خادم وسيط خاص بك من الإعدادات.`],
     ],
     waitlistFormTitle: "انضم إلى قائمة الانتظار",
     waitlistEmail: "البريد الإلكتروني",
@@ -664,7 +676,7 @@ export const COPY = {
     waitlistPanelClose: "Close",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],
-      ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "You can already add your own WireGuard file or proxy in Settings, at no cost."],
+      ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "You can already add your own WireGuard file or proxy in Settings."],
     ],
     waitlistFormTitle: "Join the waitlist",
     waitlistEmail: "Email address",
