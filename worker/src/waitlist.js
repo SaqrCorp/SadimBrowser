@@ -33,6 +33,8 @@
 //                            open in waitlist/features.json.
 //   POST /waitlist/api/sent  {"ids": [...]}: marks those jobs sent.
 //   GET /waitlist/api/entries  counts per feature and state, and the rows.
+//   GET /waitlist/api/revenue  what Sadim could earn, for Wasl's /admin
+//                            "Revenue and marketing" (REVENUE).
 // Anything there without a good signature is a 404.
 //
 // One row per address and feature (schema.sql waitlist_entries). Joining
@@ -403,14 +405,39 @@ async function entries(env) {
 
 async function api(request, env, now) {
   const path = new URL(request.url).pathname;
-  const route = { "GET /waitlist/api/pending": 1, "POST /waitlist/api/sent": 1, "GET /waitlist/api/entries": 1 }[`${request.method} ${path}`];
+  const route = {
+    "GET /waitlist/api/pending": 1,
+    "POST /waitlist/api/sent": 1,
+    "GET /waitlist/api/entries": 1,
+    "GET /waitlist/api/revenue": 1,
+  }[`${request.method} ${path}`];
   if (!route) return notFound();
   const signed = await verifySigned(request, env, now);
   if (signed instanceof Response) return signed;
   if (path === "/waitlist/api/pending") return pending(request, env);
   if (path === "/waitlist/api/sent") return sent(env, signed.body, now);
+  if (path === "/waitlist/api/revenue") return json(REVENUE);
   return entries(env);
 }
+
+// What Sadim could earn, in the shape every app answers Wasl with
+// (SaqrCorp/Wasl packages/core/src/revenue.ts). The sponsored new-tab shortcut
+// is off: its switch, the pref browser.sadim.sponsored.listURL
+// (settings/prefs.js), is empty, so no list is fetched, none is signed and
+// none shows (sponsored/SadimSponsoredRules.mjs); worker/test/waitlist.test.js
+// checks the pref is still empty. Sync and the VPN are planned, unpriced (the
+// waitlist's features). No API plans or keys.
+const SPONSORED_SWITCH = "browser.sadim.sponsored.listURL";
+export const REVENUE = Object.freeze({
+  streams: [
+    { id: "sponsored-shortcut", state: "off", switchName: SPONSORED_SWITCH, priced: false },
+    { id: "sync", state: "planned", switchName: null, priced: false },
+    { id: "vpn", state: "planned", switchName: null, priced: false },
+  ],
+  sponsored: { on: false, switchName: SPONSORED_SWITCH, live: 0, signed: false },
+  plans: [],
+  keys: [],
+});
 
 // The daily Cron Trigger: rows unconfirmed 7 days after their confirm email,
 // notified rows past 12 months, and seen signatures past the time window.
