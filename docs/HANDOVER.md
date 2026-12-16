@@ -42,7 +42,7 @@ and `npx wrangler@4.173.1 dev` in `worker/` ([docs/DEPLOYMENT.md](DEPLOYMENT.md#
 
 - **Website and Worker**: `deploy-site.yml` deploys `main` on a push that touches its paths, on a published release,
   daily at 04:17 UTC and by hand, only while the repository variable `DEPLOY_ENABLED` is `true`, then checks the live
-  site. Roll back: set `DEPLOY_ENABLED` to anything else first, then `wrangler rollback`
+  site and tells IndexNow which pages changed (a public key in `site/lib/indexnow.mjs`, no secret). Roll back: set `DEPLOY_ENABLED` to anything else first, then `wrangler rollback`
   ([docs/DEPLOYMENT.md](DEPLOYMENT.md#roll-back-the-worker)).
 - **Releases**: `release.yml`, by hand on `main` with a channel (`dev`, `beta`, `release`). Its sign job runs only
   once `SADIM_RELEASE_ENV_PROTECTED` is `true` and the `release` environment's reviewer approves

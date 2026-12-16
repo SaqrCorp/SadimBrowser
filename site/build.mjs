@@ -18,7 +18,7 @@
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 // Also sitemap.xml (from the pages as built, each with the day it last
 // changed: pages.mjs pageUpdated), robots.txt, /.well-known/security.txt,
-// /favicon.ico and
+// IndexNow's key file (lib/indexnow.mjs), /favicon.ico and
 // a web manifest per language; the link preview cards and icons are drawn by
 // site/scripts/social.mjs into site/assets/social/.
 import { createHash } from "node:crypto";
@@ -28,6 +28,7 @@ import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
+import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
 import { downloadPage, homePage, logPage, manifest, notFoundPage, PANELS, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 import { fetchShieldStats } from "./lib/shield.mjs";
@@ -203,6 +204,8 @@ export function buildSite({
   write(out, "sitemap.xml", sitemap(pages));
   write(out, "robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
   write(out, ".well-known/security.txt", securityTxt(now));
+  // The key alone, no newline: IndexNow fetches it to check a ping is ours.
+  write(out, INDEXNOW_KEY_FILE, INDEXNOW_KEY);
   // Asked for by name, so never hashed.
   write(out, "favicon.ico", readFileSync(join(SOCIAL_DIR, "favicon.ico")));
   write(out, "apple-touch-icon.png", readFileSync(join(SOCIAL_DIR, "apple-touch-icon.png")));

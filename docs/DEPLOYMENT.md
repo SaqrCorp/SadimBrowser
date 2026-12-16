@@ -122,8 +122,11 @@ published releases from GitHub's API with the job's read-only token and SShield'
 (`site/lib/github.mjs`, `site/lib/shield.mjs`; a failed releases request stops the deploy, SShield's figures are
 left out instead). Then it runs the site's and the Worker's tests, checks the D1 id, applies `schema.sql`, notes the
 version serving now, runs `npx wrangler@4.173.1 deploy --message "main <commit>, Actions run <id>"`, and checks the
-live site (Watch deploys and the Worker, below). A run started by a release checks out `main`, not the tag. It does
-nothing until the owner does these steps, once:
+live site (Watch deploys and the Worker, below). Last, it sends IndexNow the pages whose `<lastmod>` in `sitemap.xml`
+changed since the sitemap served before the deploy (`site/lib/indexnow.mjs`; every page when that could not be read).
+Bing, Yandex, Naver and Seznam read IndexNow; Google does not, and reads `sitemap.xml`. The key is public and served at
+`/<key>.txt`; the ping needs no account or secret and never fails the run. A run started by a release checks out
+`main`, not the tag. It does nothing until the owner does these steps, once:
 
 1. Cloudflare dashboard, account `kimo`: My Profile, API Tokens, Create Token, template "Edit Cloudflare Workers", and
    add the permission Account, D1, Edit. Limit it to the account `kimo` (Account Resources) and no zones (Zone

@@ -24,6 +24,9 @@ name: Deploy site
 # push to updates/channels.json on main (publish-updates.yml), which the push
 # trigger covers.
 #
+# After the live check passes, the run tells IndexNow which pages changed
+# (the last step); that step never fails the run.
+#
 # Off until the owner sets the repository variable DEPLOY_ENABLED to true and
 # adds the CLOUDFLARE_API_TOKEN secret and CLOUDFLARE_ACCOUNT_ID variable to
 # the `production` environment, and creates the D1 database whose id
@@ -157,6 +160,15 @@ jobs:
           echo "Serving before this deploy: ${version:-unknown}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Sitemap serving now
+        # Only for the IndexNow ping after the deploy, which sends the pages
+        # whose <lastmod> this deploy changes. It never stops the deploy: with
+        # no copy, the ping sends every page.
+        continue-on-error: true
+        run: |
+          site="https://$(jq -r '.hosts.site' launch/hosts.json)"
+          curl --fail --silent --show-error --max-time 20 --output "$RUNNER_TEMP/sitemap-before.xml" "$site/sitemap.xml" || rm -f "$RUNNER_TEMP/sitemap-before.xml"
+
       - name: Deploy
         # The message names the commit on the version, so the dashboard's
         # Deployments list and `wrangler deployments list` say which commit
@@ -248,3 +260,31 @@ jobs:
             echo "::error title=The deployed site is not right::Version ${AFTER:-unknown} is live and ${#failed[@]} check(s) failed. To go back: set the repository variable DEPLOY_ENABLED to false so the next run does not deploy main again, then in worker/ run: npx wrangler@4.173.1 rollback ${BEFORE:-<version id from the Deployments list>} -m \"live check failed\" (docs/DEPLOYMENT.md, Roll back the Worker)."
             exit 1
           fi
+
+      - name: Tell IndexNow what changed
+        # IndexNow (site/lib/indexnow.mjs): one POST to api.indexnow.org with
+        # the pages whose <lastmod> differs from the sitemap served before this
+        # deploy, every page when that could not be read, none when nothing
+        # changed. Bing, Yandex, Naver and Seznam use it; Google does not, and
+        # finds changes through sitemap.xml. Free, no account and no secret:
+        # the key is public, and the site serves it at /<key>.txt for the
+        # engines to check. Runs only on main after the live check passed, and
+        # never fails the deploy (continue-on-error, and every command may
+        # fail). curl and node are on the runner; no action is added.
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          body="$(node site/scripts/indexnow.mjs site/dist/sitemap.xml "$RUNNER_TEMP/sitemap-before.xml")" || body=""
+          if [ -z "$body" ]; then
+            echo "No page changed, or the ping could not be made; IndexNow not told."
+            exit 0
+          fi
+          echo "$body" | jq -r '.urlList[]' || true
+          # 200 or 202: received. 403: the key file did not match. 422: an
+          # address is not on the host. 429: too many pings.
+          code="$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' \
+            --request POST --header 'Content-Type: application/json; charset=utf-8' \
+            --data-binary "$body" https://api.indexnow.org/indexnow)" || code="no answer"
+          echo "IndexNow answered: $code"
+          true
