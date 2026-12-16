@@ -134,10 +134,24 @@ function shot(name, lang, alt, assets, { sizes, eager = false }) {
 export const THEME = "#6c4f98";
 export const CARD = { width: 1200, height: 630 };
 const OG_LOCALE = { ar: "ar_AR", en: "en_GB" };
-// Saqr Tech, who publishes Sadim (the footer, README.md): its name from
-// launch/hosts.json, its website, and its GitHub organisation, the owner of
-// SOURCE.
-const PUBLISHER = { name: OPERATOR.en, alternateName: OPERATOR.ar, sameAs: SOURCE.slice(0, SOURCE.lastIndexOf("/")) };
+// Saqr Tech, who publishes Sadim (the footer, README.md), as the one company
+// node every Saqr Tech site writes with the same @id, so search engines read
+// them as one publisher: the trade name in both languages from
+// launch/hosts.json, the company site's root, its 512 px icon as the logo
+// (the company site's own node names the same file), and in sameAs only the
+// GitHub organisation that owns SOURCE. Never a social account: Saqr Tech has
+// none (owner, 2026-12-15).
+const COMPANY_ORIGIN = `https://${HOSTS.family.company}`;
+export const ORGANIZATION = {
+  "@type": "Organization",
+  "@id": `${COMPANY_ORIGIN}/#organization`,
+  name: OPERATOR.en,
+  alternateName: OPERATOR.ar,
+  url: `${COMPANY_ORIGIN}/`,
+  logo: { "@type": "ImageObject", url: `${COMPANY_ORIGIN}/brand/icon-512.png`, width: 512, height: 512 },
+  sameAs: [SOURCE.slice(0, SOURCE.lastIndexOf("/"))],
+};
+const ORGANIZATION_REF = { "@id": ORGANIZATION["@id"] };
 
 // The icons every page names: the mark that follows the page's scheme, PNGs
 // for search results and systems that want a raster (48 is the smallest
@@ -200,14 +214,14 @@ function systems(platforms) {
 // indexed page, the browser itself where it is offered (`software`: the
 // builds, from downloads.mjs), and the way back to the home page on every
 // other page. A download costs nothing, so the offer's price is 0, and only
-// once there is a file to download.
-function structuredData(lang, { crumbs, software, assets }) {
+// once there is a file to download. `nodes` are a page's own (a release's
+// Article).
+function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
   const t = COPY[lang];
   const home = `${SITE}/${lang}/`;
-  const org = { "@type": "Organization", "@id": `${SITE}/#publisher`, name: PUBLISHER.name, alternateName: PUBLISHER.alternateName, url: COMPANY(lang), sameAs: [PUBLISHER.sameAs] };
   const graph = [
-    { "@type": "WebSite", "@id": `${home}#website`, url: home, name: COPY.en.name, alternateName: COPY.ar.name, inLanguage: lang, publisher: { "@id": org["@id"] } },
-    org,
+    { "@type": "WebSite", "@id": `${home}#website`, url: home, name: COPY.en.name, alternateName: COPY.ar.name, inLanguage: lang, publisher: ORGANIZATION_REF },
+    ORGANIZATION,
   ];
   if (software) {
     const versions = [...new Set(software.map((p) => showVersion(p.version)))];
@@ -223,7 +237,7 @@ function structuredData(lang, { crumbs, software, assets }) {
       operatingSystem: systems(software),
       inLanguage: ["ar", "en"],
       license: `${SOURCE}/blob/main/LICENSE`,
-      publisher: { "@id": org["@id"] },
+      publisher: ORGANIZATION_REF,
       ...(versions.length === 1 ? { softwareVersion: versions[0] } : {}),
       ...(software.length ? { downloadUrl: `${home}download/`, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } } : {}),
     });
@@ -234,6 +248,7 @@ function structuredData(lang, { crumbs, software, assets }) {
       itemListElement: [[t.home, "/"], ...crumbs].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE}/${lang}${path}` })),
     });
   }
+  graph.push(...nodes);
   // A data block, never run (so the policy's script-src does not apply); "<"
   // is escaped so no string can close the element.
   const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");

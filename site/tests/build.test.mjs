@@ -196,6 +196,16 @@ function png(bytes) {
 const HOST = "https://sadim.saqrcorp.tech";
 const tag = (html, attr, key) => html.match(new RegExp(`<meta ${attr}="${key.replace(/[+.]/g, "\\$&")}" content="([^"]*)">`))?.[1];
 const ldJson = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1] ?? "null");
+// Saqr Tech as every Saqr Tech site names it (SaqrCorp/saqrcorp.github.io src/lib/seo.ts siteNodes).
+const COMPANY_NODE = {
+  "@type": "Organization",
+  "@id": "https://saqrcorp.tech/#organization",
+  name: "Saqr Tech",
+  alternateName: "صقر تك",
+  url: "https://saqrcorp.tech/",
+  logo: { "@type": "ImageObject", url: "https://saqrcorp.tech/brand/icon-512.png", width: 512, height: 512 },
+  sameAs: ["https://github.com/SaqrCorp"],
+};
 
 test("every page a reader can share has a preview card in its language, and indexed pages have structured data", () => {
   const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
@@ -246,8 +256,13 @@ test("every page a reader can share has a preview card in its language, and inde
     assert.equal(nodes.WebSite.name, "Sadim", path);
     assert.equal(nodes.WebSite.alternateName, "سديم", path);
     assert.equal(nodes.WebSite.url, `${HOST}/${lang}/`, path);
-    assert.equal(nodes.Organization.name, "Saqr Tech", path);
-    assert.equal(nodes.WebSite.publisher["@id"], nodes.Organization["@id"], path);
+    // The one company node every Saqr Tech site writes, with no social account in sameAs.
+    assert.deepEqual(nodes.Organization, COMPANY_NODE, path);
+    assert.deepEqual(nodes.WebSite.publisher, { "@id": COMPANY_NODE["@id"] }, path);
+    for (const node of data["@graph"]) {
+      if (node.publisher) assert.deepEqual(node.publisher, { "@id": COMPANY_NODE["@id"] }, `${path} ${node["@type"]}`);
+    }
+    assert.doesNotMatch(html, /#publisher/, path);
     const rest = path.slice(2, -"index.html".length);
     if (rest === "/") assert.equal(nodes.BreadcrumbList, undefined, path);
     else {
