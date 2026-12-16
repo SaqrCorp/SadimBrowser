@@ -16,7 +16,7 @@ import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
-import { PAGE_UPDATED, PRIVACY_UPDATED, pageUpdated, SHOTS, sitemap } from "../lib/pages.mjs";
+import { PAGE_UPDATED, PRIVACY_UPDATED, SHOTS, sitemap } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
 
