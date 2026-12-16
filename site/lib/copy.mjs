@@ -376,6 +376,9 @@ export const COPY = {
     whatsNew: "الجديد في سديم \u2066{version}\u2069",
     updatedFrom: "تم تحديث سديم من الإصدار \u2066{from}\u2069.",
     released: "صدر في {date}",
+    // A version's search description when its notes have no summary (pages.mjs releaseDescription).
+    betaDescription: "النسخة التجريبية \u2066{version}\u2069 من سديم، صدرت في {date}.",
+    releaseDescription: "الإصدار \u2066{version}\u2069 من سديم، صدر في {date}.",
     stepOf: "الخطوة {n} من {total}",
     back: "السابق",
     next: "التالي",
@@ -694,6 +697,8 @@ export const COPY = {
     whatsNew: "What's new in Sadim {version}",
     updatedFrom: "Sadim was updated from version {from}.",
     released: "Released on {date}",
+    betaDescription: "Sadim {version}, a beta released on {date}.",
+    releaseDescription: "Sadim {version}, released on {date}.",
     stepOf: "Step {n} of {total}",
     back: "Back",
     next: "Next",

@@ -17,7 +17,7 @@ import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
-import { PANELS, PRIVACY_UPDATED, SHOTS } from "../lib/pages.mjs";
+import { PAGE_UPDATED, PANELS, PRIVACY_UPDATED, pageUpdated, SHOTS, sitemap } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -196,6 +196,16 @@ function png(bytes) {
 const HOST = "https://sadim.saqrcorp.tech";
 const tag = (html, attr, key) => html.match(new RegExp(`<meta ${attr}="${key.replace(/[+.]/g, "\\$&")}" content="([^"]*)">`))?.[1];
 const ldJson = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1] ?? "null");
+// Saqr Tech as every Saqr Tech site names it (SaqrCorp/saqrcorp.github.io src/lib/seo.ts siteNodes).
+const COMPANY_NODE = {
+  "@type": "Organization",
+  "@id": "https://saqrcorp.tech/#organization",
+  name: "Saqr Tech",
+  alternateName: "صقر تك",
+  url: "https://saqrcorp.tech/",
+  logo: { "@type": "ImageObject", url: "https://saqrcorp.tech/brand/icon-512.png", width: 512, height: 512 },
+  sameAs: ["https://github.com/SaqrCorp"],
+};
 
 test("every page a reader can share has a preview card in its language, and indexed pages have structured data", () => {
   const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
@@ -246,8 +256,13 @@ test("every page a reader can share has a preview card in its language, and inde
     assert.equal(nodes.WebSite.name, "Sadim", path);
     assert.equal(nodes.WebSite.alternateName, "سديم", path);
     assert.equal(nodes.WebSite.url, `${HOST}/${lang}/`, path);
-    assert.equal(nodes.Organization.name, "Saqr Tech", path);
-    assert.equal(nodes.WebSite.publisher["@id"], nodes.Organization["@id"], path);
+    // The one company node every Saqr Tech site writes, with no social account in sameAs.
+    assert.deepEqual(nodes.Organization, COMPANY_NODE, path);
+    assert.deepEqual(nodes.WebSite.publisher, { "@id": COMPANY_NODE["@id"] }, path);
+    for (const node of data["@graph"]) {
+      if (node.publisher) assert.deepEqual(node.publisher, { "@id": COMPANY_NODE["@id"] }, `${path} ${node["@type"]}`);
+    }
+    assert.doesNotMatch(html, /#publisher/, path);
     const rest = path.slice(2, -"index.html".length);
     if (rest === "/") assert.equal(nodes.BreadcrumbList, undefined, path);
     else {
@@ -367,6 +382,17 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
   assert.equal(new Set(locs).size, locs.length);
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9" xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml">/);
   assert.equal(site.read("robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${HOST}/sitemap.xml\n`);
+});
+
+test("inner page titles name Sadim once", () => {
+  const site = build("titles");
+  for (const lang of ["ar", "en"]) {
+    for (const path of ["download/", "privacy/", "waitlist/", "update-log/", "update-log/153.9.0-1/"]) {
+      const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
+      assert.equal(title.split(COPY[lang].name).length - 1, 1, `${lang}/${path}: ${title}`);
+    }
+  }
+  assert.equal(site.read("en/download/index.html").match(/<title>([^<]*)<\/title>/)[1], "Download Sadim");
 });
 
 test("security.txt says where to report a security problem and expires 180 days after the build", () => {
@@ -1480,4 +1506,81 @@ test("the privacy page's words: no hype, no dashes, short answers", () => {
       assert.ok(sentences(text) <= 3, text);
     }
   }
+});
+
+// { path after the host: <lastmod> } from a sitemap.xml.
+const lastmods = (xml) => Object.fromEntries([...xml.matchAll(/<loc>([^<]+)<\/loc>\n    <lastmod>([^<]+)<\/lastmod>\n/g)].map(([, loc, day]) => [loc.slice(HOST.length), day]));
+
+test("sitemap.xml gives each page the day it last changed, from the build's data and never the day of the build", () => {
+  // A build on any day gives the days of the words and the data.
+  const xml = build("lastmod", { now: new Date("2030-01-01T00:00:00Z") }).read("sitemap.xml");
+  const days = lastmods(xml);
+  assert.equal(Object.keys(days).length, [...xml.matchAll(/<loc>/g)].length);
+  for (const lang of ["ar", "en"]) {
+    assert.equal(days[`/${lang}/`], PAGE_UPDATED.home, lang);
+    assert.equal(days[`/${lang}/download/`], PAGE_UPDATED.download, lang);
+    assert.equal(days[`/${lang}/privacy/`], PRIVACY_UPDATED, lang);
+    assert.equal(days[`/${lang}/waitlist/`], PAGE_UPDATED.waitlist, lang);
+    assert.equal(days[`/${lang}/update-log/`], PAGE_UPDATED["update-log"], lang);
+    // A planned version has no date of its own yet.
+    assert.equal(days[`/${lang}/update-log/153.9.0-1/`], PAGE_UPDATED["update-log"], lang);
+  }
+  // A published beta moves the pages that show it to its day, and only those.
+  const published = publishedReleases([ghRelease("v153.9.0.1b2", { date: "2027-01-20T10:00:00Z" })]);
+  const live = lastmods(build("lastmod-live", { published }).read("sitemap.xml"));
+  for (const lang of ["ar", "en"]) {
+    for (const rest of ["/", "/download/", "/update-log/", "/update-log/153.9.0.1b2/"]) assert.equal(live[`/${lang}${rest}`], "2027-01-20", `${lang}${rest}`);
+    assert.equal(live[`/${lang}/privacy/`], PRIVACY_UPDATED, lang);
+    assert.equal(live[`/${lang}/waitlist/`], PAGE_UPDATED.waitlist, lang);
+  }
+  // The same data gives the same days.
+  assert.deepEqual(lastmods(build("lastmod-again", { published }).read("sitemap.xml")), live);
+  // SShield's figures date the home page, and no other.
+  assert.equal(pageUpdated("home", { shield: { issued: "2027-02-03" } }), "2027-02-03");
+  assert.equal(pageUpdated("download", { shield: { issued: "2027-02-03" } }), PAGE_UPDATED.download);
+  for (const day of Object.values(PAGE_UPDATED)) assert.match(day, /^\d{4}-\d{2}-\d{2}$/);
+  // An indexed page with no day stops the build.
+  assert.throws(() => sitemap([["en/new/", `<link rel="canonical" href="${HOST}/en/new/">`]]), /needs the day it last changed/);
+});
+
+test("a published version's page is an Article by Saqr Tech on its release day, and versions with the same lines have their own descriptions", () => {
+  const plain = "Signed beta build.";
+  const published = publishedReleases([
+    ghRelease("v153.9.0.1b1", { body: plain, date: "2027-01-02T08:00:00Z" }),
+    ghRelease("v153.9.0.1b2", { body: plain, date: "2027-01-09T08:00:00Z" }),
+  ]);
+  const site = build("article", { published });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const descriptions = [];
+    for (const [version, day] of [["153.9.0.1b1", "2027-01-02"], ["153.9.0.1b2", "2027-01-09"]]) {
+      const html = site.read(`${lang}/update-log/${version}/index.html`);
+      const url = `${HOST}/${lang}/update-log/${version}/`;
+      const graph = ldJson(html)["@graph"];
+      const article = graph.find((n) => n["@type"] === "Article");
+      const heading = fill(t.whatsNew, { version });
+      assert.equal(article.headline, heading.replace(/[\u2066-\u2069]/g, ""), url);
+      assert.ok(article.headline.length <= 110, article.headline);
+      assert.deepEqual([article.datePublished, article.dateModified, article.inLanguage], [day, day, lang], url);
+      assert.deepEqual([article.url, article.mainEntityOfPage], [url, url]);
+      assert.deepEqual(article.author, { "@id": COMPANY_NODE["@id"] }, url);
+      assert.deepEqual(article.publisher, { "@id": COMPANY_NODE["@id"] }, url);
+      assert.deepEqual(graph.find((n) => n["@type"] === "Organization"), COMPANY_NODE, url);
+      assert.equal(article.image, tag(html, "property", "og:image"), url);
+      // The title names Sadim once; the description says which version and when.
+      assert.equal(html.match(/<title>([^<]*)<\/title>/)[1], esc(heading), url);
+      const description = html.match(/<meta name="description" content="([^"]*)">/)[1];
+      assert.equal(description, esc(article.description), url);
+      assert.ok(description.startsWith(esc(fill(t.betaDescription, { version, date: formatDate(lang, day) }))), description);
+      descriptions.push(description);
+    }
+    assert.notEqual(descriptions[0], descriptions[1], lang);
+    // A planned version has no release day, so it is no Article.
+    const draft = ldJson(site.read(`${lang}/update-log/153.9.0-1/index.html`))["@graph"];
+    assert.equal(draft.find((n) => n["@type"] === "Article"), undefined, lang);
+    assert.ok(draft.find((n) => n["@type"] === "BreadcrumbList"), lang);
+  }
+  // A release, not a beta, says so.
+  const releasePage = build("article-release", { published: publishedReleases([ghRelease("v153.10.0.1", { body: plain, date: "2027-03-01T08:00:00Z" })]) }).read("en/update-log/153.10.0.1/index.html");
+  assert.ok(releasePage.includes(`<meta name="description" content="${esc(fill(COPY.en.releaseDescription, { version: "153.10.0.1", date: formatDate("en", "2027-03-01") }))} `));
 });
