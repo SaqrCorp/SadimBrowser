@@ -70,16 +70,16 @@ test("the deploy's script prints the ping's body, or nothing when no page change
   assert.deepEqual(JSON.parse(run(old).stdout).urlList, locs);
 });
 
-test("the deploy pings IndexNow on main after the live check, with curl, and a failed ping never fails it", () => {
+test("the deploy pings IndexNow on main after the deploy, with curl, and a failed ping never fails it", () => {
   const text = readFileSync(join(REPO, ".github/workflows/deploy-site.yml"), "utf8");
   const steps = text.split(/\n(?=      - (?:name|uses):)/);
   const index = (name) => steps.findIndex((s) => s.startsWith(`      - name: ${name}\n`));
   const ping = steps[index("Tell IndexNow what changed")];
   assert.ok(ping, "no IndexNow step");
-  // The last step, after the deploy and its live check; the old sitemap is read before the deploy.
+  // The last step, after the deploy; the old sitemap is read before the deploy.
   assert.equal(index("Tell IndexNow what changed"), steps.length - 1);
   assert.ok(index("Sitemap serving now") < index("Deploy"));
-  assert.ok(index("Check the live site") < index("Tell IndexNow what changed"));
+  assert.ok(index("Deploy") < index("Tell IndexNow what changed"));
   assert.match(ping, /\n        if: github\.ref == 'refs\/heads\/main'\n/);
   assert.match(ping, /\n        continue-on-error: true\n/);
   assert.match(ping, /\n        timeout-minutes: \d+\n/);

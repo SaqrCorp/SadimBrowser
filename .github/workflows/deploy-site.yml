@@ -21,8 +21,10 @@ name: Deploy site
 # change only through a push to updates/channels.json on main
 # (publish-updates.yml), which the push trigger covers.
 #
-# After the live check passes, the run tells IndexNow which pages changed
-# (the last step); that step never fails the run.
+# After the deploy, the run tells IndexNow which pages changed (the last
+# step); that step never fails the run. The run does not request the live
+# site after deploying: the saqrcorp.tech zone's Bot Fight Mode answers
+# GitHub's runners with 403 (owner, 2026-12-16; docs/DEPLOYMENT.md).
 #
 # Off until the owner sets the repository variable DEPLOY_ENABLED to true and
 # adds the CLOUDFLARE_API_TOKEN secret and CLOUDFLARE_ACCOUNT_ID variable to
@@ -92,7 +94,7 @@ jobs:
     name: Build and deploy
     runs-on: ubuntu-24.04
     # About a minute when all is well (median 0.6 minutes over the 20 runs to
-    # 2026-12-15); the live check can add about three when the site is down.
+    # 2026-12-15).
     timeout-minutes: 15
     environment: production
     permissions:
@@ -140,21 +142,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.173.1 d1 execute sadim-crashes --remote --file schema.sql --yes
 
-      - name: Version serving now
-        # Only for the rollback command a failed live check prints. It never
-        # stops the deploy: a first deploy has no version, and an answer this
-        # step cannot read leaves the hint empty.
-        id: before
-        working-directory: worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: "false"
-        run: |
-          version="$(npx --yes wrangler@4.173.1 deployments status --json 2>/dev/null | jq -r '.versions[0].version_id // empty' 2>/dev/null)" || version=""
-          echo "Serving before this deploy: ${version:-unknown}"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
       - name: Sitemap serving now
         # Only for the IndexNow ping after the deploy, which sends the pages
         # whose <lastmod> this deploy changes. It never stops the deploy: with
@@ -180,82 +167,6 @@ jobs:
           version="$(sed -n 's/^Current Version ID: *//p' "$RUNNER_TEMP/deploy.log" | tail -n 1)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Check the live site
-        # A deploy that wrangler calls a success can still serve the wrong
-        # thing. This passes only when the site answers with the pages this run
-        # built and uploaded, byte for byte, and the Worker answers the paths
-        # no file matches: a missing page gets the 404 page, and the crash
-        # intake that installed builds post to answers a GET with 405 (nothing
-        # is written). A new version takes a few seconds to reach every
-        # location, so the checks retry for up to two minutes. The hosts come
-        # from launch/hosts.json, which moves them on domain day
-        # (docs/LAUNCH-RUNBOOK.md). A failure fails the run: the commit turns
-        # red on main, and GitHub notifies whoever started the run (the person
-        # who merged, or for the daily run the last person to edit its
-        # schedule) when Actions notifications are on (docs/DEPLOYMENT.md,
-        # Watch deploys and the Worker).
-        env:
-          BEFORE: ${{ steps.before.outputs.version }}
-          AFTER: ${{ steps.deploy.outputs.version }}
-        run: |
-          set -euo pipefail
-          site="https://$(jq -r '.hosts.site' launch/hosts.json)"
-          crash="https://$(jq -r '.hosts.crash' launch/hosts.json)"
-          failed=()
-
-          same_page() { # <path on the site> <file in site/dist>
-            local got want
-            got="$(curl --fail --silent --show-error --max-time 20 "$site$1" | sha256sum | cut -d ' ' -f 1)" || return 1
-            want="$(sha256sum < "site/dist/$2" | cut -d ' ' -f 1)"
-            [ "$got" = "$want" ]
-          }
-          answers() { # <status> <url> [curl options]
-            local want="$1" url="$2"
-            shift 2
-            [ "$(curl --silent --output /dev/null --max-time 20 --write-out '%{http_code}' "$@" "$url")" = "$want" ]
-          }
-          # One deadline for all the checks, so a site that is down fails the
-          # step in about three minutes, well inside the job's timeout.
-          deadline=$((SECONDS + 120))
-          check() { # <what> <command...>
-            local what="$1" tries=0
-            shift
-            while :; do
-              tries=$((tries + 1))
-              if "$@"; then
-                echo "ok: $what"
-                return 0
-              fi
-              [ "$SECONDS" -lt "$deadline" ] || break
-              sleep 10
-            done
-            echo "::error title=Live site check failed::$what (still failing after $tries tries)"
-            failed+=("$what")
-          }
-
-          check "$site/en/ is the page this run built" same_page /en/ en/index.html
-          check "$site/ar/ is the page this run built" same_page /ar/ ar/index.html
-          check "$site/ is the page this run built" same_page / index.html
-          check "$site/en/deploy-check-$GITHUB_RUN_ID/ answers 404 from the Worker" answers 404 "$site/en/deploy-check-$GITHUB_RUN_ID/"
-          check "$crash/crash/submit answers a GET with 405" answers 405 "$crash/crash/submit"
-
-          {
-            echo "### Live site"
-            echo
-            echo "- Version before: \`${BEFORE:-unknown}\`"
-            echo "- Version deployed: \`${AFTER:-unknown}\`"
-            if [ "${#failed[@]}" -eq 0 ]; then
-              echo "- Every check passed."
-            else
-              for what in "${failed[@]}"; do echo "- Failed: $what"; done
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          if [ "${#failed[@]}" -ne 0 ]; then
-            echo "::error title=The deployed site is not right::Version ${AFTER:-unknown} is live and ${#failed[@]} check(s) failed. To go back: set the repository variable DEPLOY_ENABLED to false so the next run does not deploy main again, then in worker/ run: npx wrangler@4.173.1 rollback ${BEFORE:-<version id from the Deployments list>} -m \"live check failed\" (docs/DEPLOYMENT.md, Roll back the Worker)."
-            exit 1
-          fi
-
       - name: Tell IndexNow what changed
         # IndexNow (site/lib/indexnow.mjs): one POST to api.indexnow.org with
         # the pages whose <lastmod> differs from the sitemap served before this
@@ -263,7 +174,7 @@ jobs:
         # changed. Bing, Yandex, Naver and Seznam use it; Google does not, and
         # finds changes through sitemap.xml. Free, no account and no secret:
         # the key is public, and the site serves it at /<key>.txt for the
-        # engines to check. Runs only on main after the live check passed, and
+        # engines to check. Runs only on main after the deploy, and
         # never fails the deploy (continue-on-error, and every command may
         # fail). curl and node are on the runner; no action is added.
         if: github.ref == 'refs/heads/main'

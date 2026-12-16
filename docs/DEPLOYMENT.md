@@ -120,9 +120,9 @@ day. The Cron Trigger is one of the account's five.
 Sadim mark or the bundled faces; when a release `v*` is published;
 once a day (04:17 UTC); and by hand from the Actions tab. It builds the site with `SITE_LIVE_DATA=1`, which reads the
 published releases from GitHub's API with the job's read-only token (`site/lib/github.mjs`; a failed releases
-request stops the deploy). Then it runs the site's and the Worker's tests, checks the D1 id, applies `schema.sql`, notes the
-version serving now, runs `npx wrangler@4.173.1 deploy --message "main <commit>, Actions run <id>"`, and checks the
-live site (Watch deploys and the Worker, below). Last, it sends IndexNow the pages whose `<lastmod>` in `sitemap.xml`
+request stops the deploy). Then it runs the site's and the Worker's tests, checks the D1 id, applies `schema.sql` and runs
+`npx wrangler@4.173.1 deploy --message "main <commit>, Actions run <id>"`. It does not request the live site afterwards
+(Watch deploys and the Worker, below). Last, it sends IndexNow the pages whose `<lastmod>` in `sitemap.xml`
 changed since the sitemap served before the deploy (`site/lib/indexnow.mjs`; every page when that could not be read).
 Bing, Yandex, Naver and Seznam read IndexNow; Google does not, and reads `sitemap.xml`. The key is public and served at
 `/<key>.txt`; the ping needs no account or secret and never fails the run. A run started by a release checks out
@@ -170,11 +170,10 @@ later. Stopping updates is not here: `docs/RELEASING-UPDATES.md` section 7.
    Rollback, new pushes do not replace the rolled-back deployment until it is undone
    (https://vercel.com/docs/instant-rollback, read 2026-12-15).
 2. **Roll back.** In `worker/`: `npx wrangler@4.173.1 rollback <version id> -m "<reason>"`, or dashboard,
-   `sadimbrowser`, Deployments, the version, Rollback. A failed live check prints the version that served before it;
-   otherwise `npx wrangler@4.173.1 deployments list` shows each version with its message, `main <commit>, Actions run
+   `sadimbrowser`, Deployments, the version, Rollback. `npx wrangler@4.173.1 deployments list` shows each version with its message, `main <commit>, Actions run
    <id>`, since 2026-12-15.
-3. **Fix `main`**: revert or fix the change, set `DEPLOY_ENABLED` back to `true`, run Deploy site by hand, and check
-   that "Check the live site" passes.
+3. **Fix `main`**: revert or fix the change, set `DEPLOY_ENABLED` back to `true`, run Deploy site by hand, and open
+   `/en/` and `/ar/` in a browser.
 
 Cloudflare keeps the 100 most recent versions; older ones may be deleted after 30 days
 (https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/, read 2026-12-15). Every
@@ -217,28 +216,12 @@ in an Actions artifact, which anyone can download from a public repository.
 
 ## Watch deploys and the Worker
 
-Status, 2026-12-15. After `wrangler deploy`, the step "Check the live site" in `deploy-site.yml` passes only when all
-of these hold, retried for up to two minutes while the new version reaches every Cloudflare location:
-
-| Check | What it shows |
-| --- | --- |
-| `/en/`, `/ar/` and `/` are byte for byte the files this run built in `site/dist/` | The new static assets are live. Cloudflare serves them unchanged: on 2026-12-15 `/assets/prefs.6735575167.js` and `/assets/download.b36e6a80df.js` had the same sha256 as `site/assets/prefs.js` and `download.js` |
-| A path no file matches answers 404 | The Worker's script runs (`worker/src/site.js`) |
-| `GET /crash/submit` answers 405 | The crash intake that installed builds post to answers; nothing is written to D1 |
-
-The hosts come from `launch/hosts.json` (`hosts.site`, `hosts.crash`). The daily run at 04:17 UTC deploys `main`
-again and runs the same checks, so it is also a daily check of the live site.
-
-When a check fails, the run fails with "The deployed site is not right", the version before and after, and the
-rollback command (Roll back the Worker, above). The commit shows a red cross on `main`, and GitHub notifies the person
-who started the run: the person who merged, or for the daily run the last person to edit its schedule
-(https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs, read 2026-12-15).
-GitHub's default for Actions is "Don't notify", so that person must turn it on once: Settings, Notifications, System,
-Actions, choose "Email" and "Only notify for failed workflows", Save, and watch this repository
-(https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications, read
-2026-12-15). A deploy started by publishing a release is run again on `main` by the
-workflow itself, so GitHub notifies nobody for that run; its result is on the Actions tab, and the next daily run
-checks again.
+Status, 2026-12-16. `deploy-site.yml` no longer requests the site after `wrangler deploy` (owner, 2026-12-16). The
+saqrcorp.tech zone has Cloudflare's Bot Fight Mode on, which answers requests from data-centre addresses, GitHub's
+runners included, with 403, and the free plan cannot exempt one path. A run is green when `wrangler deploy` succeeds;
+check a deploy by opening `/en/`, `/ar/` and a missing path (the 404 page) in a browser, and `npx wrangler@4.173.1
+deployments list` in `worker/` shows each version with its message, `main <commit>, Actions run <id>`. The sitemap
+read before the deploy is refused the same way, so IndexNow is sent every page.
 
 ### Logs
 
