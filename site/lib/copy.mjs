@@ -237,7 +237,7 @@ export const COPY = {
     privacyOthersTitle: "المواقع والإضافات",
     privacyOthers: "تتلقى المواقع التي تزورها ما يرسله إليها أي متصفح. وللإضافات التي تثبتها سياساتها الخاصة.",
     privacySiteTitle: "هذا الموقع",
-    privacySite: "تقدم Cloudflare هذا الموقع لصقر تك. لا يضع الموقع ملفات تعريف الارتباط، ولا يحمّل شيئا من مواقع أخرى. ويبقى اختيارك للغة وللوضع الفاتح أو الداكن في تخزين متصفحك لهذا الموقع.",
+    privacySite: "تقدم Cloudflare هذا الموقع لصقر تك. لا يضع الموقع ملفات تعريف الارتباط، ولا يحمّل نصوصا برمجية أو خطوطا أو صورا من مواقع أخرى. وتطلب الصفحات من وصل، مساعد صقر تك، نص اللوحة التي تحت رأس الصفحة، دون ملف تعريف ارتباط ودون أي شيء عنك أو عن الصفحة التي تقرؤها. ويبقى اختيارك للغة وللوضع الفاتح أو الداكن وإغلاقك للوحة في تخزين متصفحك لهذا الموقع.",
     privacyWaitlist: "تحفظ قائمة انتظار الميزات المدفوعة ما تذكره صفحتها، وهل أكدت اشتراكك، ورمزا عشوائيا للروابط في رسائلها. ولا تحفظ شيئا غير ذلك.",
     privacyContactTitle: "للتواصل",
     privacyContact: "تنشر صقر تك سديم وهذه السياسة، فراسلها بأي سؤال عنها.",
@@ -354,10 +354,8 @@ export const COPY = {
     waitlistLink: "الميزات المدفوعة وقائمة انتظارها",
     waitlistTitle: "ميزات مدفوعة",
     waitlistLead: "هذه الميزات مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
-    // The panel under the header on the other pages (pages.mjs
-    // waitlistPanel): the two features by the names above, then a link to
-    // join (waitlistFormTitle) and its close button.
-    waitlistPanel: `المزامنة بين أجهزتك وشبكة ${iso("VPN")} تديرها صقر تك ميزتان مدفوعتان في سديم، ولا تباع أي منهما بعد.`,
+    // The close button of the panel under the header (pages.mjs
+    // waitlistPanel); the panel's own words come from Wasl.
     waitlistPanelClose: "إغلاق",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
@@ -582,7 +580,7 @@ export const COPY = {
     privacyOthersTitle: "Websites and add-ons",
     privacyOthers: "Websites you visit receive what any browser sends them. Add-ons you install have their own policies.",
     privacySiteTitle: "This website",
-    privacySite: "Cloudflare serves this website for Saqr Tech. The site sets no cookies and loads nothing from other sites. Your language and light or dark choices stay in your browser's storage for this site.",
+    privacySite: "Cloudflare serves this website for Saqr Tech. The site sets no cookies and loads no scripts, fonts or pictures from other sites. The pages ask Wasl, Saqr Tech's assistant, for the current words of the panel under the header, with no cookie and nothing about you or the page you are reading. Your language and light or dark choices, and a panel you closed, stay in your browser's storage for this site.",
     privacyWaitlist: "The paid features waitlist keeps what its page lists, whether you confirmed, and a random code for the links in its emails. It keeps nothing else.",
     privacyContactTitle: "Contact",
     privacyContact: "Saqr Tech publishes Sadim and this policy. Write to Saqr Tech with any question about it.",
@@ -695,7 +693,6 @@ export const COPY = {
     waitlistLink: "Paid features and their waitlist",
     waitlistTitle: "Paid features",
     waitlistLead: "These features cost a fee. They are not on sale yet, and no price is set.",
-    waitlistPanel: "Sync between your devices and a VPN run by Saqr Tech are paid features of Sadim. Neither is on sale yet.",
     waitlistPanelClose: "Close",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],

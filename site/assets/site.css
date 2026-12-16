@@ -327,15 +327,11 @@ main:focus,
   background: var(--primary-pressed);
 }
 
-/* The waitlist panel under the header (pages.mjs waitlistPanel): one line in
-   a 1 px frame on the page's own colour, its close button at the inline end.
-   prefs.js marks <html> once the reader closes it. */
+/* The panel under the header (pages.mjs waitlistPanel): the owner's line
+   from Wasl in a 1 px frame on the page's own colour, its close button at
+   the inline end. Hidden until prefs.js fills it. */
 .waitlist-panel {
   margin-block-start: calc(var(--space) * 2);
-}
-
-:root[data-waitlist-panel="closed"] .waitlist-panel {
-  display: none;
 }
 
 .waitlist-panel-box {
@@ -366,8 +362,8 @@ main:focus,
   }
 }
 
-/* Nearer the frame than the text is, so the line keeps even margins when
-   the button is hidden without script. */
+/* Nearer the frame than the text is, so the button's own padding does not
+   make the inline end look wider than the start. */
 .waitlist-panel-close {
   margin-inline-end: calc(var(--space) * -1);
   border-color: transparent;

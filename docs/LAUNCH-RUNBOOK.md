@@ -61,7 +61,7 @@ and its canonical and `hreflang` links name `sadim.saqrcorp.tech`.
 | --- | --- | --- | --- |
 | `sadimbrowser.sqr.workers.dev` | Worker `sadimbrowser` (`worker/`): the website (`site/`, static assets), the 404 page, `/crash/submit` (opt-in crash summaries, D1 `sadim-crashes`), `/crash/aggregate` (read by `crash-summary.yml`), the waitlist pages and its signed API for Wasl | `kimo`, subdomain `sqr` | Yes: `/crash/submit` is compiled in (`mozconfigs/common`); the download, update log and backup pages are default prefs |
 | `search.nourengine.workers.dev` | Nour: results page, suggestions, `/api/v1/here` (the new tab's weather), `/api/v1/search` (the optional news) | Nour's own account, subdomain `nourengine` | Yes: `search/nour.json` and two prefs |
-| `wasl.sqr.workers.dev` | The Wasl gateway the built-in add-on talks to; the waitlist key the site Worker fetches | `kimo` | Yes: `DEFAULT_SERVER` in the add-on |
+| `wasl.sqr.workers.dev` | The Wasl gateway the built-in add-on talks to; the waitlist key the site Worker fetches; the words of the website's panel (`/api/panels`, read by the pages from `hosts.wasl`) | `kimo` | Yes: `DEFAULT_SERVER` in the add-on |
 | `id.sqr.workers.dev` | Saqr ID, Wasl's accounts on their own site: where Sadim signs in (`/connect`, `/api/auth/connect/token`) and Settings' offer of its `/signout` page | `kimo` (Wasl's runbook) | Yes: `SAQR_ID_ORIGIN` in the add-on |
 | `sadim-shield.sqr.workers.dev` | Worker `sadim-shield`: SShield's signed bundles (`manifest.json`, `emergency.json`, `files/`) | `kimo` | Yes: pref `sadim.shield.server` |
 | `sadim-shield-crawler.sqr.workers.dev` | The crawler Worker: the "report a mistake" page (Turnstile widget "SShield report form") and the verdicts list | `kimo` | Yes: pref `sadim.shield.dangerous.reportURL` |
@@ -80,7 +80,7 @@ is what moves every installed build onto the new hosts (section 7). Nour and SSh
 | `hosts.site` | `sadimbrowser.sqr.workers.dev` | Website, download and update log pages, canonical links (`site/lib/pages.mjs` `SITE`) |
 | `hosts.crash` | `sadimbrowser.sqr.workers.dev` | Only `<host>/crash`: the crash reporter's URL, so the intake can move apart from the site |
 | `hosts.nour` | `search.nourengine.workers.dev` | Search, suggestions, weather, news |
-| `hosts.wasl` | `wasl.sqr.workers.dev` | The Wasl add-on's default gateway, the waitlist key |
+| `hosts.wasl` | `wasl.sqr.workers.dev` | The Wasl add-on's default gateway, the waitlist key, the website's panel (`site/lib/pages.mjs` `PANELS`, and `connect-src` in `site/build.mjs`) |
 | `hosts.saqrId` | `id.sqr.workers.dev` | Saqr ID, where the browser signs in (`SAQR_ID_ORIGIN` in the add-on) |
 | `hosts.shield` | `sadim-shield.sqr.workers.dev` | SShield's list server |
 | `hosts.shieldReport` | `sadim-shield-crawler.sqr.workers.dev` | SShield's report page and verdicts |
