@@ -22,6 +22,14 @@ How decisions are made is described in [GOVERNANCE.md](GOVERNANCE.md).
 - English and Arabic are equal. Every user-facing string exists in both, and
   Arabic is written natively, never machine-translated. Layouts work
   right-to-left.
+- Task first (owner, 2026-12-16). People open Sadim to get to a page, not to
+  read about Sadim. The first screen is a usable new tab with the address bar
+  focused. Every change removes steps: no account before a result unless the
+  task needs one; limits shown before the person starts, never after; after a
+  result, the next action is one click. Text inside the browser is
+  instructions and results, never selling Sadim. The website keeps Download
+  one click away. Judge a change by the steps and seconds from opening Sadim
+  to being on the page. Details: `docs/DESIGN.md`, "Task first".
 - Every public claim points to something that exists.
 - Every dependency gets a one-line reason in `docs/DEPENDENCIES.md`.
 - Report results honestly. Never claim something works that was not run.

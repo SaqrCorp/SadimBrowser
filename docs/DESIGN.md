@@ -8,6 +8,25 @@ The rules every screen Sadim adds or restyles follows. Values live in tokens
 Calm, quiet, out of the way. The page is the content; Sadim is the frame. A user sees the web first, then a thin,
 tidy frame, and Wasl only when they ask for it.
 
+## Task first (owner, 2026-12-16)
+
+Karim, the owner, in his words: "users usually don't care about content more than getting their stuff done; they
+don't care what you say about your product, they want their stuff done. Add this as an important philosophy; the
+same applies to Saqr products."
+
+People open Sadim to get to a page, not to read about Sadim. The main task is the address bar.
+
+- The first screen is a usable new tab with the address bar focused: type an address or a search and go.
+- Every change removes steps. No account before a result unless the task needs one: browsing never waits for
+  Saqr ID. The first run's screens are steps too; a change that adds one takes another away.
+- A limit (a size, a count, a time) is shown before the person starts, never after they reach it.
+- After a result, the next action is one click.
+- Text inside the browser (the new tab, panels, notices, menus, error pages) is instructions and results, never
+  selling Sadim: no tours, no tips about Sadim's features in the way of a page.
+- The website keeps Download one click away.
+- Judge a change by the steps and seconds from opening Sadim to being on the page. A change that adds a step needs a
+  reason that outweighs it, written in its pull request.
+
 ## Not allowed
 
 - Coloured side stripes on cards, notices or panels.
@@ -246,3 +265,5 @@ the release notes in `site/releases/` against this list.
 5. Motion only as "Motion" allows; instant with reduced motion.
 6. Errors say what happened, what to do, and offer the way out.
 7. Nothing from "Not allowed".
+8. Task first: count the steps and seconds from opening Sadim to done, before and after; no step added without a
+   reason.
