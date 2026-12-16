@@ -17,7 +17,7 @@ import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
-import { PRIVACY_UPDATED, SHOTS } from "../lib/pages.mjs";
+import { PANELS, PRIVACY_UPDATED, SHOTS } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -31,6 +31,8 @@ after(() => rmSync(tmp, { recursive: true, force: true }));
 const CHANNELS = JSON.parse(readFileSync(join(REPO, "updates/channels.json"), "utf8"));
 for (const channel of Object.values(CHANNELS.channels)) channel.targets = {};
 const RELEASES = loadReleases(join(SITE, "releases"));
+// Pages with the panel under the header tell prefs.js where to ask for its words.
+const PANEL_ATTRS = ` data-panels="${PANELS.replace(/[.\/]/g, "\\$&")}" data-panel-hosts="[^"]+"`;
 
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -107,7 +109,7 @@ test("every page exists in Arabic and English with its language and direction", 
   for (const lang of ["ar", "en"]) {
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`, `${lang}/update-log/153.9.0-1/index.html`]) {
       const html = site.read(page);
-      assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), page);
+      assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"${PANEL_ATTRS}>`), page);
       assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadim\.saqrcorp\.tech\/ar\//, page);
       assert.match(html, /<link rel="alternate" hreflang="en" href="https:\/\/sadim\.saqrcorp\.tech\/en\//, page);
     }
@@ -1412,7 +1414,7 @@ test("the privacy page lists every connection with when, what it receives and ho
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const html = site.read(`${lang}/privacy/index.html`);
-    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
+    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"${PANEL_ATTRS}>`));
     assert.match(html, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/privacy/">`));
     assert.doesNotMatch(html, /<meta name="robots" content="noindex">/);
     assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, lang);
