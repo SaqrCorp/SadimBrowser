@@ -278,7 +278,8 @@ test("every page a reader can share has a preview card in its language, and inde
       assert.equal(app.applicationCategory, "BrowserApplication", path);
       assert.equal(app.operatingSystem, "Windows, Linux", path);
       assert.equal(app.softwareVersion, "153.10.0.1b1", path);
-      assert.deepEqual(app.offers, { "@type": "Offer", price: "0", priceCurrency: "USD" }, path);
+      // No Offer with a price of 0: the site does not sell Sadim by its price (owner, 2026-12-16).
+      assert.equal(app.offers, undefined, path);
       assert.equal(app.downloadUrl, `${HOST}/${lang}/download/`, path);
       // No ratings or reviews Sadim does not have.
       assert.equal(app.aggregateRating, undefined, path);
@@ -520,9 +521,15 @@ const BANNED_EN = [
   /\b(save time|work smarter|boost productivity|peace of mind|effortless|everything you need|in one place|like never before)\b/,
   /^(meet|introducing|welcome to)\b/, /\bin today's world\b/,
   /\b(powerful|cutting-edge|robust|intuitive|supercharge|harness|leverage|streamline|transform|journey|dive in|next level|game-changing)/,
-  /\bbilingual\b/, /\bin (Arabic and English|English and Arabic)\b/, /\?/,
+  /\bbilingual\b/, /\b(Arabic and English|English and Arabic)\b/, /\?/,
+  // No line sells Sadim by its languages or its price (owner, 2026-12-16; site/lib/copy.mjs).
+  /\b(both|two) languages\b/, /\bfree\b/, /\b(no cost|at no charge)\b/,
 ];
-const BANNED_AR = ["بسلاسة", "أطلق العنان", "ارتق ب", "مصمم ل", "صمم خصيصا", "سواء كنت", "في جوهره", "ليس مجرد", "أكثر من مجرد", "بطريقتك", "تجربة فريدة", "بكل سهولة", "كل ما تحتاجه", "عالم من", "اكتشف", "ثنائي اللغة", "؟", "?"];
+const BANNED_AR = [
+  "بسلاسة", "أطلق العنان", "ارتق ب", "مصمم ل", "صمم خصيصا", "سواء كنت", "في جوهره", "ليس مجرد", "أكثر من مجرد", "بطريقتك", "تجربة فريدة", "بكل سهولة", "كل ما تحتاجه", "عالم من", "اكتشف", "ثنائي اللغة", "؟", "?",
+  // Languages and price (owner, 2026-12-16). Matched without harakat, so «مجان» also catches «مجانًا».
+  "بلغتين", "باللغتين", "العربية والإنجليزية", "الإنجليزية والعربية", "مجان", "بلا مقابل", "دون مقابل", "دون تكلفة",
+];
 
 test("no banned phrase in the site's words", () => {
   const strings = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : []);
@@ -1427,7 +1434,7 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
       assert.ok(sentences(text) <= 2, text);
     }
   }
-  // The VPN line says what people can already do without paying.
+  // The VPN line says what people can already do in Settings.
   assert.match(COPY.en.waitlistFeatures.find(([id]) => id === "vpn")[4], /your own WireGuard file or proxy/);
   assert.match(COPY.en.waitlistLead, /not on sale yet, and no price is set/);
   // No planning status on a public page (docs/DESIGN.md, "Website words")

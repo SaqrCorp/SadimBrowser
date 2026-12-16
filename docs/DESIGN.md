@@ -168,6 +168,9 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   real facts and numbers, each from a file in this repository or a published release.
 - No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and
   every string is still written natively in each.
+- No line that sells Sadim by its languages or by being free (owner, 2026-12-16): no "both languages", "free", "no
+  cost", «بلغتين», «مجاني» or «دون مقابل» in titles, descriptions, share cards, JSON-LD (no Offer priced 0) or the
+  manifest; the language switch stays. The full list is in the header of `site/lib/copy.mjs`.
 - No line about how Saqr Tech works, learns or decides, and no values as slogans.
 - No internal facts as copy: no budget or free-tier talk, no "no domain yet", no planning status or planned systems,
   no internal build labels, no hosting or tooling a visitor does not need, no repository or process notes. The privacy

@@ -213,9 +213,10 @@ function systems(platforms) {
 // schema.org data for search engines: the site and its publisher on every
 // indexed page, the browser itself where it is offered (`software`: the
 // builds, from downloads.mjs), and the way back to the home page on every
-// other page. A download costs nothing, so the offer's price is 0, and only
-// once there is a file to download. `nodes` are a page's own (a release's
-// Article).
+// other page. The download address only once there is a file to download.
+// No Offer: a price of 0 is shown as "Free" in search results, and the site
+// does not sell Sadim by its price (owner, 2026-12-16, site/lib/copy.mjs).
+// `nodes` are a page's own (a release's Article).
 function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
   const t = COPY[lang];
   const home = `${SITE}/${lang}/`;
@@ -239,7 +240,7 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
       license: `${SOURCE}/blob/main/LICENSE`,
       publisher: ORGANIZATION_REF,
       ...(versions.length === 1 ? { softwareVersion: versions[0] } : {}),
-      ...(software.length ? { downloadUrl: `${home}download/`, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } } : {}),
+      ...(software.length ? { downloadUrl: `${home}download/` } : {}),
     });
   }
   if (crumbs.length) {
