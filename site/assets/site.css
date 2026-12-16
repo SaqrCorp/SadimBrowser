@@ -761,6 +761,8 @@ button:disabled {
   color: var(--accent);
 }
 
+/* The channel and date sit under the version's heading, never above it: no
+ * small label over a heading (owner, 2026-12-16). */
 .news-meta {
   display: flex;
   flex-wrap: wrap;
