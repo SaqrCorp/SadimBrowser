@@ -10,7 +10,6 @@ per language and scheme, then cropped and saved as WebP.
 | `sidebar` | The same window with vertical tabs, the address field in the toolbar beside them (retaken 2026-12-13 from `main` at 241965f, with Wikipedia's own setting to follow the system's scheme set by its `mwclientpreferences` cookie) |
 | `newtab` | A new tab: the greeting, the time and the weather, SShield's state, the mark and Nour's search box |
 | `tor` | A Private window with Tor, on its connection page once connected |
-| `settings` | Settings, General: the Built into Sadim tiles |
 | `shield` | The site panel's SShield section on a recipe site, cropped to the panel |
 
 Each name exists as `<name>-<lang>-<scheme>-<width>.webp` for `ar` and `en`, `light` and `dark`, at 720 and 1280

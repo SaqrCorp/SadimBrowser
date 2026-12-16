@@ -11,15 +11,13 @@ import { runInNewContext } from "node:vm";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants as zlib } from "node:zlib";
-import { rawPublicKey, signPayload, testPrivateKey } from "../../shield/tools/sign.mjs";
 import { buildSite, liveData } from "../build.mjs";
 import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
-import { PAGE_UPDATED, PANELS, PRIVACY_UPDATED, pageUpdated, SHOTS, sitemap } from "../lib/pages.mjs";
+import { PAGE_UPDATED, PRIVACY_UPDATED, pageUpdated, SHOTS, sitemap } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
-import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
 
 const SITE = fileURLToPath(new URL("..", import.meta.url));
@@ -31,8 +29,6 @@ after(() => rmSync(tmp, { recursive: true, force: true }));
 const CHANNELS = JSON.parse(readFileSync(join(REPO, "updates/channels.json"), "utf8"));
 for (const channel of Object.values(CHANNELS.channels)) channel.targets = {};
 const RELEASES = loadReleases(join(SITE, "releases"));
-// Pages with the panel under the header tell prefs.js where to ask for its words.
-const PANEL_ATTRS = ` data-panels="${PANELS.replace(/[.\/]/g, "\\$&")}" data-panel-hosts="[^"]+"`;
 
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -94,10 +90,8 @@ function shape(value) {
 
 test("both languages have the same strings", () => {
   assert.deepEqual(shape(COPY.ar), shape(COPY.en));
-  for (const key of ["facts", "features", "more"]) {
-    const ids = (lang) => COPY[lang][key].map((x) => (Array.isArray(x) ? x[0] : [x.id, x.shot].join()));
-    assert.deepEqual(ids("ar"), ids("en"), key);
-  }
+  const ids = (lang) => COPY[lang].features.map((x) => [x.id, x.shot].join());
+  assert.deepEqual(ids("ar"), ids("en"));
   for (const [key, value] of Object.entries(COPY.en)) {
     const placeholders = (s) => JSON.stringify(s).match(/\{\w+\}/g)?.sort() ?? [];
     assert.deepEqual(placeholders(COPY.ar[key]), placeholders(value), key);
@@ -109,7 +103,7 @@ test("every page exists in Arabic and English with its language and direction", 
   for (const lang of ["ar", "en"]) {
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`, `${lang}/update-log/153.9.0-1/index.html`]) {
       const html = site.read(page);
-      assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"${PANEL_ATTRS}>`), page);
+      assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), page);
       assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadim\.saqrcorp\.tech\/ar\//, page);
       assert.match(html, /<link rel="alternate" hreflang="en" href="https:\/\/sadim\.saqrcorp\.tech\/en\//, page);
     }
@@ -477,11 +471,9 @@ test("the pitch says what you get, briefly, with no internal terms or other name
     const pitch = [
       t.heroTitle,
       t.heroLine,
-      ...t.facts.map(([, , text]) => text),
-      ...t.features.flatMap((f) => [f.title, f.body, ...f.points, f.extraTitle ?? "", f.extra ?? ""]),
-      ...t.more.flatMap(([, title, body]) => [title, body]),
-      t.statsLead,
-      t.privacyLead,
+      t.heroSub,
+      t.featuresTitle,
+      ...t.features.flatMap((f) => [f.title, f.body]),
       t.downloadTitle,
       ...t.techRows,
     ];
@@ -492,18 +484,23 @@ test("the pitch says what you get, briefly, with no internal terms or other name
     }
     for (const f of t.features) {
       assert.ok(words(f.title) >= 2 && words(f.title) <= 7, `${lang} ${f.id}: ${f.title}`);
-      for (const text of [f.body, ...f.points]) assert.ok(sentences(text) <= 2, `${lang} ${f.id}: ${text}`);
+      assert.ok(sentences(f.body) <= 2, `${lang} ${f.id}: ${f.body}`);
       assert.ok(f.alt.length > 20, `${lang} ${f.id}: alt`);
     }
-    for (const [, title, body] of t.more) {
-      assert.ok(words(title) <= 5, title);
-      assert.ok(sentences(body) <= 2, body);
-    }
     // The beta is for Windows and Linux; no other system is promised.
-    assert.doesNotMatch([t.channel, t.heroLine, t.allFiles, t.pendingBody].join(" "), /macOS|Mac\b|iOS|Android|ماك|أندرويد/);
-    // The hero is the name and one short line (owner, 2026-12-14), with no
-    // second paragraph that repeats the strip of features under it.
+    assert.doesNotMatch([t.channel, t.heroLine, t.heroSub, t.allFiles, t.pendingBody].join(" "), /macOS|Mac\b|iOS|Android|ماك|أندرويد/);
+    // One fixed headline (owner, 2026-12-16): one outcome for the person,
+    // short, with its one accent word inside it, and two sentences under it
+    // at most. The home page's words name no other Saqr Tech product.
+    assert.ok(words(t.heroTitle) <= 8, t.heroTitle);
     assert.ok(words(t.heroLine) <= 10, t.heroLine);
+    assert.ok(t.heroTitle.includes(t.heroAccent), t.heroAccent);
+    assert.ok(sentences(t.heroSub) <= 2, t.heroSub);
+    for (const text of [t.heroTitle, t.heroSub, t.featuresTitle, ...t.features.flatMap((f) => [f.title, f.body, f.alt])]) {
+      assert.doesNotMatch(text, /Nour|Wasl|SShield|Saqr Icons|نور|وصل/, text);
+    }
+    // Headings are what the reader does or gets, not feature labels.
+    for (const f of t.features) assert.doesNotMatch(f.title, /^(An? |The )/, f.title);
     assert.equal(t.heroLead, undefined);
     // No benchmark figures, test machines or hosting on the pages.
     for (const text of Object.values(t).flatMap((v) => (typeof v === "string" ? [v] : []))) {
@@ -553,23 +550,13 @@ test("no banned phrase in the site's words", () => {
   assert.match(COPY.ar.heroLine, /^متصفح ويب /);
 });
 
-test("motion: sections rise with scroll timelines only, and nothing hides without them", () => {
+test("motion: nothing moves on scroll, and every change is instant with reduced motion", () => {
   const site = build("motion");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
-  const still = without(css, "@media (prefers-reduced-motion: no-preference)");
-  assert.doesNotMatch(still, /@keyframes|animation(?:-[a-z]+)?:/);
-  assert.doesNotMatch(still, /opacity: 0/);
+  // No scroll scenes or keyframes (owner, 2026-12-16).
+  assert.doesNotMatch(css, /@keyframes|animation(?:-[a-z]+)?:/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
-  // Inside motion, only where the browser has scroll timelines.
-  const moving = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
-  assert.doesNotMatch(without(moving, "@supports (animation-timeline: view())"), /@keyframes|animation(?:-[a-z]+)?:/);
-  assert.match(css, /animation-timeline: view\(\);/);
-  // Keyframes move transform only, so a section is visible from its first frame (S10): nothing fades in.
-  for (const [, body] of css.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n {4}\}/g)) {
-    for (const [, prop] of body.matchAll(/([a-z-]+):/g)) assert.equal(prop, "transform", prop);
-  }
-  const home = site.read("en/index.html");
-  assert.match(home, /class="feature rise"/);
+  assert.doesNotMatch(site.read("en/index.html"), /class="[^"]*\brise\b/);
   // No script moves anything.
   assert.ok(!site.list.some((p) => /motion\./.test(p)));
   for (const p of site.list.filter((f) => f.endsWith(".js"))) assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame|IntersectionObserver/, p);
@@ -591,7 +578,9 @@ test("before a release the site says so and offers no download", () => {
   for (const lang of ["ar", "en"]) {
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`]) {
       const html = site.read(page);
-      assert.ok(html.includes(esc(COPY[lang].notReleased)), page);
+      // The download page names each system as not released; the home page
+      // says so once.
+      if (page.includes("download")) assert.ok(html.includes(esc(COPY[lang].notReleased)), page);
       assert.ok(html.includes(esc(COPY[lang].pendingTitle)), page);
       assert.doesNotMatch(html, /data-channel=|data-os=/, page);
       assert.doesNotMatch(html, /\.exe|\.tar\.xz"|\.zip|releases\/download/, page);
@@ -656,7 +645,9 @@ test("a release lists each file with its size and checksum, the page's language 
   assert.doesNotMatch(homeEn, /<p class="channel">/);
   assert.match(homeEn, new RegExp(`<title>${esc(COPY.en.titleRelease)}</title>`));
   assert.doesNotMatch(homeEn, new RegExp(esc(COPY.en.pendingTitle)));
-  assert.match(homeEn, /Version 153\.10\.0-1[\s\S]*Version 153\.10\.0-2/);
+  // Versions are on the download page, beside the files, not above the fold.
+  assert.match(en, /Version 153\.10\.0-1[\s\S]*Version 153\.10\.0-2/);
+  assert.doesNotMatch(homeEn.replace(/<[^>]+>/g, ""), /Version 153\.10/);
 });
 
 test("before a release the beta build is offered and labelled beta, Windows first without script", () => {
@@ -680,10 +671,11 @@ test("before a release the beta build is offered and labelled beta, Windows firs
     }
     assert.ok(home.includes(esc(t.ctaWindows)), lang);
     assert.ok(home.includes(esc(t.ctaLinux)), lang);
-    assert.ok(home.includes(esc(fill(t.betaVersion, { version: "153.10.0-1" }))), lang);
-    assert.ok(home.includes(esc(fill(t.betaVersion, { version: "153.10.0-2" }))), lang);
+    const files = site.read(`${lang}/download/index.html`);
+    assert.ok(files.includes(esc(fill(t.betaVersion, { version: "153.10.0-1" }))), lang);
+    assert.ok(files.includes(esc(fill(t.betaVersion, { version: "153.10.0-2" }))), lang);
     assert.ok(home.includes(esc(t.downloadTitle)), lang);
-    assert.match(home, /<p class="channel">/);
+    assert.doesNotMatch(home, /<p class="channel">/);
     assert.match(home, new RegExp(`<title>${esc(t.title)}</title>`));
     assert.ok(!home.includes(esc(t.pendingTitle)), lang);
     assert.ok(!home.includes(esc(t.ctaWindowsRelease)), lang);
@@ -710,7 +702,7 @@ test("each platform prefers its release build to its beta build", () => {
   const en = build("prefer", { channels: config }).read("en/index.html");
   assert.match(en, /href="[^"]+sadim-153\.10\.0\.en-US\.win64\.installer\.exe" data-channel="release"/);
   assert.doesNotMatch(en, /153\.11\.0\.en-US\.win64/);
-  assert.ok(en.includes(esc(fill(COPY.en.betaVersion, { version: "153.11.0-1" }))));
+  assert.ok(build("prefer-files", { channels: config }).read("en/download/index.html").includes(esc(fill(COPY.en.betaVersion, { version: "153.11.0-1" }))));
   // Only beta: the beta channel; neither: nothing.
   assert.deepEqual(releaseDownloads(withBeta(win("153.10.0"), null)).map((p) => p.channel), ["beta"]);
   assert.deepEqual(releaseDownloads(withBuilds([], null, null)), []);
@@ -726,14 +718,17 @@ test("a release with only a Linux package offers it and no Windows file", () => 
   assert.ok(windows.includes(esc(COPY.en.pendingTitle)));
 });
 
-test("the home page shows the browser: a screenshot hero, then one row per feature with its screenshot", () => {
+test("the home page shows the browser: one headline, a screenshot hero, then then one band per feature", () => {
   const site = build("home");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
+    // One fixed headline with its accent word, then the two sentences.
     assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
+    const [before, after] = t.heroTitle.split(t.heroAccent);
+    assert.ok(home.includes(`<h1 id="hero-title">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub">${esc(t.heroSub)}</p>`), lang);
     // Every picture is a screenshot in both schemes, with its size and the
-    // page's words for what it shows.
+    // page's words for what it shows: the hero, then one per feature.
     const images = [...home.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
     assert.equal(images.length, 2 * (1 + t.features.length), lang);
     for (const tag of images) {
@@ -746,27 +741,33 @@ test("the home page shows the browser: a screenshot hero, then one row per featu
       assert.doesNotMatch(tag, /loading="lazy"/);
     }
     for (const tag of images.slice(2)) assert.match(tag, /loading="lazy"/);
+    // One band per feature: its heading, its words and its screenshot.
     for (const f of t.features) {
       const row = home.slice(home.indexOf(`id="${f.id}"`), home.indexOf("</section>", home.indexOf(`id="${f.id}"`)));
-      assert.ok(row.includes(`id="${f.id}-title">${esc(f.title)}</h2>`), f.id);
-      for (const text of [f.body, ...f.points]) assert.ok(row.includes(esc(text)), `${lang} ${f.id}: ${text}`);
-      assert.ok(row.includes(`alt="${esc(f.alt)}"`), f.id);
+      assert.ok(row.includes(`<h3 id="${f.id}-title">${esc(f.title)}</h3>`), f.id);
+      assert.ok(row.includes(esc(f.body)) && row.includes(`alt="${esc(f.alt)}"`), f.id);
+      assert.match(row, new RegExp(`shots/${f.shot}-${lang}-`));
     }
-    // The strip under the hero links each row.
-    for (const [id] of t.facts) assert.ok(home.includes(`<a href="#${id}">`), id);
-    // What Sadim sends is a table, with every row the page lists; each value
-    // names its column for the phone layout, where the header row is hidden.
-    assert.match(home, /<table class="sends" role="table" aria-labelledby="privacy-title">/);
-    for (const [name] of t.privacyRows) assert.ok(home.includes(esc(name)), name);
-    for (const head of t.privacyHead.slice(1)) assert.equal(home.split(`data-label="${esc(head)}"`).length - 1, t.privacyRows.length, head);
+    // The blocker is shown at work, first; no other product is linked from
+    // the page's body (owner, 2026-12-16: other products in the footer only).
+    assert.equal(t.features[0].shot, "shield");
+    const body = home.slice(home.indexOf("<main"), home.indexOf("</main>"));
+    assert.doesNotMatch(body, /href="https:\/\/(?!github\.com)/, lang);
+    // No version string above the fold: the hero's line under the button names
+    // the systems only.
+    const heroBlock = home.slice(home.indexOf('<section class="hero"'), home.indexOf("</section>"));
+    assert.doesNotMatch(heroBlock.replace(/<[^>]+>/g, ""), /\d+\.\d+\.\d+/, lang);
+    // Gone (owner, 2026-12-16): the strip of facts, the
+    // grid of more, the news cards, the channel tag, SShield's band and its
+    // figures, the "What Sadim sends" claims and any waitlist panel.
+    assert.doesNotMatch(home, /class="(facts|more band|news band|channel|product|stat-line|sends)|data-waitlist-panel|data-panels/, lang);
     // Icons are the browser's own, inlined, hidden from screen readers.
     for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
     assert.doesNotMatch(home, /context-fill/);
-    assert.match(home, /<p class="channel">/);
     assert.match(home, /<section id="download"/);
-    // The footer is an index of the download page and the site.
+    // The short footer: Sadim's pages, help, the company, the legal line.
     const footer = home.slice(home.indexOf("<footer"));
-    for (const href of [`/${lang}/download/#windows`, `/${lang}/download/#linux`, `/${lang}/download/`, `/${lang}/update-log/`, "https://github.com/SaqrCorp/SadimBrowser/blob/main/docs/NETWORK.md"]) {
+    for (const href of [`/${lang}/download/`, `/${lang}/update-log/`, `/${lang}/privacy/`, `/${lang}/waitlist/`, "https://github.com/SaqrCorp/SadimBrowser"]) {
       assert.ok(footer.includes(`href="${href}"`), href);
     }
   }
@@ -970,12 +971,22 @@ test("the header: site links, the language, a theme button that needs script, an
       // The stored theme is set before the first paint: a blocking script, ahead of the styles.
       assert.match(html, /<script src="\/assets\/prefs\.[0-9a-f]{10}\.js"><\/script>\n<link rel="stylesheet"/, page);
       const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+      // The language menu (owner, 2026-12-16): a globe and this page's
+      // language by its own name, opening both languages; the other one links
+      // this page in it.
+      assert.ok(header.includes(`<details class="menu lang-menu bar-lang" data-menu>`), page);
+      assert.ok(header.includes(`<span class="lang-name">${esc(COPY[lang].langName)}</span></summary>`), page);
       assert.ok(header.includes(`hreflang="${other}" data-lang-switch>`), page);
-      assert.ok(header.includes(`<span class="lang-name">${esc(COPY[lang].switchLang)}</span>`), page);
+      assert.ok(header.includes(`<span>${esc(COPY[other].langName)}</span></a>`), page);
+      assert.doesNotMatch(header, /文A|languages\.svg/, page);
+      // On a phone the site's links are in the menu button's list.
+      assert.ok(header.includes(`<summary class="tool" aria-label="${esc(COPY[lang].menu)}">`), page);
+      assert.ok(header.includes(`<nav class="nav-menu-list">\n<a href="/${lang}/#features">`), page);
       // Hidden until prefs.js can make it work.
       assert.match(header, new RegExp(`<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(COPY[lang].themeDark)}"[^>]* hidden>`), page);
       assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/download/"`), page);
       const footer = html.slice(html.indexOf("<footer"));
+      assert.ok(footer.includes(`<details class="menu lang-menu foot-lang" data-menu>`), page);
       assert.ok(footer.includes(`hreflang="${other}" data-lang-switch>`), page);
     }
   }
@@ -1091,17 +1102,12 @@ test("a published GitHub release is offered and logged before channels.json is m
       assert.equal(channel, "beta");
       assert.equal(url, `${REPO_URL}/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.${installer}.win64.installer.exe`);
     }
-    // Version and date on the button's line, the checksum from GitHub.
-    assert.ok(home.includes(esc(`${fill(t.betaVersion, { version: "153.9.0.1b2" })} · ${formatDate(lang, "2027-01-20")}`)), lang);
+    // Version and date on the download page, the checksum from GitHub.
     const files = site.read(`${lang}/download/index.html`);
+    assert.ok(files.includes(esc(`${fill(t.betaVersion, { version: "153.9.0.1b2" })} · ${formatDate(lang, "2027-01-20")}`)), lang);
     assert.ok(files.includes(`<code dir="ltr">${"cd".repeat(32)}</code>`));
     assert.doesNotMatch(files + home, /\.mar"|SHA256SUMS/);
     assert.match(home, /linux-x86_64\.tar\.xz/);
-    // What's new: the beta's notes; the planned version is left out beside it.
-    const news = home.slice(home.indexOf('id="whats-new"'), home.indexOf('id="download"'));
-    assert.ok(news.includes("153.9.0.1b2"), lang);
-    assert.ok(!news.includes("153.9.0-1") && !news.includes("tag-planned"), lang);
-    assert.ok(news.includes(esc(parseNotes(NOTES)[lang][0])), lang);
     // Its own page, with its notes and the GitHub release, at the address the updater opens.
     const page = site.read(`${lang}/update-log/153.9.0.1b2/index.html`);
     assert.ok(page.includes(esc(parseNotes(NOTES)[lang][1])));
@@ -1110,6 +1116,7 @@ test("a published GitHub release is offered and logged before channels.json is m
     // The update log lists the published beta, and the planned version only while nothing is published.
     const logHtml = site.read(`${lang}/update-log/index.html`);
     assert.ok(logHtml.includes("153.9.0.1b2"));
+    assert.ok(logHtml.includes(esc(parseNotes(NOTES)[lang][0])), lang);
     assert.ok(!logHtml.includes("tag-planned") && !logHtml.includes(`href="/${lang}/update-log/153.9.0-1/"`), lang);
   }
   assert.match(site.read("update-log/153.9.0.1b2/index.html"), /data-route="release" data-releases="153\.9\.0\.1b2"/);
@@ -1120,8 +1127,8 @@ test("a release without notes in both languages gets the site's own line", () =>
   const published = publishedReleases([ghRelease("v153.10.0.1b1", { body: "Signed beta build." })]);
   const log = updateLog([], published);
   assert.equal(log[0].items, null);
-  const home = build("github-plain", { published, releases: [] }).read("en/index.html");
-  assert.ok(home.includes(esc(fill(COPY.en.autoSecurity, { esr: "153.10.0" }))));
+  const logHtml = build("github-plain", { published, releases: [] }).read("en/update-log/index.html");
+  assert.ok(logHtml.includes(esc(fill(COPY.en.autoSecurity, { esr: "153.10.0" }))));
 });
 
 test("publishing the release build turns the planned notes into a released version", () => {
@@ -1185,73 +1192,19 @@ test("every system with a build target is listed from PLATFORMS, and none withou
   assert.deepEqual(PLATFORMS.map((p) => [p.key, Boolean(p.target)]), [["windows", true], ["linux", true], ["macos", false], ["android", false]]);
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
-    const home = build(`platforms-${lang}`, { channels: CHANNELS }).read(`${lang}/index.html`);
-    const list = home.slice(home.indexOf('<ul class="platforms">'), home.indexOf("</ul>", home.indexOf('<ul class="platforms">')));
-    for (const key of ["windows", "linux"]) assert.ok(list.includes(esc(t[key])), `${lang} ${key}`);
-    for (const key of ["macos", "android"]) assert.ok(!list.includes(`data-platform="${key}"`), `${lang} ${key}`);
-    assert.equal(list.split(esc(t.notReleased)).length - 1, 2, lang);
+    const page = build(`platforms-${lang}`, { channels: CHANNELS }).read(`${lang}/download/index.html`);
+    const cards = page.slice(page.indexOf('<section class="dl-card"'));
+    for (const key of ["windows", "linux"]) assert.ok(cards.includes(`data-platform="${key}"`), `${lang} ${key}`);
+    for (const key of ["macos", "android"]) assert.ok(!cards.includes(`data-platform="${key}"`), `${lang} ${key}`);
+    assert.equal(cards.split(esc(t.notReleased)).length - 1, 2, lang);
   }
-});
-
-const NOW = Date.parse("2027-01-20T12:00:00Z");
-function shieldManifest() {
-  const list = (id, category, rules) => ({
-    id,
-    title: id,
-    category,
-    trusted: false,
-    path: `files/${id}.txt`,
-    sha256: "ab".repeat(32),
-    bytes: 1000,
-    rules,
-    licence: "GPL-3.0",
-    licenceUrl: "https://example.org/licence",
-    source: "https://example.org/",
-  });
-  return {
-    format: 1,
-    serial: 7,
-    issued: "2027-01-19T00:00:00.000Z",
-    expires: "2027-02-18T00:00:00.000Z",
-    lists: [list("easylist", "ads", 1000), list("easyprivacy", "trackers", 500), list("ubo-unbreak", "fixes", 70), list("phishing-domains", "dangerous", 2000)],
-    changes: [],
-    canaries: { block: [], allow: [] },
-  };
-}
-
-test("SShield's figures come from a bundle signed by a pinned key, or are left out", async () => {
-  assert.equal(shieldServer(REPO), "https://sadim-shield.sqr.workers.dev/");
-  assert.deepEqual(shieldStats(shieldManifest()), { issued: "2027-01-19", lists: 4, blockRules: 1500, dangerous: 2000 });
-  const key = testPrivateKey();
-  const signed = signPayload(key, shieldManifest());
-  const answer = (text, ok = true) => async () => ({ ok, status: ok ? 200 : 500, text: async () => text });
-  const keys = [rawPublicKey(key)];
-  assert.deepEqual(await fetchShieldStats({ repo: REPO, fetchImpl: answer(signed), keys, now: NOW }), shieldStats(shieldManifest()));
-  // Not signed by a pinned key, out of date, or unreachable: no figures.
-  assert.equal(await fetchShieldStats({ repo: REPO, fetchImpl: answer(signed), now: NOW }), null);
-  assert.equal(await fetchShieldStats({ repo: REPO, fetchImpl: answer(signed), keys, now: Date.parse("2027-03-30T00:00:00Z") }), null);
-  assert.equal(await fetchShieldStats({ repo: REPO, fetchImpl: answer("", false), keys, now: NOW }), null);
-});
-
-test("the home page shows SShield's figures when the build has them", () => {
-  const shield = shieldStats(shieldManifest());
-  const site = build("stats", { shield });
-  for (const lang of ["ar", "en"]) {
-    const home = site.read(`${lang}/index.html`);
-    assert.match(home, /<section class="stats rise" aria-labelledby="stats-title">/);
-    // Arabic pages write figures in Arabic-Indic digits (owner, 2026-12-15).
-    assert.match(home, lang === "ar" ? /<dd>١٬٥٠٠<\/dd>/ : /<dd>1,500<\/dd>/);
-    assert.match(home, lang === "ar" ? /<dd>٢٬٠٠٠<\/dd>/ : /<dd>2,000<\/dd>/);
-    assert.ok(home.includes(esc(fill(COPY[lang].statLists, { date: formatDate(lang, "2027-01-19") }))));
-  }
-  assert.doesNotMatch(build("no-stats").read("en/index.html"), /class="stats"/);
 });
 
 test("the deploy rebuilds on releases, update files, notes and once a day, with a read-only token", () => {
   const text = readFileSync(join(REPO, ".github/workflows/deploy-site.yml"), "utf8");
   assert.match(text, /\n  release:\n    types: \[published\]\n/);
   assert.match(text, /\n  schedule:\n    - cron: "[^"]+"\n/);
-  for (const path of ["site/**", "updates/**", "settings/prefs.js", "components/sadimshield/SadimShieldRules.sys.mjs"]) {
+  for (const path of ["site/**", "updates/**", "launch/hosts.json"]) {
     assert.ok(text.includes(`      - ${path}\n`), path);
   }
   assert.match(text, /\n    permissions:\n      contents: read\n/);
@@ -1460,7 +1413,7 @@ test("the privacy page lists every connection with when, what it receives and ho
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const html = site.read(`${lang}/privacy/index.html`);
-    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"${PANEL_ATTRS}>`));
+    assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
     assert.match(html, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/privacy/">`));
     assert.doesNotMatch(html, /<meta name="robots" content="noindex">/);
     assert.equal([...html.matchAll(/<h1[ >]/g)].length, 1, lang);
@@ -1483,14 +1436,13 @@ test("the privacy page lists every connection with when, what it receives and ho
     }
     assert.ok(main.includes('href="https://github.com/SaqrCorp/SadimBrowser/blob/main/docs/NETWORK.md"'), lang);
     assert.ok(main.includes('href="https://github.com/SaqrCorp/SadimBrowser/blob/main/.github/SECURITY.md"'), lang);
-    // Linked from every page's footer, and from the home page's privacy section.
+    // Linked from every page's footer and the header.
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/update-log/index.html`, `${lang}/privacy/index.html`]) {
       const footer = site.read(page).slice(site.read(page).indexOf("<footer"));
       assert.ok(footer.includes(`<a href="/${lang}/privacy/">${esc(t.privacyPageTitle)}</a>`), page);
     }
     const home = site.read(`${lang}/index.html`);
-    const section = home.slice(home.indexOf('id="privacy"'), home.indexOf("</section>", home.indexOf('id="privacy"')));
-    assert.ok(section.includes(`href="/${lang}/privacy/"`), lang);
+    assert.ok(home.slice(home.indexOf("<header"), home.indexOf("</header>")).includes(`href="/${lang}/privacy/"`), lang);
   }
   // Crash summaries are opt-in, and the page says so.
   assert.match(COPY.en.privacyCrash, /starts unticked/);
@@ -1542,9 +1494,6 @@ test("sitemap.xml gives each page the day it last changed, from the build's data
   }
   // The same data gives the same days.
   assert.deepEqual(lastmods(build("lastmod-again", { published }).read("sitemap.xml")), live);
-  // SShield's figures date the home page, and no other.
-  assert.equal(pageUpdated("home", { shield: { issued: "2027-02-03" } }), "2027-02-03");
-  assert.equal(pageUpdated("download", { shield: { issued: "2027-02-03" } }), PAGE_UPDATED.download);
   for (const day of Object.values(PAGE_UPDATED)) assert.match(day, /^\d{4}-\d{2}-\d{2}$/);
   // An indexed page with no day stops the build.
   assert.throws(() => sitemap([["en/new/", `<link rel="canonical" href="${HOST}/en/new/">`]]), /needs the day it last changed/);

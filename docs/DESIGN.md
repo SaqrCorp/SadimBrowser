@@ -93,9 +93,8 @@ instant.
 Never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces, overshooting
 springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects.
 
-Exceptions: horizontal tabs keep Firefox's 100 ms open and close; the website (`site/`) tells each feature as a
-scroll scene driven by CSS scroll timelines, moving only `transform` and `opacity`, with every scene's final state
-shown under reduced motion or without script.
+Exceptions: horizontal tabs keep Firefox's 100 ms open and close. The website (`site/`) has no scroll scenes since
+2026-12-16 (owner: the sections stand still and the pictures change only when the reader picks a line).
 
 ## Address bar
 
@@ -183,8 +182,25 @@ Regional still lets anyone choose; web pages keep their own digits unless the us
 
 The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself (owner, 2026-12-14):
 
-- The home page leads with the name, then one short line on what Sadim does for the reader, then named features with
-  real facts and numbers, each from a file in this repository or a published release.
+- One fixed headline (owner, 2026-12-16): the home page's H1 is one outcome for the person, "The web without ads or
+  trackers." («الويب دون إعلانات ولا متتبعات.»), with the one word "without" («دون») in the accent colour, on Sadim's
+  violet tint. It never lists Saqr Tech's products and never rotates or changes between visits. Under it, one line on
+  what Sadim is ("Sadim is a web browser that stops them before a page loads."), one download button, then a large
+  real screenshot in the first screen.
+- Each product stands alone (owner, 2026-12-16): the home page's body names and links no other Saqr Tech product;
+  Wasl, Nour, SShield and Saqr Icons are in the footer only. The blocker is shown at work in the browser (the site
+  panel's screenshot), not sold as a second brand.
+- Headings are what the reader does or gets ("See what each site tried to load", "Choose where your tabs sit"), never
+  feature labels or values ("Your data stays yours", "Calm, not scary"). A claim is backed by a screenshot of the
+  browser doing it, never by a self-description. No zero counts on display.
+- No spec sheet above the fold (owner, 2026-12-16): versions, dates, checksums and limits sit on the download page,
+  beside the file they describe. The hero names the systems only.
+- Products are shown as bands in Sadim's own look (owner, 2026-12-16: take the idea, never the look): one band per
+  feature, the words beside the screenshot on Sadim's violet tint, sides alternating. Research decides what to say
+  and in what order, never the layout, colours or illustration style; a screen that could pass for another browser's
+  with the name swapped is redone. About four phone screens in all.
+- Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
+  chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
 - No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and
   every string is still written natively in each.
 - No line that sells Sadim by its languages or by being free (owner, 2026-12-16): no "both languages", "free", "no
@@ -199,21 +215,17 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - The line under the name says what Sadim is ("A web browser that blocks ads and trackers."), so a first-time reader
   knows at a glance. No wordplay in its place.
 - Saqr Tech appears as a software and research company with a family of products, never as local, regional or a
-  services business. The footer follows the product sites of other software companies (Firefox's "Powered by
-  Mozilla", Orion's "Made by Kagi", Linear's and Cloudflare's Company and Legal columns): the name, then "Sadim by
-  Saqr Tech" («سديم من صقر تك») linking the company site; Download, Sadim, Help, Company (About, News, Contact and
-  the other products) and Legal (Sadim's privacy policy, Saqr Tech's privacy policy and terms, the licence); then the
-  copyright line and the notice Mozilla's trademark policy asks for. The operator's name comes from
-  `launch/hosts.json` and the company's pages from `COMPANY` in `site/lib/pages.mjs`, so neither is written twice.
-- The panel under the header, on every page but the waitlist's, holds the owner's words, not the site's: the owner
-  writes them, in both languages, and turns the panel on or off on Wasl's dashboard. The page ships an empty, hidden
-  frame; `site/assets/prefs.js` asks `https://<hosts.wasl>/api/panels` (`PANELS` in `site/lib/pages.mjs`) for the
-  panel with the id `sadim` and fills its line and optional link with plain text. A link goes only to a path on this
-  site or to https on `saqrcorp.tech`, `*.sqr.workers.dev` or `*.sshield.workers.dev`, else it is left out. Its close
-  button hides that version for 30 days (`sadim-waitlist-panel-closed`, `<version>:<ms>`); an edited panel has a new
-  version and shows again. Without script, when Wasl does not answer within 4 seconds or answers oddly, or when the
-  panel is off, nothing shows. It appears once Wasl answers, so the page below moves down by its height then (accepted
-  by the owner, 2026-12-16).
+  services business. The footer is short (owner, 2026-12-16: under 0.6 of a phone screen): the name with "Sadim by
+  Saqr Tech" («سديم من صقر تك») linking the company site (Firefox's "Powered by Mozilla", Orion's "Made by Kagi");
+  three short columns (Sadim, Help, and Company with About and the other products); one line with the copyright,
+  Saqr Tech's privacy policy and terms, the licence and the language menu; then the notice Mozilla's trademark policy
+  asks for. The operator's name comes from `launch/hosts.json` and the company's pages from `COMPANY` in
+  `site/lib/pages.mjs`, so neither is written twice.
+- The language menu (owner, 2026-12-16) is a globe and the page's language by its own name ("English", «العربية»),
+  at the header's end and in the footer, opening a small menu of both languages; no "文A" button or "Languages" text.
+  It is a `<details>`, so it works without script. On a phone the header's links move into a menu button.
+- No waitlist panel, bar or banner on any page (owner, 2026-12-16): the paid features' waitlist is a plain link in the
+  footer. The site makes no request to another origin (no `connect-src` in `site/build.mjs`).
 
 ## Phrases we never write (owner, 14 December 2026)
 
