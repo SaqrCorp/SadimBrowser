@@ -183,6 +183,15 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   the other products) and Legal (Sadim's privacy policy, Saqr Tech's privacy policy and terms, the licence); then the
   copyright line and the notice Mozilla's trademark policy asks for. The operator's name comes from
   `launch/hosts.json` and the company's pages from `COMPANY` in `site/lib/pages.mjs`, so neither is written twice.
+- The panel under the header, on every page but the waitlist's, holds the owner's words, not the site's: the owner
+  writes them, in both languages, and turns the panel on or off on Wasl's dashboard. The page ships an empty, hidden
+  frame; `site/assets/prefs.js` asks `https://<hosts.wasl>/api/panels` (`PANELS` in `site/lib/pages.mjs`) for the
+  panel with the id `sadim` and fills its line and optional link with plain text. A link goes only to a path on this
+  site or to https on `saqrcorp.tech`, `*.sqr.workers.dev` or `*.sshield.workers.dev`, else it is left out. Its close
+  button hides that version for 30 days (`sadim-waitlist-panel-closed`, `<version>:<ms>`); an edited panel has a new
+  version and shows again. Without script, when Wasl does not answer within 4 seconds or answers oddly, or when the
+  panel is off, nothing shows. It appears once Wasl answers, so the page below moves down by its height then (accepted
+  by the owner, 2026-12-16).
 
 ## Phrases we never write (owner, 14 December 2026)
 

@@ -327,6 +327,53 @@ main:focus,
   background: var(--primary-pressed);
 }
 
+/* The panel under the header (pages.mjs waitlistPanel): the owner's line
+   from Wasl in a 1 px frame on the page's own colour, its close button at
+   the inline end. Hidden until prefs.js fills it. */
+.waitlist-panel {
+  margin-block-start: calc(var(--space) * 2);
+}
+
+.waitlist-panel-box {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+  min-height: 56px;
+  padding-block: var(--space);
+  padding-inline: calc(var(--space) * 2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.waitlist-panel p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+/* The link moves to the next line whole; only one longer than the line
+   breaks between its words. */
+.waitlist-panel a {
+  display: inline-block;
+  max-width: 100%;
+}
+
+@media (max-width: 560px) {
+  .waitlist-panel p {
+    font-size: 0.875rem;
+  }
+}
+
+/* Nearer the frame than the text is, so the button's own padding does not
+   make the inline end look wider than the start. */
+.waitlist-panel-close {
+  margin-inline-end: calc(var(--space) * -1);
+  border-color: transparent;
+  padding: 0;
+}
+
 /* Type. One scale for every page: 13, 14, 15 (the header and footer
    links), 16, 18, 20, 24, 32, 40 and 48 px, and the name on the home page.
    Headings step up a size each, the figures share 40 px with the section

@@ -275,6 +275,31 @@ ${switchTo ? `${langSwitch(lang, switchTo, "tool lang-switch")}\n` : ""}<button 
 </header>`;
 }
 
+// The panel under the header. Its words are the owner's, written and turned
+// on or off on Wasl's dashboard, so the page holds only an empty, hidden
+// frame: prefs.js asks Wasl's list of panels (PANELS) for the one with the
+// id "sadim", fills the text and the link in the page's language and shows
+// it, unless the reader closed that version of it in the last 30 days.
+// Without script, or when Wasl does not answer or lists no "sadim" panel,
+// nothing shows. The link is left out unless the panel has a label and the
+// address is a path on this site or https on one of PANEL_LINK_HOSTS.
+export const PANELS = `https://${HOSTS.hosts.wasl}/api/panels`;
+// Saqr Tech's hosts a panel may link to, each with its subdomains: the
+// company's domain and the two workers.dev subdomains its Workers answer on.
+const PANEL_LINK_HOSTS = [HOSTS.family.company, "sqr.workers.dev", "sshield.workers.dev"];
+const panelAttrs = ` data-panels="${esc(PANELS)}" data-panel-hosts="${esc(PANEL_LINK_HOSTS.join(" "))}"`;
+
+function waitlistPanel(lang) {
+  const t = COPY[lang];
+  return `<aside class="waitlist-panel wrap-wide" data-waitlist-panel hidden>
+<div class="waitlist-panel-box">
+<p><span data-waitlist-panel-text></span> <a data-waitlist-panel-link hidden></a></p>
+<button class="tool waitlist-panel-close" type="button" data-waitlist-panel-close aria-label="${esc(t.waitlistPanelClose)}" title="${esc(t.waitlistPanelClose)}">${icon("x")}</button>
+</div>
+</aside>
+`;
+}
+
 // The header and footer on every page. A `wide` page (home, download) lays
 // out its own sections; the others sit in one reading column. The footer
 // follows the pattern of other software companies' product sites: the
@@ -286,9 +311,13 @@ ${switchTo ? `${langSwitch(lang, switchTo, "tool lang-switch")}\n` : ""}<button 
 // (prefs.js); the button is hidden without script.
 // `crumbs` are the steps after the home page to this one, [name, path] each
 // (default: this page, named by its title before ": Sadim"); `software` is
-// the builds on a page that offers the browser (structuredData).
+// the builds on a page that offers the browser (structuredData). Every page
+// but the waitlist's own carries the panel (waitlistPanel), and its <html>
+// tells prefs.js where to ask for the panel's words.
 function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null }) {
   const t = COPY[lang];
+  const hasPanel = !path.startsWith("/waitlist/");
+  const panel = hasPanel ? waitlistPanel(lang) : "";
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
   const url = `${SITE}${alt(lang, canonical)}`;
@@ -302,7 +331,7 @@ function layout(lang, { title, description, path, canonical = path, body, assets
   // launch/hosts.json become the registered name.
   const copyright = `© ${formatNumber(lang, YEAR, { useGrouping: false })} ${OPERATOR[lang]}`;
   return `<!doctype html>
-<html lang="${lang}" dir="${dirOf(lang)}">
+<html lang="${lang}" dir="${dirOf(lang)}"${hasPanel ? panelAttrs : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -319,7 +348,7 @@ ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${hr
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets })}</head>
 <body>
 ${header(lang, { switchTo: alt(other) })}
-<main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
+${panel}<main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
 <footer class="foot">

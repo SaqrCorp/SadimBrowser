@@ -45,6 +45,8 @@ const FILES = {
   // The waitlist's features: the bookmarks sync starts with, and the VPN's
   // server.
   bookmark: `${SADIM}/bookmark.svg`,
+  // The waitlist panel's close button, the browser's own close icon.
+  x: `${SADIM}/x.svg`,
 };
 
 const cache = new Map();
