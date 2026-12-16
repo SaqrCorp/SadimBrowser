@@ -449,14 +449,14 @@ test("the pitch says what you get, briefly, with no internal terms or other name
     const t = COPY[lang];
     const pitch = [
       t.heroTitle,
-      t.heroLead,
+      t.heroLine,
       ...t.facts.map(([, , text]) => text),
       ...t.features.flatMap((f) => [f.title, f.body, ...f.points, f.extraTitle ?? "", f.extra ?? ""]),
       ...t.more.flatMap(([, title, body]) => [title, body]),
       t.statsLead,
       t.privacyLead,
-      t.speedLead,
-      t.downloadLead,
+      t.downloadTitle,
+      ...t.techRows,
     ];
     for (const text of pitch) {
       assert.doesNotMatch(text, /\b(ESR|MAR|telemetry|signing key|Firefox|Mozilla)\b/i, text);
@@ -473,7 +473,15 @@ test("the pitch says what you get, briefly, with no internal terms or other name
       assert.ok(sentences(body) <= 2, body);
     }
     // The beta is for Windows and Linux; no other system is promised.
-    assert.doesNotMatch([t.channel, t.heroLead, t.downloadLead, t.pendingBody].join(" "), /macOS|Mac\b|iOS|Android|ماك|أندرويد/);
+    assert.doesNotMatch([t.channel, t.heroLine, t.allFiles, t.pendingBody].join(" "), /macOS|Mac\b|iOS|Android|ماك|أندرويد/);
+    // The hero is the name and one short line (owner, 2026-12-14), with no
+    // second paragraph that repeats the strip of features under it.
+    assert.ok(words(t.heroLine) <= 10, t.heroLine);
+    assert.equal(t.heroLead, undefined);
+    // No benchmark figures, test machines or hosting on the pages.
+    for (const text of Object.values(t).flatMap((v) => (typeof v === "string" ? [v] : []))) {
+      assert.doesNotMatch(text, /\b(Xvfb|Speedometer|benchmark|Workers|free tier|R2)\b/, text);
+    }
   }
   // The attribution the licence needs is in the footer.
   assert.match(COPY.en.footer, /not officially associated with Mozilla/);
@@ -565,17 +573,19 @@ test("before a release the site says so and offers no download", () => {
   }
 });
 
-test("the hero links the source code on GitHub after its main button, with or without a release", () => {
+test("the hero has one action, the download, with or without a release, and the source code is in the footer", () => {
   const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe")];
   const sites = [build("source-none", { channels: CHANNELS }), build("source-beta", { channels: withBeta(windows, []) })];
   for (const site of sites) {
     for (const lang of ["ar", "en"]) {
       const home = site.read(`${lang}/index.html`);
       const hero = home.slice(home.indexOf('<section class="hero"'), home.indexOf("</section>"));
-      const source = `<a class="button button-big button-quiet" href="https://github.com/SaqrCorp/SadimBrowser" rel="noopener">`;
-      assert.equal(hero.split(source).length, 2, lang);
-      const main = hero.search(/data-channel=|href="\/(?:ar|en)\/update-log\//);
-      assert.ok(main !== -1 && main < hero.indexOf(source), lang);
+      assert.doesNotMatch(hero, /button-quiet|href="https:\/\/github\.com\/SaqrCorp\/SadimBrowser"/, lang);
+      assert.ok(hero.search(/data-channel=|href="\/(?:ar|en)\/update-log\//) !== -1, lang);
+      // The hero is the name, the line and the action: no paragraph between them.
+      assert.doesNotMatch(hero.slice(0, hero.indexOf("</div>")), /<p class="lead">/, lang);
+      const footer = home.slice(home.indexOf("<footer"));
+      assert.ok(footer.includes(`<a href="https://github.com/SaqrCorp/SadimBrowser">${esc(COPY[lang].footSource)}</a>`), lang);
     }
   }
   // "٦٤ بت" never splits across lines.
@@ -1064,7 +1074,10 @@ test("a published GitHub release is offered and logged before channels.json is m
     assert.ok(page.includes(esc(parseNotes(NOTES)[lang][1])));
     assert.ok(page.includes(`href="${REPO_URL}/releases/tag/v153.9.0.1b2"`));
     assert.ok(page.includes(esc(fill(t.securityBody, { esr: "153.9.0" }))));
-    assert.ok(site.read(`${lang}/update-log/index.html`).includes("153.9.0.1b2"));
+    // The update log lists the published beta, and the planned version only while nothing is published.
+    const logHtml = site.read(`${lang}/update-log/index.html`);
+    assert.ok(logHtml.includes("153.9.0.1b2"));
+    assert.ok(!logHtml.includes("tag-planned") && !logHtml.includes(`href="/${lang}/update-log/153.9.0-1/"`), lang);
   }
   assert.match(site.read("update-log/153.9.0.1b2/index.html"), /data-route="release" data-releases="153\.9\.0\.1b2"/);
   assert.match(site.read("update-log/index.html"), /data-releases="153\.9\.0-1 153\.9\.0\.1b2"/);
@@ -1343,14 +1356,15 @@ test("the waitlist page names each planned paid feature, says none is on sale, a
     assert.deepEqual(leaveForms, [`<form class="wl-form" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}">`]);
     assert.ok(leave.includes(`<button class="button-big" type="submit">${esc(t.waitlistLeaveButton)}</button>`), lang);
     for (const page of ["retry", "expired"]) assert.match(site.read(`${lang}/waitlist/${page}/index.html`), new RegExp(`href="/${lang}/waitlist/#join-title"`));
-    // Linked from every page's footer and from the home page's download band.
+    // Linked from every page's footer; the home page's download band offers
+    // only what can be downloaded today.
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/waitlist/index.html`]) {
       const footer = site.read(page).slice(site.read(page).indexOf("<footer"));
       assert.ok(footer.includes(`<a href="/${lang}/waitlist/">${esc(t.footWaitlist)}</a>`), page);
     }
     const home = site.read(`${lang}/index.html`);
-    const band = home.slice(home.indexOf('id="download"'));
-    assert.ok(band.includes(`href="/${lang}/waitlist/"`), lang);
+    const band = home.slice(home.indexOf('id="download"'), home.indexOf("<footer"));
+    assert.ok(!band.includes(`href="/${lang}/waitlist/"`), lang);
   }
   // The form may post only to this origin.
   assert.match(site.read("_headers"), /form-action 'self';/);
@@ -1369,7 +1383,6 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
     const words = [
       t.waitlistTitle,
       t.waitlistLead,
-      t.waitlistLink,
       ...t.waitlistFeatures.flatMap(([, , title, body, note]) => [title, body, note]),
       t.waitlistPromise,
       t.waitlistKept,

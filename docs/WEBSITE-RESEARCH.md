@@ -24,11 +24,11 @@ no Saqr Tech gold) and in the voice notes at the top of `site/lib/copy.mjs`.
 
 | Pattern | On Sadim's site |
 | --- | --- |
-| The name is the headline, one line says what it does for the person | The home h1 is "Sadim" («سديم»); under it the line from the README that says what Sadim is ("A web browser that blocks ads and trackers."), then two sentences of named features. |
+| The name is the headline, one line says what it does for the person | The home h1 is "Sadim" («سديم»); under it the line from the README that says what Sadim is ("A web browser that blocks ads and trackers."), then the download. The named features follow in the strip under the picture, one line each, so the hero does not say them twice. |
 | Sections named by what the person gets, with named features | Already the site's shape: SShield, tabs on top or in a sidebar, the private window through Tor, the new tab, Settings, each beside a screenshot of a built Sadim (`site/assets/shots/`). |
-| Proof is a number with its scope and source | The version, its date and each file's size come from `updates/channels.json` and the published release; SShield's rule counts from its signed bundle; speed from `docs/PERFORMANCE.md` with the machine and the method under the figures. |
+| Proof is a number with its scope and source | The version, its date and each file's size come from `updates/channels.json` and the published release; SShield's rule counts from its signed bundle. Benchmark figures stay in `docs/PERFORMANCE.md`: they were taken on a test machine, not a reader's. |
 | A real screenshot is the main picture | The hero shows Sadim itself, in the page's language and scheme. |
-| One primary action, one secondary | The download button names the reader's system (`download.js`); the second is the source code. The download page keeps one card per system with its own button, and links the release on GitHub. |
+| One primary action | The download button names the reader's system (`download.js`); the source code is in the footer. The download page keeps one card per system with its own button, and links the release on GitHub. |
 | A footer that links the company's other products | Every page's footer has a Saqr Tech column: the company site, Wasl, Nour, SShield and Saqr Icons, the hosts read from `launch/hosts.json`. The header links the company site. |
 | A title, description and card per page | Each indexed page has its own description in both languages (about 150 to 160 characters), Open Graph and X tags with `summary_large_image`, and `og:image:alt` and `twitter:image:alt` in the page's language. |
 | Calm tone, no self-explanation | Lines about which languages the site or browser speaks, about plans, about how the site is published, and internal build labels are gone (owner, 2026-12-14; `docs/DESIGN.md`, "Website words"). |

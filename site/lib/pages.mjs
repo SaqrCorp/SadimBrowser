@@ -492,9 +492,6 @@ ${bigButton(t, build)}
 </div>`;
 }
 
-// Sadim is open source: the code sits one click from the main button.
-const sourceLink = (t) => `<a class="button button-big button-quiet" href="${SOURCE}" rel="noopener">${icon("codeXml")}<span>${esc(t.ctaSource)}</span></a>`;
-
 // The newest planned version's page, if one is written, else the update log.
 function plannedHref(lang, log) {
   const draft = log.find((r) => r.draft);
@@ -505,31 +502,31 @@ const arrowLink = (href, text) => `<a class="arrow-link" href="${href}"><span>${
 
 // Before anything is published there is nothing to download, and the hero
 // says so instead of offering a button that leads nowhere.
-function pending(lang, log, { source = true } = {}) {
+function pending(lang, log) {
   const t = COPY[lang];
   return `<div class="pending">
 <p class="pending-title">${esc(t.pendingTitle)}</p>
 <p class="meta">${esc(t.pendingBody)}</p>
 <div class="cta-row">
 <a class="button button-big" href="${plannedHref(lang, log)}"><span>${esc(t.pendingPlanned)}</span></a>
-${source ? sourceLink(t) : ""}
 </div>
 </div>`;
 }
 
+// One action in the hero: the download for the reader's system. The source
+// code is in the footer.
 function heroAction(lang, platforms, log) {
   const t = COPY[lang];
   const list = buttons(lang, platforms);
   if (!list.length) {
     return `${pending(lang, log)}
-<p>${arrowLink(`/${lang}/download/`, t.ctaOther)}</p>`;
+<p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>`;
   }
   return `<div class="cta">
 <div class="cta-row">
 ${downloadButtons(lang, list)}
-${sourceLink(t)}
 </div>
-<p>${arrowLink(`/${lang}/download/`, t.ctaOther)}</p>
+<p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
 </div>`;
 }
 
@@ -623,7 +620,8 @@ ${PLATFORMS.filter((platform) => platform.target).map((platform) => {
 }
 
 // The home page's download band: the button for the reader's system, the
-// systems Sadim runs on, and the way to every file.
+// systems Sadim runs on, and the way to every file. Nothing that is not on
+// sale yet: the paid features' waitlist is linked from the footer.
 function downloadBand(lang, platforms, log) {
   const t = COPY[lang];
   const list = buttons(lang, platforms);
@@ -637,9 +635,8 @@ function downloadBand(lang, platforms, log) {
 <div class="wrap-wide download-grid">
 <div class="download-main">
 <h2 id="download-title">${esc(release ? t.downloadTitleRelease : t.downloadTitle)}</h2>
-${release ? "" : `<p class="lead">${esc(t.downloadLead)}</p>\n`}${action}
-<p>${arrowLink(`/${lang}/download/`, t.ctaOther)}</p>
-<p>${arrowLink(`/${lang}/waitlist/`, t.waitlistLink)}</p>
+${action}
+<p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
 </div>
 <div class="download-side">
 <h3>${esc(t.otherTitle)}</h3>
@@ -696,28 +693,6 @@ ${rows}
 </section>`;
 }
 
-// Only docs/PERFORMANCE.md's figures, each with how it was taken.
-function speedSection(lang) {
-  const t = COPY[lang];
-  const figures = t.speedRows
-    .map(([value, unit, what, how]) => `<div class="figure">
-<dt>${esc(what)}<span class="meta">${esc(how)}</span></dt>
-<dd><bdi dir="ltr">${esc(value)}</bdi>${unit ? ` <span class="unit">${esc(unit)}</span>` : ""}</dd>
-</div>`)
-    .join("\n");
-  return `<section id="speed" class="speed band rise" aria-labelledby="speed-title">
-<div class="wrap-wide">
-<h2 id="speed-title">${esc(t.speedTitle)}</h2>
-<p class="lead">${esc(t.speedLead)}</p>
-<dl class="figures">
-${figures}
-</dl>
-<p class="meta method">${esc(t.speedMethod)}</p>
-<p>${arrowLink(`${SOURCE}/blob/main/docs/PERFORMANCE.md`, t.speedMore)}</p>
-</div>
-</section>`;
-}
-
 export function homePage(lang, { platforms, log = [], shield = null, assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -729,7 +704,6 @@ export function homePage(lang, { platforms, log = [], shield = null, assets }) {
 <div class="wrap-wide hero-text">
 ${release ? "" : `<p class="channel">${esc(t.channel)}</p>\n`}<h1 id="hero-title">${esc(t.heroTitle)}</h1>
 <p class="hero-line">${esc(t.heroLine)}</p>
-<p class="lead">${esc(t.heroLead)}</p>
 ${heroAction(lang, platforms, log)}
 </div>
 <div class="wrap-wide">
@@ -756,7 +730,6 @@ ${more}
 </div>
 </section>
 ${privacySection(lang)}
-${speedSection(lang)}
 ${newsSection(lang, log)}
 ${downloadBand(lang, platforms, log)}`;
   const title = release ? t.titleRelease : t.title;
@@ -867,9 +840,12 @@ function itemList(lang, entry) {
   return `<ul class="items">\n${entryItems(lang, entry).map((item) => `<li>${esc(item)}</li>`).join("\n")}\n</ul>`;
 }
 
+// Published versions only; a planned one is listed only while nothing is
+// published, as on the home page (newsSection).
 export function logPage(lang, { log, assets }) {
   const t = COPY[lang];
-  const items = log
+  const published = log.filter((e) => !e.draft);
+  const items = (published.length ? published : log)
     .map((entry) => {
       const meta = releaseMeta(lang, entry);
       return `<li>
@@ -879,7 +855,7 @@ ${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}${itemList(lang, e
 </li>`;
     })
     .join("\n");
-  const empty = log.some((r) => !r.draft) ? "" : `<p>${esc(t.logEmpty)}</p>\n`;
+  const empty = published.length ? "" : `<p>${esc(t.logEmpty)}</p>\n`;
   const body = `<h1>${esc(t.logTitle)}</h1>
 <p class="lead">${esc(t.logIntro)}</p>
 ${updatedFrom(lang)}
