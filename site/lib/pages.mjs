@@ -1025,6 +1025,45 @@ export function waitlistLeavePage(lang, { assets }) {
 // The day the privacy page's text last changed; change it with the text.
 export const PRIVACY_UPDATED = "2026-12-14";
 
+// The day each indexed page's own words last changed (copy.mjs and this
+// file), YYYY-MM-DD; change it with them, as PRIVACY_UPDATED. Search engines
+// read it as sitemap.xml's <lastmod> (pageUpdated), so it moves when a page
+// does and never with the daily rebuild.
+export const PAGE_UPDATED = {
+  home: "2026-12-16",
+  download: "2026-12-16",
+  privacy: PRIVACY_UPDATED,
+  waitlist: "2026-12-16",
+  "update-log": "2026-12-15",
+};
+
+const newest = (dates) => dates.filter(Boolean).sort().at(-1);
+
+// When a page last changed, YYYY-MM-DD: its words (PAGE_UPDATED), or what it
+// shows from data when that is newer. The home page shows the newest
+// versions, their files and SShield's figures; the download page the files
+// and the versions; the update log the versions. A version's page is as new
+// as its release day (`entry`); a planned version has none, so it takes the
+// update log's words' day. Everything here comes from the build's inputs, so
+// two builds of the same data give the same days.
+export function pageUpdated(kind, { log = [], platforms = [], shield = null, entry = null } = {}) {
+  const released = log.filter((e) => !e.draft).map((e) => e.date);
+  const files = platforms.map((p) => p.date);
+  switch (kind) {
+    case "release":
+      return entry.date ?? PAGE_UPDATED["update-log"];
+    case "home":
+      return newest([PAGE_UPDATED.home, ...released, ...files, shield?.issued]);
+    case "download":
+      return newest([PAGE_UPDATED.download, ...released, ...files]);
+    case "update-log":
+      return newest([PAGE_UPDATED["update-log"], ...released]);
+    default:
+      if (!Object.hasOwn(PAGE_UPDATED, kind)) throw new Error(`no PAGE_UPDATED day for ${kind}`);
+      return PAGE_UPDATED[kind];
+  }
+}
+
 // /<lang>/privacy/: the privacy policy (docs/PRIVACY.md), in the reading
 // column. What stays on the device, then every connection Sadim makes on its
 // own (docs/NETWORK.md) with who receives it, when, what it receives and how
@@ -1221,16 +1260,21 @@ export function manifest(lang, { assets }) {
 }
 
 // sitemap.xml from the pages as built: every page under /ar/ and /en/ that
-// is indexed and is its own canonical address, each with its other language
-// (hreflang), as layout() links them. A page added to build.mjs joins it
-// with no edit here.
+// is indexed and is its own canonical address, each with the day it last
+// changed (<lastmod>, pageUpdated) and its other language (hreflang), as
+// layout() links them. A page added to build.mjs joins it with no edit here,
+// and stops the build if it is indexed and has no day.
+// `pages` are [path, html, YYYY-MM-DD or undefined].
 export function sitemap(pages) {
   const indexed = new Map();
-  for (const [path, html] of pages) {
+  const modified = new Map();
+  for (const [path, html, updated] of pages) {
     const [, lang, rest] = path.match(/^(ar|en)(\/.*)$/) ?? [];
     if (!lang || /<meta name="robots" content="noindex">/.test(html)) continue;
     if (!html.includes(`<link rel="canonical" href="${SITE}/${lang}${rest}">`)) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(updated ?? "")) throw new Error(`${path}: an indexed page needs the day it last changed for sitemap.xml, not ${updated}`);
     indexed.set(rest, [...(indexed.get(rest) ?? []), lang]);
+    modified.set(`${lang}${rest}`, updated);
   }
   const alternates = (rest) =>
     [...["ar", "en"].map((l) => [l, l]), ["x-default", "en"]]
@@ -1239,7 +1283,7 @@ export function sitemap(pages) {
   const urls = [...indexed]
     .filter(([, langs]) => langs.length === 2)
     .sort(([a], [b]) => a.length - b.length || a.localeCompare(b))
-    .flatMap(([rest]) => ["ar", "en"].map((lang) => `  <url>\n    <loc>${SITE}/${lang}${esc(rest)}</loc>\n${alternates(rest)}\n  </url>`));
+    .flatMap(([rest]) => ["ar", "en"].map((lang) => `  <url>\n    <loc>${SITE}/${lang}${esc(rest)}</loc>\n    <lastmod>${modified.get(`${lang}${rest}`)}</lastmod>\n${alternates(rest)}\n  </url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.join("\n")}

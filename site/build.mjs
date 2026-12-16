@@ -16,8 +16,9 @@
 // stops the build; SShield's figures are left out instead. With the releases
 // read, a channels.json build is offered only once its release is published.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
-// Also sitemap.xml (from the pages as built), robots.txt,
-// /.well-known/security.txt, /favicon.ico and
+// Also sitemap.xml (from the pages as built, each with the day it last
+// changed: pages.mjs pageUpdated), robots.txt, /.well-known/security.txt,
+// /favicon.ico and
 // a web manifest per language; the link preview cards and icons are drawn by
 // site/scripts/social.mjs into site/assets/social/.
 import { createHash } from "node:crypto";
@@ -27,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
-import { downloadPage, homePage, logPage, manifest, notFoundPage, PANELS, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, homePage, logPage, manifest, notFoundPage, PANELS, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 import { fetchShieldStats } from "./lib/shield.mjs";
 
@@ -166,26 +167,28 @@ export function buildSite({
 } = {}) {
   rmSync(out, { recursive: true, force: true });
   const assets = buildAssets(out);
-  // Every page under /ar/ and /en/, by address, for sitemap.xml.
+  // Every page under /ar/ and /en/, by address, with the day it last changed
+  // (an indexed page's), for sitemap.xml.
   const pages = [];
-  const page = (path, html) => {
+  const page = (path, html, updated) => {
     write(out, path, html);
-    if (path.endsWith("/index.html")) pages.push([path.slice(0, -"index.html".length), html]);
+    if (path.endsWith("/index.html")) pages.push([path.slice(0, -"index.html".length), html, updated]);
   };
   const platforms = releaseDownloads(channels, published, { checked });
   const log = updateLog(releases, published);
+  const updated = (kind, entry) => pageUpdated(kind, { log, platforms, shield, entry });
   for (const lang of LANGS) {
-    page(`${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }));
-    page(`${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }));
-    page(`${lang}/privacy/index.html`, privacyPage(lang, { assets }));
-    page(`${lang}/update-log/index.html`, logPage(lang, { log, assets }));
+    page(`${lang}/index.html`, homePage(lang, { platforms, log, shield, assets }), updated("home"));
+    page(`${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }), updated("download"));
+    page(`${lang}/privacy/index.html`, privacyPage(lang, { assets }), updated("privacy"));
+    page(`${lang}/update-log/index.html`, logPage(lang, { log, assets }), updated("update-log"));
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
-    page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }));
+    page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }), updated("waitlist"));
     for (const done of WAITLIST_DONE) page(`${lang}/waitlist/${done}/index.html`, waitlistDonePage(lang, { page: done, assets }));
     page(`${lang}/waitlist/leave/index.html`, waitlistLeavePage(lang, { assets }));
     for (const entry of log) {
       for (const version of [entry.version, ...entry.aliases]) {
-        page(`${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }));
+        page(`${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }), updated("release", entry));
       }
     }
     write(out, `${lang}/manifest.webmanifest`, manifest(lang, { assets }));

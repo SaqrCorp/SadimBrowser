@@ -17,7 +17,7 @@ import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
-import { PANELS, PRIVACY_UPDATED, SHOTS } from "../lib/pages.mjs";
+import { PAGE_UPDATED, PANELS, PRIVACY_UPDATED, pageUpdated, SHOTS, sitemap } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { fetchShieldStats, shieldServer, shieldStats } from "../lib/shield.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -1495,4 +1495,39 @@ test("the privacy page's words: no hype, no dashes, short answers", () => {
       assert.ok(sentences(text) <= 3, text);
     }
   }
+});
+
+// { path after the host: <lastmod> } from a sitemap.xml.
+const lastmods = (xml) => Object.fromEntries([...xml.matchAll(/<loc>([^<]+)<\/loc>\n    <lastmod>([^<]+)<\/lastmod>\n/g)].map(([, loc, day]) => [loc.slice(HOST.length), day]));
+
+test("sitemap.xml gives each page the day it last changed, from the build's data and never the day of the build", () => {
+  // A build on any day gives the days of the words and the data.
+  const xml = build("lastmod", { now: new Date("2030-01-01T00:00:00Z") }).read("sitemap.xml");
+  const days = lastmods(xml);
+  assert.equal(Object.keys(days).length, [...xml.matchAll(/<loc>/g)].length);
+  for (const lang of ["ar", "en"]) {
+    assert.equal(days[`/${lang}/`], PAGE_UPDATED.home, lang);
+    assert.equal(days[`/${lang}/download/`], PAGE_UPDATED.download, lang);
+    assert.equal(days[`/${lang}/privacy/`], PRIVACY_UPDATED, lang);
+    assert.equal(days[`/${lang}/waitlist/`], PAGE_UPDATED.waitlist, lang);
+    assert.equal(days[`/${lang}/update-log/`], PAGE_UPDATED["update-log"], lang);
+    // A planned version has no date of its own yet.
+    assert.equal(days[`/${lang}/update-log/153.9.0-1/`], PAGE_UPDATED["update-log"], lang);
+  }
+  // A published beta moves the pages that show it to its day, and only those.
+  const published = publishedReleases([ghRelease("v153.9.0.1b2", { date: "2027-01-20T10:00:00Z" })]);
+  const live = lastmods(build("lastmod-live", { published }).read("sitemap.xml"));
+  for (const lang of ["ar", "en"]) {
+    for (const rest of ["/", "/download/", "/update-log/", "/update-log/153.9.0.1b2/"]) assert.equal(live[`/${lang}${rest}`], "2027-01-20", `${lang}${rest}`);
+    assert.equal(live[`/${lang}/privacy/`], PRIVACY_UPDATED, lang);
+    assert.equal(live[`/${lang}/waitlist/`], PAGE_UPDATED.waitlist, lang);
+  }
+  // The same data gives the same days.
+  assert.deepEqual(lastmods(build("lastmod-again", { published }).read("sitemap.xml")), live);
+  // SShield's figures date the home page, and no other.
+  assert.equal(pageUpdated("home", { shield: { issued: "2027-02-03" } }), "2027-02-03");
+  assert.equal(pageUpdated("download", { shield: { issued: "2027-02-03" } }), PAGE_UPDATED.download);
+  for (const day of Object.values(PAGE_UPDATED)) assert.match(day, /^\d{4}-\d{2}-\d{2}$/);
+  // An indexed page with no day stops the build.
+  assert.throws(() => sitemap([["en/new/", `<link rel="canonical" href="${HOST}/en/new/">`]]), /needs the day it last changed/);
 });
