@@ -9,7 +9,7 @@
 // sitemap). Free, with no account and no secret: the key is public by design,
 // and an engine checks a ping by fetching the key from the site, at
 // /<key>.txt (written by build.mjs). deploy-site.yml pings after a deploy on
-// main whose live check passed (site/scripts/indexnow.mjs), and a failed
+// main (site/scripts/indexnow.mjs), and a failed
 // ping never fails the deploy.
 import { SITE } from "./pages.mjs";
 
