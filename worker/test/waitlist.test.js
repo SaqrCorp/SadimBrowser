@@ -70,12 +70,14 @@ function d1() {
   };
 }
 
-// The static leave page as site/lib/pages.mjs writes it, per language.
+// The static leave page as site/lib/pages.mjs writes it, per language, a page
+// for every other path under a language, and no asset outside one.
 const assets = () => ({
   fetch: (request) => {
     const path = new URL(request.url).pathname;
     const leave = /^\/(ar|en)\/waitlist\/leave\/$/.exec(path);
     if (leave) return new Response(`<html lang="${leave[1]}"><form method="post" action="/waitlist/leave?t=${TOKEN_SLOT}"><button>Leave</button></form></html>`, { headers: { "content-type": "text/html" } });
+    if (!/^\/(ar|en)\//.test(path)) return new Response("missing", { status: 404 });
     return new Response("page", { headers: { "content-type": "text/html" } });
   },
 });
