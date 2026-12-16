@@ -28,8 +28,8 @@
 // window (components/tor), the VPN (vpn/), Retype and the address bar actions
 // (features/), the memory and energy savers (components/sadimperformance),
 // the importer (arcimport/), the Wasl panel (extensions/wasl), Nour
-// (search/), what Sadim sends (docs/NETWORK.md), the figures of
-// docs/PERFORMANCE.md with their method, and Settings. No other browser or
+// (search/), what Sadim sends (docs/NETWORK.md) and Settings. No benchmark
+// figures, test machines, vendors or costs: those stay in docs/. No other browser or
 // company is named, except Mozilla where it is the actor (the security lists,
 // add-on signing, the licence notice).
 //
@@ -54,9 +54,9 @@ export const COPY = {
     // Each indexed page's own description, about 150 to 160 characters, for
     // search results and link previews (og:description, twitter:description).
     description: "سديم متصفح ويب من صقر تك لويندوز ولينكس. يحظر SShield الإعلانات والمتتبعات قبل تحميل الصفحة، والتبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة عبر تور.",
-    downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، ٦٤ بت. لكل ملف حجمه وبصمة SHA-256 من صفحة الإصدار على GitHub، مع خطوات التثبيت لكل نظام، ويحدّث سديم نفسه بعد ذلك.",
+    downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، ٦٤ بت. بجانب كل ملف حجمه وبصمة SHA-256، مع خطوات التثبيت لكل نظام.",
     privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
-    logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان في محركه. لكل إصدار صفحته، ومنها رابط ملفاته على GitHub مع بصمة SHA-256 لكل ملف.",
+    logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان التي يتضمنها. ولكل إصدار صفحته.",
     waitlistDescription: "المزامنة بين أجهزتك وشبكة VPN تديرها صقر تك ميزتان مدفوعتان في سديم. لا تباع أي منهما بعد ولا سعر لهما. سجّل بريدك لتصلك رسالة واحدة عند توفرها.",
     // The link preview card (site/scripts/social.mjs draws it from the name,
     // heroLine, channel and shareBy) and its description for screen
@@ -76,20 +76,18 @@ export const COPY = {
     themeDark: "الوضع الداكن",
 
     // The hero (site/lib/pages.mjs homePage): the name, one line on what it
-    // does for the reader (README.md's), the named features, the download
-    // that names the reader's system, then Sadim itself.
+    // does for the reader (README.md's), the download that names the
+    // reader's system, then Sadim itself. The named features follow in the
+    // strip under it (facts), so the hero does not say them twice.
     channel: "نسخة تجريبية لويندوز ولينكس",
     heroTitle: "سديم",
     heroLine: "متصفح ويب يحظر الإعلانات والمتتبعات.",
-    heroLead: `يوقفها ${SSHIELD_AR} قبل تحميل الصفحة، ويبين الرقم بجانب العنوان عدد ما أوقفه. التبويبات في الأعلى أو في شريط جانبي، ويفتح Alt+Shift+N نافذة تصل إلى كل موقع عبر تور.`,
     heroAlt: "سديم والتبويبات فوق شريط العنوان، على صفحة «سديم» في ويكيبيديا.",
     shotNote: "صور سديم على لينكس، ديسمبر ٢٠٢٦.",
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
     ctaWindowsRelease: "نزّل سديم لويندوز",
     ctaLinux: "نزّل النسخة التجريبية للينكس",
     ctaLinuxRelease: "نزّل سديم للينكس",
-    ctaOther: "أنظمة أخرى وكل الملفات",
-    ctaSource: "الشيفرة المصدرية على GitHub",
     // Until the beta's release is published, in place of the buttons.
     pendingTitle: "لم تصدر النسخة التجريبية بعد",
     pendingBody: "عند صدورها تظهر هنا أزرار التنزيل لويندوز ولينكس.",
@@ -151,7 +149,6 @@ export const COPY = {
         title: "تبويب جديد بلا مربعات",
         body: `في التبويب الجديد خانة البحث في نور، والساعة والطقس، وما أوقفه ${SSHIELD_AR} اليوم. لا توجد مربعات مواقع، ولا أخبار إلا إذا شغلتها.`,
         points: [
-          "نور هو محرك البحث الافتراضي، ويقترح عليك أثناء الكتابة. يمكنك اختيار غيره من الإعدادات.",
           "الطقس طلب واحد إلى نور، ولا يرسل من نافذة خاصة أو نافذة تور.",
         ],
         alt: `التبويب الجديد في سديم: «صباح الخير»، والساعة والطقس، وحالة ${SSHIELD_AR}، والشعار وخانة البحث في نور.`,
@@ -188,7 +185,7 @@ export const COPY = {
 
     // What Sadim sends (docs/NETWORK.md).
     privacyTitle: "ما يرسله سديم",
-    privacyLead: "هذه الاتصالات التي يجريها سديم من تلقاء نفسه، وما يحمله كل منها. سديم لا يقيس طريقة استخدامك له.",
+    privacyLead: "هذه الاتصالات التي يجريها سديم من تلقاء نفسه، وما يحمله كل منها.",
     privacyHead: ["الاتصال", "متى", "ما يحمله"],
     privacyRows: [
       ["التحقق من التحديثات", "كل ٦ ساعات، إلى GitHub", "القناة والإصدار في العنوان، دون أي معرف."],
@@ -245,17 +242,6 @@ export const COPY = {
     privacySecurity: "كيف تبلغ عن مشكلة أمنية",
     privacyIssues: "الإبلاغ عن خلل على GitHub",
 
-    speedTitle: "أرقام مقيسة، مع طريقة القياس",
-    speedLead: "قيست هذه الأرقام على جهاز اختبار واحد، وقد تختلف على جهازك.",
-    speedRows: [
-      ["٦٧٩", "ملي ثانية", "للتشغيل البارد", "الوسيط من ١٠ مرات"],
-      ["٢٠٧", "ملي ثانية", "حتى يبدأ رسم التبويب الجديد", "الوسيط من ٥ جولات"],
-      ["١٬١٠٧٫٦", "ميغابايت", "من الذاكرة مع فتح صفحات قائمة الاختبار", "الوسيط من ٣ جولات"],
-      ["٢٢٫٧", "", "في \u2066Speedometer 3.1\u2069", "الوسيط من ٣ جولات على نواتين"],
-    ],
-    speedMethod: "أوبونتو 24.04 تحت Xvfb دون معالج رسوميات، على نواتين و٤ غيغابايت من الذاكرة، بسديم \u2066153.9.0\u2069 للينكس، في ١١ ديسمبر ٢٠٢٦.",
-    speedMore: "طريقة القياس وكل الأرقام",
-
     newTitle: "الجديد في سديم",
     newAll: "سجل التحديثات كاملا",
     channelBeta: "تجريبي",
@@ -265,9 +251,8 @@ export const COPY = {
     // Download: the home page's section and the download page.
     downloadTitle: "جرّب النسخة التجريبية",
     downloadTitleRelease: "نزّل سديم",
-    downloadLead: "النسخة التجريبية لويندوز ولينكس.",
     downloadPageTitle: "نزّل سديم",
-    downloadPageLead: "اختر نظامك. لكل ملف حجمه وبصمته، ولكل إصدار صفحة في سجل التحديثات.",
+    downloadPageLead: "اختر نظامك. بجانب كل ملف حجمه وبصمة SHA-256.",
     detected: "يبدو أنك تستخدم {os}.",
     detectedOther: "لا توجد ملفات لنظامك. هذه الأنظمة لها ملفات:",
     notReleased: "لم تصدر بعد",
@@ -308,11 +293,11 @@ export const COPY = {
     notesTitle: "ملاحظات الإصدار",
     notesBody: "ما يضيفه كل إصدار، وإصلاحات الأمان فيه، في سجل التحديثات.",
     otherTitle: "كل الأنظمة",
-    techTitle: "التفاصيل التقنية",
+    // The update files are signed with Sadim's key and the updater refuses
+    // one that does not verify (docs/RELEASING-UPDATES.md).
+    techTitle: "التحديثات",
     techRows: [
-      "محرك بدعم ممتد يتلقى كل إصلاحات الأمان.",
-      "التحديثات ملفات MAR موقعة بمفتاح سديم، ولا يثبت سديم تحديثا لا يطابق التوقيع.",
-      "لا يجمع سديم بيانات الاستخدام، ولا يرسل ملخص عطل إلا بموافقتك.",
+      "كل تحديث موقع بمفتاح سديم، ولا يثبت سديم تحديثا لا يطابق التوقيع.",
     ],
 
     // The footer (site/lib/pages.mjs layout): the endorsement under the name,
@@ -351,7 +336,6 @@ export const COPY = {
     // worker/src/waitlist.js, docs/PRIVACY.md). Nothing is on sale and no price is set,
     // so none is shown. Each feature: its id (waitlist.js FEATURES), icon,
     // name, what it does, and a line beside it ("" for none).
-    waitlistLink: "الميزات المدفوعة وقائمة انتظارها",
     waitlistTitle: "ميزات مدفوعة",
     waitlistLead: "هذه الميزات مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
     // The close button of the panel under the header (pages.mjs
@@ -414,9 +398,9 @@ export const COPY = {
     title: "Sadim, a web browser that blocks ads and trackers. Beta for Windows and Linux",
     titleRelease: "Sadim, a web browser that blocks ads and trackers",
     description: "A web browser by Saqr Tech for Windows and Linux. SShield blocks ads and trackers before a page loads, tabs sit on top or in a sidebar, and a private window runs through Tor.",
-    downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file has its size and SHA-256 checksum from the GitHub release, with install steps for each system.",
+    downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file is listed with its size and SHA-256 checksum, with install steps for each system.",
     privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
-    logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and its engine's security fixes. Each version has a page linking its files on GitHub.",
+    logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and the security fixes it includes. Each version has a page of its own.",
     waitlistDescription: "Sync between your devices and a VPN run by Saqr Tech are paid features of Sadim. Neither is on sale and no price is set. Leave an email to hear once one opens.",
     shareBy: "by Saqr Tech",
     shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. Below it: Beta for Windows and Linux. By Saqr Tech.",
@@ -434,15 +418,12 @@ export const COPY = {
     channel: "Beta for Windows and Linux",
     heroTitle: "Sadim",
     heroLine: "A web browser that blocks ads and trackers.",
-    heroLead: "SShield stops them before the page loads, and the number beside the address counts what it stopped. Tabs sit on top or in a sidebar, and Alt+Shift+N opens a window that reaches every site through Tor.",
     heroAlt: "Sadim with tabs above the address bar, on the Wikipedia page Nebula.",
     shotNote: "Screenshots of Sadim on Linux, December 2026.",
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
     ctaLinux: "Download the beta for Linux",
     ctaLinuxRelease: "Download Sadim for Linux",
-    ctaOther: "Other systems and all files",
-    ctaSource: "Source code on GitHub",
     pendingTitle: "The beta is not released yet",
     pendingBody: "When it is released, download buttons for Windows and Linux appear here.",
     pendingPlanned: "What the beta includes",
@@ -499,7 +480,6 @@ export const COPY = {
         title: "A new tab without tiles",
         body: "The new tab has Nour's search box, the time, the weather and what SShield stopped today. It has no site tiles, and no news unless you turn it on.",
         points: [
-          "Nour is the default search engine and suggests as you type. You can pick another in Settings.",
           "The weather is one request to Nour, and it is never sent from a private or Tor window.",
         ],
         alt: "Sadim's new tab: Good morning, the time and the weather, SShield's state, the mark and Nour's search box.",
@@ -534,7 +514,7 @@ export const COPY = {
     ],
 
     privacyTitle: "What Sadim sends",
-    privacyLead: "These are the connections Sadim makes on its own, and what each one carries. Sadim does not measure how you use it.",
+    privacyLead: "These are the connections Sadim makes on its own, and what each one carries.",
     privacyHead: ["Connection", "When", "What it carries"],
     privacyRows: [
       ["Update check", "Every 6 hours, to GitHub", "The channel and version in the address. No identifier."],
@@ -588,17 +568,6 @@ export const COPY = {
     privacySecurity: "How to report a security problem",
     privacyIssues: "Report a bug on GitHub",
 
-    speedTitle: "Measured figures, with the method",
-    speedLead: "These figures were measured on one test machine, and may differ on yours.",
-    speedRows: [
-      ["679", "ms", "to start cold", "median of 10 starts"],
-      ["207", "ms", "until the new tab starts to draw", "median of 5 rounds"],
-      ["1,107.6", "MB", "of memory with the test list's pages open", "median of 3 rounds"],
-      ["22.7", "", "in Speedometer 3.1", "median of 3 rounds on two cores"],
-    ],
-    speedMethod: "Ubuntu 24.04 under Xvfb with no GPU, two cores and 4 GB of memory, Sadim 153.9.0 for Linux, 11 December 2026.",
-    speedMore: "The method and every figure",
-
     newTitle: "New in Sadim",
     newAll: "The full update log",
     channelBeta: "Beta",
@@ -607,9 +576,8 @@ export const COPY = {
 
     downloadTitle: "Try the beta",
     downloadTitleRelease: "Download Sadim",
-    downloadLead: "The beta is for Windows and Linux.",
     downloadPageTitle: "Download Sadim",
-    downloadPageLead: "Choose your system. Every file has its size and checksum, and every version has a page in the update log.",
+    downloadPageLead: "Choose your system. Every file is listed with its size and SHA-256 checksum.",
     detected: "It looks like you use {os}.",
     detectedOther: "There are no files for your system. These systems have files:",
     notReleased: "Not released yet",
@@ -656,11 +624,9 @@ export const COPY = {
     notesTitle: "Release notes",
     notesBody: "What each version adds, and its security fixes, are in the update log.",
     otherTitle: "All systems",
-    techTitle: "Technical details",
+    techTitle: "Updates",
     techRows: [
-      "An extended support engine that receives every security fix.",
-      "Updates are MAR files signed with Sadim's key, and Sadim installs no update that fails the check.",
-      "Sadim collects no usage data, and sends a crash summary only with your consent.",
+      "Every update is signed with Sadim's key, and Sadim installs none that fails the check.",
     ],
 
     footBy: "{name} by {operator}",
@@ -690,7 +656,6 @@ export const COPY = {
     legalCompanyPrivacy: "Saqr Tech privacy",
     legalCompanyTerms: "Saqr Tech terms",
 
-    waitlistLink: "Paid features and their waitlist",
     waitlistTitle: "Paid features",
     waitlistLead: "These features cost a fee. They are not on sale yet, and no price is set.",
     waitlistPanelClose: "Close",
