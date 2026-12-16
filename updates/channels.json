@@ -6,6 +6,36 @@
       "targets": {
         "WINNT_x86_64-msvc-x64": {
           "current": {
+            "appVersion": "153.9.0.1b2",
+            "displayVersion": "153.9.0.1b2",
+            "buildID": "20261215234042",
+            "detailsURL": "https://sadim.saqrcorp.tech/update-log/153.9.0.1b2/",
+            "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.en-US.win64.complete.mar",
+            "size": 104961503,
+            "hashFunction": "sha512",
+            "hashValue": "c765f2dab1dbd358c2a458deb19ab7e4f5c2f054c159de76bcebb3b49a32d413f6b4e26f2949aec4d89f60cd3307c504ffab15cf23faef7d9c83e33890d3b937",
+            "downloads": [
+              {
+                "name": "sadim-153.9.0.1b2.en-US.win64.zip",
+                "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.en-US.win64.zip",
+                "size": 148646918,
+                "sha256": "ce22c5fce2db9c022c0eb72336e7900956ef712859b0dea8aab10357793380a5"
+              },
+              {
+                "name": "sadim-153.9.0.1b2.en-US.win64.installer.exe",
+                "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.en-US.win64.installer.exe",
+                "size": 98394421,
+                "sha256": "5687eeacabece599f8c6be114888f9c221cef2218aff4d6bb664f27bd8a2445f"
+              },
+              {
+                "name": "sadim-153.9.0.1b2.ar.win64.installer.exe",
+                "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.ar.win64.installer.exe",
+                "size": 98404924,
+                "sha256": "4d3ebbcfa5961ccc0340160b573ff3094d56bf54f32e00af0589d1ab6ab71ba5"
+              }
+            ]
+          },
+          "previous": {
             "appVersion": "153.9.0.1b1",
             "displayVersion": "153.9.0.1b1",
             "buildID": "20261214000820",
@@ -34,11 +64,28 @@
                 "sha256": "f810a476728503265e0a644676a37ec670da8c75be891a70270f1a13b798b466"
               }
             ]
-          },
-          "previous": null
+          }
         },
         "Linux_x86_64-gcc3": {
           "current": {
+            "appVersion": "153.9.0.1b2",
+            "displayVersion": "153.9.0.1b2",
+            "buildID": "20261215234102",
+            "detailsURL": "https://sadim.saqrcorp.tech/update-log/153.9.0.1b2/",
+            "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.en-US.linux-x86_64.complete.mar",
+            "size": 97251801,
+            "hashFunction": "sha512",
+            "hashValue": "07dc49f77cedb11e320a0101a8dcc0231e222c4d21d3f472e576db0a645074978fcb674079235f2af2f0d908679a5df0cff92f5a2c4951344fcf1712b9785c78",
+            "downloads": [
+              {
+                "name": "sadim-153.9.0.1b2.en-US.linux-x86_64.tar.xz",
+                "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.en-US.linux-x86_64.tar.xz",
+                "size": 94819484,
+                "sha256": "ae51f9d7df08fe15a375de59fd4180f4324eda49195c16ba7a61849245b663d0"
+              }
+            ]
+          },
+          "previous": {
             "appVersion": "153.9.0.1b1",
             "displayVersion": "153.9.0.1b1",
             "buildID": "20261214000606",
@@ -55,8 +102,7 @@
                 "sha256": "f41171c781f1337e591656fc61d2f2d580d9c7a99e988f97660728a1cf49ee5b"
               }
             ]
-          },
-          "previous": null
+          }
         }
       }
     },
