@@ -347,13 +347,17 @@ main:focus,
 
 .waitlist-panel p {
   flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 0.9375rem;
+  overflow-wrap: anywhere;
 }
 
-/* The link wraps whole, never between its words. */
+/* The link moves to the next line whole; only one longer than the line
+   breaks between its words. */
 .waitlist-panel a {
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
 }
 
 @media (max-width: 560px) {

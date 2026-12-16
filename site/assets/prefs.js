@@ -57,7 +57,7 @@
 
   // A time ahead of the clock (the clock was set back) counts as not closed.
   function closed(version) {
-    const match = /^(\d{1,15}):(\d{1,15})$/.exec(read(PANEL_KEY) ?? "");
+    const match = /^(\d{1,16}):(\d{1,15})$/.exec(read(PANEL_KEY) ?? "");
     if (!match || Number(match[1]) !== version) return false;
     const closedFor = Date.now() - Number(match[2]);
     return closedFor >= 0 && closedFor < PANEL_DAYS * 24 * 60 * 60 * 1000;
