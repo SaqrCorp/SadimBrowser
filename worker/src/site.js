@@ -4,10 +4,11 @@
 
 // Every page of the website is a static asset (site/), including the bare
 // site and the page Sadim opens after an update, which pick a language in the
-// browser (site/assets/route.js). Static asset requests do not count toward
-// Workers Free's daily request limit; a Worker request does. So the Worker
-// runs for the website only when no asset matches the path, and answers with
-// the 404 page.
+// browser (site/assets/route.js). The Worker runs first for the pages so one
+// asked for on the old host can move (src/moved.js), passes the rest to the
+// assets (src/index.js), and answers with the 404 page when no asset matches.
+// Static files (wrangler.toml's run_worker_first exclusions) never run it, so
+// they do not count toward Workers Free's daily request limit.
 
 // site/dist/<lang>/404.html, one per language; static assets serve them at
 // /ar/404 and /en/404 (html_handling "auto-trailing-slash" drops the .html).

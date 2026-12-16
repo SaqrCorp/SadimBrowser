@@ -52,8 +52,8 @@ a Worker cannot set the header itself; a target that trusts `x-saqr-client-ip` o
 custom domain on `sadimbrowser`, so `cf-connecting-ip` is still the sender (`worker/src/limit.js`).
 
 Not moved: the waitlist emails' sender, SShield's list server and report page, the update files on GitHub Releases,
-and `operator` (section 5, step 11). No page redirects its old host (section 6): both hosts serve the same build,
-and its canonical and `hreflang` links name `sadim.saqrcorp.tech`.
+and `operator` (section 5, step 11). Since 2026-12-16 every page on the old host answers 301 to the same path and
+query on `sadim.saqrcorp.tech` (section 6); crash summaries, the waitlist, its API and the files keep answering there.
 
 ## 1. What is hosted where today
 
@@ -117,7 +117,7 @@ First level subdomains only, so Universal SSL covers them on the Free plan. Sadi
 
 | Today | After | Kind | Old host after the switch |
 | --- | --- | --- | --- |
-| `sadimbrowser.sqr.workers.dev` | `sadim.DOMAIN` | Pages and endpoints on one Worker | Keeps serving everything; pages may redirect later (section 6) |
+| `sadimbrowser.sqr.workers.dev` | `sadim.DOMAIN` | Pages and endpoints on one Worker | Keeps serving every endpoint and file; pages answer 301 to `sadim.DOMAIN` since 2026-12-16 (section 6) |
 | `sadimbrowser.sqr.workers.dev/crash` | `sadim.DOMAIN/crash` | Endpoint compiled into builds | Keeps answering, never redirects |
 | `search.nourengine.workers.dev` | unchanged (`hosts.nour`) | Endpoints baked into builds | Stays the host builds call; `nour.DOMAIN` is only a redirect to it |
 | `wasl.sqr.workers.dev` | `wasl.DOMAIN` | API baked into the add-on | Keeps answering (Wasl's runbook) |
@@ -235,13 +235,16 @@ any other URL baked into Sadim.
 
 ## 6. Redirects and security.txt
 
-- **Pages.** Every page of the site is a static asset that never reaches the Worker, so a per-host 301 needs
-  `run_worker_first = true` in `worker/wrangler.toml` and a host check in `worker/src/index.js` that redirects only
-  when a canonical host is set (empty means no redirect) and never for `/crash/` or the waitlist API. Every page
-  view then counts against the 100,000 Worker requests a day
-  (https://developers.cloudflare.com/workers/platform/limits/). Until the owner chooses that, both hosts serve the
-  same build and its canonical and `hreflang` links name the new host, which tells search engines which one to
-  index. Old builds' links (download page, update log, About) keep working on the old host either way.
+- **Pages** (owner, 2026-12-16). `worker/wrangler.toml` runs the Worker first for every path but the static files
+  (`run_worker_first`), and `worker/src/moved.js` answers a GET or HEAD for a page on `sadimbrowser.sqr.workers.dev`
+  with a 301 to the same path and query on `CANONICAL_ORIGIN` (`[vars]`), cached an hour; the Worker hands every
+  other page to the assets. Only that host moves, so nothing loops. Never moved, on any method: `/crash/`,
+  `/waitlist/join`, `/waitlist/confirm`, `/waitlist/leave`, `/waitlist/api/`, `/.well-known/`, `/assets/` and any
+  file (robots.txt, the sitemap, the icons, the manifests), and every method but GET and HEAD. Old builds' links
+  (download page, update log, About, the update XML's details) land on the same page on the new host; the fragment
+  (`#download`) is kept by the browser. Every page view on either host counts against the 100,000 Worker requests a
+  day (https://developers.cloudflare.com/workers/platform/limits/); the files do not. Rollback: set
+  `CANONICAL_ORIGIN = ""` and deploy.
 - **Endpoints never redirect**: `/crash/submit` (a redirected POST is not reliably resent; UNVERIFIED for Firefox's
   crash reporter, so do not rely on it), SShield's lists, Nour's search, suggestions and `/api/v1/here`, the Wasl
   API, the waitlist API. No build calls `nour.DOMAIN` or `sshield.DOMAIN`: they are redirects for people (section 3).

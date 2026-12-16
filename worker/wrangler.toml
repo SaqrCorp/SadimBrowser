@@ -6,7 +6,8 @@
 # to this Worker on the account, not here, so a deploy needs no access to
 # the zone (docs/LAUNCH-RUNBOOK.md). workers_dev stays true for good:
 # builds made before 2026-12-15 post crashes to, and link pages on,
-# sadimbrowser.sqr.workers.dev, which serves the same Worker.
+# sadimbrowser.sqr.workers.dev, which serves the same Worker and moves its
+# pages to sadim.saqrcorp.tech.
 name = "sadimbrowser"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
@@ -17,13 +18,27 @@ workers_dev = true
 # public half it publishes (src/waitlist.js).
 keep_vars = true
 
-# The website, built by `node site/build.mjs`. A request that matches a file
-# is served without running the Worker and is not counted against the free
-# plan's 100,000 Worker requests a day; anything else runs src/index.js.
+# The website, built by `node site/build.mjs`. Every path but the static
+# files below runs src/index.js first, so a page asked for on
+# sadimbrowser.sqr.workers.dev can move to sadim.saqrcorp.tech (src/moved.js,
+# owner 2026-12-16); the Worker hands the rest to the assets. Each page load
+# on either host counts against the account's 100,000 Worker requests a day;
+# the files stay free.
 [assets]
 directory = "../site/dist"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
+run_worker_first = [
+  "/*",
+  "!/assets/*",
+  "!/.well-known/*",
+  "!/robots.txt",
+  "!/sitemap.xml",
+  "!/favicon.ico",
+  "!/apple-touch-icon.png",
+  "!/ar/manifest.webmanifest",
+  "!/en/manifest.webmanifest",
+]
 
 # Crash summary counts and the paid features waitlist (schema.sql). The
 # database was created on the account kimo and schema.sql applied on
@@ -58,8 +73,12 @@ service = "wasl"
 # read 2026-12-13). Wasl calls this Worker through a service binding, and a
 # call back to Wasl inside that request does not arrive, so the key is pinned
 # here. Public, not a secret; change it with Wasl's WAITLIST_SIGNING_KEY.
+#
+# CANONICAL_ORIGIN: where a page asked for on sadimbrowser.sqr.workers.dev
+# moves with a 301 (src/moved.js). Empty moves nothing (the rollback).
 [vars]
 WASL_WAITLIST_KEY = "YR-tdraSZfSnIIKprRtvX-zvPdF0dWkmip5zxDTc12E"
+CANONICAL_ORIGIN = "https://sadim.saqrcorp.tech"
 
 [triggers]
 crons = ["41 3 * * *"]
