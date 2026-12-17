@@ -1,0 +1,12 @@
+<!-- Site drawing "what changed": a stack of version cards, turned a little, the newest on top with its
+   - channel tag and the turning arrows of an update, on a lit stage. The home page's See what changed. Shown 140 to
+   - 320 px wide; stroke 3 in a 320 by 220 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+  <path class="u" d="M48 196H272L300 214H20Z"/>
+  <g transform="rotate(-12 160 110)"><rect class="b" x="52" y="34" width="180" height="130" rx="12"/><rect class="s t" x="52" y="34" width="180" height="130" rx="12"/><path class="s" d="M68 78H188M68 94H164"/></g>
+  <g transform="rotate(8 160 110)"><rect class="b" x="92" y="30" width="180" height="130" rx="12"/><rect class="s t" x="92" y="30" width="180" height="130" rx="12"/><path class="s" d="M108 74H218M108 90H238"/></g>
+  <rect class="b" x="66" y="50" width="188" height="136" rx="12"/><rect class="s t" x="66" y="50" width="188" height="136" rx="12"/><rect class="v u" x="82" y="66" width="44" height="14" rx="4"/><path class="s" d="M82 94H222M82 110H192M82 126H206"/>
+  <circle class="b" cx="246" cy="56" r="20"/><circle class="v u" cx="246" cy="56" r="20"/>
+  <path class="v" d="M236 58A10 10 0 0 1 252 49M252 44V50H246M256 55A10 10 0 0 1 240 64M240 69V63H246"/>
+  <path class="v" d="M80 196H240"/>
+</svg>

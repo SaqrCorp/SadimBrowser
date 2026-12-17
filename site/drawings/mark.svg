@@ -1,7 +1,7 @@
-<!-- Site drawing "Sadim looks over the cards": the Sadim mark in outline, its shape in steel and its bar in violet,
-   - standing behind the home page's feature cards so only its top shows. Shown at 80 px wide; stroke 5.5 in the
-   - mark's own 174 by 276 grid. docs/design/ILLUSTRATIONS.md -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 173.75 275.5" fill="none" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter">
+<!-- Site drawing "the mark": the Sadim mark in outline, its shape in steel and its bar in violet, standing
+   - behind the stage's window at its inline-start edge. Never turned or mirrored. Shown about 300 px tall; stroke 5
+   - in the mark's own 174 by 276 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 173.75 275.5" fill="none" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter">
   <g transform="translate(-695 -237.25)">
     <path class="s t" d="M795.657 306.18H839.762C848.599 306.18 855.762 299.017 855.762 290.18V255.104C855.762 253.061 855.303 251.044 854.42 249.201C848.944 237.782 832.22 239.326 828.928 251.555L828.529 253.034C824.983 266.206 806.713 267.288 801.604 254.639C796.522 242.056 778.378 243.022 774.694 256.084L773.669 259.719C770.045 272.569 752.768 274.773 746.034 263.244C740.565 253.882 727.313 253.139 720.832 261.832L703.958 284.463C697.031 293.752 697.731 306.664 705.621 315.151L780.728 395.931C789.361 405.217 785.944 420.281 774.149 424.933L740.023 438.392C728.479 442.945 719.204 451.879 714.221 463.244L700.239 495.141C700.207 495.213 700.191 495.291 700.191 495.369C700.191 499.638 704.822 502.297 708.509 500.145L859.211 412.186C865.966 408.244 866.475 398.674 860.177 394.037L784.985 338.675C770.99 328.371 778.278 306.18 795.657 306.18Z"/>
     <path class="v" d="M722 504L857 425"/>

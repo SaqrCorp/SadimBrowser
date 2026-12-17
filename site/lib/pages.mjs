@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
-import { art, drawing, icon } from "./icons.mjs";
+import { art, icon } from "./icons.mjs";
 
 export const SITE = "https://sadim.saqrcorp.tech";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -536,6 +536,14 @@ function plannedHref(lang, log) {
   return draft ? `/${lang}/update-log/${draft.version}/` : `/${lang}/update-log/`;
 }
 
+// One of the website's drawings that points a direction: right to left has
+// its own file (docs/design/ILLUSTRATIONS.md section 10).
+const facing = (lang, name, cls) => art(dirOf(lang) === "rtl" ? `${name}-rtl` : name, cls);
+
+// What the site panel's screenshot on the stage counts as blocked on its
+// page (its alt says the same), drawn beside it as the marks it stopped.
+const SHIELD_COUNT = 3;
+
 const arrowLink = (href, text) => `<a class="arrow-link" href="${href}"><span>${esc(text)}</span>${icon("chevron", "flip")}</a>`;
 
 // Before anything is published there is nothing to download, and the hero
@@ -638,10 +646,13 @@ ${still}
 
 // One of the home page's three cards: its words, then its picture at the
 // card's foot, so the three pictures line up whatever the words' length.
+const CARD_ART = { blocked: "requests", tabs: "tabs-fold", tor: "relays" };
+
 function featureCard(lang, f, assets) {
   const w = SHOTS[f.shot].widths[0];
   const still = shot(f.shot, lang, f.alt, assets, { sizes: `(min-width: 1100px) ${w}px, (min-width: 800px) 30vw, calc(100vw - 64px)` });
   return `<section class="card" id="${f.id}" aria-labelledby="${f.id}-title">
+${facing(lang, CARD_ART[f.id], "art-card")}
 <h3 id="${f.id}-title">${esc(f.title)}</h3>
 <p>${esc(f.body)}</p>
 <figure class="card-shot card-${f.shot}">
@@ -661,7 +672,6 @@ function featuresSection(lang, assets) {
 <div class="wrap-wide">
 <h2 id="features-title" class="features-title">${esc(t.featuresTitle)}</h2>
 <div class="cards">
-${art("peek", "art-peek")}
 ${t.features.map((f) => featureCard(lang, f, assets)).join("\n")}
 </div>
 <p class="features-more">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
@@ -677,11 +687,12 @@ function closingSection(lang, platforms) {
   const t = COPY[lang];
   const row = (p) => {
     const meta = platforms.some((b) => b.key === p.key) ? "" : `<span class="meta">${esc(t.notReleased)}</span>`;
-    return `<li><a class="os-row" href="/${lang}/download/#${p.key}">${art(p.key === "linux" ? "terminal" : "computer", "art-os")}<span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
+    return `<li><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
   };
   return `<section class="closing" aria-labelledby="closing-title">
 <div class="wrap-wide">
 <h2 id="closing-title">${esc(t.closingTitle)}</h2>
+${art("download", "art-download")}
 <p class="lead">${esc(t.closingBody)}</p>
 <ul class="os-rows">
 ${PLATFORMS.filter((p) => p.target).map(row).join("\n")}
@@ -703,7 +714,7 @@ function whatsNewSection(lang, log) {
   return `<section class="whats-new" aria-labelledby="whats-new-title">
 <div class="wrap-wide">
 <h2 id="whats-new-title">${esc(t.whatsNewTitle)}</h2>
-${art("update", "art-update")}
+${facing(lang, "changes", "art-changes")}
 <ol class="log">
 ${logRow(lang, entry)}
 </ol>
@@ -758,11 +769,14 @@ ${heroAction(lang, platforms, log)}
 <figure class="stage">
 <div class="wrap-wide stage-inner">
 <div class="stage-window">
+${art("stack", "art-stack")}
+${art("mark", "art-mark")}
 ${shot("home", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1000px, 82vw", eager: true, phone: "homephone" })}
-${art(dirOf(lang) === "rtl" ? "stopped-rtl" : "stopped", "art-stopped")}
+<div class="stopped stopped-row" aria-hidden="true"><span class="stopped-count">${formatNumber(lang, SHIELD_COUNT)}</span>${facing(lang, "trackers-row", "art-row")}</div>
 </div>
 <div class="piece">
 ${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { sizes: "300px" })}
+<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count">${formatNumber(lang, SHIELD_COUNT)}</span>${facing(lang, "trackers", "art-side")}</div>
 </div>
 </div>
 </figure>
@@ -845,7 +859,7 @@ ${install}
     : "";
   const body = `<section class="dl-head">
 <div class="wrap-wide dl-head-inner">
-${art("box", "art-box")}
+${art("download", "art-box")}
 <h1>${esc(t.downloadPageTitle)}</h1>
 <p class="lead">${esc(t.downloadPageLead)}</p>
 <p class="detected" data-detected data-template="${esc(t.detected)}" data-other="${esc(t.detectedOther)}" hidden></p>
@@ -1232,8 +1246,8 @@ const LANG_ORDER = ["ar", "en"];
 // A missing page, in one language: site/dist/<lang>/404.html. The Worker
 // answers a path no asset matches with the one in the reader's language
 // (worker/src/site.js). It keeps the site's header, so the name, the links
-// and Download are where they are on every page, and shows the drawing the
-// browser's own error pages use for a broken link, then the way home and
+// and Download are where they are on every page, and shows the site's
+// drawing of a page that is not there and the broken link, then the way home and
 // the way to the files. No language switch: the address has no page in the
 // other language either.
 export function notFoundPage(lang, { assets }) {
@@ -1253,7 +1267,7 @@ ${iconLinks(assets)}<script src="${assets.prefs}"></script>
 ${header(lang)}
 <main id="main" tabindex="-1" class="wrap not-found">
 <div class="ill-card">
-${drawing("error-malformed-url")}
+${art("lost", "art-lost")}
 </div>
 <h1>${esc(t.notFoundTitle)}</h1>
 <p class="lead">${esc(t.notFoundBody)}</p>
