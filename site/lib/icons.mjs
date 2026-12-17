@@ -60,12 +60,13 @@ function load(name) {
 // the header's theme button as well as the system.
 const DRAWINGS = "site/drawings";
 
-// One drawing, with its own class for site.css to place it.
-export function art(name, cls) {
+// One drawing, with its own class for site.css to place it; a story plays
+// its parts once as it comes into view (site.css, Motion).
+export function art(name, cls, { story = false } = {}) {
   const source = readFileSync(join(REPO, DRAWINGS, `${name}.svg`), "utf8");
   const svg = source.slice(source.indexOf("<svg"), source.lastIndexOf("</svg>") + 6);
   if (!svg.startsWith("<svg") || /<style|<script|href=/.test(svg)) throw new Error(`site drawings: ${name}.svg is not a plain drawing`);
-  return svg.replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"`);
+  return svg.replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"${story ? " data-story" : ""}`);
 }
 
 // One icon as markup; decorative, so screen readers skip it.

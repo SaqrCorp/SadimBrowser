@@ -1,16 +1,19 @@
-<!-- Site drawing "stopped at the panel": an ad and two trackers, struck through, came in from the page's
-   - edge and stopped at a violet line against the site panel's screenshot on the home page's stage, which counts the
-   - same three. Shown 72 to 180 px wide; stroke 3 in a 180 by 260 grid.
+<!-- Site drawing "stopped at the panel": an ad and two trackers came in from the page's edge, stopped at a
+   - violet line against the site panel's screenshot on the home page's stage and were struck out; the panel counts
+   - the same three. Shown 72 to 180 px wide; stroke 3 in a 180 by 260 grid.
    - Right to left: the panel stands at the left, so the marks come in from the left edge; mirrored as a whole. docs/design/ILLUSTRATIONS.md -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 260" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
   <g transform="matrix(-1 0 0 1 180 0)">
-    <rect class="u" x="6" y="8" width="16" height="244" rx="4"/>
-    <path class="v" d="M14 8V252"/>
-    <path class="s" d="M180 33C125.0 33 125.0 77 70 77"/>
-    <rect class="s t" x="30" y="64" width="34" height="26" rx="4"/><path class="s" d="M35 84L43 76L49 82L53 78L59 84"/><path class="v" d="M27 93L67 61"/>
-    <path class="s" d="M180 155C125.0 155 125.0 137 70 137"/>
-    <rect class="s t" x="30" y="124" width="34" height="26" rx="4"/><path class="s" d="M36 137.0C41.0 128.0 53.0 128.0 58 137.0C53.0 146.0 41.0 146.0 36 137.0Z"/><circle class="f" cx="47.0" cy="137.0" r="2.5"/><path class="v" d="M27 153L67 121"/>
-    <path class="s" d="M180 249C125.0 249 125.0 197 70 197"/>
-    <rect class="s t" x="30" y="184" width="34" height="26" rx="4"/><path class="s" d="M36 197.0C41.0 188.0 53.0 188.0 58 197.0C53.0 206.0 41.0 206.0 36 197.0Z"/><circle class="f" cx="47.0" cy="197.0" r="2.5"/><path class="v" d="M27 213L67 181"/>
+    <g data-act="rise" data-step="0"><rect class="u" x="6" y="8" width="16" height="244" rx="4"/></g>
+    <path class="v" d="M14 8V252" data-act="rise" data-step="0"/>
+    <path class="s" d="M180 33C125.0 33 125.0 77 70 77" data-act="rise" data-step="1"/>
+    <g data-act="fly" data-step="1"><rect class="s t" x="30" y="64" width="34" height="26" rx="4"/><path class="s" d="M35 84L43 76L49 82L53 78L59 84"/></g>
+    <path class="v" d="M27 93L67 61" data-act="rise" data-step="4"/>
+    <path class="s" d="M180 155C125.0 155 125.0 137 70 137" data-act="rise" data-step="2"/>
+    <g data-act="fly" data-step="2"><rect class="s t" x="30" y="124" width="34" height="26" rx="4"/><path class="s" d="M36 137.0C41.0 128.0 53.0 128.0 58 137.0C53.0 146.0 41.0 146.0 36 137.0Z"/><circle class="f" cx="47.0" cy="137.0" r="2.5"/></g>
+    <path class="v" d="M27 153L67 121" data-act="rise" data-step="5"/>
+    <path class="s" d="M180 249C125.0 249 125.0 197 70 197" data-act="rise" data-step="3"/>
+    <g data-act="fly" data-step="3"><rect class="s t" x="30" y="184" width="34" height="26" rx="4"/><path class="s" d="M36 197.0C41.0 188.0 53.0 188.0 58 197.0C53.0 206.0 41.0 206.0 36 197.0Z"/><circle class="f" cx="47.0" cy="197.0" r="2.5"/></g>
+    <path class="v" d="M27 213L67 181" data-act="rise" data-step="6"/>
   </g>
 </svg>
