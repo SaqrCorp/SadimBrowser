@@ -5,8 +5,8 @@
   "date": null,
   "advisory": null,
   "summary": {
-    "ar": "سديم متصفح يحظر الإعلانات والمتتبعات. التبويبات في الأعلى أو في شريط جانبي، ويفتح Alt+Shift+N نافذة خاصة تتصل عبر شبكة تور.",
-    "en": "Sadim is a browser that blocks ads and trackers. Tabs go on top or in a sidebar, and Alt+Shift+N opens a private window that connects through the Tor network."
+    "ar": "يحظر سديم الإعلانات والمتتبعات قبل تحميل الصفحة. التبويبات في الأعلى أو في شريط جانبي، ويفتح Alt+Shift+N نافذة خاصة تتصل عبر شبكة تور.",
+    "en": "Sadim blocks ads and trackers before a page loads. Tabs go on top or in a sidebar, and Alt+Shift+N opens a private window that connects through the Tor network."
   },
   "steps": [
     {

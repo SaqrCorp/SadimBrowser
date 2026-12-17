@@ -89,16 +89,17 @@ export function securityTxt(now = new Date()) {
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one. Each is cut to the one thing its words
 // describe (owner, 2026-12-17), at the width the page draws it and twice that;
-// the hero's is wider, and `homephone` is its phone crop. `count` and
-// `tabsclip` are the last frames of the home page's clips (CLIPS).
+// the hero's is the whole window, and `homephone` is its phone crop. `count`
+// is the last frame of the home page's clip (CLIPS); `torcard` is the start of
+// `tor`, for the home page's card.
 export const SHOTS = {
-  home: { widths: [1100, 1400], height: 611 },
-  homephone: { widths: [440, 880], height: 600 },
+  home: { widths: [1160, 1400], height: 787 },
+  homephone: { widths: [440, 880], height: 427 },
   shield: { widths: [407, 814], height: 816 },
-  tabs: { widths: [450, 900], height: 400 },
+  tabs: { widths: [400, 800], height: 671 },
   tor: { widths: [712, 1424], height: 866 },
+  torcard: { widths: [440, 880], height: 866 },
   count: { widths: [460, 920], height: 820 },
-  tabsclip: { widths: [600, 1200], height: 934 },
   wasl: { widths: [460, 920], height: 1010 },
   nour: { widths: [619, 1238], height: 468 },
   actions: { widths: [619, 1238], height: 1051 },
@@ -408,7 +409,6 @@ ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 <div class="foot-grid">
 <div class="foot-brand">
 <p class="brand"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</p>
-<p class="foot-about"><a href="${COMPANY(lang)}">${esc(fill(t.footBy, { name: t.name, operator: OPERATOR[lang] }))}</a></p>
 </div>
 ${column("sadim", t.footSadim, [
   [`/${lang}/download/`, t.navDownload],
@@ -615,12 +615,11 @@ ${still}
 </div>`;
 }
 
-// One feature: its words at the start, its picture at the end on Sadim's
-// violet tint, with a hairline between rows; the same on every row, so the
-// page reads as one surface (owner, 2026-12-17). Each picture is cut to the
-// one thing its words describe and drawn at its own size, never stretched.
-// `clips` plays the feature's clip over its picture (home page only).
-function featureRow(lang, f, assets, { heading = "h3", clips = false } = {}) {
+// One feature on the features page: its words at the start, its picture at
+// the end on Sadim's violet tint; the same on every row, so the page reads as
+// one surface (owner, 2026-12-17). Each picture is cut to the one thing its
+// words describe and drawn at its own size, never stretched.
+function featureRow(lang, f, assets, { heading = "h3" } = {}) {
   const t = COPY[lang];
   const w = SHOTS[f.shot].widths[0];
   const sizes = `(min-width: ${w + 64}px) ${w}px, calc(100vw - 64px)`;
@@ -632,22 +631,60 @@ function featureRow(lang, f, assets, { heading = "h3", clips = false } = {}) {
 <p class="lead">${esc(f.body)}</p>
 ${proof}</div>
 <figure class="frame frame-${f.shot}">
-${clips && f.clip ? clip(f.clip, lang, still, assets) : still}
+${still}
 </figure>
 </section>`;
 }
 
-// The home page's three features, the blocker first, shown at work in short
-// clips of the beta, then the way to every feature. Each heading is what the
-// reader does or gets. The research behind the page decided what to say and
-// in what order, never how it looks (owner, 2026-12-16).
+// One of the home page's three cards: its words, then its picture at the
+// card's foot, so the three pictures line up whatever the words' length.
+function featureCard(lang, f, assets) {
+  const w = SHOTS[f.shot].widths[0];
+  const still = shot(f.shot, lang, f.alt, assets, { sizes: `(min-width: 1100px) ${w}px, (min-width: 800px) 30vw, calc(100vw - 64px)` });
+  return `<section class="card" id="${f.id}" aria-labelledby="${f.id}-title">
+<h3 id="${f.id}-title">${esc(f.title)}</h3>
+<p>${esc(f.body)}</p>
+<figure class="card-shot card-${f.shot}">
+${f.clip ? clip(f.clip, lang, still, assets) : still}
+</figure>
+</section>`;
+}
+
+// The home page's three features, the blocker first, as three equal cards
+// side by side (one under another on a phone), then the way to every
+// feature. Each heading is what the reader does or gets. The research behind
+// the page decided what to say and in what order, never how it looks (owner,
+// 2026-12-16).
 function featuresSection(lang, assets) {
   const t = COPY[lang];
   return `<section id="features" class="features" aria-labelledby="features-title">
 <div class="wrap-wide">
 <h2 id="features-title" class="features-title">${esc(t.featuresTitle)}</h2>
-${t.features.map((f) => featureRow(lang, f, assets, { clips: true })).join("\n")}
+<div class="cards">
+${t.features.map((f) => featureCard(lang, f, assets)).join("\n")}
+</div>
 <p class="features-more">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
+</div>
+</section>`;
+}
+
+// The page's last words: the closing line, then one large row per system
+// that leads to its files on the download page. The hero has the page's one
+// download button; these are links, not a second one.
+function closingSection(lang, platforms) {
+  const t = COPY[lang];
+  const row = (p) => {
+    const build = platforms.find((b) => b.key === p.key);
+    const meta = build ? versionLine(lang, build) : t.notReleased;
+    return `<li><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span><span class="meta">${esc(meta)}</span>${icon("chevron", "flip")}</a></li>`;
+  };
+  return `<section class="closing" aria-labelledby="closing-title">
+<div class="wrap-wide">
+<h2 id="closing-title">${esc(t.closingTitle)}</h2>
+<p class="lead">${esc(t.closingBody)}</p>
+<ul class="os-rows">
+${PLATFORMS.filter((p) => p.target).map(row).join("\n")}
+</ul>
 </div>
 </section>`;
 }
@@ -662,20 +699,31 @@ function whatsNewSection(lang, log) {
   const t = COPY[lang];
   const entry = log.find((e) => !e.draft) ?? log[0];
   if (!entry) return "";
-  const meta = entry.draft ? t.planned : releaseMeta(lang, entry);
-  const notes = entry.summary
-    ? `<p>${esc(entry.summary[lang])}</p>`
-    : `<ul class="items">\n${entryItems(lang, entry)
-        .slice(0, 3)
-        .map((item) => `<li>${esc(item)}</li>`)
-        .join("\n")}\n</ul>`;
   return `<section class="whats-new" aria-labelledby="whats-new-title">
 <div class="wrap-wide">
-<h2 id="whats-new-title"><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</a></h2>
-${meta ? `<p class="meta">${esc(meta)}</p>\n` : ""}${notes}
+<h2 id="whats-new-title">${esc(t.whatsNewTitle)}</h2>
+<ol class="log">
+${logRow(lang, entry)}
+</ol>
 <p>${arrowLink(`/${lang}/update-log/`, t.allVersions)}</p>
 </div>
 </section>`;
+}
+
+// One version in an index row, as on the update log: its version and
+// channel, the day it came out, and one line, the whole row a link to its
+// page.
+function logRow(lang, entry) {
+  const t = COPY[lang];
+  const meta = releaseMeta(lang, entry);
+  const line = entry.summary ? entry.summary[lang] : entryItems(lang, entry)[0];
+  return `<li>
+<a class="log-row" href="/${lang}/update-log/${entry.version}/">
+<span class="log-version">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</span>
+<span class="log-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</span>
+<span class="log-line">${esc(line)}</span>
+</a>
+</li>`;
 }
 
 // The home page (owner, 2026-12-16 and 2026-12-17): one surface, the page's
@@ -704,12 +752,18 @@ ${heroAction(lang, platforms, log)}
 </div>
 </section>
 <figure class="stage">
-<div class="wrap-wide">
-${shot("home", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1160px, 94vw", eager: true, phone: "homephone" })}
+<div class="wrap-wide stage-inner">
+<div class="stage-window">
+${shot("home", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1000px, 82vw", eager: true, phone: "homephone" })}
+</div>
+<div class="piece">
+${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { sizes: "300px" })}
+</div>
 </div>
 </figure>
 ${featuresSection(lang, assets)}
-${whatsNewSection(lang, log)}`;
+${whatsNewSection(lang, log)}
+${closingSection(lang, platforms)}`;
   const title = release ? t.titleRelease : t.title;
   return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.clipsJs], wide: true, software: platforms });
 }
@@ -829,33 +883,24 @@ function updatedFrom(lang) {
   return `<p class="from" data-updated-from data-template="${esc(COPY[lang].updatedFrom)}" hidden></p>`;
 }
 
-function itemList(lang, entry) {
-  return `<ul class="items">\n${entryItems(lang, entry).map((item) => `<li>${esc(item)}</li>`).join("\n")}\n</ul>`;
-}
-
-// Published versions only; a planned one is listed only while nothing is
-// published.
+// The update log as an index: one row per version (logRow). Published
+// versions only; a planned one is listed only while nothing is published.
 export function logPage(lang, { log, assets }) {
   const t = COPY[lang];
   const published = log.filter((e) => !e.draft);
-  const items = (published.length ? published : log)
-    .map((entry) => {
-      const meta = releaseMeta(lang, entry);
-      return `<li>
-<h2><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</a></h2>
-<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
-${entry.summary ? `<p>${esc(entry.summary[lang])}</p>\n` : ""}${itemList(lang, entry)}
-</li>`;
-    })
-    .join("\n");
+  const items = (published.length ? published : log).map((entry) => logRow(lang, entry)).join("\n");
   const empty = published.length ? "" : `<p>${esc(t.logEmpty)}</p>\n`;
-  const body = `<h1>${esc(t.logTitle)}</h1>
+  const body = `<div class="wrap-wide page-head">
+<h1>${esc(t.logTitle)}</h1>
 <p class="lead">${esc(t.logIntro)}</p>
 ${updatedFrom(lang)}
+</div>
+<div class="wrap-wide log-page">
 ${empty}<ol class="log">
 ${items}
-</ol>`;
-  return layout(lang, { title: titled(t, t.logTitle), description: t.logDescription, path: "/update-log/", body, assets, scripts: [assets.js] });
+</ol>
+</div>`;
+  return layout(lang, { title: titled(t, t.logTitle), description: t.logDescription, path: "/update-log/", body, assets, scripts: [assets.js], wide: true });
 }
 
 // One version's page. A version with a walkthrough (site/releases/) pages its
@@ -1196,7 +1241,9 @@ ${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <body>
 ${header(lang)}
 <main id="main" tabindex="-1" class="wrap not-found">
+<div class="ill-card">
 ${drawing("error-malformed-url")}
+</div>
 <h1>${esc(t.notFoundTitle)}</h1>
 <p class="lead">${esc(t.notFoundBody)}</p>
 <div class="cta-row">

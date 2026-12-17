@@ -95,9 +95,11 @@ springs, parallax, animated icons, hover lifts or scaling, count-ups, typing eff
 
 Exceptions: horizontal tabs keep Firefox's 100 ms open and close. The website (`site/`) has one moment on scroll
 (owner, 2026-12-17, replacing "no scroll scenes" of 2026-12-16): on the home page, the stage holding Sadim's new tab
-grows from 90% to the full width over the first 60% of a screen of scrolling. It is a CSS scroll timeline that
-changes `transform` only, so nothing else shifts; the stage's own style is the end state, so without scroll timelines
-or with reduced motion it is simply full width, and no content needs script to show. The home page's short clips of
+grows from 90% to the full width over the first 60% of a screen of scrolling, while the site panel floating beside
+the window opens from its top corner, as it opens from the address bar. It is a CSS scroll timeline that changes
+`transform` only, so nothing else shifts; each one's own style is the end state, so without scroll timelines or with
+reduced motion they are simply in place, and no content needs script to show. The site's menus open from their button
+in 150 ms (opacity and transform) and close at once. The home page's short clips of
 the browser play muted while on screen, with a pause button, and never with reduced motion; the still of each clip's
 last frame shows before and in their place. Nothing else on the site moves on scroll (`site/assets/site.css`,
 `site/tests/build.test.mjs`).
@@ -191,9 +193,10 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - One fixed headline (owner, 2026-12-16): the home page's H1 is one outcome for the person, "The web without ads or
   trackers." («الويب دون إعلانات ولا متتبعات.»), with the one word "without" («دون») in the accent colour, on a deep
   violet band, Sadim's own colour (owner, 2026-12-17: each product feels like itself). It never lists Saqr Tech's
-  products and never rotates or changes between visits. Under it, one line on what Sadim is ("Sadim is a web browser
-  that stops them before a page loads."), the page's one download button, then Sadim's own new tab in the first
-  screen, cut to its readable corner on a phone. A phone gets no download button: it says Sadim runs on Windows and
+  products and never rotates or changes between visits. Under it, one line on what Sadim does ("Sadim stops them
+  before a page loads, on Windows and Linux."; "Sadim is a..." only in the meta description), the page's one download
+  button, then Sadim's own window on the new tab in the first screen with its site panel floating beside it, cut to
+  the new tab's cards on a phone. A phone gets no download button: it says Sadim runs on Windows and
   Linux computers and offers to send or copy the link.
 - Each product stands alone (owner, 2026-12-16): the home page's body names and links no other Saqr Tech product;
   Wasl, Nour, SShield and Saqr Icons are in the footer only. The blocker is shown at work in the browser (the site
@@ -207,12 +210,15 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - No spec sheet on the home page (owner, 2026-12-16 and 2026-12-17): versions, dates, checksums, supported system
   versions and limits sit on the download page, beside the file they describe. The download button names the system
   only.
-- Products are shown as bands in Sadim's own look (owner, 2026-12-16: take the idea, never the look): one band per
-  feature, the words beside the screenshot on Sadim's violet tint, sides alternating. Each screenshot is cut to the
-  one thing its words describe and drawn at the size it was taken for, so its words stay readable on a phone (owner,
-  2026-12-17). Research decides what to say
-  and in what order, never the layout, colours or illustration style; a screen that could pass for another browser's
-  with the name swapped is redone. About four phone screens in all.
+- Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
+  equal cards on the browser's own card colour, each its heading, words and screenshot at its foot; on the features
+  page one row per feature, the words beside the screenshot on Sadim's violet tint. Each screenshot is cut to the one
+  thing its words describe, so its words stay readable on a phone (owner, 2026-12-17). Then what changed, as a row of
+  the update log's index, and the page closes on "Download Sadim" with one large row per system leading to its files.
+  Research decides what to say and in what order, never the layout, colours or illustration style; a screen that
+  could pass for another browser's with the name swapped is redone. About four phone screens in all.
+- Soft fills, no hairlines (2026-12-17): parts are set apart by space, and a part that needs an edge is a card on the
+  browser's own card colour (`--card`), never a 1 px line; a field keeps its line, which a control needs.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
   chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
 - No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and
@@ -229,9 +235,8 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - The line under the name says what Sadim is ("A web browser that blocks ads and trackers."), so a first-time reader
   knows at a glance. No wordplay in its place.
 - Saqr Tech appears as a software and research company with a family of products, never as local, regional or a
-  services business. The footer is short (owner, 2026-12-16: under 0.6 of a phone screen): the name with "Sadim by
-  Saqr Tech" («سديم من صقر تك») linking the company site (Firefox's "Powered by Mozilla", Orion's "Made by Kagi");
-  three short columns (Sadim, Help, and Company with About and the other products); one line with the copyright,
+  services business. Its name is in the copyright line and the footer's Company column, never in the page's words. The footer is short
+  (owner, 2026-12-16: under 0.6 of a phone screen): Sadim's name; three short columns (Sadim, Help, and Company with About and the other products); one line with the copyright,
   Saqr Tech's privacy policy and terms, the licence and the language menu; then the notice Mozilla's trademark policy
   asks for. The operator's name comes from `launch/hosts.json` and the company's pages from `COMPANY` in
   `site/lib/pages.mjs`, so neither is written twice.

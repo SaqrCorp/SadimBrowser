@@ -6,15 +6,19 @@ language and scheme, then cropped to the one thing the page's words describe and
 them are a local test site (`news.example`, served over HTTPS on the capture machine) and Wikipedia's article Nebula
 (Arabic: «سديم»), so no real person's data is pictured.
 
+`home`, `homephone` and `tabs` were retaken the same day from a test build of `153.9.0.1` with the new tab and
+sidebar look that is in review for the next beta (the cards on the browser's own card colour, no lines), at
+2732x1536, with Arabic-Indic digits on the Arabic pages (`sadim.regional.arabicIndicDigits`).
+
 | Name | What it shows |
 | --- | --- |
-| `home` | The new tab after one visit to `news.example`: the greeting, the time and the weather, the blocking card ("Blocked 3 this week"), the mark and the search box. The hero on a wide screen |
-| `homephone` | The same new tab cut to its top corner (greeting, time, weather, the blocking card), for the hero on a phone |
+| `home` | The whole window on the new tab, with Nebula on Wikipedia in the other tab: the picture of the day, the mark, the search box, the Today card (time, date, weather), the blocking card (42 this week) and the news card. The hero, at 1000 px |
+| `homephone` | The same new tab cut to its cards, for the hero on a phone |
 | `shield` | The site panel on `news.example`, cut to the panel: blocked on this page, ads and trackers, the servers, the switch for this site |
-| `tabs` | Vertical tabs, cut to the sidebar and the edge of the page beside it |
+| `tabs` | Vertical tabs beside the new tab (Nebula on Wikipedia, New tab, Sadim on GitHub), cut to the sidebar and the edge of the page beside it |
 | `tor` | A Private window with Tor on `about:sadim-tor` once connected, the whole window at 712 px with its tab strip and toolbar, cut under the connected card (English is padded with the page's own colour to the Arabic height; captured on the beta, 2026-12-17) |
+| `torcard` | The start of `tor` at 880 px: the heading, the words and the connected card with New identity, for the home page's card |
 | `count` | The last frame of the `count` clip: the site panel on `news.example/live/` once all 12 test trackers and ads are blocked |
-| `tabsclip` | A frame of the `tabs` clip with the tabs in the sidebar |
 | `wasl` | The page's context menu on a news story with Wasl's submenu open |
 | `nour` | The address bar with a search typed: "Search with Nour", then a page from history |
 | `actions` | The actions list (F2) over a page, with the shortcuts |
@@ -25,15 +29,14 @@ them are a local test site (`news.example`, served over HTTPS on the capture mac
 | `arc` | The import window with Arc picked, reading the Arc test profile in `arcimport/tests/fixtures/` |
 | `updates` | The About Sadim window saying Sadim is up to date |
 
-The home page also has two short clips in `site/assets/clips/` (`<name>-<lang>-<scheme>.mp4`, H.264, muted, under
+The home page also has one short clip in `site/assets/clips/` (`<name>-<lang>-<scheme>.mp4`, H.264, muted, under
 200 KB each), recorded from the same beta and cropped the same way: `count`, the site panel counting up as
-`news.example/live/` loads 12 test trackers and ads (the first 0.8 s, before the panel opens, cut), and `tabs`, the
-tabs moving from the top to the sidebar and back from the tab menu. Each plays over the still of its last frame
-(`count`, `tabsclip`), which is what shows without script and with reduced motion.
+`news.example/live/` loads 12 test trackers and ads (the first 0.8 s, before the panel opens, cut). It plays over
+the still of its last frame (`count`), which is what shows without script and with reduced motion.
 
 Each name exists as `<name>-<lang>-<scheme>-<width>.webp` for `ar` and `en`, `light` and `dark`, at two widths: the
-size the page draws it at and twice that (`home` at 1100 and 1400). The home page uses `home`, `homephone`, `count`,
-`tabsclip` and `tor`; the features page (`/<lang>/features/`) uses the rest as well. `site/lib/pages.mjs` (`SHOTS`) lists the widths
+size the page draws it at and twice that (`home` at 1160 and 1400). The home page uses `home`, `homephone` and
+`shield` on its stage, then `count`, `tabs` and `torcard` on its cards; the features page (`/<lang>/features/`) uses the rest as well. `site/lib/pages.mjs` (`SHOTS`) lists the widths
 and heights, and `site/tests/build.test.mjs` caps each file's size and each page's total.
 
 Retake them when a pictured screen changes: the same window size, a fresh profile, no other add-ons, and only
