@@ -22,12 +22,52 @@
     return null;
   }
 
+  // A phone cannot run Sadim: the home page's download gives way to a line
+  // that says what it runs on and a way to send the link to a computer. The
+  // send button opens the phone's share sheet where there is one, else it
+  // stays the new email its address already is; the copy button shows only
+  // where the clipboard can be written. A share sheet that fails to open
+  // (not one the reader closed) says so, and the next tap is the email; a
+  // copy that fails says so and can be tried again.
+  function phone() {
+    const say = (el, text) => {
+      const label = el.querySelector("span");
+      if (label) label.textContent = text;
+    };
+    for (const el of document.querySelectorAll("[data-computer]")) el.hidden = true;
+    for (const el of document.querySelectorAll("[data-phone]")) el.hidden = false;
+    for (const link of document.querySelectorAll("[data-share]")) {
+      if (typeof navigator.share !== "function") continue;
+      let failed = false;
+      link.addEventListener("click", (event) => {
+        if (failed) return;
+        event.preventDefault();
+        navigator.share({ title: link.dataset.shareTitle, url: link.dataset.share }).catch((error) => {
+          if (error?.name === "AbortError") return;
+          failed = true;
+          say(link, link.dataset.shareFailed);
+        });
+      });
+    }
+    if (!navigator.clipboard?.writeText) return;
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        navigator.clipboard.writeText(button.dataset.copy).then(
+          () => say(button, button.dataset.copied),
+          () => say(button, button.dataset.copyFailed),
+        );
+      });
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const os = system();
     if (!os) return;
+    if (os === "android" || os === "ios") phone();
 
-    // The button for the reader's system, where it has files. A system
-    // without files (a phone, a Mac) keeps the buttons and is told so.
+    // The button for the reader's system, where it has files. A computer
+    // without files (a Mac) keeps the buttons and is told so.
     for (const pick of document.querySelectorAll("[data-os-pick]")) {
       const choices = [...pick.querySelectorAll("[data-os]")];
       if (!choices.some((el) => el.dataset.os === os)) {

@@ -4,9 +4,9 @@
 
 // Every string the website shows, Arabic first. Both languages must have the
 // same keys (site/tests/build.test.mjs) and tell the same story in the same
-// order: what Sadim is, what it does (tabs on top or in a sidebar, the new
-// tab, the private window through Tor, Settings), SShield, what Sadim sends,
-// then the download. Each language says the same facts and nothing more.
+// order: what Sadim is, the download and its new tab, then what it does
+// (SShield at work, tabs on top or in a sidebar, the private window through
+// Tor). Each language says the same facts and nothing more.
 //
 // One headline (owner, 2026-12-16): heroTitle is the home page's only
 // headline, one outcome for the person in place of a mechanism. It never
@@ -107,7 +107,7 @@ export const COPY = {
     heroTitle: "الويب دون إعلانات ولا متتبعات.",
     heroAccent: "دون",
     heroSub: "سديم متصفح ويب يوقفها قبل تحميل الصفحة. يعمل على ويندوز ولينكس.",
-    heroAlt: "سديم والتبويبات فوق شريط العنوان، على صفحة «سديم» في ويكيبيديا.",
+    heroAlt: "التبويب الجديد في سديم: «صباح الخير»، والساعة والطقس، وبطاقة الحظر «أوقف ٣ هذا الأسبوع»، وخانة البحث.",
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
     ctaWindowsRelease: "نزّل سديم لويندوز",
     ctaLinux: "نزّل النسخة التجريبية للينكس",
@@ -129,28 +129,21 @@ export const COPY = {
         shot: "shield",
         title: "اعرف ما حاول كل موقع تحميله",
         body: "انقر الدرع بجانب العنوان لترى الإعلانات والمتتبعات التي أوقفها سديم في الموقع، وأوقف الحظر في موقع تثق به.",
-        alt: "لوحة الموقع على موقع وصفات: الحظر يعمل في هذا الموقع، وأوقف سديم ٣ إعلانات و٥ متتبعات، وتحتها أسماء الخوادم.",
+        alt: `لوحة الموقع على ${iso("news.example")}: المحظور في هذه الصفحة ٣، إعلان واحد ومتتبعان، وأسماء الخوادم، ومفتاح الحظر في هذا الموقع.`,
       },
       {
         id: "tabs",
-        shot: "sidebar",
+        shot: "tabs",
         title: "اختر مكان التبويبات",
         body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
-        alt: "سديم والتبويبات في شريط جانبي على اليمين، وحقل العنوان في شريط الأدوات فوق صفحة «سديم» في ويكيبيديا.",
-      },
-      {
-        id: "newtab",
-        shot: "newtab",
-        title: "ابدأ كل تبويب بصفحة هادئة",
-        body: "البحث والساعة والطقس فوق صورة اليوم. لا مربعات مواقع، ولا أخبار حتى تشغلها.",
-        alt: "التبويب الجديد في سديم: «صباح الخير»، والساعة والطقس، وحالة الحظر، والشعار وخانة البحث.",
+        alt: "التبويبات في شريط جانبي بجانب الصفحة: خبر، و«سديم» في ويكيبيديا، وسديم على GitHub، و«تبويب جديد».",
       },
       {
         id: "tor",
         shot: "tor",
         title: "افتح نافذة تمر عبر تور",
         body: "يتصل كل موقع فيها عبر شبكة تور، ولا يبقى منها شيء حين تُغلق آخر نافذة تور.",
-        alt: "نافذة سديم عبر تور: صفحة الاتصال تقول «متصل بشبكة تور»، وتحتها مستوى الأمان.",
+        alt: "نافذة سديم عبر تور: تقول صفحتها «متصل بشبكة تور»، وتحتها زر «هوية جديدة».",
       },
     ],
 
@@ -203,9 +196,7 @@ export const COPY = {
     channelRelease: "إصدار",
     autoSecurity: "أحدث إصلاحات الأمان في المحرك \u2066{esr}\u2069.",
 
-    // Download: the home page's section and the download page.
-    downloadTitle: "جرّب النسخة التجريبية",
-    downloadTitleRelease: "نزّل سديم",
+    // The download page.
     downloadPageTitle: "نزّل سديم",
     downloadPageLead: "اختر نظامك. بجانب كل ملف حجمه وبصمة SHA-256.",
     detected: "يبدو أنك تستخدم {os}.",
@@ -240,6 +231,16 @@ export const COPY = {
     windowsNeeds: "نحو ٤٠٠ ميغابايت من مساحة القرص.",
     linuxNeeds: "لينكس \u2066x86-64\u2069 مع \u2066GTK 3\u2069، و\u2066glibc 2.18\u2069 أو أحدث، ومكتبة \u2066C++\u2069 من \u2066GCC 9\u2069 أو أحدث (وكلاهما في \u2066Ubuntu 20.04\u2069 و\u2066Debian 11\u2069)، ونحو ٤٠٠ ميغابايت من مساحة القرص.",
     noFiles: "لا توجد ملفات لهذا الجهاز. يعمل سديم على أجهزة الكمبيوتر بنظام ويندوز أو لينكس.",
+    // A phone, in place of the home page's download button (pages.mjs
+    // phoneSend): what Sadim runs on, and a way to get the link to a computer.
+    phoneTitle: "يعمل سديم على أجهزة الكمبيوتر بنظام ويندوز أو لينكس",
+    phoneBody: "أرسل الرابط إلى نفسك، ثم افتحه على جهاز الكمبيوتر.",
+    phoneSend: "أرسل لي الرابط",
+    phoneCopy: "انسخ الرابط",
+    phoneCopied: "تم نسخ الرابط",
+    phoneCopyFailed: "تعذّر النسخ. حاول مرة أخرى، أو أرسل الرابط بالبريد.",
+    phoneShareFailed: "تعذّرت المشاركة. انقر مرة أخرى لإرساله بالبريد.",
+    phoneMailSubject: "رابط تنزيل سديم",
     checkTitle: "تحقق من الملف",
     checkBody: "كل ملف من صفحة إصدار سديم على GitHub، ومعه بصمة SHA-256. قارنها ببصمة الملف الذي نزّلته قبل تشغيله.",
     checkLinux: "لينكس، في الطرفية",
@@ -367,7 +368,7 @@ export const COPY = {
     heroTitle: "The web without ads or trackers.",
     heroAccent: "without",
     heroSub: "Sadim is a web browser that stops them before a page loads. It runs on Windows and Linux.",
-    heroAlt: "Sadim with tabs above the address bar, on the Wikipedia page Nebula.",
+    heroAlt: "Sadim's new tab: Good morning, the time and the weather, the blocking card that says Blocked 3 this week, and the search box.",
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
     ctaLinux: "Download the beta for Linux",
@@ -383,28 +384,21 @@ export const COPY = {
         shot: "shield",
         title: "See what each site tried to load",
         body: "Click the shield beside the address to see the ads and trackers Sadim stopped on that site, and turn blocking off on a site you trust.",
-        alt: "The site panel on a recipe site: blocking is on for this site, 5 ads and 47 trackers stopped, with the servers blocked.",
+        alt: "The site panel on news.example: 3 blocked on this page, 1 ad and 2 trackers, the servers they came from, and the switch for this site.",
       },
       {
         id: "tabs",
-        shot: "sidebar",
+        shot: "tabs",
         title: "Choose where your tabs sit",
         body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
-        alt: "Sadim with tabs in a sidebar on the left and the address field in the toolbar above the Wikipedia page Nebula.",
-      },
-      {
-        id: "newtab",
-        shot: "newtab",
-        title: "Start each tab on a calm page",
-        body: "Search, the time and the weather over the picture of the day. No site tiles, and news stays off until you turn it on.",
-        alt: "Sadim's new tab: Good morning, the time and the weather, the blocking state, the mark and the search box.",
+        alt: "Tabs in a sidebar beside the page: a news story, Nebula on Wikipedia, Sadim on GitHub, and New tab.",
       },
       {
         id: "tor",
         shot: "tor",
         title: "Open a window that goes through Tor",
         body: "Every site in it connects through the Tor network, and nothing stays once you close the last Tor window.",
-        alt: "A Sadim window through Tor: the connection page says Connected to the Tor network, with the security level below.",
+        alt: "A Sadim window through Tor: its page says Connected to the Tor network, with a New identity button under it.",
       },
     ],
 
@@ -454,8 +448,6 @@ export const COPY = {
     channelRelease: "Release",
     autoSecurity: "The latest security fixes for the engine ({esr}).",
 
-    downloadTitle: "Try the beta",
-    downloadTitleRelease: "Download Sadim",
     downloadPageTitle: "Download Sadim",
     downloadPageLead: "Choose your system. Every file is listed with its size and SHA-256 checksum.",
     detected: "It looks like you use {os}.",
@@ -493,9 +485,17 @@ export const COPY = {
     needsTitle: "What it needs",
     windowsNeeds: "About 400 MB of disk space.",
     linuxNeeds: "An x86-64 Linux with GTK 3, glibc 2.18 or newer and the C++ library of GCC 9 or newer (Ubuntu 20.04 and Debian 11 have both), and about 400 MB of disk space.",
-    // A phone or another system with no file: shown by download.js under the
-    // home page's button.
+    // A computer with no file (a Mac): shown by download.js under the home
+    // page's button. A phone gets phoneTitle and the way to send the link.
     noFiles: "There are no files for this device. Sadim runs on Windows and Linux computers.",
+    phoneTitle: "Sadim runs on Windows and Linux computers",
+    phoneBody: "Send yourself the link, then open it on your computer.",
+    phoneSend: "Send me the link",
+    phoneCopy: "Copy link",
+    phoneCopied: "Link copied",
+    phoneCopyFailed: "Couldn't copy. Try again, or send it by email.",
+    phoneShareFailed: "Couldn't share. Tap again to send it by email.",
+    phoneMailSubject: "Sadim download link",
     checkTitle: "Check your file",
     checkBody: "Every file comes from Sadim's release page on GitHub, with its SHA-256 checksum. Compare it with the checksum of your file before you run it.",
     checkLinux: "Linux, in a terminal",

@@ -20,8 +20,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="site/assets/shots/tabs-en-dark-1280.webp">
-    <img src="site/assets/shots/tabs-en-light-1280.webp" alt="Sadim with tabs above the address bar, open on Wikipedia's article Nebula" width="800">
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/shots/home-en-dark-1400.webp">
+    <img src="site/assets/shots/home-en-light-1400.webp" alt="Sadim's new tab: Good morning, the time and the weather, the blocking card that says Blocked 3 this week, and the search box" width="800">
   </picture>
 </p>
 

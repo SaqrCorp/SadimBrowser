@@ -101,7 +101,7 @@ body:lang(ar) {
   line-height: 1.9;
 }
 
-:is(h1, h2, h3, .hero h1, .band h2, .dl-head h1, .pending-title):lang(ar) {
+:is(h1, h2, h3, .hero h1, .dl-head h1, .pending-title, .phone-title):lang(ar) {
   line-height: 1.75;
 }
 
@@ -571,16 +571,23 @@ button:disabled {
   background: var(--tint);
 }
 
-/* Home: hero. The name, one line on what it does, the named features, the
-   button, then Sadim itself. */
+/* Home: hero. The headline, one line on what Sadim is, the download, then
+   Sadim's own new tab. */
 
-/* The hero stands on Sadim's own violet tint, the colour of its mark
-   (owner, 2026-12-16: each product its own colour), with the screenshot
-   large and flush with the band's foot, so the browser is in the first
-   screen. */
+/* The hero is a deep violet band, the colour of Sadim's mark at night
+   (owner, 2026-12-17: each product feels like itself), in both schemes. It
+   takes the dark scheme's colours, so every light-dark() inside it (text,
+   muted, accent, steel button, focus) picks its dark value; the screenshot
+   still follows the page's scheme. The new tab is large and flush with the
+   band's foot, so the browser is in the first screen. On #2a1d40:
+   text #ececee 13.2, muted #a8adb6 6.91, accent #a795c1 5.72, focus #899caf
+   5.52, the steel button #899caf 5.52 against the band with #14151b on it
+   6.45. */
 .hero {
+  color-scheme: dark;
   padding-block: clamp(40px, 6vw, 72px) 0;
-  background: var(--tint);
+  background: #2a1d40;
+  color: var(--text);
 }
 
 .hero-text {
@@ -658,9 +665,28 @@ button:disabled {
 }
 
 .frame-hero .shot {
+  border: 0;
   border-end-start-radius: 0;
   border-end-end-radius: 0;
-  border-block-end: 0;
+}
+
+.frame picture {
+  display: contents;
+}
+
+/* A phone in the hero, in place of the download: what Sadim runs on and the
+   way to send the link (pages.mjs phoneSend). */
+.phone-send {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.phone-title {
+  margin-block-end: 4px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-wrap: balance;
 }
 
 /* Features: one band each, the words beside the screenshot on Sadim's
@@ -709,32 +735,27 @@ button:disabled {
   color: var(--text-muted);
 }
 
-.frame-shield {
+/* Each feature's picture at the size it was taken for (SHOTS' first
+   width), never stretched; smaller only where the screen is. */
+.feature .frame {
   justify-self: center;
-  width: min(100%, 30rem);
+  width: fit-content;
+  max-width: 100%;
 }
 
-/* Bands: the sections after the hero, each across the page. */
-
-.band {
-  padding-block: clamp(48px, 7vw, 88px);
-  border-block-start: 1px solid var(--line);
+.frame-shield .shot {
+  width: 407px;
+  max-width: 100%;
 }
 
-.band h2 {
-  margin-block-start: 0;
-  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
-  line-height: 1.2;
+.frame-tabs .shot {
+  width: 450px;
+  max-width: 100%;
 }
 
-.band .lead {
-  max-width: var(--measure);
-  color: var(--text-muted);
-}
-
-.band-tint {
-  border-block-start: 0;
-  background: var(--tint);
+.frame-tor .shot {
+  width: 490px;
+  max-width: 100%;
 }
 
 /* Tags for a version's channel. */
@@ -784,11 +805,6 @@ button:disabled {
 
 .items {
   margin-block: calc(var(--space) * 2);
-}
-
-.download .cta-os,
-.download .cta-one {
-  align-items: flex-start;
 }
 
 /* The download page */
@@ -1315,11 +1331,62 @@ code {
   margin-block-end: 0;
 }
 
-/* Narrow screens: the header keeps the name, the language, the theme and
-   Download; the site's links move to the footer's index. */
+/* The menu's language and theme entries are for narrow screens, where the
+   header has no room for them. */
+.nav-menu-list button.menu-extra,
+.nav-menu-list button.menu-extra:hover:not(:disabled),
+.nav-menu-list button.menu-extra:active:not(:disabled) {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.nav-menu-list .menu-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 4px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.nav-menu-list .menu-extra:hover,
+.nav-menu-list button.menu-extra:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.nav-menu-list a.menu-extra {
+  margin-block-start: 4px;
+}
+
+.nav-menu-list .menu-extra .i {
+  color: var(--accent);
+}
+
+/* The menu's theme entry is a switch: a check at its end while the dark
+   theme is on (prefers.js keeps aria-pressed). */
+.menu-theme .i-on {
+  margin-inline-start: auto;
+}
+
+.menu-theme[aria-pressed="false"] .i-on {
+  visibility: hidden;
+}
+
+/* Narrow screens: the header is the name, Download and the menu button
+   (owner, 2026-12-17); the site's links, the other language and the theme
+   are in the menu's list. */
 
 @media (max-width: 960px) {
-  .bar-nav {
+  .bar-nav,
+  .bar-lang,
+  .bar-tools > .theme-toggle {
     display: none;
   }
 
@@ -1358,24 +1425,6 @@ code {
     gap: var(--space);
   }
 
-  .bar .lang-name,
-  .nav-cta span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .nav-cta {
-    padding-inline: 12px;
-  }
-
-  .bar-lang .tool {
-    padding-inline: 0;
-  }
-
   .button-big {
     width: 100%;
   }
@@ -1385,16 +1434,25 @@ code {
     align-self: stretch;
   }
 
-  /* The download button spans the column on a phone, in the hero and the
-     download band alike. */
+  /* The download button spans the column on a phone. */
   .cta-os,
   .cta-one {
     align-self: stretch;
     width: 100%;
   }
 
-  .frame-shield {
-    width: min(100%, 20rem);
+  /* A feature's picture runs to the screen's edges, so its words stay as
+     large as a phone allows. */
+  .feature .frame {
+    width: auto;
+    max-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 12px;
+    border-radius: 0;
+  }
+
+  .feature .frame .shot {
+    margin-inline: auto;
   }
 
   .foot {
