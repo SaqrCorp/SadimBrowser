@@ -260,7 +260,7 @@ export const COPY = {
         shot: "arc",
         title: "انقل علاماتك ومساحاتك معك",
         body: "استورد العلامات والسجل وكلمات المرور من متصفح آخر. وتصل المساحات حاويات، مع تبويباتها المثبتة ومجلداتها.",
-        alt: "نافذة «استورد بيانات المتصفح» وقد اختير Arc: العلامات و٥ مساحات (١٤ تبويبًا مثبتًا، ٧ مجلدات).",
+        alt: "نافذة «استورد بيانات المتصفح» وقد اختير متصفح آخر: العلامات و٥ مساحات (١٤ تبويبًا مثبتًا، ٧ مجلدات).",
       },
       {
         id: "updates",
@@ -626,7 +626,7 @@ export const COPY = {
         shot: "arc",
         title: "Bring your bookmarks and spaces with you",
         body: "Import bookmarks, history and passwords from another browser. Spaces come over as containers, with their pinned tabs and folders.",
-        alt: "The Import browser data window with Arc picked: Bookmarks and 5 spaces (14 pinned tabs, 7 folders).",
+        alt: "The Import browser data window with another browser picked: Bookmarks and 5 spaces (14 pinned tabs, 7 folders).",
       },
       {
         id: "updates",

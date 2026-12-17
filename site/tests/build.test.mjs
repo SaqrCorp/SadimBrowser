@@ -572,7 +572,7 @@ test("motion: one moment on scroll, the home page's stage, and every change is i
   // reader has not asked for reduced motion; its own style is the end state.
   assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["stage-open"]);
   assert.match(css, /@keyframes stage-open \{\s*from \{\s*transform: scale\(0\.9\);\s*\}\s*\}/);
-  const uses = [...css.matchAll(/animation(?:-[a-z]+)?:[^;]+;/g)].map(([rule]) => rule);
+  const uses = [...css.matchAll(/animation(?:-[a-z]+)?:[^;{}]+;/g)].map(([rule]) => rule);
   assert.deepEqual(uses, ["animation: stage-open linear both;", "animation-timeline: scroll(root);", "animation-range: 0 60vh;"]);
   assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.stage \{\s*animation: stage-open/);
   assert.doesNotMatch(css.slice(css.indexOf(".stage {"), css.indexOf("}", css.indexOf(".stage {"))), /transform:|opacity:/);
