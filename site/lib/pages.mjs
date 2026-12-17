@@ -96,7 +96,7 @@ export const SHOTS = {
   homephone: { widths: [440, 880], height: 600 },
   shield: { widths: [407, 814], height: 816 },
   tabs: { widths: [450, 900], height: 400 },
-  tor: { widths: [490, 980], height: 880 },
+  tor: { widths: [712, 1424], height: 866 },
   count: { widths: [460, 920], height: 820 },
   tabsclip: { widths: [600, 1200], height: 934 },
   wasl: { widths: [460, 920], height: 1010 },

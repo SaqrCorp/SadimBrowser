@@ -12,7 +12,7 @@ them are a local test site (`news.example`, served over HTTPS on the capture mac
 | `homephone` | The same new tab cut to its top corner (greeting, time, weather, the blocking card), for the hero on a phone |
 | `shield` | The site panel on `news.example`, cut to the panel: blocked on this page, ads and trackers, the servers, the switch for this site |
 | `tabs` | Vertical tabs, cut to the sidebar and the edge of the page beside it |
-| `tor` | A Private window with Tor on its connection page once connected, cut to the heading and the connected card |
+| `tor` | A Private window with Tor on `about:sadim-tor` once connected, the whole window at 712 px with its tab strip and toolbar, cut under the connected card (English is padded with the page's own colour to the Arabic height; captured on the beta, 2026-12-17) |
 | `count` | The last frame of the `count` clip: the site panel on `news.example/live/` once all 12 test trackers and ads are blocked |
 | `tabsclip` | A frame of the `tabs` clip with the tabs in the sidebar |
 | `wasl` | The page's context menu on a news story with Wasl's submenu open |
