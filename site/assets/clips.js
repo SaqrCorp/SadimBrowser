@@ -15,10 +15,19 @@
   const clips = [...document.querySelectorAll("[data-clip]")];
   if (!clips.length || !("IntersectionObserver" in window)) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const state = new Map(clips.map((el) => [el, { seen: false, paused: false }]));
+  // near: within 200 px of the screen, so the file loads. seen: on screen, so
+  // it plays. request: the latest play() call, so a stale rejection is ignored.
+  const state = new Map(clips.map((el) => [el, { near: false, seen: false, paused: false, request: 0 }]));
 
   // The still that shows is the page's scheme.
   const scheme = (el) => (getComputedStyle(el.querySelector(".shot-dark")).display === "none" ? "light" : "dark");
+
+  function label(el) {
+    const button = el.querySelector("[data-clip-toggle]");
+    const s = state.get(el);
+    button.setAttribute("aria-label", s.paused ? button.dataset.play : button.dataset.pause);
+    button.toggleAttribute("data-paused", s.paused);
+  }
 
   function sync(el) {
     const video = el.querySelector("video");
@@ -33,26 +42,35 @@
       video.removeAttribute("src");
       video.load();
     }
+    if ((run || (s.near && !reduce.matches)) && !video.getAttribute("src")) video.src = src;
+    const request = ++s.request;
     if (run) {
-      if (!video.getAttribute("src")) video.src = src;
-      video.play().catch(() => {});
+      // Where the browser will not play without a click, show Play so one
+      // click starts the clip.
+      video.play().catch((error) => {
+        if (error.name !== "NotAllowedError" || request !== s.request) return;
+        s.paused = true;
+        label(el);
+      });
     } else {
       video.pause();
     }
     if (reduce.matches) delete el.dataset.playing;
-    button.setAttribute("aria-label", s.paused ? button.dataset.play : button.dataset.pause);
-    button.toggleAttribute("data-paused", s.paused);
+    label(el);
   }
 
-  const watch = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        state.get(entry.target).seen = entry.isIntersecting;
-        sync(entry.target);
-      }
-    },
-    { rootMargin: "200px 0px" },
-  );
+  const observe = (key, rootMargin) =>
+    new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          state.get(entry.target)[key] = entry.isIntersecting;
+          sync(entry.target);
+        }
+      },
+      { rootMargin },
+    );
+  const near = observe("near", "200px 0px");
+  const watch = observe("seen", "0px");
 
   for (const el of clips) {
     const video = el.querySelector("video");
@@ -64,6 +82,7 @@
       s.paused = !s.paused;
       sync(el);
     });
+    near.observe(el);
     watch.observe(el);
   }
 
