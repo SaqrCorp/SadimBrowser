@@ -4,8 +4,9 @@
 
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
  * and brand/sadim/: violet accent, steel focus and primary buttons (owner,
- * 2026-12-13, with the installer's hover and pressed shades, #43), 1 px
- * lines, no shadows and no gradients. No pills (docs/DESIGN.md, Shapes):
+ * 2026-12-13, with the installer's hover and pressed shades, #43), soft
+ * fills in place of lines (2026-12-17: the browser's own cards), no
+ * shadows and no gradients. No pills (docs/DESIGN.md, Shapes):
  * links, buttons and fields in the header and the page take the browser's
  * 8 px button radius, as Saqr Tech's own site does, and a version's tag
  * 4 px; the download buttons are 12 px rectangles so they read as the page's
@@ -15,16 +16,19 @@
  * (url) for the hashed asset.
  *
  * One surface (owner, 2026-12-17): every page is the page's own colour from
- * the header to the footer, with space and 1 px lines between its parts; no
- * bands. The one exception is the home page's stage, the deep violet sheet
- * under Sadim's new tab.
+ * the header to the footer, with space between its parts and soft cards
+ * (--card, the browser's own card colour) where a part needs an edge; no
+ * bands and no hairlines. The one exception is the home page's stage, the
+ * deep violet sheet under Sadim's new tab.
  *
  * Motion (owner, 2026-12-17, replacing "none on scroll" of 2026-12-16): one
  * moment on scroll, on the home page's stage only, which grows from a little
- * inset to the full width as the page scrolls (.stage, the end of this
- * file). It moves by transform only, on a scroll timeline, so nothing else
- * shifts; without scroll timelines or with reduced motion it is simply full
- * width. The home page's clips play muted while on screen (clips.js), never
+ * inset to the full width as the page scrolls while the site panel beside
+ * the window opens from its top corner (.stage and .piece, the end of this
+ * file). Both move by transform only, on the page's scroll timeline, so
+ * nothing else shifts; without scroll timelines or with reduced motion they
+ * are simply in place. A menu opens in 150 ms from its button and closes at
+ * once. The home page's clips play muted while on screen (clips.js), never
  * with reduced motion. Hover and focus change colour only, and an in-page
  * link scrolls smoothly unless the reader asks for reduced motion.
  *
@@ -36,6 +40,8 @@
  *   dark page #18191c: text #ececee 14.9, muted #a8adb6 7.80,
  *     accent #a795c1 6.46, focus #899caf 6.23
  *   dark tint #221b2f: text 14.1, muted 7.36, accent 6.09, focus 5.88
+ *   light card #f1f1f5: text 16.2, muted 5.43, accent 5.81, focus 6.38
+ *   dark card #222328: text 13.3, muted 6.96, accent 5.76, focus 5.55
  *   white on steel #3a5a7a 7.18; #14151b on #899caf 6.45 */
 
 :root {
@@ -47,6 +53,9 @@
   --page: light-dark(#ffffff, #18191c);
   --tint: light-dark(#f3f0f9, #221b2f);
   --raised: light-dark(#ffffff, #222328);
+  /* A card: the browser's own card colour on its pages, no line. */
+  --card: light-dark(#f1f1f5, #222328);
+  --card-hover: light-dark(#e9e9ef, #2a2b31);
   --hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
   /* Controls are filled, never outlined (owner, 2026-12-16): a quiet fill
      at rest, a deeper one on hover; the focus ring shows for keyboards only
@@ -61,7 +70,6 @@
   --on-primary: light-dark(#ffffff, #14151b);
   --text: light-dark(#14151b, #ececee);
   --text-muted: light-dark(#5d6370, #a8adb6);
-  --line: light-dark(#e2e2e8, #2e2f35);
   --line-strong: light-dark(#6f7682, #7d8390);
   --font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
   /* Spaces are multiples of 4 px, most of them of this 8 px step; the
@@ -181,7 +189,6 @@ main:focus,
   inset-block-start: 0;
   z-index: 10;
   background: var(--page);
-  border-block-end: 1px solid var(--line);
 }
 
 .bar-inner {
@@ -336,8 +343,9 @@ main:focus,
 
 /* Menus: the language menu and, under 960 px, the site's links. Each is a
    <details> (pages.mjs langMenu, header), so it opens without script; its
-   list hangs under the button on the page's own colour with a 1 px line,
-   at the inline end, and the footer's opens upward. */
+   list hangs under the button on a card, at the inline end, and the
+   footer's opens upward. It opens in 150 ms from its button (the end of
+   this file) and closes at once. */
 .menu {
   position: relative;
 }
@@ -363,14 +371,24 @@ main:focus,
   min-width: 11rem;
   margin: 0;
   padding: 4px;
-  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--raised);
+  background: var(--card);
   list-style: none;
+  transform-origin: 100% 0;
+}
+
+.menu-list:dir(rtl),
+.nav-menu-list:dir(rtl) {
+  transform-origin: 0 0;
 }
 
 .foot-lang .menu-list {
   inset-block: auto calc(100% + 4px);
+  transform-origin: 100% 100%;
+}
+
+.foot-lang .menu-list:dir(rtl) {
+  transform-origin: 0 100%;
 }
 
 .menu-item,
@@ -389,7 +407,7 @@ main:focus,
 
 a.menu-item:hover,
 .nav-menu-list a:hover {
-  background: var(--hover);
+  background: var(--card-hover);
   color: var(--text);
 }
 
@@ -547,7 +565,6 @@ button:disabled {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--line);
   border-radius: 12px;
 }
 
@@ -659,21 +676,70 @@ button:disabled {
    the screen, the colour of Sadim's mark at night (owner, 2026-12-17: each
    product feels like itself), flush with the features under it, so the
    browser is in the first screen. It holds only the screenshot, which
-   follows the page's scheme. Its top corners keep the 24 px of a surface;
-   on scroll it grows from 90% to the full width (the end of this file). */
+   follows the page's scheme, at about 1000 px, and beside it at the
+   window's inline end the site panel, floating over the sheet as it opens
+   from the address bar. Its top corners keep the 24 px of a surface; on
+   scroll it grows from 90% to the full width (the end of this file). A
+   phone gets the window alone. */
 .stage {
   margin: calc(var(--space) * 4) 0 0;
-  padding-block-start: clamp(16px, 4vw, 48px);
+  padding-block-start: clamp(32px, 7vw, 80px);
   border-start-start-radius: 24px;
   border-start-end-radius: 24px;
   background: #2a1d40;
   transform-origin: 50% 0;
 }
 
-.stage .shot {
-  border: 0;
+.stage-inner {
+  position: relative;
+}
+
+.stage-window {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+.stage-window .shot {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
+}
+
+/* The site panel stands a little turned, on a lit plate turned the other
+   way, as a card lifted off the window (owner, 2026-12-17). */
+.piece {
+  position: absolute;
+  inset-block-start: clamp(48px, 7vw, 96px);
+  inset-inline-end: max(var(--gutter), calc(50% - 600px));
+  width: clamp(200px, 21vw, 260px);
+  transform-origin: 0 0;
+  rotate: -3deg;
+  isolation: isolate;
+}
+
+.piece:dir(rtl) {
+  transform-origin: 100% 0;
+  rotate: 3deg;
+}
+
+.piece::before {
+  content: "";
+  position: absolute;
+  inset: 12px -14px -14px 12px;
+  z-index: -1;
+  border-radius: 24px;
+  background: rgb(167 149 193 / 0.22);
+  rotate: 6deg;
+}
+
+.piece:dir(rtl)::before {
+  inset: 12px 12px -14px -14px;
+  rotate: -6deg;
+}
+
+@media (max-width: 760px) {
+  .piece {
+    display: none;
+  }
 }
 
 .frame picture,
@@ -696,12 +762,12 @@ button:disabled {
   text-wrap: balance;
 }
 
-/* Features: one row each, the words at the start and the screenshot at the
-   end on Sadim's violet tint, the same on every row, with a 1 px line
-   between rows, and stacked on a narrow screen (pages.mjs featureRow). The
-   home page and the features page share them. Sadim's own look from its
-   tokens: steel and violet, Sora and IBM Plex Sans Arabic, 12 and 24 px
-   radii, 1 px lines. */
+/* Features. The home page's three are equal cards side by side, each its
+   heading, its words and its picture at its foot, cut to the same height
+   from the top; one under another on a narrow screen (pages.mjs
+   featureCard). The features page has one row each, the words at the start
+   and the screenshot at the end on Sadim's violet tint, the same on every
+   row, stacked on a narrow screen (pages.mjs featureRow). */
 
 .features {
   padding-block: clamp(48px, 7vw, 88px) 0;
@@ -711,6 +777,75 @@ button:disabled {
   margin-block: 0;
   font-size: clamp(1.75rem, 3.5vw, 2.5rem);
   line-height: 1.2;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-block-start: clamp(24px, 4vw, 40px);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 2.5vw, 32px);
+  border-radius: 24px;
+  background: var(--card);
+}
+
+.card h3 {
+  margin-block: 0 var(--space);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.25;
+}
+
+.card p {
+  color: var(--text-muted);
+}
+
+.card-shot {
+  height: 300px;
+  margin: auto 0 0;
+  padding-block-start: calc(var(--space) * 2);
+}
+
+.card-shot .clip {
+  width: 100%;
+  height: 100%;
+}
+
+.card-shot .shot,
+.card-shot .clip-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+.card-shot:dir(rtl) .shot,
+.card-shot:dir(rtl) .clip-video {
+  object-position: 100% 0;
+}
+
+.card-shot picture {
+  display: contents;
+}
+
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .card-shot {
+    height: 260px;
+  }
+}
+
+@media (max-width: 560px) {
+  .card-shot {
+    height: 180px;
+  }
 }
 
 .feature {
@@ -723,10 +858,6 @@ button:disabled {
 
 .features-title + .feature {
   padding-block-start: clamp(24px, 4vw, 48px);
-}
-
-.feature + .feature {
-  border-block-start: 1px solid var(--line);
 }
 
 .feature :is(h2, h3) {
@@ -765,7 +896,7 @@ button:disabled {
 }
 
 .frame-tabs .shot {
-  width: 450px;
+  width: 400px;
 }
 
 .frame-count .shot,
@@ -779,10 +910,6 @@ button:disabled {
 
 .frame-updates .shot {
   width: 520px;
-}
-
-.frame-tabsclip .shot {
-  width: 600px;
 }
 
 .frame-nour .shot,
@@ -817,7 +944,6 @@ button:disabled {
   inset: 0;
   width: 100%;
   height: 100%;
-  border: 1px solid var(--line);
   border-radius: 12px;
   object-fit: cover;
   opacity: 0;
@@ -832,7 +958,7 @@ button:disabled {
   inset-block-end: var(--space);
   inset-inline-end: var(--space);
   padding-inline: 0;
-  border: 1px solid var(--line);
+  border: 0;
   background: var(--raised);
 }
 
@@ -862,28 +988,132 @@ button:disabled {
   padding-block: calc(var(--space) * 2) 0;
 }
 
-/* What's new on the home page: the newest version, after a 1 px line. */
+/* What's new on the home page: the newest version as a row of the update
+   log's index, then the way to every version. */
 .whats-new {
-  padding-block: clamp(40px, 6vw, 72px);
+  padding-block: clamp(48px, 7vw, 88px) 0;
 }
 
-.whats-new .wrap-wide {
-  padding-block-start: clamp(32px, 5vw, 56px);
-  border-block-start: 1px solid var(--line);
+.whats-new h2,
+.closing h2 {
+  margin-block: 0 calc(var(--space) * 2);
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1.2;
 }
 
-.whats-new h2 {
-  margin-block: 0 4px;
-  font-size: clamp(1.375rem, 2.5vw, 2rem);
-  line-height: 1.25;
+/* The update log's index: one row per version, its version, its channel
+   and day, and one line, the whole row a link with a soft fill on hover. */
+.log {
+  display: grid;
+  gap: 4px;
 }
 
-.whats-new h2 a {
+.log-row {
+  display: grid;
+  grid-template-columns: minmax(16rem, 2fr) minmax(12rem, 1.4fr) 3fr;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 16px min(20px, var(--gutter));
+  margin-inline: max(-20px, var(--gutter) * -1);
+  border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+
+.log-row:hover {
+  background: var(--card);
   color: var(--text);
 }
 
-.whats-new p:not(.meta) {
-  max-width: var(--measure);
+.log-version {
+  font-weight: 600;
+}
+
+.log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.log-line {
+  color: var(--text-muted);
+}
+
+/* The page's last words: the closing line, then one large row per system,
+   each a link to its files on the download page. */
+.closing {
+  padding-block: clamp(56px, 8vw, 104px);
+}
+
+.closing .lead {
+  color: var(--text-muted);
+}
+
+.os-rows {
+  display: grid;
+  gap: 12px;
+  margin: calc(var(--space) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.os-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "name meta go";
+  align-items: center;
+  gap: 4px 24px;
+  padding: clamp(20px, 3vw, 32px) clamp(20px, 3vw, 40px);
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+
+.os-row:hover {
+  background: var(--card-hover);
+  color: var(--text);
+}
+
+.os-name {
+  grid-area: name;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.os-name:not(:lang(ar)) {
+  letter-spacing: -0.02em;
+}
+
+.os-row .meta {
+  grid-area: meta;
+  justify-self: end;
+  margin: 0;
+}
+
+.os-row .i {
+  grid-area: go;
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+/* On a phone a row's note goes under the name. */
+@media (max-width: 560px) {
+  .os-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name go" "meta meta";
+  }
+
+  .os-row .meta {
+    justify-self: start;
+  }
 }
 
 /* The features page: its heading, then the rows. */
@@ -901,31 +1131,34 @@ button:disabled {
   color: var(--text-muted);
 }
 
-.everything {
+.everything,
+.log-page {
   padding-block-end: clamp(40px, 6vw, 72px);
 }
 
-/* Tags for a version's channel. */
-/* Tags for a version's channel. */
+.log-page {
+  padding-block-start: calc(var(--space) * 2);
+}
+
+/* Tags for a version's channel: fills, no line. */
 
 .tag {
   display: inline-block;
   padding: 0 8px;
-  border: 1px solid var(--line-strong);
   border-radius: 4px;
-  color: var(--text-muted);
+  background: var(--fill);
+  color: var(--text);
   font-size: 0.8125rem;
   font-weight: 500;
 }
 
 .tag-release {
-  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
 
 .tag-beta {
-  border-color: var(--accent);
+  background: var(--tint);
   color: var(--accent);
 }
 
@@ -987,18 +1220,22 @@ button:disabled {
 
 .dl-card {
   padding: clamp(20px, 3vw, 32px);
-  border: 1px solid var(--line);
   border-radius: 24px;
+  background: var(--card);
 }
 
 .dl-card[data-yours] {
-  border-color: transparent;
   background: var(--tint);
 }
 
 .dl-card h2 {
   margin-block: 0 4px;
-  font-size: 1.5rem;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.2;
+}
+
+.dl-card h2:not(:lang(ar)) {
+  letter-spacing: -0.02em;
 }
 
 .dl-card .button-big {
@@ -1040,7 +1277,7 @@ pre {
   margin: 0 0 calc(var(--space) * 2);
   padding: 16px;
   border-radius: 12px;
-  background: var(--tint);
+  background: var(--page);
   font-size: 0.8125rem;
   line-height: 1.6;
 }
@@ -1073,7 +1310,7 @@ pre .cmd {
   margin: 4px 0 var(--space);
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--tint);
+  background: var(--card);
   font-size: 0.8125rem;
 }
 
@@ -1092,19 +1329,8 @@ pre .cmd {
   padding: 0;
 }
 
-.log li {
-  border-block-start: 1px solid var(--line);
-  padding-block: calc(var(--space) * 2) var(--space);
-}
-
-.log h2 {
-  margin-block-start: 0;
-  font-size: 1.125rem;
-}
-
 .files li {
-  padding-block: var(--space);
-  border-block-start: 1px solid var(--line);
+  padding-block: 4px;
 }
 
 .files a {
@@ -1133,9 +1359,9 @@ code {
 }
 
 .notice {
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: var(--space) calc(var(--space) * 2);
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: var(--tint);
 }
 
 .from {
@@ -1143,7 +1369,6 @@ code {
 }
 
 .step {
-  border-block-start: 1px solid var(--line);
   padding-block: calc(var(--space) * 2) 0;
 }
 
@@ -1156,7 +1381,6 @@ code {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space) calc(var(--space) * 2);
-  border-block-start: 1px solid var(--line);
   padding-block-start: calc(var(--space) * 2);
 }
 
@@ -1175,8 +1399,22 @@ code {
   margin-block-start: calc(var(--space) * 6);
 }
 
-/* The missing page: the drawing, the heading, then Home and Download, from
-   the start of the reading column as on Saqr Tech's own missing page. */
+/* The missing page: the drawing on a card, the heading, then Home and
+   Download, from the start of the reading column as on Saqr Tech's own
+   missing page. */
+.ill-card {
+  display: grid;
+  place-items: center;
+  margin-block-end: calc(var(--space) * 4);
+  padding: clamp(32px, 6vw, 64px);
+  border-radius: 24px;
+  background: var(--card);
+}
+
+.ill-card .ill {
+  margin: 0;
+}
+
 .not-found .cta-row {
   justify-content: flex-start;
   margin-block-start: calc(var(--space) * 3);
@@ -1214,6 +1452,272 @@ code {
   fill: var(--accent);
 }
 
+.ill .b {
+  fill: var(--ill-back, var(--page));
+}
+
+/* The website's own drawings (docs/design/ILLUSTRATIONS.md section 10;
+   owner, 2026-12-17): each is a composition with a job, at the scale of
+   what it explains, never an icon. .b is the surface the drawing stands on,
+   so a shape in front hides the one behind it. Sizes and places are here. */
+.art {
+  margin: 0;
+}
+
+.card,
+.log-empty,
+.ill-card {
+  --ill-back: var(--card);
+}
+
+/* The stage. Behind the window, two drawn Sadim windows show their tab
+   strips above it, and the Sadim mark stands at its inline-start edge;
+   beside the site panel, the ad and two trackers it counts came in from the
+   page's edge and stopped at a violet line, with the count over them. On a
+   phone, where the panel does not fit, they stop at SShield's shield above
+   the sheet. The sheet is deep violet in both schemes, so the drawings on it
+   take the dark scheme's steel and violet. */
+.stage {
+  --ill-back: #2a1d40;
+  overflow-x: clip;
+}
+
+.stage-window {
+  position: relative;
+  isolation: isolate;
+}
+
+.stage .art {
+  color-scheme: dark;
+}
+
+.art-stack {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: -1;
+  width: 100%;
+  translate: 0 -35.3%;
+}
+
+.art-mark {
+  display: none;
+  position: absolute;
+  inset-block-end: clamp(24px, 4vw, 56px);
+  inset-inline-start: -150px;
+  z-index: -1;
+  width: 190px;
+}
+
+.stopped {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.stopped-side {
+  display: none;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% + 18px);
+  flex-direction: column;
+  align-items: flex-start;
+  width: clamp(72px, calc(50vw - 520px), 180px);
+  translate: 0 -50%;
+  color-scheme: dark;
+}
+
+.stopped-side .stopped-count {
+  padding-inline-start: 22%;
+}
+
+.art-side {
+  width: 100%;
+}
+
+.stopped-row {
+  position: absolute;
+  inset-block-end: calc(100% + clamp(32px, 7vw, 80px) + 12px);
+  inset-inline: 0;
+}
+
+.art-row {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .stage {
+    margin-block-start: 112px;
+  }
+}
+
+@media (min-width: 761px) {
+  .stopped-row {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .piece {
+    inset-inline-end: max(var(--gutter), calc(50% - 500px));
+  }
+
+  .stopped-side {
+    display: flex;
+  }
+}
+
+@media (min-width: 1280px) {
+  .art-mark {
+    display: block;
+  }
+}
+
+/* A feature card: its drawing over its words, at the card's width. */
+.art-card {
+  width: 100%;
+  max-width: 400px;
+  margin-block-end: calc(var(--space) * 3);
+}
+
+/* What's new: a stack of version cards beside the heading and the row. */
+.whats-new .wrap-wide,
+.closing .wrap-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(24px, 5vw, 80px);
+}
+
+.whats-new .wrap-wide {
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas: "title art" "list art" "more art";
+}
+
+.closing .wrap-wide {
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas: "title art" "lead art" "rows rows";
+}
+
+.whats-new h2,
+.closing h2 {
+  grid-area: title;
+  align-self: end;
+}
+
+.whats-new .log {
+  grid-area: list;
+}
+
+.whats-new .wrap-wide > p {
+  grid-area: more;
+}
+
+.closing .lead {
+  grid-area: lead;
+}
+
+.os-rows {
+  grid-area: rows;
+}
+
+.art-changes,
+.art-download {
+  grid-area: art;
+  align-self: end;
+  width: clamp(220px, 24vw, 320px);
+}
+
+@media (max-width: 760px) {
+  .whats-new .wrap-wide,
+  .closing .wrap-wide {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .whats-new .wrap-wide {
+    grid-template-areas: "art" "title" "list" "more";
+  }
+
+  .closing .wrap-wide {
+    grid-template-areas: "art" "title" "lead" "rows";
+  }
+
+  .art-changes,
+  .art-download {
+    width: 220px;
+    margin-block-end: calc(var(--space) * 2);
+  }
+}
+
+/* The download page's heading: the window going into its box, at its end. */
+.dl-head-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 24px;
+}
+
+.dl-head-inner > :not(.art) {
+  grid-column: 1;
+}
+
+.art-box {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: clamp(200px, 24vw, 300px);
+}
+
+@media (max-width: 560px) {
+  .dl-head-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .art-box {
+    grid-column: 1;
+    grid-row: 1;
+    width: 220px;
+    margin-block-end: calc(var(--space) * 2);
+  }
+}
+
+/* Nothing here yet: the update log with no version, a system with no files. */
+.art-empty {
+  width: clamp(200px, 30vw, 300px);
+  margin-block-end: calc(var(--space) * 2);
+}
+
+.dl-card .art-empty {
+  width: 200px;
+}
+
+.log-empty {
+  display: grid;
+  justify-items: center;
+  padding: clamp(32px, 5vw, 56px) var(--gutter);
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.log-empty p {
+  margin: 0;
+}
+
+.log-empty + .log {
+  margin-block-start: calc(var(--space) * 3);
+}
+
+/* The missing page's drawing, on its card. */
+.ill-card .art-lost {
+  width: clamp(240px, 40vw, 360px);
+}
+
 /* The paid features waitlist: each feature as a row with its icon, then a
    form of one field, the features to tick and the button. The honeypot is
    moved out of sight and out of the accessibility tree (aria-hidden). */
@@ -1227,8 +1731,7 @@ code {
 .wl-features li {
   display: flex;
   gap: calc(var(--space) * 2);
-  border-block-start: 1px solid var(--line);
-  padding-block: calc(var(--space) * 3);
+  padding-block: calc(var(--space) * 2);
 }
 
 .wl-features p:last-child {
@@ -1249,8 +1752,10 @@ code {
 }
 
 .wl-join {
-  border-block-start: 1px solid var(--line);
-  padding-block-start: calc(var(--space) * 3);
+  margin-block-start: calc(var(--space) * 2);
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 24px;
+  background: var(--card);
 }
 
 .wl-join h2 {
@@ -1332,9 +1837,15 @@ code {
   padding: 0;
 }
 
+.connections {
+  display: grid;
+  gap: 12px;
+}
+
 .connections > li {
-  border-block-start: 1px solid var(--line);
-  padding-block: calc(var(--space) * 2);
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--card);
 }
 
 .connections h3 {
@@ -1368,13 +1879,12 @@ code {
   }
 }
 
-/* Footer: the name and its maker, three short columns, then one line with
-   the copyright, the company's legal pages, the licence and the language
-   menu, and the trademark notice. Under 0.6 of a phone screen (owner,
-   2026-12-16). */
+/* Footer: the name, three short columns, then one line with the
+   copyright, the company's legal pages, the licence and the language menu,
+   and the trademark notice. Under 0.6 of a phone screen (owner,
+   2026-12-16). No lines: space sets it off. */
 
 .foot {
-  border-block-start: 1px solid var(--line);
   padding-block: 40px 24px;
   font-size: 0.875rem;
 }
@@ -1387,20 +1897,6 @@ code {
 
 .foot-brand .brand {
   font-size: 1rem;
-}
-
-.foot-about {
-  margin-block: 8px 0;
-}
-
-.foot-about a {
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.foot-about a:hover {
-  color: var(--accent);
-  text-decoration: underline;
 }
 
 .foot-head {
@@ -1432,9 +1928,7 @@ code {
 }
 
 .foot-text {
-  margin: 24px 0 0;
-  padding-block-start: 16px;
-  border-block-start: 1px solid var(--line);
+  margin: 32px 0 0;
   color: var(--text-muted);
   font-size: 0.8125rem;
 }
@@ -1545,6 +2039,14 @@ code {
     grid-template-columns: 1fr;
   }
 
+  .log-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .log-line {
+    grid-column: 1 / -1;
+  }
+
   .foot-grid {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -1617,8 +2119,7 @@ code {
      second line in these short names, so the footer stays under 0.6 of a
      phone screen. */
   .foot-links,
-  .foot-legal,
-  .foot-about {
+  .foot-legal {
     line-height: 1.6;
   }
 
@@ -1642,8 +2143,8 @@ code {
   }
 
   /* The rest of the page's own controls, which stand alone on their line:
-     a version's title on the update log (22 px), the privacy page's two
-     ways to write (21 px), and the checksum's disclosure (22 px). The
+     the privacy page's two ways to write (21 px) and the checksum's
+     disclosure (22 px). The
      footer's links keep at least 24 px with 4 px between rows (WCAG 2.5.8's
      minimum), so the footer stays short (owner, 2026-12-16). */
   .foot-links a,
@@ -1651,7 +2152,6 @@ code {
     min-width: 24px;
   }
 
-  .log h2 a,
   [aria-labelledby="contact"] li > a {
     display: inline-flex;
     align-items: center;
@@ -1682,12 +2182,38 @@ code {
   }
 }
 
+@keyframes piece-open {
+  from {
+    transform: scale(0.8);
+  }
+}
+
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     .stage {
       animation: stage-open linear both;
       animation-timeline: scroll(root);
       animation-range: 0 60vh;
+    }
+
+    .piece {
+      animation: piece-open linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 60vh;
+    }
+  }
+}
+
+/* A menu opens from its button in 150 ms, by opacity and transform only;
+   it closes at once, as <details> hides it. */
+@media (prefers-reduced-motion: no-preference) {
+  .menu[open] .menu-list,
+  .menu[open] .nav-menu-list {
+    transition: opacity 150ms ease-out, transform 150ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.96);
     }
   }
 }

@@ -15,7 +15,7 @@ import { buildSite, liveData } from "../build.mjs";
 import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
-import { esc, fill, formatDate, showVersion } from "../lib/html.mjs";
+import { esc, fill, formatDate, formatNumber, showVersion } from "../lib/html.mjs";
 import { PAGE_UPDATED, PRIVACY_UPDATED, SHOTS, sitemap } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -118,10 +118,10 @@ test("the missing page exists once per language and speaks only that language", 
     const html = site.read(`${lang}/404.html`);
     assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
     assert.match(html, /<meta name="robots" content="noindex">/);
-    // The site's header, the browser's broken-link drawing without its own
-    // <style> (the policy has no inline styles), then Home and Download.
+    // The site's header, the site's drawing of a page that is not there,
+    // then Home and Download.
     assert.match(html, /<header class="bar">/);
-    assert.match(html, /<svg class="ill" aria-hidden="true" focusable="false"/);
+    assert.match(html, /<div class="ill-card">\n<svg class="ill art art-lost" aria-hidden="true" focusable="false"/);
     assert.match(html, new RegExp(`<a class="button" href="/${lang}/">`));
     assert.match(html, new RegExp(`<a class="button button-quiet" href="/${lang}/download/">`));
     assert.doesNotMatch(html, new RegExp(`lang="${other}"|href="/${other}/`));
@@ -130,6 +130,49 @@ test("the missing page exists once per language and speaks only that language", 
   assert.doesNotMatch(site.read("ar/404.html"), /Page not found/);
   assert.match(site.read("en/404.html"), /Page not found/);
   assert.doesNotMatch(site.read("en/404.html"), /الصفحة غير موجودة/);
+});
+
+test("the website's drawings are plain line drawings, each where its page needs it", () => {
+  // Every file in site/drawings: Saqr Icons' line (square caps), the six
+  // classes only, no text, no style, script or link, at most 4 KB, and a
+  // right to left file only for a drawing that points a direction
+  // (docs/design/ILLUSTRATIONS.md section 10).
+  const dir = join(SITE, "drawings");
+  const names = readdirSync(dir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)).sort();
+  const facing = ["changes", "relays", "requests", "tabs-fold", "trackers", "trackers-row"];
+  assert.deepEqual(names, [...facing, ...facing.map((n) => `${n}-rtl`), "download", "lost", "mark", "not-yet", "stack"].sort());
+  for (const name of names) {
+    const svg = readFileSync(join(dir, `${name}.svg`), "utf8");
+    assert.ok(Buffer.byteLength(svg) <= 4096, name);
+    assert.match(svg, /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[\d. ]+" fill="none" stroke-width="[\d.]+" stroke-linecap="square"/, name);
+    assert.doesNotMatch(svg, /<(?:style|script|text|image|a)\b|href=|url\(|gradient/i, name);
+    for (const [, cls] of svg.matchAll(/class="([^"]+)"/g)) assert.match(cls, /^[stuvfb](?: [stuvfb])?$/, name);
+    if (name.endsWith("-rtl")) assert.match(svg, /<g transform="matrix\(-1 0 0 1 [\d.]+ 0\)">/, name);
+  }
+  const site = build("drawings");
+  for (const lang of ["en", "ar"]) {
+    const rtl = lang === "ar" ? "-rtl" : "";
+    const home = site.read(`${lang}/index.html`);
+    const has = (html, name, cls) => html.includes(readFileSync(join(dir, `${name}.svg`), "utf8").match(/<svg[^>]*>/)[0].replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"`));
+    const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
+    // The stage: windows and the mark behind the window, and what the site
+    // panel stopped beside it, with the count its screenshot shows.
+    const count = formatNumber(lang, 3);
+    assert.ok(COPY[lang].everything.find((f) => f.id === "site").alt.includes(count), lang);
+    for (const [name, cls] of [["stack", "art-stack"], ["mark", "art-mark"], [`trackers-row${rtl}`, "art-row"]]) assert.ok(has(stage, name, cls), `${lang} ${name}`);
+    const piece = stage.slice(stage.indexOf('<div class="piece">'));
+    assert.ok(piece.includes(`<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count">${count}</span>`), lang);
+    assert.ok(has(piece, `trackers${rtl}`, "art-side") && piece.includes(`matrix(-1 0 0 1 180 0)`) === Boolean(rtl), lang);
+    // Each feature card opens with the drawing that explains it.
+    for (const [id, name] of [["blocked", "requests"], ["tabs", "tabs-fold"], ["tor", "relays"]]) {
+      const card = home.slice(home.indexOf(`<section class="card" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="card" id="${id}"`)));
+      assert.ok(card.startsWith(`<section class="card" id="${id}" aria-labelledby="${id}-title">\n<svg class="ill art art-card"`), `${lang} ${id}`);
+      assert.ok(has(card, `${name}${rtl}`, "art-card"), `${lang} ${id}`);
+    }
+    assert.ok(has(home, `changes${rtl}`, "art-changes") && has(home, "download", "art-download"), lang);
+    assert.ok(has(site.read(`${lang}/download/index.html`), "download", "art-box"), lang);
+  }
+  for (const lang of ["en", "ar"]) assert.ok(site.read(`${lang}/404.html`).includes('<svg class="ill art art-lost"'), lang);
 });
 
 test("the site loads nothing from another origin and has no inline script or style", () => {
@@ -564,18 +607,27 @@ test("no banned phrase in the site's words", () => {
   assert.match(COPY.ar.heroLine, /^متصفح ويب /);
 });
 
-test("motion: one moment on scroll, the home page's stage, and every change is instant with reduced motion", () => {
+test("motion: one moment on scroll, the home page's stage and its panel, menus open in 150 ms, and every change is instant with reduced motion", () => {
   const site = build("motion");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
-  // One scroll moment (owner, 2026-12-17): the stage grows by transform only,
-  // on the page's scroll timeline, only where scroll timelines exist and the
-  // reader has not asked for reduced motion; its own style is the end state.
-  assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["stage-open"]);
+  // One scroll moment (owner, 2026-12-17): the stage grows and the site
+  // panel beside it opens from its corner, by transform only, on the page's
+  // scroll timeline, only where scroll timelines exist and the reader has not
+  // asked for reduced motion; their own styles are the end state.
+  assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["stage-open", "piece-open"]);
   assert.match(css, /@keyframes stage-open \{\s*from \{\s*transform: scale\(0\.9\);\s*\}\s*\}/);
+  assert.match(css, /@keyframes piece-open \{\s*from \{\s*transform: scale\(0\.8\);\s*\}\s*\}/);
   const uses = [...css.matchAll(/animation(?:-[a-z]+)?:[^;{}]+;/g)].map(([rule]) => rule);
-  assert.deepEqual(uses, ["animation: stage-open linear both;", "animation-timeline: scroll(root);", "animation-range: 0 60vh;"]);
-  assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.stage \{\s*animation: stage-open/);
-  assert.doesNotMatch(css.slice(css.indexOf(".stage {"), css.indexOf("}", css.indexOf(".stage {"))), /transform:|opacity:/);
+  const scroll = (name) => [`animation: ${name} linear both;`, "animation-timeline: scroll(root);", "animation-range: 0 60vh;"];
+  assert.deepEqual(uses, [...scroll("stage-open"), ...scroll("piece-open")]);
+  assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.stage \{\s*animation: stage-open[^}]*\}\s*\.piece \{\s*animation: piece-open/);
+  for (const rule of [".stage {", ".piece {"]) assert.doesNotMatch(css.slice(css.indexOf(rule), css.indexOf("}", css.indexOf(rule))), /transform:|opacity:/, rule);
+  // A menu opens in 150 ms by opacity and transform from its button, only
+  // without reduced motion, and closes at once (no transition on the closed
+  // list).
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.menu\[open\] \.menu-list,\s*\.menu\[open\] \.nav-menu-list \{\s*transition: opacity 150ms ease-out, transform 150ms ease-out;\s*@starting-style \{\s*opacity: 0;\s*transform: scale\(0\.96\);/);
+  const transitions = [...css.matchAll(/transition: ([^;]+);/g)].map(([, v]) => v);
+  for (const v of transitions) assert.match(v, /^(?:(?:background-color|color|border-color|opacity|transform) 150ms ease-out(?:, )?)+$/, v);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
   assert.doesNotMatch(site.read("en/index.html"), /class="[^"]*\brise\b/);
   assert.match(site.read("en/index.html"), /<figure class="stage">/);
@@ -759,7 +811,7 @@ test("a release with only a Linux package offers it and no Windows file", () => 
   assert.ok(windows.includes(esc(COPY.en.pendingTitle)));
 });
 
-test("the home page shows the browser: one headline, the stage, then one row per feature with its clip, every feature and what's new", () => {
+test("the home page shows the browser: one headline, the stage, then one card per feature with its clip, every feature, what's new and the systems", () => {
   const site = build("home");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
@@ -769,9 +821,10 @@ test("the home page shows the browser: one headline, the stage, then one row per
     const [before, after] = t.heroTitle.split(t.heroAccent);
     assert.ok(home.includes(`<h1 id="hero-title">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub">${esc(t.heroSub)}</p>`), lang);
     // Every picture is a screenshot in both schemes, with its size and the
-    // page's words for what it shows: the hero, then one per feature.
+    // page's words for what it shows: the hero and the site panel beside it,
+    // then one per feature.
     const images = [...home.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(images.length, 2 * (1 + t.features.length), lang);
+    assert.equal(images.length, 2 * (2 + t.features.length), lang);
     for (const tag of images) {
       assert.match(tag, /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/, tag);
     }
@@ -789,12 +842,17 @@ test("the home page shows the browser: one headline, the stage, then one row per
     for (const tag of images.slice(2)) assert.match(tag, /loading="lazy"/);
     const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
     assert.ok(stage.includes(`alt="${esc(t.heroAlt)}"`) && stage.includes("<source"), lang);
+    // The site panel floats beside the window with its own words.
+    const piece = stage.slice(stage.indexOf('<div class="piece">'));
+    assert.match(piece, new RegExp(`shots/shield-${lang}-`));
+    assert.ok(piece.includes(`alt="${esc(t.everything.find((f) => f.id === "site").alt)}"`), lang);
     assert.ok(home.indexOf("</section>") < home.indexOf('<figure class="stage">'), lang);
-    // One row per feature, the same on every row (no sides alternating): its
-    // heading, its words and its screenshot, and its clip over the still,
+    // One card per feature, three side by side: its heading, its words and
+    // its screenshot at its foot, and its clip over the still,
     // muted, loaded only when it nears the screen, hidden from screen
     // readers, with a pause button that needs script.
     assert.doesNotMatch(home, /feature-flip/, lang);
+    assert.equal([...home.matchAll(/<section class="card" id="/g)].length, t.features.length, lang);
     for (const f of t.features) {
       const row = home.slice(home.indexOf(`id="${f.id}"`), home.indexOf("</section>", home.indexOf(`id="${f.id}"`)));
       assert.ok(row.includes(`<h3 id="${f.id}-title">${esc(f.title)}</h3>`), f.id);
@@ -818,8 +876,15 @@ test("the home page shows the browser: one headline, the stage, then one row per
     // way to every version.
     assert.ok(home.includes(`<a class="arrow-link" href="/${lang}/features/"><span>${esc(t.everythingLink)}</span>`), lang);
     const news = home.slice(home.indexOf('<section class="whats-new"'), home.indexOf("</section>", home.indexOf('<section class="whats-new"')));
-    assert.ok(news.includes(`<a href="/${lang}/update-log/153.9.0-1/">${esc(fill(t.whatsNew, { version: "153.9.0-1" }))}</a></h2>`), lang);
+    assert.ok(news.includes(`<h2 id="whats-new-title">${esc(t.whatsNewTitle)}</h2>`), lang);
+    assert.ok(news.includes(`<a class="log-row" href="/${lang}/update-log/153.9.0-1/">\n<span class="log-version">${esc(fill(t.whatsNew, { version: "153.9.0-1" }))}</span>`), lang);
     assert.ok(news.includes(`href="/${lang}/update-log/"`), lang);
+    // The page closes with each system as a row to its files on the download
+    // page: links, not a second download button.
+    const closing = home.slice(home.indexOf('<section class="closing"'), home.indexOf("</section>", home.indexOf('<section class="closing"')));
+    assert.ok(closing.includes(`<h2 id="closing-title">${esc(t.closingTitle)}</h2>`), lang);
+    for (const key of ["windows", "linux"]) assert.ok(closing.includes(`<a class="os-row" href="/${lang}/download/#${key}"><span class="os-name">${esc(t[`${key}Name`])}</span>`), key);
+    assert.doesNotMatch(closing, /data-channel=|class="button/, lang);
     assert.doesNotMatch(news.replace(/<[^>]+>/g, ""), /Nour|Wasl|SShield|نور|وصل/, lang);
     const body = home.slice(home.indexOf("<main"), home.indexOf("</main>"));
     assert.doesNotMatch(body, /href="https:\/\/(?!github\.com)/, lang);

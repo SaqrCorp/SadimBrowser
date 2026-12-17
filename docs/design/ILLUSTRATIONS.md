@@ -1,8 +1,9 @@
 # Sadim's illustrations
 
 Sadim draws its own pictures where Firefox shows an illustration: the error pages, the empty states, the crashed
-tab, about:license and the privacy shields. This page is the system they follow, the list of every place Firefox
-shows a picture and what Sadim shows there, and how a new drawing ships.
+tab, about:license and the privacy shields; the website draws its own in the same line (section 10). This page is
+the system they follow, the list of every place Firefox shows a picture and what Sadim shows there, and how a new
+drawing ships.
 
 ## 1. What an illustration is for
 
@@ -119,7 +120,7 @@ Sadim mark; "blank" is an empty picture; "icon" is a Saqr Icons outline from `sc
 | Error pages: certificate errors and every other page Sadim will not load | `illustrations/security-error.svg` | Drawing `security-error` (was the mark) |
 | The older error page Firefox keeps for a few errors | none | The mark, as before |
 | Certificate viewer's error | `illustrations/error-malformed-url.svg` | Drawing `error-malformed-url` (was the `link-2-off` icon) |
-| The website's missing page (`site/`, `/<lang>/404`) | none | Drawing `error-malformed-url`, inlined by `site/lib/icons.mjs` without its `<style>` (the site's policy has no inline styles); `site/assets/site.css` gives its classes the same four values |
+| The website's missing page (`site/`, `/<lang>/404`) | none | The site's own drawing `lost` (section 10), inlined by `site/lib/icons.mjs` (the site's policy has no inline styles); `site/assets/site.css` gives its classes the same values |
 | about:license | `illustrations/about-license.svg` | Drawing `about-license` (was the `scroll-text` icon) |
 | Crashed tab (about:tabcrashed), crashed frame | `browser/themes/shared/incontent-icons/tab-crashed.svg` | Drawing `tab-crashed`; about:tabcrashed had no picture, it now shows the drawing at 80 px |
 | Settings, Privacy and security card | `illustrations/shield-check.svg`, `shield-alert.svg` | Drawings `shield-check`, `shield-alert` (were icons) |
@@ -158,7 +159,43 @@ Sadim mark; "blank" is an empty picture; "icon" is a Saqr Icons outline from `sc
   `theme/toolkit/themes/shared/sadim/content.css` puts it above the words. about:tabcrashed's drawing is also placed
   by `content.css`.
 
-## 10. Sources
+## 10. The website
+
+The owner, 2026-12-17: the website needs drawings of its own as well as the browser's screenshots, each at the scale
+of the section it explains, not the size of an icon. They follow this page's line, colours and classes, with one
+change for the site only: a website composition may layer real screenshots, tilt them a few degrees and stand
+drawings behind and beside them for depth, and a shape inside a drawing may be turned a few degrees (a card in a
+stack, a window behind another). The drawings stay flat line drawings: no characters, no mascots, no gradient, no
+shadow, no text. Each frames a real screen or explains a feature, a section or an empty state; none stands alone.
+
+The files are `site/drawings/<name>.svg`, written by hand with no `<style>` (the site's policy has none): `art()` in
+`site/lib/icons.mjs` inlines them hidden from screen readers, and `site/assets/site.css` colours `.s`, `.v`, `.t`,
+`.u` and `.f` with the page's steel and violet, as for the missing page above. The site adds `.b`, a fill in the
+colour of the surface the drawing stands on (`--ill-back`: the card's on cards, the stage's on the stage), so a shape
+in front hides the line behind it. `site/tests/build.test.mjs` checks each file (square caps, the six classes, no
+text, style, script or link, at most 4 KB) and where it shows. A drawing that points a direction (something coming
+in from the page's edge, a path, an arrow across) has its own right to left file, `<name>-rtl.svg`, the same drawing
+in `matrix(-1 0 0 1 <width> 0)`; the Sadim mark, the download and the empty states point nowhere and have one file.
+
+| Drawing | Built from | Where | What it does |
+| --- | --- | --- | --- |
+| `stack` | Two Sadim windows with their tab strips, turned a degree or so | Home, the stage, behind the window's screenshot | Only the tab strips show above the screenshot, so the window stands in front of others |
+| `mark` | The Sadim mark in outline, its bar in violet | Home, the stage, behind the window at its inline-start edge, from 1280 px | Sadim's own shape behind its window; never turned or mirrored |
+| `trackers`, `trackers-rtl` | An ad, two trackers' eyes, each struck through, and a violet line | Home, the stage, beside the site panel's screenshot from 1200 px, with the count the screenshot shows (3) | What the panel stopped came in from the page's edge and stopped at the line beside it |
+| `trackers-row`, `trackers-row-rtl` | SShield's shield (`components/sadimshield/content/sshield-icon.svg`) with its check, a violet line and the same three marks | Home, the stage, below the window on a phone, with the same count | The same story where the panel's screenshot does not fit |
+| `requests`, `requests-rtl` | A page in a Sadim window, an ad and a tracker struck through at a violet line, one request through the gap | Home, the site panel's card | What a page asked for, what was stopped and what passed |
+| `tabs-fold`, `tabs-fold-rtl` | One window with its tabs on top and the same window with them in a sidebar, the chosen tab violet, two arrows | Home, the tabs card | One switch moves the tabs, and back |
+| `relays`, `relays-rtl` | A computer, a violet path through three relays and an onion at its end | Home, the Tor card | A Tor window reaches a site through three relays |
+| `changes`, `changes-rtl` | A stack of version cards, the newest with its channel tag and the two turning arrows of an update, on a lit stage | Home, See what changed | The newest version on top of the ones before |
+| `download` | A Sadim window going down into an open box that carries the mark, on a lit stage | Home, the closing section; the download page's heading | Where the files go; no system's logo |
+| `not-yet` | A calendar with a dashed clock beside three dashed version cards | The update log with no version; a download card with no files | Nothing here yet, the dashed line as in section 6 |
+| `lost` | A Sadim window whose page is a dashed outline, beside a chain with its link broken | The website's missing page | The link that led here is broken and the page is not there |
+
+The site panel's screenshot on the stage stands turned 3 degrees on a violet plate turned the other way, by
+`rotate` in `site.css` (no shadow). Nothing here moves: the stage's existing opening on scroll is the page's one
+motion (`docs/DESIGN.md`, Motion).
+
+## 11. Sources
 
 Read on 2026-12-13.
 
