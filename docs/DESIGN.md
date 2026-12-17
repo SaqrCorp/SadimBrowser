@@ -81,6 +81,10 @@ Error pages, empty lists, the crashed tab, about:license and the privacy shields
 object in steel outline, the part that carries the meaning in violet, standing on a violet ground line, light and
 dark in the same file. A dashed line inside a drawing means "nothing here yet"; it is not a dashed border. The
 system, the list of every picture and the rules a test checks are in `docs/design/ILLUSTRATIONS.md`.
+The website draws its own in the same line (owner, 2026-12-17): the stage's ads and trackers stopped at SShield's
+shield, the Sadim mark looking over the feature cards, the update, the two systems, the download box and the empty
+update log, with the site panel's screenshot tilted on a plate beside the window (`docs/design/ILLUSTRATIONS.md`
+section 10).
 
 ## Motion
 

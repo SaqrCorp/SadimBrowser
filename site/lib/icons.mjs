@@ -60,15 +60,28 @@ function load(name) {
 // (.ill .s, .v, .t, .u, .f) with the page's steel and violet, following the
 // header's theme button as well as the system.
 const DRAWINGS = "theme/toolkit/themes/shared/sadim/illustrations";
+// The website's own drawings (docs/design/ILLUSTRATIONS.md, Website): the
+// same line and classes, drawn for the site's pages only, so they carry no
+// <style> of their own.
+const SITE_DRAWINGS = "site/drawings";
 
-export function drawing(name) {
-  const source = readFileSync(join(REPO, DRAWINGS, `${name}.svg`), "utf8");
+function inline(dir, name, cls) {
+  const source = readFileSync(join(REPO, dir, `${name}.svg`), "utf8");
   const svg = source.slice(source.indexOf("<svg"), source.lastIndexOf("</svg>") + 6).replace(/<style>[\s\S]*?<\/style>/, "");
   if (!svg.startsWith("<svg") || /<style|<script|href=/.test(svg)) throw new Error(`site drawings: ${name}.svg is not a plain drawing`);
   // The size comes from site.css: only the root's width and height go, never a shape's.
   const open = svg.slice(0, svg.indexOf(">") + 1);
-  const root = open.replace(/\s(?:width|height)="\d+"/g, "").replace("<svg", '<svg class="ill" aria-hidden="true" focusable="false"');
+  const root = open.replace(/\s(?:width|height)="\d+"/g, "").replace("<svg", `<svg class="ill${cls ? ` ${cls}` : ""}" aria-hidden="true" focusable="false"`);
   return root + svg.slice(open.length);
+}
+
+export function drawing(name) {
+  return inline(DRAWINGS, name, "");
+}
+
+// One of the website's drawings, with its own class for site.css to place it.
+export function art(name, cls) {
+  return inline(SITE_DRAWINGS, name, `art ${cls}`);
 }
 
 // One icon as markup; decorative, so screen readers skip it.

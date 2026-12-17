@@ -704,16 +704,36 @@ button:disabled {
   border-end-end-radius: 0;
 }
 
+/* The site panel stands a little turned, on a lit plate turned the other
+   way, as a card lifted off the window (owner, 2026-12-17). */
 .piece {
   position: absolute;
   inset-block-start: clamp(48px, 7vw, 96px);
   inset-inline-end: max(var(--gutter), calc(50% - 600px));
   width: clamp(200px, 21vw, 260px);
   transform-origin: 0 0;
+  rotate: -3deg;
+  isolation: isolate;
 }
 
 .piece:dir(rtl) {
   transform-origin: 100% 0;
+  rotate: 3deg;
+}
+
+.piece::before {
+  content: "";
+  position: absolute;
+  inset: 12px -14px -14px 12px;
+  z-index: -1;
+  border-radius: 24px;
+  background: rgb(167 149 193 / 0.22);
+  rotate: 6deg;
+}
+
+.piece:dir(rtl)::before {
+  inset: 12px 12px -14px -14px;
+  rotate: -6deg;
 }
 
 @media (max-width: 760px) {
@@ -1043,8 +1063,8 @@ button:disabled {
 
 .os-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "name meta go";
+  grid-template-columns: auto auto 1fr auto;
+  grid-template-areas: "art name meta go";
   align-items: center;
   gap: 4px 24px;
   padding: clamp(20px, 3vw, 32px) clamp(20px, 3vw, 40px);
@@ -1084,11 +1104,17 @@ button:disabled {
   color: var(--accent);
 }
 
+/* A system's row: its screen, or its terminal, at the start. */
+.os-row .art-os {
+  grid-area: art;
+  width: clamp(44px, 5vw, 64px);
+}
+
 /* On a phone a row's note goes under the name. */
 @media (max-width: 560px) {
   .os-row {
-    grid-template-columns: 1fr auto;
-    grid-template-areas: "name go" "meta meta";
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "art name go" "art meta meta";
   }
 
   .os-row .meta {
@@ -1430,6 +1456,168 @@ code {
 
 .ill .f {
   fill: var(--accent);
+}
+
+/* The website's own drawings (docs/design/ILLUSTRATIONS.md, Website; owner,
+   2026-12-17): each frames a real screen or marks a section, a step or an
+   empty state; none stands alone. Sizes and places are here. */
+.ill.art {
+  margin: 0;
+}
+
+/* The stage: an ad, a tracker's eye and a beacon, struck through, come in
+   from outside the window and stop at SShield's shield, which stands on the
+   window's inline-start edge. Where the sheet has no room beside the window
+   (a phone, a small laptop) the drawing stands on the sheet's top edge
+   instead. The sheet is deep violet in both schemes, so beside the window the
+   drawing takes the dark scheme's steel and violet, and its plates are the
+   sheet's own colour, lifted, so they read over the screenshot. */
+.stage {
+  overflow-x: clip;
+}
+
+.stage-window {
+  position: relative;
+}
+
+.art-stopped {
+  position: absolute;
+  inset-block-end: calc(100% + clamp(16px, 4vw, 48px));
+  inset-inline-end: 0;
+  width: 112px;
+}
+
+@media (max-width: 760px) {
+  .stage {
+    margin-block-start: 96px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .art-stopped {
+    --w: clamp(200px, 17vw, 240px);
+    inset-block-end: clamp(24px, 4vw, 56px);
+    inset-inline: calc(var(--w) * -0.75) auto;
+    width: var(--w);
+    color-scheme: dark;
+  }
+
+  .art-stopped .t {
+    fill: #3a2c55;
+  }
+}
+
+/* Sadim's mark, in outline, looks over the feature cards: it stands behind
+   them, so only its crest shows above their top edge. */
+.cards {
+  position: relative;
+  isolation: isolate;
+}
+
+.art-peek {
+  position: absolute;
+  inset-block-start: -60px;
+  inset-inline-end: 12%;
+  z-index: -1;
+  width: 84px;
+}
+
+@media (max-width: 760px) {
+  .features .cards {
+    margin-block-start: 64px;
+  }
+
+  .art-peek {
+    inset-block-start: -52px;
+    width: 72px;
+  }
+}
+
+/* What's new: the version's window turning over, beside the heading. */
+.whats-new .wrap-wide {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "title art" "list art" "more art";
+  column-gap: clamp(24px, 4vw, 64px);
+}
+
+.whats-new h2 {
+  grid-area: title;
+}
+
+.whats-new .log {
+  grid-area: list;
+}
+
+.whats-new .wrap-wide > p {
+  grid-area: more;
+}
+
+.art-update {
+  grid-area: art;
+  align-self: center;
+  width: clamp(140px, 14vw, 200px);
+}
+
+@media (max-width: 760px) {
+  .whats-new .wrap-wide {
+    grid-template-areas: "title art" "list list" "more more";
+  }
+
+  .art-update {
+    align-self: end;
+    width: 88px;
+  }
+}
+
+/* The download page's heading: the box the files go into, at its end. */
+.dl-head-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 24px;
+}
+
+.dl-head-inner > :not(.art) {
+  grid-column: 1;
+}
+
+.art-box {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: clamp(120px, 13vw, 168px);
+}
+
+@media (max-width: 560px) {
+  .art-box {
+    grid-row: 1;
+    align-self: end;
+    width: 72px;
+  }
+}
+
+/* Nothing here yet: the update log with no version, a system with no files. */
+.art-empty {
+  width: 112px;
+  margin-block-end: calc(var(--space) * 2);
+}
+
+.log-empty {
+  display: grid;
+  justify-items: center;
+  padding: clamp(32px, 5vw, 56px) var(--gutter);
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.log-empty p {
+  margin: 0;
+}
+
+.log-empty + .log {
+  margin-block-start: calc(var(--space) * 3);
 }
 
 /* The paid features waitlist: each feature as a row with its icon, then a

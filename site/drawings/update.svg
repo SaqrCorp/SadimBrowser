@@ -1,0 +1,14 @@
+<!-- Site drawing "a new version": a window with the two turning arrows of an update, standing on a lit stage.
+   - The home page's "See what changed" and the update log. Shown at 96 to 140 px; stroke 3 in a 200 by 150 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+  <path class="u" d="M44 124H156L180 144H20Z"/>
+  <rect class="s t" x="52" y="24" width="96" height="84" rx="6"/>
+  <path class="s" d="M52 40H148"/>
+  <circle class="f" cx="62" cy="32" r="2.5"/>
+  <circle class="f" cx="72" cy="32" r="2.5"/>
+  <path class="v" d="M82 72A18 18 0 0 1 109 56"/>
+  <path class="v" d="M107 50L109 56L102 58"/>
+  <path class="v" d="M118 72A18 18 0 0 1 91 88"/>
+  <path class="v" d="M93 94L91 88L98 86"/>
+  <path class="v" d="M64 124H136"/>
+</svg>

@@ -1,0 +1,10 @@
+<!-- Site drawing "not here yet": a calendar page holding a dashed card, the mark for something not there yet. The
+   - update log with no version and a system with no files. Shown at 120 px; stroke 3 in a 160 by 140 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+  <rect class="s t" x="40" y="28" width="80" height="78" rx="6"/>
+  <path class="s" d="M60 20V36"/>
+  <path class="s" d="M100 20V36"/>
+  <path class="s" d="M40 48H120"/>
+  <rect class="v" x="54" y="62" width="52" height="30" rx="4" stroke-dasharray="3 4" stroke-linecap="butt"/>
+  <path class="v" d="M44 124H116"/>
+</svg>

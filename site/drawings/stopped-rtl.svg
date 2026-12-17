@@ -1,0 +1,32 @@
+<!-- Site drawing "stopped before it loads", right to left: the same things come from the other side, so they stand
+   - on the right and the shield on the left; the shield's check is not turned. Shown at about 240 px; stroke 3 in a
+   - 280 by 200 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 200" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+  <g transform="matrix(-1 0 0 1 280 0)">
+    <g transform="rotate(-15 60 44)">
+      <rect class="s t" x="30" y="22" width="60" height="44" rx="6"/>
+      <path class="s" d="M38 58L52 44L62 54L68 48L82 60"/>
+      <circle class="s" cx="74" cy="34" r="4"/>
+      <path class="v" d="M36 62L84 26"/>
+    </g>
+    <g transform="rotate(15 100 104)">
+      <rect class="s t" x="70" y="82" width="60" height="44" rx="6"/>
+      <path class="s" d="M80 104C86 95 92 92 100 92C108 92 114 95 120 104C114 113 108 116 100 116C92 116 86 113 80 104Z"/>
+      <circle class="f" cx="100" cy="104" r="3.5"/>
+      <path class="v" d="M78 122L122 86"/>
+    </g>
+    <g transform="rotate(-15 56 160)">
+      <rect class="s t" x="26" y="138" width="60" height="44" rx="6"/>
+      <circle class="f" cx="42" cy="172" r="3.5"/>
+      <path class="s" d="M42 160A12 12 0 0 1 54 172"/>
+      <path class="s" d="M42 150A22 22 0 0 1 64 172"/>
+      <path class="v" d="M32 178L80 142"/>
+    </g>
+  </g>
+  <g transform="translate(-140 0)">
+    <path class="s t" d="M210 28L250 42V74C250 101 233 120 210 130C187 120 170 101 170 74V42Z"/>
+    <path class="s" d="M210 40L238 50V74C238 93 227 107 210 116C193 107 182 93 182 74V50Z"/>
+    <path class="v" d="M195 76L206 87L227 66"/>
+    <path class="v" d="M180 146H240"/>
+  </g>
+</svg>

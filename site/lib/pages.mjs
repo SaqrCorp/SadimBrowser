@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
-import { drawing, icon } from "./icons.mjs";
+import { art, drawing, icon } from "./icons.mjs";
 
 export const SITE = "https://sadim.saqrcorp.tech";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -661,6 +661,7 @@ function featuresSection(lang, assets) {
 <div class="wrap-wide">
 <h2 id="features-title" class="features-title">${esc(t.featuresTitle)}</h2>
 <div class="cards">
+${art("peek", "art-peek")}
 ${t.features.map((f) => featureCard(lang, f, assets)).join("\n")}
 </div>
 <p class="features-more">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
@@ -676,7 +677,7 @@ function closingSection(lang, platforms) {
   const t = COPY[lang];
   const row = (p) => {
     const meta = platforms.some((b) => b.key === p.key) ? "" : `<span class="meta">${esc(t.notReleased)}</span>`;
-    return `<li><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
+    return `<li><a class="os-row" href="/${lang}/download/#${p.key}">${art(p.key === "linux" ? "terminal" : "computer", "art-os")}<span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
   };
   return `<section class="closing" aria-labelledby="closing-title">
 <div class="wrap-wide">
@@ -702,6 +703,7 @@ function whatsNewSection(lang, log) {
   return `<section class="whats-new" aria-labelledby="whats-new-title">
 <div class="wrap-wide">
 <h2 id="whats-new-title">${esc(t.whatsNewTitle)}</h2>
+${art("update", "art-update")}
 <ol class="log">
 ${logRow(lang, entry)}
 </ol>
@@ -737,7 +739,9 @@ function logRow(lang, entry) {
 // motion. A phone gets the new tab's corner, cut so its words stay readable.
 // Then the three features with their clips, every feature, and what's new.
 // One download, in the hero. No other Saqr Tech product and no claim without
-// its picture. About four phone screens.
+// its picture. The website's own drawings frame the stage and mark each
+// section (site/drawings, docs/design/ILLUSTRATIONS.md section 10). About
+// four phone screens.
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -755,6 +759,7 @@ ${heroAction(lang, platforms, log)}
 <div class="wrap-wide stage-inner">
 <div class="stage-window">
 ${shot("home", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1000px, 82vw", eager: true, phone: "homephone" })}
+${art(dirOf(lang) === "rtl" ? "stopped-rtl" : "stopped", "art-stopped")}
 </div>
 <div class="piece">
 ${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { sizes: "300px" })}
@@ -812,7 +817,8 @@ export function downloadPage(lang, { platforms, log = [], assets }) {
       ? `${bigButton(t, { ...build, file: [...build.files].sort(fileOrder(lang))[0] })}
 <h3>${esc(t.filesTitle)}</h3>
 ${fileList(lang, build.files)}`
-      : `<p class="pending-title">${esc(t.pendingTitle)}</p>
+      : `${art("not-yet", "art-empty")}
+<p class="pending-title">${esc(t.pendingTitle)}</p>
 <p>${esc(t.pendingBody)}</p>
 <p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
     const install =
@@ -838,7 +844,8 @@ ${install}
     ? `<dl class="check-cmds">\n${checks.map(([where, cmd, name]) => `<dt>${esc(where)}</dt><dd><code dir="ltr">${esc(cmd + name)}</code></dd>`).join("\n")}\n</dl>\n`
     : "";
   const body = `<section class="dl-head">
-<div class="wrap-wide">
+<div class="wrap-wide dl-head-inner">
+${art("box", "art-box")}
 <h1>${esc(t.downloadPageTitle)}</h1>
 <p class="lead">${esc(t.downloadPageLead)}</p>
 <p class="detected" data-detected data-template="${esc(t.detected)}" data-other="${esc(t.detectedOther)}" hidden></p>
@@ -893,7 +900,7 @@ export function logPage(lang, { log, assets }) {
   const t = COPY[lang];
   const published = log.filter((e) => !e.draft);
   const items = (published.length ? published : log).map((entry) => logRow(lang, entry)).join("\n");
-  const empty = published.length ? "" : `<p>${esc(t.logEmpty)}</p>\n`;
+  const empty = published.length ? "" : `<div class="log-empty">\n${art("not-yet", "art-empty")}\n<p>${esc(t.logEmpty)}</p>\n</div>\n`;
   const body = `<div class="wrap-wide page-head">
 <h1>${esc(t.logTitle)}</h1>
 <p class="lead">${esc(t.logIntro)}</p>

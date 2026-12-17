@@ -1,8 +1,9 @@
 # Sadim's illustrations
 
 Sadim draws its own pictures where Firefox shows an illustration: the error pages, the empty states, the crashed
-tab, about:license and the privacy shields. This page is the system they follow, the list of every place Firefox
-shows a picture and what Sadim shows there, and how a new drawing ships.
+tab, about:license and the privacy shields; the website draws its own in the same line (section 10). This page is
+the system they follow, the list of every place Firefox shows a picture and what Sadim shows there, and how a new
+drawing ships.
 
 ## 1. What an illustration is for
 
@@ -158,7 +159,34 @@ Sadim mark; "blank" is an empty picture; "icon" is a Saqr Icons outline from `sc
   `theme/toolkit/themes/shared/sadim/content.css` puts it above the words. about:tabcrashed's drawing is also placed
   by `content.css`.
 
-## 10. Sources
+## 10. The website
+
+The owner, 2026-12-17: the website needs drawings of its own as well as the browser's screenshots. They follow this
+page's line, colours and classes, with one change for the site only: a website composition may layer real
+screenshots, tilt them a few degrees and stand a drawing over them for depth, and a small object inside a drawing may
+be turned in 15 degree steps (a token caught mid-flight). The drawings themselves stay flat line drawings: no
+characters, no mascots, no gradient, no shadow, no text. Each frames a real screen or marks a section, a step or an
+empty state; none stands alone.
+
+The files are `site/drawings/<name>.svg`, written by hand with no `<style>` (the site's policy has none): `art()` in
+`site/lib/icons.mjs` inlines them hidden from screen readers, and `site/assets/site.css` colours `.s`, `.v`, `.t`,
+`.u` and `.f` with the page's steel and violet, as for the missing page above. `site/tests/build.test.mjs` checks
+each file (square caps, the five classes, no text, style, script or link, under 4 KB) and where it shows.
+
+| Drawing | Built from | Where | What it does |
+| --- | --- | --- | --- |
+| `stopped`, `stopped-rtl` | SShield's shield (`components/sadimshield/content/sshield-icon.svg`) and its check | Home, the stage: on the window's inline-start edge from 1200 px, over the sheet's top edge below that | An ad, a tracker's eye and a beacon, each struck through, come in from outside the window and stop at the shield. They come from outside, so right to left has its own file with the tokens on the right; the check is not turned |
+| `peek` | The Sadim mark, outlined, its bar in violet | Home, behind the three feature cards | Sadim looks over the cards: only its crest shows above their top edge |
+| `update` | A window and the two turning arrows of an update, on a lit stage | Home, beside "See what changed" | Marks the newest version's row |
+| `computer`, `terminal` | A screen with a download arrow; a window with a prompt | Home, the closing rows for Windows and Linux | Says which kind of install each row leads to; no system's logo. A prompt reads left to right in every language |
+| `box` | An open box with an arrow going into it | The download page's heading | Where the files go |
+| `not-yet` | A calendar page holding a dashed card | The update log with no version; a download card with no files | Nothing here yet, the dashed line as in section 6 |
+
+The site panel's screenshot on the stage stands turned 3 degrees on a violet plate turned the other way, by
+`rotate` in `site.css` (no shadow). The missing page keeps `error-malformed-url`. Nothing here moves: the stage's
+existing opening on scroll is the page's one motion (`docs/DESIGN.md`, Motion).
+
+## 11. Sources
 
 Read on 2026-12-13.
 
