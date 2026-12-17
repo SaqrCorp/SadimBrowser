@@ -662,7 +662,7 @@ test("motion: the drawings act, the sections come in, the stage lives with a pau
   // timeline, its drawing acting as it enters.
   assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.stage \{\s*animation: stage-open[^}]*\}\s*\.piece \{\s*animation: piece-open/);
   assert.match(css, /@supports \(animation-timeline: view\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.card,\s*\.whats-new \.wrap-wide,\s*\.closing \.wrap-wide,\s*\.feature \{\s*animation: reveal linear both;\s*animation-timeline: view\(\);/);
-  for (const [rule] of css.matchAll(/animation-timeline: [^;]+;/g)) assert.ok(["animation-timeline: scroll(root);", "animation-timeline: view();", "animation-timeline: --art;"].includes(rule), rule);
+  for (const [, rule] of css.matchAll(/^\s*(animation-timeline: [^;{}]+;)/gm)) assert.ok(["animation-timeline: scroll(root);", "animation-timeline: view();", "animation-timeline: --art;"].includes(rule), rule);
   // A drawing in the first screen acts on load; a drawing further down acts
   // only on its view timeline, so it is simply drawn where there is none.
   assert.match(quiet, /\.art:not\(\.art-card, \.art-changes, \.art-download\) \[data-act\] \{\s*animation: var\(--act\) var\(--dur-act\) var\(--ease-enter\) calc\(var\(--s, 0\) \* var\(--dur-step\)\) both;/);
