@@ -883,6 +883,10 @@ function updatedFrom(lang) {
   return `<p class="from" data-updated-from data-template="${esc(COPY[lang].updatedFrom)}" hidden></p>`;
 }
 
+function itemList(lang, entry) {
+  return `<ul class="items">\n${entryItems(lang, entry).map((item) => `<li>${esc(item)}</li>`).join("\n")}\n</ul>`;
+}
+
 // The update log as an index: one row per version (logRow). Published
 // versions only; a planned one is listed only while nothing is published.
 export function logPage(lang, { log, assets }) {
