@@ -27,6 +27,9 @@ const FILES = {
   // The download page and links.
   keyRound: `${SADIM}/key-round.svg`,
   chevron: `${SADIM}/chevron-right.svg`,
+  // A phone's way to the download page: send the link, or copy it.
+  mail: `${SADIM}/mail.svg`,
+  copy: `${SADIM}/copy.svg`,
   // The waitlist's features: the bookmarks sync starts with, and the VPN's
   // server.
   bookmark: `${SADIM}/bookmark.svg`,

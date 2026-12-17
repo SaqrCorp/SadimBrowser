@@ -86,34 +86,50 @@ export function securityTxt(now = new Date()) {
 }
 
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
-// and its height at the largest one.
+// and its height at the largest one. Each is cut to the one thing its words
+// describe (owner, 2026-12-17), at the width the page draws it and twice that;
+// the hero's is wider, and `homephone` is its phone crop.
 export const SHOTS = {
-  tabs: { widths: [720, 1280], height: 800 },
-  sidebar: { widths: [720, 1280], height: 800 },
-  newtab: { widths: [720, 1280], height: 800 },
-  tor: { widths: [720, 1280], height: 800 },
-  shield: { widths: [600, 880], height: 720 },
+  home: { widths: [1100, 1400], height: 611 },
+  homephone: { widths: [440, 880], height: 600 },
+  shield: { widths: [407, 814], height: 816 },
+  tabs: { widths: [450, 900], height: 400 },
+  tor: { widths: [490, 980], height: 880 },
 };
 
-// One screenshot in the page's light and dark schemes: site.css shows the one
-// that matches the page (the system's setting, or the header's theme button),
-// and a hidden lazy image is never fetched. The hero's image comes first in
-// the page, so it is fetched at once; every other one when it nears the
-// screen. `lang` names the language the browser in the picture speaks.
-function shot(name, lang, alt, assets, { sizes, eager = false }) {
+// The hero swaps to its phone crop at this width and under.
+const PHONE = 600;
+
+function shotSet(name, lang, scheme, assets) {
   const spec = SHOTS[name];
-  const url = (scheme, width) => {
+  const url = (width) => {
     const file = `${name}-${lang}-${scheme}-${width}.webp`;
     const href = assets.shots[file];
     if (!href) throw new Error(`site/assets/shots/${file} is missing`);
     return href;
   };
   const big = spec.widths.at(-1);
+  return { src: url(big), srcset: spec.widths.map((w) => `${url(w)} ${w}w`).join(", "), width: big, height: spec.height };
+}
+
+// One screenshot in the page's light and dark schemes: site.css shows the one
+// that matches the page (the system's setting, or the header's theme button),
+// and a hidden lazy image is never fetched. The hero's image comes first in
+// the page, so it is fetched at once; every other one when it nears the
+// screen. `lang` names the language the browser in the picture speaks.
+// `phone` names the crop a phone gets in place of `name` (the hero's).
+function shot(name, lang, alt, assets, { sizes, eager = false, phone = null }) {
   return ["light", "dark"]
     .map((scheme) => {
-      const srcset = spec.widths.map((w) => `${url(scheme, w)} ${w}w`).join(", ");
+      const s = shotSet(name, lang, scheme, assets);
       const load = eager ? "" : ' loading="lazy"';
-      return `<img class="shot shot-${scheme}" src="${url(scheme, big)}" srcset="${srcset}" sizes="${sizes}" width="${big}" height="${spec.height}" alt="${esc(alt)}"${load} decoding="async">`;
+      const img = `<img class="shot shot-${scheme}" src="${s.src}" srcset="${s.srcset}" sizes="${sizes}" width="${s.width}" height="${s.height}" alt="${esc(alt)}"${load} decoding="async">`;
+      if (!phone) return img;
+      const p = shotSet(phone, lang, scheme, assets);
+      return `<picture class="shot-${scheme}">
+<source media="(max-width: ${PHONE}px)" srcset="${p.srcset}" sizes="calc(100vw - 32px)" width="${p.width}" height="${p.height}">
+${img}
+</picture>`;
     })
     .join("\n");
 }
@@ -287,12 +303,17 @@ ${items}
 }
 
 // The header on every page: the name, the site's links, then the language,
-// the theme and Download. Under 960 px the links move into the menu button's
-// list. `switchTo` is this page in the other language; the missing page has
-// none, since it has no address of its own.
+// the theme and Download. Under 960 px the header is the name, Download and
+// the menu button (owner, 2026-12-17): the links, the other language and the
+// theme move into the menu's list. `switchTo` is this page in the other
+// language; the missing page has none, since it has no address of its own.
 function header(lang, { switchTo = null } = {}) {
   const t = COPY[lang];
   const links = navLinks(lang, t);
+  const other = otherLang(lang);
+  const menuLang = switchTo
+    ? `<a class="menu-extra" href="${switchTo}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("globe")}<span>${esc(COPY[other].langName)}</span></a>\n`
+    : "";
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="bar">
 <div class="wrap-wide bar-inner">
@@ -307,6 +328,7 @@ ${switchTo ? `${langMenu(lang, switchTo, "bar-lang")}\n` : ""}<button class="too
 <summary class="tool" aria-label="${esc(t.menu)}">${icon("menu")}</summary>
 <nav class="nav-menu-list">
 ${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
 </nav>
 </details>
 </div>
@@ -455,12 +477,13 @@ function bigButton(t, build) {
   return `<a class="button button-big" href="${esc(build.file.url)}" data-channel="${build.channel}">${icon("download")}<span>${esc(t[isRelease(build) ? release : beta])}</span></a>`;
 }
 
-// The download button for the reader's system, with the systems it runs on
-// under it; the version and date are on the download page, beside the files
-// (owner, 2026-12-16: no spec sheet above the fold). Without script it is the
-// first system with files (Windows); download.js shows the reader's own
-// when it has files, and on a phone or another system without files says
-// so under the button. Each system's button is in the page either way.
+// The download button for the reader's system. The button names the system;
+// the versions, dates and what each system needs are on the download page,
+// beside the files (owner, 2026-12-16 and 2026-12-17: no spec sheet on the
+// home page). Without script it is the first system with files (Windows);
+// download.js shows the reader's own when it has files, and on a computer
+// without files says so under the button. Each system's button is in the
+// page either way.
 function downloadButtons(lang, list) {
   const t = COPY[lang];
   return `<div class="cta-os" data-os-pick>
@@ -468,11 +491,29 @@ ${list
   .map(
     (build, i) => `<div class="cta-one" data-os="${build.key}"${i ? " hidden" : ""}>
 ${bigButton(t, build)}
-<p class="meta">${esc(t[build.key])}</p>
 </div>`,
   )
   .join("\n")}
 <p class="meta no-files" data-no-files hidden>${esc(t.noFiles)}</p>
+</div>`;
+}
+
+// On a phone (download.js finds Android or iOS) the download buttons give way
+// to this: what Sadim runs on, then a way to get the download page onto the
+// reader's computer. "Send me the link" opens the phone's share sheet where
+// it has one, else a new email with the link in it; "Copy link" copies it.
+// Nothing is sent or stored by the site.
+function phoneSend(lang) {
+  const t = COPY[lang];
+  const link = `${SITE}/${lang}/download/`;
+  const mail = `mailto:?subject=${encodeURIComponent(t.phoneMailSubject)}&body=${encodeURIComponent(link)}`;
+  return `<div class="phone-send" data-phone hidden>
+<p class="phone-title">${esc(t.phoneTitle)}</p>
+<p class="meta">${esc(t.phoneBody)}</p>
+<div class="cta-row">
+<a class="button button-big" href="${esc(mail)}" data-share="${link}" data-share-title="${esc(t.name)}">${icon("mail")}<span>${esc(t.phoneSend)}</span></a>
+<button class="quiet button-big" type="button" data-copy="${link}" data-copied="${esc(t.phoneCopied)}" hidden>${icon("copy")}<span>${esc(t.phoneCopy)}</span></button>
+</div>
 </div>`;
 }
 
@@ -497,20 +538,25 @@ function pending(lang, log) {
 </div>`;
 }
 
-// One action in the hero: the download for the reader's system. The source
-// code is in the footer.
+// One action in the hero, and the page's only download (owner, 2026-12-17):
+// the download for the reader's system, or on a phone the way to send the
+// link to a computer. It keeps the id the browser's own link names
+// (settings/prefs.js, /?lang=…#download). The source code is in the footer.
 function heroAction(lang, platforms, log) {
   const t = COPY[lang];
   const list = buttons(lang, platforms);
   if (!list.length) {
-    return `${pending(lang, log)}
-<p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>`;
+    return `<div class="cta" id="download">
+${pending(lang, log)}
+<p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
+</div>`;
   }
-  return `<div class="cta">
-<div class="cta-row">
+  return `<div class="cta" id="download">
+<div class="cta-row" data-computer>
 ${downloadButtons(lang, list)}
 </div>
-<p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
+${phoneSend(lang)}
+<p data-computer>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
 </div>`;
 }
 
@@ -532,38 +578,19 @@ function releaseMeta(lang, entry) {
   return entry.draft ? "" : fill(COPY[lang].released, { date: formatDate(lang, entry.date) });
 }
 
-// The home page's download band at the end: the button for the reader's
-// system and the way to every file. Nothing that is not on sale yet: the
-// paid features' waitlist is a plain link in the footer.
-function downloadBand(lang, platforms, log) {
-  const t = COPY[lang];
-  const list = buttons(lang, platforms);
-  const release = isRelease(list[0]);
-  const action = list.length
-    ? downloadButtons(lang, list)
-    : `<p class="pending-title">${esc(t.pendingTitle)}</p>
-<p class="meta">${esc(t.pendingBody)}</p>
-<p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
-  return `<section id="download" class="download band band-tint" aria-labelledby="download-title">
-<div class="wrap-wide download-main">
-<h2 id="download-title">${esc(release ? t.downloadTitleRelease : t.downloadTitle)}</h2>
-${action}
-<p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
-</div>
-</section>`;
-}
-
 // The features, one band each in Sadim's own look: the words on one side,
 // the screenshot on its violet tint on the other, sides alternating on a
-// wide screen (site.css). Each heading is what the reader does or gets; the
-// blocker comes first, shown at work in the browser. The research behind
-// the page decided what to say and in what order, never how it looks
-// (owner, 2026-12-16).
+// wide screen (site.css). Each picture is cut to the one thing its words
+// describe and drawn at its own size, never stretched (owner, 2026-12-17).
+// Each heading is what the reader does or gets; the blocker comes first,
+// shown at work in the browser. The research behind the page decided what
+// to say and in what order, never how it looks (owner, 2026-12-16).
 function featuresSection(lang, assets) {
   const t = COPY[lang];
   const rows = t.features
     .map((f, i) => {
-      const sizes = f.shot === "shield" ? "(min-width: 960px) 440px, 80vw" : "(min-width: 960px) 680px, 92vw";
+      const w = SHOTS[f.shot].widths[0];
+      const sizes = `(min-width: ${w + 64}px) ${w}px, calc(100vw - 64px)`;
       return `<section class="feature${i % 2 ? " feature-flip" : ""}" id="${f.id}" aria-labelledby="${f.id}-title">
 <div class="feature-text">
 <h3 id="${f.id}-title">${esc(f.title)}</h3>
@@ -583,12 +610,14 @@ ${rows}
 </section>`;
 }
 
-// The home page (owner, 2026-12-16): one fixed headline, the outcome for the
-// person, with one word in the accent colour; one line on what Sadim is; the
-// download; and a real screenshot under it, all on Sadim's violet. Then the
-// features as bands, the blocker first, shown at work in the browser, and
-// the download again. No other Saqr Tech product and no
-// claim without its picture. About four phone screens.
+// The home page (owner, 2026-12-16 and 2026-12-17): one fixed headline, the
+// outcome for the person, with one word in the accent colour; one line on
+// what Sadim is; the download; and Sadim's own new tab under it, all on a
+// deep violet band, Sadim's own colour. A phone gets the new tab's corner,
+// cut so its words stay readable. Then the features as bands, the blocker
+// first, shown at work in the browser. One download, in the hero. No other
+// Saqr Tech product and no claim without its picture. About four phone
+// screens.
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -603,12 +632,11 @@ ${heroAction(lang, platforms, log)}
 </div>
 <div class="wrap-wide">
 <figure class="frame frame-hero">
-${shot("tabs", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1160px, 94vw", eager: true })}
+${shot("home", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1160px, 94vw", eager: true, phone: "homephone" })}
 </figure>
 </div>
 </section>
-${featuresSection(lang, assets)}
-${downloadBand(lang, platforms, log)}`;
+${featuresSection(lang, assets)}`;
   const title = release ? t.titleRelease : t.title;
   return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download], wide: true, software: platforms });
 }
@@ -927,7 +955,7 @@ export const PRIVACY_UPDATED = "2026-12-16";
 // read it as sitemap.xml's <lastmod> (pageUpdated), so it moves when a page
 // does and never with the daily rebuild.
 export const PAGE_UPDATED = {
-  home: "2026-12-16",
+  home: "2026-12-17",
   download: "2026-12-16",
   privacy: PRIVACY_UPDATED,
   waitlist: "2026-12-16",

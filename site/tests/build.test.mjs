@@ -474,7 +474,8 @@ test("the pitch says what you get, briefly, with no internal terms or other name
       t.heroSub,
       t.featuresTitle,
       ...t.features.flatMap((f) => [f.title, f.body]),
-      t.downloadTitle,
+      t.phoneTitle,
+      t.phoneBody,
       ...t.techRows,
     ];
     for (const text of pitch) {
@@ -589,9 +590,9 @@ test("before a release the site says so and offers no download", () => {
     }
     const home = site.read(`${lang}/index.html`);
     // The header's Download goes to the download page; the browser's own
-    // link (settings/prefs.js, /?lang=…#download) still finds its section.
+    // link (settings/prefs.js, /?lang=…#download) still finds the hero's action.
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/download/"`));
-    assert.match(home, /<section id="download" /);
+    assert.match(home, /<div class="cta" id="download">/);
   }
 });
 
@@ -657,10 +658,11 @@ test("before a release the beta build is offered and labelled beta, Windows firs
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     const installer = lang === "ar" ? "ar" : "en-US";
-    // The hero and the download band each hold one button per system: Windows
-    // shown, Linux hidden until download.js finds a Linux reader.
+    // The hero holds the page's one download (owner, 2026-12-17), one button
+    // per system: Windows shown, Linux hidden until download.js finds a Linux
+    // reader.
     const picks = [...home.matchAll(/<div class="cta-os" data-os-pick>([\s\S]*?)\n<\/div>\n<\/div>/g)].map(([, inner]) => inner.trim());
-    assert.equal(picks.length, 2, lang);
+    assert.equal(picks.length, 1, lang);
     for (const pick of picks) {
       assert.match(pick, /^<div class="cta-one" data-os="windows">/);
       assert.match(pick, /<div class="cta-one" data-os="linux" hidden>/);
@@ -674,7 +676,16 @@ test("before a release the beta build is offered and labelled beta, Windows firs
     const files = site.read(`${lang}/download/index.html`);
     assert.ok(files.includes(esc(fill(t.betaVersion, { version: "153.10.0-1" }))), lang);
     assert.ok(files.includes(esc(fill(t.betaVersion, { version: "153.10.0-2" }))), lang);
-    assert.ok(home.includes(esc(t.downloadTitle)), lang);
+    // No spec line under the button: what each system needs is on the
+    // download page (owner, 2026-12-17).
+    assert.ok(!home.includes(esc(t.windows)) && !home.includes(esc(t.linux)), lang);
+    // A phone gets what Sadim runs on and a way to send the link, hidden
+    // until download.js finds a phone; the email is the way without a share
+    // sheet, and copying needs script.
+    const phone = home.slice(home.indexOf('<div class="phone-send" data-phone hidden>'), home.indexOf("</div>\n</div>", home.indexOf("data-phone")));
+    assert.ok(phone.includes(`<p class="phone-title">${esc(t.phoneTitle)}</p>`), lang);
+    assert.match(phone, new RegExp(`href="mailto:\\?subject=[^"]+&amp;body=https%3A%2F%2Fsadim\\.saqrcorp\\.tech%2F${lang}%2Fdownload%2F" data-share="https://sadim\\.saqrcorp\\.tech/${lang}/download/"`), lang);
+    assert.match(phone, /<button class="quiet button-big" type="button" data-copy="[^"]+" data-copied="[^"]+" hidden>/, lang);
     assert.doesNotMatch(home, /<p class="channel">/);
     assert.match(home, new RegExp(`<title>${esc(t.title)}</title>`));
     assert.ok(!home.includes(esc(t.pendingTitle)), lang);
@@ -734,12 +745,17 @@ test("the home page shows the browser: one headline, a screenshot hero, then the
     for (const tag of images) {
       assert.match(tag, /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/, tag);
     }
+    // The hero is Sadim's own new tab (owner, 2026-12-17), with a phone crop
+    // that keeps its words readable.
     const hero = images.slice(0, 2);
     for (const tag of hero) {
       assert.ok(tag.includes(`alt="${esc(t.heroAlt)}"`), lang);
-      assert.match(tag, new RegExp(`shots/tabs-${lang}-`));
+      assert.match(tag, new RegExp(`shots/home-${lang}-`));
       assert.doesNotMatch(tag, /loading="lazy"/);
     }
+    const sources = [...home.matchAll(/<source\b[^>]*>/g)].map(([tag]) => tag);
+    assert.equal(sources.length, 2, lang);
+    for (const tag of sources) assert.match(tag, new RegExp(`^<source media="\\(max-width: \\d+px\\)" srcset="[^"]*shots/homephone-${lang}-`));
     for (const tag of images.slice(2)) assert.match(tag, /loading="lazy"/);
     // One band per feature: its heading, its words and its screenshot.
     for (const f of t.features) {
@@ -764,7 +780,9 @@ test("the home page shows the browser: one headline, a screenshot hero, then the
     // Icons are the browser's own, inlined, hidden from screen readers.
     for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
     assert.doesNotMatch(home, /context-fill/);
-    assert.match(home, /<section id="download"/);
+    // One download, in the hero: no second download band (owner, 2026-12-17).
+    assert.equal([...home.matchAll(/data-os-pick/g)].length, 1, lang);
+    assert.doesNotMatch(home, /<section id="download"/, lang);
     // The short footer: Sadim's pages, help, the company, the legal line.
     const footer = home.slice(home.indexOf("<footer"));
     for (const href of [`/${lang}/download/`, `/${lang}/update-log/`, `/${lang}/privacy/`, `/${lang}/waitlist/`, "https://github.com/SaqrCorp/SadimBrowser"]) {
@@ -826,14 +844,16 @@ test("download.js shows the reader's system where it has files and leaves the re
     const cards = { windows: { dataset: { name: "Windows" } }, linux: { dataset: { name: "Linux" } } };
     const els = choices.map((os, i) => ({ dataset: { os }, hidden: i > 0 }));
     const pick = { querySelectorAll: () => els };
+    // The hero's download (data-computer) and the phone's way to send the link.
+    const marks = { "[data-computer]": [{ hidden: false }], "[data-phone]": [{ hidden: true }] };
     const document = {
       addEventListener: (_, fn) => (ready = fn),
-      querySelectorAll: (sel) => (sel === "[data-os-pick]" ? [pick] : []),
+      querySelectorAll: (sel) => (sel === "[data-os-pick]" ? [pick] : (marks[sel] ?? [])),
       querySelector: (sel) => (sel === "[data-detected]" ? note : cards[sel.match(/data-platform="(\w+)"/)?.[1]] ?? null),
     };
     runInNewContext(source, { navigator, document });
     ready();
-    return { shown: els.filter((e) => !e.hidden).map((e) => e.dataset.os), note: note.hidden ? null : note.textContent, cards };
+    return { shown: els.filter((e) => !e.hidden).map((e) => e.dataset.os), note: note.hidden ? null : note.textContent, cards, phone: !marks["[data-phone]"][0].hidden && marks["[data-computer]"][0].hidden };
   };
   const ua = (userAgent, platform = "") => ({ userAgent, platform });
   const both = ["windows", "linux"];
@@ -845,7 +865,12 @@ test("download.js shows the reader's system where it has files and leaves the re
   const mac = run(ua("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) Darwin", "MacIntel"), both);
   assert.deepEqual([mac.shown, mac.note], [["windows"], "No files."]);
   assert.deepEqual(run(ua("Mozilla/5.0 (Linux; Android 15; Pixel 9)", "Linux armv8l"), both).note, "No files.");
-  assert.deepEqual(run(ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "iPhone"), both), { shown: ["windows"], note: "No files.", cards: run(ua("x"), both).cards });
+  assert.deepEqual(run(ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "iPhone"), both), { shown: ["windows"], note: "No files.", cards: run(ua("x"), both).cards, phone: true });
+  // A phone swaps the download for the way to send the link; a computer,
+  // the Mac included, keeps the download.
+  assert.equal(run(ua("Mozilla/5.0 (Linux; Android 15; Pixel 9)", "Linux armv8l"), both).phone, true);
+  assert.equal(mac.phone, false);
+  assert.equal(run(ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Win32"), both).phone, false);
   // A system with no button of its own leaves the buttons as they are.
   assert.deepEqual(run({ userAgentData: { platform: "Linux" }, userAgent: "" }, ["windows"]).shown, ["windows"]);
 });
@@ -1096,8 +1121,9 @@ test("a published GitHub release is offered and logged before channels.json is m
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     const installer = lang === "ar" ? "ar" : "en-US";
+    // One download on the page, in the hero (owner, 2026-12-17).
     const buttons = [...home.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)].filter(([, url]) => url.endsWith(".exe"));
-    assert.equal(buttons.length, 2, lang);
+    assert.equal(buttons.length, 1, lang);
     for (const [, url, channel] of buttons) {
       assert.equal(channel, "beta");
       assert.equal(url, `${REPO_URL}/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.${installer}.win64.installer.exe`);

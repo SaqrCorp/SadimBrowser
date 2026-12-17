@@ -183,10 +183,12 @@ Regional still lets anyone choose; web pages keep their own digits unless the us
 The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself (owner, 2026-12-14):
 
 - One fixed headline (owner, 2026-12-16): the home page's H1 is one outcome for the person, "The web without ads or
-  trackers." («الويب دون إعلانات ولا متتبعات.»), with the one word "without" («دون») in the accent colour, on Sadim's
-  violet tint. It never lists Saqr Tech's products and never rotates or changes between visits. Under it, one line on
-  what Sadim is ("Sadim is a web browser that stops them before a page loads."), one download button, then a large
-  real screenshot in the first screen.
+  trackers." («الويب دون إعلانات ولا متتبعات.»), with the one word "without" («دون») in the accent colour, on a deep
+  violet band, Sadim's own colour (owner, 2026-12-17: each product feels like itself). It never lists Saqr Tech's
+  products and never rotates or changes between visits. Under it, one line on what Sadim is ("Sadim is a web browser
+  that stops them before a page loads."), the page's one download button, then Sadim's own new tab in the first
+  screen, cut to its readable corner on a phone. A phone gets no download button: it says Sadim runs on Windows and
+  Linux computers and offers to send or copy the link.
 - Each product stands alone (owner, 2026-12-16): the home page's body names and links no other Saqr Tech product;
   Wasl, Nour, SShield and Saqr Icons are in the footer only. The blocker is shown at work in the browser (the site
   panel's screenshot), not sold as a second brand.
@@ -196,10 +198,13 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - No small label above a heading (owner, 2026-12-16): no eyebrow, kicker or overline, no coloured line with a small
   word over an H1 or a section heading, in either language. The heading opens its block; a tag, date or notice that
   belongs to it goes under it (the update log's channel and date). `site/tests/build.test.mjs` checks every page.
-- No spec sheet above the fold (owner, 2026-12-16): versions, dates, checksums and limits sit on the download page,
-  beside the file they describe. The hero names the systems only.
+- No spec sheet on the home page (owner, 2026-12-16 and 2026-12-17): versions, dates, checksums, supported system
+  versions and limits sit on the download page, beside the file they describe. The download button names the system
+  only.
 - Products are shown as bands in Sadim's own look (owner, 2026-12-16: take the idea, never the look): one band per
-  feature, the words beside the screenshot on Sadim's violet tint, sides alternating. Research decides what to say
+  feature, the words beside the screenshot on Sadim's violet tint, sides alternating. Each screenshot is cut to the
+  one thing its words describe and drawn at the size it was taken for, so its words stay readable on a phone (owner,
+  2026-12-17). Research decides what to say
   and in what order, never the layout, colours or illustration style; a screen that could pass for another browser's
   with the name swapped is redone. About four phone screens in all.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
@@ -226,7 +231,8 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   `site/lib/pages.mjs`, so neither is written twice.
 - The language menu (owner, 2026-12-16) is a globe and the page's language by its own name ("English", «العربية»),
   at the header's end and in the footer, opening a small menu of both languages; no "文A" button or "Languages" text.
-  It is a `<details>`, so it works without script. On a phone the header's links move into a menu button.
+  It is a `<details>`, so it works without script. Under 960 px the header is the name, Download and a menu button
+  (owner, 2026-12-17); the links, the other language and the theme are in the menu.
 - No waitlist panel, bar or banner on any page (owner, 2026-12-16): the paid features' waitlist is a plain link in the
   footer. The site makes no request to another origin (no `connect-src` in `site/build.mjs`).
 
