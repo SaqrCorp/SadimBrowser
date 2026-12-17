@@ -684,7 +684,9 @@ test("before a release the beta build is offered and labelled beta, Windows firs
     // sheet, and copying needs script.
     const phone = home.slice(home.indexOf('<div class="phone-send" data-phone hidden>'), home.indexOf("</div>\n</div>", home.indexOf("data-phone")));
     assert.ok(phone.includes(`<p class="phone-title">${esc(t.phoneTitle)}</p>`), lang);
-    assert.match(phone, new RegExp(`href="mailto:\\?subject=[^"]+&amp;body=https%3A%2F%2Fsadim\\.saqrcorp\\.tech%2F${lang}%2Fdownload%2F" data-share="https://sadim\\.saqrcorp\\.tech/${lang}/download/"`), lang);
+    const share = `https://sadim.saqrcorp.tech/${lang}/download/`;
+    const literal = (s) => s.replace(/[.]/g, "\\.");
+    assert.match(phone, new RegExp(`href="mailto:\\?subject=[^"]+&amp;body=${literal(encodeURIComponent(share))}" data-share="${literal(share)}"`), lang);
     assert.match(phone, /<button class="quiet button-big" type="button" data-copy="[^"]+" data-copied="[^"]+" hidden>/, lang);
     assert.doesNotMatch(home, /<p class="channel">/);
     assert.match(home, new RegExp(`<title>${esc(t.title)}</title>`));
