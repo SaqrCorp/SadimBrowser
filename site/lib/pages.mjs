@@ -6,8 +6,10 @@
 // script: download.js only picks the reader's system for the download
 // button, walkthrough.js pages through a release's steps and names the
 // version the reader updated from, prefs.js keeps the theme and closes the
-// menus, and clips.js plays the home page's clips over their stills. The one
-// moment on scroll is the home page's stage, in CSS (owner, 2026-12-17).
+// menus and marks the parts that move as they come into view, and clips.js
+// plays the home page's clip once over its still. Motion is one system
+// (site.css, Motion): a part marked data-reveal arrives once, a picture
+// marked data-story plays its task once, beat by beat, and rests.
 //
 // What changes with each release is data, never text in this file: the
 // download buttons and versions (downloads.mjs), the update log
@@ -538,7 +540,11 @@ function plannedHref(lang, log) {
 
 // One of the website's drawings that points a direction: right to left has
 // its own file (docs/design/ILLUSTRATIONS.md section 10).
-const facing = (lang, name, cls) => art(dirOf(lang) === "rtl" ? `${name}-rtl` : name, cls);
+const facing = (lang, name, cls, options) => art(dirOf(lang) === "rtl" ? `${name}-rtl` : name, cls, options);
+
+// A drawing that plays its own story when it comes into view (site.css,
+// Motion); the stage's drawings play as part of the stage's.
+const STORY = { story: true };
 
 // What the site panel's screenshot on the stage counts as blocked on its
 // page (its alt says the same), drawn beside it as the marks it stopped.
@@ -567,12 +573,12 @@ function heroAction(lang, platforms, log) {
   const t = COPY[lang];
   const list = buttons(lang, platforms);
   if (!list.length) {
-    return `<div class="cta" id="download">
+    return `<div class="cta" id="download" data-reveal="3">
 ${pending(lang, log)}
 <p>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
 </div>`;
   }
-  return `<div class="cta" id="download">
+  return `<div class="cta" id="download" data-reveal="3">
 <div class="cta-row" data-computer>
 ${downloadButtons(lang, list)}
 </div>
@@ -605,11 +611,11 @@ const PROOF = `${SOURCE}/blob/main/docs/PERFORMANCE.md#5-data-saver-2026-12-15`;
 // One of the home page's clips over the still of its last frame, which shows
 // before the clip loads, without script, and under reduced motion. clips.js
 // loads the clip in the page's scheme as it nears the screen and plays it
-// muted while it is on screen, and shows the pause button; it never plays one
-// under reduced motion. The still carries the words for what it shows, so the
-// clip is hidden from screen readers.
+// once, muted, when it comes into view, so it shows the product working and
+// rests on its last frame (site.css, Motion); it never plays one under
+// reduced motion. The still carries the words for what it shows, so the clip
+// is hidden from screen readers.
 function clip(name, lang, still, assets) {
-  const t = COPY[lang];
   const src = (scheme) => {
     const file = `${name}-${lang}-${scheme}.mp4`;
     const href = assets.clips[file];
@@ -618,8 +624,7 @@ function clip(name, lang, still, assets) {
   };
   return `<div class="clip" data-clip>
 ${still}
-<video class="clip-video" muted loop playsinline preload="none" data-light="${src("light")}" data-dark="${src("dark")}" aria-hidden="true" tabindex="-1"></video>
-<button class="tool clip-toggle" type="button" data-clip-toggle data-pause="${esc(t.clipPause)}" data-play="${esc(t.clipPlay)}" aria-label="${esc(t.clipPause)}" hidden>${icon("pause", "i-pause")}${icon("play", "i-play")}</button>
+<video class="clip-video" muted playsinline preload="none" data-light="${src("light")}" data-dark="${src("dark")}" aria-hidden="true" tabindex="-1"></video>
 </div>`;
 }
 
@@ -648,11 +653,11 @@ ${still}
 // card's foot, so the three pictures line up whatever the words' length.
 const CARD_ART = { blocked: "requests", tabs: "tabs-fold", tor: "relays" };
 
-function featureCard(lang, f, assets) {
+function featureCard(lang, f, assets, i) {
   const w = SHOTS[f.shot].widths[0];
   const still = shot(f.shot, lang, f.alt, assets, { sizes: `(min-width: 1100px) ${w}px, (min-width: 800px) 30vw, calc(100vw - 64px)` });
-  return `<section class="card" id="${f.id}" aria-labelledby="${f.id}-title">
-${facing(lang, CARD_ART[f.id], "art-card")}
+  return `<section class="card" id="${f.id}" aria-labelledby="${f.id}-title" data-reveal="${i + 1}">
+${facing(lang, CARD_ART[f.id], "art-card", STORY)}
 <h3 id="${f.id}-title">${esc(f.title)}</h3>
 <p>${esc(f.body)}</p>
 <figure class="card-shot card-${f.shot}">
@@ -670,11 +675,11 @@ function featuresSection(lang, assets) {
   const t = COPY[lang];
   return `<section id="features" class="features" aria-labelledby="features-title">
 <div class="wrap-wide">
-<h2 id="features-title" class="features-title">${esc(t.featuresTitle)}</h2>
+<h2 id="features-title" class="features-title" data-reveal="1">${esc(t.featuresTitle)}</h2>
 <div class="cards">
-${t.features.map((f) => featureCard(lang, f, assets)).join("\n")}
+${t.features.map((f, i) => featureCard(lang, f, assets, i)).join("\n")}
 </div>
-<p class="features-more">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
+<p class="features-more" data-reveal="4">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
 </div>
 </section>`;
 }
@@ -685,15 +690,15 @@ ${t.features.map((f) => featureCard(lang, f, assets)).join("\n")}
 // download page, so a row only says when a system has nothing yet.
 function closingSection(lang, platforms) {
   const t = COPY[lang];
-  const row = (p) => {
+  const row = (p, i) => {
     const meta = platforms.some((b) => b.key === p.key) ? "" : `<span class="meta">${esc(t.notReleased)}</span>`;
-    return `<li><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
+    return `<li data-reveal="${Math.min(i + 3, 5)}"><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
   };
   return `<section class="closing" aria-labelledby="closing-title">
 <div class="wrap-wide">
-<h2 id="closing-title">${esc(t.closingTitle)}</h2>
-${art("download", "art-download")}
-<p class="lead">${esc(t.closingBody)}</p>
+<h2 id="closing-title" data-reveal="1">${esc(t.closingTitle)}</h2>
+${art("download", "art-download", STORY)}
+<p class="lead" data-reveal="2">${esc(t.closingBody)}</p>
 <ul class="os-rows">
 ${PLATFORMS.filter((p) => p.target).map(row).join("\n")}
 </ul>
@@ -713,12 +718,12 @@ function whatsNewSection(lang, log) {
   if (!entry) return "";
   return `<section class="whats-new" aria-labelledby="whats-new-title">
 <div class="wrap-wide">
-<h2 id="whats-new-title">${esc(t.whatsNewTitle)}</h2>
-${facing(lang, "changes", "art-changes")}
-<ol class="log">
+<h2 id="whats-new-title" data-reveal="1">${esc(t.whatsNewTitle)}</h2>
+${facing(lang, "changes", "art-changes", STORY)}
+<ol class="log" data-reveal="2">
 ${logRow(lang, entry)}
 </ol>
-<p>${arrowLink(`/${lang}/update-log/`, t.allVersions)}</p>
+<p data-reveal="3">${arrowLink(`/${lang}/update-log/`, t.allVersions)}</p>
 </div>
 </section>`;
 }
@@ -743,11 +748,12 @@ function logRow(lang, entry) {
 // own colour from the header to the footer. One fixed headline, the outcome
 // for the person, with one word in the accent colour; one line on what Sadim
 // is; the download. Then the stage: Sadim's own new tab, large, on a deep
-// violet sheet the width of the screen, flush with the features under it. It
-// is the page's one moment on scroll: it starts a little inset and grows to
-// the full width over the first 60% of a screen of scrolling (site.css
-// .stage), and is simply full width without scroll timelines or with reduced
-// motion. A phone gets the new tab's corner, cut so its words stay readable.
+// violet sheet the width of the screen, flush with the features under it. On
+// load the headline's parts and then the window arrive once. As the site
+// panel comes into view it shows SShield at work once: it opens, what it
+// stopped arrives one by one and is struck out, then the count; then it
+// rests (site.css, Motion). A phone gets the new tab's corner, cut so its
+// words stay readable, and the same story in a row above it.
 // Then the three features with their clips, every feature, and what's new.
 // One download, in the hero. No other Saqr Tech product and no claim without
 // its picture. The website's own drawings frame the stage and mark each
@@ -761,22 +767,22 @@ export function homePage(lang, { platforms, log = [], assets }) {
   const headline = `${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}`;
   const body = `<section class="hero" aria-labelledby="hero-title">
 <div class="wrap-wide hero-text">
-<h1 id="hero-title">${headline}</h1>
-<p class="hero-sub">${esc(t.heroSub)}</p>
+<h1 id="hero-title" data-reveal="1">${headline}</h1>
+<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>
 ${heroAction(lang, platforms, log)}
 </div>
 </section>
 <figure class="stage">
 <div class="wrap-wide stage-inner">
-<div class="stage-window">
+<div class="stage-window" data-reveal="4">
 ${art("stack", "art-stack")}
 ${art("mark", "art-mark")}
 ${shot("home", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1000px, 82vw", eager: true, phone: "homephone" })}
-<div class="stopped stopped-row" aria-hidden="true"><span class="stopped-count">${formatNumber(lang, SHIELD_COUNT)}</span>${facing(lang, "trackers-row", "art-row")}</div>
+<div class="stopped stopped-row" aria-hidden="true" data-story><span class="stopped-count" data-beat>${formatNumber(lang, SHIELD_COUNT)}</span>${facing(lang, "trackers-row", "art-row")}</div>
 </div>
-<div class="piece">
+<div class="piece" data-story data-beat>
 ${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { sizes: "300px" })}
-<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count">${formatNumber(lang, SHIELD_COUNT)}</span>${facing(lang, "trackers", "art-side")}</div>
+<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count" data-beat>${formatNumber(lang, SHIELD_COUNT)}</span>${facing(lang, "trackers", "art-side")}</div>
 </div>
 </div>
 </figure>
@@ -793,8 +799,8 @@ ${closingSection(lang, platforms)}`;
 export function featuresPage(lang, { assets }) {
   const t = COPY[lang];
   const body = `<div class="wrap-wide page-head">
-<h1>${esc(t.everythingTitle)}</h1>
-<p class="lead">${esc(t.everythingLead)}</p>
+<h1 data-reveal="1">${esc(t.everythingTitle)}</h1>
+<p class="lead" data-reveal="2">${esc(t.everythingLead)}</p>
 </div>
 <div class="wrap-wide everything">
 ${t.everything.map((f) => featureRow(lang, f, assets, { heading: "h2" })).join("\n")}
@@ -831,7 +837,7 @@ export function downloadPage(lang, { platforms, log = [], assets }) {
       ? `${bigButton(t, { ...build, file: [...build.files].sort(fileOrder(lang))[0] })}
 <h3>${esc(t.filesTitle)}</h3>
 ${fileList(lang, build.files)}`
-      : `${art("not-yet", "art-empty")}
+      : `${art("not-yet", "art-empty", STORY)}
 <p class="pending-title">${esc(t.pendingTitle)}</p>
 <p>${esc(t.pendingBody)}</p>
 <p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
@@ -859,9 +865,9 @@ ${install}
     : "";
   const body = `<section class="dl-head">
 <div class="wrap-wide dl-head-inner">
-${art("download", "art-box")}
-<h1>${esc(t.downloadPageTitle)}</h1>
-<p class="lead">${esc(t.downloadPageLead)}</p>
+${art("download", "art-box", STORY)}
+<h1 data-reveal="1">${esc(t.downloadPageTitle)}</h1>
+<p class="lead" data-reveal="2">${esc(t.downloadPageLead)}</p>
 <p class="detected" data-detected data-template="${esc(t.detected)}" data-other="${esc(t.detectedOther)}" hidden></p>
 </div>
 </section>
@@ -914,10 +920,10 @@ export function logPage(lang, { log, assets }) {
   const t = COPY[lang];
   const published = log.filter((e) => !e.draft);
   const items = (published.length ? published : log).map((entry) => logRow(lang, entry)).join("\n");
-  const empty = published.length ? "" : `<div class="log-empty">\n${art("not-yet", "art-empty")}\n<p>${esc(t.logEmpty)}</p>\n</div>\n`;
+  const empty = published.length ? "" : `<div class="log-empty">\n${art("not-yet", "art-empty", STORY)}\n<p>${esc(t.logEmpty)}</p>\n</div>\n`;
   const body = `<div class="wrap-wide page-head">
-<h1>${esc(t.logTitle)}</h1>
-<p class="lead">${esc(t.logIntro)}</p>
+<h1 data-reveal="1">${esc(t.logTitle)}</h1>
+<p class="lead" data-reveal="2">${esc(t.logIntro)}</p>
 ${updatedFrom(lang)}
 </div>
 <div class="wrap-wide log-page">
@@ -1267,7 +1273,7 @@ ${iconLinks(assets)}<script src="${assets.prefs}"></script>
 ${header(lang)}
 <main id="main" tabindex="-1" class="wrap not-found">
 <div class="ill-card">
-${art("lost", "art-lost")}
+${art("lost", "art-lost", STORY)}
 </div>
 <h1>${esc(t.notFoundTitle)}</h1>
 <p class="lead">${esc(t.notFoundBody)}</p>

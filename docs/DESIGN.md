@@ -97,19 +97,32 @@ ease-in out. Hover, focus and press change colour only (100 ms or instant). Prog
 there is real progress. With reduced motion (`prefers-reduced-motion`, `ui.prefersReducedMotion`) every change is
 instant.
 
-Never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces, overshooting
-springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects.
+In the browser, never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces,
+overshooting springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects. Horizontal tabs
+keep Firefox's 100 ms open and close.
 
-Exceptions: horizontal tabs keep Firefox's 100 ms open and close. The website (`site/`) has one moment on scroll
-(owner, 2026-12-17, replacing "no scroll scenes" of 2026-12-16): on the home page, the stage holding Sadim's new tab
-grows from 90% to the full width over the first 60% of a screen of scrolling, while the site panel floating beside
-the window opens from its top corner, as it opens from the address bar. It is a CSS scroll timeline that changes
-`transform` only, so nothing else shifts; each one's own style is the end state, so without scroll timelines or with
-reduced motion they are simply in place, and no content needs script to show. The site's menus open from their button
-in 150 ms (opacity and transform) and close at once. The home page's short clips of
-the browser play muted while on screen, with a pause button, and never with reduced motion; the still of each clip's
-last frame shows before and in their place. Nothing else on the site moves on scroll (`site/assets/site.css`,
-`site/tests/build.test.mjs`).
+The website (`site/`) has one motion system of three kinds (owner, 2026-12-17, replacing the scroll moment of the
+same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.io,
+`docs/research/2026-12-17-motion-references.md`, with the same tokens (`--ease-out`
+`cubic-bezier(0.215, 0.61, 0.355, 1)`, `--ease-standard`, `--dur-fast` 150 ms, `--dur-slow` 500 ms, `--stagger`
+80 ms, `--rise` 1rem):
+
+- Arrive. A part marked `data-reveal` fades in and rises 1rem over 500 ms on the ease-out curve, its siblings 80 ms
+  apart, once, when it comes into view; the first screen arrives on load. It is hidden first only under the `.js`
+  class, which `site/assets/prefs.js` sets only where IntersectionObserver exists, so without script every part is
+  simply there. Nothing is tied to the scroll position.
+- Show the product working. A drawing or row marked `data-story` plays its beats (`data-act` rise, fly or fold, in
+  `data-step` order, and the counts as `data-beat`) once when 60% of it is in view, rests on its last frame, and is
+  done within 5 s; it plays again only after leaving the screen and coming back. The home page's clips of the
+  browser play once from the start at 1.25 times speed when seen, rest on their last frame, and show the still of
+  that frame before and in their place (`site/assets/clips.js`). No loops, floats, breathing, backdrop motion or
+  hover tilts, and no pause control is needed because nothing runs for more than 5 s.
+- Respond. Menus open from their button in 150 ms on the standard curve and close at once; hover, focus and press
+  change colour only.
+
+All of it changes opacity and transform only, sits under `prefers-reduced-motion: no-preference`, mirrors in Arabic
+(a beat that comes in from the page's edge comes from the inline start) and needs no inline style
+(`site/assets/site.css`, `site/tests/build.test.mjs`).
 
 ## Address bar
 

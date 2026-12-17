@@ -154,9 +154,6 @@ export const COPY = {
       },
     ],
     everythingLink: "كل ما في سديم",
-    // A clip's button (site/assets/clips.js): shown only where clips play.
-    clipPause: "أوقف المقطع",
-    clipPlay: "شغّل المقطع",
 
     // The features page (site/lib/pages.mjs featuresPage): every feature
     // with a screenshot from a built Sadim, cut to what its words say.
@@ -529,8 +526,6 @@ export const COPY = {
       },
     ],
     everythingLink: "Everything in Sadim",
-    clipPause: "Pause the clip",
-    clipPlay: "Play the clip",
 
     everythingTitle: "Everything in Sadim",
     everythingLead: "What Sadim does, each with a screenshot from the browser itself.",

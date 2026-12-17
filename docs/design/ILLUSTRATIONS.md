@@ -192,8 +192,13 @@ in `matrix(-1 0 0 1 <width> 0)`; the Sadim mark, the download and the empty stat
 | `lost` | A Sadim window whose page is a dashed outline, beside a chain with its link broken | The website's missing page | The link that led here is broken and the page is not there |
 
 The site panel's screenshot on the stage stands turned 3 degrees on a violet plate turned the other way, by
-`rotate` in `site.css` (no shadow). Nothing here moves: the stage's existing opening on scroll is the page's one
-motion (`docs/DESIGN.md`, Motion).
+`rotate` in `site.css` (no shadow).
+
+A drawing that tells a story carries its beats as attributes, which `site.css` plays and `build.test.mjs` checks
+(`docs/DESIGN.md`, Motion): `data-act` on a part names how it arrives (`rise`, `fly` in from the inline start, `fold`
+from tabs on top into the sidebar), `data-step` (0 to 7) its order, 320 ms apart, and `art()` marks the drawing
+`data-story` where it plays. The stack and the mark carry none: they arrive with the window and never move. A part's
+own drawn position is its last frame, so with reduced motion or without script the drawing is whole and still.
 
 ## 11. Sources
 

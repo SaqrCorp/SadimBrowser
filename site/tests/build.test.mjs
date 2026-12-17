@@ -148,31 +148,45 @@ test("the website's drawings are plain line drawings, each where its page needs 
     assert.doesNotMatch(svg, /<(?:style|script|text|image|a)\b|href=|url\(|gradient/i, name);
     for (const [, cls] of svg.matchAll(/class="([^"]+)"/g)) assert.match(cls, /^[stuvfb](?: [stuvfb])?$/, name);
     if (name.endsWith("-rtl")) assert.match(svg, /<g transform="matrix\(-1 0 0 1 [\d.]+ 0\)">/, name);
+    // Its beats (site.css, Motion): each moving part names how it arrives
+    // (data-act: it rises, flies in from the page's edge, or the chosen tab
+    // moves from the strip to the sidebar) and its place in the story
+    // (data-step 0 to 7, so the story ends within five seconds). The
+    // windows behind the stage's window and the mark are its backdrop and
+    // have none; nothing answers a hover.
+    const acts = [...svg.matchAll(/<[a-z]+\b[^>]*\bdata-act="([a-z]+)"[^>]*>/g)];
+    assert.equal(acts.length > 0, !["stack", "mark"].includes(name), name);
+    for (const [tag, act] of acts) {
+      assert.ok(["rise", "fly", "fold"].includes(act), `${name} ${act}`);
+      assert.match(tag, /\bdata-step="[0-7]"/, `${name} ${tag}`);
+    }
+    assert.equal((svg.match(/data-step=/g) ?? []).length, acts.length, name);
+    assert.doesNotMatch(svg, /data-hover/, name);
   }
   const site = build("drawings");
   for (const lang of ["en", "ar"]) {
     const rtl = lang === "ar" ? "-rtl" : "";
     const home = site.read(`${lang}/index.html`);
-    const has = (html, name, cls) => html.includes(readFileSync(join(dir, `${name}.svg`), "utf8").match(/<svg[^>]*>/)[0].replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"`));
+    const has = (html, name, cls, story = false) => html.includes(readFileSync(join(dir, `${name}.svg`), "utf8").match(/<svg[^>]*>/)[0].replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"${story ? " data-story" : ""}`));
     const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
     // The stage: windows and the mark behind the window, and what the site
     // panel stopped beside it, with the count its screenshot shows.
     const count = formatNumber(lang, 3);
     assert.ok(COPY[lang].everything.find((f) => f.id === "site").alt.includes(count), lang);
     for (const [name, cls] of [["stack", "art-stack"], ["mark", "art-mark"], [`trackers-row${rtl}`, "art-row"]]) assert.ok(has(stage, name, cls), `${lang} ${name}`);
-    const piece = stage.slice(stage.indexOf('<div class="piece">'));
-    assert.ok(piece.includes(`<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count">${count}</span>`), lang);
+    const piece = stage.slice(stage.indexOf('<div class="piece" data-story data-beat>'));
+    assert.ok(piece.includes(`<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count" data-beat>${count}</span>`), lang);
     assert.ok(has(piece, `trackers${rtl}`, "art-side") && piece.includes(`matrix(-1 0 0 1 180 0)`) === Boolean(rtl), lang);
     // Each feature card opens with the drawing that explains it.
     for (const [id, name] of [["blocked", "requests"], ["tabs", "tabs-fold"], ["tor", "relays"]]) {
       const card = home.slice(home.indexOf(`<section class="card" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="card" id="${id}"`)));
-      assert.ok(card.startsWith(`<section class="card" id="${id}" aria-labelledby="${id}-title">\n<svg class="ill art art-card"`), `${lang} ${id}`);
-      assert.ok(has(card, `${name}${rtl}`, "art-card"), `${lang} ${id}`);
+      assert.ok(card.startsWith(`<section class="card" id="${id}" aria-labelledby="${id}-title" data-reveal="`), `${lang} ${id}`);
+      assert.ok(has(card, `${name}${rtl}`, "art-card", true), `${lang} ${id}`);
     }
-    assert.ok(has(home, `changes${rtl}`, "art-changes") && has(home, "download", "art-download"), lang);
-    assert.ok(has(site.read(`${lang}/download/index.html`), "download", "art-box"), lang);
+    assert.ok(has(home, `changes${rtl}`, "art-changes", true) && has(home, "download", "art-download", true), lang);
+    assert.ok(has(site.read(`${lang}/download/index.html`), "download", "art-box", true), lang);
   }
-  for (const lang of ["en", "ar"]) assert.ok(site.read(`${lang}/404.html`).includes('<svg class="ill art art-lost"'), lang);
+  for (const lang of ["en", "ar"]) assert.ok(site.read(`${lang}/404.html`).includes('<svg class="ill art art-lost" aria-hidden="true" focusable="false" data-story'), lang);
 });
 
 test("the site loads nothing from another origin and has no inline script or style", () => {
@@ -607,40 +621,77 @@ test("no banned phrase in the site's words", () => {
   assert.match(COPY.ar.heroLine, /^متصفح ويب /);
 });
 
-test("motion: one moment on scroll, the home page's stage and its panel, menus open in 150 ms, and every change is instant with reduced motion", () => {
+test("motion: one system (arrive, show the product working, respond), nothing scrubbed or looping, and whole and still with reduced motion or without script", () => {
   const site = build("motion");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
-  // One scroll moment (owner, 2026-12-17): the stage grows and the site
-  // panel beside it opens from its corner, by transform only, on the page's
-  // scroll timeline, only where scroll timelines exist and the reader has not
-  // asked for reduced motion; their own styles are the end state.
-  assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["stage-open", "piece-open"]);
-  assert.match(css, /@keyframes stage-open \{\s*from \{\s*transform: scale\(0\.9\);\s*\}\s*\}/);
-  assert.match(css, /@keyframes piece-open \{\s*from \{\s*transform: scale\(0\.8\);\s*\}\s*\}/);
-  const uses = [...css.matchAll(/animation(?:-[a-z]+)?:[^;{}]+;/g)].map(([rule]) => rule);
-  const scroll = (name) => [`animation: ${name} linear both;`, "animation-timeline: scroll(root);", "animation-range: 0 60vh;"];
-  assert.deepEqual(uses, [...scroll("stage-open"), ...scroll("piece-open")]);
-  assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.stage \{\s*animation: stage-open[^}]*\}\s*\.piece \{\s*animation: piece-open/);
-  for (const rule of [".stage {", ".piece {"]) assert.doesNotMatch(css.slice(css.indexOf(rule), css.indexOf("}", css.indexOf(rule))), /transform:|opacity:/, rule);
-  // A menu opens in 150 ms by opacity and transform from its button, only
-  // without reduced motion, and closes at once (no transition on the closed
-  // list).
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.menu\[open\] \.menu-list,\s*\.menu\[open\] \.nav-menu-list \{\s*transition: opacity 150ms ease-out, transform 150ms ease-out;\s*@starting-style \{\s*opacity: 0;\s*transform: scale\(0\.96\);/);
-  const transitions = [...css.matchAll(/transition: ([^;]+);/g)].map(([, v]) => v);
-  for (const v of transitions) assert.match(v, /^(?:(?:background-color|color|border-color|opacity|transform) 150ms ease-out(?:, )?)+$/, v);
+  // One system for every Saqr Tech site (owner, 2026-12-17; site.css,
+  // Motion; SaqrCorp/saqrcorp.github.io
+  // docs/research/2026-12-17-motion-references.md). The tokens: Dust's
+  // arrival curve, 500 ms, 80 ms between siblings, a 1rem rise, 150 ms to
+  // answer a pointer.
+  const token = (name) => css.match(new RegExp(`--${name}: ([^;]+);`))[1];
+  assert.deepEqual(["ease-out", "ease-standard", "dur-fast", "dur-slow", "stagger", "rise"].map(token), ["cubic-bezier(0.215, 0.61, 0.355, 1)", "cubic-bezier(0.4, 0, 0.2, 1)", "150ms", "500ms", "80ms", "1rem"]);
+  // One keyframe, an arrival: it fades in from an offset made of opacity
+  // and transform only and ends on the part's own style.
+  assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["arrive"]);
+  assert.match(css, /@keyframes arrive \{\s*from \{\s*opacity: var\(--from-opacity, 0\);\s*transform: var\(--from, translateY\(var\(--rise\)\)\);\s*\}\s*\}/);
+  // Nothing scrubs with the scroll, loops, or runs on another clock.
+  assert.doesNotMatch(css, /animation-timeline|animation-range|view-timeline|scroll-timeline|infinite|alternate/);
+  const animations = [...css.matchAll(/animation:\s*([^;]+);/g)].map(([, v]) => v);
+  assert.deepEqual(animations, ["arrive var(--dur-slow) var(--ease-out) var(--at, 0ms) both"]);
+  // Everything that moves is under prefers-reduced-motion: no-preference and
+  // hides a part first only under .js; outside it only colours change, in
+  // 150 ms, and reduced motion cuts even those to nothing.
+  const outside = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, "").replace(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g, "");
+  assert.doesNotMatch(outside, /animation|scroll-behavior|data-reveal|data-story|is-in|is-playing/);
+  for (const [, v] of outside.matchAll(/transition: ([^;]+);/g)) assert.match(v, /^(?:(?:background-color|color|border-color) 150ms ease-out(?:, )?)+$/, v);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
-  assert.doesNotMatch(site.read("en/index.html"), /class="[^"]*\brise\b/);
-  assert.match(site.read("en/index.html"), /<figure class="stage">/);
-  // No script moves the page. Only clips.js watches the screen, to play the
-  // clips while they show; it never plays one with reduced motion.
-  assert.ok(!site.list.some((p) => /motion\./.test(p)));
+  const quiet = [...css.matchAll(/@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/g)].map(([, body]) => body).join("\n");
+  for (const [rule] of quiet.matchAll(/^ {2}([^\s{}@][^{}]*)\{[^{}]*\b(?:opacity: 0|translate: 0 var\(--rise\))[^{}]*\}/gm)) assert.match(rule, /^ {2}\.js /, rule);
+  // Arrive: once, in 500 ms on the arrival curve, rising 1rem, siblings
+  // 80 ms apart.
+  assert.match(quiet, /\.js \[data-reveal\] \{\s*transition: opacity var\(--dur-slow\) var\(--ease-out\), translate var\(--dur-slow\) var\(--ease-out\);\s*\}\s*\.js \[data-reveal\]:not\(\.is-in\) \{\s*opacity: 0;\s*translate: 0 var\(--rise\);/);
+  for (const n of [2, 3, 4, 5]) assert.match(quiet, new RegExp(`\\.js \\[data-reveal="${n}"\\] \\{\\s*transition-delay: ${n === 2 ? "var\\(--stagger\\)" : `calc\\(${n - 1} \\* var\\(--stagger\\)\\)`};`));
+  // Show the product working: each beat an arrival at its moment, a
+  // drawing's steps four staggers apart; the site panel's story is still
+  // by 3.9 s and every drawing's within five seconds.
+  assert.match(quiet, /\.js \[data-story\]:not\(\.is-playing\):is\(\[data-beat\]\),\s*\.js \[data-story\]:not\(\.is-playing\) :is\(\[data-act\], \[data-beat\]\) \{\s*opacity: 0;\s*\}\s*\.js \[data-story\]\.is-playing:is\(\[data-beat\]\),\s*\.js \[data-story\]\.is-playing :is\(\[data-act\], \[data-beat\]\) \{\s*animation: arrive/);
+  assert.match(quiet, /\[data-act\] \{\s*--at: calc\(var\(--t0, 200ms\) \+ var\(--s, 0\) \* 4 \* var\(--stagger\)\);/);
+  const ends = [...quiet.matchAll(/--at: calc\((\d+)ms \+ 7 \* 4 \* var\(--stagger\)\);/g)].map(([, t0]) => Number(t0) + 7 * 4 * 80 + 500);
+  assert.equal(ends.length, 2);
+  for (const end of ends) assert.ok(end <= 5000, String(end));
+  for (const [, t0] of quiet.matchAll(/--t0: (\d+)ms;/g)) assert.ok(Number(t0) + 7 * 4 * 80 + 500 <= 5000, t0);
+  // Respond: a menu opens from its button in 150 ms and closes at once.
+  assert.match(quiet, /\.menu\[open\] \.menu-list,\s*\.menu\[open\] \.nav-menu-list \{\s*transition: opacity var\(--dur-fast\) var\(--ease-standard\), transform var\(--dur-fast\) var\(--ease-standard\);\s*@starting-style \{\s*opacity: 0;\s*transform: scale\(0\.96\);/);
+  assert.doesNotMatch(css, /:hover[^{]*\{[^}]*(?:translate|transform|rotate|scale):/);
+  // The pages: the headline arrives once, then the stage plays SShield's
+  // task; no pause control, as nothing moves for more than five seconds.
+  for (const lang of ["en", "ar"]) {
+    const home = site.read(`${lang}/index.html`);
+    assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
+    assert.match(home, /<figure class="stage">\n<div class="wrap-wide stage-inner">\n<div class="stage-window" data-reveal="4">/);
+    assert.match(home, /<div class="stopped stopped-row" aria-hidden="true" data-story><span class="stopped-count" data-beat>/);
+    assert.match(home, /<div class="piece" data-story data-beat>/);
+    assert.doesNotMatch(home, /data-motion-toggle|data-clip-toggle|class="[^"]*\bis-(?:in|playing)\b/, lang);
+    assert.equal([...home.matchAll(/data-reveal="([1-5])"/g)].length > 8, true, lang);
+  }
+  // prefs.js, in <head>, marks .js only where IntersectionObserver exists, so
+  // a part is hidden only when it will be shown; it marks a part is-in once
+  // and stops watching it, and a story is-playing while in view.
+  const prefs = site.read(site.list.find((p) => /^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)));
+  assert.match(prefs, /const watch = "IntersectionObserver" in window;\n\s*if \(watch\) root\.classList\.add\("js"\);/);
+  assert.match(prefs, /entry\.target\.classList\.add\("is-in"\);\n\s*arrive\.unobserve\(entry\.target\);/);
+  assert.match(prefs, /classList\.add\("is-playing"\)/);
+  assert.match(prefs, /classList\.remove\("is-playing"\)/);
+  // No script animates. clips.js plays the clip once when it comes into
+  // view, never with reduced motion, and never loops.
   for (const p of site.list.filter((f) => f.endsWith(".js"))) {
-    assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame/, p);
-    if (!/^assets\/clips\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
+    assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame|setInterval|\.loop\b/, p);
+    if (!/^assets\/(?:clips|prefs)\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
   }
   const clips = site.read(site.list.find((p) => /^assets\/clips\.[0-9a-f]{10}\.js$/.test(p)));
   assert.match(clips, /prefers-reduced-motion: reduce/);
-  assert.match(clips, /const run = s\.seen && !s\.paused && !reduce\.matches;/);
+  assert.match(clips, /if \(s\.seen && !s\.played\) \{/);
 });
 
 test("on touch every header control is at least 44 px", () => {
@@ -672,7 +723,7 @@ test("before a release the site says so and offers no download", () => {
     // The header's Download goes to the download page; the browser's own
     // link (settings/prefs.js, /?lang=…#download) still finds the hero's action.
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/download/"`));
-    assert.match(home, /<div class="cta" id="download">/);
+    assert.match(home, /<div class="cta" id="download" data-reveal="3">/);
   }
 });
 
@@ -819,7 +870,7 @@ test("the home page shows the browser: one headline, the stage, then one card pe
     // One fixed headline with its accent word, then the two sentences.
     assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
     const [before, after] = t.heroTitle.split(t.heroAccent);
-    assert.ok(home.includes(`<h1 id="hero-title">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub">${esc(t.heroSub)}</p>`), lang);
+    assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>`), lang);
     // Every picture is a screenshot in both schemes, with its size and the
     // page's words for what it shows: the hero and the site panel beside it,
     // then one per feature.
@@ -843,14 +894,14 @@ test("the home page shows the browser: one headline, the stage, then one card pe
     const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
     assert.ok(stage.includes(`alt="${esc(t.heroAlt)}"`) && stage.includes("<source"), lang);
     // The site panel floats beside the window with its own words.
-    const piece = stage.slice(stage.indexOf('<div class="piece">'));
+    const piece = stage.slice(stage.indexOf('<div class="piece" data-story data-beat>'));
     assert.match(piece, new RegExp(`shots/shield-${lang}-`));
     assert.ok(piece.includes(`alt="${esc(t.everything.find((f) => f.id === "site").alt)}"`), lang);
     assert.ok(home.indexOf("</section>") < home.indexOf('<figure class="stage">'), lang);
     // One card per feature, three side by side: its heading, its words and
     // its screenshot at its foot, and its clip over the still,
     // muted, loaded only when it nears the screen, hidden from screen
-    // readers, with a pause button that needs script.
+    // readers, played once by script.
     assert.doesNotMatch(home, /feature-flip/, lang);
     assert.equal([...home.matchAll(/<section class="card" id="/g)].length, t.features.length, lang);
     for (const f of t.features) {
@@ -862,9 +913,10 @@ test("the home page shows the browser: one headline, the stage, then one card pe
         assert.doesNotMatch(row, /<video/, f.id);
         continue;
       }
-      assert.match(row, new RegExp(`<video class="clip-video" muted loop playsinline preload="none" data-light="/assets/clips/${f.clip}-${lang}-light\\.[0-9a-f]{10}\\.mp4" data-dark="/assets/clips/${f.clip}-${lang}-dark\\.[0-9a-f]{10}\\.mp4" aria-hidden="true" tabindex="-1"></video>`), f.id);
+      assert.match(row, new RegExp(`<video class="clip-video" muted playsinline preload="none" data-light="/assets/clips/${f.clip}-${lang}-light\\.[0-9a-f]{10}\\.mp4" data-dark="/assets/clips/${f.clip}-${lang}-dark\\.[0-9a-f]{10}\\.mp4" aria-hidden="true" tabindex="-1"></video>`), f.id);
       assert.doesNotMatch(row, /<video[^>]*\s(?:src|autoplay)\b/, f.id);
-      assert.ok(row.includes(`data-clip-toggle data-pause="${esc(t.clipPause)}" data-play="${esc(t.clipPlay)}" aria-label="${esc(t.clipPause)}" hidden>`), f.id);
+      // It plays once and rests on its last frame, so it has no pause button.
+      assert.doesNotMatch(row, /<video[^>]*\sloop\b|data-clip-toggle/, f.id);
     }
     assert.ok(t.features.some((f) => f.clip), lang);
     assert.match(home, /<script src="\/assets\/clips\.[0-9a-f]{10}\.js" defer><\/script>/);
@@ -876,13 +928,13 @@ test("the home page shows the browser: one headline, the stage, then one card pe
     // way to every version.
     assert.ok(home.includes(`<a class="arrow-link" href="/${lang}/features/"><span>${esc(t.everythingLink)}</span>`), lang);
     const news = home.slice(home.indexOf('<section class="whats-new"'), home.indexOf("</section>", home.indexOf('<section class="whats-new"')));
-    assert.ok(news.includes(`<h2 id="whats-new-title">${esc(t.whatsNewTitle)}</h2>`), lang);
+    assert.ok(news.includes(`<h2 id="whats-new-title" data-reveal="1">${esc(t.whatsNewTitle)}</h2>`), lang);
     assert.ok(news.includes(`<a class="log-row" href="/${lang}/update-log/153.9.0-1/">\n<span class="log-version">${esc(fill(t.whatsNew, { version: "153.9.0-1" }))}</span>`), lang);
     assert.ok(news.includes(`href="/${lang}/update-log/"`), lang);
     // The page closes with each system as a row to its files on the download
     // page: links, not a second download button.
     const closing = home.slice(home.indexOf('<section class="closing"'), home.indexOf("</section>", home.indexOf('<section class="closing"')));
-    assert.ok(closing.includes(`<h2 id="closing-title">${esc(t.closingTitle)}</h2>`), lang);
+    assert.ok(closing.includes(`<h2 id="closing-title" data-reveal="1">${esc(t.closingTitle)}</h2>`), lang);
     for (const key of ["windows", "linux"]) assert.ok(closing.includes(`<a class="os-row" href="/${lang}/download/#${key}"><span class="os-name">${esc(t[`${key}Name`])}</span>`), key);
     assert.doesNotMatch(closing, /data-channel=|class="button/, lang);
     assert.doesNotMatch(news.replace(/<[^>]+>/g, ""), /Nour|Wasl|SShield|نور|وصل/, lang);
@@ -916,7 +968,7 @@ test("the features page shows every feature with its screenshot, and a figure me
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const page = site.read(`${lang}/features/index.html`);
-    assert.ok(page.includes(`<h1>${esc(t.everythingTitle)}</h1>\n<p class="lead">${esc(t.everythingLead)}</p>`), lang);
+    assert.ok(page.includes(`<h1 data-reveal="1">${esc(t.everythingTitle)}</h1>\n<p class="lead" data-reveal="2">${esc(t.everythingLead)}</p>`), lang);
     assert.ok(page.includes(`<title>${esc(t.everythingTitle.includes(t.name) ? t.everythingTitle : `${t.everythingTitle}: ${t.name}`)}</title>`), lang);
     assert.ok(page.includes(`<meta name="description" content="${esc(t.everythingDescription)}">`), lang);
     assert.ok(page.includes(`<link rel="canonical" href="${HOST}/${lang}/features/">`), lang);
