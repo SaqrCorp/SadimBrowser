@@ -95,19 +95,33 @@ ease-in out. Hover, focus and press change colour only (100 ms or instant). Prog
 there is real progress. With reduced motion (`prefers-reduced-motion`, `ui.prefersReducedMotion`) every change is
 instant.
 
-Never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces, overshooting
-springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects.
+In the browser, never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces,
+overshooting springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects.
 
-Exceptions: horizontal tabs keep Firefox's 100 ms open and close. The website (`site/`) has one moment on scroll
-(owner, 2026-12-17, replacing "no scroll scenes" of 2026-12-16): on the home page, the stage holding Sadim's new tab
-grows from 90% to the full width over the first 60% of a screen of scrolling, while the site panel floating beside
-the window opens from its top corner, as it opens from the address bar. It is a CSS scroll timeline that changes
-`transform` only, so nothing else shifts; each one's own style is the end state, so without scroll timelines or with
-reduced motion they are simply in place, and no content needs script to show. The site's menus open from their button
-in 150 ms (opacity and transform) and close at once. The home page's short clips of
-the browser play muted while on screen, with a pause button, and never with reduced motion; the still of each clip's
-last frame shows before and in their place. Nothing else on the site moves on scroll (`site/assets/site.css`,
-`site/tests/build.test.mjs`).
+Exceptions: horizontal tabs keep Firefox's 100 ms open and close.
+
+The website (`site/`) moves more than the browser (owner, 2026-12-17: "add more lifeness and motion", replacing the
+one scroll moment of the same morning). A website is read once and has to show what Sadim does, so on the site:
+
+- The drawings act out their story (`docs/design/ILLUSTRATIONS.md` section 10): what the site panel stopped flies in
+  from the page's edge and is struck out, the tabs fold into the sidebar, a path runs through the relays. Parts come
+  one step (90 ms) apart, each in 400 ms on the enter curve, and a drawing is done in under 1.5 s. The first screen's
+  drawings act on load; the others as they scroll into view, on a CSS view timeline.
+- The stage still grows on the page's scroll, and the sections further down come in (opacity and 32 px) as they
+  enter, the three feature cards one after another.
+- Once loaded, the stage keeps a calm life: the windows behind and the mark breathe 4 px, the site panel floats
+  6 px, and every 9 s what it stopped comes in and is struck out again. It runs only while the stage is on screen,
+  the tab is shown and the reader has not pressed its pause button (WCAG 2.2.2), all decided by
+  `site/assets/motion.js`; without it nothing loops.
+- Hover: a link row lifts 2 px, an arrow moves 3 px the way it points (mirrored in Arabic), a pressed button sinks
+  1 px, a card's drawing answers by 6 px. Menus open from their button in 150 ms and close at once.
+
+Every one changes opacity, transform or a line's `stroke-dashoffset` only, so nothing shifts the layout; durations
+and curves are the tokens of `docs/design/SYSTEM.md` section 5 plus the site's own in `:root`. Each starts from an
+offset and ends on the element's own style, so with reduced motion, without script or without scroll timelines the
+page is complete and still. A direction mirrors in Arabic; the mark never mirrors. No library, Lottie, video, GIF or
+canvas draws any of it. The home page's short clips of the browser play muted while on screen, with a pause button,
+and never with reduced motion (`site/assets/site.css`, `site/tests/build.test.mjs`).
 
 ## Address bar
 

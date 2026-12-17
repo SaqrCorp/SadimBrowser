@@ -148,13 +148,27 @@ test("the website's drawings are plain line drawings, each where its page needs 
     assert.doesNotMatch(svg, /<(?:style|script|text|image|a)\b|href=|url\(|gradient/i, name);
     for (const [, cls] of svg.matchAll(/class="([^"]+)"/g)) assert.match(cls, /^[stuvfb](?: [stuvfb])?$/, name);
     if (name.endsWith("-rtl")) assert.match(svg, /<g transform="matrix\(-1 0 0 1 [\d.]+ 0\)">/, name);
+    // Its moving parts (site.css, Drawings that act): each names how it comes
+    // in and its step, a drawn line measures 1 so it draws from its start,
+    // the last step ends the drawing in under 1.5 s, and the mark only rises
+    // and draws its bar, never turns or flies.
+    const acts = [...svg.matchAll(/<[a-z]+\b[^>]*\bdata-act="([a-z]+)"[^>]*>/g)];
+    assert.ok(acts.length > 0, name);
+    for (const [tag, act] of acts) {
+      assert.ok(["fade", "rise", "drop", "fly", "fold", "turn", "draw", "trace"].includes(act), `${name} ${act}`);
+      assert.match(tag, /\bdata-step="[0-7]"/, `${name} ${tag}`);
+      if (act === "draw" || act === "trace") assert.match(tag, /^<path\b[^>]*\bpathLength="1"/, `${name} ${tag}`);
+    }
+    assert.equal(svg.match(/data-step=/g).length, acts.length, name);
+    for (const [, hover] of svg.matchAll(/data-hover="([^"]*)"/g)) assert.ok(["lift", "push", "pull"].includes(hover), `${name} ${hover}`);
+    if (name === "mark") assert.deepEqual([...new Set(acts.map(([, act]) => act))].sort(), ["draw", "rise"]);
   }
   const site = build("drawings");
   for (const lang of ["en", "ar"]) {
     const rtl = lang === "ar" ? "-rtl" : "";
     const home = site.read(`${lang}/index.html`);
     const has = (html, name, cls) => html.includes(readFileSync(join(dir, `${name}.svg`), "utf8").match(/<svg[^>]*>/)[0].replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"`));
-    const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
+    const stage = home.slice(home.indexOf('<figure class="stage" data-stage>'), home.indexOf("</figure>", home.indexOf('<figure class="stage" data-stage>')));
     // The stage: windows and the mark behind the window, and what the site
     // panel stopped beside it, with the count its screenshot shows.
     const count = formatNumber(lang, 3);
@@ -607,36 +621,78 @@ test("no banned phrase in the site's words", () => {
   assert.match(COPY.ar.heroLine, /^متصفح ويب /);
 });
 
-test("motion: one moment on scroll, the home page's stage and its panel, menus open in 150 ms, and every change is instant with reduced motion", () => {
+test("motion: the drawings act, the sections come in, the stage lives with a pause button, menus open in 150 ms, and with reduced motion everything is still", () => {
   const site = build("motion");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
-  // One scroll moment (owner, 2026-12-17): the stage grows and the site
-  // panel beside it opens from its corner, by transform only, on the page's
-  // scroll timeline, only where scroll timelines exist and the reader has not
-  // asked for reduced motion; their own styles are the end state.
-  assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["stage-open", "piece-open"]);
-  assert.match(css, /@keyframes stage-open \{\s*from \{\s*transform: scale\(0\.9\);\s*\}\s*\}/);
-  assert.match(css, /@keyframes piece-open \{\s*from \{\s*transform: scale\(0\.8\);\s*\}\s*\}/);
-  const uses = [...css.matchAll(/animation(?:-[a-z]+)?:[^;{}]+;/g)].map(([rule]) => rule);
-  const scroll = (name) => [`animation: ${name} linear both;`, "animation-timeline: scroll(root);", "animation-range: 0 60vh;"];
-  assert.deepEqual(uses, [...scroll("stage-open"), ...scroll("piece-open")]);
+  // The website's motion (owner, 2026-12-17: "add more lifeness and motion";
+  // docs/DESIGN.md, Motion, The website). Only these keyframes, each moving
+  // opacity, transform or a line's stroke-dashoffset, so nothing shifts the
+  // layout; every one starts from an offset or loops back to the element's
+  // own style, which is the still page.
+  const keyframes = Object.fromEntries([...css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?)\n\}/g)].map(([, name, body]) => [name, body]));
+  assert.deepEqual(Object.keys(keyframes), ["stage-open", "piece-open", "act-fade", "act-rise", "act-drop", "act-fly", "act-fold", "act-turn", "act-draw", "reveal", "breathe", "float", "again-fly", "again-draw", "again-rise"]);
+  for (const [name, body] of Object.entries(keyframes)) {
+    for (const [, prop] of body.matchAll(/^\s*([a-z-]+):/gm)) assert.ok(["opacity", "transform", "stroke-dashoffset", "animation-timing-function"].includes(prop), `${name} ${prop}`);
+    if (!/^(?:breathe|float)$/.test(name)) assert.match(body, /^\s*(?:from|0%)/, name);
+  }
+  // Durations and curves come from the tokens: Sadim's (docs/design/SYSTEM.md
+  // section 5) and the website's own; a drawing's last step (7) ends in under
+  // 1.5 s.
+  const token = (name) => css.match(new RegExp(`--${name}: ([^;]+);`))[1];
+  assert.deepEqual(["dur-colour", "dur-open", "dur-menu", "ease-enter", "ease-move"].map(token), ["100ms", "200ms", "150ms", "cubic-bezier(0, 0, 0, 1)", "cubic-bezier(0.2, 0, 0, 1)"]);
+  const ms = (v) => Number(v.replace("ms", ""));
+  assert.ok(7 * ms(token("dur-step")) + ms(token("dur-trace")) < 1500);
+  assert.ok(7 * ms(token("dur-step")) >= 60 * 7 && ms(token("dur-step")) <= 120);
+  assert.ok(Number(token("dur-story").replace("s", "")) >= 6);
+  for (const [rule] of css.matchAll(/animation(?:-duration)?:[^;{}]+;/g)) {
+    if (/timeline|range/.test(rule)) continue;
+    assert.doesNotMatch(rule.replace(/calc\([^;]*?\)\)?/g, ""), /\d(?:m?s)\b/, rule);
+  }
+  // Every animation and every transition that moves is under
+  // prefers-reduced-motion: no-preference, so with reduced motion the page is
+  // still; the reduced block cuts the colour changes to nothing too.
+  const quiet = [...css.matchAll(/@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/g)].map(([, body]) => body).join("\n");
+  const outside = css.replace(/@supports [^{]+\{\s*@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n  \}\n\}/g, "").replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, "").replace(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g, "");
+  assert.doesNotMatch(outside, /animation(?:-[a-z]+)?:|scroll-behavior/);
+  for (const [, v] of outside.matchAll(/transition: ([^;]+);/g)) assert.match(v, /^(?:(?:background-color|color|border-color) 150ms ease-out(?:, )?)+$/, v);
+  assert.match(quiet, /\.stage\[data-live\] \.art-stack \{\s*animation: breathe/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
+  // Scroll moments only where scroll timelines exist: the stage opens on the
+  // page's scroll, and further down each section comes in on its own view
+  // timeline, its drawing acting as it enters.
   assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.stage \{\s*animation: stage-open[^}]*\}\s*\.piece \{\s*animation: piece-open/);
-  for (const rule of [".stage {", ".piece {"]) assert.doesNotMatch(css.slice(css.indexOf(rule), css.indexOf("}", css.indexOf(rule))), /transform:|opacity:/, rule);
+  assert.match(css, /@supports \(animation-timeline: view\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.card,\s*\.whats-new \.wrap-wide,\s*\.closing \.wrap-wide,\s*\.feature \{\s*animation: reveal linear both;\s*animation-timeline: view\(\);/);
+  for (const [rule] of css.matchAll(/animation-timeline: [^;]+;/g)) assert.ok(["animation-timeline: scroll(root);", "animation-timeline: view();", "animation-timeline: --art;"].includes(rule), rule);
+  // A drawing in the first screen acts on load; a drawing further down acts
+  // only on its view timeline, so it is simply drawn where there is none.
+  assert.match(quiet, /\.art:not\(\.art-card, \.art-changes, \.art-download\) \[data-act\] \{\s*animation: var\(--act\) var\(--dur-act\) var\(--ease-enter\) calc\(var\(--s, 0\) \* var\(--dur-step\)\) both;/);
+  // The stage's calm life loops only while motion.js marks it live, and its
+  // pause button (WCAG 2.2.2) needs script.
+  for (const [rule] of quiet.matchAll(/[^{}]*\{[^{}]*\binfinite\b[^{}]*\}/g)) assert.match(rule.trim(), /^\.stage\[data-live\] /, rule);
+  for (const lang of ["en", "ar"]) {
+    const home = site.read(`${lang}/index.html`);
+    const t = COPY[lang];
+    assert.ok(home.includes(`<figure class="stage" data-stage>\n<button class="tool clip-toggle motion-toggle" type="button" data-motion-toggle data-pause="${esc(t.motionPause)}" data-play="${esc(t.motionPlay)}" aria-label="${esc(t.motionPause)}" hidden>`), lang);
+    assert.doesNotMatch(home, /data-live/, lang);
+    assert.match(home, /<script src="\/assets\/motion\.[0-9a-f]{10}\.js" defer><\/script>/);
+  }
+  const motion = site.read(site.list.find((p) => /^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)));
+  assert.match(motion, /prefers-reduced-motion: reduce/);
+  assert.match(motion, /stage\.toggleAttribute\("data-live", seen && !paused && !document\.hidden && !reduce\.matches\);/);
+  assert.match(motion, /visibilitychange/);
   // A menu opens in 150 ms by opacity and transform from its button, only
   // without reduced motion, and closes at once (no transition on the closed
   // list).
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.menu\[open\] \.menu-list,\s*\.menu\[open\] \.nav-menu-list \{\s*transition: opacity 150ms ease-out, transform 150ms ease-out;\s*@starting-style \{\s*opacity: 0;\s*transform: scale\(0\.96\);/);
-  const transitions = [...css.matchAll(/transition: ([^;]+);/g)].map(([, v]) => v);
-  for (const v of transitions) assert.match(v, /^(?:(?:background-color|color|border-color|opacity|transform) 150ms ease-out(?:, )?)+$/, v);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
-  assert.doesNotMatch(site.read("en/index.html"), /class="[^"]*\brise\b/);
-  assert.match(site.read("en/index.html"), /<figure class="stage">/);
-  // No script moves the page. Only clips.js watches the screen, to play the
-  // clips while they show; it never plays one with reduced motion.
-  assert.ok(!site.list.some((p) => /motion\./.test(p)));
+  assert.match(quiet, /\.menu\[open\] \.menu-list,\s*\.menu\[open\] \.nav-menu-list \{\s*transition: opacity var\(--dur-menu\) var\(--ease-enter\), transform var\(--dur-menu\) var\(--ease-enter\);\s*@starting-style \{\s*opacity: 0;\s*transform: scale\(0\.96\);/);
+  assert.doesNotMatch(css, /\.menu-list \{[^}]*transition/);
+  // A hover moves a few pixels at most, and an arrow moves the way it points.
+  for (const [, x, y] of quiet.matchAll(/translate: (-?\d+)(?:px)? (-?\d+)(?:px)?;/g)) assert.ok(Math.abs(x) <= 6 && Math.abs(y) <= 6, `${x} ${y}`);
+  assert.match(quiet, /\.arrow-link:hover \.i:dir\(rtl\),\s*\.os-row:hover \.i:dir\(rtl\) \{\s*translate: -3px 0;/);
+  // No script animates; clips.js and motion.js alone watch the screen, and
+  // neither moves anything with reduced motion.
   for (const p of site.list.filter((f) => f.endsWith(".js"))) {
     assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame/, p);
-    if (!/^assets\/clips\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
+    if (!/^assets\/(?:clips|motion)\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
   }
   const clips = site.read(site.list.find((p) => /^assets\/clips\.[0-9a-f]{10}\.js$/.test(p)));
   assert.match(clips, /prefers-reduced-motion: reduce/);
@@ -840,13 +896,13 @@ test("the home page shows the browser: one headline, the stage, then one card pe
     assert.equal(sources.length, 2, lang);
     for (const tag of sources) assert.match(tag, new RegExp(`^<source media="\\(max-width: \\d+px\\)" srcset="[^"]*shots/homephone-${lang}-`));
     for (const tag of images.slice(2)) assert.match(tag, /loading="lazy"/);
-    const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
+    const stage = home.slice(home.indexOf('<figure class="stage" data-stage>'), home.indexOf("</figure>", home.indexOf('<figure class="stage" data-stage>')));
     assert.ok(stage.includes(`alt="${esc(t.heroAlt)}"`) && stage.includes("<source"), lang);
     // The site panel floats beside the window with its own words.
     const piece = stage.slice(stage.indexOf('<div class="piece">'));
     assert.match(piece, new RegExp(`shots/shield-${lang}-`));
     assert.ok(piece.includes(`alt="${esc(t.everything.find((f) => f.id === "site").alt)}"`), lang);
-    assert.ok(home.indexOf("</section>") < home.indexOf('<figure class="stage">'), lang);
+    assert.ok(home.indexOf("</section>") < home.indexOf('<figure class="stage" data-stage>'), lang);
     // One card per feature, three side by side: its heading, its words and
     // its screenshot at its foot, and its clip over the still,
     // muted, loaded only when it nears the screen, hidden from screen

@@ -1,15 +1,12 @@
-<!-- Site drawing "not here": a Sadim window whose page is only a dashed outline, beside a chain with its
-   - link broken, the link that led there. The website's missing page. Shown 240 to 360 px wide; stroke 3 in a 360 by
-   - 220 grid. Nothing in it points a direction, so one file serves both. docs/design/ILLUSTRATIONS.md -->
+<!-- Site drawing "not here": a Sadim window whose page is only a dashed outline, beside a chain whose link
+   - drops away broken, the link that led there. The website's missing page. Shown 240 to 360 px wide; stroke 3 in a
+   - 360 by 220 grid. Nothing in it points a direction, so one file serves both. docs/design/ILLUSTRATIONS.md -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
-  <path class="u" d="M40 196H320L344 214H16Z"/>
-  <rect class="s t" x="30" y="26" width="220" height="156" rx="8"/><path class="s" d="M30 44H250"/><rect class="v u" x="38.0" y="31" width="44.0" height="9" rx="2"/><rect class="s" x="88.0" y="31" width="44.0" height="9" rx="2"/>
-  <rect class="s" x="44" y="52" width="192" height="16" rx="4"/>
-  <rect class="v" x="86" y="84" width="108" height="84" rx="6" stroke-dasharray="4 5" stroke-linecap="butt"/>
-  <rect class="s" x="236" y="92" width="40" height="20" rx="10"/>
-  <rect class="s" x="262" y="98" width="40" height="20" rx="10"/>
-  <rect class="v" x="304" y="134" width="40" height="20" rx="10"/>
-  <rect class="v" x="320" y="146" width="30" height="20" rx="10"/>
-  <path class="v" d="M306 108L314 98M312 124L324 122M296 130L290 140"/>
-  <path class="v" d="M90 196H290"/>
+  <g data-act="fade" data-step="0"><path class="u" d="M40 196H320L344 214H16Z"/></g>
+  <g data-act="rise" data-step="1"><rect class="s t" x="30" y="26" width="220" height="156" rx="8"/><path class="s" d="M30 44H250"/><rect class="v u" x="38.0" y="31" width="44.0" height="9" rx="2"/><rect class="s" x="88.0" y="31" width="44.0" height="9" rx="2"/><rect class="s" x="44" y="52" width="192" height="16" rx="4"/></g>
+  <g data-act="fade" data-step="2"><rect class="v" x="86" y="84" width="108" height="84" rx="6" stroke-dasharray="4 5" stroke-linecap="butt"/></g>
+  <g data-act="fade" data-step="3"><rect class="s" x="236" y="92" width="40" height="20" rx="10"/><rect class="s" x="262" y="98" width="40" height="20" rx="10"/></g>
+  <g data-act="drop" data-step="4"><rect class="v" x="304" y="134" width="40" height="20" rx="10"/><rect class="v" x="320" y="146" width="30" height="20" rx="10"/></g>
+  <path class="v" d="M306 108L314 98M312 124L324 122M296 130L290 140" pathLength="1" data-act="draw" data-step="5"/>
+  <path class="v" d="M90 196H290" pathLength="1" data-act="draw" data-step="0"/>
 </svg>

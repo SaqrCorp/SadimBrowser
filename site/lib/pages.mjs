@@ -6,8 +6,9 @@
 // script: download.js only picks the reader's system for the download
 // button, walkthrough.js pages through a release's steps and names the
 // version the reader updated from, prefs.js keeps the theme and closes the
-// menus, and clips.js plays the home page's clips over their stills. The one
-// moment on scroll is the home page's stage, in CSS (owner, 2026-12-17).
+// menus, clips.js plays the home page's clips over their stills, and
+// motion.js lets the home page's stage keep moving after load, with its pause
+// button. Every other motion is CSS (site.css, Motion; owner, 2026-12-17).
 //
 // What changes with each release is data, never text in this file: the
 // download buttons and versions (downloads.mjs), the update log
@@ -744,15 +745,16 @@ function logRow(lang, entry) {
 // for the person, with one word in the accent colour; one line on what Sadim
 // is; the download. Then the stage: Sadim's own new tab, large, on a deep
 // violet sheet the width of the screen, flush with the features under it. It
-// is the page's one moment on scroll: it starts a little inset and grows to
-// the full width over the first 60% of a screen of scrolling (site.css
-// .stage), and is simply full width without scroll timelines or with reduced
-// motion. A phone gets the new tab's corner, cut so its words stay readable.
-// Then the three features with their clips, every feature, and what's new.
-// One download, in the hero. No other Saqr Tech product and no claim without
-// its picture. The website's own drawings frame the stage and mark each
-// section (site/drawings, docs/design/ILLUSTRATIONS.md section 10). About
-// four phone screens.
+// starts a little inset and grows to the full width over the first 60% of a
+// screen of scrolling (site.css .stage), and is simply full width without
+// scroll timelines or with reduced motion. A phone gets the new tab's corner,
+// cut so its words stay readable. Then the three features with their clips,
+// every feature, and what's new. One download, in the hero. No other Saqr
+// Tech product and no claim without its picture. The website's own drawings
+// frame the stage and mark each section and act out what they show (site/
+// drawings, docs/design/ILLUSTRATIONS.md section 10); the stage keeps a calm
+// life after load, with a pause button, while motion.js says it may (owner,
+// 2026-12-17). At most 4.2 phone screens.
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -766,7 +768,8 @@ export function homePage(lang, { platforms, log = [], assets }) {
 ${heroAction(lang, platforms, log)}
 </div>
 </section>
-<figure class="stage">
+<figure class="stage" data-stage>
+<button class="tool clip-toggle motion-toggle" type="button" data-motion-toggle data-pause="${esc(t.motionPause)}" data-play="${esc(t.motionPlay)}" aria-label="${esc(t.motionPause)}" hidden>${icon("pause", "i-pause")}${icon("play", "i-play")}</button>
 <div class="wrap-wide stage-inner">
 <div class="stage-window">
 ${art("stack", "art-stack")}
@@ -784,7 +787,7 @@ ${featuresSection(lang, assets)}
 ${whatsNewSection(lang, log)}
 ${closingSection(lang, platforms)}`;
   const title = release ? t.titleRelease : t.title;
-  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.clipsJs], wide: true, software: platforms });
+  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.clipsJs, assets.motionJs], wide: true, software: platforms });
 }
 
 // /<lang>/features/: every feature, each with its picture from the browser,

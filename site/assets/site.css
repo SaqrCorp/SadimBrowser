@@ -75,6 +75,23 @@
   /* Spaces are multiples of 4 px, most of them of this 8 px step; the
      footer's icon gap and the 11 px that bring the checksum's disclosure to
      44 px on a touch screen are the two exceptions. */
+  /* Motion: Sadim's duration and easing tokens (docs/design/SYSTEM.md
+     section 5 in the browser's design system: open 200 ms, colour 100 ms,
+     a menu 150 ms; enter decelerates, move is the standard curve; a close
+     is instant here, as <details> hides at once), then the website's own (owner,
+     2026-12-17): a drawing's parts arrive one step apart, each in one act,
+     a traced path takes a little longer, the stage breathes over 8 s and
+     its story comes round every 9 s. */
+  --dur-colour: 100ms;
+  --dur-open: 200ms;
+  --dur-menu: 150ms;
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
+  --dur-step: 90ms;
+  --dur-act: 400ms;
+  --dur-trace: 640ms;
+  --dur-breathe: 8s;
+  --dur-story: 9s;
   --space: 8px;
   --gutter: 24px;
   --measure: 46rem;
@@ -843,8 +860,12 @@ button:disabled {
 }
 
 @media (max-width: 560px) {
+  .cards {
+    gap: 16px;
+  }
+
   .card-shot {
-    height: 180px;
+    height: 140px;
   }
 }
 
@@ -1109,6 +1130,7 @@ button:disabled {
   .os-row {
     grid-template-columns: 1fr auto;
     grid-template-areas: "name go" "meta meta";
+    padding-block: 16px;
   }
 
   .os-row .meta {
@@ -1548,11 +1570,17 @@ code {
 .art-row {
   flex: 1;
   min-width: 0;
+  max-width: 216px;
 }
 
 @media (max-width: 760px) {
+  .stopped-row {
+    justify-content: center;
+    font-size: 1.5rem;
+  }
+
   .stage {
-    margin-block-start: 112px;
+    margin-block-start: 84px;
   }
 }
 
@@ -1578,11 +1606,19 @@ code {
   }
 }
 
-/* A feature card: its drawing over its words, at the card's width. */
+/* A feature card: its drawing over its words, at the card's width; on a
+   phone a smaller one, so the three cards stay short. */
 .art-card {
   width: 100%;
   max-width: 400px;
   margin-block-end: calc(var(--space) * 3);
+}
+
+@media (max-width: 560px) {
+  .art-card {
+    max-width: 200px;
+    margin-block-end: calc(var(--space) * 2);
+  }
 }
 
 /* What's new: a stack of version cards beside the heading and the row. */
@@ -1635,22 +1671,31 @@ code {
 @media (max-width: 760px) {
   .whats-new .wrap-wide,
   .closing .wrap-wide {
-    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
+    column-gap: calc(var(--space) * 2);
   }
 
   .whats-new .wrap-wide {
-    grid-template-areas: "art" "title" "list" "more";
+    grid-template-areas: "title art" "list list" "more more";
   }
 
   .closing .wrap-wide {
-    grid-template-areas: "art" "title" "lead" "rows";
+    grid-template-areas: "title art" "lead lead" "rows rows";
   }
 
   .art-changes,
   .art-download {
-    width: 220px;
+    width: 104px;
     margin-block-end: calc(var(--space) * 2);
+  }
+
+  .whats-new,
+  .features {
+    padding-block-start: 40px;
+  }
+
+  .closing {
+    padding-block: 40px 24px;
   }
 }
 
@@ -2163,12 +2208,14 @@ code {
   }
 }
 
-/* An in-page link scrolls smoothly, unless the reader asks for reduced
-   motion. The page's one moment on scroll (owner, 2026-12-17): the home
-   page's stage grows from 90% to the full width over the first 60% of a
-   screen of scrolling, by transform only, on the page's scroll timeline.
-   Its own style is the end state, so without scroll timelines or with
-   reduced motion it is simply full width. Nothing else moves on scroll. */
+/* Motion (owner, 2026-12-17: "add more lifeness and motion"; docs/DESIGN.md,
+   Motion, The website). Everything here is under
+   prefers-reduced-motion: no-preference and changes opacity, transform
+   (with translate and rotate) or a line's stroke-dashoffset only, so nothing
+   shifts the layout. Every animation starts from an offset and ends on the
+   element's own style, so with reduced motion, without script or where a
+   timeline is missing the page is complete and still. An in-page link
+   scrolls smoothly. */
 
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -2176,6 +2223,9 @@ code {
   }
 }
 
+/* The stage grows from 90% to the full width over the first 60% of a
+   screen of scrolling, and the site panel beside the window opens from its
+   top corner, on the page's scroll timeline. */
 @keyframes stage-open {
   from {
     transform: scale(0.9);
@@ -2204,12 +2254,384 @@ code {
   }
 }
 
-/* A menu opens from its button in 150 ms, by opacity and transform only;
-   it closes at once, as <details> hides it. */
+/* Drawings that act out what they show (site/drawings, ILLUSTRATIONS.md
+   section 10). Each moving part names how it comes in (data-act) and its
+   place in the order (data-step): it flies in from the page's edge, rises,
+   drops, comes in, draws its line from its start, turns, or folds across.
+   The parts arrive one step (--dur-step) apart, each in --dur-act, so a
+   drawing is done in under 1.5 s. The drawings in the first screen act on
+   load; the ones further down act as they scroll into view, on their own
+   view timeline, and are simply drawn where view timelines are missing. A
+   right to left file mirrors its drawing, and with it the way its parts
+   move; the mark only rises. */
+@keyframes act-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes act-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes act-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes act-fly {
+  from {
+    opacity: 0;
+    transform: translateX(110px);
+  }
+}
+
+/* The chosen tab, from its place in the tab strip to its row in the
+   sidebar (tabs-fold.svg). */
+@keyframes act-fold {
+  from {
+    transform: translate(-150px, -21px);
+  }
+}
+
+@keyframes act-turn {
+  from {
+    transform: rotate(-180deg);
+  }
+}
+
+@keyframes act-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-act] {
+    --act: act-fade;
+  }
+
+  [data-act="rise"] {
+    --act: act-rise;
+  }
+
+  [data-act="drop"] {
+    --act: act-drop;
+  }
+
+  [data-act="fly"] {
+    --act: act-fly;
+  }
+
+  [data-act="fold"] {
+    --act: act-fold;
+  }
+
+  [data-act="turn"] {
+    --act: act-turn;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  [data-act="draw"],
+  [data-act="trace"] {
+    --act: act-draw;
+    stroke-dasharray: 1;
+  }
+
+  [data-step="1"] {
+    --s: 1;
+  }
+
+  [data-step="2"] {
+    --s: 2;
+  }
+
+  [data-step="3"] {
+    --s: 3;
+  }
+
+  [data-step="4"] {
+    --s: 4;
+  }
+
+  [data-step="5"] {
+    --s: 5;
+  }
+
+  [data-step="6"] {
+    --s: 6;
+  }
+
+  [data-step="7"] {
+    --s: 7;
+  }
+
+  .art:not(.art-card, .art-changes, .art-download) [data-act] {
+    animation: var(--act) var(--dur-act) var(--ease-enter) calc(var(--s, 0) * var(--dur-step)) both;
+  }
+
+  .art:not(.art-card, .art-changes, .art-download) [data-act="trace"] {
+    animation-duration: var(--dur-trace);
+  }
+
+  /* The count over what the site panel stopped comes in last. */
+  .stopped-count {
+    animation: act-rise var(--dur-act) var(--ease-enter) calc(7 * var(--dur-step)) both;
+  }
+}
+
+/* Further down the page: each section comes in as it scrolls into view,
+   the three cards one after another, and the drawing in it acts out as it
+   enters, each part a little further in than the one before. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .card,
+    .whats-new .wrap-wide,
+    .closing .wrap-wide,
+    .feature {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 240px;
+    }
+
+    .card:nth-child(2) {
+      animation-range: entry 48px entry 288px;
+    }
+
+    .card:nth-child(3) {
+      animation-range: entry 96px entry 336px;
+    }
+
+    .art-card,
+    .art-changes,
+    .art-download {
+      view-timeline: --art block;
+    }
+
+    :is(.art-card, .art-changes, .art-download) [data-act] {
+      animation: var(--act) linear both;
+      animation-timeline: --art;
+      animation-range: cover calc(4% + var(--s, 0) * 3%) cover calc(16% + var(--s, 0) * 3%);
+    }
+  }
+}
+
+/* The stage's calm life once the page has loaded: the windows behind the
+   window and the mark breathe a few pixels, the site panel floats over its
+   plate, and every --dur-story what the panel stopped leaves and comes in
+   again and is struck out again. It runs only while motion.js marks the
+   stage live: with script, without reduced motion, while the stage is on
+   screen and the tab is shown, and until the reader presses the stage's
+   pause button (WCAG 2.2.2). Without it each part rests where it ended. */
+@keyframes breathe {
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes float {
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes again-fly {
+  0%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+
+  88% {
+    opacity: 0;
+    transform: none;
+  }
+
+  88.1% {
+    opacity: 0;
+    transform: translateX(110px);
+    animation-timing-function: var(--ease-enter);
+  }
+
+  95%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes again-draw {
+  0%,
+  84% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  88% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+
+  88.1% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+    animation-timing-function: var(--ease-enter);
+  }
+
+  95%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes again-rise {
+  0%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+
+  88% {
+    opacity: 0;
+    transform: none;
+  }
+
+  88.1% {
+    opacity: 0;
+    transform: translateY(12px);
+    animation-timing-function: var(--ease-enter);
+  }
+
+  95%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-live] .art-stack {
+    animation: breathe var(--dur-breathe) var(--ease-move) infinite alternate;
+  }
+
+  .stage[data-live] .art-mark {
+    animation: breathe var(--dur-breathe) var(--ease-move) calc(var(--dur-breathe) / -2) infinite alternate;
+  }
+
+  .stage[data-live] .piece .shot {
+    animation: float var(--dur-breathe) var(--ease-move) infinite alternate;
+  }
+
+  .stage[data-live] :is(.art-side, .art-row) [data-act="fly"] {
+    animation:
+      act-fly var(--dur-act) var(--ease-enter) calc(var(--s, 0) * var(--dur-step)) both,
+      again-fly var(--dur-story) linear calc(var(--s, 0) * var(--dur-step)) infinite;
+  }
+
+  .stage[data-live] :is(.art-side, .art-row) [data-act="draw"] {
+    animation:
+      act-draw var(--dur-act) var(--ease-enter) calc(var(--s, 0) * var(--dur-step)) both,
+      again-draw var(--dur-story) linear calc(var(--s, 0) * var(--dur-step)) infinite;
+  }
+
+  .stage[data-live] .stopped-count {
+    animation:
+      act-rise var(--dur-act) var(--ease-enter) calc(7 * var(--dur-step)) both,
+      again-rise var(--dur-story) linear calc(7 * var(--dur-step)) infinite;
+  }
+}
+
+/* The stage's pause button: on the sheet at its inline-end corner, shown
+   by motion.js only when the stage can move. */
+.motion-toggle {
+  inset-block: 16px auto;
+  inset-inline-end: var(--gutter);
+  z-index: 2;
+}
+
+@media (max-width: 760px) {
+  .motion-toggle {
+    inset-block-start: 0;
+    inset-inline-end: 8px;
+  }
+}
+
+/* Hover and press, only without reduced motion: a link row lifts 2 px, an
+   arrow moves 3 px the way it points, a button sinks 1 px as it is pressed,
+   and a card's drawing answers: its relays hop, its requests and arrows
+   move on their way (data-hover). Menus keep their own opening (below). */
+@media (prefers-reduced-motion: no-preference) {
+  .os-row,
+  .log-row {
+    transition: background-color 150ms ease-out, translate var(--dur-open) var(--ease-enter);
+  }
+
+  .os-row:hover,
+  .log-row:hover {
+    translate: 0 -2px;
+  }
+
+  .arrow-link .i,
+  .os-row .i {
+    transition: translate var(--dur-open) var(--ease-enter);
+  }
+
+  .arrow-link:hover .i,
+  .os-row:hover .i {
+    translate: 3px 0;
+  }
+
+  .arrow-link:hover .i:dir(rtl),
+  .os-row:hover .i:dir(rtl) {
+    translate: -3px 0;
+  }
+
+  .button,
+  button {
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, translate var(--dur-colour) var(--ease-enter);
+  }
+
+  .button:active,
+  button:active:not(:disabled) {
+    translate: 0 1px;
+  }
+
+  .card [data-hover] {
+    transition: translate var(--dur-open) var(--ease-enter) calc((var(--s, 0) - 2) * 60ms);
+  }
+
+  .card:hover [data-hover="lift"] {
+    translate: 0 -6px;
+  }
+
+  .card:hover [data-hover="push"] {
+    translate: 6px 0;
+  }
+
+  .card:hover [data-hover="pull"] {
+    translate: -6px 0;
+  }
+}
+
+/* A menu opens from its button in --dur-menu, by opacity and transform
+   only; it closes at once, as <details> hides it. */
 @media (prefers-reduced-motion: no-preference) {
   .menu[open] .menu-list,
   .menu[open] .nav-menu-list {
-    transition: opacity 150ms ease-out, transform 150ms ease-out;
+    transition: opacity var(--dur-menu) var(--ease-enter), transform var(--dur-menu) var(--ease-enter);
 
     @starting-style {
       opacity: 0;

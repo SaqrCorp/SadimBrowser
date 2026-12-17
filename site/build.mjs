@@ -134,6 +134,7 @@ function buildAssets(out) {
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
     clipsJs: asset(out, "clips.js", readFileSync(join(SITE_DIR, "assets/clips.js"))),
+    motionJs: asset(out, "motion.js", readFileSync(join(SITE_DIR, "assets/motion.js"))),
     social: {
       card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png"), both: social(out, "card-both.png") },
       icon32: social(out, "icon-32.png"),

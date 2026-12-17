@@ -1,14 +1,12 @@
 <!-- Site drawing "nothing yet": a calendar with a dashed clock for the day to come, beside three dashed
-   - version cards, the dashed line Sadim's drawings use for something not there yet. The update log with no version,
-   - and a download card with no files. Shown 200 to 300 px wide; stroke 3 in a 320 by 210 grid. docs/design/ILLUSTRATIONS.md -->
+   - version cards coming in one by one, the dashed line Sadim's drawings use for something not there yet. The update
+   - log with no version, and a download card with no files. Shown 200 to 300 px wide; stroke 3 in a 320 by 210 grid. docs/design/ILLUSTRATIONS.md -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
-  <path class="u" d="M30 186H290L310 200H10Z"/>
-  <rect class="s t" x="34" y="40" width="100" height="104" rx="8"/>
-  <path class="s" d="M58 28V50M110 28V50M34 66H134"/>
-  <circle class="v" cx="84" cy="104" r="20" stroke-dasharray="4 5" stroke-linecap="butt"/>
-  <path class="v" d="M84 94V104L91 110"/>
-  <rect class="v" x="160" y="40" width="130" height="34" rx="8" stroke-dasharray="4 5" stroke-linecap="butt"/>
-  <rect class="v" x="160" y="86" width="130" height="34" rx="8" stroke-dasharray="4 5" stroke-linecap="butt"/>
-  <rect class="v" x="160" y="132" width="130" height="34" rx="8" stroke-dasharray="4 5" stroke-linecap="butt"/>
-  <path class="v" d="M60 186H260"/>
+  <g data-act="fade" data-step="0"><path class="u" d="M30 186H290L310 200H10Z"/></g>
+  <g data-act="rise" data-step="1"><rect class="s t" x="34" y="40" width="100" height="104" rx="8"/><path class="s" d="M58 28V50M110 28V50M34 66H134"/></g>
+  <g data-act="fade" data-step="2"><circle class="v" cx="84" cy="104" r="20" stroke-dasharray="4 5" stroke-linecap="butt"/><path class="v" d="M84 94V104L91 110"/></g>
+  <g data-act="rise" data-step="3"><rect class="v" x="160" y="40" width="130" height="34" rx="8" stroke-dasharray="4 5" stroke-linecap="butt"/></g>
+  <g data-act="rise" data-step="4"><rect class="v" x="160" y="86" width="130" height="34" rx="8" stroke-dasharray="4 5" stroke-linecap="butt"/></g>
+  <g data-act="rise" data-step="5"><rect class="v" x="160" y="132" width="130" height="34" rx="8" stroke-dasharray="4 5" stroke-linecap="butt"/></g>
+  <path class="v" d="M60 186H260" pathLength="1" data-act="draw" data-step="0"/>
 </svg>

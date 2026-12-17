@@ -1,24 +1,7 @@
 <!-- Site drawing "windows behind the window": two Sadim windows drawn behind the screenshot on the home
-   - page's stage, turned a little, only their tab strips showing above it. Shown at the window's width; stroke 3 in a
-   - 1000 by 170 grid. docs/design/ILLUSTRATIONS.md -->
+   - page's stage, turned a little, only their tab strips showing above it; they rise in one after the other. Shown at
+   - the window's width; stroke 3 in a 1000 by 170 grid. docs/design/ILLUSTRATIONS.md -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 170" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
-  <g transform="rotate(-1.5 500 60)">
-  <rect class="b" x="90" y="4" width="820" height="140" rx="8"/>
-  <rect class="s t" x="90" y="4" width="820" height="140" rx="8"/>
-  <path class="s" d="M90 22H910"/>
-  <rect class="s" x="98.0" y="9" width="44.0" height="9" rx="2"/>
-  <rect class="s" x="148.0" y="9" width="44.0" height="9" rx="2"/>
-  <rect class="v u" x="198.0" y="9" width="44.0" height="9" rx="2"/>
-  <rect class="s" x="248.0" y="9" width="44.0" height="9" rx="2"/>
-  </g>
-  <g transform="rotate(1 500 60)">
-  <rect class="b" x="40" y="30" width="920" height="140" rx="8"/>
-  <rect class="s t" x="40" y="30" width="920" height="140" rx="8"/>
-  <path class="s" d="M40 48H960"/>
-  <rect class="v u" x="48.0" y="35" width="44.0" height="9" rx="2"/>
-  <rect class="s" x="98.0" y="35" width="44.0" height="9" rx="2"/>
-  <rect class="s" x="148.0" y="35" width="44.0" height="9" rx="2"/>
-  <rect class="s" x="198.0" y="35" width="44.0" height="9" rx="2"/>
-  <rect class="s" x="248.0" y="35" width="44.0" height="9" rx="2"/>
-  </g>
+  <g data-act="rise" data-step="0"><g transform="rotate(-1.5 500 60)"><rect class="b" x="90" y="4" width="820" height="140" rx="8"/><rect class="s t" x="90" y="4" width="820" height="140" rx="8"/><path class="s" d="M90 22H910"/><rect class="s" x="98.0" y="9" width="44.0" height="9" rx="2"/><rect class="s" x="148.0" y="9" width="44.0" height="9" rx="2"/><rect class="v u" x="198.0" y="9" width="44.0" height="9" rx="2"/><rect class="s" x="248.0" y="9" width="44.0" height="9" rx="2"/></g></g>
+  <g data-act="rise" data-step="1"><g transform="rotate(1 500 60)"><rect class="b" x="40" y="30" width="920" height="140" rx="8"/><rect class="s t" x="40" y="30" width="920" height="140" rx="8"/><path class="s" d="M40 48H960"/><rect class="v u" x="48.0" y="35" width="44.0" height="9" rx="2"/><rect class="s" x="98.0" y="35" width="44.0" height="9" rx="2"/><rect class="s" x="148.0" y="35" width="44.0" height="9" rx="2"/><rect class="s" x="198.0" y="35" width="44.0" height="9" rx="2"/><rect class="s" x="248.0" y="35" width="44.0" height="9" rx="2"/></g></g>
 </svg>

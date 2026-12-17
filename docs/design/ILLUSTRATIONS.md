@@ -168,7 +168,7 @@ drawings behind and beside them for depth, and a shape inside a drawing may be t
 stack, a window behind another). The drawings stay flat line drawings: no characters, no mascots, no gradient, no
 shadow, no text. Each frames a real screen or explains a feature, a section or an empty state; none stands alone.
 
-The files are `site/drawings/<name>.svg`, written by hand with no `<style>` (the site's policy has none): `art()` in
+The files are `site/drawings/<name>.svg`, drawn from code with no `<style>` (the site's policy has none): `art()` in
 `site/lib/icons.mjs` inlines them hidden from screen readers, and `site/assets/site.css` colours `.s`, `.v`, `.t`,
 `.u` and `.f` with the page's steel and violet, as for the missing page above. The site adds `.b`, a fill in the
 colour of the surface the drawing stands on (`--ill-back`: the card's on cards, the stage's on the stage), so a shape
@@ -192,8 +192,15 @@ in `matrix(-1 0 0 1 <width> 0)`; the Sadim mark, the download and the empty stat
 | `lost` | A Sadim window whose page is a dashed outline, beside a chain with its link broken | The website's missing page | The link that led here is broken and the page is not there |
 
 The site panel's screenshot on the stage stands turned 3 degrees on a violet plate turned the other way, by
-`rotate` in `site.css` (no shadow). Nothing here moves: the stage's existing opening on scroll is the page's one
-motion (`docs/DESIGN.md`, Motion).
+`rotate` in `site.css` (no shadow).
+
+The drawings act out what they show (owner, 2026-12-17: "add more lifeness and motion"; `docs/DESIGN.md`, Motion,
+The website). Each moving part carries `data-act`, how it comes in (`fade`, `rise`, `drop`, `fly` from the page's
+edge, `fold` from the tab strip to the sidebar, `turn`, `draw` or `trace` along its line), and `data-step`, its place
+in the order (0 to 7); a drawn line has `pathLength="1"` so it draws from its start. A card's drawing may answer a
+hover with `data-hover` (`lift`, `push`, `pull`, 6 px). The right to left file carries the same parts inside its
+mirror, so they come in from the other edge; the mark only rises and draws its bar. Without motion every part is
+where the still drawing has it. `site/tests/build.test.mjs` checks the hooks.
 
 ## 11. Sources
 
