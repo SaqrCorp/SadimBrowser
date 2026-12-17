@@ -1084,7 +1084,7 @@ button:disabled {
   color: var(--accent);
 }
 
-/* On a phone the version goes under the name. */
+/* On a phone a row's note goes under the name. */
 @media (max-width: 560px) {
   .os-row {
     grid-template-columns: 1fr auto;

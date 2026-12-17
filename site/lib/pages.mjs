@@ -670,13 +670,13 @@ ${t.features.map((f) => featureCard(lang, f, assets)).join("\n")}
 
 // The page's last words: the closing line, then one large row per system
 // that leads to its files on the download page. The hero has the page's one
-// download button; these are links, not a second one.
+// download button; these are links, not a second one. Versions stay on the
+// download page, so a row only says when a system has nothing yet.
 function closingSection(lang, platforms) {
   const t = COPY[lang];
   const row = (p) => {
-    const build = platforms.find((b) => b.key === p.key);
-    const meta = build ? versionLine(lang, build) : t.notReleased;
-    return `<li><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span><span class="meta">${esc(meta)}</span>${icon("chevron", "flip")}</a></li>`;
+    const meta = platforms.some((b) => b.key === p.key) ? "" : `<span class="meta">${esc(t.notReleased)}</span>`;
+    return `<li><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
   };
   return `<section class="closing" aria-labelledby="closing-title">
 <div class="wrap-wide">
