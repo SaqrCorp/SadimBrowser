@@ -87,7 +87,7 @@
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     // A click outside every open menu closes them; a link inside one closes
-    // it too, so an in-page link (#features) does not leave it open.
+    // it too, so an in-page link (#download) does not leave it open.
     if (!target?.closest("details[data-menu]") || target.closest("details[data-menu] a")) closeMenus();
     // The language link remembers the choice and keeps the reader's place.
     const link = target?.closest("a[data-lang-switch]");

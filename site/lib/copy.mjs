@@ -48,7 +48,10 @@
 // (features/), the memory and energy savers (components/sadimperformance),
 // the importer (arcimport/), the Wasl panel (extensions/wasl), Nour
 // (search/), what Sadim sends (docs/NETWORK.md) and Settings. No benchmark
-// figures, test machines, vendors or costs: those stay in docs/. No other browser or
+// figures, test machines, vendors or costs: those stay in docs/. The one
+// exception (owner, 2026-12-17): a result measured on Sadim itself may stand
+// beside the feature it measures on the features page, with a link to how it
+// was measured (`proof`, docs/PERFORMANCE.md). No other browser or
 // company is named, except Mozilla where it is the actor (the security lists,
 // add-on signing, the licence notice).
 //
@@ -117,19 +120,90 @@ export const COPY = {
     pendingBody: "عند صدورها تظهر هنا أزرار التنزيل لويندوز ولينكس.",
     pendingPlanned: "ما في النسخة التجريبية",
 
-    // The features, one band each with its screenshot
-    // (site/assets/shots/<shot>-<lang>-<scheme>-<width>.webp).
-    // Each title is something the reader does or gets (owner, 2026-12-16),
-    // and no line names another Saqr Tech product: the blocker is shown in
-    // the browser doing its work.
+    // The home page's features (site/lib/pages.mjs featuresSection): each a
+    // heading, one or two sentences and the browser doing what they say,
+    // a short muted clip (site/assets/clips/<clip>-<lang>-<scheme>.mp4) with
+    // its last frame as the still (`shot`), or a screenshot
+    // (site/assets/shots/<shot>-<lang>-<scheme>-<width>.webp). Each title is
+    // something the reader does or gets (owner, 2026-12-16), and no line
+    // names another Saqr Tech product: the blocker is shown in the browser
+    // doing its work. Everything else is on the features page (`everything`).
     featuresTitle: "ما يمكنك فعله في سديم",
     features: [
       {
         id: "blocked",
-        shot: "shield",
+        shot: "count",
+        clip: "count",
         title: "اعرف ما حاول كل موقع تحميله",
         body: "انقر الدرع بجانب العنوان لترى الإعلانات والمتتبعات التي أوقفها سديم في الموقع، وأوقف الحظر في موقع تثق به.",
+        alt: `لوحة الموقع على ${iso("news.example")} وهو يحمّل: يرتفع العدد في «المحظور في هذه الصفحة» حتى ١٢، ثلاثة إعلانات وتسعة متتبعات، مع أسماء خوادمها.`,
+      },
+      {
+        id: "tabs",
+        shot: "tabsclip",
+        clip: "tabs",
+        title: "اختر مكان التبويبات",
+        body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
+        alt: "التبويبات تنتقل من أعلى النافذة إلى شريط جانبي ثم تعود، من قائمة التبويب.",
+      },
+      {
+        id: "tor",
+        shot: "tor",
+        title: "افتح نافذة تمر عبر تور",
+        body: "يتصل كل موقع فيها عبر شبكة تور، ولا يبقى منها شيء حين تُغلق آخر نافذة تور.",
+        alt: "نافذة سديم عبر تور: تقول صفحتها «متصل بشبكة تور»، وتحتها زر «هوية جديدة».",
+      },
+    ],
+    everythingLink: "كل ما في سديم",
+    // A clip's button (site/assets/clips.js): shown only where clips play.
+    clipPause: "أوقف المقطع",
+    clipPlay: "شغّل المقطع",
+
+    // The features page (site/lib/pages.mjs featuresPage): every feature
+    // with a screenshot from a built Sadim, cut to what its words say.
+    // Saqr Tech's other products appear here only where they are built
+    // into Sadim (the Wasl panel, Nour as the search engine). No line sells
+    // Sadim by its languages (owner, 2026-12-16). A figure is shown only
+    // when it was measured on Sadim, with a link to how (`proof`).
+    everythingTitle: "كل ما في سديم",
+    everythingLead: "ما يفعله سديم، ولكل ميزة صورة من المتصفح نفسه.",
+    everythingDescription: "ميزات سديم كلها، ولكل منها صورة من المتصفح: الحظر، ولوحة الموقع، والتبويب الجديد، والبحث، ووصل، والتبويبات، ونافذة تور، والشبكة الخاصة، والتوفير، والتحديثات.",
+    proofLink: "كيف قيس ذلك",
+    everything: [
+      {
+        id: "sshield",
+        shot: "count",
+        title: `${SSHIELD_AR} يحظر الإعلانات والمتتبعات`,
+        body: `يوقف ${SSHIELD_AR} الإعلانات والمتتبعات قبل أن تحمّلها الصفحة، والرقم بجانب العنوان يعدّ ما أوقفه فيها.`,
+        alt: `لوحة الموقع على ${iso("news.example")}: المحظور في هذه الصفحة ١٢، ثلاثة إعلانات وتسعة متتبعات، وأسماء خوادمها.`,
+      },
+      {
+        id: "site",
+        shot: "shield",
+        title: "ضع قواعد لموقع واحد",
+        body: "انقر الدرع بجانب العنوان لترى ما حاول الموقع تحميله، وأوقف الحظر في موقع تثق به.",
         alt: `لوحة الموقع على ${iso("news.example")}: المحظور في هذه الصفحة ٣، إعلان واحد ومتتبعان، وأسماء الخوادم، ومفتاح الحظر في هذا الموقع.`,
+      },
+      {
+        id: "newtab",
+        shot: "homephone",
+        title: "اعرف الساعة والطقس في كل تبويب جديد",
+        body: "يعرض التبويب الجديد صورة اليوم والساعة وطقس مدينتك وخانة البحث، ولا شيء غيرها إلا ما تضيفه.",
+        alt: "أعلى التبويب الجديد في سديم: «صباح الخير»، والساعة والطقس، وبطاقة الحظر.",
+      },
+      {
+        id: "nour",
+        shot: "nour",
+        title: "ابحث بنور من شريط العنوان",
+        body: "اكتب في شريط العنوان لتبحث بنور، محرك بحث صقر تك. ويمكنك اختيار محرك آخر من الإعدادات.",
+        alt: "شريط العنوان وفيه «قطارات الليل»: «ابحث بـ نور»، ثم صفحة من السجل.",
+      },
+      {
+        id: "wasl",
+        shot: "wasl",
+        title: "اسأل وصل عن الصفحة التي تقرؤها",
+        body: `انقر الصفحة بالزر الأيمن واختر وصل ليلخّصها أو لتسأله عنها. لا يقرأ وصل صفحة إلا حين تطلب، وتدخل إليه بحساب ${iso("Saqr ID")}.`,
+        alt: "قائمة الصفحة مفتوحة على خبر، وفيها قائمة وصل: «لخّص هذه الصفحة» و«اسأل عن هذه الصفحة».",
       },
       {
         id: "tabs",
@@ -139,11 +213,61 @@ export const COPY = {
         alt: "التبويبات في شريط جانبي بجانب الصفحة: خبر، و«سديم» في ويكيبيديا، وسديم على GitHub، و«تبويب جديد».",
       },
       {
+        id: "split",
+        shot: "split",
+        title: "اقرأ صفحتين جنبًا إلى جنب",
+        body: "ضع تبويبين في نافذة واحدة، لكل منهما نصفها، من قائمة التبويب أو من إجراءات شريط العنوان.",
+        alt: "صفحتان من موقع أخبار واحد جنبًا إلى جنب في نافذة سديم واحدة.",
+      },
+      {
+        id: "actions",
+        shot: "actions",
+        title: "نفّذ ما تريد بلوحة المفاتيح",
+        body: "اضغط F2 لترى الإجراءات المتاحة الآن، من فتح عرض منقسم إلى حفظ الصفحة للقراءة لاحقًا، وبجانب كل منها اختصاره.",
+        alt: "قائمة الإجراءات فوق صفحة: التبويبات، وفيها «ابحث في التبويبات المفتوحة» و«افتح عرضًا منقسمًا»، ثم الصفحة، وفيها «انسخ عنوان هذه الصفحة» و«افتح وضع القراءة أو أغلقه» مع اختصاراتها.",
+      },
+      {
+        id: "reader",
+        shot: "reader",
+        title: "اقرأ المقال وحده",
+        body: "يعرض وضع القراءة المقال وحده مع تاريخه. شغّل التاريخ الهجري من الإعدادات، اللغات، إقليمي، فيظهر التاريخ بالتقويمين.",
+        alt: "وضع القراءة لخبر: عنوانه، و«قسم السفر»، و«نُشر في ١٧ ديسمبر ٢٠٢٦، الموافق ٨ رجب ١٤٤٨ هـ».",
+      },
+      {
         id: "tor",
         shot: "tor",
         title: "افتح نافذة تمر عبر تور",
         body: "يتصل كل موقع فيها عبر شبكة تور، ولا يبقى منها شيء حين تُغلق آخر نافذة تور.",
         alt: "نافذة سديم عبر تور: تقول صفحتها «متصل بشبكة تور»، وتحتها زر «هوية جديدة».",
+      },
+      {
+        id: "vpn",
+        shot: "vpn",
+        title: `استخدم ${iso("VPN")} أو خادمًا وسيطًا تملكه`,
+        body: `أضف ملف ${iso("WireGuard")} أو خادمًا وسيطًا، ثم اختر أين تستخدمه: كل التبويبات أو النوافذ الخاصة أو حاوية واحدة. وإن انقطع الاتصال تنتظر الصفحات ولا تفتح دونه.`,
+        alt: `الإعدادات، ${iso("VPN")}: «لا اتصالات بعد»، و«أضف ملف ${iso("WireGuard")}»، و«أضف خادمًا وسيطًا»، ثم «أين يُستخدم» مع اختيار لكل التبويبات والنوافذ الخاصة والحاوية.`,
+      },
+      {
+        id: "savers",
+        shot: "savers",
+        title: "استخدم ذاكرة وبطارية وبيانات أقل",
+        body: "يفرّغ سديم من الذاكرة التبويبات التي لم تستعملها منذ مدة، ويبطّئ المؤقتات في الخلفية على البطارية. ويوقف «استخدم بيانات أقل» الفيديو والتحميل المسبق حتى تفتحها.",
+        proof: "في صفحة اختبار فيها فيديو، خفّض «استخدم بيانات أقل» ما نزّلته الصفحة من ٨٫٩ ميغابايت إلى ٠٫١١ ميغابايت.",
+        alt: "الإعدادات: «فرّغ من الذاكرة التبويبات التي لم تستعملها منذ مدة» بعد ساعتين، و«وفّر الطاقة عند العمل على البطارية»، و«استخدم بيانات أقل» وهو معطّل.",
+      },
+      {
+        id: "import",
+        shot: "arc",
+        title: "انقل علاماتك ومساحاتك معك",
+        body: "استورد العلامات والسجل وكلمات المرور من متصفح آخر. وتصل المساحات حاويات، مع تبويباتها المثبتة ومجلداتها.",
+        alt: "نافذة «استورد بيانات المتصفح» وقد اختير متصفح آخر: العلامات و٥ مساحات (١٤ تبويبًا مثبتًا، ٧ مجلدات).",
+      },
+      {
+        id: "updates",
+        shot: "updates",
+        title: "تحديثات تصل وحدها",
+        body: "يبحث سديم عن التحديثات بنفسه ويثبّتها حين تعيد تشغيله. وبعد التحديث تُفتح صفحة الجديد فيه مرة واحدة.",
+        alt: `نافذة «عن سديم»: الإصدار \u2066153.9.0.1b2\u2069، و«سديم محدَّث»، ورابط «ما الجديد».`,
       },
     ],
 
@@ -381,10 +505,71 @@ export const COPY = {
     features: [
       {
         id: "blocked",
-        shot: "shield",
+        shot: "count",
+        clip: "count",
         title: "See what each site tried to load",
         body: "Click the shield beside the address to see the ads and trackers Sadim stopped on that site, and turn blocking off on a site you trust.",
+        alt: "The site panel on news.example while it loads: Blocked on this page counts up to 12, 3 ads and 9 trackers, with the servers they came from.",
+      },
+      {
+        id: "tabs",
+        shot: "tabsclip",
+        clip: "tabs",
+        title: "Choose where your tabs sit",
+        body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
+        alt: "Tabs moving from the top of the window to a sidebar and back, from the tab menu.",
+      },
+      {
+        id: "tor",
+        shot: "tor",
+        title: "Open a window that goes through Tor",
+        body: "Every site in it connects through the Tor network, and nothing stays once you close the last Tor window.",
+        alt: "A Sadim window through Tor: its page says Connected to the Tor network, with a New identity button under it.",
+      },
+    ],
+    everythingLink: "Everything in Sadim",
+    clipPause: "Pause the clip",
+    clipPlay: "Play the clip",
+
+    everythingTitle: "Everything in Sadim",
+    everythingLead: "What Sadim does, each with a screenshot from the browser itself.",
+    everythingDescription: "Every Sadim feature, each with a screenshot from the browser: blocking, the site panel, the new tab, search, Wasl, tabs, the Tor window, your own VPN, the savers and updates.",
+    proofLink: "How it was measured",
+    everything: [
+      {
+        id: "sshield",
+        shot: "count",
+        title: "SShield blocks ads and trackers",
+        body: "SShield stops ads and trackers before the page loads them, and the number beside the address counts what it stopped on the page.",
+        alt: "The site panel on news.example: Blocked on this page: 12, 3 ads and 9 trackers, and the servers they came from.",
+      },
+      {
+        id: "site",
+        shot: "shield",
+        title: "Set rules for one site",
+        body: "Click the shield beside the address to see what the site tried to load, and turn blocking off on a site you trust.",
         alt: "The site panel on news.example: 3 blocked on this page, 1 ad and 2 trackers, the servers they came from, and the switch for this site.",
+      },
+      {
+        id: "newtab",
+        shot: "homephone",
+        title: "Time and weather in every new tab",
+        body: "A new tab shows the picture of the day, the time, the weather where you are and the search box, and nothing else unless you add it.",
+        alt: "The top of Sadim's new tab: Good morning, the time, the weather and the blocking card.",
+      },
+      {
+        id: "nour",
+        shot: "nour",
+        title: "Search with Nour from the address bar",
+        body: "Type in the address bar to search with Nour, Saqr Tech's search engine. You can pick another engine in Settings.",
+        alt: "The address bar with night trains typed: Search with Nour, then a page from your history.",
+      },
+      {
+        id: "wasl",
+        shot: "wasl",
+        title: "Ask Wasl about the page you read",
+        body: "Right-click a page and choose Wasl to summarise it or ask about it. Wasl reads a page only when you ask, and you sign in with your Saqr ID.",
+        alt: "The page menu open on a news story, with Wasl's submenu: Summarise this page, Ask about this page.",
       },
       {
         id: "tabs",
@@ -394,11 +579,61 @@ export const COPY = {
         alt: "Tabs in a sidebar beside the page: a news story, Nebula on Wikipedia, Sadim on GitHub, and New tab.",
       },
       {
+        id: "split",
+        shot: "split",
+        title: "Read two pages side by side",
+        body: "Put two tabs in one window, each with half of it, from the tab menu or the address bar's actions.",
+        alt: "Two pages of the same news site side by side in one Sadim window.",
+      },
+      {
+        id: "actions",
+        shot: "actions",
+        title: "Do it from the keyboard with F2",
+        body: "Press F2 for the actions you can run now, from opening split view to saving the page to read later, each with its shortcut.",
+        alt: "The actions list over a page: Tabs, with Search open tabs and Open split view, then Page, with Copy this page's address and Open or close reader view, and their shortcuts.",
+      },
+      {
+        id: "reader",
+        shot: "reader",
+        title: "Read the article alone",
+        body: "Reader view shows the article alone, with its date. Turn on Hijri dates in Settings, Languages, Regional, and the date shows in both calendars.",
+        alt: "Reader view of a news story: its title, Travel desk, and Published December 17, 2026, Rajab 8, 1448 AH.",
+      },
+      {
         id: "tor",
         shot: "tor",
         title: "Open a window that goes through Tor",
         body: "Every site in it connects through the Tor network, and nothing stays once you close the last Tor window.",
         alt: "A Sadim window through Tor: its page says Connected to the Tor network, with a New identity button under it.",
+      },
+      {
+        id: "vpn",
+        shot: "vpn",
+        title: "Use your own VPN or proxy",
+        body: "Add a WireGuard file or a proxy, then choose where it applies: all tabs, private windows or one container. If the connection drops, pages wait instead of opening without it.",
+        alt: "Settings, VPN: No connections yet, Add WireGuard file, Add proxy, then Where to use it, with a choice for all tabs, private windows and a container.",
+      },
+      {
+        id: "savers",
+        shot: "savers",
+        title: "Use less memory, battery and data",
+        body: "Sadim unloads tabs you have not used for a while, and slows background timers on battery. Use less data holds back videos and prefetching until you open them.",
+        proof: "On a test page with a video, Use less data cut what the page downloaded from 8.9 MB to 0.11 MB.",
+        alt: "Settings: Unload tabs you have not used for a while, after 2 hours; Save energy on battery; Use less data, off.",
+      },
+      {
+        id: "import",
+        shot: "arc",
+        title: "Bring your bookmarks and spaces with you",
+        body: "Import bookmarks, history and passwords from another browser. Spaces come over as containers, with their pinned tabs and folders.",
+        alt: "The Import browser data window with another browser picked: Bookmarks and 5 spaces (14 pinned tabs, 7 folders).",
+      },
+      {
+        id: "updates",
+        shot: "updates",
+        title: "Stay up to date without asking",
+        body: "Sadim checks for updates itself and installs them when you restart it. After an update, its What's new page opens once.",
+        alt: "The About Sadim window: Version 153.9.0.1b2, Sadim is up to date, and the What's new link.",
       },
     ],
 

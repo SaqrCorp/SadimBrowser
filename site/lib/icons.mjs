@@ -34,6 +34,9 @@ const FILES = {
   // server.
   bookmark: `${SADIM}/bookmark.svg`,
   server: "vpn/icons/server.svg",
+  // The home page's clips: pause and play.
+  pause: `${SADIM}/pause.svg`,
+  play: `${SADIM}/play.svg`,
 };
 
 const cache = new Map();

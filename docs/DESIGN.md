@@ -93,8 +93,14 @@ instant.
 Never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces, overshooting
 springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects.
 
-Exceptions: horizontal tabs keep Firefox's 100 ms open and close. The website (`site/`) has no scroll scenes since
-2026-12-16 (owner: the sections stand still and the pictures change only when the reader picks a line).
+Exceptions: horizontal tabs keep Firefox's 100 ms open and close. The website (`site/`) has one moment on scroll
+(owner, 2026-12-17, replacing "no scroll scenes" of 2026-12-16): on the home page, the stage holding Sadim's new tab
+grows from 90% to the full width over the first 60% of a screen of scrolling. It is a CSS scroll timeline that
+changes `transform` only, so nothing else shifts; the stage's own style is the end state, so without scroll timelines
+or with reduced motion it is simply full width, and no content needs script to show. The home page's short clips of
+the browser play muted while on screen, with a pause button, and never with reduced motion; the still of each clip's
+last frame shows before and in their place. Nothing else on the site moves on scroll (`site/assets/site.css`,
+`site/tests/build.test.mjs`).
 
 ## Address bar
 

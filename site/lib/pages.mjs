@@ -5,8 +5,9 @@
 // The website's pages as HTML strings. Everything is readable without
 // script: download.js only picks the reader's system for the download
 // button, walkthrough.js pages through a release's steps and names the
-// version the reader updated from, and prefs.js keeps the theme and closes
-// the menus. Nothing moves on scroll (owner, 2026-12-16).
+// version the reader updated from, prefs.js keeps the theme and closes the
+// menus, and clips.js plays the home page's clips over their stills. The one
+// moment on scroll is the home page's stage, in CSS (owner, 2026-12-17).
 //
 // What changes with each release is data, never text in this file: the
 // download buttons and versions (downloads.mjs), the update log
@@ -88,13 +89,25 @@ export function securityTxt(now = new Date()) {
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one. Each is cut to the one thing its words
 // describe (owner, 2026-12-17), at the width the page draws it and twice that;
-// the hero's is wider, and `homephone` is its phone crop.
+// the hero's is wider, and `homephone` is its phone crop. `count` and
+// `tabsclip` are the last frames of the home page's clips (CLIPS).
 export const SHOTS = {
   home: { widths: [1100, 1400], height: 611 },
   homephone: { widths: [440, 880], height: 600 },
   shield: { widths: [407, 814], height: 816 },
   tabs: { widths: [450, 900], height: 400 },
-  tor: { widths: [490, 980], height: 880 },
+  tor: { widths: [712, 1424], height: 866 },
+  count: { widths: [460, 920], height: 820 },
+  tabsclip: { widths: [600, 1200], height: 934 },
+  wasl: { widths: [460, 920], height: 1010 },
+  nour: { widths: [619, 1238], height: 468 },
+  actions: { widths: [619, 1238], height: 1051 },
+  split: { widths: [900, 1800], height: 1520 },
+  reader: { widths: [704, 1408], height: 606 },
+  vpn: { widths: [712, 1424], height: 1213 },
+  savers: { widths: [712, 1424], height: 941 },
+  arc: { widths: [359, 718], height: 713 },
+  updates: { widths: [520, 1040], height: 958 },
 };
 
 // The hero swaps to its phone crop at this width and under.
@@ -273,7 +286,7 @@ const YEAR = new Date().getUTCFullYear();
 const titled = (t, heading) => (heading.includes(t.name) ? heading : `${heading}: ${t.name}`);
 
 const navLinks = (lang, t) => [
-  [`/${lang}/#features`, t.navFeatures],
+  [`/${lang}/features/`, t.navFeatures],
   [`/${lang}/privacy/`, t.navPrivacy],
   [`/${lang}/update-log/`, t.navUpdateLog],
 ];
@@ -578,46 +591,105 @@ function releaseMeta(lang, entry) {
   return entry.draft ? "" : fill(COPY[lang].released, { date: formatDate(lang, entry.date) });
 }
 
-// The features, one band each in Sadim's own look: the words on one side,
-// the screenshot on its violet tint on the other, sides alternating on a
-// wide screen (site.css). Each picture is cut to the one thing its words
-// describe and drawn at its own size, never stretched (owner, 2026-12-17).
-// Each heading is what the reader does or gets; the blocker comes first,
-// shown at work in the browser. The research behind the page decided what
-// to say and in what order, never how it looks (owner, 2026-12-16).
-function featuresSection(lang, assets) {
+// Where a figure on the features page was measured (`proof` in copy.mjs).
+const PROOF = `${SOURCE}/blob/main/docs/PERFORMANCE.md#5-data-saver-2026-12-15`;
+
+// One of the home page's clips over the still of its last frame, which shows
+// before the clip loads, without script, and under reduced motion. clips.js
+// loads the clip in the page's scheme as it nears the screen and plays it
+// muted while it is on screen, and shows the pause button; it never plays one
+// under reduced motion. The still carries the words for what it shows, so the
+// clip is hidden from screen readers.
+function clip(name, lang, still, assets) {
   const t = COPY[lang];
-  const rows = t.features
-    .map((f, i) => {
-      const w = SHOTS[f.shot].widths[0];
-      const sizes = `(min-width: ${w + 64}px) ${w}px, calc(100vw - 64px)`;
-      return `<section class="feature${i % 2 ? " feature-flip" : ""}" id="${f.id}" aria-labelledby="${f.id}-title">
+  const src = (scheme) => {
+    const file = `${name}-${lang}-${scheme}.mp4`;
+    const href = assets.clips[file];
+    if (!href) throw new Error(`site/assets/clips/${file} is missing`);
+    return href;
+  };
+  return `<div class="clip" data-clip>
+${still}
+<video class="clip-video" muted loop playsinline preload="none" data-light="${src("light")}" data-dark="${src("dark")}" aria-hidden="true" tabindex="-1"></video>
+<button class="tool clip-toggle" type="button" data-clip-toggle data-pause="${esc(t.clipPause)}" data-play="${esc(t.clipPlay)}" aria-label="${esc(t.clipPause)}" hidden>${icon("pause", "i-pause")}${icon("play", "i-play")}</button>
+</div>`;
+}
+
+// One feature: its words at the start, its picture at the end on Sadim's
+// violet tint, with a hairline between rows; the same on every row, so the
+// page reads as one surface (owner, 2026-12-17). Each picture is cut to the
+// one thing its words describe and drawn at its own size, never stretched.
+// `clips` plays the feature's clip over its picture (home page only).
+function featureRow(lang, f, assets, { heading = "h3", clips = false } = {}) {
+  const t = COPY[lang];
+  const w = SHOTS[f.shot].widths[0];
+  const sizes = `(min-width: ${w + 64}px) ${w}px, calc(100vw - 64px)`;
+  const still = shot(f.shot, lang, f.alt, assets, { sizes });
+  const proof = f.proof ? `<p class="proof">${esc(f.proof)} ${arrowLink(PROOF, t.proofLink)}</p>\n` : "";
+  return `<section class="feature" id="${f.id}" aria-labelledby="${f.id}-title">
 <div class="feature-text">
-<h3 id="${f.id}-title">${esc(f.title)}</h3>
+<${heading} id="${f.id}-title">${esc(f.title)}</${heading}>
 <p class="lead">${esc(f.body)}</p>
-</div>
+${proof}</div>
 <figure class="frame frame-${f.shot}">
-${shot(f.shot, lang, f.alt, assets, { sizes })}
+${clips && f.clip ? clip(f.clip, lang, still, assets) : still}
 </figure>
 </section>`;
-    })
-    .join("\n");
+}
+
+// The home page's three features, the blocker first, shown at work in short
+// clips of the beta, then the way to every feature. Each heading is what the
+// reader does or gets. The research behind the page decided what to say and
+// in what order, never how it looks (owner, 2026-12-16).
+function featuresSection(lang, assets) {
+  const t = COPY[lang];
   return `<section id="features" class="features" aria-labelledby="features-title">
 <div class="wrap-wide">
 <h2 id="features-title" class="features-title">${esc(t.featuresTitle)}</h2>
-${rows}
+${t.features.map((f) => featureRow(lang, f, assets, { clips: true })).join("\n")}
+<p class="features-more">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
 </div>
 </section>`;
 }
 
-// The home page (owner, 2026-12-16 and 2026-12-17): one fixed headline, the
-// outcome for the person, with one word in the accent colour; one line on
-// what Sadim is; the download; and Sadim's own new tab under it, all on a
-// deep violet band, Sadim's own colour. A phone gets the new tab's corner,
-// cut so its words stay readable. Then the features as bands, the blocker
-// first, shown at work in the browser. One download, in the hero. No other
-// Saqr Tech product and no claim without its picture. About four phone
-// screens.
+// The newest version, as on the update log: its heading links its page, then
+// the day it came out (or that it is planned), its summary or else up to
+// three of its lines, and the way to every version. A planned version is
+// shown only while nothing is published. The summary comes first because a
+// walkthrough's step titles name SShield, and the home page's words name no
+// other product.
+function whatsNewSection(lang, log) {
+  const t = COPY[lang];
+  const entry = log.find((e) => !e.draft) ?? log[0];
+  if (!entry) return "";
+  const meta = entry.draft ? t.planned : releaseMeta(lang, entry);
+  const notes = entry.summary
+    ? `<p>${esc(entry.summary[lang])}</p>`
+    : `<ul class="items">\n${entryItems(lang, entry)
+        .slice(0, 3)
+        .map((item) => `<li>${esc(item)}</li>`)
+        .join("\n")}\n</ul>`;
+  return `<section class="whats-new" aria-labelledby="whats-new-title">
+<div class="wrap-wide">
+<h2 id="whats-new-title"><a href="/${lang}/update-log/${entry.version}/">${esc(fill(t.whatsNew, { version: showVersion(entry.version) }))}</a></h2>
+${meta ? `<p class="meta">${esc(meta)}</p>\n` : ""}${notes}
+<p>${arrowLink(`/${lang}/update-log/`, t.allVersions)}</p>
+</div>
+</section>`;
+}
+
+// The home page (owner, 2026-12-16 and 2026-12-17): one surface, the page's
+// own colour from the header to the footer. One fixed headline, the outcome
+// for the person, with one word in the accent colour; one line on what Sadim
+// is; the download. Then the stage: Sadim's own new tab, large, on a deep
+// violet sheet the width of the screen, flush with the features under it. It
+// is the page's one moment on scroll: it starts a little inset and grows to
+// the full width over the first 60% of a screen of scrolling (site.css
+// .stage), and is simply full width without scroll timelines or with reduced
+// motion. A phone gets the new tab's corner, cut so its words stay readable.
+// Then the three features with their clips, every feature, and what's new.
+// One download, in the hero. No other Saqr Tech product and no claim without
+// its picture. About four phone screens.
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -630,15 +702,31 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <p class="hero-sub">${esc(t.heroSub)}</p>
 ${heroAction(lang, platforms, log)}
 </div>
-<div class="wrap-wide">
-<figure class="frame frame-hero">
-${shot("home", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1160px, 94vw", eager: true, phone: "homephone" })}
-</figure>
-</div>
 </section>
-${featuresSection(lang, assets)}`;
+<figure class="stage">
+<div class="wrap-wide">
+${shot("home", lang, t.heroAlt, assets, { sizes: "(min-width: 1240px) 1160px, 94vw", eager: true, phone: "homephone" })}
+</div>
+</figure>
+${featuresSection(lang, assets)}
+${whatsNewSection(lang, log)}`;
   const title = release ? t.titleRelease : t.title;
-  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download], wide: true, software: platforms });
+  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.clipsJs], wide: true, software: platforms });
+}
+
+// /<lang>/features/: every feature, each with its picture from the browser,
+// in the home page's rows. A figure measured on Sadim stands beside the
+// feature it measures, with the way to how it was measured (`proof`).
+export function featuresPage(lang, { assets }) {
+  const t = COPY[lang];
+  const body = `<div class="wrap-wide page-head">
+<h1>${esc(t.everythingTitle)}</h1>
+<p class="lead">${esc(t.everythingLead)}</p>
+</div>
+<div class="wrap-wide everything">
+${t.everything.map((f) => featureRow(lang, f, assets, { heading: "h2" })).join("\n")}
+</div>`;
+  return layout(lang, { title: titled(t, t.everythingTitle), description: t.everythingDescription, path: "/features/", body, assets, wide: true });
 }
 
 // Linux has no installer: the package and four commands, with the real file
@@ -956,6 +1044,7 @@ export const PRIVACY_UPDATED = "2026-12-16";
 // does and never with the daily rebuild.
 export const PAGE_UPDATED = {
   home: "2026-12-17",
+  features: "2026-12-17",
   download: "2026-12-16",
   privacy: PRIVACY_UPDATED,
   waitlist: "2026-12-16",
@@ -1120,11 +1209,12 @@ ${drawing("error-malformed-url")}
 `;
 }
 
-// /, /waitlist/, /privacy/, /update-log/ and /update-log/<version>/ (the
+// /, /features/, /waitlist/, /privacy/, /update-log/ and /update-log/<version>/ (the
 // address release.yml gives the updater): route.js sends the reader on in
 // their language (?lang=, else the browser's); without script, a link in each
 // language.
 const SINGLE = {
+  features: ["everythingTitle", "everythingTitle", "everythingLead"],
   waitlist: ["waitlistTitle", "waitlistFormTitle", "waitlistLead"],
   privacy: ["privacyPageTitle", "privacyPageTitle", "privacyPageLead"],
 };

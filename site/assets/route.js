@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-// The bare site (/), the paid features waitlist (/waitlist/), the privacy
+// The bare site (/), every feature (/features/), the paid features waitlist (/waitlist/), the privacy
 // policy (/privacy/), the update log
 // (/update-log/) and the page Sadim opens
 // after an update (/update-log/<version>/, the address release.yml writes in
@@ -32,13 +32,13 @@ export function pickLang(params, languages = [], stored = null) {
   return [params.get("lang"), stored, ...languages].map(siteLang).find(Boolean) ?? DEFAULT_LANG;
 }
 
-// Where /?…, /waitlist/?…, /privacy/?…, /update-log/?… and /update-log/<version>/?… go. `releases`
+// Where /?…, /features/?…, /waitlist/?…, /privacy/?…, /update-log/?… and /update-log/<version>/?… go. `releases`
 // lists the versions that have a page (for "release", the page's own
 // version); an unknown `to` goes to the list of versions.
 export function routeTarget(kind, search, languages, releases, stored = null) {
   const params = new URLSearchParams(search);
   const lang = pickLang(params, languages, stored);
-  if (kind === "waitlist" || kind === "privacy") return `/${lang}/${kind}/`;
+  if (kind === "features" || kind === "waitlist" || kind === "privacy") return `/${lang}/${kind}/`;
   if (kind !== "update-log" && kind !== "release") return `/${lang}/`;
   const from = params.get("from") ?? "";
   const to = kind === "release" ? releases[0] ?? "" : params.get("to") ?? "";

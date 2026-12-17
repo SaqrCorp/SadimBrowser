@@ -28,7 +28,7 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
-import { downloadPage, homePage, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, featuresPage, homePage, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -53,6 +53,7 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt"];
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
 // manifest-src 'self': each page's /<lang>/manifest.webmanifest.
+// media-src 'self': the home page's clips (/assets/clips/).
 // Strict-Transport-Security and Cross-Origin-Opener-Policy are also on every
 // answer the Worker makes itself (worker/src/headers.js, with the same values).
 // Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
@@ -62,7 +63,7 @@ const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
@@ -102,6 +103,8 @@ const CSS_IMAGES = {
 
 // Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.
 const SHOTS_DIR = join(SITE_DIR, "assets/shots");
+// The home page's clips of a built Sadim (site/assets/shots/README.md), MP4 only.
+const CLIPS_DIR = join(SITE_DIR, "assets/clips");
 // Link preview cards and icons (site/scripts/social.mjs).
 const SOCIAL_DIR = join(SITE_DIR, "assets/social");
 const social = (out, name) => asset(out, `social/${name}`, readFileSync(join(SOCIAL_DIR, name)));
@@ -130,6 +133,7 @@ function buildAssets(out) {
     download: asset(out, "download.js", readFileSync(join(SITE_DIR, "assets/download.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
+    clipsJs: asset(out, "clips.js", readFileSync(join(SITE_DIR, "assets/clips.js"))),
     social: {
       card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png"), both: social(out, "card-both.png") },
       icon32: social(out, "icon-32.png"),
@@ -143,6 +147,11 @@ function buildAssets(out) {
       readdirSync(SHOTS_DIR)
         .filter((name) => name.endsWith(".webp"))
         .map((name) => [name, asset(out, `shots/${name}`, readFileSync(join(SHOTS_DIR, name)))]),
+    ),
+    clips: Object.fromEntries(
+      readdirSync(CLIPS_DIR)
+        .filter((name) => name.endsWith(".mp4"))
+        .map((name) => [name, asset(out, `clips/${name}`, readFileSync(join(CLIPS_DIR, name)))]),
     ),
     // The home page's heading wraps differently in a fallback face, so its
     // faces are fetched with the styles, not after them.
@@ -175,6 +184,7 @@ export function buildSite({
   const updated = (kind, entry) => pageUpdated(kind, { log, platforms, entry });
   for (const lang of LANGS) {
     page(`${lang}/index.html`, homePage(lang, { platforms, log, assets }), updated("home"));
+    page(`${lang}/features/index.html`, featuresPage(lang, { assets }), updated("features"));
     page(`${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }), updated("download"));
     page(`${lang}/privacy/index.html`, privacyPage(lang, { assets }), updated("privacy"));
     page(`${lang}/update-log/index.html`, logPage(lang, { log, assets }), updated("update-log"));
@@ -191,6 +201,7 @@ export function buildSite({
   }
   const versions = log.flatMap((entry) => [entry.version, ...entry.aliases]);
   write(out, "index.html", routePage("home", { assets }));
+  write(out, "features/index.html", routePage("features", { assets }));
   write(out, "waitlist/index.html", routePage("waitlist", { assets }));
   write(out, "privacy/index.html", routePage("privacy", { assets }));
   write(out, "update-log/index.html", routePage("update-log", { versions, assets }));
