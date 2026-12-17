@@ -625,8 +625,8 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   const site = build("motion");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
   // One system for every Saqr Tech site (owner, 2026-12-17; site.css,
-  // Motion; SaqrCorp/saqrcorp.github.io
-  // docs/research/2026-12-17-motion-references.md). The tokens: Dust's
+  // Motion; SaqrCorp/saqrcorp.github.io's motion references note,
+  // https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md). The tokens: Dust's
   // arrival curve, 500 ms, 80 ms between siblings, a 1rem rise, 150 ms to
   // answer a pointer.
   const token = (name) => css.match(new RegExp(`--${name}: ([^;]+);`))[1];

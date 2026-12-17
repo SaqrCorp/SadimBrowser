@@ -73,8 +73,8 @@
      footer's icon gap and the 11 px that bring the checksum's disclosure to
      44 px on a touch screen are the two exceptions. */
   /* Motion: one system for every Saqr Tech site, read from the recorded
-     references (SaqrCorp/saqrcorp.github.io,
-     docs/research/2026-12-17-motion-references.md). A thing arrives once,
+     references (SaqrCorp/saqrcorp.github.io's motion references note,
+     https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md). A thing arrives once,
      in --dur-slow on --ease-out (Dust's measured arrival curve), rising
      --rise; parts that belong together arrive --stagger apart; a control
      answers in --dur-fast on --ease-standard. */
@@ -2183,8 +2183,9 @@ code {
 }
 
 /* Motion. One system for every Saqr Tech site, read from the recorded
-   references (SaqrCorp/saqrcorp.github.io,
-   docs/research/2026-12-17-motion-references.md; docs/DESIGN.md, Motion,
+   references (SaqrCorp/saqrcorp.github.io's motion references note,
+   https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md;
+   docs/DESIGN.md, Motion,
    The website). Three kinds of movement, no others:
    - Arrive: a part fades in and rises --rise, once, in --dur-slow on
      --ease-out, the first time it comes into view (on load for the first

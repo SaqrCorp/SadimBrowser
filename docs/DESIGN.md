@@ -102,8 +102,8 @@ overshooting springs, parallax, animated icons, hover lifts or scaling, count-up
 keep Firefox's 100 ms open and close.
 
 The website (`site/`) has one motion system of three kinds (owner, 2026-12-17, replacing the scroll moment of the
-same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.io,
-`docs/research/2026-12-17-motion-references.md`, with the same tokens (`--ease-out`
+same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.io's motion references note
+(https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md), with the same tokens (`--ease-out`
 `cubic-bezier(0.215, 0.61, 0.355, 1)`, `--ease-standard`, `--dur-fast` 150 ms, `--dur-slow` 500 ms, `--stagger`
 80 ms, `--rise` 1rem):
 
