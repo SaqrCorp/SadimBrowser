@@ -687,7 +687,7 @@ test("before a release the beta build is offered and labelled beta, Windows firs
     const share = `https://sadim.saqrcorp.tech/${lang}/download/`;
     const literal = (s) => s.replace(/[.]/g, "\\.");
     assert.match(phone, new RegExp(`href="mailto:\\?subject=[^"]+&amp;body=${literal(encodeURIComponent(share))}" data-share="${literal(share)}"`), lang);
-    assert.match(phone, /<button class="quiet button-big" type="button" data-copy="[^"]+" data-copied="[^"]+" hidden>/, lang);
+    assert.match(phone, /<button class="quiet button-big" type="button" data-copy="[^"]+" data-copied="[^"]+" data-copy-failed="[^"]+" hidden>/, lang);
     assert.doesNotMatch(home, /<p class="channel">/);
     assert.match(home, new RegExp(`<title>${esc(t.title)}</title>`));
     assert.ok(!home.includes(esc(t.pendingTitle)), lang);

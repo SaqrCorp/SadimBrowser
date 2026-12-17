@@ -511,8 +511,8 @@ function phoneSend(lang) {
 <p class="phone-title">${esc(t.phoneTitle)}</p>
 <p class="meta">${esc(t.phoneBody)}</p>
 <div class="cta-row">
-<a class="button button-big" href="${esc(mail)}" data-share="${link}" data-share-title="${esc(t.name)}">${icon("mail")}<span>${esc(t.phoneSend)}</span></a>
-<button class="quiet button-big" type="button" data-copy="${link}" data-copied="${esc(t.phoneCopied)}" hidden>${icon("copy")}<span>${esc(t.phoneCopy)}</span></button>
+<a class="button button-big" href="${esc(mail)}" data-share="${link}" data-share-title="${esc(t.name)}" data-share-failed="${esc(t.phoneShareFailed)}">${icon("mail")}<span>${esc(t.phoneSend)}</span></a>
+<button class="quiet button-big" type="button" data-copy="${link}" data-copied="${esc(t.phoneCopied)}" data-copy-failed="${esc(t.phoneCopyFailed)}" hidden>${icon("copy")}<span>${esc(t.phoneCopy)}</span></button>
 </div>
 </div>`;
 }
