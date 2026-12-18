@@ -152,13 +152,13 @@ class Shapes(unittest.TestCase):
 
 
 class ArabicLines(unittest.TestCase):
-    """IBM Plex Sans Arabic at 130% with Sora's ascent and descent needs room when it wraps."""
+    """IBM Plex Sans Arabic, drawn larger than Sora at the same size, needs room when it wraps."""
 
     def test_the_cause_is_still_there(self):
         # If the face's metrics change, the line height below may no longer be needed, or enough
         tokens = (SADIM / "tokens.css").read_text(encoding="utf-8")
-        self.assertEqual(tokens.count("size-adjust: 130%;"), 3)
-        self.assertEqual(tokens.count("ascent-override: 75%;"), 3)
+        self.assertEqual(tokens.count("size-adjust: 108%;"), 3)
+        self.assertNotIn("ascent-override", tokens)
 
     def test_wrapped_chrome_text_gets_room(self):
         text = css("surfaces.css")
@@ -179,7 +179,7 @@ class ArabicLines(unittest.TestCase):
 
     def test_pages_already_have_room(self):
         content = (SADIM / "content.css").read_text(encoding="utf-8")
-        # At least 1.6; content.css sets 2.2 since the Arabic face is drawn at size-adjust 130% (PR #42)
+        # At least 1.6; content.css sets 1.8 since the Arabic face is drawn at size-adjust 108%
         found = re.search(r":root:dir\(rtl\) body \{\s*line-height: ([0-9.]+);", content)
         self.assertIsNotNone(found)
         self.assertGreaterEqual(float(found.group(1)), 1.6)

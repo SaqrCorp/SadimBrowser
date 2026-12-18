@@ -3,8 +3,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """Arabic text in a built Sadim: no wrapped line without room, no text cut off (internal redesign notes, round 4).
 
-IBM Plex Sans Arabic is scaled to 130% with its ascent and descent cut to Sora's (tokens.css), so two wrapped Arabic
-lines at line-height: normal touch or overlap. This opens the browser in Arabic, shows the surfaces where Arabic
+IBM Plex Sans Arabic is scaled to 108% (tokens.css), so two wrapped Arabic lines at line-height: normal sit close or
+touch. This opens the browser in Arabic, shows the surfaces where Arabic
 wraps (notification bars, a prompt on the address bar, the extensions panel, a prompt inside the tab, Page Info and
 the find bar) and, for every Arabic text in them, fails when:
   - the text wraps to two lines or more and its line height is under 1.5 times its size;

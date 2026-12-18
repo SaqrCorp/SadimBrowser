@@ -20,6 +20,7 @@ import {
   actionCreators as ac,
   actionTypes as at,
 } from "resource://newtab/common/Actions.mjs";
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import {
   LAYOUTS,
   SETTINGS,
@@ -67,6 +68,9 @@ const CHECKED_PREF = "sadim.home.daily.checked";
 const HERE_PREF = "sadim.home.here.endpoint";
 const HERE_CACHE_PREF = "sadim.home.here.cache";
 const HERE_FIXTURE_PREF = "sadim.home.here.testFile";
+// Test hooks that replace a network answer with a local file work only on the test update channel (pull request and
+// hand builds); dev, beta and release ignore them.
+const TEST_CHANNEL = AppConstants.MOZ_UPDATE_CHANNEL == "test";
 // The Tor window's own profile sets this (components/tor/profile/tor-window-prefs.js).
 const TOR_PREF = "sadim.tor.window.instance";
 const OBSERVED = [...new Set(Object.values(SETTINGS).map(rule => rule.pref))];
@@ -244,7 +248,7 @@ export class SadimHomeFeed {
         // The sponsored switch shows only when there is a list to show from (PR 24's rule in Settings too).
         sponsoredAvailable:
           !!Services.prefs.getStringPref("browser.sadim.sponsored.listURL", "") ||
-          !!Services.prefs.getStringPref("browser.sadim.sponsored.testFile", ""),
+          (TEST_CHANNEL && !!Services.prefs.getStringPref("browser.sadim.sponsored.testFile", "")),
       },
       image: null,
       shield: null,
@@ -362,7 +366,7 @@ export class SadimHomeFeed {
     this.weatherInFlight = true;
     let data = null;
     try {
-      const fixture = Services.prefs.getStringPref(HERE_FIXTURE_PREF, "");
+      const fixture = TEST_CHANNEL ? Services.prefs.getStringPref(HERE_FIXTURE_PREF, "") : "";
       const json = fixture ? await IOUtils.readJSON(fixture) : await (await this.fetch(plan.fetch)).json();
       data = parseHere(json);
     } catch (e) {

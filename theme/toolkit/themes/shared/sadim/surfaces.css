@@ -20,10 +20,9 @@
  */
 
 /*
- * Arabic text that wraps. IBM Plex Sans Arabic is scaled to 130% with its ascent and descent cut to Sora's
- * (tokens.css), so at Firefox's line-height: normal two wrapped Arabic lines touch or overlap: the letters reach past
- * the line box. Wrapped text gets 1.6, the height Sadim's pages already use (content.css). Single-line text (labels,
- * a description with a value or that crops) keeps its height, so rows do not grow. This is outside the colour guard:
+ * Arabic text that wraps. IBM Plex Sans Arabic is scaled to 108% (tokens.css), so at Firefox's line-height: normal
+ * two wrapped Arabic lines sit close or touch. Wrapped text gets 1.6, rule C's least. Single-line text (labels, a
+ * description with a value or that crops) keeps its height, so rows do not grow. This is outside the colour guard:
  * the face is the same in every theme and contrast mode, and so is the overlap.
  */
 :root:is(:-moz-locale-dir(rtl), :lang(ar)) {

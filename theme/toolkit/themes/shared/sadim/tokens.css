@@ -101,7 +101,7 @@
   --button-font-weight: var(--sadim-weight-medium);
 }
 /* The sidebar's panels (History, Bookmarks, Customize) load this file through global.css but not content.css, so
-   their text keeps line-height normal: Sora's line box, which Plex Arabic's 130% letters overflow, and wrapped Arabic
+   their text keeps line-height normal: Sora's line box, which Plex Arabic's larger letters overflow, and wrapped Arabic
    lines touched (the empty History, 2026-12-13). Arabic there is never tighter than 1.6, as content.css sets for
    Firefox's other pages. Only chrome sheets may use @-moz-document. */
 @-moz-document url-prefix("chrome://browser/content/sidebar/") {
@@ -150,12 +150,12 @@
   text-decoration: none;
 }
 /*
- * Arabic rows with room: IBM Plex Sans Arabic draws at 130% (16.9 px at the 13 px UI size), and its line box is
- * Sora's 17 px, so the letters' tops and tails reach past it. A 28 px line box is 1.66 of the drawn size, rule C's
- * 1.6 to 1.8; the rows' block padding drops from 6 px to 4 px (below), so a row is 36 px against 29 px left to right.
+ * Arabic rows with room: IBM Plex Sans Arabic draws at 108% (14 px at the 13 px UI size). A 24 px line box is 1.71
+ * of the drawn size, rule C's 1.6 to 1.8; the rows' block padding drops from 6 px to 4 px (below), so a row is 32 px
+ * against 29 px left to right.
  */
 :root:-moz-locale-dir(rtl) menupopup :is(.menu-text, .menu-highlightable-text, .menu-accel) {
-  line-height: 28px;
+  line-height: 24px;
 }
 
 @media not ((forced-colors) or (prefers-contrast)) {
@@ -326,7 +326,7 @@
       --menuitem-margin: 0 4px;
       --menuitem-padding: 6px 12px;
     }
-    /* Arabic rows: the 28 px line box (above) and 4 px above and below, a 36 px row */
+    /* Arabic rows: the 24 px line box (above) and 4 px above and below, a 32 px row */
     :root:not([lwtheme]):-moz-locale-dir(rtl) :is(menupopup, panel):where(:not([type="arrow"])) {
       --menuitem-padding: 4px 12px;
     }

@@ -168,15 +168,13 @@ class Faces(unittest.TestCase):
 
 
 class FocusLine(unittest.TestCase):
-    """A 2 px steel line on the address bar and the new tab's box, as in Saqr Tech's other products: no glow (owner,
-    2026-12-15, replacing 2026-12-11's 1 px line)."""
+    """A steel line, no ring and no glow: 1 px on the address bar (owner, 2026-12-16, the soft fields), 2 px on the new
+    tab's box."""
 
     def test_address_bar(self):
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
-        self.assertIn("--urlbar-background-outline-focused: var(--focus-outline-width) solid var(--sadim-focus);", css)
-        # Firefox's focus width, 2 px: Sadim no longer narrows it on the address bar or the search bar
-        self.assertNotIn("--focus-outline-width: 1px", css)
-        self.assertNotRegex(css, r"outline-width: 1px")
+        self.assertIn("--urlbar-background-outline-focused: none;", css)
+        self.assertRegex(css, r"#urlbar\[focused\]:not\(\[suppress-focus-border\]\) > \.urlbar-background \{\s*border-color: var\(--sadim-focus\);")
 
     def test_new_tab_box(self):
         for path in ("theme/toolkit/themes/shared/sadim/content.css", "homepage/lib/home.css"):
@@ -244,6 +242,19 @@ def contrast(a, b):
 
     hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
     return (hi + 0.05) / (lo + 0.05)
+
+
+def arabic_scale():
+    """IBM Plex Sans Arabic's size-adjust in tokens.css, as a factor: the same on all three faces."""
+    tokens = (REPO / "theme/toolkit/themes/shared/sadim/tokens.css").read_text(encoding="utf-8")
+    found = set(re.findall(r'font-family: "IBM Plex Sans Arabic";[^}]*size-adjust: (\d+)%;', tokens))
+    if len(found) != 1:
+        raise AssertionError(f"IBM Plex Sans Arabic has no single size-adjust: {found}")
+    return int(found.pop()) / 100
+
+
+def mix(a, b, share):
+    return tuple(round(x * share + y * (1 - share)) for x, y in zip(a, b))
 
 
 class Critique(unittest.TestCase):
@@ -332,13 +343,12 @@ class Critique(unittest.TestCase):
         self.assertIn("press-tab-label = اضغط على مفتاح Tab لتحديد:", ftl)
 
     def test_arabic_line_height_fits_the_drawn_size(self):
-        # Plex Arabic is drawn at 130% (tokens.css); the line must be 1.6 to 1.8 of that size.
-        tokens = (REPO / "theme/toolkit/themes/shared/sadim/tokens.css").read_text(encoding="utf-8")
-        self.assertRegex(tokens, r"size-adjust:\s*130%")
+        # Plex Arabic is drawn at its size-adjust (tokens.css); the line must be 1.6 to 1.8 of that size.
+        scale = arabic_scale()
         css = (REPO / "theme/toolkit/themes/shared/sadim/content.css").read_text(encoding="utf-8")
         m = re.search(r":root:dir\(rtl\) body \{\s*line-height: ([0-9.]+);", css)
         self.assertIsNotNone(m, "content.css sets no right-to-left line height")
-        self.assertTrue(1.6 <= float(m.group(1)) / 1.3 <= 1.8, m.group(1))
+        self.assertTrue(1.6 <= float(m.group(1)) / scale <= 1.8, m.group(1))
 
     def test_no_dash_between_a_result_and_its_action(self):
         css = (REPO / "theme/browser/themes/shared/sadim/features.css").read_text(encoding="utf-8")
@@ -371,12 +381,12 @@ class SteelPrimary(unittest.TestCase):
                                      "--sadim-on-primary", "--button-text-color-primary"), sheet)
 
 class NebulaHeader(unittest.TestCase):
-    """Round 2 (owner, 2026-12-12): no outline on the chosen tab, joined to the toolbar in the deck's tone."""
+    """No outline on the chosen tab (owner, 2026-12-12); it is a raised fill (owner, 2026-12-16)."""
 
     def test_tab_has_no_outline(self):
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertIn("--tab-selected-outline-color: transparent;", css)
-        self.assertIn("--tab-background-color-selected: var(--sadim-deck);", css)
+        self.assertIn("--tab-background-color-selected: var(--sadim-raised);", css)
         self.assertNotRegex(css, r"outline: 1px solid var\(--tab-selected-outline-color\)")
 
     def test_tones_step_apart(self):
