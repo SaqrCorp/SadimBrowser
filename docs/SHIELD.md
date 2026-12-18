@@ -34,8 +34,9 @@ environment, this repository's `shield-publish.yml` and crawler workflows keep p
 | Hiding | Content process, every frame | Hides ad slots with a user style sheet and procedural rules (`:has-text()`, `:upward()`) |
 | Scriptlets | Content process, the page's own world | Runs the lists' small fix-up scripts (for example, stopping an anti-ad-blocker check) |
 | Updates | Parent process | Downloads a signed bundle every 6 hours and signed emergency rules every 30 minutes, checks them, compiles a new engine off the main thread and swaps it in |
-| Site panel | Firefox's trust panel, from the SShield or the site information button | One protection area: what was stopped on the page, by category and host, the switch for the site, and tracking protection as a row under it |
-| Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", list status, "Check now", the sites where SShield is off |
+| Fingerprinting protection | Gecko's own fingerprinting protection, in every page | Off by default. On, sites read made-up values for the graphics card's model, the window's frame and place, the colour depth and media errors, beside the keyed tag Firefox already adds to canvas copies; never whether the device is a phone or a computer, its language, time zone or region (section 13) |
+| Site panel | Firefox's trust panel, from the SShield or the site information button | One protection area: what was stopped on the page, by category and host, the switch for the site, fingerprinting protection's switch for the site while it is on, and tracking protection as a row under them |
+| Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", "Warn me about look-alike sign-in pages", "Fingerprinting protection", list status, "Check now", the sites where SShield is off |
 
 ## 2. Why built in
 
@@ -82,6 +83,8 @@ tree by `scripts/apply.sh`:
 | `SadimShieldRules.sys.mjs` | Formats, limits, checks and keys, with no browser API, so the tools and Node tests run the same file |
 | `SadimShieldStore.sys.mjs` | Files in the profile (`sadim-shield/`) |
 | `SadimShieldCount.sys.mjs` | The new tab's count, this week and all time, and what clearing history removes from it (section 7.1), with no browser API, so Node tests it |
+| `SadimShieldFingerprinting.sys.mjs` | Fingerprinting protection: the switch, the four Gecko preferences it writes and the per-site permission (section 13) |
+| `SadimShieldFingerprintRules.sys.mjs` | The Gecko targets it adds and never adds, and the exceptions for the sites where it is off, with no browser API, so Node tests it |
 | `SadimShieldParent.sys.mjs`, `SadimShieldChild.sys.mjs`, `SadimShieldProcedural.sys.mjs` | The window actor: hiding and scriptlets in pages |
 | `content/panel.js`, `panel.css`, `settings.mjs` | Site panel section and Settings group |
 | `locales/{en-US,ar}/shield.ftl` | Strings, both written natively |
@@ -381,15 +384,19 @@ for an hour and reloads; a notification bar then asks "Is the site working now?"
 on and reloads, since SShield was not the cause; the bar stays through the reload. While paused, the panel says until
 when and offers "Keep SShield off on this site". Under the counts, "Addresses cleaned of tracking: 3" when SShield
 cleaned any on the page (section 5.2). When the person hid elements on the site (section 5.4), "Show hidden elements
-(2)" above "SShield settings" brings them all back and reloads.
+(2)" above "SShield settings" brings them all back and reloads. While fingerprinting protection is on (section 13), a
+second `moz-toggle` under "SShield on this site", "Fingerprinting protection on this site" with "This site gets
+made-up details about your device.", turns it off for the site, or back on, closes the panel and reloads once Gecko
+has the change. The two switches are apart: pausing SShield on a site leaves fingerprinting protection on there.
 
-**Settings**, its own section "SShield" (second group of the rail, round 3; `patches/0185`): the on and off checkbox, Standard or Strict, a status row ("Lists
+**Settings**, its own section "SShield" (second group of the rail, round 3; `patches/0185`): the on and off checkbox, Standard or Strict, "Warn me about dangerous sites" (section 12), "Warn me about look-alike sign-in pages" (section 12.7), "Fingerprinting protection" (off by default, section 13; greyed out while SShield is off), a status row ("Lists
 from <date>", with "The last check failed" or "These lists are old" when so), "Check now", and "Sites where SShield is
 off", which opens Firefox's permissions dialog filtered to `sadim-shield`. `openPreferences("sadimShield")`
 opens it, as do the site panel's "SShield settings" and the SShield tile at the top of General.
 
-Arabic writes the name as the Latin «SShield» between Unicode isolates, with no translation, and «التتبع» for
-tracking; the layout mirrors right to left.
+Arabic writes the name as the Latin «SShield» between Unicode isolates, with no translation, «التتبع» for
+tracking and «تمويه البصمة الرقمية» for fingerprinting protection (`[CONFIRM]` native review); the layout mirrors
+right to left.
 
 No shield in the address bar, no count badge, no animation beyond Firefox's own panel opening, Saqr Icons only.
 
@@ -525,7 +532,7 @@ not committed.
 | --- | --- | --- |
 | `cargo test` in `rust/core` | CI (`shield-tests.yml`) and locally | 42 tests: blocking, exceptions, emergency precedence, page loads, stand-ins, `$removeparam` types, hiding, scriptlet scopes, list index, bad input, dangerous hosts and links, URL expressions (the vectors shared with the Node suite), the link hash, the switch, emergency dangerous sites and their exceptions |
 | `cargo fmt --check`, `rustfmt --check rust/ffi/src/lib.rs`, `cargo build --examples` | Same | Formatting, the measurement tools build (`examples/danger.rs`, section 12.4) |
-| `node --test tests/shield/*.test.mjs` | Same | 91 tests: envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, the publish tool and the server's address, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); URL expressions and the cleaner's directory rule; the look-alike matcher and the brand data (`lookalike.test.mjs`: homoglyphs, punycode, embedded domains, typosquats, the quiet cases, the verified and unverified lists, the generated brand file in step with its generator); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
+| `node --test tests/shield/*.test.mjs` | Same | 124 tests: fingerprinting protection (`fingerprinting.test.mjs`: every ESR 153 target added, on already, never added or left out for a reason; what the owner keeps real never added; the preferences keep what else is in them; a site turned off gets exactly what it gets with the switch off, against a model of Gecko's exception lookup; off by default, no connection, never `privacy.resistFingerprinting`, not in the Tor window; the documentation names every target); the new tab's count (`count.test.mjs`); the crawler (`crawler.test.mjs`); envelopes and keys, every manifest and emergency check, limits, drop guard, canaries, rollout, notes, procedural selectors, the resources tool, the publish tool and the server's address, repository rules (prefs, strings in both languages, no competitor names in strings, no pinned key, the TEST key off in releases); dangerous sites (parsing, deduplication, allowlist and IP drops, link hashes equal to Rust's, signing and freshness, emergency entries, refused hosts); URL expressions and the cleaner's directory rule; the look-alike matcher and the brand data (`lookalike.test.mjs`: homoglyphs, punycode, embedded domains, typosquats, the quiet cases, the verified and unverified lists, the generated brand file in step with its generator); the release gate (`protection.test.mjs`: key set, key unset with a fresh list, stale, expired, empty, unsigned, altered, unreadable) |
 | `tests/shield/smoke.py` | Locally, against a built Sadim | End to end in a real build with a local web and a TEST-signed server: install with no restart, blocking, stand-ins, address cleaning, hiding, scriptlets, page loads, the panel, pause and "Keep off", bundle 2, emergency rules and their withdrawal, three refusals, the history, Settings, and the dangerous-site fixture `phish.test` (the page, a subresource with no page, "Continue anyway" for the session, the switch off) |
 | `scripts/check-patches.py` and the patch dry run | CI (`upstream-check.yml`) and locally | 0160 and 0163 apply on ESR 153.9.0 with the other patches |
 | `tests/bench/protection_bench.py --shield-bundle` | By hand | Section 9.2 |
@@ -577,6 +584,9 @@ does not build the browser on pull requests that only change SShield's tests.
    form kept as a second way. Open: a smaller 12-digit link hash, diffs instead of whole files, a native reading of
    the Arabic words of the warning page,
    and the Tor window on a build.
+10. **Fingerprinting protection** (section 13). Open: audio, and canvas reads that still return the real pixels
+    (C++ in Gecko, section 13.7), a Settings list of the sites where it is off, a run on a CI build, on Windows and in
+    the Tor window, and a native reading of the Arabic strings.
 
 ## 12. Dangerous sites
 
@@ -771,3 +781,188 @@ back" and "I trust this site". Nothing is sent, nothing is logged, and no list h
   trust it, and a pull request can add the domain). Only login and card fields start a check: a page that asks for
   an account number in a plain field gets no bar. Not measured: the cost of the field scan on a large page
   (UNVERIFIED; capped at 300 inputs per pass).
+
+## 13. Fingerprinting protection
+
+"Fingerprinting protection" («تمويه البصمة الرقمية») is a switch under SShield's in Settings, off by default
+(`sadim.shield.fingerprinting`; owner, 2026-12-18). The owner's rule: on, it must not change how anyone browses. It
+gives sites, and trackers no list has caught yet, made-up details about the device, so they cannot tell who it is or
+follow it across the web, while what sites need in order to work (whether the device is a phone or a computer, the
+region, the country) stays real. It adds to Gecko's own fingerprinting protection and never uses
+`privacy.resistFingerprinting`, which changes the language, the time zone, the user agent and the window size. It adds
+no connection (`docs/NETWORK.md` is unchanged), no C++, no Rust and no window actor. Every Gecko target, with why it is
+on, added or left out, and what other browsers do, is in `docs/research/2026-12-18-fingerprinting-protection.md`.
+
+Status: built. Verified on a Linux x64 beta build with this change's files copied in (13.6); not run on Windows or on a
+CI build of this branch (UNVERIFIED).
+
+### 13.1 With the switch off
+
+Nothing in this section changes when the switch is turned on or off, so the switch never weakens it.
+
+- SShield's lists block trackers (section 4.2), and Firefox's tracking protection blocks the scripts of known
+  fingerprinting companies (`fp` in Strict).
+- Sadim sets tracking protection to Strict once per profile (`SadimPrivacy.init`), and Strict turns Gecko's
+  fingerprinting protection on in every window (`fpp` and `fppPrivate` in Firefox's
+  `browser.contentblocking.features.strict`). Gecko then applies its desktop defaults (`RFPTargetsDefault.inc` in
+  ESR 153.9.0; verified on the build: `privacy.fingerprintingProtection` true and its `overrides` empty in a new
+  profile):
+
+| Target | What a page reads |
+| --- | --- |
+| `EfficientCanvasRandomization` | A canvas copied as a PNG with `toDataURL` or `toBlob`, 2D or WebGL, carries 16 extra bytes worked out from the picture and a key for the site and the session (a `deBG` chunk after the image data, `nsPNGEncoder.cpp`), so another site, or the next session, gets another file. The pixels stay real, and JPEG and WebP copies are unchanged (verified: one drawing's PNG read `1b484191ce5981` on one test site and `185329a8a958bd` on another, its `getImageData` the same on both) |
+| `CanvasRandomization` | Adds pixel noise only to a WebGPU canvas copied with `toBlob` (`dom/webgpu/CanvasContext.cpp`); for 2D and WebGL canvases `EfficientCanvasRandomization` comes first and it changes nothing (`CanvasUtils.cpp`, `ImageExtractionResult`) |
+| `FontVisibilityLangPack` | Only the fonts that come with the system and its language packs |
+| `JSMathFdlibm` | `Math.sin` and its kin give the same digits on every system |
+| `ScreenAvailToResolution` | `screen.availWidth` and `availHeight` read the whole screen, so the taskbar's size goes |
+| `NavigatorHWConcurrencyTiered` | `navigator.hardwareConcurrency` reads 4 below 8 cores, else 8 |
+| `MaxTouchPointsCollapse` | `navigator.maxTouchPoints` reads 0, 1 or 5 |
+
+Under Standard tracking protection, Gecko keeps only its baseline set (`RFPTargetsDefaultBaseline.inc`): the keyed
+canvas tag (`EfficientCanvasRandomization`), the whole-screen `avail` size and the touch points.
+
+### 13.2 What the switch adds
+
+On, `SadimShieldFingerprinting.sys.mjs` appends `ADDITIONS` from `SadimShieldFingerprintRules.sys.mjs` to
+`privacy.fingerprintingProtection.overrides` (Strict and private windows) and to
+`privacy.baselineFingerprintingProtection.overrides` (Standard), keeping anything else written there. The seven added
+in both modes are fixed answers Gecko already gives under `privacy.resistFingerprinting`, and the four added in
+Standard are Strict's own defaults; a page that loads after the change reads them.
+
+| Target | Where | What a page reads | On the build (13.6) |
+| --- | --- | --- | --- |
+| `WebGLRendererConstant` | Both | WebGL's `RENDERER` and `UNMASKED_RENDERER_WEBGL` read "Mozilla", so the graphics card's model goes. `UNMASKED_VENDOR_WEBGL` keeps the maker: map libraries choose driver workarounds from it | "llvmpipe, or similar" became "Mozilla"; the vendor stayed "Mesa" |
+| `WindowOuterSize` | Both | `outerWidth` and `outerHeight` equal the page's own size, so the toolbars, the sidebar and the tab strip stop telling Sadim's layouts apart | 1280x1040 became 1268x953 |
+| `WindowScreenXY` | Both | `screenX` and `screenY` read 0 | 869,423 became 0,0 |
+| `WindowInnerScreenXY` | Both | `mozInnerScreenX` and `mozInnerScreenY` read 0 | 875,504 became 0,0 |
+| `MouseEventScreenPoint` | Both | A mouse event's `screenX` and `screenY` equal its `clientX` and `clientY`, which agrees with a window at 0,0 | 1085,664 became 210,160 |
+| `ScreenPixelDepth` | Both | `screen.colorDepth` and `pixelDepth` read 24 | 24 either way: this screen is 24-bit |
+| `MediaError` | Both | `MediaError.message` is empty instead of the system decoder's words | "Failed to open media" became empty |
+| `CanvasRandomization` | Standard | As in Strict (13.1): noise in a WebGPU canvas copied with `toBlob` | In the Standard preference; WebGPU is off in Linux builds, so not seen on a page (UNVERIFIED) |
+| `FontVisibilityLangPack` | Standard | As in Strict | In the Standard preference; fonts not checked on a page (UNVERIFIED) |
+| `JSMathFdlibm` | Standard | As in Strict | In the Standard preference; the test page's maths read the same either way, as this system's library already gives those digits |
+| `NavigatorHWConcurrencyTiered` | Standard | As in Strict | In the Standard preference; 8 either way, as the sandbox has 8 cores |
+
+With the switch on, Standard gets the same targets as Strict, and Strict gets more than Firefox's own Strict. The
+switch only adds: no target Firefox turns on is taken off, and turning the switch off takes out only what it added.
+
+### 13.3 What it never changes
+
+`NEVER` in `SadimShieldFingerprintRules.sys.mjs` lists the 62 targets the switch never adds, and a test keeps
+`ADDITIONS` clear of them: whether the device is a phone or a computer (touch, pointer, orientation, sensors, screen
+and viewport sizes, pixel ratio), the language, locale formats and the fonts pages in the person's language use, the
+time zone, the user agent and the platform, display and accessibility settings (dark mode, reduced motion, contrast,
+zoom), the keys and events pages listen for, whether the connection is up (`NetworkConnection` would make
+`navigator.onLine` always true and fix how much of a video loads ahead), and what calls, audio, video, games and heavy
+pages need (the camera and microphone list after permission, codecs, the audio sample rate and latency, frame rate,
+timers, WebGL and WebGPU limits, the storage quota). Six more are left out because they are not protections, would
+change nothing on Sadim's builds, or cost data; the research document gives each reason.
+
+WebGL's vendor stays real. A constant or random vendor broke map libraries that choose driver workarounds from it, and
+Firefox has since dropped the random vendor and replaced the constant one with a graphics-family bucket (reported:
+Mozilla bugs 2055176 and 2056780). ESR 153's own bucket (`WebGLVendorSanitize`) has twelve answers where Nightly now
+has four families and "Other", so no Firefox gives its answers by default; it waits for a rebase that brings Mozilla's
+change.
+
+Verified on the build with the switch on (13.6): the user agent, the languages, the time zone (UTC, then Asia/Riyadh
+with Arabic in a second run), locale formats, touch points, the pointer, the screen size, the pixel ratio, the core
+count and the audio read the same as with it off.
+
+### 13.4 How it works
+
+- **Start.** `SadimShield.init` calls `SadimShieldFingerprinting.init()` before the first window. The protection is on
+  while `sadim.shield.enabled` and `sadim.shield.fingerprinting` are true and `sadim.tor.window.instance` is not; a
+  switch that is off at startup writes nothing. Turning SShield off turns it off too, and the Settings checkbox is
+  greyed out then.
+- **What it writes.** Only four Gecko preferences, as user values at run time, none in `settings/prefs.js`:
+  `privacy.fingerprintingProtection.overrides`, `privacy.baselineFingerprintingProtection.overrides` and the two
+  `granularOverrides`. Gecko reads an `overrides` change at once. It works out each excepted site's targets when it
+  fills its exception list, so after the added targets change, the module clears one exception preference and puts it
+  back, which makes Firefox fill the list again (`#refill`).
+- **Mozilla's exceptions.** Firefox already applies Mozilla's list of sites that need an exception (the Remote
+  Settings collection `fingerprinting-protection-overrides`, which comes with the startup bundle Firefox already
+  downloads; 376 records in the test profile; `FingerprintingWebCompatService.sys.mjs`). The module reads it from the
+  profile only (`get({ syncIfEmpty: false })`), and again on its `sync` event, to repeat it in its own exceptions
+  (13.5). It makes no request.
+- **Off.** Its targets come out of both `overrides` preferences, and both `granularOverrides` are cleared. The
+  per-site choices stay, so turning the switch back on brings them back.
+- **The Tor window** is its own profile with `privacy.resistFingerprinting`, which Gecko applies before any of this,
+  and `sadim.tor.window.instance`, so the switch does nothing there (code review only; not run).
+
+### 13.5 Per site
+
+- The site panel's switch (section 7) shows while the protection is on, on an `http` or `https` page with a
+  registrable domain. Off stores the permission `sadim-shield-fingerprinting`, `DENY_ACTION`, on
+  `https://<registrable domain>` with the page's origin attributes; on removes it in normal and private windows alike.
+- For each site that is off, the module writes Gecko exceptions keyed as Gecko looks them up (`nsRFPService.cpp`,
+  `GetOverriddenFingerprintingSettingsForURI`): `site,*` for every frame under the site, `site` for its own pages, and
+  `site,frame` for each frame Mozilla's list names. Each entry repeats Mozilla's text for that place, because a later
+  entry with the same key replaces Mozilla's, and appends the switch's targets as removals, leaving out any that
+  Mozilla's text adds. A site turned off then gets exactly what it gets with the switch off, Mozilla's exception
+  included (verified on google.com and two test sites; `fingerprinting.test.mjs` checks every place against a model of
+  Gecko's lookup).
+- A private window's choice is a session permission (`EXPIRE_SESSION`) and ends with the private session (verified:
+  removed when the last private window closed). Gecko keeps one exception list for every window, so until then the
+  site is off in normal windows too.
+- The page reloads once Gecko has the new list (`setSiteOff` resolves after the write), because a page reads its
+  exceptions when it loads.
+
+### 13.6 Verified
+
+On 2026-12-18, on a Linux x64 beta build, 153.9.0.1b3 (BuildID 20261218033745, built from commit `f358a201`, which is
+not on this repository's `main`), with this change's two modules, the panel and Settings scripts, both `shield.ftl`
+files and the new default preference copied into its two `omni.ja` files, driven over Marionette and by hand. The
+change has no C++ or Rust, but the build's compiled code is from that other commit, not from this branch. The rules'
+last change (`CanvasRandomization` added in Standard, `NetworkConnection` moved to `NEVER`) was copied in and run
+again for the "Switch on" and "Standard" rows; the captures predate it and show nothing it changes.
+
+| Check | Result |
+| --- | --- |
+| New profile | Strict, Gecko's fingerprinting protection on, `overrides` empty, switch off |
+| Switch on | The Strict preference read `+WebGLRendererConstant,+WindowOuterSize,+WindowScreenXY,+WindowInnerScreenXY,+MouseEventScreenPoint,+ScreenPixelDepth,+MediaError`; the Standard one `+CanvasRandomization,+FontVisibilityLangPack,+JSMathFdlibm,+NavigatorHWConcurrencyTiered` and the same seven; pages read the values in 13.2 and the rest unchanged (13.3) |
+| Standard | With tracking protection set to Standard (Gecko's baseline mode), a page read the same seven values as under Strict with the switch on, and the real ones with it off |
+| Off for one test site | That site read exactly what it read with the switch off; the other test site stayed protected |
+| google.com | On, Mozilla's exception plus the additions; off for the site, the real values |
+| Switch off, then on | Off cleared the preferences and kept the permissions; on restored the sites' exceptions |
+| Private window | The additions applied; a site turned off there was removed with the last private window |
+| Console | No SShield error |
+| Sites with the switch on | Google Maps (Riyadh), Google sign-in (to the account step), YouTube playback, aljazeera.net in Arabic and an Amazon search all worked |
+| Test pages | BrowserLeaks' WebGL page read the renderer "Mozilla"; CreepJS's fingerprint ID changed while its time zone and Intl sections stayed the same; AmIUnique saw the renderer "Mozilla" in 1.44% of its browsers against 0.32% for "llvmpipe, or similar" |
+
+Cover Your Tracks (EFF) rated the WebGL vendor and renderer pair at 7.7 bits ("Mesa~llvmpipe, or similar", one in 207)
+before and 18.27 bits ("Mesa~Mozilla", one in 315,653) after. A real maker beside "Mozilla" is rare in that site's
+data, likely because Gecko's full protection reads "Mozilla" for both. The constant stays. Every Sadim user with the switch on reads the
+same value, Firefox is moving to the same answer (reported: Mozilla bug 2050515), and on real hardware the renderer
+names the exact graphics card (UNVERIFIED here: the sandbox has no graphics card, so its "llvmpipe" was shared by every
+machine without one). Pages can already tell Sadim from Firefox by its bundled fonts (IBM Plex Sans Arabic is visible
+to them), so the aim is that one Sadim user cannot be told from another, not that Sadim passes for Firefox.
+
+### 13.7 Limits
+
+- **No audio noise.** ESR 153 has no target for it (its `AudioContext` target fixes the latency and the channel count,
+  which audio apps need), so an audio fingerprint stays the same; noise would need C++ in Gecko.
+- **Canvas reads.** Gecko's keyed tag changes only a PNG copy (`toDataURL`, `toBlob`). `getImageData`, WebGL's
+  `readPixels`, JPEG and WebP copies, and a PNG copy drawn back into a canvas give the real pixels (verified: the same
+  `getImageData` hash on both test sites), so a script that reads the pixels can still fingerprint the canvas. Pixel
+  noise needs C++ in Gecko or taking Gecko's tag out, which the switch never does; in Firefox it broke Google Maps,
+  Meet and SoundCloud and slowed `getImageData` (reported: Mozilla bugs 1882761, 1852541, 2010274 and 1887161).
+- **`WEBGL_debug_shaders`** stays available, so a page can read the driver's translated shaders; Gecko hides it only
+  with `WebGLRenderInfo`, which also fixes the vendor (reported: Mozilla bug 2104464).
+- **The screen's size and pixel ratio** stay real: phone and computer layouts depend on them.
+- **Colour depth.** On a 30-bit screen `screen.colorDepth` reads 24 while the `color` media query still reports 10
+  bits per channel; the mismatch shows that the protection is on, not who the person is (UNVERIFIED on such a screen).
+- **Touch.** On a touchscreen, a touch's `screenX` and `screenY` stay real, so a touch can still tell where the window
+  is. `TouchEvents` would hide them, but it also zeroes the touch's size and force, which drawing pages read.
+- **Rebase.** ESR 153 does not check the format of Mozilla's exception records (`FingerprintingWebCompatService`'s
+  schema); a format change at a rebase could make the repeated exceptions wrong. Re-read it at every ESR rebase.
+- **Private windows.** A site turned off in a private window is off in every window until the private session ends.
+- **No list in the package.** Mozilla's exceptions come with Remote Settings' startup bundle, not as a dump in the
+  build; until a profile has them, Gecko's own exceptions and the repeated ones are both missing.
+- **No Settings list** of the sites where it is off; the site panel shows the state on each site, and Firefox's
+  permission rows in the panel do not list it.
+- **Open pages** keep the values they read until they reload.
+- **Speed** with the switch on was not measured (UNVERIFIED). The seven targets added in both modes each give a fixed
+  answer in place of a system value, and the four added in Standard are what Strict runs by default. The canvas tag,
+  which works on every PNG copy, is Gecko's default and does not change, and `CanvasRandomization` works only on a
+  WebGPU canvas copied with `toBlob`, as in Strict.
+- **The Tor window** is checked by code review only.

@@ -390,6 +390,15 @@ pref("sadim.shield.dangerous", true);
 // a page that asks for a password or a card number on an address imitating a
 // known brand. It runs on this device and sends nothing (docs/SHIELD.md 12.7).
 pref("sadim.shield.lookalike", true);
+// fingerprinting is Settings' "Fingerprinting protection", off by default
+// (owner, 2026-12-18): on, it adds targets to Firefox's own fingerprinting
+// protection, which Strict already turns on, so sites read made-up details
+// about the graphics card, the window, the colour depth and, under Standard,
+// the fonts and the processor; never phone or computer, language, time zone or
+// the user agent. It writes the privacy.*fingerprintingProtection.overrides and
+// granularOverrides user values at run time, none of them here, and makes no
+// connection (SadimShieldFingerprinting.sys.mjs, docs/SHIELD.md 13).
+pref("sadim.shield.fingerprinting", false);
 // The warning page's "This site is safe: report a mistake" link gets the
 // blocked host appended, nothing else (patches/0163); its "About the list"
 // link is the list's source. The form is the crawler Worker's report page

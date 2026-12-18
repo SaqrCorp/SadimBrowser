@@ -34,6 +34,12 @@
  * hidden (panel.css, the popup's sadim-shield-on attribute): it counts only
  * what Firefox's tracking protection stopped, so it would contradict
  * SShield's count on its button.
+ *
+ * With fingerprinting protection on (Settings, SShield; off by default), a
+ * second switch under SShield's turns it off for the site, or back on, and
+ * reloads once Gecko has the change (SadimShieldFingerprinting.sys.mjs,
+ * docs/SHIELD.md section 13). It is apart from SShield's switch: pausing
+ * SShield on a site leaves fingerprinting protection on there.
  */
 
 "use strict";
@@ -41,6 +47,7 @@
 // eslint-disable-next-line no-unused-vars
 var gSadimShieldPanel = {
   MODULE: "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs",
+  FINGERPRINTING: "moz-src:///browser/components/sadimshield/SadimShieldFingerprinting.sys.mjs",
   STYLE: "chrome://browser/content/sadimshield/panel.css",
   CATEGORIES: ["ads", "trackers", "harmful", "annoyances", "fixes", "dangerous"],
   HOSTS_SHOWN: 8,
@@ -50,6 +57,7 @@ var gSadimShieldPanel = {
   init() {
     let { SadimShield } = ChromeUtils.importESModule(this.MODULE);
     this.shield = SadimShield;
+    this.fingerprinting = ChromeUtils.importESModule(this.FINGERPRINTING).SadimShieldFingerprinting;
     window.windowUtils.loadSheetUsingURIString(this.STYLE, window.windowUtils.AUTHOR_SHEET);
     window.addEventListener("popupshowing", this, true);
     for (let topic of ["sadim-shield-counted", "sadim-shield-installed"]) {
@@ -125,6 +133,8 @@ var gSadimShieldPanel = {
     if (event.type == "popupshowing" && event.target.id == "trustpanel-popup") {
       this._build();
       this.update();
+    } else if (event.type == "toggle" && event.currentTarget.id == "sadim-shield-fingerprinting-site") {
+      this._onFingerprintingToggle(event.currentTarget);
     } else if (event.type == "toggle") {
       this._onToggle(event.target);
     } else if (event.type == "command") {
@@ -168,6 +178,8 @@ var gSadimShieldPanel = {
           <html:ul id="sadim-shield-hosts" data-l10n-id="sadim-shield-hosts" data-l10n-attrs="aria-label"/>
           <html:moz-toggle id="sadim-shield-site" data-l10n-id="sadim-shield-site-on"
                            data-l10n-attrs="label, description"/>
+          <html:moz-toggle id="sadim-shield-fingerprinting-site" data-l10n-id="sadim-shield-fingerprinting-site"
+                           data-l10n-attrs="label, description" hidden="true"/>
         </vbox>
         <vbox id="sadim-shield-actions">
           <toolbarbutton id="sadim-shield-keep-off" class="subviewbutton"
@@ -191,6 +203,7 @@ var gSadimShieldPanel = {
       row.setAttribute("role", "listitem");
     }
     this._el("sadim-shield-site").addEventListener("toggle", this);
+    this._el("sadim-shield-fingerprinting-site").addEventListener("toggle", this);
     for (let id of ["sadim-shield-keep-off", "sadim-shield-show-hidden", "sadim-shield-settings"]) {
       this._el(id).addEventListener("command", this);
     }
@@ -245,6 +258,7 @@ var gSadimShieldPanel = {
     keepOff.hidden = true;
     this._showCounts(null);
     this._showHidden(browser);
+    this._showFingerprinting(browser);
 
     if (!Services.prefs.getBoolPref("sadim.shield.enabled", true)) {
       toggle.hidden = true;
@@ -339,6 +353,22 @@ var gSadimShieldPanel = {
       .catch(e => console.error("SShield: hidden elements not counted", e));
   },
 
+  /** Fingerprinting protection's switch for the site, while the protection is on. */
+  _showFingerprinting(browser) {
+    let toggle = this._el("sadim-shield-fingerprinting-site");
+    let principal = browser.contentPrincipal;
+    toggle.hidden = !this.fingerprinting.canChange(principal);
+    if (toggle.hidden) {
+      return;
+    }
+    let off = this.fingerprinting.siteOff(principal);
+    toggle.pressed = !off;
+    document.l10n.setAttributes(
+      toggle,
+      off ? "sadim-shield-fingerprinting-site-off" : "sadim-shield-fingerprinting-site"
+    );
+  },
+
   _hidePanel() {
     PanelMultiView.hidePopup(this._el("trustpanel-popup"));
   },
@@ -366,6 +396,22 @@ var gSadimShieldPanel = {
       // The bar first, so it is there to outlive the reload.
       this._askWorking(browser, principal).finally(() => this._reload(browser));
     }
+  },
+
+  _onFingerprintingToggle(toggle) {
+    let browser = gBrowser.selectedBrowser;
+    let written;
+    try {
+      written = this.fingerprinting.setSiteOff(browser.contentPrincipal, !toggle.pressed);
+    } catch (e) {
+      console.error("SShield: could not change the site setting", e);
+      toggle.pressed = !toggle.pressed;
+      this._note("sadim-shield-save-error");
+      return;
+    }
+    this._hidePanel();
+    // A page gets its exceptions when it loads: reload once Gecko has them.
+    written.then(() => this._reload(browser));
   },
 
   _reload(browser) {

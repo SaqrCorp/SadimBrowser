@@ -1,0 +1,365 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// Fingerprinting protection (components/sadimshield/SadimShieldFingerprintRules.sys.mjs
+// and SadimShieldFingerprinting.sys.mjs): docs/SHIELD.md section 13.
+// Run: node --test tests/shield/*.test.mjs
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import {
+  ADDITIONS,
+  MODES,
+  NEVER,
+  addTokens,
+  adds,
+  exceptionsFor,
+  removeTokens,
+} from "../../components/sadimshield/SadimShieldFingerprintRules.sys.mjs";
+
+const root = new URL("../../", import.meta.url);
+const read = path => readFileSync(new URL(path, root), "utf8");
+
+// Every target in Firefox ESR 153.9.0, in the order of
+// toolkit/components/resistfingerprinting/RFPTargets.inc (values 1 to 80, then
+// 0 and 127).
+const TARGETS = [
+  "TouchEvents", "PointerEvents", "KeyboardEvents", "ScreenOrientation", "SpeechSynthesis",
+  "CSSPrefersColorScheme", "CSSPrefersReducedMotion", "CSSPrefersContrast", "CanvasRandomization",
+  "CanvasImageExtractionPrompt", "CanvasExtractionFromThirdPartiesIsBlocked",
+  "CanvasExtractionBeforeUserInputIsBlocked", "JSLocale", "NavigatorAppVersion", "NavigatorBuildID",
+  "NavigatorHWConcurrency", "NavigatorOscpu", "NavigatorPlatform", "NavigatorUserAgent", "PdfjsSpoof",
+  "StreamVideoFacingMode", "JSDateTimeUTC", "JSMathFdlibm", "Gamepad", "HttpUserAgent", "WindowOuterSize",
+  "WindowScreenXY", "WindowInnerScreenXY", "ScreenPixelDepth", "ScreenRect", "ScreenAvailRect",
+  "VideoElementMozFrames", "VideoElementMozFrameDelay", "VideoElementPlaybackQuality", "ReduceTimerPrecision",
+  "WidgetEvents", "MediaDevices", "MediaCapabilities", "AudioSampleRate", "NetworkConnection",
+  "WindowDevicePixelRatio", "MouseEventScreenPoint", "FontVisibilityBaseSystem", "FontVisibilityLangPack",
+  "DeviceSensors", "FrameRate", "RoundWindowSize", "UseStandinsForNativeColors", "AudioContext", "MediaError",
+  "DOMStyleOsxFontSmoothing", "CSSDeviceSize", "CSSColorInfo", "CSSResolution", "CSSPrefersReducedTransparency",
+  "CSSInvertedColors", "CSSVideoDynamicRange", "CSSPointerCapabilities", "WebGLRenderCapability",
+  "WebGLRenderInfo", "SiteSpecificZoom", "FontVisibilityRestrictGenerics", "WebVTT", "WebGPULimits",
+  "WebGPUIsFallbackAdapter", "WebGPUSubgroupSizes", "JSLocalePrompt", "ScreenAvailToResolution",
+  "UseHardcodedFontSubstitutes", "DiskStorageLimit", "WebCodecs", "MaxTouchPoints", "MaxTouchPointsCollapse",
+  "NavigatorHWConcurrencyTiered", "WebGLRandomization", "EfficientCanvasRandomization", "WebGLVendorSanitize",
+  "WebGLVendorConstant", "WebGLVendorRandomize", "WebGLRendererConstant",
+  "IsAlwaysEnabledForPrecompute", "AllTargets",
+];
+
+// The desktop defaults: RFPTargetsDefault.inc (fpp, Strict and private
+// windows) and RFPTargetsDefaultBaseline.inc (baseline, Standard).
+const DEFAULTS = {
+  fpp: [
+    "CanvasRandomization",
+    "EfficientCanvasRandomization",
+    "FontVisibilityLangPack",
+    "JSMathFdlibm",
+    "ScreenAvailToResolution",
+    "NavigatorHWConcurrencyTiered",
+    "MaxTouchPointsCollapse",
+  ],
+  baseline: ["EfficientCanvasRandomization", "ScreenAvailToResolution", "MaxTouchPointsCollapse"],
+};
+
+// Neither added nor in NEVER, each for its reason in the research document's
+// table (docs/research/2026-12-18-fingerprinting-protection.md).
+const LEFT_OUT = {
+  IsAlwaysEnabledForPrecompute: "Gecko's own, not a protection",
+  WebGLRandomization: "changes nothing while EfficientCanvasRandomization is on, in both modes",
+  WebGLVendorSanitize:
+    "the vendor names little beyond the maker, and ESR 153's names match neither Firefox nor Nightly (bug 2055176)",
+  PdfjsSpoof: "pdfjs.disabled is false unless about:config or a policy sets it, so the lists already read the same",
+  DOMStyleOsxFontSmoothing: "macOS only, and Sadim has no macOS build",
+  WebVTT: "loads every caption track, shown or not, which costs data",
+};
+
+test("the switch adds only Gecko's targets, none on already, none of NEVER", () => {
+  const names = new Set(TARGETS);
+  assert.deepEqual(MODES, ["fpp", "baseline"]);
+  for (const mode of MODES) {
+    assert.ok(ADDITIONS[mode].length > 0, mode);
+    for (const target of ADDITIONS[mode]) {
+      assert.ok(names.has(target), `${target} is a target in ESR 153`);
+      assert.ok(!NEVER.includes(target), `${target} is never added`);
+      assert.ok(!DEFAULTS[mode].includes(target), `${target} is already on in ${mode}`);
+      assert.ok(!(target in LEFT_OUT), target);
+    }
+    assert.equal(new Set(ADDITIONS[mode]).size, ADDITIONS[mode].length, `${mode} has no repeats`);
+  }
+  for (const target of NEVER) {
+    assert.ok(names.has(target), `${target} is a target in ESR 153`);
+  }
+  // Standard gets exactly what Strict gets.
+  assert.deepEqual(
+    [...new Set([...DEFAULTS.baseline, ...ADDITIONS.baseline])].sort(),
+    [...new Set([...DEFAULTS.fpp, ...ADDITIONS.fpp])].sort()
+  );
+});
+
+test("every ESR 153 target is either on already, added, never added, or left out for a reason", () => {
+  for (const target of TARGETS) {
+    const places = [
+      DEFAULTS.fpp.includes(target) || DEFAULTS.baseline.includes(target),
+      ADDITIONS.fpp.includes(target) || ADDITIONS.baseline.includes(target),
+      NEVER.includes(target),
+      target in LEFT_OUT,
+    ];
+    // Strict's defaults that Standard lacks are on already and added.
+    const twice = DEFAULTS.fpp.includes(target) && ADDITIONS.baseline.includes(target);
+    assert.equal(places.filter(Boolean).length, twice ? 2 : 1, target);
+  }
+});
+
+test("what the owner's rules keep real is never added", () => {
+  // Phone or computer, language and formats, time zone, the user agent.
+  for (const target of [
+    "TouchEvents",
+    "PointerEvents",
+    "MaxTouchPoints",
+    "ScreenOrientation",
+    "ScreenRect",
+    "ScreenAvailRect",
+    "CSSDeviceSize",
+    "CSSPointerCapabilities",
+    "WindowDevicePixelRatio",
+    "JSLocale",
+    "JSDateTimeUTC",
+    "NavigatorUserAgent",
+    "HttpUserAgent",
+    "NavigatorPlatform",
+    "AllTargets",
+  ]) {
+    assert.ok(NEVER.includes(target), target);
+  }
+});
+
+test("the added-targets preference keeps what else is there", () => {
+  for (const mode of MODES) {
+    const ours = ADDITIONS[mode].map(t => `+${t}`);
+    assert.equal(addTokens("", mode), ours.join(","));
+    assert.equal(addTokens(addTokens("", mode), mode), ours.join(","), "adding twice adds once");
+    assert.equal(removeTokens(addTokens("", mode), mode), "");
+    const mine = "-JSMathFdlibm,+Gamepad";
+    assert.equal(addTokens(mine, mode), [mine, ...ours].join(","));
+    assert.equal(removeTokens(addTokens(mine, mode), mode), mine);
+    // A removal the person wrote stays: Gecko reads left to right, so the
+    // switch's addition after it wins while the switch is on.
+    assert.equal(removeTokens("-WebGLRendererConstant", mode), "-WebGLRendererConstant");
+  }
+});
+
+test("adds reads an exception left to right, as Gecko does", () => {
+  assert.equal(adds("", "MediaError"), false);
+  assert.equal(adds("+MediaError", "MediaError"), true);
+  assert.equal(adds("+MediaError,-MediaError", "MediaError"), false);
+  assert.equal(adds("-AllTargets,+MediaError", "MediaError"), true);
+  assert.equal(adds("+AllTargets", "MediaError"), true);
+  assert.equal(adds("+AllTargets,-MediaError", "MediaError"), false);
+  // Gecko does not trim, and a token must start with + or -.
+  assert.equal(adds("-Gamepad, +MediaError", "MediaError"), false);
+  assert.equal(adds("MediaError", "MediaError"), false);
+});
+
+// A model of nsRFPService in ESR 153: CreateOverridesFromText,
+// SetFingerprintingOverrides and GetOverriddenFingerprintingSettingsForURI.
+function fromText(text, base) {
+  const out = new Set(base);
+  for (const token of text.split(",")) {
+    const name = token.slice(1);
+    if (!TARGETS.includes(name) || name == "IsAlwaysEnabledForPrecompute") {
+      continue;
+    }
+    const names = name == "AllTargets" ? TARGETS : [name];
+    for (const n of names) {
+      if (token[0] == "+") {
+        out.add(n);
+      } else if (token[0] == "-") {
+        out.delete(n);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The targets on for a document in one mode.
+ *
+ * @param {object} o
+ * @param {string} o.mode "fpp" or "baseline".
+ * @param {string} o.added The mode's added-targets preference.
+ * @param {object[]} o.records Mozilla's list, then the granular preferences' entries.
+ * @param {string} o.top The top-level page's registrable domain.
+ * @param {string} [o.frame] A third-party frame's registrable domain.
+ */
+function targetsFor({ mode, added, records, top, frame }) {
+  const global = fromText(added, DEFAULTS[mode]);
+  const baseline = mode == "baseline";
+  const map = new Map();
+  for (const r of records) {
+    if (!!r.isBaseline != baseline) {
+      continue;
+    }
+    const key = r.thirdPartyDomain ? `${r.firstPartyDomain},${r.thirdPartyDomain}` : r.firstPartyDomain;
+    map.set(key, fromText(r.overrides, global));
+  }
+  let result = map.get("*");
+  const keys = frame ? [`${top},*`, `*,${frame}`, `${top},${frame}`] : [`${top},*`, top];
+  for (const key of keys) {
+    result = map.get(key) ?? result;
+  }
+  return [...(result ?? global)].sort();
+}
+
+// Mozilla's records as they are today (Remote Settings,
+// fingerprinting-protection-overrides, 2026-12-18), plus made-up ones for the
+// scopes Mozilla could use.
+const MOZILLA = [
+  {
+    firstPartyDomain: "google.com",
+    overrides: "-CanvasRandomization,-WebGLVendorRandomize,-WebGLVendorConstant,-WebGLVendorSanitize",
+    isBaseline: false,
+  },
+  { firstPartyDomain: "google.com", overrides: "-CanvasRandomization,-EfficientCanvasRandomization", isBaseline: true },
+  { firstPartyDomain: "wpt.fyi", overrides: "-CanvasRandomization" },
+  { firstPartyDomain: "*", thirdPartyDomain: "maps.example", overrides: "-EfficientCanvasRandomization" },
+  { firstPartyDomain: "shop.example", thirdPartyDomain: "*", overrides: "+WindowOuterSize" },
+  { firstPartyDomain: "news.example", thirdPartyDomain: "player.example", overrides: "-JSMathFdlibm" },
+];
+
+const SITES = ["google.com", "wpt.fyi", "shop.example", "news.example", "plain.example"];
+const FRAMES = [undefined, "maps.example", "player.example", "ads.example"];
+
+test("a site turned off gets exactly what it gets with the switch off, in every place", () => {
+  for (const mode of MODES) {
+    const added = addTokens("", mode);
+    const entries = exceptionsFor({ sites: SITES, records: MOZILLA, mode });
+    for (const top of SITES) {
+      for (const frame of FRAMES) {
+        const off = targetsFor({ mode, added: "", records: MOZILLA, top, frame });
+        const onButOff = targetsFor({ mode, added, records: [...MOZILLA, ...entries], top, frame });
+        assert.deepEqual(onButOff, off, `${mode} ${top} ${frame ?? "(top)"}`);
+      }
+    }
+  }
+});
+
+test("every other site gets the additions on top of what it has, Mozilla's exceptions kept", () => {
+  for (const mode of MODES) {
+    const added = addTokens("", mode);
+    const entries = exceptionsFor({ sites: ["plain.example"], records: MOZILLA, mode });
+    for (const top of ["google.com", "wpt.fyi", "other.example"]) {
+      for (const frame of FRAMES) {
+        const where = `${mode} ${top} ${frame ?? "(top)"}`;
+        const on = targetsFor({ mode, added, records: [...MOZILLA, ...entries], top, frame });
+        const off = targetsFor({ mode, added: "", records: MOZILLA, top, frame });
+        // Another site turned off changes nothing here.
+        assert.deepEqual(on, targetsFor({ mode, added, records: MOZILLA, top, frame }), where);
+        // Nothing on with the switch off goes, and only the switch's targets come.
+        for (const target of off) {
+          assert.ok(on.includes(target), `${where} keeps ${target}`);
+        }
+        for (const target of on) {
+          assert.ok(off.includes(target) || ADDITIONS[mode].includes(target), `${where} gets ${target}`);
+        }
+      }
+    }
+    // A site Mozilla has no exception for gets every addition.
+    const other = targetsFor({ mode, added, records: MOZILLA, top: "other.example" });
+    assert.deepEqual(other, [...new Set([...DEFAULTS[mode], ...ADDITIONS[mode]])].sort(), mode);
+  }
+  // Google keeps its own exception and gets the constant renderer, as
+  // Mozilla's record for it leaves it (Mozilla bug 2036879). The exception
+  // keeps canvas randomization off there in Standard too, where the switch
+  // adds it.
+  for (const mode of MODES) {
+    const google = targetsFor({ mode, added: addTokens("", mode), records: MOZILLA, top: "google.com" });
+    assert.ok(google.includes("WebGLRendererConstant"), mode);
+    assert.ok(!google.includes("CanvasRandomization"), mode);
+  }
+});
+
+test("exceptionsFor writes what Gecko needs and nothing empty", () => {
+  assert.deepEqual(exceptionsFor({ sites: [], records: MOZILLA, mode: "fpp" }), []);
+  const plain = exceptionsFor({ sites: ["plain.example", "plain.example"], records: [], mode: "fpp" });
+  const removals = ADDITIONS.fpp.map(t => `-${t}`).join(",");
+  assert.deepEqual(plain, [
+    { firstPartyDomain: "plain.example", thirdPartyDomain: "*", overrides: removals },
+    { firstPartyDomain: "plain.example", overrides: removals },
+  ]);
+  // Mozilla's text first, then the switch's removals.
+  const [, google] = exceptionsFor({ sites: ["google.com"], records: MOZILLA, mode: "fpp" });
+  assert.equal(google.overrides, `${MOZILLA[0].overrides},${removals}`);
+  // A target Mozilla's text adds stays.
+  const [shop] = exceptionsFor({ sites: ["shop.example"], records: MOZILLA, mode: "fpp" });
+  assert.equal(shop.thirdPartyDomain, "*");
+  assert.ok(!shop.overrides.includes("-WindowOuterSize"));
+  // Baseline entries come from baseline records only.
+  const [, baseline] = exceptionsFor({ sites: ["google.com"], records: MOZILLA, mode: "baseline" });
+  assert.match(baseline.overrides, /^-CanvasRandomization,-EfficientCanvasRandomization,/);
+  // A frame record of Mozilla's gets an entry under the site.
+  const frames = exceptionsFor({ sites: ["plain.example"], records: MOZILLA, mode: "fpp" });
+  assert.ok(frames.some(e => e.thirdPartyDomain == "maps.example"));
+  assert.ok(!frames.some(e => e.thirdPartyDomain == "player.example"), "another site's frame record stays its own");
+  // Broken records are skipped.
+  assert.deepEqual(
+    exceptionsFor({ sites: ["plain.example"], records: [null, {}, { firstPartyDomain: 1, overrides: "" }], mode: "fpp" }),
+    plain
+  );
+});
+
+test("off by default, no connection, never resist fingerprinting, not in the Tor window", () => {
+  const prefs = read("settings/prefs.js");
+  assert.match(prefs, /^pref\("sadim\.shield\.fingerprinting", false\);$/m);
+  assert.doesNotMatch(prefs, /^pref\("privacy\.(resistFingerprinting|fingerprintingProtection|baselineFingerprintingProtection)/m);
+  const module = read("components/sadimshield/SadimShieldFingerprinting.sys.mjs");
+  const rules = read("components/sadimshield/SadimShieldFingerprintRules.sys.mjs");
+  const code = [module, rules].map(text => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")).join("\n");
+  assert.doesNotMatch(code, /resistFingerprinting/);
+  assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|https?:\/\/|\.sync\(|\.maybeSync\(/);
+  // Mozilla's list is read from the profile only.
+  const reads = [...code.matchAll(/RemoteSettings\(COLLECTION\)\.get\(([^)]*)\)/g)].map(m => m[1]);
+  assert.deepEqual(reads, ["{ syncIfEmpty: false }"]);
+  assert.match(module, /const TOR_PREF = "sadim\.tor\.window\.instance";/);
+  assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.tor\.window\.instance", true\);$/m);
+  // Every SShield preference it reads ships in prefs.js.
+  for (const m of module.matchAll(/"(sadim\.shield\.[A-Za-z.]+)"/g)) {
+    assert.match(prefs, new RegExp(`^pref\\("${m[1].replace(/\./g, "\\.")}",`, "m"), m[1]);
+  }
+  // Only these four of Gecko's preferences are written.
+  const written = [...new Set([...module.matchAll(/"(privacy\.[A-Za-z.]+)"/g)].map(m => m[1]))].sort();
+  assert.deepEqual(written, [
+    "privacy.baselineFingerprintingProtection.granularOverrides",
+    "privacy.baselineFingerprintingProtection.overrides",
+    "privacy.fingerprintingProtection.granularOverrides",
+    "privacy.fingerprintingProtection.overrides",
+  ]);
+  // Started by SShield, before the first window.
+  assert.match(read("components/sadimshield/SadimShield.sys.mjs"), /SadimShieldFingerprinting\.init\(\);/);
+});
+
+test("Settings has the switch under SShield's, and the site panel turns it off for one site", () => {
+  const settings = read("components/sadimshield/content/settings.mjs");
+  assert.match(settings, /\{ id: "sadim\.shield\.fingerprinting", type: "bool" \}/);
+  assert.match(settings, /id: "sadimShieldFingerprinting",\s+pref: "sadim\.shield\.fingerprinting",\s+deps: \["sadimShieldEnabled"\]/);
+  assert.match(settings, /\{ id: "sadimShieldFingerprinting", l10nId: "sadim-shield-fingerprinting" \}/);
+  const panel = read("components/sadimshield/content/panel.js");
+  assert.match(panel, /<html:moz-toggle id="sadim-shield-fingerprinting-site"/);
+  assert.match(panel, /this\.fingerprinting\.canChange\(principal\)/);
+  // The page reloads only once Gecko has the exception.
+  assert.match(panel, /setSiteOff\(browser\.contentPrincipal, !toggle\.pressed\)/);
+  assert.match(panel, /written\.then\(\(\) => this\._reload\(browser\)\)/);
+});
+
+test("the documentation names every target the switch adds", () => {
+  const doc = read("docs/SHIELD.md");
+  const research = read("docs/research/2026-12-18-fingerprinting-protection.md");
+  for (const target of new Set([...ADDITIONS.fpp, ...ADDITIONS.baseline])) {
+    assert.ok(doc.includes(target), `docs/SHIELD.md names ${target}`);
+    assert.ok(research.includes(target), `the research document names ${target}`);
+  }
+  for (const target of [...NEVER, ...Object.keys(LEFT_OUT)]) {
+    assert.ok(research.includes(target), `the research document says why ${target} is left out`);
+  }
+});

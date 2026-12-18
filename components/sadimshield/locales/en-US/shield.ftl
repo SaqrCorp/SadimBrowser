@@ -191,3 +191,18 @@ sadim-shield-hide-element =
 sadim-shield-sanitize-count =
     .label = { -sshield-brand }’s blocked count
 sadim-shield-sanitize-count-description = The number on the new tab’s { -sshield-brand } card, kept on this device only
+
+## Fingerprinting protection (docs/SHIELD.md section 13): the Settings switch,
+## off by default, and its switch for one site in the site panel. Made-up
+## details only for what tells one device from another; never phone or
+## computer, language, time zone or region, so sites work as before.
+
+sadim-shield-fingerprinting =
+    .label = Fingerprinting protection
+    .description = Sites and trackers get made-up details about your screen, window, graphics card, fonts and processor, so this device is harder to recognise from site to site. Whether you use a phone or a computer, your language, time zone and region stay as they are. If a site does not work, you can turn it off for that site from the address bar.
+sadim-shield-fingerprinting-site =
+    .label = Fingerprinting protection on this site
+    .description = This site gets made-up details about your device.
+sadim-shield-fingerprinting-site-off =
+    .label = Fingerprinting protection on this site
+    .description = Off on this site until you turn it back on.

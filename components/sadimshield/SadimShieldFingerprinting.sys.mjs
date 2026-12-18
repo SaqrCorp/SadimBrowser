@@ -1,0 +1,292 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Fingerprinting protection, SShield's switch in Settings, off by default
+ * (owner, 2026-12-18; docs/SHIELD.md section 13). On, it adds targets to
+ * Gecko's own fingerprinting protection (SadimShieldFingerprintRules.sys.mjs,
+ * ADDITIONS): sites read fixed values for the graphics card's model, the
+ * window's place and frame, the colour depth and media errors, and Standard
+ * gets Strict's canvas, fonts, maths and core count targets as well. Gecko
+ * already tags a canvas copied as a PNG with 16 bytes keyed to the site and
+ * the session (image/encoders/png/nsPNGEncoder.cpp) and leaves its pixels
+ * real; that stays as it is. Never privacy.resistFingerprinting: it changes
+ * the language, the time zone and the user agent.
+ *
+ * What it writes: privacy.fingerprintingProtection.overrides and
+ * privacy.baselineFingerprintingProtection.overrides, appending its targets to
+ * whatever else is there; and, for the sites where the person turned it off in
+ * the site panel (the permission FINGERPRINT_PERMISSION, DENY_ACTION, on the
+ * site's registrable domain), the two granularOverrides preferences, which it
+ * owns while the switch is on. Turning the switch off takes its targets out
+ * and clears the exceptions. A switch that is off at startup changes nothing.
+ *
+ * Mozilla's list of sites that need an exception is already in the profile:
+ * Remote Settings brings it in its startup bundle and Firefox applies it
+ * (FingerprintingWebCompatService.sys.mjs). This module only reads it from the
+ * profile, to repeat it in its own exceptions, and makes no request.
+ *
+ * Not in the Tor window: its own profile resists fingerprinting with
+ * privacy.resistFingerprinting, which Gecko checks first.
+ */
+
+import {
+  MODES,
+  addTokens,
+  exceptionsFor,
+  removeTokens,
+} from "moz-src:///browser/components/sadimshield/SadimShieldFingerprintRules.sys.mjs";
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
+});
+
+export const FINGERPRINT_PREF = "sadim.shield.fingerprinting";
+// The site panel's switch: DENY_ACTION means the protection is off there.
+export const FINGERPRINT_PERMISSION = "sadim-shield-fingerprinting";
+const ENABLED_PREF = "sadim.shield.enabled";
+// The Tor window's own profile sets this (components/tor/profile/tor-window-prefs.js).
+const TOR_PREF = "sadim.tor.window.instance";
+// Gecko's preferences (modules/libpref/init/all.js), one of each per mode.
+const ADDED = Object.freeze({
+  fpp: "privacy.fingerprintingProtection.overrides",
+  baseline: "privacy.baselineFingerprintingProtection.overrides",
+});
+const EXCEPTIONS = Object.freeze({
+  fpp: "privacy.fingerprintingProtection.granularOverrides",
+  baseline: "privacy.baselineFingerprintingProtection.granularOverrides",
+});
+// Mozilla's list of exceptions (Remote Settings).
+const COLLECTION = "fingerprinting-protection-overrides";
+
+class Fingerprinting {
+  #started = false;
+  #on = false;
+  #listening = false;
+  #queue = Promise.resolve();
+
+  /** Called by SadimShield.init, before the first window opens. */
+  init() {
+    if (this.#started) {
+      return;
+    }
+    this.#started = true;
+    this.#on = this.#wanted();
+    Services.prefs.addObserver(FINGERPRINT_PREF, this);
+    Services.prefs.addObserver(ENABLED_PREF, this);
+    Services.obs.addObserver(this, "perm-changed");
+    Services.obs.addObserver(this, "last-pb-context-exited");
+    if (this.#on) {
+      this.#apply();
+    }
+  }
+
+  /** Whether the protection is on: the switch, and SShield itself. */
+  get on() {
+    return this.#on;
+  }
+
+  #wanted() {
+    return (
+      Services.prefs.getBoolPref(ENABLED_PREF, true) &&
+      Services.prefs.getBoolPref(FINGERPRINT_PREF, false) &&
+      !Services.prefs.getBoolPref(TOR_PREF, false)
+    );
+  }
+
+  observe(subject, topic, data) {
+    if (topic == "nsPref:changed") {
+      const wanted = this.#wanted();
+      if (wanted == this.#on) {
+        return;
+      }
+      this.#on = wanted;
+      if (wanted) {
+        this.#apply();
+      } else {
+        this.#clear();
+      }
+    } else if (topic == "perm-changed" && this.#on) {
+      // "cleared" (every permission removed) names no permission.
+      let type = null;
+      try {
+        type = subject?.QueryInterface(Ci.nsIPermission).type;
+      } catch {}
+      if (data == "cleared" || type == FINGERPRINT_PERMISSION) {
+        this.#update();
+      }
+    } else if (topic == "last-pb-context-exited" && this.#on) {
+      // Firefox drops the private session's permissions at this point.
+      this.#update();
+    }
+  }
+
+  #apply() {
+    if (!this.#listening) {
+      this.#listening = true;
+      // A new version of Mozilla's list changes the exceptions that repeat it.
+      lazy.RemoteSettings(COLLECTION).on("sync", ({ data }) => {
+        if (this.#on) {
+          this.#update(data?.current);
+        }
+      });
+    }
+    let changed = false;
+    for (const mode of MODES) {
+      const text = Services.prefs.getStringPref(ADDED[mode], "");
+      const next = addTokens(text, mode);
+      if (next != text) {
+        Services.prefs.setStringPref(ADDED[mode], next);
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.#refill();
+    }
+    this.#update();
+  }
+
+  #clear() {
+    for (const mode of MODES) {
+      const next = removeTokens(Services.prefs.getStringPref(ADDED[mode], ""), mode);
+      if (next) {
+        Services.prefs.setStringPref(ADDED[mode], next);
+      } else {
+        Services.prefs.clearUserPref(ADDED[mode]);
+      }
+      Services.prefs.clearUserPref(EXCEPTIONS[mode]);
+    }
+    this.#refill();
+  }
+
+  /**
+   * Gecko works out an excepted site's targets when it fills its list of
+   * exceptions, against the targets on then (nsRFPService.cpp,
+   * SetFingerprintingOverrides), so after the added targets change, Mozilla's
+   * exceptions are stale. Firefox fills the list again whenever an exceptions
+   * preference changes: change one and put it back.
+   */
+  #refill() {
+    const pref = EXCEPTIONS.baseline;
+    if (Services.prefs.prefHasUserValue(pref)) {
+      const value = Services.prefs.getStringPref(pref);
+      Services.prefs.clearUserPref(pref);
+      Services.prefs.setStringPref(pref, value);
+    } else {
+      Services.prefs.setStringPref(pref, "[]");
+      Services.prefs.clearUserPref(pref);
+    }
+  }
+
+  /** Write the exceptions again, after the writes before; resolves once they are in Gecko's list. */
+  #update(records = null) {
+    const run = this.#queue.then(() => this.#writeExceptions(records));
+    this.#queue = run.catch(e => console.error("SShield: fingerprinting exceptions not written", e));
+    return this.#queue;
+  }
+
+  async #writeExceptions(records) {
+    if (!records) {
+      try {
+        // From the profile only: syncIfEmpty false makes no request.
+        records = await lazy.RemoteSettings(COLLECTION).get({ syncIfEmpty: false });
+      } catch (e) {
+        console.warn("SShield: Mozilla's fingerprinting exceptions not read:", e.message);
+        records = [];
+      }
+    }
+    if (!this.#on) {
+      return;
+    }
+    const sites = this.offSites();
+    for (const mode of MODES) {
+      const entries = exceptionsFor({ sites, records, mode });
+      const value = entries.length ? JSON.stringify(entries) : "";
+      if (Services.prefs.getStringPref(EXCEPTIONS[mode], "") == value) {
+        continue;
+      }
+      if (value) {
+        Services.prefs.setStringPref(EXCEPTIONS[mode], value);
+      } else {
+        Services.prefs.clearUserPref(EXCEPTIONS[mode]);
+      }
+    }
+  }
+
+  /** The registrable domains where the person turned the protection off, in any window. */
+  offSites() {
+    const sites = new Set();
+    for (const perm of Services.perms.getAllByTypes([FINGERPRINT_PERMISSION])) {
+      if (perm.capability == Ci.nsIPermissionManager.DENY_ACTION) {
+        sites.add(perm.principal.host);
+      }
+    }
+    return [...sites];
+  }
+
+  /**
+   * The registrable domain of a web page, the scope Gecko keeps an exception
+   * in, or "" for a page that has none (not http or https, an IP address).
+   */
+  siteOf(principal) {
+    try {
+      if (!principal?.isContentPrincipal || !/^https?$/.test(principal.URI.scheme)) {
+        return "";
+      }
+      const site = Services.eTLD.getBaseDomain(principal.URI);
+      return /^[a-z0-9.-]+\.[a-z0-9-]+$/i.test(site) && !/^[\d.]+$/.test(site) ? site : "";
+    } catch {
+      return "";
+    }
+  }
+
+  /** The principal the site panel's switch is stored on, in the page's window. */
+  #sitePrincipal(principal, privateBrowsingId = principal.originAttributes.privateBrowsingId) {
+    return Services.scriptSecurityManager.createContentPrincipal(
+      Services.io.newURI(`https://${this.siteOf(principal)}`),
+      { ...principal.originAttributes, privateBrowsingId }
+    );
+  }
+
+  /** Whether the site panel can turn the protection off for this page's site. */
+  canChange(principal) {
+    return this.#on && !!this.siteOf(principal);
+  }
+
+  /** Whether the protection is off for this page's site. */
+  siteOff(principal) {
+    const site = this.siteOf(principal);
+    return !!site && this.offSites().includes(site);
+  }
+
+  /**
+   * Turn the protection off or back on for a page's site. A private window's
+   * choice ends with the private session. Gecko keeps one list of exceptions
+   * for every window, so a site off in a private window is off in every window
+   * until then. Resolves once Gecko has the new list, so a reload gets it.
+   */
+  setSiteOff(principal, off) {
+    if (!this.siteOf(principal)) {
+      throw new Error("Fingerprinting protection has no site for this page");
+    }
+    if (off) {
+      const isPrivate = principal.originAttributes.privateBrowsingId > 0;
+      Services.perms.addFromPrincipal(
+        this.#sitePrincipal(principal),
+        FINGERPRINT_PERMISSION,
+        Ci.nsIPermissionManager.DENY_ACTION,
+        isPrivate ? Ci.nsIPermissionManager.EXPIRE_SESSION : Ci.nsIPermissionManager.EXPIRE_NEVER
+      );
+    } else {
+      // Back on for the site in normal and private windows alike.
+      for (const id of [0, 1]) {
+        Services.perms.removeFromPrincipal(this.#sitePrincipal(principal, id), FINGERPRINT_PERMISSION);
+      }
+    }
+    return this.#update();
+  }
+}
+
+export const SadimShieldFingerprinting = new Fingerprinting();
