@@ -517,7 +517,7 @@ export const SadimFocus = {
         animation.cancel();
       }
       moving = [];
-      for (const side of ["margin-right", "margin-bottom"]) {
+      for (const side of ["margin-left", "margin-right", "margin-bottom"]) {
         page.style.removeProperty(side);
       }
       root.removeAttribute("sadim-focus-moving");
@@ -525,8 +525,8 @@ export const SadimFocus = {
     // Turning focus mode on or off lays the window out again in one frame. Each part then starts where it was drawn
     // and moves to its new place (flip), by transform and opacity only: the page and the line slide, the sidebar to or
     // from its edge with the page, and the tab strip of the horizontal layout leaves upward with the line, or comes
-    // down ahead of it. A page that gets smaller keeps its old size until it is in place, the extra past the window's
-    // right edge and past its bottom, so no gap opens behind it; it takes its new size, out of
+    // down ahead of it. A page that gets smaller keeps its old size until it is in place, the extra past its end edge
+    // (the right one, the left in Arabic) and past its bottom, so no gap opens behind it; it takes its new size, out of
     // sight, when the move ends. The frame stays over the page while they move ([sadim-focus-moving], tabs.css).
     const flip = (before, active) => {
       root.setAttribute("sadim-focus-moving", "true");
@@ -537,8 +537,10 @@ export const SadimFocus = {
         const wider = was.width - now.width;
         const taller = was.height - now.height;
         if (wider > 0) {
-          // Past its right edge whichever side the sidebar is on, so the page's left never moves away and back
-          page.style.marginRight = `${parseFloat(style.marginRight) - wider}px`;
+          // Past its end edge whichever side the sidebar is on, so the side its lines start from never moves away and
+          // back: the left in a left-to-right window, the right in Arabic. Text set to the other edge moves either way.
+          const end = win.RTL_UI ? "marginLeft" : "marginRight";
+          page.style[end] = `${parseFloat(style[end]) - wider}px`;
         }
         if (taller > 0) {
           page.style.marginBottom = `${parseFloat(style.marginBottom) - taller}px`;

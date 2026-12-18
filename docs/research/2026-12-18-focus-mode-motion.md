@@ -172,10 +172,11 @@ Measured (recordings sadim-b3-1, sadim-b3-2, sadim-b3-3):
   overshoot are not taken (section 6).
 - **Turning on or off (flip).** The window is laid out once in its new state; then the page, the line and the sidebar
   each start where they were drawn and move to their new places in 250 ms by `transform`. A page that gets smaller
-  keeps its old size past the edge that did not move until the move ends, so no gap opens behind it
-  (`margin-right` when the sidebar came in at the left, `margin-left` in Arabic). With tabs on top the tab strip
-  leaves upward with the line, fading, or comes down ahead of it. The frame stays over the page while they move
-  (`[sadim-focus-moving]`). This is Firefox's own technique for its sidebar [F1], with focus mode's curve.
+  keeps its old size past its end edge until the move ends (`margin-right`, or `margin-left` in Arabic, whichever side
+  the sidebar is on), so no gap opens behind it and the side its lines start from never moves away and back. With tabs
+  on top the tab strip leaves upward with the line, fading, or comes down ahead of it. The frame stays over the page
+  while they move (`[sadim-focus-moving]`). This is Firefox's own technique for its sidebar [F1], with focus mode's
+  curve.
 - **The address field's height.** The field measures its height once and keeps it as a `min-height` (the layout
   breakout); Firefox's density change makes it let go at once and measure again a frame later [F6, F7]. Sadim sends
   that change before the move is measured. Sent after, the move missed 8 px of the line's height when focus mode
@@ -266,9 +267,9 @@ Measured after (recordings sadim-after-1, -2 and -3; frame times from three runs
 - At turn-off the tab chip, the leave button and the host vanish in one frame (they are not drawn outside focus mode)
   while the toolbar's buttons fade in over 200 ms.
 - A page that gets wider (turn-on) is laid out at its new size in the first frame: its far side starts past the
-  window's edge and slides in, and centred content shifts. A page that gets narrower (turn-off) slides its far part
-  past the window's edge and is laid out again at the end. Firefox's sidebar animation does the same [F1].
-- Ctrl+L during the 150 ms leaving phase focuses the field without unfolding it.
+  window's edge and slides in, and centred content shifts. A page that gets narrower (turn-off) keeps its far part
+  past its end edge, under the sidebar or past the window's edge, and is laid out again at the end, when centred text
+  and text set to its end edge move. Firefox's sidebar animation does the same [F1].
 - Dragging something to the edge brings nothing in (Zen reveals on `dragover` [Z1]).
 - After a menu opened from the frame closes, the gap between the window's edge and the panel does not count as the
   panel until the pointer moves.

@@ -295,7 +295,7 @@ def run(d, spaces_module=SPACES_MODULE):
         "focus off: every attribute cleared and the page its own size again",
         wait(d, "let r=document.documentElement, t=document.getElementById('tabbrowser-tabbox');"
                 " return !['sadim-focus','sadim-focus-grown','sadim-focus-side','sadim-focus-moving'].some(a=>r.hasAttribute(a))"
-                " && ['marginRight','marginBottom'].every(p=>!t.style[p])"),
+                " && ['marginLeft','marginRight','marginBottom'].every(p=>!t.style[p])"),
     )
     if not off["reduced"]:
         now = chrome(d, "return document.getElementById('tabbrowser-tabbox').getBoundingClientRect().top")
