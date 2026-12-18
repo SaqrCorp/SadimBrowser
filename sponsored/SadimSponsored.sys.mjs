@@ -80,6 +80,9 @@ class SadimSponsoredImpl {
   #fetching = null;
   // The campaign on the new tab now; menu actions must name it.
   #shown = null;
+  // The new tab's refresh, called again when the regional switch or the
+  // region changes.
+  #refresh = null;
 
   // A list signed with the public TEST key, read from disk: only on the test
   // update channel (pull request and hand builds), never in dev, beta or
@@ -112,9 +115,11 @@ class SadimSponsoredImpl {
    *
    * @param {object} options
    * @param {object[]} options.sites The user's shortcuts (pinned, visited, default).
-   * @param {Function} options.onUpdate Called when a new list arrives later.
+   * @param {Function} options.onUpdate Called when a new list arrives later,
+   *   or when the regional switch or the region changes.
    */
   async topSite({ sites = [], onUpdate = () => {} } = {}) {
+    this.#watchRegional(onUpdate);
     let link = null;
     try {
       link = await this.#topSite(sites, onUpdate);
@@ -125,6 +130,20 @@ class SadimSponsoredImpl {
       this.#shown = null;
     }
     return link;
+  }
+
+  /**
+   * Redraws the shortcut as soon as the regional switch or the region
+   * changes (features/SadimRegion.sys.mjs), so a regional campaign goes when
+   * the region leaves MENA instead of at the new tab's next refresh.
+   */
+  #watchRegional(onUpdate) {
+    if (!this.#refresh) {
+      for (const pref of [PREFS.regional, PREFS.mena]) {
+        Services.prefs.addObserver(pref, () => this.#refresh());
+      }
+    }
+    this.#refresh = onUpdate;
   }
 
   async #topSite(sites, onUpdate) {

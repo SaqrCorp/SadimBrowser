@@ -188,8 +188,9 @@ else is off until the user turns it on, with one click on the page or in the cus
 | Arabic-Indic digits | On in an Arabic interface, off in others; the switch in MENA only | The new tab's numbers in Arabic-Indic digits |
 
 Regional rows (Hijri, prayer, Ramadan, digits) show only in MENA (owner, 2026-12-18; `features/SadimRegion.sys.mjs`),
-where the Hijri date starts on and prayer and Ramadan times start off. Elsewhere the page draws none of them and no
-switch names them. They use the `sadim.regional.*` prefs shared with Settings, Languages.
+where the Hijri date starts on and prayer and Ramadan times start off. Elsewhere the page draws no Hijri date, prayer
+times or Ramadan times and no switch names them; the digits keep their setting, Arabic-Indic by default in an Arabic
+interface. They use the `sadim.regional.*` prefs shared with Settings, Languages.
 
 The gear at the top inline end opens the customise panel, a `<dialog>` under the button with Firefox's own controls
 (`moz-radio-group`, `moz-toggle`, `moz-select`, `moz-input-search`): Layout ("Search only": search on the plain page;
