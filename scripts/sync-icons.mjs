@@ -229,7 +229,7 @@ for (const name of [
   'bookmark-minus', // Address bar action: remove this page from Read later
   'bookmark-plus', // Address bar action and page context menu: save this page to read later
   'bot', // about:robots' title and tab icon, and the address bar under remote control, in place of Firefox's robot (patch 0173)
-  'calendar-days', // Address bar action: Hijri date settings; Settings, Built into Sadim: Regional
+  'calendar-days', // Address bar action: Hijri date settings
   'chevron-right', // Every menu: a submenu's arrow; mirrored right to left (tokens.css)
   'circle-question-mark', // Main menu: Help
   'circle-small', // Every menu: the chosen row of a radio group, filled (tokens.css)
