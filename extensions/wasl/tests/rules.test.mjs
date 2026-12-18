@@ -253,11 +253,16 @@ test('the panel is drawn as the sidebar\'s pages: its tone, Firefox\'s shapes, s
   assert.ok(!/text-align:\s*(left|right)/.test(css));
   assert.ok(!/gradient\(/.test(css), 'no gradients');
   assert.ok(!/(^|[\s;{])border(-block|-inline)?(-start|-end)?\s*:\s*1px solid var/m.test(css), 'no dividing lines');
-  // The sidebar's tone (Sadim's --sadim-deck), so Firefox's panel header and the page are one surface (owner,
-  // 2026-12-18: "the side panel has broken layout").
+  // The sidebar's tone (Sadim's --sadim-deck), so Firefox's panel header and the page are one surface: SadimBrowser
+  // #128's answer to the owner's "the side panel has broken layout" (2026-12-18).
   assert.match(css, /--page: light-dark\(#f4f3f8, #1e1e2a\);/);
-  // Firefox's shapes: 8 px controls, 12 px surfaces; no pill (owner, 2026-12-18; docs/DESIGN.md, Shapes).
-  assert.match(css, /--radius-sm: 8px;[\s\S]*--radius-md: 12px;/);
+  // docs/DESIGN.md, Shapes: cards 24 px, menus and notification bars 12 px, controls, fields and rows Firefox's 8 px,
+  // inside a card too; no pill (SadimBrowser #128).
+  assert.match(css, /--radius-sm: 8px;[\s\S]*--radius-md: 12px;[\s\S]*--radius-card: 24px;/);
+  const radius = (selector) => css.match(new RegExp(`(^|\\n)${selector} \\{[^}]*border-radius: var\\(--radius-([a-z]+)\\);`))?.[2];
+  for (const card of ['\\.view\\.card', '\\.step\\[data-status="ask"\\]', '\\.chip']) assert.equal(radius(card), 'card', card);
+  for (const panel of ['\\.menu', '\\.notice']) assert.equal(radius(panel), 'md', panel);
+  for (const control of ['button', 'input', '\\.message\\.user', '\\.composer-box']) assert.equal(radius(control), 'sm', control);
   assert.ok(!/radius-(lg|xl|pill)|999px/.test(css), 'no pill radius');
   assert.ok(!/\.pill\b/.test(css) && !read('panel/panel.html').includes('class="pill"'), 'no pill buttons');
   // Firefox's header names the panel: the page's own row has no mark and is gone when it has nothing to show.

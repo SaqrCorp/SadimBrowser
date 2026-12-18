@@ -1,10 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0
- * Sadim's Wasl panel: Wasl in Sadim's sidebar, drawn as the sidebar's own pages are (owner, 2026-12-18: "wasl needs
- * some ui improvements its messy the side panel has broken layout"). The page is the sidebar's tone (Sadim's
+ * Sadim's Wasl panel: Wasl in Sadim's sidebar. The owner found it messy, its layout broken (2026-12-18: "wasl needs
+ * some ui improvements its messy the side panel has broken layout"); SadimBrowser #128 draws it as the sidebar's own
+ * pages are (docs/research/2026-12-18-wasl-panel-sidebar-newtab.md). The page is the sidebar's tone (Sadim's
  * --sadim-deck), so Firefox's panel header above it and the page read as one surface; Firefox's header already names
- * the panel, so the page adds no title row of its own, only new chat and the account once signed in. Firefox's
- * shapes: 8 px controls and 12 px surfaces, no pills. Steel fills the one primary button and draws focus, as in the
- * rest of Sadim; Wasl's gold marks only what is Wasl's own (the mark, send, the account, the browse switch when on).
+ * the panel, so the page adds no title row of its own, only new chat and the account once signed in. Shapes follow
+ * docs/DESIGN.md, Shapes, and none is a pill: the signed-out view, the page chip and a step that asks are cards (24 px);
+ * the account menu is a menu and a notice a notification bar (12 px, as Sadim's bars over the page); buttons, the
+ * composer and the server field are controls and fields (Firefox's 8 px), inside a card too; the user's message is a
+ * row (8 px), as 24 px would make a one-line message a pill. Steel fills the one primary button and draws focus, as in
+ * the rest of Sadim; Wasl's gold marks only what is Wasl's own (the mark, send, the account, the browse switch when on).
  * Surfaces sit a step of tone apart with no dividing lines and no gradient or glow. Content starts at the top under the
  * header, never centred in the height. Arabic message text is 17 px at a line height of 1.8; every other Arabic line,
  * the 13 px notes and wrapped headings included, is at 1.6 to 1.7 of its size. Logical properties only, so the panel
@@ -59,9 +63,11 @@
   --ink: light-dark(#14171d, #ececee);
   --on-ink: light-dark(#ffffff, #14171d);
   --shadow-menu: 0 4px 16px light-dark(rgb(20 23 29 / 0.12), rgb(0 0 0 / 0.4));
-  /* Firefox's button radius, and Sadim's panels and menus */
+  /* docs/DESIGN.md, Shapes: Firefox's 8 px for controls, fields and rows; 12 px for menus and notification bars;
+     24 px for cards */
   --radius-sm: 8px;
   --radius-md: 12px;
+  --radius-card: 24px;
   --target: 32px;
   /* The sidebar's gutter: Firefox's panel header and its pages keep 16 px from each edge */
   --gutter: 16px;
@@ -348,10 +354,10 @@ main {
 .view.card {
   align-items: center;
   text-align: center;
-  padding-block: 20px;
+  padding-block: 24px;
   padding-inline: 16px;
   background: var(--surface);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }
 .lead {
   color: var(--text-muted);
@@ -479,7 +485,7 @@ input {
   align-self: flex-end;
   max-inline-size: 88%;
   background: var(--tonal);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   padding-block: 8px;
   padding-inline: 12px;
 }
@@ -553,8 +559,8 @@ input {
 }
 .step[data-status="ask"] {
   background: var(--surface);
-  border-radius: var(--radius-md);
-  padding: 12px;
+  border-radius: var(--radius-card);
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -574,7 +580,8 @@ input {
   gap: 8px;
 }
 
-/* Notices: calm, on a card, with the info icon and the way out beside the words; never a danger colour */
+/* Notices: calm, a notification bar as Sadim's over the page, with the info icon and the way out beside the words;
+   never a danger colour */
 .notice {
   display: flex;
   gap: 10px;
@@ -612,10 +619,10 @@ input {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding-block: 8px;
-  padding-inline: 12px;
+  padding-block: 12px;
+  padding-inline: 16px;
   background: var(--surface);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }
 .chip > .icon {
   margin-block-start: 4px;
@@ -652,7 +659,7 @@ input {
 }
 .composer-box {
   background: var(--surface);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   padding-block: 4px;
   padding-inline: 4px;
 }
