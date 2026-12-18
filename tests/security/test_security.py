@@ -474,6 +474,8 @@ class Workflows(unittest.TestCase):
             # stage jobs, saved under the run-unique key above.
             "needs.windows.outputs.cache-key",
             "needs.linux.outputs.cache-key",
+            # The update tests restore the sign job's run-unique key above.
+            "needs.sign.outputs.update-test-key",
         )
         for wf in self.files:
             text = wf.read_text(encoding="utf-8")
