@@ -159,21 +159,32 @@ const OG_LOCALE = { ar: "ar_AR", en: "en_GB" };
 // Saqr Tech, who publishes Sadim (the footer, README.md), as the one company
 // node every Saqr Tech site writes with the same @id, so search engines read
 // them as one publisher: the trade name in both languages from
-// launch/hosts.json, the company site's root, its 512 px icon as the logo
+// launch/hosts.json, then the names it is also searched by, its GitHub
+// organisation and domain as one word and as two (as the company site's own
+// node names them), the company site's root, its 512 px icon as the logo
 // (the company site's own node names the same file), and in sameAs only the
 // GitHub organisation that owns SOURCE. Never a social account: Saqr Tech has
-// none (owner, 2026-12-15).
+// none (owner, 2026-12-15). Every other node names it as its publisher by
+// that @id with its name and address (owner, 2026-12-18).
 const COMPANY_ORIGIN = `https://${HOSTS.family.company}`;
 export const ORGANIZATION = {
   "@type": "Organization",
   "@id": `${COMPANY_ORIGIN}/#organization`,
   name: OPERATOR.en,
-  alternateName: OPERATOR.ar,
+  alternateName: [OPERATOR.ar, "SaqrCorp", "Saqr Corp"],
   url: `${COMPANY_ORIGIN}/`,
   logo: { "@type": "ImageObject", url: `${COMPANY_ORIGIN}/brand/icon-512.png`, width: 512, height: 512 },
   sameAs: [SOURCE.slice(0, SOURCE.lastIndexOf("/"))],
 };
-const ORGANIZATION_REF = { "@id": ORGANIZATION["@id"] };
+const ORGANIZATION_REF = { "@id": ORGANIZATION["@id"], name: ORGANIZATION.name, url: ORGANIZATION.url };
+
+// Sadim's names, as people search for it in both languages (owner,
+// 2026-12-18): the name in each language (COPY name) and the others, which
+// structured data and /llms.txt give as alternateName. Sadim's page on the
+// company site, in each language, is its sameAs: the company site's own
+// SoftwareApplication node names this site the same way.
+export const SADIM_NAMES = [COPY.en.name, COPY.en.searchName, "Sadim web browser", COPY.ar.name, "متصفح سديم"];
+export const COMPANY_PRODUCT = (lang) => `${COMPANY(lang)}products/sadim/`;
 
 // The icons every page names: the mark that follows the page's scheme, PNGs
 // for search results and systems that want a raster (48 is the smallest
@@ -238,12 +249,25 @@ function systems(platforms) {
 // other page. The download address only once there is a file to download.
 // No Offer: a price of 0 is shown as "Free" in search results, and the site
 // does not sell Sadim by its price (owner, 2026-12-16, site/lib/copy.mjs).
-// `nodes` are a page's own (a release's Article).
+// `nodes` are a page's own (a release's Article). Every node targets a
+// language, never a country: no areaServed, address or region (owner,
+// 2026-12-18).
 function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
   const t = COPY[lang];
   const home = `${SITE}/${lang}/`;
+  // The WebSite keeps one name in both languages, so search engines read one
+  // site name for the host; the browser takes the page's language's.
   const graph = [
-    { "@type": "WebSite", "@id": `${home}#website`, url: home, name: COPY.en.name, alternateName: COPY.ar.name, inLanguage: lang, publisher: ORGANIZATION_REF },
+    {
+      "@type": "WebSite",
+      "@id": `${home}#website`,
+      url: home,
+      name: COPY.en.name,
+      alternateName: SADIM_NAMES.filter((n) => n !== COPY.en.name),
+      description: t.description,
+      inLanguage: lang,
+      publisher: ORGANIZATION_REF,
+    },
     ORGANIZATION,
   ];
   if (software) {
@@ -251,10 +275,11 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
     graph.push({
       "@type": "SoftwareApplication",
       "@id": `${home}#browser`,
-      name: COPY.en.name,
-      alternateName: COPY.ar.name,
+      name: t.name,
+      alternateName: SADIM_NAMES.filter((n) => n !== t.name),
       description: t.description,
       url: home,
+      sameAs: ["en", "ar"].map(COMPANY_PRODUCT),
       image: `${SITE}${assets.social.card[lang]}`,
       applicationCategory: "BrowserApplication",
       operatingSystem: systems(software),
@@ -282,9 +307,11 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
 // once a day (deploy-site.yml).
 const YEAR = new Date().getUTCFullYear();
 
-// An inner page's title: its heading, then ": Sadim", unless the heading
-// already names Sadim ("Download Sadim", not "Download Sadim: Sadim").
-const titled = (t, heading) => (heading.includes(t.name) ? heading : `${heading}: ${t.name}`);
+// An inner page's title: its heading, then ": Sadim Browser" (the words
+// people search, COPY searchName), unless the heading already names Sadim
+// ("Download Sadim", not "Download Sadim: Sadim Browser").
+const titleEnd = (t) => `: ${t.searchName}`;
+const titled = (t, heading) => (heading.includes(t.name) ? heading : `${heading}${titleEnd(t)}`);
 
 const navLinks = (lang, t) => [
   [`/${lang}/features/`, t.navFeatures],
@@ -361,7 +388,7 @@ ${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle
 // setting, or the header's theme button once they press it (prefs.js); the
 // button is hidden without script.
 // `crumbs` are the steps after the home page to this one, [name, path] each
-// (default: this page, named by its title before ": Sadim"); `software` is
+// (default: this page, named by its title before ": Sadim Browser"); `software` is
 // the builds on a page that offers the browser and `nodes` the page's own
 // schema.org nodes (structuredData).
 function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null, nodes = [] }) {
@@ -369,7 +396,7 @@ function layout(lang, { title, description, path, canonical = path, body, assets
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
   const url = `${SITE}${alt(lang, canonical)}`;
-  const steps = canonical === "/" ? [] : (crumbs ?? [[title.endsWith(`: ${t.name}`) ? title.slice(0, -`: ${t.name}`.length) : title, canonical]]);
+  const steps = canonical === "/" ? [] : (crumbs ?? [[title.endsWith(titleEnd(t)) ? title.slice(0, -titleEnd(t).length) : title, canonical]]);
   const link = ([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`;
   // The copyright line names the operator from launch/hosts.json, in the
   // page's digits. Once Saqr Tech is registered, its registered legal name,
@@ -1113,12 +1140,12 @@ export const PRIVACY_UPDATED = "2026-12-16";
 // read it as sitemap.xml's <lastmod> (pageUpdated), so it moves when a page
 // does and never with the daily rebuild.
 export const PAGE_UPDATED = {
-  home: "2026-12-17",
+  home: "2026-12-18",
   features: "2026-12-17",
-  download: "2026-12-16",
+  download: "2026-12-18",
   privacy: PRIVACY_UPDATED,
-  waitlist: "2026-12-16",
-  "update-log": "2026-12-15",
+  waitlist: "2026-12-18",
+  "update-log": "2026-12-18",
 };
 
 const newest = (dates) => dates.filter(Boolean).sort().at(-1);
@@ -1375,5 +1402,46 @@ export function sitemap(pages) {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.join("\n")}
 </urlset>
+`;
+}
+
+const UNESC = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+const unesc = (text) => text.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => UNESC[e]).replace(/[\u2066-\u2069]/g, "");
+
+// The pages /llms.txt lists in each language.
+export const LLMS_PAGES = ["/", "/features/", "/download/", "/privacy/", "/update-log/"];
+
+// /llms.txt (https://llmstxt.org): what Sadim is, its names, who makes it
+// and where, for AI assistants and answer engines, in Markdown. The two
+// descriptions are the home pages' own, and each page's line is its title
+// and description as built, so it says what the pages say and nothing more.
+// `pages` are [path, html] as build.mjs writes them.
+export function llmsTxt(pages) {
+  const built = new Map(pages.map(([path, html]) => [path, html]));
+  const line = (lang, rest) => {
+    const html = built.get(`${lang}${rest}`);
+    if (!html) throw new Error(`/llms.txt lists ${lang}${rest}, which was not built`);
+    const title = unesc(html.match(/<title>([^<]*)<\/title>/)[1]);
+    const description = unesc(html.match(/<meta name="description" content="([^"]*)">/)[1]);
+    return `- [${title}](${SITE}/${lang}${rest}): ${description}`;
+  };
+  const section = (lang) => `## ${COPY[lang].langName}\n\n${LLMS_PAGES.map((rest) => line(lang, rest)).join("\n")}`;
+  return `# ${COPY.en.name}
+
+> ${COPY.en.description}
+
+${COPY.ar.description}
+
+- Names: ${SADIM_NAMES.join(", ")}
+- Made by: [${OPERATOR.en} (${OPERATOR.ar})](${ORGANIZATION.url}), also searched as ${ORGANIZATION.alternateName.filter((n) => n !== OPERATOR.ar).join(" and ")}
+- Sadim on ${OPERATOR.en}'s site: ${COMPANY_PRODUCT("en")} and ${COMPANY_PRODUCT("ar")}
+- Website: ${SITE}/en/ and ${SITE}/ar/
+- Source code: ${SOURCE}
+- ${COPY.en.footer}
+- ${COPY.ar.footer}
+
+${section("en")}
+
+${section("ar")}
 `;
 }

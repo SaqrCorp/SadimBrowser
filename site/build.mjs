@@ -16,7 +16,8 @@
 // read, a channels.json build is offered only once its release is published.
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 // Also sitemap.xml (from the pages as built, each with the day it last
-// changed: pages.mjs pageUpdated), robots.txt, /.well-known/security.txt,
+// changed: pages.mjs pageUpdated), robots.txt, /llms.txt (pages.mjs llmsTxt),
+// /.well-known/security.txt,
 // IndexNow's key file (lib/indexnow.mjs), /favicon.ico and
 // a web manifest per language; the link preview cards and icons are drawn by
 // site/scripts/social.mjs into site/assets/social/.
@@ -28,7 +29,7 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
-import { downloadPage, featuresPage, homePage, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -208,7 +209,11 @@ export function buildSite({
   for (const version of versions) write(out, `update-log/${version}/index.html`, routePage("release", { version, assets }));
   write(out, "_headers", HEADERS);
   write(out, "sitemap.xml", sitemap(pages));
+  // Every crawler may read every page, search engines' and AI assistants'
+  // alike (owner, 2026-12-18); the pages kept out of results say so
+  // themselves (noindex).
   write(out, "robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  write(out, "llms.txt", llmsTxt(pages));
   write(out, ".well-known/security.txt", securityTxt(now));
   // The key alone, no newline: IndexNow fetches it to check a ping is ours.
   write(out, INDEXNOW_KEY_FILE, INDEXNOW_KEY);
