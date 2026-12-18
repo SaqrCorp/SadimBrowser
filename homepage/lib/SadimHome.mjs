@@ -508,7 +508,8 @@ function place() {
  * The lowest edge of the page's middle: the mark, the search box and the shortcuts, whichever is shown, as if the page
  * were scrolled to its top. Firefox wraps the shortcuts in a section with display: contents, which has no box of its
  * own, so the walk goes through such wrappers to the blocks inside (the shortcuts were missed and the row covered them
- * at 1366 by 768, owner, 2026-12-18). The cards and anything fixed or absolute over the page do not count.
+ * at 1366 by 768, which the owner reported on 2026-12-18; SadimBrowser #128). The cards and anything fixed or absolute
+ * over the page do not count.
  */
 function middleBottom() {
   let bottom = 0;

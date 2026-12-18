@@ -231,6 +231,24 @@ body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper 
     margin-inline: 0;
   }
 }
+/*
+ * Firefox's newer new tab lays the page on three columns, 150 px on each side of the content, at every width, so a page
+ * under about 700 px scrolled sideways, on main as well (measured at 558 px for SadimBrowser #128). Sadim puts nothing
+ * in the side columns (the mark sits in the content, Firefox's widgets are off), so there they take no room and the
+ * content, the shortcuts and the cards get the page's width; where Firefox's six shortcuts a row and the tint round them
+ * still do not fit, they go three a row, as on Firefox's narrow page.
+ */
+@media (max-width: 705px) {
+  body.activity-stream #root .nova-enabled.container:not(:has(> aside > *)) {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+    column-gap: 0;
+  }
+}
+@media (max-width: 667px) {
+  body.activity-stream #root .nova-enabled .top-sites-list {
+    grid-template-columns: repeat(3, auto);
+  }
+}
 body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hover, :focus-within, .active) {
   background: rgb(255 255 255 / 0.12);
 }
@@ -318,8 +336,8 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
  * The picture's credit (title, author, licence and source, as CC BY-SA asks) behind an info button at the bottom
  * inline end: shown on a click or on keyboard focus, hidden again with Escape, a second click or leaving it. It is
  * text on the card tint, like everything else on the picture. While the cards follow the page the credit follows them,
- * on its own line at the row's inline end (sadim-credit-flow), so it never sits over a card or a shortcut (owner,
- * 2026-12-18).
+ * on its own line at the row's inline end (sadim-credit-flow), so it never sits over a card or a shortcut
+ * (SadimBrowser #128).
  */
 .sadim-credit {
   position: fixed;
