@@ -33,7 +33,7 @@ function pageSteps(root) {
       step.hidden = k !== i;
     });
     // In the page's digits: Arabic-Indic on Arabic pages (owner, 2026-12-15).
-    const digits = new Intl.NumberFormat(document.documentElement.lang === "ar" ? "ar-EG-u-nu-arab" : "en-GB");
+    const digits = new Intl.NumberFormat(document.documentElement.lang === "ar" ? "ar-u-nu-arab" : "en-GB");
     count.textContent = root.dataset.stepOf
       .replace("{n}", digits.format(i + 1))
       .replace("{total}", digits.format(steps.length));

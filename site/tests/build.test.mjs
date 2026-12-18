@@ -254,11 +254,15 @@ const COMPANY_NODE = {
   "@type": "Organization",
   "@id": "https://saqrcorp.tech/#organization",
   name: "Saqr Tech",
-  alternateName: "صقر تك",
+  alternateName: ["صقر تك", "SaqrCorp", "Saqr Corp"],
   url: "https://saqrcorp.tech/",
   logo: { "@type": "ImageObject", url: "https://saqrcorp.tech/brand/icon-512.png", width: 512, height: 512 },
   sameAs: ["https://github.com/SaqrCorp"],
 };
+// How every other node names it as publisher: the @id with its name and address (owner, 2026-12-18).
+const PUBLISHER = { "@id": "https://saqrcorp.tech/#organization", name: "Saqr Tech", url: "https://saqrcorp.tech/" };
+// Sadim's names in both languages (owner, 2026-12-18).
+const SADIM_NAMES = ["Sadim", "Sadim Browser", "Sadim web browser", "سديم", "متصفح سديم"];
 
 test("every page a reader can share has a preview card in its language, and indexed pages have structured data", () => {
   const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
@@ -307,13 +311,16 @@ test("every page a reader can share has a preview card in its language, and inde
     const nodes = Object.fromEntries(data["@graph"].map((n) => [n["@type"], n]));
     assert.equal(data["@context"], "https://schema.org");
     assert.equal(nodes.WebSite.name, "Sadim", path);
-    assert.equal(nodes.WebSite.alternateName, "سديم", path);
+    assert.deepEqual(nodes.WebSite.alternateName, SADIM_NAMES.slice(1), path);
+    assert.equal(nodes.WebSite.description, COPY[lang].description, path);
     assert.equal(nodes.WebSite.url, `${HOST}/${lang}/`, path);
     // The one company node every Saqr Tech site writes, with no social account in sameAs.
     assert.deepEqual(nodes.Organization, COMPANY_NODE, path);
-    assert.deepEqual(nodes.WebSite.publisher, { "@id": COMPANY_NODE["@id"] }, path);
+    assert.deepEqual(nodes.WebSite.publisher, PUBLISHER, path);
     for (const node of data["@graph"]) {
-      if (node.publisher) assert.deepEqual(node.publisher, { "@id": COMPANY_NODE["@id"] }, `${path} ${node["@type"]}`);
+      if (node.publisher) assert.deepEqual(node.publisher, PUBLISHER, `${path} ${node["@type"]}`);
+      // A language, never a country (owner, 2026-12-18).
+      for (const key of ["areaServed", "address", "addressCountry", "countryOfOrigin", "location"]) assert.equal(node[key], undefined, `${path} ${node["@type"]} ${key}`);
     }
     assert.doesNotMatch(html, /#publisher/, path);
     const rest = path.slice(2, -"index.html".length);
@@ -326,8 +333,11 @@ test("every page a reader can share has a preview card in its language, and inde
     }
     if (rest === "/" || rest === "/download/") {
       const app = nodes.SoftwareApplication;
-      assert.equal(app.name, "Sadim", path);
-      assert.equal(app.alternateName, "سديم", path);
+      assert.equal(app.name, COPY[lang].name, path);
+      assert.deepEqual(app.alternateName, SADIM_NAMES.filter((n) => n !== COPY[lang].name), path);
+      assert.equal(app.description, COPY[lang].description, path);
+      // Sadim's page on the company site, in both languages; no social account.
+      assert.deepEqual(app.sameAs, ["https://saqrcorp.tech/en/products/sadim/", "https://saqrcorp.tech/ar/products/sadim/"], path);
       assert.equal(app.applicationCategory, "BrowserApplication", path);
       assert.equal(app.operatingSystem, "Windows, Linux", path);
       assert.equal(app.softwareVersion, "153.10.0.1b1", path);
@@ -445,8 +455,74 @@ test("inner page titles name Sadim once", () => {
       const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
       assert.equal(title.split(COPY[lang].name).length - 1, 1, `${lang}/${path}: ${title}`);
     }
+    // A heading without the name ends with the words people search.
+    for (const path of ["privacy/", "waitlist/", "update-log/"]) {
+      const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
+      assert.ok(title.endsWith(`: ${esc(COPY[lang].searchName)}`), `${lang}/${path}: ${title}`);
+    }
   }
   assert.equal(site.read("en/download/index.html").match(/<title>([^<]*)<\/title>/)[1], "Download Sadim");
+  assert.equal(site.read("en/privacy/index.html").match(/<title>([^<]*)<\/title>/)[1], "Privacy policy: Sadim Browser");
+});
+
+test("the home page's title leads with the words people search, and its first line and description say what Sadim is and who makes it", () => {
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe")];
+  const beta = build("search-beta", { channels: withBeta(windows, null) });
+  const ready = build("search-release", { channels: withRelease(windows, null) });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    for (const [site, key] of [[beta, "title"], [ready, "titleRelease"]]) {
+      assert.equal(site.read(`${lang}/index.html`).match(/<title>([^<]*)<\/title>/)[1], esc(t[key]), `${lang} ${key}`);
+      assert.ok(t[key].startsWith(t.searchName), `${lang} ${key}: ${t[key]}`);
+      // Under about 60 characters, so a result shows it whole.
+      assert.ok([...t[key]].length <= 60, `${lang} ${key}: ${[...t[key]].length}`);
+    }
+    // Search snippets and AI answers quote this sentence (owner, 2026-12-18).
+    const opener = lang === "ar" ? "سديم متصفح ويب من صقر تك" : "Sadim is a web browser from Saqr Tech";
+    assert.ok(t.description.startsWith(opener), t.description);
+    assert.ok(t.heroSub.startsWith(opener), t.heroSub);
+    assert.match(t.description, /Firefox ESR/);
+    const length = [...t.description].length;
+    assert.ok(length >= 140 && length <= 160, `${lang} description: ${length}`);
+  }
+});
+
+test("pages target a language, never a country", () => {
+  const site = build("region");
+  for (const path of site.list.filter((p) => p.endsWith(".html"))) {
+    const html = site.read(path);
+    for (const [, value] of html.matchAll(/hreflang="([^"]+)"/g)) assert.match(value, /^(?:ar|en|x-default)$/, `${path}: ${value}`);
+    assert.match(html, /<html lang="(?:ar|en)"/, path);
+    assert.doesNotMatch(html, /name="(?:geo\.[a-z]+|ICBM)"/i, path);
+    assert.doesNotMatch(html, /"(?:areaServed|addressCountry)"/, path);
+  }
+  // hreflang in the sitemap is language-only too.
+  for (const [, value] of site.read("sitemap.xml").matchAll(/hreflang="([^"]+)"/g)) assert.match(value, /^(?:ar|en|x-default)$/, value);
+  // Numbers and dates in Arabic are formatted for the language, with Arabic-Indic digits.
+  assert.equal(formatDate("ar", "2026-12-17"), "١٧ ديسمبر ٢٠٢٦");
+  assert.match(readFileSync(join(SITE, "lib/html.mjs"), "utf8") + readFileSync(join(SITE, "assets/walkthrough.js"), "utf8"), /"ar-u-nu-arab"/);
+  assert.doesNotMatch(readFileSync(join(SITE, "lib/html.mjs"), "utf8") + readFileSync(join(SITE, "assets/walkthrough.js"), "utf8"), /ar-[A-Z]{2}/);
+});
+
+test("/llms.txt says what Sadim is, its names, who makes it and its pages in both languages, and crawlers may read it", () => {
+  const site = build("llms");
+  const text = site.read("llms.txt");
+  assert.ok(text.startsWith(`# Sadim\n\n> ${COPY.en.description}\n\n${COPY.ar.description}\n`), text.slice(0, 400));
+  assert.ok(text.includes(`- Names: ${SADIM_NAMES.join(", ")}\n`), text);
+  assert.ok(text.includes("[Saqr Tech (صقر تك)](https://saqrcorp.tech/)"), text);
+  assert.ok(text.includes("https://saqrcorp.tech/en/products/sadim/ and https://saqrcorp.tech/ar/products/sadim/"), text);
+  assert.ok(text.includes(COPY.en.footer) && text.includes(COPY.ar.footer), "the trademark line");
+  for (const lang of ["ar", "en"]) {
+    for (const rest of ["/", "/features/", "/download/", "/privacy/", "/update-log/"]) {
+      const html = site.read(`${lang}${rest}index.html`);
+      const title = html.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+      assert.ok(text.includes(`- [${title}](${HOST}/${lang}${rest}): `), `${lang}${rest}`);
+    }
+  }
+  assert.doesNotMatch(text, /\bfree\b|مجان|bilingual/i);
+  // Served as a file, so it costs no Worker request; robots.txt keeps every crawler welcome.
+  assert.match(readFileSync(join(REPO, "worker/wrangler.toml"), "utf8"), /"!\/llms\.txt",/);
+  assert.doesNotMatch(site.read("robots.txt"), /Disallow/);
 });
 
 test("security.txt says where to report a security problem and expires 180 days after the build", () => {
@@ -1824,8 +1900,8 @@ test("a published version's page is an Article by Saqr Tech on its release day, 
       assert.ok(article.headline.length <= 110, article.headline);
       assert.deepEqual([article.datePublished, article.dateModified, article.inLanguage], [day, day, lang], url);
       assert.deepEqual([article.url, article.mainEntityOfPage], [url, url]);
-      assert.deepEqual(article.author, { "@id": COMPANY_NODE["@id"] }, url);
-      assert.deepEqual(article.publisher, { "@id": COMPANY_NODE["@id"] }, url);
+      assert.deepEqual(article.author, PUBLISHER, url);
+      assert.deepEqual(article.publisher, PUBLISHER, url);
       assert.deepEqual(graph.find((n) => n["@type"] === "Organization"), COMPANY_NODE, url);
       assert.equal(article.image, tag(html, "property", "og:image"), url);
       // The title names Sadim once; the description says which version and when.
