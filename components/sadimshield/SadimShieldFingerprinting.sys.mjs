@@ -77,6 +77,9 @@ const EXCEPTIONS = Object.freeze({
 // syncIfEmpty false makes no request, and with no dump or empty-list fallback
 // a read that fails throws instead of answering an empty list.
 const COLLECTION = "fingerprinting-protection-overrides";
+// Off, Gecko leaves Mozilla's list out (FingerprintingWebCompatService.sys.mjs,
+// #onRemoteUpdate), so its exceptions are not repeated either.
+const REMOTE_PREF = "privacy.fingerprintingProtection.remoteOverrides.enabled";
 const PROFILE_ONLY = Object.freeze({ syncIfEmpty: false, dumpFallback: false, emptyListFallback: false });
 
 class Fingerprinting {
@@ -156,17 +159,25 @@ class Fingerprinting {
         }
       });
     }
-    if (!this.#state()) {
-      const state = {};
-      for (const mode of MODES) {
-        state[mode] = {
-          added: missing(Services.prefs.getStringPref(ADDED[mode], ""), mode),
-          exceptions: Services.prefs.prefHasUserValue(EXCEPTIONS[mode])
-            ? Services.prefs.getStringPref(EXCEPTIONS[mode])
-            : null,
-        };
-      }
-      Services.prefs.setStringPref(STATE_PREF, JSON.stringify(state));
+    // Each target about to be appended is the switch's, including one that
+    // was there when the switch went on and has been taken out since; one
+    // still there that it did not add stays someone else's.
+    const prior = this.#state();
+    const state = {};
+    for (const mode of MODES) {
+      const appending = missing(Services.prefs.getStringPref(ADDED[mode], ""), mode);
+      state[mode] = prior
+        ? { ...prior[mode], added: [...new Set([...prior[mode].added, ...appending])] }
+        : {
+            added: appending,
+            exceptions: Services.prefs.prefHasUserValue(EXCEPTIONS[mode])
+              ? Services.prefs.getStringPref(EXCEPTIONS[mode])
+              : null,
+          };
+    }
+    const recorded = JSON.stringify(state);
+    if (recorded != Services.prefs.getStringPref(STATE_PREF, "")) {
+      Services.prefs.setStringPref(STATE_PREF, recorded);
     }
     let changed = false;
     for (const mode of MODES) {
@@ -285,6 +296,9 @@ class Fingerprinting {
     if (!this.#on) {
       return;
     }
+    if (!Services.prefs.getBoolPref(REMOTE_PREF, true)) {
+      records = [];
+    }
     const sites = this.offSites();
     const state = this.#state();
     // Both values first, then the writes, so what can throw while working them
@@ -361,27 +375,43 @@ class Fingerprinting {
    * choice ends with the private session. Gecko keeps one list of exceptions
    * for every window, so a site off in a private window is off in every window
    * until then. Resolves once Gecko has the new list, so a reload gets it, and
-   * rejects when it could not be written.
+   * rejects when it could not be written, with the site's permissions put back
+   * as they were: the same principals, capabilities and expiry.
    */
   setSiteOff(principal, off) {
     if (!this.siteOf(principal)) {
       throw new Error("Fingerprinting protection has no site for this page");
     }
+    // Back on, it is back on for the site in normal and private windows alike.
+    const touched = off
+      ? [this.#sitePrincipal(principal)]
+      : [0, 1].map(id => this.#sitePrincipal(principal, id));
+    const before = touched
+      .map(p => Services.perms.getPermissionObject(p, FINGERPRINT_PERMISSION, true))
+      .filter(Boolean);
     if (off) {
       const isPrivate = principal.originAttributes.privateBrowsingId > 0;
       Services.perms.addFromPrincipal(
-        this.#sitePrincipal(principal),
+        touched[0],
         FINGERPRINT_PERMISSION,
         Ci.nsIPermissionManager.DENY_ACTION,
         isPrivate ? Ci.nsIPermissionManager.EXPIRE_SESSION : Ci.nsIPermissionManager.EXPIRE_NEVER
       );
     } else {
-      // Back on for the site in normal and private windows alike.
-      for (const id of [0, 1]) {
-        Services.perms.removeFromPrincipal(this.#sitePrincipal(principal, id), FINGERPRINT_PERMISSION);
+      for (const p of touched) {
+        Services.perms.removeFromPrincipal(p, FINGERPRINT_PERMISSION);
       }
     }
-    return this.#update();
+    return this.#update().catch(e => {
+      // Gecko's list was not changed: the permissions it was written from go back too.
+      for (const p of touched) {
+        Services.perms.removeFromPrincipal(p, FINGERPRINT_PERMISSION);
+      }
+      for (const perm of before) {
+        Services.perms.addFromPrincipal(perm.principal, perm.type, perm.capability, perm.expireType, perm.expireTime);
+      }
+      throw e;
+    });
   }
 }
 

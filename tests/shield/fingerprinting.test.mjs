@@ -363,7 +363,17 @@ test("off by default, no connection, never resist fingerprinting, not in the Tor
   }
   // Only these four of Gecko's preferences are written, and SShield's own record.
   assert.match(module, /const STATE_PREF = "sadim\.shield\.fingerprinting\.state";/);
-  const written = [...new Set([...module.matchAll(/"(privacy\.[A-Za-z.]+)"/g)].map(m => m[1]))].sort();
+  // Gecko's switch for Mozilla's list is only read.
+  assert.match(module, /const REMOTE_PREF = "privacy\.fingerprintingProtection\.remoteOverrides\.enabled";/);
+  assert.deepEqual([...module.matchAll(/\bREMOTE_PREF\b/g)].length, 2);
+  assert.match(module, /if \(!Services\.prefs\.getBoolPref\(REMOTE_PREF, true\)\) \{\s+records = \[\];/);
+  const written = [
+    ...new Set(
+      [...module.matchAll(/"(privacy\.[A-Za-z.]+)"/g)]
+        .map(m => m[1])
+        .filter(name => name != "privacy.fingerprintingProtection.remoteOverrides.enabled")
+    ),
+  ].sort();
   assert.deepEqual(written, [
     "privacy.baselineFingerprintingProtection.granularOverrides",
     "privacy.baselineFingerprintingProtection.overrides",
@@ -388,13 +398,18 @@ test("Settings has the switch under SShield's, and the site panel turns it off f
   const panel = read("components/sadimshield/content/panel.js");
   assert.match(panel, /<html:moz-toggle id="sadim-shield-fingerprinting-site"/);
   assert.match(panel, /this\.fingerprinting\.canChange\(principal\)/);
-  // The page reloads only once Gecko has the exception; a write that fails
-  // puts the choice back and says so.
-  assert.match(panel, /let off = !toggle\.pressed;\s+let written;\s+try \{\s+written = this\.fingerprinting\.setSiteOff\(principal, off\);/);
+  // The page reloads only once Gecko has the exception; no second click until
+  // the write settles; a write that fails shows the choice as it was and says
+  // so, and setSiteOff puts the permissions back as they were.
+  assert.match(panel, /let off = !toggle\.pressed;\s+let written;[^]*?toggle\.disabled = true;\s+try \{\s+written = this\.fingerprinting\.setSiteOff\(principal, off\);/);
   assert.match(
     panel,
-    /written\.then\(\s+\(\) => \{\s+this\._hidePanel\(\);\s+this\._reload\(browser\);\s+\},\s+\(\) => \{[^}]*this\._note\("sadim-shield-save-error"\);\s+this\.fingerprinting\.setSiteOff\(principal, !off\);/
+    /written\.then\(\s+\(\) => \{\s+this\._hidePanel\(\);\s+this\._reload\(browser\);\s+\},\s+\(\) => \{[^}]*toggle\.pressed = off;\s+toggle\.disabled = false;\s+this\._note\("sadim-shield-save-error"\);\s+\}/
   );
+  assert.doesNotMatch(panel, /setSiteOff\(principal, !off\)/);
+  const module = read("components/sadimshield/SadimShieldFingerprinting.sys.mjs");
+  assert.match(module, /getPermissionObject\(p, FINGERPRINT_PERMISSION, true\)/);
+  assert.match(module, /addFromPrincipal\(perm\.principal, perm\.type, perm\.capability, perm\.expireType, perm\.expireTime\)/);
 });
 
 test("the documentation names every target the switch adds", () => {

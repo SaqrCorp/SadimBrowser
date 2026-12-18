@@ -403,11 +403,14 @@ var gSadimShieldPanel = {
     let principal = browser.contentPrincipal;
     let off = !toggle.pressed;
     let written;
+    // One change at a time: no second click until this one is written.
+    toggle.disabled = true;
     try {
       written = this.fingerprinting.setSiteOff(principal, off);
     } catch (e) {
       console.error("SShield: could not change the site setting", e);
-      toggle.pressed = !toggle.pressed;
+      toggle.pressed = off;
+      toggle.disabled = false;
       this._note("sadim-shield-save-error");
       return;
     }
@@ -418,10 +421,11 @@ var gSadimShieldPanel = {
         this._reload(browser);
       },
       () => {
-        // Gecko does not have them: say so, and put the choice back as it was.
-        toggle.pressed = !toggle.pressed;
+        // Gecko does not have them, and setSiteOff put the permissions back
+        // as they were: say so, and show the choice as it was.
+        toggle.pressed = off;
+        toggle.disabled = false;
         this._note("sadim-shield-save-error");
-        this.fingerprinting.setSiteOff(principal, !off);
       }
     );
   },
