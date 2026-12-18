@@ -163,6 +163,8 @@ export const COPY = {
     // when it was measured on Sadim, with a link to how (`proof`).
     everythingTitle: "كل ما في سديم",
     everythingLead: "ما يفعله سديم، ولكل ميزة صورة من المتصفح نفسه.",
+    // The name of the list of the features' headings under the lead.
+    jumpLabel: "الميزات في هذه الصفحة",
     everythingDescription: "ميزات سديم كلها، ولكل منها صورة من المتصفح: الحظر، ولوحة الموقع، والتبويب الجديد، والبحث، ووصل، والتبويبات، ونافذة تور، والشبكة الخاصة، والتوفير، والتحديثات.",
     proofLink: "كيف قيس ذلك",
     everything: [
@@ -343,10 +345,26 @@ export const COPY = {
       "بعد ذلك يحدّث سديم نفسه ويخبرك بما تغير.",
     ],
     linuxSteps: [
-      "نزّل الحزمة، ثم استخرجها وأضف مدخل القائمة لحسابك:",
+      "نزّل الحزمة، ثم افتح الطرفية في مجلدها، واستخرجها وأضف مدخل القائمة لحسابك:",
       "يجب أن يكون \u2066~/.local/bin\u2069 ضمن \u2066PATH\u2069، وهو كذلك في أغلب أسطح المكتب.",
     ],
     unsigned: `الملفات غير موقعة بعد، لذلك قد يوقف ويندوز المثبت بنافذة «قام ${iso("Windows")} بحماية جهاز الكمبيوتر الخاص بك». اختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    // What to do once a download finishes, shown under the link that started
+    // it (pages.mjs nextStep): {file} is the file's name on the download page
+    // and the kind of file in the home page's hero, {commands} links the
+    // Linux commands.
+    nextInstaller: "عندما ينتهي التنزيل، افتح {file}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».",
+    nextPortable: `عندما ينتهي التنزيل، استخرج {file}، ثم افتح ${iso("sadim.exe")} في مجلد ${iso("sadim")}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    nextLinux: "عندما ينتهي التنزيل، افتح الطرفية في المجلد الذي فيه {file}، وشغّل {commands}.",
+    nextCommands: "أوامر التثبيت",
+    nextFileInstaller: "المثبت",
+    nextFilePortable: `ملف ${iso("zip")}`,
+    nextFilePackage: "الحزمة",
+    // The buttons under a command (pages.mjs copyButton).
+    copyCommands: "انسخ الأوامر",
+    copyCommand: "انسخ الأمر",
+    copied: "تم النسخ",
+    copyFailed: "تعذّر النسخ. حدد النص وانسخه.",
     needsTitle: "ما يحتاج إليه",
     windowsNeeds: "نحو ٤٠٠ ميغابايت من مساحة القرص.",
     linuxNeeds: "لينكس \u2066x86-64\u2069 مع \u2066GTK 3\u2069، و\u2066glibc 2.18\u2069 أو أحدث، ومكتبة \u2066C++\u2069 من \u2066GCC 9\u2069 أو أحدث (وكلاهما في \u2066Ubuntu 20.04\u2069 و\u2066Debian 11\u2069)، ونحو ٤٠٠ ميغابايت من مساحة القرص.",
@@ -362,7 +380,8 @@ export const COPY = {
     phoneShareFailed: "تعذّرت المشاركة. انقر مرة أخرى لإرساله بالبريد.",
     phoneMailSubject: "رابط تنزيل سديم",
     checkTitle: "تحقق من الملف",
-    checkBody: "كل ملف من صفحة إصدار سديم على GitHub، ومعه بصمة SHA-256. قارنها ببصمة الملف الذي نزّلته قبل تشغيله.",
+    checkBody: "كل ملف من صفحة إصدار سديم على GitHub، ومعه بصمة SHA-256.",
+    checkRun: `قبل أن تفتح الملف، شغّل أمر نظامك في مجلده، فيطبع ${iso("OK")} أو ${iso("True")} إذا طابق الملف بصمته.`,
     checkLinux: "لينكس، في الطرفية",
     checkWindows: `ويندوز، في ${iso("PowerShell")}`,
     releasesLink: "كل الإصدارات وملفاتها على GitHub",
@@ -529,6 +548,7 @@ export const COPY = {
 
     everythingTitle: "Everything in Sadim",
     everythingLead: "What Sadim does, each with a screenshot from the browser itself.",
+    jumpLabel: "Features on this page",
     everythingDescription: "Every Sadim feature, each with a screenshot from the browser: blocking, the site panel, the new tab, search, Wasl, tabs, the Tor window, your own VPN, the savers and updates.",
     proofLink: "How it was measured",
     everything: [
@@ -705,10 +725,21 @@ export const COPY = {
       "After that, Sadim updates itself and tells you what changed.",
     ],
     linuxSteps: [
-      "Download the package, then extract it and add the menu entry for your account:",
+      "Download the package, open a terminal in its folder, then extract it and add the menu entry for your account:",
       "~/.local/bin must be on your PATH, as it is on most desktops.",
     ],
     unsigned: "The files are not signed yet, so Windows may stop the installer with a Windows protected your PC window. Choose More info, then Run anyway.",
+    nextInstaller: "When the download finishes, open {file}. If Windows stops it, choose More info, then Run anyway.",
+    nextPortable: "When the download finishes, extract {file}, then open sadim.exe in the sadim folder. If Windows stops it, choose More info, then Run anyway.",
+    nextLinux: "When the download finishes, open a terminal in the folder that holds {file} and run {commands}.",
+    nextCommands: "the install commands",
+    nextFileInstaller: "the installer",
+    nextFilePortable: "the zip file",
+    nextFilePackage: "the package",
+    copyCommands: "Copy the commands",
+    copyCommand: "Copy the command",
+    copied: "Copied",
+    copyFailed: "Couldn't copy. Select the text and copy it.",
     // What each system needs (docs/INSTALL.md, "What Sadim needs"): the
     // newest glibc and libstdc++ symbols the Linux build's binaries ask for,
     // and the space the extracted files take, about 370 MB on Linux and 411 MB
@@ -728,7 +759,8 @@ export const COPY = {
     phoneShareFailed: "Couldn't share. Tap again to send it by email.",
     phoneMailSubject: "Sadim download link",
     checkTitle: "Check your file",
-    checkBody: "Every file comes from Sadim's release page on GitHub, with its SHA-256 checksum. Compare it with the checksum of your file before you run it.",
+    checkBody: "Every file comes from Sadim's release page on GitHub, with its SHA-256 checksum.",
+    checkRun: "Before you open a file, run the command for your system in its folder: it prints OK or True when the file matches its checksum.",
     checkLinux: "Linux, in a terminal",
     checkWindows: "Windows, in PowerShell",
     releasesLink: "Every release and its files on GitHub",

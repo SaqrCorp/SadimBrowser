@@ -655,15 +655,12 @@ button:disabled {
   align-items: center;
 }
 
+/* The button, then its next step, which keeps its own space so the button
+   stays where it is until the step shows. */
 .cta-one {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space);
-}
-
-.cta-one .meta {
-  margin: 0;
 }
 
 .cta-row {
@@ -1144,6 +1141,34 @@ button:disabled {
   color: var(--text-muted);
 }
 
+/* The features page's list of every feature, each heading a link to its row,
+   in as many columns as fit: links in the accent colour, underlined on hover
+   as the arrow links are, no panel. */
+.jump ul {
+  columns: 3 16rem;
+  column-gap: 48px;
+  margin: calc(var(--space) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jump li {
+  break-inside: avoid;
+  padding-block: 2px;
+}
+
+.jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  text-decoration: none;
+  transition: color 150ms ease-out;
+}
+
+.jump a:hover {
+  text-decoration: underline;
+}
+
 .everything,
 .log-page {
   padding-block-end: clamp(40px, 6vw, 72px);
@@ -1257,6 +1282,42 @@ button:disabled {
   margin-block: var(--space) calc(var(--space) * 2);
 }
 
+/* What to do once a download finishes, under the link that started it
+   (download.js shows it at the press). A file's name stays on one line
+   where it fits; on a narrow screen it breaks rather than widening the
+   page. */
+.next-step p {
+  max-width: 34rem;
+  margin: var(--space) 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .next-step bdi {
+    white-space: nowrap;
+  }
+}
+
+.dl-card .button-big + .next-step p {
+  margin-block-start: calc(var(--space) * -1);
+}
+
+/* A command's copy button, under the command: a quiet button a size
+   smaller than the page's, 44 px tall on touch. download.js shows it where
+   the clipboard can be written. */
+.copy {
+  display: flex;
+  width: fit-content;
+  min-height: 36px;
+  margin-block-start: var(--space);
+  padding-inline: 12px;
+  font-size: 0.875rem;
+}
+
+pre + .copy {
+  margin-block: calc(var(--space) * -1) calc(var(--space) * 2);
+}
+
 .dl-more {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
@@ -1312,6 +1373,11 @@ pre .cmd {
   text-indent: -2ch;
 }
 
+/* An option such as -C or -eq never splits after its hyphen. */
+code .opt {
+  white-space: nowrap;
+}
+
 .check-cmds {
   margin: 0 0 calc(var(--space) * 2);
 }
@@ -1323,10 +1389,15 @@ pre .cmd {
 
 .check-cmds dd {
   margin: 4px 0 var(--space);
+}
+
+/* Spaces kept as written: the checksum and the name are two apart. */
+.check-cmds code {
   padding: 8px 12px;
   border-radius: 8px;
   background: var(--fill);
   font-size: 0.8125rem;
+  white-space: pre-wrap;
 }
 
 .no-files {
@@ -2115,7 +2186,8 @@ code {
   }
 
   .foot-links a,
-  .foot-legal a {
+  .foot-legal a,
+  .jump a {
     min-height: 24px;
   }
 
@@ -2136,7 +2208,8 @@ code {
   .brand,
   .bar-nav a,
   .tool,
-  .nav-cta {
+  .nav-cta,
+  .copy {
     min-height: 44px;
   }
 
@@ -2317,7 +2390,8 @@ code {
 }
 
 /* Respond: a menu opens from its button in --dur-fast, by opacity and
-   transform only; it closes at once, as <details> hides it. */
+   transform only; it closes at once, as <details> hides it. A download's
+   next step comes out from under its link the same way. */
 @media (prefers-reduced-motion: no-preference) {
   .menu[open] .menu-list,
   .menu[open] .nav-menu-list {
@@ -2326,6 +2400,15 @@ code {
     @starting-style {
       opacity: 0;
       transform: scale(0.96);
+    }
+  }
+
+  .next-step p {
+    transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-4px);
     }
   }
 }

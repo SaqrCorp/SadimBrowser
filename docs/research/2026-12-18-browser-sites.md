@@ -143,3 +143,106 @@ Sadim's footer stays under 0.6 of a phone screen by rule (`docs/DESIGN.md`, Webs
 
 A desktop fetches 63 KB more at load: the tabs scene shows its screenshot 412 px wide, past the 400 px file, so the
 browser takes the 800 px one.
+
+## 10. Zen and Brave, recorded (2026-12-18, second round)
+
+The owner asked for a closer look at two of the thirteen, zen-browser.app and brave.com: record them, measure them,
+and take into Sadim's site only what makes it concretely better, in Sadim's own look. Same browser, sizes and
+schemes as section 1, and the same rule: text and numbers here, no capture of either site in the repository.
+
+- **What was read.** 38 pages: 14 on Zen (home, download and its Twilight builds, welcome, what's new, the release
+  notes and the latest ones, mods and one mod, about, docs, donate, privacy, status) and 24 on Brave (home, download
+  and its beta and nightly pages, Linux, features, privacy features, Shields, Firewall + VPN, Leo, Search, Wallet,
+  Rewards, Origin, Premium, compare, latest, what's new, AI, and the Arabic home, download, beta, nightly and
+  Firewall + VPN). Eleven recordings follow a page from load to its footer, and 35 follow a reader: hover and press
+  each control in the header and the first screen, open each menu, press each download button, copy each command,
+  open each answer, type into a search.
+- **How motion was measured.** Three ways for each change: what the page declares (its transitions and animations),
+  the computed style sampled every frame, and the recorded frames. Where they differ, both are given.
+
+### Load and scroll
+
+| Page | On load | Then |
+| --- | --- | --- |
+| Brave home | 6 motions, the last ends at 615 ms | on scroll only the header shrinks (0.3 s) |
+| Brave home, phone | 2, by 168 ms | nothing |
+| Brave download, Shields, Firewall + VPN | 3 to 14, the last ending between 539 and 583 ms | the header, and on Firewall + VPN a 0.15 s filter on two screens |
+| Brave Leo | 748, the last ends at 5,012 ms | 265 to 291 more start on every one of its 12 screens, and the first screen's drawing keeps floating, about 1.4 to 1.7 s a swing |
+| Zen home | 4 transforms of 0.6 s; the title's lines fade in at 157, 361 and 562 ms (about 530 ms each); the feature tabs at 1,160 ms and the feature at 1,762 ms; done by about 2.2 s | on the fourth screen the community links rise 19 px in about 310 ms, linear |
+| Zen download | nothing | nothing |
+| Zen welcome | the title's lines as on the home page, and the video grows from 0.95 to 1 in 468 ms | nothing |
+
+### What a reader's press does
+
+| Interaction | Declared | Computed, per frame | Frames |
+| --- | --- | --- | --- |
+| Brave, the download button | a full-screen dialog opens at +29 ms and fades in over 0.3 s | | 320 ms; the file starts 516 ms after the press |
+| Brave, the copy icon in a Linux command | the icon swaps in 300 ms, ease, and swaps back after 1.0 s | | 240 ms, then 320 ms |
+| Brave, an answer opening | height, 100 ms ease-out; its icon turns in 0.1 s | | 120 ms |
+| Brave, a header link and its menu | colour 100 ms; the menu fades in 0.3 s on hover | colour 83 ms, menu 233 ms | |
+| Brave, the phone menu | fades in 0.3 s | 233 ms | |
+| Zen, the download button | nothing on the page changes; the installer comes from GitHub | | |
+| Zen, a button on hover | grows to 1.02 in 0.15 s | 116 ms | |
+| Zen, the phone menu | slides in over 0.3 s on the standard curve, and out the same way | 227 to 238 ms | |
+| Zen, the theme switch | | the page's colours change at once | |
+
+- **Brave's dialog** covers the page with three step cards that assume Chrome's download bar, and a banner with a QR
+  code for the phone app slides in over 0.2 s. On a phone the main button goes to Google Play.
+- **Brave's copy icon** is a 20 x 26 px element inside the command, at 0.7 opacity (0.9 on hover), with no role, no
+  text, no live region, and it cannot be reached by keyboard. Its signature check is a gpg command in a details
+  element.
+- **Zen's download** leaves the reader with no next step. An Android browser is offered the macOS disk image, and
+  the other downloads are a link to GitHub's releases. The mods search writes the query into the address (`?q=`);
+  the theme switch is kept in local storage.
+- **Features.** Brave's features page is rows on alternating sides, each saying where the feature is, with a grid of
+  more at its foot. Zen's home has a list of features that swaps one picture beside it.
+- **Dark, Arabic, width.** Zen has no Arabic and follows the reader's dark setting. Brave never follows it; its
+  Arabic pages use Western digits, and most of their links lead to English pages. Neither scrolls sideways at
+  390 or 1366 px.
+- **For the update log and release pages,** which another change owns: Zen's what's new page is one version (1,680
+  px, 182 words, one looping video, then the full notes a link away), and Brave's is every version on one page (22,036
+  px, 2,536 words). Nothing from them is used here.
+
+### What the website took, and what it does better
+
+| Idea | Source | What we improved |
+| --- | --- | --- |
+| Say what to do once the download starts | Brave's full-screen dialog of steps written for another browser; Zen, where nothing happens | the step comes out under the pressed link in 150 ms, as a menu does, inside a status region a screen reader reads: open the installer and what to choose if Windows stops it, extract the zip and open `sadim.exe`, or open a terminal and run the install commands, which it links. The download page names the file; the hero only the kind of file. Nothing covers the page, nothing to close, and without script nothing changes |
+| Copy a command | Brave's copy icon | a real button with words ("Copy the commands", «انسخ الأوامر»), 36 px tall and 44 px on touch, reachable by keyboard, whose label is a polite live region that says Copied until another is pressed; shown only where the clipboard can be written; one press copies all five Linux commands, the phone's button the link |
+| Check a file | Brave's gpg command; Sadim's own hash printed to compare by eye | one command per system that compares for the reader and prints OK (a terminal) or True (PowerShell), each with its copy button; the words that ask for it show only with it |
+| A way into every feature | Brave's features rows; Zen's feature list | the features page opens with all 14 headings as links to their rows, in columns on a desktop; nothing swaps or hides a picture, every row stays on the page, and each anchor clears the sticky header |
+| Short motion that ends | Brave's load done by 615 ms, Zen's by about 2.2 s | kept: the first screen arrives by 0.79 s, and menus open in 150 ms where Brave's take 233 ms and Zen's phone menu 227 to 238 ms |
+| Follow the reader's dark setting | Zen | kept, as before |
+
+### Left out, and why
+
+- **A dialog over the page after the press, and the QR banner** (Brave): the step sits under the link; Sadim has no
+  phone app.
+- **A header that shrinks on scroll** (Brave) and **answers that grow in height** (Brave): motion is opacity and
+  transform only, and nothing follows the scroll.
+- **Drawings that float on every screen** (Brave Leo) and **buttons that grow on hover** (Zen): nothing loops, and
+  hover changes colour only.
+- **Sending a phone to a store or to another system's file** (Brave, Zen): Sadim's phone page says it runs on
+  Windows and Linux computers and offers to send or copy the link.
+- **A search over add-ons** (Zen): Sadim has no catalogue to search.
+
+### Before and after
+
+Measured as in section 1, on local builds at 1366 x 768 and 390 x 844 with touch; the home page matches section 9.
+
+| | Before (0336ede) | After |
+| --- | --- | --- |
+| Download page, height at 1366 px / 390 px, English | 2,225 / 3,960 px | 2,442 / 4,271 px |
+| Download page, height at 1366 px / 390 px, Arabic | 2,254 / 4,147 px | 2,564 / 4,512 px |
+| Features page, height at 1366 px / 390 px, English | 8,954 / 8,594 px | 9,122 / 9,016 px |
+| Features page, height at 1366 px / 390 px, Arabic | 8,975 / 8,776 px | 9,155 / 9,266 px |
+| Features page, where the first row starts at 1366 px / 390 px, English | 246 / 224 px | 414 / 646 px, still in the first screen |
+| Home, height at 1366 px / 390 px, English and Arabic | 4,809 / 3,736 and 4,909 / 3,765 px | the same: the step shows only after a press |
+| A command option split after its hyphen where it wraps, 320 to 1600 px in 8 px steps | `-C` at 528, 1,112 and 1,120 px | never |
+
+- The copied check command, run on the real 153.9.0.1b3 Linux package (94,827,844 B), printed OK. The copied
+  install commands exited 0 in a scratch home and made the link, the menu entry and the icons. The Windows zip holds
+  `sadim/sadim.exe`, as its step says.
+- What the buttons put on the clipboard matched the commands exactly, joined by new lines with none at the end.
+- No page scrolls sideways at 320, 390 or 1366 px with every step and button shown, and no step, file name, button
+  or command runs out of its box at 15 widths from 320 to 1600 px.

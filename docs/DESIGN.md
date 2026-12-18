@@ -123,8 +123,8 @@ same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.i
   on their last frame, and show the still of that frame before and in their place (`site/assets/clips.js`). No
   loops, floats, breathing, backdrop motion or hover tilts, and no pause control is needed because nothing runs for
   more than 5 s.
-- Respond. Menus open from their button in 150 ms on the standard curve and close at once; hover, focus and press
-  change colour only.
+- Respond. Menus open from their button in 150 ms on the standard curve and close at once, and a download's next
+  step comes out from under the link that started it the same way; hover, focus and press change colour only.
 
 All of it changes opacity and transform only, sits under `prefers-reduced-motion: no-preference`, mirrors in Arabic
 (a beat that comes in from the page's edge comes from the inline start) and needs no inline style
@@ -283,6 +283,13 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - No spec sheet on the home page (owner, 2026-12-16 and 2026-12-17): versions, dates, checksums, supported system
   versions and limits sit on the download page, beside the file they describe. The download button names the system
   only.
+- A download says what comes next where it started (2026-12-18, `docs/research/2026-12-18-browser-sites.md`
+  section 10): the page stays, and under the pressed link a status region shows the one next step (open the
+  installer and what to choose if Windows stops it, extract the zip, or open a terminal and run the install
+  commands), never a dialog. On the download page it names the file; the hero names only the kind of file, because
+  the home page shows no version. Every command has a copy button, there only where the clipboard can be written,
+  that says Copied until another is pressed. A file is checked by a command that prints OK or True, so no checksum
+  is compared by eye. The features page opens with a link to every feature's row.
 - Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
   rows that alternate sides (owner, 2026-12-18), each its heading and words beside a scene, Sadim's drawing of the
   task with the browser's real screenshot in it; on the features page one row per feature, the words beside the

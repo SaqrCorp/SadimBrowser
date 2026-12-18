@@ -4,7 +4,8 @@
 
 // The website's pages as HTML strings. Everything is readable without
 // script: download.js only picks the reader's system for the download
-// button, walkthrough.js pages through a release's steps and names the
+// button, shows a download's next step and copies a link or a command at a
+// press, walkthrough.js pages through a release's steps and names the
 // version the reader updated from, prefs.js keeps the theme and closes the
 // menus and marks the parts that move as they come into view, and clips.js
 // plays the home page's clip once over its still. Motion is one system
@@ -448,6 +449,35 @@ function fileOrder(lang) {
   return (a, b) => (b.label === first) - (a.label === first);
 }
 
+// The download page's own anchor for the Linux commands, from any page.
+const linuxInstall = (lang) => `/${lang}/download/#linux-install`;
+
+// What to do once a download finishes, beside the link that started it:
+// download.js shows it when the link is pressed, inside a status region, so a
+// screen reader reads it too. On the download page it names the file; the
+// home page's hero shows no version (owner, 2026-12-17), so there it names
+// the kind of file. [the step, the kind of file].
+const NEXT = {
+  installerEn: ["nextInstaller", "nextFileInstaller"],
+  installerAr: ["nextInstaller", "nextFileInstaller"],
+  portable: ["nextPortable", "nextFilePortable"],
+  linuxPackage: ["nextLinux", "nextFilePackage"],
+};
+
+function nextStep(lang, file, { named = false } = {}) {
+  const t = COPY[lang];
+  const [step, kind] = NEXT[file.label];
+  const name = named ? `<bdi dir="ltr">${esc(file.name)}</bdi>` : esc(t[kind]);
+  const commands = `<a href="${linuxInstall(lang)}">${esc(t.nextCommands)}</a>`;
+  return `<div class="next-step" role="status"><p hidden>${fill(esc(t[step]), { file: name, commands })}</p></div>`;
+}
+
+// A button that copies `text` and says so on its label, which is a polite
+// live region; download.js shows it only where the clipboard can be written.
+function copyButton(cls, text, label, copied, failed) {
+  return `<button class="${cls}" type="button" data-copy="${esc(text)}" data-copied="${esc(copied)}" data-copy-failed="${esc(failed)}" hidden>${icon("copy")}<span aria-live="polite">${esc(label)}</span></button>`;
+}
+
 function fileList(lang, files) {
   const t = COPY[lang];
   const items = [...files]
@@ -456,6 +486,7 @@ function fileList(lang, files) {
       const sum = f.sha256 ? `\n<details><summary>${esc(t.checksum)}</summary><code dir="ltr">${esc(f.sha256)}</code></details>` : "";
       return `<li>
 <a href="${esc(f.url)}">${icon("download")}<span>${esc(t[f.label])}</span></a> <span class="meta">${esc(fill(t.size, { size: megabytes(lang, f.size) }))}</span>${sum}
+${nextStep(lang, f, { named: true })}
 </li>`;
     })
     .join("\n");
@@ -498,7 +529,7 @@ function bigButton(t, build) {
 // home page). Without script it is the first system with files (Windows);
 // download.js shows the reader's own when it has files, and on a computer
 // without files says so under the button. Each system's button is in the
-// page either way.
+// page either way, with its next step under it.
 function downloadButtons(lang, list) {
   const t = COPY[lang];
   return `<div class="cta-os" data-os-pick>
@@ -506,6 +537,7 @@ ${list
   .map(
     (build, i) => `<div class="cta-one" data-os="${build.key}"${i ? " hidden" : ""}>
 ${bigButton(t, build)}
+${nextStep(lang, build.file)}
 </div>`,
   )
   .join("\n")}
@@ -527,7 +559,7 @@ function phoneSend(lang) {
 <p class="meta">${esc(t.phoneBody)}</p>
 <div class="cta-row">
 <a class="button button-big" href="${esc(mail)}" data-share="${link}" data-share-title="${esc(t.name)}" data-share-failed="${esc(t.phoneShareFailed)}">${icon("mail")}<span>${esc(t.phoneSend)}</span></a>
-<button class="quiet button-big" type="button" data-copy="${link}" data-copied="${esc(t.phoneCopied)}" data-copy-failed="${esc(t.phoneCopyFailed)}" hidden>${icon("copy")}<span>${esc(t.phoneCopy)}</span></button>
+${copyButton("quiet button-big", link, t.phoneCopy, t.phoneCopied, t.phoneCopyFailed)}
 </div>
 </div>`;
 }
@@ -808,13 +840,19 @@ ${closingSection(lang, platforms)}`;
 }
 
 // /<lang>/features/: every feature, each with its picture from the browser,
-// in the home page's rows. A figure measured on Sadim stands beside the
-// feature it measures, with the way to how it was measured (`proof`).
+// in the home page's rows, after a list of their headings that links each
+// row. A figure measured on Sadim stands beside the feature it measures,
+// with the way to how it was measured (`proof`).
 export function featuresPage(lang, { assets }) {
   const t = COPY[lang];
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.everythingTitle)}</h1>
 <p class="lead" data-reveal="2">${esc(t.everythingLead)}</p>
+<nav class="jump" aria-label="${esc(t.jumpLabel)}" data-reveal="3">
+<ul>
+${t.everything.map((f) => `<li><a href="#${f.id}">${esc(f.title)}</a></li>`).join("\n")}
+</ul>
+</nav>
 </div>
 <div class="wrap-wide everything">
 ${t.everything.map((f) => featureRow(lang, f, assets, { heading: "h2" })).join("\n")}
@@ -822,10 +860,20 @@ ${t.everything.map((f) => featureRow(lang, f, assets, { heading: "h2" })).join("
   return layout(lang, { title: titled(t, t.everythingTitle), description: t.everythingDescription, path: "/features/", body, assets, wide: true });
 }
 
-// Linux has no installer: the package and four commands, with the real file
-// name once there is one (docs/INSTALL.md).
-function linuxCommands(build) {
-  const name = build?.files.find((f) => f.label === "linuxPackage")?.name ?? "sadim-<version>.en-US.linux-x86_64.tar.xz";
+// A command as the page shows it, with each option (-p, -C, -eq) kept whole
+// where the command wraps, so none splits after its hyphen (site.css .opt).
+// The copy buttons copy the command itself.
+function shell(command) {
+  return esc(command).replace(/(^| )(-[A-Za-z]+)(?= |$)/g, '$1<span class="opt">$2</span>');
+}
+
+// Linux has no installer: the package and five commands, with the real file
+// name once there is one (docs/INSTALL.md), and then a button that copies
+// them all.
+function linuxCommands(lang, build) {
+  const t = COPY[lang];
+  const file = build?.files.find((f) => f.label === "linuxPackage");
+  const name = file?.name ?? "sadim-<version>.en-US.linux-x86_64.tar.xz";
   // One block per command: a long one wraps with its continuation indented,
   // so each still reads as one line and copies as one (site.css .cmd).
   const lines = [
@@ -836,7 +884,8 @@ function linuxCommands(build) {
     // hicolor only: icons/ also holds the updater's own picture.
     "cp -r ~/.local/opt/sadim/icons/hicolor ~/.local/share/icons/",
   ];
-  return `<pre dir="ltr"><code>${lines.map((line) => `<span class="cmd">${esc(line)}\n</span>`).join("")}</code></pre>`;
+  const pre = `<pre dir="ltr"><code>${lines.map((line) => `<span class="cmd">${shell(line)}\n</span>`).join("")}</code></pre>`;
+  return file ? `${pre}\n${copyButton("quiet copy", lines.join("\n"), t.copyCommands, t.copied, t.copyFailed)}` : pre;
 }
 
 // /<lang>/download/: one column per system Sadim builds, with its files and
@@ -849,8 +898,10 @@ export function downloadPage(lang, { platforms, log = [], assets }) {
     const build = platforms.find((p) => p.key === key);
     const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
 <p class="meta">${esc(build ? versionLine(lang, build) : t.notReleased)}</p>`;
+    const first = build && [...build.files].sort(fileOrder(lang))[0];
     const files = build
-      ? `${bigButton(t, { ...build, file: [...build.files].sort(fileOrder(lang))[0] })}
+      ? `${bigButton(t, { ...build, file: first })}
+${nextStep(lang, first, { named: true })}
 <h3>${esc(t.filesTitle)}</h3>
 ${fileList(lang, build.files)}`
       : `${art("not-yet", "art-empty", STORY)}
@@ -860,24 +911,29 @@ ${fileList(lang, build.files)}`
     const install =
       key === "windows"
         ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p>${esc(t.unsigned)}</p>`
-        : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
+        : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(lang, build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
     return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title" data-reveal="${Math.min(i + 3, 5)}">
 ${head}
 ${files}
-<h3>${esc(t.installTitle)}</h3>
+<h3 id="${key}-install">${esc(t.installTitle)}</h3>
 ${install}
 <h3>${esc(t.needsTitle)}</h3>
 <p>${esc(t[`${key}Needs`])}</p>
 </section>`;
   };
-  // The commands that print a file's SHA-256, for each system with a file.
-  const fileName = (key, label) => platforms.find((p) => p.key === key)?.files.find((f) => f.label === label)?.name;
+  // The commands that check a file against its SHA-256, for each system with
+  // a file whose checksum is known: each prints OK or True when they match,
+  // so nothing has to be compared by eye. Each has a button that copies it,
+  // and the words that ask for them are there only with them.
+  const checked = (key, label) => platforms.find((p) => p.key === key)?.files.find((f) => f.label === label && f.sha256);
+  const linuxFile = checked("linux", "linuxPackage");
+  const windowsFile = checked("windows", lang === "ar" ? "installerAr" : "installerEn");
   const checks = [
-    [t.checkLinux, "sha256sum ", fileName("linux", "linuxPackage")],
-    [t.checkWindows, "Get-FileHash .\\", fileName("windows", lang === "ar" ? "installerAr" : "installerEn")],
-  ].filter(([, , name]) => name);
+    [t.checkLinux, linuxFile && `echo "${linuxFile.sha256}  ${linuxFile.name}" | sha256sum -c`],
+    [t.checkWindows, windowsFile && `(Get-FileHash .\\${windowsFile.name}).Hash -eq "${windowsFile.sha256}"`],
+  ].filter(([, cmd]) => cmd);
   const checkList = checks.length
-    ? `<dl class="check-cmds">\n${checks.map(([where, cmd, name]) => `<dt>${esc(where)}</dt><dd><code dir="ltr">${esc(cmd + name)}</code></dd>`).join("\n")}\n</dl>\n`
+    ? `<dl class="check-cmds">\n${checks.map(([where, cmd]) => `<dt>${esc(where)}</dt><dd><code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</dd>`).join("\n")}\n</dl>\n`
     : "";
   const body = `<section class="dl-head">
 <div class="wrap-wide dl-head-inner">
@@ -894,7 +950,7 @@ ${PLATFORMS.filter((p) => p.target).map((p, i) => card(p.key, i)).join("\n")}
 <div class="dl-more">
 <section class="dl-block" aria-labelledby="check-title">
 <h2 id="check-title">${icon("keyRound")}<span>${esc(t.checkTitle)}</span></h2>
-<p>${esc(t.checkBody)}</p>
+<p>${esc(t.checkBody)}${checks.length ? ` ${esc(t.checkRun)}` : ""}</p>
 ${checkList}<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
 </section>
 <section class="dl-block" aria-labelledby="notes-title">

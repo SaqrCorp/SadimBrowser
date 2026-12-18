@@ -716,6 +716,8 @@ test("before a release the site says so and offers no download", () => {
       // The download page names each system as not released; the home page
       // says so once.
       if (page.includes("download")) assert.ok(html.includes(esc(COPY[lang].notReleased)), page);
+      // With no file there is no command to check one with, and no words asking for it.
+      assert.ok(!html.includes(esc(COPY[lang].checkRun)), page);
       assert.ok(html.includes(esc(COPY[lang].pendingTitle)), page);
       assert.doesNotMatch(html, /data-channel=|data-os=/, page);
       assert.doesNotMatch(html, /\.exe|\.tar\.xz"|\.zip|releases\/download/, page);
@@ -767,7 +769,7 @@ test("a release lists each file with its size and checksum, the page's language 
   assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
   assert.ok(en.includes(esc(COPY.en.unsigned)));
   // The Linux steps name the real package.
-  assert.match(en, /tar -xJf sadim-153\.10\.0\.en-US\.linux-x86_64\.tar\.xz -C ~\/\.local\/opt/);
+  assert.match(en, /tar <span class="opt">-xJf<\/span> sadim-153\.10\.0\.en-US\.linux-x86_64\.tar\.xz <span class="opt">-C<\/span> ~\/\.local\/opt/);
   // The home page's button is the Windows installer in the page's language;
   // a release build is not called a beta.
   const homeEn = site.read("en/index.html");
@@ -804,6 +806,8 @@ test("before a release the beta build is offered and labelled beta, Windows firs
       assert.deepEqual(buttons.map(([, , channel]) => channel), ["beta", "beta"]);
       assert.ok(buttons[0][1].endsWith(`.${installer}.win64.installer.exe`), buttons[0][1]);
       assert.ok(buttons[1][1].endsWith(".linux-x86_64.tar.xz"), buttons[1][1]);
+      // Under each button, what to do once the file is in, shown at a press.
+      assert.equal([...pick.matchAll(/<div class="next-step" role="status"><p hidden>/g)].length, 2);
     }
     assert.ok(home.includes(esc(t.ctaWindows)), lang);
     assert.ok(home.includes(esc(t.ctaLinux)), lang);
@@ -976,6 +980,10 @@ test("the features page shows every feature with its screenshot, and a figure me
     assert.ok(page.includes(`<meta name="description" content="${esc(t.everythingDescription)}">`), lang);
     assert.ok(page.includes(`<link rel="canonical" href="${HOST}/${lang}/features/">`), lang);
     assert.equal([...page.matchAll(/<section class="feature" id="/g)].length, t.everything.length, lang);
+    // Above the rows, a link to each one in the page's order.
+    const jump = page.slice(page.indexOf('<nav class="jump"'), page.indexOf("</nav>", page.indexOf('<nav class="jump"')));
+    assert.ok(jump.startsWith(`<nav class="jump" aria-label="${esc(t.jumpLabel)}"`), lang);
+    assert.deepEqual([...jump.matchAll(/<li><a href="#([^"]+)">/g)].map(([, id]) => id), t.everything.map((f) => f.id), lang);
     for (const f of t.everything) {
       const row = page.slice(page.indexOf(`<section class="feature" id="${f.id}"`), page.indexOf("</section>", page.indexOf(`<section class="feature" id="${f.id}"`)));
       assert.ok(row.includes(`<h2 id="${f.id}-title">${esc(f.title)}</h2>`), f.id);
@@ -1031,12 +1039,20 @@ test("the download page has a card per system with files, the planned ones, and 
     assert.match(page, /<script src="\/assets\/download\.[0-9a-f]{10}\.js" defer><\/script>/);
     // Only the systems Sadim has a build target for (owner, 2026-12-14: no plans on the site).
     for (const key of ["macos", "android"]) assert.ok(!page.includes(`data-platform="${key}"`), key);
-    assert.ok(page.includes(esc(t.checkBody)));
-    assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir -p ~\/\.local\/opt/);
-    // What each system needs, and the commands that print a file's checksum.
+    assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`));
+    // An option never splits after its hyphen where a command wraps.
+    assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir <span class="opt">-p<\/span> ~\/\.local\/opt/);
+    // The commands copy at a press, where the clipboard can be written.
+    assert.match(page, /<\/pre>\n<button class="quiet copy" type="button" data-copy="mkdir -p [^"]+" data-copied="[^"]+" data-copy-failed="[^"]+" hidden>/, lang);
+    // Under each download, what to do once the file is in, naming the file.
+    const steps = [...page.matchAll(/<div class="next-step" role="status"><p hidden>([\s\S]*?)<\/p><\/div>/g)].map(([, step]) => step);
+    assert.ok(steps.length >= 2, lang);
+    for (const step of steps) assert.match(step, /<bdi dir="ltr">sadim-[^<]+<\/bdi>/, lang);
+    // What each system needs, and the commands that check a file against its
+    // checksum and say whether it matches.
     for (const key of ["windowsNeeds", "linuxNeeds", "checkLinux", "checkWindows"]) assert.ok(page.includes(esc(t[key])), `${lang} ${key}`);
-    assert.match(page, /<code dir="ltr">sha256sum sadim-/);
-    assert.match(page, /<code dir="ltr">Get-FileHash \.\\sadim-/);
+    assert.match(page, /<code dir="ltr">echo &quot;[0-9a-f]{64}  sadim-[^<]+\.linux-x86_64\.tar\.xz&quot; \| sha256sum <span class="opt">-c<\/span><\/code>/);
+    assert.match(page, /<code dir="ltr">\(Get-FileHash \.\\sadim-[^<]+\.win64\.installer\.exe\)\.Hash <span class="opt">-eq<\/span> &quot;[0-9a-f]{64}&quot;<\/code>/);
     assert.match(page, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/download/">`));
   }
 });
