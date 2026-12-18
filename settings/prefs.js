@@ -395,9 +395,10 @@ pref("sadim.shield.lookalike", true);
 // protection, which Strict already turns on, so sites read made-up details
 // about the graphics card, the window, the colour depth and, under Standard,
 // the fonts and the processor; never phone or computer, language, time zone or
-// the user agent. It writes the privacy.*fingerprintingProtection.overrides and
-// granularOverrides user values at run time, none of them here, and makes no
-// connection (SadimShieldFingerprinting.sys.mjs, docs/SHIELD.md 13).
+// the user agent. It writes the privacy.*fingerprintingProtection.overrides
+// user values and, in memory only, the granularOverrides at run time, none of
+// them here, and makes no connection (SadimShieldFingerprinting.sys.mjs,
+// docs/SHIELD.md 13).
 pref("sadim.shield.fingerprinting", false);
 // What the switch added and what the exceptions preferences held before it,
 // written while it is on, so turning it off takes out only what it added.

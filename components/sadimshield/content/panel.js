@@ -400,18 +400,30 @@ var gSadimShieldPanel = {
 
   _onFingerprintingToggle(toggle) {
     let browser = gBrowser.selectedBrowser;
+    let principal = browser.contentPrincipal;
+    let off = !toggle.pressed;
     let written;
     try {
-      written = this.fingerprinting.setSiteOff(browser.contentPrincipal, !toggle.pressed);
+      written = this.fingerprinting.setSiteOff(principal, off);
     } catch (e) {
       console.error("SShield: could not change the site setting", e);
       toggle.pressed = !toggle.pressed;
       this._note("sadim-shield-save-error");
       return;
     }
-    this._hidePanel();
     // A page gets its exceptions when it loads: reload once Gecko has them.
-    written.then(() => this._reload(browser));
+    written.then(
+      () => {
+        this._hidePanel();
+        this._reload(browser);
+      },
+      () => {
+        // Gecko does not have them: say so, and put the choice back as it was.
+        toggle.pressed = !toggle.pressed;
+        this._note("sadim-shield-save-error");
+        this.fingerprinting.setSiteOff(principal, !off);
+      }
+    );
   },
 
   _reload(browser) {

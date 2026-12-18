@@ -347,9 +347,14 @@ test("off by default, no connection, never resist fingerprinting, not in the Tor
   const code = [module, rules].map(text => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")).join("\n");
   assert.doesNotMatch(code, /resistFingerprinting/);
   assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|https?:\/\/|\.sync\(|\.maybeSync\(/);
-  // Mozilla's list is read from the profile only.
+  // Mozilla's list is read from the profile only, and a read that fails is not
+  // taken for an empty list.
   const reads = [...code.matchAll(/RemoteSettings\(COLLECTION\)\.get\(([^)]*)\)/g)].map(m => m[1]);
-  assert.deepEqual(reads, ["{ syncIfEmpty: false }"]);
+  assert.deepEqual(reads, ["PROFILE_ONLY"]);
+  assert.match(
+    module,
+    /const PROFILE_ONLY = Object\.freeze\(\{ syncIfEmpty: false, dumpFallback: false, emptyListFallback: false \}\);/
+  );
   assert.match(module, /const TOR_PREF = "sadim\.tor\.window\.instance";/);
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.tor\.window\.instance", true\);$/m);
   // Every SShield preference it reads ships in prefs.js.
@@ -365,6 +370,12 @@ test("off by default, no connection, never resist fingerprinting, not in the Tor
     "privacy.fingerprintingProtection.granularOverrides",
     "privacy.fingerprintingProtection.overrides",
   ]);
+  // The exceptions stay in memory, on the default branch, unless the
+  // preference held a value before; a switch off at startup takes out what it
+  // left; a write that fails reaches the caller.
+  assert.match(module, /if \(original == null\) \{\s+Services\.prefs\.getDefaultBranch\(""\)\.setStringPref\(pref, value \?\? ""\);/);
+  assert.match(module, /\} else if \(this\.#state\(\)\) \{[^}]*this\.#clear\(\);/);
+  assert.match(module, /this\.#queue = run\.catch\([^\n]*\);\s+return run;/);
   // Started by SShield, before the first window.
   assert.match(read("components/sadimshield/SadimShield.sys.mjs"), /SadimShieldFingerprinting\.init\(\);/);
 });
@@ -377,9 +388,13 @@ test("Settings has the switch under SShield's, and the site panel turns it off f
   const panel = read("components/sadimshield/content/panel.js");
   assert.match(panel, /<html:moz-toggle id="sadim-shield-fingerprinting-site"/);
   assert.match(panel, /this\.fingerprinting\.canChange\(principal\)/);
-  // The page reloads only once Gecko has the exception.
-  assert.match(panel, /setSiteOff\(browser\.contentPrincipal, !toggle\.pressed\)/);
-  assert.match(panel, /written\.then\(\(\) => this\._reload\(browser\)\)/);
+  // The page reloads only once Gecko has the exception; a write that fails
+  // puts the choice back and says so.
+  assert.match(panel, /let off = !toggle\.pressed;\s+let written;\s+try \{\s+written = this\.fingerprinting\.setSiteOff\(principal, off\);/);
+  assert.match(
+    panel,
+    /written\.then\(\s+\(\) => \{\s+this\._hidePanel\(\);\s+this\._reload\(browser\);\s+\},\s+\(\) => \{[^}]*this\._note\("sadim-shield-save-error"\);\s+this\.fingerprinting\.setSiteOff\(principal, !off\);/
+  );
 });
 
 test("the documentation names every target the switch adds", () => {

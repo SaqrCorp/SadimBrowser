@@ -19,15 +19,22 @@
  * whatever else is there; and, for the sites where the person turned it off in
  * the site panel (the permission FINGERPRINT_PERMISSION, DENY_ACTION, on the
  * site's registrable domain), the two granularOverrides preferences, keeping
- * any exception already in them. It records what it found and added in
- * STATE_PREF, and turning the switch off takes out only the targets it added
- * and puts the exceptions back as they were. A switch that is off at startup
- * changes nothing.
+ * any exception already in them. Those exceptions go on the default branch,
+ * which libpref keeps in memory and never saves to prefs.js, so they end with
+ * the session, crash included, as a private window's permission does; only a
+ * granularOverrides that already held a value when the switch went on gets
+ * them in that value. It records what it found and added in STATE_PREF, and
+ * turning the switch off takes out only the targets it added and puts the
+ * exceptions back as they were, at the next startup too when the switch, or
+ * SShield, went off without this module (user.js, another build).
  *
  * Mozilla's list of sites that need an exception is already in the profile:
  * Remote Settings brings it in its startup bundle and Firefox applies it
  * (FingerprintingWebCompatService.sys.mjs). This module only reads it from the
- * profile, to repeat it in its own exceptions, and makes no request.
+ * profile, to repeat it in its own exceptions, and makes no request. A profile
+ * that cannot be read is not an empty list: the module uses the last list it
+ * read, or writes nothing, so an exception never takes the place of one of
+ * Mozilla's that Gecko holds with removals alone.
  *
  * Not in the Tor window: its own profile resists fingerprinting with
  * privacy.resistFingerprinting, which Gecko checks first.
@@ -52,7 +59,8 @@ export const FINGERPRINT_PERMISSION = "sadim-shield-fingerprinting";
 const ENABLED_PREF = "sadim.shield.enabled";
 // What the switch found and added, so turning it off, even after a restart,
 // takes out only that: per mode, {added: [targets], exceptions: the
-// exceptions preference's value before, or null}. Empty while the switch is off.
+// exceptions preference's user value before, or null}. Empty while the switch
+// is off.
 const STATE_PREF = "sadim.shield.fingerprinting.state";
 // The Tor window's own profile sets this (components/tor/profile/tor-window-prefs.js).
 const TOR_PREF = "sadim.tor.window.instance";
@@ -65,14 +73,19 @@ const EXCEPTIONS = Object.freeze({
   fpp: "privacy.fingerprintingProtection.granularOverrides",
   baseline: "privacy.baselineFingerprintingProtection.granularOverrides",
 });
-// Mozilla's list of exceptions (Remote Settings).
+// Mozilla's list of exceptions (Remote Settings), read from the profile only:
+// syncIfEmpty false makes no request, and with no dump or empty-list fallback
+// a read that fails throws instead of answering an empty list.
 const COLLECTION = "fingerprinting-protection-overrides";
+const PROFILE_ONLY = Object.freeze({ syncIfEmpty: false, dumpFallback: false, emptyListFallback: false });
 
 class Fingerprinting {
   #started = false;
   #on = false;
   #listening = false;
   #queue = Promise.resolve();
+  // Mozilla's list as last read, or null before a read has worked.
+  #records = null;
 
   /** Called by SadimShield.init, before the first window opens. */
   init() {
@@ -87,6 +100,9 @@ class Fingerprinting {
     Services.obs.addObserver(this, "last-pb-context-exited");
     if (this.#on) {
       this.#apply();
+    } else if (this.#state()) {
+      // Off, with what it added still there: take that out.
+      this.#clear();
     }
   }
 
@@ -176,7 +192,8 @@ class Fingerprinting {
       } else {
         Services.prefs.clearUserPref(ADDED[mode]);
       }
-      this.#setExceptions(mode, state?.[mode]?.exceptions ?? null);
+      const original = state?.[mode]?.exceptions ?? null;
+      this.#setExceptions(mode, original, original);
     }
     Services.prefs.clearUserPref(STATE_PREF);
     this.#refill();
@@ -192,13 +209,18 @@ class Fingerprinting {
     }
   }
 
-  /** Set a mode's exceptions preference to this value, or clear it for null; no write when it already has it. */
-  #setExceptions(mode, value) {
+  /**
+   * Set a mode's exceptions preference to this value, or put back what it held
+   * for null. With no value in it when the switch went on (original null), on
+   * the default branch, back to Gecko's empty default for null: libpref keeps
+   * that in memory only, a user value set since still wins, and #apply writes
+   * it again from the permissions at startup. Otherwise in the user value,
+   * which #clear puts back as it was.
+   */
+  #setExceptions(mode, value, original) {
     const pref = EXCEPTIONS[mode];
-    if (value == null) {
-      if (Services.prefs.prefHasUserValue(pref)) {
-        Services.prefs.clearUserPref(pref);
-      }
+    if (original == null) {
+      Services.prefs.getDefaultBranch("").setStringPref(pref, value ?? "");
     } else if (Services.prefs.getStringPref(pref, "") !== value || !Services.prefs.prefHasUserValue(pref)) {
       Services.prefs.setStringPref(pref, value);
     }
@@ -223,29 +245,51 @@ class Fingerprinting {
     }
   }
 
-  /** Write the exceptions again, after the writes before; resolves once they are in Gecko's list. */
+  /**
+   * Write the exceptions again, after the writes before. Resolves once they
+   * are in Gecko's list and rejects when they could not be written, so the
+   * site panel can say so; the writes after it go on either way.
+   */
   #update(records = null) {
     const run = this.#queue.then(() => this.#writeExceptions(records));
     this.#queue = run.catch(e => console.error("SShield: fingerprinting exceptions not written", e));
-    return this.#queue;
+    return run;
+  }
+
+  /**
+   * Mozilla's list from the profile. Not synced into it yet, the list is
+   * empty, and Firefox has none either. A read that fails gives the last list
+   * read, or throws, so nothing is written on a guess.
+   */
+  async #mozillaList() {
+    try {
+      this.#records = await lazy.RemoteSettings(COLLECTION).get(PROFILE_ONLY);
+    } catch (e) {
+      if (e?.name == "EmptyDatabaseError") {
+        return [];
+      }
+      if (!this.#records) {
+        throw e;
+      }
+      console.warn("SShield: Mozilla's fingerprinting exceptions not read, using the last list read:", e.message);
+    }
+    return this.#records;
   }
 
   async #writeExceptions(records) {
-    if (!records) {
-      try {
-        // From the profile only: syncIfEmpty false makes no request.
-        records = await lazy.RemoteSettings(COLLECTION).get({ syncIfEmpty: false });
-      } catch (e) {
-        console.warn("SShield: Mozilla's fingerprinting exceptions not read:", e.message);
-        records = [];
-      }
+    if (records) {
+      this.#records = records;
+    } else {
+      records = await this.#mozillaList();
     }
     if (!this.#on) {
       return;
     }
     const sites = this.offSites();
     const state = this.#state();
-    for (const mode of MODES) {
+    // Both values first, then the writes, so what can throw while working them
+    // out throws before either mode changes.
+    const writes = MODES.map(mode => {
       const original = state?.[mode]?.exceptions ?? null;
       let own = [];
       try {
@@ -259,7 +303,10 @@ class Fingerprinting {
         own: Array.isArray(own) ? own : [],
       });
       // No site off: the preference as it was before the switch went on.
-      this.#setExceptions(mode, sites.length && entries.length ? JSON.stringify(entries) : original);
+      return [mode, sites.length && entries.length ? JSON.stringify(entries) : original, original];
+    });
+    for (const [mode, value, original] of writes) {
+      this.#setExceptions(mode, value, original);
     }
   }
 
@@ -313,7 +360,8 @@ class Fingerprinting {
    * Turn the protection off or back on for a page's site. A private window's
    * choice ends with the private session. Gecko keeps one list of exceptions
    * for every window, so a site off in a private window is off in every window
-   * until then. Resolves once Gecko has the new list, so a reload gets it.
+   * until then. Resolves once Gecko has the new list, so a reload gets it, and
+   * rejects when it could not be written.
    */
   setSiteOff(principal, off) {
     if (!this.siteOf(principal)) {

@@ -872,11 +872,15 @@ count and the audio read the same as with it off.
 
 - **Start.** `SadimShield.init` calls `SadimShieldFingerprinting.init()` before the first window. The protection is on
   while `sadim.shield.enabled` and `sadim.shield.fingerprinting` are true and `sadim.tor.window.instance` is not; a
-  switch that is off at startup writes nothing. Turning SShield off turns it off too, and the Settings checkbox is
-  greyed out then.
-- **What it writes.** Only four Gecko preferences, as user values at run time, none in `settings/prefs.js`:
-  `privacy.fingerprintingProtection.overrides`, `privacy.baselineFingerprintingProtection.overrides` and the two
-  `granularOverrides`. When it goes on it records in `sadim.shield.fingerprinting.state` which of its targets each
+  switch that is off at startup writes nothing, unless its record shows that the switch or SShield went off without
+  the module (in `user.js`, or in another build), and then it takes out what it added, as **Off** below. Turning
+  SShield off turns it off too, and the Settings checkbox is greyed out then.
+- **What it writes.** Only four Gecko preferences at run time, none in `settings/prefs.js`:
+  `privacy.fingerprintingProtection.overrides` and `privacy.baselineFingerprintingProtection.overrides` as user values,
+  and the two `granularOverrides` on the default branch, which libpref keeps in memory and never saves to the profile's
+  `prefs.js`, so the sites' exceptions last only as long as the session, crash included, and are written again from
+  the permissions at startup. A `granularOverrides` that already held a user value when the switch went on gets them in
+  that value instead (13.7). When it goes on it records in `sadim.shield.fingerprinting.state` which of its targets each
   `overrides` did not already add and what each `granularOverrides` held; only those targets are its own, and a
   site's exception takes off only those. Exceptions already in a `granularOverrides` stay, less any a site turned off
   replaces with its own entry built on them. Gecko reads an `overrides` change at once. It works out each excepted site's targets when it
@@ -885,11 +889,13 @@ count and the audio read the same as with it off.
 - **Mozilla's exceptions.** Firefox already applies Mozilla's list of sites that need an exception (the Remote
   Settings collection `fingerprinting-protection-overrides`, which comes with the startup bundle Firefox already
   downloads; 376 records in the test profile; `FingerprintingWebCompatService.sys.mjs`). The module reads it from the
-  profile only (`get({ syncIfEmpty: false })`), and again on its `sync` event, to repeat it in its own exceptions
-  (13.5). It makes no request.
+  profile only (`get` with `syncIfEmpty`, `dumpFallback` and `emptyListFallback` false), and again on its `sync` event,
+  to repeat it in its own exceptions (13.5). It makes no request. A list not yet in the profile counts as empty, as it
+  is for Firefox then; a profile that cannot be read does not: the module uses the last list it read, or writes
+  nothing, because an entry without Mozilla's text would take the place of Mozilla's exception for that site.
 - **Off.** The targets it added come out of both `overrides` preferences, both `granularOverrides` go back to what
-  they held, and the record is cleared, after a restart as well. The
-  per-site choices stay, so turning the switch back on brings them back.
+  they held, and the record is cleared, after a restart as well, and at the next startup when the switch or SShield
+  went off without the module. The per-site choices stay, so turning the switch back on brings them back.
 - **The Tor window** is its own profile with `privacy.resistFingerprinting`, which Gecko applies before any of this,
   and `sadim.tor.window.instance`, so the switch does nothing there (code review only; not run).
 
@@ -907,9 +913,11 @@ count and the audio read the same as with it off.
   Gecko's lookup).
 - A private window's choice is a session permission (`EXPIRE_SESSION`) and ends with the private session (verified:
   removed when the last private window closed). Gecko keeps one exception list for every window, so until then the
-  site is off in normal windows too.
+  site is off in normal windows too. Its exception is in memory only (13.4), so after a crash nothing of it is left
+  either (code review; not run).
 - The page reloads once Gecko has the new list (`setSiteOff` resolves after the write), because a page reads its
-  exceptions when it loads.
+  exceptions when it loads. A write that fails (Mozilla's list unreadable, with no copy read before) puts the choice
+  back, and the panel says it could not save.
 
 ### 13.6 Verified
 
@@ -960,6 +968,13 @@ to them), so the aim is that one Sadim user cannot be told from another, not tha
 - **Rebase.** ESR 153 does not check the format of Mozilla's exception records (`FingerprintingWebCompatService`'s
   schema); a format change at a rebase could make the repeated exceptions wrong. Re-read it at every ESR rebase.
 - **Private windows.** A site turned off in a private window is off in every window until the private session ends.
+- **An exceptions preference set by hand.** A `granularOverrides` that held a user value (set in `about:config`) when
+  the switch went on gets the sites' exceptions in that value, which the profile's `prefs.js` keeps, a private
+  window's site included, until the private session ends, or after a crash until the next start. One set by hand
+  after the switch went on wins over the switch's exceptions in that mode.
+- **An older build.** A Sadim build without the switch cannot take out what the switch added: the added targets stay
+  in both `overrides` preferences until a build with the switch starts with it off. Turn the switch off before going
+  back to such a build.
 - **No list in the package.** Mozilla's exceptions come with Remote Settings' startup bundle, not as a dump in the
   build; until a profile has them, Gecko's own exceptions and the repeated ones are both missing.
 - **No Settings list** of the sites where it is off; the site panel shows the state on each site, and Firefox's
