@@ -118,9 +118,10 @@ test("turning focus mode on or off moves the window's parts by transform and opa
   assert.ok(frames.length >= 5);
   const properties = new Set(frames.flatMap((frame) => [...frame.matchAll(/(\w+): /g)].map((m) => m[1])));
   assert.deepEqual([...properties].sort(), ['opacity', 'transform']);
-  // The page keeps its old size past the edge across from the sidebar until the move ends; settle gives it back
-  assert.match(flip, /const side = now\.left - was\.left > was\.right - now\.right \? "marginRight" : "marginLeft";/);
-  assert.match(focus, /for \(const side of \["margin-left", "margin-right", "margin-bottom"\]\) \{\s*page\.style\.removeProperty\(side\);/);
+  // The page keeps its old size past its right edge until the move ends, so its left stays put; settle gives it back
+  assert.match(flip, /page\.style\.marginRight = `\$\{parseFloat\(style\.marginRight\) - wider\}px`;/);
+  assert.doesNotMatch(flip, /marginLeft/);
+  assert.match(focus, /for \(const side of \["margin-right", "margin-bottom"\]\) \{\s*page\.style\.removeProperty\(side\);/);
   // The frame stays over the page while it moves, and the sidebar leaves in the same move as the page
   assert.match(css, /:root\[sadim-focus-moving\] :is\(#navigator-toolbox, #sidebar-container\) \{\s*position: relative;\s*z-index: var\(--browser-area-z-index-toolbox-while-animating\);/);
   assert.match(section, /&\[sadim-focus-moving\] #sidebar-container \{\s*transition: none;/);

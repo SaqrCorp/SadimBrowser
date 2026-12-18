@@ -422,6 +422,8 @@ export const SadimFocus = {
       },
       { capture: true, passive: true }
     );
+    // A button pressed before a reveal is due stops it, so a press held at the edge brings nothing in either.
+    win.addEventListener("mousedown", cancelReveal, { capture: true, passive: true });
     // A pointer that leaves the window over the frame, past an edge it overshot, leaves the frame out: the listener
     // above sends it away once the pointer is back over the page.
     for (const part of frame) {
@@ -458,6 +460,7 @@ export const SadimFocus = {
     // Another window taking over sends the frame away, unless the key pinned it or it is in use. The pointer resting
     // on it does not count: the user went elsewhere, and a part that slid in under a still pointer stays :hover.
     win.addEventListener("deactivate", () => {
+      cancelReveal();
       if (out() && !pinned && !inUse()) {
         hide();
       }
@@ -486,7 +489,8 @@ export const SadimFocus = {
             pinned = true;
             show({ line: true, side: true });
           }
-        } else if (event.key == "Escape" && out() && !popupOpen() && !win.gURLBar.focused) {
+        } else if (event.key == "Escape" && (out() || revealing) && !popupOpen() && !win.gURLBar.focused) {
+          cancelReveal();
           // Escape in the field is the field's own: it puts the address back first.
           const focused = inside(doc.activeElement);
           hide();
@@ -513,7 +517,7 @@ export const SadimFocus = {
         animation.cancel();
       }
       moving = [];
-      for (const side of ["margin-left", "margin-right", "margin-bottom"]) {
+      for (const side of ["margin-right", "margin-bottom"]) {
         page.style.removeProperty(side);
       }
       root.removeAttribute("sadim-focus-moving");
@@ -522,7 +526,7 @@ export const SadimFocus = {
     // and moves to its new place (flip), by transform and opacity only: the page and the line slide, the sidebar to or
     // from its edge with the page, and the tab strip of the horizontal layout leaves upward with the line, or comes
     // down ahead of it. A page that gets smaller keeps its old size until it is in place, the extra past the window's
-    // edge across from the sidebar and past its bottom, so no gap opens behind it; it takes its new size, out of
+    // right edge and past its bottom, so no gap opens behind it; it takes its new size, out of
     // sight, when the move ends. The frame stays over the page while they move ([sadim-focus-moving], tabs.css).
     const flip = (before, active) => {
       root.setAttribute("sadim-focus-moving", "true");
@@ -533,9 +537,8 @@ export const SadimFocus = {
         const wider = was.width - now.width;
         const taller = was.height - now.height;
         if (wider > 0) {
-          // The edge that stayed: the right one when the sidebar came in at the left, and the other way round
-          const side = now.left - was.left > was.right - now.right ? "marginRight" : "marginLeft";
-          page.style[side] = `${parseFloat(style[side]) - wider}px`;
+          // Past its right edge whichever side the sidebar is on, so the page's left never moves away and back
+          page.style.marginRight = `${parseFloat(style.marginRight) - wider}px`;
         }
         if (taller > 0) {
           page.style.marginBottom = `${parseFloat(style.marginBottom) - taller}px`;
@@ -827,7 +830,14 @@ export const SadimFocus = {
     // Unfold: the field grows from where the host sits to the line's width, the address selected by whoever focused
     // it. Clip only, so the field is laid out once at its full width (internal design-system notes section 5.7).
     const unfold = () => {
-      if (!this.active(win) || grown() || unfolded()) {
+      if (!this.active(win) || unfolded()) {
+        return;
+      }
+      // A line still fading out folds now, so the field it would leave hidden can unfold
+      if (root.getAttribute("sadim-focus-grown") == "leaving") {
+        root.removeAttribute("sadim-focus-grown");
+      }
+      if (grown()) {
         return;
       }
       const from = host.getBoundingClientRect();
@@ -950,10 +960,6 @@ export const SadimFocus = {
       box.className = "sadim-focus-hint-box";
       const text = doc.createXULElement("description");
       text.className = "sadim-focus-hint-text";
-      doc.l10n.setAttributes(text, "sadim-focus-hint", {
-        shortcut: this.shortcut(),
-        layout: bool(PREFS.verticalTabs, false) ? "sidebar" : "horizontal",
-      });
       const buttons = doc.createXULElement("hbox");
       buttons.className = "sadim-focus-hint-buttons";
       const leave = doc.createXULElement("button");
@@ -971,6 +977,11 @@ export const SadimFocus = {
       panel.addEventListener("popuphidden", () => Services.prefs.setBoolPref(PREFS.focusHintShown, true));
       doc.getElementById("mainPopupSet").append(panel);
     }
+    // On every show: the layout may have changed since the panel was made
+    doc.l10n.setAttributes(panel.querySelector(".sadim-focus-hint-text"), "sadim-focus-hint", {
+      shortcut: this.shortcut(),
+      layout: bool(PREFS.verticalTabs, false) ? "sidebar" : "horizontal",
+    });
     const anchor = doc.getElementById("sadim-focus-tabs");
     // After the line has thinned and moved into place, so the panel points at the chip where it stays.
     win.setTimeout(() => {
