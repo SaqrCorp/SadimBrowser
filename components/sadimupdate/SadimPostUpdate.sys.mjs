@@ -35,8 +35,9 @@ export const SadimPostUpdate = {
       channel: lazy.UpdateUtils.UpdateChannel,
       version: Services.appinfo.version,
       lastVersion: Services.appinfo.lastAppVersion,
-      url: Services.urlFormatter.formatURLPref("startup.homepage_override_url"),
+      url: Services.prefs.getStringPref("startup.homepage_override_url", ""),
       compare: (a, b) => Services.vc.compare(a, b),
+      format: u => Services.urlFormatter.formatURL(u),
     });
     const restoreSession =
       isAfterUpdate(override) && !!page && lazy.SessionStartup.isAutomaticRestoreEnabled();

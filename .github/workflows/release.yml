@@ -19,13 +19,15 @@ name: Release
 # and both builds make crash report symbols, which go on the release.
 # A beta or release draft holds release/channels.json: the owner publishes
 # the draft, then merges that file into updates/channels.json, and
-# publish-updates.yml puts the update files on the `updates` prerelease. Only
-# beta runs the Windows update test, which costs Windows runner minutes.
+# publish-updates.yml puts the update files on the `updates` prerelease. Beta
+# and release run the update tests on Linux and Windows, dev on Linux only.
 #
 # Beta and release also get partial updates (docs/RELEASING-UPDATES.md,
 # Partial updates): for each target, the partials job makes one partial MAR
-# from every release the channels offer now to this build, with Mozilla's own
-# tools compiled from the signed Firefox source (scripts/make-partial-mar.sh).
+# from the release this run's channel offers now to this build, with
+# Mozilla's own tools compiled from the signed Firefox source
+# (scripts/make-partial-mar.sh), and the update tests take it before it is
+# offered; beta gets it too when it offers the same build.
 # That job compiles and runs code, so it has a read-only token and no key;
 # stage-partials puts its files on the staging draft below, and the sign job
 # signs them and records them beside the complete MARs. A client on the
@@ -235,7 +237,11 @@ jobs:
       - name: Plan
         # One partial per target from each release on offer now, on the
         # channels this build goes to: a beta to beta, a release to beta and
-        # release. A release on both channels gets one partial for both.
+        # release. A release on both channels gets one partial for both. The
+        # update tests install what this run's channel offers, so a partial
+        # for beta alone on a release run (beta on another build, such as the
+        # last beta before the first release) is not made, and beta users get
+        # the complete MAR: no partial is offered that no test took.
         id: plan-partials
         run: |
           set -euo pipefail
@@ -246,7 +252,12 @@ jobs:
             if [ "$target" = Linux_x86_64-gcc3 ]; then mar="$LINUX_MAR"; fi
             python3 scripts/make-update-xml.py partials --mar "builds/$mar" --channel-id "$MAR_CHANNEL_ID" \
               --channels updates/channels.json "${channels[@]}" --target "$target"
-          done > "$RUNNER_TEMP/plan.jsonl"
+          done > "$RUNNER_TEMP/offered.jsonl"
+          jq -r --arg c "$CHANNEL" 'select(.channels | index($c) | not)
+            | "::notice title=Partial not made::\(.name) would go to \(.channels | join(" and ")) only, which no update test of this run takes; those users get the complete MAR."' \
+            "$RUNNER_TEMP/offered.jsonl"
+          jq -c --arg c "$CHANNEL" 'select(.channels | index($c))' "$RUNNER_TEMP/offered.jsonl" \
+            > "$RUNNER_TEMP/plan.jsonl"
           cat "$RUNNER_TEMP/plan.jsonl"
           echo "plan=$(jq -cs . "$RUNNER_TEMP/plan.jsonl")" >> "$GITHUB_OUTPUT"
           echo "count=$(wc -l < "$RUNNER_TEMP/plan.jsonl")" >> "$GITHUB_OUTPUT"
@@ -527,6 +538,9 @@ jobs:
               channel_args+=(--channel "$c")
             done
             [ "${#channel_args[@]}" -gt 0 ] || { echo "error: $name names no channel" >&2; exit 1; }
+            # The plan holds only partials the update tests take.
+            jq -e --arg c "$CHANNEL" '.channels | index($c)' <<<"$row" > /dev/null \
+              || { echo "error: $name is not for $CHANNEL, so no update test would take it" >&2; exit 1; }
             scripts/sign-mar.sh sign "out/$name" "release/$name"
             scripts/sign-mar.sh verify "release/$name" updates/certs/release_primary.der
             "$PYTHON" scripts/make-update-xml.py add-partial --mar "release/$name" --channel-id "$MAR_CHANNEL_ID" \
@@ -534,10 +548,8 @@ jobs:
               "${channel_args[@]}" --target "$target"
             # The update tests install the release this build replaces on its
             # own channel and update it with this partial.
-            if jq -e --arg c "$CHANNEL" '.channels | index($c)' <<<"$row" > /dev/null; then
-              cp "release/$name" "update-test/partial-$to"
-              cp "release/$to" "update-test/$to"
-            fi
+            cp "release/$name" "update-test/partial-$to"
+            cp "release/$to" "update-test/$to"
           done <<<"$rows"
           # The crash report symbols go on the release, where crash-summary.yml
           # reads them to name the functions in a crash summary
@@ -700,11 +712,15 @@ jobs:
         # nothing else. Then, with a file changed so the partial no longer
         # fits, it must fall back to the complete MAR.
         env:
+          FILE: ${{ needs.linux.outputs.file }}
           MAR: ${{ needs.linux.outputs.mar }}
           CHANNEL: ${{ needs.check.outputs.channel }}
           MAR_CHANNEL_ID: ${{ needs.check.outputs.mar_channel_id }}
         run: |
           set -euo pipefail
+          accepts() {
+            tr -d '\r' < "$1/update-settings.ini" | grep -Eq "^ACCEPTED_MAR_CHANNEL_IDS=(.*,)?$MAR_CHANNEL_ID(,|$)"
+          }
           if [ ! -f "update-test/partial-$MAR" ]; then
             echo "No partial update: $CHANNEL offered no Linux release before this build, or this is a dev build."
             exit 0
@@ -721,14 +737,17 @@ jobs:
             rm -rf "$RUNNER_TEMP/p"
             mkdir -p "$RUNNER_TEMP/p"
             tar -xf "from-release/$name" -C "$RUNNER_TEMP/p"
-            # A release build accepts release MARs only. Beta users it reached
-            # keep their beta's update-settings.ini, which no update replaces,
-            # so only a fresh install of it cannot take a beta.
-            if ! tr -d '\r' < "$RUNNER_TEMP/p/sadim/update-settings.ini" \
-              | grep -Eq "^ACCEPTED_MAR_CHANNEL_IDS=(.*,)?$MAR_CHANNEL_ID(,|$)"; then
-              echo "$name does not accept $MAR_CHANNEL_ID updates, so the partial test does not apply."
-              exit 0
+            # A release build accepts release MARs only, but the beta users it
+            # reached keep their beta's update-settings.ini and channel-prefs.js:
+            # every MAR adds those two only when they are missing (Mozilla's
+            # check_for_add_if_not_update). Test their install: the release
+            # with this beta build's two files.
+            if [ "$CHANNEL" = beta ] && ! accepts "$RUNNER_TEMP/p/sadim"; then
+              tar -xf "update-test/$FILE" -C "$RUNNER_TEMP/p" \
+                sadim/update-settings.ini sadim/defaults/pref/channel-prefs.js
             fi
+            accepts "$RUNNER_TEMP/p/sadim" \
+              || { echo "error: $name does not accept $MAR_CHANNEL_ID updates" >&2; exit 1; }
             args=()
             if [ "$mode" = fallback ]; then args=(--fallback); fi
             xvfb-run --auto-servernum "$RUNNER_TEMP/venv/bin/python" tests/update/apply_update.py \
@@ -741,8 +760,10 @@ jobs:
       contents: read
     name: Update test (Windows)
     needs: [check, sign, windows]
-    # Beta only: Windows minutes cost twice Linux ones.
-    if: needs.check.outputs.channel == 'beta' && needs.sign.outputs.signed == 'true' && !cancelled() && !failure()
+    # Beta and release, so every partial is also tested on Windows before it
+    # is offered; standard runners cost nothing in a public repository. Dev
+    # builds have no partials and skip it.
+    if: needs.check.outputs.channel != 'dev' && needs.sign.outputs.signed == 'true' && !cancelled() && !failure()
     runs-on: windows-2025
     timeout-minutes: 30
     defaults:
@@ -779,11 +800,15 @@ jobs:
       - name: Partial update from the release on offer
         # As on Linux, without the fallback run, which Linux covers.
         env:
+          FILE: ${{ needs.windows.outputs.file }}
           MAR: ${{ needs.windows.outputs.mar }}
           CHANNEL: ${{ needs.check.outputs.channel }}
           MAR_CHANNEL_ID: ${{ needs.check.outputs.mar_channel_id }}
         run: |
           set -euo pipefail
+          accepts() {
+            tr -d '\r' < "$1/update-settings.ini" | grep -Eq "^ACCEPTED_MAR_CHANNEL_IDS=(.*,)?$MAR_CHANNEL_ID(,|$)"
+          }
           if [ ! -f "update-test/partial-$MAR" ]; then
             echo "No partial update: $CHANNEL offered no Windows release before this build."
             exit 0
@@ -797,11 +822,13 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 --output "from-release/$name" "$url"
           echo "$sha256  from-release/$name" | sha256sum --check --strict
           python -m zipfile -e "from-release/$name" "$RUNNER_TEMP/p"
-          if ! tr -d '\r' < "$RUNNER_TEMP/p/sadim/update-settings.ini" \
-            | grep -Eq "^ACCEPTED_MAR_CHANNEL_IDS=(.*,)?$MAR_CHANNEL_ID(,|$)"; then
-            echo "$name does not accept $MAR_CHANNEL_ID updates, so the partial test does not apply."
-            exit 0
+          # A release reached through beta, as on Linux.
+          if [ "$CHANNEL" = beta ] && ! accepts "$RUNNER_TEMP/p/sadim"; then
+            python -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2], sys.argv[3:])' \
+              "update-test/$FILE" "$RUNNER_TEMP/p" sadim/update-settings.ini sadim/defaults/pref/channel-prefs.js
           fi
+          accepts "$RUNNER_TEMP/p/sadim" \
+            || { echo "error: $name does not accept $MAR_CHANNEL_ID updates" >&2; exit 1; }
           python tests/update/apply_update.py --headless \
             --install "$RUNNER_TEMP/p/sadim" --mar "update-test/$MAR" --partial "update-test/partial-$MAR" \
             --channel "$CHANNEL" --target WINNT_x86_64-msvc-x64

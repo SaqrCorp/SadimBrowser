@@ -285,8 +285,10 @@ A partial MAR holds only the files that changed from one build to the next, each
 Firefox picks the partial (`UpdateService.sys.mjs`, `_selectPatch`). Before it changes a file, the updater checks that
 the installed file has the size and CRC the partial was made from (`LoadSourceFile`); any mismatch, for example an
 install two releases behind or a file changed on disk, undoes the update from its backups and leaves the browser as
-it was, and Firefox downloads the complete MAR in the same file instead (`handleFallbackToCompleteUpdate`). A partial
-cannot strand an install. Both MARs are signed with the same key and checked the same way.
+it was, and Firefox downloads the complete MAR in the same file instead (`handleFallbackToCompleteUpdate`). The check
+covers only the files the partial patches: a file that is the same in both builds is not in the partial, so if it was
+changed on disk it stays changed beside the new version, where a complete MAR would replace it. Both MARs are signed
+with the same key and checked the same way.
 
 What `release.yml` does on beta and release:
 
@@ -296,14 +298,20 @@ What `release.yml` does on beta and release:
    from this repository's releases, checks its SHA-512 against `channels.json`, compiles Mozilla's `mar` and
    `mbsdiff` from the Firefox source `scripts/fetch-source.sh` checked, and runs `scripts/make-partial-mar.sh`, which
    unpacks both complete MARs and runs Mozilla's `tools/update-packaging/make_incremental_update.sh`, as Mozilla's
-   release automation does. The partials build at once; each takes about 4 to 5 minutes.
+   release automation does. The partials build at once; each takes about 4 to 5 minutes. Only the partials from what
+   the run's own channel offers are made, because the update tests start there: on a release run, a partial for beta
+   alone (beta on another build than release, such as the last beta before the first release) is not made, and beta
+   users get the complete MAR.
 2. **Stage the partial updates** (`stage-release.yml`): puts them on the run's staging draft beside the builds.
 3. **Sign and stage**: checks each partial against the sha256 the partials job printed, signs and verifies it, and
    `make-update-xml.py add-partial` records it in `release/channels.json` as `current.partial`, only if it was made
    from what is now that channel's `previous` release. `validate_channels` refuses a `current.partial` made from
    anything else.
-4. **Update tests**: the release on offer, installed from its own package, takes the partial and must not download
-   the complete MAR; on Linux the test runs again with a file changed, and the complete MAR must take over (section 8).
+4. **Update tests**, on Linux and Windows: the release the run's channel offers, installed from its own package, takes
+   the partial and must not download the complete MAR; on Linux the test runs again with a file changed, and the
+   complete MAR must take over (section 8). When a beta run starts from a release build, the install keeps the beta's
+   `update-settings.ini` and `channel-prefs.js`, as beta users' installs do: every MAR adds those two files only when
+   they are missing (Mozilla's `check_for_add_if_not_update`).
 
 The name says what it updates: `sadim-<from>-<to>.<locale>.<platform>.partial.mar`. Dev builds get none: each dev
 build replaces the last one under the same version.
@@ -369,9 +377,9 @@ own (`UpdateService.sys.mjs:1956`), and the new build has a newer build ID.
 | The build makes an unsigned complete MAR with its channel ID and reads it back | "Update file" step in both build workflows | Every build | Yes |
 | N to N+1 on Linux: unpack N, check a local copy of its update file (`tests/update/serve.mjs`), download, stage, restart, come back as N+1 with the same profile | `tests/update/apply_update.py`, `release.yml` | Every release run | In the sandbox only, on a Linux test build with a throwaway key |
 | Partial updates: the plan per channel and target, the file names, `add-partial`'s checks, `current.partial` in channels.json and in update.xml before the complete MAR, refusals (a partial from the wrong release, for the wrong version, a complete MAR passed as a partial) | `tests/update/test_make_update_xml.py`, `PartialUpdateTest` | Every pull request that touches them (`updates.yml`) | CI |
-| The release on offer to N+1 with the partial: the client downloads the partial and never the complete MAR (`--partial`); on Linux again with a file the partial patches changed: the updater refuses the partial, the client downloads the complete MAR and still comes back as N+1 (`--fallback`) | `tests/update/apply_update.py`, `release.yml`, step "Partial update from the release on offer" | Beta and release runs once the channel has a release; Windows on beta only | By hand on 2026-12-18 on Linux with the published 153.9.0.1b1, b2 and b3 and a throwaway key: b2 took the partial only, b1 and a changed b2 fell back |
+| The release on offer to N+1 with the partial: the client downloads the partial and never the complete MAR (`--partial`); on Linux again with a file the partial patches changed: the updater refuses the partial, the client downloads the complete MAR and still comes back as N+1 (`--fallback`) | `tests/update/apply_update.py`, `release.yml`, step "Partial update from the release on offer" | Beta and release runs once the channel has a release, on Linux and Windows | By hand on 2026-12-18 on Linux with the published 153.9.0.1b1, b2 and b3 and a throwaway key: b2 took the partial only, b1 and a changed b2 fell back |
 | The update log after an update: which start opens it, on which channel, the address and its `%OLD_VERSION%`, the pref in `settings/prefs.js`, patch `0032`'s hook | `tests/update/postupdate.test.mjs` | Every pull request that touches them (`updates.yml`) | CI |
-| N to N+1 on Windows | `tests/update/apply_update.py`, `release.yml` | Beta runs only (Windows minutes cost twice Linux ones) | No: needs the key and a beta run |
+| N to N+1 on Windows | `tests/update/apply_update.py`, `release.yml` | Beta and release runs | No: needs the key and a beta or release run |
 
 On a release the update tests use the real signed MARs and the committed certificates. A local run uses
 `--replace-certs`, which swaps a throwaway test certificate into the copy's updater, as Mozilla's update-verify does

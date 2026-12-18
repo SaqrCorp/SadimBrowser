@@ -425,7 +425,10 @@ def plan_partials(config, channels, target, complete_name, to):
     (a release build is on beta and release) gets one partial for both. A
     channel with nothing on offer for the target gets none, and so does a
     release that is not older than `to`, which `write` would refuse anyway.
+    A target Sadim does not ship is refused, not planned as an empty channel.
     """
+    if target not in TARGETS:
+        raise ValueError(f"{target} is not one of {', '.join(TARGETS)}")
     plans = {}
     for channel in channels:
         if channel not in config["channels"]:

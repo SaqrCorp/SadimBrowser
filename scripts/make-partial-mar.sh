@@ -112,8 +112,9 @@ make_partial() {
   LC_ALL=C MAR_CHANNEL_ID="$channel" MOZ_PRODUCT_VERSION="$version" BCJ_OPTIONS=--x86 \
     bash "$script" -q "$work/partial.mar" "$work/from" "$work/to" "$app" > "$work/log" 2>&1 \
     || { cat "$work/log" >&2; die "make_incremental_update.sh failed"; }
+  # Checked before it replaces anything at $out.
+  [ "$(mar_field "$work/partial.mar" "MAR channel name")" = "$channel" ] || die "the partial is not for $channel"
   mv "$work/partial.mar" "$out"
-  [ "$(mar_field "$out" "MAR channel name")" = "$channel" ] || die "$out does not carry MAR channel $channel"
   local size full
   size="$(stat -c %s "$out")"
   full="$(stat -c %s "$to")"

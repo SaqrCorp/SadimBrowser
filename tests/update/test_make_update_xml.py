@@ -356,6 +356,9 @@ class PartialUpdateTest(unittest.TestCase):
         to = mux.inspect(self.new, "sadim-release")
         # Nothing on offer yet: no partial.
         self.assertEqual(mux.plan_partials(config, ["beta", "release"], LINUX, self.new.name, to), [])
+        # A target Sadim does not ship is a mistake, not a channel with nothing on offer.
+        with self.assertRaisesRegex(ValueError, "Linux_x86_64-gcc4 is not one of"):
+            mux.plan_partials(config, ["beta", "release"], "Linux_x86_64-gcc4", self.new.name, to)
         old = {"appVersion": "153.9.0.1", "buildID": "20261210120000", "url": BASE + "o.mar", "size": 5, "hashValue": "o" * 128}
         beta = dict(old, appVersion="153.9.0.2b1", buildID="20261214120000", hashValue="b" * 128)
         config["channels"]["release"]["targets"][LINUX] = {"current": old}

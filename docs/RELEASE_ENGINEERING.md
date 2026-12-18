@@ -93,9 +93,8 @@ A Sadim-only change raises the last number (`153.9.0.2`); Mozilla's next point r
 `MAR_CHANNEL_ID` and `ACCEPTED_MAR_CHANNEL_IDS` from it, so a release build never applies a dev or beta MAR. A final
 release is recorded in both `beta` and `release`, so a beta install moves on to the release and never stays behind.
 
-UNVERIFIED: no build with `--enable-update-channel=beta` has run, and Firefox's code has conditions on the channel
-name `beta` that were not reviewed for this. The first beta is the test; if it misbehaves, rename the channel
-(`mozconfigs/common`, `updates/channels.json`, `release.yml`, `scripts/sadim-version.py`) before any install exists.
+Three releases have shipped on `beta` (153.9.0.1b1 to b3), built with `--enable-update-channel=beta`. UNVERIFIED:
+Firefox's code has conditions on the channel name `beta`, which were not reviewed for this.
 
 ## 4. Update files on GitHub Releases
 
@@ -268,8 +267,10 @@ a Sadim partial across an ESR point release, which changes Gecko itself; Firefox
 
 A static update file answers every install the same, so it offers one partial, made from what the channel offered
 before. An install more than one release behind downloads that partial, the updater refuses it before changing any
-file, and Firefox downloads the complete MAR. Per-build update files, partials from older releases and Chromium's diff
-format were weighed and not taken (`docs/research/2026-12-18-updates-partial-badge-whatsnew.md`).
+file, and Firefox downloads the complete MAR. A partial is made only when the run's update tests take it: on a release
+run, beta gets one only if it offered the same build as release, and otherwise its users download the complete MAR.
+Per-build update files, partials from older releases and Chromium's diff format were weighed and not taken
+(`docs/research/2026-12-18-updates-partial-badge-whatsnew.md`).
 
 ## 9. Build cost
 
@@ -424,7 +425,7 @@ rules, the pictures, the release notes, the GitHub data, SShield's figures, the 
 
 ## 13. UNVERIFIED and open
 
-- A build on the `beta` update channel (section 3).
+- Firefox's conditions on the update channel name `beta` (section 3).
 - GitHub's limits on release downloads (section 4).
 - The crash client on a built Sadim and on Windows (section 10).
 - ESR 153.10.0's date.

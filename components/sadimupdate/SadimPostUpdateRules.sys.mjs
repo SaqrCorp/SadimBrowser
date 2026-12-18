@@ -43,11 +43,14 @@ export function isAfterUpdate(override) {
  * @param {string} p.channel - the update channel (UpdateUtils.UpdateChannel)
  * @param {string} p.version - this build's version (Services.appinfo.version)
  * @param {?string} p.lastVersion - the version this profile last ran (Services.appinfo.lastAppVersion)
- * @param {string} p.url - Services.urlFormatter.formatURLPref("startup.homepage_override_url")
+ * @param {string} p.url - the startup.homepage_override_url pref, not yet formatted
  * @param {(a: string, b: string) => number} p.compare - Firefox's version order (Services.vc.compare)
+ * @param {(url: string) => string} p.format - Firefox's URL formatter (Services.urlFormatter.formatURL). It runs
+ *   last, only for a page that opens, and never sees %OLD_VERSION%: it logs an error for every key it does not know,
+ *   and patches/0032 asks on every start.
  * @returns {string}
  */
-export function postUpdatePage({ override, firefoxPage, channel, version, lastVersion, url, compare }) {
+export function postUpdatePage({ override, firefoxPage, channel, version, lastVersion, url, compare, format }) {
   if (!isAfterUpdate(override)) {
     return firefoxPage;
   }
@@ -57,5 +60,5 @@ export function postUpdatePage({ override, firefoxPage, channel, version, lastVe
   if (!lastVersion || compare(version, lastVersion) <= 0) {
     return "";
   }
-  return url.replaceAll("%OLD_VERSION%", encodeURIComponent(lastVersion));
+  return format(url.replaceAll("%OLD_VERSION%", encodeURIComponent(lastVersion)));
 }

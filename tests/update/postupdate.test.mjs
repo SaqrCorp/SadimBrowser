@@ -61,6 +61,7 @@ function page(overrides) {
     lastVersion: "153.9.0.1b3",
     url: URL_PREF,
     compare,
+    format: u => u,
     ...overrides,
   });
 }
@@ -125,7 +126,7 @@ test("only beta and release users see it", () => {
 
 test("an emptied or missing pref opens nothing, as the OverridePostUpdatePage policy asks", () => {
   assert.equal(page({ url: "" }), "");
-  // Firefox's URL formatter answers about:blank for a pref it cannot read.
+  // Nor does about:blank, Firefox's own way of saying no page.
   assert.equal(page({ url: "about:blank" }), "");
   // A policy's own page opens as it is.
   assert.equal(page({ url: "https://intranet.example/sadim" }), "https://intranet.example/sadim");
@@ -144,6 +145,26 @@ test("every %OLD_VERSION% is filled, encoded", () => {
     page({ url: "https://x.example/?a=%OLD_VERSION%&b=%OLD_VERSION%", lastVersion: "153.9.0.1b3 x" }),
     "https://x.example/?a=153.9.0.1b3%20x&b=153.9.0.1b3%20x"
   );
+});
+
+test("Firefox's formatter runs last, only for a page that opens, and never sees %OLD_VERSION%", () => {
+  // URLFormatter.sys.mjs logs an error for a key it does not know, and patches/0032 asks on every start.
+  const seen = [];
+  const format = u => {
+    seen.push(u);
+    return u.replace("%LOCALE%", "ar");
+  };
+  assert.equal(
+    page({ url: "https://x.example/?lang=%LOCALE%&from=%OLD_VERSION%", format }),
+    "https://x.example/?lang=ar&from=153.9.0.1b3"
+  );
+  assert.deepEqual(seen, ["https://x.example/?lang=%LOCALE%&from=153.9.0.1b3"]);
+  seen.length = 0;
+  page({ override: OVERRIDE.NONE, format });
+  page({ override: OVERRIDE.NEW_PROFILE, firefoxPage: "about:welcome", format });
+  page({ channel: "dev", format });
+  page({ lastVersion: "153.9.0.1b4", format });
+  assert.deepEqual(seen, []);
 });
 
 test("settings/prefs.js points the update log at Sadim's site", () => {
