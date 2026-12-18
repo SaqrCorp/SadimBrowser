@@ -61,13 +61,16 @@
     if (!navigator.clipboard?.writeText) return;
     const buttons = [...document.querySelectorAll("[data-copy]")];
     const labels = new Map(buttons.map((button) => [button, button.querySelector("span")?.textContent ?? ""]));
+    let latest = null;
     for (const button of buttons) {
       button.hidden = false;
       button.addEventListener("click", () => {
+        const press = {};
+        latest = press;
         for (const [other, label] of labels) if (other !== button) say(other, label);
         navigator.clipboard.writeText(button.dataset.copy).then(
-          () => say(button, button.dataset.copied),
-          () => say(button, button.dataset.copyFailed),
+          () => latest === press && say(button, button.dataset.copied),
+          () => latest === press && say(button, button.dataset.copyFailed),
         );
       });
     }

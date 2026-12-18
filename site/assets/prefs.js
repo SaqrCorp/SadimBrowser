@@ -94,9 +94,10 @@
   // its foot: the observer's first report marks every part whose top is on
   // the screen. That report comes once the page has been drawn with the parts
   // hidden; marked any sooner, a part can appear at once with nothing to move
-  // from. A picture starts once 60% of it shows, so its story plays where it
-  // can be seen, and leaves only when none of it shows, so it never restarts
-  // in sight.
+  // from. A picture starts once 60% of it shows, or once it fills 60% of a
+  // screen too short to show 60% of it, so its story plays where it can be
+  // seen, and leaves only when none of it shows, so it never restarts in
+  // sight.
   function motion() {
     let first = true;
     const arrive = new IntersectionObserver(
@@ -112,9 +113,12 @@
     );
     const enter = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) if (entry.intersectionRatio >= 0.6) entry.target.classList.add("is-playing");
+        for (const entry of entries) {
+          const shown = entry.intersectionRatio >= 0.6 || entry.intersectionRect.height >= 0.6 * innerHeight;
+          if (shown) entry.target.classList.add("is-playing");
+        }
       },
-      { threshold: 0.6 },
+      { threshold: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6] },
     );
     const leave = new IntersectionObserver((entries) => {
       for (const entry of entries) if (!entry.isIntersecting) entry.target.classList.remove("is-playing");
