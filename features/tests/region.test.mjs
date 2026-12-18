@@ -4,7 +4,7 @@
 
 // Run: node --test features/tests/
 // The region regional features follow (owner, 2026-12-18): the system's regional format or the choice in Settings,
-// Region, never the connection or the interface language; MENA as Nour defines it.
+// Region, never the connection or the interface language; MENA is the Arab League, Iran and Turkey, not Israel.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -37,8 +37,8 @@ function fresh(osLocales) {
   osPrefs.regionalPrefsLocales = osLocales;
 }
 
-test("MENA is Nour's list: the Arab League, then Iran, Israel and Turkey", () => {
-  assert.deepEqual([...MENA], 'DZ BH KM DJ EG IQ JO KW LB LY MR MA OM PS QA SA SO SD SY TN AE YE IR IL TR'.split(' '));
+test("MENA is the owner's list: the Arab League, then Iran and Turkey, not Israel", () => {
+  assert.deepEqual([...MENA], 'DZ BH KM DJ EG IQ JO KW LB LY MR MA OM PS QA SA SO SD SY TN AE YE IR TR'.split(' '));
   assert.equal(COUNTRIES.length, 249);
   assert.equal(new Set(COUNTRIES).size, COUNTRIES.length);
   assert.deepEqual([...COUNTRIES].sort(), COUNTRIES);
@@ -62,6 +62,9 @@ test('the region is the country a locale names, never one guessed from its langu
   assert.equal(inMena('EG'), true);
   assert.equal(inMena('DE'), false);
   assert.equal(inMena(null), false);
+  // Israel is not in MENA (owner, 2026-12-18): a person there is elsewhere and can pick a country in Settings.
+  assert.equal(inMena(effectiveRegion('', ['he-IL'])), false);
+  assert.equal(inMena(effectiveRegion('JO', ['he-IL'])), true);
 });
 
 test('update() sets MENA_PREF on the default branch from the system, or the choice in Settings', () => {

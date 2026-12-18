@@ -9,8 +9,10 @@
  * the country picked in Settings, Region, which wins in both directions. It
  * never comes from the connection, the interface language or a request.
  *
- * MENA is Nour's list (SaqrCorp/NourSearch worker/src/home/regional.ts): the
- * members of the Arab League, then Iran, Israel and Turkey.
+ * MENA is the owner's list, the same in all three products (2026-12-18): the
+ * members of the Arab League, then Iran and Turkey. Israel is not in it, so a
+ * person there is elsewhere and can still pick a country in Settings, Region.
+ * Nour's copy is SaqrCorp/NourSearch worker/src/home/regional.ts.
  *
  * beforeUIStartup (browser-before-ui-startup, patches/0090) sets MENA_PREF on
  * the default branch before the first window, and again when the choice in
@@ -34,13 +36,13 @@ export const REGION_PREF = "sadim.region.choice";
 /** Whether the region is in MENA, set on the default branch by SadimRegion.update(). */
 export const MENA_PREF = "sadim.region.mena";
 
-/** The Middle East and North Africa as Nour defines it. */
+/** The Middle East and North Africa, as the owner defines it for every product. */
 export const MENA = new Set([
   // The Arab League
   "DZ", "BH", "KM", "DJ", "EG", "IQ", "JO", "KW", "LB", "LY", "MR",
   "MA", "OM", "PS", "QA", "SA", "SO", "SD", "SY", "TN", "AE", "YE",
-  // And
-  "IR", "IL", "TR",
+  // Then Iran and Turkey; not Israel (owner, 2026-12-18)
+  "IR", "TR",
 ]);
 
 /**
