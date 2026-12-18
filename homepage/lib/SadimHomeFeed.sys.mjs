@@ -165,8 +165,11 @@ export class SadimHomeFeed {
     this.prefChangePending = true;
     Services.tm.dispatchToMainThread(async () => {
       this.prefChangePending = false;
-      await this.refresh();
-      this.broadcast();
+      // The new settings and region show at once; what the network brings follows when it arrives.
+      await this.broadcast();
+      if (await this.refresh()) {
+        this.broadcast();
+      }
     });
   }
 

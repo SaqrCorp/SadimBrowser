@@ -40,6 +40,10 @@ globalThis.Services = {
     prefHasUserValue: (name) => prefs.has(name),
     prefIsLocked: (name) => locked.has(name),
     addObserver: (name, fn) => observers.push({ fn, topic: name }),
+    removeObserver: (name, fn) => {
+      const i = observers.findIndex(o => o.topic === name && o.fn === fn);
+      if (i >= 0) observers.splice(i, 1);
+    },
   },
   obs: { addObserver: (fn, topic) => observers.push({ fn, topic }) },
   locale: {

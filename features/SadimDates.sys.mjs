@@ -44,6 +44,8 @@ export function isArabicLocale(locale) {
 export const FEATURES_FTL = { path: "browser/sadim/features.ftl", optional: true };
 
 const readerDocs = new WeakSet();
+// The article each open reader view shows, for redrawing its date line.
+const readerArticles = new WeakMap();
 export const HIJRI_CALENDAR = "islamic-umalqura";
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -171,6 +173,7 @@ export const SadimDates = {
    */
   showReaderDate(doc, article) {
     try {
+      this.watchReaderDate(doc, article);
       doc.querySelector(".sadim-reader-date")?.remove();
       let meta = doc.querySelector(".reader-header .meta-data");
       let line = readerDate(article.publishedTime, {
@@ -199,6 +202,33 @@ export const SadimDates = {
     } catch (e) {
       console.error(e);
     }
+  },
+
+  /**
+   * Redraws an open reader view's date line when Hijri dates or the region
+   * change, so leaving MENA removes the Hijri date at once. The observers go
+   * with the page.
+   */
+  watchReaderDate(doc, article) {
+    let watched = readerArticles.has(doc);
+    readerArticles.set(doc, article);
+    let win = doc.defaultView;
+    if (watched || !win) {
+      return;
+    }
+    let redraw = () => this.showReaderDate(doc, readerArticles.get(doc));
+    for (let pref of [HIJRI_PREF, MENA_PREF]) {
+      Services.prefs.addObserver(pref, redraw);
+    }
+    win.addEventListener(
+      "unload",
+      () => {
+        for (let pref of [HIJRI_PREF, MENA_PREF]) {
+          Services.prefs.removeObserver(pref, redraw);
+        }
+      },
+      { once: true }
+    );
   },
 
   /**

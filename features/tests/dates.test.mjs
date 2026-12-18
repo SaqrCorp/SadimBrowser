@@ -123,6 +123,28 @@ test('showReaderDate adds one <time> before the reading time, and never throws',
   assert.equal(logged.length, 1, 'a broken document is logged, not thrown');
 });
 
+test('an open reader view drops its Hijri date when the region leaves MENA', () => {
+  let line = null;
+  let unload = null;
+  const meta = { prepend: (el) => { line = el; } };
+  const doc = {
+    defaultView: { addEventListener: (type, fn) => { if (type == 'unload') unload = fn; } },
+    querySelector: (sel) => (sel == '.reader-header .meta-data' ? meta : sel == '.sadim-reader-date' ? line : null),
+    createElement: () => ({ remove() { line = null; } }),
+    l10n: { addResourceIds() {}, setAttributes: (el, id) => Object.assign(el, { l10nId: id }) },
+  };
+  prefs.set(HIJRI_PREF, true);
+  prefs.set(MENA_PREF, true);
+  SadimDates.showReaderDate(doc, { publishedTime: '2026-12-10' });
+  assert.equal(line.l10nId, 'sadim-reader-published-hijri');
+  prefs.delete(MENA_PREF);
+  observers.filter(o => o.topic === MENA_PREF).forEach(o => o.fn());
+  assert.equal(line.l10nId, 'sadim-reader-published');
+  unload();
+  assert.equal(observers.some(o => o.topic === MENA_PREF || o.topic === HIJRI_PREF), false, 'observers go with the page');
+  prefs.delete(HIJRI_PREF);
+});
+
 test('readerTime words the reading time with no en dash', () => {
   assert.deepEqual(readerTime(7, 9), { id: 'sadim-reader-time-minutes', args: { fast: 7, slow: 9 } });
   assert.deepEqual(readerTime(4, 4), { id: 'sadim-reader-time-minutes-about', args: { fast: 4, slow: 4 } });
