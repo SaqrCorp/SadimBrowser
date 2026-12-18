@@ -196,17 +196,21 @@ The site panel's screenshot on the stage stands turned 3 degrees on a violet pla
 
 A scene (owner, 2026-12-18, from the browser sites study in `docs/research/2026-12-18-browser-sites.md`) is a
 drawing that leaves a slot for a real screenshot: `site.css` lays the screenshot over it at 64% of the drawing's
-width, at the slot's place given as a share of the 560 by 480 grid, so the two stay together at every size, and
-the right to left file has the slot at the other side, where the Arabic screenshot goes. The drawing is the
-picture's ground and explanation, never a copy of the screen: no text in it, and the screenshot carries the words.
+width, at the slot's place in the 560 by 480 grid, so the two stay together at every size, and the right to left
+file has the slot at the other side, where the Arabic screenshot goes. On a phone (560 px and under) the scene
+shows only the part of the drawing around the slot, 390 to 406 of its 560 units, so the screenshot is drawn at
+0.72 of its size or more at 390 px instead of about half. The beats beside the slot then fall outside it; what
+plays there is the clip and the shield filling (`requests`), the chosen tab's way into the sidebar and back
+(`tabs-fold`) and the path's last arrow into the window (`relays`). The drawing is the picture's ground and
+explanation, never a copy of the screen: no text in it, and the screenshot carries the words.
 
 A drawing that tells a story carries its beats as attributes, which `site.css` plays and `build.test.mjs` checks
-(`docs/DESIGN.md`, Motion): `data-act` on a part names how it arrives (`rise`, `fly` in from the inline start, `fold`
-from tabs on top into the sidebar), `data-step` (0 to 7) its order, 320 ms apart, and `art()` marks the drawing
-`data-story` where it plays. A scene is marked on its figure instead, so the scene and its screenshot arrive as one
-picture and the drawing's parts then play around the screenshot. The stack, the mark and a scene's window or frame
-carry none: they arrive with their picture and never move. A part's own drawn position is its last frame, so with
-reduced motion or without script the drawing is whole and still.
+(`docs/DESIGN.md`, Motion): `data-act` on a part names how it arrives (`rise`, or `fly` in along its line from the
+inline end), `data-step` (0 to 7) its order, 320 ms apart, and `art()` marks the drawing `data-story` where it
+plays. A scene is marked on its figure instead, so the scene and its screenshot arrive as one picture and the
+drawing's parts then play around the screenshot once 60% of the scene shows. The stack, the mark and a scene's
+window or frame carry none: they arrive with their picture and never move. A part's own drawn position is its last
+frame, so with reduced motion or without script the drawing is whole and still.
 
 ## 11. Sources
 

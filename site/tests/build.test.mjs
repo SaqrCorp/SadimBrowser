@@ -149,15 +149,14 @@ test("the website's drawings are plain line drawings, each where its page needs 
     for (const [, cls] of svg.matchAll(/class="([^"]+)"/g)) assert.match(cls, /^[stuvfb](?: [stuvfb])?$/, name);
     if (name.endsWith("-rtl")) assert.match(svg, /<g transform="matrix\(-1 0 0 1 [\d.]+ 0\)">/, name);
     // Its beats (site.css, Motion): each moving part names how it arrives
-    // (data-act: it rises, flies in from the page's edge, or the chosen tab
-    // moves from the strip to the sidebar) and its place in the story
-    // (data-step 0 to 7, so the story ends within five seconds). The
-    // windows behind the stage's window and the mark are its backdrop and
-    // have none; nothing answers a hover.
+    // (data-act: it rises, or it flies in along its line from the inline
+    // end) and its place in the story (data-step 0 to 7, so the story ends
+    // within five seconds). The windows behind the stage's window and the
+    // mark are its backdrop and have none; nothing answers a hover.
     const acts = [...svg.matchAll(/<[a-z]+\b[^>]*\bdata-act="([a-z]+)"[^>]*>/g)];
     assert.equal(acts.length > 0, !["stack", "mark"].includes(name), name);
     for (const [tag, act] of acts) {
-      assert.ok(["rise", "fly", "fold"].includes(act), `${name} ${act}`);
+      assert.ok(["rise", "fly"].includes(act), `${name} ${act}`);
       assert.match(tag, /\bdata-step="[0-7]"/, `${name} ${tag}`);
     }
     assert.equal((svg.match(/data-step=/g) ?? []).length, acts.length, name);
@@ -637,7 +636,7 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   // One keyframe, an arrival: it fades in from an offset made of opacity
   // and transform only and ends on the part's own style.
   assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["arrive"]);
-  assert.match(css, /@keyframes arrive \{\s*from \{\s*opacity: var\(--from-opacity, 0\);\s*transform: var\(--from, translateY\(var\(--rise\)\)\);\s*\}\s*\}/);
+  assert.match(css, /@keyframes arrive \{\s*from \{\s*opacity: 0;\s*transform: var\(--from, translateY\(var\(--rise\)\)\);\s*\}\s*\}/);
   // Nothing scrubs with the scroll, loops, or runs on another clock.
   assert.doesNotMatch(css, /animation-timeline|animation-range|view-timeline|scroll-timeline|infinite|alternate/);
   const animations = [...css.matchAll(/animation:\s*([^;]+);/g)].map(([, v]) => v);
@@ -652,8 +651,8 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   const quiet = [...css.matchAll(/@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/g)].map(([, body]) => body).join("\n");
   for (const [rule] of quiet.matchAll(/^ {2}([^\s{}@][^{}]*)\{[^{}]*\b(?:opacity: 0|translate: 0 var\(--rise\))[^{}]*\}/gm)) assert.match(rule, /^ {2}\.js /, rule);
   // Arrive: once, in 500 ms on the arrival curve, rising 1rem, siblings
-  // 80 ms apart.
-  assert.match(quiet, /\.js \[data-reveal\] \{\s*transition: opacity var\(--dur-slow\) var\(--ease-out\), translate var\(--dur-slow\) var\(--ease-out\);\s*\}\s*\.js \[data-reveal\]:not\(\.is-in\) \{\s*opacity: 0;\s*translate: 0 var\(--rise\);/);
+  // 80 ms apart; a part that holds the keyboard's focus shows at once.
+  assert.match(quiet, /\.js \[data-reveal\] \{\s*transition: opacity var\(--dur-slow\) var\(--ease-out\), translate var\(--dur-slow\) var\(--ease-out\);\s*\}\s*\.js \[data-reveal\]:not\(\.is-in, :focus-within\) \{\s*opacity: 0;\s*translate: 0 var\(--rise\);/);
   for (const n of [2, 3, 4, 5]) assert.match(quiet, new RegExp(`\\.js \\[data-reveal="${n}"\\] \\{\\s*transition-delay: ${n === 2 ? "var\\(--stagger\\)" : `calc\\(${n - 1} \\* var\\(--stagger\\)\\)`};`));
   // Show the product working: each beat an arrival at its moment, a
   // drawing's steps four staggers apart; the site panel's story is still
@@ -680,14 +679,16 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   }
   // prefs.js, in <head>, marks .js only where IntersectionObserver exists, so
   // a part is hidden only when it will be shown; it marks a part is-in once
-  // and stops watching it, and a story is-playing while in view.
+  // and stops watching it. A story is-playing once 60% of it shows, or 60%
+  // of the screen where it is taller, and stops once none of it shows.
   const prefs = site.read(site.list.find((p) => /^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)));
   assert.match(prefs, /const watch = "IntersectionObserver" in window;\n\s*if \(watch\) root\.classList\.add\("js"\);/);
   assert.match(prefs, /entry\.target\.classList\.add\("is-in"\);\n\s*arrive\.unobserve\(entry\.target\);/);
-  assert.match(prefs, /classList\.add\("is-playing"\)/);
-  assert.match(prefs, /classList\.remove\("is-playing"\)/);
-  // No script animates. clips.js plays the clip once when it comes into
-  // view, never with reduced motion, and never loops.
+  assert.match(prefs, /const room = Math\.min\(entry\.boundingClientRect\.height, entry\.rootBounds\?\.height \?\? innerHeight\);/);
+  assert.match(prefs, /if \(entry\.isIntersecting && entry\.intersectionRect\.height >= 0\.6 \* room\) entry\.target\.classList\.add\("is-playing"\);/);
+  assert.match(prefs, /if \(!entry\.isIntersecting\) entry\.target\.classList\.remove\("is-playing"\);/);
+  // No script animates. clips.js plays the clip once when its scene's story
+  // starts, never with reduced motion, and never loops.
   for (const p of site.list.filter((f) => f.endsWith(".js"))) {
     assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame|setInterval|\.loop\b/, p);
     if (!/^assets\/(?:clips|prefs)\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
@@ -695,6 +696,7 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   const clips = site.read(site.list.find((p) => /^assets\/clips\.[0-9a-f]{10}\.js$/.test(p)));
   assert.match(clips, /prefers-reduced-motion: reduce/);
   assert.match(clips, /if \(s\.seen && !s\.played\) \{/);
+  assert.match(clips, /s\.seen = s\.scene\.classList\.contains\("is-playing"\);/);
 });
 
 test("on touch every header control is at least 44 px", () => {

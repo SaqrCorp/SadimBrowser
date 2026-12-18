@@ -643,10 +643,10 @@ const PROOF = `${SOURCE}/blob/main/docs/PERFORMANCE.md#5-data-saver-2026-12-15`;
 // One of the home page's clips over the still of its last frame, which shows
 // before the clip loads, without script, and under reduced motion. clips.js
 // loads the clip in the page's scheme as it nears the screen and plays it
-// once, muted, when it comes into view, so it shows the product working and
-// rests on its last frame (site.css, Motion); it never plays one under
-// reduced motion. The still carries the words for what it shows, so the clip
-// is hidden from screen readers.
+// once, muted, when its scene's story starts, so it shows the product
+// working and rests on its last frame (site.css, Motion); it never plays one
+// under reduced motion. The still carries the words for what it shows, so
+// the clip is hidden from screen readers.
 function clip(name, lang, still, assets) {
   const src = (scheme) => {
     const file = `${name}-${lang}-${scheme}.mp4`;
@@ -691,9 +691,10 @@ const SCENE = { blocked: "requests", tabs: "tabs-fold", tor: "relays" };
 // scene, the browser's own screenshot (or clip) in a drawing of what it does.
 // As the scene comes into view its drawing tells the task once around the
 // screenshot, beat by beat (site.css, Motion). The screenshot is 64% of the
-// scene: about 410 px on a wide screen, 64% of the column on a phone.
+// drawing's width, at most about 410 px, and about 90% of the column on a
+// phone, where the scene shows only the part of the drawing around it.
 function featureShow(lang, f, assets) {
-  const still = shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 1240px) 412px, (min-width: 961px) 34vw, 62vw" });
+  const still = shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 1240px) 412px, (min-width: 961px) 34vw, (min-width: 561px) 410px, 90vw" });
   return `<section class="show" id="${f.id}" aria-labelledby="${f.id}-title">
 <div class="show-text" data-reveal="1">
 <h3 id="${f.id}-title">${esc(f.title)}</h3>

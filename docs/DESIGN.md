@@ -109,26 +109,28 @@ same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.i
 80 ms, `--rise` 1rem):
 
 - Arrive. A part marked `data-reveal` fades in and rises 1rem over 500 ms on the ease-out curve, its siblings 80 ms
-  apart, once, when it comes into view; the first screen arrives on load. It is hidden first only under the `.js`
-  class, which `site/assets/prefs.js` sets only where IntersectionObserver exists, so without script every part is
-  simply there. Nothing is tied to the scroll position. Every page's heading arrives; so do the home page's feature
-  rows (the words, then the scene), each row of the features page (the words, then the picture) and the download
-  page's systems after its heading (owner, 2026-12-18).
-- Show the product working. A drawing, row or scene marked `data-story` plays its beats (`data-act` rise, fly or
-  fold, in `data-step` order, and the counts as `data-beat`) once when 60% of it is in view, rests on its last frame,
-  and is done within 5 s; it plays again only after leaving the screen and coming back. Each of the home page's
-  three feature scenes is one story (owner, 2026-12-18): the drawing's window and the screenshot in it arrive as
-  one picture, then the drawing tells the task around the screenshot, while the first scene's clip counts what the
-  page asked for. The home page's clips of the browser play once from the start at 1.25 times speed when seen, rest
-  on their last frame, and show the still of that frame before and in their place (`site/assets/clips.js`). No
-  loops, floats, breathing, backdrop motion or hover tilts, and no pause control is needed because nothing runs for
-  more than 5 s.
+  apart, once, when it comes into view; the first screen arrives on load, and a part that holds the keyboard's focus
+  shows at once. It is hidden first only under the `.js` class, which `site/assets/prefs.js` sets only where
+  IntersectionObserver exists, so without script every part is simply there. Nothing is tied to the scroll position.
+  The headings of the home page, the features page, the download page and the update log arrive; so do the home
+  page's feature rows (the words, then the scene), each row of the features page (the words, then the picture) and
+  the download page's systems after its heading (owner, 2026-12-18). The headings of the privacy policy, the
+  waitlist, a release's page and the missing page are simply there.
+- Show the product working. A drawing, row or scene marked `data-story` plays its beats (`data-act` rise or fly, in
+  `data-step` order, and the counts as `data-beat`) once 60% of it shows, or 60% of the screen's height where it is
+  taller than that (a scene on a phone held sideways), rests on its last frame, and is done within 5 s; it plays
+  again only after leaving the screen and coming back. Each of the home page's three feature scenes is one story
+  (owner, 2026-12-18): the drawing's window and the screenshot in it arrive as one picture, then the drawing tells
+  the task around the screenshot, while the first scene's clip counts what the page asked for. The home page's clips
+  of the browser play once from the start at 1.25 times speed when their scene's story starts, rest on their last
+  frame, and show the still of that frame before and in their place (`site/assets/clips.js`). No loops, floats,
+  breathing, backdrop motion or hover tilts, and no pause control is needed because nothing runs for more than 5 s.
 - Respond. Menus open from their button in 150 ms on the standard curve and close at once, and a download's next
   step comes out from under the link that started it the same way; hover, focus and press change colour only.
 
 All of it changes opacity and transform only, sits under `prefers-reduced-motion: no-preference`, mirrors in Arabic
-(a beat that comes in from the page's edge comes from the inline start) and needs no inline style
-(`site/assets/site.css`, `site/tests/build.test.mjs`).
+(a beat that flies in along its line comes from the inline end) and needs no inline style (`site/assets/site.css`,
+`site/tests/build.test.mjs`).
 
 ## Address bar
 
@@ -294,11 +296,15 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   rows that alternate sides (owner, 2026-12-18), each its heading and words beside a scene, Sadim's drawing of the
   task with the browser's real screenshot in it; on the features page one row per feature, the words beside the
   screenshot on Sadim's violet tint. Each screenshot is cut to the one thing its words describe, so its words stay
-  readable on a phone (owner, 2026-12-17). Then what changed, as a row of the update log's index, and the page closes
-  on "Download Sadim" with one large row per system leading to its files. Research decides what to say and in what
-  order, and informs how pictures and motion are used (owner, 2026-12-18; `docs/research/2026-12-18-browser-sites.md`);
-  the layout, colours and illustration style stay Sadim's own, and a screen that could pass for another browser's
-  with the name swapped is redone. About four and a half phone screens in all.
+  readable on a phone (owner, 2026-12-17). Under 960 px a home row is its words, then its scene, at most 40rem wide;
+  on a phone the scene shows only the part of its drawing around the screenshot, so the screenshot is drawn at 0.72
+  of its size or more at 390 px, where the whole drawing would leave it at about half. Then what changed, as a row
+  of the update log's index, and the page closes on "Download Sadim" with one large row per system leading to its
+  files. Research decides what to say and in what order and informs the layout, the pictures and the motion (owner,
+  2026-12-18; `docs/research/2026-12-18-browser-sites.md`), as ideas only: the colours, type, drawings and
+  illustration style stay Sadim's own, and a screen that could pass for another browser's with the name swapped is
+  redone. The home page is about five phone screens (4,105 px at 390 by 844 px in English, 4,133 in Arabic); the
+  three scenes are 1,289 px of it, each as wide as the phone so its screenshot stays readable.
 - No filled panels, no hairlines (owner, 2026-12-18, replacing the soft cards of 2026-12-17): parts are set apart by
   space, never by a grey panel or a 1 px line. The only fills are the home page's stage, Sadim's violet tint behind a
   screenshot or under a notice (an unreleased version's page), controls, menus, code, and the reader's own system on

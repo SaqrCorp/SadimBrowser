@@ -90,14 +90,17 @@ Sadim's footer stays under 0.6 of a phone screen by rule (`docs/DESIGN.md`, Webs
   something moving with no end (loops, videos, a marquee), and Chrome and Vivaldi then need pause buttons. Dia, and
   Chrome in Arabic, pin a section while the page scrolls past it; Arc and Firefox change parts with the scroll (text
   lighting up, a window shrinking).
-- **What Sadim does.** The motion system from #120 stays as it is: a part arrives once as it first comes into view
-  (500 ms, rising 1 rem, parts 80 ms apart); a picture plays its task once, beat by beat, and rests within five
-  seconds; a control answers in 150 ms. Opacity and transform only, under `prefers-reduced-motion: no-preference`,
-  and a page without script is whole and still.
+- **What Sadim does.** The motion system first proposed in #120, which lands with this change: a part arrives once
+  as it first comes into view (500 ms, rising 1 rem, parts 80 ms apart); a picture plays its task once, beat by
+  beat, and rests within five seconds; a control answers in 150 ms. Opacity and transform only, under
+  `prefers-reduced-motion: no-preference`, and a page without script is whole and still.
 - **What this change adds.** Each home scene is one story: it arrives with its row, then the drawing around the real
-  screenshot tells the task (requests stopped at a line; the tab strip folding into a sidebar; a path through three
-  relays to an onion). The features page's rows and the download page's columns now arrive like the home page's.
-  Nothing loops, nothing is pinned, nothing follows the scroll, so no page needs a pause button.
+  screenshot tells the task (the page's ads and trackers struck out one by one while the panel counts them; the
+  chosen tab's way from the tab strip into the sidebar and back; a path through three relays to the Tor window). A
+  story starts once 60% of its picture shows, or 60% of the screen where the picture is taller, so it plays where it
+  can be seen, and the first scene's clip starts with it. The features page's rows and the download page's columns
+  now arrive like the home page's. Nothing loops, nothing is pinned, nothing follows the scroll, so no page needs a
+  pause button.
 - **A fix on the way.** The first screen used to be marked shown before the browser had drawn it hidden, and on about
   one load in ten it appeared with no arrival. It is now marked from the observer's first report, which comes after
   that first drawing; twenty loads in a row arrived.
@@ -107,11 +110,11 @@ Sadim's footer stays under 0.6 of a phone screen by rule (`docs/DESIGN.md`, Webs
 | Idea | From | What Sadim's site does |
 | --- | --- | --- |
 | A picture as large as its words, drawn around the product | DuckDuckGo, Edge, Firefox | Sadim's own line drawings hold the browser's real screenshots, so the task is drawn and the browser is real; no mascot, no colour fields |
-| Rows that alternate sides | Tor, Edge, Vivaldi | three rows on the home page, the scene on alternate sides; one column on a phone; every drawing mirrored for Arabic |
+| Rows that alternate sides | Tor, Edge, Vivaldi | the idea, in Sadim's own drawings and colours: three rows on the home page, the scene on alternate sides; one column under 960 px, where a phone shows the part of each drawing around its screenshot so the screenshot stays readable; every drawing mirrored for Arabic |
 | Show the product working, once | Firefox's import window, Brave's slider, Zen's recording | each scene's beats play around the real screenshot once and rest within five seconds, where Dia, Edge and Zen loop and Chrome and Vivaldi need pause buttons |
-| Parts arrive as they come into view | Arc, DuckDuckGo, Vivaldi | arrivals on every page's heading, the home rows, the features rows and the download columns; nothing pinned or tied to the scroll, as Dia and Chrome do |
+| Parts arrive as they come into view | Arc, DuckDuckGo, Vivaldi | arrivals on the headings of the home, features and download pages and the update log, the home rows, the features rows and the download columns; nothing pinned or tied to the scroll, as Dia and Chrome do |
 | Space instead of panels | Tor, Zen, Mullvad's feature band | every grey card is gone; the only fills left are the stage, the violet tint behind a screenshot or under a notice, controls, menus, code and the reader's own system |
-| A light page | Orion (214 KB), Brave (515 KB) | 415 KB at load on a desktop and 157 KB on a phone, with no animation library, against Chrome's 3 MB and Zen's 10.6 MB |
+| A light page | Orion (214 KB), Brave (515 KB) | 417 KB at load on a desktop and 159 KB on a phone, with no animation library, against Chrome's 3 MB and Zen's 10.6 MB |
 | Follows the reader's dark setting | DuckDuckGo, Vivaldi, Zen | as before; the drawings take their colours from the page, so they change with it |
 
 ## 8. Left out, and why
@@ -124,25 +127,32 @@ Sadim's footer stays under 0.6 of a phone screen by rule (`docs/DESIGN.md`, Webs
 - **A headline word that changes** (Chrome): the headline is fixed (owner, 2026-12-16).
 - **Comparison tables naming other browsers** (DuckDuckGo): the site names no other browser.
 - **Press quotes and user counts** (DuckDuckGo, Vivaldi): Sadim has none, and measures no usage.
-- **Very long pages** (Chrome, Opera, Vivaldi past 10,000 px): Sadim's home stays about four and a half phone
-  screens.
+- **Very long pages** (Chrome, Opera, Vivaldi past 10,000 px): Sadim's home is about five phone screens (4,105 px
+  at 390 px), a third of it the three scenes, each as wide as the phone so its screenshot stays readable.
 
 ## 9. Before and after
 
 | | Before (`main` at 1363437) | After |
 | --- | --- | --- |
-| Home, height at 1366 px / 390 px, English | 3,636 / 4,223 px | 4,809 / 3,736 px |
-| Home, height at 1366 px / 390 px, Arabic | 3,748 / 4,245 px | 4,909 / 3,765 px |
+| Home, height at 1366 px / 390 px, English | 3,636 / 4,223 px | 4,809 / 4,105 px |
+| Home, height at 1366 px / 390 px, Arabic | 3,748 / 4,245 px | 4,909 / 4,133 px |
+| Home, each feature's screenshot at 390 px / 768 px as a share of its size (the count, the tabs, the Tor window) | 0.69, 0.80, 0.72 / 1.48, 1.70, 1.55 | 0.72, 0.79, 0.72 / 0.89, 1.02, 0.93 |
 | Home, filled panels | 8 | 3 (the stage and two closed menus) |
 | Privacy page, filled panels | 12 | 2 (the closed menus) |
 | Home, words, English / Arabic | 257 / 208 | 257 / 208 |
-| Home, HTML, styles, scripts and fonts with brotli, English / Arabic (budget 250,000 B) | 223,218 / 223,675 B | 225,284 / 225,728 B |
+| Home, HTML, styles, scripts and fonts with brotli, English / Arabic (budget 250,000 B) | 223,218 / 223,675 B | 226,698 / 227,201 B |
 | Home, pictures per scheme, English light / dark (budget 600 KB) | 422,886 / 415,882 B | 422,886 / 415,882 B |
-| Home, fetched at load on a desktop / a phone, English | 352 / 155 KB | 415 / 157 KB |
+| Home, fetched at load on a desktop / a phone, English | 353 / 156 KB | 417 / 159 KB |
 | Largest drawing (budget 4,096 B) | | 2,584 B (`requests-rtl.svg`) |
 
-A desktop fetches 63 KB more at load: the tabs scene shows its screenshot 412 px wide, past the 400 px file, so the
+A desktop fetches 64 KB more at load: the tabs scene shows its screenshot 412 px wide, past the 400 px file, so the
 browser takes the 800 px one.
+
+In review (third round) a scene on a phone was cut to the part of its drawing around the screenshot: with the whole
+drawing the screenshots were drawn at 0.50, 0.57 and 0.52 of their size at 390 px and the page was 3,736 px tall;
+cut, they are at 0.72, 0.79 and 0.72, as on `main`, for 369 px more. From 761 to 960 px the rows now stand in one
+column, as they do below that, with the scene at most 40rem wide, so a screenshot is at 0.89 of its size or more
+there, where two columns had left it at 0.55 to 0.81.
 
 ## 10. Zen and Brave, recorded (2026-12-18, second round)
 
@@ -228,7 +238,7 @@ schemes as section 1, and the same rule: text and numbers here, no capture of ei
 
 ### Before and after
 
-Measured as in section 1, on local builds at 1366 x 768 and 390 x 844 with touch; the home page matches section 9.
+Measured as in section 1, on local builds at 1366 x 768 and 390 x 844 with touch.
 
 | | Before (0336ede) | After |
 | --- | --- | --- |
@@ -237,7 +247,7 @@ Measured as in section 1, on local builds at 1366 x 768 and 390 x 844 with touch
 | Features page, height at 1366 px / 390 px, English | 8,954 / 8,594 px | 9,122 / 9,016 px |
 | Features page, height at 1366 px / 390 px, Arabic | 8,975 / 8,776 px | 9,155 / 9,266 px |
 | Features page, where the first row starts at 1366 px / 390 px, English | 246 / 224 px | 414 / 646 px, still in the first screen |
-| Home, height at 1366 px / 390 px, English and Arabic | 4,809 / 3,736 and 4,909 / 3,765 px | the same: the step shows only after a press |
+| Home, height | | unchanged by this round: the step shows only after a press |
 | A command option split after its hyphen where it wraps, 320 to 1600 px in 8 px steps | `-C` at 528, 1,112 and 1,120 px | never |
 
 - The copied check command, run on the real 153.9.0.1b3 Linux package (94,827,844 B), printed OK. The copied

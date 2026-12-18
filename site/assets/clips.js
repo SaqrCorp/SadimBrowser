@@ -6,12 +6,13 @@
 // last frame, which is all a reader sees without this script or with reduced
 // motion. A clip shows the product working once (site.css, Motion): as it
 // nears the screen it loads in the page's scheme (the system's, or the
-// header's theme button); when it comes into view it plays once from the
-// start, muted, a little faster than recorded so the task is told within
-// five seconds, and rests on its last frame, which is the still. It plays
-// again only when it comes back into view. A change of scheme shows the
-// still again and loads the other file. Nothing here moves the page: the
-// clip only shows once it plays.
+// header's theme button); when its scene's story starts (prefs.js marks the
+// scene is-playing once enough of it shows) it plays once from the start,
+// muted, a little faster than recorded so the task is told within five
+// seconds, and rests on its last frame, which is the still. It plays again
+// only when its scene has left the screen and its story starts again. A
+// change of scheme shows the still again and loads the other file. Nothing
+// here moves the page: the clip only shows once it plays.
 
 (() => {
   const clips = [...document.querySelectorAll("[data-clip]")];
@@ -20,10 +21,11 @@
   // The recorded count settles after about 5.5 s; at 1.25 it settles in
   // about 4.4 s.
   const RATE = 1.25;
-  // near: within 200 px of the screen, so the file loads. seen: past the
-  // bottom 8% of the screen, so it plays. shown: any of it on screen; once
-  // none is, it may play again. played: it has played since it came back.
-  const state = new Map(clips.map((el) => [el, { near: false, seen: false, shown: false, played: false }]));
+  // scene: the picture whose story the clip tells. near: within 200 px of
+  // the screen, so the file loads. seen: the scene's story is playing, so
+  // the clip plays; once it stops (none of the scene shows), the clip may
+  // play again. played: it has played since its story started.
+  const state = new Map(clips.map((el) => [el, { scene: el.closest("[data-story]"), near: false, seen: false, played: false }]));
 
   // The still that shows is the page's scheme.
   const scheme = (el) => (getComputedStyle(el.querySelector(".shot-dark")).display === "none" ? "light" : "dark");
@@ -54,34 +56,33 @@
       video.playbackRate = RATE;
       // Where the browser will not play without a click, the still stays.
       video.play().catch(() => {});
-    } else if (!s.shown) {
+    } else if (!s.seen) {
       video.pause();
       s.played = false;
     }
   }
 
-  const observe = (key, rootMargin) =>
-    new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          state.get(entry.target)[key] = entry.isIntersecting;
-          sync(entry.target);
-        }
-      },
-      { rootMargin },
-    );
-  const near = observe("near", "200px 0px");
-  const watch = observe("seen", "0px 0px -8% 0px");
-  const shown = observe("shown", "0px");
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        state.get(entry.target).near = entry.isIntersecting;
+        sync(entry.target);
+      }
+    },
+    { rootMargin: "200px 0px" },
+  );
 
   for (const el of clips) {
     const video = el.querySelector("video");
+    const s = state.get(el);
     video.addEventListener("playing", () => {
       el.dataset.playing = "";
     });
     near.observe(el);
-    watch.observe(el);
-    shown.observe(el);
+    new MutationObserver(() => {
+      s.seen = s.scene.classList.contains("is-playing");
+      sync(el);
+    }).observe(s.scene, { attributes: true, attributeFilter: ["class"] });
   }
 
   const all = () => clips.forEach(sync);

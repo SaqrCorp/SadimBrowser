@@ -825,10 +825,17 @@ button:disabled {
 }
 
 /* A scene: the drawing (560 by 480, site/drawings) fills the figure and the
-   screenshot lies over its slot, 64% of the width, at the slot's place as a
-   share of the drawing, so the two stay together at every size. A right to
-   left page has the mirrored drawing and its slot at the other side. */
+   screenshot lies over its slot, 64% of the drawing's width, at the slot's
+   place in the drawing's units (--x, --y), so the two stay together at
+   every size. A right to left page has the mirrored drawing and its slot at
+   the other side. The figure shows --span units of the drawing's width from
+   --crop: all of it, but on a phone only the part around the slot, so the
+   screenshot keeps about 0.7 of its size or more at 390 px and its words
+   stay readable; there the drawing's beats beside the slot fall outside
+   it. In one column a scene is at most as wide as on a desktop. */
 .scene {
+  --crop: 0;
+  --span: 560;
   grid-area: scene;
   position: relative;
   margin: 0;
@@ -836,39 +843,67 @@ button:disabled {
 
 .scene .art {
   display: block;
-  width: 100%;
+  width: calc(100% * 560 / var(--span));
   height: auto;
+  margin-inline-start: calc(-100% * var(--crop) / var(--span));
 }
 
 .scene-shot {
   position: absolute;
-  width: 64%;
+  inset-block-start: calc(100% * var(--y) / 480);
+  inset-inline-start: calc(100% * (var(--x) - var(--crop)) / var(--span));
+  width: calc(100% * 358.4 / var(--span));
 }
 
-.scene-requests .scene-shot {
-  inset-block-start: 20.4167%;
-  inset-inline-start: 4.2857%;
+.scene-requests {
+  --x: 24;
+  --y: 98;
 }
 
-.scene-tabs-fold .scene-shot {
-  inset-block-start: 31.25%;
-  inset-inline-start: 34.2857%;
+.scene-tabs-fold {
+  --x: 192;
+  --y: 150;
 }
 
-.scene-relays .scene-shot {
-  inset-block-start: 14.1667%;
-  inset-inline-start: 34.6429%;
+.scene-relays {
+  --x: 194;
+  --y: 68;
 }
 
 .scene-shot .clip {
   width: 100%;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .show,
   .show:nth-of-type(even) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "text" "scene";
+  }
+
+  .scene {
+    max-width: 40rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .scene {
+    overflow: hidden;
+  }
+
+  .scene-requests {
+    --crop: 2;
+    --span: 390;
+  }
+
+  .scene-tabs-fold {
+    --crop: 150;
+    --span: 406;
+  }
+
+  .scene-relays {
+    --crop: 156;
+    --span: 404;
   }
 }
 
@@ -2249,18 +2284,23 @@ code {
      --ease-out, the first time it comes into view (on load for the first
      screen). Parts that belong together arrive one after another, --stagger
      apart, in reading order (data-reveal="1", "2" ...). prefs.js marks a
-     part is-in and stops watching it. Nothing scrubs with the scroll.
+     part is-in and stops watching it. A part that holds the keyboard's
+     focus shows at once, even before it has come into view. Nothing scrubs
+     with the scroll.
    - Show the product working: a picture (data-story) plays its task once,
      one beat at a time, each beat an arrival on the same curve, and rests
      on its last frame within five seconds, so it needs no pause control
-     (WCAG 2.2.2). prefs.js marks it is-playing while it is in view, so it
-     plays again only when it comes back. A beat is a drawing's part
-     (data-act, data-step, site/drawings) or a part of the stage's site
-     panel (data-beat). Nothing floats, breathes or loops; the backdrop
-     (the windows behind the stage's and the mark, a scene's window or
-     frame and the screenshot in it) arrives with its picture and never
-     moves. A home feature's scene is one picture: it arrives, then the
-     drawing around its screenshot tells the task.
+     (WCAG 2.2.2). prefs.js marks it is-playing once 60% of it shows (60%
+     of the screen's height, where it is taller) and clears that once none
+     of it shows, so it plays where it can be seen and again only when it
+     comes back; a home feature's clip starts with its scene's story
+     (clips.js). A beat is a drawing's part (data-act, data-step,
+     site/drawings) or a part of the stage's site panel (data-beat).
+     Nothing floats, breathes or loops; the backdrop (the windows behind
+     the stage's and the mark, a scene's window or frame and the
+     screenshot in it) arrives with its picture and never moves. A home
+     feature's scene is one picture: it arrives, then the drawing around
+     its screenshot tells the task.
    - Respond: a control answers a pointer or a press in 150 ms.
    Opacity and transform only, never layout, all under
    prefers-reduced-motion: no-preference, and a part is hidden first only
@@ -2278,7 +2318,7 @@ code {
     transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out);
   }
 
-  .js [data-reveal]:not(.is-in) {
+  .js [data-reveal]:not(.is-in, :focus-within) {
     opacity: 0;
     translate: 0 var(--rise);
   }
@@ -2301,16 +2341,15 @@ code {
 }
 
 /* Show the product working. Each beat arrives at its moment (--at) on one
-   clock from the moment its picture comes into view: a drawing's parts one
-   step (four staggers) apart from its start (--t0), a part flying in from
-   the page's edge along the line instead of rising, the chosen tab moving
-   from the tab strip to the sidebar. On the stage, once the window has
-   arrived: the site panel opens from its top corner, what it stopped
-   arrives one by one and is struck out, then the count; still within
-   3.9 s. A phone tells the same in the row above the window. */
+   clock from the moment its picture's story starts: a drawing's parts one
+   step (four staggers) apart from its start (--t0), a part on a line (fly)
+   coming in along it from the inline end instead of rising. On the stage,
+   once the window has arrived: the site panel opens from its top corner,
+   what it stopped arrives one by one and is struck out, then the count;
+   still within 3.9 s. A phone tells the same in the row above the window. */
 @keyframes arrive {
   from {
-    opacity: var(--from-opacity, 0);
+    opacity: 0;
     transform: var(--from, translateY(var(--rise)));
   }
 }
@@ -2332,11 +2371,6 @@ code {
 
   [data-act="fly"] {
     --from: translateX(var(--rise));
-  }
-
-  [data-act="fold"] {
-    --from: translate(-150px, -21px);
-    --from-opacity: 1;
   }
 
   [data-step="1"] {
