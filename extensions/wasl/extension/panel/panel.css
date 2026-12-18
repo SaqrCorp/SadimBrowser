@@ -1,10 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0
- * Sadim's Wasl panel, on Wasl's own rules (SaqrCorp/Wasl docs/UI_PRINCIPLES.md, ARCHITECTURE.md "Styling"): surfaces
- * a step of tone apart with no dividing lines, pill buttons, radii of 8, 12, 24 and 28 px, gold as the one accent
- * (send, the account, focus, the browse switch when on), ink primary buttons, no gradient or glow. Arabic message
- * text is 17 px at a line height of 1.8; every other Arabic line, the 13 px notes and wrapped headings included, is
- * at 1.6 to 1.7 of its size. Logical properties only, so the panel mirrors in Arabic; light and dark follow the
- * system through light-dark(). Motion is short, and none with reduced motion.
+ * Sadim's Wasl panel: Wasl in Sadim's sidebar, drawn as the sidebar's own pages are (owner, 2026-12-18: "wasl needs
+ * some ui improvements its messy the side panel has broken layout"). The page is the sidebar's tone (Sadim's
+ * --sadim-deck), so Firefox's panel header above it and the page read as one surface; Firefox's header already names
+ * the panel, so the page adds no title row of its own, only new chat and the account once signed in. Firefox's
+ * shapes: 8 px controls and 12 px surfaces, no pills. Steel fills the one primary button and draws focus, as in the
+ * rest of Sadim; Wasl's gold marks only what is Wasl's own (the mark, send, the account, the browse switch when on).
+ * Surfaces sit a step of tone apart with no dividing lines and no gradient or glow. Content starts at the top under the
+ * header, never centred in the height. Arabic message text is 17 px at a line height of 1.8; every other Arabic line,
+ * the 13 px notes and wrapped headings included, is at 1.6 to 1.7 of its size. Logical properties only, so the panel
+ * mirrors in Arabic; light and dark follow the system through light-dark(). Motion is colour only and short, and
+ * none with reduced motion.
  *
  * The manifest's sidebar_action sets browser_style to false. In Manifest V2 it defaults to true, and the sidebar
  * then adds Firefox's chrome://browser/content/extension.css, whose `html, body { font: caption }` puts the system
@@ -28,41 +33,51 @@
 
 :root {
   color-scheme: light dark;
-  /* Wasl's gold, the one accent; as text, focus or a thin shape it is the darker gold that reads on white */
+  /* Wasl's gold, for Wasl's own marks; as text or a thin shape it is the darker gold that reads on white */
   --gold: #daa842;
   --gold-text: light-dark(#8a6420, #daa842);
   --on-gold: #14171d;
-  --page: light-dark(#f7f7f5, #141518);
-  --surface: light-dark(#ffffff, #1f2024);
-  --tonal: light-dark(#efefeb, #2a2b30);
-  --tonal-hover: light-dark(#e5e5e0, #33343a);
-  --tonal-active: light-dark(#dbdbd5, #3c3d44);
-  --text: light-dark(#14171d, #ececee);
+  /* Sadim's tokens (theme/toolkit/themes/shared/sadim/tokens.css), copied because an add-on page cannot read the
+     browser's: the sidebar's tone, text, steel and focus. The browser paints no sidebar under an add-on's page
+     (browser.tabs.allow_transparent_browser is false), so the page paints the same tone itself. */
+  --page: light-dark(#f4f3f8, #1e1e2a);
+  /* A field or card one step up from the page: Sadim's card in light, its row tone in dark */
+  --surface: light-dark(#ffffff, #262634);
+  /* A quiet button: Sadim's hover and press tints, a step darker at rest so it reads as a button */
+  --tonal: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.07));
+  --tonal-hover: light-dark(rgb(20 21 27 / 0.1), rgb(255 255 255 / 0.11));
+  --tonal-active: light-dark(rgb(20 21 27 / 0.14), rgb(255 255 255 / 0.15));
+  --text: light-dark(#14151b, #ececee);
   --text-muted: light-dark(#535b68, #a8adb6);
+  --primary: light-dark(#3a5a7a, #899caf);
+  --primary-hover: light-dark(#324d69, #9aaaba);
+  --primary-active: light-dark(#2b435a, #a8b6c4);
+  --on-primary: light-dark(#ffffff, #14151b);
+  --focus: light-dark(#3a5a7a, #899caf);
   /* A control's own edge where it has no fill to show it (the switch when off): 3:1 on the page */
   --control-edge: light-dark(#848b96, #7d8390);
   --ink: light-dark(#14171d, #ececee);
   --on-ink: light-dark(#ffffff, #14171d);
   --shadow-menu: 0 4px 16px light-dark(rgb(20 23 29 / 0.12), rgb(0 0 0 / 0.4));
+  /* Firefox's button radius, and Sadim's panels and menus */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 24px;
-  --radius-xl: 28px;
-  --radius-pill: 999px;
   --target: 32px;
+  /* The sidebar's gutter: Firefox's panel header and its pages keep 16 px from each edge */
+  --gutter: 16px;
   --duration-press: 100ms;
   --duration-control: 150ms;
   --duration-surface: 200ms;
-  --text-sm: 13px;
+  --text-sm: 12px;
   --text-read: 15px;
   --leading-read: 1.6;
-  font: 14px/1.5 system-ui, sans-serif;
+  font: 13px/1.5 system-ui, sans-serif;
   background: var(--page);
   color: var(--text);
 }
 :root:lang(ar) {
   font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.7;
   /* Wasl's Arabic reading size and line height (UI_PRINCIPLES rule 3) */
   --text-sm: 13px;
@@ -94,9 +109,9 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: 1.43em;
+  font-size: 16px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.4;
 }
 /* An Arabic heading that wraps in a narrow sidebar keeps room for its marks above and below the line */
 :root:lang(ar) h1 {
@@ -150,7 +165,7 @@ h1 {
   transform: scaleX(-1);
 }
 
-/* Controls: pills; ink for the one primary action of a view; a tonal fill for the rest */
+/* Controls: Firefox's 8 px shape; steel for the one primary action of a view, a quiet tonal fill for the rest */
 button,
 input,
 textarea {
@@ -161,9 +176,9 @@ button {
   position: relative;
   cursor: pointer;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   padding-block: 6px;
-  padding-inline: 14px;
+  padding-inline: 12px;
   min-block-size: var(--target);
   background: transparent;
   display: inline-flex;
@@ -177,29 +192,34 @@ button:disabled {
   opacity: 0.5;
 }
 :focus-visible {
-  outline: 2px solid var(--gold-text);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .primary {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 600;
 }
 .primary:not(:disabled):hover {
-  background: light-dark(#2b2f37, #ffffff);
+  background: var(--primary-hover);
 }
-.tonal {
+.primary:not(:disabled):active {
+  background: var(--primary-active);
+}
+.tonal,
+.suggestion {
   background: var(--tonal);
 }
 .tonal:not(:disabled):hover,
-.pill:not(:disabled):hover,
+.suggestion:not(:disabled):hover,
 .icon-button:not(:disabled):hover,
 .menu-item:hover {
   background: var(--tonal-hover);
 }
 .tonal:not(:disabled):active,
-.pill:not(:disabled):active,
-.icon-button:not(:disabled):active {
+.suggestion:not(:disabled):active,
+.icon-button:not(:disabled):active,
+.menu-item:active {
   background: var(--tonal-active);
 }
 /* The shared Saqr ID button (SaqrCorp/Wasl docs/SAQR_ID.md), regular size, on the panel's primary button: the
@@ -228,7 +248,7 @@ button:disabled {
   .avatar::before,
   .send::before,
   .switch::before,
-  .pill::before,
+  .suggestion::before,
   .tonal::before,
   .primary::before {
     content: "";
@@ -238,21 +258,22 @@ button:disabled {
   }
 }
 
-/* Header: the Wasl mark, new chat, the account */
+/* The page's own row, under Firefox's header: new chat and the account once signed in, a local server's note. With
+ * nothing to show (signed out on Wasl's server) the row is gone, so the sign-in starts right under the header. */
 .bar {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding-block: 8px 4px;
-  padding-inline: 12px 8px;
+  padding-block: 0 8px;
+  padding-inline: var(--gutter) 12px;
+}
+.bar:not(:has(> :not([hidden], .spacer))) {
+  display: none;
 }
 .mark {
-  inline-size: 28px;
+  inline-size: 48px;
   block-size: 28px;
-}
-.mark.large {
-  inline-size: 56px;
-  block-size: 56px;
+  object-fit: contain;
 }
 .bar-note {
   font-size: var(--text-sm);
@@ -265,6 +286,7 @@ button:disabled {
 .avatar {
   inline-size: var(--target);
   padding: 0;
+  border-radius: 50%;
   background: var(--gold);
   color: var(--on-gold);
   font-weight: 600;
@@ -274,12 +296,12 @@ button:disabled {
 .menu {
   position: fixed;
   inset: auto;
-  inset-block-start: 44px;
-  inset-inline-end: 8px;
+  inset-block-start: 40px;
+  inset-inline-end: 12px;
   margin: 0;
   min-inline-size: 220px;
-  max-inline-size: calc(100vw - 16px);
-  padding: 6px;
+  max-inline-size: calc(100vw - 24px);
+  padding: 4px;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -304,16 +326,15 @@ button:disabled {
 .menu-item {
   inline-size: 100%;
   justify-content: flex-start;
-  border-radius: var(--radius-sm);
-  min-block-size: 36px;
+  min-block-size: var(--target);
   padding-inline: 12px;
 }
 
 main {
   flex: 1;
   overflow-y: auto;
-  padding-block: 8px 16px;
-  padding-inline: 16px;
+  padding-block: 0 16px;
+  padding-inline: var(--gutter);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -321,13 +342,16 @@ main {
 .view {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
-.view.center {
-  margin-block: auto;
+/* Signed out: one card at the top, as the sidebar's other pages show an empty list */
+.view.card {
   align-items: center;
   text-align: center;
-  padding-block: 24px;
+  padding-block: 20px;
+  padding-inline: 16px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
 }
 .lead {
   color: var(--text-muted);
@@ -399,36 +423,33 @@ input {
   flex: 1;
   min-inline-size: 0;
   border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
+  border-radius: var(--radius-sm);
+  background: var(--tonal);
   padding-block: 6px;
-  padding-inline: 14px;
+  padding-inline: 12px;
   min-block-size: var(--target);
 }
 
-/* An empty chat: the mark, the greeting, three suggestions */
+/* An empty chat: the greeting, what Wasl sees, then three suggestions as rows, all from the inline start */
 .empty {
-  margin-block: auto;
-  padding-block: 24px;
+  padding-block: 4px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
+  align-items: stretch;
+  gap: 8px;
 }
 #chat {
   flex: 1;
 }
 .suggestions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-block-start: 4px;
+  flex-direction: column;
+  gap: 4px;
+  margin-block-start: 8px;
 }
-.pill {
-  background: var(--tonal);
-  font-size: var(--text-sm);
+.suggestion {
+  justify-content: flex-start;
+  text-align: start;
 }
 
 /* Messages: the user's in a tonal bubble at the inline end, Wasl's as plain text on the page */
@@ -458,9 +479,9 @@ input {
   align-self: flex-end;
   max-inline-size: 88%;
   background: var(--tonal);
-  border-radius: var(--radius-lg);
-  padding-block: 10px;
-  padding-inline: 16px;
+  border-radius: var(--radius-md);
+  padding-block: 8px;
+  padding-inline: 12px;
 }
 .message .attached {
   display: flex;
@@ -553,13 +574,13 @@ input {
   gap: 8px;
 }
 
-/* Notices: calm, on the tonal surface, with the info icon and the way out beside the words; never a danger colour */
+/* Notices: calm, on a card, with the info icon and the way out beside the words; never a danger colour */
 .notice {
   display: flex;
   gap: 10px;
   align-items: flex-start;
   padding: 12px;
-  background: var(--tonal);
+  background: var(--surface);
   border-radius: var(--radius-md);
 }
 .notice > .icon {
@@ -572,9 +593,6 @@ input {
   align-items: flex-start;
   gap: 8px;
 }
-.notice .tonal {
-  background: var(--surface);
-}
 .notice details p {
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -582,7 +600,7 @@ input {
   overflow-wrap: anywhere;
 }
 
-/* Composer: a pill that grows with the text, the attach button, the browse switch, send and stop */
+/* Composer: a field that grows with the text, the attach button, the browse switch, send and stop */
 .composer {
   padding-block: 4px 12px;
   padding-inline: 12px;
@@ -596,7 +614,7 @@ input {
   gap: 8px;
   padding-block: 8px;
   padding-inline: 12px;
-  background: var(--tonal);
+  background: var(--surface);
   border-radius: var(--radius-md);
 }
 .chip > .icon {
@@ -634,12 +652,12 @@ input {
 }
 .composer-box {
   background: var(--surface);
-  border-radius: var(--radius-xl);
-  padding-block: 6px;
-  padding-inline: 8px;
+  border-radius: var(--radius-md);
+  padding-block: 4px;
+  padding-inline: 4px;
 }
 .composer-box:focus-within {
-  outline: 2px solid var(--gold-text);
+  outline: 2px solid var(--focus);
   outline-offset: 0;
 }
 .composer-box textarea {
@@ -654,7 +672,6 @@ input {
   max-block-size: 200px;
   font-size: var(--text-read);
   line-height: var(--leading-read);
-  transition: block-size var(--duration-control) ease-out;
 }
 .composer-box textarea:focus-visible {
   outline: none;
@@ -675,10 +692,10 @@ input {
   color: var(--on-ink);
 }
 
-/* The browse switch: a pill track, gold when on; its words say what it is, the hint under it what it does */
+/* The browse switch: Firefox's toggle shape, gold when on; its words say what it is, the hint under it what it does */
 .switch {
   gap: 8px;
-  padding-inline: 8px 12px;
+  padding-inline: 8px;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -692,7 +709,7 @@ input {
   position: relative;
   inline-size: 32px;
   block-size: 18px;
-  border-radius: var(--radius-pill);
+  border-radius: 9px;
   background: var(--control-edge);
   transition: background-color var(--duration-control) ease-out;
   flex: none;
@@ -703,7 +720,7 @@ input {
   inset-inline-start: 3px;
   inline-size: 12px;
   block-size: 12px;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: #ffffff;
   transition: translate var(--duration-control) ease-out;
 }
@@ -719,7 +736,7 @@ input {
 .hint {
   font-size: var(--text-sm);
   color: var(--text-muted);
-  padding-inline: 12px;
+  padding-inline: 4px;
 }
 
 @media (forced-colors: active) {
@@ -730,6 +747,7 @@ input {
   .composer-box,
   .message.user,
   .notice,
+  .view.card,
   .step[data-status="ask"] {
     border: 1px solid CanvasText;
   }

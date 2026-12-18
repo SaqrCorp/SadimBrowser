@@ -11,8 +11,8 @@
     <script type="module" src="panel.js"></script>
   </head>
   <body hidden>
+    <!-- Firefox's panel header above names the panel and closes it; this row holds only what is the page's own -->
     <header class="bar">
-      <img class="mark" src="../icons/wasl.svg" alt="" />
       <p class="bar-note" id="server-note" dir="auto" hidden></p>
       <span class="spacer"></span>
       <button type="button" class="icon-button" id="new-chat" data-i18n-label="newChat" hidden><span class="icon" data-icon="square-pen"></span></button>
@@ -31,8 +31,8 @@
     <main id="main">
       <!-- Signed out: one decision, the shared Saqr ID button (SaqrCorp/Wasl docs/SAQR_ID.md): the icon at the
          - inline start, then the label, which is the button's name -->
-      <section id="signed-out" class="view center" hidden>
-        <img class="mark large" src="../icons/wasl.svg" alt="" />
+      <section id="signed-out" class="view card" hidden>
+        <img class="mark" src="../icons/wasl.svg" alt="" />
         <h1 data-i18n="signInTitle"></h1>
         <p class="lead" data-i18n="signInBody"></p>
         <button type="button" class="primary saqr-id" id="connect"><span class="icon" data-icon="circle-user-round" aria-hidden="true"></span><span data-i18n="continueWithWasl"></span></button>
@@ -53,13 +53,12 @@
       <!-- Signed in -->
       <section id="chat" class="view" hidden>
         <div id="empty" class="empty">
-          <img class="mark large" src="../icons/wasl.svg" alt="" />
           <h1 id="hello" dir="auto"></h1>
           <p class="lead" data-i18n="emptyBody"></p>
           <div class="suggestions">
-            <button type="button" class="pill" id="suggest-summarise" data-i18n="suggestSummarise"></button>
-            <button type="button" class="pill" id="suggest-explain" data-i18n="suggestExplain"></button>
-            <button type="button" class="pill" id="suggest-find" data-i18n="suggestFind"></button>
+            <button type="button" class="suggestion" id="suggest-summarise" data-i18n="suggestSummarise"></button>
+            <button type="button" class="suggestion" id="suggest-explain" data-i18n="suggestExplain"></button>
+            <button type="button" class="suggestion" id="suggest-find" data-i18n="suggestFind"></button>
           </div>
         </div>
         <ol id="messages" class="messages"></ol>

@@ -246,19 +246,35 @@ test('the lib modules use no browser API, so tests can run them', () => {
   for (const file of readdirSync(resolve(root, 'lib'))) assert.ok(!read(`lib/${file}`).includes('browser.'), file);
 });
 
-test('the panel follows Wasl\'s look: logical properties, tonal surfaces, pills, reduced motion', () => {
+test('the panel is drawn as the sidebar\'s pages: its tone, Firefox\'s shapes, steel focus, reduced motion', () => {
   const css = read('panel/panel.css').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/(^|[\s;{])(margin|padding|border)-(left|right|top|bottom)\s*:/m.test(css), 'logical properties only');
   assert.ok(!/(^|[\s;{])(left|right|top|bottom)\s*:/m.test(css), 'logical insets only');
   assert.ok(!/text-align:\s*(left|right)/.test(css));
   assert.ok(!/gradient\(/.test(css), 'no gradients');
   assert.ok(!/(^|[\s;{])border(-block|-inline)?(-start|-end)?\s*:\s*1px solid var/m.test(css), 'no dividing lines');
-  assert.match(css, /--radius-sm: 8px;[\s\S]*--radius-md: 12px;[\s\S]*--radius-lg: 24px;[\s\S]*--radius-xl: 28px;/);
+  // The sidebar's tone (Sadim's --sadim-deck), so Firefox's panel header and the page are one surface (owner,
+  // 2026-12-18: "the side panel has broken layout").
+  assert.match(css, /--page: light-dark\(#f4f3f8, #1e1e2a\);/);
+  // Firefox's shapes: 8 px controls, 12 px surfaces; no pill (owner, 2026-12-18; docs/DESIGN.md, Shapes).
+  assert.match(css, /--radius-sm: 8px;[\s\S]*--radius-md: 12px;/);
+  assert.ok(!/radius-(lg|xl|pill)|999px/.test(css), 'no pill radius');
+  assert.ok(!/\.pill\b/.test(css) && !read('panel/panel.html').includes('class="pill"'), 'no pill buttons');
+  // Firefox's header names the panel: the page's own row has no mark and is gone when it has nothing to show.
+  assert.ok(!/<header class="bar">\s*<img/.test(read('panel/panel.html')), 'no second title in the page');
+  assert.match(css, /\.bar:not\(:has\(> :not\(\[hidden\], \.spacer\)\)\) \{\n\s*display: none;/);
+  // Content starts under the header, never centred in the panel's height.
+  assert.ok(!/margin-block:\s*auto/.test(css), 'no view centred in the height');
+  // Steel fills the primary button and draws focus, as everywhere in Sadim; gold stays on Wasl's own marks.
+  assert.match(css, /\.primary \{\n\s*background: var\(--primary\);/);
+  assert.match(css, /--primary: light-dark\(#3a5a7a, #899caf\);/);
+  assert.match(css, /\.send \{[^}]*background: var\(--gold\);/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /:root:lang\(ar\) \{[\s\S]*?--text-read: 17px;[\s\S]*?--leading-read: 1\.8;/);
   assert.match(css, /@media \(pointer: coarse\)/);
   assert.match(css, /light-dark\(/);
-  assert.match(css, /:focus-visible \{\n\s*outline: 2px solid var\(--gold-text\);/);
+  assert.match(css, /:focus-visible \{\n\s*outline: 2px solid var\(--focus\);/);
+  assert.match(css, /--focus: light-dark\(#3a5a7a, #899caf\);/);
 });
 
 test('every string exists in English and Arabic, in house style', () => {
