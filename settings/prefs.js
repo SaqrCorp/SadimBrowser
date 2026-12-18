@@ -363,11 +363,12 @@ pref("browser.translations.quickAction.enabled", true);
 // Hijri dates (Umm al-Qura) in history, downloads, page details and the reader
 // view: a regional feature, on only while the region is in MENA
 // (sadim.region.mena in the international block; owner, 2026-12-18). false
-// here; a profile gets true the first time it is in MENA
-// (features/SadimRegion.sys.mjs, MENA_DEFAULTS), and Settings, Regional turns
-// it off. Sadim's own preference, read by patches/0092 and
-// features/SadimDates.sys.mjs.
-pref("sadim.regional.hijri.enabled", false);
+// here; while the region is in MENA, features/SadimRegion.sys.mjs
+// (MENA_DEFAULTS) makes true the default at each start, never written into
+// the profile, and Settings, Regional turns it off. Sticky, so a choice equal
+// to the default of the moment is still saved. Sadim's own preference, read
+// by patches/0092 and features/SadimDates.sys.mjs.
+pref("sadim.regional.hijri.enabled", false, sticky);
 
 // SShield, the content blocker (docs/SHIELD.md). On by default; Standard
 // blocks ads, trackers and harmful sites, Strict adds annoyance lists. The
@@ -545,9 +546,10 @@ pref("browser.region.update.enabled", false);
 // saved and survives the next start in Arabic.
 pref("sadim.regional.arabicIndicDigits", false, sticky);
 // Franco-Arabic help in the address bar ("3arabi" offers a search for
-// «عربي»): a regional feature, on only in MENA. false here; a profile gets
-// true the first time it is in MENA (features/SadimRegion.sys.mjs).
-pref("sadim.regional.francoArabic.enabled", false);
+// «عربي»): a regional feature, on only in MENA. false here; while the region
+// is in MENA, features/SadimRegion.sys.mjs makes true the default at each
+// start, never written into the profile. Sticky, as the Hijri date.
+pref("sadim.regional.francoArabic.enabled", false, sticky);
 // Retype in Arabic and Retype in English in a text field's context menu
 // (features/SadimLayout.sys.mjs): text typed with the wrong keyboard layout,
 // rewritten on this device. On (owner, 2026-12-13): the item shows only when

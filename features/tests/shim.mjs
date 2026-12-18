@@ -14,8 +14,7 @@ export const prefs = new Map();
 // The default branch, as getDefaultBranch("") sets it, and the observers added (a pref observer's topic is its pref).
 export const defaultPrefs = new Map();
 export const observers = [];
-// Prefs a policy locked, and the system's regional format as OSPreferences reports it (SadimRegion.sys.mjs).
-export const locked = new Set();
+// The system's regional format as OSPreferences reports it (SadimRegion.sys.mjs).
 export const osPrefs = { regionalPrefsLocales: ['en-US'] };
 
 globalThis.ChromeUtils = {
@@ -37,8 +36,6 @@ globalThis.Services = {
     getDefaultBranch: () => ({ setBoolPref: (name, value) => defaultPrefs.set(name, value) }),
     setBoolPref: (name, value) => prefs.set(name, value),
     setStringPref: (name, value) => prefs.set(name, value),
-    prefHasUserValue: (name) => prefs.has(name),
-    prefIsLocked: (name) => locked.has(name),
     addObserver: (name, fn) => observers.push({ fn, topic: name }),
     removeObserver: (name, fn) => {
       const i = observers.findIndex(o => o.topic === name && o.fn === fn);

@@ -17,10 +17,13 @@
  * Settings changes. Firefox reads the system's regional format once a session,
  * so a change there applies from the next start. Each regional feature is on
  * only while its own preference and MENA_PREF are both true, and Settings and
- * the new tab show the regional rows only while MENA_PREF is true. The first
- * time a profile is in MENA it gets MENA_DEFAULTS, once, like
- * SadimPrivacy.applyStrictDefault: a value the person set or a policy locked
- * is kept, and a feature they turn off stays off.
+ * the new tab show the regional rows only while MENA_PREF is true. In MENA,
+ * MENA_DEFAULTS go on the default branch the same way, at each start and each
+ * change, never into the profile: a user value is only ever the person's
+ * choice and wins, an older build reads its own defaults, and a policy lock
+ * keeps its value (Firefox leaves a locked pref's default alone).
+ * settings/prefs.js makes them sticky, so a choice equal to the default of the
+ * moment is still saved, as SadimDates does for the digits.
  *
  * Nothing is read from Firefox when the module loads, so Node can test it
  * (features/tests/region.test.mjs).
@@ -30,8 +33,6 @@
 export const REGION_PREF = "sadim.region.choice";
 /** Whether the region is in MENA, set on the default branch by SadimRegion.update(). */
 export const MENA_PREF = "sadim.region.mena";
-/** Set once MENA_DEFAULTS have been applied to this profile. */
-export const APPLIED_PREF = "sadim.region.defaultsApplied";
 
 /** The Middle East and North Africa as Nour defines it. */
 export const MENA = new Set([
@@ -43,11 +44,12 @@ export const MENA = new Set([
 ]);
 
 /**
- * What a profile starts with the first time it is in MENA: the Hijri date,
- * as on Nour (owner, 2026-12-15), and Franco-Arabic help, which adds a row
- * only when the address bar holds Arabic typed in Latin letters. Prayer
- * times, Ramadan times and regional sponsored shortcuts show in MENA and stay
- * off until the person turns them on.
+ * The defaults while the region is in MENA: the Hijri date, as on Nour
+ * (owner, 2026-12-15), and Franco-Arabic help, which adds a row only when the
+ * address bar holds Arabic typed in Latin letters. Outside MENA they go back
+ * to false, their value in settings/prefs.js. Prayer times, Ramadan times and
+ * regional sponsored shortcuts show in MENA and stay off until the person
+ * turns them on.
  */
 export const MENA_DEFAULTS = {
   "sadim.regional.hijri.enabled": true,
@@ -159,22 +161,10 @@ export const SadimRegion = {
 
   update() {
     let mena = inMena(this.region);
-    Services.prefs.getDefaultBranch("").setBoolPref(MENA_PREF, mena);
-    if (mena) {
-      this.applyDefaults();
-    }
-  },
-
-  /** MENA_DEFAULTS once per profile, never over a value the person set or a policy locked. */
-  applyDefaults() {
-    if (Services.prefs.getBoolPref(APPLIED_PREF, false)) {
-      return;
-    }
+    let defaults = Services.prefs.getDefaultBranch("");
+    defaults.setBoolPref(MENA_PREF, mena);
     for (let [name, value] of Object.entries(MENA_DEFAULTS)) {
-      if (!Services.prefs.prefHasUserValue(name) && !Services.prefs.prefIsLocked(name)) {
-        Services.prefs.setBoolPref(name, value);
-      }
+      defaults.setBoolPref(name, mena && value);
     }
-    Services.prefs.setBoolPref(APPLIED_PREF, true);
   },
 };

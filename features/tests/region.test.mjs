@@ -7,10 +7,10 @@
 // Region, never the connection or the interface language; MENA as Nour defines it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultPrefs, locked, observers, osPrefs, prefs } from './shim.mjs';
+import { readFileSync } from 'node:fs';
+import { defaultPrefs, observers, osPrefs, prefs } from './shim.mjs';
 
 const {
-  APPLIED_PREF,
   COUNTRIES,
   MENA,
   MENA_DEFAULTS,
@@ -28,11 +28,12 @@ const HIJRI = 'sadim.regional.hijri.enabled';
 const FRANCO = 'sadim.regional.francoArabic.enabled';
 
 function fresh(osLocales) {
-  for (const name of [REGION_PREF, APPLIED_PREF, HIJRI, FRANCO]) {
+  for (const name of [REGION_PREF, HIJRI, FRANCO]) {
     prefs.delete(name);
   }
-  locked.clear();
-  defaultPrefs.delete(MENA_PREF);
+  for (const name of [MENA_PREF, HIJRI, FRANCO]) {
+    defaultPrefs.delete(name);
+  }
   osPrefs.regionalPrefsLocales = osLocales;
 }
 
@@ -83,31 +84,36 @@ test('update() sets MENA_PREF on the default branch from the system, or the choi
   assert.equal(defaultPrefs.get(MENA_PREF), false);
 });
 
-test('the first time a profile is in MENA it gets the Hijri date and Franco-Arabic help, once', () => {
+test('in MENA the Hijri date and Franco-Arabic help are on by default, never written into the profile', () => {
   assert.deepEqual(MENA_DEFAULTS, { [HIJRI]: true, [FRANCO]: true });
   fresh(['en-US']);
   SadimRegion.update();
-  assert.equal(prefs.has(HIJRI), false, 'nothing is set outside MENA');
-  assert.equal(prefs.has(APPLIED_PREF), false);
+  assert.equal(defaultPrefs.get(HIJRI), false);
+  assert.equal(defaultPrefs.get(FRANCO), false);
   osPrefs.regionalPrefsLocales = ['ar-SA'];
   SadimRegion.update();
-  assert.equal(prefs.get(HIJRI), true);
-  assert.equal(prefs.get(FRANCO), true);
-  assert.equal(prefs.get(APPLIED_PREF), true);
-  // A feature the person turned off stays off.
-  prefs.set(HIJRI, false);
+  assert.equal(defaultPrefs.get(HIJRI), true);
+  assert.equal(defaultPrefs.get(FRANCO), true);
+  assert.equal(prefs.has(HIJRI), false);
+  assert.equal(prefs.has(FRANCO), false);
+  // Leaving MENA puts back the defaults of settings/prefs.js.
+  prefs.set(REGION_PREF, 'DE');
   SadimRegion.update();
-  assert.equal(prefs.get(HIJRI), false);
+  assert.equal(defaultPrefs.get(HIJRI), false);
+  assert.equal(defaultPrefs.get(FRANCO), false);
 });
 
-test("the defaults never replace a person's value or a locked pref", () => {
+test("a person's choice wins, and stays saved when it equals the default", () => {
   fresh(['ar-EG']);
   prefs.set(HIJRI, false);
-  locked.add(FRANCO);
   SadimRegion.update();
+  assert.equal(defaultPrefs.get(HIJRI), true);
   assert.equal(prefs.get(HIJRI), false);
-  assert.equal(prefs.has(FRANCO), false);
-  assert.equal(prefs.get(APPLIED_PREF), true);
+  // Sticky: Firefox saves a user value equal to the default only for a sticky pref.
+  const prefsJs = readFileSync(new URL('../../settings/prefs.js', import.meta.url), 'utf8');
+  for (const name of Object.keys(MENA_DEFAULTS)) {
+    assert.match(prefsJs, new RegExp(`^pref\\("${name.replaceAll('.', '\\.')}", false, sticky\\);$`, 'm'), name);
+  }
 });
 
 test('a new choice in Settings, Region applies at once', () => {
@@ -117,6 +123,7 @@ test('a new choice in Settings, Region applies at once', () => {
   prefs.set(REGION_PREF, 'MA');
   observers.find(o => o.topic === REGION_PREF).fn();
   assert.equal(defaultPrefs.get(MENA_PREF), true);
+  assert.equal(defaultPrefs.get(HIJRI), true);
 });
 
 test('Palestine is named as Nour names it, and the list is in name order', () => {

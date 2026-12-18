@@ -40,6 +40,8 @@ const state = {
   settings: null,
   // Whether the region is in MENA: the Regional switches and cards show only then (SadimHomeFeed).
   regional: false,
+  // The number of the state drawn: a state from the feed with a lower one is older and is dropped.
+  seq: 0,
   firefox: null,
   image: null,
   shield: null,
@@ -969,6 +971,9 @@ RPMAddMessageListener(FROM_MAIN, ({ data: action }) => {
       state.cities = action.data.cities;
       rerenderPanel();
     }
+    return;
+  }
+  if (action.data.seq < state.seq) {
     return;
   }
   const first = !state.settings;

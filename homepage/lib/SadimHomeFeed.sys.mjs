@@ -76,6 +76,9 @@ const TOR_PREF = "sadim.tor.window.instance";
 // Whether the region is in MENA (features/SadimRegion.sys.mjs): the regional blocks show only then.
 const MENA_PREF = "sadim.region.mena";
 const OBSERVED = [...new Set([...Object.values(SETTINGS).map(rule => rule.pref), MENA_PREF])];
+// States are numbered in the order their prefs are read, and the page drops one older than the one it shows. Kept for
+// the module, so the count never starts again while pages are open.
+let stateCount = 0;
 const NEWS_MIN_INTERVAL = 30 * 60000;
 // After the browser starts, wait before the first daily fetch, so it never competes with the first window.
 const STARTUP_DELAY = 15000;
@@ -218,6 +221,7 @@ export class SadimHomeFeed {
   }
 
   async state(browser = null) {
+    const seq = ++stateCount;
     const s = this.settings();
     // Outside MENA the regional blocks are off whatever their prefs say, and the page leaves out their switches
     // (owner, 2026-12-18). The digits stay: they follow the interface language.
@@ -239,6 +243,7 @@ export class SadimHomeFeed {
         ramadan: false,
       });
       return {
+        seq,
         settings: clockOnly,
         regional,
         private: true,
@@ -253,6 +258,7 @@ export class SadimHomeFeed {
     }
     const as = name => `browser.newtabpage.activity-stream.${name}`;
     const out = {
+      seq,
       settings: s,
       regional,
       firefox: {
@@ -580,7 +586,12 @@ export class SadimHomeFeed {
         break;
       case "set": {
         const { name, value } = action.data;
-        if (isValidSetting(name, value) && !this.isPrivate(action._target?.browser)) {
+        // A regional row is saved only in MENA, even from a page still drawn for it.
+        if (
+          isValidSetting(name, value) &&
+          !this.isPrivate(action._target?.browser) &&
+          (Services.prefs.getBoolPref(MENA_PREF, false) || !SETTINGS[name].pref.startsWith("sadim.regional."))
+        ) {
           writeSetting(name, value);
         }
         break;

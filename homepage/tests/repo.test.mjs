@@ -345,6 +345,13 @@ test("the regional blocks and their switches show only in MENA (owner, 2026-12-1
   assert.match(feed, /const OBSERVED = \[\.\.\.new Set\(\[\.\.\.Object\.values\(SETTINGS\)\.map\(rule => rule\.pref\), MENA_PREF\]\)\];/);
   assert.match(feed, /if \(!regional\) \{\s*Object\.assign\(s, \{ hijri: false, prayer: false, ramadan: false \}\);/);
   assert.match(page, /\.\.\.\(state\.regional\s*\?\s*\[\s*el\("h3", \{ text: t\("sadim-home-regional"\) \}\),/);
+  // A state older than the one drawn is dropped, and a regional row is saved only in MENA, even from an older page
+  assert.match(feed, /const seq = \+\+stateCount;/);
+  assert.match(page, /if \(action\.data\.seq < state\.seq\) \{\s*return;\s*\}/);
+  assert.match(
+    feed,
+    /\(Services\.prefs\.getBoolPref\(MENA_PREF, false\) \|\| !SETTINGS\[name\]\.pref\.startsWith\("sadim\.regional\."\)\)\s*\) \{\s*writeSetting\(name, value\);/
+  );
   // Settings, Home shows the same four only in MENA
   const settings = read("patches/0122-sadim-home-settings.patch");
   assert.match(settings, /Preferences\.addSetting\(\{ id: "sadimHomeMena", pref: "sadim\.region\.mena" \}\);/);
