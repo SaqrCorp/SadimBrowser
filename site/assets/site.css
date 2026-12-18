@@ -15,7 +15,8 @@
  * puts the @font-face rules above this and swaps each picture it names
  * (url) for the hashed asset.
  *
- * One surface (owner, 2026-12-17 and 2026-12-18): every page is the page's
+ * One surface (owner, 2026-12-17; no filled panels since SadimBrowser #125,
+ * from docs/research/2026-12-18-browser-sites.md): every page is the page's
  * own colour from the header to the footer, with space between its parts;
  * no bands, no hairlines and no filled panels. The only fills are the home
  * page's stage (the deep violet sheet under Sadim's new tab), Sadim's
@@ -2337,6 +2338,12 @@ code {
 
   .js [data-reveal="5"] {
     transition-delay: calc(4 * var(--stagger));
+  }
+
+  /* Focus shows a part that has not arrived in the same frame: no fade and,
+     as this outranks the rules above, no delay. */
+  .js [data-reveal]:focus-within {
+    transition: none;
   }
 }
 

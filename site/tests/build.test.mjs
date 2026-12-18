@@ -651,8 +651,10 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   const quiet = [...css.matchAll(/@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/g)].map(([, body]) => body).join("\n");
   for (const [rule] of quiet.matchAll(/^ {2}([^\s{}@][^{}]*)\{[^{}]*\b(?:opacity: 0|translate: 0 var\(--rise\))[^{}]*\}/gm)) assert.match(rule, /^ {2}\.js /, rule);
   // Arrive: once, in 500 ms on the arrival curve, rising 1rem, siblings
-  // 80 ms apart; a part that holds the keyboard's focus shows at once.
-  assert.match(quiet, /\.js \[data-reveal\] \{\s*transition: opacity var\(--dur-slow\) var\(--ease-out\), translate var\(--dur-slow\) var\(--ease-out\);\s*\}\s*\.js \[data-reveal\]:not\(\.is-in, :focus-within\) \{\s*opacity: 0;\s*translate: 0 var\(--rise\);/);
+  // 80 ms apart; a part that holds the keyboard's focus shows at once, in
+  // the same frame: its rule follows the delays, outranks them and resets
+  // them, so it neither fades nor waits.
+  assert.match(quiet, /\.js \[data-reveal\] \{\s*transition: opacity var\(--dur-slow\) var\(--ease-out\), translate var\(--dur-slow\) var\(--ease-out\);\s*\}\s*\.js \[data-reveal\]:not\(\.is-in, :focus-within\) \{\s*opacity: 0;\s*translate: 0 var\(--rise\);\s*\}(?:\s*\.js \[data-reveal="[2-5]"\] \{\s*transition-delay: [^;]+;\s*\})+\s*\.js \[data-reveal\]:focus-within \{\s*transition: none;\s*\}/);
   for (const n of [2, 3, 4, 5]) assert.match(quiet, new RegExp(`\\.js \\[data-reveal="${n}"\\] \\{\\s*transition-delay: ${n === 2 ? "var\\(--stagger\\)" : `calc\\(${n - 1} \\* var\\(--stagger\\)\\)`};`));
   // Show the product working: each beat an arrival at its moment, a
   // drawing's steps four staggers apart; the site panel's story is still

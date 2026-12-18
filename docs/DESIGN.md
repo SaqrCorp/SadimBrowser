@@ -293,22 +293,24 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   that says Copied until another is pressed. A file is checked by a command that prints OK or True, so no checksum
   is compared by eye. The features page opens with a link to every feature's row.
 - Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
-  rows that alternate sides (owner, 2026-12-18), each its heading and words beside a scene, Sadim's drawing of the
-  task with the browser's real screenshot in it; on the features page one row per feature, the words beside the
-  screenshot on Sadim's violet tint. Each screenshot is cut to the one thing its words describe, so its words stay
-  readable on a phone (owner, 2026-12-17). Under 960 px a home row is its words, then its scene, at most 40rem wide;
-  on a phone the scene shows only the part of its drawing around the screenshot, so the screenshot is drawn at 0.72
-  of its size or more at 390 px, where the whole drawing would leave it at about half. Then what changed, as a row
-  of the update log's index, and the page closes on "Download Sadim" with one large row per system leading to its
-  files. Research decides what to say and in what order and informs the layout, the pictures and the motion (owner,
-  2026-12-18; `docs/research/2026-12-18-browser-sites.md`), as ideas only: the colours, type, drawings and
-  illustration style stay Sadim's own, and a screen that could pass for another browser's with the name swapped is
-  redone. The home page is about five phone screens (4,105 px at 390 by 844 px in English, 4,133 in Arabic); the
+  rows that alternate sides (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), each its heading
+  and words beside a scene, Sadim's drawing of the task with the browser's real screenshot in it (owner,
+  2026-12-18); on the features page one row per feature, the words beside the screenshot on Sadim's violet tint.
+  Each screenshot is cut to the one thing its words describe, so its words stay readable on a phone (owner,
+  2026-12-17). Under 960 px a home row is its words, then its scene, at most 40rem wide; on a phone the scene shows
+  only the part of its drawing around the screenshot, so the screenshot is drawn at 0.72 of its size or more at
+  390 px, where the whole drawing would leave it at about half. Then what changed, as a row of the update log's
+  index, and the page closes on "Download Sadim" with one large row per system leading to its files. Research
+  decides what to say and in what order and informs the pictures and the motion (owner, 2026-12-18) and the layout
+  (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), as ideas only: the colours, type, drawings
+  and illustration style stay Sadim's own, and a screen that could pass for another browser's with the name swapped
+  is redone. The home page is about five phone screens (4,105 px at 390 by 844 px in English, 4,133 in Arabic); the
   three scenes are 1,289 px of it, each as wide as the phone so its screenshot stays readable.
-- No filled panels, no hairlines (owner, 2026-12-18, replacing the soft cards of 2026-12-17): parts are set apart by
-  space, never by a grey panel or a 1 px line. The only fills are the home page's stage, Sadim's violet tint behind a
-  screenshot or under a notice (an unreleased version's page), controls, menus, code, and the reader's own system on
-  the download page; a field keeps its line, which a control needs.
+- No filled panels, no hairlines (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`, replacing the
+  soft cards of 2026-12-17): parts are set apart by space, never by a grey panel or a 1 px line. The only fills are
+  the home page's stage, Sadim's violet tint behind a screenshot or under a notice (an unreleased version's page),
+  controls, menus, code, and the reader's own system on the download page; a field keeps its line, which a control
+  needs.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
   chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
 - No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and
