@@ -89,18 +89,24 @@
     if (watch) motion();
   });
 
-  // A part counts as in view once it is past the bottom 8% of the screen. A
-  // picture starts once 60% of it shows, so its story plays where it can be
-  // seen, and leaves only when none of it shows, so it never restarts in
-  // sight.
+  // A part counts as in view once it is past the bottom 8% of the screen. The
+  // first screen arrives on load, all of it, even a part only just showing at
+  // its foot: the observer's first report marks every part whose top is on
+  // the screen. That report comes once the page has been drawn with the parts
+  // hidden; marked any sooner, a part can appear at once with nothing to move
+  // from. A picture starts once 60% of it shows, so its story plays where it
+  // can be seen, and leaves only when none of it shows, so it never restarts
+  // in sight.
   function motion() {
+    let first = true;
     const arrive = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
+          if (!entry.isIntersecting && !(first && entry.boundingClientRect.top < innerHeight)) continue;
           entry.target.classList.add("is-in");
           arrive.unobserve(entry.target);
         }
+        first = false;
       },
       { rootMargin: "0px 0px -8% 0px" },
     );
@@ -113,12 +119,7 @@
     const leave = new IntersectionObserver((entries) => {
       for (const entry of entries) if (!entry.isIntersecting) entry.target.classList.remove("is-playing");
     });
-    // The first screen arrives on load, all of it, even a part only just
-    // showing at its foot.
-    for (const part of document.querySelectorAll("[data-reveal]")) {
-      if (part.getBoundingClientRect().top < innerHeight) part.classList.add("is-in");
-      else arrive.observe(part);
-    }
+    for (const part of document.querySelectorAll("[data-reveal]")) arrive.observe(part);
     for (const story of document.querySelectorAll("[data-story]")) {
       enter.observe(story);
       leave.observe(story);

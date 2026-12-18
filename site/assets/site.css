@@ -5,7 +5,7 @@
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
  * and brand/sadim/: violet accent, steel focus and primary buttons (owner,
  * 2026-12-13, with the installer's hover and pressed shades, #43), soft
- * fills in place of lines (2026-12-17: the browser's own cards), no
+ * fills in place of lines on controls, menus and code (2026-12-17), no
  * shadows and no gradients. No pills (docs/DESIGN.md, Shapes):
  * links, buttons and fields in the header and the page take the browser's
  * 8 px button radius, as Saqr Tech's own site does, and a version's tag
@@ -15,11 +15,13 @@
  * puts the @font-face rules above this and swaps each picture it names
  * (url) for the hashed asset.
  *
- * One surface (owner, 2026-12-17): every page is the page's own colour from
- * the header to the footer, with space between its parts and soft cards
- * (--card, the browser's own card colour) where a part needs an edge; no
- * bands and no hairlines. The one exception is the home page's stage, the
- * deep violet sheet under Sadim's new tab.
+ * One surface (owner, 2026-12-17 and 2026-12-18): every page is the page's
+ * own colour from the header to the footer, with space between its parts;
+ * no bands, no hairlines and no filled panels. The only fills are the home
+ * page's stage (the deep violet sheet under Sadim's new tab), Sadim's
+ * violet tint behind a screenshot or under a notice, controls, menus
+ * (--card, the browser's own card colour), code, and the reader's own
+ * system on the download page.
  *
  * Motion (owner, 2026-12-17: as coherent as the recorded references): one
  * system, at the end of this file. A part arrives once as it first comes
@@ -50,7 +52,8 @@
   --page: light-dark(#ffffff, #18191c);
   --tint: light-dark(#f3f0f9, #221b2f);
   --raised: light-dark(#ffffff, #222328);
-  /* A card: the browser's own card colour on its pages, no line. */
+  /* The browser's own card colour, no line: a menu, and a row link on
+     hover. */
   --card: light-dark(#f1f1f5, #222328);
   --card-hover: light-dark(#e9e9ef, #2a2b31);
   --hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
@@ -770,12 +773,15 @@ button:disabled {
   text-wrap: balance;
 }
 
-/* Features. The home page's three are equal cards side by side, each its
-   heading, its words and its picture at its foot, cut to the same height
-   from the top; one under another on a narrow screen (pages.mjs
-   featureCard). The features page has one row each, the words at the start
-   and the screenshot at the end on Sadim's violet tint, the same on every
-   row, stacked on a narrow screen (pages.mjs featureRow). */
+/* Features. The home page's three are rows (pages.mjs featureShow), each its
+   heading and words beside its scene: the feature's drawing, large, with the
+   browser's own screenshot in the place the drawing leaves for it. The
+   scenes stand at the end, the start and the end, so the eye walks down the
+   page; on a narrow screen the words come first and the scene under them.
+   No panel behind any of it, only the page. The features page has one row
+   each, the words at the start and the screenshot at the end on Sadim's
+   violet tint, the same on every row, stacked on a narrow screen (pages.mjs
+   featureRow). */
 
 .features {
   padding-block: clamp(48px, 7vw, 88px) 0;
@@ -787,76 +793,85 @@ button:disabled {
   line-height: 1.2;
 }
 
-.cards {
+.show {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  margin-block-start: clamp(24px, 4vw, 40px);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-areas: "text scene";
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  padding-block: clamp(32px, 5vw, 64px);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  padding: clamp(20px, 2.5vw, 32px);
-  border-radius: 24px;
-  background: var(--card);
+/* The second of the three: the scene first. */
+.show:nth-of-type(even) {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas: "scene text";
 }
 
-.card h3 {
+.features-title + .show {
+  padding-block-start: clamp(24px, 4vw, 48px);
+}
+
+.show-text {
+  grid-area: text;
+}
+
+.show h3 {
   margin-block: 0 var(--space);
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-size: clamp(1.5rem, 3vw, 2rem);
   line-height: 1.25;
 }
 
-.card p {
+.show .lead {
+  margin: 0;
   color: var(--text-muted);
 }
 
-.card-shot {
-  height: 300px;
-  margin: auto 0 0;
-  padding-block-start: calc(var(--space) * 2);
+/* A scene: the drawing (560 by 480, site/drawings) fills the figure and the
+   screenshot lies over its slot, 64% of the width, at the slot's place as a
+   share of the drawing, so the two stay together at every size. A right to
+   left page has the mirrored drawing and its slot at the other side. */
+.scene {
+  grid-area: scene;
+  position: relative;
+  margin: 0;
 }
 
-.card-shot .clip {
+.scene .art {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 
-.card-shot .shot,
-.card-shot .clip-video {
+.scene-shot {
+  position: absolute;
+  width: 64%;
+}
+
+.scene-requests .scene-shot {
+  inset-block-start: 20.4167%;
+  inset-inline-start: 4.2857%;
+}
+
+.scene-tabs-fold .scene-shot {
+  inset-block-start: 31.25%;
+  inset-inline-start: 34.2857%;
+}
+
+.scene-relays .scene-shot {
+  inset-block-start: 14.1667%;
+  inset-inline-start: 34.6429%;
+}
+
+.scene-shot .clip {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 0 0;
 }
 
-.card-shot:dir(rtl) .shot,
-.card-shot:dir(rtl) .clip-video {
-  object-position: 100% 0;
-}
-
-.card-shot picture {
-  display: contents;
-}
-
-@media (max-width: 900px) {
-  .cards {
-    grid-template-columns: 1fr;
-  }
-
-  .card-shot {
-    height: 260px;
-  }
-}
-
-@media (max-width: 560px) {
-  .cards {
-    gap: 16px;
-  }
-
-  .card-shot {
-    height: 140px;
+@media (max-width: 760px) {
+  .show,
+  .show:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "text" "scene";
   }
 }
 
@@ -1039,7 +1054,9 @@ button:disabled {
 }
 
 /* The page's last words: the closing line, then one large row per system,
-   each a link to its files on the download page. */
+   each a link to its files on the download page: the name on the page, a
+   soft fill on hover as on the update log's rows, the name in line with the
+   heading above it. */
 .closing {
   padding-block: clamp(56px, 8vw, 104px);
 }
@@ -1050,7 +1067,7 @@ button:disabled {
 
 .os-rows {
   display: grid;
-  gap: 12px;
+  gap: 4px;
   margin: calc(var(--space) * 3) 0 0;
   padding: 0;
   list-style: none;
@@ -1062,22 +1079,22 @@ button:disabled {
   grid-template-areas: "name meta go";
   align-items: center;
   gap: 4px 24px;
-  padding: clamp(20px, 3vw, 32px) clamp(20px, 3vw, 40px);
+  margin-inline: max(-20px, var(--gutter) * -1);
+  padding: clamp(12px, 2vw, 20px) min(20px, var(--gutter));
   border-radius: 24px;
-  background: var(--card);
   color: var(--text);
   text-decoration: none;
   transition: background-color 150ms ease-out;
 }
 
 .os-row:hover {
-  background: var(--card-hover);
+  background: var(--card);
   color: var(--text);
 }
 
 .os-name {
   grid-area: name;
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -1104,7 +1121,7 @@ button:disabled {
   .os-row {
     grid-template-columns: 1fr auto;
     grid-template-areas: "name go" "meta meta";
-    padding-block: 16px;
+    padding-block: 12px;
   }
 
   .os-row .meta {
@@ -1214,10 +1231,12 @@ button:disabled {
   align-items: start;
 }
 
+/* A system's files on the page itself; the reader's own system, once
+   download.js knows it, on Sadim's violet tint. The padding keeps the two
+   columns' words in line either way. */
 .dl-card {
   padding: clamp(20px, 3vw, 32px);
   border-radius: 24px;
-  background: var(--card);
 }
 
 .dl-card[data-yours] {
@@ -1273,7 +1292,7 @@ pre {
   margin: 0 0 calc(var(--space) * 2);
   padding: 16px;
   border-radius: 12px;
-  background: var(--page);
+  background: var(--fill);
   font-size: 0.8125rem;
   line-height: 1.6;
 }
@@ -1306,7 +1325,7 @@ pre .cmd {
   margin: 4px 0 var(--space);
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--card);
+  background: var(--fill);
   font-size: 0.8125rem;
 }
 
@@ -1395,16 +1414,13 @@ code {
   margin-block-start: calc(var(--space) * 6);
 }
 
-/* The missing page: the drawing on a card, the heading, then Home and
-   Download, from the start of the reading column as on Saqr Tech's own
-   missing page. */
+/* The missing page: the drawing, the heading, then Home and Download, from
+   the start of the reading column as on Saqr Tech's own missing page. */
 .ill-card {
   display: grid;
   place-items: center;
   margin-block-end: calc(var(--space) * 4);
-  padding: clamp(32px, 6vw, 64px);
-  border-radius: 24px;
-  background: var(--card);
+  padding-block: clamp(16px, 4vw, 40px);
 }
 
 .ill-card .ill {
@@ -1455,15 +1471,10 @@ code {
 /* The website's own drawings (docs/design/ILLUSTRATIONS.md section 10;
    owner, 2026-12-17): each is a composition with a job, at the scale of
    what it explains, never an icon. .b is the surface the drawing stands on,
-   so a shape in front hides the one behind it. Sizes and places are here. */
+   so a shape in front hides the one behind it: the page, but for the
+   stage's sheet. Sizes and places are here. */
 .art {
   margin: 0;
-}
-
-.card,
-.log-empty,
-.ill-card {
-  --ill-back: var(--card);
 }
 
 /* The stage. Behind the window, two drawn Sadim windows show their tab
@@ -1577,21 +1588,6 @@ code {
 @media (min-width: 1280px) {
   .art-mark {
     display: block;
-  }
-}
-
-/* A feature card: its drawing over its words, at the card's width; on a
-   phone a smaller one, so the three cards stay short. */
-.art-card {
-  width: 100%;
-  max-width: 400px;
-  margin-block-end: calc(var(--space) * 3);
-}
-
-@media (max-width: 560px) {
-  .art-card {
-    max-width: 200px;
-    margin-block-end: calc(var(--space) * 2);
   }
 }
 
@@ -1717,9 +1713,7 @@ code {
 .log-empty {
   display: grid;
   justify-items: center;
-  padding: clamp(32px, 5vw, 56px) var(--gutter);
-  border-radius: 24px;
-  background: var(--card);
+  padding-block: clamp(16px, 4vw, 40px);
   color: var(--text-muted);
   text-align: center;
 }
@@ -1732,7 +1726,7 @@ code {
   margin-block-start: calc(var(--space) * 3);
 }
 
-/* The missing page's drawing, on its card. */
+/* The missing page's drawing. */
 .ill-card .art-lost {
   width: clamp(240px, 40vw, 360px);
 }
@@ -1771,10 +1765,7 @@ code {
 }
 
 .wl-join {
-  margin-block-start: calc(var(--space) * 2);
-  padding: clamp(20px, 3vw, 32px);
-  border-radius: 24px;
-  background: var(--card);
+  margin-block-start: calc(var(--space) * 4);
 }
 
 .wl-join h2 {
@@ -1858,13 +1849,7 @@ code {
 
 .connections {
   display: grid;
-  gap: 12px;
-}
-
-.connections > li {
-  padding: 16px 20px;
-  border-radius: 12px;
-  background: var(--card);
+  gap: calc(var(--space) * 4);
 }
 
 .connections h3 {
@@ -2199,8 +2184,10 @@ code {
      plays again only when it comes back. A beat is a drawing's part
      (data-act, data-step, site/drawings) or a part of the stage's site
      panel (data-beat). Nothing floats, breathes or loops; the backdrop
-     (the windows behind and the mark) arrives with its window and never
-     moves.
+     (the windows behind the stage's and the mark, a scene's window or
+     frame and the screenshot in it) arrives with its picture and never
+     moves. A home feature's scene is one picture: it arrives, then the
+     drawing around its screenshot tells the task.
    - Respond: a control answers a pointer or a press in 150 ms.
    Opacity and transform only, never layout, all under
    prefers-reduced-motion: no-preference, and a part is hidden first only

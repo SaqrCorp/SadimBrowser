@@ -84,10 +84,11 @@ object in steel outline, the part that carries the meaning in violet, standing o
 dark in the same file. A dashed line inside a drawing means "nothing here yet"; it is not a dashed border. The
 system, the list of every picture and the rules a test checks are in `docs/design/ILLUSTRATIONS.md`.
 The website draws its own in the same line, each at the scale of its section (owner, 2026-12-17): windows and the
-Sadim mark behind the stage's window, trackers stopped beside the tilted site panel with its count, a drawing for
-each feature card (requests struck out, the tab strip folding into a sidebar, a path through three relays to an
-onion), the versions for See what changed, the download box, the empty update log and the missing page
-(`docs/design/ILLUSTRATIONS.md` section 10).
+Sadim mark behind the stage's window, trackers stopped beside the tilted site panel with its count, a scene for each
+of the home page's three features with the browser's real screenshot in it (owner, 2026-12-18: a Sadim window whose
+site panel counts while the page's ads and trackers are struck out, the chosen tab going from the tab strip into
+the sidebar and back, a path through three relays to the Tor window), the versions for See what changed, the
+download box, the empty update log and the missing page (`docs/design/ILLUSTRATIONS.md` section 10).
 
 ## Motion
 
@@ -110,13 +111,18 @@ same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.i
 - Arrive. A part marked `data-reveal` fades in and rises 1rem over 500 ms on the ease-out curve, its siblings 80 ms
   apart, once, when it comes into view; the first screen arrives on load. It is hidden first only under the `.js`
   class, which `site/assets/prefs.js` sets only where IntersectionObserver exists, so without script every part is
-  simply there. Nothing is tied to the scroll position.
-- Show the product working. A drawing or row marked `data-story` plays its beats (`data-act` rise, fly or fold, in
-  `data-step` order, and the counts as `data-beat`) once when 60% of it is in view, rests on its last frame, and is
-  done within 5 s; it plays again only after leaving the screen and coming back. The home page's clips of the
-  browser play once from the start at 1.25 times speed when seen, rest on their last frame, and show the still of
-  that frame before and in their place (`site/assets/clips.js`). No loops, floats, breathing, backdrop motion or
-  hover tilts, and no pause control is needed because nothing runs for more than 5 s.
+  simply there. Nothing is tied to the scroll position. Every page's heading arrives; so do the home page's feature
+  rows (the words, then the scene), each row of the features page (the words, then the picture) and the download
+  page's systems after its heading (owner, 2026-12-18).
+- Show the product working. A drawing, row or scene marked `data-story` plays its beats (`data-act` rise, fly or
+  fold, in `data-step` order, and the counts as `data-beat`) once when 60% of it is in view, rests on its last frame,
+  and is done within 5 s; it plays again only after leaving the screen and coming back. Each of the home page's
+  three feature scenes is one story (owner, 2026-12-18): the drawing's window and the screenshot in it arrive as
+  one picture, then the drawing tells the task around the screenshot, while the first scene's clip counts what the
+  page asked for. The home page's clips of the browser play once from the start at 1.25 times speed when seen, rest
+  on their last frame, and show the still of that frame before and in their place (`site/assets/clips.js`). No
+  loops, floats, breathing, backdrop motion or hover tilts, and no pause control is needed because nothing runs for
+  more than 5 s.
 - Respond. Menus open from their button in 150 ms on the standard curve and close at once; hover, focus and press
   change colour only.
 
@@ -278,14 +284,18 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   versions and limits sit on the download page, beside the file they describe. The download button names the system
   only.
 - Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
-  equal cards on the browser's own card colour, each its heading, words and screenshot at its foot; on the features
-  page one row per feature, the words beside the screenshot on Sadim's violet tint. Each screenshot is cut to the one
-  thing its words describe, so its words stay readable on a phone (owner, 2026-12-17). Then what changed, as a row of
-  the update log's index, and the page closes on "Download Sadim" with one large row per system leading to its files.
-  Research decides what to say and in what order, never the layout, colours or illustration style; a screen that
-  could pass for another browser's with the name swapped is redone. About four phone screens in all.
-- Soft fills, no hairlines (2026-12-17): parts are set apart by space, and a part that needs an edge is a card on the
-  browser's own card colour (`--card`), never a 1 px line; a field keeps its line, which a control needs.
+  rows that alternate sides (owner, 2026-12-18), each its heading and words beside a scene, Sadim's drawing of the
+  task with the browser's real screenshot in it; on the features page one row per feature, the words beside the
+  screenshot on Sadim's violet tint. Each screenshot is cut to the one thing its words describe, so its words stay
+  readable on a phone (owner, 2026-12-17). Then what changed, as a row of the update log's index, and the page closes
+  on "Download Sadim" with one large row per system leading to its files. Research decides what to say and in what
+  order, and informs how pictures and motion are used (owner, 2026-12-18; `docs/research/2026-12-18-browser-sites.md`);
+  the layout, colours and illustration style stay Sadim's own, and a screen that could pass for another browser's
+  with the name swapped is redone. About four and a half phone screens in all.
+- No filled panels, no hairlines (owner, 2026-12-18, replacing the soft cards of 2026-12-17): parts are set apart by
+  space, never by a grey panel or a 1 px line. The only fills are the home page's stage, Sadim's violet tint behind a
+  screenshot or under a notice (an unreleased version's page), controls, menus, code, and the reader's own system on
+  the download page; a field keeps its line, which a control needs.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
   chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
 - No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and

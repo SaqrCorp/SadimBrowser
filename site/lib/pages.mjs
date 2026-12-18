@@ -93,7 +93,7 @@ export function securityTxt(now = new Date()) {
 // describe (owner, 2026-12-17), at the width the page draws it and twice that;
 // the hero's is the whole window, and `homephone` is its phone crop. `count`
 // is the last frame of the home page's clip (CLIPS); `torcard` is the start of
-// `tor`, for the home page's card.
+// `tor`, for the home page's Tor scene.
 export const SHOTS = {
   home: { widths: [1160, 1400], height: 787 },
   homephone: { widths: [440, 880], height: 427 },
@@ -631,7 +631,8 @@ ${still}
 // One feature on the features page: its words at the start, its picture at
 // the end on Sadim's violet tint; the same on every row, so the page reads as
 // one surface (owner, 2026-12-17). Each picture is cut to the one thing its
-// words describe and drawn at its own size, never stretched.
+// words describe and drawn at its own size, never stretched. The words and
+// then the picture arrive as the row comes into view (site.css, Motion).
 function featureRow(lang, f, assets, { heading = "h3" } = {}) {
   const t = COPY[lang];
   const w = SHOTS[f.shot].widths[0];
@@ -639,47 +640,57 @@ function featureRow(lang, f, assets, { heading = "h3" } = {}) {
   const still = shot(f.shot, lang, f.alt, assets, { sizes });
   const proof = f.proof ? `<p class="proof">${esc(f.proof)} ${arrowLink(PROOF, t.proofLink)}</p>\n` : "";
   return `<section class="feature" id="${f.id}" aria-labelledby="${f.id}-title">
-<div class="feature-text">
+<div class="feature-text" data-reveal="1">
 <${heading} id="${f.id}-title">${esc(f.title)}</${heading}>
 <p class="lead">${esc(f.body)}</p>
 ${proof}</div>
-<figure class="frame frame-${f.shot}">
+<figure class="frame frame-${f.shot}" data-reveal="2">
 ${still}
 </figure>
 </section>`;
 }
 
-// One of the home page's three cards: its words, then its picture at the
-// card's foot, so the three pictures line up whatever the words' length.
-const CARD_ART = { blocked: "requests", tabs: "tabs-fold", tor: "relays" };
+// The scene each of the home page's features plays (site/drawings,
+// docs/design/ILLUSTRATIONS.md section 10): a drawing that leaves a slot for
+// the feature's screenshot, which site.css lays over it.
+const SCENE = { blocked: "requests", tabs: "tabs-fold", tor: "relays" };
 
-function featureCard(lang, f, assets, i) {
-  const w = SHOTS[f.shot].widths[0];
-  const still = shot(f.shot, lang, f.alt, assets, { sizes: `(min-width: 1100px) ${w}px, (min-width: 800px) 30vw, calc(100vw - 64px)` });
-  return `<section class="card" id="${f.id}" aria-labelledby="${f.id}-title" data-reveal="${i + 1}">
-${facing(lang, CARD_ART[f.id], "art-card", STORY)}
+// One of the home page's three features: its heading and words beside its
+// scene, the browser's own screenshot (or clip) in a drawing of what it does.
+// As the scene comes into view its drawing tells the task once around the
+// screenshot, beat by beat (site.css, Motion). The screenshot is 64% of the
+// scene: about 410 px on a wide screen, 64% of the column on a phone.
+function featureShow(lang, f, assets) {
+  const still = shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 1240px) 412px, (min-width: 961px) 34vw, 62vw" });
+  return `<section class="show" id="${f.id}" aria-labelledby="${f.id}-title">
+<div class="show-text" data-reveal="1">
 <h3 id="${f.id}-title">${esc(f.title)}</h3>
-<p>${esc(f.body)}</p>
-<figure class="card-shot card-${f.shot}">
+<p class="lead">${esc(f.body)}</p>
+</div>
+<figure class="scene scene-${SCENE[f.id]}" data-reveal="2" data-story>
+${facing(lang, SCENE[f.id], "art-scene")}
+<div class="scene-shot">
 ${f.clip ? clip(f.clip, lang, still, assets) : still}
+</div>
 </figure>
 </section>`;
 }
 
-// The home page's three features, the blocker first, as three equal cards
-// side by side (one under another on a phone), then the way to every
-// feature. Each heading is what the reader does or gets. The research behind
-// the page decided what to say and in what order, never how it looks (owner,
-// 2026-12-16).
+// The home page's three features, the blocker first, as three rows whose
+// scenes stand at the end, the start and the end (one under another on a
+// phone), then the way to every feature. Each heading is what the reader does
+// or gets. The research behind the page decided what to say and in what
+// order (owner, 2026-12-16) and, from the reference sites (owner,
+// 2026-12-18; docs/research/2026-12-18-browser-sites.md), that each feature
+// is shown large, with the drawing that explains it around the browser's own
+// picture.
 function featuresSection(lang, assets) {
   const t = COPY[lang];
   return `<section id="features" class="features" aria-labelledby="features-title">
 <div class="wrap-wide">
 <h2 id="features-title" class="features-title" data-reveal="1">${esc(t.featuresTitle)}</h2>
-<div class="cards">
-${t.features.map((f, i) => featureCard(lang, f, assets, i)).join("\n")}
-</div>
-<p class="features-more" data-reveal="4">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
+${t.features.map((f) => featureShow(lang, f, assets)).join("\n")}
+<p class="features-more" data-reveal="1">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
 </div>
 </section>`;
 }
@@ -754,11 +765,14 @@ function logRow(lang, entry) {
 // stopped arrives one by one and is struck out, then the count; then it
 // rests (site.css, Motion). A phone gets the new tab's corner, cut so its
 // words stay readable, and the same story in a row above it.
-// Then the three features with their clips, every feature, and what's new.
-// One download, in the hero. No other Saqr Tech product and no claim without
-// its picture. The website's own drawings frame the stage and mark each
-// section (site/drawings, docs/design/ILLUSTRATIONS.md section 10). About
-// four phone screens.
+// Then the three features, each a row with its scene: the browser's own
+// screenshot (the first one's clip) inside a large drawing of the task,
+// which plays once as it comes into view; every feature; what's new. One
+// download, in the hero. No other Saqr Tech product and no claim without its
+// picture. The website's own drawings frame the stage, hold the features'
+// screenshots and mark each section (site/drawings,
+// docs/design/ILLUSTRATIONS.md section 10). No panel behind any part but
+// the stage.
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -825,11 +839,13 @@ function linuxCommands(build) {
   return `<pre dir="ltr"><code>${lines.map((line) => `<span class="cmd">${esc(line)}\n</span>`).join("")}</code></pre>`;
 }
 
-// /<lang>/download/: one card per system Sadim builds, with its files and how
-// to install them, then how to check a file and where every release is. download.js marks the reader's system and says which it is.
+// /<lang>/download/: one column per system Sadim builds, with its files and
+// how to install them, then how to check a file and where every release is.
+// download.js marks the reader's system, which site.css sets on Sadim's
+// violet tint, and says which it is. The columns arrive after the heading.
 export function downloadPage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
-  const card = (key) => {
+  const card = (key, i) => {
     const build = platforms.find((p) => p.key === key);
     const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
 <p class="meta">${esc(build ? versionLine(lang, build) : t.notReleased)}</p>`;
@@ -845,7 +861,7 @@ ${fileList(lang, build.files)}`
       key === "windows"
         ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p>${esc(t.unsigned)}</p>`
         : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
-    return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title">
+    return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title" data-reveal="${Math.min(i + 3, 5)}">
 ${head}
 ${files}
 <h3>${esc(t.installTitle)}</h3>
@@ -873,7 +889,7 @@ ${art("download", "art-box", STORY)}
 </section>
 <div class="wrap-wide dl-page">
 <div class="dl-cards">
-${PLATFORMS.filter((p) => p.target).map((p) => card(p.key)).join("\n")}
+${PLATFORMS.filter((p) => p.target).map((p, i) => card(p.key, i)).join("\n")}
 </div>
 <div class="dl-more">
 <section class="dl-block" aria-labelledby="check-title">

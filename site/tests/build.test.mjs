@@ -177,11 +177,14 @@ test("the website's drawings are plain line drawings, each where its page needs 
     const piece = stage.slice(stage.indexOf('<div class="piece" data-story data-beat>'));
     assert.ok(piece.includes(`<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count" data-beat>${count}</span>`), lang);
     assert.ok(has(piece, `trackers${rtl}`, "art-side") && piece.includes(`matrix(-1 0 0 1 180 0)`) === Boolean(rtl), lang);
-    // Each feature card opens with the drawing that explains it.
+    // Each feature's scene: the drawing that explains it, with the
+    // feature's screenshot over the slot it leaves; the scene arrives, then
+    // plays as one story.
     for (const [id, name] of [["blocked", "requests"], ["tabs", "tabs-fold"], ["tor", "relays"]]) {
-      const card = home.slice(home.indexOf(`<section class="card" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="card" id="${id}"`)));
-      assert.ok(card.startsWith(`<section class="card" id="${id}" aria-labelledby="${id}-title" data-reveal="`), `${lang} ${id}`);
-      assert.ok(has(card, `${name}${rtl}`, "art-card", true), `${lang} ${id}`);
+      const show = home.slice(home.indexOf(`<section class="show" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="show" id="${id}"`)));
+      assert.ok(show.includes(`<figure class="scene scene-${name}" data-reveal="2" data-story>\n`), `${lang} ${id}`);
+      assert.ok(has(show, `${name}${rtl}`, "art-scene"), `${lang} ${id}`);
+      assert.match(show, /<\/svg>\n<div class="scene-shot">\n(?:<div class="clip" data-clip>\n)?<img class="shot shot-light"/, `${lang} ${id}`);
     }
     assert.ok(has(home, `changes${rtl}`, "art-changes", true) && has(home, "download", "art-download", true), lang);
     assert.ok(has(site.read(`${lang}/download/index.html`), "download", "art-box", true), lang);
@@ -862,7 +865,7 @@ test("a release with only a Linux package offers it and no Windows file", () => 
   assert.ok(windows.includes(esc(COPY.en.pendingTitle)));
 });
 
-test("the home page shows the browser: one headline, the stage, then one card per feature with its clip, every feature, what's new and the systems", () => {
+test("the home page shows the browser: one headline, the stage, then one row per feature with its scene and clip, every feature, what's new and the systems", () => {
   const site = build("home");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
@@ -898,12 +901,12 @@ test("the home page shows the browser: one headline, the stage, then one card pe
     assert.match(piece, new RegExp(`shots/shield-${lang}-`));
     assert.ok(piece.includes(`alt="${esc(t.everything.find((f) => f.id === "site").alt)}"`), lang);
     assert.ok(home.indexOf("</section>") < home.indexOf('<figure class="stage">'), lang);
-    // One card per feature, three side by side: its heading, its words and
-    // its screenshot at its foot, and its clip over the still,
+    // One row per feature, no panel behind it: its heading and words beside
+    // its scene, the screenshot in its drawing, and its clip over the still,
     // muted, loaded only when it nears the screen, hidden from screen
     // readers, played once by script.
-    assert.doesNotMatch(home, /feature-flip/, lang);
-    assert.equal([...home.matchAll(/<section class="card" id="/g)].length, t.features.length, lang);
+    assert.doesNotMatch(home, /feature-flip|class="cards?"/, lang);
+    assert.equal([...home.matchAll(/<section class="show" id="/g)].length, t.features.length, lang);
     for (const f of t.features) {
       const row = home.slice(home.indexOf(`id="${f.id}"`), home.indexOf("</section>", home.indexOf(`id="${f.id}"`)));
       assert.ok(row.includes(`<h3 id="${f.id}-title">${esc(f.title)}</h3>`), f.id);
