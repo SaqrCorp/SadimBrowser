@@ -71,11 +71,17 @@ const SSHIELD_AR = iso("SShield");
 export const COPY = {
   ar: {
     name: "سديم",
-    title: "سديم، متصفح ويب يحظر الإعلانات والمتتبعات. نسخة تجريبية لويندوز ولينكس",
-    titleRelease: "سديم، متصفح ويب يحظر الإعلانات والمتتبعات",
+    // The words people search Sadim by (owner, 2026-12-18): they lead the
+    // home page's title and close every inner page's title (pages.mjs
+    // titled). Titles stay under about 60 characters.
+    searchName: "متصفّح سديم",
+    title: "متصفّح سديم التجريبي، متصفح يحظر الإعلانات والمتتبعات",
+    titleRelease: "متصفّح سديم، متصفح ويب يحظر الإعلانات والمتتبعات",
     // Each indexed page's own description, about 150 to 160 characters, for
     // search results and link previews (og:description, twitter:description).
-    description: "سديم متصفح ويب لويندوز ولينكس. يحظر SShield الإعلانات والمتتبعات قبل تحميل الصفحة، والتبويبات في الأعلى أو في شريط جانبي، ونافذة خاصة عبر تور.",
+    // The home page's opens with what Sadim is and who makes it, the sentence
+    // search snippets and AI answers quote (owner, 2026-12-18).
+    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR. يحظر فيه SShield الإعلانات والمتتبعات قبل تحميل الصفحة، وفيه مساعد وصل الذكي ومحرك بحث نور.",
     downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، ٦٤ بت. بجانب كل ملف حجمه وبصمة SHA-256، مع خطوات التثبيت لكل نظام.",
     privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
     logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان التي يتضمنها. ولكل إصدار صفحته.",
@@ -109,7 +115,7 @@ export const COPY = {
     heroLine: "متصفح ويب يحظر الإعلانات والمتتبعات.",
     heroTitle: "الويب دون إعلانات ولا متتبعات.",
     heroAccent: "دون",
-    heroSub: "يوقفها سديم قبل تحميل الصفحة، على ويندوز ولينكس.",
+    heroSub: "سديم متصفح ويب من صقر تك. يوقفها قبل تحميل الصفحة، على ويندوز ولينكس.",
     heroAlt: "التبويب الجديد في سديم وفوقه تبويبان: خانة البحث، وبطاقة اليوم بالساعة والطقس، وبطاقة تعدّ الإعلانات والمتتبعات المحظورة هذا الأسبوع، وبطاقة للأخبار.",
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
     ctaWindowsRelease: "نزّل سديم لويندوز",
@@ -470,9 +476,10 @@ export const COPY = {
   },
   en: {
     name: "Sadim",
-    title: "Sadim, a web browser that blocks ads and trackers. Beta for Windows and Linux",
-    titleRelease: "Sadim, a web browser that blocks ads and trackers",
-    description: "Sadim is a web browser for Windows and Linux. SShield blocks ads and trackers before a page loads, tabs sit on top or in a sidebar, and a private window runs through Tor.",
+    searchName: "Sadim Browser",
+    title: "Sadim Browser beta, a browser that blocks ads and trackers",
+    titleRelease: "Sadim Browser, a web browser that blocks ads and trackers",
+    description: "Sadim is a web browser from Saqr Tech for Windows and Linux, built on Firefox ESR. SShield blocks ads and trackers, and Wasl AI and Nour search are built in.",
     downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file is listed with its size and SHA-256 checksum, with install steps for each system.",
     privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
     logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and the security fixes it includes. Each version has a page of its own.",
@@ -493,7 +500,7 @@ export const COPY = {
     heroLine: "A web browser that blocks ads and trackers.",
     heroTitle: "The web without ads or trackers.",
     heroAccent: "without",
-    heroSub: "Sadim stops them before a page loads, on Windows and Linux.",
+    heroSub: "Sadim is a web browser from Saqr Tech. It stops them before a page loads, on Windows and Linux.",
     heroAlt: "Sadim's new tab with two tabs open: the search box, the Today card with the time and the weather, a card counting the ads and trackers blocked this week, and a news card.",
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
