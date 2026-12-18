@@ -112,7 +112,7 @@
     );
     const enter = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) if (entry.isIntersecting) entry.target.classList.add("is-playing");
+        for (const entry of entries) if (entry.intersectionRatio >= 0.6) entry.target.classList.add("is-playing");
       },
       { threshold: 0.6 },
     );

@@ -34,6 +34,9 @@
     if (reduce.matches) {
       video.pause();
       delete el.dataset.playing;
+      // A clip cut short plays again once motion is allowed; one that
+      // finished stays on its last frame.
+      if (!video.ended) s.played = false;
       return;
     }
     // A new file shows the still again until it plays.
