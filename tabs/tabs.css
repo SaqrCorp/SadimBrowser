@@ -58,10 +58,11 @@
       border-block-start-color: transparent;
     }
 
-    /* New tab, written out (owner, 2026-12-18: "why making new tab button is not clear? why there is two '+'
-       buttons?", replacing the + alone of 2026-12-16): Firefox's "+ New Tab" row at the end of the list, in the
-       secondary text colour so it reads as an action and not as an open tab. Adding a space has no + of its own; it
-       is in the sidebar's menu and the spaces' menu (SadimSpaces.sys.mjs). */
+    /* New tab, written out: SadimBrowser #128's answer to the owner's question of 2026-12-18, "why making new tab
+       button is not clear? why there is two '+' buttons?", replacing the + alone of 2026-12-16. Firefox's
+       "+ New Tab" row at the end of the list, in the secondary text colour so it reads as an action and not as an
+       open tab. Adding a space has no + of its own; it is in the sidebar's menu and the spaces' menu
+       (SadimSpaces.sys.mjs). */
     #tabbrowser-tabs[orient="vertical"][expanded] :is(#vertical-tabs-newtab-button, #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button) {
       color: var(--sadim-text-muted, var(--text-color-deemphasized));
 
@@ -605,7 +606,7 @@
 /* ---------------------------------------------------------------------------------------------------------------
  * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
  * each icon in its colour, the chosen one on the selected tab's tone. Shown only with vertical tabs and from the
- * second space on; "New space" is in the sidebar's menu and the switcher's (owner, 2026-12-18). Switching is instant.
+ * second space on; "New space" is in the sidebar's menu and the switcher's (SadimBrowser #128). Switching is instant.
  * ------------------------------------------------------------------------------------------------------------ */
 
 #sadim-spaces {

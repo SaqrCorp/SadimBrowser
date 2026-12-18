@@ -366,8 +366,9 @@ export const SadimSpaces = {
    * The switcher: one button per space at the bottom of the sidebar, with the
    * space's Saqr Icon in its colour and its name as the button's name. It shows
    * from the second space on: one space is no choice, and its button beside the
-   * new tab button read as a second + (owner, 2026-12-18: "why there is two '+'
-   * buttons?"). Right-click it for New space, and a space to edit or remove it.
+   * new tab button read as a second +, which the owner asked about on 2026-12-18
+   * ("why there is two '+' buttons?"); hiding it is SadimBrowser #128's answer.
+   * Right-click it for New space, and a space to edit or remove it.
    */
   buildSwitcher(win) {
     const doc = win.document;
