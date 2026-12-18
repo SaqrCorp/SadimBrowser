@@ -1,0 +1,155 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The sidebar's pages in Sadim's look (owner, 2026-12-18: "the other side panels are not looking that satisfying or
+ * their UIs are not matching the browser ui"). patches/0178-sadim-sidebar-pages.patch loads it in each: Firefox's
+ * sidebar pages (History, Customize sidebar, Tabs from other devices) through browser/components/sidebar/sidebar.css,
+ * which each page and its shadow root link; Bookmarks, still the Places tree (bookmarksSidebar.xhtml); and the frame
+ * round an add-on's panel (webext-panels.xhtml), Wasl's included. The split view picker, the launcher and the chatbot
+ * page link Firefox's sidebar.css too, so every rule names the page or the shadow root it is for.
+ *
+ * One surface, as the tab strip beside it: the page shows the sidebar's tone through; cards and fields sit one step
+ * lighter with no outline, Firefox's 8 px radius on rows and fields and Sadim's 12 px on cards; the only lines are the
+ * hairlines between rows of one list, as in Settings; rows take the tab strip's hover and press tints and the
+ * selected tab's violet tint; focus is the 2 px steel line. Headings, fields and lists start 16 px from the edge,
+ * where Firefox's panel header puts the panel's name. A theme with its own sidebar colours (lwt-sidebar) and high
+ * contrast keep Firefox's colours. Logical properties only, so every page mirrors in Arabic.
+ *
+ * This sheet loads after Firefox's imports and before the pages' own rules, so a rule that must beat a page's own
+ * adds :not(#sadim), one id's weight.
+ */
+
+/* The frame round an add-on's panel: Firefox gives this XUL window the system's dialog grey, a third tone between the
+   sidebar and the add-on's own page (the Wasl panel's "broken layout"). Transparent, the sidebar's tone shows through
+   under the panel's header, as it does under Firefox's own pages (sidebar.css). */
+:root#webextpanels-window {
+  background-color: transparent;
+  color: var(--sidebar-text-color);
+
+  /* The panel header pulls itself up by the padding of a page's panel (sidebar-panel-header.css), which this frame
+     does not have, so an add-on's name sat higher than History's or Bookmarks' */
+  > sidebar-panel-header {
+    margin-block-start: 0;
+  }
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwt-sidebar]):is(
+      #webextpanels-window,
+      #bookmarksPanel,
+      :has(> body > :is(sidebar-history, sidebar-customize, sidebar-syncedtabs, sidebar-bookmarks))
+    ) {
+    /* A card or a field: Sadim's card in light; in dark the card is the sidebar's own tone, so a row's tone, one step
+       lighter. Both follow a theme from Settings, Appearance (appearance.css). */
+    --sadim-sidebar-card: light-dark(var(--sadim-card), var(--sadim-row));
+    --sidebar-box-background: var(--sadim-sidebar-card);
+    --sidebar-box-border: 0 solid transparent;
+    --sidebar-box-color: var(--sadim-text);
+    --card-background-color: var(--sadim-sidebar-card);
+    --card-border-color: transparent;
+    --card-box-shadow: none;
+    --panel-separator-color: var(--sadim-hairline);
+    --input-text-background-color: var(--sadim-sidebar-card);
+    --input-text-border-color: transparent;
+    /* Rows: the tab strip's tints */
+    --button-background-color-ghost-hover: var(--sadim-hover);
+    --button-background-color-ghost-active: var(--sadim-active);
+    --button-text-color-ghost-hover: var(--sadim-text);
+    --button-text-color-ghost-active: var(--sadim-text);
+  }
+
+  /* History's rows (sidebar-tab-row, in the list's shadow root): the chosen row takes the selected tab's violet tint
+     in the text colour, where Firefox fills it with the primary button's steel */
+  :host(:is(sidebar-history, sidebar-syncedtabs)) sidebar-tab-list {
+    --button-background-color-primary: var(--sadim-selected);
+    --button-text-color-primary: var(--sadim-text);
+  }
+
+  /* Bookmarks: the Places tree's rows in the same tints, where Firefox uses the system's selection colour */
+  #bookmarksPanel .sidebar-placesTreechildren {
+    &::-moz-tree-row(hover) {
+      background-color: var(--sadim-hover);
+    }
+    &::-moz-tree-row(selected),
+    &::-moz-tree-row(selected, focus) {
+      background-color: var(--sadim-selected);
+    }
+    &::-moz-tree-row(current, focus),
+    &::-moz-tree-row(selected, current, focus) {
+      outline: 2px solid var(--sadim-focus);
+      outline-offset: -2px;
+    }
+    &::-moz-tree-image(selected),
+    &::-moz-tree-twisty(selected),
+    &::-moz-tree-cell-text(selected),
+    &::-moz-tree-image(selected, focus),
+    &::-moz-tree-twisty(selected, focus),
+    &::-moz-tree-cell-text(selected, focus) {
+      color: var(--sadim-text);
+    }
+  }
+}
+
+/* Cards: Sadim's 12 px radius for a panel, no outline and no shadow; the empty list is a card with less air */
+:host(:is(sidebar-history, sidebar-customize, sidebar-syncedtabs, sidebar-bookmarks)) {
+  moz-card:not(#sadim) {
+    --card-border-radius: 12px;
+    border: 0;
+    box-shadow: none;
+  }
+  fxview-empty-state:not(#sadim)::part(container) {
+    border: 0;
+    border-radius: 12px;
+    padding-block: 32px;
+  }
+  /* Customize sidebar's groups and its list of add-ons */
+  moz-fieldset:not(#sadim)::part(inputs),
+  .extensions:not(#sadim) {
+    border: 0;
+    border-radius: 12px;
+  }
+  /* Customize sidebar gives its panel the system's menu font (font: menu); Sadim's faces and the page's own line
+     height, as on History and the frame (Arabic never tighter than 1.6, tokens.css) */
+  .sidebar-panel:not(#sadim) {
+    font-family: var(--sadim-font);
+    line-height: inherit;
+  }
+  /* Group names at Sadim's heading weight, as the Extensions heading beside them */
+  moz-fieldset::part(label) {
+    font-weight: var(--font-weight-heading);
+  }
+}
+
+/* Bookmarks, the one page not yet on Firefox's new sidebar pages: History's gutter, rows and icons */
+#bookmarksPanel {
+  #sidebar-search-container:not(#sadim) {
+    padding-block: 0 8px;
+    padding-inline: 16px;
+  }
+  .sidebar-placesTree {
+    margin-inline: 8px;
+  }
+  .sidebar-placesTreechildren {
+    &::-moz-tree-row {
+      min-height: 32px;
+      border: 0;
+      border-radius: 8px;
+    }
+    &::-moz-tree-cell {
+      padding-inline: 4px;
+    }
+    &::-moz-tree-image(title) {
+      margin-inline-end: 6px;
+    }
+    /* The Bookmarks toolbar and menu folders in Saqr Icons, as the main menu's rows; the folder, a site and
+       History's day are Saqr Icons already (scripts/sync-icons.mjs) */
+    &::-moz-tree-image(container, queryFolder_toolbar_____) {
+      list-style-image: url("chrome://browser/skin/bookmarks-toolbar.svg");
+    }
+    &::-moz-tree-image(container, queryFolder_menu________) {
+      list-style-image: url("chrome://browser/skin/menu.svg");
+    }
+  }
+}
