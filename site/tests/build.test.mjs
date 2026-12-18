@@ -1318,7 +1318,7 @@ test("the build reads GitHub's releases with the job's token, page by page, and 
 
 test("a published GitHub release is offered and logged before channels.json is merged", () => {
   const published = publishedReleases([ghRelease("v153.9.0.1b2")]);
-  const site = build("github-beta", { published });
+  const site = build("github-beta", { channels: CHANNELS, published });
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
