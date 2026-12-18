@@ -228,13 +228,18 @@ const MOZILLA = [
   { firstPartyDomain: "news.example", thirdPartyDomain: "player.example", overrides: "-JSMathFdlibm" },
 ];
 
+// The granular preferences' entries, read as Gecko reads them: each mode's
+// preference feeds that mode's exceptions only.
+const prefEntries = (sites, mode) =>
+  exceptionsFor({ sites, records: MOZILLA, mode }).map(e => ({ ...e, isBaseline: mode == "baseline" }));
+
 const SITES = ["google.com", "wpt.fyi", "shop.example", "news.example", "plain.example"];
 const FRAMES = [undefined, "maps.example", "player.example", "ads.example"];
 
 test("a site turned off gets exactly what it gets with the switch off, in every place", () => {
   for (const mode of MODES) {
     const added = addTokens("", mode);
-    const entries = exceptionsFor({ sites: SITES, records: MOZILLA, mode });
+    const entries = prefEntries(SITES, mode);
     for (const top of SITES) {
       for (const frame of FRAMES) {
         const off = targetsFor({ mode, added: "", records: MOZILLA, top, frame });
@@ -248,7 +253,7 @@ test("a site turned off gets exactly what it gets with the switch off, in every 
 test("every other site gets the additions on top of what it has, Mozilla's exceptions kept", () => {
   for (const mode of MODES) {
     const added = addTokens("", mode);
-    const entries = exceptionsFor({ sites: ["plain.example"], records: MOZILLA, mode });
+    const entries = prefEntries(["plain.example"], mode);
     for (const top of ["google.com", "wpt.fyi", "other.example"]) {
       for (const frame of FRAMES) {
         const where = `${mode} ${top} ${frame ?? "(top)"}`;

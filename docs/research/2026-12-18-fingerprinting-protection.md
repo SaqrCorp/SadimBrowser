@@ -29,7 +29,7 @@ Read as rules for the build:
   UTC, a light theme, rounded windows and English page requests.
 - No new connection (`docs/NETWORK.md` is unchanged), no C++ or Rust, no new window actor.
 
-Sadim's earlier privacy research (SadimBrowser-internal `docs/research/privacy-security.md` section 6) left per-site
+Sadim's earlier privacy research (the internal privacy and security notes, section 6) left per-site
 fingerprinting menus out of the site panel because "a per-site menu is a way to break a site without knowing it". The
 owner's request changes that for this switch. What ships is one switch, shown only while the protection is on, that
 turns the protection off for the site: a way to fix a site, not a menu of protections.
