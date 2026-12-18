@@ -14,12 +14,16 @@ import {
   SPACE_COLORS,
   SPACE_ICONS,
   BUILT_IN_PICTURE,
+  TABS_FTL,
   atRevealEdge,
   clampDelay,
   focusActive,
   FOCUS_DELAYS,
+  FOCUS_MOTION,
   framePictureOf,
   iconFor,
+  inSidebarColumn,
+  sidebarAtLeft,
   layoutOf,
   tidyNavbar,
   nextColor,
@@ -138,9 +142,9 @@ test('focus mode: on only by choice, in windows with a toolbar, never while cust
   assert.equal(PREFS.focus, 'sadim.focus.enabled');
 });
 
-test("focus mode's delays: Firefox's 200 ms hover and 300 ms hide, clamped to their ranges", () => {
-  assert.equal(clampDelay(undefined, FOCUS_DELAYS.reveal), 200);
-  assert.equal(clampDelay(NaN, FOCUS_DELAYS.hide), 300);
+test("focus mode's delays: a 50 ms reveal and a 150 ms hide, clamped to their ranges", () => {
+  assert.equal(clampDelay(undefined, FOCUS_DELAYS.reveal), 50);
+  assert.equal(clampDelay(NaN, FOCUS_DELAYS.hide), 150);
   assert.equal(clampDelay(-5, FOCUS_DELAYS.reveal), 0);
   assert.equal(clampDelay(9000, FOCUS_DELAYS.reveal), 500);
   assert.equal(clampDelay(10, FOCUS_DELAYS.hide), 150);
@@ -148,17 +152,57 @@ test("focus mode's delays: Firefox's 200 ms hover and 300 ms hide, clamped to th
   assert.equal(clampDelay(250, FOCUS_DELAYS.hide), 250);
 });
 
-test('the opt-in edge grows the sidebar from its own side', () => {
+// The speed a cubic-bezier() starts at, as a multiple of its average: y1/x1, or y2/x2 when the first point is at the
+// origin. cubic-bezier(0, 0, 0, 1) starts infinitely fast, the jump the owner saw (2026-12-18).
+const startSpeed = (curve) => {
+  const [x1, y1, x2, y2] = curve.match(/cubic-bezier\(([^)]+)\)/)[1].split(',').map(Number);
+  return x1 || y1 ? y1 / x1 : y2 / x2;
+};
+
+test("focus mode's motion: 150 to 250 ms, coming in under twice the average speed, going from rest", () => {
+  for (const name of ['IN', 'SIDE_IN', 'OUT', 'MOVE']) {
+    assert.ok(FOCUS_MOTION[name] >= 150 && FOCUS_MOTION[name] <= 250, name);
+  }
+  assert.ok(FOCUS_MOTION.SIDE_IN > FOCUS_MOTION.IN, 'the sidebar comes further');
+  assert.ok(FOCUS_MOTION.OUT < FOCUS_MOTION.IN, 'going is quicker than coming');
+  assert.ok(startSpeed(FOCUS_MOTION.ENTER) < 2, FOCUS_MOTION.ENTER);
+  assert.equal(startSpeed(FOCUS_MOTION.EXIT), 0);
+  assert.equal(startSpeed('cubic-bezier(0, 0, 0, 1)'), Infinity);
+  assert.equal(TABS_FTL, 'browser/sadim/tabs.ftl');
+});
+
+test('the edge brings the sidebar from its own side, within 8 px', () => {
   // English, sidebar on the left.
   assert.equal(atRevealEdge(0, 1440, { rtl: false, positionEnd: false }), true);
+  assert.equal(atRevealEdge(8, 1440, { rtl: false, positionEnd: false }), true);
+  assert.equal(atRevealEdge(9, 1440, { rtl: false, positionEnd: false }), false);
   assert.equal(atRevealEdge(1439, 1440, { rtl: false, positionEnd: false }), false);
   // Arabic, sidebar on the right.
   assert.equal(atRevealEdge(1439, 1440, { rtl: true, positionEnd: false }), true);
+  assert.equal(atRevealEdge(1431, 1440, { rtl: true, positionEnd: false }), true);
+  assert.equal(atRevealEdge(1430, 1440, { rtl: true, positionEnd: false }), false);
   assert.equal(atRevealEdge(0, 1440, { rtl: true, positionEnd: false }), false);
   // Moved to the other side in Firefox's sidebar settings.
   assert.equal(atRevealEdge(1439, 1440, { rtl: false, positionEnd: true }), true);
   assert.equal(atRevealEdge(2, 1440, { rtl: true, positionEnd: true }), true);
   assert.equal(atRevealEdge(10, 1440, { rtl: false, positionEnd: false }), false);
+});
+
+test("the sidebar's side, and its column from the window's edge to the panel's far side", () => {
+  assert.equal(sidebarAtLeft({ rtl: false, positionEnd: false }), true);
+  assert.equal(sidebarAtLeft({ rtl: true, positionEnd: false }), false);
+  assert.equal(sidebarAtLeft({ rtl: false, positionEnd: true }), false);
+  assert.equal(sidebarAtLeft({ rtl: true, positionEnd: true }), true);
+  // English: a panel from 6 to 255, the gap at the edge included
+  const left = { left: 6, right: 255 };
+  assert.equal(inSidebarColumn(0, left, { rtl: false, positionEnd: false }), true);
+  assert.equal(inSidebarColumn(255, left, { rtl: false, positionEnd: false }), true);
+  assert.equal(inSidebarColumn(256, left, { rtl: false, positionEnd: false }), false);
+  // Arabic: the same panel at the right of a 1440 px window
+  const right = { left: 1185, right: 1434 };
+  assert.equal(inSidebarColumn(1439, right, { rtl: true, positionEnd: false }), true);
+  assert.equal(inSidebarColumn(1185, right, { rtl: true, positionEnd: false }), true);
+  assert.equal(inSidebarColumn(1184, right, { rtl: true, positionEnd: false }), false);
 });
 
 test('Back, Forward and Reload stand alone in the toolbar', () => {

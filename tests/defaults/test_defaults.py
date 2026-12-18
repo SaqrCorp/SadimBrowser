@@ -45,10 +45,10 @@ class FreshProfile(unittest.TestCase):
         # Focus mode replaced compact mode (the internal focus-mode decision): off, with the spec's delays.
         self.assertNotIn("sadim.tabs.compact", self.prefs)
         self.assertIs(self.prefs["sadim.focus.enabled"], False)
-        self.assertEqual(self.prefs["sadim.focus.revealDelay"], 200)
-        self.assertEqual(self.prefs["sadim.focus.hideDelay"], 300)
+        self.assertEqual(self.prefs["sadim.focus.revealDelay"], 50)
+        self.assertEqual(self.prefs["sadim.focus.hideDelay"], 150)
         self.assertIs(self.prefs["sadim.focus.revealOnLine"], True)
-        self.assertIs(self.prefs["sadim.focus.revealOnEdge"], False)
+        self.assertIs(self.prefs["sadim.focus.revealOnEdge"], True)
         self.assertIs(self.prefs["sadim.focus.hintShown"], False)
         placements = json.loads(self.prefs["browser.uiCustomization.state"])["placements"]
         self.assertIn("urlbar-container", placements["nav-bar"])

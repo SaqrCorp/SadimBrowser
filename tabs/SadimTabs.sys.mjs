@@ -9,8 +9,8 @@
  * this file does what CSS cannot:
  *
  * - Back, Forward and Reload left alone in the toolbar, once per profile;
- * - the sizes tabs.css lays the sidebar out with (--sadim-sidebar-width,
- *   --sadim-toolbox-height), kept up to date by a ResizeObserver;
+ * - the width tabs.css lays focus mode's floating sidebar out with
+ *   (--sadim-sidebar-width), kept up to date by a ResizeObserver;
  * - focus mode (SadimFocus.sys.mjs), which replaced compact mode;
  * - the keys: Ctrl+Shift+F turns focus mode on and off, Ctrl+Alt+PageDown and
  *   Ctrl+Alt+PageUp go to the next and previous space;
@@ -29,6 +29,7 @@
 
 import {
   PREFS,
+  TABS_FTL,
   framePictureOf,
   tidyNavbar,
 } from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
@@ -37,7 +38,7 @@ import { SadimSpaces } from "moz-src:///browser/components/sadimtabs/SadimSpaces
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 import { SadimTabGroups } from "moz-src:///browser/components/sadimtabs/SadimTabGroups.sys.mjs";
 
-export const TABS_FTL = "browser/sadim/tabs.ftl";
+export { TABS_FTL };
 
 /** Set once the toolbar has been put in Sadim's order (tidyToolbar). */
 const TOOLBAR_TIDIED = "sadim.toolbar.tidied";
@@ -48,7 +49,8 @@ export const SadimTabs = {
     if (doc.getElementById("sadimTabsKeyset")) {
       return;
     }
-    doc.l10n.addResourceIds([TABS_FTL]);
+    // Once per window: the focus button, which CustomizableUI may build first, links the same file (SadimFocus).
+    win.MozXULElement.insertFTLIfNeeded(TABS_FTL);
     this.tidyToolbar(win);
     this.trackSizes(win);
     this.addKeys(win);
@@ -78,7 +80,8 @@ export const SadimTabs = {
         background: Services.prefs.getCharPref(PREFS.homeBackground, "daily"),
         image: Services.prefs.getStringPref(PREFS.dailyImage, ""),
       });
-      layer.style.setProperty("--sadim-frame-picture", url ? `url("${url}")` : "none");
+      // On the root, so focus mode's floating sidebar draws the same picture (tabs.css, "Glass")
+      root.style.setProperty("--sadim-frame-picture", url ? `url("${url}")` : "none");
       root.toggleAttribute("sadim-frame-picture", !!url);
     };
     const prefs = [PREFS.homeBackground, PREFS.dailyImage];
@@ -131,8 +134,7 @@ export const SadimTabs = {
     const doc = win.document;
     const root = doc.documentElement;
     const sidebar = doc.getElementById("sidebar-container");
-    const toolbox = doc.getElementById("navigator-toolbox");
-    if (!sidebar || !toolbox) {
+    if (!sidebar) {
       return;
     }
     const observer = new win.ResizeObserver(() => {
@@ -141,13 +143,8 @@ export const SadimTabs = {
       if (parseFloat(width) > 0) {
         root.style.setProperty("--sadim-sidebar-width", width);
       }
-      const height = toolbox.getBoundingClientRect().height;
-      if (height > 0) {
-        root.style.setProperty("--sadim-toolbox-height", `${height}px`);
-      }
     });
     observer.observe(sidebar);
-    observer.observe(toolbox);
     win.addEventListener("unload", () => observer.disconnect(), { once: true });
   },
 

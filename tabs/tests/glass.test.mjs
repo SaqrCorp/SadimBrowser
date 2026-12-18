@@ -65,16 +65,21 @@ test('glass is translucent with a thin light line, and no shadow anywhere in the
   assert.doesNotMatch(tabs.replace('--tab-box-shadow: none;', ''), /box-shadow|text-shadow|gradient\(|@keyframes/);
 });
 
-test('the picture layer is the only blur, and it goes flat without transparency', () => {
-  // Focus mode's sidebar over the page is opaque: Gecko does not blur a content process's page under a backdrop-filter.
-  const blurs = [...tabs.matchAll(/(backdrop-filter|filter): blur\(([^)]+)\)/g)].map((m) => `${m[1]} ${m[2]}`);
-  assert.deepEqual(blurs, ['filter var(--sadim-glass-blur']);
+test('the picture is blurred by filter only, behind the frame and in focus mode\'s sidebar, and goes flat without transparency', () => {
+  // Gecko does not blur a content process's page under a backdrop-filter, so nothing here uses one: the frame and
+  // focus mode's sidebar each blur a copy of the picture.
+  assert.doesNotMatch(tabs, /backdrop-filter/);
+  const blurs = [...tabs.matchAll(/filter: blur\(([^)]+)\)/g)].map((m) => m[1]);
+  assert.deepEqual(blurs, ['var(--sadim-glass-blur', 'var(--sadim-glass-blur']);
   const guards = tabs.match(/@media not \(\(forced-colors\) or \(prefers-contrast\) or \(prefers-reduced-transparency: reduce\)\)/g) || [];
   assert.equal(guards.length, 1);
   assert.match(tabs, /#sadim-frame-picture \{\s*display: none;\s*\}/);
-  // The glass frame makes the sidebar transparent and outranks focus mode's opaque fill, so it stays out of focus mode
+  // Focus mode keeps the glass (owner, 2026-12-18): the line stays on it, and the sidebar floating over the page keeps
+  // its opaque fill under its own copy of the picture, so the page's text never shows through the tabs.
   const glass = tabs.match(/:root\[sadim-frame-picture\]:not\(([^)]*)\)/);
-  assert.ok(glass && glass[1].split(',').map((s) => s.trim()).includes('[sadim-focus]'), 'glass excludes focus mode');
+  assert.ok(glass && !glass[1].includes('sadim-focus'), 'glass holds in focus mode');
+  assert.match(tabs, /&:not\(\[sadim-focus\]\) #sidebar-container \{\s*background-color: transparent;/);
+  assert.match(tabs, /&\[sadim-focus\] #sidebar-container \{[^}]*&::before \{[^}]*z-index: -1;\s*background-image: image\(var\(--sadim-glass\)\), var\(--sadim-frame-picture\);[^}]*filter: blur\(var\(--sadim-glass-blur\)\) saturate\(1\.5\);/);
   assert.match(tabs, /:root\[sadim-focus\]:has\(#sidebar-container:not\(\[hidden\]\)\) \{\s*#sidebar-container \{[^}]*background-color: var\(--toolbox-background-color\);/);
   // Logical properties only
   assert.doesNotMatch(tabs, /(margin|padding|border)-(left|right)\b|\b(left|right):/);

@@ -8,9 +8,11 @@
  * browserLayout group):
  *
  * - focus mode (sadim.focus.enabled, SadimFocus.sys.mjs), in both layouts,
- *   with its key, Ctrl+Shift+F; while it is on, whether resting on the line
- *   grows the frame (sadim.focus.revealOnLine) and, with vertical tabs,
- *   whether the window's edge shows the sidebar (sadim.focus.revealOnEdge);
+ *   with its button and its key, Ctrl+Shift+F; while it is on, whether the
+ *   pointer at the top of the window shows the toolbar
+ *   (sadim.focus.revealOnLine) and whether the pointer at the window's edge
+ *   shows the sidebar (sadim.focus.revealOnEdge): the tabs in the sidebar
+ *   layout, Firefox's sidebar of tools in the other when it is shown;
  * - spaces at the bottom of the sidebar (sadim.spaces.enabled), with
  *   vertical tabs only.
  *
@@ -53,8 +55,8 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "sadimFocusRevealOnEdge",
   pref: PREFS.focusRevealOnEdge,
-  deps: ["sadimFocus", "browserLayoutRadioGroup"],
-  visible: deps => deps.sadimFocus.value && vertical(deps),
+  deps: ["sadimFocus"],
+  visible: ({ sadimFocus }) => sadimFocus.value,
 });
 Preferences.addSetting({
   id: "sadimSpacesEnabled",

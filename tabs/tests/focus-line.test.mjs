@@ -22,7 +22,10 @@ test('the line is 24 px with a 22 px field', () => {
 });
 
 test('at rest: no field, the host in its place, 12 px, a soft fill on hover and no border', () => {
-  assert.match(section, /&:not\(\[sadim-focus-grown\], \[sadim-focus-unfolded\]\) \{\s*#urlbar \{\s*opacity: 0;\s*pointer-events: none;\s*\}\s*#sadim-focus-host \{\s*display: flex;/);
+  // The field and the host cross-fade: the field is out of sight until the line has grown or the field unfolds
+  assert.match(section, /#sadim-focus-host \{\s*display: flex;\s*\}/);
+  assert.match(section, /&:not\(\[sadim-focus-grown="true"\], \[sadim-focus-unfolded\]\) #urlbar \{\s*opacity: 0;\s*pointer-events: none;/);
+  assert.match(section, /&:is\(\[sadim-focus-grown="true"\], \[sadim-focus-unfolded\]\) #sadim-focus-host \{\s*opacity: 0;\s*visibility: hidden;\s*pointer-events: none;/);
   const host = section.slice(section.indexOf('  #sadim-focus-host {'));
   assert.match(host, /border: none;/);
   assert.match(host, /background: none;/);
@@ -78,6 +81,49 @@ test('every motion in focus mode is gated on reduced motion', () => {
   assert.match(section, /transition: opacity 150ms cubic-bezier\(0\.3, 0, 1, 1\), translate 150ms/);
   assert.doesNotMatch(section, /transition: [^;]*(max-inline-size|inline-size|block-size|width|height)/);
   assert.doesNotMatch(rest, /transition/);
+  // The window's move as focus mode turns on or off is skipped too
+  assert.match(focus, /const before = changed && animate && !reduced\.matches \? measure\(\) : null;/);
+});
+
+test('every motion in focus mode lasts 150 to 250 ms and none starts with a jump', () => {
+  // A curve's starting speed as a multiple of its average: cubic-bezier(0, 0, 0, 1) starts infinitely fast and
+  // covers 40% of a 200 ms move in its first frame (docs/research/2026-12-18-focus-mode-motion.md).
+  const startSpeed = ([x1, y1, x2, y2]) => (x1 || y1 ? y1 / x1 : y2 / x2);
+  const curves = [...`${section}\n${focus}`.matchAll(/cubic-bezier\(([^)]+)\)/g)].map((m) => m[1].split(',').map(Number));
+  assert.ok(curves.length >= 10);
+  for (const curve of curves) {
+    assert.ok(startSpeed(curve) < 2, `cubic-bezier(${curve.join(', ')})`);
+  }
+  for (const [, value] of section.matchAll(/transition: ([^;]+);/g)) {
+    if (value == 'none') {
+      continue;
+    }
+    // Split between transitions, not inside a cubic-bezier()
+    for (const part of value.split(/,\s*(?![^()]*\))/)) {
+      if (part.startsWith('visibility')) {
+        continue;
+      }
+      const ms = Number(part.match(/(\d+)ms/)[1]);
+      assert.ok(ms >= 150 && ms <= 250, part);
+    }
+  }
+  // The unfold and the window's move take focus mode's own curve
+  assert.match(focus, /easing: FOCUS_MOTION\.ENTER/);
+  assert.match(focus, /const options = \{ duration: FOCUS_MOTION\.MOVE, easing: FOCUS_MOTION\.ENTER \};/);
+});
+
+test("turning focus mode on or off moves the window's parts by transform and opacity only, and the page never leaves a gap", () => {
+  const flip = focus.slice(focus.indexOf('const flip = '), focus.indexOf('let wasActive'));
+  const frames = [...flip.matchAll(/^.*\{ transform: .*$/gm)].map((m) => m[0]);
+  assert.ok(frames.length >= 5);
+  const properties = new Set(frames.flatMap((frame) => [...frame.matchAll(/(\w+): /g)].map((m) => m[1])));
+  assert.deepEqual([...properties].sort(), ['opacity', 'transform']);
+  // The page keeps its old size past the edge across from the sidebar until the move ends; settle gives it back
+  assert.match(flip, /const side = now\.left - was\.left > was\.right - now\.right \? "marginRight" : "marginLeft";/);
+  assert.match(focus, /for \(const side of \["margin-left", "margin-right", "margin-bottom"\]\) \{\s*page\.style\.removeProperty\(side\);/);
+  // The frame stays over the page while it moves, and the sidebar leaves in the same move as the page
+  assert.match(css, /:root\[sadim-focus-moving\] :is\(#navigator-toolbox, #sidebar-container\) \{\s*position: relative;\s*z-index: var\(--browser-area-z-index-toolbox-while-animating\);/);
+  assert.match(section, /&\[sadim-focus-moving\] #sidebar-container \{\s*transition: none;/);
 });
 
 test('the shield sits in the host group, beside the host whatever the title, and gives way with it', () => {

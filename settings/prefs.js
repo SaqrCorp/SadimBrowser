@@ -649,16 +649,18 @@ pref("browser.toolbars.bookmarks.visibility", "never");
 // The sidebar layout, Arc-style, when vertical tabs are on: tabs, pinned tabs
 // and spaces in the sidebar. The address bar stays in the toolbar at the top
 // in both layouts (owner, 2026-12-16).
-// Focus mode (tabs/SadimFocus.sys.mjs; owner, 2026-12-16): off;
-// Ctrl+Shift+F turns it on. Resting on the line grows the frame after
-// revealDelay ms (0 to 500) and it hides hideDelay ms (150 to 1000) after the
-// pointer leaves; the window's edge shows the sidebar only when revealOnEdge
-// is set. hintShown records the one-time hint.
+// Focus mode (tabs/SadimFocus.sys.mjs; owner, 2026-12-16): off; the focus
+// button at the toolbar's end or Ctrl+Shift+F turns it on. The pointer at the
+// top of the window brings the full toolbar (revealOnLine) and at the window's
+// edge the sidebar (revealOnEdge, owner, 2026-12-18), each after revealDelay
+// ms (0 to 500); the frame goes hideDelay ms (150 to 1000) after the pointer
+// moves off it (docs/research/2026-12-18-focus-mode-motion.md). hintShown
+// records the one-time hint.
 pref("sadim.focus.enabled", false);
-pref("sadim.focus.revealDelay", 200);
-pref("sadim.focus.hideDelay", 300);
+pref("sadim.focus.revealDelay", 50);
+pref("sadim.focus.hideDelay", 150);
 pref("sadim.focus.revealOnLine", true);
-pref("sadim.focus.revealOnEdge", false);
+pref("sadim.focus.revealOnEdge", true);
 pref("sadim.focus.hintShown", false);
 pref("sadim.spaces.enabled", true);
 // Firefox's sidebar expands on hover over 400 ms (firefox.js:2206,

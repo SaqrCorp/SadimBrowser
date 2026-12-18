@@ -281,14 +281,37 @@ export function layoutOf({ verticalTabs, visibility = "always-show" }) {
   return visibility === "always-show" ? "sidebar" : "vertical";
 }
 
+/** The tab layouts' and focus mode's strings, tabs/locales/<locale>/tabs.ftl in the build. */
+export const TABS_FTL = "browser/sadim/tabs.ftl";
+
 /**
- * Focus mode's two delays (internal compact-focus-mode notes section 4.3): how long the pointer rests on
- * the reading line before the full frame grows, and how long after it leaves before the frame hides. Each pref is
- * clamped to its range; a value that is not a number takes the default.
+ * Focus mode's two delays (docs/research/2026-12-18-focus-mode-motion.md): how long the pointer stays at the top of
+ * the window or at its edge before that part of the frame comes in, and how long after it leaves before the frame
+ * goes. 50 ms is under what reads as a wait and over the time a pointer takes to cross the 24 px line on its way
+ * elsewhere; 150 ms is the keep that forgives a pointer overshooting the frame by a few pixels. Each pref is clamped
+ * to its range; a value that is not a number takes the default.
  */
 export const FOCUS_DELAYS = Object.freeze({
-  reveal: Object.freeze({ fallback: 200, min: 0, max: 500 }),
-  hide: Object.freeze({ fallback: 300, min: 150, max: 1000 }),
+  reveal: Object.freeze({ fallback: 50, min: 0, max: 500 }),
+  hide: Object.freeze({ fallback: 150, min: 150, max: 1000 }),
+});
+
+/**
+ * Focus mode's motion, in ms, and its two curves; tabs/tabs.css writes the same values. Things coming in decelerate
+ * from a speed under twice their average (CSS's ease-out), so no frame jumps; things leaving accelerate out.
+ * - IN: the full line, the tab strip under it;
+ * - SIDE_IN: the sidebar's longer way in from the window's edge;
+ * - OUT: anything leaving;
+ * - MOVE: the page, the line and the sidebar moving to their new places as focus mode turns on or off, instead of
+ *   jumping there in one frame.
+ */
+export const FOCUS_MOTION = Object.freeze({
+  IN: 200,
+  SIDE_IN: 250,
+  OUT: 150,
+  MOVE: 250,
+  ENTER: "cubic-bezier(0, 0, 0.58, 1)",
+  EXIT: "cubic-bezier(0.3, 0, 1, 1)",
 });
 
 /**
@@ -312,17 +335,40 @@ export function focusActive({ enabled, toolbar, customizing, fullscreen }) {
 }
 
 /**
- * Whether a pointer at clientX is at the edge that grows the sidebar in focus
- * mode, when the user turned that on (sadim.focus.revealOnEdge): the window's
- * inline-start edge, or its inline-end edge when the sidebar is on that side.
+ * Whether the sidebar sits on the window's left: the inline start in a left-to-right window, the inline end in a
+ * right-to-left one, unless Firefox's sidebar settings moved it to the other side.
+ *
+ * @param {{rtl: boolean, positionEnd: boolean}} options
+ */
+export function sidebarAtLeft({ rtl, positionEnd }) {
+  return rtl === positionEnd;
+}
+
+/**
+ * Whether a pointer at clientX is at the edge that brings the sidebar in, in
+ * focus mode (sadim.focus.revealOnEdge): within `edge` px of the window's side
+ * where the sidebar is, over the page too. 8 px is about where a pointer
+ * thrown at the side of a window that is not maximised comes to rest; over a
+ * maximised window the screen's edge stops it there.
  *
  * @param {number} clientX
  * @param {number} width The window's inner width.
  * @param {{rtl: boolean, positionEnd: boolean, edge?: number}} options
  */
-export function atRevealEdge(clientX, width, { rtl, positionEnd, edge = 4 }) {
-  const atLeft = rtl === positionEnd;
-  return atLeft ? clientX <= edge : clientX >= width - 1 - edge;
+export function atRevealEdge(clientX, width, { rtl, positionEnd, edge = 8 }) {
+  return sidebarAtLeft({ rtl, positionEnd }) ? clientX <= edge : clientX >= width - 1 - edge;
+}
+
+/**
+ * Whether a pointer at clientX is in the floating sidebar's column, from the window's edge to the panel's far side:
+ * over the panel or in the gap between it and the edge, where the sidebar stays out.
+ *
+ * @param {number} clientX
+ * @param {{left: number, right: number}} box The panel's box.
+ * @param {{rtl: boolean, positionEnd: boolean}} options
+ */
+export function inSidebarColumn(clientX, { left, right }, options) {
+  return sidebarAtLeft(options) ? clientX <= right : clientX >= left;
 }
 
 /**

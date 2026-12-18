@@ -108,6 +108,20 @@ In the browser, never: entrance animations, staggered lists, fades on text being
 overshooting springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects. Horizontal tabs
 keep Firefox's 100 ms open and close.
 
+Focus mode (`tabs/SadimFocus.sys.mjs`, `tabs/tabs.css`, `FOCUS_MOTION` in `tabs/SadimTabsModel.sys.mjs`;
+`docs/research/2026-12-18-focus-mode-motion.md`) moves the most and keeps the same rules. The full line and the tab
+strip come in over 200 ms and the floating sidebar over 250 ms, for its longer way, with CSS's ease-out,
+`cubic-bezier(0, 0, 0.58, 1)`, which starts at 1.7 times its average speed. The curve it replaced,
+`cubic-bezier(0, 0, 0, 1)`, starts infinitely fast and covered about 40% of a 200 ms move in its first frame, which
+reads as a jump. They go in 150 ms with `cubic-bezier(0.3, 0, 1, 1)`, which starts from rest. Turning focus mode on or
+off moves the page, the line and the sidebar from where they were drawn to their new places in 250 ms (flip), by
+`transform` only: a page that gets smaller keeps its old size past its far edge until the move ends, so no gap opens
+behind it, and takes its new size out of sight. Buttons leaving the line fade out where they stand before they go,
+and buttons coming back fade in where they stand, so nothing on the line pops. The floating sidebar lies on the page
+card's own edges, so their corners meet. In the sidebar layout it draws its own copy of the glass picture over an
+opaque fill, because Gecko 153 does not blur a page drawn by a content process under `backdrop-filter` (Mozilla bug
+1799334). No springs and no overshoot; with reduced motion all of it is instant.
+
 The website (`site/`) has one motion system of three kinds (owner, 2026-12-17, replacing the scroll moment of the
 same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.io's motion references note
 (https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md), with the same tokens (`--ease-out`
