@@ -224,17 +224,20 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="sadim-update-"))
     files = work / "files"
     files.mkdir()
-    shutil.copy(args.mar, files / args.mar.name)
+    # Served under fixed names, so a partial and a complete MAR with the same
+    # file name cannot overwrite each other.
+    complete_name, partial_name = "complete.mar", "partial.mar"
+    shutil.copy(args.mar, files / complete_name)
     server, port, requests = start_server(files)
     release = {
         "appVersion": facts["appVersion"], "displayVersion": facts["appVersion"], "buildID": facts["buildID"],
-        "detailsURL": "https://example.invalid/", "url": f"http://127.0.0.1:{port}/{args.mar.name}",
+        "detailsURL": "https://example.invalid/", "url": f"http://127.0.0.1:{port}/{complete_name}",
         "size": facts["size"], "hashFunction": "sha512", "hashValue": facts["hashValue"],
     }
     if partial:
-        shutil.copy(args.partial, files / args.partial.name)
+        shutil.copy(args.partial, files / partial_name)
         release["partial"] = {
-            "url": f"http://127.0.0.1:{port}/{args.partial.name}", "size": partial["size"],
+            "url": f"http://127.0.0.1:{port}/{partial_name}", "size": partial["size"],
             "hashFunction": "sha512", "hashValue": partial["hashValue"],
         }
     # The same file the `updates` release would hold for this channel and target.
@@ -280,12 +283,12 @@ def main():
         assert any("force=1" in r for r in requests), "Check for updates did not send force=1"
         if partial:
             asked = [r.split()[1].split("?")[0].lstrip("/") for r in requests if r.startswith("request ")]
-            assert args.partial.name in asked, "the client did not download the partial MAR"
+            assert partial_name in asked, "the client did not download the partial MAR"
             if args.fallback:
-                assert args.mar.name in asked, "the partial did not fit, and the client did not fall back to the complete MAR"
+                assert complete_name in asked, "the partial did not fit, and the client did not fall back to the complete MAR"
                 log("the partial did not fit; the client fell back to the complete MAR")
             else:
-                assert args.mar.name not in asked, "the client downloaded the complete MAR beside the partial"
+                assert complete_name not in asked, "the client downloaded the complete MAR beside the partial"
                 log(f"downloaded the partial only: {partial['size']} bytes instead of {facts['size']}")
 
         log("restarting to apply")

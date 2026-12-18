@@ -353,6 +353,7 @@ jobs:
       contents: write
     outputs:
       signed: ${{ steps.key.outputs.present }}
+      update-test-key: ${{ steps.key.outputs.present == 'true' && format('sadim-update-test-{0}-{1}', github.run_id, github.run_attempt) || '' }}
     env:
       VERSION: ${{ needs.check.outputs.version }}
       CHANNEL: ${{ needs.check.outputs.channel }}
@@ -563,14 +564,14 @@ jobs:
 
       - name: Hand the builds to the update tests
         # The update tests start as soon as this job ends, so this short
-        # handoff stays in the Actions cache. A rerun of this job finds the
-        # key taken and keeps the first attempt's files, made from the same
-        # builds and signed with the same key.
+        # handoff stays in the Actions cache. The key names this attempt, and
+        # the tests restore the key this job hands them, so they test the
+        # MARs this attempt staged; a rerun of the tests alone keeps it.
         if: steps.key.outputs.present == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: update-test
-          key: sadim-update-test-${{ github.run_id }}
+          key: sadim-update-test-${{ github.run_id }}-${{ github.run_attempt }}
           enableCrossOsArchive: true
 
       - name: Stage a draft release
@@ -669,7 +670,7 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: update-test
-          key: sadim-update-test-${{ github.run_id }}
+          key: ${{ needs.sign.outputs.update-test-key }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
 
@@ -759,7 +760,7 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: update-test
-          key: sadim-update-test-${{ github.run_id }}
+          key: ${{ needs.sign.outputs.update-test-key }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
 
