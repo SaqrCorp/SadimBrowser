@@ -95,7 +95,7 @@ make_partial() {
   channel="$(mar_field "$to" "MAR channel name")"
   from_channel="$(mar_field "$from" "MAR channel name")"
   version="$(mar_field "$to" "Product version")"
-  [ -n "$channel" ] && [ -n "$version" ] || die "$to has no product information block"
+  if [ -z "$channel" ] || [ -z "$version" ]; then die "$to has no product information block"; fi
   # A release build goes to beta clients too (mozconfigs/common), so on the
   # beta channel a sadim-release MAR follows a sadim-beta one and the next
   # beta follows it; any other mix is a mistake.
