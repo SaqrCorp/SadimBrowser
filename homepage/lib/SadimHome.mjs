@@ -477,15 +477,15 @@ function renderCards() {
 }
 
 /**
- * Keep the cards after the shortcuts inside Firefox's content column, whatever React re-renders. In a window with
- * room home.css puts the row at the window's bottom; the page then keeps its height free at its end
- * (--sadim-cards-block), so the shortcuts scroll clear of it.
+ * Keep the cards after the shortcuts inside Firefox's content column, whatever React re-renders, and the picture's
+ * credit after them. In a window with room home.css puts the row at the window's bottom and the credit in its corner;
+ * the page then keeps its height free at its end (--sadim-cards-block), so the shortcuts scroll clear of it.
  */
 function place() {
   const content = document.querySelector("#root main.content");
   if (!content) {
-    if (cards.parentNode !== root) {
-      root.append(cards);
+    if (cards.parentNode !== root || credit.parentNode !== root) {
+      root.append(cards, credit);
     }
     return;
   }
@@ -499,22 +499,70 @@ function place() {
       content.append(cards);
     }
   }
+  if (cards.nextElementSibling !== credit) {
+    cards.after(credit);
+  }
 }
 
 /**
- * The row stays at the window's bottom only while it clears the search box by --sadim-space-6. In a shorter window
- * (a 1366 by 768 screen leaves about 680 px for the page) the middle first moves up by the overlap
- * (--sadim-middle-lift, never above --sadim-space-12 from the top); if that is not enough the row follows the
- * shortcuts instead of covering the search box.
+ * The lowest edge of the page's middle: the mark, the search box and the shortcuts, whichever is shown, as if the page
+ * were scrolled to its top. Firefox wraps the shortcuts in a section with display: contents, which has no box of its
+ * own, so the walk goes through such wrappers to the blocks inside (the shortcuts were missed and the row covered them
+ * at 1366 by 768, owner, 2026-12-18). The cards and anything fixed or absolute over the page do not count.
+ */
+function middleBottom() {
+  let bottom = 0;
+  const walk = parent => {
+    for (const child of parent.children) {
+      if (child === cards || child === credit) {
+        continue;
+      }
+      const style = getComputedStyle(child);
+      if (style.display === "contents") {
+        walk(child);
+      } else if (style.display !== "none" && style.position !== "fixed" && style.position !== "absolute") {
+        const rect = child.getBoundingClientRect();
+        if (rect.height) {
+          bottom = Math.max(bottom, rect.bottom + window.scrollY);
+        }
+      }
+    }
+  };
+  const content = document.querySelector("#root main.content");
+  if (content) {
+    walk(content);
+  }
+  return bottom;
+}
+
+/** The room the credit's info button takes above the row when the row reaches the button's corner, or 0. */
+function creditAbove(row) {
+  if (credit.hidden) {
+    return 0;
+  }
+  const button = creditButton.getBoundingClientRect();
+  return button.right > row.left && button.left < row.right ? Math.ceil(button.height) + 8 : 0;
+}
+
+/**
+ * The row, with the credit's button when it sits above the row, stays at the window's bottom only while it clears the
+ * middle by --sadim-space-6. In a shorter window (a 1366 by 768 screen leaves about 680 px for the page) the middle
+ * first moves up by the overlap (--sadim-middle-lift, never above --sadim-space-12 from the top); if that is not
+ * enough the row follows the shortcuts instead of covering them or the search box.
  */
 function overlap() {
-  const box = document.querySelector("#root main.content > .search-wrapper, #root main.content .search-inner-wrapper");
-  return box ? box.getBoundingClientRect().bottom + window.scrollY + 24 - cards.getBoundingClientRect().top : 0;
+  const bottom = middleBottom();
+  if (!bottom) {
+    return 0;
+  }
+  const row = cards.getBoundingClientRect();
+  return bottom + 24 + creditAbove(row) - row.top;
 }
 
 function measureCards() {
   const html = document.documentElement;
   html.removeAttribute("sadim-cards-flow");
+  html.removeAttribute("sadim-credit-flow");
   html.style.setProperty("--sadim-middle-lift", "0px");
   let fixed = !cards.hidden && getComputedStyle(cards).position === "fixed";
   // A row that does not fit the window's width even with its cards at their narrowest follows the page instead.
@@ -532,15 +580,15 @@ function measureCards() {
   const height = fixed ? Math.ceil(cards.getBoundingClientRect().height) : 0;
   html.style.setProperty("--sadim-cards-block", `${height}px`);
   // The credit's info button sits in the bottom corner; a row that reaches that corner, as in the sidebar layout,
-  // carries it above the row instead of under a card.
+  // carries it above the row instead of under a card (overlap() kept room for it). While the row follows the page the
+  // credit follows the row, at its inline end, so it never sits over a card or a shortcut as the page scrolls.
   const row = cards.getBoundingClientRect();
-  const button = creditButton.getBoundingClientRect();
-  const under = fixed && !credit.hidden && button.right > row.left && button.left < row.right;
-  if (under) {
+  if (fixed && creditAbove(row)) {
     html.style.setProperty("--sadim-credit-block", `${Math.ceil(window.innerHeight - row.top) + 8}px`);
   } else {
     html.style.removeProperty("--sadim-credit-block");
   }
+  html.toggleAttribute("sadim-credit-flow", !fixed && !cards.hidden);
 }
 
 // The customise panel.

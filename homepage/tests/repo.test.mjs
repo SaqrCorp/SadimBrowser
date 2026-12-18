@@ -120,6 +120,16 @@ test("the middle holds the mark and the search box only; every block is a card i
   assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), calc\(22vh - var\(--sadim-middle-lift, 0px\)\)\);/);
   assert.match(css, /padding-block-end: calc\(var\(--sadim-cards-block\) \+ var\(--sadim-space-16\)\);/);
   assert.match(page, /setProperty\("--sadim-cards-block"/);
+  // The middle's lowest edge counts the shortcuts, which Firefox wraps in a box of display: contents, and the room the
+  // credit's button takes above the row (owner, 2026-12-18: "the shortcuts are being overlapped with the cards")
+  assert.match(page, /if \(style\.display === "contents"\) \{\s*walk\(child\);/);
+  assert.match(page, /return bottom \+ 24 \+ creditAbove\(row\) - row\.top;/);
+  // The credit follows the cards; while they follow the page it takes its own line after them, never over a card
+  assert.match(page, /cards\.after\(credit\)/);
+  assert.match(page, /html\.toggleAttribute\("sadim-credit-flow", !fixed && !cards\.hidden\);/);
+  assert.match(css, /:root\[sadim-credit-flow\] \.sadim-credit \{\s*position: static;/);
+  // The shortcuts' names sit on the card tint, also when Firefox's section draws no box of its own
+  assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: var\(--sadim-card-tint\);/);
   // One control on first sight: the gear
   assert.match(page, /topbar\.append\(gear\)/);
 });

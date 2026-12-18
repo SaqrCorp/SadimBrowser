@@ -111,7 +111,9 @@
   }
 }
 
-#sadim-home {
+/* The credit lives in Firefox's content column after the cards (SadimHome.mjs place()), so it takes the same text */
+#sadim-home,
+.sadim-credit {
   color: var(--sadim-text);
   font-size: var(--sadim-type-body);
   line-height: var(--sadim-type-body-line);
@@ -188,6 +190,7 @@ body.activity-stream.sadim-image {
 
 /* On the picture the controls, the credit and Firefox's shortcut names are white, on the card tint. */
 body.sadim-image #sadim-home,
+body.sadim-image .sadim-credit,
 body.sadim-image .sadim-gear,
 body.sadim-image .sadim-credit-button,
 body.sadim-image .sadim-credit-text a,
@@ -209,11 +212,24 @@ body.sadim-image .sadim-credit-text {
   padding: var(--sadim-space-1) var(--sadim-space-2);
   border-radius: var(--sadim-radius-small);
 }
-body.sadim-image #root main.content section.top-sites {
+/* Firefox's newer new tab (nova-enabled) gives the shortcuts' section display: contents, which draws no box, so the
+   tint goes on the list inside it; the names stood on the bare picture (2026-12-18) */
+body.sadim-image #root main.content section.top-sites:not(:has(> .top-sites-list-wrapper)),
+body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
   box-sizing: border-box;
   padding: var(--sadim-space-4);
   border-radius: var(--sadim-radius-card);
   background: var(--sadim-card-tint);
+}
+/* There the row of shortcuts is wider than the column it sits in, so the tint takes the row's own width, centred,
+   with the same space on every side */
+body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
+  justify-self: center;
+  inline-size: max-content;
+
+  & > .top-sites-list {
+    margin-inline: 0;
+  }
 }
 body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hover, :focus-within, .active) {
   background: rgb(255 255 255 / 0.12);
@@ -301,7 +317,9 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
 /*
  * The picture's credit (title, author, licence and source, as CC BY-SA asks) behind an info button at the bottom
  * inline end: shown on a click or on keyboard focus, hidden again with Escape, a second click or leaving it. It is
- * text on the card tint, like everything else on the picture.
+ * text on the card tint, like everything else on the picture. While the cards follow the page the credit follows them,
+ * on its own line at the row's inline end (sadim-credit-flow), so it never sits over a card or a shortcut (owner,
+ * 2026-12-18).
  */
 .sadim-credit {
   position: fixed;
@@ -313,7 +331,19 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   flex-direction: row-reverse;
   align-items: center;
   gap: var(--sadim-space-2);
-  max-inline-size: min(60ch, 60vw);
+}
+/* Firefox makes every child of the content column a size container (nova-enabled), which gives a box sized by its
+   content, as the credit is, no width */
+#root main.content > .sadim-credit {
+  container-type: normal;
+}
+:root[sadim-credit-flow] .sadim-credit {
+  position: static;
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  inline-size: calc(100vw - 2 * var(--sadim-space-6));
+  margin-block-start: var(--sadim-space-3);
+  margin-inline: calc((100% - (100vw - 2 * var(--sadim-space-6))) / 2);
 }
 .sadim-credit[hidden],
 .sadim-credit-text {
@@ -336,6 +366,7 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
 }
 .sadim-credit-text {
   min-inline-size: 0;
+  max-inline-size: min(60ch, 60vw);
   margin: 0;
   font-size: var(--sadim-type-caption);
   line-height: var(--sadim-type-caption-line);
