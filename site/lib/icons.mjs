@@ -16,10 +16,11 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const SADIM = "theme/browser/themes/shared/sadim/icons";
 
 const FILES = {
-  // The header: the language menu, the theme switch (the home page's own
-  // copies), Download and the phone's menu button.
+  // The header: the language menu, the theme switch (the sun and moon are the
+  // home page's own copies; the tick is the one Sadim draws beside a checked
+  // menu row), Download and the phone's menu button.
   globe: `${SADIM}/globe.svg`,
-  check: "homepage/lib/icons/check.svg",
+  check: "theme/toolkit/themes/shared/icons/check.svg",
   sun: "homepage/lib/icons/sun.svg",
   moon: "homepage/lib/icons/moon.svg",
   download: `${SADIM}/download.svg`,
