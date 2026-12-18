@@ -126,9 +126,8 @@ Measured (recordings sadim-b3-1, sadim-b3-2, sadim-b3-3):
 ## 3. What was wrong
 
 1. **Gestures.** The delays were long: 200 ms before the frame came, against 0 ms in Zen and Brave, and 300 ms before
-   it went. The edge was off by default and limited to the sidebar layout. The page's host, in the middle of the line
-   where the pointer goes first, did not count as the line: only the empty space beside it did. Choosing a tab in the
-   grown frame hid the frame.
+   it went. The edge was off by default and limited to the sidebar layout. The page's host, the middle of the line at
+   rest, did not count: only the empty space beside it grew the line. Choosing a tab in the grown frame hid the frame.
 2. **Not smooth.** Turning focus mode on or off moved the page in one frame. Every move used
    `cubic-bezier(0, 0, 0, 1)`, which starts infinitely fast: it covers about 40% of a 200 ms move in the first 17 ms
    frame, so each move began with a jump. When the line grew or folded, its buttons appeared and disappeared at once.
