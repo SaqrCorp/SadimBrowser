@@ -825,8 +825,8 @@ canvas tag (`EfficientCanvasRandomization`), the whole-screen `avail` size and t
 
 On, `SadimShieldFingerprinting.sys.mjs` appends `ADDITIONS` from `SadimShieldFingerprintRules.sys.mjs` to
 `privacy.fingerprintingProtection.overrides` (Strict and private windows) and to
-`privacy.baselineFingerprintingProtection.overrides` (Standard), keeping anything else written there. The seven added
-in both modes are fixed answers Gecko already gives under `privacy.resistFingerprinting`, and the four added in
+`privacy.baselineFingerprintingProtection.overrides` (Standard), after what the build already has there. The seven
+added in both modes are fixed answers Gecko already gives under `privacy.resistFingerprinting`, and the four added in
 Standard are Strict's own defaults; a page that loads after the change reads them.
 
 | Target | Where | What a page reads | On the build (13.6) |
@@ -844,7 +844,7 @@ Standard are Strict's own defaults; a page that loads after the change reads the
 | `NavigatorHWConcurrencyTiered` | Standard | As in Strict | In the Standard preference; 8 either way, as the sandbox has 8 cores |
 
 With the switch on, Standard gets the same targets as Strict, and Strict gets more than Firefox's own Strict. The
-switch only adds: no target Firefox turns on is taken off, and turning the switch off takes out only what it added.
+switch only adds: no target Firefox turns on is taken off, and turning the switch off puts back the build's values.
 
 ### 13.3 What it never changes
 
@@ -870,32 +870,42 @@ count and the audio read the same as with it off.
 
 ### 13.4 How it works
 
-- **Start.** `SadimShield.init` calls `SadimShieldFingerprinting.init()` before the first window. The protection is on
-  while `sadim.shield.enabled` and `sadim.shield.fingerprinting` are true and `sadim.tor.window.instance` is not; a
-  switch that is off at startup writes nothing, unless its record shows that the switch or SShield went off without
-  the module (in `user.js`, or in another build), and then it takes out what it added, as **Off** below. Turning
-  SShield off turns it off too, and the Settings checkbox is greyed out then.
-- **What it writes.** Only four Gecko preferences at run time, none in `settings/prefs.js`:
-  `privacy.fingerprintingProtection.overrides` and `privacy.baselineFingerprintingProtection.overrides` as user values,
-  and the two `granularOverrides` on the default branch, which libpref keeps in memory and never saves to the profile's
-  `prefs.js`, so the sites' exceptions last only as long as the session, crash included, and are written again from
-  the permissions at startup. A `granularOverrides` that already held a user value when the switch went on gets them in
-  that value instead (13.7). When it goes on it records in `sadim.shield.fingerprinting.state` which of its targets each
-  `overrides` did not already add and what each `granularOverrides` held; only those targets are its own, and a
-  site's exception takes off only those. Exceptions already in a `granularOverrides` stay, less any a site turned off
-  replaces with its own entry built on them. Gecko reads an `overrides` change at once. It works out each excepted site's targets when it
-  fills its exception list, so after the added targets change, the module clears one exception preference and puts it
-  back, which makes Firefox fill the list again (`#refill`).
+- **Start.** `SadimShield.init` calls `SadimShieldFingerprinting.init()` at `browser-before-ui-startup`, before the
+  first window and so before any web page. The protection is on while `sadim.shield.enabled` and
+  `sadim.shield.fingerprinting` are true and `sadim.tor.window.instance` is not. Off at startup, it writes nothing:
+  Gecko's preferences already hold the build's values. On, with no site turned off, it writes the targets at once,
+  before the first window; with a site turned off, it first reads Mozilla's list from the profile (below), then writes
+  the targets and the exceptions together (13.7). Turning SShield off turns it off too, and the Settings checkbox is
+  greyed out then.
+- **What it writes.** Only four Gecko preferences, all on the default branch, at each start and each change:
+  `privacy.fingerprintingProtection.overrides` and `privacy.baselineFingerprintingProtection.overrides` (the targets),
+  and the two `granularOverrides` (the sites' exceptions). libpref keeps the default branch in memory and saves only
+  user values to the profile's `prefs.js` (`pref_savePrefs`), so the profile keeps only the person's choices, the
+  switch and the sites' permissions; a crash leaves nothing behind; and a build without the module, a rollback
+  included, starts with Gecko's own values. Gecko reads the four late enough for this. None is in
+  `StaticPrefList.yaml`, so none is read once at startup, and every reader watches them: `nsRFPService.cpp` in every
+  process (the parent sends a default's change to the content processes as it sends a user value's),
+  `nsContentUtils.cpp` for open documents and `FingerprintingWebCompatService.sys.mjs` for the exceptions (verified on
+  the build, 13.6). The module reads the build's values before its first write, and every write starts from them: the
+  switch's targets go after the build's `overrides`, and the sites' exceptions after the build's `granularOverrides`
+  entries, less any a site turned off replaces with its own entry built on them. Only the targets the build's
+  `overrides` do not already add are the switch's own, and a site's exception takes off only those. Gecko reads an
+  `overrides` change at once. It works out each excepted site's targets when it fills its exception list, so after the
+  targets change, the module gives one exceptions preference a text that reads the same and puts it back, which makes
+  Firefox fill the list again (`#refill`). A mode where either of its two preferences has a value set by hand or is
+  locked stays as the build has it (13.7).
 - **Mozilla's exceptions.** Firefox already applies Mozilla's list of sites that need an exception (the Remote
   Settings collection `fingerprinting-protection-overrides`, which comes with the startup bundle Firefox already
-  downloads; 376 records in the test profile; `FingerprintingWebCompatService.sys.mjs`). The module reads it from the
-  profile only (`get` with `syncIfEmpty`, `dumpFallback` and `emptyListFallback` false), and again on its `sync` event,
-  to repeat it in its own exceptions (13.5). It makes no request. A list not yet in the profile counts as empty, as it
-  is for Firefox then; a profile that cannot be read does not: the module uses the last list it read, or writes
-  nothing, because an entry without Mozilla's text would take the place of Mozilla's exception for that site.
-- **Off.** The targets it added come out of both `overrides` preferences, both `granularOverrides` go back to what
-  they held, and the record is cleared, after a restart as well, and at the next startup when the switch or SShield
-  went off without the module. The per-site choices stay, so turning the switch back on brings them back.
+  downloads; 376 records in the test profile; `FingerprintingWebCompatService.sys.mjs`). While a site is turned off,
+  the module reads it from the profile only (`get` with `syncIfEmpty`, `dumpFallback` and `emptyListFallback` false),
+  and takes each new version from its `sync` event, to repeat it in its own exceptions (13.5). It makes no request. A
+  list not yet in the profile counts as empty, as it is for Firefox then; a profile that cannot be read does not: the
+  module uses the last list it read, or changes nothing, because an entry without Mozilla's text would take the place
+  of Mozilla's exception for that site. While Gecko's own switch for the list,
+  `privacy.fingerprintingProtection.remoteOverrides.enabled`, is off, Gecko leaves the list out, and so do the
+  exceptions; the module watches it, as Gecko does.
+- **Off.** All four go back to the build's values at once, and a restart starts with them. The per-site choices stay,
+  so turning the switch back on brings them back.
 - **The Tor window** is its own profile with `privacy.resistFingerprinting`, which Gecko applies before any of this,
   and `sadim.tor.window.instance`, so the switch does nothing there (code review only; not run).
 
@@ -916,8 +926,9 @@ count and the audio read the same as with it off.
   site is off in normal windows too. Its exception is in memory only (13.4), so after a crash nothing of it is left
   either (code review; not run).
 - The page reloads once Gecko has the new list (`setSiteOff` resolves after the write), because a page reads its
-  exceptions when it loads. A write that fails (Mozilla's list unreadable, with no copy read before) puts the choice
-  back, and the panel says it could not save.
+  exceptions when it loads, and the switch takes no second click until then. A write that fails (Mozilla's list
+  unreadable, with no copy read before) puts the site's permissions back as they were, and the panel says it could not
+  save.
 
 ### 13.6 Verified
 
@@ -928,6 +939,11 @@ change has no C++ or Rust, but the build's compiled code is from that other comm
 last change (`CanvasRandomization` added in Standard, `NetworkConnection` moved to `NEVER`) was copied in and run
 again for the "Switch on" and "Standard" rows; the captures predate it and show nothing it changes.
 
+Later that day the move to the default branch (13.4) was copied in and run on the same build, headless and so without
+WebGL: the "Default branch", "Restart", "A value set by hand" and "Without the module" rows, and "Switch off, then on"
+again. "Without the module" is the same build with its own `omni.ja` files, which have no fingerprinting module. The
+other rows ran when the targets were user values; Gecko reads the same text from the default branch.
+
 | Check | Result |
 | --- | --- |
 | New profile | Strict, Gecko's fingerprinting protection on, `overrides` empty, switch off |
@@ -935,7 +951,11 @@ again for the "Switch on" and "Standard" rows; the captures predate it and show 
 | Standard | With tracking protection set to Standard (Gecko's baseline mode), a page read the same seven values as under Strict with the switch on, and the real ones with it off |
 | Off for one test site | That site read exactly what it read with the switch off; the other test site stayed protected |
 | google.com | On, Mozilla's exception plus the additions; off for the site, the real values |
-| Switch off, then on | Off cleared the preferences and kept the permissions; on restored the sites' exceptions |
+| Switch off, then on | Off put the four preferences back to the build's values and kept the permissions; on restored the targets and the sites' exceptions |
+| Default branch | With the switch on and one test site off, all four preferences held the switch's text on the default branch and none had a user value; the other test site read the window's size and place and the media error as in 13.2, and the site turned off read its real ones |
+| Restart | The four were written again before Marionette could first ask, with the same results on both test sites; the profile's `prefs.js` held `sadim.shield.fingerprinting` and none of the four |
+| A value set by hand | `privacy.fingerprintingProtection.overrides` set to `+Gamepad` put both Strict preferences' defaults back to the build's (empty) and left Standard's alone, and a page read its real values; resetting it brought the switch's text back, and the page was protected again |
+| Without the module | On that profile (switch on, a site off), all four read empty with no user value, and both test sites read their real values |
 | Private window | The additions applied; a site turned off there was removed with the last private window |
 | Console | No SShield error |
 | Sites with the switch on | Google Maps (Riyadh), Google sign-in (to the account step), YouTube playback, aljazeera.net in Arabic and an Amazon search all worked |
@@ -968,13 +988,17 @@ to them), so the aim is that one Sadim user cannot be told from another, not tha
 - **Rebase.** ESR 153 does not check the format of Mozilla's exception records (`FingerprintingWebCompatService`'s
   schema); a format change at a rebase could make the repeated exceptions wrong. Re-read it at every ESR rebase.
 - **Private windows.** A site turned off in a private window is off in every window until the private session ends.
-- **An exceptions preference set by hand.** A `granularOverrides` that held a user value (set in `about:config`) when
-  the switch went on gets the sites' exceptions in that value, which the profile's `prefs.js` keeps, a private
-  window's site included, until the private session ends, or after a crash until the next start. One set by hand
-  after the switch went on wins over the switch's exceptions in that mode.
-- **An older build.** A Sadim build without the switch cannot take out what the switch added: the added targets stay
-  in both `overrides` preferences until a build with the switch starts with it off. Turn the switch off before going
-  back to such a build.
+- **A value set by hand.** In a mode where `about:config`, `user.js` or a policy set either of its two preferences,
+  or a policy locked one, the switch adds nothing: a value set by hand wins over the default branch, and a site could
+  not be turned off there without writing into it. Resetting the value gives the mode back to the switch (a value set
+  and reset: verified, 13.6; a policy and a lock: code review only). Once both `granularOverrides` are set by hand
+  while the switch is on, the module has neither left to make Firefox fill its list again (13.4), so the sites with an
+  exception in the mode set last keep the switch's targets, less their exception, until Firefox next fills it, at the
+  latest at the next start (code review only).
+- **Startup with a site turned off.** The targets wait for Mozilla's list (13.4). On the build they were in before
+  Marionette could first ask, but the read was not timed (UNVERIFIED). A page that loads before then reads its real
+  values until they come in, and one of a site turned off gets them without its exception until it reloads, because
+  Gecko takes a page's exceptions when it loads (code review only).
 - **No list in the package.** Mozilla's exceptions come with Remote Settings' startup bundle, not as a dump in the
   build; until a profile has them, Gecko's own exceptions and the repeated ones are both missing.
 - **No Settings list** of the sites where it is off; the site panel shows the state on each site, and Firefox's

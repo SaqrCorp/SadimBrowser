@@ -18,7 +18,6 @@ import {
   adds,
   exceptionsFor,
   missing,
-  removeTokens,
 } from "../../components/sadimshield/SadimShieldFingerprintRules.sys.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -141,23 +140,18 @@ test("the added-targets preference keeps what else is there", () => {
     const ours = ADDITIONS[mode].map(t => `+${t}`);
     assert.equal(addTokens("", mode), ours.join(","));
     assert.equal(addTokens(addTokens("", mode), mode), ours.join(","), "adding twice adds once");
-    assert.equal(removeTokens(addTokens("", mode), missing("", mode)), "");
     const mine = "-JSMathFdlibm,+Gamepad";
     assert.equal(addTokens(mine, mode), [mine, ...ours].join(","));
-    assert.equal(removeTokens(addTokens(mine, mode), missing(mine, mode)), mine);
-    // A removal the person wrote stays: Gecko reads left to right, so the
+    // A removal already there stays: Gecko reads left to right, so the
     // switch's addition after it wins while the switch is on.
-    assert.equal(removeTokens("-WebGLRendererConstant", ADDITIONS[mode]), "-WebGLRendererConstant");
+    assert.equal(addTokens("-WebGLRendererConstant", mode), ["-WebGLRendererConstant", ...ours].join(","));
     // An addition a later removal undoes is not on, so the switch adds it again.
     const undone = "+MediaError,-MediaError";
     assert.ok(adds(addTokens(undone, mode), "MediaError"), mode);
-    assert.equal(removeTokens(addTokens(undone, mode), missing(undone, mode)), undone);
-    // A target already on is not the switch's: it stays when the switch goes off.
+    // A target already on is not the switch's, and its exceptions leave it.
     const before = "+MediaError,+AllTargets,-WindowOuterSize";
-    const owned = missing(before, mode);
-    assert.deepEqual(owned, ["WindowOuterSize"]);
+    assert.deepEqual(missing(before, mode), ["WindowOuterSize"]);
     assert.equal(addTokens(before, mode), `${before},+WindowOuterSize`);
-    assert.equal(removeTokens(addTokens(before, mode), owned), before);
   }
 });
 
@@ -361,12 +355,16 @@ test("off by default, no connection, never resist fingerprinting, not in the Tor
   for (const m of module.matchAll(/"(sadim\.shield\.[A-Za-z.]+)"/g)) {
     assert.match(prefs, new RegExp(`^pref\\("${m[1].replace(/\./g, "\\.")}",`, "m"), m[1]);
   }
-  // Only these four of Gecko's preferences are written, and SShield's own record.
-  assert.match(module, /const STATE_PREF = "sadim\.shield\.fingerprinting\.state";/);
-  // Gecko's switch for Mozilla's list is only read.
+  // Gecko's switch for Mozilla's list is only read, and watched: off, the
+  // exceptions do not repeat the list.
   assert.match(module, /const REMOTE_PREF = "privacy\.fingerprintingProtection\.remoteOverrides\.enabled";/);
-  assert.deepEqual([...module.matchAll(/\bREMOTE_PREF\b/g)].length, 2);
+  assert.doesNotMatch(code, /set(Bool|String|Int|Char)Pref\(REMOTE_PREF/);
+  assert.match(module, /\[FINGERPRINT_PREF, ENABLED_PREF, REMOTE_PREF, \.\.\.GECKO_PREFS\]/);
   assert.match(module, /if \(!Services\.prefs\.getBoolPref\(REMOTE_PREF, true\)\) \{\s+records = \[\];/);
+  // Only these four of Gecko's preferences are written, all on the default
+  // branch, which libpref never saves to prefs.js: nothing of the switch is in
+  // the profile but the person's choices, and a build without it starts with
+  // Gecko's own values.
   const written = [
     ...new Set(
       [...module.matchAll(/"(privacy\.[A-Za-z.]+)"/g)]
@@ -380,11 +378,17 @@ test("off by default, no connection, never resist fingerprinting, not in the Tor
     "privacy.fingerprintingProtection.granularOverrides",
     "privacy.fingerprintingProtection.overrides",
   ]);
-  // The exceptions stay in memory, on the default branch, unless the
-  // preference held a value before; a switch off at startup takes out what it
-  // left; a write that fails reaches the caller.
-  assert.match(module, /if \(original == null\) \{\s+Services\.prefs\.getDefaultBranch\(""\)\.setStringPref\(pref, value \?\? ""\);/);
-  assert.match(module, /\} else if \(this\.#state\(\)\) \{[^}]*this\.#clear\(\);/);
+  assert.doesNotMatch(code, /Services\.prefs\.(set(String|Bool|Int|Char)Pref|clearUserPref)\(/);
+  assert.match(module, /const defaults = Services\.prefs\.getDefaultBranch\(""\);\s+this\.#writing = true;/);
+  assert.match(module, /defaults\.setStringPref\(pref, value\);/);
+  // The build's values are read before the first write and put back when the
+  // switch goes off; a value set by hand or a lock keeps its mode as it is.
+  assert.match(module, /this\.#built\[pref\] = defaults\.getStringPref\(pref, ""\);/);
+  assert.match(module, /return Services\.prefs\.prefHasUserValue\(pref\) \|\| Services\.prefs\.prefIsLocked\(pref\);/);
+  assert.match(module, /const mine = this\.#on && !byHand\(added\) && !byHand\(exceptions\);/);
+  // At startup with no site off, the targets are in before the first window;
+  // a write that fails reaches the caller.
+  assert.match(module, /if \(this\.#on\) \{\s+this\.#listen\(\);\s+this\.#queue = this\.#write\(\)\.catch\(/);
   assert.match(module, /this\.#queue = run\.catch\([^\n]*\);\s+return run;/);
   // Started by SShield, before the first window.
   assert.match(read("components/sadimshield/SadimShield.sys.mjs"), /SadimShieldFingerprinting\.init\(\);/);

@@ -157,27 +157,9 @@ export function missing(text, mode) {
   return ADDITIONS[mode].filter(t => !adds(text, t));
 }
 
-/** The added-targets preference's text with the switch's targets added where it does not add them yet, keeping anything else in it. */
+/** The added-targets preference's text with the switch's targets added where it does not add them yet, keeping what it has. */
 export function addTokens(text, mode) {
   return [...tokens(text), ...missing(text, mode).map(t => `+${t}`)].join(",");
-}
-
-/**
- * The same text with the targets the switch added taken out again, and nothing
- * else: for each, the last addition, the one the switch appended.
- *
- * @param {string} text
- * @param {string[]} owned The targets the switch added (missing() before it did).
- */
-export function removeTokens(text, owned) {
-  const list = tokens(text);
-  for (const target of owned) {
-    const at = list.lastIndexOf(`+${target}`);
-    if (at != -1) {
-      list.splice(at, 1);
-    }
-  }
-  return list.join(",");
 }
 
 /** Whether an exception's text ends up adding a target, read left to right as Gecko does (CreateOverridesFromText). */
@@ -208,11 +190,11 @@ function keyOf(firstParty, thirdParty) {
  * "site,frame" for another site's frame (nsRFPService.cpp,
  * GetOverriddenFingerprintingSettingsForURI). An exception written later
  * replaces Mozilla's with the same key, so each entry repeats what Mozilla's
- * list, or an exception already in the preference before the switch went on,
- * says for that place and appends the switch's own targets as removals,
- * leaving out any that text adds. The exceptions already there are kept, less
- * those an entry replaces. A site off here then gets exactly what it gets with
- * the switch off.
+ * list, or an exception the build already has in the preference, says for
+ * that place and appends the switch's own targets as removals, leaving out
+ * any that text adds. The exceptions already there are kept, less those an
+ * entry replaces. A site off here then gets exactly what it gets with the
+ * switch off.
  *
  * @param {object} options
  * @param {string[]} options.sites Registrable domains where the protection is off.
@@ -221,8 +203,8 @@ function keyOf(firstParty, thirdParty) {
  *   overrides, isBaseline?}.
  * @param {string} options.mode "fpp" or "baseline".
  * @param {string[]} [options.owned] The targets the switch added in this mode.
- * @param {object[]} [options.own] The mode's exceptions preference as it was
- *   before the switch went on.
+ * @param {object[]} [options.own] The mode's exceptions preference as the
+ *   build sets it.
  * @returns {object[]} {firstPartyDomain, thirdPartyDomain?, overrides}
  */
 export function exceptionsFor({ sites, records = [], mode, owned = ADDITIONS[mode], own = [] }) {
