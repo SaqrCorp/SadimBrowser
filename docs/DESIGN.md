@@ -212,7 +212,8 @@ are that pull request's, `docs/research/2026-12-18-settings-look.md`, accepted b
   the rows inside a card a half step off the card. The only lines are the hairlines between the rows of one list.
 - **Shapes.** A card is 24 px with 16 px inside it, and everything in a card (rows, notices, pictured choices) is
   8 px, so the corners nest (SadimBrowser #127). Cards are 16 px apart. Fields and buttons keep Firefox's radius.
-- **The column** is at most 720 px and sits beside the rail, as in Firefox; it never centres in a wide window.
+- **The column** is at most 720 px and sits beside the rail, as in Firefox; it never centres in a wide window
+  (SadimBrowser #127, in place of an older rule to centre it that never took effect).
 - **Nothing scrolls sideways** (owner, 2026-12-18), at any window width or zoom, in English and Arabic, in either tab
   layout. The column is never wider than the space beside the rail, and the rail's separators fit inside the rail.
 - **The rail.** Each section is a row with its Saqr Icons icon; the chosen one is the page's one solid violet shape.

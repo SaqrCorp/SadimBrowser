@@ -65,9 +65,10 @@
   /*
    * The content column: beside the rail, as Firefox lays it out, at most 720 px and never wider than the space there.
    * The old rule asked to centre it, but the column's align="start" wins (xul.css, !important); centred, it would
-   * sit about 460 px from the rail on a 1920 px screen. Firefox gives it a minimum of its content's width and, under
-   * 830 px, a fixed end margin, which made the page scroll sideways; both are gone. Under 950 px, where the rail
-   * folds to its icons, the column keeps 16 px from the rail and from the window's edge.
+   * sit about 460 px from the rail on a 1920 px screen, so it stays beside the rail (SadimBrowser #127). Firefox
+   * gives it a minimum of its content's width and, under 830 px, a fixed end margin, which made the page scroll
+   * sideways; both are gone. Under 950 px, where the rail folds to its icons, the column keeps 16 px from the rail
+   * and from the window's edge.
    */
   :root#preferences-root:not([lwtheme]) .main-content {
     padding-inline: 32px;
