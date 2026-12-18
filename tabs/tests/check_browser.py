@@ -110,8 +110,13 @@ def run(d, spaces_module=SPACES_MODULE):
     side_ok = s[0] > t[0] if rects["rtl"] else s[1] <= t[0] + 8
     check("sidebar on the inline-start side", side_ok, str(rects))
     check(
-        "spaces switcher shown",
-        chrome(d, "let b=document.getElementById('sadim-spaces'); return !!b && b.getBoundingClientRect().height > 0"),
+        "spaces switcher hidden with one space",
+        chrome(d, "let b=document.getElementById('sadim-spaces'); return !!b && b.getBoundingClientRect().height == 0"),
+    )
+    check(
+        "one new tab button: the toolbar's + hidden while the sidebar's New Tab row shows",
+        chrome(d, """let b=document.querySelector('#nav-bar #new-tab-button'), n=document.getElementById('tabs-newtab-button');
+                     return (!b || b.getBoundingClientRect().width == 0) && n.getBoundingClientRect().width > 0"""),
     )
 
     # 4. Spaces: a new space shows only its own tabs and the main pinned tabs.
@@ -130,6 +135,7 @@ def run(d, spaces_module=SPACES_MODULE):
            return {active: SadimSpaces.activeSpace(window), mainHidden: gBrowser.tabs[mi].hidden,
                    pinShown: !gBrowser.tabs[pi].hidden, sel: gBrowser.selectedTab.userContextId,
                    visible: gBrowser.visibleTabs.length,
+                   shown: document.getElementById('sadim-spaces').getBoundingClientRect().height > 0,
                    buttons: document.querySelectorAll('#sadim-spaces button[data-user-context-id]').length};""",
         space, ids["main"], ids["pin"],
     )
@@ -137,7 +143,7 @@ def run(d, spaces_module=SPACES_MODULE):
     check("other spaces' tabs hidden", state["mainHidden"], str(state))
     check("main pinned tabs stay", state["pinShown"], str(state))
     check("an empty space opens a tab in its container", state["sel"] == space, str(state))
-    check("one button per space", state["buttons"] == 2, str(state))
+    check("one button per space, shown from the second space", state["shown"] and state["buttons"] == 2, str(state))
     opened = chrome(d, "BrowserCommands.openTab(); return true")
     check(
         "a new tab opens in the space",

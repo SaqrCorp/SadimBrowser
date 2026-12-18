@@ -374,7 +374,6 @@ for (const name of [
   'loader-circle', // A loading tab, still (tabs.css), where Firefox animates dots
   'paw-print', // Space icon: "pet"
   'plane', // Space icon: "vacation"
-  'plus', // Add a space
   'shopping-cart', // Space icon: "cart"
   'sofa', // Space icon: "chill"
   'trees', // Space icon: "tree"

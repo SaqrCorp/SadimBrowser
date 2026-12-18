@@ -27,7 +27,7 @@ sadim-focus-setting-reveal-edge =
 # Shown only with vertical tabs.
 sadim-tabs-setting-spaces =
     .label = Spaces
-    .description = Separate sets of tabs, each with its own name, colour and icon, at the bottom of the sidebar.
+    .description = Separate sets of tabs, each with its own name, colour and icon. Right-click below your tabs and choose New space; once there are two, they show at the bottom of the sidebar.
 
 ## Focus mode: the reading line, its menus and the first-use hint
 
@@ -75,9 +75,10 @@ sadim-space-main =
 sadim-space-button =
     .title = { $name }
     .aria-label = { $name }
-sadim-spaces-add =
-    .title = New space
-    .aria-label = New space
+# In the menu the list of tabs opens on a right-click, after New Tab, and in the switcher's menu.
+sadim-spaces-new =
+    .label = New space
+    .accesskey = N
 # The name a new space starts with. $number (Number) - its place in the list.
 sadim-space-new-name = Space { $number }
 sadim-space-menu-edit =
