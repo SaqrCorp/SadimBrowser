@@ -161,11 +161,11 @@ export const SadimFocus = {
   },
 
   /**
-   * The focus button (owner, 2026-12-18: "the focus mode must have easy accessible button"): Saqr Icons' focus at
-   * the toolbar's end, beside the main menu, in every window and both layouts; a toolbar button like any other, so
-   * the user can move it or put it back in Customize. CustomizableUI places it once per profile (its default area),
-   * and a user who removes it keeps it removed. In focus mode tabs.css hides it and the line's leave button stands
-   * in its place. Both tooltips name the key.
+   * The focus button, SadimBrowser #129's answer to the owner's ask of 2026-12-18, "the focus mode must have easy
+   * accessible button": Saqr Icons' focus at the toolbar's end, beside the main menu, in every window and both
+   * layouts; a toolbar button like any other, so the user can move it or put it back in Customize. CustomizableUI
+   * places it once per profile (its default area), and a user who removes it keeps it removed. In focus mode
+   * tabs.css hides it and the line's leave button stands in its place. Both tooltips name the key.
    */
   addButton() {
     if (buttonMade) {

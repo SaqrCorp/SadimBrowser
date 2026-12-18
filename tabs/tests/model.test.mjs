@@ -153,7 +153,8 @@ test("focus mode's delays: a 50 ms reveal and a 150 ms hide, clamped to their ra
 });
 
 // The speed a cubic-bezier() starts at, as a multiple of its average: y1/x1, or y2/x2 when the first point is at the
-// origin. cubic-bezier(0, 0, 0, 1) starts infinitely fast, the jump the owner saw (2026-12-18).
+// origin. cubic-bezier(0, 0, 0, 1) starts infinitely fast, so every move began with a jump. FOCUS_MOTION's curves are
+// SadimBrowser #129's answer to the owner's ask of 2026-12-18, "the animations are not that smooth".
 const startSpeed = (curve) => {
   const [x1, y1, x2, y2] = curve.match(/cubic-bezier\(([^)]+)\)/)[1].split(',').map(Number);
   return x1 || y1 ? y1 / x1 : y2 / x2;

@@ -37,8 +37,8 @@ names no other browser.
   [B1-B5]; Chromium's animation defaults at Chromium 160 (c63758e) [B6]; Firefox ESR 153.9.0 at
   `FIREFOX_153_9_0esr_RELEASE` (ddb95fa) [F1-F8].
 - **Zen's documentation** at docs.zen-browser.app, read on 2026-12-18; its pages carry no dates [Z10, Z11].
-- The recordings and captures of other browsers are not in this repository. They are attached to the pull request
-  that adds this file.
+- The recordings and captures of other browsers show other companies' products and their reuse rights are UNVERIFIED,
+  so they are private research and stay out of this public repository; this note says in words what each one showed.
 
 ## 2. What the user meets in each
 
@@ -278,16 +278,23 @@ Measured after (recordings sadim-after-1, -2 and -3; frame times from three runs
 
 ## 8. What this changes in the 2026-12-17 spec
 
-From the internal focus-mode decision of 2026-12-17, on the owner's words of 2026-12-18 above:
+The owner's words above name the problems. Each change below is this pull request's answer to one of them, and
+replaces a rule of the internal focus-mode decision of 2026-12-17:
 
 - "Edge reveal is an opt-in setting, sidebar layout only (`sadim.focus.revealOnEdge`, false): a 4 px strip": now on
-  by default, in any layout with a sidebar, 8 px. Its Settings row shows whenever focus mode is on.
+  by default, in any layout with a sidebar, 8 px. Its Settings row shows whenever focus mode is on. The answer to
+  "make easy gestures like in zen on compact mode".
 - "No address peek, no floating mini bar, no top-edge strip": the pointer at the top of the window now grows the line.
-- "a toolbar button in the Customize palette (not placed by default)": now placed at the toolbar's end.
+  The same answer.
+- Delays: 50 ms to reveal and 150 ms to hide, from 200 ms and 300 ms. The same answer.
+- Motion: turning focus mode on or off moves the page, the line and the sidebar over 250 ms by `transform` instead of
+  in one frame; the frame comes in on CSS's ease-out and goes on `cubic-bezier(0.3, 0, 1, 1)`, in place of
+  `cubic-bezier(0, 0, 0, 1)` on every move. The answer to "the animations are not that smooth".
+- "a toolbar button in the Customize palette (not placed by default)": now placed at the toolbar's end. The answer to
+  "the focus mode must have easy accessible button".
 - "the page loses its inset": the page keeps its card and inset (it already did in b3), and the floating sidebar
-  takes the card's edges.
-- Glass in focus mode: the frame's glass and the panel's rounded corners stay.
-- Delays: 50 ms to reveal and 150 ms to hide, from 200 ms and 300 ms.
+  takes the card's edges. The answer to "on compact/focus mode why u removed the curved edges glassy?".
+- Glass in focus mode: the frame's glass and the panel's rounded corners stay. The same answer.
 
 ## 9. Sources
 

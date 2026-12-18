@@ -652,10 +652,12 @@ pref("browser.toolbars.bookmarks.visibility", "never");
 // Focus mode (tabs/SadimFocus.sys.mjs; owner, 2026-12-16): off; the focus
 // button at the toolbar's end or Ctrl+Shift+F turns it on. The pointer at the
 // top of the window brings the full toolbar (revealOnLine) and at the window's
-// edge the sidebar (revealOnEdge, owner, 2026-12-18), each after revealDelay
-// ms (0 to 500); the frame goes hideDelay ms (150 to 1000) after the pointer
-// moves off it (docs/research/2026-12-18-focus-mode-motion.md). hintShown
-// records the one-time hint.
+// edge the sidebar (revealOnEdge), each after revealDelay ms (0 to 500); the
+// frame goes hideDelay ms (150 to 1000) after the pointer moves off it. The
+// edge on by default and the two delays are SadimBrowser #129's answer to the
+// owner's ask of 2026-12-18, "make easy gestures like in zen on compact mode"
+// (docs/research/2026-12-18-focus-mode-motion.md). hintShown records the
+// one-time hint.
 pref("sadim.focus.enabled", false);
 pref("sadim.focus.revealDelay", 50);
 pref("sadim.focus.hideDelay", 150);

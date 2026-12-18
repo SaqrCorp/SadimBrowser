@@ -74,8 +74,9 @@ test('the picture is blurred by filter only, behind the frame and in focus mode\
   const guards = tabs.match(/@media not \(\(forced-colors\) or \(prefers-contrast\) or \(prefers-reduced-transparency: reduce\)\)/g) || [];
   assert.equal(guards.length, 1);
   assert.match(tabs, /#sadim-frame-picture \{\s*display: none;\s*\}/);
-  // Focus mode keeps the glass (owner, 2026-12-18): the line stays on it, and the sidebar floating over the page keeps
-  // its opaque fill under its own copy of the picture, so the page's text never shows through the tabs.
+  // Focus mode keeps the glass, SadimBrowser #129's answer to the owner's ask of 2026-12-18, "on compact/focus mode
+  // why u removed the curved edges glassy?": the line stays on it, and the sidebar floating over the page keeps its
+  // opaque fill under its own copy of the picture, so the page's text never shows through the tabs.
   const glass = tabs.match(/:root\[sadim-frame-picture\]:not\(([^)]*)\)/);
   assert.ok(glass && !glass[1].includes('sadim-focus'), 'glass holds in focus mode');
   assert.match(tabs, /&:not\(\[sadim-focus\]\) #sidebar-container \{\s*background-color: transparent;/);
