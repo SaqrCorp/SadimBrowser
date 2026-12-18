@@ -702,7 +702,9 @@ export const COPY = {
     linux: "Linux, 64\u2011bit",
     windowsName: "Windows",
     linuxName: "Linux",
-    installerAr: "Installer in Arabic",
+    // The Arabic installer by the name the language menu gives it (langName):
+    // English copy never names Arabic (owner, 2026-12-18).
+    installerAr: `Installer in ${iso("العربية")}`,
     installerEn: "Installer in English",
     portable: "Without an installer (zip)",
     linuxPackage: "tar.xz package",
