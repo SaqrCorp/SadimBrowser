@@ -68,7 +68,10 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
   new tab follows the same rule: no pills, and its search box and its own controls (`homepage/`) take the same small
   corner radius as every other control.
 - **Two tab layouts** ship: tabs above the address bar by default, or an Arc-style sidebar one switch away
-  (`tabs/`). Every frame change is checked in both, in English and Arabic.
+  (`tabs/`). Every frame change is checked in both, in English and Arabic. In the sidebar, new tab is one written
+  row at the end of the list, "+ New Tab" in the secondary text colour, and the window's only new tab button: the
+  toolbar's + is hidden while the sidebar shows. Spaces show at the bottom from the second space on; New space is in
+  the menu a right-click below the tabs opens (owner, 2026-12-18: "why there is two '+' buttons?").
 - **Every value is a token**, and every layout rule uses logical properties.
 - **Themes are Sadim's own.** Settings, Appearance offers the mode, Sadim's default theme and six more (Dusk, Dune,
   Oasis, Sea, Charcoal, Night), the accent colour, a tinted or neutral frame, density, text size, stronger contrast
@@ -126,16 +129,29 @@ last frame shows before and in their place. Nothing else on the site moves on sc
 ## Wasl panel
 
 - The built-in Wasl add-on (`extensions/wasl/`) in the sidebar, on the sidebar's side; Ctrl+Alt+W opens and closes
-  it. It follows Wasl's own look: tonal surfaces, pill buttons, Wasl's gold as its one accent.
+  it. It is drawn as the sidebar's own pages are (owner, 2026-12-18: "wasl needs some ui improvements its messy the
+  side panel has broken layout"; it followed Wasl's look before, with tonal surfaces, pill buttons and gold as its one
+  accent). The page is the sidebar's tone, so Firefox's panel header and the page read as one surface. Firefox's
+  header names the panel, so the page adds no title row: only new chat and the account, once signed in. Everything
+  starts at the top under the header, 16 px from each edge, never centred in the height. Firefox's shapes: 8 px
+  controls, 12 px cards, no pills. Steel fills the one primary button and draws focus. Wasl's gold marks only what is
+  Wasl's own: the mark, send, the account and the browse switch when on.
+- An empty chat is the greeting, one line on what Wasl sees, then three suggestions as rows from the inline start.
+- Firefox's other sidebar pages (History, Bookmarks, Tabs from other devices, Customize sidebar) and the frame round
+  an add-on's panel share that look (`theme/browser/themes/shared/sadim/sidebar.css`, `patches/0178`). The page shows
+  the sidebar's tone; cards and fields sit one step lighter with no outline. The only lines are hairlines between the
+  rows of one list. Rows take the tab strip's hover tint and the selected tab's violet tint. Headings use Sadim's faces
+  at weight 500. A theme with its own sidebar colours, and high contrast, keep Firefox's.
 - The page chip is the only way a page reaches Wasl: the page's title and host, a remove button, and a preview of
   the exact text that will be sent. No chip, no page context.
 - An action Wasl proposes is a card with one sentence naming the real values, then Run and Skip; it runs only after
   the user presses Run.
 - Work in progress is an icon and words ("Reading the page", «جارٍ قراءة الصفحة»), never a spinner alone.
-- Signed out, the panel shows the shared Saqr ID button (SaqrCorp/Wasl `docs/SAQR_ID.md`): Saqr Icons
-  `circle-user-round` at the inline start, then "Sign in with Saqr ID" («الدخول باستخدام Saqr ID»), 8 px apart,
-  40 px high, on the panel's primary button. The panel and the assistant stay Wasl; only the account is Saqr ID.
-  Its sign-in is the browser's, the same one Settings, General shows and the first run offers.
+- Signed out, the panel shows one card at the top: the Wasl mark, a heading, one line, then the shared Saqr ID button
+  (SaqrCorp/Wasl `docs/SAQR_ID.md`): Saqr Icons `circle-user-round` at the inline start, then "Sign in with Saqr ID"
+  («الدخول باستخدام Saqr ID»), 8 px apart, 40 px high, on the panel's primary button. The panel and the assistant
+  stay Wasl; only the account is Saqr ID. Its sign-in is the browser's, the same one Settings, General shows and the
+  first run offers.
 
 ## New tab
 
@@ -156,7 +172,8 @@ click in the customise panel (Home page blocks, below). No search shortcut tiles
 after the user's own, labelled «إعلان» / "Sponsored" as plain muted text on its own line under the name (Firefox's
 own label, in Saqr slate), never gold and never animated; built and off until the owner publishes a list
 (internal monetization notes, #24). Sites the user visits that Sadim knows get their bundled icon (`newtab/tippytop/`).
-The picture's credit sits behind an info button at the bottom inline end.
+The picture's credit sits behind an info button at the bottom inline end. When the row of cards reaches that corner,
+the button sits above the row. While the row follows the page, the credit takes its own line after the row.
 
 Flat and typographic, on Firefox's layout and spacing (owner, 2026-12-11). The sponsored shortcuts (PR #24) follow
 the same spec:
@@ -164,10 +181,10 @@ the same spec:
 | Part | Spec |
 | --- | --- |
 | Mark | On by default (`browser.newtabpage.activity-stream.hideLogo` false, "Sadim mark" in the panel), above the panel. The plain one-colour mark (a mask of `sadim-mark-white.svg` painted in `--newtab-wordmark-color`): black on light, white on dark and on the picture; no tile, gradient or background; 64 px high, centred. The wordmark beside it in the same colour: "Sadim" in Sora SemiBold, «سديم» in IBM Plex Sans Arabic Bold until the owner draws an Arabic wordmark `[CONFIRM]`. The new tab's tab icon is the same plain mark (`patches/0153`) |
-| Cards | 272 px wide (Headlines 248 px), radius 8, every card in the row as high as the tallest one's content, so the row has one top edge and one bottom edge and no fixed height leaves a card half empty, with a card's last line (a link, the Headlines switch) on its bottom edge (review of 8826661); a secondary line that wraps is balanced (`text-wrap: balance`), never one word alone; Where you left off one line per page, its title cut with an ellipsis and its time or "Read later" at the end; a 16 px Saqr Icons icon and a title at 16/24 (17 in Arabic), weight 600; lines at 14/20 (15/24 in Arabic); hierarchy by size and weight, not by fading. Light: `rgb(250 250 252 / 0.78)`, text `#1c1e24`, secondary `#3d424b`. Dark: `rgb(106 108 116 / 0.85)` over the picture halved, text white, secondary `#f6f7fa`. Fixed at the window's bottom when it is 960 by 640 px or larger, in the page's flow below that. No card fades in on load |
+| Cards | 272 px wide (Headlines 248 px), radius 8, every card in the row as high as the tallest one's content, so the row has one top edge and one bottom edge and no fixed height leaves a card half empty, with a card's last line (a link, the Headlines switch) on its bottom edge (review of 8826661); a secondary line that wraps is balanced (`text-wrap: balance`), never one word alone; Where you left off one line per page, its title cut with an ellipsis and its time or "Read later" at the end; a 16 px Saqr Icons icon and a title at 16/24 (17 in Arabic), weight 600; lines at 14/20 (15/24 in Arabic); hierarchy by size and weight, not by fading. Light: `rgb(250 250 252 / 0.78)`, text `#1c1e24`, secondary `#3d424b`. Dark: `rgb(106 108 116 / 0.85)` over the picture halved, text white, secondary `#f6f7fa`. Fixed at the window's bottom when the window is 720 by 640 px or larger and the row clears the middle (the mark, the search box and the shortcuts, whichever show) by 24 px. Otherwise the middle first moves up, never closer than 48 px to the top; if that is not enough, the row follows the shortcuts in the page's flow and the page scrolls, so a card never covers a shortcut (owner, 2026-12-18: "the shortcuts are being overlapped with the cards"). No card fades in on load |
 | Search box | 52 px, Firefox's 6 px radius, no pill, no line at rest (owner, 2026-12-16). On the plain page: a soft fill one step off the page (`#f1f1f5` / `#2a2b30`), no shadow. On the picture (owner, 2026-12-17): white at 92% in light, `rgb(34 35 41 / 0.86)` in dark, over the picture blurred and greyed (`SEARCH`). Only while focused a 1 px steel line (`--sadim-focus`); no ring or glow |
 | Shortcut | 88 px wide. A 48 px circle (owner, 2026-12-11; it was a square at 8 px radius) on a flat tone (`#ebebe8` light, `#222328` dark): a bundled icon sits in it at 32 px, a small favicon at 24 px; a site with no icon shows its first letter as plain text, never a coloured disc. No border, no shadow, no growth on hover (`homepage/lib/home.css`) |
-| Label | Sora (IBM Plex Sans Arabic in Arabic), the primary text colour, one line, cut with an ellipsis |
+| Label | Sora (IBM Plex Sans Arabic in Arabic), the primary text colour, one line, cut with an ellipsis. On the picture the names are white and the row sits on the card tint, as wide as the row and centred |
 | Hover and focus | The whole shortcut takes a flat tint (`rgb(20 21 27 / 0.05)` light, `rgb(255 255 255 / 0.06)` dark) at 8 px; keyboard focus is a 1 px steel outline (`--sadim-focus`) | The concept's nebula photo is not shipped: its licence is unknown and this document allows no gradients.
 
 ### Home page blocks
