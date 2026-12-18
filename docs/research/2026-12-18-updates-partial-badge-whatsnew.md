@@ -27,8 +27,10 @@ The owner's words, 2026-12-18:
   copy of 2025-12-11); Google's Chrome Enterprise help; Microsoft's Edge help.
 - **Hands-on**, in a Linux sandbox on 2026-12-18: Zen 1.26b updating itself to 1.27b on a fresh profile, recorded;
   Brave 1.101.67 with Chromium's simulated update; Sadim 153.9.0.1b2 before and after this change, in English and
-  Arabic. The recordings and screenshots are linked from the pull request that added this file and are not
-  committed: captures of other products stay out of this repository.
+  Arabic. The captures and the recording of Zen and Brave show other companies' products and their reuse rights are
+  UNVERIFIED, so they are private research and stay out of this public repository: SaqrCorp/SadimBrowser-internal
+  #84, which is private, links them, and section 5 says in words what each one showed. Sadim's own before and after
+  pictures are in SadimBrowser #130's description.
 - **Sadim's partials**: made from the published beta MARs with Mozilla's `mar` and `mbsdiff`, compiled from
   153.9.0esr's signed source, on one 8 vCPU Linux machine, then signed with a throwaway key and served locally to a
   real install.
@@ -121,7 +123,7 @@ releases, so a dot at once does not come back every day, which was the reason fo
 | Firefox | Only when Gecko's version changes (`OVERRIDE_NEW_MSTONE`); a new build ID alone opens nothing | `startup.homepage_override_url`, or the update file's `openURL` when its `actions` include `showURL` | `browser/components/BrowserContentHandler.sys.mjs:131` to `208`, `844` and `1005` |
 | Zen | A new version; a new build ID; and Firefox's rule when Gecko's version changes | A sidebar card, "Update Complete!", for 15 s, linking the release notes, donations and safe mode (`ZenUpdates.mjs:10` to `53`); a sweep across the window for a new build ID, skipped under reduced motion (`ZenUpdates.mjs:55` to `65`); and a `zen-browser.app/whatsnew?v=%VERSION%` tab when Gecko's version changed | Zen `src/zen/common/modules/ZenUpdates.mjs`; Zen 1.26b's `firefox-branding.js:6` |
 | Sadim before | Never. Every Sadim release on one ESR keeps Gecko 153.9.0, so each update was only a new build ID to Firefox, and `startup.homepage_override_url` was empty | Nothing | `settings/prefs.js` at `1363437` |
-| Sadim now | Once, at the first start of a higher Sadim version on beta or release | That version's page in the update log, in English or Arabic, in a tab of its own beside the restored tabs | `components/sadimupdate`, `patches/0032`, `docs/RELEASE_ENGINEERING.md` section 6 |
+| Sadim now | Once, at the first start of a higher Sadim version on beta or release | That version's page in the update log, in English or Arabic, as the selected tab beside the restored tabs | `components/sadimupdate`, `patches/0032`, `docs/RELEASE_ENGINEERING.md` section 6 |
 
 What users said:
 
@@ -135,9 +137,11 @@ What users said:
   tabs.
 
 What this means for Sadim: the page opens once per version and never at a later start, in a new tab that replaces
-none, and it follows Sadim's version rather than Gecko's. The user research in the internal release-engineering
-notes also asked for the page after feature releases only (rule 16); the owner's rule of 2026-12-18 opens it after
-every higher version, and a release with only Mozilla's fixes gets a short page (section 7).
+none, and it follows Sadim's version rather than Gecko's. Rule 15 of the user research in the internal
+release-engineering notes also asks for the page after feature releases only, as a background tab or a small panel.
+SadimBrowser #130 opens it after every higher version, and a release with only Mozilla's fixes gets a short page
+(section 7): that part is #130's choice, not the owner's, `[CONFIRM]`. The page opens as the selected tab (section
+5), not in the background.
 
 ## 5. Zen, Brave and Sadim in the sandbox
 
@@ -150,10 +154,11 @@ All on Linux x86_64, 2026-12-18.
   fast network. The double download of Zen #14184 did not happen in this run.
 - Nothing appeared on the menu button or in the menu: the 4 day default applies. About Zen said "The update is ready
   to install", with a "Restart to update" button.
-- After the restart it ran 1.27b (build 20261217071957, Gecko 162.0.1). It opened `https://zen-browser.app/whatsnew/?v=1.27b`,
-  "What's New in 1.27b!", at the top of the tab list, through Firefox's own rule, because Gecko went from 162.0 to
-  162.0.1. The sidebar showed "Update Complete!" for 15 s, with "What's new in Zen" (`app.releaseNotesURL.prompt`,
-  `https://zen-browser.app/release-notes/%VERSION%/`), "Support Zen" and "Something broke?" (restart in safe mode).
+- After the restart it ran 1.27b (build 20261217071957, Gecko 162.0.1). It opened
+  `https://zen-browser.app/whatsnew/?v=1.27b`, "What's New in 1.27b!", at the top of the tab list, through Firefox's
+  own rule, because Gecko went from 162.0 to 162.0.1. The sidebar showed "Update Complete!" for 15 s, with "What's new
+  in Zen" (`app.releaseNotesURL.prompt`, `https://zen-browser.app/release-notes/%VERSION%/`), "Support Zen" and
+  "Something broke?" (restart in safe mode).
 - From the code, not observed: a Zen release on the same Gecko version shows the card and opens no tab.
 - At about 17:30 UTC the same address offered 1.26b again (Linux 119,647,740 bytes, Windows 131,268,788 bytes),
   still one complete MAR.
@@ -184,9 +189,14 @@ fallback, as designed. A real b4 partial is made from b3's published files.
 **The update log.** A fresh b2 profile, updated to b3.
 
 - The published b3 restored the session (the home page and the Sadim site) and opened no update log.
-- b3 with `patches/0032`, `components/sadimupdate` and the new `startup.homepage_override_url` opened a third tab,
-  selected: `https://sadim.saqrcorp.tech/en/update-log/153.9.0.1b3/`. The live site's redirect dropped
-  `from=153.9.0.1b2`: its `route.js` predates this change, and the next deploy of the site carries it.
+- b3 with `patches/0032`, `components/sadimupdate` and an earlier form of `startup.homepage_override_url`,
+  `/update-log/%VERSION%/?lang=%LOCALE%&from=%OLD_VERSION%`, opened a third tab, selected:
+  `https://sadim.saqrcorp.tech/en/update-log/153.9.0.1b3/`. The live site's redirect dropped `from=153.9.0.1b2`: its
+  `route.js` predates this change, and the next deploy of the site carries it.
+- That earlier form is a 404 for a version the site's last deploy did not see (`/en/update-log/153.9.0.1b4/`
+  answered 404 on 2026-12-18), so the address now goes through the list:
+  `/update-log/?lang=%LOCALE%&to=%VERSION%&from=%OLD_VERSION%`. On 2026-12-18 the live site's `route.js` sent
+  `?lang=en-US&to=153.9.0.1b3&from=153.9.0.1b2` to the same b3 page, and a `to` it did not know to the list.
 - A second start of the same b3 opened no update log.
 
 ## 6. Ideas weighed
@@ -202,19 +212,21 @@ fallback, as designed. A real b4 partial is made from b3's published files.
 | A coloured "Update" chip that grows louder with time | Chrome, Brave | Not taken: one dot in the accent that does not change. Firefox's shapes stay |
 | Restarting by itself while the user is away | Chromium's SmartRestart (no window open, or the screen locked), which Brave ships; Edge's opt-in "Restart to update on idle"; Chrome is reported to be testing "Restart when I'm idle" (not checked) | Not taken: Gecko has no such restart, and one the user did not ask for can cost unsaved work. Brave turned SmartRestart off on macOS after it started the old version during an update and crashed (brave-core #40490, merged 2026-10-04; brave-browser #58699) |
 | A card in the sidebar after the update, for 15 s, with a safe mode link | Zen | Not taken: the update log says the same once, and a second surface is one more thing to dismiss |
-| Open the page only if it loads | Chrome | Not taken: the site builds a page for every published version, from its notes file or from its GitHub release, so a check would only add a request before the first window. If the site cannot be reached, the tab shows the error, once |
+| Open the page only if it loads | Chrome | Not taken: the site builds a page for every published version, from its notes file or from its GitHub release, and the address goes through `/update-log/?to=`, which sends a version the last deploy did not see to the list instead of a 404, so a check would only add a request before the first window. If the site cannot be reached, the tab shows the error, once |
 | What's new once per version, in a new tab that replaces nothing | Chrome (once per major version); asked for by users of Firefox, Brave and Zen | Taken |
 | An off switch for the page in Settings | Mozilla Connect 62399 | `[CONFIRM]`, not built: a small patch to Settings, Updates. Today `browser.startup.homepage_override.mstone` set to `ignore` in `about:config`, or the `OverridePostUpdatePage` policy, turns it off |
 
-## 7. Owner rules changed, 2026-12-18
+## 7. Rules SadimBrowser #130 changed
 
-Each was a rule in Sadim's documents; the owner's report changed it.
+Each was a rule in Sadim's documents. SadimBrowser #130 changed it in answer to the owner's report of 2026-12-18,
+quoted at the top of this note.
 
 1. **The update log.** Before: it opened only for a beta or release with its own published notes
    (`site/releases/<version>.json`), so a release with nothing but Mozilla's security fixes opened nothing. Now:
-   every update to a higher Sadim version on beta or release opens that version's update log once. A release with no
-   notes file opens the page the site builds from its GitHub release: the version, the date, the security line and
-   Mozilla's advisory.
+   every update to a higher Sadim version on beta or release opens that version's update log once, as the selected
+   tab, through `/update-log/?to=`. A release with no notes file opens the page the site builds from its GitHub
+   release: the version, the date, the security line and Mozilla's advisory. `[CONFIRM]` Opening it after a release
+   with only Mozilla's security fixes is #130's choice, not the owner's.
 2. **The menu button.** Before: Sadim's mark, labelled "Sadim". Now: three lines (Saqr Icons `menu`), labelled "Menu"
    with the tooltip "Open menu", in Arabic «القائمة» and «افتح القائمة».
 3. **The update badge.** Before: 4 days after an update is ready, as Mozilla's release branding. Now: at once

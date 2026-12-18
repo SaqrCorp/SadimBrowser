@@ -66,8 +66,8 @@ sidebar, the address bar's identity block, the downloads and extensions panels a
 Firefox's skin: 110 Saqr Icons over 138 Firefox files (counted 2026-12-18). Since 2026-12-18 that includes the
 update icon: `circle-arrow-up` over Firefox's `update-badge.svg`, which the update rows at the top of the main menu
 and the update prompt draw in Sadim's accent (Firefox paints them green) and Settings' Updates heading draws in the
-text colour. The menu button itself is `menu` over `menu.svg` and `menu-badged.svg`, three lines, not the Sadim mark
-(owner, 2026-12-18).
+text colour. The menu button itself is `menu` over `menu.svg` and `menu-badged.svg`, three lines, not the Sadim mark:
+SadimBrowser #130's answer to the owner's report of 2026-12-18, "why sadim menu is just sadim logo?".
 The size comes from the Firefox file's name (`-12`, `-16`,
 `-20`, `-24`, else 16 px). Two lists change how an icon is painted: `FILLED` (the bookmarked star, filled as Firefox
 draws it) and `FALLBACK` (icons Firefox also uses in pages that set no `fill`, painted `context-fill` with a black or

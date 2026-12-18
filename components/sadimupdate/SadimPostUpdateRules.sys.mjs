@@ -3,13 +3,14 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The update log after an update (owner, 2026-12-18: "it also does not open whats new page after restart after
- * update"). Firefox opens its post-update page only when Gecko's version changes: needHomepageOverride() in
- * BrowserContentHandler.sys.mjs compares Services.appinfo.platformVersion, which stays 153.9.0 through every Sadim
- * release on Firefox ESR 153.9.0, so each Sadim update was a new build ID to Firefox and opened nothing. Sadim
- * decides from its own version instead: the first start after the version went up opens the update log once, on the
- * beta and release channels. No browser objects here, so tests/update/postupdate.test.mjs runs it in Node;
- * SadimPostUpdate.sys.mjs calls it from Firefox's startup (patches/0032).
+ * The update log after an update: SadimBrowser #130's answer to the owner's report of 2026-12-18, "it also does not
+ * open whats new page after restart after update". Firefox opens its post-update page only when Gecko's version
+ * changes: needHomepageOverride() in BrowserContentHandler.sys.mjs compares Services.appinfo.platformVersion, which
+ * stays 153.9.0 through every Sadim release on Firefox ESR 153.9.0, so each Sadim update was a new build ID to
+ * Firefox and opened nothing. Sadim decides from its own version instead: the first start after the version went up
+ * opens the update log once, on the beta and release channels. No browser objects here, so
+ * tests/update/postupdate.test.mjs runs it in Node; SadimPostUpdate.sys.mjs calls it from Firefox's startup
+ * (patches/0032).
  */
 
 // needHomepageOverride()'s answers (BrowserContentHandler.sys.mjs, Firefox ESR 153.9.0).

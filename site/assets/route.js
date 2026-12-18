@@ -3,10 +3,9 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 // The bare site (/), every feature (/features/), the paid features waitlist (/waitlist/), the privacy
-// policy (/privacy/), the update log
-// (/update-log/) and the page Sadim opens
-// once after an update (/update-log/<version>/, startup.homepage_override_url
-// in settings/prefs.js) pick a language and move on in the browser, so both are static assets: a
+// policy (/privacy/), the update log (/update-log/, which Sadim opens once after an update with ?to= and
+// ?from=, startup.homepage_override_url in settings/prefs.js) and a version's page (/update-log/<version>/,
+// the update file's details address) pick a language and move on in the browser, so both are static assets: a
 // static asset request does not count toward Workers Free's 100,000 requests
 // a day, a Worker request does (docs/DEPLOYMENT.md, Request budget). Without
 // script both pages are a link in each language.

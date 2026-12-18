@@ -2,10 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Sadim overlay for browser/browser/appmenu.ftl. The menu button shows three lines and says what it does (owner,
-# 2026-12-18: "why sadim menu is just sadim logo?"), where Firefox names the browser. The update rows at the top
-# of the menu, which show as soon as an update is ready (settings/prefs.js, app.update.badgeWaitTime), say what to
-# do without Firefox's dash.
+# Sadim overlay for browser/browser/appmenu.ftl. The menu button shows three lines and says what it does, where
+# Firefox names the browser: SadimBrowser #130's answer to the owner's report of 2026-12-18, "why sadim menu is just
+# sadim logo?". The update rows at the top of the menu, which show as soon as an update is ready
+# (settings/prefs.js, app.update.badgeWaitTime), say what to do without Firefox's dash.
 
 appmenuitem-banner-update-available =
     .label = Download the { -brand-short-name } update

@@ -19,12 +19,16 @@ pref("intl.locale.requested", "");
 // scripts/apply.sh adds from settings/firstrun.json as
 // browser.aboutwelcome.screens; none of Mozilla's onboarding screens show.
 // After an update to a higher Sadim version on the beta or release channel,
-// the first start opens Sadim's update log for that version once, in a tab of
-// its own beside the tabs the start opens anyway (owner, 2026-12-18;
-// components/sadimupdate, patches/0032). Firefox fills %VERSION% and
-// %LOCALE%, Sadim fills %OLD_VERSION% with the version the profile ran
-// before. Empty opens nothing.
-pref("startup.homepage_override_url", "https://sadim.saqrcorp.tech/update-log/%VERSION%/?lang=%LOCALE%&from=%OLD_VERSION%");
+// the first start opens Sadim's update log for that version once, as the
+// selected tab beside the tabs the start opens anyway (components/sadimupdate,
+// patches/0032): SadimBrowser #130's answer to the owner's report of
+// 2026-12-18, "it also does not open whats new page after restart after
+// update". Firefox fills %VERSION% and %LOCALE%, Sadim fills %OLD_VERSION%
+// with the version the profile ran before. The site's /update-log/ sends ?to=
+// to that version's page, or to the list while its last deploy has no page
+// for the version, where /update-log/<version>/ would be a 404
+// (site/assets/route.js). Empty opens nothing.
+pref("startup.homepage_override_url", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%&from=%OLD_VERSION%");
 pref("startup.homepage_welcome_url", "about:welcome");
 pref("startup.homepage_welcome_url.additional", "");
 pref("browser.aboutwelcome.enabled", true);
@@ -119,11 +123,12 @@ pref("browser.preferences.aiControls", false);
 // so the update timings Firefox keeps there are set here: check every 6 hours
 // and open the restart prompt from the menu button only after 8 days, as
 // Mozilla's release branding does, but badge the menu as soon as an update is
-// ready, where the menu's first row offers the restart (owner, 2026-12-18:
-// "there is no update tag behind the sadim menu"). Mozilla's release branding
-// waits 4 days for the badge. The manual download and the release notes are
-// on Sadim's site (site/); Firefox fills %LOCALE%, the bare site picks Arabic
-// or English and keeps the #download fragment.
+// ready, where the menu's first row offers the restart: SadimBrowser #130's
+// answer to the owner's report of 2026-12-18, "there is no update tag behind
+// the sadim menu". Mozilla's release branding waits 4 days for the badge. The
+// manual download and the release notes are on Sadim's site (site/); Firefox
+// fills %LOCALE%, the bare site picks Arabic or English and keeps the
+// #download fragment.
 pref("app.update.url.manual", "https://sadim.saqrcorp.tech/?lang=%LOCALE%#download");
 pref("app.update.url.details", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%");
 // The About window's links are Sadim's: What's new opens the update log, and

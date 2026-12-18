@@ -396,9 +396,9 @@ class NebulaHeader(unittest.TestCase):
             self.assertGreaterEqual(contrast(text, deck), 4.5)
 
     def test_menu_button_is_three_lines(self):
-        # Owner, 2026-12-18: "why sadim menu is just sadim logo?". The button keeps Firefox's menu.svg, which
-        # scripts/sync-icons.mjs replaces with Saqr Icons' menu, and no rule swaps in the mark. With a dot on it,
-        # the top line's end is masked on the side the dot sits.
+        # SadimBrowser #130's answer to the owner's report of 2026-12-18, "why sadim menu is just sadim logo?". The
+        # button keeps Firefox's menu.svg, which scripts/sync-icons.mjs replaces with Saqr Icons' menu, and no rule
+        # swaps in the mark. With a dot on it, the top line's end is masked on the side the dot sits.
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertNotRegex(css, r"#PanelUI-menu-button[^{]*\{[^}]*list-style-image")
         icons = (REPO / "scripts/sync-icons.mjs").read_text(encoding="utf-8")

@@ -50,7 +50,7 @@ function compare(x, y) {
   return 0;
 }
 
-const URL_PREF = "https://sadim.saqrcorp.tech/update-log/153.9.0.1b4/?lang=ar&from=%OLD_VERSION%";
+const URL_PREF = "https://sadim.saqrcorp.tech/update-log/?lang=ar&to=153.9.0.1b4&from=%OLD_VERSION%";
 
 function page(overrides) {
   return postUpdatePage({
@@ -76,13 +76,13 @@ test("the version order the rules rely on", () => {
 
 test("a beta update within one Firefox ESR opens the update log once, from the old version", () => {
   // Firefox sees only a new build ID: Gecko's version stays 153.9.0.
-  assert.equal(page({}), "https://sadim.saqrcorp.tech/update-log/153.9.0.1b4/?lang=ar&from=153.9.0.1b3");
+  assert.equal(page({}), "https://sadim.saqrcorp.tech/update-log/?lang=ar&to=153.9.0.1b4&from=153.9.0.1b3");
   // A client that skipped releases names the version it came from.
   assert.equal(page({ lastVersion: "153.9.0.1b1" }), URL_PREF.replace("%OLD_VERSION%", "153.9.0.1b1"));
 });
 
 test("a new Firefox ESR goes through the same rule, and Sadim's page replaces Firefox's", () => {
-  const firefoxPage = "https://sadim.saqrcorp.tech/update-log/153.10.0.1/?lang=en&from=153.9.0";
+  const firefoxPage = "https://sadim.saqrcorp.tech/update-log/?lang=en&to=153.10.0.1&from=153.9.0";
   assert.equal(
     page({
       override: OVERRIDE.NEW_MSTONE,
@@ -90,9 +90,9 @@ test("a new Firefox ESR goes through the same rule, and Sadim's page replaces Fi
       channel: "release",
       version: "153.10.0.1",
       lastVersion: "153.9.0.3",
-      url: "https://sadim.saqrcorp.tech/update-log/153.10.0.1/?lang=en&from=%OLD_VERSION%",
+      url: "https://sadim.saqrcorp.tech/update-log/?lang=en&to=153.10.0.1&from=%OLD_VERSION%",
     }),
-    "https://sadim.saqrcorp.tech/update-log/153.10.0.1/?lang=en&from=153.9.0.3"
+    "https://sadim.saqrcorp.tech/update-log/?lang=en&to=153.10.0.1&from=153.9.0.3"
   );
   // Never two pages: where Sadim opens nothing, Firefox's choice does not open either.
   assert.equal(page({ override: OVERRIDE.NEW_MSTONE, firefoxPage, channel: "dev" }), "");
@@ -150,7 +150,9 @@ test("settings/prefs.js points the update log at Sadim's site", () => {
   const prefs = readFileSync(new URL("settings/prefs.js", repo), "utf8");
   const match = prefs.match(/^pref\("startup\.homepage_override_url", "([^"]*)"\);$/m);
   assert.ok(match, "startup.homepage_override_url is set");
-  assert.equal(match[1], "https://sadim.saqrcorp.tech/update-log/%VERSION%/?lang=%LOCALE%&from=%OLD_VERSION%");
+  // Through the list's address, which site/assets/route.js sends to the version's page, or to the list while the
+  // site has no page for it yet: /update-log/<version>/ would be a 404 until the site deploys after the release.
+  assert.equal(match[1], "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%&from=%OLD_VERSION%");
   // The menu badge shows as soon as an update is ready.
   assert.match(prefs, /^pref\("app\.update\.badgeWaitTime", 0\);$/m);
 });

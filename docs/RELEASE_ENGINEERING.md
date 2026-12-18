@@ -9,9 +9,10 @@ soon as an update is ready and the update log after every update reach users wit
 Owner's decisions, 2026-12-11: updates come from GitHub Releases; versions and channels follow twlm-playground's
 scheme; profile-guided and link-time optimisation only in the builds users get, with the cost written down; crash
 reports are opt-in summaries to a Worker, published in this repository; the website is redone to a company standard.
-Owner's decisions, 2026-12-18, from his report on the beta: partial updates on beta and release (section 8), the
-menu button's dot as soon as an update is ready, and the update log once after every update to a higher version on
-beta and release (section 6).
+SadimBrowser #130's answers to the owner's report on the beta of 2026-12-18, quoted in sections 6 and 8: partial
+updates on beta and release (section 8), the menu button's dot as soon as an update is ready, and the update log once
+after every update to a higher version on beta and release (section 6). Opening it after a release with only
+Mozilla's security fixes is #130's choice, `[CONFIRM]`.
 
 The research behind it, kept in the project's internal release-engineering notes with every source and the date it was
 opened:
@@ -159,13 +160,16 @@ update"):
   the beta (2026-12-18): "it also does not open whats new page after restart after update".
 
 What users said ([U] rules 15 to 17): show it once, after feature releases only, never after a security point
-release; make it a short changelog with the security fixes linked, not marketing; any walkthrough has three steps at
-most and can be skipped. Reports of a "What's new" tab after every update or at every start, in Firefox and Brave
+release, as a background tab or a small panel that gives the focus back to the user's tab; make it a short changelog
+with the security fixes linked, not marketing; any walkthrough has three steps at most and can be skipped. Reports of
+a "What's new" tab after every update or at every start, in Firefox and Brave
 (`docs/research/2026-12-18-updates-partial-badge-whatsnew.md`), are why it opens once per version and never at a
-later start. The owner's rule of 2026-12-18 departs from rule 16: a release with only Mozilla's security fixes opens
-the page too, a short one (below).
+later start. SadimBrowser #130 departs from rule 15 in two ways. A release with only Mozilla's security fixes opens
+the page too, a short one (below); that is #130's choice, not the owner's, `[CONFIRM]`. And the page opens as the
+selected tab, not in the background: observed on b3 (`docs/research/2026-12-18-updates-partial-badge-whatsnew.md`
+section 5) and left as it is.
 
-What Sadim does (owner, 2026-12-18):
+What Sadim does (SadimBrowser #130):
 
 - `patches/0032` asks `components/sadimupdate` once per start, right after Firefox has chosen its first page. After
   any update, a new Gecko version or only a new build ID, Sadim's answer replaces Firefox's: on the beta and release
@@ -175,12 +179,15 @@ What Sadim does (owner, 2026-12-18):
   profile keeps the first-run screens. When the session is restored, the page opens with the restored tabs and no
   home page, as Firefox's own does. The rules are `SadimPostUpdateRules.sys.mjs`, tested by
   `tests/update/postupdate.test.mjs`.
-- The address is `https://sadim.saqrcorp.tech/update-log/%VERSION%/?lang=%LOCALE%&from=%OLD_VERSION%`
-  (`settings/prefs.js`), for example `/update-log/153.9.0.1b3/?lang=ar&from=153.9.0.1b2`. The site sends it to the
-  Arabic or English page of that version (`site/assets/route.js`). The page has the version, the date, a line naming
-  the version the reader came from, a summary, at most three steps (`site/lib/releases.mjs`, `MAX_STEPS`) and a link
-  to Mozilla's security advisory for the ESR version. With script the steps show one at a time with Back, Next, the
-  arrow keys and Show all; without script all steps are listed.
+- The address is `https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%&from=%OLD_VERSION%`
+  (`settings/prefs.js`), for example `/update-log/?lang=ar&to=153.9.0.1b3&from=153.9.0.1b2`. The site sends it to
+  the Arabic or English page of that version (`site/assets/route.js`), or to the list of versions when its last
+  deploy has no page for that version, so the tab is never a 404: the site writes `/update-log/<version>/` only for
+  the versions that deploy saw (`site/build.mjs`), and the Worker answers 404 for any other address
+  (`worker/src/site.js`). The page has the version, the date, a line naming the version the reader came from, a
+  summary, at most three steps (`site/lib/releases.mjs`, `MAX_STEPS`) and a link to Mozilla's security advisory for
+  the ESR version. With script the steps show one at a time with Back, Next, the arrow keys and Show all; without
+  script all steps are listed.
 - The rule follows the version, not the way it arrived, so a newer version from the full installer opens the page
   too. The update file names no page any more: `release.yml` writes no `openURL`. Every release has `detailsURL`,
   which About links to.
@@ -191,11 +198,12 @@ What Sadim does (owner, 2026-12-18):
   empty address. `[CONFIRM]` An off switch in Settings (rule 15) needs a small patch to Settings, Updates; not built.
 - UNVERIFIED: whether the page opens in a window that starts in permanent private browsing mode.
 
-The rule changed (owner, 2026-12-18). Before: the page opened only for a beta or release with its own published
-notes (`site/releases/<version>.json`), and a release with nothing but Mozilla's security fixes opened nothing. Now:
-every update to a higher Sadim version on beta or release opens the update log once. A release with no notes file
-opens the page the site builds from its GitHub release: the version, the date, the security line and Mozilla's
-advisory.
+The rule changed: SadimBrowser #130's answer to the owner's report of 2026-12-18, "it also does not open whats new
+page after restart after update". Before: the page opened only for a beta or release with its own published notes
+(`site/releases/<version>.json`), and a release with nothing but Mozilla's security fixes opened nothing. Now: every
+update to a higher Sadim version on beta or release opens the update log once. A release with no notes file opens the
+page the site builds from its GitHub release: the version, the date, the security line and Mozilla's advisory.
+`[CONFIRM]` Opening it after a release with only Mozilla's security fixes is #130's choice, not the owner's.
 
 ## 7. Installers
 
@@ -242,8 +250,9 @@ Measured sizes for comparison ([C], 2026-12-11): online installers Chrome 13.0 M
 ## 8. Partial updates
 
 The owner's report on the beta (2026-12-18): "for updates it redownloads the entire browser ... make download the new
-changes properly and merge like real browsers not redownloading from scratch the 100MBs". Since then, beta and release
-offer a partial MAR from the release before each update, with the complete MAR behind it in the same update file.
+changes properly and merge like real browsers not redownloading from scratch the 100MBs". SadimBrowser #130's answer:
+beta and release offer a partial MAR from the release before each update, with the complete MAR behind it in the same
+update file.
 `docs/RELEASING-UPDATES.md` section 6 has the mechanism, the `release.yml` steps and the test.
 
 | Update | Partial | Complete | Share |
@@ -365,7 +374,7 @@ From [U] "Rules for Sadim":
 | 3. Sign everything from the first public build | M9 `[CONFIRM]` (SignPath) |
 | 4, 5. No bundles, no identifier in the installer | Done: none in the NSIS installer or on the site; the installer's window makes no request and says it sends nothing (section 7) |
 | 6. Per-user and per-machine are explicit | Per-user today, said on the installer's first screen ("For you only, with no administrator rights needed"; `docs/INSTALL.md`); MSI not built |
-| 7. Never interrupt a session to update | Firefox's behaviour: applied at the next start. A dot on the menu button and a restart row at the top of the menu as soon as an update is ready (owner, 2026-12-18); the restart prompt opens from the menu button only after 8 days (`settings/prefs.js`) |
+| 7. Never interrupt a session to update | Firefox's behaviour: applied at the next start. A dot on the menu button and a restart row at the top of the menu as soon as an update is ready (SadimBrowser #130); the restart prompt opens from the menu button only after 8 days (`settings/prefs.js`) |
 | 8. Users and admins control updates | Firefox's settings and policies |
 | 9. Protect the profile; rollbacks are newer versions | Done (section 5) |
 | 10. Staged release, a stop in minutes | Done: beta first, the halt dispatch (section 5) |
@@ -373,7 +382,7 @@ From [U] "Rules for Sadim":
 | 12. Mozilla's fixes within two days, published | Rule in `docs/RELEASING.md`; the delay is not on the site yet |
 | 13. The updater reports its own health | Firefox's About dialog |
 | 14. Respect bandwidth | Done: partials from the release before on beta and release, the complete MAR when a partial does not fit (section 8) |
-| 15. What's new once, after feature releases only | Changed by the owner, 2026-12-18: once after every update to a higher version on beta and release, never at a later start (section 6); the Settings switch is `[CONFIRM]` |
+| 15. What's new once, after feature releases only | Changed by SadimBrowser #130: once after every update to a higher version on beta and release, never at a later start (section 6); after a release with only Mozilla's security fixes too, `[CONFIRM]`; as the selected tab, not in the background; the Settings switch is `[CONFIRM]` |
 | 16. A changelog, not marketing | Done: version, steps, the advisory link |
 | 17. Three steps at most, skippable | Done: enforced by the site build |
 | 18. An update never changes the user's choices | Firefox's behaviour; no Sadim migration changes them |

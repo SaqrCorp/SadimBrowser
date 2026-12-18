@@ -34,22 +34,25 @@ sequenceDiagram
   `dev` files. A channel with no release, a halted channel and the `test` channel (no file at all) offer nothing. No
   server runs code for an update check.
 - **The files** are on each version's GitHub release: a complete MAR per platform and, on beta and release, a partial
-  MAR with only what changed since the release the channel offered before (section 6, Partial updates; owner,
-  2026-12-18: "make download the new changes properly and merge like real browsers not redownloading from scratch the
-  100MBs"). From 153.9.0.1b2 to b3 the partial is 8,648,215 bytes on Linux instead of 97,287,681, and 119,644 bytes
-  on Windows instead of 104,962,575. An install on any other build falls back to the complete MAR.
+  MAR with only what changed since the release the channel offered before (section 6, Partial updates): SadimBrowser
+  #130's answer to the owner's report of 2026-12-18, "make download the new changes properly and merge like real
+  browsers not redownloading from scratch the 100MBs". From 153.9.0.1b2 to b3 the partial is 8,648,215 bytes on
+  Linux instead of 97,287,681, and 119,644 bytes on Windows instead of 104,962,575. An install on any other build
+  falls back to the complete MAR.
 - **The client** checks every 6 hours (`app.update.interval` in `settings/prefs.js`), downloads the partial first when
   the file offers one, checks the download's exact size and SHA-512, and hands it to Sadim's updater. The updater
   refuses the MAR unless it verifies against one of the two certificates compiled into it, carries an accepted MAR
   channel ID, and is not an older version (firefox-engineering.md 4.3).
 - **The user sees it at once.** When the update is downloaded and staged, the menu button shows a dot and the menu's
-  first row reads "Restart to update Sadim" («أعِد التشغيل لتحديث سديم»): `app.update.badgeWaitTime` is 0 (owner,
-  2026-12-18: "there is no update tag behind the sadim menu"). The prompt that opens from the menu button by itself
-  still waits 8 days (`app.update.promptWaitTime`), as Mozilla's release branding does, so nobody is interrupted. The
-  update applies on the next start either way.
+  first row reads "Restart to update Sadim" («أعِد التشغيل لتحديث سديم»): `app.update.badgeWaitTime` is 0, SadimBrowser
+  #130's answer to the owner's report of 2026-12-18, "there is no update tag behind the sadim menu". The prompt that
+  opens from the menu button by itself still waits 8 days (`app.update.promptWaitTime`), as Mozilla's release branding
+  does, so nobody is interrupted. The update applies on the next start either way.
 - **After the restart** the first start of a higher version on beta or release opens that version's page in the
-  update log once, in English or Arabic (`docs/RELEASE_ENGINEERING.md` section 6; owner, 2026-12-18: "it also does not
-  open whats new page after restart after update").
+  update log once, as the selected tab, in English or Arabic, through `/update-log/?to=`
+  (`docs/RELEASE_ENGINEERING.md` section 6): SadimBrowser #130's answer to the owner's report of 2026-12-18, "it also
+  does not open whats new page after restart after update". After a release with only Mozilla's security fixes too,
+  `[CONFIRM]` (section 10).
 - **Per-user Windows installs** update in the background without the maintenance service because
   `app.update.background.allowUpdatesForUnelevatedInstallations` is true (`settings/prefs.js`; firefox-engineering.md
   4.7). System add-on updates are off: they come from Mozilla's server and need Mozilla's signature.
@@ -397,9 +400,13 @@ The updater accepts a MAR that verifies against the primary or the secondary cer
   MARs without signing in; the website and the crash intake are the Worker `sadimbrowser` on the `kimo` account
   (`sadim.saqrcorp.tech`).
 - Decided 2026-12-11: versions and channels as in section 2, after twlm-playground's scheme.
-- Decided 2026-12-18, from the owner's report on the beta: partial updates on beta and release (section 6), the dot
-  on the menu button as soon as an update is ready (section 1), and the update log once after every update to a
-  higher version on beta and release (`docs/RELEASE_ENGINEERING.md` section 6).
+- Answered 2026-12-18 by SadimBrowser #130, from the owner's report on the beta: partial updates on beta and release
+  (section 6), the dot on the menu button as soon as an update is ready (section 1), and the update log once after
+  every update to a higher version on beta and release (`docs/RELEASE_ENGINEERING.md` section 6).
+- `[CONFIRM]` The update log after a release with only Mozilla's security fixes: SadimBrowser #130 opens it too, a
+  short page (the version, the date, the security line and Mozilla's advisory), where rule 15 of the user research
+  asks for feature releases only. The owner is asked. The page also opens as the selected tab, where rule 15 asks for
+  a background tab.
 - `[CONFIRM]` A switch in Settings, Updates, to turn the update log off; until then
   `browser.startup.homepage_override.mstone` set to `ignore` in `about:config` does it.
 - `[CONFIRM]` If GitHub limits release downloads at scale, move the update files to R2 or the Worker's static assets

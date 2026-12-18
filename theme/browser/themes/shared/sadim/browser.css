@@ -122,8 +122,8 @@
 
   /* The update dot on the menu button, the update row at the top of the menu and the update prompt's icon in Sadim's
      accent, the colour of its information icons and links (notifications.css), where Firefox has its own green. The
-     dot shows as soon as an update is ready (owner, 2026-12-18: "there is no update tag behind the sadim menu";
-     app.update.badgeWaitTime in settings/prefs.js) */
+     dot shows as soon as an update is ready (app.update.badgeWaitTime in settings/prefs.js): SadimBrowser #130's
+     answer to the owner's report of 2026-12-18, "there is no update tag behind the sadim menu" */
   :root:not([lwtheme]) {
     --panel-banner-item-update-supported-bgcolor: var(--sadim-accent);
   }
@@ -204,12 +204,12 @@
 }
 
 /*
- * The menu button is three lines, Saqr Icons' menu at Firefox's menu.svg (scripts/sync-icons.mjs), not Sadim's mark
- * (owner, 2026-12-18: "why sadim menu is just sadim logo?"). With a dot on it, Firefox shortens the top line so the
- * dot stands apart (menu-badged.svg, the same statuses as toolbarbutton-icons.css); Saqr Icons has one menu icon, so
- * the top line's end is masked instead, on the side the dot sits: the line stops 2 px before the dot, about where
- * Firefox's stops, and the middle line is never touched. Under every theme, since the icon is the same under all of
- * them.
+ * The menu button is three lines, Saqr Icons' menu at Firefox's menu.svg (scripts/sync-icons.mjs), not Sadim's mark:
+ * SadimBrowser #130's answer to the owner's report of 2026-12-18, "why sadim menu is just sadim logo?". With a dot on
+ * it, Firefox shortens the top line so the dot stands apart (menu-badged.svg, the same statuses as
+ * toolbarbutton-icons.css); Saqr Icons has one menu icon, so the top line's end is masked instead, on the side the dot
+ * sits: the line stops 2 px before the dot, about where Firefox's stops, and the middle line is never touched. Under
+ * every theme, since the icon is the same under all of them.
  */
 #PanelUI-menu-button:is([badge-status="update-available"], [badge-status="update-downloading"],
                         [badge-status="update-manual"], [badge-status="update-other-instance"],

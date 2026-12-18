@@ -1136,6 +1136,13 @@ test("the address the updater opens goes to that release's walkthrough, else to 
     ["?lang=en&from=153.9.0.1b2x&to=153.10.0-1", "/en/update-log/153.10.0-1/"],
   ];
   for (const [search, target] of cases) assert.equal(routeTarget("update-log", search, ["en"], releases), target, search);
+  // The address Sadim opens once after an update (startup.homepage_override_url, patches/0032): %LOCALE% is en-US or
+  // ar, %VERSION% the beta or release now running, %OLD_VERSION% the one before. A version the last deploy did not
+  // see goes to the list, never to a 404.
+  const betas = ["153.9.0.1b3", "153.9.0.1b2", "153.9.0.1b1"];
+  assert.equal(routeTarget("update-log", "?lang=en-US&to=153.9.0.1b3&from=153.9.0.1b2", ["ar"], betas), "/en/update-log/153.9.0.1b3/?from=153.9.0.1b2");
+  assert.equal(routeTarget("update-log", "?lang=ar&to=153.9.0.1b4&from=153.9.0.1b3", ["en"], betas), "/ar/update-log/?from=153.9.0.1b3");
+  assert.equal(routeTarget("update-log", "?lang=ar&to=153.9.0.1&from=153.9.0.1b3", ["en"], betas), "/ar/update-log/?from=153.9.0.1b3");
   assert.equal(routeTarget("home", "?lang=ar-EG", ["en"], releases), "/ar/");
   assert.equal(routeTarget("home", "", ["ar"], releases), "/ar/");
   assert.equal(routeTarget("home", "", ["en"], releases, "ar"), "/ar/");
@@ -1401,8 +1408,7 @@ test("the updater's address for a version routes to that version's page", () => 
   assert.equal(routeTarget("release", "?lang=ar&from=153.9.0", ["en"], ["153.9.0.1b2"]), "/ar/update-log/153.9.0.1b2/?from=153.9.0");
   assert.equal(routeTarget("release", "?from=%OLD_VERSION%", ["ar-EG"], ["153.9.0.1"]), "/ar/update-log/153.9.0.1/");
   assert.equal(routeTarget("release", "", ["en"], ["../x"]), "/en/update-log/");
-  // The address Sadim opens once after an update (patches/0032): %LOCALE% is en-US or ar, %OLD_VERSION% the
-  // Sadim version it ran before.
+  // A beta's version goes along here too, and ?lang= may be a full tag such as en-US.
   assert.equal(routeTarget("release", "?lang=en-US&from=153.9.0.1b2", ["ar"], ["153.9.0.1b3"]), "/en/update-log/153.9.0.1b3/?from=153.9.0.1b2");
   assert.equal(routeTarget("release", "?lang=ar&from=153.9.0.1", ["en"], ["153.9.0.2"]), "/ar/update-log/153.9.0.2/?from=153.9.0.1");
 });
