@@ -70,7 +70,8 @@ Preferences.addSetting({
 
 SettingGroupManager.registerGroups({
   sadimRegional: {
-    // The scroll target of Built into Sadim's Regional tile and the Hijri dates action (languages-sadimRegional)
+    // The scroll target of the Hijri dates action (languages-sadimRegional); Built into Sadim has no Regional tile
+    // (owner, 2026-12-18)
     subcategory: "sadimRegional",
     l10nId: "sadim-regional-header",
     iconSrc: "chrome://browser/skin/sadim/icons/globe.svg",

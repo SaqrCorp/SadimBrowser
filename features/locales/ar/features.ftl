@@ -283,8 +283,10 @@ sadim-urlbar-remove-search =
 sadim-urlbar-remove-page =
     .title = إزالة من سجل التصفح
     .aria-label = إزالة من سجل التصفح
-## الإعدادات: قسم SShield الخاص بسديم، وبطاقة «مدمج في سديم» أول بطاقات
-## «عام»: مربع لكل ميزة يضيفها سديم مع حالتها الآن
+## الإعدادات: قسم SShield الخاص بسديم، وبطاقة «مدمج في سديم» أعلى «عام»:
+## مربع لكل ميزة يضيفها سديم مع حالتها الآن في كلمات قليلة. لا يذكر المربع
+## أي مفاتيح في نصه: تظهر المفاتيح في طرف سطر حالته حين يمر عليه المؤشر أو
+## يصل إليه التركيز من لوحة المفاتيح، وتقرأ قارئات الشاشة رسالته «-keys»
 ## (features/sadim-overview.mjs، patches/0185-sadim-settings-pages.patch).
 
 # القسم في شريط أقسام الإعدادات. SShield اسم أداة الحظر في سديم.
@@ -308,14 +310,26 @@ sadim-overview-vpn =
     .description =
         { $state ->
             [on] مفعّل
-           *[off] متوقف. يستخدم WireGuard أو الوكيل الخاص بك
+           *[off] متوقف
         }
 sadim-overview-tor =
     .label = نافذة خاصة عبر تور
-    .description = نافذة جديدة تصل إلى المواقع عبر تور
+    .description = تُفتح في نافذة مستقلة
+# تقرؤها قارئات الشاشة على المربع، وتظهر المفاتيح وحدها عليه بعد حالته.
+sadim-overview-tor-keys =
+    { $shortcut ->
+        [none] { "" }
+       *[other] الاختصار: { $shortcut }
+    }
 sadim-overview-wasl =
     .label = وصل
-    .description = افتحه في الشريط الجانبي (Ctrl+Alt+W)
+    .description = في الشريط الجانبي
+# تقرؤها قارئات الشاشة على المربع، وتظهر المفاتيح وحدها عليه بعد حالته.
+sadim-overview-wasl-keys =
+    { $shortcut ->
+        [none] { "" }
+       *[other] الاختصار: { $shortcut }
+    }
 sadim-overview-search =
     .label = محرك البحث
     .description = { $engine }
@@ -335,18 +349,15 @@ sadim-overview-savers =
             [energy] موفّر الطاقة مفعّل
            *[off] كلاهما متوقف
         }
-sadim-overview-regional =
-    .label = إقليمي
-    .description =
-        { $on ->
-            [0] التاريخ الهجري ومواقيت الصلاة والأرقام: كلها متوقفة
-            [one] خيار واحد من ثلاثة مفعّل
-            [two] خياران من ثلاثة مفعّلان
-           *[other] { $on } من ثلاثة مفعّلة
-        }
 sadim-overview-actions =
     .label = الإجراءات السريعة
-    .description = اضغط F2، أو اكتب > في شريط العنوان
+    .description = في شريط العنوان
+# تقرؤها قارئات الشاشة على المربع، ويظهر المفتاح وحده عليه بعد حالته.
+sadim-overview-actions-keys =
+    { $shortcut ->
+        [none] اكتب > في شريط العنوان
+       *[other] الاختصار: { $shortcut }، أو اكتب > في شريط العنوان
+    }
 
 ## الإعدادات، عام: Saqr ID، الحساب الواحد للمتصفح، في مكان حساب Firefox
 ## (features/sadim-saqrid.mjs). يُكتب Saqr ID بالحروف اللاتينية دائمًا
