@@ -113,7 +113,9 @@ function writeSetting(name, value) {
 
 /** The device pixel width of the screen a tab's window is on, or 0 when there is no window to ask. */
 function screenPixels(browser) {
-  const win = browser?.ownerGlobal ?? Services.wm.getMostRecentBrowserWindow();
+  // Firefox ESR 153 names an element's window documentGlobal; ownerGlobal is
+  // gone, so reading it always fell back to the most recent window.
+  const win = browser?.documentGlobal ?? Services.wm.getMostRecentBrowserWindow();
   return win ? win.screen.width * win.devicePixelRatio : 0;
 }
 
