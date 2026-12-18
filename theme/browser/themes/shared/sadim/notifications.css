@@ -68,8 +68,8 @@
       display: none;
     }
 
-    /* Arabic wraps over as many lines as it needs, never touching: IBM Plex Sans Arabic is drawn at 130%
-       (tokens.css), so 1.8 of the 13 px size is about 1.4 of the letters' own height */
+    /* Arabic wraps over as many lines as it needs, never touching: IBM Plex Sans Arabic is drawn at 108%
+       (tokens.css), so 1.8 of the 13 px size is about 1.67 of the letters' own height */
     &:-moz-locale-dir(rtl) {
       line-height: 1.8;
     }

@@ -25,12 +25,15 @@
  *   text field (SadimLayout.sys.mjs).
  * - "Save page to read later" in the page's context menu, after "Save page
  *   as" (SadimReadLater.sys.mjs).
+ * - help links in the interface's language, on Saqr Tech's Community
+ *   (SadimHelp.sys.mjs), once, at the first window.
  *
  * Nothing here listens to web pages: the key belongs to the window, and the
  * actions run only when the user picks one.
  */
 
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";
+import { SadimHelp } from "./SadimHelp.sys.mjs";
 
 const lazy = {};
 
@@ -58,6 +61,7 @@ const ACTIONS_TOKEN = ">";
 
 export const SadimFeatures = {
   init(win) {
+    SadimHelp.init();
     win.document.l10n.addResourceIds([FEATURES_FTL]);
     win.windowUtils.loadSheetUsingURIString(
       "chrome://browser/skin/sadim/features.css",

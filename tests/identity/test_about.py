@@ -13,7 +13,7 @@ source, no network, no build. Run with
 import re
 import unittest
 
-from test_identity import REPO, SAQR_COLOURS, added_lines, contrast, token
+from test_identity import REPO, SAQR_COLOURS, added_lines, arabic_scale, contrast, token
 
 CSS = REPO / "branding/sadim/content/aboutDialog.css"
 PATCH = REPO / "patches/0172-sadim-about-dialog.patch"
@@ -223,8 +223,8 @@ class Bidi(unittest.TestCase):
         css = CSS.read_text(encoding="utf-8")
         m = re.search(r"#aboutDialog:-moz-locale-dir\(rtl\)[^{]*\{\s*line-height: ([\d.]+);", css)
         self.assertIsNotNone(m)
-        # Plex Arabic shows its letters at 130% (tokens.css size-adjust); the line is 1.6 to 1.8 of that.
-        self.assertTrue(1.6 <= float(m.group(1)) / 1.3 <= 1.8, m.group(1))
+        # Plex Arabic shows its letters at its size-adjust (tokens.css); the line is 1.6 to 1.8 of that.
+        self.assertTrue(1.6 <= float(m.group(1)) / arabic_scale() <= 1.8, m.group(1))
         self.assertRegex(css, r"#aboutDialog \{\s*font-size: 13px;\s*line-height: 1\.5;")
 
     def test_no_emoji_or_dashes(self):

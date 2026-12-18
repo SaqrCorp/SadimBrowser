@@ -10,9 +10,15 @@ import assert from 'node:assert/strict';
 import {
   HIDDEN_BY,
   MAIN_SPACE,
+  PREFS,
   SPACE_COLORS,
   SPACE_ICONS,
+  BUILT_IN_PICTURE,
   atRevealEdge,
+  clampDelay,
+  focusActive,
+  FOCUS_DELAYS,
+  framePictureOf,
   iconFor,
   layoutOf,
   tidyNavbar,
@@ -115,13 +121,34 @@ test('every Firefox container icon has a Saqr Icon', () => {
 });
 
 test('the layout follows the switches', () => {
-  assert.equal(layoutOf({ verticalTabs: false, compact: true }), 'horizontal');
+  assert.equal(layoutOf({ verticalTabs: false }), 'horizontal');
   assert.equal(layoutOf({ verticalTabs: true }), 'sidebar');
-  assert.equal(layoutOf({ verticalTabs: true, compact: true }), 'sidebar-compact');
   assert.equal(layoutOf({ verticalTabs: true, visibility: 'expand-on-hover' }), 'vertical');
+  // Compact mode is gone: focus mode replaced it (the internal focus-mode decision).
+  assert.equal(PREFS.compact, undefined);
 });
 
-test('the compact sidebar comes back from its own edge', () => {
+test('focus mode: on only by choice, in windows with a toolbar, never while customizing or in full screen', () => {
+  const on = { enabled: true, toolbar: true, customizing: false, fullscreen: false };
+  assert.equal(focusActive(on), true);
+  assert.equal(focusActive({ ...on, enabled: false }), false);
+  assert.equal(focusActive({ ...on, toolbar: false }), false);
+  assert.equal(focusActive({ ...on, customizing: true }), false);
+  assert.equal(focusActive({ ...on, fullscreen: true }), false);
+  assert.equal(PREFS.focus, 'sadim.focus.enabled');
+});
+
+test("focus mode's delays: Firefox's 200 ms hover and 300 ms hide, clamped to their ranges", () => {
+  assert.equal(clampDelay(undefined, FOCUS_DELAYS.reveal), 200);
+  assert.equal(clampDelay(NaN, FOCUS_DELAYS.hide), 300);
+  assert.equal(clampDelay(-5, FOCUS_DELAYS.reveal), 0);
+  assert.equal(clampDelay(9000, FOCUS_DELAYS.reveal), 500);
+  assert.equal(clampDelay(10, FOCUS_DELAYS.hide), 150);
+  assert.equal(clampDelay(5000, FOCUS_DELAYS.hide), 1000);
+  assert.equal(clampDelay(250, FOCUS_DELAYS.hide), 250);
+});
+
+test('the opt-in edge grows the sidebar from its own side', () => {
   // English, sidebar on the left.
   assert.equal(atRevealEdge(0, 1440, { rtl: false, positionEnd: false }), true);
   assert.equal(atRevealEdge(1439, 1440, { rtl: false, positionEnd: false }), false);
@@ -150,4 +177,43 @@ test('Back, Forward and Reload stand alone in the toolbar', () => {
   // No address bar in the toolbar: nothing to order against.
   const none = ['back-button', 'home-button'];
   assert.equal(tidyNavbar(none), none);
+});
+
+test('the glass frame shows the new tab picture, only one saved in the profile or the built-in one', () => {
+  const saved = JSON.stringify({ url: 'moz-newtab-wallpaper://sadim-potd-20261216.jpg', title: 'x' });
+  assert.equal(framePictureOf({ background: 'daily', image: saved }), 'moz-newtab-wallpaper://sadim-potd-20261216.jpg');
+  assert.equal(framePictureOf({ background: 'daily', image: '' }), BUILT_IN_PICTURE);
+  assert.equal(framePictureOf({ background: 'daily', image: '{bad' }), BUILT_IN_PICTURE);
+  assert.equal(framePictureOf({ background: 'daily', image: JSON.stringify({ url: 'https://example.com/a.jpg' }) }), BUILT_IN_PICTURE);
+  assert.equal(framePictureOf({ background: 'daily', image: JSON.stringify({ url: 'moz-newtab-wallpaper://a")b' }) }), BUILT_IN_PICTURE);
+  assert.equal(framePictureOf({ background: 'sadim', image: saved }), BUILT_IN_PICTURE);
+  assert.equal(framePictureOf({ background: 'plain', image: saved }), '');
+});
+
+test("focus mode's compact line: the host only, the reach of back and reload, the load line", async () => {
+  const { FOCUS_LINE, focusHost, nearLineStart, loadFraction } = await import('../SadimTabsModel.sys.mjs');
+  assert.deepEqual({ ...FOCUS_LINE }, { HEIGHT: 24, REACH: 120, UNFOLD: 150, TITLE: 2000 });
+
+  const web = (spec, host) => ({ spec, scheme: new URL(spec).protocol.slice(0, -1), host });
+  assert.equal(focusHost(web('https://www.example.com/a?b#c', 'www.example.com')), 'example.com');
+  assert.equal(focusHost(web('http://ar.wikipedia.org/wiki/x', 'ar.wikipedia.org')), 'ar.wikipedia.org');
+  assert.equal(focusHost(web('https://wwwfoo.org/', 'wwwfoo.org')), 'wwwfoo.org');
+  assert.equal(focusHost({ spec: 'about:newtab', scheme: 'about' }), '');
+  assert.equal(focusHost({ spec: 'about:home', scheme: 'about' }), '');
+  assert.equal(focusHost({ spec: 'about:preferences#general', scheme: 'about' }), 'about:preferences');
+  assert.equal(focusHost({ spec: 'file:///home/a/My%20notes.html', scheme: 'file' }), 'My notes.html');
+  assert.equal(focusHost({ spec: 'file:///home/a/bad%E0.html', scheme: 'file' }), 'bad%E0.html');
+
+  const chip = { left: 10, right: 60, top: 0, bottom: 24 };
+  assert.equal(nearLineStart({ x: 30, y: 12 }, chip), true);
+  assert.equal(nearLineStart({ x: 180, y: 12 }, chip), true);
+  assert.equal(nearLineStart({ x: 181, y: 12 }, chip), false);
+  assert.equal(nearLineStart({ x: 60, y: 144 }, chip), true);
+  assert.equal(nearLineStart({ x: 150, y: 120 }, chip), false);
+  assert.equal(FOCUS_LINE.REACH, 120);
+
+  assert.equal(loadFraction(0, 0, -1), 0.1);
+  assert.equal(loadFraction(0.1, 50, 100), 0.45);
+  assert.equal(loadFraction(0.45, 10, 100), 0.45);
+  assert.equal(loadFraction(0.5, 100, 100), 0.9);
 });

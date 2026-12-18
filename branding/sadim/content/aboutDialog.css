@@ -26,13 +26,13 @@
 }
 
 /*
- * Arabic gets room between lines (owner's rule C, 2026-12-13): IBM Plex Sans Arabic runs at size-adjust 130%, so
- * 13 px text shows letters of 16.9 px. 2.2 of the font size is a 28.6 px line, 1.7 of the visible letter size
- * (26.4 px for the 12 px trademark line, 1.69). English keeps 1.5.
+ * Arabic gets room between lines (owner's rule C, 2026-12-13): IBM Plex Sans Arabic runs at size-adjust 108%, so
+ * 13 px text shows letters of about 14 px. 1.8 of the font size is a 23.4 px line, 1.67 of the visible letter size
+ * (21.6 px for the 12 px trademark line, also 1.67). English keeps 1.5.
  */
 #aboutDialog:-moz-locale-dir(rtl),
 #aboutDialog:-moz-locale-dir(rtl) #updateBox {
-  line-height: 2.2;
+  line-height: 1.8;
 }
 
 /* One width in both languages, so the credits and the trademark line wrap as paragraphs */

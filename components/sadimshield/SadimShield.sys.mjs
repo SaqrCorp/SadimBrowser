@@ -18,12 +18,32 @@
  * file every half hour, to sadim.shield.server, with no cookies, no referrer
  * and no identifier; an ETag makes an unchanged file a 304. Lists download
  * only when a new bundle names them.
+ *
+ * What it keeps: the blocked count for the new tab's SShield card, four
+ * numbers per ISO week for this week and last and the same four for all time,
+ * in COUNT_FILE in the profile; counted in memory and written about once a
+ * minute and at shutdown, never from a private or Tor window
+ * (SadimShieldCount.sys.mjs). Clearing history clears it (clearCount, called by
+ * Firefox's Sanitizer, patches/0168). It never leaves the device.
  */
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { SadimShieldStore } from "moz-src:///browser/components/sadimshield/SadimShieldStore.sys.mjs";
 import { SadimShieldUpdater } from "moz-src:///browser/components/sadimshield/SadimShieldBundle.sys.mjs";
+import {
+  FLUSH_MS,
+  COUNT_FILE,
+  addCount,
+  countable,
+  clearRange,
+  emptyRecord as emptyCount,
+  isoWeek,
+  keepWeeks,
+  mergeCounts,
+  parseRecord,
+  totals,
+} from "moz-src:///browser/components/sadimshield/SadimShieldCount.sys.mjs";
 import {
   CATEGORIES,
   LEVELS,
@@ -71,6 +91,8 @@ const RECENT_MAX = 50;
 // selector at most this long (the child builds it; docs/SHIELD.md section 5.4).
 export const HIDDEN_PER_SITE = 100;
 export const HIDDEN_SELECTOR_MAX = 1024;
+// The Tor window's own profile sets this (components/tor/profile/tor-window-prefs.js).
+const TOR_PREF = "sadim.tor.window.instance";
 
 function prefs() {
   const level = Services.prefs.getStringPref(PREFS.level, "standard");
@@ -147,6 +169,13 @@ class Shield {
   #hiddenGeneration = 0;
   #hiddenPrivateGeneration = 0;
   #hiddenSiteGeneration = new Map();
+  // The blocked count: what is saved, read once, what was counted since the
+  // last write, and the writes in order, so a clear is never overwritten by an
+  // older write.
+  #countRead = null;
+  #pending = emptyCount();
+  #flushTimer = null;
+  #writes = Promise.resolve();
 
   get updater() {
     return this.#updater;
@@ -179,6 +208,7 @@ class Shield {
       .loadSaved()
       .catch(e => console.warn("SShield: saved rules not loaded:", e.message));
     this.#hiddenSites().catch(e => console.warn("SShield: hidden elements not read:", e.message));
+    this.#flushTimer = lazy.setInterval(() => this.flushCount(), FLUSH_MS);
   }
 
   /** Called when the browser is idle after startup: start checking. */
@@ -193,6 +223,74 @@ class Shield {
       lazy.clearInterval(this.#timer);
       this.#timer = null;
     }
+    if (this.#flushTimer) {
+      lazy.clearInterval(this.#flushTimer);
+      this.#flushTimer = null;
+    }
+    // IOUtils finishes a write it has started before the profile goes away.
+    this.flushCount();
+  }
+
+  get #countPath() {
+    return PathUtils.join(PathUtils.profileDir, COUNT_FILE);
+  }
+
+  /** The saved count, read once; later writes change this object in place. */
+  #readCount() {
+    this.#countRead ??= IOUtils.readUTF8(this.#countPath).then(parseRecord, () => emptyCount());
+    return this.#countRead;
+  }
+
+  /** Runs one change to the saved count after the ones before it, then writes the file. */
+  #write(change) {
+    this.#writes = this.#writes.then(async () => {
+      try {
+        const saved = await this.#readCount();
+        change(saved);
+        keepWeeks(saved, Date.now());
+        await IOUtils.writeJSON(this.#countPath, saved, { tmpPath: `${this.#countPath}.tmp` });
+      } catch (e) {
+        console.warn("SShield: blocked count not saved:", e.message);
+      }
+    });
+    return this.#writes;
+  }
+
+  /** Writes what was counted since the last write: this week and last week, and the total. */
+  flushCount() {
+    if (!Object.keys(this.#pending.weeks).length) {
+      return this.#writes;
+    }
+    // The pending counts move into the saved record in the same step, so
+    // count() never sees them in neither place.
+    return this.#write(saved => {
+      mergeCounts(saved, this.#pending);
+      this.#pending = emptyCount();
+    });
+  }
+
+  /**
+   * Clears the count for Firefox's clear history (Sanitizer item
+   * sadimShieldCount, patches/0168): range is [start, end] in microseconds, or
+   * null for everything (SadimShieldCount.sys.mjs clearRange).
+   */
+  clearCount(range = null) {
+    return this.#write(saved => {
+      const now = Date.now();
+      mergeCounts(saved, this.#pending);
+      this.#pending = emptyCount();
+      clearRange(saved, range, now);
+    });
+  }
+
+  /**
+   * The count for the new tab: { blocked, harmful, period } for this week
+   * ("week") or all time ("all"), or null when SShield blocked nothing then.
+   */
+  async count(period = "week") {
+    const saved = await this.#readCount();
+    const now = Date.now();
+    return totals(keepWeeks(mergeCounts(mergeCounts(emptyCount(), saved), this.#pending), now), now, period);
   }
 
   #applyEnabled() {
@@ -417,6 +515,12 @@ class Shield {
         record.other++;
       }
       record.hosts.set(host, (record.hosts.get(host) ?? 0) + 1);
+    }
+    // The weekly count: in memory until the next write, never from a private or Tor window.
+    const isPrivate = channel.loadInfo.originAttributes.privateBrowsingId > 0;
+    const isTor = Services.prefs.getBoolPref(TOR_PREF, false);
+    if (countable(note, { isPrivate, isTor })) {
+      addCount(this.#pending, isoWeek(Date.now()), note.category);
     }
     record.recent.unshift({
       host,

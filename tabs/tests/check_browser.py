@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """
-Checks the tab layouts, the switches, spaces and compact mode in a running
+Checks the tab layouts, the switches, spaces and focus mode in a running
 Sadim build, through WebDriver with system access (geckodriver
 --allow-system-access). Each check prints PASS or FAIL; the exit code is the
 number of failures.
@@ -49,12 +49,14 @@ SPACES_MODULE = "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs"
 def run(d, spaces_module=SPACES_MODULE):
     """Runs every check in a browser window that has Sadim's tab code loaded."""
     chrome(d, "window.SadimSpaces = ChromeUtils.importESModule(arguments[0]).SadimSpaces", spaces_module)
-    # 1. The default: tabs above the address bar.
+    # 1. The default: tabs above the address bar (the internal two-tab-layouts decision, 2026-12-17).
     check("horizontal by default", chrome(d, "return !Services.prefs.getBoolPref('sidebar.verticalTabs')"))
     check(
-        "the tab list is in the tab strip",
-        chrome(d, "return gBrowser.tabContainer.closest('#TabsToolbar') != null && !document.getElementById('TabsToolbar').collapsed"),
+        "the tab list is in the tab strip, with new tab beside it",
+        wait(d, "return gBrowser.tabContainer.closest('#TabsToolbar') != null && !document.getElementById('TabsToolbar').collapsed"
+                " && !!document.querySelector('#TabsToolbar #new-tab-button')"),
     )
+    check("no glass in the horizontal layout", chrome(d, "return !document.documentElement.hasAttribute('sadim-frame-picture')"))
 
     # 2. The tab context menu switches to the sidebar layout and back.
     def menu_label():
@@ -72,8 +74,15 @@ def run(d, spaces_module=SPACES_MODULE):
     check("menu turns vertical tabs on", wait(d, "return gBrowser.tabContainer.verticalMode"))
     check("menu offers turning them off", menu_label() == "sadim-tabs-context-vertical-off", menu_label())
 
-    # 3. The sidebar layout: the toolbar and the address field across the top of the window, above the sidebar
-    #    and the page; Back, Forward and Reload alone before the address field.
+    # The glass frame: the new tab's picture behind the frame (tabs/tabs.css, "Glass"), never in a private window.
+    check(
+        "glass: the picture is behind the frame",
+        wait(d, "let p=document.getElementById('sadim-frame-picture'); return document.documentElement.hasAttribute('sadim-frame-picture')"
+                " && !!p && getComputedStyle(p).display == 'block'"),
+    )
+
+    # 3. The sidebar layout: the address field in the toolbar at the top, the sidebar and the page under it; Back,
+    #    Forward and Reload alone before the address field.
     wait(d, "return document.getElementById('sidebar-container').hasAttribute('sidebar-launcher-expanded')")
     time.sleep(0.5)
     rects = chrome(
@@ -85,9 +94,8 @@ def run(d, spaces_module=SPACES_MODULE):
                    nav:[n.width, n.height], w: innerWidth, rtl: window.RTL_UI};""",
     )
     u, s, t = rects["u"], rects["s"], rects["t"]
-    check("toolbar spans the window", rects["nav"][0] >= rects["w"] - 1, str(rects))
-    check("address field not inside the sidebar", u[1] > s[1] + 1 or u[0] < s[0] - 1, str(rects))
-    check("address field above the sidebar and the page", u[2] <= s[2] + 1 and u[2] <= t[1] + 1, str(rects))
+    check("address field at the top, above the sidebar", u[2] <= rects["tabsTop"] + 1 and u[1] > s[1] + 1, str(rects))
+    check("page starts under the toolbar", t[1] >= u[2] - 1, str(rects))
     start = chrome(
         d,
         """let ids=CustomizableUI.getWidgetIdsInArea('nav-bar');
@@ -150,50 +158,51 @@ def run(d, spaces_module=SPACES_MODULE):
         wait(d, "return SadimSpaces.activeSpace(window)==0 && gBrowser.tabs.every(t=>!t.hidden)"),
     )
 
-    # 5. Compact mode: hidden, back at the edge or with focus, hidden again.
-    chrome(d, "Services.prefs.setBoolPref('sadim.tabs.compact', true); gBrowser.selectedBrowser.focus()")
+    # 5. Focus mode in the sidebar layout: the line thins, the sidebar leaves, focus or the key brings it back.
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.hintShown', true); Services.prefs.setBoolPref('sadim.focus.enabled', true); gBrowser.selectedBrowser.focus()")
+    check("focus: root marked", wait(d, "return document.documentElement.hasAttribute('sadim-focus')"))
     time.sleep(0.6)
     offscreen = chrome(
         d,
         """let s=document.getElementById('sidebar-container').getBoundingClientRect();
            let t=document.getElementById('tabbrowser-tabbox').getBoundingClientRect();
-           return {s:[s.left,s.right], t:[t.left,t.right], w: innerWidth,
+           let n=document.getElementById('nav-bar').getBoundingClientRect();
+           return {s:[s.left,s.right], t:[t.left,t.right], w: innerWidth, line: n.height,
                    inset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sadim-inset')) || 0};""",
     )
     check(
-        "compact: sidebar out of the window",
+        "focus: sidebar out of the window",
         offscreen["s"][1] <= 1 or offscreen["s"][0] >= offscreen["w"] - 1,
         str(offscreen),
     )
     edge = offscreen["inset"] + 1
     check(
-        "compact: page fills the window",
+        "focus: page fills the window",
         offscreen["t"][0] <= edge and offscreen["t"][1] >= offscreen["w"] - edge,
         str(offscreen),
     )
-    chrome(d, "document.getElementById('sidebar-container').dispatchEvent(new FocusEvent('focusin'))")
-    check("compact: focus in the sidebar shows it", wait(d, "return document.documentElement.hasAttribute('sadim-compact-shown')"))
-    toolbar = chrome(d, "return document.getElementById('nav-bar').getBoundingClientRect().width")
-    check("compact: the toolbar stays across the window", toolbar >= chrome(d, "return innerWidth") - 1, str(toolbar))
-    chrome(d, "document.getElementById('sidebar-container').dispatchEvent(new FocusEvent('focusout'))")
+    check("focus: the line is about 32 px", offscreen["line"] <= 36, str(offscreen))
     check(
-        "compact: focus leaving the sidebar hides it",
-        wait(d, "return !document.documentElement.hasAttribute('sadim-compact-shown')", 2),
+        "focus: the chip and leave button show",
+        chrome(d, "return ['sadim-focus-tabs','sadim-focus-leave'].every(id=>document.getElementById(id).getBoundingClientRect().width>0)"),
     )
-    edge = chrome(
-        d,
-        """let e=document.getElementById('sadim-compact-edge').getBoundingClientRect();
-           return [e.left, e.width, e.height];""",
+    chrome(d, "gURLBar.focus()")
+    check(
+        "focus: the address field stays and does not grow the frame",
+        wait(d, "return !document.documentElement.hasAttribute('sadim-focus-grown') && document.getElementById('urlbar-container').getBoundingClientRect().height > 0", 2),
     )
-    check("compact: edge strip at the window's edge", edge[1] > 0 and edge[2] > 0, str(edge))
-    chrome(
-        d,
-        """let e=document.getElementById('sadim-compact-edge');
-           e.dispatchEvent(new MouseEvent('mouseenter'));""",
+    chrome(d, "gBrowser.selectedTab.focus()")
+    check("focus: focus in the sidebar grows the frame", wait(d, "return document.documentElement.hasAttribute('sadim-focus-grown')"))
+    chrome(d, "gBrowser.selectedBrowser.focus()")
+    check(
+        "focus: focus back on the page hides it",
+        wait(d, "return !document.documentElement.hasAttribute('sadim-focus-grown')", 2),
     )
-    check("compact: pointer at the edge shows it", wait(d, "return document.documentElement.hasAttribute('sadim-compact-shown')"))
-    chrome(d, "Services.prefs.setBoolPref('sadim.tabs.compact', false)")
-    check("compact off: shown attribute cleared", wait(d, "return !document.documentElement.hasAttribute('sadim-compact-shown')"))
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', false)")
+    check(
+        "focus off: both attributes cleared",
+        wait(d, "let r=document.documentElement; return !r.hasAttribute('sadim-focus') && !r.hasAttribute('sadim-focus-grown')"),
+    )
 
     # 6. Back to horizontal: everything shows again.
     chrome(d, "Services.prefs.setBoolPref('sidebar.verticalTabs', false)")

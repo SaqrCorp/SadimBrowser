@@ -163,6 +163,7 @@ Each requirement is testable; the "Check" column names the test. `tests/security
 | R8.3 | The browser fetches lists only from `sadim.shield.server` over HTTPS, with no cookies and nothing about the user; list hosts are fetched by Sadim's server job, never by the browser | `SadimShieldBundle.sys.mjs` refuses a non-HTTPS server; `docs/NETWORK.md` row |
 | R8.4 | SShield's window actors answer no page: trusted events only, cosmetic rules for the frame's own document address, list inputs from the child clipped to 1,000 names of at most 256 characters each (`clipNames`); the look-alike actor's child sends a bare message with no data, its parent reads the address from its own window and the check makes no request | Review; `SadimShieldParent.sys.mjs`, `SadimShieldLoginParent.sys.mjs`, `repo.test.mjs`; `AssistantBoundary.test_shield_parent_bounds_what_a_frame_sends`; `tests/shield/rules.test.mjs` |
 | R8.5 | A page load is stopped only by a harmful-sites rule or an emergency rule, with Firefox's warning page and its "continue" | `smoke.py` |
+| R8.6 | The new tab's count keeps four numbers per week for this week and last week and four for the running total, in the profile only, cleared with history unless the user unticks it (`patches/0168`): no address, site, rule or time; nothing from a private or Tor window; never sent or put in a crash report (`docs/SHIELD.md` section 7.1) | `tests/shield/count.test.mjs`; `homepage/tests/repo.test.mjs` |
 
 ## 5. Locked defaults
 

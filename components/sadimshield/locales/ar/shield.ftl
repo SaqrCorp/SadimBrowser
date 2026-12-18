@@ -194,3 +194,8 @@ sadim-shield-lookalike-trust =
 sadim-shield-hide-element =
     .label = أخفِ هذا العنصر
     .accesskey = خ
+## Clear browsing data and the clear history when closed settings (patches/0168)
+
+sadim-shield-sanitize-count =
+    .label = عدد ما أوقفه { -sshield-brand }
+sadim-shield-sanitize-count-description = الرقم في بطاقة { -sshield-brand } في التبويب الجديد، محفوظ على هذا الجهاز فقط

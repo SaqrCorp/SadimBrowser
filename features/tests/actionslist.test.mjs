@@ -101,6 +101,8 @@ test("shortcut keys are ids in Firefox's browser-sets.inc.xhtml or Sadim's keyse
   ]);
   // Sadim's own keys, added by SadimFeatures.sys.mjs.
   known.add(COPY_ADDRESS_KEY.id);
+  // Focus mode's key, added to every window by tabs/SadimFocus.sys.mjs.
+  known.add(read('tabs/SadimFocus.sys.mjs').match(/FOCUS_KEY_ID = "([^"]+)"/)[1]);
   for (const [key, ids] of Object.entries(SHORTCUT_KEYS)) {
     assert.ok(GROUPS.some(([, keys]) => keys.includes(key)), `${key} is a listed action`);
     for (const id of ids) assert.ok(known.has(id), `${key}: ${id}`);

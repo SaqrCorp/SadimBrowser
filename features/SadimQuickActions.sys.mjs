@@ -108,6 +108,9 @@ const selectedBrowser = () => topWindow()?.gBrowser.selectedBrowser;
 const verticalTabs = () =>
   Services.prefs.getBoolPref("sidebar.verticalTabs", false);
 
+const FOCUS_PREF = "sadim.focus.enabled";
+const focusMode = () => Services.prefs.getBoolPref(FOCUS_PREF, false);
+
 /** Runs a <command> of the window that picked the action. */
 const command = id => (_queryContext, controller) => {
   controller.browserWindow.document.getElementById(id).doCommand();
@@ -386,6 +389,23 @@ export const ACTIONS = {
     isVisible: () => verticalTabs(),
     onPick: (_queryContext, controller) => {
       controller.browserWindow.SidebarController.toggleVerticalTabs();
+    },
+  },
+  // Focus mode (tabs/SadimFocus.sys.mjs): on and off by its pref, which every window follows.
+  "sadim-focus-on": {
+    name: "focus-on",
+    icon: ICONS + "focus.svg",
+    isVisible: () => !focusMode(),
+    onPick: () => {
+      Services.prefs.setBoolPref(FOCUS_PREF, true);
+    },
+  },
+  "sadim-focus-off": {
+    name: "focus-off",
+    icon: ICONS + "minimize-2.svg",
+    isVisible: () => focusMode(),
+    onPick: () => {
+      Services.prefs.setBoolPref(FOCUS_PREF, false);
     },
   },
   "sadim-split": {

@@ -1,0 +1,92 @@
+--- a/browser/modules/Sanitizer.sys.mjs
++++ b/browser/modules/Sanitizer.sys.mjs
+@@ -16,6 +16,7 @@
+   FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
+   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+   PrincipalsCollector: "resource://gre/modules/PrincipalsCollector.sys.mjs",
++  SadimShield: "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs",
+ });
+ 
+ var logConsole;
+@@ -843,6 +844,13 @@
+       async clear() {},
+     },
+ 
++    // Sadim: SShield's blocked count on the new tab (patches/0168).
++    sadimShieldCount: {
++      async clear(range) {
++        await lazy.SadimShield.clearCount(range);
++      },
++    },
++
+     // Combine History and Form Data clearing for the
+     // new clear history dialog box.
+     browsingHistoryAndDownloads: {
+--- a/browser/base/content/sanitizeDialog.js
++++ b/browser/base/content/sanitizeDialog.js
+@@ -58,6 +58,9 @@
+   { id: "privacy.clearOnShutdown.sessions", type: "bool" },
+   { id: "privacy.clearOnShutdown.siteSettings", type: "bool" },
+   { id: "privacy.clearOnShutdown_v2.siteSettings", type: "bool" },
++  // Sadim: SShield's blocked count (patches/0168).
++  { id: "privacy.clearHistory.sadimShieldCount", type: "bool" },
++  { id: "privacy.clearOnShutdown_v2.sadimShieldCount", type: "bool" },
+ ]);
+ 
+ var gSanitizePromptDialog = {
+--- a/browser/base/content/sanitize_v2.xhtml
++++ b/browser/base/content/sanitize_v2.xhtml
+@@ -34,6 +34,7 @@
+ 
+       <html:link rel="localization" href="branding/brand.ftl" />
+       <html:link rel="localization" href="browser/sanitize.ftl" />
++      <html:link rel="localization" href="browser/sadim/shield.ftl" />
+       <html:link rel="localization" href="preview/aiWindow.ftl" />
+     </linkset>
+ 
+@@ -217,6 +218,22 @@
+           />
+         </vbox>
+       </hbox>
++      <hbox class="checkboxWithDescription">
++        <vbox>
++          <checkbox
++            class="clearingItemCheckbox"
++            data-l10n-id="sadim-shield-sanitize-count"
++            aria-describedby="sadim-shield-count-description"
++            preference="privacy.clearHistory.sadimShieldCount"
++            id="sadimShieldCount"
++          />
++          <description
++            id="sadim-shield-count-description"
++            data-l10n-id="sadim-shield-sanitize-count-description"
++            class="sanitizeCheckboxDescription text-deemphasized"
++          />
++        </vbox>
++      </hbox>
+     </groupbox>
+     <groupbox id="clearSiteDataGroupbox">
+       <hbox class="checkboxWithDescription">
+@@ -447,6 +464,22 @@
+           />
+         </vbox>
+       </hbox>
++      <hbox class="checkboxWithDescription">
++        <vbox>
++          <checkbox
++            class="clearingItemCheckbox"
++            data-l10n-id="sadim-shield-sanitize-count"
++            aria-describedby="sadim-shield-count-description"
++            preference="privacy.clearOnShutdown_v2.sadimShieldCount"
++            id="sadimShieldCount"
++          />
++          <description
++            id="sadim-shield-count-description"
++            data-l10n-id="sadim-shield-sanitize-count-description"
++            class="sanitizeCheckboxDescription text-deemphasized"
++          />
++        </vbox>
++      </hbox>
+     </groupbox>
+   </dialog>
+ </window>

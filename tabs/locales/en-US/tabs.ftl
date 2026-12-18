@@ -14,14 +14,54 @@ sadim-tabs-context-vertical-off =
     .label = Turn off vertical tabs
     .accesskey = v
 
-## Settings, under "Browser layout"; shown only with vertical tabs
+## Settings, under "Browser layout"
 
-sadim-tabs-setting-compact =
-    .label = Compact mode
-    .description = The sidebar hides and comes back when the pointer reaches the edge of the window, or with Ctrl+Alt+C.
+sadim-focus-setting =
+    .label = Focus mode
+    .description = The page gets the window: the tabs hide and the toolbar thins to one line that keeps the address. Ctrl+Shift+F turns it on and off.
+sadim-focus-setting-reveal-line =
+    .label = Show your tabs and tools when the pointer rests on the line
+# Shown only with vertical tabs.
+sadim-focus-setting-reveal-edge =
+    .label = Show the sidebar when the pointer rests at the window’s edge
+# Shown only with vertical tabs.
 sadim-tabs-setting-spaces =
     .label = Spaces
     .description = Separate sets of tabs, each with its own name, colour and icon, at the bottom of the sidebar.
+
+## Focus mode: the reading line, its menus and the first-use hint
+
+# The chip on the reading line that opens the list of tabs.
+# $count (Number) - The number of tabs in this window.
+# $label (String) - The same number, as the chip shows it.
+sadim-focus-tabs =
+    .label = { $label }
+    .tooltiptext =
+        { $count ->
+            [one] 1 tab: show it
+           *[other] { $count } tabs: show them
+        }
+    .aria-label =
+        { $count ->
+            [one] 1 tab: show it
+           *[other] { $count } tabs: show them
+        }
+# $shortcut (String) - The key that turns focus mode on and off, as menus write it.
+sadim-focus-leave =
+    .label = Leave focus mode
+    .tooltiptext = Leave focus mode ({ $shortcut })
+sadim-focus-menu =
+    .label = Focus mode
+    .accesskey = o
+# $shortcut (String) - The key that turns focus mode on and off, as menus write it.
+sadim-focus-hint = Focus mode is on. The address stays here. Point at this line to see your tabs and tools, or press { $shortcut } to leave.
+sadim-focus-hint-leave =
+    .label = Leave focus mode
+sadim-focus-hint-close =
+    .label = Close
+# The site's name on the focus line; a click shows the full address, selected, to edit.
+sadim-focus-host =
+    .title = Edit the address
 
 ## The spaces switcher at the bottom of the sidebar
 

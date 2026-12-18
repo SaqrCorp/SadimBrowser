@@ -44,10 +44,11 @@ def over(colour, alpha, ground):
 
 
 def menu_block():
-    """The menu rules of tokens.css: from the menus and panels comment to the end of the file."""
+    """The menu colour rules of tokens.css: from the menus and panels block to the menus' motion, which is not a colour
+    and so sits outside the high contrast guard."""
     css = TOKENS.read_text(encoding="utf-8")
     start = css.index("@media not (-moz-platform: macos) {")
-    return css[start:]
+    return css[start : css.index("/*\n * Menus and toolbar panels open in 150 ms")]
 
 
 def menus_in_browser_css():

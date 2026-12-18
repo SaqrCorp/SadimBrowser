@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Sadim's home page blocks, in the parent process: the picture of the day, the weather, the protection blocks, the
+ * Sadim's home page blocks, in the parent process: the picture of the day, the weather, SShield's weekly count, the
  * news list and the city search. Registered as the activity-stream feed "sadimhome" (patches/0120); the page
  * (SadimHome.mjs) talks to it with SADIM_HOME actions and gets SADIM_HOME_STATE back.
  *
@@ -12,64 +12,48 @@
  * the picture is fetched at most once a day and kept in the profile, so opening a new tab sends nothing. The weather
  * is one request to Nour's GET /api/v1/here, only while a new tab is visible, cached 30 minutes in the profile, and
  * never in a private or Tor window (weatherPlan in SadimHomeRules.mjs). No geolocation, no other weather service.
- * With News on, Markets come from Nour's GET /api/v1/markets beside it (NSEconomy, SaqrCorp/NourSearch #101): the
- * interface language and, only with the Regional markets switch on, regional=1; at most every 30 minutes.
- *
- * The protection blocks (SadimHomeProtection.mjs) read SShield's state and its per-site exceptions, Firefox's own
- * protection log (TrackingDBService, as about:protections does) and a small ledger this feed keeps in the profile
- * (sadim-home-protection.json): SShield's decisions counted by local day for seven days, and by site for today only.
- * Nothing in it leaves the device; private windows and the Tor window are never counted, and clearing history
- * clears today's sites.
- *
- * The search engine button at the start of the search box gets the visible engines, their icons (read on the device,
- * never from the network: engineIconPlan) and the default; the page's pick becomes the default only when it names
- * one of those engines, and every page hears of a change to the engines from the search service.
+ * Where you left off reads the Read later folder, SessionStore's closed tabs and the week's history on the device and
+ * sends nothing.
  */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import {
   actionCreators as ac,
   actionTypes as at,
 } from "resource://newtab/common/Actions.mjs";
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import {
   LAYOUTS,
   SETTINGS,
-  engineById,
-  engineIconPlan,
   isCity,
-  isEngineIcon,
   isValidFirefoxSetting,
   isValidSetting,
   parseHere,
   parsePotd,
   placeName,
   potdDates,
+  RESUME_MAX,
+  RESUME_VISITED_DAYS,
+  resumeItems,
   potdWidth,
   potdQueryURL,
   searchCities,
   weatherPlan,
 } from "resource://newtab/data/sadim/SadimHomeRules.mjs";
-import {
-  dayKey,
-  emptyLedger,
-  ledgerAdd,
-  protectionView,
-  readLedger,
-  readNote,
-  siteOf,
-} from "resource://newtab/data/sadim/SadimHomeProtection.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SadimShield: "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs",
-  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
+  originalURL: "moz-src:///browser/components/sadimfeatures/SadimReadLaterRules.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
-ChromeUtils.defineLazyGetter(lazy, "TrackingDBService", () =>
-  Cc["@mozilla.org/tracking-db-service;1"].getService(Ci.nsITrackingDBService)
-);
+
+// Where you left off's page icons: 32 px for a 16 px icon on a 2x screen, at most 24 KB each as a data: address.
+const RESUME_ICON_SIZE = 32;
+const RESUME_ICON_BYTES = 24 * 1024;
 
 const ACTION = "SADIM_HOME";
 const STATE = "SADIM_HOME_STATE";
@@ -89,33 +73,13 @@ const HERE_FIXTURE_PREF = "sadim.home.here.testFile";
 const TEST_CHANNEL = AppConstants.MOZ_UPDATE_CHANNEL == "test";
 // The Tor window's own profile sets this (components/tor/profile/tor-window-prefs.js).
 const TOR_PREF = "sadim.tor.window.instance";
-// SShield: its on and off switch, its per-site permission (components/sadimshield/SadimShield.sys.mjs SITE_PERMISSION)
-// and the notifications it sends when it acts on a request and when an update check ends.
-const SHIELD_ENABLED_PREF = "sadim.shield.enabled";
-const SHIELD_PERMISSION = "sadim-shield";
-const SHIELD_ACTED = "sadim-shield-acted";
-const SHIELD_CHECKED = "sadim-shield-checked";
-const SHIELD_INSTALLED = "sadim-shield-installed";
-const PURGE_TOPIC = "browser:purge-session-history";
-const LEDGER_FILE = "sadim-home-protection.json";
-const LEDGER_SAVE_MS = 3000;
-// Decisions that arrive before the ledger is read from the profile wait here, up to this many.
-const LEDGER_QUEUE_MAX = 5000;
 const OBSERVED = [...new Set(Object.values(SETTINGS).map(rule => rule.pref))];
-const DAY = 86400000;
 const NEWS_MIN_INTERVAL = 30 * 60000;
-// Markets rows the page shows, at most; Nour's /api/v1/markets is on the news endpoint's host.
-const MARKETS_MAX = 6;
-const MARKETS_PATH = "/api/v1/markets";
-// Bidi controls a source's name could carry; the page isolates every name in its own <bdi>.
-const BIDI_CONTROLS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 // After the browser starts, wait before the first daily fetch, so it never competes with the first window.
 const STARTUP_DELAY = 15000;
 const WALLPAPER_PREFIX = "sadim-daily-";
-// The search service's changes that alter the engine menu: the default, an engine added, removed or hidden in
-// Settings (engine-changed), or a new icon.
-const ENGINE_TOPIC = "browser-search-engine-modified";
-const ENGINE_CHANGES = ["engine-default", "engine-added", "engine-removed", "engine-changed", "engine-icon-changed"];
+// The Read later folder's guid (features/SadimReadLater.sys.mjs FOLDER_PREF).
+const READ_LATER_PREF = "sadim.readlater.folder";
 
 /** A setting's value from its pref, or the default when the pref is missing or invalid. */
 function readSetting(name) {
@@ -129,9 +93,6 @@ function readSetting(name) {
     if (rule.type === "city") {
       const city = raw ? JSON.parse(raw) : "";
       return isCity(city) ? city : "";
-    }
-    if (rule.type === "name") {
-      return isValidSetting(name, raw) ? raw : "";
     }
     return isValidSetting(name, raw) ? raw : rule.default;
   } catch (e) {
@@ -158,50 +119,16 @@ function screenPixels(browser) {
   return win ? win.screen.width * win.devicePixelRatio : 0;
 }
 
-/** Nour's markets answer, as rows the page can draw: names and figures checked, at most MARKETS_MAX. */
-function parseMarkets(json) {
-  const text = (value, max) => (typeof value === "string" ? value.replace(BIDI_CONTROLS, "").trim().slice(0, max) : "");
-  const finite = value => (Number.isFinite(value) ? value : null);
-  const rows = (Array.isArray(json?.rows) ? json.rows : [])
-    .filter(r => r && text(r.short, 40) && Number.isFinite(r.value) && /^\d{4}-\d{2}-\d{2}$/.test(r.as_of))
-    .slice(0, MARKETS_MAX)
-    .map(r => ({
-      short: text(r.short, 40),
-      name: text(r.name, 80),
-      value: r.value,
-      change: finite(r.change),
-      changePct: finite(r.change_pct),
-      direction: ["up", "down", "flat"].includes(r.direction) ? r.direction : null,
-      percent: r.unit === "%",
-      decimals: Number.isInteger(r.decimals) && r.decimals >= 0 && r.decimals <= 6 ? r.decimals : 2,
-      asOf: r.as_of,
-      source: text(r.source?.name, 60),
-    }));
-  return rows.length ? rows : null;
-}
-
 export class SadimHomeFeed {
   constructor() {
     this.image = null;
     this.news = null;
     this.newsFetchedAt = 0;
-    // Markets from Nour, and the language and regional switch they were asked for
-    this.markets = null;
-    this.marketsFetchedAt = 0;
-    this.marketsKey = "";
     this.cities = null;
     this.timer = null;
-    // Engine icons as data: URLs, by the URL the search service gave
-    this.icons = new Map();
+    // Where you left off: what each listed id opens, from the last list sent.
+    this.resumeSources = new Map();
     this.onPrefChange = this.onPrefChange.bind(this);
-    this.onEngineChange = this.onEngineChange.bind(this);
-    this.onShield = this.onShield.bind(this);
-    // The protection ledger, read from the profile at init; decisions wait in the queue until then
-    this.ledger = null;
-    this.queue = [];
-    this.saveTimer = null;
-    // The principal of each site where SShield is off, by its name, from the last state: "resume" accepts only these
-    this.exceptionPrincipals = new Map();
   }
 
   get userAgent() {
@@ -217,12 +144,6 @@ export class SadimHomeFeed {
     for (const pref of OBSERVED) {
       Services.prefs.addObserver(pref, this.onPrefChange);
     }
-    Services.obs.addObserver(this.onEngineChange, ENGINE_TOPIC);
-    Services.prefs.addObserver(SHIELD_ENABLED_PREF, this.onPrefChange);
-    for (const topic of [SHIELD_ACTED, SHIELD_CHECKED, SHIELD_INSTALLED, PURGE_TOPIC, "perm-changed"]) {
-      Services.obs.addObserver(this.onShield, topic);
-    }
-    this.loadLedger();
     this.image = this.storedImage();
     this.timer = lazy.setTimeout(() => this.refresh(), STARTUP_DELAY);
   }
@@ -231,162 +152,7 @@ export class SadimHomeFeed {
     for (const pref of OBSERVED) {
       Services.prefs.removeObserver(pref, this.onPrefChange);
     }
-    Services.obs.removeObserver(this.onEngineChange, ENGINE_TOPIC);
-    Services.prefs.removeObserver(SHIELD_ENABLED_PREF, this.onPrefChange);
-    for (const topic of [SHIELD_ACTED, SHIELD_CHECKED, SHIELD_INSTALLED, PURGE_TOPIC, "perm-changed"]) {
-      Services.obs.removeObserver(this.onShield, topic);
-    }
     lazy.clearTimeout(this.timer);
-    if (this.saveTimer) {
-      lazy.clearTimeout(this.saveTimer);
-      this.saveLedger();
-    }
-  }
-
-  // The protection ledger (SadimHomeProtection.mjs), in the profile.
-
-  get ledgerPath() {
-    return PathUtils.join(PathUtils.profileDir, LEDGER_FILE);
-  }
-
-  async loadLedger() {
-    const today = dayKey(Date.now());
-    let saved = null;
-    try {
-      saved = await IOUtils.readJSON(this.ledgerPath);
-    } catch (e) {
-      // No file yet, or a broken one: a fresh start
-    }
-    this.ledger = readLedger(saved, today);
-    for (const entry of this.queue.splice(0)) {
-      ledgerAdd(this.ledger, entry);
-    }
-  }
-
-  saveLedgerSoon() {
-    if (!this.saveTimer) {
-      this.saveTimer = lazy.setTimeout(() => {
-        this.saveTimer = null;
-        this.saveLedger();
-      }, LEDGER_SAVE_MS);
-    }
-  }
-
-  saveLedger() {
-    if (this.ledger) {
-      IOUtils.writeJSON(this.ledgerPath, this.ledger, { tmpPath: `${this.ledgerPath}.tmp` }).catch(e =>
-        console.error("Sadim home: protection ledger", e)
-      );
-    }
-  }
-
-  /** SShield acted on a request, finished an update check, a site's switch changed, or history was cleared. */
-  onShield(subject, topic, data) {
-    switch (topic) {
-      case SHIELD_ACTED:
-        this.count(subject, data);
-        break;
-      case PURGE_TOPIC:
-        // Today's sites are a little history: clearing history clears them. The day counts stay.
-        if (this.ledger) {
-          this.ledger.sites.list = {};
-          this.saveLedger();
-        }
-        break;
-      case "perm-changed":
-        try {
-          if (subject.QueryInterface(Ci.nsIPermission).type === SHIELD_PERMISSION) {
-            this.onPrefChange();
-          }
-        } catch (e) {
-          // "cleared" comes with no permission
-          this.onPrefChange();
-        }
-        break;
-      case SHIELD_CHECKED:
-      case SHIELD_INSTALLED:
-        this.onPrefChange();
-        break;
-    }
-  }
-
-  /** One SShield decision into the ledger, under the site of its tab; never for a private or Tor window. */
-  count(subject, data) {
-    if (Services.prefs.getBoolPref(TOR_PREF, false) || lazy.PrivateBrowsingUtils.permanentPrivateBrowsing) {
-      return;
-    }
-    const note = readNote(data);
-    let channel;
-    try {
-      channel = subject.QueryInterface(Ci.nsIChannel);
-    } catch (e) {
-      return;
-    }
-    if (!note || channel.loadInfo.originAttributes?.privateBrowsingId > 0) {
-      return;
-    }
-    let host = null;
-    try {
-      // A stopped page load names its own site; anything else, the page in the tab it was for
-      host =
-        channel.loadInfo.externalContentPolicyType == Ci.nsIContentPolicy.TYPE_DOCUMENT
-          ? channel.URI.host
-          : channel.loadInfo.browsingContext?.top?.currentWindowGlobal?.documentURI?.host;
-    } catch (e) {
-      // An address with no host (data:, about:)
-    }
-    const entry = { today: dayKey(Date.now()), note, site: host };
-    if (this.ledger) {
-      ledgerAdd(this.ledger, entry);
-      this.saveLedgerSoon();
-    } else if (this.queue.length < LEDGER_QUEUE_MAX) {
-      this.queue.push(entry);
-    }
-  }
-
-  /** Sites where SShield is off, outside private windows, with the end of a pause or 0; remembers their principals. */
-  shieldExceptions() {
-    const now = Date.now();
-    const out = [];
-    this.exceptionPrincipals = new Map();
-    for (const perm of Services.perms.getAllByTypes([SHIELD_PERMISSION])) {
-      try {
-        const timed = perm.expireType == Ci.nsIPermissionManager.EXPIRE_TIME;
-        if (perm.capability != Ci.nsIPermissionManager.DENY_ACTION || perm.principal.privateBrowsingId > 0) {
-          continue;
-        }
-        if (timed && perm.expireTime <= now) {
-          continue;
-        }
-        const site = siteOf(perm.principal.host);
-        if (site) {
-          out.push({ site, until: timed ? perm.expireTime : 0 });
-          this.exceptionPrincipals.set(site, perm.principal);
-        }
-      } catch (e) {
-        // A principal with no host
-      }
-    }
-    return out;
-  }
-
-  /** Everything the two protection blocks draw. Each source that fails is left out; the rest still shows. */
-  async protection() {
-    const now = Date.now();
-    const today = dayKey(now);
-    const [status, trackingRows] = await Promise.all([
-      lazy.SadimShield.status().catch(() => null),
-      lazy.TrackingDBService.getEventsByDateRange(now - 7 * DAY, now)
-        .then(rows => rows.map(row => ({ type: row.getResultByName("type"), count: row.getResultByName("count") })))
-        .catch(() => []),
-    ]);
-    return protectionView({
-      ledger: this.ledger ?? emptyLedger(today),
-      today,
-      status,
-      trackingRows,
-      exceptions: this.shieldExceptions(),
-    });
   }
 
   onPrefChange() {
@@ -400,75 +166,6 @@ export class SadimHomeFeed {
       await this.refresh();
       this.broadcast();
     });
-  }
-
-  onEngineChange(subject, topic, data) {
-    if (!ENGINE_CHANGES.includes(data)) {
-      return;
-    }
-    if (data === "engine-icon-changed") {
-      this.icons.clear();
-    }
-    // Adding or removing engines sends several notices together; send one state after them.
-    if (this.enginesPending) {
-      return;
-    }
-    this.enginesPending = true;
-    Services.tm.dispatchToMainThread(() => {
-      this.enginesPending = false;
-      this.broadcast();
-    });
-  }
-
-  /** The visible engines with their icons, and the default's id; none when the search service cannot answer. */
-  async engines() {
-    try {
-      const [visible, current] = await Promise.all([lazy.SearchService.getVisibleEngines(), lazy.SearchService.getDefault()]);
-      const engines = await Promise.all(
-        visible.map(async engine => ({ id: engine.id, name: engine.name, icon: await this.engineIcon(engine) }))
-      );
-      return { engines, defaultId: engineById(engines, current?.id)?.id ?? null };
-    } catch (e) {
-      console.error("Sadim home: search engines", e);
-      return { engines: [], defaultId: null };
-    }
-  }
-
-  /** An engine's icon as a URL the new tab's CSP lets it load (engineIconPlan), or null for the search icon. */
-  async engineIcon(engine) {
-    let url;
-    try {
-      url = await engine.getIconURL(32);
-    } catch (e) {
-      return null;
-    }
-    const plan = engineIconPlan(url);
-    if (plan !== "read") {
-      return plan === "use" ? url : null;
-    }
-    if (!this.icons.has(url)) {
-      this.icons.set(url, this.readIcon(url));
-    }
-    return this.icons.get(url);
-  }
-
-  /** Reads an icon on the device (a blob: of the parent, an add-on's file) into a data: URL. Never the network. */
-  async readIcon(url) {
-    try {
-      const response = await fetch(url);
-      const type = response.headers.get("content-type") ?? "";
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (!isEngineIcon(type, bytes.length)) {
-        return null;
-      }
-      let binary = "";
-      for (let i = 0; i < bytes.length; i += 8192) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      }
-      return `data:${type.split(";")[0].trim()};base64,${btoa(binary)}`;
-    } catch (e) {
-      return null;
-    }
   }
 
   /**
@@ -499,7 +196,6 @@ export class SadimHomeFeed {
       s.background === "daily" ? this.refreshImage(browser) : false,
       s.weather && visible ? this.refreshWeather(s) : false,
       s.news ? this.refreshNews() : false,
-      s.news ? this.refreshMarkets(s) : false,
     ]);
     return changed.some(Boolean);
   }
@@ -521,19 +217,26 @@ export class SadimHomeFeed {
     if (this.isPrivate(browser)) {
       // The clock only: every other block is off and nothing from the network is shown.
       const clockOnly = Object.fromEntries(Object.keys(SETTINGS).map(name => [name, readSetting(name)]));
-      Object.assign(clockOnly, { background: "plain", stats: false, weather: false, news: false, prayer: false, ramadan: false, name: "" });
+      Object.assign(clockOnly, {
+        background: "plain",
+        shield: false,
+        weather: false,
+        news: false,
+        newsOffer: false,
+        resume: false,
+        prayer: false,
+        ramadan: false,
+      });
       return {
         settings: clockOnly,
         private: true,
         firefox: { mark: false, topsites: false, rows: 1, sponsored: false, sponsoredAvailable: false },
         image: null,
-        protection: null,
+        shield: null,
         weather: null,
         here: null,
         news: null,
-        engines: [],
-        defaultId: null,
-        markets: null,
+        resume: null,
       };
     }
     const as = name => `browser.newtabpage.activity-stream.${name}`;
@@ -550,21 +253,17 @@ export class SadimHomeFeed {
           (TEST_CHANNEL && !!Services.prefs.getStringPref("browser.sadim.sponsored.testFile", "")),
       },
       image: null,
-      protection: null,
+      shield: null,
       weather: null,
       here: null,
       news: null,
-      markets: null,
-      ...(await this.engines()),
+      resume: null,
     };
     if (s.background === "daily") {
       out.image = this.image;
     }
-    if (s.stats) {
-      out.protection = await this.protection().catch(e => {
-        console.error("Sadim home: protection", e);
-        return null;
-      });
+    if (s.shield) {
+      out.shield = await this.shield(s.shieldPeriod);
     }
     const plan = this.weatherPlan(s, false);
     if (plan.show) {
@@ -578,7 +277,9 @@ export class SadimHomeFeed {
     }
     if (s.news) {
       out.news = this.news;
-      out.markets = this.markets;
+    }
+    if (s.resume) {
+      out.resume = await this.resume();
     }
     return out;
   }
@@ -685,11 +386,7 @@ export class SadimHomeFeed {
   async refreshNews() {
     const endpoint = Services.prefs.getStringPref(NEWS_PREF, "");
     const now = Date.now();
-    if (!endpoint.startsWith("https://")) {
-      this.news ??= [];
-      return false;
-    }
-    if (now - this.newsFetchedAt < NEWS_MIN_INTERVAL || this.newsInFlight) {
+    if (!endpoint.startsWith("https://") || now - this.newsFetchedAt < NEWS_MIN_INTERVAL || this.newsInFlight) {
       return false;
     }
     this.newsInFlight = true;
@@ -709,50 +406,119 @@ export class SadimHomeFeed {
       return true;
     } catch (e) {
       console.error("Sadim home: news", e);
-      // A failure waits as long as a success, so an unreachable Nour is not asked again on every new tab.
-      this.newsFetchedAt = now;
-      // The page shows "on its way" while the news is null; with none to come it says Nour has none.
-      if (this.news === null) {
-        this.news = [];
-        return true;
-      }
       return false;
     } finally {
       this.newsInFlight = false;
     }
   }
 
-  // Markets from Nour's NSEconomy: delayed figures with their day and source, in the interface language.
-
-  async refreshMarkets(s) {
-    const endpoint = Services.prefs.getStringPref(NEWS_PREF, "");
-    const lang = Services.locale.appLocaleAsBCP47.startsWith("ar") ? "ar" : "en";
-    const key = `${lang}:${s.marketsRegional ? 1 : 0}`;
-    const now = Date.now();
-    // A new language or regional switch asks again at once; otherwise at most every 30 minutes.
-    const due = key !== this.marketsKey || now - this.marketsFetchedAt >= NEWS_MIN_INTERVAL;
-    if (!endpoint.startsWith("https://") || !due || this.marketsInFlight) {
-      return false;
-    }
-    this.marketsInFlight = true;
+  // SShield's count for this week or all time, kept on the device by SShield (SadimShieldCount.sys.mjs); null when it
+  // blocked nothing in that period.
+  async shield(period) {
     try {
-      const url = new URL(MARKETS_PATH, endpoint);
-      url.searchParams.set("hl", lang);
-      if (s.marketsRegional) {
-        url.searchParams.set("regional", "1");
-      }
-      const json = await (await this.fetch(url.href)).json();
-      this.markets = parseMarkets(json);
-      return true;
+      return await lazy.SadimShield.count(period);
     } catch (e) {
-      console.error("Sadim home: markets", e);
-      // Kept like the news: a broken answer is not asked for again on every new tab.
-      this.markets = null;
-      return true;
-    } finally {
-      this.marketsKey = key;
-      this.marketsFetchedAt = now;
-      this.marketsInFlight = false;
+      console.error("Sadim home: SShield count", e);
+      return null;
+    }
+  }
+
+  // Where you left off: Read later, the tabs closed in normal windows and the week's history, on the device.
+
+  async resume() {
+    const later = [];
+    const closed = [];
+    try {
+      const guid = Services.prefs.getStringPref(READ_LATER_PREF, "");
+      const tree = guid && (await lazy.PlacesUtils.promiseBookmarksTree(guid).catch(() => null));
+      for (const child of tree?.children ?? []) {
+        const url = lazy.originalURL(child.uri);
+        if (url) {
+          // Places keeps dateAdded in microseconds.
+          later.push({ url, title: child.title, at: Math.floor(child.dateAdded / 1000), bookmark: child.uri });
+        }
+      }
+    } catch (e) {
+      console.error("Sadim home: Read later", e);
+    }
+    try {
+      for (const tab of lazy.SessionStore.getClosedTabData({ private: false, closedTabsFromAllWindows: true })) {
+        const entry = tab.state?.entries?.[(tab.state.index || tab.state.entries.length) - 1];
+        if (entry?.url) {
+          closed.push({ url: entry.url, title: tab.title || entry.title, at: tab.closedAt, closedId: tab.closedId });
+        }
+      }
+    } catch (e) {
+      console.error("Sadim home: closed tabs", e);
+    }
+    const visited = await this.recentlyVisited(RESUME_MAX + later.length + closed.length).catch(e => {
+      console.error("Sadim home: history", e);
+      return [];
+    });
+    const items = resumeItems({ later, closed, visited });
+    this.resumeSources = new Map(items.map(item => [item.id, item.source]));
+    const icons = await Promise.all(items.map(item => this.pageIcon(item.source.url)));
+    return items.map(({ source, ...item }, i) => ({ ...item, icon: icons[i] }));
+  }
+
+  /**
+   * A page's icon as Places keeps it, a data: address of at most RESUME_ICON_BYTES, or null. Read on the device from
+   * the icons Firefox saved when the page loaded; nothing is fetched.
+   */
+  async pageIcon(url) {
+    try {
+      const icon = await lazy.PlacesUtils.favicons.getFaviconForPage(Services.io.newURI(url), RESUME_ICON_SIZE);
+      const data = icon?.dataURI?.spec;
+      return data && data.length <= RESUME_ICON_BYTES ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The pages last visited in the past RESUME_VISITED_DAYS days that no window has open, newest first. Places keeps no
+   * visit from a private window, and resumeItems keeps only http and https pages.
+   */
+  async recentlyVisited(limit) {
+    const open = new Set();
+    for (const win of Services.wm.getEnumerator("navigator:browser")) {
+      for (const browser of win.gBrowser?.browsers ?? []) {
+        open.add(browser.currentURI?.spec);
+      }
+    }
+    const db = await lazy.PlacesUtils.promiseDBConnection();
+    const rows = await db.executeCached(
+      `SELECT url, title, last_visit_date FROM moz_places
+       WHERE hidden = 0 AND last_visit_date > :since AND (url BETWEEN 'http:' AND 'http;' OR url BETWEEN 'https:' AND 'https;')
+       ORDER BY last_visit_date DESC LIMIT :limit`,
+      { since: (Date.now() - RESUME_VISITED_DAYS * 86400000) * 1000, limit: limit + open.size }
+    );
+    return rows
+      .map(row => ({
+        url: row.getResultByName("url"),
+        title: row.getResultByName("title"),
+        // Places keeps visit times in microseconds.
+        at: Math.floor(row.getResultByName("last_visit_date") / 1000),
+      }))
+      .filter(item => !open.has(item.url));
+  }
+
+  /**
+   * Opens a listed item in the window the new tab is in: a closed tab back where it was, a saved page in reader view,
+   * a visited page in this tab.
+   */
+  openResume(id, target) {
+    const win = target?.window;
+    const source = typeof id === "string" && this.resumeSources.get(id);
+    if (!source || !win || this.isPrivate(target.browser)) {
+      return;
+    }
+    if (source.bookmark) {
+      win.openTrustedLinkIn(source.bookmark, "current");
+    } else if (Number.isInteger(source.closedId)) {
+      lazy.SessionStore.undoCloseById(source.closedId, false, win);
+    } else if (source.kind === "visited") {
+      win.openTrustedLinkIn(source.url, "current");
     }
   }
 
@@ -832,50 +598,11 @@ export class SadimHomeFeed {
           );
         }
         break;
-      case "protections":
-        action._target?.window?.openTrustedLinkIn("about:protections", "tab");
+      case "shield":
+        action._target?.window?.openPreferences("privacy-sadimShield");
         break;
-      case "shield": {
-        // The protection blocks' actions; none from a private or Tor window, whose page does not show them
-        if (this.isPrivate(action._target?.browser)) {
-          break;
-        }
-        const { op, site } = action.data;
-        if (op === "on") {
-          Services.prefs.setBoolPref(SHIELD_ENABLED_PREF, true);
-        } else if (op === "check") {
-          // The page shows "Checking" until the state after the check arrives
-          await lazy.SadimShield.checkNow().catch(e => console.error("Sadim home: SShield check", e));
-          await this.broadcast();
-        } else if (op === "settings") {
-          action._target?.window?.openPreferences("sadimShield");
-        } else if (op === "resume" && typeof site === "string") {
-          // Only a site the page was shown as off: never an address the page makes up
-          const principal = this.exceptionPrincipals.get(site);
-          if (principal) {
-            // SShield's own call, the one its toolbar panel's switch makes
-            lazy.SadimShield.resumeSite(principal);
-          }
-        }
-        break;
-      }
-      case "engine": {
-        // Only an engine the search service lists as visible, by its id; the default changes as in Settings, Search.
-        if (this.isPrivate(action._target?.browser)) {
-          break;
-        }
-        const engine = engineById(await lazy.SearchService.getVisibleEngines(), action.data.id);
-        if (engine) {
-          await lazy.SearchService.setDefault(engine, lazy.SearchService.CHANGE_REASON.USER);
-        } else {
-          // The page showed its pick at once; put the real default back.
-          await this.broadcast();
-        }
-        break;
-      }
-      case "searchSettings":
-        // Settings, Search (about:preferences#search), in the tab already open on Settings if there is one.
-        action._target?.window?.openPreferences("paneSearch");
+      case "resume":
+        this.openResume(action.data.id, action._target);
         break;
     }
   }

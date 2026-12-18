@@ -71,6 +71,8 @@ test("every string is used, and every string the code asks for exists", () => {
     "patches/0160-sadim-shield.patch",
     // The dangerous-site page's words are set by the patch to BlockedSiteChild.
     "patches/0163-sadim-dangerous-page.patch",
+    // The Clear browsing data dialog's item is in the patch to sanitize_v2.xhtml.
+    "patches/0168-sadim-shield-sanitize.patch",
   ]
     .map(read)
     .join("\n");

@@ -10,7 +10,7 @@ string overlays. They read the repository only. Run them with
 import re
 import unittest
 
-from test_identity import REPO, SAQR_COLOURS, contrast, token
+from test_identity import REPO, SAQR_COLOURS, arabic_scale, contrast, token
 
 CSS = REPO / "theme/toolkit/themes/shared/sadim/content.css"
 PAGE = ':root:not([lwtheme]):has(link[href="chrome://global/skin/aboutNetError.css"])'
@@ -145,17 +145,16 @@ class ErrorPageShapes(unittest.TestCase):
 
     def test_arabic_has_room(self):
         # Rule C: Arabic lines and button labels at 1.6 to 1.8 of the letters' size. IBM Plex Sans Arabic is drawn at
-        # size-adjust 130% (tokens.css), so a line-height of N font sizes is N / 1.3 letter sizes.
+        # its size-adjust (tokens.css), so a line-height of N font sizes is N / scale letter sizes.
         css = block()
-        tokens = (REPO / "theme/toolkit/themes/shared/sadim/tokens.css").read_text(encoding="utf-8")
-        self.assertIn("size-adjust: 130%;", tokens)
+        scale = arabic_scale()
         text = re.search(r":host\(net-error-card\) h1:dir\(rtl\) \{\s*line-height: ([\d.]+);", css)
         button = re.search(r":host\(net-error-card\) moz-button:dir\(rtl\) \{\s*--button-padding: (\d+)px 16px;\s*line-height: ([\d.]+);", css)
         self.assertTrue(text and button)
         self.assertIn(":host(net-error-card) .container:dir(rtl),", css)
         for value in (float(text.group(1)), float(button.group(2))):
-            self.assertGreaterEqual(value / 1.3, 1.6)
-            self.assertLessEqual(value / 1.3, 1.8)
+            self.assertGreaterEqual(value / scale, 1.6)
+            self.assertLessEqual(value / scale, 1.8)
         self.assertGreaterEqual(int(button.group(1)), 6)
 
     def test_logical_properties_only(self):

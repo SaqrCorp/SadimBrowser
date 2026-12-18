@@ -26,33 +26,33 @@ export const PRAYER_METHODS = [
 
 /**
  * The settings the page may change: the pref behind each, its type and its allowed values. A value outside this list
- * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11; the
- * picture of the day again since 2026-12-15): the picture of the day behind the page, the greeting, the time with
- * the weather from Nour and the date at the top inline start, SShield's block at the top inline end, the Sadim mark
- * and the search box at the centre; the shortcuts, the news and every other block are off. The name in the greeting
- * is empty until the person types one. The regional ones share the sadim.regional. branch with Settings, Regional, so
- * one switch is one pref wherever it is shown.
+ * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11 and
+ * 2026-12-17): the picture of the day behind the Sadim mark and the search box, the Today card with the clock and the
+ * weather from Nour, and the Headlines card offering its own switch (newsOffer); the shortcuts, the news and every
+ * other block are off. The regional ones share the sadim.regional. branch with Settings,
+ * Regional, so one switch is one pref wherever it is shown.
  */
 export const SETTINGS = {
   background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "daily" },
   clock: { pref: "sadim.home.clock", type: "boolean", default: true },
-  // The two protection blocks at the top (SadimHomeProtection.mjs), on by default since round 3
-  stats: { pref: "sadim.home.stats", type: "boolean", default: true },
+  // The SShield card: what SShield blocked, counted on the device (components/sadimshield/SadimShieldCount), for this
+  // week (the default) or all time (owner, 2026-12-17).
+  shield: { pref: "sadim.home.shield", type: "boolean", default: true },
+  shieldPeriod: { pref: "sadim.home.shield.period", type: "string", oneOf: ["week", "all"], default: "week" },
   weather: { pref: "sadim.home.weather", type: "boolean", default: true },
   units: { pref: "sadim.home.weather.units", type: "string", oneOf: ["c", "f"], default: "c" },
   news: { pref: "sadim.home.news", type: "boolean", default: false },
+  // The Headlines card's offer while the news is off; its hide button turns this off for good.
+  newsOffer: { pref: "sadim.home.news.offer", type: "boolean", default: true },
+  // Where you left off: Read later and recently closed tabs, read on the device; empty, the card does not show.
+  resume: { pref: "sadim.home.resume", type: "boolean", default: true },
   city: { pref: "sadim.home.city", type: "city", default: "" },
-  // The name the greeting uses, typed in the customise panel and kept in this profile only
-  name: { pref: "sadim.home.name", type: "name", default: "" },
   hijri: { pref: "sadim.regional.hijri.enabled", type: "boolean", default: false },
   prayer: { pref: "sadim.regional.prayer.enabled", type: "boolean", default: false },
   method: { pref: "sadim.regional.prayer.method", type: "string", oneOf: PRAYER_METHODS, default: "auto" },
   madhab: { pref: "sadim.regional.prayer.madhab", type: "string", oneOf: ["shafi", "hanafi"], default: "shafi" },
   ramadan: { pref: "sadim.regional.ramadan.enabled", type: "boolean", default: false },
-  // Markets, under News: the Egyptian pound and the Gulf's currencies first (Nour's ?regional=1); off for everyone.
-  marketsRegional: { pref: "sadim.regional.markets.enabled", type: "boolean", default: false },
-  // One pref with Settings, Regional (patches/0132): true is Arabic-Indic digits. Its default is true in an Arabic
-  // interface (features/SadimDates.sys.mjs, owner, 2026-12-15); this false is the fallback when it cannot be read.
+  // One pref with Settings, Regional (patches/0132): true is Arabic-Indic digits.
   digits: { pref: "sadim.regional.arabicIndicDigits", type: "boolean", default: false },
 };
 
@@ -70,36 +70,11 @@ export function isValidFirefoxSetting(name, value) {
   return !!rule && typeof value === rule.type && (!rule.oneOf || rule.oneOf.includes(value));
 }
 
-/** Longest name the greeting shows, in characters. */
-export const NAME_MAX = 32;
-
-/**
- * A name for the greeting: up to NAME_MAX characters of letters, marks, digits, spaces and a few joiners (hyphen,
- * apostrophe, full stop), no control or bidi characters, no leading or trailing space. Empty is allowed (no name).
- */
-export function isName(value) {
-  return (
-    typeof value === "string" &&
-    [...value].length <= NAME_MAX &&
-    value === value.trim() &&
-    /^[\p{L}\p{M}\p{N} '\u2019.-]*$/u.test(value)
-  );
-}
-
-/** What the person typed, made into a name isName accepts: trimmed, inner runs of space made one, cut to NAME_MAX. */
-export function cleanName(value) {
-  if (typeof value !== "string") {
-    return "";
-  }
-  const kept = value.replace(/[^\p{L}\p{M}\p{N} '\u2019.-]/gu, "").replace(/\s+/g, " ").trim();
-  return [...kept].slice(0, NAME_MAX).join("").trim();
-}
-
 /** The three layouts, as values of the settings they set; a mix of them is "custom". The default is "inspirational". */
 export const LAYOUTS = {
-  focused: { background: "plain", clock: true, stats: true, weather: true, news: false },
-  inspirational: { background: "daily", clock: true, stats: true, weather: true, news: false },
-  informational: { background: "daily", clock: true, stats: true, weather: true, news: true },
+  focused: { background: "plain", clock: false, shield: false, weather: false, news: false, resume: false },
+  inspirational: { background: "daily", clock: true, shield: true, weather: true, news: false, resume: true },
+  informational: { background: "daily", clock: true, shield: true, weather: true, news: true, resume: true },
 };
 
 export function layoutOf(values) {
@@ -140,9 +115,6 @@ export function isValidSetting(name, value) {
   }
   if (rule.type === "city") {
     return value === "" || isCity(value);
-  }
-  if (rule.type === "name") {
-    return isName(value);
   }
   if (typeof value !== rule.type) {
     return false;
@@ -426,14 +398,6 @@ export function placeName(city, here, locale, cities = []) {
   return here.city;
 }
 
-/** The greeting for an hour of the day, 0 to 23: morning from 5, afternoon from 12, evening from 18. */
-export function greetingOf(hour) {
-  if (hour >= 5 && hour < 12) {
-    return "morning";
-  }
-  return hour >= 12 && hour < 18 ? "afternoon" : "evening";
-}
-
 export function toFahrenheit(celsius) {
   return (celsius * 9) / 5 + 32;
 }
@@ -458,20 +422,113 @@ export function over(top, alpha, bottom) {
 }
 
 /**
- * The soft shade behind the Sadim mark and the greeting on the picture, the only shade on it (no tint covers the whole
- * picture, internal identity notes row I22): a neutral near-black, at this opacity at its core, with white text only
- * (no Saqr Tech colour, internal no-saqr-colours decision). The worst case is a white picture: 0.62 over white gives
- * 5.6:1, above WCAG's 4.5:1 (homepage/tests/rules.test.mjs).
- */
-export const SHADE = { color: [10, 11, 14], alpha: 0.62 };
-
-/**
- * Every block on the picture (the clock and weather cards, after Nour's home cards at SaqrCorp/NourSearch f594907, the
- * switches, the buttons, the shortcuts, the blocks and the news) lays this dark ink under its white text, with
- * secondary text at `secondary` white. Darker than Nour's 0.62 because nothing else darkens the picture: over a pure
- * white picture the white text is 7.5:1 and the secondary text 6.1:1 (homepage/tests/rules.test.mjs).
+ * The dark tint of the small controls on the picture (the customise and info buttons, the credit), the shortcuts and
+ * the customise panel (home.css --sadim-card-tint), after Nour's home cards at SaqrCorp/NourSearch f594907, under
+ * white text with secondary text at `secondary` white: over a pure white picture 7.5:1 and 6.1:1
+ * (homepage/tests/rules.test.mjs).
  */
 export const CARD = { color: [10, 11, 14], alpha: 0.7, secondary: 0.86 };
+
+/**
+ * The bottom cards on the picture (home.css --sadim-home-card, owner 2026-12-17), per colour scheme: the fill and its
+ * alpha, what the backdrop filter does to the picture behind (greyed, then times `brightness`), and the text and
+ * secondary text. In dark the fill is nearly opaque over a halved picture, so the card is the same mid grey on any
+ * picture and weighs about as much as the light one. Text and secondary text keep 4.5:1 over a pure white and a pure
+ * black picture (homepage/tests/rules.test.mjs).
+ */
+export const HOME_CARD = {
+  light: { fill: [250, 250, 252], alpha: 0.78, brightness: 1, text: [28, 30, 36], secondary: [61, 66, 75] },
+  dark: { fill: [106, 108, 116], alpha: 0.85, brightness: 0.5, text: [255, 255, 255], secondary: [246, 247, 250] },
+};
+
+/**
+ * The centre search box on the picture (home.css --sadim-home-search, owner 2026-12-17): neutral, white in light and a
+ * dark grey in dark, over the picture greyed (times `brightness` in dark), with its text and content.css's steel focus
+ * line, 3:1 or more against it (homepage/tests/rules.test.mjs).
+ */
+export const SEARCH = {
+  light: { fill: [255, 255, 255], alpha: 0.92, brightness: 1, text: [61, 66, 75], focus: [58, 90, 122] },
+  dark: { fill: [34, 35, 41], alpha: 0.86, brightness: 0.8, text: [255, 255, 255, 0.9], focus: [137, 156, 175] },
+};
+
+/** At most this many lines in the Where you left off card, so it keeps the other cards' height in both languages. */
+export const RESUME_MAX = 3;
+
+/** Recently visited pages fill the card only from this far back. */
+export const RESUME_VISITED_DAYS = 7;
+
+/**
+ * Where you left off (owner, 2026-12-17): the newest of the pages saved for Read later and the tabs closed in normal
+ * windows, at most RESUME_MAX, newest first. Each comes in as { url, title, at } (at in milliseconds) with a kind,
+ * "later" or "closed"; only http and https pages are kept, and a page in both lists shows once, as Read later. When
+ * those leave room, the pages most recently visited in normal windows (`visited`, not open in a tab, the feed's
+ * history query), one per site and none from a site already listed, fill the rest, so the card is rarely one line in a card the others' height (review of the first
+ * real build, 2026-12-17). The
+ * ids are what the page sends back to open one; the feed keeps each item's source (its closedId or bookmark) by id and
+ * sends the page only { id, kind, title, host, at }, so a click opens what the feed listed, never an address from the
+ * page.
+ */
+export function resumeItems({ later = [], closed = [], visited = [] }, max = RESUME_MAX) {
+  const web = item => {
+    try {
+      return ["http:", "https:"].includes(new URL(item.url).protocol);
+    } catch {
+      return false;
+    }
+  };
+  const saved = new Set(later.filter(web).map(item => item.url));
+  const all = [
+    ...later.filter(web).map(item => ({ ...item, kind: "later" })),
+    ...closed.filter(item => web(item) && !saved.has(item.url)).map(item => ({ ...item, kind: "closed" })),
+  ];
+  all.sort((a, b) => (b.at || 0) - (a.at || 0));
+  // One line per site from history: a site's other pages, or a check page it showed first, are not more to resume.
+  const listed = new Set(all.map(item => new URL(item.url).hostname));
+  const recent = visited
+    .filter(web)
+    .sort((a, b) => (b.at || 0) - (a.at || 0))
+    .filter(item => !listed.has(new URL(item.url).hostname) && listed.add(new URL(item.url).hostname))
+    .map(item => ({ ...item, kind: "visited" }));
+  return [...all.slice(0, max), ...recent].slice(0, max).map((item, i) => ({
+    id: `${item.kind}-${i}`,
+    kind: item.kind,
+    title: String(item.title || new URL(item.url).hostname).slice(0, 200),
+    host: new URL(item.url).hostname,
+    at: item.at || 0,
+    source: item,
+  }));
+}
+
+/**
+ * Which group a page seen at `at` falls in, as Intl.RelativeTimeFormat's value and unit: this hour, then by calendar
+ * day on this device (today, yesterday, n days ago). Coarse on purpose, so a few rows share one heading.
+ */
+export function resumeWhen(at, now = Date.now()) {
+  if (now - at < 60 * 60 * 1000) {
+    return [0, "hour"];
+  }
+  const midnight = ms => new Date(ms).setHours(0, 0, 0, 0);
+  return [-Math.round((midnight(now) - midnight(at)) / 86400000), "day"];
+}
+
+/**
+ * Where you left off, grouped by when: each row's label (resumeWhen's group, or "Read later") shows only where it
+ * differs from the row above, as a line before the rows it heads, so a title has the row's whole width.
+ */
+export function resumeRows(items, labelOf) {
+  let last;
+  return items.map(item => {
+    const label = labelOf(item);
+    const row = { item, label: label === last ? null : label };
+    last = label;
+    return row;
+  });
+}
+
+/** What a surface in HOME_CARD or SEARCH looks like over a picture of one colour. */
+export function surfaceOver(surface, picture) {
+  return over(surface.fill, surface.alpha, picture.map(c => c * surface.brightness));
+}
 
 /** City search: case, Latin accents and Arabic letter forms folded, so "sao paulo" finds "São Paulo". */
 export function fold(text) {
@@ -529,75 +586,4 @@ export function keepFocus(doc, parts, redraw) {
   if (index >= 0) {
     part.querySelectorAll(FOCUSABLE)[index]?.focus();
   }
-}
-
-/**
- * The search engine button at the start of the search box and its menu (SadimHome.mjs). The parent sets as default
- * only an engine from the search service's own list of visible engines, found by its id; whatever else the page
- * sends changes nothing. `engines` is that list (objects with an `id`).
- */
-export function engineById(engines, id) {
-  if (typeof id !== "string" || !id || id.length > 200 || !Array.isArray(engines)) {
-    return null;
-  }
-  return engines.find(engine => engine?.id === id) ?? null;
-}
-
-/** The largest icon passed to the page, in bytes; a bigger one shows the search icon instead. */
-export const ENGINE_ICON_BYTES = 32768;
-
-/**
- * How the parent passes an engine's icon to the page under about:newtab's Content Security Policy, whose img-src is
- * https: data: blob: chrome: (patches/0154): a data: image as it is ("use"); a blob:, moz-extension:, chrome: or
- * resource: one read in the parent and passed as data: ("read"), since the page can load neither the parent's blob:
- * nor an add-on's files; anything else, an https: icon among them, not at all (null), so the page never asks the
- * network for an icon.
- */
-export function engineIconPlan(url) {
-  if (typeof url !== "string") {
-    return null;
-  }
-  if (/^data:image\/[a-z0-9.+-]+[;,]/i.test(url)) {
-    return url.length <= Math.ceil(ENGINE_ICON_BYTES * 4 / 3) + 100 ? "use" : null;
-  }
-  return /^(blob|moz-extension|chrome|resource):/i.test(url) ? "read" : null;
-}
-
-/** Whether bytes read for an icon may go to the page: an image type and at most ENGINE_ICON_BYTES. */
-export function isEngineIcon(type, size) {
-  return /^image\/[a-z0-9.+-]+$/i.test(String(type ?? "").split(";")[0].trim()) && size > 0 && size <= ENGINE_ICON_BYTES;
-}
-
-/**
- * The engine menu's keys, as a native menu's (WAI-ARIA menu pattern): ArrowDown and ArrowUp move one item and wrap,
- * Home and End go to the first and last, and a letter goes to the next item whose name starts with it (case, accents
- * and Arabic letter forms folded). The menu is a column, so ArrowLeft and ArrowRight move nothing in either direction
- * and Arabic needs no swap. `index` is the focused item, -1 for none; the result is the item to focus, or -1 for a key
- * the menu leaves alone.
- */
-export function menuMove(key, index, count, names = []) {
-  if (!(count > 0)) {
-    return -1;
-  }
-  switch (key) {
-    case "ArrowDown":
-      return index < 0 ? 0 : (index + 1) % count;
-    case "ArrowUp":
-      return index < 0 ? count - 1 : (index - 1 + count) % count;
-    case "Home":
-      return 0;
-    case "End":
-      return count - 1;
-  }
-  const letter = typeof key === "string" && [...key].length === 1 ? fold(key) : "";
-  if (!letter) {
-    return -1;
-  }
-  for (let step = 1; step <= count; step++) {
-    const i = (((index + step) % count) + count) % count;
-    if (fold(names[i] ?? "").startsWith(letter)) {
-      return i;
-    }
-  }
-  return -1;
 }
