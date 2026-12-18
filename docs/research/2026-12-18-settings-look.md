@@ -7,7 +7,7 @@ still does exsit in settings just remove its shortcut, the settings is not custo
 then "please do real research on the web and record and use browsers like zen and brave" and "browse zen's website
 and zen's browser visually and record how they work in all cases and modes".
 
-Every picture in `2026-12-18-settings-look/` is our own capture, taken on 2026-12-18 on a virtual X display at 96 dpi.
+Our captures were taken on 2026-12-18 on a virtual X display at 96 dpi.
 
 - **Sadim before:** the beta 153.9.0.1b3 for Linux x86_64 (BuildID 20261218033745), on a fresh profile.
 - **Sadim after:** the same build with its `omni.ja` rebuilt from this branch's files. It is not a CI build.
@@ -15,14 +15,11 @@ Every picture in `2026-12-18-settings-look/` is our own capture, taken on 2026-1
 - **Brave:** read in source at 1.101.66 (Chromium 159.0.8154.107, the Release channel on brave.com/latest), and run
   at 1.101.67 (Chromium 159.0.8154.113, the newest build on GitHub, marked pre-release on 2026-12-18).
 
-Recordings of each browser are attached to the pull request. Research only for Zen and Brave: ideas may be taken,
-no code is copied (Zen and brave-core are MPL-2.0, the Chromium files under them BSD-3-Clause).
-
-![The "Built into Sadim" tiles before and after. Before: three to a row, keys in the words, a Regional tile. After: two to a row, short states, and the pointer on Wasl shows "Shortcut: Ctrl+Alt+W"](2026-12-18-settings-look/sadim-tiles-before-after.jpg)
-
-![Settings at 800 px before and after. Before: the search field opens with a ring and the page scrolls sideways (the bar at the bottom). After: the caret is in the field with no ring, and nothing scrolls sideways](2026-12-18-settings-look/sadim-800-before-after.jpg)
-
-![After, in Arabic, dark, with tabs in the sidebar: the tiles in two columns and the Wasl tooltip «الاختصار: Ctrl+Alt+W»](2026-12-18-settings-look/sadim-ar-dark-sidebar.jpg)
+Sadim's pictures (the tiles before and after, Settings at 800 px before and after, the page in Arabic, dark, with
+tabs in the sidebar) and its recording are in the pull request's description:
+https://github.com/SaqrCorp/SadimBrowser/pull/127. Zen and Brave were captured for internal study only; their pictures
+and recordings stay out of this repository (SaqrCorp/SadimBrowser-internal #80). Research only for Zen and Brave: ideas
+may be taken, no code is copied (Zen and brave-core are MPL-2.0, the Chromium files under them BSD-3-Clause).
 
 ## 1. What was wrong, measured on the beta
 
@@ -104,9 +101,11 @@ Firefox's search bar (`#search-container`, `preferences.css:74-91`) is 4 px wide
 
 - **The tiles** sit in a `minmax(min(100%, 280px), 1fr)` grid: two columns with every tile 62 px high, one column in
   a narrow window. States are a few words: VPN "Off" (was "Off. Uses your own WireGuard or proxy"), Tor "Opens in its
-  own window", Wasl "In the sidebar", Quick actions "In the address bar". Keys are only in the tooltip ("Shortcut:
-  Ctrl+Alt+W"), read from the window's `<key>` through `ShortcutUtils.prettifyShortcut`. The Regional tile is gone;
-  the Regional group stays in Settings, Languages.
+  own window", Wasl "In the sidebar", Quick actions "In the address bar". Keys are never in a tile's words: they show
+  at the end of its state's line in the muted tone while the pointer is on the tile or the keyboard has focused it,
+  and screen readers hear them as the tile's `aria-keyshortcuts` and a description ("Shortcut: Ctrl+Alt+W"), all read
+  from the window's `<key>` through `ShortcutUtils.prettifyShortcut`. The Regional tile is gone; the Regional group
+  stays in Settings, Languages.
 - **The search field** is 40 px on the card tone with no line at rest. Opening Settings puts the caret in it without
   the ring (`patches/0188`, `focus({ focusVisible: false })`); the 2 px focus line shows once the reader clicks or
   tabs into it.
@@ -114,8 +113,6 @@ Firefox's search bar (`#search-container`, `preferences.css:74-91`) is 4 px wide
 - **Three card icons** (`patches/0185`) are Saqr Icons: `app-window`, `keyboard` and `gauge`.
 
 ## 3. Zen 1.27b
-
-![Zen 1.27b's own Settings window with the interface in Arabic: mirrored, but its words are English, with "...Sign In" and "…swords & Autofill"](2026-12-18-settings-look/zen-settings-window-ar.jpg)
 
 - **Two Settings surfaces.** Ctrl+, opens a separate window, new in 1.25b (2026-11-29): 760 by 780 px, opened with
   `resizable=no`, a 208 px rail with ten panes, four links out to Firefox's page, Mods, More Settings, Donate and
@@ -149,10 +146,6 @@ Firefox's search bar (`#search-container`, `preferences.css:74-91`) is 4 px wide
   dead menu links on macOS (#17393). Praise: "it feels more modern and less cluttered" (PiunikaWeb, 2026-11-30).
 
 ## 4. Brave
-
-![Brave at 800 px: the section menu has moved into a drawer over the page](2026-12-18-settings-look/brave-800-drawer.jpg)
-
-![Brave at 683 px and 133% zoom in Arabic: the card is cut off at its start and the content scrolls sideways](2026-12-18-settings-look/brave-683-ar-133-sideways.jpg)
 
 - **One page**, brave://settings: a 266 px menu on the page background, a rounded grey panel, and 680 px cards
   centred in it with an 8 px corner, a shadow and no border; rows are 48 px.
@@ -188,10 +181,10 @@ Firefox's search bar (`#search-container`, `preferences.css:74-91`) is 4 px wide
 | Search is focused on open | Zen (`ZenSettingsWindow.mjs:142-144`), Brave (`autofocus`, Chromium `settings_ui.html.ts:12`), Firefox (`findInPage.js:74-81`); all with a ring | The caret is in the field so typing searches at once, but with no ring (`patches/0188`); the focus line shows once the reader clicks or tabs into it |
 | Every section stays one click away in a narrow window | Brave's drawer at 980 px; Firefox's icon rail at 950 px; Zen's fixed window | Firefox's icon rail at 950 px: no drawer, no second window. The column narrows with the window and does not scroll sideways (section 1.1) |
 | A centred column | Zen's page (600 px) and Brave (680 px) | The column stays beside the rail, at most 720 px, so the rail and the cards read as one block on a wide screen |
-| Keys in one place | Zen's Shortcuts pane and about:keyboard; Brave's System, Shortcuts | Each key in the tooltip of the thing it opens, read from the window's `<key>`; never in a tile's words. A Sadim heading in about:keyboard is proposed in section 7, not built |
+| Keys in one place | Zen's Shortcuts pane and about:keyboard; Brave's System, Shortcuts | Each key shown on the thing it opens, at the end of its state's line on hover and keyboard focus, and given to screen readers; read from the window's `<key>`; never in a tile's words. A Sadim heading in about:keyboard is proposed in section 7, not built |
 | Long words wrap instead of pushing the page | Zen #17157 (2026-12-09); Brave #58646 (2026-09-02) | Tiles at least 280 px wide in an auto-fill grid, one column under that; nothing in a card holds the column wider than the window |
 | Every string in both languages, mirrored | Zen #16912 (2026-11-30); Brave #43415 (2025-01-22) | Every new string in English and Arabic; logical properties only; checked in Arabic, dark, tabs in the sidebar |
-| One focus style | Brave shows five on one page | Sadim's one 2 px line in `--sadim-focus` (owner, 2026-12-15) |
+| One focus style | Brave shows five on one page | Sadim's one 2 px line in `--sadim-focus` (owner, 2026-12-15). Settings opens on its search field without it (`patches/0188`, this pull request's choice); the line shows once the reader clicks or tabs in |
 | Overview tiles | Neither has them; Firefox has a status card on Privacy | "Built into Sadim" stays (owner, 2026-12-12), each tile with its state in a few words |
 
 ## 6. Not taken
@@ -201,7 +194,8 @@ Firefox's search bar (`#search-container`, `preferences.css:74-91`) is 4 px wide
 - **A drawer for the sections** (Brave): it hides every section behind a button at 1024 px and below, where
   Firefox's icon rail keeps them in view.
 - **A shortcuts page with keycaps** (both): Zen's has 120 rows and Brave's about 150 commands. Sadim adds 16 keys
-  today and section 7 proposes nine; a tooltip beside the thing does the job, and about:keyboard already edits keys.
+  today and section 7 proposes nine; the key shown on the thing it opens does the job, and about:keyboard already
+  edits keys.
 - **A 44 px search field in a top toolbar** (Brave): Firefox's search bar above the column stays, at 40 px.
 
 ## 7. Shortcuts: what Sadim adds, and a smaller set for the owner to decide
@@ -244,8 +238,8 @@ The proposal, 16 keys to 9 on Windows and Linux and to 5 on macOS. **Not built: 
 | --- | --- | --- | --- |
 | Actions list | F2 | F2 | Keep |
 | Focus mode | Ctrl+Shift+F | ⌃⇧F | Keep; whether it stays reserved is the owner's call |
-| Grow the frame in focus mode | Firefox's sidebar key, Ctrl+Alt+Z | ⌃Z | Answer Firefox's command instead of a raw listener |
-| Wasl | Firefox's assistant key, Ctrl+Alt+X | ⌃X | Answer Firefox's command; it does nothing today, because Sadim turns Firefox's chatbot off |
+| Grow the frame in focus mode | Firefox's sidebar key, Ctrl+Alt+Z | ⌃Z | Answer Firefox's command instead of a raw listener. Ctrl+Alt+Z keeps the AltGr problem above: it fails on Polish (Programmers) |
+| Wasl | Firefox's assistant key, Ctrl+Alt+X | ⌃X | Answer Firefox's command; it does nothing today, because Sadim turns Firefox's chatbot off. Ctrl+Alt+X has the same AltGr problem; which layouts type a character with AltGr+X is UNVERIFIED |
 | Private window with Tor | Alt+Shift+N | ⌘⌥N | Keep |
 | Next and previous space | Ctrl+Alt+Page Down, Page Up | ⌘⌥Page Down, Page Up | Keep, only while spaces show |
 | Tab groups | Alt+Shift+C, W, X, Z | None | Keep Chromium's four; drop G, R, U and D |
@@ -265,12 +259,11 @@ every key on a Mac once there is a Mac build.
    `3rdpartycookies.svg` at 812, `globe.svg` at 880, 1448 and 1531), `account-sync.mjs` (`mozilla-logo.svg` at 830
    and 842, hidden; `sync.svg` at 940, not checked against Sadim's icon map). The Media card's camera icon was not
    checked.
-3. Screen readers do not read the tiles' tooltips.
-4. The three lists that scroll inside a card at 281 CSS px (section 1.1).
-5. Search hits in Settings are highlighted in the system blue.
-6. The address bar list's footer shows fixed key text ("Alt+Enter New tab | > F2 Actions").
-7. Every Settings load logs `Setting group "homepage" not found`.
-8. Nothing here was tried on macOS or Windows; Sadim's beta was run on Linux only.
+3. The three lists that scroll inside a card at 281 CSS px (section 1.1).
+4. Search hits in Settings are highlighted in the system blue.
+5. The address bar list's footer shows fixed key text ("Alt+Enter New tab | > F2 Actions").
+6. Every Settings load logs `Setting group "homepage" not found`.
+7. Nothing here was tried on macOS or Windows; Sadim's beta was run on Linux only.
 
 ## 9. Card corners: three sources disagree
 

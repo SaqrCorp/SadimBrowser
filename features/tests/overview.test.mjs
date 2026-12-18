@@ -2,10 +2,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-// Settings in Sadim's look (owner, 2026-12-18): "Built into Sadim" (features/sadim-overview.mjs) with short states and
-// the keys in tooltips, no Regional tile, the search field without a ring on open (patches/0188), Saqr Icons on the
-// Tabs and browsing cards (patches/0185) and nothing that scrolls sideways (settings.css).
+// Settings in Sadim's look: "Built into Sadim" (features/sadim-overview.mjs) with short states, whose keys show on the
+// tile on hover and keyboard focus and reach screen readers, and the search field without a ring on open
+// (patches/0188), both SadimBrowser #127's choices (docs/research/2026-12-18-settings-look.md); no Regional tile and
+// nothing that scrolls sideways (settings.css; owner, 2026-12-18); Saqr Icons on the Tabs and browsing cards
+// (patches/0185).
 // Run: node --test features/tests/
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -15,6 +18,13 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const LOCALES = ['en-US', 'ar'];
 const overview = read('../sadim-overview.mjs');
 const css = read('../../theme/browser/themes/shared/sadim/settings.css');
+
+/** The declarations of the first rule in settings.css whose selector is exactly `selector`. */
+function rule(selector) {
+  const start = css.indexOf(`${selector} {`);
+  assert.ok(start >= 0, selector);
+  return css.slice(start, css.indexOf('}', start));
+}
 
 /**
  * The messages of a Fluent file whose ids start with `prefix`, as { id: { value, attribute: text } }. A comment or a
@@ -83,6 +93,10 @@ test("a tile's words never name keys", () => {
   const KEYS = /\b(Ctrl|Control|Alt|Shift|Cmd|Command|Option|F\d{1,2})\b|\$shortcut|[⌘⌥⇧⌃]|\+/;
   for (const locale of LOCALES) {
     for (const [id, attrs] of Object.entries(tiles[locale])) {
+      // A "-keys" message is what screen readers hear of the keys, never shown in the tile's words
+      if (id.endsWith('-keys')) {
+        continue;
+      }
       for (const name of ['value', 'label', 'description']) {
         if (attrs[name] !== undefined) {
           assert.doesNotMatch(attrs[name], KEYS, `${locale}: ${id}.${name}`);
@@ -92,24 +106,97 @@ test("a tile's words never name keys", () => {
   }
 });
 
-test('the keys are in the tooltip of the tiles that have them, and it says nothing when the window has none', () => {
+test('the tiles with keys show them on hover and keyboard focus, and give them to screen readers', () => {
   const l10nOf = Object.fromEntries(
     [...overview.matchAll(/\{ id: "(sadimOverview\w+)", l10nId: "(sadim-overview-[a-z-]+)"/g)].map((m) => [m[1], m[2]]),
   );
   const withKeys = overview
     .split('Preferences.addSetting({')
     .slice(1)
-    .filter((block) => block.includes('shortcutOf('))
+    .filter((block) => block.includes('showKeys('))
     .map((block) => l10nOf[block.match(/id: "(sadimOverview\w+)"/)[1]])
     .sort();
   assert.deepEqual(withKeys, ['sadim-overview-actions', 'sadim-overview-tor', 'sadim-overview-wasl']);
   for (const locale of LOCALES) {
-    const titled = Object.keys(tiles[locale]).filter((id) => tiles[locale][id].title !== undefined).sort();
-    assert.deepEqual(titled, withKeys, locale);
-    for (const id of titled) {
-      assert.match(tiles[locale][id].title, /^\[none\] /m, `${locale}: ${id}`);
-      assert.match(tiles[locale][id].title, /^\*\[other\] .*\{ \$shortcut \}/m, `${locale}: ${id}`);
+    // What screen readers hear, one "-keys" message a tile, which names no keys when the window has none
+    const described = Object.keys(tiles[locale])
+      .filter((id) => id.endsWith('-keys'))
+      .map((id) => id.slice(0, -'-keys'.length))
+      .sort();
+    assert.deepEqual(described, withKeys, locale);
+    for (const id of described) {
+      const { value } = tiles[locale][`${id}-keys`];
+      const none = value.match(/^\[none\] (.*)$/m);
+      assert.ok(none, `${locale}: ${id}-keys has a [none] variant`);
+      assert.doesNotMatch(none[1], /\$shortcut/, `${locale}: ${id}-keys`);
+      assert.match(value, /^\*\[other\] .*\{ \$shortcut \}/m, `${locale}: ${id}-keys`);
     }
+    // No tooltip: the keys show on the tile itself
+    const titled = Object.keys(tiles[locale]).filter((id) => tiles[locale][id].title !== undefined);
+    assert.deepEqual(titled, [], locale);
+  }
+  // The button carries the shortcut and the description; the keys shown sit last in its text, hidden from screen
+  // readers, left to right in Arabic too
+  for (const code of [
+    'button.setAttribute("aria-keyshortcuts", shortcut.aria)',
+    'button.setAttribute("aria-describedby", words.id)',
+    'button.part.add("sadim-button")',
+    'text.part.add("sadim-text")',
+    'keys.setAttribute("part", "sadim-keys")',
+    'keys.setAttribute("aria-hidden", "true")',
+    'keys.dir = "ltr"',
+    'text.append(keys)',
+  ]) {
+    assert.ok(overview.includes(code), code);
+  }
+  const tile = ':root#preferences-root setting-group[groupid="sadimOverview"] moz-box-button';
+  // On the state's line alone: the name's line spans the keys' column, so a name never wraps for them
+  const text = rule(`${tile}::part(sadim-text)`);
+  assert.match(text, /"icon label label"/);
+  assert.match(text, /"description description keys"/);
+  const keys = rule(`${tile}::part(sadim-keys)`);
+  assert.match(keys, /^\s+grid-area: keys;$/m);
+  assert.match(keys, /^\s+color: var\(--text-color-deemphasized\);$/m);
+  assert.match(keys, /^\s+opacity: var\(--sadim-keys-opacity, 0\);$/m);
+  // Shown on hover and keyboard focus only: a click focuses the tile but not with :focus-visible
+  assert.match(rule(`${tile}::part(sadim-button):is(:hover, :focus-visible)`), /^\s+--sadim-keys-opacity: 1;$/m);
+  // The fade is 150 ms and only without reduced motion, whose catch-all rule never reaches a shadow part
+  const fades = [...css.matchAll(/transition: opacity 150ms;/g)];
+  assert.equal(fades.length, 1);
+  const media = css.lastIndexOf('@media (prefers-reduced-motion: no-preference) {', fades[0].index);
+  assert.ok(media >= 0 && !css.slice(media, fades[0].index).includes('}\n}'), 'the fade sits in a no-preference block');
+});
+
+test('aria-keyshortcuts names the keys of a <key> as KeyboardEvent does', async () => {
+  const stub = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
+  const MAP = {
+    'chrome://global/content/preferences/Preferences.mjs': stub('export const Preferences = { addSetting() {} };'),
+    'chrome://browser/content/preferences/config/SettingGroupManager.mjs': stub(
+      'export const SettingGroupManager = { registerGroups() {} };',
+    ),
+    'chrome://browser/content/preferences/config/sadim-saqrid.mjs': stub('export {};'),
+  };
+  registerHooks({
+    resolve: (specifier, context, next) =>
+      MAP[specifier] ? { url: MAP[specifier], shortCircuit: true } : next(specifier, context),
+  });
+  await import('./shim.mjs');
+  globalThis.document = { l10n: { addResourceIds() {} } };
+  const { ariaKeysOf } = await import('../sadim-overview.mjs');
+  const key = (attrs) => ({ getAttribute: (name) => attrs[name] ?? null });
+  const cases = [
+    [{ modifiers: 'accel,alt', key: 'w' }, 'Control+Alt+W', 'Alt+Meta+W'],
+    [{ modifiers: 'alt,shift', key: 'N' }, 'Alt+Shift+N', 'Alt+Shift+N'],
+    [{ modifiers: 'accel, shift', key: 'p' }, 'Control+Shift+P', 'Shift+Meta+P'],
+    [{ keycode: 'VK_F2' }, 'F2', 'F2'],
+    [{ modifiers: 'accel,alt', keycode: 'VK_PAGE_DOWN' }, 'Control+Alt+PageDown', 'Alt+Meta+PageDown'],
+    [{ keycode: 'VK_UP' }, 'ArrowUp', 'ArrowUp'],
+    [{ modifiers: 'access', key: 'x' }, 'Alt+X', 'Control+X'],
+    [{}, '', ''],
+  ];
+  for (const [attrs, others, mac] of cases) {
+    assert.equal(ariaKeysOf(key(attrs), false), others, JSON.stringify(attrs));
+    assert.equal(ariaKeysOf(key(attrs), true), mac, `${JSON.stringify(attrs)} on macOS`);
   }
 });
 
@@ -143,11 +230,6 @@ test('the Tabs, Page navigation and Performance cards carry Saqr Icons (patches/
 });
 
 test('nothing in Settings is wider than its column or the rail', () => {
-  const rule = (selector) => {
-    const start = css.indexOf(`${selector} {`);
-    assert.ok(start >= 0, selector);
-    return css.slice(start, css.indexOf('}', start));
-  };
   const column = rule(':root#preferences-root:not([lwtheme]) .pane-container');
   assert.match(column, /^\s+min-inline-size: 0;$/m);
   assert.match(column, /^\s+max-inline-size: var\(--sadim-settings-column\);$/m);

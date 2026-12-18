@@ -260,7 +260,9 @@ sadim-urlbar-remove-page =
     .aria-label = Remove from history
 ## Settings: Sadim's own section for SShield, and "Built into Sadim", at the top
 ## of General: one tile per feature Sadim adds, with its state now in a few
-## words. A tile's words never name keys; the keys are in its tooltip
+## words. A tile's words never name keys: the keys show at the end of its state's
+## line while it is hovered or has keyboard focus, and screen readers read its
+## "-keys" message
 ## (features/sadim-overview.mjs, patches/0185-sadim-settings-pages.patch).
 
 # The section in the Settings rail. SShield is the name of Sadim's blocker.
@@ -290,28 +292,30 @@ sadim-overview-vpn =
             [on] On
            *[off] Off
         }
-# Variables:
-#   $shortcut (String): the keys that open a Private window with Tor, as the
-#   menus write them, for example "Shift+Alt+N"; "none" when it has none.
 sadim-overview-tor =
     .label = Private window with Tor
     .description = Opens in its own window
-    .title =
-        { $shortcut ->
-            [none] { "" }
-           *[other] Shortcut: { $shortcut }
-        }
+# Read by screen readers on the tile; the keys alone show on it, after its state.
 # Variables:
-#   $shortcut (String): the keys that open the Wasl panel, as the menus write
-#   them, for example "Ctrl+Alt+W"; "none" when it has none.
+#   $shortcut (String): the keys that open a Private window with Tor, as the
+#   menus write them, for example "Shift+Alt+N"; "none" when it has none.
+sadim-overview-tor-keys =
+    { $shortcut ->
+        [none] { "" }
+       *[other] Shortcut: { $shortcut }
+    }
 sadim-overview-wasl =
     .label = Wasl
     .description = In the sidebar
-    .title =
-        { $shortcut ->
-            [none] { "" }
-           *[other] Shortcut: { $shortcut }
-        }
+# Read by screen readers on the tile; the keys alone show on it, after its state.
+# Variables:
+#   $shortcut (String): the keys that open the Wasl panel, as the menus write
+#   them, for example "Ctrl+Alt+W"; "none" when it has none.
+sadim-overview-wasl-keys =
+    { $shortcut ->
+        [none] { "" }
+       *[other] Shortcut: { $shortcut }
+    }
 # Variables:
 #   $engine (String): the name of the default search engine, for example "Nour".
 sadim-overview-search =
@@ -337,18 +341,19 @@ sadim-overview-savers =
             [energy] Energy saver on
            *[off] Both off
         }
+sadim-overview-actions =
+    .label = Quick actions
+    .description = In the address bar
+# Read by screen readers on the tile; the key alone shows on it, after its state.
 # Variables:
 #   $shortcut (String): the key that lists the address bar's actions, as the
 #   menus write it, for example "F2"; "none" when it has none. Typing ">" in
 #   the address bar lists them too.
-sadim-overview-actions =
-    .label = Quick actions
-    .description = In the address bar
-    .title =
-        { $shortcut ->
-            [none] Type > in the address bar
-           *[other] Shortcut: { $shortcut }, or type > in the address bar
-        }
+sadim-overview-actions-keys =
+    { $shortcut ->
+        [none] Type > in the address bar
+       *[other] Shortcut: { $shortcut }, or type > in the address bar
+    }
 
 ## Settings, General: Saqr ID, the one account for the browser, where Firefox
 ## shows its own account (features/sadim-saqrid.mjs). Saqr ID is always

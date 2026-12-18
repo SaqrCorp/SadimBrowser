@@ -3,9 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Settings (about:preferences) in Sadim's own look (owner, 2026-12-12 and 2026-12-18; internal redesign notes,
- * round 3). Linked last by preferences.xhtml (patches/0185-sadim-settings-pages.patch), so it wins every tie with
- * Firefox's sheets.
+ * Settings (about:preferences) in Sadim's own look (owner, 2026-12-12; internal redesign notes, round 3; and
+ * SadimBrowser #127, docs/research/2026-12-18-settings-look.md). Linked last by preferences.xhtml
+ * (patches/0185-sadim-settings-pages.patch), so it wins every tie with Firefox's sheets.
  *
  * The page is three tones, as Wasl's panels sit on their ground: the canvas (the section rail and the space around
  * the cards), the cards one step lighter, and the rows inside a card a half step off the card. Nothing is set apart
@@ -13,15 +13,16 @@
  * rest (owner, 2026-12-16). The chosen section in the rail is the one solid violet shape on the page.
  *
  * Shapes are docs/DESIGN.md's: a card is 24 px, and everything inside it (rows, notices, pictured choices) takes
- * Firefox's 8 px, so the corners nest: 24 px less the card's 16 px padding. Fields and buttons keep Firefox's own
- * radius. Sadim's own sections open from the top of General as status tiles ("Built into Sadim",
- * features/sadim-overview.mjs), one click each.
+ * Firefox's 8 px, so the corners nest: 24 px less the card's 16 px padding (the nesting is SadimBrowser #127's).
+ * Fields and buttons keep Firefox's own radius. Sadim's own sections open from the top of General as status tiles
+ * ("Built into Sadim", features/sadim-overview.mjs), one click each.
  *
  * Nothing scrolls sideways, at any window width or zoom (owner, 2026-12-18): the column is at most 720 px and never
  * wider than the space beside the rail, and the rail's separators fit inside the rail.
  *
- * Everything here sits under the same guard as tokens.css: a user theme and high contrast keep Firefox's look.
- * Logical properties only, so the page mirrors in Arabic. Motion is colour only, and none with reduced motion.
+ * Everything here sits under the same guard as tokens.css: a user theme and high contrast keep Firefox's look; only
+ * the tiles' keys, at the end of the file, show in every look. Logical properties only, so the page mirrors in
+ * Arabic. Motion is colour and the keys' 150 ms fade only, and none with reduced motion.
  */
 
 @media not ((forced-colors) or (prefers-contrast)) {
@@ -248,8 +249,9 @@
 
   /*
    * "Built into Sadim" (features/sadim-overview.mjs), at the top of General: Sadim's own features as tiles, each
-   * its icon, its name and a few words on its state now ("On, strict", "Off", "Nour"), with the keys for it in its
-   * tooltip, not its words. The card itself is the canvas, so the tiles read as one control centre rather than a list
+   * its icon, its name and a few words on its state now ("On, strict", "Off", "Nour"), never keys: the keys for
+   * Wasl, the Tor window and quick actions show at the end of the state's line on hover and keyboard focus (the last
+   * rules in this file). The card itself is the canvas, so the tiles read as one control centre rather than a list
    * of settings; its name and description line up with the cards' names, the tiles with the cards' edges. Two tiles
    * to a row in the 720 px column, so every name stays on one line and every tile is as high as the next; one to a
    * row in a narrow window. A tile is a button: Enter or a click opens its section, or the feature itself (Wasl, the
@@ -298,6 +300,10 @@
     background-color: var(--sadim-settings-card);
     border-radius: 16px;
   }
+  /* The arrow is 0 px here: without the button's gap before it, a tile's keys end at its 16 px padding */
+  :root#preferences-root:not([lwtheme]) setting-group[groupid="sadimOverview"] moz-box-button::part(sadim-button) {
+    gap: 0;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     :root#preferences-root * {
@@ -310,4 +316,41 @@
 /* Arabic: never tighter than 1.6, and descriptions at the 13 px body size, not Firefox's 12 */
 :root#preferences-root:dir(rtl) :is(moz-box-item, moz-box-button, moz-box-link, moz-toggle, moz-checkbox, moz-radio) {
   line-height: 1.6;
+}
+
+/*
+ * A tile's keys (Wasl, the Tor window, quick actions; features/sadim-overview.mjs puts them last in the tile's
+ * text), in every look, a user theme and high contrast included: at the end of the tile's state line, before
+ * Firefox's arrow where it shows, in the muted tone and size of the state, and only while the pointer is on the tile
+ * or the keyboard has focused it, so they are never part of its words. They share the state's line alone: the name's
+ * line keeps the tile's whole width, so a name never wraps for keys that are not showing, and a tile too narrow for
+ * its state and its keys wraps the state rather than run it under them. Keyboard focus is read on the button inside
+ * the tile, which matches :focus-visible, and reaches the keys inside it as --sadim-keys-opacity: the tile itself
+ * only matches :focus, for a click too. Screen readers get the keys from the button, not from this text.
+ */
+:root#preferences-root setting-group[groupid="sadimOverview"] moz-box-button {
+  --box-description-alignment: last baseline;
+}
+:root#preferences-root setting-group[groupid="sadimOverview"] moz-box-button::part(sadim-text) {
+  flex-grow: 1;
+  grid-template-columns: var(--box-icon-size) 1fr auto;
+  grid-template-areas:
+    "icon label label"
+    "description description keys";
+}
+:root#preferences-root setting-group[groupid="sadimOverview"] moz-box-button::part(sadim-keys) {
+  grid-area: keys;
+  align-self: last baseline;
+  color: var(--text-color-deemphasized);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+  opacity: var(--sadim-keys-opacity, 0);
+}
+:root#preferences-root setting-group[groupid="sadimOverview"] moz-box-button::part(sadim-button):is(:hover, :focus-visible) {
+  --sadim-keys-opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root#preferences-root setting-group[groupid="sadimOverview"] moz-box-button::part(sadim-keys) {
+    transition: opacity 150ms;
+  }
 }

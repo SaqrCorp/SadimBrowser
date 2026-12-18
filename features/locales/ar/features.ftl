@@ -269,7 +269,8 @@ sadim-urlbar-remove-page =
     .aria-label = إزالة من سجل التصفح
 ## الإعدادات: قسم SShield الخاص بسديم، وبطاقة «مدمج في سديم» أعلى «عام»:
 ## مربع لكل ميزة يضيفها سديم مع حالتها الآن في كلمات قليلة. لا يذكر المربع
-## أي مفاتيح في نصه، فالمفاتيح في تلميحه
+## أي مفاتيح في نصه: تظهر المفاتيح في طرف سطر حالته حين يمر عليه المؤشر أو
+## يصل إليه التركيز من لوحة المفاتيح، وتقرأ قارئات الشاشة رسالته «-keys»
 ## (features/sadim-overview.mjs، patches/0185-sadim-settings-pages.patch).
 
 # القسم في شريط أقسام الإعدادات. SShield اسم أداة الحظر في سديم.
@@ -298,19 +299,21 @@ sadim-overview-vpn =
 sadim-overview-tor =
     .label = نافذة خاصة عبر تور
     .description = تُفتح في نافذة مستقلة
-    .title =
-        { $shortcut ->
-            [none] { "" }
-           *[other] الاختصار: { $shortcut }
-        }
+# تقرؤها قارئات الشاشة على المربع، وتظهر المفاتيح وحدها عليه بعد حالته.
+sadim-overview-tor-keys =
+    { $shortcut ->
+        [none] { "" }
+       *[other] الاختصار: { $shortcut }
+    }
 sadim-overview-wasl =
     .label = وصل
     .description = في الشريط الجانبي
-    .title =
-        { $shortcut ->
-            [none] { "" }
-           *[other] الاختصار: { $shortcut }
-        }
+# تقرؤها قارئات الشاشة على المربع، وتظهر المفاتيح وحدها عليه بعد حالته.
+sadim-overview-wasl-keys =
+    { $shortcut ->
+        [none] { "" }
+       *[other] الاختصار: { $shortcut }
+    }
 sadim-overview-search =
     .label = محرك البحث
     .description = { $engine }
@@ -333,11 +336,12 @@ sadim-overview-savers =
 sadim-overview-actions =
     .label = الإجراءات السريعة
     .description = في شريط العنوان
-    .title =
-        { $shortcut ->
-            [none] اكتب > في شريط العنوان
-           *[other] الاختصار: { $shortcut }، أو اكتب > في شريط العنوان
-        }
+# تقرؤها قارئات الشاشة على المربع، ويظهر المفتاح وحده عليه بعد حالته.
+sadim-overview-actions-keys =
+    { $shortcut ->
+        [none] اكتب > في شريط العنوان
+       *[other] الاختصار: { $shortcut }، أو اكتب > في شريط العنوان
+    }
 
 ## الإعدادات، عام: Saqr ID، الحساب الواحد للمتصفح، في مكان حساب Firefox
 ## (features/sadim-saqrid.mjs). يُكتب Saqr ID بالحروف اللاتينية دائمًا

@@ -13,10 +13,13 @@
  * window, quick actions), so every feature is one click from the page Settings
  * opens on. Nothing here changes a setting.
  *
- * A tile's words never name keys (owner, 2026-12-18): the keys for Wasl, the
- * Tor window and quick actions are in the tile's tooltip, read from the
- * window's own <key>, so they stay right when the keys change. The regional
- * options have no tile: they are not a main feature, and stay in Settings,
+ * A tile's words never name keys (SadimBrowser #127,
+ * docs/research/2026-12-18-settings-look.md): the keys for Wasl, the Tor window
+ * and quick actions show at the tile's end while the pointer is on it or the
+ * keyboard has focused it, and screen readers get them as the tile's keyboard
+ * shortcut and description (showKeys), all read from the window's own <key>, so
+ * they stay right when the keys change. The regional options have no tile
+ * (owner, 2026-12-18): they are not a main feature, and stay in Settings,
  * Languages (features/sadim-regional.mjs).
  *
  * Imported by Firefox's account-sync.mjs, the General pane's module, and
@@ -69,16 +72,118 @@ function boolPref(name, fallback = false) {
   return Services.prefs.getBoolPref(name, fallback);
 }
 
+/** aria-keyshortcuts' names for a <key>'s modifiers, and the order it writes them in. */
+const ARIA_MODIFIERS = { control: "Control", ctrl: "Control", alt: "Alt", shift: "Shift", meta: "Meta" };
+const ARIA_ORDER = ["Control", "Alt", "Shift", "Meta"];
+/** XUL keycodes whose name is not the keycode in CamelCase, as "VK_PAGE_DOWN" is "PageDown" and "VK_F2" is "F2". */
+const ARIA_KEYCODES = {
+  VK_UP: "ArrowUp",
+  VK_DOWN: "ArrowDown",
+  VK_LEFT: "ArrowLeft",
+  VK_RIGHT: "ArrowRight",
+  VK_COMMA: ",",
+  VK_PERIOD: ".",
+};
+
 /**
- * The keys of a <key> in the browser window as its menu writes them ("Ctrl+Alt+W"; "⌥⌘W" on macOS), for a tile's
- * tooltip; "none" when the window has no such key, and the tooltip is then empty.
+ * The keys of a <key> as aria-keyshortcuts writes them: the modifiers by their KeyboardEvent names, then the key
+ * ("Control+Alt+W"; "Alt+Meta+W" on macOS, where accel is the Command key).
+ *
+ * @param {Element} key A <key> element.
+ * @param {boolean} [mac] Whether accel is the Command key and access the Control key, as on macOS.
+ * @returns {string} "" when the <key> names no key.
+ */
+export function ariaKeysOf(key, mac = Services.appinfo.OS == "Darwin") {
+  let names = new Set();
+  for (let modifier of (key.getAttribute("modifiers") ?? "").split(/[\s,]+/)) {
+    if (modifier == "accel") {
+      modifier = mac ? "meta" : "control";
+    } else if (modifier == "access") {
+      modifier = mac ? "control" : "alt";
+    }
+    if (ARIA_MODIFIERS[modifier]) {
+      names.add(ARIA_MODIFIERS[modifier]);
+    }
+  }
+  let keycode = key.getAttribute("keycode")?.toUpperCase();
+  let main = keycode
+    ? (ARIA_KEYCODES[keycode] ??
+      keycode
+        .replace(/^VK_/, "")
+        .toLowerCase()
+        .replace(/(?:^|_)(\w)/g, (_, letter) => letter.toUpperCase()))
+    : key.getAttribute("key")?.toUpperCase();
+  return main ? [...ARIA_ORDER.filter(name => names.has(name)), main].join("+") : "";
+}
+
+/**
+ * The keys of a <key> in the browser window, as its menu writes them ("Ctrl+Alt+W"; "⌥⌘W" on macOS) and as
+ * aria-keyshortcuts writes them; null when the window has no such key.
  *
  * @param {string} keyId The id of the <key> element.
- * @returns {string}
+ * @returns {{ text: string, aria: string } | null}
  */
 function shortcutOf(keyId) {
   let key = browserWindow()?.document.getElementById(keyId);
-  return (key && lazy.ShortcutUtils.prettifyShortcut(key)) || "none";
+  let text = key && lazy.ShortcutUtils.prettifyShortcut(key);
+  return text ? { text, aria: ariaKeysOf(key) } : null;
+}
+
+const HTML_NS = "http://www.w3.org/1999/xhtml";
+
+/**
+ * Give a tile the keys of a <key>: shown at the end of its state's line in the muted tone while the pointer is on it
+ * or the keyboard has focused it (settings.css, ::part(sadim-keys), ::part(sadim-text) and ::part(sadim-button)),
+ * and to screen readers as its button's aria-keyshortcuts and description, the tile's "-keys" message ("Shortcut:
+ * Ctrl+Alt+W"). The tile is Firefox's moz-box-button, which has a place for neither, so both go into its button
+ * after it renders, outside the parts its template fills: the description before its arrow, the keys last in its
+ * text, whose grid puts them beside the state. The button is a part too: keyboard focus is :focus-visible on the
+ * button, while the tile around it only matches :focus. Every render of the tile calls this again, so the keys stay
+ * those of the window's <key>.
+ *
+ * @param {object} config The tile's control config: its id and l10nId.
+ * @param {string} keyId The id of the <key> element in the browser window.
+ */
+async function showKeys(config, keyId) {
+  let shortcut = shortcutOf(keyId);
+  // The tile renders after getControlConfig returns.
+  await Promise.resolve();
+  let tile = document.getElementById(config.id);
+  await tile?.updateComplete;
+  let button = tile?.buttonEl;
+  let text = button?.querySelector(".text-content");
+  if (!text) {
+    return;
+  }
+  button.part.add("sadim-button");
+  let words = button.querySelector("#sadim-keys-words");
+  if (!words) {
+    words = document.createElementNS(HTML_NS, "span");
+    words.id = "sadim-keys-words";
+    words.hidden = true;
+    button.insertBefore(words, tile.navIcon);
+  }
+  document.l10n.setAttributes(words, `${config.l10nId}-keys`, { shortcut: shortcut?.text ?? "none" });
+  button.setAttribute("aria-describedby", words.id);
+  let keys = text.querySelector(".sadim-keys");
+  if (!shortcut) {
+    keys?.remove();
+    text.part.remove("sadim-text");
+    button.removeAttribute("aria-keyshortcuts");
+    return;
+  }
+  if (!keys) {
+    text.part.add("sadim-text");
+    keys = document.createElementNS(HTML_NS, "span");
+    keys.className = "sadim-keys";
+    keys.setAttribute("part", "sadim-keys");
+    keys.setAttribute("aria-hidden", "true");
+    // Keys read left to right in Arabic too ("Ctrl+Alt+W"); the grid, not this, puts them at the line's end.
+    keys.dir = "ltr";
+    text.append(keys);
+  }
+  keys.textContent = shortcut.text;
+  button.setAttribute("aria-keyshortcuts", shortcut.aria);
 }
 
 /**
@@ -126,7 +231,8 @@ Preferences.addSetting({
     return !!item && !item.hidden;
   },
   getControlConfig(config) {
-    return { ...config, l10nArgs: { shortcut: shortcutOf("key_sadimTorWindow") } };
+    showKeys(config, "key_sadimTorWindow");
+    return config;
   },
   onUserClick(e) {
     e?.preventDefault();
@@ -144,7 +250,8 @@ Preferences.addSetting({
   id: "sadimOverviewWasl",
   visible: () => !!browserWindow()?.SidebarController?.sidebars?.has(WASL_SIDEBAR),
   getControlConfig(config) {
-    return { ...config, l10nArgs: { shortcut: shortcutOf("ext-key-id-" + WASL_SIDEBAR) } };
+    showKeys(config, "ext-key-id-" + WASL_SIDEBAR);
+    return config;
   },
   onUserClick(e) {
     e?.preventDefault();
@@ -205,7 +312,8 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "sadimOverviewActions",
   getControlConfig(config) {
-    return { ...config, l10nArgs: { shortcut: shortcutOf("key_sadimActions") } };
+    showKeys(config, "key_sadimActions");
+    return config;
   },
   onUserClick(e) {
     e?.preventDefault();
