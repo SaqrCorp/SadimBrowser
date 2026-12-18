@@ -21,7 +21,8 @@ The owner, Karim, on 2026-12-18:
 
 Read as rules for the build:
 
-- Off by default; a switch in Settings under SShield's, with a per-site off in the site panel.
+- Off by default; a switch in Settings under SShield's. The per-site off in the site panel is SadimBrowser #131's
+  addition, not part of the request (below).
 - On, browsing must not change: no breakage and no slowdown. Whether the device is a phone or a computer, its
   language, region, country and time zone, and the person's display and accessibility settings stay real.
 - It must defeat trackers no blocking list has caught yet, so it works in every page, not per list.
@@ -30,9 +31,10 @@ Read as rules for the build:
 - No new connection (`docs/NETWORK.md` is unchanged), no C++ or Rust, no new window actor.
 
 Sadim's earlier privacy research (the internal privacy and security notes, section 6) left per-site
-fingerprinting menus out of the site panel because "a per-site menu is a way to break a site without knowing it". The
-owner's request changes that for this switch. What ships is one switch, shown only while the protection is on, that
-turns the protection off for the site: a way to fix a site, not a menu of protections.
+fingerprinting menus out of the site panel because "a per-site menu is a way to break a site without knowing it".
+SadimBrowser #131 changes that for this switch, to keep the owner's rule that browsing must not change. What ships is
+one switch, shown only while the protection is on, that turns the protection off for the site: a way to fix a site,
+not a menu of protections.
 
 ## 2. Two ways to resist fingerprinting
 
