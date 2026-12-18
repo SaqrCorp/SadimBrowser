@@ -186,3 +186,8 @@ sadim-shield-lookalike-trust =
 sadim-shield-hide-element =
     .label = Hide this element
     .accesskey = H
+## Clear browsing data and the clear history when closed settings (patches/0168)
+
+sadim-shield-sanitize-count =
+    .label = { -sshield-brand }’s blocked count
+sadim-shield-sanitize-count-description = The number on the new tab’s { -sshield-brand } card, kept on this device only

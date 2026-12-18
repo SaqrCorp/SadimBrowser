@@ -62,39 +62,31 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 /*
- * IBM Plex Sans Arabic's letter body (ه, ص, م: 410 units) is 0.77 of Sora's x-height (534 units), so at one font
- * size Arabic would read a size smaller. size-adjust: 130% makes the two equal; the ascent and descent are set so
- * the line box stays Sora's (0.97 and 0.29 of the size, after the 130%), and rows keep their height in Arabic.
+ * IBM Plex Sans Arabic at 14 px where the frame's size is 13 px (size-adjust: 108%), with the font's own ascent and
+ * descent. The earlier 130% with the line box cut to Sora's (ascent 75%, descent 22%) clipped every label and field
+ * at the line box: the hamza on alef read as a madda («آو آدخل», «آغلِق») and the dots under final yeh and the
+ * tanwin under «حاوٍ» were cut (the first real build, 2026-12-17). Plex at 14 px keeps every mark in a 21 px line.
  */
 @font-face {
   font-family: "IBM Plex Sans Arabic";
   font-weight: 400;
   src: url("chrome://global/skin/sadim/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 130%;
-  ascent-override: 75%;
-  descent-override: 22%;
-  line-gap-override: 0%;
+  size-adjust: 108%;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
   font-weight: 500;
   src: url("chrome://global/skin/sadim/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2") format("woff2");
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 130%;
-  ascent-override: 75%;
-  descent-override: 22%;
-  line-gap-override: 0%;
+  size-adjust: 108%;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
   font-weight: 600 700;
   src: url("chrome://global/skin/sadim/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC;
-  size-adjust: 130%;
-  ascent-override: 75%;
-  descent-override: 22%;
-  line-gap-override: 0%;
+  size-adjust: 108%;
 }
 
 /* Type tokens, in every theme and contrast mode: the face is not a colour */
@@ -232,9 +224,14 @@
     --background-color-list-item-hover: var(--sadim-hover);
     --text-color: var(--sadim-text);
     --text-color-deemphasized: var(--sadim-text-muted);
-    --border-color: var(--sadim-line-strong);
+    /* No strong borders on anything that highlights (owner, 2026-12-16), text fields included: boxes, badges, buttons
+       and fields take the soft line or none, so a control reads by its fill. The 3:1 line stays only on checkboxes and
+       toggles, where it is the control's shape, and the focus line. */
+    --border-color: var(--sadim-line);
     --border-color-deemphasized: var(--sadim-line);
-    --border-color-interactive: var(--sadim-line-strong);
+    --border-color-interactive: var(--sadim-line);
+    --checkbox-border-color: var(--sadim-line-strong);
+    --toggle-border-color: var(--sadim-line-strong);
     --border-color-selected: var(--sadim-accent);
     --icon-color: var(--sadim-text-muted);
 
@@ -255,9 +252,11 @@
     --button-border-color-primary: transparent;
 
     /* Inputs, cards, panels and menus */
-    --input-text-background-color: var(--sadim-raised);
+    /* A text field is a soft fill with no line at rest; Firefox's focus outline marks it while it has focus */
+    --input-text-background-color: var(--sadim-muted);
     --input-text-color: var(--sadim-text);
-    --input-border-color: var(--sadim-line-strong);
+    --input-border-color: transparent;
+    --input-text-border-color: transparent;
     --card-background-color: var(--sadim-raised);
     --card-border-color: var(--sadim-line);
     --panel-background-color: var(--sadim-raised);
@@ -298,6 +297,18 @@
     --tab-attention-dot-color: var(--sadim-accent);
 
     --urlbar-box-background-color: var(--sadim-active);
+
+    /*
+     * Glass (owner, 2026-12-16; internal design-system notes section 1.4): the frame's tone made translucent over the
+     * blurred picture of the day, with a thin light line and no shadow. Text on it keeps 4.5:1 over a black and over
+     * a white picture (tabs/tests/glass.test.mjs), so muted text on glass is a step darker in light and lighter in
+     * dark than --sadim-text-muted. Light glass is 0.65, not 0.78, so the picture shows through the sidebar instead
+     * of a flat pale grey (owner's review, 2026-12-16); muted text there is #33373f to keep 4.5:1 over black.
+     */
+    --sadim-glass: light-dark(rgb(246 246 250 / 0.65), rgb(17 17 27 / 0.74));
+    --sadim-glass-line: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
+    --sadim-glass-text-muted: light-dark(#33373f, #c3c7ce);
+    --sadim-glass-blur: 32px;
   }
 
   /*
@@ -421,6 +432,44 @@
     /* The open menu bar menu: the accent under it, not the system's accent colour */
     :root:not([lwtheme]) menubar > menu[open] {
       border-bottom-color: var(--sadim-accent);
+    }
+  }
+}
+
+/*
+ * Menus and toolbar panels open in 150 ms and close at once (owner, 2026-12-17: "Yes, animate menus";
+ * internal design-system notes section 5.3, the internal decisions-2026-12-17 decision). Firefox's popup.css moves its animated
+ * popups 70 px and fades them in and out over 180 ms; Sadim keeps Firefox's state machine (the popup manager's
+ * animate="open" and animate="cancel") and changes only the distance, the time and the close: 4 px from the anchor
+ * with --ease-enter on open, nothing on close. Reduced motion makes both instant. macOS keeps its native menus.
+ */
+:root {
+  --sadim-dur-menu: 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sadim-dur-menu: 0ms;
+  }
+}
+@media not (-moz-platform: macos) {
+  :root :is(.animatable-menupopup, panel[type="arrow"]):not([animate="false"]) {
+    transition-duration: 0ms;
+    transition-timing-function: cubic-bezier(0, 0, 0, 1);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(-4px);
+      &:where([side="bottom"]) {
+        transform: translateY(4px);
+      }
+      @media not (-moz-panel-animations) {
+        transform: none;
+      }
+    }
+    &[animate="open"] {
+      transition-duration: var(--sadim-dur-menu);
+      transform: none;
+    }
+    &[animate="cancel"] {
+      transition-duration: 0ms;
     }
   }
 }

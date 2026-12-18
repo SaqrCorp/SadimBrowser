@@ -8,27 +8,25 @@ import assert from "node:assert/strict";
 import {
   keepFocus,
   LAYOUTS,
+  RESUME_MAX,
   CARD,
-  SHADE,
+  HOME_CARD,
+  SEARCH,
   SETTINGS,
   HERE_CACHE_MS,
   cleanWikimediaURL,
-  ENGINE_ICON_BYTES,
-  engineById,
-  engineIconPlan,
-  isEngineIcon,
-  menuMove,
   contrast,
   freshCache,
-  greetingOf,
   hereURL,
   isValidFirefoxSetting,
   isValidSetting,
-  cleanName,
-  isName,
-  NAME_MAX,
   layoutOf,
+  resumeItems,
+  resumeRows,
+  resumeWhen,
+  RESUME_VISITED_DAYS,
   over,
+  surfaceOver,
   parseHere,
   parsePotd,
   placeName,
@@ -42,14 +40,16 @@ import {
 
 const defaults = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.default]));
 
-test("defaults are the same everywhere: the picture of the day, the day, the weather and SShield on, nothing else", () => {
+test("defaults are the same everywhere: the picture, the clock, the weather, SShield and Where you left off on, nothing else", () => {
   assert.equal(defaults.background, "daily");
   assert.equal(defaults.clock, true);
   assert.equal(defaults.weather, true);
-  // SShield's block at the top is on; the greeting has no name until one is typed
-  assert.equal(defaults.stats, true);
-  assert.equal(defaults.name, "");
-  for (const name of ["news", "hijri", "prayer", "ramadan", "marketsRegional"]) {
+  // On, but empty on a fresh profile, so its card shows only once a tab is closed or a page saved
+  assert.equal(defaults.resume, true);
+  // On (owner, 2026-12-17), but with nothing blocked yet SShield sends no count, so the card shows no zero
+  assert.equal(defaults.shield, true);
+  assert.equal("stats" in SETTINGS, false);
+  for (const name of ["news", "hijri", "prayer", "ramadan"]) {
     assert.equal(defaults[name], false, name);
   }
   assert.equal(defaults.digits, false);
@@ -59,13 +59,68 @@ test("defaults are the same everywhere: the picture of the day, the day, the wea
 
 test("layouts never turn on a regional block", () => {
   for (const preset of Object.values(LAYOUTS)) {
-    for (const name of ["hijri", "prayer", "ramadan", "digits", "city", "marketsRegional"]) {
+    for (const name of ["hijri", "prayer", "ramadan", "digits", "city"]) {
       assert.equal(name in preset, false);
     }
   }
   assert.equal(layoutOf({ ...defaults, ...LAYOUTS.focused }), "focused");
   assert.equal(layoutOf({ ...defaults, ...LAYOUTS.informational }), "informational");
   assert.equal(layoutOf({ ...defaults, clock: false }), "custom");
+});
+
+test("Where you left off: newest first, at most three, web pages only, a saved page once, ids not addresses", () => {
+  const later = [
+    { url: "https://developer.mozilla.org/css", title: "CSS logical properties", at: 5000, bookmark: "about:reader?url=x" },
+    { url: "file:///home/me/notes.html", title: "Notes", at: 9000 },
+  ];
+  const closed = [
+    { url: "https://en.wikipedia.org/wiki/Cairo_Metro", title: "Cairo Metro", at: 7000, closedId: 4 },
+    { url: "https://developer.mozilla.org/css", title: "CSS again", at: 8000, closedId: 5 },
+    { url: "about:preferences", title: "Settings", at: 9500, closedId: 6 },
+    { url: "https://www.youtube.com/watch?v=1", title: "", at: 1000, closedId: 7 },
+    { url: "https://example.com/old", title: "Old", at: 500, closedId: 8 },
+  ];
+  const items = resumeItems({ later, closed });
+  assert.equal(RESUME_MAX, 3);
+  assert.deepEqual(
+    items.map(({ source, ...item }) => item),
+    [
+      { id: "closed-0", kind: "closed", title: "Cairo Metro", host: "en.wikipedia.org", at: 7000 },
+      { id: "later-1", kind: "later", title: "CSS logical properties", host: "developer.mozilla.org", at: 5000 },
+      { id: "closed-2", kind: "closed", title: "www.youtube.com", host: "www.youtube.com", at: 1000 },
+    ]
+  );
+  assert.equal(items[0].source.closedId, 4);
+  assert.equal(items[1].source.bookmark, "about:reader?url=x");
+  assert.deepEqual(resumeItems({}), []);
+});
+
+test("Where you left off fills its three lines from the pages visited this week", () => {
+  const later = [{ url: "https://a.example/", title: "A", at: 3000, bookmark: "about:reader?url=a" }];
+  const visited = [
+    { url: "https://a.example/", title: "A again", at: 9000 },
+    { url: "https://b.example/", title: "B", at: 8000 },
+    { url: "https://b.example/?check=1", title: "Just a moment...", at: 7000 },
+    { url: "about:addons", title: "Add-ons", at: 9900 },
+    { url: "https://c.example/", title: "", at: 6000 },
+    { url: "https://d.example/", title: "D", at: 5000 },
+  ];
+  const items = resumeItems({ later, visited });
+  assert.equal(RESUME_VISITED_DAYS, 7);
+  assert.deepEqual(
+    items.map(({ source, ...item }) => item),
+    [
+      { id: "later-0", kind: "later", title: "A", host: "a.example", at: 3000 },
+      { id: "visited-1", kind: "visited", title: "B", host: "b.example", at: 8000 },
+      { id: "visited-2", kind: "visited", title: "c.example", host: "c.example", at: 6000 },
+    ]
+  );
+  // Saved and closed pages come first even when a visit is newer.
+  const closed = [1, 2, 3].map(n => ({ url: `https://closed${n}.example/`, title: `C${n}`, at: n, closedId: n }));
+  assert.deepEqual(
+    resumeItems({ closed, visited }).map(item => item.kind),
+    ["closed", "closed", "closed"]
+  );
 });
 
 test("only known settings and allowed values pass", () => {
@@ -84,13 +139,46 @@ test("only known settings and allowed values pass", () => {
   assert.ok(!isValidFirefoxSetting("browser.sadim.sponsored.listURL", "https://x"));
 });
 
-test("the shade behind the mark and the greeting meets 4.5:1 over a white picture", () => {
-  const worst = over(SHADE.color, SHADE.alpha, [255, 255, 255]);
-  assert.ok(contrast([255, 255, 255], worst) >= 4.5);
-  assert.equal(contrast([255, 255, 255], worst).toFixed(1), "5.6");
+const PICTURES = [
+  [255, 255, 255],
+  [0, 0, 0],
+];
+
+test("the bottom cards keep 4.5:1 for text and secondary text over a white and a black picture, in light and dark", () => {
+  for (const [scheme, card] of Object.entries(HOME_CARD)) {
+    for (const picture of PICTURES) {
+      const fill = surfaceOver(card, picture);
+      assert.ok(contrast(card.text, fill) >= 4.5, `text, ${scheme}, ${picture}`);
+      assert.ok(contrast(card.secondary, fill) >= 4.5, `secondary, ${scheme}, ${picture}`);
+    }
+  }
+  // The worst case, a pure white picture under the dark card: white 5.0:1, the secondary near white 4.7:1
+  const white = surfaceOver(HOME_CARD.dark, PICTURES[0]);
+  assert.equal(contrast(HOME_CARD.dark.text, white).toFixed(1), "5.0");
+  assert.equal(contrast(HOME_CARD.dark.secondary, white).toFixed(1), "4.7");
 });
 
-test("every block on the picture keeps 4.5:1 on a pure white picture, with no tint over the picture", () => {
+test("the dark card is a mid grey on any picture, not near black (owner, 2026-12-17)", () => {
+  const lightness = rgb => Math.round(rgb.reduce((a, b) => a + b) / 3);
+  // Black, a dark green, a mid green, white: the dark card stays between 90 and 114 of 255
+  for (const picture of [[0, 0, 0], [40, 70, 30], [110, 150, 80], [255, 255, 255]]) {
+    const l = lightness(surfaceOver(HOME_CARD.dark, picture));
+    assert.ok(l >= 90 && l <= 114, `${picture}: ${l}`);
+  }
+});
+
+test("the centre search box: its text and its focus line over a white and a black picture", () => {
+  for (const [scheme, box] of Object.entries(SEARCH)) {
+    for (const picture of PICTURES) {
+      const fill = surfaceOver(box, picture);
+      const [r, g, b, a = 1] = box.text;
+      assert.ok(contrast(over([r, g, b], a, fill), fill) >= 4.5, `text, ${scheme}, ${picture}`);
+      assert.ok(contrast(box.focus, fill) >= 3, `focus, ${scheme}, ${picture}`);
+    }
+  }
+});
+
+test("the small controls on the picture keep 4.5:1 on a pure white picture, with no tint over the picture", () => {
   const white = [255, 255, 255];
   const card = over(CARD.color, CARD.alpha, white);
   const muted = over(white, CARD.secondary, card);
@@ -211,14 +299,6 @@ test("Nour's answer is read field by field", () => {
   assert.equal(noRange.high, null);
 });
 
-test("the greeting follows the hour", () => {
-  assert.equal(greetingOf(5), "morning");
-  assert.equal(greetingOf(11), "morning");
-  assert.equal(greetingOf(12), "afternoon");
-  assert.equal(greetingOf(18), "evening");
-  assert.equal(greetingOf(2), "evening");
-});
-
 test("city search folds accents and Arabic letter forms, larger cities first", () => {
   const rows = [
     [1, "São Paulo", "ساو باولو", "BR", -23.5, -46.6, "America/Sao_Paulo", 12000000],
@@ -272,62 +352,18 @@ test("the picture of the day is asked for at the screen's width, never wider tha
   assert.equal(new URL(potdQueryURL("2026-12-11")).searchParams.get("iiurlwidth"), "1920");
 });
 
-test("the page may make only a listed engine the default", () => {
-  const engines = [{ id: "ddg", name: "DuckDuckGo" }, { id: "wiki", name: "Wikipedia" }];
-  assert.equal(engineById(engines, "wiki")?.name, "Wikipedia");
-  for (const id of ["", "bing", null, 7, "x".repeat(201), undefined]) {
-    assert.equal(engineById(engines, id), null, String(id));
-  }
-  assert.equal(engineById(null, "ddg"), null);
+test("Where you left off shows when a row was only where it changes from the row above", () => {
+  const items = [{ at: 1 }, { at: 1 }, { at: 2 }, { at: 2 }];
+  const rows = resumeRows(items, item => `t${item.at}`);
+  assert.deepEqual(rows.map(row => row.label), ["t1", null, "t2", null]);
+  assert.deepEqual(rows.map(row => row.item), items);
+  assert.deepEqual(resumeRows([], () => "x"), []);
 });
 
-test("engine icons reach the page as data: images only, and never from the network", () => {
-  assert.equal(engineIconPlan("data:image/png;base64,AAAA"), "use");
-  assert.equal(engineIconPlan("data:image/svg+xml,%3Csvg%3E"), "use");
-  assert.equal(engineIconPlan(`data:image/png;base64,${"A".repeat(ENGINE_ICON_BYTES * 2)}`), null);
-  assert.equal(engineIconPlan("data:text/html,<p>"), null);
-  for (const url of ["blob:moz-extension://x/y", "moz-extension://x/icon.png", "chrome://browser/skin/search.svg", "resource://search-extensions/icon.ico"]) {
-    assert.equal(engineIconPlan(url), "read", url);
-  }
-  for (const url of ["https://example.com/favicon.ico", "http://example.com/i.png", "javascript:alert(1)", "", null, undefined]) {
-    assert.equal(engineIconPlan(url), null, String(url));
-  }
-  assert.equal(isEngineIcon("image/png", 1024), true);
-  assert.equal(isEngineIcon("image/svg+xml; charset=utf-8", 1024), true);
-  assert.equal(isEngineIcon("text/html", 1024), false);
-  assert.equal(isEngineIcon("image/png", 0), false);
-  assert.equal(isEngineIcon("image/png", ENGINE_ICON_BYTES + 1), false);
-});
-
-test("the engine menu's keys move as a native menu's, in both directions", () => {
-  const names = ["Google", "DuckDuckGo", "ويكيبيديا", "أمازون", "Search settings"];
-  assert.equal(menuMove("ArrowDown", -1, 5, names), 0);
-  assert.equal(menuMove("ArrowDown", 4, 5, names), 0);
-  assert.equal(menuMove("ArrowUp", -1, 5, names), 4);
-  assert.equal(menuMove("ArrowUp", 0, 5, names), 4);
-  assert.equal(menuMove("Home", 3, 5, names), 0);
-  assert.equal(menuMove("End", 1, 5, names), 4);
-  assert.equal(menuMove("d", 0, 5, names), 1);
-  assert.equal(menuMove("G", 1, 5, names), 0);
-  assert.equal(menuMove("و", -1, 5, names), 2);
-  assert.equal(menuMove("ا", 0, 5, names), 3);
-  assert.equal(menuMove("z", 0, 5, names), -1);
-  assert.equal(menuMove("ArrowLeft", 2, 5, names), -1);
-  assert.equal(menuMove("ArrowRight", 2, 5, names), -1);
-  assert.equal(menuMove("Enter", 2, 5, names), -1);
-  assert.equal(menuMove("ArrowDown", -1, 0, []), -1);
-});
-
-test("the greeting's name: letters in any script, no controls or bidi marks, at most 32 characters", () => {
-  for (const ok of ["", "Ahmed", "أحمد", "Anne-Marie", "O'Neil", "D. Smith", "李"]) {
-    assert.ok(isName(ok), ok);
-    assert.ok(isValidSetting("name", ok), ok);
-  }
-  for (const bad of [" Ahmed", "Ahmed ", "a\u202Eb", "<b>", "x".repeat(NAME_MAX + 1), 7, null]) {
-    assert.ok(!isName(bad), String(bad));
-  }
-  assert.equal(cleanName("  Ahmed \u202E  Ali\n"), "Ahmed Ali");
-  assert.equal(cleanName("<script>"), "script");
-  assert.equal([...cleanName("ب".repeat(50))].length, NAME_MAX);
-  assert.equal(cleanName(undefined), "");
+test("Where you left off groups by this hour, then by calendar day", () => {
+  const now = new Date(2026, 11, 17, 15, 0).getTime();
+  assert.deepEqual(resumeWhen(now - 59 * 60000, now), [0, "hour"]);
+  assert.deepEqual(resumeWhen(new Date(2026, 11, 17, 0, 5).getTime(), now), [-0, "day"]);
+  assert.deepEqual(resumeWhen(new Date(2026, 11, 16, 23, 59).getTime(), now), [-1, "day"]);
+  assert.deepEqual(resumeWhen(new Date(2026, 11, 14, 9, 0).getTime(), now), [-3, "day"]);
 });

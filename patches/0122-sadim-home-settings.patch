@@ -1,6 +1,6 @@
 --- a/browser/extensions/newtab/lib/AboutPreferences.sys.mjs
 +++ b/browser/extensions/newtab/lib/AboutPreferences.sys.mjs
-@@ -351,6 +351,24 @@
+@@ -351,6 +351,25 @@
    _registerPreferences(window) {
      const { Preferences } = window;
  
@@ -11,7 +11,8 @@
 +      [
 +        ["sadim.home.background", "string"],
 +        ["sadim.home.clock", "bool"],
-+        ["sadim.home.stats", "bool"],
++        ["sadim.home.shield", "bool"],
++        ["sadim.home.shield.period", "string"],
 +        ["sadim.home.weather", "bool"],
 +        ["sadim.home.news", "bool"],
 +        ["sadim.regional.hijri.enabled", "bool"],
@@ -25,7 +26,7 @@
      Preferences.addAll([
        { id: "browser.newtabpage.activity-stream.showSearch", type: "bool" },
        {
-@@ -1204,7 +1222,8 @@
+@@ -1204,7 +1223,8 @@
      const firefoxHomeActive = ({ homepageNewWindows, homepageNewTabs }) =>
        homepageNewWindows.value === "home" || homepageNewTabs.value === "home";
  
@@ -35,7 +36,7 @@
      const HOME_CUSTOMIZE_TOPICS_URL = "about:home#customize-topics";
  
      // Open in a new tab if "New tabs" is Firefox Home, else a new window.
-@@ -1491,6 +1510,34 @@
+@@ -1491,6 +1511,35 @@
        },
      });
  
@@ -44,7 +45,8 @@
 +    for (const [id, pref] of [
 +      ["sadimBackground", "sadim.home.background"],
 +      ["sadimClock", "sadim.home.clock"],
-+      ["sadimStats", "sadim.home.stats"],
++      ["sadimShield", "sadim.home.shield"],
++      ["sadimShieldPeriod", "sadim.home.shield.period"],
 +      ["sadimWeather", "sadim.home.weather"],
 +      ["sadimNews", "sadim.home.news"],
 +      ["sadimHijri", "sadim.regional.hijri.enabled"],
@@ -70,7 +72,7 @@
      // Base shape used when Weather is nested inside the Widgets group, where it
      // matches its sibling widget checkboxes (no explicit control). The
      // standalone row below adds control: "moz-toggle" to render as a top-level
-@@ -1697,6 +1744,25 @@
+@@ -1697,6 +1746,34 @@
            },
            iconSrc: "chrome://browser/skin/customize.svg",
          },
@@ -86,7 +88,16 @@
 +          ],
 +        },
 +        { id: "sadimClock", l10nId: "home-prefs-sadim-clock", control: "moz-toggle" },
-+        { id: "sadimStats", l10nId: "home-prefs-sadim-stats", control: "moz-toggle" },
++        { id: "sadimShield", l10nId: "home-prefs-sadim-shield", control: "moz-toggle" },
++        {
++          id: "sadimShieldPeriod",
++          l10nId: "home-prefs-sadim-shield-period",
++          control: "moz-radio-group",
++          options: [
++            { value: "week", l10nId: "home-prefs-sadim-shield-period-week" },
++            { value: "all", l10nId: "home-prefs-sadim-shield-period-all" },
++          ],
++        },
 +        { id: "sadimWeather", l10nId: "home-prefs-sadim-weather", control: "moz-toggle" },
 +        { id: "sadimNews", l10nId: "home-prefs-sadim-news", control: "moz-toggle" },
 +        { id: "sadimHijri", l10nId: "home-prefs-sadim-hijri", control: "moz-toggle" },

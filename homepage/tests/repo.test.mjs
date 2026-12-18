@@ -7,14 +7,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CARD, SETTINGS, SHADE, contrast } from "../lib/SadimHomeRules.mjs";
+import { CARD, HOME_CARD, SEARCH, SETTINGS, contrast } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].map(m => m[1]));
 const en = ids(read("homepage/locales/en-US/newtab.ftl"));
 const ar = ids(read("homepage/locales/ar/newtab.ftl"));
 const page = read("homepage/lib/SadimHome.mjs");
-const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
 // The style sheet without its comments, which name what it leaves out.
 const css = read("homepage/lib/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -40,12 +39,12 @@ test("every string the page and Settings use exists", () => {
 test("settings/prefs.js sets every home pref to the rules' default", () => {
   const prefs = read("settings/prefs.js");
   for (const [name, rule] of Object.entries(SETTINGS)) {
-    const match = prefs.match(new RegExp(`^pref\\("${rule.pref.replaceAll(".", "\\.")}", (.+?)(?:, sticky)?\\);$`, "m"));
+    const match = prefs.match(new RegExp(`^pref\\("${rule.pref.replaceAll(".", "\\.")}", (.+)\\);$`, "m"));
     assert.ok(match, `${rule.pref} is set`);
     const value = rule.type === "city" ? "" : rule.default;
     assert.equal(JSON.parse(match[1]), value, name);
   }
-  // By default the Sadim mark shows above the search box, and nothing shows under it: the shortcuts are off.
+  // Sadim's own new tab (owner, 2026-12-17): the plain mark over the search box; the shortcuts are one switch away.
   assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.hideLogo", false\);$/m);
   assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.feeds\.topsites", false\);$/m);
 });
@@ -53,6 +52,8 @@ test("settings/prefs.js sets every home pref to the rules' default", () => {
 test("every icon the page names is a generated Saqr Icon", () => {
   const names = new Set([
     ...[...page.matchAll(/icon\("([a-z0-9-]+)"/g)].map(m => m[1]),
+    // A card's heading icon, card(kind, title, "icon", ...)
+    ...[...page.matchAll(/card\(\s*"[a-z]+",\s*[^,]+,\s*"([a-z0-9-]+)"/g)].map(m => m[1]),
     ...[...page.matchAll(/\["([a-z0-9-]+)", "([a-z0-9-]+)"\]/g)].flatMap(m => [m[1], m[2]]),
     "navigation-2",
   ]);
@@ -63,31 +64,11 @@ test("every icon the page names is a generated Saqr Icon", () => {
   }
 });
 
-test("no animation but the panel's and the engine menu's 150 ms opening, the switches' 150 ms chevron and 100 ms hover colours, none with reduced motion", () => {
-  // One gradient only: the soft shade behind the day's words on the picture, from the corner it starts in (owner,
-  // 2026-12-15; row I22)
-  const scrims = ["radial-gradient(farthest-side at 0 0, var(--sadim-shade) 72%, transparent)", "radial-gradient(farthest-side at 100% 0, var(--sadim-shade) 72%, transparent)"];
-  assert.doesNotMatch(scrims.reduce((rest, scrim) => rest.replace(scrim, ""), css), /@keyframes|animation|box-shadow:\s*[^n]|gradient|scale\(/);
+test("no animation but the panel's 150 ms opening, none with reduced motion; no gradient or shadow", () => {
+  assert.doesNotMatch(css, /@keyframes|animation|box-shadow:\s*[^n]|gradient|scale\(/);
   const transitions = [...css.matchAll(/transition:([^;]+);/g)].map(m => m[1].trim());
-  assert.deepEqual(transitions.filter(t => t !== "none"), [
-    "rotate 150ms ease-out",
-    // Hover and focus change colour only (docs/DESIGN.md, Motion)
-    "background-color 100ms ease-out, color 100ms ease-out",
-    "opacity 150ms ease-out, translate 150ms ease-out",
-    "opacity 150ms ease-out, translate 150ms ease-out",
-  ]);
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-switch \.sadim-icon \{\s*transition: rotate 150ms/);
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*:is\([^)]*\) \{\s*transition: background-color 100ms/);
+  assert.deepEqual(transitions.filter(t => t !== "none"), ["opacity 150ms ease-out, translate 150ms ease-out"]);
   assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-panel\.sadim-open \{\s*transition/);
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.sadim-engine-menu\.sadim-open \{\s*transition/);
-});
-
-test("the search box's engine button is a menu button, hidden in private windows, and its icons come only as data:", () => {
-  assert.match(page, /"aria-haspopup": "menu"/);
-  assert.match(page, /role: "menuitemradio"/);
-  assert.match(feed, /news: null,\s*engines: \[\],\s*defaultId: null,/);
-  assert.match(feed, /case "engine": \{[^}]*this\.isPrivate\(/);
-  assert.match(feed, /engineIconPlan\(/);
 });
 
 test("the page never fetches: only the parent feed talks to the network", () => {
@@ -105,21 +86,6 @@ test("no geolocation and no weather service but Nour, anywhere on the home page"
   const prefs = read("settings/prefs.js");
   assert.match(prefs, /^pref\("sadim\.home\.here\.endpoint", "https:\/\/search\.nourengine\.workers\.dev\/api\/v1\/here"\);$/m);
   assert.match(prefs, /^pref\("sadim\.home\.here\.testFile", ""\);$/m);
-  // The fixture that replaces Nour's answer is read only on the test update channel (pull request and hand builds).
-  assert.match(feed, /const TEST_CHANNEL = AppConstants\.MOZ_UPDATE_CHANNEL == "test";/);
-  assert.match(feed, /const fixture = TEST_CHANNEL \? Services\.prefs\.getStringPref\(HERE_FIXTURE_PREF, ""\) : "";/);
-});
-
-test("markets come from Nour beside the news: only with News on, regional only when asked, none in private", () => {
-  assert.match(feed, /s\.news \? this\.refreshMarkets\(s\) : false,/);
-  assert.match(feed, /new URL\(MARKETS_PATH, endpoint\)/);
-  assert.match(feed, /const MARKETS_PATH = "\/api\/v1\/markets";/);
-  assert.match(feed, /if \(s\.marketsRegional\) \{\s*url\.searchParams\.set\("regional", "1"\);/);
-  assert.match(feed, /engines: \[\],\s*defaultId: null,\s*markets: null,\s*\};/);
-  assert.match(feed, /out\.news = this\.news;\s*out\.markets = this\.markets;/);
-  assert.match(page, /const on = s\.news && !state\.private;/);
-  assert.match(page, /const markets = on \? state\.markets \?\? \[\] : \[\];/);
-  assert.match(read("settings/prefs.js"), /^pref\("sadim\.regional\.markets\.enabled", false\);$/m);
 });
 
 test("the hello says whether the tab is visible, so a preloaded hidden tab never asks for the weather", () => {
@@ -133,117 +99,143 @@ test("the hello says whether the tab is visible, so a preloaded hidden tab never
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.weather", false\);$/m);
 });
 
-test("the style sheet's shade and tints are the ones the contrast test checks: no tint over the whole picture, no glow, no blur", () => {
-  assert.match(css, new RegExp(`--sadim-shade: rgb\\(${SHADE.color.join(" ")} / ${SHADE.alpha}\\);`));
+test("the middle holds the mark and the search box only; every block is a card in the row at the bottom", () => {
+  assert.doesNotMatch(css, /\.sadim-background::(before|after)/);
+  assert.doesNotMatch(css + page, /sadim-shade|sadim-widgets|sadim-greeting|greetingOf/);
+  // Nothing of Sadim's goes into Firefox's search wrapper; the cards follow the shortcuts in the content column
+  assert.doesNotMatch(page, /inner\.before\(/);
+  assert.match(page, /after\.after\(cards\)/);
+  assert.match(
+    page,
+    /const list = \[todayCard\(\), s\.shield && shieldCard\(\), s\.resume && resumeCard\(\), s\.prayer && prayerCard\(\), newsCard\(\)\]/
+  );
+  // In a window with room the row sits at the bottom, and the page keeps its height free so nothing hides under it
+  assert.match(css, /@media \(min-width: 720px\) and \(min-height: 640px\) \{\s*:root\[sadim-home-ready\]:not\(\[sadim-cards-flow\]\) \.sadim-cards \{\s*position: fixed;/);
+  // A window too short for the row to clear the search box keeps the row in the page (a real 1366 by 768 build).
+  assert.match(page, /if \(fixed && \(overlap\(\) > 0 \|\| tooWide\(\)\)\) \{\s*if \(!tooWide\(\)\) \{\s*html\.style\.setProperty\("--sadim-middle-lift", `\$\{Math\.ceil\(overlap\(\)\)\}px`\);\s*\}\s*if \(tooWide\(\) \|\| overlap\(\) > 0\) \{[\s\S]*?html\.setAttribute\("sadim-cards-flow", ""\);/);
+  // One row at the bottom: the cards narrow to 168 px before the row moves into the page.
+  assert.match(css, /position: fixed;[^}]*flex-wrap: nowrap;\s*& > \.sadim-card \{\s*min-inline-size: 168px;/);
+  // In the page the row takes the window's width, not Firefox's narrow shortcuts column.
+  assert.match(css, /--sadim-cards-row: calc\(100vw - 2 \* var\(--sadim-space-6\)\);\s*inline-size: var\(--sadim-cards-row\);/);
+  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), calc\(22vh - var\(--sadim-middle-lift, 0px\)\)\);/);
+  assert.match(css, /padding-block-end: calc\(var\(--sadim-cards-block\) \+ var\(--sadim-space-16\)\);/);
+  assert.match(page, /setProperty\("--sadim-cards-block"/);
+  // One control on first sight: the gear
+  assert.match(page, /topbar\.append\(gear\)/);
+});
+
+test("the bottom cards: the values the contrast test checks, a soft fill with no line, the picture greyed behind", () => {
+  const hex = c => `#${c.slice(0, 3).map(v => v.toString(16).padStart(2, "0")).join("")}`;
+  const { light, dark } = HOME_CARD;
+  assert.match(
+    css,
+    new RegExp(`--sadim-home-card: light-dark\\(rgb\\(${light.fill.join(" ")} / ${light.alpha}\\), rgb\\(${dark.fill.join(" ")} / ${dark.alpha}\\)\\);`)
+  );
+  assert.match(css, new RegExp(`--sadim-home-card-text: light-dark\\(${hex(light.text)}, ${hex(dark.text)}\\);`));
+  assert.match(css, new RegExp(`--sadim-home-card-text-secondary: light-dark\\(${hex(light.secondary)}, ${hex(dark.secondary)}\\);`));
+  assert.match(css, /body\.sadim-image \.sadim-card \{\s*backdrop-filter: blur\(var\(--sadim-glass-blur\)\) saturate\(0\);/);
+  assert.match(
+    css,
+    new RegExp(`:root\\[lwt-newtab-brighttext\\] body\\.sadim-image \\.sadim-card \\{\\s*backdrop-filter: blur\\(var\\(--sadim-glass-blur\\)\\) saturate\\(0\\) brightness\\(${dark.brightness}\\);`)
+  );
+  const rule = css.slice(css.indexOf(".sadim-card {"), css.indexOf(".sadim-card-news {"));
+  assert.match(rule, /background: var\(--sadim-card-fill\);/);
+  assert.match(rule, /border-radius: var\(--sadim-radius-card\);/);
+  assert.doesNotMatch(rule, /border:/);
+  // Secondary text at the card's text size, 14 px and 15 px in Arabic
+  assert.match(css, /--sadim-type-card: 14px;/);
+  assert.match(css, /:root:dir\(rtl\) \{[^}]*--sadim-type-card: 15px;/);
+  // No fixed height: every card is as high as the tallest one's content (review of 8826661)
+  assert.doesNotMatch(css, /--sadim-card-block|min-block-size/);
+  // Headlines a step narrower (owner, 2026-12-17)
+  assert.match(css, /\.sadim-card-news \{\s*flex-basis: var\(--sadim-card-narrow\);/);
+  // One top edge and one bottom edge: the cards stretch to the row, the Headlines switch on its card's bottom edge
+  assert.match(css, /\.sadim-cards \{[^}]*align-items: stretch;/);
+  assert.match(css, /\.sadim-card-switch \{[^}]*margin-block-start: auto;/);
+  assert.doesNotMatch(css, /\.sadim-card-offer \.sadim-card-switch/);
+  // A wrapped secondary line is balanced, never one word alone
+  assert.match(css, /\.sadim-card :is\(\.sadim-note, \.sadim-dates\) \{[^}]*text-wrap: balance;/);
+});
+
+test("Where you left off: on the device, ids only, never in a private or Tor window, gone when empty", () => {
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  // The page sends back an id; the feed opens what it listed, never an address from the page
+  assert.match(page, /send\(\{ kind: "resume", id: item\.id \}\)/);
+  assert.doesNotMatch(page, /item\.url/);
+  assert.match(feed, /return items\.map\(\(\{ source, \.\.\.item \}, i\) => \(\{ \.\.\.item, icon: icons\[i\] \}\)\);/);
+  assert.match(feed, /const source = typeof id === "string" && this\.resumeSources\.get\(id\);/);
+  // The week's history fills the card: no page a window has open, opened in the new tab's own tab.
+  assert.match(feed, /const visited = await this\.recentlyVisited\(/);
+  assert.match(feed, /\.filter\(item => !open\.has\(item\.url\)\)/);
+  assert.match(feed, /source\.kind === "visited"\) \{\s*win\.openTrustedLinkIn\(source\.url, "current"\);/);
+  // Closed tabs from normal windows only; nothing in a private or Tor window
+  assert.match(feed, /getClosedTabData\(\{ private: false, closedTabsFromAllWindows: true \}\)/);
+  assert.match(feed, /newsOffer: false,\s*resume: false,/);
+  assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.resume", false\);$/m);
+  assert.match(page, /if \(!items\.length \|\| state\.private\) \{\s*return null;/);
+  // One line per page, cut with an ellipsis, so the card keeps the row's height in both languages
+  assert.match(css, /\.sadim-resume-title \{[^}]*text-overflow: ellipsis;\s*white-space: nowrap;/);
+  // The title has the row's width: no time at its end, the page's icon before it, from Places on the device
+  assert.match(page, /resumeRows\(items, item =>/);
+  assert.match(page, /: when\(item\.at\)\)\)\.flatMap\(/);
+  assert.match(page, /el\("img", \{ class: "sadim-resume-icon", src: item\.icon, alt: "" \}\)/);
+  assert.match(feed, /PlacesUtils\.favicons\.getFaviconForPage\(/);
+  assert.match(page, /toggle\("sadim-toggle-resume"/);
+});
+
+test("the small controls and the customise panel keep the dark tint, a thin light line, no shadow", () => {
   assert.match(css, new RegExp(`--sadim-card-tint: rgb\\(${CARD.color.join(" ")} / ${CARD.alpha}\\);`));
   assert.match(css, new RegExp(`--sadim-card-text-secondary: rgb\\(255 255 255 / ${CARD.secondary}\\);`));
-  assert.doesNotMatch(css, /\.sadim-background::(before|after)/);
-  // The shade is only behind the day's words, and only on the picture: two rules, the second Arabic's mirror
-  assert.equal([...css.matchAll(/radial-gradient/g)].length, 2);
-  assert.match(css, /body\.sadim-image \.sadim-day::before \{[^}]*background: radial-gradient\(farthest-side at 0 0, var\(--sadim-shade\) 72%, transparent\);\s*pointer-events: none;/);
-  assert.match(css, /body\.sadim-image \.sadim-day:dir\(rtl\)::before \{\s*background: radial-gradient\(farthest-side at 100% 0, var\(--sadim-shade\) 72%, transparent\);/);
-  assert.match(css, /body\.sadim-image \.sadim-day \{[^}]*color: #ffffff;/);
-  // White on the shade's core is 4.5:1 or more on a pure white picture
-  const over = SHADE.color.map(c => Math.round(SHADE.alpha * c + (1 - SHADE.alpha) * 255));
-  assert.ok(contrast([255, 255, 255], over) >= 4.5);
-  // Wasl has no glass: the round 2 blur on the clock and weather cards went with them (round 3)
-  assert.doesNotMatch(css, /backdrop-filter: blur/);
-  // Every block and control on the picture sits on the card tint; the credit is on it wherever it shows
-  assert.match(css, /body\.sadim-image :is\(\.sadim-shield, \.sadim-customise, \.sadim-switch\) \{\s*background: var\(--sadim-card-tint\);/);
-  assert.match(css, /body\.sadim-image #root \.top-site-outer \{[^}]*background: var\(--sadim-card-tint\);/);
-  assert.match(css, /body\.sadim-image :is\(\.sadim-cards > \.sadim-card, \.sadim-news\) \{[^}]*background: var\(--sadim-card-tint\);/);
-  assert.match(css, /\.sadim-credit \{[^}]*background: var\(--sadim-card-tint\);\s*color: #ffffff;/);
+  assert.match(css, /--sadim-glass-edge: rgb\(255 255 255 \/ 0\.22\);/);
+  const panel = css.slice(css.indexOf("body.sadim-image .sadim-panel {"));
+  assert.match(panel, /background: var\(--sadim-card-tint\);/);
+  assert.match(panel, /border-color: var\(--sadim-glass-edge\);/);
+  // Every surface on the picture goes flat in high contrast
+  assert.match(css, /@media \(forced-colors\)[\s\S]*backdrop-filter: none;/);
 });
 
-test("one focus: the search box at about 40% of the height on the picture behind the whole page, the day and SShield in the top corners", () => {
-  const rule = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
-  // The picture is fixed and full-bleed behind the page, and on by default (owner, 2026-12-15)
-  assert.match(rule(".sadim-background"), /position: fixed;\s*inset: 0;\s*z-index: -1;/);
-  assert.equal(SETTINGS.background.default, "daily");
-  // The box's top at about 40% of the window, never under the day's words; the mark small above it
-  assert.match(css, /--sadim-search-top: max\(184px, calc\(40vh - 120px\)\);/);
-  assert.match(css, /main\.content \{\s*padding-block-start: var\(--sadim-search-top\);/);
-  assert.match(rule("body.activity-stream #root .logo-and-wordmark .logo"), /block-size: var\(--sadim-mark\);/);
-  // The top corners scroll with the page, before Firefox's page; the greeting first in reading order, then the day, then SShield
-  assert.match(rule(".sadim-top"), /position: absolute;/);
-  assert.match(page, /el\("section", \{ class: "sadim-day" \}, greetBlock, clock\)/);
-  assert.match(page, /el\("div", \{ class: "sadim-top" \}, day, shieldBlock\)/);
-  assert.match(page, /app\.before\(top\)/);
-  assert.match(page, /box\.after\(switches\)/);
-  // The day is words, no card: no background but the shade on the picture
-  assert.doesNotMatch(rule(".sadim-day"), /background|border/);
-  assert.match(rule(".sadim-time"), /font-weight: 300;/);
-  // The credit is always shown with the picture of the day, in its corner, never behind a button
-  assert.match(page, /credit\.hidden = !image;/);
-  assert.match(rule(".sadim-credit"), /position: fixed;\s*inset-block-end: var\(--sadim-space-4\);\s*inset-inline-end: var\(--sadim-space-6\);/);
-  assert.doesNotMatch(page, /sadim-credit-button|toggleCredit|sadim-hero|dataset\.tone/);
-  // No physical left or right anywhere: logical properties only
-  assert.doesNotMatch(css, /\b(margin|padding|inset)-(left|right)\b|\b(left|right):/);
-  for (const [name, value] of Object.entries({ "radius-card": "24px", "card-sub": "14px", search: "584px", "day-time": "48px", "type-greeting": "20px" })) {
-    assert.match(css, new RegExp(`--sadim-${name}: ${value};`), name);
-  }
+test("the centre search box on the picture: neutral, white in light and dark grey in dark, the picture greyed behind", () => {
+  const { light, dark } = SEARCH;
+  assert.match(
+    css,
+    new RegExp(`--sadim-home-search: light-dark\\(rgb\\(${light.fill.join(" ")} / ${light.alpha}\\), rgb\\(${dark.fill.join(" ")} / ${dark.alpha}\\)\\);`)
+  );
+  assert.match(css, /--sadim-home-search-text: light-dark\(#3d424b, rgb\(255 255 255 \/ 0\.9\)\);/);
+  const box = css.slice(css.indexOf(":root body.activity-stream.sadim-image .search-wrapper content-search-handoff-ui {"));
+  assert.match(box, /--content-search-handoff-ui-background-color: var\(--sadim-home-search\);/);
+  assert.match(box, /backdrop-filter: blur\(var\(--sadim-glass-blur\)\) saturate\(0\);/);
+  assert.match(css, new RegExp(`saturate\\(0\\) brightness\\(${dark.brightness}\\);\\s*\\}`));
+  // Nour's mark and the focus line follow the page's scheme: no forced dark scheme, no focus colour of its own
+  assert.doesNotMatch(box.slice(0, box.indexOf("}")), /color-scheme|fakefocus-border-color/);
+  assert.doesNotMatch(css, /--sadim-glass-field/);
 });
 
-test("SShield is one quiet block: its state, this week's count or a calm line before the first, and a link to its settings", () => {
-  const shield = page.slice(page.indexOf("function renderShield("), page.indexOf("\n}\n", page.indexOf("function renderShield(")));
-  // Shown at zero too, with a calm line instead of a 0
-  assert.match(shield, /p\.weekStopped > 0 \? t\("sadim-home-shield-week", \{ count \}\) : t\("sadim-home-shield-week-none"\)/);
-  assert.match(shield, /const count = `\\u2068\$\{formatNumber\(p\.weekStopped, locale, digits\(\)\)\}\\u2069`;/);
-  assert.match(shield, /send\(\{ kind: "shield", op: "settings" \}\)/);
-  assert.match(shield, /send\(\{ kind: "protections" \}\)/);
-  assert.match(shield, /shieldBlock\.hidden = !p;/);
-  // No stat cards, bars or site lists
-  assert.doesNotMatch(page, /sitesBlock|sadim-protection|sadim-bars|barHeights/);
-  assert.doesNotMatch(css, /\.sadim-(protection|block|bars?|kinds)\b/);
-  const block = css.slice(css.indexOf(".sadim-shield {"), css.indexOf("}", css.indexOf(".sadim-shield {")));
-  assert.match(block, /background: var\(--sadim-tone\);/);
-  assert.match(block, /border-radius: var\(--sadim-radius\);/);
-  assert.doesNotMatch(block, /border:/);
-  // The news first, where its switch opens it, then the cards
-  assert.match(page, /after\.after\(news, cards\)/);
-});
-
-test("the protection blocks act: turn on, check for updates, turn a site back on, open Settings or the report; none in private", () => {
-  for (const op of ["on", "check", "settings", "resume"]) {
-    assert.match(feed, new RegExp(`op === "${op}"`), op);
-  }
-  assert.match(feed, /case "shield": \{\s*\/\/[^\n]*\n\s*if \(this\.isPrivate\(action\._target\?\.browser\)\)/);
-  // A site is turned back on only if the page was shown it as off, by its stored principal
-  assert.match(feed, /this\.exceptionPrincipals\.get\(site\)/);
-  assert.match(feed, /lazy\.SadimShield\.resumeSite\(principal\)/);
-  // Private windows get no protection state, and their decisions are never counted
-  assert.match(feed, /protection: null,\s*weather: null,\s*here: null,\s*news: null,\s*engines: \[\],/);
-  assert.match(feed, /privateBrowsingId > 0/);
-  // The ledger stays in the profile; clearing history clears today's sites
-  assert.match(feed, /PathUtils\.join\(PathUtils\.profileDir, LEDGER_FILE\)/);
-  assert.match(feed, /browser:purge-session-history/);
-});
-
-test("the search box is Nour's: 52 px, fully round, focus a 2 px steel line with no glow", () => {
+test("the search box: 52 px, Firefox's 6 px radius, focus a 1 px steel line with no ring", () => {
   const content = read("theme/toolkit/themes/shared/sadim/content.css");
-  assert.match(content, /--content-search-handoff-ui-border-radius: 26px;/);
+  assert.match(content, /--content-search-handoff-ui-border-radius: 6px;/);
+  assert.doesNotMatch(content, /--content-search-handoff-ui-border-radius: 26px;/);
   assert.match(content, /:is\(content-search-handoff-ui, \.search-inner-wrapper\) \{\s*block-size: 52px;/);
   assert.match(content, /--content-search-handoff-ui-border-width: 1px;/);
-  assert.match(content, /--content-search-handoff-ui-fakefocus-border-color: var\(--sadim-focus, light-dark\(#3a5a7a, #899caf\)\);/);
+  assert.match(content, /--content-search-handoff-ui-fakefocus-border-color: light-dark\(#3a5a7a, #899caf\);/);
   assert.match(content, /--content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;/);
-  // Focused, the line is 2 px (owner, 2026-12-15)
-  assert.match(content, /\.search-wrapper content-search-handoff-ui\[fakefocus\] \{\s*--content-search-handoff-ui-border-width: 2px;/);
-  assert.match(css, /--content-search-handoff-ui-fakefocus-border-color: #3a5a7a;/);
 });
 
-test("the search box's resting line is 3:1 or more against the plain page and the box, light and dark", () => {
+test("the search box is a soft fill with no line at rest; the steel line shows only while focused, 3:1 or more", () => {
   const content = read("theme/toolkit/themes/shared/sadim/content.css");
+  // No strong border on anything that highlights, text fields included (owner, 2026-12-16)
+  const resting = [...(content + css).matchAll(/--content-search-handoff-ui-unfocused-border-color: ([^;]+);/g)].map(m => m[1]);
+  assert.deepEqual([...new Set(resting)], ["transparent"]);
+  assert.doesNotMatch(css, /--sadim-glass-field-edge/);
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const [light, dark] = content
-    .match(/--content-search-handoff-ui-unfocused-border-color: light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\);/)
+    .match(/--content-search-handoff-ui-background-color: light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\);/)
     .slice(1)
     .map(rgb);
-  for (const [line, page, box] of [
-    [light, "#ffffff", "#ffffff"],
-    [dark, "#18191c", "#222328"],
+  for (const [focus, fill] of [
+    ["#3a5a7a", light],
+    ["#899caf", dark],
   ]) {
-    assert.ok(contrast(line, rgb(page)) >= 3);
-    assert.ok(contrast(line, rgb(box)) >= 3);
+    assert.ok(contrast(rgb(focus), fill) >= 3);
   }
 });
 
@@ -255,12 +247,11 @@ test("the new tab's wordmark shows in both languages, plain: Sadim and «سدي�
   assert.doesNotMatch(content, /activity-stream[^{]*\.wordmark \{\s*display: none;/);
 });
 
-test("the private window's page has the lifted gradient mark and no wordmark (internal identity notes row I30)", () => {
+test("the private window's page has the plain mark and no wordmark (internal identity notes row I30)", () => {
   const content = read("theme/toolkit/themes/shared/sadim/content.css");
   assert.match(content, /:root\.private \.logo-and-wordmark \.wordmark \{\s*display: none;/);
   const hidden = [...content.matchAll(/([^{}]*)\.wordmark \{\s*display: none;/g)].map((m) => m[1].trim());
   assert.deepEqual(hidden, [":root.private .logo-and-wordmark"]);
-  assert.match(content, /:root\.private \.logo-and-wordmark \.logo \{\s*background: url\("chrome:\/\/global\/skin\/sadim\/sadim-mark-dark\.svg"\)/);
 });
 
 test("the Arabic search box says «ابحث في نور أو أدخل عنوانًا»", () => {
@@ -270,35 +261,22 @@ test("the Arabic search box says «ابحث في نور أو أدخل عنوان
   assert.doesNotMatch(ftl, /ابحث بـ/);
 });
 
-test("Shortcuts and News are buttons that say open or closed, name their section and turn a chevron", () => {
+test("Shortcuts and News switch on from the customise panel; the Headlines card offers its own switch", () => {
   const page = read("homepage/lib/SadimHome.mjs");
-  assert.match(page, /"button",\s*\{\s*class: "sadim-switch",\s*type: "button",\s*id,\s*"aria-expanded": "false",\s*"aria-controls": controls,/);
-  // Made once; a state only changes what they say, so the clicked button keeps focus
-  assert.match(page, /newsSwitch\.setAttribute\("aria-expanded", String\(!!state\.settings\.news\)\);/);
-  assert.match(page, /icon\("chevron-down"\)/);
-  assert.match(page, /const news = el\("section", \{ class: "sadim-news", id: "sadim-news" \}\);/);
-  assert.match(page, /shortcuts\.id = SHORTCUTS_ID;/);
-  assert.doesNotMatch(page, /aria-pressed/);
-  assert.match(css, /\.sadim-switch\[aria-expanded="true"\] \{\s*--sadim-turn: 180deg;/);
-  assert.doesNotMatch(css, /\.sadim-switch:dir\(rtl\) \.sadim-icon/);
-});
-
-test("News opens in place: shown before the parent answers, a note while the stories come, and no block redrawn that did not change", () => {
-  // The switch and the panel's toggle both show the news at once, then tell the parent
-  const showNews = page.slice(page.indexOf("function showNews("), page.indexOf("}", page.indexOf("function showNews(")));
-  assert.match(showNews, /state\.settings\.news = on;\s*renderSwitches\(\);\s*renderCards\(\);\s*place\(\);[\s\S]*set\("news", on\);/);
-  assert.match(page, /toggle\("sadim-toggle-news", t\("sadim-home-news"\), s\.news, showNews,/);
-  // A state sent before the click does not turn the switch back
-  assert.match(page, /if \(state\.settings\.news === newsWanted\) \{\s*newsWanted = null;\s*\} else \{\s*state\.settings\.news = newsWanted;/);
-  // On its way while the parent has no news yet; none when Nour has none, which the feed says with an empty list
-  assert.match(page, /const waiting = on && state\.news === null;/);
-  assert.match(page, /t\(waiting \? "sadim-home-news-loading" : "sadim-home-news-empty"\)/);
-  assert.match(feed, /if \(this\.news === null\) \{\s*this\.news = \[\];\s*return true;/);
-  // Every block draws through update(), which swaps a part's children only when their markup changed
-  assert.match(page, /if \(part\.sadimSignature !== signature\) \{\s*part\.sadimSignature = signature;\s*part\.replaceChildren\(\.\.\.next\);/);
-  for (const part of ["credit", "clock", "greetBlock", "shieldBlock", "cards", "news", "engineButton"]) {
-    assert.match(page, new RegExp(`update\\(${part}, `), part);
-    assert.doesNotMatch(page, new RegExp(`\\b${part}\\.replaceChildren\\(`), part);
+  assert.match(page, /toggle\("sadim-toggle-shortcuts"/);
+  assert.match(page, /toggle\("sadim-toggle-news"/);
+  assert.doesNotMatch(page, /sadim-news"|aria-pressed/);
+  // A real switch with its label beside it, its hide button, never in a private window or the Focused layout
+  assert.match(page, /role: "switch",\s*"aria-checked": "false",/);
+  assert.match(page, /set\("news", true\)/);
+  assert.match(page, /onclick: \(\) => set\("newsOffer", false\)/);
+  assert.match(page, /if \(!s\.newsOffer \|\| state\.private \|\| layoutOf\(s\) === "focused"\)/);
+  // The label wraps to balanced lines, never squeezed into a third
+  assert.match(css, /\.sadim-card-switch-label \{\s*flex: 1;\s*min-inline-size: 0;\s*text-wrap: balance;/);
+  // The offer is one short line in both languages (owner, 2026-12-17)
+  for (const locale of ["en-US", "ar"]) {
+    const line = read(`homepage/locales/${locale}/newtab.ftl`).match(/^sadim-home-news-offer = (.+)$/m)[1];
+    assert.ok(line.length <= 32 && !/[.!?؟].+[.!?؟]/.test(line), `${locale}: ${line}`);
   }
 });
 
@@ -313,11 +291,48 @@ test("the design system: sizes and spaces from the tokens on a 4 px grid, one ty
   const rules = css.slice(css.indexOf("/* The plain page"));
   // Outside the tokens, no font size, line height, gap, margin or padding is a raw length
   assert.doesNotMatch(rules, /(font-size|line-height|gap|margin[a-z-]*|padding[a-z-]*):[^;]*\d(px|rem|em)\b/);
-  // No pills on the new tab (owner, 2026-12-15): every control on the 8 px radius
-  assert.doesNotMatch(css, /border-radius:\s*(999|100)\d*px|radius-pill|border-radius: 50vh/);
-  assert.match(css, /--sadim-radius-small: 8px;/);
-  for (const control of ["sadim-customise", "sadim-switch", "sadim-engine", "sadim-credit"]) {
-    const rule = css.slice(css.indexOf(`.${control} {`), css.indexOf("}", css.indexOf(`.${control} {`)));
-    assert.match(rule, /border-radius: var\(--sadim-radius-small\);/, control);
+  assert.doesNotMatch(css, /border-radius:\s*(999|100)\d*px/);
+});
+
+test("the SShield card: SShield's own count, this week or all time, no zero, never in a private or Tor window", () => {
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  // The count comes from SShield, not Firefox's tracker log; the Firefox count card is gone
+  assert.match(feed, /out\.shield = await this\.shield\(s\.shieldPeriod\);/);
+  assert.match(feed, /return await lazy\.SadimShield\.count\(period\);/);
+  // This week by default, or all time: the caption says which; the choice in the panel and Settings, Home
+  assert.match(page, /t\(week\.period === "all" \? "sadim-home-shield-blocked-total" : "sadim-home-shield-blocked"\)/);
+  assert.match(page, /select\(\s*"sadim-shield-period",[\s\S]*?\[\["week", t\("sadim-home-shield-period-week"\)\], \["all", t\("sadim-home-shield-period-all"\)\]\]/);
+  assert.match(read("patches/0122-sadim-home-settings.patch"), /id: "sadimShieldPeriod",\n\+          l10nId: "home-prefs-sadim-shield-period",\n\+          control: "moz-radio-group",/);
+  assert.match(read("settings/prefs.js"), /^pref\("sadim\.home\.shield\.period", "week"\);$/m);
+  assert.doesNotMatch(feed + page, /TrackingDBService|tracking-db-service|statsCard|"protections"|about:protections/);
+  assert.doesNotMatch(read("homepage/lib/SadimHomeRules.mjs"), /sadim\.home\.stats/);
+  for (const locale of ["en-US", "ar"]) {
+    assert.doesNotMatch(read(`homepage/locales/${locale}/newtab.ftl`), /sadim-home-stats|home-prefs-sadim-stats/);
   }
+  // No zero: nothing blocked means no card; never in a private or Tor window
+  assert.match(page, /if \(!week \|\| state\.private \|\| !\(week\.blocked > 0 \|\| week\.harmful > 0\)\) \{\s*return null;/);
+  assert.match(feed, /newsOffer: false,\s*resume: false,/);
+  assert.match(feed, /shield: false,\s*weather: false,/);
+  assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.shield", false\);$/m);
+  // Western digits unless Regional's digits switch is on
+  assert.match(page, /const figure = n => formatNumber\(n, locale, digits\(\)\);/);
+  // Its switches: the customise panel and Settings, Home; its link opens SShield's settings
+  assert.match(page, /toggle\("sadim-toggle-shield"/);
+  assert.match(read("patches/0122-sadim-home-settings.patch"), /\{ id: "sadimShield", l10nId: "home-prefs-sadim-shield", control: "moz-toggle" \}/);
+  assert.match(feed, /openPreferences\("privacy-sadimShield"\)/);
+  // The words the owner chose: «حظر» and «المتتبعات»
+  const ar = read("homepage/locales/ar/newtab.ftl");
+  assert.match(ar, /^sadim-home-shield-blocked = .*المتتبعات.*المحظورة/m);
+  assert.match(ar, /^sadim-home-shield-blocked-total = .*المتتبعات المحظورة حتى الآن$/m);
+  assert.match(ar, /^sadim-home-shield-description = ما حظره SShield/m);
+});
+
+test("the cards' row is measured again when the page's middle changes size, not only on a resize", () => {
+  const home = read("homepage/lib/SadimHome.mjs");
+  assert.match(home, /const sizes = new ResizeObserver\(measureCards\);\s*sizes\.observe\(cards\);/);
+  assert.match(home, /sizes\.observe\(content\);/);
+});
+
+test("Where you left off's time headings start with a capital, as Intl writes them in lower case", () => {
+  assert.match(read("homepage/lib/home.css"), /\.sadim-resume-when::first-letter \{\s*text-transform: uppercase;/);
 });

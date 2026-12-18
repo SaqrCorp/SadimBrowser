@@ -81,6 +81,7 @@ tree by `scripts/apply.sh`:
 | `SadimShieldBundle.sys.mjs` | The updater (section 6) |
 | `SadimShieldRules.sys.mjs` | Formats, limits, checks and keys, with no browser API, so the tools and Node tests run the same file |
 | `SadimShieldStore.sys.mjs` | Files in the profile (`sadim-shield/`) |
+| `SadimShieldCount.sys.mjs` | The new tab's count, this week and all time, and what clearing history removes from it (section 7.1), with no browser API, so Node tests it |
 | `SadimShieldParent.sys.mjs`, `SadimShieldChild.sys.mjs`, `SadimShieldProcedural.sys.mjs` | The window actor: hiding and scriptlets in pages |
 | `content/panel.js`, `panel.css`, `settings.mjs` | Site panel section and Settings group |
 | `locales/{en-US,ar}/shield.ftl` | Strings, both written natively |
@@ -193,8 +194,8 @@ list `shield/filters/sshield-tracking-params.txt` adds 17 tracking parameters th
 
 A cleaned address is no block: the tab's record counts it apart (`record.cleaned`), so it is in neither the button's
 count nor the panel's status line; the panel shows it on its own line (section 7). A cleaned page address counts on the page
-it opens, not on the page being left (verified on a Test build, 2026-12-15), and the new tab page's ledger has
-always counted it apart (`homepage/lib/SadimHomeProtection.mjs`).
+it opens, not on the page being left (verified on a Test build, 2026-12-15), and the new tab's count leaves it
+out (`SadimShieldCount.sys.mjs`, section 7.1).
 
 ### 5.3 Page loads
 
@@ -392,6 +393,40 @@ tracking; the layout mirrors right to left.
 
 No shield in the address bar, no count badge, no animation beyond Firefox's own panel opening, Saqr Icons only.
 
+### 7.1 The new tab's count
+
+The new tab's SShield card (owner, 2026-12-17; `homepage/`, `sadim.home.shield`, on) shows what SShield blocked this
+week, or in total: one number for ads and trackers, the line "ads and trackers blocked this week" («الإعلانات والمتتبعات
+المحظورة هذا الأسبوع») or "ads and trackers blocked in total" («الإعلانات والمتتبعات المحظورة حتى الآن»), "Dangerous pages stopped: N" only when there were any, and "SShield settings", which opens the group
+above. No upsell, no comparison, no zero: with nothing blocked this week the feed sends no count and the card does not
+show. It never shows in a private or Tor window. Its switch is in the new tab's customise panel and in Settings, Home
+(`patches/0122`), and so is the period, Count: This week or All time (`sadim.home.shield.period`, `week` by default;
+owner, 2026-12-17). Digits follow Settings, Regional's digits switch.
+
+What is counted (`SadimShieldCount.sys.mjs`, `countable`): each request SShield blocked or replaced with a stand-in,
+by the list's category. Ads, trackers and harmful have their own numbers; annoyances and site fixes count as other,
+which the card does not show. A rewritten address or an allowed request does not count, and nothing from a private
+window (`privateBrowsingId` above 0) or the Tor window (`sadim.tor.window.instance`) is counted.
+
+What is kept: `sadim-shield-count.json` in the profile, `{version: 1, weeks: {"2026-W51": {ads, trackers, harmful,
+other}}, total: {ads, trackers, harmful, other}}`: this ISO week and last week, on the device's calendar day, and one
+running total since the profile began or was last cleared. No address, site, rule, list or time of day; never sent,
+and not in a crash report. The count stays in memory and is written about once a minute (`FLUSH_MS`) and at
+shutdown, one write after another (`#write`), so a crash can lose up to a minute of it. A total lower than the kept
+weeks' sum is raised to it (`parseRecord`); a file that fails its checks reads as empty. The file is outside
+`sadim-shield/`, so "Reset SShield" and a new list do not clear it. Turning the card off hides it.
+
+Clearing history clears it (owner, 2026-12-17). Clear browsing data and Settings' "Delete history when Sadim closes"
+have a "SShield's blocked count" box («عدد ما أوقفه SShield»), ticked by default
+(`privacy.clearHistory.sadimShieldCount`, `privacy.clearOnShutdown_v2.sadimShieldCount`), so a user can keep the count
+by unticking it; clearing only site data and cache never touches it (`patches/0168`, Firefox's `Sanitizer` item
+`sadimShieldCount`). Everything clears the file's weeks and total; a time range (the last hour, today) clears this
+week, and last week too when the range starts before this Monday, and takes those weeks off the total, never below
+zero (`clearRange`), because the count keeps no time of day to clear more exactly. UNVERIFIED in a build.
+
+With the key pinned, a build installs the live lists at its first idle check and the card shows once SShield has
+blocked something (UNVERIFIED in a build of this copy).
+
 ## 8. "SShield updates" feed
 
 `feed.mjs` writes `<server>/updates.json`: the newest 100 published bundles and emergency files, newest first, each
@@ -527,12 +562,12 @@ does not build the browser on pull requests that only change SShield's tests.
    to publish emergency rules through the job, `updates.json` (section 8) and the resources file.
 3. **Licence review** of bundling GPL-3.0 and CC BY-SA lists and the GPL-3.0 uBlock Origin resources as data beside an
    MPL-2.0 browser.
-4. **Peter Lowe's list, OpenPhish and URLhaus**: ask for permission, or leave them out. URLhaus (abuse.ch) is out since
+2. **Peter Lowe's list, OpenPhish and URLhaus**: ask for permission, or leave them out. URLhaus (abuse.ch) is out since
    2026-12-11 (section 4.3); abuse.ch would have to grant commercial use before it returns.
-5. **Disconnect**: Firefox's tracking protection already uses it; adding it to SShield needs its licence for this use.
-6. **The website page** that shows the "SShield updates" feed: which repository.
-7. **Windows**: compile and run `smoke.py` there.
-8. Close the UNVERIFIED items above: CSP against `data:` stand-ins (5.2), origin attributes for containers (5.6),
+3. **Disconnect**: Firefox's tracking protection already uses it; adding it to SShield needs its licence for this use.
+4. **The website page** that shows the "SShield updates" feed: which repository.
+5. **Windows**: compile and run `smoke.py` there.
+6. Close the UNVERIFIED items above: CSP against `data:` stand-ins (5.2), origin attributes for containers (5.6),
    the scriptlet timing gap (5.5), isolated-world scriptlets (5.5), and the tracking protection exception side effect
    (5.1).
 9. **Dangerous sites** (section 12). Decided conservatively until a person changes it: the dangerous lists ship as

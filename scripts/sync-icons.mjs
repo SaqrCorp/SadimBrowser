@@ -240,6 +240,7 @@ for (const name of [
   'copy-x', // Address bar action: close duplicate tabs
   'download', // Main menu: Downloads
   'flag', // Main menu: Report broken site
+  'focus', // Focus mode: the address bar action, the menus' item and the sidebar's button that turn it on
   'gauge', // Settings, Built into Sadim: memory and energy savers
   'globe', // Address bar action: language settings; the Settings Regional group
   'globe-lock', // Main menu: New Tor window; Settings, Built into Sadim: Tor
@@ -253,6 +254,7 @@ for (const name of [
   'layout-panel-top', // Settings rail: Tabs and browsing
   'library-big', // Address bar action: open the Read later list
   'lock-open', // Address bar: the site button on a page that is not secure (urlbar.css)
+  'minimize-2', // Focus mode: the reading line's leave button
   'network', // Settings rail and Built into Sadim: VPN
   'panel-left', // Address bar actions: tabs in the sidebar; mirrored right to left
   'panel-top', // Address bar action: tabs above the address bar
@@ -322,11 +324,13 @@ for (const name of [
 
 /**
  * The home page's icons (homepage/, the new tab's blocks), in currentColor for CSS masks: the customise button, the
- * privacy card, the weather conditions, the picture's info button, the qibla needle, the Shortcuts and News
- * switches' chevron, and the search engine button's fallback icon and its menu's check. Sorted by name.
+ * cards' headings (Today, privacy, Where you left off, Headlines), the weather conditions, the picture's info button, the qibla needle,
+ * the Headlines offer's hide button, the Shortcuts and News switches' chevron and the page icon Where you left off
+ * shows for a page with none. Sorted by name.
  */
 const HOME_ICONS = [
-  'check',
+  'book-open-text',
+  'calendar',
   'chevron-down',
   'cloud',
   'cloud-fog',
@@ -335,15 +339,15 @@ const HOME_ICONS = [
   'cloud-rain',
   'cloud-snow',
   'cloud-sun',
+  'globe',
   'info',
   'moon',
   'navigation-2',
-  'search',
+  'newspaper',
   'settings',
   'shield-check',
-  'shield-exclamation-point',
-  'shield-off',
   'sun',
+  'x',
 ];
 
 

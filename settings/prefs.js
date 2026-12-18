@@ -122,6 +122,11 @@ pref("app.update.url.details", "https://sadim.saqrcorp.tech/update-log/?lang=%LO
 // link is hidden until Sadim has a help site, branding/sadim/content/aboutDialog.css).
 pref("app.releaseNotesURL.aboutDialog", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%");
 pref("app.feedback.baseURL", "https://github.com/SaqrCorp/SadimBrowser/issues");
+// Help links (Settings' "Sadim support", every "Learn more", the Help menu) go to
+// Saqr Tech's Community, not Mozilla's Firefox help: Sadim has no help pages yet.
+// Firefox adds the topic to this address. English here; SadimHelp.sys.mjs
+// (features/) puts the Arabic Community first for an Arabic interface.
+pref("app.support.baseURL", "https://community.saqrcorp.tech/en/?topic=");
 pref("app.update.interval", 21600);
 pref("app.update.promptWaitTime", 691200);
 pref("app.update.checkInstallTime.days", 63);
@@ -341,6 +346,12 @@ pref("doh-rollout.provider-list", "[{\"uri\":\"https://dns.quad9.net/dns-query\"
 // with network.trr.mode 0 above. DoHConfig reads this pref before the remote
 // record, so DNS over HTTPS starts only from Settings (internal audit notes S7).
 pref("doh-rollout.enabled", false);
+// SShield's blocked count (the new tab's SShield card) is its own item in
+// Clear browsing data and in the clear history when closed settings, ticked,
+// so clearing history clears it; unticked keeps it; clearing only the cache
+// never touches it (owner, 2026-12-17; patches/0168, docs/SHIELD.md 7.1).
+pref("privacy.clearHistory.sadimShieldCount", true);
+pref("privacy.clearOnShutdown_v2.sadimShieldCount", true);
 // --- end of privacy ------------------------------------------------------------
 
 // Sadim's features (features/, internal unique-features notes).
@@ -359,8 +370,9 @@ pref("sadim.regional.hijri.enabled", false);
 // SShield, the content blocker (docs/SHIELD.md). On by default; Standard
 // blocks ads, trackers and harmful sites, Strict adds annoyance lists. The
 // lists come as a signed bundle from the server below, checked every
-// checkHours, with the emergency rules every emergencyMinutes; until the
-// owner pins a signing key nothing verifies and nothing is fetched.
+// checkHours, with the emergency rules every emergencyMinutes; a bundle
+// verifies only with the key pinned in SadimShieldRules.sys.mjs, the one
+// that signs the lists on sadim-shield.sqr.workers.dev.
 // lists.disabled is a comma-separated list of list ids turned off. testKey
 // accepts bundles signed with the public TEST key, only in builds of the test
 // update channel (pull request and hand builds); dev, beta and release ignore it.
@@ -435,25 +447,29 @@ pref("browser.sadim.kids.enabled", false);
 
 // Home page blocks (homepage/, internal home-page notes, patches/0120 to
 // 0122, internal identity notes "New tab"). The same defaults for everyone,
-// everywhere, Arabic included (owner, 2026-12-11; the picture again on
-// 2026-12-15, docs/research/new-tab-2026-12.md): the picture of the day
-// behind the whole page, the search box at the centre with the small Sadim
-// mark above it, the greeting, the time, the weather and the date in the top
-// corner. Nothing under the search box: the shortcuts and the news are off,
-// behind two quiet switches under it and in the customise panel, and stay as
-// the user leaves them. The regional blocks are off. SShield's small block
-// (sadim.home.stats) is on by default and counts on this device only; the
-// greeting's name (sadim.home.name) is empty until typed. A Tor window keeps
-// the plain page (components/tor/profile/tor-window-prefs.js).
+// everywhere, Arabic included (owner, 2026-12-11): the picture
+// of the day, the Sadim mark and the search box in the middle, and a row of
+// quiet cards at the bottom (owner, 2026-12-17): Today with the time, the date
+// and the weather; SShield (sadim.home.shield), what SShield blocked this week,
+// counted on the device and shown once it has blocked something; Where you
+// left off (sadim.home.resume), Read later and closed tabs read on the device,
+// shown once there is one; and Headlines from Nour, off, offering its own
+// switch (sadim.home.news.offer; its hide button turns the offer off). The
+// shortcuts and the news are off, each one switch in the customise panel
+// behind the page's one gear button, and stay as the user leaves them. The
+// regional blocks are off.
 pref("sadim.home.background", "daily");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("sadim.home.clock", true);
-pref("sadim.home.stats", true);
-pref("sadim.home.name", "");
+pref("sadim.home.shield", true);
+// The SShield card counts this week ("week") or all time ("all"); the customise panel and Settings, Home choose.
+pref("sadim.home.shield.period", "week");
 pref("sadim.home.weather", true);
 pref("sadim.home.weather.units", "c");
 pref("sadim.home.news", false);
+pref("sadim.home.news.offer", true);
+pref("sadim.home.resume", true);
 pref("sadim.home.city", "");
 // The weather and the place come from Nour in one request, GET
 // /api/v1/here (SaqrCorp/NourSearch #49): Nour reads where the connection
@@ -477,9 +493,6 @@ pref("sadim.regional.prayer.enabled", false);
 pref("sadim.regional.prayer.method", "auto");
 pref("sadim.regional.prayer.madhab", "shafi");
 pref("sadim.regional.ramadan.enabled", false);
-// Markets in the new tab's News (Nour's NSEconomy, /api/v1/markets) lead with
-// the Egyptian pound and the Gulf's currencies only when this is on.
-pref("sadim.regional.markets.enabled", false);
 // The Hijri date block reads sadim.regional.hijri.enabled, set once above in
 // the features block, so one switch turns it on everywhere.
 // Where the news comes from when it is on (internal home-page notes,
@@ -550,27 +563,26 @@ pref("sadim.arcImport.dataDir", "");
 pref("sadim.arcImport.maxTabs", 500);
 // --- end of Arc import ------------------------------------------------------
 
-// Tab layouts (tabs/, internal tab-layouts notes). The owner's decision,
+// Tab layouts (tabs/, internal tab-layouts notes). Both layouts ship (owner,
 // 2026-12-11: "Make sure Sadim has both the normal tab placement and the
-// vertical one like in that browser that will shut down (Arc)." Tabs start
-// above the address bar; the Arc-style sidebar is one switch away (Settings,
-// Tabs and browsing; the tab context menu; the toolbar context menu). This is
-// the only place the tab position and the toolbar layout are set
-// (tests/defaults): a layout made for vertical tabs would start a horizontal
-// profile with the tab list in the empty sidebar.
+// vertical one like in that browser that will shut down (Arc)"). Tabs start
+// above the address bar, as the owner decided (2026-12-17: the sidebar default of 2026-12-16 is
+// withdrawn);
+// the Arc-style sidebar is one switch away (Settings, Tabs and browsing; the
+// tab context menu; the toolbar context menu; first run). This is the only
+// place the tab position and the toolbar layout are set (tests/defaults): a
+// layout made for vertical tabs would start a horizontal profile with the tab
+// list in the empty sidebar.
 pref("sidebar.verticalTabs", false);
 // The toolbar on a fresh profile: the tab list, new tab and all tabs above;
 // below them sidebar, back, forward, reload, the address bar between Firefox's
 // two springs, downloads (shown once there is one) and extensions, the main
-// menu beside them. Back, Forward and Reload stand alone (owner, 2026-12-13):
-// the sidebar button is the only one before them, and every other button
-// Sadim or Firefox adds goes after the address bar, beside the main menu
-// (tabs/SadimTabs.sys.mjs tidies a profile's toolbar to this once). The
-// springs keep the address bar and its list over the page, clear of a tab
-// column (internal usable-browser-checklist notes row 70). Firefox ESR 153
-// builds a broken toolbar when it has none to start from, so it is given here; a user's own layout replaces
-// it. Turning on vertical tabs moves the tab list into the sidebar and the two
-// buttons into the toolbar, and turning them off puts them back (Firefox's
+// menu beside them. The address bar stays in this toolbar in both layouts
+// (owner, 2026-12-16), and the springs keep it and its list over the page
+// (internal usable-browser-checklist notes row 70). Firefox ESR 153 builds a
+// broken toolbar when it has none to start from, so it is given here; a user's own layout replaces it.
+// Turning on vertical tabs moves the tab list into the sidebar and the two
+// buttons out of the strip, and turning them off puts them back (Firefox's
 // CustomizableUI does both).
 pref("browser.uiCustomization.state", "{\"placements\":{\"widget-overflow-fixed-list\":[],\"unified-extensions-area\":[],\"nav-bar\":[\"sidebar-button\",\"back-button\",\"forward-button\",\"stop-reload-button\",\"customizableui-special-spring1\",\"vertical-spacer\",\"urlbar-container\",\"customizableui-special-spring2\",\"downloads-button\",\"unified-extensions-button\"],\"toolbar-menubar\":[\"menubar-items\"],\"TabsToolbar\":[\"tabbrowser-tabs\",\"new-tab-button\",\"alltabs-button\"],\"vertical-tabs\":[],\"PersonalToolbar\":[\"personal-bookmarks\"]},\"seen\":[\"reset-pbm-toolbar-button\",\"developer-button\",\"screenshot-button\"],\"dirtyAreaCache\":[\"nav-bar\",\"TabsToolbar\",\"vertical-tabs\"],\"currentVersion\":24,\"newElementCount\":0}");
 // A compact toolbar (internal identity notes row I12): the extensions button
@@ -596,10 +608,20 @@ pref("browser.proton.toolbar.version", 3);
 // PlacesUIUtils.maybeToggleBookmarkToolbarVisibility(true); View, Toolbars or
 // Ctrl+Shift+B shows it by hand.
 pref("browser.toolbars.bookmarks.visibility", "never");
-// The sidebar layout, Arc-style, when vertical tabs are on: the toolbar and
-// the address bar stay at the top of the window (owner, 2026-12-13), spaces at
-// the bottom of the sidebar, compact mode off.
-pref("sadim.tabs.compact", false);
+// The sidebar layout, Arc-style, when vertical tabs are on: tabs, pinned tabs
+// and spaces in the sidebar. The address bar stays in the toolbar at the top
+// in both layouts (owner, 2026-12-16).
+// Focus mode (tabs/SadimFocus.sys.mjs; owner, 2026-12-16): off;
+// Ctrl+Shift+F turns it on. Resting on the line grows the frame after
+// revealDelay ms (0 to 500) and it hides hideDelay ms (150 to 1000) after the
+// pointer leaves; the window's edge shows the sidebar only when revealOnEdge
+// is set. hintShown records the one-time hint.
+pref("sadim.focus.enabled", false);
+pref("sadim.focus.revealDelay", 200);
+pref("sadim.focus.hideDelay", 300);
+pref("sadim.focus.revealOnLine", true);
+pref("sadim.focus.revealOnEdge", false);
+pref("sadim.focus.hintShown", false);
 pref("sadim.spaces.enabled", true);
 // Firefox's sidebar expands on hover over 400 ms (firefox.js:2206,
 // browser-sidebar.js:1259-1263); the internal design-system notes cap an opening at

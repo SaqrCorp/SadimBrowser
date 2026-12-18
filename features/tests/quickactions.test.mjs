@@ -131,6 +131,18 @@ test('vertical tab actions offer the other position', () => {
   assert.equal(ACTIONS['sadim-top-tabs'].isVisible(), false);
 });
 
+test('focus mode offers the other state and sets its pref', () => {
+  prefs.set('sadim.focus.enabled', false);
+  assert.equal(ACTIONS['sadim-focus-on'].isVisible(), true);
+  assert.equal(ACTIONS['sadim-focus-off'].isVisible(), false);
+  ACTIONS['sadim-focus-on'].onPick();
+  assert.equal(prefs.get('sadim.focus.enabled'), true);
+  assert.equal(ACTIONS['sadim-focus-on'].isVisible(), false);
+  assert.equal(ACTIONS['sadim-focus-off'].isVisible(), true);
+  ACTIONS['sadim-focus-off'].onPick();
+  assert.equal(prefs.get('sadim.focus.enabled'), false);
+});
+
 test('every action has a label and words in English and Arabic', () => {
   const en = fluent('en-US');
   const ar = fluent('ar');

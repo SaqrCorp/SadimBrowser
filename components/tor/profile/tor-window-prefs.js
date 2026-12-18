@@ -97,3 +97,6 @@ user_pref("browser.newtabpage.enabled", false);
 user_pref("sadim.home.weather", false);
 user_pref("sadim.home.background", "plain");
 user_pref("sadim.home.news", false);
+user_pref("sadim.home.news.offer", false);
+user_pref("sadim.home.resume", false);
+user_pref("sadim.home.shield", false);

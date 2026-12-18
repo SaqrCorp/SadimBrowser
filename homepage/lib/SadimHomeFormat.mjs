@@ -17,7 +17,7 @@ import {
 } from "./adhan.mjs";
 import { methodFor } from "./SadimHomeRules.mjs";
 
-/** The locale with the reader's digits: Arabic-Indic (arab) or Western (latn), as sadim.regional.arabicIndicDigits says. */
+/** The locale with the user's digits: Western (latn) by default in every language; Arabic-Indic (arab) on request. */
 export function withDigits(locale, digits) {
   return `${locale}-u-nu-${digits === "arab" ? "arab" : "latn"}`;
 }

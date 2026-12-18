@@ -28,8 +28,15 @@ urlbar-group-quickactions =
 urlbar-result-action-switch-tab = انتقل إلى التبويب المفتوح
 urlbar-switch-to-tab =
     .value = انتقل إلى التبويب المفتوح:
+
+# The address bar says what the new tab's search box says (the newtab/newtab.ftl
+# overlay, owner 2026-12-11): «ابحث في نور أو أدخل عنوانًا», with «في» for the
+# engine where Mozilla writes «بـ», and «عنوانًا» with its tanween (owner's
+# review, 2026-12-17). [CONFIRM] native review.
+urlbar-placeholder =
+    .placeholder = ابحث أو أدخل عنوانًا
 urlbar-placeholder-with-name =
-    .placeholder = ابحث في { "\u2068" }{ $name }{ "\u2069" } أو اكتب عنوانًا
+    .placeholder = ابحث في { $name } أو أدخل عنوانًا
 
 # Sadim's Arabic for Firefox's Enhanced Tracking Protection: «الحماية من التتبع»,
 # with «التتبع», SShield's one word for tracking; trackers are «المتتبعات», one

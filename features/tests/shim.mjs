@@ -31,6 +31,7 @@ globalThis.Services = {
     getBoolPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
     getCharPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
     getDefaultBranch: () => ({ setBoolPref: (name, value) => defaultPrefs.set(name, value) }),
+    setBoolPref: (name, value) => prefs.set(name, value),
   },
   obs: { addObserver: (fn, topic) => observers.push({ fn, topic }) },
   locale: {

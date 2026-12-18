@@ -11,6 +11,7 @@ MOZ_SRC_FILES += [
     "SadimActionsList.sys.mjs",
     "SadimDates.sys.mjs",
     "SadimFeatures.sys.mjs",
+    "SadimHelp.sys.mjs",
     "SadimLayout.sys.mjs",
     "SadimLayoutChild.sys.mjs",
     "SadimLayoutParent.sys.mjs",

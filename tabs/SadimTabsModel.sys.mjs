@@ -28,10 +28,45 @@
 export const PREFS = Object.freeze({
   verticalTabs: "sidebar.verticalTabs",
   visibility: "sidebar.visibility",
-  compact: "sadim.tabs.compact",
+  // Focus mode (tabs/SadimFocus.sys.mjs, the internal focus-mode decision).
+  focus: "sadim.focus.enabled",
+  focusRevealDelay: "sadim.focus.revealDelay",
+  focusHideDelay: "sadim.focus.hideDelay",
+  focusRevealOnLine: "sadim.focus.revealOnLine",
+  focusRevealOnEdge: "sadim.focus.revealOnEdge",
+  focusHintShown: "sadim.focus.hintShown",
   spacesEnabled: "sadim.spaces.enabled",
   spaceIds: "sadim.spaces.ids",
+  // The new tab's background and its saved picture of the day (homepage/lib/SadimHomeFeed.sys.mjs).
+  homeBackground: "sadim.home.background",
+  dailyImage: "sadim.home.daily.image",
 });
+
+/** Sadim's own picture, the new tab's fallback until the day's picture is saved (homepage/lib/wallpaper.svg). */
+export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/wallpaper.svg";
+
+/**
+ * The picture the sidebar layout's glass frame shows, the same one the new tab shows (owner, 2026-12-16): the saved
+ * picture of the day, Sadim's picture until it is saved, or none when the new tab is plain. Only a picture the feed
+ * saved in the profile (moz-newtab-wallpaper://) or the built-in one is ever returned, so the frame loads nothing
+ * from the network.
+ *
+ * @param {{background: string, image: string}} prefs sadim.home.background and sadim.home.daily.image (JSON).
+ * @returns {string} A URL, or "" for no picture.
+ */
+export function framePictureOf({ background, image }) {
+  if (background === "sadim") {
+    return BUILT_IN_PICTURE;
+  }
+  if (background !== "daily") {
+    return "";
+  }
+  let url = null;
+  try {
+    url = JSON.parse(image || "null")?.url;
+  } catch {}
+  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : BUILT_IN_PICTURE;
+}
 
 /** The main space: tabs in no space's container. */
 export const MAIN_SPACE = 0;
@@ -230,27 +265,56 @@ export function nextColor(used) {
 
 /**
  * The layout a window shows for a set of preferences, for Settings and tests.
- * Every layout keeps the toolbar above the page. Firefox's own "expand on
- * hover" and "hide tabs and sidebar" keep Firefox's sidebar; compact mode is
- * Sadim's sidebar that leaves the window until the pointer reaches its edge.
+ * Firefox's own "expand on hover" and "hide tabs and sidebar" keep Firefox's
+ * own sidebar. The toolbar and its address field are at the top in every
+ * layout (owner, 2026-12-16).
  *
- * @param {{verticalTabs: boolean, visibility?: string, compact?: boolean}} prefs
- * @returns {"horizontal"|"vertical"|"sidebar"|"sidebar-compact"}
+ * Focus mode works over any of them (focusActive).
+ *
+ * @param {{verticalTabs: boolean, visibility?: string}} prefs
+ * @returns {"horizontal"|"vertical"|"sidebar"}
  */
-export function layoutOf({ verticalTabs, visibility = "always-show", compact = false }) {
+export function layoutOf({ verticalTabs, visibility = "always-show" }) {
   if (!verticalTabs) {
     return "horizontal";
   }
-  if (visibility !== "always-show") {
-    return "vertical";
-  }
-  return compact ? "sidebar-compact" : "sidebar";
+  return visibility === "always-show" ? "sidebar" : "vertical";
 }
 
 /**
- * Whether a pointer at clientX is at the edge that brings the compact sidebar
- * back: the window's inline-start edge, or its inline-end edge when the
- * sidebar is on that side.
+ * Focus mode's two delays (internal compact-focus-mode notes section 4.3): how long the pointer rests on
+ * the reading line before the full frame grows, and how long after it leaves before the frame hides. Each pref is
+ * clamped to its range; a value that is not a number takes the default.
+ */
+export const FOCUS_DELAYS = Object.freeze({
+  reveal: Object.freeze({ fallback: 200, min: 0, max: 500 }),
+  hide: Object.freeze({ fallback: 300, min: 150, max: 1000 }),
+});
+
+/**
+ * @param {number} value The pref's value.
+ * @param {{fallback: number, min: number, max: number}} range
+ * @returns {number}
+ */
+export function clampDelay(value, { fallback, min, max }) {
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+}
+
+/**
+ * Whether a window shows focus mode now: the pref is on, the window has a toolbar (not a popup), and it is not being
+ * customized or in full screen, which hide the frame their own way. Normal and private windows alike.
+ *
+ * @param {{enabled: boolean, toolbar: boolean, customizing: boolean, fullscreen: boolean}} state
+ * @returns {boolean}
+ */
+export function focusActive({ enabled, toolbar, customizing, fullscreen }) {
+  return !!enabled && !!toolbar && !customizing && !fullscreen;
+}
+
+/**
+ * Whether a pointer at clientX is at the edge that grows the sidebar in focus
+ * mode, when the user turned that on (sadim.focus.revealOnEdge): the window's
+ * inline-start edge, or its inline-end edge when the sidebar is on that side.
  *
  * @param {number} clientX
  * @param {number} width The window's inner width.
@@ -259,6 +323,69 @@ export function layoutOf({ verticalTabs, visibility = "always-show", compact = f
 export function atRevealEdge(clientX, width, { rtl, positionEnd, edge = 4 }) {
   const atLeft = rtl === positionEnd;
   return atLeft ? clientX <= edge : clientX >= width - 1 - edge;
+}
+
+/**
+ * Focus mode's compact line (owner, 2026-12-17, second round; the internal focus-mode decision): 24 px high; back and
+ * reload come in when the pointer is within REACH px of the line's start; the field unfolds from the host in UNFOLD ms;
+ * the page's title shows for TITLE ms after a load, then gives way to the host.
+ */
+export const FOCUS_LINE = Object.freeze({ HEIGHT: 24, REACH: 120, UNFOLD: 150, TITLE: 2000 });
+
+/** Pages the resting line names by nothing: the new tab and blank pages, where it shows the field's placeholder. */
+const QUIET_PAGES = new Set(["about:blank", "about:home", "about:newtab", "about:privatebrowsing"]);
+
+/**
+ * What the resting line shows for a page: a web page's host without "www.", a file's name, an about: page without
+ * its query, or "" for the new tab and blank pages. The host is the display form Firefox already chose (IDN rules
+ * applied), passed in, so nothing here decodes a hostname.
+ *
+ * @param {{spec: string, scheme: string, host?: string}} uri
+ * @returns {string}
+ */
+export function focusHost({ spec, scheme, host = "" }) {
+  if (scheme == "http" || scheme == "https") {
+    return host.replace(/^www\./i, "");
+  }
+  const plain = spec.split(/[?#]/)[0];
+  if (scheme == "about") {
+    return QUIET_PAGES.has(plain.toLowerCase()) ? "" : plain;
+  }
+  if (scheme == "file") {
+    const name = plain.replace(/\/+$/, "").split("/").pop();
+    try {
+      return decodeURIComponent(name);
+    } catch {
+      return name;
+    }
+  }
+  return host || plain;
+}
+
+/**
+ * Whether the pointer is within reach of the line's start, where back and reload come in: its distance to the box
+ * (the chip and the place they take) is at most reach px.
+ *
+ * @param {{x: number, y: number}} point
+ * @param {{left: number, right: number, top: number, bottom: number}} box
+ */
+export function nearLineStart({ x, y }, { left, right, top, bottom }, reach = FOCUS_LINE.REACH) {
+  const dx = Math.max(left - x, 0, x - right);
+  const dy = Math.max(top - y, 0, y - bottom);
+  return Math.hypot(dx, dy) <= reach;
+}
+
+/**
+ * How far the load line is drawn, 0 to 1: the share of the page's bytes Gecko has, never going back, a tenth at the
+ * start so the line shows at once, and short of the end until the load stops.
+ *
+ * @param {number} previous The fraction drawn so far.
+ * @param {number} current Bytes so far.
+ * @param {number} total Bytes expected, or 0 or less when unknown.
+ */
+export function loadFraction(previous, current, total) {
+  const share = total > 0 ? Math.min(current / total, 1) : 0;
+  return Math.min(0.9, Math.max(previous, 0.1, share * 0.9));
 }
 
 /* ---------------------------------------------------------------------------

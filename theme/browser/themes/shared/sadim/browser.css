@@ -49,10 +49,9 @@
     --tab-border-radius: 10px;
     --panel-border-radius: 12px;
     /* The page panel (row I2) */
-    --sadim-inset: 8px;
-    --sadim-panel-radius: 12px;
-    /* The line round the open address list (row I25). The chosen tab and the resting field have no line any more:
-       they stand apart by tone, at the owner's request (round 2, replacing row I24). */
+    --sadim-inset: 6px;
+    --sadim-panel-radius: 8px;
+    /* The line round the open address list (row I25) */
     --sadim-control-line: color-mix(in srgb, var(--sadim-line-strong) 90%, var(--sadim-raised));
   }
 
@@ -62,18 +61,18 @@
     --tab-block-margin: 4px;
   }
 
-  /* The address field: Firefox's shape (10 px, its --urlbarview-border-radius, closed and open) in the frame's tone
-     set into the deck, with no line at rest (round 2, replacing row I6's line) */
+  /* The address field is a soft fill, the raised tone, with no line at rest (row I6; owner, 2026-12-16: no strong
+     borders on anything that highlights, text fields included). The steel focus line below shows only while the field
+     has focus, that is while the user types in it; the line's width stays, transparent, so nothing moves. */
   :root:not([lwtheme]) #urlbar {
     --urlbar-background-border: 1px solid transparent;
-    --urlbar-background-background-color: var(--sadim-frame);
-    /* Focus is a 2 px line in steel blue, Firefox's focus outline in place of the resting line, with no glow (owner,
-       2026-12-15, replacing 2026-12-11's 1 px line; row I10): 5.84:1 on the light frame and 7.18:1 on the field,
-       6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
-    --urlbar-background-outline-focused: var(--focus-outline-width) solid var(--sadim-focus);
-    /* Open, the field and its list are one panel inside the same line, not Firefox's panel border, 1.2:1 on the
-       page (row I25) */
-    --urlbar-background-border-breakout: 1px solid var(--sadim-control-line);
+    --urlbar-background-border-radius: 6px;
+    --urlbar-background-background-color: var(--sadim-raised);
+    /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
+       the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
+    --urlbar-background-outline-focused: none;
+    /* Open, the field and its list are one panel inside the panels' soft line (row I25) */
+    --urlbar-background-border-breakout: 1px solid var(--sadim-line);
   }
   /* The placeholder in the muted text colour, 6.85:1 on the light field and 6.96:1 on the dark one (row I25).
      Firefox fades the text colour to 69% instead. */
@@ -92,6 +91,12 @@
   :root:not([lwtheme]) .urlbarView-row {
     border-radius: calc(var(--urlbarView-row-gutter) + 4px);
   }
+  :root:not([lwtheme]) #urlbar[focused]:not([suppress-focus-border]) > .urlbar-background {
+    border-color: var(--sadim-focus);
+  }
+  :root:not([lwtheme]) #searchbar:focus-within {
+    outline-width: 1px;
+  }
 
   :root:not([lwtheme]) #nav-bar {
     box-shadow: none;
@@ -106,20 +111,13 @@
     overflow: clip;
   }
 
-  /* The chosen tab: no outline, the deck's tone, its top corners round and its foot joined to the toolbar, so the
-     tab grows out of the toolbar (round 2, replacing rows I3 and I24). The other tabs are the frame itself and take
-     a half step of the deck's tone under the pointer. Each tab keeps its 4 px of frame above. */
+  /* The chosen tab is marked by its raised fill and the medium weight below, with no outline, in both layouts (row I3;
+     owner, 2026-12-16: no strong borders on tabs, buttons and highlightable items) */
   :root:not([lwtheme]) .tab-background {
     --tab-selected-shadow: none;
     --tab-selected-outline-color: transparent;
-    --tab-hover-outline-color: transparent;
     /* On the element, so macOS's native-theme value on :root does not win */
-    --tab-background-color-selected: var(--sadim-deck);
-  }
-  :root:not([lwtheme]) #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab > .tab-stack > .tab-background {
-    margin-block-end: 0;
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
+    --tab-background-color-selected: var(--sadim-raised);
   }
 
   /* The menu button is Sadim's mark in its colours, where Firefox draws three lines (round 2); the gradient lifts in
