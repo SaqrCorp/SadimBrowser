@@ -52,6 +52,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const ICON_URL = name => `chrome://browser/content/sadim/tabs/icons/${name}.svg`;
+/**
+ * Firefox's container dialog: a space's name, colour and icon. It opens in the window, as Settings opens it; in a
+ * window of its own its setup stops at the title, leaving the name, colours and icons empty.
+ */
+const CONTAINER_DIALOG = "chrome://browser/content/preferences/dialogs/containers.xhtml";
 const CONTAINER_TOPICS = [
   "contextual-identity-created",
   "contextual-identity-updated",
@@ -125,16 +130,22 @@ export const SadimSpaces = {
    * @returns {number} The space's userContextId.
    */
   add({ name, icon = NEW_SPACE_ICON, color }) {
-    const used = this.list()
-      .map(space => space.color)
-      .filter(Boolean);
     const identity = lazy.ContextualIdentityService.create(
       name,
       icon,
-      color ?? nextColor(used)
+      color ?? this.freeColor()
     );
     this.adopt(identity.userContextId);
     return identity.userContextId;
+  },
+
+  /** @returns {string} A container colour no space uses, so each space's button has its own. */
+  freeColor() {
+    return nextColor(
+      this.list()
+        .map(space => space.color)
+        .filter(Boolean)
+    );
   },
 
   /**
@@ -460,19 +471,29 @@ export const SadimSpaces = {
     }
   },
 
+  /**
+   * New space: the container dialog for a new container, filled in with the next space's name and a free colour.
+   * Firefox makes the container only when the dialog is saved; it then becomes a space and shows. Cancel leaves no
+   * container and no space.
+   */
   async addSpace(win) {
+    const service = lazy.ContextualIdentityService;
     const [name] = await win.document.l10n.formatValues([
       { id: "sadim-space-new-name", args: { number: readIds().length + 1 } },
     ]);
-    const id = this.add({ name });
-    this.switchTo(win, id);
-    this.editSpace(win, id);
+    const before = new Set(service.getPublicIdentities().map(identity => identity.userContextId));
+    await win.gDialogBox.open(CONTAINER_DIALOG, {
+      identity: { name, icon: NEW_SPACE_ICON, color: this.freeColor() },
+    });
+    // The dialog does not say how it closed: a container that was not there before is the one it saved.
+    const saved = service.getPublicIdentities().find(identity => !before.has(identity.userContextId));
+    if (saved) {
+      this.adopt(saved.userContextId);
+      this.switchTo(win, saved.userContextId);
+    }
   },
 
-  /**
-   * Firefox's container dialog: the space's name, colour and icon. It opens in the window, as Settings opens it; in a
-   * window of its own its setup stops at the title, leaving the name, colours and icons empty.
-   */
+  /** Edit space: the container dialog on the space's own container. */
   editSpace(win, userContextId) {
     const service = lazy.ContextualIdentityService;
     const identity = service.getPublicIdentityFromId(userContextId);
@@ -480,7 +501,7 @@ export const SadimSpaces = {
       return;
     }
     win.gDialogBox
-      .open("chrome://browser/content/preferences/dialogs/containers.xhtml", {
+      .open(CONTAINER_DIALOG, {
         userContextId,
         identity: { ...identity, name: service.getUserContextLabel(userContextId) },
       })

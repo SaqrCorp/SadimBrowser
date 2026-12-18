@@ -164,6 +164,35 @@ def run(d, spaces_module=SPACES_MODULE):
         wait(d, "return SadimSpaces.activeSpace(window)==0 && gBrowser.tabs.every(t=>!t.hidden)"),
     )
 
+    # New space: Firefox's dialog for a new container, filled in with the next space's name. Firefox makes the
+    # container only on Save, so Cancel leaves no space and no container.
+    def new_space(button):
+        chrome(d, "window.sadimNewSpace = SadimSpaces.addSpace(window).then(() => (window.sadimNewSpace = null))")
+        opened = wait(d, "let w = gDialogBox.dialog?._frame?.contentWindow;"
+                         " return w?.document.readyState == 'complete' && !!w.document.getElementById('name')?.value")
+        args = chrome(d, "let a = gDialogBox.dialog._frame.contentWindow.arguments[0];"
+                         " return {id: a.userContextId ?? null, name: a.identity.name}")
+        chrome(d, "gDialogBox.dialog._frame.contentDocument.querySelector('dialog').getButton(arguments[0]).click()", button)
+        return opened and wait(d, "return window.sadimNewSpace === null"), args
+
+    count = "return ContextualIdentityService.getPublicIdentities().length"
+    containers = chrome(d, count)
+    name = chrome(d, "return document.l10n.formatValue('sadim-space-new-name', {number: 1})")
+    opened, args = new_space("cancel")
+    check("New space opens the dialog for a new container", opened and args == {"id": None, "name": name}, str(args))
+    after = chrome(d, "return [Services.prefs.getStringPref('sadim.spaces.ids', ''), SadimSpaces.activeSpace(window)]")
+    check("Cancel leaves no space and no container", chrome(d, count) == containers and after == ["", 0], str(after))
+    opened, args = new_space("accept")
+    made = chrome(d, "return SadimSpaces.list().at(-1)")
+    check(
+        "Save makes the space and shows it",
+        opened and chrome(d, count) == containers + 1 and made["name"] == name
+        and chrome(d, "return SadimSpaces.activeSpace(window)") == made["userContextId"],
+        str(made),
+    )
+    chrome(d, "SadimSpaces.remove(arguments[0])", made["userContextId"])
+    wait(d, "return SadimSpaces.activeSpace(window)==0 && gBrowser.tabs.every(t=>!t.hidden)")
+
     # 5. Focus mode in the sidebar layout: the line thins, the sidebar leaves, focus or the key brings it back.
     chrome(d, "Services.prefs.setBoolPref('sadim.focus.hintShown', true); Services.prefs.setBoolPref('sadim.focus.enabled', true); gBrowser.selectedBrowser.focus()")
     check("focus: root marked", wait(d, "return document.documentElement.hasAttribute('sadim-focus')"))

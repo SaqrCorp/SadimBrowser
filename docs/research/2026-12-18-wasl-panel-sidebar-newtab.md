@@ -78,13 +78,13 @@ Four captures, kept private:
 - No public complaint about two + buttons side by side was found.
 
 What Sadim does now. The sidebar's new tab is one written row at the end of the list, Firefox's own "+ New Tab", in
-the secondary text colour so it reads as an action and not as one more tab (the complaint in [B12]); its tooltip
-gives the shortcut, and Firefox already keeps it in view when the list overflows (`#vertical-tabs-newtab-button`).
-The toolbar's + is hidden while the sidebar shows, so the window has one new tab button. Making a space has no + of
-its own: "New space" is in the menu a right-click below the tabs opens, after New Tab, and in the switcher's menu; the
-switcher shows from the second space on. A new space opens Firefox's container dialog inside the window to name it.
-Not taken: a + that opens a menu (one more step for the commonest action), and a written shortcut on the row (Firefox
-shows it in the tooltip).
+the secondary text colour so it reads as an action and not as one more tab (the complaint in [B12]); its tooltip gives
+the shortcut, and Firefox already keeps it in view when the list overflows (`#vertical-tabs-newtab-button`). The
+toolbar's + is hidden while the sidebar shows, so the window has one new tab button. Making a space has no + of its
+own: "New space" is in the menu a right-click below the tabs opens, after New Tab, and in the switcher's menu; the
+switcher shows from the second space on. A new space opens Firefox's container dialog inside the window to name it;
+the space is made only when the dialog is saved, so Cancel leaves none behind. Not taken: a + that opens a menu (one
+more step for the commonest action), and a written shortcut on the row (Firefox shows it in the tooltip).
 
 ## 4. The assistant panel
 
@@ -140,15 +140,16 @@ Two captures, kept private:
 
 What Sadim does now. History, Bookmarks, Tabs from other devices, Customize sidebar and the frame round an add-on's
 panel take one look from one sheet (`theme/browser/themes/shared/sadim/sidebar.css`, loaded by `patches/0178`): the
-sidebar's tone shows through, cards and fields sit one step lighter with no outline, cards at 24 px with their rows
-at Firefox's 8 px, the only lines are hairlines
-between the rows of one list, rows take the tab strip's hover tint and the selected tab's violet tint (Bookmarks'
-tree used the system's selection colour), focus is the 2 px steel line, and headings, fields and lists start 16 px
-from the edge under the panel's name. Customize sidebar took the system's menu font; it now uses Sadim's faces, and
-its group names take the heading weight. An add-on's panel name sat higher than History's; it lines up now. In
-Arabic, Bookmarks' search icon sat at the field's left under the clear button, because its page is the one without
-a `dir` and Firefox mirrors the icon with `:dir(rtl)`; it now sits at the right, as on History. A theme with its own
-sidebar colours, and high contrast, keep Firefox's.
+sidebar's tone shows through, cards and fields sit one step lighter with no outline, cards at 24 px with their rows at
+Firefox's 8 px, the only lines are hairlines between the rows of one list, rows take the tab strip's hover tint and
+the selected tab's violet tint (Bookmarks' tree used the system's selection colour), focus is the 2 px steel line, and
+headings, fields and lists start 16 px from the edge under the panel's name. Customize sidebar took the system's menu
+font; it now uses Sadim's faces, and its group names take the heading weight. In Arabic its rows take less padding for
+the taller Arabic line, so they are no taller than in English and the panel fits a 1366 by 768 window without
+scrolling. An add-on's panel name sat higher than History's; it lines up now. In Arabic, Bookmarks' search icon sat at
+the field's left under the clear button, because its page is the one without a `dir` and Firefox mirrors the icon with
+`:dir(rtl)`; it now sits at the right, as on History. A theme with its own sidebar colours, and high contrast, keep
+Firefox's.
 
 ## 6. New tab cards and the shortcuts
 

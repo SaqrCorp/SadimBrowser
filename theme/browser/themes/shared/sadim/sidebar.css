@@ -113,16 +113,26 @@
     border: 0;
     border-radius: 24px;
   }
-  /* Customize sidebar gives its panel the system's menu font (font: menu); Sadim's faces and the page's own line
-     height, as on History and the frame (Arabic never tighter than 1.6, tokens.css) */
-  .sidebar-panel:not(#sadim) {
-    font-family: var(--sadim-font);
-    line-height: inherit;
-  }
   /* Group names at Sadim's heading weight, as the Extensions heading beside them */
   moz-fieldset::part(label) {
     font-weight: var(--font-weight-heading);
   }
+}
+
+/* Customize sidebar gives its panel the system's menu font (font: menu): Sadim's faces instead, at the interface's
+   own line height (normal, the line each face draws) rather than the 1.6 Sadim gives Arabic text on these pages
+   (tokens.css). Its rows are one-line labels, and Plex Arabic's own line, 1.65 times the font size, is above 1.6
+   anyway. */
+:host(sidebar-customize) .sidebar-panel:not(#sadim) {
+  font-family: var(--sadim-font);
+  line-height: normal;
+}
+/* Arabic rows: that line is 5 px taller than Sora's, so they take --space-small above and below instead of Firefox's
+   --space-medium and are no taller than English rows (36 px against 38 px), as Arabic menu rows trade padding for
+   line height (tokens.css). With Firefox's padding the Arabic panel ran 30 px past the room a 1366 by 768 window
+   gives it and scrolled; it now fits with 20 px to spare. */
+:host(sidebar-customize:dir(rtl)) :is(moz-checkbox, .extension-item):not(#sadim, moz-checkbox > :last-of-type) {
+  padding-block: var(--space-small);
 }
 
 /* Bookmarks, the one page not yet on Firefox's new sidebar pages: History's gutter, rows and icons */
