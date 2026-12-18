@@ -16,7 +16,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from updatetools import REPO, make_mar, make_package, mux, respin
+from updatetools import REPO, make_mar, make_package, make_partial_mar, mux, respin
 
 URL = "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1/sadim-153.9.0.1.linux-x86_64.complete.mar"
 DETAILS = "https://sadimbrowser.sqr.workers.dev/update-log/153.9.0.1/"
@@ -147,30 +147,29 @@ class MakeUpdateXmlTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "is not one of"):
             mux.validate_channels(c)
 
-    def test_open_url_asks_for_the_update_log(self):
+    def test_no_page_to_open_in_the_update_file(self):
+        # Sadim opens the update log itself after an update (components/sadimupdate), so the file names no page.
         out = self.tmp / "update.xml"
-        page = "https://sadimbrowser.sqr.workers.dev/update-log/153.9.0.1/?from=%OLD_VERSION%"
         r = self.run_script(
             "write", "--mar", str(self.mar), "--channel-id", "sadim-release", "--url", URL,
-            "--display-version", "153.9.0.1", "--details-url", DETAILS, "--open-url", page, "--output", str(out),
+            "--display-version", "153.9.0.1", "--details-url", DETAILS, "--output", str(out),
         )
         self.assertEqual(r.returncode, 0, r.stderr)
         (update,) = ET.parse(out).getroot()
-        self.assertEqual(update.get("actions"), "showURL")
-        self.assertEqual(update.get("openURL"), page)
+        self.assertIsNone(update.get("actions"))
+        self.assertIsNone(update.get("openURL"))
         r = self.run_script(
             "write", "--mar", str(self.mar), "--channel-id", "sadim-release", "--url", URL,
-            "--display-version", "1", "--details-url", DETAILS, "--open-url", "http://example.org/",
+            "--display-version", "1", "--details-url", DETAILS, "--open-url", "https://example.org/",
         )
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("--open-url must be https", r.stderr)
+        self.assertEqual(r.returncode, 2)
 
     def test_one_release_recorded_in_two_channels(self):
         channels = self.tmp / "channels.json"
         empty_channels(channels)
         r = self.run_script(
             "write", "--mar", str(self.mar), "--channel-id", "sadim-release", "--url", URL, "--display-version", "153.9.0.1",
-            "--details-url", DETAILS, "--open-url", "https://sadimbrowser.sqr.workers.dev/update-log/153.9.0.1/",
+            "--details-url", DETAILS,
             "--channels", str(channels), "--channel", "beta", "--channel", "release", "--target", "Linux_x86_64-gcc3",
             "--output", str(self.tmp / "x.xml"),
         )
@@ -179,7 +178,7 @@ class MakeUpdateXmlTest(unittest.TestCase):
         for name in ("beta", "release"):
             current = data[name]["targets"]["Linux_x86_64-gcc3"]["current"]
             self.assertEqual(current["buildID"], "20261202012535")
-            self.assertTrue(current["openURL"].endswith("/153.9.0.1/"))
+            self.assertNotIn("openURL", current)
 
     def test_downloads_are_recorded_with_size_and_sha256(self):
         channels = self.tmp / "channels.json"
@@ -255,19 +254,13 @@ class MakeUpdateXmlTest(unittest.TestCase):
         self.assertEqual((out / "dev-Linux_x86_64-gcc3.xml").read_text(), mux.update_xml(None))
         self.assertIn("153.9.0", (out / "beta-Linux_x86_64-gcc3.xml").read_text())
 
-    def test_validate_rejects_bad_halt_and_open_url(self):
+    def test_validate_rejects_bad_halt(self):
         config = empty_channels()
         for bad in (None, 0, "false"):
             c = copy.deepcopy(config)
             c["channels"]["beta"]["halt"] = bad
             with self.assertRaisesRegex(ValueError, "halt"):
                 mux.validate_channels(c)
-        release = {"appVersion": "153.9.0", "displayVersion": "x", "buildID": "20261202012535", "detailsURL": DETAILS,
-                   "url": URL, "size": 1, "hashFunction": "sha512", "hashValue": "aa", "openURL": "http://x/"}
-        c = copy.deepcopy(config)
-        c["channels"]["beta"]["targets"]["Linux_x86_64-gcc3"] = {"current": release, "previous": None}
-        with self.assertRaisesRegex(ValueError, "openURL"):
-            mux.validate_channels(c)
 
     def test_versions(self):
         self.assertEqual(mux.compare_versions("153.10.0", "153.9.0"), 1)
@@ -276,6 +269,196 @@ class MakeUpdateXmlTest(unittest.TestCase):
         self.assertTrue(mux.is_newer({"appVersion": "153.9.0", "buildID": "2"}, "153.9.0", "1"))
         self.assertFalse(mux.is_newer({"appVersion": "153.8.0", "buildID": "9"}, "153.9.0", "1"))
         self.assertTrue(mux.is_newer({"appVersion": "153.9.0.1", "buildID": "1"}, "153.9.0.1b3", "9"))
+
+
+LINUX = "Linux_x86_64-gcc3"
+BASE = "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.2/"
+
+
+class PartialUpdateTest(unittest.TestCase):
+    """Partial MARs: planned before `write`, recorded by `add-partial`, offered before the complete MAR."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.channels = self.tmp / "channels.json"
+        empty_channels(self.channels)
+        # 153.9.0.1 is on offer; 153.9.0.2 follows it.
+        self.old = make_mar(make_package(self.tmp / "a", "153.9.0.1", "20261210120000"),
+                            self.tmp / "sadim-153.9.0.1.en-US.linux-x86_64.complete.mar", "sadim-release")
+        self.new = make_mar(make_package(self.tmp / "b", "153.9.0.2", "20261217120000"),
+                            self.tmp / "sadim-153.9.0.2.en-US.linux-x86_64.complete.mar", "sadim-release")
+        self.partial = make_partial_mar(self.tmp / "p.mar", "sadim-release", "153.9.0.2")
+
+    def run_script(self, *args):
+        return subprocess.run(["python3", str(REPO / "scripts" / "make-update-xml.py"), *args], capture_output=True, text=True)
+
+    def write(self, mar, *channels):
+        args = ["write", "--mar", str(mar), "--channel-id", "sadim-release", "--url", BASE + mar.name,
+                "--display-version", "x", "--details-url", DETAILS, "--channels", str(self.channels),
+                "--target", LINUX, "--output", str(self.tmp / "x.xml")]
+        for channel in channels:
+            args += ["--channel", channel]
+        r = self.run_script(*args)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def add_partial(self, partial, from_mar, *channels, url=BASE + "sadim-153.9.0.1-153.9.0.2.en-US.linux-x86_64.partial.mar"):
+        args = ["add-partial", "--mar", str(partial), "--channel-id", "sadim-release", "--url", url,
+                "--from-mar", str(from_mar), "--channels", str(self.channels), "--target", LINUX]
+        for channel in channels:
+            args += ["--channel", channel]
+        return self.run_script(*args)
+
+    def slots(self, channel="beta"):
+        return json.loads(self.channels.read_text())["channels"][channel]["targets"][LINUX]
+
+    def test_inspect_partial_reads_the_product_information(self):
+        facts = mux.inspect_partial(self.partial, "sadim-release")
+        data = self.partial.read_bytes()
+        self.assertEqual(facts["appVersion"], "153.9.0.2")
+        self.assertNotIn("buildID", facts)
+        self.assertEqual((facts["size"], facts["signatures"]), (len(data), 0))
+        self.assertEqual(facts["hashValue"], hashlib.sha512(data).hexdigest())
+        with self.assertRaisesRegex(mux.MarError, "expected 'sadim-beta'"):
+            mux.inspect_partial(self.partial, "sadim-beta")
+        with self.assertRaisesRegex(mux.MarError, "is a complete update"):
+            mux.inspect_partial(self.new, "sadim-release")
+        # write, info and partials take complete MARs only.
+        with self.assertRaisesRegex(mux.MarError, "is a partial update"):
+            mux.inspect(self.partial, "sadim-release")
+
+    def test_update_xml_offers_the_partial_first(self):
+        release = {"appVersion": "153.9.0.2", "buildID": "20261217120000", "detailsURL": DETAILS, "displayVersion": "x",
+                   "url": BASE + "c.mar", "size": 9, "hashFunction": "sha512", "hashValue": "c" * 128,
+                   "partial": {"from": {"appVersion": "153.9.0.1", "buildID": "20261210120000"}, "url": BASE + "p.mar",
+                               "size": 2, "hashFunction": "sha512", "hashValue": "p" * 128}}
+        (update,) = ET.fromstring(mux.update_xml(release))
+        self.assertEqual([(p.get("type"), p.get("URL"), p.get("size")) for p in update],
+                         [("partial", BASE + "p.mar", "2"), ("complete", BASE + "c.mar", "9")])
+        self.assertEqual(update[0].get("hashValue"), "p" * 128)
+        self.assertNotIn("from", mux.update_xml(release))
+
+    def test_partials_plans_one_per_release_on_offer(self):
+        self.write(self.old, "beta", "release")
+        r = self.run_script("partials", "--mar", str(self.new), "--channel-id", "sadim-release",
+                            "--channels", str(self.channels), "--channel", "beta", "--channel", "release", "--target", LINUX)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        (plan,) = [json.loads(line) for line in r.stdout.splitlines()]
+        self.assertEqual(plan["name"], "sadim-153.9.0.1-153.9.0.2.en-US.linux-x86_64.partial.mar")
+        self.assertEqual(plan["channels"], ["beta", "release"])
+        self.assertEqual((plan["target"], plan["to"]), (LINUX, self.new.name))
+        self.assertEqual(plan["from"], {"appVersion": "153.9.0.1", "buildID": "20261210120000",
+                                        "url": BASE + self.old.name, "size": self.old.stat().st_size,
+                                        "hashValue": hashlib.sha512(self.old.read_bytes()).hexdigest()})
+
+    def test_plan_partials_rules(self):
+        config = empty_channels()
+        to = mux.inspect(self.new, "sadim-release")
+        # Nothing on offer yet: no partial.
+        self.assertEqual(mux.plan_partials(config, ["beta", "release"], LINUX, self.new.name, to), [])
+        old = {"appVersion": "153.9.0.1", "buildID": "20261210120000", "url": BASE + "o.mar", "size": 5, "hashValue": "o" * 128}
+        beta = dict(old, appVersion="153.9.0.2b1", buildID="20261214120000", hashValue="b" * 128)
+        config["channels"]["release"]["targets"][LINUX] = {"current": old}
+        config["channels"]["beta"]["targets"][LINUX] = {"current": beta}
+        plans = mux.plan_partials(config, ["beta", "release"], LINUX, self.new.name, to)
+        self.assertEqual([(p["name"], p["channels"]) for p in plans], [
+            ("sadim-153.9.0.2b1-153.9.0.2.en-US.linux-x86_64.partial.mar", ["beta"]),
+            ("sadim-153.9.0.1-153.9.0.2.en-US.linux-x86_64.partial.mar", ["release"]),
+        ])
+        # Two builds of one version would share a file name.
+        config["channels"]["beta"]["targets"][LINUX] = {"current": dict(old, buildID="20261211120000", hashValue="r" * 128)}
+        with self.assertRaisesRegex(ValueError, "same partial file name"):
+            mux.plan_partials(config, ["beta", "release"], LINUX, self.new.name, to)
+        with self.assertRaisesRegex(ValueError, "not newer"):
+            mux.plan_partials(config, ["release"], LINUX, self.old.name, mux.inspect(self.old, "sadim-release"))
+        with self.assertRaisesRegex(ValueError, "is not named"):
+            mux.plan_partials(config, ["release"], LINUX, "sadim.mar", to)
+        with self.assertRaisesRegex(ValueError, "no channel 'nightly'"):
+            mux.plan_partials(config, ["nightly"], LINUX, self.new.name, to)
+
+    def test_add_partial_records_it_and_the_update_file_offers_it(self):
+        self.write(self.old, "beta")
+        self.write(self.new, "beta")
+        r = self.add_partial(self.partial, self.old, "beta")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        current = self.slots()["current"]
+        self.assertEqual(current["partial"], {
+            "from": {"appVersion": "153.9.0.1", "buildID": "20261210120000"},
+            "url": BASE + "sadim-153.9.0.1-153.9.0.2.en-US.linux-x86_64.partial.mar",
+            "size": self.partial.stat().st_size,
+            "hashFunction": "sha512",
+            "hashValue": hashlib.sha512(self.partial.read_bytes()).hexdigest(),
+        })
+        out = self.tmp / "manifests"
+        self.assertEqual(self.run_script("manifests", "--channels", str(self.channels), "--out", str(out)).returncode, 0)
+        (update,) = ET.parse(out / f"beta-{LINUX}.xml").getroot()
+        self.assertEqual([p.get("type") for p in update], ["partial", "complete"])
+
+        # The next release moves it to previous with the rest of the record.
+        newest = make_mar(make_package(self.tmp / "c", "153.9.0.3", "20261224120000"),
+                          self.tmp / "sadim-153.9.0.3.en-US.linux-x86_64.complete.mar", "sadim-release")
+        self.write(newest, "beta")
+        self.assertNotIn("partial", self.slots()["current"])
+        self.assertEqual(self.slots()["previous"]["partial"]["from"]["appVersion"], "153.9.0.1")
+
+    def test_add_partial_takes_the_hash_the_plan_printed(self):
+        self.write(self.old, "beta")
+        self.write(self.new, "beta")
+        args = ["add-partial", "--mar", str(self.partial), "--channel-id", "sadim-release", "--url", BASE + "p.mar",
+                "--channels", str(self.channels), "--channel", "beta", "--target", LINUX]
+        r = self.run_script(*args, "--from-sha512", "AB" * 64)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("128 lowercase hex digits", r.stderr)
+        r = self.run_script(*args, "--from-sha512", hashlib.sha512(self.old.read_bytes()).hexdigest())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.slots()["current"]["partial"]["from"]["buildID"], "20261210120000")
+
+    def test_add_partial_refuses_what_does_not_fit(self):
+        self.write(self.old, "beta")
+        self.write(self.new, "beta")
+        before = self.channels.read_text()
+        for args, message in (
+            ((self.partial, self.new, "beta"), "not made from the previous release"),
+            ((make_partial_mar(self.tmp / "q.mar", "sadim-release", "153.9.0.3"), self.old, "beta"), "is not 153.9.0.3"),
+            ((self.partial, self.old, "release"), "is not 153.9.0.2"),
+            ((self.new, self.old, "beta"), "is a complete update"),
+        ):
+            r = self.add_partial(*args)
+            self.assertEqual(r.returncode, 1, message)
+            self.assertIn(message, r.stderr)
+        r = self.add_partial(self.partial, self.old, "beta", url="http://example.org/p.mar")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("--url must be https", r.stderr)
+        self.assertEqual(self.channels.read_text(), before)
+
+    def test_validate_rejects_bad_partials(self):
+        config = empty_channels()
+        previous = {"appVersion": "153.9.0.1", "displayVersion": "x", "buildID": "20261210120000", "detailsURL": DETAILS,
+                    "url": URL, "size": 1, "hashFunction": "sha512", "hashValue": "aa"}
+        partial = {"from": {"appVersion": "153.9.0.1", "buildID": "20261210120000"}, "url": BASE + "p.mar", "size": 1,
+                   "hashFunction": "sha512", "hashValue": "e" * 128}
+        current = dict(previous, appVersion="153.9.0.2", buildID="20261217120000", partial=partial)
+
+        def check(current, previous=previous):
+            c = copy.deepcopy(config)
+            c["channels"]["beta"]["targets"][LINUX] = {"current": current, "previous": previous}
+            mux.validate_channels(c)
+
+        check(current)
+        for bad, message in (
+            (dict(partial, url="http://x/p.mar"), "partial.url must be https"),
+            (dict(partial, hashValue="E" * 128), "sha512 hashValue"),
+            (dict(partial, hashFunction="sha256"), "sha512 hashValue"),
+            (dict(partial, size=True), "partial.size must be int"),
+            (dict(partial, **{"from": {"appVersion": "153.9.0.1"}}), "must name an appVersion and a buildID"),
+            (dict(partial, **{"from": {"appVersion": "153.9.0.3", "buildID": "20261210120000"}}), "older than the release"),
+            (dict(partial, **{"from": {"appVersion": "153.9.0.1", "buildID": "20261211120000"}}), "made from the previous release"),
+            ("p.mar", "must be an object"),
+        ):
+            with self.assertRaisesRegex(ValueError, message):
+                check(dict(current, partial=bad))
+        with self.assertRaisesRegex(ValueError, "made from the previous release"):
+            check(current, previous=None)
 
 
 if __name__ == "__main__":

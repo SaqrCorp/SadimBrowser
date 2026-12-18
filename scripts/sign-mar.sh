@@ -3,9 +3,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #
-# Sign a complete MAR with Sadim's key, and verify MAR signatures against the
-# certificates the updater is built with (docs/RELEASING-UPDATES.md;
-# internal firefox-engineering notes sections 3.2 and 7.2).
+# Sign a MAR, a complete or a partial update, with Sadim's key, and verify MAR
+# signatures against the certificates the updater is built with
+# (docs/RELEASING-UPDATES.md; internal firefox-engineering notes sections 3.2
+# and 7.2).
 #
 # Usage:
 #   scripts/sign-mar.sh sign <unsigned.mar> <signed.mar>

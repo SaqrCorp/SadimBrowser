@@ -18,10 +18,11 @@ sequenceDiagram
     participant G as The version's release
     S->>U: GET release-WINNT_x86_64-msvc-x64.xml (its channel and platform)
     U-->>S: update.xml from updates/channels.json, or an empty updates element
-    S->>G: download the complete MAR named in it
-    S->>S: check the size, then the updater checks the signature and the MAR channel ID
-    S->>S: stage the update, apply it on the next restart
-    S->>S: once, if the file carried openURL: the update log on the website
+    S->>G: download the partial MAR named in it, else the complete one
+    S->>S: check the size and hash, then the updater checks the signature, the MAR channel ID and each file it patches
+    S->>G: when the partial does not fit this install, download the complete MAR instead
+    S->>S: stage the update, show the dot on the menu button and the restart row, apply it on the next restart
+    S->>S: once, on the first start of a higher version on beta or release: that version's page in the update log
 ```
 
 - **The URL** is compiled into `application.ini`. `patches/0030-sadim-update-host.patch` sets the host to
@@ -32,12 +33,23 @@ sequenceDiagram
   `publish-updates.yml` writes the `beta` and `release` files from `updates/channels.json`; `release.yml` writes the
   `dev` files. A channel with no release, a halted channel and the `test` channel (no file at all) offer nothing. No
   server runs code for an update check.
-- **The files** are complete MARs on each version's GitHub release. There are no partial updates
-  (firefox-engineering.md 7.3: about 98 MB each is fine at Sadim's scale).
-- **The client** checks every 6 hours (`app.update.interval` in `settings/prefs.js`), checks the download's exact
-  size, and hands it to Sadim's updater. The updater refuses the MAR unless it verifies against one of the two
-  certificates compiled into it, carries an accepted MAR channel ID, and is not an older version
-  (firefox-engineering.md 4.3).
+- **The files** are on each version's GitHub release: a complete MAR per platform and, on beta and release, a partial
+  MAR with only what changed since the release the channel offered before (section 6, Partial updates; owner,
+  2026-12-18: "make download the new changes properly and merge like real browsers not redownloading from scratch the
+  100MBs"). From 153.9.0.1b2 to b3 the partial is 8,648,215 bytes on Linux instead of 97,287,681, and 119,644 bytes
+  on Windows instead of 104,962,575. An install on any other build falls back to the complete MAR.
+- **The client** checks every 6 hours (`app.update.interval` in `settings/prefs.js`), downloads the partial first when
+  the file offers one, checks the download's exact size and SHA-512, and hands it to Sadim's updater. The updater
+  refuses the MAR unless it verifies against one of the two certificates compiled into it, carries an accepted MAR
+  channel ID, and is not an older version (firefox-engineering.md 4.3).
+- **The user sees it at once.** When the update is downloaded and staged, the menu button shows a dot and the menu's
+  first row reads "Restart to update Sadim" («أعِد التشغيل لتحديث سديم»): `app.update.badgeWaitTime` is 0 (owner,
+  2026-12-18: "there is no update tag behind the sadim menu"). The prompt that opens from the menu button by itself
+  still waits 8 days (`app.update.promptWaitTime`), as Mozilla's release branding does, so nobody is interrupted. The
+  update applies on the next start either way.
+- **After the restart** the first start of a higher version on beta or release opens that version's page in the
+  update log once, in English or Arabic (`docs/RELEASE_ENGINEERING.md` section 6; owner, 2026-12-18: "it also does not
+  open whats new page after restart after update").
 - **Per-user Windows installs** update in the background without the maintenance service because
   `app.update.background.allowUpdatesForUnelevatedInstallations` is true (`settings/prefs.js`; firefox-engineering.md
   4.7). System add-on updates are off: they come from Mozilla's server and need Mozilla's signature.
@@ -175,17 +187,21 @@ version comes from `version.txt` (section 2), and GitHub makes the tag when a dr
 1. Set `version.txt`: Mozilla's next point release resets the last number (`153.10.0.1`, with `upstream.txt` moved in
    the same pull request), a Sadim change raises it (`153.9.0.2`). Merge it.
 2. For a release with Sadim changes, write `site/releases/<version>.json` (at most three steps, Arabic and English)
-   with `draft` false, the `date` and the `advisory`, and merge it first: its presence makes the update open the
-   update log once (`docs/RELEASE_ENGINEERING.md` section 6). A release with only Mozilla's fixes needs no notes file
-   and opens nothing.
+   with `draft` false, the `date` and the `advisory`, and merge it first. Every install that updates to the version
+   opens its page in the update log once (`docs/RELEASE_ENGINEERING.md` section 6), so the page should say what
+   changed. A release with only Mozilla's fixes needs no notes file: its page comes from the GitHub release, with the
+   security line and the advisory.
 3. Run Release with channel `beta`. It checks dangerous-site protection, plans the version with
    `scripts/sadim-version.py plan` (`153.9.0.1b1`, or the next free beta number), builds Windows and Linux on `beta`
-   with optimisation and crash report symbols, and waits for your approval of the `release` environment.
+   with optimisation and crash report symbols, makes the partial updates from the release each channel offers now
+   (the Partial updates job, section 6), and waits for your approval of the `release` environment.
 4. Approve it. The signing job writes the key to a file only it can read, signs each MAR (`scripts/sign-mar.sh sign`),
    verifies each against the committed `release_primary.der` (`scripts/sign-mar.sh verify`), writes the update files
-   and `release/channels.json` (`scripts/make-update-xml.py write`), deletes the key file, and stages a draft
+   and `release/channels.json` (`scripts/make-update-xml.py write`), signs and verifies each partial and records it
+   beside the complete MAR (`scripts/make-update-xml.py add-partial`), deletes the key file, and stages a draft
    prerelease `v153.9.0.1b1` with the installers, signed MARs, symbols, `channels.json` and `SHA256SUMS`.
-5. The update tests run (section 8): Linux and Windows on a beta.
+5. The update tests run (section 8): Linux and Windows on a beta, each from the release on offer with the partial,
+   and on Linux once more with a file changed so the partial fails and the complete MAR must take over.
 6. When they pass, edit the draft's notes: under `## English` and `## العربية`, one line per change users will notice
    (the draft starts with the security line). Then publish it. The MAR addresses work from this moment, and
    `deploy-site.yml` rebuilds the website: the download button, the version, the date and the update log take the
@@ -199,7 +215,14 @@ version comes from `version.txt` (section 2), and GitHub makes the tag when a dr
 
 **Dev builds**: run Release with channel `dev`. After the approval it replaces the rolling `dev` prerelease
 (`153.9.0.1a1`) and uploads `dev-*.xml` to `updates` at once, with no pull request. Installs check in between find no
-file and try again later.
+file and try again later. Dev builds get complete MARs only: each replaces the last under one version, and the dev
+channel opens no update log.
+
+**When the Partial updates job fails** (a download from an older release, or a partial that does not build), the
+signing job does not start, and nothing is signed or staged. Fix the cause and rerun the failed jobs: Actions, the
+run, Re-run failed jobs, or `gh run rerun <run-id> --failed`. The builds are not made again: the job takes them from
+the Actions cache, where the builds left them. If the cache has evicted them by then (it holds 10 GB, oldest out
+first), the rerun says so, and only a new Release run helps.
 
 **The repository is public (since 2026-12-11).** Clients can download update files and MARs from its releases. If it
 goes private again, GitHub serves release files only to signed-in members, and both move to Cloudflare R2 (10 GB
@@ -217,14 +240,16 @@ free, no egress fees; internal research notes section 4) `[CONFIRM]`.
       "halt": false,
       "targets": {
         "WINNT_x86_64-msvc-x64": {
-          "current": { "appVersion": "153.9.0.1", "displayVersion": "153.9.0.1", "buildID": "20261211130633",
-                       "detailsURL": "https://sadim.saqrcorp.tech/update-log/153.9.0.1/",
-                       "openURL": "https://sadim.saqrcorp.tech/update-log/153.9.0.1/?from=%OLD_VERSION%",
-                       "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.1/sadim-153.9.0.1.en-US.win64.complete.mar",
-                       "size": 97775940, "hashFunction": "sha512", "hashValue": "...",
-                       "downloads": [{ "name": "sadim-153.9.0.1.ar.win64.installer.exe", "url": "https://...",
+          "current": { "appVersion": "153.9.0.2", "displayVersion": "153.9.0.2", "buildID": "20261228130633",
+                       "detailsURL": "https://sadim.saqrcorp.tech/update-log/153.9.0.2/",
+                       "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.2/sadim-153.9.0.2.en-US.win64.complete.mar",
+                       "size": 104962575, "hashFunction": "sha512", "hashValue": "...",
+                       "partial": { "from": { "appVersion": "153.9.0.1", "buildID": "20261211130633" },
+                                    "url": "https://github.com/SaqrCorp/SadimBrowser/releases/download/v153.9.0.2/sadim-153.9.0.1-153.9.0.2.en-US.win64.partial.mar",
+                                    "size": 119644, "hashFunction": "sha512", "hashValue": "..." },
+                       "downloads": [{ "name": "sadim-153.9.0.2.ar.win64.installer.exe", "url": "https://...",
                                        "size": 81234567, "sha256": "..." }] },
-          "previous": null
+          "previous": { "appVersion": "153.9.0.1", "buildID": "20261211130633", "...": "the same fields as current" }
         }
       }
     }
@@ -235,11 +260,71 @@ free, no egress fees; internal research notes section 4) `[CONFIRM]`.
 `scripts/make-update-xml.py write --channels` fills a target's `current` from the signed MAR and moves the old one to
 `previous`; it refuses a release that is not newer. `manifests` writes `<channel>-<target>.xml` for every channel and
 target, `<updates/>` for a halted channel and for each `--halt` given; `halt --channel <channel> on|off` sets a
-channel's `halt` in the file; `info` prints a MAR's product, version, channel and build ID. `openURL` makes Firefox
-open the update log once after the update; `downloads` lists the installers the website's Download page offers.
+channel's `halt` in the file; `info` prints a MAR's product, version, channel and build ID. `downloads` lists the
+installers the website's Download page offers. The file names no page to open after the update: the build opens the
+update log itself (`docs/RELEASE_ENGINEERING.md` section 6), so `release.yml` no longer writes an `openURL`.
 
 The update files cost nothing on Cloudflare: checks go to github.com. GitHub's limits on release downloads are
 UNVERIFIED (`docs/RELEASE_ENGINEERING.md` section 4).
+
+### Partial updates
+
+A partial MAR holds only the files that changed from one build to the next, each as a binary diff (Mozilla's
+`mbsdiff`) or whole when the diff is not smaller. The update file offers it before the complete MAR:
+
+```xml
+<update appVersion="153.9.0.1b3" buildID="20261218033745" ... type="minor">
+  <patch type="partial" URL=".../sadim-153.9.0.1b2-153.9.0.1b3.en-US.linux-x86_64.partial.mar" .../>
+  <patch type="complete" URL=".../sadim-153.9.0.1b3.en-US.linux-x86_64.complete.mar" .../>
+</update>
+```
+
+Firefox picks the partial (`UpdateService.sys.mjs`, `_selectPatch`). Before it changes a file, the updater checks that
+the installed file has the size and CRC the partial was made from (`LoadSourceFile`); any mismatch, for example an
+install two releases behind or a file changed on disk, undoes the update from its backups and leaves the browser as
+it was, and Firefox downloads the complete MAR in the same file instead (`handleFallbackToCompleteUpdate`). A partial
+cannot strand an install. Both MARs are signed with the same key and checked the same way.
+
+What `release.yml` does on beta and release:
+
+1. **Partial updates** (job `partials`, read-only token, no key): `make-update-xml.py partials` names one partial per
+   target from each release the channels offer now (`current` in `updates/channels.json`: beta's for a beta, beta's
+   and release's for a release, one file when both offer the same build). It downloads that release's complete MAR
+   from this repository's releases, checks its SHA-512 against `channels.json`, compiles Mozilla's `mar` and
+   `mbsdiff` from the Firefox source `scripts/fetch-source.sh` checked, and runs `scripts/make-partial-mar.sh`, which
+   unpacks both complete MARs and runs Mozilla's `tools/update-packaging/make_incremental_update.sh`, as Mozilla's
+   release automation does. The partials build at once; each takes about 4 to 5 minutes.
+2. **Stage the partial updates** (`stage-release.yml`): puts them on the run's staging draft beside the builds.
+3. **Sign and stage**: checks each partial against the sha256 the partials job printed, signs and verifies it, and
+   `make-update-xml.py add-partial` records it in `release/channels.json` as `current.partial`, only if it was made
+   from what is now that channel's `previous` release. `validate_channels` refuses a `current.partial` made from
+   anything else.
+4. **Update tests**: the release on offer, installed from its own package, takes the partial and must not download
+   the complete MAR; on Linux the test runs again with a file changed, and the complete MAR must take over (section 8).
+
+The name says what it updates: `sadim-<from>-<to>.<locale>.<platform>.partial.mar`. Dev builds get none: each dev
+build replaces the last one under the same version.
+
+Measured on 2026-12-18 with the published beta MARs and tools compiled from 153.9.0esr's signed source, on one 8 vCPU
+Linux machine:
+
+| Update | Platform | Partial | Complete | Share | Time to make |
+| --- | --- | --- | --- | --- | --- |
+| 153.9.0.1b2 to b3 | Linux | 8,648,215 bytes | 97,287,681 bytes | 8.9% | 4 min 47 s |
+| 153.9.0.1b1 to b2 | Linux | 8,705,575 bytes | 97,251,801 bytes | 8.95% | 3 min 51 s |
+| 153.9.0.1b2 to b3 | Windows | 119,644 bytes | 104,962,575 bytes | 0.11% | 3 min 28 s |
+
+Linux builds use profile-guided and link-time optimisation in releases, so `libxul.so` differs at every build and its
+diff is most of the Linux partial (8,199,696 bytes); the Windows build has neither, and its b2 to b3 partial carried
+37 files. Signed with a throwaway key and served locally, a b2 install downloaded 8,649,907 bytes instead of
+97,287,608 and was ready to restart 2.6 s after the check; a b1 install and a b2 install with a changed file each
+fell back to the complete MAR and came up as b3.
+
+What it costs: one file serves every install, because the update file is static. An install more than one release
+behind downloads the partial for nothing (about 9 MB on Linux) before the complete MAR. Per-build files, a second
+partial from older releases, and Chromium's diff format (Zucchini: the 153.9.0esr updater can apply it, Firefox
+Nightly's partials use it, Firefox's beta, release and ESR partials still use `mbsdiff`) were not taken;
+`docs/research/2026-12-18-updates-partial-badge-whatsnew.md` says why.
 
 ## 7. Stop, pace and roll back
 
@@ -280,12 +365,17 @@ own (`UpdateService.sys.mjs:1956`), and the new build has a newer build ID.
 | The Worker's crash intake and 404 page | `worker/test/` | Every pull request that touches `worker/` or `site/` (`updates.yml`) | Yes |
 | The build makes an unsigned complete MAR with its channel ID and reads it back | "Update file" step in both build workflows | Every build | Yes |
 | N to N+1 on Linux: unpack N, check a local copy of its update file (`tests/update/serve.mjs`), download, stage, restart, come back as N+1 with the same profile | `tests/update/apply_update.py`, `release.yml` | Every release run | In the sandbox only, on a Linux test build with a throwaway key |
+| Partial updates: the plan per channel and target, the file names, `add-partial`'s checks, `current.partial` in channels.json and in update.xml before the complete MAR, refusals (a partial from the wrong release, for the wrong version, a complete MAR passed as a partial) | `tests/update/test_make_update_xml.py`, `PartialUpdateTest` | Every pull request that touches them (`updates.yml`) | CI |
+| The release on offer to N+1 with the partial: the client downloads the partial and never the complete MAR (`--partial`); on Linux again with a file the partial patches changed: the updater refuses the partial, the client downloads the complete MAR and still comes back as N+1 (`--fallback`) | `tests/update/apply_update.py`, `release.yml`, step "Partial update from the release on offer" | Beta and release runs once the channel has a release; Windows on beta only | By hand on 2026-12-18 on Linux with the published 153.9.0.1b1, b2 and b3 and a throwaway key: b2 took the partial only, b1 and a changed b2 fell back |
+| The update log after an update: which start opens it, on which channel, the address and its `%OLD_VERSION%`, the pref in `settings/prefs.js`, patch `0032`'s hook | `tests/update/postupdate.test.mjs` | Every pull request that touches them (`updates.yml`) | CI |
 | N to N+1 on Windows | `tests/update/apply_update.py`, `release.yml` | Beta runs only (Windows minutes cost twice Linux ones) | No: needs the key and a beta run |
 
 On a release the update tests use the real signed MARs and the committed certificates. A local run uses
 `--replace-certs`, which swaps a throwaway test certificate into the copy's updater, as Mozilla's update-verify does
 (`tools/update-verify/release/replace-updater-certs.py`). `scripts/make-mar-keys.sh` gives every certificate the same
-size so the swap fits. Throwaway keys exist only in temporary folders and are never committed.
+size so the swap fits. Throwaway keys exist only in temporary folders and are never committed. The swap changes the
+copy's updater, which a partial also patches, so a local partial run needs a partial made from a complete MAR of N
+with the same certificate swapped into its updater; a release run uses the real certificates and needs no swap.
 
 ## 9. Rotate or replace a key
 
@@ -307,5 +397,10 @@ The updater accepts a MAR that verifies against the primary or the secondary cer
   MARs without signing in; the website and the crash intake are the Worker `sadimbrowser` on the `kimo` account
   (`sadim.saqrcorp.tech`).
 - Decided 2026-12-11: versions and channels as in section 2, after twlm-playground's scheme.
+- Decided 2026-12-18, from the owner's report on the beta: partial updates on beta and release (section 6), the dot
+  on the menu button as soon as an update is ready (section 1), and the update log once after every update to a
+  higher version on beta and release (`docs/RELEASE_ENGINEERING.md` section 6).
+- `[CONFIRM]` A switch in Settings, Updates, to turn the update log off; until then
+  `browser.startup.homepage_override.mstone` set to `ignore` in `about:config` does it.
 - `[CONFIRM]` If GitHub limits release downloads at scale, move the update files to R2 or the Worker's static assets
   with a new `patches/0030`, shipped before the move.

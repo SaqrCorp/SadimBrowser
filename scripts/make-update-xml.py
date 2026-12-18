@@ -7,11 +7,20 @@
     make-update-xml.py info  --mar FILE --channel-id ID
     make-update-xml.py write --mar FILE --channel-id ID --url URL
                              --display-version V --details-url URL
-                             [--open-url URL] [--download FILE ...]
+                             [--download FILE ...]
                              [--output FILE]
                              [--channels updates/channels.json
                               --channel NAME [--channel NAME ...]
                               --target BUILD_TARGET]
+    make-update-xml.py partials --mar FILE --channel-id ID
+                                --channels updates/channels.json
+                                --channel NAME [--channel NAME ...]
+                                --target BUILD_TARGET
+    make-update-xml.py add-partial --mar PARTIAL --channel-id ID --url URL
+                                   (--from-mar FILE | --from-sha512 HEX)
+                                   --channels updates/channels.json
+                                   --channel NAME [--channel NAME ...]
+                                   --target BUILD_TARGET
     make-update-xml.py manifests --channels updates/channels.json --out DIR
                                  [--halt NAME ...]
     make-update-xml.py halt --channels updates/channels.json
@@ -21,6 +30,20 @@ Everything in update.xml comes from the MAR itself: the version and build ID
 from its application.ini, the size and SHA-512 from its bytes. The MAR's
 product information block must name the expected MAR channel ID and the same
 version as application.ini, so a dev MAR never lands on the release channel.
+
+Partial updates (docs/RELEASING-UPDATES.md, Partial updates): `partials`
+prints, one JSON object per line, the partial MARs a new complete MAR needs
+before `write` records it, one for each release the channels offer now, and
+the file name each gets (scripts/make-partial-mar.sh makes them). After
+`write`, `add-partial` checks a signed partial against the release it was made
+from (the channel's previous release, by the SHA-512 of its complete MAR,
+given as the file or its hash) and records it beside the current release. update.xml then offers the partial
+first and the complete MAR second: a client on the previous build downloads
+only what changed. On any other build the updater finds a file that does not
+match (it checks each file's size and CRC before patching it), undoes the
+update and leaves the browser as it was, and Firefox downloads the complete
+MAR instead (UpdateService.sys.mjs, handleFallbackToCompleteUpdate). Such a
+client downloads the partial for nothing first: one file serves every build.
 
 Sadim's update files are static: one <channel>-<BUILD_TARGET>.xml per channel
 and target on the `updates` prerelease of this repository, which the URL
@@ -36,9 +59,10 @@ halted channel, a `--halt` one or a target with no release gets
 <updates/>. .github/workflows/publish-updates.yml runs it on every change to
 channels.json on main (docs/RELEASING-UPDATES.md).
 
-`--open-url` is the page Firefox opens once after the update (the update log);
-Firefox fills %OLD_VERSION% in it and nothing else, and the page picks its
-language from the browser's. Each `--download` is an installer or package
+The update file names no page to open after the update: Sadim opens the
+version's page in the update log itself, after every update to a higher
+version on beta and release (components/sadimupdate, patches/0032), so an
+openURL would never be read. Each `--download` is an installer or package
 published beside the MAR, in the same folder of the same release; its name,
 address, size and SHA-256 go into channels.json for the website's download
 page (site/).
@@ -137,28 +161,56 @@ def app_info(mar):
     raise MarError("the MAR has no application.ini")
 
 
-def inspect(path, channel_id):
-    """Check a MAR against the expected channel ID and return its facts."""
-    mar = read_mar(path)
-    app = app_info(mar)
-    if mar["channel"] != channel_id:
-        raise MarError(f"{path} is for MAR channel {mar['channel']!r}, expected {channel_id!r}")
-    if mar["version"] != app["version"]:
-        raise MarError(
-            f"{path}: product information says version {mar['version']}, application.ini says {app['version']}"
-        )
+def manifest_type(path, mar):
+    """`complete` or `partial`, from the first line of the MAR's updatev3.manifest."""
     if "updatev3.manifest" not in mar["entries"]:
-        raise MarError(f"{path} has no updatev3.manifest; it is not a complete update")
+        raise MarError(f"{path} has no updatev3.manifest; it is not an update")
+    first = read_member(mar, "updatev3.manifest").split(b"\n", 1)[0].strip()
+    match = re.fullmatch(rb'type "(complete|partial)"', first)
+    if not match:
+        raise MarError(f"{path}: updatev3.manifest starts with {first[:40]!r}, not a type line")
+    return match.group(1).decode()
+
+
+def mar_facts(mar):
     return {
         "channelID": mar["channel"],
-        "appVersion": app["version"],
-        "buildID": app["buildID"],
         "signatures": mar["signatures"],
         "files": len(mar["entries"]),
         "size": len(mar["data"]),
         "hashFunction": "sha512",
         "hashValue": hashlib.sha512(mar["data"]).hexdigest(),
     }
+
+
+def inspect(path, channel_id):
+    """Check a complete MAR against the expected channel ID and return its facts."""
+    mar = read_mar(path)
+    if mar["channel"] != channel_id:
+        raise MarError(f"{path} is for MAR channel {mar['channel']!r}, expected {channel_id!r}")
+    if manifest_type(path, mar) != "complete":
+        raise MarError(f"{path} is a partial update; this needs a complete one")
+    app = app_info(mar)
+    if mar["version"] != app["version"]:
+        raise MarError(
+            f"{path}: product information says version {mar['version']}, application.ini says {app['version']}"
+        )
+    return {"appVersion": app["version"], "buildID": app["buildID"], **mar_facts(mar)}
+
+
+def inspect_partial(path, channel_id):
+    """Check a partial MAR against the expected channel ID and return its facts.
+
+    A partial holds application.ini as a binary diff, so its version is the
+    one in its product information block, which scripts/make-partial-mar.sh
+    copies from the complete MAR it was made from.
+    """
+    mar = read_mar(path)
+    if mar["channel"] != channel_id:
+        raise MarError(f"{path} is for MAR channel {mar['channel']!r}, expected {channel_id!r}")
+    if manifest_type(path, mar) != "partial":
+        raise MarError(f"{path} is a complete update, not a partial one")
+    return {"appVersion": mar["version"], **mar_facts(mar)}
 
 
 def _load_versions():
@@ -193,16 +245,28 @@ def attr(value):
     return f'"{text}"'
 
 
+def patch_element(kind, patch):
+    fields = (
+        ("type", kind),
+        ("URL", patch["url"]),
+        ("hashFunction", patch["hashFunction"]),
+        ("hashValue", patch["hashValue"]),
+        ("size", patch["size"]),
+    )
+    return "    <patch " + " ".join(f"{k}={attr(v)}" for k, v in fields) + "/>\n"
+
+
 def update_xml(release):
     """The update.xml for one release, or `<updates/>` for None.
 
-    A release with an openURL asks Firefox to open that page once after the
-    update (actions="showURL"; BrowserContentHandler.sys.mjs).
+    A release with a partial offers it before the complete MAR: Firefox
+    picks the partial first and falls back to the complete one when the
+    partial does not fit (UpdateService.sys.mjs _selectPatch,
+    handleFallbackToCompleteUpdate).
     """
     head = '<?xml version="1.0" encoding="UTF-8"?>\n'
     if release is None:
         return head + "<updates/>\n"
-    open_url = release.get("openURL")
     fields = [
         ("appVersion", release["appVersion"]),
         ("buildID", release["buildID"]),
@@ -210,20 +274,12 @@ def update_xml(release):
         ("displayVersion", release["displayVersion"]),
         ("type", "minor"),
     ]
-    if open_url is not None:
-        fields = [("actions", "showURL"), *fields[:4], ("openURL", open_url), fields[4]]
     update = " ".join(f"{k}={attr(v)}" for k, v in fields)
-    patch = " ".join(
-        f"{k}={attr(v)}"
-        for k, v in (
-            ("type", "complete"),
-            ("URL", release["url"]),
-            ("hashFunction", release["hashFunction"]),
-            ("hashValue", release["hashValue"]),
-            ("size", release["size"]),
-        )
-    )
-    return f"{head}<updates>\n  <update {update}>\n    <patch {patch}/>\n  </update>\n</updates>\n"
+    patches = ""
+    if release.get("partial"):
+        patches += patch_element("partial", release["partial"])
+    patches += patch_element("complete", release)
+    return f"{head}<updates>\n  <update {update}>\n{patches}  </update>\n</updates>\n"
 
 
 RELEASE_KEYS = {
@@ -239,6 +295,27 @@ RELEASE_KEYS = {
 
 
 DOWNLOAD_KEYS = {"name": str, "url": str, "size": int, "sha256": str}
+
+PARTIAL_KEYS = {"url": str, "size": int, "hashFunction": str, "hashValue": str}
+
+
+def validate_partial(where, release):
+    """A release's partial: what it applies to, and its MAR's address, size and SHA-512."""
+    partial = release["partial"]
+    if not isinstance(partial, dict):
+        raise ValueError(f"channels.json: {where}.partial must be an object")
+    source = partial.get("from")
+    if not isinstance(source, dict) or not all(isinstance(source.get(k), str) for k in ("appVersion", "buildID")):
+        raise ValueError(f"channels.json: {where}.partial.from must name an appVersion and a buildID")
+    for key, kind in PARTIAL_KEYS.items():
+        if not isinstance(partial.get(key), kind) or isinstance(partial.get(key), bool):
+            raise ValueError(f"channels.json: {where}.partial.{key} must be {kind.__name__}")
+    if not partial["url"].startswith("https://"):
+        raise ValueError(f"channels.json: {where}.partial.url must be https")
+    if partial["hashFunction"] != "sha512" or not re.fullmatch(r"[0-9a-f]{128}", partial["hashValue"]):
+        raise ValueError(f"channels.json: {where}.partial must carry a sha512 hashValue of 128 lowercase hex digits")
+    if not is_newer(release, source["appVersion"], source["buildID"]):
+        raise ValueError(f"channels.json: {where}.partial.from must be older than the release")
 
 
 def validate_downloads(where, downloads):
@@ -299,16 +376,19 @@ def validate_channels(config):
                 for key in ("url", "detailsURL"):
                     if not release[key].startswith("https://"):
                         raise ValueError(f"channels.json: {name}.{target}.{slot}.{key} must be https")
-                open_url = release.get("openURL")
-                if open_url is not None and not (isinstance(open_url, str) and open_url.startswith("https://")):
-                    raise ValueError(f"channels.json: {name}.{target}.{slot}.openURL must be an https string")
                 if "downloads" in release:
                     validate_downloads(f"{name}.{target}.{slot}", release["downloads"])
+                if "partial" in release:
+                    validate_partial(f"{name}.{target}.{slot}", release)
             current, previous = slots.get("current"), slots.get("previous")
             if previous and not current:
                 raise ValueError(f"channels.json: {name}.{target} has a previous release but no current one")
             if previous and not is_newer(current, previous["appVersion"], previous["buildID"]):
                 raise ValueError(f"channels.json: {name}.{target}.current must be newer than previous")
+            # The partial on offer must fit the build the channel offered before.
+            source = (current or {}).get("partial", {}).get("from")
+            if source and (previous is None or source != {k: previous[k] for k in ("appVersion", "buildID")}):
+                raise ValueError(f"channels.json: {name}.{target}.current.partial must be made from the previous release")
 
 
 def record_release(config, channel, target, release):
@@ -327,6 +407,82 @@ def record_release(config, channel, target, release):
     slots["current"] = release
     validate_channels(config)
     return config
+
+
+def partial_name(complete_name, from_version, to_version):
+    """sadim-<to>.<rest>.complete.mar -> sadim-<from>-<to>.<rest>.partial.mar"""
+    prefix, suffix = f"sadim-{to_version}.", ".complete.mar"
+    if not (complete_name.startswith(prefix) and complete_name.endswith(suffix)):
+        raise ValueError(f"{complete_name} is not named {prefix}<locale>.<platform>{suffix}")
+    rest = complete_name[len(prefix) : -len(suffix)]
+    return f"sadim-{from_version}-{to_version}.{rest}.partial.mar"
+
+
+def plan_partials(config, channels, target, complete_name, to):
+    """The partials a new complete MAR needs: one per release the channels offer now.
+
+    `to` is the new MAR's facts (inspect). A release offered on two channels
+    (a release build is on beta and release) gets one partial for both. A
+    channel with nothing on offer for the target gets none, and so does a
+    release that is not older than `to`, which `write` would refuse anyway.
+    """
+    plans = {}
+    for channel in channels:
+        if channel not in config["channels"]:
+            raise ValueError(f"channels.json has no channel {channel!r}")
+        current = config["channels"][channel]["targets"].get(target, {}).get("current")
+        if current is None:
+            print(f"{channel} offers no {target} release yet, so it gets no partial", file=sys.stderr)
+            continue
+        if not is_newer(to, current["appVersion"], current["buildID"]):
+            raise ValueError(f"{to['appVersion']} build {to['buildID']} is not newer than {channel}'s current release")
+        plan = plans.setdefault(current["hashValue"], {
+            "name": partial_name(complete_name, current["appVersion"], to["appVersion"]),
+            "channels": [],
+            "target": target,
+            "to": complete_name,
+            "from": {k: current[k] for k in ("appVersion", "buildID", "url", "size", "hashValue")},
+        })
+        plan["channels"].append(channel)
+    names = [p["name"] for p in plans.values()]
+    if len(set(names)) != len(names):
+        raise ValueError(f"two different releases would make the same partial file name: {', '.join(names)}")
+    return list(plans.values())
+
+
+def add_partial(config, channels, target, partial, url, from_sha512):
+    """Record a signed partial beside each channel's current release.
+
+    It must be for the current release's version and made from the channel's
+    previous release, the build every client one release behind runs:
+    `from_sha512` is the SHA-512 of the complete MAR it was made from.
+    """
+    for channel in channels:
+        if channel not in config["channels"]:
+            raise ValueError(f"channels.json has no channel {channel!r}")
+        slots = config["channels"][channel]["targets"].get(target, {})
+        current, previous = slots.get("current"), slots.get("previous")
+        if current is None or current["appVersion"] != partial["appVersion"]:
+            raise ValueError(f"{channel}.{target}: the current release is not {partial['appVersion']}; record it with write first")
+        if previous is None or previous["hashValue"] != from_sha512:
+            raise ValueError(f"{channel}.{target}: the partial was not made from the previous release's complete MAR")
+        current["partial"] = {
+            "from": {"appVersion": previous["appVersion"], "buildID": previous["buildID"]},
+            "url": url,
+            "size": partial["size"],
+            "hashFunction": partial["hashFunction"],
+            "hashValue": partial["hashValue"],
+        }
+    validate_channels(config)
+    return config
+
+
+def sha512_file(path):
+    digest = hashlib.sha512()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def set_halt(config, channel, halt):
@@ -391,15 +547,24 @@ def main(argv=None):
     h.add_argument("--channels", required=True)
     h.add_argument("--channel", required=True)
     h.add_argument("state", choices=("on", "off"), help="on: the channel offers no update at all")
-    for name in ("info", "write"):
+    for name in ("info", "write", "partials", "add-partial"):
         p = sub.add_parser(name)
         p.add_argument("--mar", required=True)
         p.add_argument("--channel-id", required=True, help="expected MAR channel ID, e.g. sadim-release")
+    for name in ("partials", "add-partial"):
+        p = sub.choices[name]
+        p.add_argument("--channels", required=True)
+        p.add_argument("--channel", action="append", required=True, help="channel name in channels.json; repeat for more")
+        p.add_argument("--target", required=True, help="build target, e.g. WINNT_x86_64-msvc-x64")
+    a = sub.choices["add-partial"]
+    a.add_argument("--url", required=True, help="https address the client downloads the partial MAR from")
+    source = a.add_mutually_exclusive_group(required=True)
+    source.add_argument("--from-mar", help="the complete MAR the partial was made from")
+    source.add_argument("--from-sha512", help="that MAR's SHA-512, as `partials` printed it")
     w = sub.choices["write"]
     w.add_argument("--url", required=True, help="https address the client downloads the MAR from")
     w.add_argument("--display-version", required=True)
     w.add_argument("--details-url", required=True, help="release notes page")
-    w.add_argument("--open-url", help="page to open once after the update; Firefox fills %%OLD_VERSION%%")
     w.add_argument("--download", action="append", default=[], help="installer or package beside the MAR; repeat")
     w.add_argument("--output", help="update.xml to write (default: standard output)")
     w.add_argument("--channels", help="updates/channels.json to record the release in")
@@ -414,7 +579,24 @@ def main(argv=None):
             config = load_channels(args.channels)
             save_channels(args.channels, set_halt(config, args.channel, args.state == "on"))
             return 0
+        if args.command == "add-partial":
+            if not args.url.startswith("https://"):
+                raise ValueError("--url must be https")
+            partial = inspect_partial(args.mar, args.channel_id)
+            from_sha512 = sha512_file(args.from_mar) if args.from_mar else args.from_sha512
+            if not re.fullmatch(r"[0-9a-f]{128}", from_sha512):
+                raise ValueError("--from-sha512 must be 128 lowercase hex digits")
+            config = load_channels(args.channels)
+            add_partial(config, args.channel, args.target, partial, args.url, from_sha512)
+            save_channels(args.channels, config)
+            return 0
         facts = inspect(args.mar, args.channel_id)
+        if args.command == "partials":
+            config = load_channels(args.channels)
+            validate_channels(config)
+            for plan in plan_partials(config, args.channel, args.target, os.path.basename(args.mar), facts):
+                print(json.dumps(plan))
+            return 0
         if args.command == "info":
             print(json.dumps(facts, indent=2))
             return 0
@@ -422,8 +604,6 @@ def main(argv=None):
             raise ValueError("--url must be https")
         if not args.details_url.startswith("https://"):
             raise ValueError("--details-url must be https")
-        if args.open_url is not None and not args.open_url.startswith("https://"):
-            raise ValueError("--open-url must be https")
         release = {
             "appVersion": facts["appVersion"],
             "displayVersion": args.display_version,
@@ -434,8 +614,6 @@ def main(argv=None):
             "hashFunction": facts["hashFunction"],
             "hashValue": facts["hashValue"],
         }
-        if args.open_url is not None:
-            release["openURL"] = args.open_url
         if args.download:
             release["downloads"] = [download_entry(path, args.url) for path in args.download]
         xml = update_xml(release)

@@ -5,8 +5,8 @@
 // The bare site (/), every feature (/features/), the paid features waitlist (/waitlist/), the privacy
 // policy (/privacy/), the update log
 // (/update-log/) and the page Sadim opens
-// after an update (/update-log/<version>/, the address release.yml writes in
-// the update file) pick a language and move on in the browser, so both are static assets: a
+// once after an update (/update-log/<version>/, startup.homepage_override_url
+// in settings/prefs.js) pick a language and move on in the browser, so both are static assets: a
 // static asset request does not count toward Workers Free's 100,000 requests
 // a day, a Worker request does (docs/DEPLOYMENT.md, Request budget). Without
 // script both pages are a link in each language.
@@ -16,8 +16,10 @@ const DEFAULT_LANG = "en";
 // A Sadim version: a notes file's 153.9.0-1, or release.yml's 153.9.0.1 and
 // beta 153.9.0.1b2.
 const RELEASE = /^\d+(\.\d+){1,3}(-\d+|b\d+)?$/;
-// Firefox's platform version, %OLD_VERSION% in the address the updater opens.
-const PLATFORM = /^\d+(\.\d+){1,3}$/;
+// The version the reader updated from, %OLD_VERSION% in the address Sadim opens after an update: the Sadim
+// version it ran before (153.9.0.1, or beta 153.9.0.1b2; patches/0032), or Firefox's platform version
+// (153.9.0), which a build without that patch fills in.
+const FROM = /^\d+(\.\d+){1,3}(b\d+)?$/;
 
 // "ar", "ar-EG", "en-US" and the like to a site language, else null.
 function siteLang(tag) {
@@ -42,7 +44,7 @@ export function routeTarget(kind, search, languages, releases, stored = null) {
   if (kind !== "update-log" && kind !== "release") return `/${lang}/`;
   const from = params.get("from") ?? "";
   const to = kind === "release" ? releases[0] ?? "" : params.get("to") ?? "";
-  const query = PLATFORM.test(from) ? `?from=${from}` : "";
+  const query = FROM.test(from) ? `?from=${from}` : "";
   const page = RELEASE.test(to) && releases.includes(to) ? `${to}/` : "";
   return `/${lang}/update-log/${page}${query}`;
 }

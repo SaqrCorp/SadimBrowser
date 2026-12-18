@@ -1,7 +1,8 @@
 name: Update tools
 
 # Unit tests for the release tools: versions (scripts/sadim-version.py),
-# scripts/make-update-xml.py, scripts/sign-mar.sh, the Worker (worker/: the
+# scripts/make-update-xml.py with partial updates, scripts/sign-mar.sh, the
+# update log after an update (components/sadimupdate), the Worker (worker/: the
 # website's 404, the crash summary intake and the paid features waitlist), the
 # site (site/), the daily crash summary (scripts/crash-summary.py) and
 # tests/update/. A few minutes on
@@ -13,10 +14,14 @@ on:
       - version.txt
       - scripts/sadim-version.py
       - scripts/make-update-xml.py
+      - scripts/make-partial-mar.sh
       - scripts/crash-summary.py
       - scripts/sign-mar.sh
       - scripts/make-mar-keys.sh
       - scripts/requirements-updates.txt
+      - components/sadimupdate/**
+      - patches/0032-sadim-update-log-after-update.patch
+      - settings/prefs.js
       - updates/**
       - worker/**
       - site/**
@@ -71,9 +76,12 @@ jobs:
 
       - name: Scripts parse
         run: |
-          bash -n scripts/sign-mar.sh scripts/make-mar-keys.sh scripts/apply.sh
+          bash -n scripts/sign-mar.sh scripts/make-mar-keys.sh scripts/make-partial-mar.sh scripts/apply.sh
           python3 -m py_compile scripts/make-update-xml.py scripts/sadim-version.py scripts/crash-summary.py tests/update/*.py tests/crash/*.py
           python3 scripts/sadim-version.py plan --channel test
+
+      - name: Update log after an update
+        run: node --test tests/update/*.test.mjs
 
       - name: Worker
         working-directory: worker

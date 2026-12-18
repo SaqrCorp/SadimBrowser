@@ -13,13 +13,22 @@ standard library only. internal firefox-engineering notes sections 4.9 and
 7.5.
 
     python3 tests/update/apply_update.py --install DIR --mar N+1.mar \
-        --channel dev --target Linux_x86_64-gcc3 [--replace-certs KEY_DIR]
+        --channel dev --target Linux_x86_64-gcc3 [--replace-certs KEY_DIR] \
+        [--partial N-to-N+1.partial.mar [--fallback]]
 
 --install is the folder with the sadim binary; it is updated in place, so
 pass a copy. --replace-certs is for local runs only: it swaps the
 certificate in DIR's updater for the throwaway one in KEY_DIR (made by
 updatetools.make_test_keys), as Mozilla's update-verify does. Release
 candidates run without it, against the committed certificates.
+
+--partial offers a partial MAR before the complete one, as Sadim's update
+files do once a channel has a previous release: the client must download the
+partial and never the complete MAR. --fallback first changes one file the
+partial patches, as on a build the partial was not made from: the updater
+must refuse the partial before it changes anything, and the client must then
+download the complete MAR and still land on N+1 (UpdateService.sys.mjs,
+handleFallbackToCompleteUpdate).
 """
 
 import argparse
@@ -124,6 +133,26 @@ def start_server(folder):
     return proc, int(first[1]), requests
 
 
+def spoil_for_partial(install, partial):
+    """Change one file the partial patches, so it no longer fits this install.
+
+    The updater checks each file's size and CRC before it patches anything
+    (updater.cpp LoadSourceFile), so the whole partial fails and the install
+    stays as it was. platform.ini when the partial patches it (an INI comment
+    changes nothing the browser reads), else the first patched file, one byte
+    longer.
+    """
+    mar = mux.read_mar(partial)
+    manifest = mux.read_member(mar, "updatev3.manifest").decode()
+    targets = [line.split('"')[3] for line in manifest.splitlines() if line.startswith("patch ")]
+    if not targets:
+        raise RuntimeError(f"{partial.name} patches no file")
+    name = "platform.ini" if "platform.ini" in targets else targets[0]
+    with open(install / name, "ab") as f:
+        f.write(b"\n; changed by the update test\n" if name.endswith(".ini") else b"\0")
+    return name
+
+
 def launch(binary, profile, env):
     args = [str(binary), "--profile", str(profile), "--no-remote", "--marionette", "--remote-allow-system-access"]
     return subprocess.Popen(args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -162,8 +191,12 @@ def main():
     parser.add_argument("--channel", required=True)
     parser.add_argument("--target", required=True)
     parser.add_argument("--replace-certs", type=Path, help="local runs only: folder from updatetools.make_test_keys")
+    parser.add_argument("--partial", type=Path, help="partial MAR from the install's build to --mar's, offered first")
+    parser.add_argument("--fallback", action="store_true", help="make the partial not fit; the complete MAR must follow")
     parser.add_argument("--headless", action="store_true")
     args = parser.parse_args()
+    if args.fallback and not args.partial:
+        parser.error("--fallback needs --partial")
 
     install = args.install.resolve()
     binary = install / ("sadim.exe" if WINDOWS else "sadim")
@@ -173,6 +206,14 @@ def main():
     log(f"N+1 {facts['appVersion']} build {facts['buildID']} ({facts['signatures']} signature, {facts['size']} bytes)")
     if not mux.is_newer(facts, old_version, old_build):
         sys.exit("the MAR is not newer than the install")
+    partial = None
+    if args.partial:
+        partial = mux.inspect_partial(args.partial, facts["channelID"])
+        if partial["appVersion"] != facts["appVersion"]:
+            sys.exit(f"the partial is for {partial['appVersion']}, the complete MAR for {facts['appVersion']}")
+        log(f"partial {args.partial.name} ({partial['signatures']} signature, {partial['size']} bytes)")
+    if args.fallback:
+        log(f"changed {spoil_for_partial(install, args.partial)}, so the partial no longer fits")
 
     if args.replace_certs:
         updater = install / ("updater.exe" if WINDOWS else "updater")
@@ -190,6 +231,12 @@ def main():
         "detailsURL": "https://example.invalid/", "url": f"http://127.0.0.1:{port}/{args.mar.name}",
         "size": facts["size"], "hashFunction": "sha512", "hashValue": facts["hashValue"],
     }
+    if partial:
+        shutil.copy(args.partial, files / args.partial.name)
+        release["partial"] = {
+            "url": f"http://127.0.0.1:{port}/{args.partial.name}", "size": partial["size"],
+            "hashFunction": "sha512", "hashValue": partial["hashValue"],
+        }
     # The same file the `updates` release would hold for this channel and target.
     (files / f"{args.channel}-{args.target}.xml").write_text(mux.update_xml(release))
 
@@ -231,6 +278,15 @@ def main():
         log(f"AppUpdater: {' -> '.join(result['seen'])} in {time.time() - t0:.1f} s")
         assert result["ok"], "the update did not reach READY_FOR_RESTART"
         assert any("force=1" in r for r in requests), "Check for updates did not send force=1"
+        if partial:
+            asked = [r.split()[1].split("?")[0].lstrip("/") for r in requests if r.startswith("request ")]
+            assert args.partial.name in asked, "the client did not download the partial MAR"
+            if args.fallback:
+                assert args.mar.name in asked, "the partial did not fit, and the client did not fall back to the complete MAR"
+                log("the partial did not fit; the client fell back to the complete MAR")
+            else:
+                assert args.mar.name not in asked, "the client downloaded the complete MAR beside the partial"
+                log(f"downloaded the partial only: {partial['size']} bytes instead of {facts['size']}")
 
         log("restarting to apply")
         try:
