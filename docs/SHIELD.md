@@ -876,7 +876,10 @@ count and the audio read the same as with it off.
   greyed out then.
 - **What it writes.** Only four Gecko preferences, as user values at run time, none in `settings/prefs.js`:
   `privacy.fingerprintingProtection.overrides`, `privacy.baselineFingerprintingProtection.overrides` and the two
-  `granularOverrides`. Gecko reads an `overrides` change at once. It works out each excepted site's targets when it
+  `granularOverrides`. When it goes on it records in `sadim.shield.fingerprinting.state` which of its targets each
+  `overrides` did not already add and what each `granularOverrides` held; only those targets are its own, and a
+  site's exception takes off only those. Exceptions already in a `granularOverrides` stay, less any a site turned off
+  replaces with its own entry built on them. Gecko reads an `overrides` change at once. It works out each excepted site's targets when it
   fills its exception list, so after the added targets change, the module clears one exception preference and puts it
   back, which makes Firefox fill the list again (`#refill`).
 - **Mozilla's exceptions.** Firefox already applies Mozilla's list of sites that need an exception (the Remote
@@ -884,7 +887,8 @@ count and the audio read the same as with it off.
   downloads; 376 records in the test profile; `FingerprintingWebCompatService.sys.mjs`). The module reads it from the
   profile only (`get({ syncIfEmpty: false })`), and again on its `sync` event, to repeat it in its own exceptions
   (13.5). It makes no request.
-- **Off.** Its targets come out of both `overrides` preferences, and both `granularOverrides` are cleared. The
+- **Off.** The targets it added come out of both `overrides` preferences, both `granularOverrides` go back to what
+  they held, and the record is cleared, after a restart as well. The
   per-site choices stay, so turning the switch back on brings them back.
 - **The Tor window** is its own profile with `privacy.resistFingerprinting`, which Gecko applies before any of this,
   and `sadim.tor.window.instance`, so the switch does nothing there (code review only; not run).

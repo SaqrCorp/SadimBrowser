@@ -17,6 +17,7 @@ import {
   addTokens,
   adds,
   exceptionsFor,
+  missing,
   removeTokens,
 } from "../../components/sadimshield/SadimShieldFingerprintRules.sys.mjs";
 
@@ -140,13 +141,23 @@ test("the added-targets preference keeps what else is there", () => {
     const ours = ADDITIONS[mode].map(t => `+${t}`);
     assert.equal(addTokens("", mode), ours.join(","));
     assert.equal(addTokens(addTokens("", mode), mode), ours.join(","), "adding twice adds once");
-    assert.equal(removeTokens(addTokens("", mode), mode), "");
+    assert.equal(removeTokens(addTokens("", mode), missing("", mode)), "");
     const mine = "-JSMathFdlibm,+Gamepad";
     assert.equal(addTokens(mine, mode), [mine, ...ours].join(","));
-    assert.equal(removeTokens(addTokens(mine, mode), mode), mine);
+    assert.equal(removeTokens(addTokens(mine, mode), missing(mine, mode)), mine);
     // A removal the person wrote stays: Gecko reads left to right, so the
     // switch's addition after it wins while the switch is on.
-    assert.equal(removeTokens("-WebGLRendererConstant", mode), "-WebGLRendererConstant");
+    assert.equal(removeTokens("-WebGLRendererConstant", ADDITIONS[mode]), "-WebGLRendererConstant");
+    // An addition a later removal undoes is not on, so the switch adds it again.
+    const undone = "+MediaError,-MediaError";
+    assert.ok(adds(addTokens(undone, mode), "MediaError"), mode);
+    assert.equal(removeTokens(addTokens(undone, mode), missing(undone, mode)), undone);
+    // A target already on is not the switch's: it stays when the switch goes off.
+    const before = "+MediaError,+AllTargets,-WindowOuterSize";
+    const owned = missing(before, mode);
+    assert.deepEqual(owned, ["WindowOuterSize"]);
+    assert.equal(addTokens(before, mode), `${before},+WindowOuterSize`);
+    assert.equal(removeTokens(addTokens(before, mode), owned), before);
   }
 });
 
@@ -307,6 +318,19 @@ test("exceptionsFor writes what Gecko needs and nothing empty", () => {
   const frames = exceptionsFor({ sites: ["plain.example"], records: MOZILLA, mode: "fpp" });
   assert.ok(frames.some(e => e.thirdPartyDomain == "maps.example"));
   assert.ok(!frames.some(e => e.thirdPartyDomain == "player.example"), "another site's frame record stays its own");
+  // Only the targets the switch added come off.
+  const [, mediaOnly] = exceptionsFor({ sites: ["plain.example"], records: [], mode: "fpp", owned: ["MediaError"] });
+  assert.equal(mediaOnly.overrides, "-MediaError");
+  // Exceptions already in the preference stay, and a site off builds on its own.
+  const own = [
+    { firstPartyDomain: "plain.example", overrides: "+Gamepad" },
+    { firstPartyDomain: "kept.example", overrides: "-JSMathFdlibm" },
+  ];
+  assert.deepEqual(exceptionsFor({ sites: [], records: MOZILLA, mode: "fpp", own }), own);
+  const merged = exceptionsFor({ sites: ["plain.example"], records: [], mode: "fpp", own });
+  assert.deepEqual(merged[0], own[1]);
+  assert.ok(merged.some(e => !e.thirdPartyDomain && e.firstPartyDomain == "plain.example" && e.overrides == `+Gamepad,${removals}`));
+  assert.equal(merged.filter(e => e.firstPartyDomain == "plain.example" && !e.thirdPartyDomain).length, 1);
   // Broken records are skipped.
   assert.deepEqual(
     exceptionsFor({ sites: ["plain.example"], records: [null, {}, { firstPartyDomain: 1, overrides: "" }], mode: "fpp" }),
@@ -332,7 +356,8 @@ test("off by default, no connection, never resist fingerprinting, not in the Tor
   for (const m of module.matchAll(/"(sadim\.shield\.[A-Za-z.]+)"/g)) {
     assert.match(prefs, new RegExp(`^pref\\("${m[1].replace(/\./g, "\\.")}",`, "m"), m[1]);
   }
-  // Only these four of Gecko's preferences are written.
+  // Only these four of Gecko's preferences are written, and SShield's own record.
+  assert.match(module, /const STATE_PREF = "sadim\.shield\.fingerprinting\.state";/);
   const written = [...new Set([...module.matchAll(/"(privacy\.[A-Za-z.]+)"/g)].map(m => m[1]))].sort();
   assert.deepEqual(written, [
     "privacy.baselineFingerprintingProtection.granularOverrides",

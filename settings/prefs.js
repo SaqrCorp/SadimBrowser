@@ -399,6 +399,9 @@ pref("sadim.shield.lookalike", true);
 // granularOverrides user values at run time, none of them here, and makes no
 // connection (SadimShieldFingerprinting.sys.mjs, docs/SHIELD.md 13).
 pref("sadim.shield.fingerprinting", false);
+// What the switch added and what the exceptions preferences held before it,
+// written while it is on, so turning it off takes out only what it added.
+pref("sadim.shield.fingerprinting.state", "");
 // The warning page's "This site is safe: report a mistake" link gets the
 // blocked host appended, nothing else (patches/0163); its "About the list"
 // link is the list's source. The form is the crawler Worker's report page

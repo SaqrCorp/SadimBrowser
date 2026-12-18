@@ -18,9 +18,11 @@
  * privacy.baselineFingerprintingProtection.overrides, appending its targets to
  * whatever else is there; and, for the sites where the person turned it off in
  * the site panel (the permission FINGERPRINT_PERMISSION, DENY_ACTION, on the
- * site's registrable domain), the two granularOverrides preferences, which it
- * owns while the switch is on. Turning the switch off takes its targets out
- * and clears the exceptions. A switch that is off at startup changes nothing.
+ * site's registrable domain), the two granularOverrides preferences, keeping
+ * any exception already in them. It records what it found and added in
+ * STATE_PREF, and turning the switch off takes out only the targets it added
+ * and puts the exceptions back as they were. A switch that is off at startup
+ * changes nothing.
  *
  * Mozilla's list of sites that need an exception is already in the profile:
  * Remote Settings brings it in its startup bundle and Firefox applies it
@@ -35,6 +37,7 @@ import {
   MODES,
   addTokens,
   exceptionsFor,
+  missing,
   removeTokens,
 } from "moz-src:///browser/components/sadimshield/SadimShieldFingerprintRules.sys.mjs";
 
@@ -47,6 +50,10 @@ export const FINGERPRINT_PREF = "sadim.shield.fingerprinting";
 // The site panel's switch: DENY_ACTION means the protection is off there.
 export const FINGERPRINT_PERMISSION = "sadim-shield-fingerprinting";
 const ENABLED_PREF = "sadim.shield.enabled";
+// What the switch found and added, so turning it off, even after a restart,
+// takes out only that: per mode, {added: [targets], exceptions: the
+// exceptions preference's value before, or null}. Empty while the switch is off.
+const STATE_PREF = "sadim.shield.fingerprinting.state";
 // The Tor window's own profile sets this (components/tor/profile/tor-window-prefs.js).
 const TOR_PREF = "sadim.tor.window.instance";
 // Gecko's preferences (modules/libpref/init/all.js), one of each per mode.
@@ -133,6 +140,18 @@ class Fingerprinting {
         }
       });
     }
+    if (!this.#state()) {
+      const state = {};
+      for (const mode of MODES) {
+        state[mode] = {
+          added: missing(Services.prefs.getStringPref(ADDED[mode], ""), mode),
+          exceptions: Services.prefs.prefHasUserValue(EXCEPTIONS[mode])
+            ? Services.prefs.getStringPref(EXCEPTIONS[mode])
+            : null,
+        };
+      }
+      Services.prefs.setStringPref(STATE_PREF, JSON.stringify(state));
+    }
     let changed = false;
     for (const mode of MODES) {
       const text = Services.prefs.getStringPref(ADDED[mode], "");
@@ -149,16 +168,40 @@ class Fingerprinting {
   }
 
   #clear() {
+    const state = this.#state();
     for (const mode of MODES) {
-      const next = removeTokens(Services.prefs.getStringPref(ADDED[mode], ""), mode);
+      const next = removeTokens(Services.prefs.getStringPref(ADDED[mode], ""), state?.[mode]?.added ?? []);
       if (next) {
         Services.prefs.setStringPref(ADDED[mode], next);
       } else {
         Services.prefs.clearUserPref(ADDED[mode]);
       }
-      Services.prefs.clearUserPref(EXCEPTIONS[mode]);
+      this.#setExceptions(mode, state?.[mode]?.exceptions ?? null);
     }
+    Services.prefs.clearUserPref(STATE_PREF);
     this.#refill();
+  }
+
+  /** What #apply recorded when the switch went on, or null. */
+  #state() {
+    try {
+      const state = JSON.parse(Services.prefs.getStringPref(STATE_PREF, ""));
+      return MODES.every(mode => Array.isArray(state?.[mode]?.added)) ? state : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Set a mode's exceptions preference to this value, or clear it for null; no write when it already has it. */
+  #setExceptions(mode, value) {
+    const pref = EXCEPTIONS[mode];
+    if (value == null) {
+      if (Services.prefs.prefHasUserValue(pref)) {
+        Services.prefs.clearUserPref(pref);
+      }
+    } else if (Services.prefs.getStringPref(pref, "") !== value || !Services.prefs.prefHasUserValue(pref)) {
+      Services.prefs.setStringPref(pref, value);
+    }
   }
 
   /**
@@ -201,17 +244,22 @@ class Fingerprinting {
       return;
     }
     const sites = this.offSites();
+    const state = this.#state();
     for (const mode of MODES) {
-      const entries = exceptionsFor({ sites, records, mode });
-      const value = entries.length ? JSON.stringify(entries) : "";
-      if (Services.prefs.getStringPref(EXCEPTIONS[mode], "") == value) {
-        continue;
-      }
-      if (value) {
-        Services.prefs.setStringPref(EXCEPTIONS[mode], value);
-      } else {
-        Services.prefs.clearUserPref(EXCEPTIONS[mode]);
-      }
+      const original = state?.[mode]?.exceptions ?? null;
+      let own = [];
+      try {
+        own = original ? JSON.parse(original) : [];
+      } catch {}
+      const entries = exceptionsFor({
+        sites,
+        records,
+        mode,
+        owned: state?.[mode]?.added ?? [],
+        own: Array.isArray(own) ? own : [],
+      });
+      // No site off: the preference as it was before the switch went on.
+      this.#setExceptions(mode, sites.length && entries.length ? JSON.stringify(entries) : original);
     }
   }
 
