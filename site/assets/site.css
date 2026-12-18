@@ -1340,7 +1340,7 @@ button:disabled {
 
 /* A command's copy button, under the command: a quiet button a size
    smaller than the page's, 44 px tall on touch. download.js shows it where
-   the clipboard can be written. */
+   the browser has navigator.clipboard.writeText. */
 .copy {
   display: flex;
   width: fit-content;
@@ -1418,13 +1418,28 @@ code .opt {
   margin: 0 0 calc(var(--space) * 2);
 }
 
+/* Each system, then each of its files with its command: the system a step
+   stronger than its files, and a wider gap before the next system. */
 .check-cmds dt {
-  color: var(--text-muted);
   font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.check-cmds dd + dt {
+  margin-block-start: calc(var(--space) * 3);
 }
 
 .check-cmds dd {
   margin: 4px 0 var(--space);
+}
+
+/* The file a command checks, on its own line above it, clear of the
+   command's padding. */
+.check-file {
+  display: block;
+  margin-block-end: 8px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 
 /* Spaces kept as written: the checksum and the name are two apart. */

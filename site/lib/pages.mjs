@@ -473,7 +473,8 @@ function nextStep(lang, file, { named = false } = {}) {
 }
 
 // A button that copies `text` and says so on its label, which is a polite
-// live region; download.js shows it only where the clipboard can be written.
+// live region; download.js shows it only where the browser has
+// navigator.clipboard.writeText.
 function copyButton(cls, text, label, copied, failed) {
   return `<button class="${cls}" type="button" data-copy="${esc(text)}" data-copied="${esc(copied)}" data-copy-failed="${esc(failed)}" hidden>${icon("copy")}<span aria-live="polite">${esc(label)}</span></button>`;
 }
@@ -868,9 +869,19 @@ function shell(command) {
   return esc(command).replace(/(^| )(-[A-Za-z]+)(?= |$)/g, '$1<span class="opt">$2</span>');
 }
 
-// Linux has no installer: the package and five commands, with the real file
-// name once there is one (docs/INSTALL.md), and then a button that copies
-// them all.
+// The command that checks one file against its SHA-256 in the file's
+// folder: it prints OK (a terminal) or True (PowerShell) when they match, so
+// nothing is compared by eye, and it names the file, so it checks no other.
+function checkCommand(key, file) {
+  return key === "linux" ? `echo "${file.sha256}  ${file.name}" | sha256sum -c` : `(Get-FileHash .\\${file.name}).Hash -eq "${file.sha256}"`;
+}
+
+// Linux has no installer: the package and the commands that install it,
+// with the real file name once there is one (docs/INSTALL.md), and then a
+// button that copies them all. With the package's checksum they check it
+// first, and each ends in && so it runs only if the one before it worked: a
+// package that is missing, damaged or another release's stops them before
+// anything is extracted or linked.
 function linuxCommands(lang, build) {
   const t = COPY[lang];
   const file = build?.files.find((f) => f.label === "linuxPackage");
@@ -878,13 +889,14 @@ function linuxCommands(lang, build) {
   // One block per command: a long one wraps with its continuation indented,
   // so each still reads as one line and copies as one (site.css .cmd).
   const lines = [
+    ...(file?.sha256 ? [checkCommand("linux", file)] : []),
     "mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications ~/.local/share/icons",
     `tar -xJf ${name} -C ~/.local/opt`,
     "ln -sf ~/.local/opt/sadim/sadim ~/.local/bin/sadim",
     "cp ~/.local/opt/sadim/sadim.desktop ~/.local/share/applications/",
     // hicolor only: icons/ also holds the updater's own picture.
     "cp -r ~/.local/opt/sadim/icons/hicolor ~/.local/share/icons/",
-  ];
+  ].map((line, i, all) => (i < all.length - 1 ? `${line} &&` : line));
   const pre = `<pre dir="ltr"><code>${lines.map((line) => `<span class="cmd">${shell(line)}\n</span>`).join("")}</code></pre>`;
   return file ? `${pre}\n${copyButton("quiet copy", lines.join("\n"), t.copyCommands, t.copied, t.copyFailed)}` : pre;
 }
@@ -922,19 +934,27 @@ ${install}
 <p>${esc(t[`${key}Needs`])}</p>
 </section>`;
   };
-  // The commands that check a file against its SHA-256, for each system with
-  // a file whose checksum is known: each prints OK or True when they match,
-  // so nothing has to be compared by eye. Each has a button that copies it,
-  // and the words that ask for them are there only with them.
-  const checked = (key, label) => platforms.find((p) => p.key === key)?.files.find((f) => f.label === label && f.sha256);
-  const linuxFile = checked("linux", "linuxPackage");
-  const windowsFile = checked("windows", lang === "ar" ? "installerAr" : "installerEn");
+  // Every file under its system, in the order of its card, with the command
+  // that checks it and a button that copies it, or, when no checksum was
+  // published for it, a line saying it cannot be checked: no file's check
+  // stands in for another's. The words that ask for a command are there only
+  // with one.
   const checks = [
-    [t.checkLinux, linuxFile && `echo "${linuxFile.sha256}  ${linuxFile.name}" | sha256sum -c`],
-    [t.checkWindows, windowsFile && `(Get-FileHash .\\${windowsFile.name}).Hash -eq "${windowsFile.sha256}"`],
-  ].filter(([, cmd]) => cmd);
+    ["linux", t.checkLinux],
+    ["windows", t.checkWindows],
+  ].flatMap(([key, where]) => {
+    const files = platforms.find((p) => p.key === key)?.files;
+    return files?.length ? [{ key, where, files: [...files].sort(fileOrder(lang)) }] : [];
+  });
+  const checkItem = (key, file) => {
+    const what = `<span class="check-file">${esc(t[file.label])}</span>`;
+    if (!file.sha256) return `<dd>${what}${esc(t.noChecksum)}</dd>`;
+    const cmd = checkCommand(key, file);
+    return `<dd>${what}<code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</dd>`;
+  };
+  const runnable = checks.some(({ files }) => files.some((f) => f.sha256));
   const checkList = checks.length
-    ? `<dl class="check-cmds">\n${checks.map(([where, cmd]) => `<dt>${esc(where)}</dt><dd><code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</dd>`).join("\n")}\n</dl>\n`
+    ? `<dl class="check-cmds">\n${checks.map(({ key, where, files }) => `<dt>${esc(where)}</dt>\n${files.map((f) => checkItem(key, f)).join("\n")}`).join("\n")}\n</dl>\n`
     : "";
   const body = `<section class="dl-head">
 <div class="wrap-wide dl-head-inner">
@@ -951,7 +971,7 @@ ${PLATFORMS.filter((p) => p.target).map((p, i) => card(p.key, i)).join("\n")}
 <div class="dl-more">
 <section class="dl-block" aria-labelledby="check-title">
 <h2 id="check-title">${icon("keyRound")}<span>${esc(t.checkTitle)}</span></h2>
-<p>${esc(t.checkBody)}${checks.length ? ` ${esc(t.checkRun)}` : ""}</p>
+<p>${esc(t.checkBody)}${runnable ? ` ${esc(t.checkRun)}` : ""}</p>
 ${checkList}<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
 </section>
 <section class="dl-block" aria-labelledby="notes-title">

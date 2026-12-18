@@ -54,9 +54,9 @@
   }
 
   // The copy buttons (the phone's link, the download page's commands) show
-  // only where the clipboard can be written. The one pressed says it copied,
-  // or that it could not and how to copy by hand, until another is pressed;
-  // the others go back to their own words.
+  // only where the browser has navigator.clipboard.writeText. The one pressed
+  // says it copied, or, if the browser refuses the write, how to copy by
+  // hand, until another is pressed; the others go back to their own words.
   function copies() {
     if (!navigator.clipboard?.writeText) return;
     const buttons = [...document.querySelectorAll("[data-copy]")];

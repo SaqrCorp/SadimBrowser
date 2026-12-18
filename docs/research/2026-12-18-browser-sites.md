@@ -218,8 +218,8 @@ schemes as section 1, and the same rule: text and numbers here, no capture of ei
 | Idea | Source | What we improved |
 | --- | --- | --- |
 | Say what to do once the download starts | Brave's full-screen dialog of steps written for another browser; Zen, where nothing happens | the step comes out under the pressed link in 150 ms, as a menu does, inside a status region a screen reader reads: open the installer and what to choose if Windows stops it, extract the zip and open `sadim.exe`, or open a terminal and run the install commands, which it links. The download page names the file; the hero only the kind of file. Nothing covers the page, nothing to close, and without script nothing changes |
-| Copy a command | Brave's copy icon | a real button with words ("Copy the commands", «انسخ الأوامر»), 36 px tall and 44 px on touch, reachable by keyboard, whose label is a polite live region that says Copied until another is pressed; shown only where the clipboard can be written; one press copies all five Linux commands, the phone's button the link |
-| Check a file | Brave's gpg command; Sadim's own hash printed to compare by eye | one command per system that compares for the reader and prints OK (a terminal) or True (PowerShell), each with its copy button; the words that ask for it show only with it |
+| Copy a command | Brave's copy icon | a real button with words ("Copy the commands", «انسخ الأوامر»), 36 px tall and 44 px on touch, reachable by keyboard, whose label is a polite live region that says Copied until another is pressed; shown where the browser has `navigator.clipboard.writeText`, and if the browser refuses the write, the label says to select the text and copy it; one press copies all the Linux commands, joined so each runs only if the one before it worked, the phone's button the link |
+| Check a file | Brave's gpg command; Sadim's own hash printed to compare by eye | one command per file, naming it, that compares for the reader and prints OK (a terminal) or True (PowerShell), each with its copy button, so a check never passes on another file in the folder; a file with no published checksum says it cannot be checked; the words that ask for a command show only with one. The Linux install commands check the package the page names before anything is extracted |
 | A way into every feature | Brave's features rows; Zen's feature list | the features page opens with all 14 headings as links to their rows, in columns on a desktop; nothing swaps or hides a picture, every row stays on the page, and each anchor clears the sticky header |
 | Short motion that ends | Brave's load done by 615 ms, Zen's by about 2.2 s | kept: the first screen arrives by 0.79 s, and menus open in 150 ms where Brave's take 233 ms and Zen's phone menu 227 to 238 ms |
 | Follow the reader's dark setting | Zen | kept, as before |
@@ -242,16 +242,19 @@ Measured as in section 1, on local builds at 1366 x 768 and 390 x 844 with touch
 
 | | Before (0336ede) | After |
 | --- | --- | --- |
-| Download page, height at 1366 px / 390 px, English | 2,225 / 3,960 px | 2,442 / 4,271 px |
-| Download page, height at 1366 px / 390 px, Arabic | 2,254 / 4,147 px | 2,564 / 4,512 px |
+| Download page, height at 1366 px / 390 px, English | 2,225 / 3,960 px | 2,985 / 4,877 px |
+| Download page, height at 1366 px / 390 px, Arabic | 2,254 / 4,147 px | 3,135 / 5,150 px |
 | Features page, height at 1366 px / 390 px, English | 8,954 / 8,594 px | 9,122 / 9,016 px |
 | Features page, height at 1366 px / 390 px, Arabic | 8,975 / 8,776 px | 9,155 / 9,266 px |
 | Features page, where the first row starts at 1366 px / 390 px, English | 246 / 224 px | 414 / 646 px, still in the first screen |
 | Home, height | | unchanged by this round: the step shows only after a press |
 | A command option split after its hyphen where it wraps, 320 to 1600 px in 8 px steps | `-C` at 528, 1,112 and 1,120 px | never |
 
-- The copied check command, run on the real 153.9.0.1b3 Linux package (94,827,844 B), printed OK. The copied
-  install commands exited 0 in a scratch home and made the link, the menu entry and the icons. The Windows zip holds
+- The copied install commands, which check the package first, printed OK on the real 153.9.0.1b3 Linux package
+  (94,827,844 B), exited 0 in a scratch home and made the link, the menu entry and the icons. In a folder without
+  the package, or with a damaged one, they stopped at the check and made nothing. Over an earlier install with its
+  link and menu entry removed, they put neither back, where the five separate commands did and exited 0 after tar
+  failed. Without a published checksum they start at mkdir and stop at tar. The Windows zip holds
   `sadim/sadim.exe`, as its step says.
 - What the buttons put on the clipboard matched the commands exactly, joined by new lines with none at the end.
 - No page scrolls sideways at 320, 390 or 1366 px with every step and button shown, and no step, file name, button

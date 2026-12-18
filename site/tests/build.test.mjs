@@ -1044,10 +1044,18 @@ test("the download page has a card per system with files, the planned ones, and 
     // Only the systems Sadim has a build target for (owner, 2026-12-14: no plans on the site).
     for (const key of ["macos", "android"]) assert.ok(!page.includes(`data-platform="${key}"`), key);
     assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`));
-    // An option never splits after its hyphen where a command wraps.
-    assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir <span class="opt">-p<\/span> ~\/\.local\/opt/);
-    // The commands copy at a press, where the clipboard can be written.
-    assert.match(page, /<\/pre>\n<button class="quiet copy" type="button" data-copy="mkdir -p [^"]+" data-copied="[^"]+" data-copy-failed="[^"]+" hidden>/, lang);
+    // The Linux commands check the package first, and each runs only if the
+    // one before it worked. An option never splits after its hyphen where a
+    // command wraps.
+    assert.match(page, /<pre dir="ltr"><code><span class="cmd">echo &quot;[0-9a-f]{64}  sadim-[^<]+\.linux-x86_64\.tar\.xz&quot; \| sha256sum <span class="opt">-c<\/span> &amp;&amp;\n<\/span><span class="cmd">mkdir <span class="opt">-p<\/span> ~\/\.local\/opt/);
+    // The commands copy at a press, as the page shows them.
+    const copied = page.match(/<\/pre>\n<button class="quiet copy" type="button" data-copy="([^"]+)" data-copied="[^"]+" data-copy-failed="[^"]+" hidden>/)?.[1];
+    assert.ok(copied, lang);
+    const lines = copied.replaceAll("&quot;", '"').replaceAll("&amp;", "&").split("\n");
+    assert.equal(lines.length, 6, lang);
+    assert.match(lines[0], /^echo "[0-9a-f]{64} {2}sadim-\S+\.linux-x86_64\.tar\.xz" \| sha256sum -c &&$/);
+    for (const line of lines.slice(0, -1)) assert.ok(line.endsWith(" &&"), line);
+    assert.ok(!lines.at(-1).endsWith("&&"), lang);
     // Under each download, what to do once the file is in, naming the file.
     const steps = [...page.matchAll(/<div class="next-step" role="status"><p hidden>([\s\S]*?)<\/p><\/div>/g)].map(([, step]) => step);
     assert.ok(steps.length >= 2, lang);
@@ -1057,7 +1065,42 @@ test("the download page has a card per system with files, the planned ones, and 
     for (const key of ["windowsNeeds", "linuxNeeds", "checkLinux", "checkWindows"]) assert.ok(page.includes(esc(t[key])), `${lang} ${key}`);
     assert.match(page, /<code dir="ltr">echo &quot;[0-9a-f]{64}  sadim-[^<]+\.linux-x86_64\.tar\.xz&quot; \| sha256sum <span class="opt">-c<\/span><\/code>/);
     assert.match(page, /<code dir="ltr">\(Get-FileHash \.\\sadim-[^<]+\.win64\.installer\.exe\)\.Hash <span class="opt">-eq<\/span> &quot;[0-9a-f]{64}&quot;<\/code>/);
+    // Every file has its own command, naming it with its own checksum, so no
+    // file's check stands in for another's.
+    const listed = [...page.matchAll(/<li>\n<a href="[^"]*\/(sadim-[^"/]+)">(?:(?!<\/li>)[\s\S])*?<code dir="ltr">([0-9a-f]{64})<\/code>/g)];
+    assert.ok(listed.length >= 2, lang);
+    for (const [, name, sum] of listed) {
+      const cmd = name.endsWith(".tar.xz")
+        ? `echo &quot;${sum}  ${name}&quot; | sha256sum <span class="opt">-c</span>`
+        : `(Get-FileHash .\\${name}).Hash <span class="opt">-eq</span> &quot;${sum}&quot;`;
+      assert.ok(page.includes(`<code dir="ltr">${cmd}</code>`), `${lang} ${name}`);
+    }
     assert.match(page, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/download/">`));
+  }
+});
+
+test("a file with no published checksum says it cannot be checked, and no other file's command stands in", () => {
+  const bare = (name) => ({ ...download(name), sha256: null });
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe"), bare("sadim-153.10.0.en-US.win64.zip")];
+  const linux = [bare("sadim-153.10.0.en-US.linux-x86_64.tar.xz")];
+  const some = build("bare-some", { channels: withRelease(windows, linux) });
+  const none = build("bare-all", { channels: withRelease(windows.map((f) => ({ ...f, sha256: null })), linux) });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = some.read(`${lang}/download/index.html`);
+    for (const label of ["portable", "linuxPackage"]) {
+      assert.ok(page.includes(`<dd><span class="check-file">${esc(t[label])}</span>${esc(t.noChecksum)}</dd>`), `${lang} ${label}`);
+    }
+    assert.equal(page.split('<code dir="ltr">(Get-FileHash ').length - 1, 2, lang);
+    assert.doesNotMatch(page, /<code dir="ltr">[^<]*(?:\.win64\.zip|\.tar\.xz)/, lang);
+    assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`), lang);
+    // Without the package's checksum the Linux commands start at mkdir, and
+    // still stop at the first that fails.
+    assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir <span class="opt">-p<\/span> [^<]+ &amp;&amp;\n<\/span>/, lang);
+    // With no checksum at all, nothing asks for a command.
+    const unchecked = none.read(`${lang}/download/index.html`);
+    assert.ok(!unchecked.includes(esc(t.checkRun)), lang);
+    assert.equal(unchecked.split(esc(t.noChecksum)).length - 1, 4, lang);
   }
 });
 

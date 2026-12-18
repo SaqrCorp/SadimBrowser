@@ -289,9 +289,12 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   section 10): the page stays, and under the pressed link a status region shows the one next step (open the
   installer and what to choose if Windows stops it, extract the zip, or open a terminal and run the install
   commands), never a dialog. On the download page it names the file; the hero names only the kind of file, because
-  the home page shows no version. Every command has a copy button, there only where the clipboard can be written,
-  that says Copied until another is pressed. A file is checked by a command that prints OK or True, so no checksum
-  is compared by eye. The features page opens with a link to every feature's row.
+  the home page shows no version. Every command has a copy button, shown where the browser has
+  `navigator.clipboard.writeText`, that says Copied until another is pressed, or how to copy by hand if the browser
+  refuses the write. Each file is checked by its own command, which names it and prints OK or True, so no checksum
+  is compared by eye; a file with no published checksum says it cannot be checked. The Linux commands ask for the
+  package the page names, check it first and stop at the first that fails, so nothing is linked or put in the menu
+  unless the package extracted. The features page opens with a link to every feature's row.
 - Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
   rows that alternate sides (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), each its heading
   and words beside a scene, Sadim's drawing of the task with the browser's real screenshot in it (owner,
