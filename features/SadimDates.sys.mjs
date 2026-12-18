@@ -3,14 +3,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Hijri dates, a regional feature: off by default for every user and every
- * interface language (owner, 2026-12-11). With the
- * sadim.regional.hijri.enabled preference on, Firefox's date formatter
- * (mozIntl, patches/0092-sadim-hijri-dates.patch) writes dates in the Umm
- * al-Qura calendar; Settings, Regional turns it on (sadim-regional.mjs). The
+ * Hijri dates, a regional feature: on only while the region is in MENA
+ * (owner, 2026-12-18; SadimRegion.sys.mjs), where a profile starts with it on,
+ * and never shown elsewhere. With the sadim.regional.hijri.enabled preference
+ * on in MENA, Firefox's date formatter (mozIntl,
+ * patches/0092-sadim-hijri-dates.patch) writes dates in the Umm al-Qura
+ * calendar; Settings, Regional turns it off and on (sadim-regional.mjs). The
  * reader view shows an article's publication date from this module
  * (patches/0091-sadim-reader.patch): in the Gregorian calendar, followed by
- * the Hijri date only when the preference is on. It also words the reading
+ * the Hijri date only when Hijri dates are on. It also words the reading
  * time beside it: Firefox writes a range with an en dash ("7", U+2013, "9 minutes"),
  * Sadim says "7 to 9 minutes" in the interface's language.
  *
@@ -18,12 +19,14 @@
  * (owner, 2026-12-15). beforeUIStartup (browser-before-ui-startup,
  * patches/0090) gives DIGITS_PREF that default for the interface's language,
  * before the first window and again when the language changes; a choice the
- * user made in Settings, Regional or the new tab's panel wins in every
+ * user made in Settings, Region or the new tab's panel wins in every
  * language. patches/0132 applies it to the interface's dates and numbers.
  *
  * Runs in the parent process (Settings, startup) and in content processes (the
  * reader view), so it uses only Services, Intl and the document it is given.
  */
+
+import { MENA_PREF } from "./SadimRegion.sys.mjs";
 
 export const HIJRI_PREF = "sadim.regional.hijri.enabled";
 export const DIGITS_PREF = "sadim.regional.arabicIndicDigits";
@@ -144,7 +147,10 @@ export const SadimDates = {
   },
 
   hijriEnabled() {
-    return Services.prefs.getBoolPref(HIJRI_PREF, false);
+    return (
+      Services.prefs.getBoolPref(HIJRI_PREF, false) &&
+      Services.prefs.getBoolPref(MENA_PREF, false)
+    );
   },
 
   /** Today in the Hijri calendar, in the interface's language. */

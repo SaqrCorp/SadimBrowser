@@ -235,7 +235,7 @@ export const COPY = {
         id: "reader",
         shot: "reader",
         title: "اقرأ المقال وحده",
-        body: "يعرض وضع القراءة المقال وحده مع تاريخه. شغّل التاريخ الهجري من الإعدادات، اللغات، إقليمي، فيظهر التاريخ بالتقويمين.",
+        body: "يعرض وضع القراءة المقال وحده مع تاريخه ومدة قراءته. وفي الشرق الأوسط وشمال أفريقيا يظهر التاريخ بالتقويمين.",
         alt: "وضع القراءة لخبر: عنوانه، و«قسم السفر»، و«نُشر في ١٧ ديسمبر ٢٠٢٦، الموافق ٨ رجب ١٤٤٨ هـ».",
       },
       {
@@ -604,8 +604,8 @@ export const COPY = {
         id: "reader",
         shot: "reader",
         title: "Read the article alone",
-        body: "Reader view shows the article alone, with its date. Turn on Hijri dates in Settings, Languages, Regional, and the date shows in both calendars.",
-        alt: "Reader view of a news story: its title, Travel desk, and Published December 17, 2026, Rajab 8, 1448 AH.",
+        body: "Reader view shows the article alone, with its date and how long it takes to read.",
+        alt: "Reader view of a news story: its title, Travel desk, and the date it was published.",
       },
       {
         id: "tor",

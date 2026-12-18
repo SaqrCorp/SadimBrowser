@@ -15,7 +15,12 @@
  * Latin to Arabic is offered to people who read Arabic (an Arabic interface,
  * system region or web page language); Arabic to Latin to everyone, since
  * only an Arabic keyboard types those letters.
+ *
+ * A regional feature: on only while the region is in MENA (owner, 2026-12-18;
+ * SadimRegion.sys.mjs), where its switch in Settings, Regional shows.
  */
+
+import { MENA_PREF } from "./SadimRegion.sys.mjs";
 
 export const LAYOUT_PREF = "sadim.regional.layoutFix.enabled";
 export const ACTOR = "SadimLayout";
@@ -260,7 +265,8 @@ export const SadimLayout = {
       !menu?.contentData ||
       !menu.onEditable ||
       menu.onPassword ||
-      !Services.prefs.getBoolPref(LAYOUT_PREF, false)
+      !Services.prefs.getBoolPref(LAYOUT_PREF, false) ||
+      !Services.prefs.getBoolPref(MENA_PREF, false)
     ) {
       return;
     }

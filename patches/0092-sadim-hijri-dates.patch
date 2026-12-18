@@ -1,11 +1,14 @@
 --- a/toolkit/components/mozintl/mozIntl.sys.mjs
 +++ b/toolkit/components/mozintl/mozIntl.sys.mjs
-@@ -1070,7 +1070,15 @@
+@@ -1070,7 +1070,18 @@
        class MozDateTimeFormat extends DateTimeFormat {
          constructor(locales, options, ...args) {
            let resolvedLocales = DateTimeFormat.supportedLocalesOf(locales);
 -          if (options) {
-+          if (Services.prefs.getBoolPref("sadim.regional.hijri.enabled", false)) {
++          if (
++            Services.prefs.getBoolPref("sadim.regional.hijri.enabled", false) &&
++            Services.prefs.getBoolPref("sadim.region.mena", false)
++          ) {
 +            // Sadim: the Hijri calendar (Umm al-Qura) for every date Firefox
 +            // formats here. The OS date pattern is Gregorian, so it is not used.
 +            options = {

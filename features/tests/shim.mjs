@@ -11,9 +11,12 @@
 
 export const stubs = {};
 export const prefs = new Map();
-// The default branch, as getDefaultBranch("") sets it, and the observers added.
+// The default branch, as getDefaultBranch("") sets it, and the observers added (a pref observer's topic is its pref).
 export const defaultPrefs = new Map();
 export const observers = [];
+// Prefs a policy locked, and the system's regional format as OSPreferences reports it (SadimRegion.sys.mjs).
+export const locked = new Set();
+export const osPrefs = { regionalPrefsLocales: ['en-US'] };
 
 globalThis.ChromeUtils = {
   defineESModuleGetters(target, modules) {
@@ -30,8 +33,13 @@ globalThis.Services = {
   prefs: {
     getBoolPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
     getCharPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
+    getStringPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
     getDefaultBranch: () => ({ setBoolPref: (name, value) => defaultPrefs.set(name, value) }),
     setBoolPref: (name, value) => prefs.set(name, value),
+    setStringPref: (name, value) => prefs.set(name, value),
+    prefHasUserValue: (name) => prefs.has(name),
+    prefIsLocked: (name) => locked.has(name),
+    addObserver: (name, fn) => observers.push({ fn, topic: name }),
   },
   obs: { addObserver: (fn, topic) => observers.push({ fn, topic }) },
   locale: {
@@ -43,4 +51,5 @@ globalThis.Services = {
   tm: { dispatchToMainThread: (fn) => fn() },
 };
 
-globalThis.Ci = { nsIDOMWindowUtils: { AUTHOR_SHEET: 2 } };
+globalThis.Cc = { '@mozilla.org/intl/ospreferences;1': { getService: () => osPrefs } };
+globalThis.Ci = { nsIDOMWindowUtils: { AUTHOR_SHEET: 2 }, mozIOSPreferences: {} };

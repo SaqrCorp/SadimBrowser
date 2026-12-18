@@ -9,6 +9,7 @@ import { defaultPrefs, observers, prefs } from './shim.mjs';
 
 const { DIGITS_PREF, HIJRI_CALENDAR, HIJRI_PREF, SadimDates, formatDate, isArabicLocale, parsePublished, readerDate, readerTime } =
   await import('../SadimDates.sys.mjs');
+const { MENA_PREF } = await import('../SadimRegion.sys.mjs');
 
 test('publication times parse; anything else is no date', () => {
   assert.equal(parsePublished('2026-12-10').dateOnly, true);
@@ -16,10 +17,18 @@ test('publication times parse; anything else is no date', () => {
   for (const bad of [null, undefined, '', '  ', 'yesterday', 42]) assert.equal(parsePublished(bad), null);
 });
 
-test('Hijri dates are a regional preference, off unless the user turns them on', () => {
+test('Hijri dates are a regional preference, on only while the region is in MENA too (owner, 2026-12-18)', () => {
   assert.equal(HIJRI_PREF, 'sadim.regional.hijri.enabled');
   prefs.delete(HIJRI_PREF);
   assert.equal(SadimDates.hijriEnabled(), false);
+  // Outside MENA the preference does nothing, as its switches are not shown there.
+  prefs.set(HIJRI_PREF, true);
+  assert.equal(SadimDates.hijriEnabled(), false);
+  prefs.set(MENA_PREF, true);
+  assert.equal(SadimDates.hijriEnabled(), true);
+  prefs.delete(HIJRI_PREF);
+  assert.equal(SadimDates.hijriEnabled(), false);
+  prefs.delete(MENA_PREF);
   // An Arabic interface gets no Hijri dates either: that is localisation, not a regional feature.
   const ar = readerDate('2026-12-10', { locales: ['ar'], hijriPref: false });
   assert.equal(ar.hijri, null);
@@ -91,12 +100,14 @@ test('showReaderDate adds one <time> before the reading time, and never throws',
   assert.deepEqual(made[0].l10nArgs, { date: 'December 10, 2026', hijri: '' });
 
   prefs.set(HIJRI_PREF, true);
+  prefs.set(MENA_PREF, true);
   SadimDates.showReaderDate(doc, { publishedTime: '2026-12-10', lang: 'en' });
   assert.equal(made.length, 2);
   assert.equal(made[1].l10nId, 'sadim-reader-published-hijri');
   assert.equal(doc.l10n.resources.length, 1, 'added once per document');
   assert.deepEqual(made[1].l10nArgs, { date: 'December 10, 2026', hijri: 'Rajab 1, 1448 AH' });
   prefs.set(HIJRI_PREF, false);
+  prefs.delete(MENA_PREF);
 
   SadimDates.showReaderDate(doc, { publishedTime: null, lang: 'ar' });
   assert.equal(made.length, 2, 'no date, no line');

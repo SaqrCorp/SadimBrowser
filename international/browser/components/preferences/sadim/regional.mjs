@@ -3,24 +3,30 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Settings, Languages: the Regional group ("Regional", «إقليمي»). Sadim's
- * defaults are the same for everyone; every regional feature is a switch
- * here, off by default for every user and every interface language (owner,
- * 2026-12-11, internal international notes). Retype
- * (features/sadim-regional.mjs) is the one that is on (owner, 2026-12-13),
- * and Arabic-Indic digits are on by default in an Arabic interface only
- * (owner, 2026-12-15; features/SadimDates.sys.mjs).
+ * Settings, Languages: the Regional group ("Regional", «إقليمي»). Regional
+ * features turn on and show only while the region is in MENA (owner,
+ * 2026-12-18; features/SadimRegion.sys.mjs), so every switch here shows only
+ * then. There the Hijri dates and Franco-Arabic start on, Retype
+ * (features/sadim-regional.mjs) is on (owner, 2026-12-13), and the others
+ * stay off until the user turns them on. Arabic-Indic digits are on by
+ * default in an Arabic interface only (owner, 2026-12-15;
+ * features/SadimDates.sys.mjs): their switch goes in the Region group, shown
+ * in MENA and in an Arabic interface anywhere.
  *
  * A switch shows only when its preference has a default, so a feature's
  * switch appears in the build that ships the feature. features/sadim-regional.mjs
- * registers the group with its Hijri dates switch. When that group exists, this
- * file adds its switches to it; otherwise it registers the group. Imported last
- * in Firefox's languages.mjs, so it runs after that file
- * (patches/0134-sadim-settings-regional.patch).
+ * registers both groups, Regional with its Hijri dates switch. When a group
+ * exists, this file adds its switches to it; otherwise they go in a Regional
+ * group of its own. Imported last in Firefox's languages.mjs, so it runs after
+ * that file (patches/0134-sadim-settings-regional.patch).
  */
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
+
+const { isArabicLocale } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/sadimfeatures/SadimDates.sys.mjs"
+);
 
 // Optional, because a language pack from addons.mozilla.org has no Sadim
 // strings, and a missing required file would put the whole page in English.
@@ -33,6 +39,19 @@ const exists = pref =>
   Services.prefs.getPrefType(pref) != Ci.nsIPrefBranch.PREF_INVALID;
 
 const GROUP_ID = "sadimRegional";
+const REGION_GROUP_ID = "sadimRegion";
+
+/** A registered group, or undefined. */
+function registered(id) {
+  try {
+    return SettingGroupManager.get(id);
+  } catch (e) {
+    return undefined;
+  }
+}
+
+// sadimMena is features/sadim-regional.mjs's setting for sadim.region.mena.
+const inMena = ({ sadimMena }) => !!sadimMena?.value;
 
 // Cards on the new tab; their switches live on the new tab's customise panel
 // too, so the group links there.
@@ -40,7 +59,6 @@ const NEW_TAB_PREFS = [
   // The home page's prayer times block (homepage/) owns this pref.
   "sadim.regional.prayer.enabled",
   "sadim.regional.ramadan.enabled",
-  "sadim.regional.news.enabled",
 ];
 
 // Firefox's bidi.numeral: 0 shows digits as written, 2 shows Arabic-Indic
@@ -49,8 +67,10 @@ const BIDI_NUMERAL_CONTEXTUAL = 2;
 const BIDI_NUMERAL_NOMINAL = 0;
 
 /**
- * One switch per regional feature, in the order the group shows them.
- * Each `onUserChange` runs after the preference is set.
+ * One switch per regional feature, in the order the group shows them. Each
+ * shows only in MENA unless it has its own `visible`, and goes in the
+ * Regional group unless it names another. Each `onUserChange` runs after the
+ * preference is set.
  */
 const ALL_SWITCHES = [
   {
@@ -70,6 +90,10 @@ const ALL_SWITCHES = [
     id: "sadimRegionalDigits",
     pref: "sadim.regional.arabicIndicDigits",
     l10nId: "sadim-intl-regional-digits",
+    // A choice, never a region default: reachable wherever its default can be on.
+    group: REGION_GROUP_ID,
+    visible: deps =>
+      inMena(deps) || isArabicLocale(Services.locale.appLocaleAsBCP47),
     onUserChange(value) {
       Services.prefs.setIntPref(
         "bidi.numeral",
@@ -93,23 +117,15 @@ const ALL_SWITCHES = [
     l10nId: "sadim-intl-regional-ramadan",
   },
   {
-    id: "sadimRegionalNews",
-    pref: NEW_TAB_PREFS[2],
-    l10nId: "sadim-intl-regional-news",
-  },
-  {
     id: "sadimRegionalSponsored",
     pref: "sadim.regional.sponsored.enabled",
     l10nId: "sadim-intl-regional-sponsored",
   },
 ].filter(s => exists(s.pref));
 
-let group;
-try {
-  group = SettingGroupManager.get(GROUP_ID);
-} catch (e) {
-  // No Regional group yet; registered below.
-}
+// Registered below when missing.
+const group = registered(GROUP_ID);
+const regionGroup = registered(REGION_GROUP_ID);
 
 // A preference the existing group already has a switch for keeps that one.
 const taken = new Set(
@@ -130,13 +146,16 @@ for (let s of SWITCHES) {
   Preferences.addSetting({
     id: s.id,
     pref: s.pref,
+    deps: ["sadimMena"],
+    visible: s.visible ?? inMena,
     onUserChange: s.onUserChange,
   });
 }
 
 Preferences.addSetting({
   id: "sadimRegionalNewTab",
-  visible: () => NEW_TAB_PREFS.some(exists),
+  deps: ["sadimMena"],
+  visible: deps => inMena(deps) && NEW_TAB_PREFS.some(exists),
   onUserClick(event) {
     event.preventDefault();
     // The new tab with its customise panel open, as Settings, Home's link (patches/0122), not the bare page.
@@ -147,13 +166,17 @@ Preferences.addSetting({
   },
 });
 
+const toItem = s => ({
+  id: s.id,
+  l10nId: s.l10nId,
+  l10nArgs: s.l10nArgs,
+  control: "moz-toggle",
+});
+const inRegionGroup = s => regionGroup && s.group == REGION_GROUP_ID;
+regionGroup?.items.push(...SWITCHES.filter(inRegionGroup).map(toItem));
+
 const items = [
-  ...SWITCHES.map(s => ({
-    id: s.id,
-    l10nId: s.l10nId,
-    l10nArgs: s.l10nArgs,
-    control: "moz-toggle",
-  })),
+  ...SWITCHES.filter(s => !inRegionGroup(s)).map(toItem),
   {
     id: "sadimRegionalNewTab",
     l10nId: "sadim-intl-regional-new-tab",

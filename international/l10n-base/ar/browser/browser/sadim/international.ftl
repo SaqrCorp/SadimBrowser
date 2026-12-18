@@ -2,12 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-## الإعدادات، اللغات: المجموعة الإقليمية (international/ في SadimBrowser).
-## كل مفتاح فيها متوقف افتراضيًا للجميع.
+## الإعدادات، اللغات: المجموعة الإقليمية (international/ في SadimBrowser)،
+## ولا تظهر إلا في الشرق الأوسط وشمال أفريقيا (features/SadimRegion.sys.mjs).
 
 sadim-intl-regional-header =
     .label = إقليمي
-    .description = ميزات تخص منطقة أو تقويمًا أو كتابة بعينها. تبقى كل منها متوقفة حتى تشغّلها.
+    .description = ميزات تخص منطقة أو تقويمًا أو كتابة بعينها.
 
 # المتغيرات:
 #   $today (String) - تاريخ اليوم بالتقويم الهجري، مثل «٢٠ جمادى الآخرة ١٤٤٨ هـ»
@@ -29,16 +29,13 @@ sadim-intl-regional-prayer-times =
 sadim-intl-regional-ramadan =
     .label = وضع رمضان
 
-sadim-intl-regional-news =
-    .label = الأخبار العربية في التبويب الجديد
-
 sadim-intl-regional-sponsored =
     .label = الاختصارات الممولة الإقليمية
     .description = اختصارات ممولة من معلنين في منطقتك على التبويب الجديد.
 
 sadim-intl-regional-new-tab =
     .label = خصّص التبويب الجديد
-    .description = مواقيت الصلاة ووضع رمضان والأخبار العربية بطاقات في التبويب الجديد.
+    .description = مواقيت الصلاة ووضع رمضان بطاقات في التبويب الجديد.
 
 ## شريط العنوان: سطر الفرانكو.
 

@@ -51,9 +51,11 @@ export const PREFS = Object.freeze({
   seed: "browser.sadim.sponsored.seed",
   lastFetch: "browser.sadim.sponsored.lastFetch",
   kids: "browser.sadim.kids.enabled",
-  // Off by default; its switch is in Settings, Regional
-  // (international/browser/components/preferences/sadim/regional.mjs).
+  // Off by default and on only while the region is in MENA (mena, set by
+  // features/SadimRegion.sys.mjs), where its switch in Settings, Regional
+  // shows (international/browser/components/preferences/sadim/regional.mjs).
   regional: "sadim.regional.sponsored.enabled",
+  mena: "sadim.region.mena",
   show: "browser.newtabpage.activity-stream.showSponsoredTopSites",
   topSites: "browser.newtabpage.activity-stream.feeds.topsites",
   blockedSponsors: "browser.topsites.blockedSponsors",
@@ -160,7 +162,9 @@ class SadimSponsoredImpl {
       country: this.#country(),
       language: this.#language(),
       today,
-      regional: Services.prefs.getBoolPref(PREFS.regional, false),
+      regional:
+        Services.prefs.getBoolPref(PREFS.regional, false) &&
+        Services.prefs.getBoolPref(PREFS.mena, false),
       fewer: parseFewer(Services.prefs.getStringPref(PREFS.fewer, "{}")),
       seed: this.#seed(),
       exclude: c =>

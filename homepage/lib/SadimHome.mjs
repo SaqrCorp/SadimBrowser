@@ -7,7 +7,7 @@
  * By default (the internal new-tab-hero decision, owner 2026-12-17): the picture of the day behind everything, and only
  * the Sadim mark and Firefox's search box in the middle. Every block is a quiet card in one row at the bottom: Today
  * (the time, the date and the weather), SShield's weekly count, Where you left off (Read later and closed tabs, shown once
- * there is one), prayer times when Regional is on, and Headlines from Nour, which is off and offers its own switch. Each card is one switch behind the customise button at the top inline end,
+ * there is one), prayer times in MENA once turned on, and Headlines from Nour, which is off and offers its own switch. Each card is one switch behind the customise button at the top inline end,
  * where the shortcuts are too. The picture's credit sits behind an info button. Firefox's React page keeps the Sadim
  * mark, the search box and the shortcuts; this module adds its own elements beside them and never edits Firefox's.
  *
@@ -38,6 +38,8 @@ const BUILT_IN = "chrome://newtab/content/sadim/wallpaper.svg";
 
 const state = {
   settings: null,
+  // Whether the region is in MENA: the Regional switches and cards show only then (SadimHomeFeed).
+  regional: false,
   firefox: null,
   image: null,
   shield: null,
@@ -694,19 +696,24 @@ function renderPanel() {
       : null,
     toggle("sadim-toggle-resume", t("sadim-home-resume"), s.resume, v => set("resume", v), t("sadim-home-resume-description")),
     toggle("sadim-toggle-news", t("sadim-home-news"), s.news, v => set("news", v), t("sadim-home-news-description")),
-    el("h3", { text: t("sadim-home-regional") }),
-    toggle("sadim-toggle-hijri", t("sadim-home-hijri"), s.hijri, v => set("hijri", v)),
-    toggle("sadim-toggle-prayer", t("sadim-home-prayer"), s.prayer, v => set("prayer", v), t("sadim-home-prayer-description")),
-    s.prayer
-      ? select("sadim-method", t("sadim-home-method"), s.method, PRAYER_METHODS.map(m => [m, t(`sadim-home-method-${m}`)]), v => set("method", v))
-      : null,
-    s.prayer
-      ? select("sadim-madhab", t("sadim-home-madhab"), s.madhab, [["shafi", t("sadim-home-madhab-shafi")], ["hanafi", t("sadim-home-madhab-hanafi")]], v =>
-          set("madhab", v)
-        )
-      : null,
-    toggle("sadim-toggle-ramadan", t("sadim-home-ramadan"), s.ramadan, v => set("ramadan", v), t("sadim-home-ramadan-description")),
-    toggle("sadim-toggle-digits", t("sadim-home-digits"), s.digits === true, v => set("digits", v), t("sadim-home-digits-description")),
+    // Only in MENA (owner, 2026-12-18); elsewhere the feed sends these blocks off and no switch names them.
+    ...(state.regional
+      ? [
+          el("h3", { text: t("sadim-home-regional") }),
+          toggle("sadim-toggle-hijri", t("sadim-home-hijri"), s.hijri, v => set("hijri", v)),
+          toggle("sadim-toggle-prayer", t("sadim-home-prayer"), s.prayer, v => set("prayer", v), t("sadim-home-prayer-description")),
+          s.prayer
+            ? select("sadim-method", t("sadim-home-method"), s.method, PRAYER_METHODS.map(m => [m, t(`sadim-home-method-${m}`)]), v => set("method", v))
+            : null,
+          s.prayer
+            ? select("sadim-madhab", t("sadim-home-madhab"), s.madhab, [["shafi", t("sadim-home-madhab-shafi")], ["hanafi", t("sadim-home-madhab-hanafi")]], v =>
+                set("madhab", v)
+              )
+            : null,
+          toggle("sadim-toggle-ramadan", t("sadim-home-ramadan"), s.ramadan, v => set("ramadan", v), t("sadim-home-ramadan-description")),
+          toggle("sadim-toggle-digits", t("sadim-home-digits"), s.digits === true, v => set("digits", v), t("sadim-home-digits-description")),
+        ]
+      : []),
     needsCity ? cityPicker() : null,
     el(
       "div",

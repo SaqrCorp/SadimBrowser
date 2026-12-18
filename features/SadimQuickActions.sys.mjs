@@ -39,6 +39,7 @@
  */
 
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";
+import { MENA_PREF } from "./SadimRegion.sys.mjs";
 
 const lazy = {};
 
@@ -336,6 +337,8 @@ export const ACTIONS = {
   "sadim-dates": {
     name: "dates",
     icon: ICONS + "calendar-days.svg",
+    // Its settings, the Regional group, show only in MENA (SadimRegion.sys.mjs).
+    isVisible: () => Services.prefs.getBoolPref(MENA_PREF, false),
     onPick: settings("languages-sadimRegional"),
   },
   "sadim-tabs": {

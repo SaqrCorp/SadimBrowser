@@ -56,7 +56,7 @@ sadim-home-city-results = Cities
 # $city (String) - the chosen city
 sadim-home-city-current = { $city }
 sadim-home-city-clear = Remove
-sadim-home-city-none = No city chosen. Weather is for where you connect from, as Nour sees it; prayer times need a city.
+sadim-home-city-none = No city chosen. Weather is for where you connect from, as Nour sees it.
 sadim-home-city-source = City list from GeoNames, kept in Sadim; searching sends nothing.
 sadim-home-panel-title = Customize new tab
 sadim-home-panel-close = Close

@@ -181,7 +181,9 @@ const REGIONAL_PREFS = [
 
 Preferences.addSetting({
   id: "sadimOverviewRegional",
-  setup: watchPrefs(REGIONAL_PREFS),
+  setup: watchPrefs([...REGIONAL_PREFS, "sadim.region.mena"]),
+  // Like the Regional group it opens, only in MENA (features/SadimRegion.sys.mjs).
+  visible: () => boolPref("sadim.region.mena"),
   getControlConfig(config) {
     let on = REGIONAL_PREFS.filter(p => boolPref(p)).length;
     return { ...config, l10nArgs: { on } };

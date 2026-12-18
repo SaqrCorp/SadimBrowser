@@ -20,6 +20,7 @@ MOZ_SRC_FILES += [
     "SadimReadLaterChild.sys.mjs",
     "SadimReadLaterParent.sys.mjs",
     "SadimReadLaterRules.sys.mjs",
+    "SadimRegion.sys.mjs",
     "SadimSaqrId.sys.mjs",
     "SadimSuggestions.sys.mjs",
     "SadimUrlbar.sys.mjs",

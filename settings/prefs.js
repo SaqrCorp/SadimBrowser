@@ -361,10 +361,12 @@ pref("browser.urlbar.suggest.quickactions", true);
 pref("browser.urlbar.shortcuts.actions", true);
 pref("browser.translations.quickAction.enabled", true);
 // Hijri dates (Umm al-Qura) in history, downloads, page details and the reader
-// view: a regional feature, off for every user and every interface language,
-// Arabic included, until the user turns it on in Settings, Regional (owner,
-// 2026-12-11, internal international-defaults decision). Sadim's own
-// preference, read by patches/0092 and features/SadimDates.sys.mjs.
+// view: a regional feature, on only while the region is in MENA
+// (sadim.region.mena in the international block; owner, 2026-12-18). false
+// here; a profile gets true the first time it is in MENA
+// (features/SadimRegion.sys.mjs, MENA_DEFAULTS), and Settings, Regional turns
+// it off. Sadim's own preference, read by patches/0092 and
+// features/SadimDates.sys.mjs.
 pref("sadim.regional.hijri.enabled", false);
 
 // SShield, the content blocker (docs/SHIELD.md). On by default; Standard
@@ -439,8 +441,8 @@ pref("dom.prefetch_dns_for_anchor_http_document", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", true);
 pref("browser.sadim.sponsored.listURL", "");
 // Regional sponsored shortcuts (a campaign marked "regional" in the list, such
-// as a Ramadan one): off for everyone, everywhere. Defaults are international;
-// the switch is in Settings, Regional (iiGreenFOXYT/international).
+// as a Ramadan one): off. Only in MENA can they turn on, from their switch in
+// Settings, Regional, which shows only there (owner, 2026-12-18).
 pref("sadim.regional.sponsored.enabled", false);
 // Reserved for a child's profile: no ads when true.
 pref("browser.sadim.kids.enabled", false);
@@ -457,7 +459,7 @@ pref("browser.sadim.kids.enabled", false);
 // switch (sadim.home.news.offer; its hide button turns the offer off). The
 // shortcuts and the news are off, each one switch in the customise panel
 // behind the page's one gear button, and stay as the user leaves them. The
-// regional blocks are off.
+// regional blocks and their switches show only in MENA (owner, 2026-12-18).
 pref("sadim.home.background", "daily");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
@@ -484,7 +486,8 @@ pref("sadim.home.here.endpoint", "https://search.nourengine.workers.dev/api/v1/h
 pref("sadim.home.here.cache", "");
 pref("sadim.home.here.testFile", "");
 // Regional blocks, in the sadim.regional. branch that Settings, Regional uses
-// (international/.../regional.mjs): off for everyone. Digits follow the
+// (international/.../regional.mjs): shown only in MENA, and off there until
+// the user turns them on, but for the Hijri date. Digits follow the
 // interface: Arabic-Indic in Arabic, Western in every other language, until
 // the user picks (owner, 2026-12-15): the home page reads
 // sadim.regional.arabicIndicDigits, set in the international block below, so
@@ -494,7 +497,7 @@ pref("sadim.regional.prayer.method", "auto");
 pref("sadim.regional.prayer.madhab", "shafi");
 pref("sadim.regional.ramadan.enabled", false);
 // The Hijri date block reads sadim.regional.hijri.enabled, set once above in
-// the features block, so one switch turns it on everywhere.
+// the features block, so one switch turns it on wherever it shows.
 // Where the news comes from when it is on (internal home-page notes,
 // section 7): Nour's search API, until Nour has a news address [CONFIRM]. The
 // contact goes in the User-Agent Wikimedia asks for [CONFIRM] a public address
@@ -503,9 +506,15 @@ pref("sadim.home.news.endpoint", "https://search.nourengine.workers.dev/api/v1/s
 pref("sadim.home.contact", "https://github.com/SaqrCorp/SadimBrowser");
 
 // International (international/, internal international notes). The same
-// defaults for everyone; regional features are switches in Settings,
-// Languages, Regional, off for every user and every interface language
-// (owner, 2026-12-11).
+// defaults for everyone, except regional features: they turn on and show only
+// in MENA (owner, 2026-12-18, replacing 2026-12-11's off everywhere). The
+// region is the one the system's regional format names, or the country picked
+// in Settings, Languages, Region (sadim.region.choice; "" is Automatic), never
+// the connection, the interface language or a request.
+// features/SadimRegion.sys.mjs sets sadim.region.mena on the default branch
+// before the first window and when the choice changes; false until then.
+pref("sadim.region.choice", "");
+pref("sadim.region.mena", false);
 //
 // Languages beyond English and Arabic: Mozilla's signed language packs from
 // addons.mozilla.org, offered in Settings, Languages. They install on
@@ -528,20 +537,22 @@ pref("browser.region.update.enabled", false);
 // everywhere). false here is the default for other languages;
 // SadimDates.beforeUIStartup (features/) sets true as the default when the
 // interface is Arabic, so a fresh Arabic profile shows Arabic-Indic digits
-// in dates and numbers (patches/0132) and the Settings switch shows it on. A
+// in dates and numbers (patches/0132) and the switch in Settings, Region
+// shows it on. A choice, never a region default (owner, 2026-12-18). A
 // user value wins in every language. Turning the switch on or off also sets
 // bidi.numeral for digits in web pages; until then pages keep their own.
 // Sticky, so a user value that matches another language's default is still
 // saved and survives the next start in Arabic.
 pref("sadim.regional.arabicIndicDigits", false, sticky);
 // Franco-Arabic help in the address bar ("3arabi" offers a search for
-// «عربي»): off.
+// «عربي»): a regional feature, on only in MENA. false here; a profile gets
+// true the first time it is in MENA (features/SadimRegion.sys.mjs).
 pref("sadim.regional.francoArabic.enabled", false);
 // Retype in Arabic and Retype in English in a text field's context menu
 // (features/SadimLayout.sys.mjs): text typed with the wrong keyboard layout,
-// rewritten on this device. On, the one regional feature that is (owner,
-// 2026-12-13): the item shows only when a field holds such text, so it adds
-// nothing elsewhere. Settings, Regional turns it off.
+// rewritten on this device. On (owner, 2026-12-13): the item shows only when
+// a field holds such text, so it adds nothing elsewhere. A regional feature,
+// so only in MENA (owner, 2026-12-18), where Settings, Regional turns it off.
 pref("sadim.regional.layoutFix.enabled", true);
 // Arabic pages use the bundled IBM Plex Sans Arabic first (patches/0136). In
 // text boxes (monospace), Linux's usual DejaVu Sans Mono leaves Arabic

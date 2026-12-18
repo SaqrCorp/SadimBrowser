@@ -2,12 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-## Settings, Languages: the Regional group (international/ in SadimBrowser).
-## Every switch in it is off by default, for everyone.
+## Settings, Languages: the Regional group (international/ in SadimBrowser),
+## shown only in MENA (features/SadimRegion.sys.mjs).
 
 sadim-intl-regional-header =
     .label = Regional
-    .description = Features for one region, calendar or script. Each stays off until you turn it on.
+    .description = Features for one region, calendar or script.
 
 # Variables:
 #   $today (String) - today's date in the Hijri calendar, for example "20 Jumada II 1448 AH"
@@ -29,16 +29,13 @@ sadim-intl-regional-prayer-times =
 sadim-intl-regional-ramadan =
     .label = Ramadan mode
 
-sadim-intl-regional-news =
-    .label = Arabic news on the new tab
-
 sadim-intl-regional-sponsored =
     .label = Regional sponsored shortcuts
     .description = Sponsored shortcuts from advertisers in your region on the new tab.
 
 sadim-intl-regional-new-tab =
     .label = Customize the new tab
-    .description = Prayer times, Ramadan and Arabic news are cards on the new tab.
+    .description = Prayer times and Ramadan are cards on the new tab.
 
 ## Address bar: the Franco-Arabic row.
 
