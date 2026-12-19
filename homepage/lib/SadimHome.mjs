@@ -4,12 +4,14 @@
 
 /**
  * Sadim's home page on Firefox's new tab (internal home-page notes, section 8; internal identity notes, New tab).
- * By default (the internal new-tab-hero decision, owner 2026-12-17): the picture of the day behind everything, and only
- * the Sadim mark and Firefox's search box in the middle. Every block is a quiet card in one row at the bottom: Today
- * (the time, the date and the weather), SShield's weekly count, Where you left off (Read later and closed tabs, shown once
- * there is one), prayer times in MENA once turned on, and Headlines from Nour, which is off and offers its own switch. Each card is one switch behind the customise button at the top inline end,
- * where the shortcuts are too. The picture's credit sits behind an info button. Firefox's React page keeps the Sadim
- * mark, the search box and the shortcuts; this module adds its own elements beside them and never edits Firefox's.
+ * The new tab is a card in the room (Rooms, docs/design/redesign-2026-12/README.md, Decision 2026-12-19): the picture
+ * of the day fills it, and one opaque sheet at its bottom holds the page. The sheet's first line is the Sadim mark and
+ * name, the picture's credit and Customise; under it the blocks stand in columns: Today (the time, the date and the
+ * weather), Where you left off (Read later and closed tabs, shown once there is one), SShield's weekly count, prayer
+ * times in MENA once turned on, and Headlines from Nour, which is off and offers its own switch. Each block is one
+ * switch behind Customise, where the shortcuts are too. The address field, focused on a new tab, is the search, so
+ * home.css hides Firefox's search box and mark; Firefox's React page keeps them and the shortcuts, and this module
+ * adds its own elements beside them and never edits Firefox's.
  *
  * It runs in the new tab's content process and only talks to SadimHomeFeed in the parent, through the page's own
  * activity-stream channel. Nothing here fetches from the network.
@@ -112,24 +114,23 @@ function cityName(city) {
 
 const root = el("div", { id: "sadim-home" });
 const background = el("div", { class: "sadim-background", "aria-hidden": "true" });
-const topbar = el("header", { class: "sadim-topbar" });
-const gear = el("button", {
-  class: "sadim-gear",
+const brandMark = el("span", { class: "sadim-sheet-mark", "aria-hidden": "true" });
+const brandName = el("span", { class: "sadim-sheet-name" });
+const credit = el("span", { class: "sadim-sheet-credit" });
+const customise = el("button", {
+  class: "sadim-sheet-customise",
   type: "button",
   "aria-haspopup": "dialog",
   "aria-expanded": "false",
   onclick: () => openPanel(),
 });
-const cards = el("section", { class: "sadim-cards" });
-const creditButton = el("button", {
-  class: "sadim-credit-button",
-  type: "button",
-  "aria-expanded": "false",
-  "aria-controls": "sadim-credit-text",
-  onclick: () => toggleCredit(),
-});
-const creditText = el("p", { class: "sadim-credit-text", id: "sadim-credit-text" });
-const credit = el("div", { class: "sadim-credit" }, creditButton, creditText);
+const cards = el("div", { class: "sadim-cards" });
+const sheet = el(
+  "section",
+  { class: "sadim-sheet" },
+  el("header", { class: "sadim-sheet-head" }, brandMark, brandName, el("span", { class: "sadim-sheet-spring" }), credit, customise),
+  cards
+);
 const panel = el("dialog", { class: "sadim-panel" });
 
 // The background: the picture of the day, Sadim's own picture, or the page's plain surface.
@@ -144,14 +145,14 @@ function renderBackground() {
   }
   document.body.classList.toggle("sadim-image", !!url);
   background.style.backgroundImage = url ? `url("${url}")` : "";
-  creditText.replaceChildren();
+  credit.replaceChildren();
   if (s.background === "daily" && state.image) {
     const image = state.image;
     const licence = image.licenceURL
       ? el("a", { href: image.licenceURL, rel: "noreferrer", text: image.licence })
       : image.licence;
     const comma = t("sadim-home-credit-separator");
-    creditText.append(
+    credit.append(
       el("a", { href: image.pageURL, rel: "noreferrer", text: image.title }),
       comma,
       // Each piece isolated, so a Latin name and licence keep their place in an Arabic credit
@@ -162,31 +163,18 @@ function renderBackground() {
       t("sadim-home-credit-source")
     );
   } else if (url === BUILT_IN) {
-    // Sadim's own picture has a credit too, so the info button always answers "where is this from?"
-    creditText.append(t("sadim-home-credit-sadim"));
+    // Sadim's own picture has a credit too, so the sheet always answers "where is this from?"
+    credit.append(t("sadim-home-credit-sadim"));
   }
-  const hidden = !creditText.childNodes.length;
-  if (credit.hidden !== hidden) {
-    credit.hidden = hidden;
-    // Whether the button needs to rise above the cards
-    measureCards();
-  }
+  credit.hidden = !credit.childNodes.length;
+  // The sheet's line cuts a long credit short; the tooltip has all of it
+  credit.title = credit.textContent;
 }
 
-/** The credit opens from its info button on a click or on keyboard focus, and closes with Escape or a second click. */
-function toggleCredit(open = creditButton.getAttribute("aria-expanded") !== "true") {
-  creditButton.setAttribute("aria-expanded", String(open));
-}
+// The sheet's columns, each with its heading.
 
-// The cards in the row at the bottom, each with its icon and title.
-
-function card(kind, title, iconName, ...body) {
-  return el(
-    "article",
-    { class: `sadim-card sadim-card-${kind}`, "aria-label": title },
-    el("h2", {}, icon(iconName), title),
-    ...body
-  );
+function card(kind, title, ...body) {
+  return el("article", { class: `sadim-card sadim-card-${kind}`, "aria-label": title }, el("h2", { text: title }), ...body);
 }
 
 function prayerSettings() {
@@ -259,7 +247,7 @@ function todayCard() {
     }
     parts.push(ramadan);
   }
-  return parts.length ? card("today", t("sadim-home-today-title"), "calendar", ...parts) : null;
+  return parts.length ? card("today", t("sadim-home-today-title"), ...parts) : null;
 }
 
 /**
@@ -278,7 +266,6 @@ function shieldCard() {
   return card(
     "shield",
     t("sadim-home-shield-title"),
-    "shield-check",
     week.blocked > 0 ? el("p", { class: "sadim-figure" }, el("bdi", { text: figure(week.blocked) })) : null,
     week.blocked > 0
       ? el("p", { class: "sadim-note", text: t(week.period === "all" ? "sadim-home-shield-blocked-total" : "sadim-home-shield-blocked") })
@@ -323,7 +310,7 @@ function chooseCity() {
 function prayerCard() {
   const s = state.settings;
   if (!s.city) {
-    return card("prayer", t("sadim-home-prayer-title"), "moon", chooseCity());
+    return card("prayer", t("sadim-home-prayer-title"), chooseCity());
   }
   const now = new Date();
   const times = prayerTimes(s.city, prayerSettings(), now);
@@ -339,7 +326,6 @@ function prayerCard() {
   return card(
     "prayer",
     t("sadim-home-prayer-title"),
-    "moon",
     el("p", { class: "sadim-note", text: cityName(s.city) }),
     el("ol", { class: "sadim-prayers" }, rows),
     el(
@@ -365,7 +351,6 @@ function newsCard() {
     return card(
       "news",
       title,
-      "newspaper",
       stories.length
         ? el(
             "ul",
@@ -388,7 +373,6 @@ function newsCard() {
   const offer = card(
     "news",
     title,
-    "newspaper",
     el("p", { class: "sadim-note", text: t("sadim-home-news-offer") }),
     el(
       "button",
@@ -406,7 +390,6 @@ function newsCard() {
       el("span", { class: "sadim-card-switch-track", "aria-hidden": "true" })
     )
   );
-  offer.classList.add("sadim-card-offer");
   offer.querySelector("h2").append(
     el(
       "button",
@@ -444,7 +427,6 @@ function resumeCard() {
   return card(
     "resume",
     t("sadim-home-resume-title"),
-    "book-open-text",
     el(
       "ul",
       { class: "sadim-resume" },
@@ -471,55 +453,53 @@ function resumeCard() {
 
 function renderCards() {
   const s = state.settings;
-  const list = [todayCard(), s.shield && shieldCard(), s.resume && resumeCard(), s.prayer && prayerCard(), newsCard()].filter(
+  // In B's order (docs/design/redesign-2026-12/mockups/mockup.js bHomeSheet): what the reader came back for first
+  const list = [todayCard(), s.resume && resumeCard(), s.shield && shieldCard(), s.prayer && prayerCard(), newsCard()].filter(
     Boolean
   );
   cards.replaceChildren(...list);
   cards.hidden = !list.length;
-  // A fixed row keeps its box when a card comes or goes, so its observer does not fire; measure it here
-  measureCards();
+  // A fixed sheet can keep its box when a column comes or goes, so its observer does not fire; measure it here
+  measureSheet();
 }
 
 /**
- * Keep the cards after the shortcuts inside Firefox's content column, whatever React re-renders, and the picture's
- * credit after them. In a window with room home.css puts the row at the window's bottom and the credit in its corner;
- * the page then keeps its height free at its end (--sadim-cards-block), so the shortcuts scroll clear of it.
+ * Keep the sheet after the shortcuts inside Firefox's content column, whatever React re-renders. In a window with room
+ * home.css puts it at the page's bottom; the page then keeps its height free at its end (--sadim-sheet-block), so the
+ * shortcuts scroll clear of it.
  */
 function place() {
   const content = document.querySelector("#root main.content");
   if (!content) {
-    if (cards.parentNode !== root || credit.parentNode !== root) {
-      root.append(cards, credit);
+    if (sheet.parentNode !== root) {
+      root.append(sheet);
     }
     return;
   }
   const box = content.querySelector(":scope > .search-wrapper, :scope > div:has(.search-handoff-button, .search-inner-wrapper)");
   const anchor = content.querySelector(":scope > .top-sites, :scope > section.top-sites, :scope > div:has(> .top-sites)");
   const after = anchor ?? (box ?? content.lastElementChild);
-  if (after?.nextElementSibling !== cards) {
+  if (after !== sheet && after?.nextElementSibling !== sheet) {
     if (after) {
-      after.after(cards);
+      after.after(sheet);
     } else {
-      content.append(cards);
+      content.append(sheet);
     }
-  }
-  if (cards.nextElementSibling !== credit) {
-    cards.after(credit);
   }
 }
 
 /**
- * The lowest edge of the page's middle: the mark, the search box and the shortcuts, whichever is shown, as if the page
- * were scrolled to its top. Firefox wraps the shortcuts in a section with display: contents, which has no box of its
- * own, so the walk goes through such wrappers to the blocks inside (the shortcuts were missed and the row covered them
- * at 1366 by 768, which the owner reported on 2026-12-18; SadimBrowser #128). The cards and anything fixed or absolute
- * over the page do not count.
+ * The lowest edge of the page's middle: the shortcuts, when they are on, as if the page were scrolled to its top.
+ * Firefox wraps the shortcuts in a section with display: contents, which has no box of its own, so the walk goes
+ * through such wrappers to the blocks inside (the shortcuts were missed and the row of cards covered them at 1366 by
+ * 768, which the owner reported on 2026-12-18; SadimBrowser #128). The sheet, the hidden search box and mark, and
+ * anything fixed or absolute over the page do not count.
  */
 function middleBottom() {
   let bottom = 0;
   const walk = parent => {
     for (const child of parent.children) {
-      if (child === cards || child === credit) {
+      if (child === sheet) {
         continue;
       }
       const style = getComputedStyle(child);
@@ -540,60 +520,38 @@ function middleBottom() {
   return bottom;
 }
 
-/** The room the credit's info button takes above the row when the row reaches the button's corner, or 0. */
-function creditAbove(row) {
-  if (credit.hidden) {
-    return 0;
-  }
-  const button = creditButton.getBoundingClientRect();
-  return button.right > row.left && button.left < row.right ? Math.ceil(button.height) + 8 : 0;
-}
-
 /**
- * The row, with the credit's button when it sits above the row, stays at the window's bottom only while it clears the
- * middle by --sadim-space-6. In a shorter window (a 1366 by 768 screen leaves about 680 px for the page) the middle
- * first moves up by the overlap (--sadim-middle-lift, never above --sadim-space-12 from the top); if that is not
- * enough the row follows the shortcuts instead of covering them or the search box.
+ * The sheet stays at the page's bottom only while it clears the middle by --sadim-space-6. In a shorter window (a 1366
+ * by 768 screen leaves about 680 px for the page) the middle first moves up by the overlap (--sadim-middle-lift, never
+ * above --sadim-space-12 from the top); if that is not enough the sheet follows the shortcuts instead of covering them.
  */
 function overlap() {
   const bottom = middleBottom();
   if (!bottom) {
     return 0;
   }
-  const row = cards.getBoundingClientRect();
-  return bottom + 24 + creditAbove(row) - row.top;
+  return bottom + 24 - sheet.getBoundingClientRect().top;
 }
 
-function measureCards() {
+function measureSheet() {
   const html = document.documentElement;
-  html.removeAttribute("sadim-cards-flow");
-  html.removeAttribute("sadim-credit-flow");
+  html.removeAttribute("sadim-sheet-flow");
   html.style.setProperty("--sadim-middle-lift", "0px");
-  let fixed = !cards.hidden && getComputedStyle(cards).position === "fixed";
-  // A row that does not fit the window's width even with its cards at their narrowest follows the page instead.
-  const tooWide = () => cards.scrollWidth > cards.clientWidth + 1;
-  if (fixed && (overlap() > 0 || tooWide())) {
-    if (!tooWide()) {
+  let fixed = !sheet.hidden && getComputedStyle(sheet).position === "fixed";
+  // A sheet whose columns wrapped higher than the page leaves --sadim-space-6 above it, or it follows the page
+  const tooTall = () => sheet.getBoundingClientRect().top < 24;
+  if (fixed && (overlap() > 0 || tooTall())) {
+    if (!tooTall()) {
       html.style.setProperty("--sadim-middle-lift", `${Math.ceil(overlap())}px`);
     }
-    if (tooWide() || overlap() > 0) {
+    if (tooTall() || overlap() > 0) {
       html.style.setProperty("--sadim-middle-lift", "0px");
-      html.setAttribute("sadim-cards-flow", "");
+      html.setAttribute("sadim-sheet-flow", "");
       fixed = false;
     }
   }
-  const height = fixed ? Math.ceil(cards.getBoundingClientRect().height) : 0;
-  html.style.setProperty("--sadim-cards-block", `${height}px`);
-  // The credit's info button sits in the bottom corner; a row that reaches that corner, as in the sidebar layout,
-  // carries it above the row instead of under a card (overlap() kept room for it). While the row follows the page the
-  // credit follows the row, at its inline end, so it never sits over a card or a shortcut as the page scrolls.
-  const row = cards.getBoundingClientRect();
-  if (fixed && creditAbove(row)) {
-    html.style.setProperty("--sadim-credit-block", `${Math.ceil(window.innerHeight - row.top) + 8}px`);
-  } else {
-    html.style.removeProperty("--sadim-credit-block");
-  }
-  html.toggleAttribute("sadim-credit-flow", !fixed && !cards.hidden);
+  const height = fixed ? Math.ceil(sheet.getBoundingClientRect().height) : 0;
+  html.style.setProperty("--sadim-sheet-block", `${height}px`);
 }
 
 // The customise panel.
@@ -785,7 +743,7 @@ function openPanel(section) {
   renderPanel();
   if (!panel.open) {
     panel.showModal();
-    gear.setAttribute("aria-expanded", "true");
+    customise.setAttribute("aria-expanded", "true");
     panel.classList.remove("sadim-open");
     // The opening state is drawn first, then the open one, so the 150 ms opacity and move run once.
     requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add("sadim-open")));
@@ -801,8 +759,8 @@ function closePanel() {
 }
 
 panel.addEventListener("close", () => {
-  gear.setAttribute("aria-expanded", "false");
-  gear.focus();
+  customise.setAttribute("aria-expanded", "false");
+  customise.focus();
 });
 // A click on the backdrop closes the panel, as Firefox's own customise panel does.
 panel.addEventListener("click", e => {
@@ -836,7 +794,10 @@ function render() {
   }
   document.documentElement.toggleAttribute("sadim-home-ready", true);
   document.body.classList.toggle("sadim-private", !!state.private);
-  gear.hidden = !!state.private;
+  customise.hidden = !!state.private;
+  // The mark and the name follow the customise panel's "Sadim mark" switch (Firefox's hideLogo)
+  brandMark.hidden = brandName.hidden = state.firefox?.mark === false;
+  sheet.hidden = false;
   renderBackground();
   renderCards();
   place();
@@ -847,31 +808,23 @@ async function start() {
   locale = document.documentElement.lang || "en-US";
   const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
   strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
-  gear.setAttribute("aria-label", t("sadim-home-customise"));
-  gear.title = t("sadim-home-customise");
-  gear.append(icon("settings"));
+  brandName.textContent = t("sadim-home-name");
+  customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
   panel.setAttribute("aria-labelledby", "sadim-panel-title");
-  credit.hidden = true;
+  sheet.hidden = true;
   cards.hidden = true;
-  cards.setAttribute("aria-label", t("sadim-home-cards-label"));
-  creditButton.setAttribute("aria-label", t("sadim-home-credit-label"));
-  creditButton.title = t("sadim-home-credit-label");
-  creditButton.append(icon("info"));
-  creditButton.addEventListener("focus", () => creditButton.matches(":focus-visible") && toggleCredit(true));
-  credit.addEventListener("keydown", e => e.key === "Escape" && toggleCredit(false));
-  credit.addEventListener("focusout", e => !credit.contains(e.relatedTarget) && toggleCredit(false));
-  topbar.append(gear);
-  root.append(background, topbar, credit, panel);
+  sheet.setAttribute("aria-label", t("sadim-home-cards-label"));
+  root.append(background, panel);
   document.body.append(root);
 
   stringsReady = true;
   render();
   openFromAddress();
 
-  // The row is measured again when it or the page's middle changes size: the mark and the search box can settle after
-  // the first measure, and moved the search box under the row without a resize (first real build, 2026-12-17).
-  const sizes = new ResizeObserver(measureCards);
-  sizes.observe(cards);
+  // The sheet is measured again when it or the page's middle changes size: the shortcuts can settle after the first
+  // measure, and moved under the row of cards without a resize (first real build, 2026-12-17).
+  const sizes = new ResizeObserver(measureSheet);
+  sizes.observe(sheet);
   let middle = null;
   const watchMiddle = () => {
     const content = document.querySelector("#root main.content");
@@ -893,7 +846,7 @@ async function start() {
     childList: true,
     subtree: true,
   });
-  window.addEventListener("resize", measureCards);
+  window.addEventListener("resize", measureSheet);
   // The clock moves on the minute; the dates and prayer times follow.
   const tick = () => {
     if (state.settings) {
@@ -913,6 +866,7 @@ async function start() {
 }
 
 const STRING_IDS = [
+  "sadim-home-name",
   "sadim-home-customise",
   "sadim-home-cards-label",
   "sadim-home-today-title",
@@ -942,7 +896,6 @@ const STRING_IDS = [
   "sadim-home-weather-thunder",
   "sadim-home-weather-line",
   "sadim-home-weather-line-noplace",
-  "sadim-home-credit-label",
   "sadim-home-credit-sadim",
   "sadim-home-choose-city",
   "sadim-home-prayer-title",

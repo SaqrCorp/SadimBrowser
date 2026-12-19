@@ -1,9 +1,10 @@
 # Redesign round, December 2026
 
 Karim asked for real changes, not small ones (2026-12-18). This round draws two directions for six screens as HTML
-mockups and puts each beside a capture of today's build (16e5252) at the same size. Nothing here is built into Sadim.
-Pick a direction, or parts of both; the build pull request follows the pick and reruns `tools/capture.py` on its build
-for the after column.
+mockups and puts each beside a capture of today's build (16e5252) at the same size. Karim picked B, Rooms, with A's
+ink as the room's colour, on 2026-12-19, and sent fixes the same day; what the build pull request built, and every
+choice it made on the way, is under [Decision, 2026-12-19](#decision-2026-12-19). The mockups and sheets stay as they
+were drawn.
 
 - **A, Ink.** Firefox's shapes stay; everything else changes. The frame is ink violet in both themes, the selected tab
   is its one light shape, menus are ink without icons, and Sadim's own pages are set as type on paper.
@@ -144,7 +145,7 @@ live page, taken at the exact size each frame leaves for it.
 | Settings' overview | A new pane in Firefox's Settings | Yes |
 | First run on the new tab | `browser.aboutwelcome.enabled` false and a card in `homepage/`; the language choice, which `patches/0024` lets about:welcome set today, moves to the home page's feed | Reworks `0024` |
 | Wasl at the window's end | `sidebar.position_start` false moves the whole sidebar; in the sidebar layout the tabs go with it, so Wasl needs its own place | To test |
-| The new tab's picture behind the frame | The frame draws its own copy (`#sadim-frame-picture`, `tabs/SadimTabs.sys.mjs:76`), because Gecko 153 does not blur a content-process page under `backdrop-filter` (Mozilla bug 1799334); B extends it to tabs above | No |
+| The new tab's picture behind the frame | The frame drew its own copy (`#sadim-frame-picture` in `tabs/SadimTabs.sys.mjs`), because Gecko 153 does not blur a content-process page under `backdrop-filter` (Mozilla bug 1799334); B extends it to tabs above. Retired in the build: the room is solid ink, so the frame draws no picture (Decision) | No |
 | Nova as the base | Optional: turn on ESR 153's Nova rules with `browser.nova.enabled` and override its gradients and corners | Pref, untested |
 
 ## The rules each direction breaks
@@ -195,8 +196,116 @@ whole window and outside the page (the frame, panels and rails). Each cell is th
   today's new tab shows none (`homepage/lib/`), and neither direction adds one. Wasl's empty chat keeps its own
   greeting (line 181).
 - The Arabic main menu says «العلامات» and «الامتدادات», Mozilla's Arabic, where the Words table asks for «إشارة مرجعية»
-  and «إضافة» (lines 307 and 320). The mockups keep today's words so that only the design differs; the build pull
-  request fixes the words.
+  and «إضافة» (lines 307 and 320). The mockups keep today's words so that only the design differs. The build pull
+  request leaves them too: Karim asked it to leave every string but the ones the new layout needs (2026-12-19), so
+  they wait for a words pull request.
+
+## Decision, 2026-12-19
+
+Karim picked B, Rooms, with A's ink as the room's colour, and sent fixes the same day: the new tab is a card in the
+room, cleanly apart from the frame and the panels; every side panel resizes, remembers its width, closes and stays
+closed; and the panels move on springs, because closing the chat panel was "horrible and not as organic". The build
+pull request made the choices below. `docs/DESIGN.md` carries the rules that follow from them.
+
+### The room
+
+- One solid ink, `#2b2242` in light and `#221935` in dark (`--sadim-room` in `tokens.css`). The islands are one step
+  lighter (`#3b3057`, `#33284a`) and hover one more (`#4b3e6c`, `#43375e`). Text is `#f1edf8` / `#ece6f6` and muted
+  text `#b7adcc` / `#a99dc0`. The selected tab is white in light and lilac `#cbbde6` in dark, and the focus line is
+  lilac. Sadim's six other themes make their room from their primary colour, and the neutral frame makes it grey.
+  `tabs/tests/rooms.test.mjs` checks 4.5:1 for text and 3:1 for the focus line and the loader on every room surface,
+  in every theme and space tint. So pressed, open and checked keep the hover tone, and muted text takes the room's
+  text on it: a step lighter leaves the room's text at 3.20:1, and the muted text on the hover tone falls to 3.88:1,
+  in a tinted light theme.
+- No glass by default, focus mode included. A solid room keeps its text readable over any page and needs no copy of
+  the picture behind the frame. This reverses the glass of 2026-12-16 and SadimBrowser #129's glass in focus mode;
+  #129's curved edges stay. Karim asked the same day for a glass option, which is left for later (below).
+- The page, the side panel and the tabs sidebar are cards with 14 px corners. The gaps are `#browser`'s own `gap` and
+  `padding` of 10 px (`--sadim-inset`). Each splitter is the 10 px between two cards, laid over the gap with negative
+  margins, so the room between the cards is what a pointer drags. In dark a hairline of the room's text at 14% marks a
+  card's edge.
+- The space tint mixes 20% of the space's colour into the room (18% in dark), in both layouts. It keys on Firefox
+  153's container colour names (`blue`, `cyan`, `green`, `yellow`, `orange`, `red`, `pink`, `purple`, `violet`);
+  `gray` has no tint.
+
+### Tabs and the toolbar
+
+- Spaces work in both layouts. A chip names the window's space at the start of the row of tabs, or at the top of the
+  sidebar: the space's icon and name and, from the second space on, a dot per space (in the sidebar, as many as fit
+  after the name, so the dots never widen the sidebar or crowd out the name). The chip, the spaces switcher and a
+  container's name and icon in the address field take the room's text colour, because the containers' own colours
+  fall between 1.5:1 and 5.4:1 on the islands and on the focused field. A space's own tabs hide Firefox's container
+  line; a tab of another container keeps it.
+- Each tab is an island, 34 px tall and at most 196 px wide. The loader takes the tab's text colour, at 70% until the
+  page answers, because the muted text and the accent fall under 2:1 on the islands. Tabs picked with Ctrl or Shift
+  take the room's lilac line and tint, because the page's focus colour has 2:1 on the room in light.
+- The toolbar's two groups are drawn round the field by position, so no button moves, and a button moved with
+  Customize Toolbar joins the group on its side. So B needs no switch back to the plain frame. Customize Toolbar and
+  focus mode show Firefox's flat row. A disabled button dims its icon alone, so its group stays one island.
+- The field sits between the groups, at most 600 px wide, and the toolbar's two springs share the room evenly. It is
+  centred between the groups, not on the window: centring it on the window needed a patch to `UrlbarInput.mjs` (the
+  cost table above), and the groups differ by a few buttons.
+- The host at rest is a label over the field (`SadimTabs.initHostAtRest`), with no patch: the field keeps its value,
+  so typing, selection and screen readers are Firefox's own. SShield's gold mark stands bare on the field at rest,
+  6.50:1 on the light island and 7.36:1 on the dark.
+- With vertical tabs the tabs sidebar stays at the window's start. Above the address bar, Firefox's launcher, its few
+  tools, moves to the window's end beside the side panel, so a panel and its tools sit together.
+
+### The main menu
+
+- Four tiles open it: New Tab, New Window, Private Window and Tor Window, or three without tor. Tiles need short
+  names, so "Private Window" («نافذة خاصة») and "Tor Window" («نافذة تور») are the two strings this pull request
+  changes outside its own features.
+- The rows keep their Saqr Icons and Firefox's order and keys, and stand in runs on one soft fill where Firefox draws
+  separators. Zoom keeps Firefox's own controls and Quit stands alone. It is all CSS on `#appMenu-mainView`; no patch.
+
+### Side panels
+
+- Wasl's panel and Firefox's own panels are a card at the window's end in both layouts, 360 px wide until dragged.
+- Firefox already keeps a closed panel closed and keeps a dragged width. `tabs/SadimPanels.sys.mjs` adds the keyboard:
+  each splitter is a focusable separator, the arrows move its edge 16 px (64 px with Shift), and Home and End go to
+  the narrowest and widest.
+- The motion is two critically damped springs, so nothing overshoots: the smooth one in (0.5 s perceptual, 735 ms)
+  and the micro one out (0.25 s, 368 ms). It changes translate and clip-path only, so nothing is laid out mid-move,
+  and a second click turns the move round from where it is drawn. Reduced motion fades a panel in over 200 ms and out
+  over 150 ms. With the sidebar moved to the window's end (`sidebar.position_start` false) the panel fades too: there
+  Firefox's own order lays the parts out, and only the default order was checked frame by frame. `patches/0195` hands
+  Firefox's sidebar moves to it.
+- A move puts back only the inline styles it set, so the limits Firefox keeps on the launcher and the panel stay:
+  together they still stop at three quarters of the window.
+- The launcher's tools come in with it. Firefox hides a tool that is less than half in view, and during a move it
+  still sees the launcher past the window's edge, where the move starts, so the tools appeared only once it stopped. A
+  sheet in the launcher's own tree keeps them shown while a move runs.
+- Settings' list of sections (`#categories`) is not a side panel, so it does not resize or move.
+
+### The new tab
+
+- A card in the room: the picture of the day fills the page card, and one opaque sheet at its bottom holds the page,
+  white in light and `#222328` in dark, 1060 px wide, radius 16.
+- No search box and no mark in the middle. The address field, focused on every new tab, is the search.
+- The sheet's first line is the Sadim mark and name, the picture's credit cut with an ellipsis and whole in its
+  tooltip, and "Customize new tab". The mark is the gradient mark, as every mark inside the app since 2026-12-12
+  (`tests/identity/`), where B's mockup drew it in one colour.
+- The columns stand in B's order, with no icons on their headings: Today, Where you left off, SShield, prayer times in
+  MENA once on, and Headlines. Where you left off is about two and a half columns wide, as B draws it.
+- Text is 13 px, 15 px in Arabic. On white, text is 18.22:1, secondary text 6.85:1 and the focus line 7.18:1; on the
+  plain page 15.32:1, 5.76:1 and 6.04:1; in dark 13.29:1, 6.96:1 and 5.55:1. Firefox's shortcuts keep their tint,
+  white names at 7.55:1.
+- The sheet stays at the page's bottom while it clears the shortcuts, and follows them in the page when it would not.
+  Firefox's empty row for its hidden mark goes, so two rows of shortcuts clear the sheet in a 1366 by 768 window.
+- The customise panel is a plain surface. The icons the sheet no longer draws (`book-open-text`, `calendar`, `info`,
+  `newspaper`, `shield-check`) leave `homepage/lib/icons/`.
+
+### Left for later
+
+- Settings opening on an overview, every section a tile with its state: its own pull request.
+- First run as a "Set up Sadim" card beside a working new tab: its own pull request, since it reworks `patches/0024`.
+- A glass option (Karim, 2026-12-19): its own pull request, a switch the person turns on, with the solid room as its
+  default and its fallback.
+- The Arabic menu words under Words found on the way: a words pull request.
+- Site icons drawn for a light page, such as GitHub's and Nour's, stand dark on the room's islands in light. The page
+  picks its icon for its own scheme and Firefox draws a site's SVG icon for the window's, so a fix needs a plate
+  behind the icons or a change to Firefox's tab code: a design call of its own.
 
 ## Credits
 

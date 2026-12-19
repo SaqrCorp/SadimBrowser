@@ -87,34 +87,36 @@ test('update() sets MENA_PREF on the default branch from the system, or the choi
   assert.equal(defaultPrefs.get(MENA_PREF), false);
 });
 
-test('in MENA the Hijri date and Franco-Arabic help are on by default, never written into the profile', () => {
-  assert.deepEqual(MENA_DEFAULTS, { [HIJRI]: true, [FRANCO]: true });
+test('in MENA Franco-Arabic help is on by default and the Hijri date stays off, never written into the profile', () => {
+  assert.deepEqual(MENA_DEFAULTS, { [FRANCO]: true });
   fresh(['en-US']);
   SadimRegion.update();
-  assert.equal(defaultPrefs.get(HIJRI), false);
+  // The Hijri date is not a MENA default any more, so nothing sets it; settings/prefs.js holds its value.
+  assert.equal(defaultPrefs.get(HIJRI), undefined);
   assert.equal(defaultPrefs.get(FRANCO), false);
   osPrefs.regionalPrefsLocales = ['ar-SA'];
   SadimRegion.update();
-  assert.equal(defaultPrefs.get(HIJRI), true);
+  // Owner, 2026-12-19: the Gregorian date is the default everywhere; the Hijri one is a switch.
+  assert.equal(defaultPrefs.get(HIJRI), undefined);
   assert.equal(defaultPrefs.get(FRANCO), true);
   assert.equal(prefs.has(HIJRI), false);
   assert.equal(prefs.has(FRANCO), false);
   // Leaving MENA puts back the defaults of settings/prefs.js.
   prefs.set(REGION_PREF, 'DE');
   SadimRegion.update();
-  assert.equal(defaultPrefs.get(HIJRI), false);
+  assert.equal(defaultPrefs.get(HIJRI), undefined);
   assert.equal(defaultPrefs.get(FRANCO), false);
 });
 
 test("a person's choice wins, and stays saved when it equals the default", () => {
   fresh(['ar-EG']);
-  prefs.set(HIJRI, false);
+  prefs.set(FRANCO, false);
   SadimRegion.update();
-  assert.equal(defaultPrefs.get(HIJRI), true);
-  assert.equal(prefs.get(HIJRI), false);
+  assert.equal(defaultPrefs.get(FRANCO), true);
+  assert.equal(prefs.get(FRANCO), false);
   // Sticky: Firefox saves a user value equal to the default only for a sticky pref.
   const prefsJs = readFileSync(new URL('../../settings/prefs.js', import.meta.url), 'utf8');
-  for (const name of Object.keys(MENA_DEFAULTS)) {
+  for (const name of [...Object.keys(MENA_DEFAULTS), HIJRI]) {
     assert.match(prefsJs, new RegExp(`^pref\\("${name.replaceAll('.', '\\.')}", false, sticky\\);$`, 'm'), name);
   }
 });
@@ -126,7 +128,8 @@ test('a new choice in Settings, Region applies at once', () => {
   prefs.set(REGION_PREF, 'MA');
   observers.find(o => o.topic === REGION_PREF).fn();
   assert.equal(defaultPrefs.get(MENA_PREF), true);
-  assert.equal(defaultPrefs.get(HIJRI), true);
+  assert.equal(defaultPrefs.get(FRANCO), true);
+  assert.equal(defaultPrefs.get(HIJRI), undefined);
 });
 
 test('Palestine is named as Nour names it, and the list is in name order', () => {

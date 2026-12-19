@@ -17,6 +17,11 @@ appmenuitem-banner-update-unsupported =
 appmenuitem-banner-update-restart =
     .label = أعِد التشغيل لتحديث { -brand-short-name }
 
+# تبدأ القائمة الرئيسية بأربعة مربعات (Rooms، كريم، 2026-12-19)، لكل منها اسم قصير: تبويب جديد، نافذة جديدة،
+# نافذة خاصة، نافذة تور (components/tor/locales).
+appmenuitem-new-private-window =
+    .label = نافذة خاصة
+
 appmenu-menu-button-closed2 =
     .tooltiptext = افتح القائمة
     .label = القائمة

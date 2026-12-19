@@ -177,12 +177,12 @@ class FocusLine(unittest.TestCase):
         self.assertRegex(css, r"#urlbar\[focused\]:not\(\[suppress-focus-border\]\) > \.urlbar-background \{\s*border-color: var\(--sadim-focus\);")
 
     def test_new_tab_box(self):
-        for path in ("theme/toolkit/themes/shared/sadim/content.css", "homepage/lib/home.css"):
-            css = (REPO / path).read_text(encoding="utf-8")
-            self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;", css, path)
-            self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;", css, path)
-        # Focused, the box's line is 2 px, on the new tab and in a private window
+        # The new tab hides its search box (homepage/lib/home.css, Rooms 2026-12-19); content.css styles the one in a
+        # private window, and the new tab's should it ever show
         css = (REPO / "theme/toolkit/themes/shared/sadim/content.css").read_text(encoding="utf-8")
+        self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-inner: transparent;", css)
+        self.assertIn("--content-search-handoff-ui-fakefocus-box-shadow-outer: transparent;", css)
+        # Focused, the box's line is 2 px, on the new tab and in a private window
         self.assertEqual(len(re.findall(r"content-search-handoff-ui\[fakefocus\] \{\s*--content-search-handoff-ui-border-width: 2px;", css)), 2)
 
     def test_new_tab_focus_follows_the_theme(self):
@@ -263,10 +263,11 @@ class Critique(unittest.TestCase):
     def test_no_strong_lines_on_what_highlights(self):
         # No strong border on anything that highlights, text fields included (owner, 2026-12-16): the address field
         # and text fields are soft fills with no line at rest, and the steel focus line shows only while focused; the
-        # 3:1 line stays on checkboxes and toggles, where it is the control's shape.
+        # 3:1 line stays on checkboxes and toggles, where it is the control's shape. The field at rest is an island of
+        # the room (Rooms, 2026-12-19).
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertIn("--urlbar-background-border: 1px solid transparent;", css)
-        self.assertIn("--urlbar-background-background-color: var(--sadim-raised);", css)
+        self.assertIn("--urlbar-background-background-color: var(--sadim-room-island);", css)
         self.assertIn("--urlbar-background-border-breakout: 1px solid var(--sadim-line);", css)
         self.assertIn("--tab-selected-outline-color: transparent;", css)
         self.assertRegex(css, r"#urlbar\[focused\][^{]*\{\s*border-color: var\(--sadim-focus\);")
@@ -381,12 +382,13 @@ class SteelPrimary(unittest.TestCase):
                                      "--sadim-on-primary", "--button-text-color-primary"), sheet)
 
 class NebulaHeader(unittest.TestCase):
-    """No outline on the chosen tab (owner, 2026-12-12); it is a raised fill (owner, 2026-12-16)."""
+    """No outline on the chosen tab (owner, 2026-12-12); it is a raised fill (owner, 2026-12-16), the one light shape
+    on the room (Rooms, 2026-12-19)."""
 
     def test_tab_has_no_outline(self):
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertIn("--tab-selected-outline-color: transparent;", css)
-        self.assertIn("--tab-background-color-selected: var(--sadim-raised);", css)
+        self.assertIn("--tab-background-color-selected: var(--sadim-room-selected);", css)
         self.assertNotRegex(css, r"outline: 1px solid var\(--tab-selected-outline-color\)")
 
     def test_tones_step_apart(self):

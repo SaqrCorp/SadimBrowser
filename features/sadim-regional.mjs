@@ -8,8 +8,9 @@
  * system's regional format (SadimRegion.sys.mjs); a country picked here wins
  * in both directions. Regional shows only while that region is in MENA
  * (owner, 2026-12-18). This file adds the Hijri dates checkbox
- * (sadim.regional.hijri.enabled), on in MENA from the first start, with
- * today's Hijri date under it, so the user sees what it does, and Retype in
+ * (sadim.regional.hijri.enabled), off until the person ticks it (owner,
+ * 2026-12-19: Gregorian is the default, Hijri beside it), with today's Hijri
+ * date under it, so the user sees what it does, and Retype in
  * Arabic and English (sadim.regional.layoutFix.enabled, SadimLayout.sys.mjs),
  * on since it shows only for text typed in the wrong layout (owner,
  * 2026-12-13), with an example of what it does. Other regional features join

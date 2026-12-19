@@ -10,8 +10,7 @@ import {
   LAYOUTS,
   RESUME_MAX,
   CARD,
-  HOME_CARD,
-  SEARCH,
+  SHEET,
   SETTINGS,
   HERE_CACHE_MS,
   cleanWikimediaURL,
@@ -26,7 +25,6 @@ import {
   resumeWhen,
   RESUME_VISITED_DAYS,
   over,
-  surfaceOver,
   parseHere,
   parsePotd,
   placeName,
@@ -139,52 +137,23 @@ test("only known settings and allowed values pass", () => {
   assert.ok(!isValidFirefoxSetting("browser.sadim.sponsored.listURL", "https://x"));
 });
 
-const PICTURES = [
-  [255, 255, 255],
-  [0, 0, 0],
-];
-
-test("the bottom cards keep 4.5:1 for text and secondary text over a white and a black picture, in light and dark", () => {
-  for (const [scheme, card] of Object.entries(HOME_CARD)) {
-    for (const picture of PICTURES) {
-      const fill = surfaceOver(card, picture);
-      assert.ok(contrast(card.text, fill) >= 4.5, `text, ${scheme}, ${picture}`);
-      assert.ok(contrast(card.secondary, fill) >= 4.5, `secondary, ${scheme}, ${picture}`);
+test("the sheet is opaque: text 4.5:1 and its focus line 3:1 on the picture's fill and the plain page's, light and dark", () => {
+  for (const [scheme, sheet] of Object.entries(SHEET)) {
+    for (const fill of [sheet.fill, sheet.plain]) {
+      assert.ok(contrast(sheet.text, fill) >= 4.5, `text, ${scheme}, ${fill}`);
+      assert.ok(contrast(sheet.secondary, fill) >= 4.5, `secondary, ${scheme}, ${fill}`);
+      assert.ok(contrast(sheet.focus, fill) >= 3, `focus, ${scheme}, ${fill}`);
     }
   }
-  // The worst case, a pure white picture under the dark card: white 5.0:1, the secondary near white 4.7:1
-  const white = surfaceOver(HOME_CARD.dark, PICTURES[0]);
-  assert.equal(contrast(HOME_CARD.dark.text, white).toFixed(1), "5.0");
-  assert.equal(contrast(HOME_CARD.dark.secondary, white).toFixed(1), "4.7");
+  // The faintest pair, secondary text on the light plain page's sheet: 5.8:1
+  assert.equal(contrast(SHEET.light.secondary, SHEET.light.plain).toFixed(1), "5.8");
 });
 
-test("the dark card is a mid grey on any picture, not near black (owner, 2026-12-17)", () => {
-  const lightness = rgb => Math.round(rgb.reduce((a, b) => a + b) / 3);
-  // Black, a dark green, a mid green, white: the dark card stays between 90 and 114 of 255
-  for (const picture of [[0, 0, 0], [40, 70, 30], [110, 150, 80], [255, 255, 255]]) {
-    const l = lightness(surfaceOver(HOME_CARD.dark, picture));
-    assert.ok(l >= 90 && l <= 114, `${picture}: ${l}`);
-  }
-});
-
-test("the centre search box: its text and its focus line over a white and a black picture", () => {
-  for (const [scheme, box] of Object.entries(SEARCH)) {
-    for (const picture of PICTURES) {
-      const fill = surfaceOver(box, picture);
-      const [r, g, b, a = 1] = box.text;
-      assert.ok(contrast(over([r, g, b], a, fill), fill) >= 4.5, `text, ${scheme}, ${picture}`);
-      assert.ok(contrast(box.focus, fill) >= 3, `focus, ${scheme}, ${picture}`);
-    }
-  }
-});
-
-test("the small controls on the picture keep 4.5:1 on a pure white picture, with no tint over the picture", () => {
+test("the shortcuts' tint on the picture keeps white names 4.5:1 on a pure white picture, with no tint over the picture", () => {
   const white = [255, 255, 255];
   const card = over(CARD.color, CARD.alpha, white);
-  const muted = over(white, CARD.secondary, card);
   assert.equal(contrast(white, card).toFixed(1), "7.5");
-  assert.equal(contrast(muted, card).toFixed(1), "6.1");
-  assert.ok(contrast(muted, card) >= 4.5);
+  assert.ok(contrast(white, card) >= 4.5);
 });
 
 const potd = (info, title = "File:Example.jpg") => ({ query: { pages: [{ title, imageinfo: [info] }] } });

@@ -299,16 +299,25 @@
     --urlbar-box-background-color: var(--sadim-active);
 
     /*
-     * Glass (owner, 2026-12-16; internal design-system notes section 1.4): the frame's tone made translucent over the
-     * blurred picture of the day, with a thin light line and no shadow. Text on it keeps 4.5:1 over a black and over
-     * a white picture (tabs/tests/glass.test.mjs), so muted text on glass is a step darker in light and lighter in
-     * dark than --sadim-text-muted. Light glass is 0.65, not 0.78, so the picture shows through the sidebar instead
-     * of a flat pale grey (owner's review, 2026-12-16); muted text there is #33373f to keep 4.5:1 over black.
+     * The room (direction B "Rooms" in A's ink, owner 2026-12-19; docs/design/redesign-2026-12/README.md, Decision):
+     * the window is one solid ink room and the page a card in it. The tabs, the toolbar's groups, the address field
+     * and the sidebar are islands one step lighter; hover is one more step; the chosen tab is the one light shape,
+     * white in light and lilac in dark. Browser.css sets the frame's own colours from these, so pages, menus and
+     * Settings keep the tones above. Text keeps 4.5:1 on every room surface, also tinted by a space
+     * (appearance.css), and the focus line 3:1 (tabs/tests/rooms.test.mjs). The *-ground values are the untinted
+     * room the space tint mixes into.
      */
-    --sadim-glass: light-dark(rgb(246 246 250 / 0.65), rgb(17 17 27 / 0.74));
-    --sadim-glass-line: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
-    --sadim-glass-text-muted: light-dark(#33373f, #c3c7ce);
-    --sadim-glass-blur: 32px;
+    --sadim-room-ground: light-dark(#2b2242, #221935);
+    --sadim-room-island-ground: light-dark(#3b3057, #33284a);
+    --sadim-room-hover-ground: light-dark(#4b3e6c, #43375e);
+    --sadim-room: var(--sadim-room-ground);
+    --sadim-room-island: var(--sadim-room-island-ground);
+    --sadim-room-hover: var(--sadim-room-hover-ground);
+    --sadim-on-room: light-dark(#f1edf8, #ece6f6);
+    --sadim-on-room-muted: light-dark(#b7adcc, #a99dc0);
+    --sadim-room-selected: light-dark(#ffffff, #cbbde6);
+    --sadim-on-room-selected: light-dark(#14151b, #1d1530);
+    --sadim-room-focus: #cbbde6;
   }
 
   /*

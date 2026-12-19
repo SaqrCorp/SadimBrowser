@@ -39,35 +39,46 @@
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]) {
-    /* The header "Nebula" (owner, 2026-12-12; internal redesign notes, round 2): the tabs on the frame, the toolbar
-       one tone lighter on the deck, and the chosen tab in the deck's tone joined to it, so the tab and the toolbar
-       read as one shape. It replaces row I1's one frame tone and row I3's outlined tab; repeated here, after the
-       platform's browser.css */
-    --toolbar-background-color: var(--sadim-deck);
-    /* Toolbar buttons keep Firefox's radius (--button-border-radius, 8 px; no pills), a tab 10 px, popups 12 px and
-       the page panel 12 px, so an inner radius is never larger than its container (row I4) */
+    /* Direction B "Rooms" in A's ink (owner, 2026-12-19; docs/design/redesign-2026-12/README.md, Decision): the
+       window is one solid room in the space's ink (tokens.css, the room) and the page a card in it. The toolbars are
+       transparent on the room (Rooms, below), so the tabs, the toolbar's two groups and the address field stand on it
+       as islands one step lighter. It replaces the header "Nebula" of 2026-12-12, the toolbar one tone lighter on the
+       deck, and row I1's one frame tone. An inactive window keeps the room's text, since the muted text is not 4.5:1
+       on a hovered island. */
+    --toolbox-background-color: var(--sadim-room);
+    --toolbox-background-color-inactive: var(--sadim-room);
+    --toolbox-text-color: var(--sadim-on-room);
+    --toolbox-text-color-inactive: var(--sadim-on-room);
+    --tab-selected-textcolor: var(--sadim-on-room-selected);
+    /* No shadow under the page card or the panel card: they stand apart from the room by tone */
+    --content-area-shadow: none;
+    /* Toolbar buttons keep Firefox's radius (--button-border-radius, 8 px; no pills), a tab 10 px, popups 12 px, the
+       address field 12 px and the cards 14 px, so an inner radius is never larger than its container (row I4) */
     --tab-border-radius: 10px;
     --panel-border-radius: 12px;
-    /* The page panel (row I2) */
-    --sadim-inset: 6px;
-    --sadim-panel-radius: 8px;
+    /* The cards (row I2; Rooms): 10 px of room round the page, the side panel and the tabs sidebar, and between them */
+    --sadim-inset: 10px;
+    --sadim-panel-radius: 14px;
     /* The line round the open address list (row I25) */
     --sadim-control-line: color-mix(in srgb, var(--sadim-line-strong) 90%, var(--sadim-raised));
   }
 
-  /* Tabs 32 px tall at the default density, 4 px of frame above and below: a 40 px tab row (row I5) */
+  /* Tabs 34 px tall at the default density, with 4 px of room above and below them (row I5; Rooms) */
   :root:not([lwtheme], [uidensity]) {
-    --tab-min-height: 32px;
+    --tab-min-height: 34px;
     --tab-block-margin: 4px;
   }
 
-  /* The address field is a soft fill, the raised tone, with no line at rest (row I6; owner, 2026-12-16: no strong
-     borders on anything that highlights, text fields included). The steel focus line below shows only while the field
-     has focus, that is while the user types in it; the line's width stays, transparent, so nothing moves. */
+  /* The address field is a soft fill with no line at rest (row I6; owner, 2026-12-16: no strong borders on anything
+     that highlights, text fields included): at rest an island of the room, in the room's text (Rooms), and focused the
+     page's tone and text (Firefox's focused field tokens, tokens.css), so what the user types reads as a page does.
+     The steel focus line below shows only while the field has focus, that is while the user types in it; the line's
+     width stays, transparent, so nothing moves. */
   :root:not([lwtheme]) #urlbar {
     --urlbar-background-border: 1px solid transparent;
-    --urlbar-background-border-radius: 6px;
-    --urlbar-background-background-color: var(--sadim-raised);
+    --urlbar-background-border-radius: 12px;
+    --urlbar-background-background-color: var(--sadim-room-island);
+    --toolbar-field-text-color: var(--sadim-on-room);
     /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
        the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
     --urlbar-background-outline-focused: none;
@@ -79,6 +90,35 @@
   :root:not([lwtheme]) :is(.urlbar-input, .searchbar-textbox)::placeholder {
     color: var(--sadim-text-muted);
     opacity: 1;
+  }
+  /* At rest, on the island: the room's muted text, 4.69:1 or more (tabs/tests/rooms.test.mjs). Under the pointer the
+     field takes the room's hover tone (urlbar.css), where the muted text falls to 4.25:1 in dark (3.88:1 in a tinted
+     light theme), so the placeholder takes the room's text there. */
+  :root:not([lwtheme]) #urlbar:not([focused], [open]) .urlbar-input::placeholder {
+    color: var(--sadim-on-room-muted);
+  }
+  :root:not([lwtheme]) #urlbar:not([focused], [open]):hover .urlbar-input::placeholder {
+    color: var(--sadim-on-room);
+  }
+  /* At rest the field's buttons (the site button, the page's actions, SShield, the zoom level) take the room's hover
+     tone, where Firefox's page tones would put the room's text on a light grey. Pressed and open keep it, as the
+     toolbar's buttons do below. */
+  :root:not([lwtheme]) #urlbar:not([focused], [open]) {
+    --urlbar-box-background-color: var(--sadim-room-hover);
+    --urlbar-box-background-color-hover: var(--sadim-room-hover);
+    --urlbar-box-background-color-active: var(--sadim-room-hover);
+    --urlbar-box-background-color-focus: var(--sadim-room-hover);
+  }
+  /* A container's name and icon in the field take the field's text, as the space's chip and switcher do: the
+     containers' own colours are 1.92:1 to 5.06:1 on a tinted light island and 1.52:1 to 5.38:1 on the focused field */
+  :root:not([lwtheme]) #urlbar {
+    #userContext-label {
+      color: inherit;
+    }
+
+    #userContext-indicator {
+      fill: currentColor;
+    }
   }
 
   /* The address list's rows: 4 px in from the list's edge at a 4 px radius, Firefox's 7 px and 6 px made one step
@@ -102,22 +142,27 @@
     box-shadow: none;
   }
 
-  /* The page is a panel set into the frame: an 8 px inset and a 12 px radius (row I2), as in Edge, Opera, Vivaldi
-     and Zen, set apart from the frame by its tone alone, as Wasl's panels (no line). Full screen gives the page the
-     whole screen. */
+  /* The page is a card in the room: 10 px of room round it, top too, and a 14 px radius (row I2; Rooms, Karim's fix
+     of 2026-12-19, "the new tab is a card in the room, cleanly apart from the frame and panels"). It stands apart by
+     tone alone in light; in dark a hairline of the room's text at 14% marks its edge. The gaps are #browser's padding
+     and gap (Rooms, below), so the side panel and the tabs sidebar take the same 10 px. Full screen gives the page
+     the whole screen. */
   :root:not([lwtheme], [inFullscreen], [inDOMFullscreen]) #tabbrowser-tabbox {
-    margin: 0 var(--sadim-inset) var(--sadim-inset);
+    margin: 0;
     border-radius: var(--sadim-panel-radius);
     overflow: clip;
+    outline: 1px solid light-dark(transparent, color-mix(in srgb, var(--sadim-on-room) 14%, transparent));
   }
 
-  /* The chosen tab is marked by its raised fill and the medium weight below, with no outline, in both layouts (row I3;
-     owner, 2026-12-16: no strong borders on tabs, buttons and highlightable items) */
+  /* The chosen tab is the one light shape in the room, white in light and lilac in dark, in the medium weight below,
+     with no outline, in both layouts (row I3; owner, 2026-12-16: no strong borders on tabs, buttons and highlightable
+     items; Rooms). A tab under the pointer takes the room's hover tone. */
   :root:not([lwtheme]) .tab-background {
     --tab-selected-shadow: none;
     --tab-selected-outline-color: transparent;
     /* On the element, so macOS's native-theme value on :root does not win */
-    --tab-background-color-selected: var(--sadim-raised);
+    --tab-background-color-selected: var(--sadim-room-selected);
+    --tab-background-color-hover: var(--sadim-room-hover);
   }
 
   /* The update dot on the menu button, the update row at the top of the menu and the update prompt's icon in Sadim's
@@ -133,6 +178,265 @@
   :root:not([lwtheme]) #DateTimePickerPanel {
     --panel-background-color: var(--sadim-raised);
     --panel-text-color: var(--sadim-text);
+  }
+}
+
+/*
+ * Rooms (direction B in A's ink, owner 2026-12-19; docs/design/redesign-2026-12/README.md, Decision, with Karim's
+ * fixes of the same day): the room, the tab row with the space's chip, the toolbar's two groups round a centred
+ * field, and the page, the side panel and the tabs sidebar as cards in the room, 10 px apart with 14 px corners. The
+ * tabs, the toolbar, the field and the panels stand on the solid room, never on a picture. A user theme, forced
+ * colours and high contrast keep Firefox's look, as above.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  /* The bars are transparent on the room. Their text and icons take the room's text colour (6.79:1 or more), a button
+     under the pointer the room's hover tone, and the keyboard's focus line and an icon's attention state the room's
+     lilac (5.04:1 on the room, 4.15:1 on an island; tabs/tests/rooms.test.mjs). Pressed, open and checked keep the
+     hover tone: an open bookmark folder shows its name there, as the field's buttons show theirs, and a step lighter
+     left the room's text at 3.20:1 in a tinted light theme. */
+  :root:not([lwtheme]) :is(#navigator-toolbox, #sidebar-container) {
+    --toolbar-background-color: transparent;
+    --toolbar-text-color: var(--sadim-on-room);
+    --toolbarbutton-icon-fill: var(--sadim-on-room);
+    --toolbarbutton-icon-fill-attention: var(--sadim-room-focus);
+    --toolbarbutton-icon-fill-attention-text: var(--sadim-on-room-selected);
+    --toolbarbutton-background-color-hover: var(--sadim-room-hover);
+    --toolbarbutton-background-color-active: var(--sadim-room-hover);
+    /* Both: Firefox works out --focus-outline from the colour once, on the root */
+    --focus-outline-color: var(--sadim-room-focus);
+    --focus-outline: var(--focus-outline-width) solid var(--sadim-room-focus);
+    color: var(--sadim-on-room);
+  }
+  /* The focused field and its list are on the page's tone again, with the page's accent and focus line */
+  :root:not([lwtheme]) #urlbar:is([focused], [open]) {
+    --toolbarbutton-icon-fill-attention: var(--sadim-accent);
+    --focus-outline-color: var(--sadim-focus);
+    --focus-outline: var(--focus-outline-width) solid var(--sadim-focus);
+  }
+
+  :root:not([lwtheme]) #browser {
+    background-color: var(--sadim-room);
+  }
+
+  /* The cards: 10 px of room round the page, the side panel and the tabs sidebar, and between them. Each splitter
+     lies over the gap it resizes, so the room between two cards is what the pointer drags; a hidden part takes no
+     gap. Focus mode keeps its line right on the page. */
+  :root:not([lwtheme], [inFullscreen], [inDOMFullscreen]) {
+    #browser {
+      gap: var(--sadim-inset);
+      padding: var(--sadim-inset);
+    }
+
+    &[sadim-focus] #browser {
+      padding-block-start: 0;
+    }
+
+    /* Firefox hides the AI window's splitter and box with visibility: collapse, which would still take a gap */
+    #ai-window-splitter[collapsed],
+    #ai-window-box[collapsed] {
+      display: none;
+    }
+
+    /* The splitter: the 10 px of room between two cards, which shows a 2 px lilac line under the pointer and while it
+       has the keyboard's focus (SadimPanels.sys.mjs makes it a focusable separator). Colours change at once. */
+    :is(#sidebar-splitter, #sidebar-launcher-splitter) {
+      inline-size: var(--sadim-inset);
+      min-inline-size: var(--sadim-inset);
+      margin: 0 calc(-1 * var(--sadim-inset));
+      border: none;
+      border-inline: 4px solid transparent;
+      background-clip: padding-box;
+      background-color: transparent;
+      outline: none;
+      transition: none;
+
+      &:is(:hover, :focus-visible) {
+        background-color: var(--sadim-room-focus);
+      }
+    }
+
+    /* The side panel is a card at the window's end, 360 px wide until the user drags it (Firefox keeps that width), with
+       no shadow; in dark the page card's hairline marks its edge */
+    #sidebar-box {
+      inline-size: 360px;
+      padding-block-end: 0;
+      border-radius: var(--sadim-panel-radius);
+      overflow: clip;
+      outline: 1px solid light-dark(transparent, color-mix(in srgb, var(--sadim-on-room) 14%, transparent));
+    }
+
+    #sidebar {
+      border-radius: var(--sadim-panel-radius);
+      box-shadow: none;
+      outline: none;
+    }
+  }
+
+  /* The tabs sidebar is a card of the island tone; the launcher of the horizontal layout, its few tools, stays on the
+     room beside the panel (tabs/tabs.css) */
+  @media -moz-pref("sidebar.verticalTabs") {
+    :root:not([lwtheme], [inFullscreen], [inDOMFullscreen], [sadim-focus]) #sidebar-container {
+      background-color: var(--sadim-room-island);
+      border-radius: var(--sadim-panel-radius);
+    }
+  }
+
+  /* The tab row: each tab its own island, 34 px tall with 4 px of room above and below and 6 px between tabs, at most
+     196 px wide; the chosen tab is the one light shape and a tab under the pointer takes the hover tone (above). The
+     space's chip opens the row (SadimSpaces.sys.mjs, tabs/tabs.css). */
+  :root:not([lwtheme]) {
+    --tab-overflow-clip-margin: 3px;
+  }
+
+  :root:not([lwtheme]) #TabsToolbar {
+    padding-block-start: 4px;
+  }
+
+  :root:not([lwtheme]) #tabbrowser-tabs[orient="horizontal"] {
+    --tab-max-width: 196px;
+
+    .tabbrowser-tab:not(:hover) > .tab-stack > .tab-background:not([selected], [multiselected]) {
+      background-color: var(--sadim-room-island);
+    }
+  }
+
+  /* New tab beside the tabs: an island of its own at a tab's radius, 34 px square */
+  :root:not([lwtheme]) :is(#tabs-newtab-button, #TabsToolbar #new-tab-button) > .toolbarbutton-icon {
+    border-radius: var(--tab-border-radius);
+  }
+
+  :root:not([lwtheme]) :is(#tabs-newtab-button, #TabsToolbar #new-tab-button):not(:hover, [open]) > .toolbarbutton-icon {
+    background-color: var(--sadim-room-island);
+  }
+
+  /* The toolbar: two groups of buttons, back, forward and reload with the sidebar button before the field and the tools
+     after it, each an island 38 px tall: 30 px buttons with 4 px of island round them and 12 px corners at its ends.
+     Customising the toolbar and focus mode keep Firefox's flat row, so items can be moved and the line stays thin. */
+  :root:not([lwtheme], [customizing], [sadim-focus]) #nav-bar {
+    --toolbarbutton-padding-inner: 7px;
+    --toolbarbutton-padding-outer: 2px;
+    --toolbar-padding-inline: 4px;
+    padding-block: 4px 0;
+    padding-inline: var(--sadim-inset);
+
+    #nav-bar-customization-target > :not([hidden], toolbarspring, toolbarspacer, toolbarseparator, #urlbar-container, #urlbar-container ~ *),
+    #nav-bar-customization-target > #urlbar-container ~ :not([hidden], toolbarspring, toolbarspacer, toolbarseparator),
+    > #nav-bar-overflow-button,
+    > #PanelUI-button {
+      padding-block: 4px;
+      background-color: var(--sadim-room-island);
+    }
+
+    /* The ends of the first group */
+    #nav-bar-customization-target > :not([hidden], toolbarspring, toolbarspacer, toolbarseparator, #urlbar-container, #urlbar-container ~ *):not(:is(:not([hidden], toolbarspring, toolbarspacer, toolbarseparator, #urlbar-container, #urlbar-container ~ *)) ~ *) {
+      padding-inline-start: var(--toolbar-padding-inline);
+      border-start-start-radius: 12px;
+      border-end-start-radius: 12px;
+    }
+
+    #nav-bar-customization-target > :not([hidden], toolbarspring, toolbarspacer, toolbarseparator, #urlbar-container, #urlbar-container ~ *):not(:has(~ :not([hidden], toolbarspring, toolbarspacer, toolbarseparator, #urlbar-container, #urlbar-container ~ *))) {
+      padding-inline-end: var(--toolbar-padding-inline);
+      border-start-end-radius: 12px;
+      border-end-end-radius: 12px;
+    }
+
+    /* The start of the second group; it ends with the main menu */
+    #nav-bar-customization-target > #urlbar-container ~ :not([hidden], toolbarspring, toolbarspacer, toolbarseparator):not(#urlbar-container ~ :not([hidden], toolbarspring, toolbarspacer, toolbarseparator) ~ *),
+    #nav-bar-customization-target:not(:has(> #urlbar-container ~ :not([hidden], toolbarspring, toolbarspacer, toolbarseparator))) ~ #nav-bar-overflow-button,
+    #nav-bar-customization-target:not(:has(> #urlbar-container ~ :not([hidden], toolbarspring, toolbarspacer, toolbarseparator))) ~ #PanelUI-button {
+      padding-inline-start: var(--toolbar-padding-inline);
+      border-start-start-radius: 12px;
+      border-end-start-radius: 12px;
+    }
+
+    > #PanelUI-button {
+      border-start-end-radius: 12px;
+      border-end-end-radius: 12px;
+    }
+
+    /* A button that cannot act dims its icon alone, so its group stays one island */
+    #nav-bar-customization-target > .toolbarbutton-1[disabled] {
+      opacity: 1;
+      fill-opacity: var(--toolbarbutton-opacity-disabled);
+    }
+
+    /* A combined item (stop and reload) keeps its buttons 4 px apart, as the others */
+    toolbaritem.toolbaritem-combined-buttons {
+      margin-inline: 0;
+    }
+
+    /* The field between the groups, at most 600 px wide, with the room shared out evenly on its two sides */
+    #urlbar-container {
+      flex: 1 1 600px;
+      max-inline-size: 600px;
+      margin-inline: 0;
+    }
+
+    toolbarspring:not(#vertical-spacer) {
+      flex: 1 1 0;
+      max-width: none;
+    }
+  }
+
+  :root:not([lwtheme], [sadim-focus], [uidensity]) {
+    --urlbar-min-height: 38px;
+  }
+
+  /* The field at rest shows the page's host alone, centred, in the room's text at 14 px and the medium weight
+     (SadimTabs.initHostAtRest); focused it shows the full address to edit. The label never covers the site button or
+     the page's actions. */
+  #sadim-urlbar-host {
+    display: none;
+  }
+
+  :root:not([lwtheme], [sadim-focus]) #urlbar[sadim-host][pageproxystate="valid"]:not([focused], [open]) {
+    .urlbar-input-container {
+      position: relative;
+    }
+
+    .urlbar-input {
+      opacity: 0;
+    }
+
+    #sadim-urlbar-host {
+      display: block;
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: 50%;
+      translate: -50% -50%;
+      max-inline-size: calc(100% - 12em);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+      font-size: 14px;
+      font-weight: var(--sadim-weight-medium);
+      color: var(--sadim-on-room);
+    }
+  }
+}
+
+/* Every side panel is a card at the window's end (Rooms): the panel and its splitter after the page, and in the
+   horizontal layout the launcher, its few tools, beside the panel. Firefox sets each part's order inline
+   (SidebarController.setPosition), so these take !important; with the sidebar moved to the window's end
+   (sidebar.position_start false) Firefox's own order already puts them there. */
+@media -moz-pref("sidebar.position_start") {
+  #sidebar-splitter {
+    order: 8 !important;
+  }
+
+  #sidebar-box {
+    order: 9 !important;
+  }
+
+  @media not -moz-pref("sidebar.verticalTabs") {
+    #sidebar-launcher-splitter {
+      order: 10 !important;
+    }
+
+    #sidebar-container {
+      order: 11 !important;
+    }
   }
 }
 
@@ -191,6 +495,140 @@
 #appMenu-report-broken-site-button { list-style-image: url("chrome://browser/skin/sadim/icons/flag.svg"); }
 #appMenu-help-button2 { list-style-image: url("chrome://browser/skin/sadim/icons/circle-question-mark.svg"); }
 #appMenu-quit-button2 { list-style-image: url("chrome://browser/skin/sadim/icons/power.svg"); }
+
+/*
+ * The main menu's layout (Rooms; Karim, 2026-12-19: "the main menu opens on 4 big buttons, then grouped rows"): New
+ * Tab, New Window, Private Window and Tor Window as a row of tiles, then the rows in runs where Firefox draws
+ * separators, each run one soft fill with its rows 4 px in and the 10 px corners at its ends; zoom and Quit stand
+ * alone. Rows keep their Saqr Icons (row I7). Only the layout changes: Firefox's items, their order in the markup and
+ * the keyboard stay, and a user theme, forced colours and high contrast keep Firefox's list.
+ */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) #appMenu-popup {
+    --panel-border-radius: 14px;
+  }
+
+  :root:not([lwtheme]) #appMenu-mainView > .panel-subview-body {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-content: start;
+    column-gap: 6px;
+    padding: 8px;
+    /* The runs' fills (below) paint behind the rows, above the menu's surface */
+    isolation: isolate;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > :is(#appMenu-addon-banners, #appMenu-update-banner, #appMenu-menu-message) {
+      order: -2;
+    }
+
+    /* A separator is the 8 px between runs; its line, drawn in its colour, goes */
+    > toolbarseparator {
+      min-block-size: 8px;
+      margin: 0;
+      padding: 0;
+      color: transparent;
+    }
+
+    /* The tiles: a 20 px icon over a label of one or two lines, 66 px tall, on the soft fill; three tiles share the
+       row when Sadim is built without tor */
+    > :is(#appMenu-new-tab-button2, #appMenu-new-window-button2, #appMenu-new-private-window-button2,
+          #appMenu-new-sadim-tor-window-button) {
+      order: -1;
+      grid-column: span 3;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      min-block-size: 66px;
+      margin: 0;
+      padding: 6px 4px;
+      border-radius: 10px;
+      background-color: var(--sadim-muted);
+      font-size: var(--sadim-text-small);
+      line-height: 1.2;
+
+      > .toolbarbutton-icon {
+        width: 20px;
+        height: 20px;
+      }
+
+      > .toolbarbutton-text {
+        padding-inline-start: 0;
+        text-align: center;
+        white-space: normal;
+      }
+
+      /* The shortcut stays in the File menu and the tooltip */
+      &::after {
+        display: none;
+      }
+
+      &:not([disabled]):hover {
+        background-color: var(--button-background-color-hover);
+      }
+
+      &:not([disabled]):hover:active {
+        background-color: var(--button-background-color-active);
+      }
+    }
+
+    &:has(> #appMenu-new-sadim-tor-window-button[hidden]) > :is(#appMenu-new-tab-button2, #appMenu-new-window-button2,
+                                                              #appMenu-new-private-window-button2) {
+      grid-column: span 4;
+    }
+
+    /* A run: each row draws its slice of the run's fill behind it, 4 px past its sides */
+    > toolbarbutton.subviewbutton:not(#appMenu-new-tab-button2, #appMenu-new-window-button2,
+                                      #appMenu-new-private-window-button2, #appMenu-new-sadim-tor-window-button,
+                                      #appMenu-quit-button2, #appMenu-update-banner) {
+      position: relative;
+      margin-inline: 4px;
+      border-radius: 7px;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 -4px;
+        z-index: -1;
+        background-color: var(--sadim-muted);
+      }
+
+      toolbarseparator + &,
+      toolbarseparator + [hidden] + & {
+        margin-block-start: 4px;
+
+        &::before {
+          inset-block-start: -4px;
+          border-start-start-radius: 10px;
+          border-start-end-radius: 10px;
+        }
+      }
+
+      &:has(+ toolbarseparator, + [hidden] + toolbarseparator, + #appMenu-zoom-controls,
+            + [hidden] + #appMenu-zoom-controls) {
+        margin-block-end: 4px;
+
+        &::before {
+          inset-block-end: -4px;
+          border-end-start-radius: 10px;
+          border-end-end-radius: 10px;
+        }
+      }
+    }
+
+    > :is(#appMenu-zoom-controls, #appMenu-quit-button2) {
+      margin-inline: 4px;
+    }
+
+    > #appMenu-zoom-controls {
+      margin-block: 8px 0;
+    }
+  }
+}
 
 /*
  * Right to left, only icons that point a direction mirror (Saqr Icons' rule, internal saqr-icons decision). Firefox

@@ -1,0 +1,89 @@
+--- a/browser/components/sidebar/browser-sidebar.js
++++ b/browser/components/sidebar/browser-sidebar.js
+@@ -11,6 +11,9 @@
+ const { DeferredTask } = ChromeUtils.importESModule(
+   "resource://gre/modules/DeferredTask.sys.mjs"
+ );
++const { SadimPanels } = ChromeUtils.importESModule(
++  "moz-src:///browser/components/sadimtabs/SadimPanels.sys.mjs"
++);
+ 
+ const toolsNameMap = {
+   viewGenaiChatSidebar: "aichat",
+@@ -1207,6 +1210,14 @@
+   },
+ 
+   async _animateSidebarContainer() {
++    // Sadim moves the launcher, the panel and the page on its springs, and
++    // fades them under reduced motion (tabs/SadimPanels.sys.mjs)
++    if (!document.documentElement.hasAttribute("sidebar-expand-on-hover")) {
++      return SadimPanels.animate(window);
++    }
++    if (window.gReduceMotion) {
++      return undefined;
++    }
+     let tabbox = document.getElementById("tabbrowser-tabbox");
+     let animatingElements;
+     let expandOnHoverEnabled = document.documentElement.hasAttribute(
+@@ -1445,7 +1456,7 @@
+       await this.toggleExpandOnHover(initialExpandedValue);
+     }
+ 
+-    if (this._animationEnabled && !window.gReduceMotion) {
++    if (this._animationEnabled) {
+       this._animateSidebarContainer();
+     }
+ 
+@@ -2077,6 +2088,9 @@
+       this._launcherStateAtOpen = this._state.launcherVisible;
+     }
+ 
++    if (this.sidebarRevampEnabled && this._animationEnabled) {
++      SadimPanels.animate(window);
++    }
+     return this._show(commandID).then(() => {
+       this._loadSidebarExtension(commandID);
+ 
+@@ -2235,6 +2249,10 @@
+     if (willHideEvent.defaultPrevented) {
+       return;
+     }
++    const motion =
++      this.sidebarRevampEnabled && this._animationEnabled
++        ? SadimPanels.animate(window)
++        : null;
+ 
+     this.hideSwitcherPanel();
+     this._recordPanelToggle(this.currentID, false);
+@@ -2261,9 +2279,20 @@
+     // so that we can free memory by unloading the page. We need to explicitly
+     // create a new content viewer because the old one doesn't get destroyed
+     // until about:blank has loaded (which does not happen as long as the
+-    // element is hidden).
+-    this.browser.setAttribute("src", "about:blank");
+-    this.browser.docShell?.createAboutBlankDocumentViewer(null, null);
++    // element is hidden). Sadim keeps the page while the panel slides out,
++    // and unloads it once the panel has gone, unless it is open again.
++    const unload = () => {
++      if (!this._box.hidden) {
++        return;
++      }
++      this.browser.setAttribute("src", "about:blank");
++      this.browser.docShell?.createAboutBlankDocumentViewer(null, null);
++    };
++    if (motion) {
++      motion.then(unload);
++    } else {
++      unload();
++    }
+ 
+     this._box.removeAttribute("checked");
+     this._box.removeAttribute("context");
+@@ -2756,7 +2785,6 @@
+         SidebarController._state.revampVisibility = newValue;
+         if (
+           SidebarController._animationEnabled &&
+-          !window.gReduceMotion &&
+           newValue !== "expand-on-hover"
+         ) {
+           SidebarController._animateSidebarContainer();

@@ -135,6 +135,14 @@ pref("app.update.url.details", "https://sadim.saqrcorp.tech/update-log/?lang=%LO
 // Send feedback opens Sadim's issues instead of Mozilla's ideas site (its Help
 // link is hidden until Sadim has a help site, branding/sadim/content/aboutDialog.css).
 pref("app.releaseNotesURL.aboutDialog", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%");
+// The update prompt's "What's new" link reads app.releaseNotesURL.prompt, and
+// the rest of the interface's release notes link reads app.releaseNotesURL.
+// Firefox's branding file sets both; this file replaces that one, so leaving
+// them out left the prompt with nothing to open. Both take the update log with
+// ?to=, the address the page after an update uses: that version's notes, or
+// the list while the last deploy has no page for it (site/assets/route.js).
+pref("app.releaseNotesURL", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%");
+pref("app.releaseNotesURL.prompt", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%");
 pref("app.feedback.baseURL", "https://github.com/SaqrCorp/SadimBrowser/issues");
 // Help links (Settings' "Sadim support", every "Learn more", the Help menu) go to
 // Saqr Tech's Community, not Mozilla's Firefox help: Sadim has no help pages yet.
@@ -375,13 +383,14 @@ pref("browser.urlbar.suggest.quickactions", true);
 pref("browser.urlbar.shortcuts.actions", true);
 pref("browser.translations.quickAction.enabled", true);
 // Hijri dates (Umm al-Qura) in history, downloads, page details and the reader
-// view: a regional feature, on only while the region is in MENA
-// (sadim.region.mena in the international block; owner, 2026-12-18). false
-// here; while the region is in MENA, features/SadimRegion.sys.mjs
-// (MENA_DEFAULTS) makes true the default at each start, never written into
-// the profile, and Settings, Regional turns it off. Sticky, so a choice equal
-// to the default of the moment is still saved. Sadim's own preference, read
-// by patches/0092 and features/SadimDates.sys.mjs.
+// view: a regional feature, shown only while the region is in MENA
+// (sadim.region.mena in the international block), and off there too (owner,
+// 2026-12-19: the Gregorian date is the default, the Hijri one is one switch
+// away, in Settings, Regional). It stays a switch and not a MENA default, so
+// nobody in Cairo or Riyadh gets a date they did not choose; the reader view
+// shows both lines once it is on. Sticky, so a choice is saved even when it
+// equals the value here. Sadim's own preference, read by patches/0092 and
+// features/SadimDates.sys.mjs.
 pref("sadim.regional.hijri.enabled", false, sticky);
 
 // SShield, the content blocker (docs/SHIELD.md). On by default; Standard
@@ -458,13 +467,15 @@ pref("dom.prefetch_dns_for_anchor_http_document", false);
 // off: with no list address nothing is downloaded and nothing shows, and
 // Settings hides the switch. The owner turns it on by publishing a signed list
 // and setting its address here, with its key in PINNED_KEYS
-// (sponsored/SadimSponsoredRules.mjs). The switch is on by default [CONFIRM],
-// so a reader sees ads once a list exists and can turn them off in Settings
-// or from the ad's menu. Mozilla's sponsored shortcuts stay off: Contile and
+// (sponsored/SadimSponsoredRules.mjs). The switch is off by default (owner,
+// 2026-12-19): a list that exists does not put an ad in front of someone who
+// never asked for one. Turning it on is one switch in Settings, Home, or the
+// ad's own menu once a campaign shows; the regional campaigns keep their own
+// switch below. Mozilla's sponsored shortcuts stay off: Contile and
 // Remote Settings are off above, and patches/0110 replaces their tiles with
 // Sadim's. Test profiles set browser.sadim.sponsored.testFile to a list
 // signed with the public TEST key (sponsored/test/campaigns.json).
-pref("browser.newtabpage.activity-stream.showSponsoredTopSites", true);
+pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 pref("browser.sadim.sponsored.listURL", "");
 // Regional sponsored shortcuts (a campaign marked "regional" in the list, such
 // as a Ramadan one): off. Only in MENA can they turn on, from their switch in

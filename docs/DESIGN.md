@@ -36,8 +36,11 @@ People open Sadim to get to a page, not to read about Sadim. The main task is th
   (`tests/identity/test_emoji.py`). Icons mirror right to left only when they point a direction
   (`docs/ICON-LICENSES.md`).
 - Gradients (the Sadim mark excepted), gradient text, glows, halos, pulsing or glowing dots, shadows on cards.
-- Glass anywhere but the sidebar layout's frame and the new tab, and any shadow under glass (owner, 2026-12-16;
-  internal design-system notes section 1.4).
+- Glass by default (Rooms, 2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision). The room is solid ink in
+  both layouts and in focus mode, and the new tab's sheet is opaque, so their text keeps its contrast over any page or
+  picture. This replaces the glass of 2026-12-16 (owner) in the sidebar layout's frame and on the new tab, and
+  SadimBrowser #129's glass in focus mode; #129's curved edges stay. Karim asked the same day for a glass option: it
+  is its own pull request, a switch the person turns on, with the solid room as its default and its fallback.
 - Badges and chips that repeat what the screen already says.
 - Uppercase eyebrows, sparkles as decoration, dashed borders.
 - Saqr Tech's colours (gold `#DAA842`, ink `#14171D`) anywhere but the Wasl panel's own interface
@@ -50,38 +53,64 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
 - **How it is built.** `tokens.css` sets Firefox's own design tokens (surfaces, text, accent, buttons, fields, tabs,
   panels, menus) to Sadim's values in light and dark. Firefox keeps its tokens in cascade layers; Sadim's rules are
   not layered, so they win without `!important`. A user theme, forced colours and high contrast keep Firefox's
-  values. `browser.css` holds the few frame rules tokens cannot reach; `content.css`, `pages.css` and `surfaces.css`
-  style the new tab, Firefox's pages and the other surfaces.
-- **Surfaces by tone, not lines.** The chrome is one neutral surface a step from the page; the selected tab takes
-  the page's surface and a 1 px line, never a coloured indicator.
+  values. `browser.css` holds the frame rules tokens cannot reach, the room's layout among them; `content.css`,
+  `pages.css` and `surfaces.css` style the new tab, Firefox's pages and the other surfaces.
+- **The window is a room and the page a card in it** (Rooms: direction B with A's ink, the owner's pick of
+  2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision). The room is one solid ink (`--sadim-room`,
+  `#2b2242` in light and `#221935` in dark), in both themes and both tab layouts, tinted by the window's space. The
+  page, the side panel and the tabs sidebar are cards in it with 14 px corners, 10 px apart and 10 px from the
+  window's edges. The tabs, the toolbar's two groups and the address field at rest stand on the room as islands one
+  step lighter, and hover is one step more. The selected tab is the one light shape, white in light and lilac in
+  dark, never a coloured indicator. In dark a hairline of the room's text at 14% marks a card's edge; in light the
+  tone alone does. Text on every room surface keeps 4.5:1, in every theme and space tint
+  (`tabs/tests/rooms.test.mjs`).
+- **Surfaces by tone, not lines.** Inside the page and its panels: one surface a step from the next, no outlines.
 - **Colours come from Sadim's mark.** Violet (`--sadim-accent`) marks the selected item and links; steel
   (`--sadim-primary`) fills primary buttons and is the focus line (`--sadim-focus`). The Wasl mark takes Sadim's
   colours wherever Sadim shows it.
 - **Focus is a 2 px line** in `--sadim-focus` (owner, 2026-12-15, as in Saqr Tech's other products), at least 3:1
-  against what is beside it: no glow or shadow.
+  against what is beside it: no glow or shadow. On the room it is the room's lilac (`--sadim-room-focus`), 5.04:1 on
+  the room and 4.15:1 on an island, because steel is too dark on ink; the focused address field is on the page's tone
+  again and takes steel.
 - **Type:** Sora for Latin and IBM Plex Sans Arabic for Arabic, bundled (`patches/0152`); one UI size (13 px), one
   small size (12 px), weight 500 for the selected tab and headings. Plex Arabic is enlarged so its letter body
   matches Sora's x-height. Wrapped Arabic text is never tighter than 1.6.
 - **Shapes:** Firefox's, never pills. Buttons, toolbar buttons and fields keep Firefox's radius
-  (`--button-border-radius`, 8 px; the address field 10 px; buttons on web pages 4 px), chiclets inside the address
-  field Firefox's `--urlbar-inner-border-radius`; tabs and menu rows 8 px; panels, menus and notification bars 12 px
-  (the bars as `surfaces.css` draws them); cards 24 px, and what sits inside a card (a row, a button, a field) keeps
-  its own 8 px. The new tab follows the same rule: no pills, and its search box and its own controls (`homepage/`)
-  take the same small corner radius as every other control.
+  (`--button-border-radius`, 8 px; buttons on web pages 4 px), chiclets inside the address field Firefox's
+  `--urlbar-inner-border-radius`; menu rows 8 px; tabs 10 px; panels, menus and notification bars 12 px (the bars as
+  `surfaces.css` draws them) and the main menu 14 px; the address field and the ends of the toolbar's groups 12 px;
+  the page card, the side panel and the tabs sidebar 14 px (Rooms); cards 24 px, and what sits inside a card (a row, a
+  button, a field) keeps its own 8 px. The new tab follows the same rule: no pills, its sheet 16 px, a step rounder
+  than the page card it sits in, and its own controls (`homepage/`) the same small radius as every other control.
 - **Two tab layouts** ship: tabs above the address bar by default, or an Arc-style sidebar one switch away
-  (`tabs/`). Every frame change is checked in both, in English and Arabic. In the sidebar, new tab is one written
-  row at the end of the list, "+ New Tab" in the secondary text colour, and the window's only new tab button: the
-  toolbar's + is hidden while the sidebar shows. Spaces show at the bottom from the second space on; New space is in
-  the menu a right-click below the tabs opens. This is SadimBrowser #128's answer
-  (`docs/research/2026-12-18-wasl-panel-sidebar-newtab.md`) to the owner's question of 2026-12-18, "why there is two
-  '+' buttons?".
+  (`tabs/`). Every frame change is checked in both, in English and Arabic. Above the address bar each tab is its own
+  island, 34 px tall and at most 196 px wide, 6 px apart, and new tab is an island of its own beside them; Firefox's
+  launcher, its few tools, sits on the room at the window's end beside the side panel. In the sidebar layout the tabs
+  sit on a card of the island tone at the window's start. In the sidebar, new tab is one written row at the end of
+  the list, "+ New Tab" in the room's muted text, and the window's only new tab button: the toolbar's + is hidden
+  while the sidebar shows. This is SadimBrowser #128's answer (`docs/research/2026-12-18-wasl-panel-sidebar-newtab.md`)
+  to the owner's question of 2026-12-18, "why there is two '+' buttons?".
+- **The space's name opens the tabs** (Karim, 2026-12-19), in both layouts: a chip at the start of the row of tabs,
+  or at the top of the sidebar, with the space's icon and name in the room's text and, from the second space on, a
+  dot per space, the window's one stronger. A click lists the spaces and New space; switching is instant. A space's
+  own tabs drop Firefox's container line, since the chip and the tint already name the space. In the sidebar layout
+  the spaces also show at the bottom from the second space on, and New space is in the menu a right-click below the
+  tabs opens too.
+- **The toolbar is two groups round the address field** (Karim, 2026-12-19): back, forward and reload, with the
+  sidebar button, before the field, and the tools after it, ending with the main menu. Each group is one island,
+  38 px tall, with 12 px corners at its ends; a button that cannot act dims its icon alone, so its group stays one
+  island. The field sits between them, at most 600 px wide, with the room shared evenly on its two sides. A group is
+  whatever stands on its side of the field, so a button moved with Customize Toolbar joins the group it lands in and
+  no button changes place; Customize Toolbar and focus mode show Firefox's flat row.
 - **Every value is a token**, and every layout rule uses logical properties.
 - **Themes are Sadim's own.** Settings, Appearance offers the mode, Sadim's default theme and six more (Dusk, Dune,
   Oasis, Sea, Charcoal, Night), the accent colour, a tinted or neutral frame, density, text size, stronger contrast
-  and a space tint for the sidebar layout. Each theme is a set of `--sadim-*` values in light and dark
-  (`components/sadimaddons/palettes.json`), applied by `appearance.css` through `-moz-pref()` with no restart; the
-  pictures come from `scripts/make-theme-art.mjs`. Every set keeps text 4.5:1 and lines and focus 3:1
-  (`tests/appearance/`). Firefox's Light, Dark and Alpenglow are gone.
+  and a space tint, in both layouts since Rooms: the room takes 20% of the space's colour (18% in dark). Each theme is
+  a set of `--sadim-*` values in light and dark (`components/sadimaddons/palettes.json`), applied by `appearance.css`
+  through `-moz-pref()` with no restart; a theme's room is its primary colour taken toward black, with its islands 8%
+  and its hover 16% toward white, and the neutral frame makes the room grey. The pictures come from
+  `scripts/make-theme-art.mjs`. Every set keeps text 4.5:1 and lines and focus 3:1 (`tests/appearance/`, and
+  `tabs/tests/rooms.test.mjs` for the room). Firefox's Light, Dark and Alpenglow are gone.
 
 ## Illustrations
 
@@ -101,9 +130,9 @@ place; a request passes through three relays, each peeling a layer, to a site th
 
 No animation by default. Something moves only to show where it came from or went (a panel opening from its button,
 a tab closing, a menu dropping from its trigger): short opacity and position changes, 150 to 250 ms, ease-out in and
-ease-in out. Hover, focus and press change colour only (100 ms or instant). Progress is a determinate bar where
-there is real progress. With reduced motion (`prefers-reduced-motion`, `ui.prefersReducedMotion`) every change is
-instant.
+ease-in out. The side panels are the one exception, on springs (below). Hover, focus and press change colour only
+(100 ms or instant). Progress is a determinate bar where there is real progress. With reduced motion
+(`prefers-reduced-motion`, `ui.prefersReducedMotion`) every change is instant, except that a side panel fades.
 
 In the browser, never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces,
 overshooting springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects. Horizontal tabs
@@ -119,9 +148,21 @@ off moves the page, the line and the sidebar from where they were drawn to their
 `transform` only: a page that gets smaller keeps its old size past its far edge until the move ends, so no gap opens
 behind it, and takes its new size out of sight. Buttons leaving the line fade out where they stand before they go,
 and buttons coming back fade in where they stand, so nothing on the line pops. The floating sidebar lies on the page
-card's own edges, so their corners meet. In the sidebar layout it draws its own copy of the glass picture over an
-opaque fill, because Gecko 153 does not blur a page drawn by a content process under `backdrop-filter` (Mozilla bug
-1799334). No springs and no overshoot; with reduced motion all of it is instant.
+card's own edges, so their corners meet, in the room's solid tone: Rooms retired the copy of the glass picture it
+drew (SadimBrowser #129) and kept its curved edges. No springs and no overshoot; with reduced motion all of it is
+instant.
+
+The side panels (Karim, 2026-12-19: closing the chat panel was "horrible and not as organic";
+`tabs/SadimPanels.sys.mjs`, `PANEL_SPRINGS` in `tabs/SadimTabsModel.sys.mjs`, `patches/0195`) open and close on
+critically damped springs, so nothing bounces or overshoots. A move that gives the panels more room runs on the smooth
+spring (perceptual duration 0.5 s: 735 ms to within 0.1% of rest) and one that gives it back on the micro spring
+(0.25 s: 368 ms), so an exit is faster than an entrance. The panel, the launcher and the page move on one curve, by
+`translate` and `clip-path` only, so nothing is laid out while they move: the page keeps its old width under a
+rounded clip until the move ends, a panel slides in from under the room's edge with its 10 px strip of room before
+it, and a closing panel keeps its page until it has gone. A second click while a panel moves starts from where
+everything is drawn, so the move turns round instead of jumping. With reduced motion, and with the sidebar moved to
+the other side (`sidebar.position_start` false), a panel fades in over 200 ms and out over 150 ms where it stands, and
+nothing slides. A window that opens with a panel shows it at once.
 
 The website (`site/`) has one motion system of three kinds (owner, 2026-12-17, replacing the scroll moment of the
 same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.io's motion references note
@@ -157,8 +198,11 @@ end; a scene's world mirrors and its check and pointer keep their side) and need
 
 ## Address bar
 
-- The host in full ink, the rest of the address muted; the full address on focus. Always left to right and
-  isolated, in both interface languages.
+- At rest the field is an island of the room and shows the page's host alone, centred, without `www.`, in the room's
+  text at 14 px and the medium weight; with focus it shows the full address to edit, on the page's tone (Karim,
+  2026-12-19). The host is a label laid over the field (`SadimTabs.initHostAtRest`), so typing, selection, screen
+  readers and Firefox's own features still read the field's value, and a page that is not on the web keeps the field
+  as Firefox draws it. Always left to right and isolated, in both interface languages.
 - A connection problem is words ("Not secure", «غير آمن») beside an icon, never colour alone. The site button is
   sliders on a secure page, never a check mark.
 - Suggestions keep Firefox's order and rules. The default engine (Nour) changes from the unified search button's
@@ -169,18 +213,25 @@ end; a scene's world mirrors and its check and pointer keep their side) and need
 
 ## Wasl panel
 
-- The built-in Wasl add-on (`extensions/wasl/`) in the sidebar, on the sidebar's side; Ctrl+Alt+W opens and closes
-  it. It followed Wasl's look, with tonal surfaces, pill buttons and gold as its one accent, until the owner found it
-  messy on 2026-12-18 ("wasl needs some ui improvements its messy the side panel has broken layout"). SadimBrowser
-  #128 draws it as the sidebar's own pages are (`docs/research/2026-12-18-wasl-panel-sidebar-newtab.md`). The page is
-  the sidebar's tone, so Firefox's panel header and the page read as one surface. Firefox's header names the panel,
-  so the page adds no title row: only new chat and the account, once signed in. Everything starts at the top under
-  the header, 16 px from each edge, never centred in the height. Its shapes are the Shapes rule's, and none is a pill:
-  the signed-out view, the page chip and a proposed action are cards (24 px); the account menu is a menu and a notice
-  a notification bar (12 px); buttons, the composer and the server field are controls and fields (Firefox's 8 px),
-  inside a card too; the user's message is a row (8 px), because 24 px would make a one-line message a pill. Steel
-  fills the one primary button and draws focus. Wasl's gold marks only what is Wasl's own: the mark, send, the
-  account and the browse switch when on.
+- The built-in Wasl add-on (`extensions/wasl/`) in the side panel, a card at the window's end beside the page, in
+  both layouts (Karim, 2026-12-19: "the Wasl panel is a card"); Ctrl+Alt+W opens and closes it. It followed Wasl's
+  look, with tonal surfaces, pill buttons and gold as its one accent, until the owner found it messy on 2026-12-18
+  ("wasl needs some ui improvements its messy the side panel has broken layout"). SadimBrowser #128 draws it as the
+  sidebar's own pages are (`docs/research/2026-12-18-wasl-panel-sidebar-newtab.md`). The page is the sidebar's tone,
+  so Firefox's panel header and the page read as one surface. Firefox's header names the panel, so the page adds no
+  title row: only new chat and the account, once signed in. Everything starts at the top under the header, 16 px from
+  each edge, never centred in the height. Its shapes are the Shapes rule's, and none is a pill: the signed-out view,
+  the page chip and a proposed action are cards (24 px); the account menu is a menu and a notice a notification bar
+  (12 px); buttons, the composer and the server field are controls and fields (Firefox's 8 px), inside a card too;
+  the user's message is a row (8 px), because 24 px would make a one-line message a pill. Steel fills the one primary
+  button and draws focus. Wasl's gold marks only what is Wasl's own: the mark, send, the account and the browse
+  switch when on.
+- Every side panel, Wasl's and Firefox's own, is a card 10 px from the page, with 14 px corners and no shadow, 360 px
+  wide until the user drags its edge (Karim, 2026-12-19). The edge is the 10 px of room between the cards: a pointer
+  drags it, and the keyboard focuses it and moves it with the arrows, 16 px a press or 64 px with Shift, Home and End
+  for the narrowest and widest. Under the pointer or with focus it shows a 2 px lilac line. Firefox keeps the width
+  for the next window, and a closed panel stays closed until it is opened again. It opens and closes on the springs
+  under Motion.
 - An empty chat is the greeting, one line on what Wasl sees, then three suggestions as rows from the inline start.
 - Firefox's other sidebar pages (History, Bookmarks, Tabs from other devices, Customize sidebar) and the frame round
   an add-on's panel share that look (`theme/browser/themes/shared/sadim/sidebar.css`, `patches/0178`). The page shows
@@ -203,34 +254,36 @@ end; a scene's world mirrors and its check and pointer keep their side) and need
 
 ## New tab
 
-Sadim's own (owner, 2026-12-17; the internal new-tab-hero decision): the picture of the day, and in the middle only
-the plain mark and the search box (Nour, or the engine the user chose). Everything else is one row of cards at the
-bottom of the window: Today (the time, the date and the weather, in MENA with the Hijri date and Ramadan's times when those
-switches are on), SShield (what it blocked this week, or in total when the user picks All time, counted on the device and cleared
-with history, shown once it has blocked something, never a zero), Where you left off (the newest three Read later pages and closed tabs,
-then the week's visited pages no tab has open, so it has three lines; read on the device, shown once there is one), and Headlines from Nour. Headlines is off: its card offers one
-switch, says "Today's news in your language.", and has a button that hides the card (`sadim.home.news.offer`). On the picture the
-cards are soft fills with no line and no shadow, light in light and a mid grey in dark, and the search box is
-neutral, white in light and a dark grey in dark, over the picture greyed (internal design-system notes section 1.4).
-The one control on first sight is the customise button at the top inline end; the mark, Shortcuts and News are
-switches in its panel. Ideas are taken from other browsers, never copied, and improved (internal identity notes
-row I31). No default or pinned tiles: the shortcuts, once on, are the sites the user visits most, ranked by Firefox's frecency
-(`browser.newtabpage.activity-stream.default.sites` is empty). The regional blocks show only in MENA; each is one
-click in the customise panel (Home page blocks, below). No search shortcut tiles. At most one sponsored shortcut,
-after the user's own, labelled «إعلان» / "Sponsored" as plain muted text on its own line under the name (Firefox's
-own label, in Saqr slate), never gold and never animated; built and off until the owner publishes a list
-(internal monetization notes, #24). Sites the user visits that Sadim knows get their bundled icon (`newtab/tippytop/`).
-The picture's credit sits behind an info button at the bottom inline end. When the row of cards reaches that corner,
-the button sits above the row. While the row follows the page, the credit takes its own line after the row.
+A card in the room (Rooms, 2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision), in place of the hero of
+2026-12-17 (owner; the internal new-tab-hero decision): the picture of the day fills the page card, and one opaque
+sheet at its bottom holds the page. The address field, focused on every new tab, is the search (Nour, or the engine
+the user chose), so the middle has no search box and no mark: the field is where the user already types (Task
+first). The sheet's first line is the Sadim mark and name, the picture's credit and "Customize new tab"; under it the
+blocks stand in columns: Today (the time, the date and the weather, in MENA with the Hijri date and Ramadan's times
+when those switches are on), Where you left off (the newest three Read later pages and closed tabs, then the week's
+visited pages no tab has open, so it has three lines; read on the device, shown once there is one), SShield (what it
+blocked this week, or in total when the user picks All time, counted on the device and cleared with history, shown
+once it has blocked something, never a zero), prayer times (in MENA, once turned on) and Headlines from Nour.
+Headlines is off: its column offers one switch, says "Today's news in your language.", and has a button that hides it
+(`sadim.home.news.offer`). The sheet is white in light and Sadim's raised grey in dark, with no line and no shadow, so
+its text keeps its contrast on a bright, a dark or a busy picture. Customise is the one control on first sight; the
+mark, Shortcuts and every block are switches in its panel. Ideas are taken from other browsers, never copied, and
+improved (internal identity notes row I31). No default or pinned tiles: the shortcuts, once on, are the sites the
+user visits most, ranked by Firefox's frecency (`browser.newtabpage.activity-stream.default.sites` is empty). The
+regional blocks show only in MENA; each is one click in the customise panel (Home page blocks, below). No search
+shortcut tiles. At most one sponsored shortcut, after the user's own, labelled «إعلان» / "Sponsored" as plain muted
+text on its own line under the name (Firefox's own label, in Saqr slate), never gold and never animated; built and
+off until the owner publishes a list (internal monetization notes, #24). Sites the user visits that Sadim knows get
+their bundled icon (`newtab/tippytop/`).
 
 Flat and typographic, on Firefox's layout and spacing (owner, 2026-12-11). The sponsored shortcuts (PR #24) follow
 the same spec:
 
 | Part | Spec |
 | --- | --- |
-| Mark | On by default (`browser.newtabpage.activity-stream.hideLogo` false, "Sadim mark" in the panel), above the panel. The plain one-colour mark (a mask of `sadim-mark-white.svg` painted in `--newtab-wordmark-color`): black on light, white on dark and on the picture; no tile, gradient or background; 64 px high, centred. The wordmark beside it in the same colour: "Sadim" in Sora SemiBold, «سديم» in IBM Plex Sans Arabic Bold until the owner draws an Arabic wordmark `[CONFIRM]`. The new tab's tab icon is the same plain mark (`patches/0153`) |
-| Cards | 272 px wide (Headlines 248 px), radius 8, every card in the row as high as the tallest one's content, so the row has one top edge and one bottom edge and no fixed height leaves a card half empty, with a card's last line (a link, the Headlines switch) on its bottom edge (review of 8826661); a secondary line that wraps is balanced (`text-wrap: balance`), never one word alone; Where you left off one line per page, its title cut with an ellipsis and its time or "Read later" at the end; a 16 px Saqr Icons icon and a title at 16/24 (17 in Arabic), weight 600; lines at 14/20 (15/24 in Arabic); hierarchy by size and weight, not by fading. Light: `rgb(250 250 252 / 0.78)`, text `#1c1e24`, secondary `#3d424b`. Dark: `rgb(106 108 116 / 0.85)` over the picture halved, text white, secondary `#f6f7fa`. Fixed at the window's bottom when the window is 720 by 640 px or larger and the row clears the middle (the mark, the search box and the shortcuts, whichever show) by 24 px. Otherwise the middle first moves up, never closer than 48 px to the top; if that is not enough, the row follows the shortcuts in the page's flow and the page scrolls, so a card never covers a shortcut (SadimBrowser #128's answer to the owner's "the shortcuts are being overlapped with the cards", 2026-12-18). No card fades in on load |
-| Search box | 52 px, Firefox's 6 px radius, no pill, no line at rest (owner, 2026-12-16). On the plain page: a soft fill one step off the page (`#f1f1f5` / `#2a2b30`), no shadow. On the picture (owner, 2026-12-17): white at 92% in light, `rgb(34 35 41 / 0.86)` in dark, over the picture blurred and greyed (`SEARCH`). Only while focused a 1 px steel line (`--sadim-focus`); no ring or glow |
+| Mark | On by default (`browser.newtabpage.activity-stream.hideLogo` false, "Sadim mark" in the panel), at the start of the sheet's first line: the Sadim mark at 24 px (`sadim-mark-auto.svg`, the gradient mark alone, lifted in dark, as every mark inside the app since 2026-12-12; `tests/identity/`), and the name beside it, "Sadim" or «سديم», at 16/24 and weight 600 in the sheet's text. No tile or background. The new tab's tab icon is the same mark (`patches/0153`) |
+| Sheet | One opaque sheet at the page card's bottom (Rooms, 2026-12-19): 1060 px wide, or the page's width less 24 px on each side, radius 16, 16 px inside at the top and 24 px on the other sides, no line and no shadow. On the picture white in light and `#222328` in dark; on the plain page a step off it (`#ebebef` / `#222328`). Text `#14151b` / `#ececee` and secondary `#535b68` / `#a8adb6`: 18.22:1 and 6.85:1 on white, 15.32:1 and 5.76:1 on the plain page, 13.29:1 and 6.96:1 in dark (`SHEET` in `homepage/lib/SadimHomeRules.mjs`). The first line is the mark and name, the picture's credit on one line cut with an ellipsis (whole in its tooltip and to a screen reader) and "Customize new tab" with the gear. Under it the columns, with no fill, line, icon or radius of their own, 32 px apart, each as high as the tallest one, so a column's last line (a link, the Headlines switch) sits on the sheet's bottom edge; Where you left off is about two and a half columns wide, so a page's title mostly fits its one line, cut with an ellipsis and its time or "Read later" at the end. Headings at 13/20, weight 600, in the secondary grey, text at 13/20 (14/24 and 15/24 in Arabic), and the time and SShield's count as figures at 40/44: hierarchy by size and weight, not by fading. A secondary line that wraps is balanced (`text-wrap: balance`), never one word alone. A narrow page wraps the columns onto a second line, 24 px under the first. The sheet stays at the bottom while the window is at least 480 px tall and the sheet clears the middle (the shortcuts, when they are on) by 24 px. Otherwise the middle first moves up, never closer than 48 px to the top; if that is not enough, the sheet follows the shortcuts in the page's flow and the page scrolls, so it never covers a shortcut (SadimBrowser #128's answer to the owner's "the shortcuts are being overlapped with the cards", 2026-12-18). Nothing fades in on load |
+| Search | The address field, focused on every new tab. The page draws no search box and no mark in the middle, from the first paint (`homepage/lib/home.css`), and no bar for a search box when it scrolls |
 | Shortcut | 88 px wide. A 48 px circle (owner, 2026-12-11; it was a square at 8 px radius) on a flat tone (`#ebebe8` light, `#222328` dark): a bundled icon sits in it at 32 px, a small favicon at 24 px; a site with no icon shows its first letter as plain text, never a coloured disc. No border, no shadow, no growth on hover (`homepage/lib/home.css`) |
 | Label | Sora (IBM Plex Sans Arabic in Arabic), the primary text colour, one line, cut with an ellipsis. On the picture the names are white and the row sits on the card tint, as wide as the row and centred |
 | Hover and focus | The whole shortcut takes a flat tint (`rgb(20 21 27 / 0.05)` light, `rgb(255 255 255 / 0.06)` dark) at 8 px; keyboard focus is a 1 px steel outline (`--sadim-focus`) | The concept's nebula photo is not shipped: its licence is unknown and this document allows no gradients.
@@ -238,31 +291,34 @@ the same spec:
 ### Home page blocks
 
 The new tab is Firefox's page with Sadim's blocks added by `homepage/lib/SadimHome.mjs` (research and decisions:
-internal home-page notes). The default is the picture, the clock, the weather and the search box; everything
-else is off until the user turns it on, with one click on the page or in the customise panel:
+internal home-page notes). The default is the picture, the clock, the weather, Where you left off and SShield, on the
+sheet; everything else is off until the user turns it on, with one click on the page or in the customise panel:
 
 | Block | Default | What it shows |
 | --- | --- | --- |
-| Background | Picture of the day | Wikimedia Commons' picture of the day (landscape only), fetched once a day by the parent process; its title, author, licence and source open from the info button at the bottom inline end. No veil covers the picture: every text or button on it sits on glass, the card tint `rgb(10 11 14 / 0.7)` over the blurred picture; text on the picture is white (7.5:1 or more on a white picture; internal identity notes, row I22). In the sidebar layout the same picture, blurred, is the frame's glass. Plain is the page colour (`#ffffff`, `#18191c` dark); Sadim is a flat `#191929`, the mark's colours at 30% over black (`wallpaper.svg`). Until the day's picture is saved, and offline, the page shows the Sadim picture. The mark above the search box is white on a picture |
-| Greeting, date and clock | On | On the panel's head: "Good morning" («صباح الخير») by the hour and the Gregorian date (and the Hijri date when that regional row is on) at the inline start, the time at the inline end. A private or Tor window shows the clock and date only |
-| Privacy | Off | Trackers Sadim blocked this week, counted on this device, and no time figure; opens `about:protections` |
-| Weather | On | One line before the time on the panel's head: icon, temperature, condition and place; the city is picked in the customise panel. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
-| News | Off | Headlines from Nour (`sadim.home.news.endpoint` `[CONFIRM]`) in the interface language; hidden when empty |
+| Background | Picture of the day | Wikimedia Commons' picture of the day (landscape only), fetched once a day by the parent process; its title, author, licence and source on the sheet's first line. No veil covers the picture and no text stands on it bare: Sadim's text is on the opaque sheet, and Firefox's shortcuts sit on the card tint `rgb(10 11 14 / 0.7)` with white names (7.5:1 or more on a white picture; internal identity notes, row I22). Plain is the page colour (`#ffffff`, `#18191c` dark); Sadim is a flat `#191929`, the mark's colours at 30% over black (`wallpaper.svg`). Until the day's picture is saved, and offline, the page shows the Sadim picture |
+| Date and clock | On | The Today column: the time as a figure, then the Gregorian date (and the Hijri date when that regional row is on). A private or Tor window shows the clock and date only |
+| Weather | On | One line under the date in the Today column: icon, temperature, condition and place; the city is picked in the customise panel. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
+| Where you left off | On | Read later pages and closed tabs, then the week's visited pages no tab has open, three lines, read on the device; shown once there is one |
+| SShield | On | What SShield blocked this week, or in total (`sadim.home.shield.period`), counted on the device and cleared with history, with a link to SShield's settings; shown once it has blocked something, never in a private or Tor window |
+| News | Off | Headlines from Nour (`sadim.home.news.endpoint` `[CONFIRM]`) in the interface language; hidden when empty. Off, its column offers the switch until hidden |
 | Prayer times and qibla | Off, in MENA only | Worked out on the device for the chosen city (adhan, `homepage/lib/adhan.mjs`), the qibla as a still needle |
 | Ramadan times | Off, in MENA only | Suhoor and iftar under the clock, only in Ramadan |
 | Arabic-Indic digits | On in an Arabic interface, off in others; the switch in MENA only | The new tab's numbers in Arabic-Indic digits |
 
 Regional rows (Hijri, prayer, Ramadan, digits) show only in MENA (owner, 2026-12-18; `features/SadimRegion.sys.mjs`),
-where the Hijri date starts on and prayer and Ramadan times start off. Elsewhere the page draws no Hijri date, prayer
+where the Hijri date, prayer and Ramadan times all start off (owner, 2026-12-19: the Gregorian date is the default and
+the Hijri one is a switch, in the new tab and in Settings, Regional). Elsewhere the page draws no Hijri date, prayer
 times or Ramadan times and no switch names them; the digits keep their setting, Arabic-Indic by default in an Arabic
 interface. They use the `sadim.regional.*` prefs shared with Settings, Languages.
 
-The gear at the top inline end opens the customise panel, a `<dialog>` under the button with Firefox's own controls
-(`moz-radio-group`, `moz-toggle`, `moz-select`, `moz-input-search`): Layout ("Search only": search on the plain page;
-"Picture", the default: the picture, search, the clock and the weather; "More": adds privacy and news), Background, the blocks,
-the regional rows (in MENA) and the city. A layout never changes a regional row. Firefox's own customise button is hidden;
-the same rows are in Settings, Home, and its "Choose a wallpaper" link opens this panel (`about:home#sadim-customize`).
-No prompt, nag, upsell or assistant appears on the page.
+"Customize new tab", at the end of the sheet's first line, opens the customise panel, a `<dialog>` at the page's top
+inline end on a plain surface, with Firefox's own controls (`moz-radio-group`, `moz-toggle`, `moz-select`,
+`moz-input-search`): Layout ("Search only": the plain page and the sheet's first line, with the address field to
+search; "Picture", the default: the picture, the clock, the weather, Where you left off and SShield; "More": adds
+news), Background, the blocks, the regional rows (in MENA) and the city. A layout never changes a regional row.
+Firefox's own customise button is hidden; the same rows are in Settings, Home, and its "Choose a wallpaper" link opens
+this panel (`about:home#sadim-customize`). No prompt, nag, upsell or assistant appears on the page.
 
 ## Settings
 

@@ -27,10 +27,10 @@ export const PRAYER_METHODS = [
 /**
  * The settings the page may change: the pref behind each, its type and its allowed values. A value outside this list
  * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11 and
- * 2026-12-17): the picture of the day behind the Sadim mark and the search box, the Today card with the clock and the
- * weather from Nour, and the Headlines card offering its own switch (newsOffer); the shortcuts, the news and every
- * other block are off. The regional ones share the sadim.regional. branch with Settings,
- * Regional, so one switch is one pref wherever it is shown.
+ * 2026-12-17): the picture of the day behind the sheet with the Sadim mark, the Today column with the clock and the
+ * weather from Nour, SShield's count and Where you left off once they have something, and the Headlines column
+ * offering its own switch (newsOffer); the shortcuts, the news and the regional blocks are off. The regional ones
+ * share the sadim.regional. branch with Settings, Regional, so one switch is one pref wherever it is shown.
  */
 export const SETTINGS = {
   background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "daily" },
@@ -61,7 +61,7 @@ export const FIREFOX_SETTINGS = {
   "feeds.topsites": { type: "boolean" },
   topSitesRows: { type: "number", oneOf: [1, 2, 3, 4] },
   showSponsoredTopSites: { type: "boolean" },
-  // The Sadim mark above the search box; shown by default (settings/prefs.js).
+  // The Sadim mark and name at the start of the sheet (home.css hides Firefox's own); shown by default (settings/prefs.js).
   hideLogo: { type: "boolean" },
 };
 
@@ -422,33 +422,20 @@ export function over(top, alpha, bottom) {
 }
 
 /**
- * The dark tint of the small controls on the picture (the customise and info buttons, the credit), the shortcuts and
- * the customise panel (home.css --sadim-card-tint), after Nour's home cards at SaqrCorp/NourSearch f594907, under
- * white text with secondary text at `secondary` white: over a pure white picture 7.5:1 and 6.1:1
+ * The dark tint under Firefox's shortcuts on the picture (home.css --sadim-card-tint), after Nour's home cards at
+ * SaqrCorp/NourSearch f594907, under white text: over a pure white picture 7.5:1 (homepage/tests/rules.test.mjs).
+ */
+export const CARD = { color: [10, 11, 14], alpha: 0.7 };
+
+/**
+ * The new tab's sheet (home.css --sadim-home-sheet, Rooms 2026-12-19), per colour scheme: opaque, so what is behind it
+ * never changes its tone. `fill` on the picture, `plain` on the plain page, its text, its secondary text and the focus
+ * line of the controls on it: text 4.5:1 or more and the focus line 3:1 or more on both fills
  * (homepage/tests/rules.test.mjs).
  */
-export const CARD = { color: [10, 11, 14], alpha: 0.7, secondary: 0.86 };
-
-/**
- * The bottom cards on the picture (home.css --sadim-home-card, owner 2026-12-17), per colour scheme: the fill and its
- * alpha, what the backdrop filter does to the picture behind (greyed, then times `brightness`), and the text and
- * secondary text. In dark the fill is nearly opaque over a halved picture, so the card is the same mid grey on any
- * picture and weighs about as much as the light one. Text and secondary text keep 4.5:1 over a pure white and a pure
- * black picture (homepage/tests/rules.test.mjs).
- */
-export const HOME_CARD = {
-  light: { fill: [250, 250, 252], alpha: 0.78, brightness: 1, text: [28, 30, 36], secondary: [61, 66, 75] },
-  dark: { fill: [106, 108, 116], alpha: 0.85, brightness: 0.5, text: [255, 255, 255], secondary: [246, 247, 250] },
-};
-
-/**
- * The centre search box on the picture (home.css --sadim-home-search, owner 2026-12-17): neutral, white in light and a
- * dark grey in dark, over the picture greyed (times `brightness` in dark), with its text and content.css's steel focus
- * line, 3:1 or more against it (homepage/tests/rules.test.mjs).
- */
-export const SEARCH = {
-  light: { fill: [255, 255, 255], alpha: 0.92, brightness: 1, text: [61, 66, 75], focus: [58, 90, 122] },
-  dark: { fill: [34, 35, 41], alpha: 0.86, brightness: 0.8, text: [255, 255, 255, 0.9], focus: [137, 156, 175] },
+export const SHEET = {
+  light: { fill: [255, 255, 255], plain: [235, 235, 239], text: [20, 21, 27], secondary: [83, 91, 104], focus: [58, 90, 122] },
+  dark: { fill: [34, 35, 40], plain: [34, 35, 40], text: [236, 236, 238], secondary: [168, 173, 182], focus: [137, 156, 175] },
 };
 
 /** At most this many lines in the Where you left off card, so it keeps the other cards' height in both languages. */
@@ -523,11 +510,6 @@ export function resumeRows(items, labelOf) {
     last = label;
     return row;
   });
-}
-
-/** What a surface in HOME_CARD or SEARCH looks like over a picture of one colour. */
-export function surfaceOver(surface, picture) {
-  return over(surface.fill, surface.alpha, picture.map(c => c * surface.brightness));
 }
 
 /** City search: case, Latin accents and Arabic letter forms folded, so "sao paulo" finds "São Paulo". */
