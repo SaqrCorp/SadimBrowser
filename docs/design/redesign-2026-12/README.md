@@ -211,8 +211,8 @@ half size.
 
 ## Make the sheets again
 
-Today's column needs a built Sadim on Linux, an X display of 1366 by 768 with a window manager, `xdotool` and
-ImageMagick's `import`:
+Today's column needs a built Sadim on Linux, an X display of 1366 by 768 with a window manager, `xdotool`,
+ImageMagick's `import` and Pillow (`pip install pillow`), which composes the menus:
 
 ```sh
 Xvfb :99 -screen 0 1366x768x24 &
@@ -230,4 +230,4 @@ node docs/design/redesign-2026-12/tools/render.mjs --today <today> [--only frame
 It writes the renders and the full-size sheets to `scratch/` and the sheets git keeps to `sheets/`, each under
 250 KB. One screen on its own: serve the repository root and open
 `docs/design/redesign-2026-12/mockups/index.html?dir=b&screen=frame-h&lang=ar&theme=dark` after a render has filled
-`scratch/today/`.
+`scratch/today/` and `scratch/pages/`; the page shows the live article that render took.

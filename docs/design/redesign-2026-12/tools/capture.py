@@ -488,10 +488,11 @@ def main():
                         s.settle()
                         composite(name("frame-h"), name("menus-app"), name("menus-context"), box, name("menus"))
                     if "wasl" in only:
-                        if s.mn.run(WASL_SHOW):
-                            s.mn.run(WASL_STAGE, WASL[lang])
-                            s.settle(40)
-                            grab(args.display, name("wasl"))
+                        if not s.mn.run(WASL_SHOW):
+                            raise RuntimeError(f"Wasl panel did not load for {lang} {theme}")
+                        s.mn.run(WASL_STAGE, WASL[lang])
+                        s.settle(40)
+                        grab(args.display, name("wasl"))
                         s.mn.run("SidebarController.hide(); return true")
                     if "settings" in only:
                         s.mn.run("openPreferences('paneGeneral'); setTimeout(() => resolve(true), 3000);")

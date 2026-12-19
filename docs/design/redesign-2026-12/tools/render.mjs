@@ -25,7 +25,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { dirname, extname, join, normalize, resolve } from "node:path";
+import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROUND = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -98,14 +98,17 @@ async function copyToday(src) {
   for (const name of readdirSync(src)) {
     if (/\.(png|json)$/.test(name)) copyFileSync(join(src, name), join(dst, name));
   }
+  const facts = join(src, "facts.json");
+  const out = existsSync(facts) ? JSON.parse(readFileSync(facts, "utf8")) : {};
+  // Only a capture that took the new tab saves its picture; the mockups draw an empty ground without one.
+  if (!existsSync(join(src, "picture.json"))) return out;
   const picture = JSON.parse(readFileSync(join(src, "picture.json"), "utf8"));
   const bytes = readFileSync(join(src, picture.file));
   const ext = bytes[0] === 0xff && bytes[1] === 0xd8 ? ".jpg" : bytes[0] === 0x89 ? ".png" : ".webp";
   copyFileSync(join(src, picture.file), join(dst, `picture${ext}`));
   picture.file = `picture${ext}`;
   writeFileSync(join(dst, "picture.json"), JSON.stringify(picture, null, 1));
-  const facts = join(src, "facts.json");
-  return existsSync(facts) ? JSON.parse(readFileSync(facts, "utf8")) : {};
+  return out;
 }
 
 // The capture cannot read the icons some sites name as SVG, and some sites name another icon for a dark system.
@@ -172,7 +175,7 @@ const TYPES = {
 function serve() {
   const server = createServer((req, res) => {
     const file = normalize(join(REPO, decodeURIComponent(new URL(req.url, "http://localhost").pathname)));
-    if (!file.startsWith(REPO) || !existsSync(file) || !statSync(file).isFile()) {
+    if (!file.startsWith(REPO + sep) || !existsSync(file) || !statSync(file).isFile()) {
       res.writeHead(404);
       res.end();
       return;
@@ -204,7 +207,7 @@ function fontconfig() {
   writeFileSync(
     file,
     `<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n<fontconfig>\n` +
-      `  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>\n  <dir>${dir}</dir>\n</fontconfig>\n`
+      `  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>\n  <dir>${dir.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</dir>\n</fontconfig>\n`
   );
   return file;
 }
@@ -227,25 +230,23 @@ const FACES = {
   ],
 };
 
-// The live page at one size. Light only: Wikipedia keeps its light pages in a dark system for a visitor who has
-// not chosen otherwise, as the Today captures show.
+// The live page at one size, taken afresh once per run so it matches the Today captures. Light only: Wikipedia
+// keeps its light pages in a dark system for a visitor who has not chosen otherwise, as the Today captures show.
 const pictures = new Map();
 async function sitePicture(browser, lang, width, height) {
   const key = `${lang}-${width}x${height}`;
   if (!pictures.has(key)) {
     const file = join(SCRATCH, "pages", `${key}.png`);
-    if (!existsSync(file)) {
-      mkdirSync(dirname(file), { recursive: true });
-      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: lang === "ar" ? "ar" : "en-US" });
-      const page = await context.newPage();
-      await (await context.newCDPSession(page)).send("Page.setFontFamilies", FACES);
-      await page.goto(PAGES[lang], { waitUntil: "load", timeout: 90000 });
-      await page.addStyleTag({ content: QUIET });
-      await page.waitForLoadState("networkidle").catch(() => null);
-      await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: file });
-      await context.close();
-    }
+    mkdirSync(dirname(file), { recursive: true });
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale: lang === "ar" ? "ar" : "en-US" });
+    const page = await context.newPage();
+    await (await context.newCDPSession(page)).send("Page.setFontFamilies", FACES);
+    await page.goto(PAGES[lang], { waitUntil: "load", timeout: 90000 });
+    await page.addStyleTag({ content: QUIET });
+    await page.waitForLoadState("networkidle").catch(() => null);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: file });
+    await context.close();
     pictures.set(key, `${WEB}/scratch/pages/${key}.png`);
   }
   return pictures.get(key);

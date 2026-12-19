@@ -536,7 +536,7 @@ function bHomeSheet() {
 }
 
 function bRoom(extra) {
-  return [picture("room"), bHomeSheet(), extra];
+  return [picture("room"), bHomeSheet(), extra].filter(Boolean);
 }
 
 function bNewtab() {
@@ -716,6 +716,8 @@ async function main() {
   if (page) {
     const r = page.getBoundingClientRect();
     window.pageRect = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+    // Opened on its own, show the live page the last render took at this size; the renderer sets it afresh.
+    page.querySelector(".shot").src = `../scratch/pages/${LANG}-${window.pageRect.width}x${window.pageRect.height}.png`;
   } else {
     window.pageRect = null;
   }
