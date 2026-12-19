@@ -4,59 +4,57 @@
 
 // The home page's clips (pages.mjs clip): each sits over the still of its
 // last frame, which is all a reader sees without this script or with reduced
-// motion. As a clip nears the screen it loads in the page's scheme (the
-// system's, or the header's theme button), plays muted while it is on
-// screen and stops when it leaves; the button pauses and plays it, and a
-// paused clip stays paused. A change of scheme shows the still again and
-// loads the other file when the clip next plays. Nothing here
-// moves the page: the clip only shows once it plays.
+// motion. A clip shows the product working once (site.css, Motion): as it
+// nears the screen it loads in the page's scheme (the system's, or the
+// header's theme button); when it comes into view it plays once from the
+// start, muted, a little faster than recorded so the task is told within
+// five seconds, and rests on its last frame, which is the still. It plays
+// again only when it comes back into view. A change of scheme shows the
+// still again and loads the other file. Nothing here moves the page: the
+// clip only shows once it plays.
 
 (() => {
   const clips = [...document.querySelectorAll("[data-clip]")];
   if (!clips.length || !("IntersectionObserver" in window)) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  // near: within 200 px of the screen, so the file loads. seen: on screen, so
-  // it plays. request: the latest play() call, so a stale rejection is ignored.
-  const state = new Map(clips.map((el) => [el, { near: false, seen: false, paused: false, request: 0 }]));
+  // The recorded count settles after about 5.5 s; at 1.25 it settles in
+  // about 4.4 s.
+  const RATE = 1.25;
+  // near: within 200 px of the screen, so the file loads. seen: past the
+  // bottom 8% of the screen, so it plays. shown: any of it on screen; once
+  // none is, it may play again. played: it has played since it came back.
+  const state = new Map(clips.map((el) => [el, { near: false, seen: false, shown: false, played: false }]));
 
   // The still that shows is the page's scheme.
   const scheme = (el) => (getComputedStyle(el.querySelector(".shot-dark")).display === "none" ? "light" : "dark");
 
-  function label(el) {
-    const button = el.querySelector("[data-clip-toggle]");
-    const s = state.get(el);
-    button.setAttribute("aria-label", s.paused ? button.dataset.play : button.dataset.pause);
-    button.toggleAttribute("data-paused", s.paused);
-  }
-
   function sync(el) {
     const video = el.querySelector("video");
-    const button = el.querySelector("[data-clip-toggle]");
     const s = state.get(el);
-    button.hidden = reduce.matches;
-    const run = s.seen && !s.paused && !reduce.matches;
+    if (reduce.matches) {
+      video.pause();
+      delete el.dataset.playing;
+      return;
+    }
     // A new file shows the still again until it plays.
     const src = video.dataset[scheme(el)];
     if (video.getAttribute("src") && video.getAttribute("src") !== src) {
       delete el.dataset.playing;
       video.removeAttribute("src");
       video.load();
+      s.played = false;
     }
-    if ((run || (s.near && !reduce.matches)) && !video.getAttribute("src")) video.src = src;
-    const request = ++s.request;
-    if (run) {
-      // Where the browser will not play without a click, show Play so one
-      // click starts the clip.
-      video.play().catch((error) => {
-        if (error.name !== "NotAllowedError" || request !== s.request) return;
-        s.paused = true;
-        label(el);
-      });
-    } else {
+    if ((s.seen || s.near) && !video.getAttribute("src")) video.src = src;
+    if (s.seen && !s.played) {
+      s.played = true;
+      video.currentTime = 0;
+      video.playbackRate = RATE;
+      // Where the browser will not play without a click, the still stays.
+      video.play().catch(() => {});
+    } else if (!s.shown) {
       video.pause();
+      s.played = false;
     }
-    if (reduce.matches) delete el.dataset.playing;
-    label(el);
   }
 
   const observe = (key, rootMargin) =>
@@ -70,20 +68,17 @@
       { rootMargin },
     );
   const near = observe("near", "200px 0px");
-  const watch = observe("seen", "0px");
+  const watch = observe("seen", "0px 0px -8% 0px");
+  const shown = observe("shown", "0px");
 
   for (const el of clips) {
     const video = el.querySelector("video");
     video.addEventListener("playing", () => {
       el.dataset.playing = "";
     });
-    el.querySelector("[data-clip-toggle]").addEventListener("click", () => {
-      const s = state.get(el);
-      s.paused = !s.paused;
-      sync(el);
-    });
     near.observe(el);
     watch.observe(el);
+    shown.observe(el);
   }
 
   const all = () => clips.forEach(sync);

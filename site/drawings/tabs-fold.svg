@@ -1,13 +1,12 @@
 <!-- Site drawing "tabs on top, or in a sidebar": a window with its tabs above the page, and the same window
-   - with them in a sidebar, the chosen tab violet in both; two arrows say one switch moves them, and back. The home
-   - page's second feature card. Shown at the card's width; stroke 3 in a 320 by 160 grid. docs/design/ILLUSTRATIONS.md -->
+   - with them in a sidebar, the chosen tab violet in both; it folds across from the strip into the sidebar, and two
+   - arrows say one switch moves them, and back. The home page's tabs card. Shown at the card's width; stroke 3 in a
+   - 320 by 160 grid. docs/design/ILLUSTRATIONS.md -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
   <rect class="u" x="10" y="146" width="300" height="10" rx="4"/>
-  <rect class="s t" x="12" y="26" width="124" height="104" rx="8"/><path class="s" d="M12 44H136"/><rect class="s" x="20.0" y="31" width="26.6" height="9" rx="2"/><rect class="v u" x="52.6" y="31" width="26.6" height="9" rx="2"/><rect class="s" x="85.1" y="31" width="26.6" height="9" rx="2"/>
+  <g data-act="rise" data-step="0"><rect class="s t" x="12" y="26" width="124" height="104" rx="8"/><path class="s" d="M12 44H136"/><rect class="s" x="20.0" y="31" width="26.6" height="9" rx="2"/><rect class="v u" x="52.6" y="31" width="26.6" height="9" rx="2"/><rect class="s" x="85.1" y="31" width="26.6" height="9" rx="2"/></g>
   <path class="s" d="M26 66H122M26 82H110M26 98H118"/>
-  <path class="v" d="M146 62C162 50 172 50 188 62"/>
-  <path class="v" d="M180 54L188 62L178 66"/>
-  <path class="v" d="M188 96C172 108 162 108 146 96"/>
-  <path class="v" d="M154 104L146 96L156 92"/>
-  <rect class="s t" x="196" y="26" width="116" height="104" rx="8"/><path class="s" d="M236 26V130"/><rect class="s" x="203" y="36" width="26" height="10" rx="2"/><rect class="v u" x="203" y="52" width="26" height="10" rx="2"/><rect class="s" x="203" y="68" width="26" height="10" rx="2"/><rect class="s" x="203" y="84" width="26" height="10" rx="2"/><path class="s" d="M248 56H300M248 72H288M248 88H294"/>
+  <g data-act="rise" data-step="1"><path class="v" d="M146 62C162 50 172 50 188 62"/><path class="v" d="M180 54L188 62L178 66"/></g>
+  <g data-act="rise" data-step="2"><path class="v" d="M188 96C172 108 162 108 146 96"/><path class="v" d="M154 104L146 96L156 92"/></g>
+  <g data-act="rise" data-step="2"><rect class="s t" x="196" y="26" width="116" height="104" rx="8"/><path class="s" d="M236 26V130"/><g data-act="rise" data-step="3"><rect class="s" x="203" y="36" width="26" height="10" rx="2"/><rect class="s" x="203" y="68" width="26" height="10" rx="2"/><rect class="s" x="203" y="84" width="26" height="10" rx="2"/></g><path class="s" d="M248 56H300M248 72H288M248 88H294"/><g data-act="fold" data-step="4"><rect class="v u" x="203" y="52" width="26" height="10" rx="2"/></g></g>
 </svg>

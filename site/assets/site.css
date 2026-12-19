@@ -21,16 +21,13 @@
  * bands and no hairlines. The one exception is the home page's stage, the
  * deep violet sheet under Sadim's new tab.
  *
- * Motion (owner, 2026-12-17, replacing "none on scroll" of 2026-12-16): one
- * moment on scroll, on the home page's stage only, which grows from a little
- * inset to the full width as the page scrolls while the site panel beside
- * the window opens from its top corner (.stage and .piece, the end of this
- * file). Both move by transform only, on the page's scroll timeline, so
- * nothing else shifts; without scroll timelines or with reduced motion they
- * are simply in place. A menu opens in 150 ms from its button and closes at
- * once. The home page's clips play muted while on screen (clips.js), never
- * with reduced motion. Hover and focus change colour only, and an in-page
- * link scrolls smoothly unless the reader asks for reduced motion.
+ * Motion (owner, 2026-12-17: as coherent as the recorded references): one
+ * system, at the end of this file. A part arrives once as it first comes
+ * into view; a picture plays its task once, beat by beat, and rests; a
+ * control answers in 150 ms. Nothing scrubs with the scroll, floats or
+ * loops, and with reduced motion or without script every page is whole and
+ * still. An in-page link scrolls smoothly unless the reader asks for
+ * reduced motion.
  *
  * Every text colour clears 4.5:1 on the surface it sits on, and the focus
  * line 3:1:
@@ -75,6 +72,18 @@
   /* Spaces are multiples of 4 px, most of them of this 8 px step; the
      footer's icon gap and the 11 px that bring the checksum's disclosure to
      44 px on a touch screen are the two exceptions. */
+  /* Motion: one system for every Saqr Tech site, read from the recorded
+     references (SaqrCorp/saqrcorp.github.io's motion references note,
+     https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md). A thing arrives once,
+     in --dur-slow on --ease-out (Dust's measured arrival curve), rising
+     --rise; parts that belong together arrive --stagger apart; a control
+     answers in --dur-fast on --ease-standard. */
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-slow: 500ms;
+  --stagger: 80ms;
+  --rise: 1rem;
   --space: 8px;
   --gutter: 24px;
   --measure: 46rem;
@@ -678,16 +687,15 @@ button:disabled {
    browser is in the first screen. It holds only the screenshot, which
    follows the page's scheme, at about 1000 px, and beside it at the
    window's inline end the site panel, floating over the sheet as it opens
-   from the address bar. Its top corners keep the 24 px of a surface; on
-   scroll it grows from 90% to the full width (the end of this file). A
-   phone gets the window alone. */
+   from the address bar. Its top corners keep the 24 px of a surface. On
+   load it plays SShield's task once (the end of this file). A phone gets
+   the window alone. */
 .stage {
   margin: calc(var(--space) * 4) 0 0;
   padding-block-start: clamp(32px, 7vw, 80px);
   border-start-start-radius: 24px;
   border-start-end-radius: 24px;
   background: #2a1d40;
-  transform-origin: 50% 0;
 }
 
 .stage-inner {
@@ -843,8 +851,12 @@ button:disabled {
 }
 
 @media (max-width: 560px) {
+  .cards {
+    gap: 16px;
+  }
+
   .card-shot {
-    height: 180px;
+    height: 140px;
   }
 }
 
@@ -931,7 +943,8 @@ button:disabled {
 }
 
 /* A clip over its still (pages.mjs clip): hidden until it plays, so the
-   still is what shows before, without script and with reduced motion. */
+   still is what shows before, without script and with reduced motion; it
+   rests on its last frame, which is the still. */
 .clip {
   position: relative;
   width: fit-content;
@@ -951,24 +964,6 @@ button:disabled {
 
 [data-playing] > .clip-video {
   opacity: 1;
-}
-
-.clip-toggle {
-  position: absolute;
-  inset-block-end: var(--space);
-  inset-inline-end: var(--space);
-  padding-inline: 0;
-  border: 0;
-  background: var(--raised);
-}
-
-.clip-toggle .i-play,
-.clip-toggle[data-paused] .i-pause {
-  display: none;
-}
-
-.clip-toggle[data-paused] .i-play {
-  display: inline;
 }
 
 /* A figure measured on Sadim, under the feature it measures. */
@@ -1109,6 +1104,7 @@ button:disabled {
   .os-row {
     grid-template-columns: 1fr auto;
     grid-template-areas: "name go" "meta meta";
+    padding-block: 16px;
   }
 
   .os-row .meta {
@@ -1548,11 +1544,17 @@ code {
 .art-row {
   flex: 1;
   min-width: 0;
+  max-width: 216px;
 }
 
 @media (max-width: 760px) {
+  .stopped-row {
+    justify-content: center;
+    font-size: 1.5rem;
+  }
+
   .stage {
-    margin-block-start: 112px;
+    margin-block-start: 84px;
   }
 }
 
@@ -1578,11 +1580,19 @@ code {
   }
 }
 
-/* A feature card: its drawing over its words, at the card's width. */
+/* A feature card: its drawing over its words, at the card's width; on a
+   phone a smaller one, so the three cards stay short. */
 .art-card {
   width: 100%;
   max-width: 400px;
   margin-block-end: calc(var(--space) * 3);
+}
+
+@media (max-width: 560px) {
+  .art-card {
+    max-width: 200px;
+    margin-block-end: calc(var(--space) * 2);
+  }
 }
 
 /* What's new: a stack of version cards beside the heading and the row. */
@@ -1635,22 +1645,31 @@ code {
 @media (max-width: 760px) {
   .whats-new .wrap-wide,
   .closing .wrap-wide {
-    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
+    column-gap: calc(var(--space) * 2);
   }
 
   .whats-new .wrap-wide {
-    grid-template-areas: "art" "title" "list" "more";
+    grid-template-areas: "title art" "list list" "more more";
   }
 
   .closing .wrap-wide {
-    grid-template-areas: "art" "title" "lead" "rows";
+    grid-template-areas: "title art" "lead lead" "rows rows";
   }
 
   .art-changes,
   .art-download {
-    width: 220px;
+    width: 104px;
     margin-block-end: calc(var(--space) * 2);
+  }
+
+  .whats-new,
+  .features {
+    padding-block-start: 40px;
+  }
+
+  .closing {
+    padding-block: 40px 24px;
   }
 }
 
@@ -2163,53 +2182,159 @@ code {
   }
 }
 
-/* An in-page link scrolls smoothly, unless the reader asks for reduced
-   motion. The page's one moment on scroll (owner, 2026-12-17): the home
-   page's stage grows from 90% to the full width over the first 60% of a
-   screen of scrolling, by transform only, on the page's scroll timeline.
-   Its own style is the end state, so without scroll timelines or with
-   reduced motion it is simply full width. Nothing else moves on scroll. */
+/* Motion. One system for every Saqr Tech site, read from the recorded
+   references (SaqrCorp/saqrcorp.github.io's motion references note,
+   https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md;
+   docs/DESIGN.md, Motion,
+   The website). Three kinds of movement, no others:
+   - Arrive: a part fades in and rises --rise, once, in --dur-slow on
+     --ease-out, the first time it comes into view (on load for the first
+     screen). Parts that belong together arrive one after another, --stagger
+     apart, in reading order (data-reveal="1", "2" ...). prefs.js marks a
+     part is-in and stops watching it. Nothing scrubs with the scroll.
+   - Show the product working: a picture (data-story) plays its task once,
+     one beat at a time, each beat an arrival on the same curve, and rests
+     on its last frame within five seconds, so it needs no pause control
+     (WCAG 2.2.2). prefs.js marks it is-playing while it is in view, so it
+     plays again only when it comes back. A beat is a drawing's part
+     (data-act, data-step, site/drawings) or a part of the stage's site
+     panel (data-beat). Nothing floats, breathes or loops; the backdrop
+     (the windows behind and the mark) arrives with its window and never
+     moves.
+   - Respond: a control answers a pointer or a press in 150 ms.
+   Opacity and transform only, never layout, all under
+   prefers-reduced-motion: no-preference, and a part is hidden first only
+   under .js (set by prefs.js where IntersectionObserver exists), so without
+   script or with reduced motion every page is whole and still. A right to
+   left drawing mirrors its parts' way in with it; the mark never mirrors. */
 
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
+
+  /* Arrive. */
+  .js [data-reveal] {
+    transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out);
+  }
+
+  .js [data-reveal]:not(.is-in) {
+    opacity: 0;
+    translate: 0 var(--rise);
+  }
+
+  .js [data-reveal="2"] {
+    transition-delay: var(--stagger);
+  }
+
+  .js [data-reveal="3"] {
+    transition-delay: calc(2 * var(--stagger));
+  }
+
+  .js [data-reveal="4"] {
+    transition-delay: calc(3 * var(--stagger));
+  }
+
+  .js [data-reveal="5"] {
+    transition-delay: calc(4 * var(--stagger));
+  }
 }
 
-@keyframes stage-open {
+/* Show the product working. Each beat arrives at its moment (--at) on one
+   clock from the moment its picture comes into view: a drawing's parts one
+   step (four staggers) apart from its start (--t0), a part flying in from
+   the page's edge along the line instead of rising, the chosen tab moving
+   from the tab strip to the sidebar. On the stage, once the window has
+   arrived: the site panel opens from its top corner, what it stopped
+   arrives one by one and is struck out, then the count; still within
+   3.9 s. A phone tells the same in the row above the window. */
+@keyframes arrive {
   from {
-    transform: scale(0.9);
+    opacity: var(--from-opacity, 0);
+    transform: var(--from, translateY(var(--rise)));
   }
 }
 
-@keyframes piece-open {
-  from {
-    transform: scale(0.8);
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-story]:not(.is-playing):is([data-beat]),
+  .js [data-story]:not(.is-playing) :is([data-act], [data-beat]) {
+    opacity: 0;
+  }
+
+  .js [data-story].is-playing:is([data-beat]),
+  .js [data-story].is-playing :is([data-act], [data-beat]) {
+    animation: arrive var(--dur-slow) var(--ease-out) var(--at, 0ms) both;
+  }
+
+  [data-act] {
+    --at: calc(var(--t0, 200ms) + var(--s, 0) * 4 * var(--stagger));
+  }
+
+  [data-act="fly"] {
+    --from: translateX(var(--rise));
+  }
+
+  [data-act="fold"] {
+    --from: translate(-150px, -21px);
+    --from-opacity: 1;
+  }
+
+  [data-step="1"] {
+    --s: 1;
+  }
+
+  [data-step="2"] {
+    --s: 2;
+  }
+
+  [data-step="3"] {
+    --s: 3;
+  }
+
+  [data-step="4"] {
+    --s: 4;
+  }
+
+  [data-step="5"] {
+    --s: 5;
+  }
+
+  [data-step="6"] {
+    --s: 6;
+  }
+
+  [data-step="7"] {
+    --s: 7;
+  }
+
+  .piece {
+    --at: 600ms;
+    --from: scale(0.92);
+  }
+
+  .art-side {
+    --t0: 1100ms;
+  }
+
+  .stopped-side .stopped-count {
+    --at: calc(1100ms + 7 * 4 * var(--stagger));
+  }
+
+  .art-row {
+    --t0: 400ms;
+  }
+
+  .stopped-row .stopped-count {
+    --at: calc(400ms + 7 * 4 * var(--stagger));
   }
 }
 
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .stage {
-      animation: stage-open linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 60vh;
-    }
-
-    .piece {
-      animation: piece-open linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 60vh;
-    }
-  }
-}
-
-/* A menu opens from its button in 150 ms, by opacity and transform only;
-   it closes at once, as <details> hides it. */
+/* Respond: a menu opens from its button in --dur-fast, by opacity and
+   transform only; it closes at once, as <details> hides it. */
 @media (prefers-reduced-motion: no-preference) {
   .menu[open] .menu-list,
   .menu[open] .nav-menu-list {
-    transition: opacity 150ms ease-out, transform 150ms ease-out;
+    transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 
     @starting-style {
       opacity: 0;
