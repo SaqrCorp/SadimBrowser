@@ -78,11 +78,14 @@
 
   // Each download link has its next step beside it, hidden inside a status
   // region: pressing the link shows the step, and a screen reader reads it.
+  // A Windows file's check command, just after the region, shows with it.
   function nextSteps() {
     for (const step of document.querySelectorAll(".next-step")) {
       const link = step.parentElement.querySelector(":scope > a[href]");
+      const check = step.nextElementSibling?.matches(".next-check") ? step.nextElementSibling : null;
       link?.addEventListener("click", () => {
         step.firstElementChild.hidden = false;
+        if (check) check.hidden = false;
       });
     }
   }

@@ -376,10 +376,17 @@ export const COPY = {
     // What to do once a download finishes, shown under the link that started
     // it (pages.mjs nextStep): {file} is the file's name on the download page
     // and the kind of file in the home page's hero, {commands} links the
-    // Linux commands.
+    // Linux commands, and {check} is the file's check command: the command
+    // under the step on the download page, a link to it from the hero. A
+    // file with no published checksum gets noChecksum, then the step without
+    // the check.
+    nextInstallerCheck: `عندما ينتهي التنزيل، افتح ${iso("PowerShell")} في المجلد الذي فيه {file}، وشغّل {check}. ولا تفتح الملف إلا إذا طبع الأمر ${iso("True")}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    nextPortableCheck: `عندما ينتهي التنزيل، افتح ${iso("PowerShell")} في المجلد الذي فيه {file}، وشغّل {check}. ولا تستخرج الملف إلا إذا طبع الأمر ${iso("True")}. وبعد استخراجه، افتح ${iso("sadim.exe")} في مجلد ${iso("sadim")}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
     nextInstaller: "عندما ينتهي التنزيل، افتح {file}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».",
-    nextPortable: `عندما ينتهي التنزيل، استخرج {file}، ثم افتح ${iso("sadim.exe")} في مجلد ${iso("sadim")}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    nextPortable: `عندما ينتهي التنزيل، استخرج {file}، ثم افتح ${iso("sadim.exe")} في مجلد ${iso("sadim")}.`,
     nextLinux: "عندما ينتهي التنزيل، افتح الطرفية في المجلد الذي فيه {file}، وشغّل {commands}.",
+    nextCheckBelow: "الأمر أدناه",
+    nextCheckLink: "أمر التحقق منه",
     nextCommands: "أوامر التثبيت",
     nextFileInstaller: "المثبت",
     nextFilePortable: `ملف ${iso("zip")}`,
@@ -758,9 +765,13 @@ export const COPY = {
       "~/.local/bin must be on your PATH, as it is on most desktops.",
     ],
     unsigned: "The files are not signed yet. If Windows stops the installer with a Windows protected your PC window, choose More info, then Run anyway.",
+    nextInstallerCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Open the file only if the command prints True. If Windows stops it, choose More info, then Run anyway.",
+    nextPortableCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Extract the file only if the command prints True. Then open sadim.exe in the sadim folder. If Windows stops it, choose More info, then Run anyway.",
     nextInstaller: "When the download finishes, open {file}. If Windows stops it, choose More info, then Run anyway.",
-    nextPortable: "When the download finishes, extract {file}, then open sadim.exe in the sadim folder. If Windows stops it, choose More info, then Run anyway.",
+    nextPortable: "When the download finishes, extract {file}, then open sadim.exe in the sadim folder.",
     nextLinux: "When the download finishes, open a terminal in the folder that holds {file} and run {commands}.",
+    nextCheckBelow: "the command below",
+    nextCheckLink: "its check command",
     nextCommands: "the install commands",
     nextFileInstaller: "the installer",
     nextFilePortable: "the zip file",

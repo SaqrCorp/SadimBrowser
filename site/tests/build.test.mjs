@@ -1211,23 +1211,75 @@ test("a file with no published checksum says it cannot be checked, and no other 
   const linux = [bare("sadim-153.10.0.en-US.linux-x86_64.tar.xz")];
   const some = build("bare-some", { channels: withRelease(windows, linux) });
   const none = build("bare-all", { channels: withRelease(windows.map((f) => ({ ...f, sha256: null })), linux) });
+  // The list of checks, below the cards and their steps.
+  const checks = (html) => html.slice(html.indexOf('<dl class="check-cmds">'), html.indexOf("</dl>", html.indexOf('<dl class="check-cmds">')));
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const page = some.read(`${lang}/download/index.html`);
     for (const label of ["portable", "linuxPackage"]) {
-      assert.ok(page.includes(`<dd><span class="check-file">${esc(t[label])}</span>${esc(t.noChecksum)}</dd>`), `${lang} ${label}`);
+      assert.ok(page.includes(`<dd id="check-${label}"><span class="check-file">${esc(t[label])}</span>${esc(t.noChecksum)}</dd>`), `${lang} ${label}`);
     }
     // Each installer the page offers: both in Arabic, the English one in English.
-    assert.equal(page.split('<code dir="ltr">(Get-FileHash ').length - 1, lang === "ar" ? 2 : 1, lang);
+    assert.equal(checks(page).split('<code dir="ltr">(Get-FileHash ').length - 1, lang === "ar" ? 2 : 1, lang);
     assert.doesNotMatch(page, /<code dir="ltr">[^<]*(?:\.win64\.zip|\.tar\.xz)/, lang);
     assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`), lang);
     // Without the package's checksum the Linux commands start at mkdir, and
     // still stop at the first that fails.
     assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir <span class="opt">-p<\/span> [^<]+ &amp;&amp;\n<\/span>/, lang);
+    // The step shown at a download checks the file first. An installer's
+    // step has the file's own command under it, outside the status region,
+    // and keeps what to choose if Windows stops it. A file with no checksum
+    // says so first, and the zip's step then leaves Windows' warning out.
+    const warning = esc(t.nextInstaller.slice(t.nextInstaller.indexOf(". ") + 2));
+    const steps = [...page.matchAll(/<div class="next-step" role="status"><p hidden>([\s\S]*?)<\/p><\/div>(?:\n<div class="next-check" hidden><code dir="ltr">((?:(?!<\/code>)[\s\S])*)<\/code>)?/g)];
+    // The card's and the list's: Arabic lists both installers.
+    assert.equal(steps.length, lang === "ar" ? 6 : 5, lang);
+    for (const [, words, cmd] of steps) {
+      const name = words.match(/<bdi dir="ltr">(sadim-[^<]+)<\/bdi>/)[1];
+      if (name.endsWith(".installer.exe")) {
+        assert.ok(words.includes(esc(t.nextCheckBelow)) && words.endsWith(warning), `${lang} ${name}`);
+        assert.equal(cmd, `(Get-FileHash .\\${name}).Hash <span class="opt">-eq</span> &quot;${"ab".repeat(32)}&quot;`, `${lang} ${name}`);
+      } else {
+        assert.ok(words.startsWith(`${esc(t.noChecksum)} `) && !words.includes(warning) && cmd === undefined, `${lang} ${name}`);
+      }
+    }
+    // The home page shows no checksum (owner, 2026-12-17), so the hero's step
+    // links to the file's own command on the download page.
+    const home = some.read(`${lang}/index.html`);
+    const installer = lang === "ar" ? "installerAr" : "installerEn";
+    assert.ok(home.includes(`<a href="/${lang}/download/#check-${installer}">${esc(t.nextCheckLink)}</a>`), lang);
+    assert.ok(page.includes(`<dd id="check-${installer}">`), lang);
+    assert.doesNotMatch(home, /next-check|Get-FileHash/, lang);
     // With no checksum at all, nothing asks for a command.
     const unchecked = none.read(`${lang}/download/index.html`);
     assert.ok(!unchecked.includes(esc(t.checkRun)), lang);
-    assert.equal(unchecked.split(esc(t.noChecksum)).length - 1, lang === "ar" ? 4 : 3, lang);
+    assert.equal(checks(unchecked).split(esc(t.noChecksum)).length - 1, lang === "ar" ? 4 : 3, lang);
+    assert.doesNotMatch(unchecked, /next-check/, lang);
+  }
+});
+
+test("a build that offers a page no file is not released there, on the home page as on the download page", () => {
+  const site = build("sparse", { channels: withRelease([download("sadim-153.10.0.ar.win64.installer.exe")], [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
+  const part = (html, start) => html.slice(html.indexOf(start), html.indexOf("</section>", html.indexOf(start)));
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const home = site.read(`${lang}/index.html`);
+    const closing = part(home, '<section class="closing"');
+    const card = part(site.read(`${lang}/download/index.html`), '<section class="dl-card" id="windows"');
+    const row = `<a class="os-row" href="/${lang}/download/#windows"><span class="os-name">${esc(t.windowsName)}</span>`;
+    if (lang === "en") {
+      // An English page never offers the Arabic installer, so Windows has
+      // nothing for it: no button, and the closing row and the card agree.
+      assert.doesNotMatch(home, /data-os="windows"/);
+      assert.match(home, /<div class="cta-one" data-os="linux">/);
+      assert.ok(closing.includes(`${row}<span class="meta">${esc(t.notReleased)}</span>`));
+      assert.ok(card.includes(`<p class="meta">${esc(t.notReleased)}</p>`));
+      assert.doesNotMatch(card, /data-channel=|\.exe/);
+    } else {
+      assert.match(home, /<div class="cta-one" data-os="windows">\n<a class="button button-big" href="[^"]+\.ar\.win64\.installer\.exe"/);
+      assert.ok(closing.includes(row) && !closing.includes(esc(t.notReleased)));
+      assert.ok(!card.includes(esc(t.notReleased)));
+    }
   }
 });
 
@@ -1268,6 +1320,29 @@ test("download.js shows the reader's system where it has files and leaves the re
   assert.equal(run(ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "Win32"), both).phone, false);
   // A system with no button of its own leaves the buttons as they are.
   assert.deepEqual(run({ userAgentData: { platform: "Linux" }, userAgent: "" }, ["windows"]).shown, ["windows"]);
+});
+
+test("download.js shows a download's next step at the press, with a Windows file's check command", () => {
+  const source = readFileSync(join(SITE, "assets/download.js"), "utf8");
+  let ready;
+  const step = (after) => {
+    const link = { presses: [], addEventListener: (_, fn) => link.presses.push(fn) };
+    return { link, firstElementChild: { hidden: true }, nextElementSibling: after, parentElement: { querySelector: () => link } };
+  };
+  const check = { hidden: true, matches: (sel) => sel === ".next-check" };
+  const other = { hidden: true, matches: () => false };
+  const steps = [step(check), step(other), step(null)];
+  const document = {
+    addEventListener: (_, fn) => (ready = fn),
+    querySelectorAll: (sel) => (sel === ".next-step" ? steps : []),
+    querySelector: () => null,
+  };
+  runInNewContext(source, { navigator: { userAgent: "" }, document });
+  ready();
+  assert.deepEqual([...steps.map((s) => s.firstElementChild.hidden), check.hidden], [true, true, true, true]);
+  for (const { link } of steps) for (const press of link.presses) press();
+  // Each step shows; the check command shows with its own step only.
+  assert.deepEqual([...steps.map((s) => s.firstElementChild.hidden), check.hidden, other.hidden], [false, false, false, false, true]);
 });
 
 test("a download with a name the page cannot label stops the build", () => {

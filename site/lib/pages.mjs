@@ -487,20 +487,35 @@ const linuxInstall = (lang) => `/${lang}/download/#linux-install`;
 // download.js shows it when the link is pressed, inside a status region, so a
 // screen reader reads it too. On the download page it names the file; the
 // home page's hero shows no version (owner, 2026-12-17), so there it names
-// the kind of file. [the step, the kind of file].
+// the kind of file. A Windows file is checked before it is opened or
+// extracted: on the download page the step shows the file's own command
+// under it, outside the status region so no checksum is read aloud; the
+// hero shows no checksum either, so it links to that command. The Linux
+// install commands check the package first (linuxCommands). A file with no
+// published checksum says so first, and then the zip's step leaves out how
+// to get past Windows' warning. [the step with a check, the step without
+// one, the kind of file].
 const NEXT = {
-  installerEn: ["nextInstaller", "nextFileInstaller"],
-  installerAr: ["nextInstaller", "nextFileInstaller"],
-  portable: ["nextPortable", "nextFilePortable"],
-  linuxPackage: ["nextLinux", "nextFilePackage"],
+  installerEn: ["nextInstallerCheck", "nextInstaller", "nextFileInstaller"],
+  installerAr: ["nextInstallerCheck", "nextInstaller", "nextFileInstaller"],
+  portable: ["nextPortableCheck", "nextPortable", "nextFilePortable"],
+  linuxPackage: ["nextLinux", "nextLinux", "nextFilePackage"],
 };
 
 function nextStep(lang, file, { named = false } = {}) {
   const t = COPY[lang];
-  const [step, kind] = NEXT[file.label];
+  const [checked, unchecked, kind] = NEXT[file.label];
   const name = named ? `<bdi dir="ltr">${esc(file.name)}</bdi>` : esc(t[kind]);
   const commands = `<a href="${linuxInstall(lang)}">${esc(t.nextCommands)}</a>`;
-  return `<div class="next-step" role="status"><p hidden>${fill(esc(t[step]), { file: name, commands })}</p></div>`;
+  const status = (words) => `<div class="next-step" role="status"><p hidden>${words}</p></div>`;
+  if (!file.sha256) return status(`${esc(t.noChecksum)} ${fill(esc(t[unchecked]), { file: name, commands })}`);
+  const check = named ? esc(t.nextCheckBelow) : `<a href="/${lang}/download/#check-${file.label}">${esc(t.nextCheckLink)}</a>`;
+  const step = status(fill(esc(t[checked]), { file: name, commands, check }));
+  if (!named || file.label === "linuxPackage") return step;
+  const cmd = checkCommand("windows", file);
+  return `${step}
+<div class="next-check" hidden><code dir="ltr">${shell(cmd)}</code>
+${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</div>`;
 }
 
 // A button that copies `text` and says so on its label, which is a polite
@@ -532,16 +547,20 @@ const CTA = {
   linux: ["ctaLinux", "ctaLinuxRelease"],
 };
 
-// The systems with a download button, Windows first, each with the file its
-// button points at: the installer in the page's language, else the first
-// file the build lists. A build that offers this page no file, such as one
-// with only the Arabic installer on an English page, has no button.
+// A system's build with the file its button points at: the installer in the
+// page's language, else the first file the build lists. A build that offers
+// this page no file, such as one with only the Arabic installer on an
+// English page, is not released there: it has no button, and its card and
+// its closing row say so.
+function offeredBuild(lang, platforms, key) {
+  const build = platforms.find((p) => p.key === key);
+  const file = build && offered(lang, build.files)[0];
+  return file ? { ...build, file } : null;
+}
+
+// The systems with a download button, Windows first.
 function buttons(lang, platforms) {
-  return ["windows", "linux"].flatMap((key) => {
-    const build = platforms.find((p) => p.key === key);
-    const file = build && offered(lang, build.files)[0];
-    return file ? [{ ...build, file }] : [];
-  });
+  return ["windows", "linux"].flatMap((key) => offeredBuild(lang, platforms, key) ?? []);
 }
 
 function versionLine(lang, platform) {
@@ -763,11 +782,12 @@ ${t.features.map((f) => featureShow(lang, f, assets)).join("\n")}
 // The page's last words: the closing line, then one large row per system
 // that leads to its files on the download page. The hero has the page's one
 // download button; these are links, not a second one. Versions stay on the
-// download page, so a row only says when a system has nothing yet.
+// download page, so a row only says when a system has no file for this page
+// yet, as its card does.
 function closingSection(lang, platforms) {
   const t = COPY[lang];
   const row = (p, i) => {
-    const meta = platforms.some((b) => b.key === p.key) ? "" : `<span class="meta">${esc(t.notReleased)}</span>`;
+    const meta = offeredBuild(lang, platforms, p.key) ? "" : `<span class="meta">${esc(t.notReleased)}</span>`;
     return `<li data-reveal="${Math.min(i + 3, 5)}"><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
   };
   return `<section class="closing" aria-labelledby="closing-title">
@@ -939,14 +959,12 @@ function linuxCommands(lang, build) {
 export function downloadPage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   const card = (key, i) => {
-    const build = platforms.find((p) => p.key === key);
-    // A build that offers this page no file shows as not released yet.
-    const first = build && offered(lang, build.files)[0];
+    const build = offeredBuild(lang, platforms, key);
     const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
-<p class="meta">${esc(first ? versionLine(lang, build) : t.notReleased)}</p>`;
-    const files = first
-      ? `${bigButton(t, { ...build, file: first })}
-${nextStep(lang, first, { named: true })}
+<p class="meta">${esc(build ? versionLine(lang, build) : t.notReleased)}</p>`;
+    const files = build
+      ? `${bigButton(t, build)}
+${nextStep(lang, build.file, { named: true })}
 <h3>${esc(t.filesTitle)}</h3>
 ${fileList(lang, build.files)}`
       : `${art("not-yet", "art-empty", STORY)}
@@ -970,7 +988,7 @@ ${install}
   // that checks it and a button that copies it, or, when no checksum was
   // published for it, a line saying it cannot be checked: no file's check
   // stands in for another's. The words that ask for a command are there only
-  // with one.
+  // with one. Each file's item is the anchor the hero's next step links to.
   const checks = [
     ["linux", t.checkLinux],
     ["windows", t.checkWindows],
@@ -979,10 +997,10 @@ ${install}
     return files.length ? [{ key, where, files }] : [];
   });
   const checkItem = (key, file) => {
-    const what = `<span class="check-file">${esc(t[file.label])}</span>`;
-    if (!file.sha256) return `<dd>${what}${esc(t.noChecksum)}</dd>`;
+    const item = `<dd id="check-${file.label}"><span class="check-file">${esc(t[file.label])}</span>`;
+    if (!file.sha256) return `${item}${esc(t.noChecksum)}</dd>`;
     const cmd = checkCommand(key, file);
-    return `<dd>${what}<code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</dd>`;
+    return `${item}<code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</dd>`;
   };
   const runnable = checks.some(({ files }) => files.some((f) => f.sha256));
   const checkList = checks.length
@@ -1244,9 +1262,9 @@ export const PRIVACY_UPDATED = "2026-12-16";
 // read it as sitemap.xml's <lastmod> (pageUpdated), so it moves when a page
 // does and never with the daily rebuild.
 export const PAGE_UPDATED = {
-  home: "2026-12-18",
+  home: "2026-12-19",
   features: "2026-12-17",
-  download: "2026-12-18",
+  download: "2026-12-19",
   privacy: PRIVACY_UPDATED,
   waitlist: "2026-12-18",
   "update-log": "2026-12-18",

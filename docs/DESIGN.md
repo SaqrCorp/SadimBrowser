@@ -286,14 +286,18 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   versions and limits sit on the download page, beside the file they describe. The download button names the system
   only.
 - A download says what comes next where it started (2026-12-18, `docs/research/2026-12-18-browser-sites.md`
-  section 10): the page stays, and under the pressed link a status region shows the one next step (open the
-  installer and what to choose if Windows stops it, extract the zip, or open a terminal and run the install
-  commands), never a dialog. On the download page it names the file; the hero names only the kind of file, because
-  the home page shows no version. Every command has a copy button, shown where the browser has
-  `navigator.clipboard.writeText`, that says Copied until another is pressed, or how to copy by hand if the browser
-  refuses the write. Each file is checked by its own command, which names it and prints OK or True, so no checksum
-  is compared by eye; a file with no published checksum says it cannot be checked. The Linux commands ask for the
-  package the page names, check it first and stop at the first that fails, so nothing is linked or put in the menu
+  section 10): the page stays, and under the pressed link a status region shows the one next step, never a dialog. A
+  Windows file is checked first: the step says to run its command in PowerShell and to open the installer, or extract
+  the zip and open `sadim.exe`, only if it prints True, then what to choose if Windows stops it. On the download page
+  the command and its copy button come out under the step, outside the status region so no checksum is read aloud; the
+  hero links to the command, because the home page shows no checksum. On Linux the step is to open a terminal and run
+  the install commands, which check the package first. A file with no published checksum says so first, and the zip's
+  step then leaves out how to get past Windows' warning. On the download page the step names the file; the hero names
+  only the kind of file, because the home page shows no version. Every command has a copy button, shown where the
+  browser has `navigator.clipboard.writeText`, that says Copied until another is pressed, or how to copy by hand if
+  the browser refuses the write. Each file is checked by its own command, which names it and prints OK or True, so no
+  checksum is compared by eye; a file with no published checksum says it cannot be checked. The Linux commands ask for
+  the package the page names, check it first and stop at the first that fails, so nothing is linked or put in the menu
   unless the package extracted. The features page opens with a link to every feature's row.
 - Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
   rows that alternate sides (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), each its heading

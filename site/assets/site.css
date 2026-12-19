@@ -1338,6 +1338,13 @@ button:disabled {
   margin-block-start: calc(var(--space) * -1);
 }
 
+/* A Windows file's check command, under its next step and shown with it,
+   as the check list below shows it. */
+.next-check {
+  max-width: 34rem;
+  margin-block-start: var(--space);
+}
+
 /* A command's copy button, under the command: a quiet button a size
    smaller than the page's, 44 px tall on touch. download.js shows it where
    the browser has navigator.clipboard.writeText. */
@@ -1443,7 +1450,8 @@ code .opt {
 }
 
 /* Spaces kept as written: the checksum and the name are two apart. */
-.check-cmds code {
+.check-cmds code,
+.next-check code {
   padding: 8px 12px;
   border-radius: 8px;
   background: var(--fill);
@@ -2459,7 +2467,8 @@ code {
     }
   }
 
-  .next-step p {
+  .next-step p,
+  .next-check {
     transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 
     @starting-style {
