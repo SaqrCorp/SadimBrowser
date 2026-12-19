@@ -23,7 +23,6 @@ import os
 import shutil
 import socket
 import subprocess
-import sys
 import tempfile
 import time
 
@@ -59,8 +58,8 @@ WASL = {
         "question": "Summarise this page",
         "answer": [
             "A nebula is a cloud of gas and dust in space, mostly hydrogen and helium.",
-            "Some glow because hot young stars inside them light the gas. Dark ones only show against the light "
-            "behind them.",
+            ("Some glow because hot young stars inside them light the gas. Dark ones only show against the light "
+             "behind them."),
             "Many are places where new stars form, such as the Orion Nebula. Others are what a dying star threw off.",
         ],
     },
@@ -139,6 +138,7 @@ class Marionette:
         try:
             self.command("Marionette:Quit", {"flags": ["eForceQuit"]})
         except Exception:
+            # Quitting closes the socket before Marionette replies; the browser is gone either way.
             pass
         self.sock.close()
 
