@@ -57,6 +57,19 @@ test("private, loopback and reserved addresses are recognised", () => {
   }
 });
 
+test("an IPv4 address inside an IPv6 one counts as that address, in every spelling", () => {
+  // A browser writes [::ffff:127.0.0.1] as [::ffff:7f00:1]; the policy reads the host from that URL.
+  for (const a of ["::ffff:7f00:1", "::ffff:a9fe:a9fe", "0:0:0:0:0:ffff:7f00:1", "::127.0.0.1", "::7f00:1", "64:ff9b::7f00:1", "64:ff9b::a00:1", "64:ff9b:1::5", "2002:a00:1::1", "2001::1", "100::1", "fec0::1", "ff02::1", "2001:db8::1", "[::ffff:7f00:1]"]) {
+    assert.equal(isPrivateAddress(a), true, a);
+  }
+  for (const a of ["::ffff:808:808", "::ffff:8.8.8.8", "64:ff9b::808:808", "2002:808:808::1", "2001:4860:4860::8888", "2a06:98c0:3600::103"]) {
+    assert.equal(isPrivateAddress(a), false, a);
+  }
+  for (const a of ["1::2::3", "12345::1", "::ffff:300.1.1.1", "1:2:3:4:5:6:7:8:9"]) {
+    assert.equal(isPrivateAddress(a), true, `${a} does not parse, so it is refused`);
+  }
+});
+
 test("the browser's network policy refuses names that resolve inside the network", async () => {
   const resolve = async host => ({ "internal.example.test": [{ address: "10.0.0.5" }], "public.example.test": [{ address: "203.0.113.7" }], "mixed.example.test": [{ address: "203.0.113.7" }, { address: "127.0.0.1" }] })[host] ?? Promise.reject(new Error("ENOTFOUND"));
   const allow = makeNetworkPolicy(resolve);

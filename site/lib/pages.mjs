@@ -128,16 +128,15 @@ function shotSet(name, lang, scheme, assets) {
 
 // One screenshot in the page's light and dark schemes: site.css shows the one
 // that matches the page (the system's setting, or the header's theme button),
-// and a hidden lazy image is never fetched. The hero's image comes first in
-// the page, so it is fetched at once; every other one when it nears the
-// screen. `lang` names the language the browser in the picture speaks.
-// `phone` names the crop a phone gets in place of `name` (the hero's).
+// and a hidden lazy image is never fetched. Every one but the hero's when it
+// nears the screen. `lang` names the language the browser in the picture
+// speaks. `phone` names the crop a phone gets in place of `name` (the hero's).
 function shot(name, lang, alt, assets, { sizes, eager = false, phone = null }) {
+  if (eager) return heroShot(name, lang, alt, assets, sizes, phone);
   return ["light", "dark"]
     .map((scheme) => {
       const s = shotSet(name, lang, scheme, assets);
-      const load = eager ? "" : ' loading="lazy"';
-      const img = `<img class="shot shot-${scheme}" src="${s.src}" srcset="${s.srcset}" sizes="${sizes}" width="${s.width}" height="${s.height}" alt="${esc(alt)}"${load} decoding="async">`;
+      const img = `<img class="shot shot-${scheme}" src="${s.src}" srcset="${s.srcset}" sizes="${sizes}" width="${s.width}" height="${s.height}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
       if (!phone) return img;
       const p = shotSet(phone, lang, scheme, assets);
       return `<picture class="shot-${scheme}">
@@ -146,6 +145,31 @@ ${img}
 </picture>`;
     })
     .join("\n");
+}
+
+// The hero is one <picture>, not the two screenshots above: it comes first in
+// the page, so a browser fetched both of them and site.css hid one, ~220 KB for
+// a picture nobody saw (2026-12-19 review). The dark sources follow the
+// system's setting; prefs.js switches them off, or past it, when the reader
+// picked a theme, and data-media is the media without the scheme, so a dark
+// page on a light system still gets the dark screenshot.
+function heroShot(name, lang, alt, assets, sizes, phone) {
+  const light = shotSet(name, lang, "light", assets);
+  const dark = shotSet(name, lang, "dark", assets);
+  const sources = [];
+  if (phone) {
+    const phoneLight = shotSet(phone, lang, "light", assets);
+    const phoneDark = shotSet(phone, lang, "dark", assets);
+    sources.push(
+      `<source data-dark data-media="(max-width: ${PHONE}px)" media="(max-width: ${PHONE}px) and (prefers-color-scheme: dark)" srcset="${phoneDark.srcset}" sizes="calc(100vw - 32px)" width="${phoneDark.width}" height="${phoneDark.height}">`,
+      `<source media="(max-width: ${PHONE}px)" srcset="${phoneLight.srcset}" sizes="calc(100vw - 32px)" width="${phoneLight.width}" height="${phoneLight.height}">`,
+    );
+  }
+  sources.push(`<source data-dark data-media="all" media="(prefers-color-scheme: dark)" srcset="${dark.srcset}" sizes="${sizes}">`);
+  return `<picture data-hero>
+${sources.join("\n")}
+<img class="shot" src="${light.src}" srcset="${light.srcset}" sizes="${sizes}" width="${light.width}" height="${light.height}" alt="${esc(alt)}" decoding="async">
+</picture>`;
 }
 
 // Link previews and search results (site/scripts/social.mjs draws the cards
@@ -942,7 +966,7 @@ ${fileList(lang, build.files)}`
 <p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
     const install =
       key === "windows"
-        ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p>${esc(t.unsigned)}</p>`
+        ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p>${esc(t.unsigned)}</p>\n<p>${arrowLink(`/${lang}/why-windows-warns/`, t.windowsWarnLink)}</p>`
         : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(lang, build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
     return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title" data-reveal="${Math.min(i + 3, 5)}">
 ${head}
@@ -969,7 +993,9 @@ ${install}
     const item = `<dd id="check-${file.label}"><span class="check-file">${esc(t[file.label])}</span>`;
     if (!file.sha256) return `${item}${esc(t.noChecksum)}</dd>`;
     const cmd = checkCommand(key, file);
-    return `${item}<code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</dd>`;
+    // The reason, the command and its copy button, then one button that opens
+    // the file the command just checked (copy.mjs checkWhy, checkOpen).
+    return `${item}<code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}\n<a class="button button-quiet check-open" href="${esc(file.url)}">${icon("download")}<span>${esc(t.checkOpen)}</span></a></dd>`;
   };
   const runnable = checks.some(({ files }) => files.some((f) => f.sha256));
   const checkList = checks.length
@@ -990,8 +1016,8 @@ ${PLATFORMS.filter((p) => p.target).map((p, i) => card(p.key, i)).join("\n")}
 <div class="dl-more">
 <section class="dl-block" aria-labelledby="check-title">
 <h2 id="check-title">${icon("keyRound")}<span>${esc(t.checkTitle)}</span></h2>
-<p>${esc(t.checkBody)}${runnable ? ` ${esc(t.checkRun)}` : ""}</p>
-${checkList}<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
+<p>${esc(t.checkBody)}</p>
+${runnable ? `<p class="check-why">${esc(t.checkWhy)}</p>\n<p>${esc(t.checkRun)}</p>\n` : ""}${checkList}<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
 </section>
 <section class="dl-block" aria-labelledby="notes-title">
 <h2 id="notes-title">${esc(t.notesTitle)}</h2>
@@ -1015,6 +1041,49 @@ ${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
     scripts: [assets.download],
     wide: true,
     software: platforms,
+  });
+}
+
+// /<lang>/why-windows-warns/: the warning Windows shows before an unsigned
+// installer runs, explained once (Karim, 2026-12-19: the brand brief,
+// «تحذير ويندوز: لا تدافع، اشرح مرة واحدة»). The reason first, then the three
+// steps past it, then why signing alone does not end it. The download page,
+// README.md and docs/INSTALL.md link it wherever the warning is named, and it
+// is indexed: it is the page that answers the reader who would close the red
+// window.
+export function whyWindowsPage(lang, { assets }) {
+  const t = COPY[lang];
+  const steps = t.windowsWarnSteps
+    .map(
+      (s, i) => `<li class="step" id="step-${i + 1}">
+<h2>${esc(s.title)}</h2>
+<p>${esc(s.body)}</p>
+</li>`,
+    )
+    .join("\n");
+  const body = `<div class="page-head">
+<h1 data-reveal="1">${esc(t.windowsWarnTitle)}</h1>
+<p class="lead" data-reveal="2">${esc(t.windowsWarnLead)}</p>
+</div>
+${art("windows-warn", "art-warn")}
+<p>${esc(t.windowsWarnBody)}</p>
+<ol class="steps">
+${steps}
+</ol>
+<section class="note" aria-labelledby="warn-signing">
+<h2 id="warn-signing">${esc(t.windowsWarnSigningTitle)}</h2>
+<p>${esc(t.windowsWarnSigning)}</p>
+</section>
+<div class="cta-row">
+<a class="button" href="/${lang}/download/">${icon("download")}<span>${esc(t.windowsWarnDownload)}</span></a>
+<a class="button button-quiet" href="/${lang}/download/#check">${esc(t.windowsWarnCheck)}</a>
+</div>`;
+  return layout(lang, {
+    title: titled(t, t.windowsWarnTitle),
+    description: t.windowsWarnDescription,
+    path: "/why-windows-warns/",
+    body,
+    assets,
   });
 }
 
@@ -1077,7 +1146,10 @@ ${entry.steps
 </section>\n`
     : "";
   // GitHub notes list what changed; a walkthrough already does for its own.
-  const items = !entry.steps || entry.items ? `${itemList(lang, entry)}\n` : "";
+  const notes = !entry.steps || entry.items
+    ? `<section class="note" aria-labelledby="note-for-you">\n<h2 id="note-for-you">${esc(t.noteForYou)}</h2>\n${itemList(lang, entry)}\n</section>\n`
+    : "";
+  const known = entry.known ? `<section class="note" aria-labelledby="note-known">\n<h2 id="note-known">${esc(t.noteKnown)}</h2>\n<p>${esc(entry.known[lang])}</p>\n</section>\n` : "";
   const security = entry.draft
     ? ""
     : `<section aria-labelledby="security">
@@ -1086,9 +1158,9 @@ ${entry.steps
 </section>\n`;
   const github = entry.url ? `<p>${arrowLink(esc(entry.url), t.releaseFiles)}</p>\n` : "";
   const body = `<h1>${esc(heading)}</h1>
-<p class="news-meta">${channelTag(lang, entry)}${meta ? `<span>${esc(meta)}</span>` : ""}</p>
 ${notice}${updatedFrom(lang)}
-${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${items}${steps}${security}${github}<p><a href="/${lang}/update-log/">${esc(t.allVersions)}</a></p>`;
+${entry.summary ? `<p class="lead">${esc(entry.summary[lang])}</p>\n` : ""}${notes}${known}${steps}${security}${github}<div class="news-foot">\n<p class="news-meta">${channelTag(lang, entry)}<span class="log-version">${esc(showVersion(entry.version))}</span>${meta ? `<span>${esc(meta)}</span>` : ""}</p>\n</div>
+<p><a href="/${lang}/update-log/">${esc(t.allVersions)}</a></p>`;
   const description = releaseDescription(lang, entry);
   return layout(lang, {
     title: titled(t, heading),
@@ -1237,6 +1309,7 @@ export const PAGE_UPDATED = {
   privacy: PRIVACY_UPDATED,
   waitlist: "2026-12-18",
   "update-log": "2026-12-18",
+  "why-windows-warns": "2026-12-19",
 };
 
 const newest = (dates) => dates.filter(Boolean).sort().at(-1);
@@ -1407,6 +1480,7 @@ const SINGLE = {
   features: ["everythingTitle", "everythingTitle", "everythingLead"],
   waitlist: ["waitlistTitle", "waitlistFormTitle", "waitlistLead"],
   privacy: ["privacyPageTitle", "privacyPageTitle", "privacyPageLead"],
+  "why-windows-warns": ["windowsWarnTitle", "windowsWarnTitle", "windowsWarnDescription"],
 };
 
 export function routePage(kind, { versions = [], version = null, assets }) {
@@ -1500,7 +1574,7 @@ const UNESC = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 const unesc = (text) => text.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => UNESC[e]).replace(/[\u2066-\u2069]/g, "");
 
 // The pages /llms.txt lists in each language.
-export const LLMS_PAGES = ["/", "/features/", "/download/", "/privacy/", "/update-log/"];
+export const LLMS_PAGES = ["/", "/features/", "/download/", "/privacy/", "/update-log/", "/why-windows-warns/"];
 
 // /llms.txt (https://llmstxt.org): what Sadim is, its names, who makes it
 // and where, for AI assistants and answer engines, in Markdown. The two

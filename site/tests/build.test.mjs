@@ -144,7 +144,7 @@ test("the website's drawings are plain line drawings, each where its page needs 
   const dir = join(SITE, "drawings");
   const names = readdirSync(dir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)).sort();
   const facing = ["changes", "trackers", "trackers-row"];
-  assert.deepEqual(names, [...facing, ...facing.map((n) => `${n}-rtl`), "download", "lost", "mark", "not-yet", "stack"].sort());
+  assert.deepEqual(names, [...facing, ...facing.map((n) => `${n}-rtl`), "download", "lost", "mark", "not-yet", "stack", "windows-warn"].sort());
   for (const name of names) {
     const svg = readFileSync(join(dir, `${name}.svg`), "utf8");
     assert.ok(Buffer.byteLength(svg) <= 4096, name);
@@ -347,7 +347,7 @@ test("every page a reader can share has a preview card in its language, and inde
   }
   // A release page sits under the update log.
   const crumbs = ldJson(site.read("en/update-log/153.9.0-1/index.html"))["@graph"].find((n) => n["@type"] === "BreadcrumbList").itemListElement;
-  assert.deepEqual(crumbs.map((c) => c.name), ["Home", "Update log", "What's new in Sadim 153.9.0-1"]);
+  assert.deepEqual(crumbs.map((c) => c.name), ["Home", "Update log", `What's new in Sadim ${showVersion("153.9.0-1")}`]);
   // Titles and descriptions differ from page to page in each language.
   for (const lang of ["ar", "en"]) {
     // Indexed pages at their own address (an alias names its version's page).
@@ -804,6 +804,12 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   // of the screen where it is taller, and stops once none of it shows.
   const prefs = site.read(site.list.find((p) => /^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)));
   assert.match(prefs, /const watch = "IntersectionObserver" in window;\n\s*if \(watch\) root\.classList\.add\("js"\);/);
+  // The hero's one <picture> follows the theme the reader picked, not only the system's setting: its dark sources are
+  // switched off for a light page, or past the system's setting for a dark one.
+  assert.match(
+    prefs,
+    /for \(const source of document\.querySelectorAll\("picture\[data-hero\] > source\[data-dark\]"\)\) \{\n\s*source\.media = isDark\(\) \? source\.dataset\.media : "not all";/,
+  );
   assert.match(prefs, /entry\.target\.classList\.add\("is-in"\);\n\s*arrive\.unobserve\(entry\.target\);/);
   assert.match(prefs, /const room = Math\.min\(entry\.boundingClientRect\.height, entry\.rootBounds\?\.height \?\? innerHeight\);/);
   assert.match(prefs, /if \(entry\.isIntersecting && entry\.intersectionRect\.height >= 0\.6 \* room\) entry\.target\.classList\.add\("is-playing"\);/);
@@ -1115,25 +1121,40 @@ test("the home page shows the browser: one headline, the stage, then one row per
     const [before, after] = t.heroTitle.split(t.heroAccent);
     assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>`), lang);
     // Every picture is a screenshot in both schemes, with its size and the
-    // page's words for what it shows: the hero and the site panel beside it.
-    // The features are scenes drawn in the page.
+    // page's words for what it shows: the hero, one <picture> whose dark
+    // screenshots are sources so only the one the page shows is fetched, and
+    // the site panel beside it. The features are scenes drawn in the page.
     const images = [...home.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(images.length, 2 * 2, lang);
-    for (const tag of images) {
-      assert.match(tag, /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/, tag);
-    }
+    assert.equal(images.length, 3, lang);
+    const [hero, ...panel] = images;
+    assert.match(
+      hero,
+      /^<img class="shot" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/,
+      hero,
+    );
+    assert.ok(hero.includes(`alt="${esc(t.heroAlt)}"`), lang);
+    assert.match(hero, new RegExp(`shots/home-${lang}-light`), lang);
+    assert.doesNotMatch(hero, /loading="lazy"/, lang);
     // The stage is Sadim's own new tab (owner, 2026-12-17), after the hero,
     // with a phone crop that keeps its words readable.
-    const hero = images.slice(0, 2);
-    for (const tag of hero) {
-      assert.ok(tag.includes(`alt="${esc(t.heroAlt)}"`), lang);
-      assert.match(tag, new RegExp(`shots/home-${lang}-`));
-      assert.doesNotMatch(tag, /loading="lazy"/);
-    }
     const sources = [...home.matchAll(/<source\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(sources.length, 2, lang);
-    for (const tag of sources) assert.match(tag, new RegExp(`^<source media="\\(max-width: \\d+px\\)" srcset="[^"]*shots/homephone-${lang}-`));
-    for (const tag of images.slice(2)) assert.match(tag, /loading="lazy"/);
+    assert.equal(sources.length, 3, lang);
+    const [phoneDark, phoneLight, dark] = sources;
+    assert.match(
+      phoneDark,
+      new RegExp(`^<source data-dark data-media="\\(max-width: \\d+px\\)" media="\\(max-width: \\d+px\\) and \\(prefers-color-scheme: dark\\)" srcset="[^"]*shots/homephone-${lang}-dark`),
+      phoneDark,
+    );
+    assert.match(phoneLight, new RegExp(`^<source media="\\(max-width: \\d+px\\)" srcset="[^"]*shots/homephone-${lang}-light`), phoneLight);
+    assert.match(dark, new RegExp(`^<source data-dark data-media="all" media="\\(prefers-color-scheme: dark\\)" srcset="[^"]*shots/home-${lang}-dark`), dark);
+    for (const tag of panel) {
+      assert.match(
+        tag,
+        /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/,
+        tag,
+      );
+      assert.match(tag, /loading="lazy"/, tag);
+    }
     const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
     assert.ok(stage.includes(`alt="${esc(t.heroAlt)}"`) && stage.includes("<source"), lang);
     // The site panel floats beside the window with its own words.
@@ -1165,7 +1186,7 @@ test("the home page shows the browser: one headline, the stage, then one row per
     assert.ok(home.includes(`<a class="arrow-link" href="/${lang}/features/"><span>${esc(t.everythingLink)}</span>`), lang);
     const news = home.slice(home.indexOf('<section class="whats-new"'), home.indexOf("</section>", home.indexOf('<section class="whats-new"')));
     assert.ok(news.includes(`<h2 id="whats-new-title" data-reveal="1">${esc(t.whatsNewTitle)}</h2>`), lang);
-    assert.ok(news.includes(`<a class="log-row" href="/${lang}/update-log/153.9.0-1/">\n<span class="log-version">${esc(fill(t.whatsNew, { version: "153.9.0-1" }))}</span>`), lang);
+    assert.ok(news.includes(`<a class="log-row" href="/${lang}/update-log/153.9.0-1/">\n<span class="log-version">${esc(fill(t.whatsNew, { version: showVersion("153.9.0-1") }))}</span>`), lang);
     assert.ok(news.includes(`href="/${lang}/update-log/"`), lang);
     // The page closes with each system as a row to its files on the download
     // page: links, not a second download button.
@@ -1268,7 +1289,9 @@ test("the download page has a card per system with files, the planned ones, and 
     assert.match(page, /<script src="\/assets\/download\.[0-9a-f]{10}\.js" defer><\/script>/);
     // Only the systems Sadim has a build target for (owner, 2026-12-14: no plans on the site).
     for (const key of ["macos", "android"]) assert.ok(!page.includes(`data-platform="${key}"`), key);
-    assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`));
+    // The reason comes before the commands (copy.mjs checkWhy), and each
+    // file's command carries one button that opens the file it checked.
+    assert.ok(page.includes(`<p>${esc(t.checkBody)}</p>\n<p class="check-why">${esc(t.checkWhy)}</p>\n<p>${esc(t.checkRun)}</p>\n`));
     // The Linux commands check the package first, and each runs only if the
     // one before it worked. An option never splits after its hyphen where a
     // command wraps.
@@ -1321,7 +1344,7 @@ test("a file with no published checksum says it cannot be checked, and no other 
     // Each installer the page offers: both in Arabic, the English one in English.
     assert.equal(checks(page).split('<code dir="ltr">(Get-FileHash ').length - 1, lang === "ar" ? 2 : 1, lang);
     assert.doesNotMatch(page, /<code dir="ltr">[^<]*(?:\.win64\.zip|\.tar\.xz)/, lang);
-    assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`), lang);
+    assert.ok(page.includes(`<p class="check-why">${esc(t.checkWhy)}</p>`), lang);
     // Without the package's checksum the Linux commands start at mkdir, and
     // still stop at the first that fails.
     assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir <span class="opt">-p<\/span> [^<]+ &amp;&amp;\n<\/span>/, lang);
@@ -1879,7 +1902,10 @@ test("screenshots stay small: each file and each page's total", () => {
 
 test("versions show without esr and the primary buttons are steel (owner, 2026-12-13)", () => {
   assert.equal(showVersion("153.9.0.1b1esr"), "153.9.0.1b1");
-  assert.equal(showVersion("153.9.0.1"), "153.9.0.1");
+  // A release shows the name in release-names.json; a version with no name shows its number.
+  assert.equal(showVersion("153.9.0.1"), "1.0");
+  assert.equal(showVersion("153.9.0-1"), "1.0");
+  assert.equal(showVersion("153.10.0.1"), "153.10.0.1");
   const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
   const site = build("steel", { channels: withBuilds(["beta"], windows, null, { windows: "153.10.0.1b1esr" }) });
   for (const lang of ["ar", "en"]) {
@@ -2163,4 +2189,56 @@ test("no small label above a heading: each h1 and h2 opens its block, with any t
     assert.doesNotMatch(html, /<p class="(?:news-meta|notice)">(?:(?!<\/p>)[\s\S])*<\/p>\s*<h[12][ >]/, path);
   }
   assert.doesNotMatch(readFileSync(join(SITE, "assets/site.css"), "utf8"), /\.(eyebrow|kicker|overline)\b/);
+});
+
+test("the Windows warning is explained once, on its own page, and every place that names it links there (Karim, 2026-12-19)", () => {
+  const site = build("why-windows");
+  const sitemapXml = site.read("sitemap.xml");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = site.read(`${lang}/why-windows-warns/index.html`);
+    assert.ok(page.includes(`<h1 data-reveal="1">${esc(t.windowsWarnTitle)}</h1>`), lang);
+    // The brief's line, word for word, before any step.
+    assert.ok(page.includes(`<p class="lead" data-reveal="2">${esc(t.windowsWarnLead)}</p>`), lang);
+    assert.equal(t.windowsWarnSteps.length, 3, lang);
+    for (const step of t.windowsWarnSteps) assert.ok(page.includes(`<h2>${esc(step.title)}</h2>\n<p>${esc(step.body)}</p>`), `${lang} ${step.title}`);
+    // Its drawing, its way back to the file to check, and its indexed address.
+    assert.ok(page.includes('<svg class="ill art art-warn" aria-hidden="true" focusable="false"'), lang);
+    assert.ok(page.includes(`<a class="button button-quiet" href="/${lang}/download/#check">${esc(t.windowsWarnCheck)}</a>`), lang);
+    assert.ok(sitemapXml.includes(`<loc>https://sadim.saqrcorp.tech/${lang}/why-windows-warns/</loc>`), lang);
+    assert.ok(!page.includes('content="noindex"'), lang);
+    // The download page's card that names the warning links it, and the
+    // root address sends a reader on in their language.
+    assert.ok(site.read(`${lang}/download/index.html`).includes(`<a class="arrow-link" href="/${lang}/why-windows-warns/"><span>${esc(t.windowsWarnLink)}</span>`), lang);
+    assert.ok(site.read("why-windows-warns/index.html").includes('data-route="why-windows-warns"'), lang);
+  }
+});
+
+test("a file's command carries one button that opens the file it checked (Karim, 2026-12-19)", () => {
+  const site = build("check-open");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = site.read(`${lang}/download/index.html`);
+    const open = [...page.matchAll(/<a class="button button-quiet check-open" href="([^"]+)">/g)].map((m) => m[1]);
+    // One per checked file the page offers, each the file itself.
+    assert.ok(open.length >= 1, lang);
+    for (const href of open) assert.match(href, /releases\/download\/|github\.com/, lang);
+    assert.ok(page.includes(`<span>${esc(t.checkOpen)}</span>`), lang);
+  }
+});
+
+test("a version's notes are what changed for the reader, and the version sits under them (Karim, 2026-12-19)", () => {
+  const plain = "Signed beta build.";
+  const site = build("notes-three", { published: publishedReleases([ghRelease("v153.9.0.1b1", { body: plain, date: "2027-01-02T08:00:00Z" })]) });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = site.read(`${lang}/update-log/153.9.0.1b1/index.html`);
+    const notes = page.indexOf(`<h2 id="note-for-you">${esc(t.noteForYou)}</h2>`);
+    const foot = page.indexOf('<p class="news-meta">');
+    assert.ok(notes > 0, lang);
+    assert.ok(foot > notes, lang);
+    // The day and the channel are under the notes, and the heading is above them.
+    assert.ok(page.indexOf("<h1") < notes, lang);
+    assert.ok(page.slice(foot).includes(esc(fill(t.released, { date: formatDate(lang, "2027-01-02") }))), lang);
+  }
 });

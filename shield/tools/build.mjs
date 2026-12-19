@@ -28,7 +28,16 @@
 //
 // It refuses a bundle Sadim would refuse: a list that lost more than 30% of
 // its rules, a file over the size limits, a malformed manifest. It also refuses
-// a list whose URL is on abuse.ch or OpenPhish (docs/SHIELD.md section 4.3).
+// a list whose URL is on abuse.ch or OpenPhish (docs/SHIELD.md section 4.3),
+// and, with --previous, a serial that is not above the previous bundle's or an
+// issue time before it: clients would ignore the first, and the second means
+// the clock is wrong (docs/SHIELD.md section 6.6).
+//
+// A bundle lives DEFAULT_DAYS (7) unless --days says otherwise. Sadim accepts
+// up to 45 (LIMITS.maxAgeDays), but a long life is a long window in which a
+// copied old bundle can be handed to a new install, or a server that stopped
+// updating goes unnoticed. The release gate already wants a bundle issued in
+// the last 7 days, and the job runs every 6 hours.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -44,6 +53,30 @@ import { cleanDangerous, parseAllowlist } from "./dangerous.mjs";
 import { refusedHost } from "./fetch.mjs";
 
 const DAY = 86400e3;
+
+/** How long a bundle lives when --days is not given. */
+export const DEFAULT_DAYS = 7;
+
+/**
+ * Throw unless `manifest` can follow the bundle published before it: a higher
+ * serial, since clients ignore any other (isNewer in lib/rules.mjs), and an
+ * issue time that is not earlier.
+ */
+export function assertFollows(before, manifest) {
+  if (!before) {
+    return;
+  }
+  if (!(manifest.serial > before.serial)) {
+    throw new Error(
+      `serial ${manifest.serial} is not above the published bundle's ${before.serial}: clients would ignore it (docs/SHIELD.md section 6.4)`
+    );
+  }
+  if (Date.parse(manifest.issued) < Date.parse(before.issued)) {
+    throw new Error(
+      `issued ${manifest.issued} is before the published bundle's ${before.issued}: the clock of this machine is behind`
+    );
+  }
+}
 
 /**
  * Throw when a list URL is on a host Sadim does not use (the list is in
@@ -142,7 +175,7 @@ export function buildManifest({
   canaries,
   now = Date.now(),
   serial,
-  days = 30,
+  days = DEFAULT_DAYS,
   rollout,
   allowlist = { whole: new Set(), shared: new Set(), above: new Set() },
 }) {
@@ -221,6 +254,7 @@ export function buildManifest({
     };
   }
   parseManifest(manifest, { now });
+  assertFollows(previous?.manifest, manifest);
   const shrunk = shrunkLists(previous?.manifest, manifest);
   if (shrunk.length) {
     throw new Error(`lost more than ${LIMITS.maxRuleDrop * 100}% of their rules: ${shrunk.join(", ")}`);
@@ -281,7 +315,7 @@ function main(argv) {
     resourcesOrigin: resourcesOrigin(a),
     canaries: JSON.parse(readFileSync(a.canaries ?? "canaries.json", "utf8")),
     serial: a.serial ? Number(a.serial) : undefined,
-    days: a.days ? Number(a.days) : 30,
+    days: a.days ? Number(a.days) : DEFAULT_DAYS,
     rollout: a.rollout ? Number(a.rollout) : undefined,
     allowlist: parseAllowlist(readFileSync(a.allowlist ?? "allowlist.txt", "utf8")),
   });

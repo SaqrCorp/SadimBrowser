@@ -21,6 +21,7 @@ import { blockToday, pruneBudget, reserve, settle } from "./budget.mjs";
 import { guard } from "./data.mjs";
 import { visitInBrowser } from "./browser-run.mjs";
 import { dueEntries, entryStatement, loadState, noticeStatement, pruneEntries, rebuildExport, recheckAfter } from "./entries.mjs";
+import { makeHostPolicy } from "./network.mjs";
 import { BUDGET, PRIORITY, QUEUE, REPORTS, RUN } from "./limits.mjs";
 import { preflightAll } from "./preflight.mjs";
 import { claim, dropStatements, enqueue, retryStatement } from "./queue.mjs";
@@ -49,10 +50,12 @@ export function failedStatement(db, item, now) {
 }
 
 /**
- * @param {{db: object, browser: object, now?: number, fetchImpl?: Function, runId?: string}} deps
+ * @param {{db: object, browser: object, now?: number, fetchImpl?: Function, runId?: string, allowHost?: Function}} deps
+ *   `allowHost`: what may be done with a host (network.mjs), asked before a
+ *   host costs a request or a browser.
  * @returns {Promise<object>} A summary of the run, also kept as the `last_run` row.
  */
-export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch, runId = `w${now}` }) {
+export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch, runId = `w${now}`, allowHost = makeHostPolicy() }) {
   const summary = { runId, at: new Date(now).toISOString(), outcome: "started" };
   const finish = async (outcome, extra = {}) => {
     Object.assign(summary, { outcome }, extra);
@@ -94,15 +97,26 @@ export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch
     const targets = [];
     const drops = [];
     const alive = [];
+    const retries = [];
     for (const item of claimed) {
       if (guard(item.host)) {
         drops.push(item.host);
-      } else {
+        continue;
+      }
+      // The queue's guard reads the name; this reads the answer (network.mjs).
+      const verdict = await allowHost(item.host);
+      if (verdict == "public") {
         targets.push(item);
+      } else if (verdict == "private") {
+        // A private or local address answered: the crawler never opens it, and
+        // another try would only ask the same question again.
+        drops.push(item.host);
+      } else {
+        // No answer this time: the same treatment as a host that did not answer.
+        retries.push(retryStatement(db, item.host, now + (item.attempts + 1) * 6 * HOUR));
       }
     }
-    const answers = await preflightAll(targets.map(t => t.host), fetchImpl);
-    const retries = [];
+    const answers = await preflightAll(targets.map(t => t.host), fetchImpl, allowHost);
     for (const item of targets) {
       if (answers.get(item.host)?.alive) {
         alive.push(item);

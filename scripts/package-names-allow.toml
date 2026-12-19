@@ -220,3 +220,7 @@ reason = "Firefox View's toolbar icon: a tray outline in the toolbar colour, no 
 [[image]]
 where = "*/devtools/skin/images/browsers/firefox.svg"
 reason = "DevTools' browser compatibility table: Firefox the browser, beside Chrome, Edge and Safari."
+
+[[image]]
+where = "*/megalist/icons/cpm-fox-illustration.svg"
+reason = "Sadim's own illustration (a padlock with password dots) under Firefox's file name; branding/firefox-art.tsv replaces the art."

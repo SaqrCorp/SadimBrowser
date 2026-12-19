@@ -29,7 +29,7 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
-import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage } from "./lib/pages.mjs";
+import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage, whyWindowsPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -185,6 +185,7 @@ export function buildSite({
     page(`${lang}/features/index.html`, featuresPage(lang, { assets }), updated("features"));
     page(`${lang}/download/index.html`, downloadPage(lang, { platforms, log, assets }), updated("download"));
     page(`${lang}/privacy/index.html`, privacyPage(lang, { assets }), updated("privacy"));
+    page(`${lang}/why-windows-warns/index.html`, whyWindowsPage(lang, { assets }), updated("why-windows-warns"));
     page(`${lang}/update-log/index.html`, logPage(lang, { log, assets }), updated("update-log"));
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
     page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }), updated("waitlist"));
@@ -202,6 +203,7 @@ export function buildSite({
   write(out, "features/index.html", routePage("features", { assets }));
   write(out, "waitlist/index.html", routePage("waitlist", { assets }));
   write(out, "privacy/index.html", routePage("privacy", { assets }));
+  write(out, "why-windows-warns/index.html", routePage("why-windows-warns", { assets }));
   write(out, "update-log/index.html", routePage("update-log", { versions, assets }));
   for (const version of versions) write(out, `update-log/${version}/index.html`, routePage("release", { version, assets }));
   write(out, "_headers", HEADERS);

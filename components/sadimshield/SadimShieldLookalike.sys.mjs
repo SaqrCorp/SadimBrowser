@@ -26,17 +26,66 @@
  * (paypal.example), which too many real regional sites use.
  */
 
-// Letters of other scripts that look like a Latin letter (the crawler's table,
-// crawler/src/domain.mjs; a copy, because that file needs Node).
-const CONFUSABLES = new Map(
-  Object.entries({
-    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x",
-    "\u0456": "i", "\u0458": "j", "\u0455": "s", "\u0501": "d", "\u04bb": "h", "\u051b": "q", "\u051d": "w",
-    "\u04cf": "l", "\u043a": "k", "\u043c": "m", "\u0442": "t", "\u043d": "h", "\u0432": "b",
-    "\u03bf": "o", "\u03b1": "a", "\u03bd": "v", "\u03b9": "i", "\u03ba": "k", "\u03c1": "p", "\u03c4": "t",
-    "\u03c5": "u", "\u03c7": "x", "\u0261": "g", "\u217c": "l", "\u0131": "i", "\u0251": "a", "\ua731": "s",
-  })
-);
+// Letters of other scripts that look like a Latin letter, picked by hand (the
+// crawler's table, crawler/src/domain.mjs; a copy, because that file needs
+// Node). They win where UTS39 below says otherwise.
+const HAND = {
+  "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y", "\u0445": "x",
+  "\u0456": "i", "\u0458": "j", "\u0455": "s", "\u0501": "d", "\u04bb": "h", "\u051b": "q", "\u051d": "w",
+  "\u04cf": "l", "\u043a": "k", "\u043c": "m", "\u0442": "t", "\u043d": "h", "\u0432": "b",
+  "\u03bf": "o", "\u03b1": "a", "\u03bd": "v", "\u03b9": "i", "\u03ba": "k", "\u03c1": "p", "\u03c4": "t",
+  "\u03c5": "u", "\u03c7": "x", "\u0261": "g", "\u217c": "l", "\u0131": "i", "\u0251": "a", "\ua731": "s",
+};
+
+// Unicode's own list of characters that read as a Latin small letter or a
+// digit, keyed by what they read as: the letters of the scripts a domain name
+// may use (Latin, Cyrillic, Greek, Armenian, Georgian, Cherokee, Hebrew,
+// Arabic) and decimal digits of any script. Data from the Unicode Consortium
+// under the Unicode License v3 (NOTICE). Made by tools/confusables.mjs; the
+// crawler keeps the same table, and test/lookalike.test.mjs checks they agree.
+// UTS #39 confusables.txt 18.0.0 (2026-08-06).
+const UTS39 = {
+  "2": "\u01a8\u10f7\u2d27\ua645\ua75b",
+  "3": "\u021d\u025c\u0292\u0437\u04e1\u0969\u0ae9\u10d5\ua76b",
+  "4": "\uab9e",
+  "6": "\u0431\uabbe",
+  "7": "\u1c84",
+  "8": "\u0223\u09ea\u0a6a",
+  "9": "\u09ed\u0a67\u0b68\u0d6d\ua76f",
+  a: "\u0251\u03b1\u0430\uab64",
+  b: "\u0185\u044c\uab9f",
+  c: "\u03c2\u0441\u1c83\u1d04\uabaf",
+  d: "\u0501\uabb7",
+  e: "\u0435\u04bd\uab32",
+  f: "\u0192\u0284\u0584\u1e9d\ua799\uab35",
+  g: "\u018d\u0261\u0581\u1d83",
+  h: "\u04bb\u0570\u2d19\uab92",
+  i: "\u0131\u0269\u026a\u03b9\u0456\u0582\ua647\uab75",
+  j: "\u0237\u03f3\u0458\u0575",
+  l: "\u01c0\u04cf\u05d5\u05df\u0627\u0661\u06f1\ua781\ua7fe",
+  n: "\u0578\u057c",
+  o: "\u03bf\u03c3\u043e\u0585\u05e1\u0647\u0665\u06be\u06c1\u06d5\u06f5\u0966\u09e6\u0a66\u0ae6\u0b66\u0be6\u0c66\u0d66\u0e50\u0ed0\u1040\u10ff\u17e0\u1a80\u1a90\u1c82\u1d0f\u1d11\uab3d",
+  p: "\u00fe\u01bf\u03c1\u03f8\u0440",
+  q: "\u051b\u0563\u0566",
+  r: "\u0433\u1d26\uab47\uab48\uab81",
+  s: "\u01bd\u0455\ua731\uabaa",
+  u: "\u028b\u03c5\u057d\u1d1c\ua79f\uab4e\uab52",
+  v: "\u03bd\u0475\u05d8\u1d20\uaba9",
+  w: "\u026f\u0448\u0461\u051d\u0561\u1d21\ua7fa\uab83\uaba4",
+  x: "\u0445",
+  y: "\u0263\u028f\u03b3\u0443\u04af\u10e7\u1d8c\u1eff\uab5a",
+  z: "\u1d22\u2c6c\u2d2d\uab93",
+};
+
+/** Every character that reads as a Latin letter or digit, and what it reads as. */
+export const CONFUSABLES = new Map(Object.entries(HAND));
+for (const [to, from] of Object.entries(UTS39)) {
+  for (const ch of from) {
+    if (!CONFUSABLES.has(ch)) {
+      CONFUSABLES.set(ch, to);
+    }
+  }
+}
 
 // Digits and letter pairs that read as other letters.
 const FOLDS = [

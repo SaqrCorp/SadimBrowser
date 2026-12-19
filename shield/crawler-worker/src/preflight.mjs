@@ -11,9 +11,19 @@ import { BOT_USER_AGENT } from "../../crawler/src/config.mjs";
 import { RUN } from "./limits.mjs";
 
 /**
+ * @param {string} host
+ * @param {Function} [fetchImpl]
+ * @param {number} [timeoutMs]
+ * @param {(host: string) => Promise<string>} [allowHost] What may be done with
+ *   the host (network.mjs). Asked again here, after the queue's own check, so
+ *   no request leaves for a name that answers with a private address even if
+ *   a caller forgot to ask.
  * @returns {Promise<{alive: boolean, status?: number, reason?: string}>}
  */
-export async function preflight(host, fetchImpl = fetch, timeoutMs = RUN.preflightTimeoutMs) {
+export async function preflight(host, fetchImpl = fetch, timeoutMs = RUN.preflightTimeoutMs, allowHost = null) {
+  if (allowHost && (await allowHost(host)) != "public") {
+    return { alive: false, reason: "not-public" };
+  }
   try {
     const res = await fetchImpl(`https://${host}/`, {
       method: "GET",
@@ -29,11 +39,11 @@ export async function preflight(host, fetchImpl = fetch, timeoutMs = RUN.preflig
 }
 
 /** Preflight many hosts, six at a time (a Worker waits on six connections at once). */
-export async function preflightAll(hosts, fetchImpl = fetch) {
+export async function preflightAll(hosts, fetchImpl = fetch, allowHost = null) {
   const out = new Map();
   for (let i = 0; i < hosts.length; i += 6) {
     const group = hosts.slice(i, i + 6);
-    const results = await Promise.all(group.map(h => preflight(h, fetchImpl)));
+    const results = await Promise.all(group.map(h => preflight(h, fetchImpl, RUN.preflightTimeoutMs, allowHost)));
     group.forEach((h, j) => out.set(h, results[j]));
   }
   return out;

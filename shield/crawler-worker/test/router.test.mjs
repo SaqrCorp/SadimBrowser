@@ -88,3 +88,17 @@ test("anything else is a 404 with no body to learn from", async () => {
   const res = await handle(new Request(`${ORIGIN}/admin`), { DB: makeDb() }, { now: NOW });
   assert.equal(res.status, 404);
 });
+
+test("every data answer, refusals and 404s included, carries a policy that loads and frames nothing", async () => {
+  const db = makeDb();
+  const answers = [
+    await handle(new Request(`${ORIGIN}/status`), { DB: db }, { now: NOW }),
+    await handle(new Request(`${ORIGIN}/nothing-here`), { DB: db }, { now: NOW }),
+    await handle(req("/verdicts.txt", { token: null }), { DB: db, SHIELD_CRAWLER_TOKEN: TOKEN }, { now: NOW }),
+    await handle(req("/state"), { DB: db, SHIELD_CRAWLER_TOKEN: TOKEN }, { now: NOW }),
+  ];
+  for (const res of answers) {
+    assert.equal(res.headers.get("content-security-policy"), "default-src 'none'; frame-ancestors 'none'", res.url);
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  }
+});

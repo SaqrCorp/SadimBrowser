@@ -1,0 +1,14 @@
+<!-- Site drawing "windows-warn": the box Windows shows before an unsigned installer runs, its warning
+   - mark and the two controls that matter picked out in Sadim's violet. The why-windows-warns page's
+   - heading. Shown 220 to 320 px wide; stroke 3 in a 320 by 220 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+  <rect class="s t" x="16" y="14" width="288" height="192" rx="10"/>
+  <path class="s" d="M16 46H304"/>
+  <path class="s" d="M34 30H60"/>
+  <path class="s" d="M272 26L284 38M284 26L272 38"/>
+  <g data-act="rise" data-step="0"><g class="v"><path d="M54 78L76 118H32Z"/><path d="M54 92V102"/></g></g>
+  <g data-act="rise" data-step="1"><path class="s" d="M96 82H232"/><path class="s" d="M96 98H268"/><path class="s" d="M96 114H206"/></g>
+  <g data-act="rise" data-step="2"><path class="v" d="M96 136H176"/></g>
+  <g data-act="rise" data-step="3"><rect class="s" x="196" y="154" width="92" height="32" rx="6"/><path class="v" d="M212 170H272"/></g>
+  <path class="s" d="M32 170H120"/>
+</svg>

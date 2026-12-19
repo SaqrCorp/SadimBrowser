@@ -66,21 +66,73 @@ export function makeGuard(allowlist, brands) {
   return guard;
 }
 
-/** Private, loopback, link-local, shared, multicast and reserved addresses (v4 and v6). */
+/**
+ * An IPv6 address as its eight 16-bit groups, or null when it does not parse.
+ * A dotted IPv4 tail ("::ffff:10.0.0.1") counts as the last two groups.
+ */
+function ipv6Groups(address) {
+  let a = address;
+  const v4 = /(?:^|:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(a);
+  if (v4) {
+    const p = v4[1].split(".").map(Number);
+    if (p.some(n => n > 255)) {
+      return null;
+    }
+    a = `${a.slice(0, a.length - v4[1].length)}${((p[0] << 8) | p[1]).toString(16)}:${((p[2] << 8) | p[3]).toString(16)}`;
+  }
+  const halves = a.split("::");
+  if (halves.length > 2) {
+    return null;
+  }
+  const part = s => (s ? s.split(":") : []);
+  const head = part(halves[0]);
+  const tail = halves.length == 2 ? part(halves[1]) : [];
+  const fill = 8 - head.length - tail.length;
+  if (halves.length == 1 ? fill != 0 : fill < 1) {
+    return null;
+  }
+  const groups = [...head, ...Array(halves.length == 2 ? fill : 0).fill("0"), ...tail];
+  return groups.every(g => /^[0-9a-f]{1,4}$/.test(g)) ? groups.map(g => Number.parseInt(g, 16)) : null;
+}
+
+/**
+ * Private, loopback, link-local, shared, multicast and reserved addresses (v4 and v6).
+ * IPv6 is read group by group, so an IPv4 address inside one counts as that
+ * address in any spelling: "::ffff:7f00:1" (how a browser writes
+ * [::ffff:127.0.0.1]), NAT64 (64:ff9b::/96) and 6to4 (2002::/16).
+ */
 export function isPrivateAddress(address) {
   const a = String(address).toLowerCase().replace(/^\[|\]$/g, "");
-  const mapped = a.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
-  if (mapped) {
-    return isPrivateAddress(mapped[1]);
-  }
   if (a.includes(":")) {
+    const w = ipv6Groups(a);
+    if (!w) {
+      return true;
+    }
+    const v4 = (hi, lo) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+    const zeros = n => w.slice(0, n).every(g => g == 0);
+    if (zeros(5) && w[5] == 0xffff) {
+      return isPrivateAddress(v4(w[6], w[7]));
+    }
+    if (w[0] == 0x64 && w[1] == 0xff9b && w.slice(2, 6).every(g => g == 0)) {
+      return isPrivateAddress(v4(w[6], w[7]));
+    }
+    if (w[0] == 0x2002) {
+      return isPrivateAddress(v4(w[1], w[2]));
+    }
     return (
-      a == "::" ||
-      a == "::1" ||
-      /^f[cd][0-9a-f]{2}:/.test(a) ||
-      /^fe[89ab][0-9a-f]:/.test(a) ||
-      /^ff[0-9a-f]{2}:/.test(a) ||
-      a.startsWith("2001:db8")
+      // ::, ::1 and the deprecated IPv4-compatible ::a.b.c.d
+      zeros(6) ||
+      // 64:ff9b:1::/48, NAT64 for local use
+      (w[0] == 0x64 && w[1] == 0xff9b && w[2] == 1) ||
+      // 100::/64, discard only
+      (w[0] == 0x100 && w.slice(1, 4).every(g => g == 0)) ||
+      // 2001::/32 Teredo, whose client address is hidden, and 2001:db8::/32
+      (w[0] == 0x2001 && (w[1] == 0 || w[1] == 0xdb8)) ||
+      // fc00::/7 unique local, fe80::/10 link-local, fec0::/10 site-local, ff00::/8 multicast
+      (w[0] & 0xfe00) == 0xfc00 ||
+      (w[0] & 0xffc0) == 0xfe80 ||
+      (w[0] & 0xffc0) == 0xfec0 ||
+      (w[0] & 0xff00) == 0xff00
     );
   }
   const p = a.split(".").map(Number);

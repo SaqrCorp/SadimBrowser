@@ -43,6 +43,14 @@ test("one decisive signal is enough on its own", () => {
   assert.equal(r.signals[0].id, "clipboard-lure");
 });
 
+test("a visit that ends on another site cannot list the host it started from", () => {
+  const away = judge(cap({ host: "hop.one.example", finalHost: "end.two.example", pageDomain: "two.example", text: lure, hooks: clipboard() }), ctx());
+  assert.equal(away.verdict, "malicious");
+  assert.equal(away.high, false);
+  // Another host of the same site is the same site.
+  assert.equal(judge(cap({ host: "site.test", text: lure, hooks: clipboard() }), ctx()).high, true);
+});
+
 test("a high score from weak signals alone is never malicious", () => {
   const chain = ["https://a.one.test/click.php?subid=1", "https://b.two.test/", "https://c.three.test/", "https://d.four.test/"].map((url, i) => ({ kind: "http", url, at: i }));
   const r = judge(cap({ chain, metaRefresh: "0;url=https://x.other.test/" }), ctx());

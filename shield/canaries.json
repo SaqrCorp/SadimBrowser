@@ -50,6 +50,46 @@
       "url": "https://fonts.gstatic.com/s/ibmplexsansarabic/v12/font.woff2",
       "source": "https://example.com/",
       "type": "font"
+    },
+    {
+      "url": "https://accounts.google.com/",
+      "source": "https://accounts.google.com/",
+      "type": "document"
+    },
+    {
+      "url": "https://login.live.com/",
+      "source": "https://login.live.com/",
+      "type": "document"
+    },
+    {
+      "url": "https://www.paypal.com/signin",
+      "source": "https://www.paypal.com/signin",
+      "type": "document"
+    },
+    {
+      "url": "https://web.whatsapp.com/",
+      "source": "https://web.whatsapp.com/",
+      "type": "document"
+    },
+    {
+      "url": "https://www.alrajhibank.com.sa/",
+      "source": "https://www.alrajhibank.com.sa/",
+      "type": "document"
+    },
+    {
+      "url": "https://www.emiratesnbd.com/",
+      "source": "https://www.emiratesnbd.com/",
+      "type": "document"
+    },
+    {
+      "url": "https://www.nbe.com.eg/",
+      "source": "https://www.nbe.com.eg/",
+      "type": "document"
+    },
+    {
+      "url": "https://www.absher.sa/",
+      "source": "https://www.absher.sa/",
+      "type": "document"
     }
   ]
 }

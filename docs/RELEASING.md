@@ -25,6 +25,14 @@ in `docs/RELEASING-UPDATES.md`; the website and its Worker are in `docs/DEPLOYME
 - **Windows code signing.** Installers are unsigned until SignPath Foundation accepts the project; the rules are in
   the README's "Code signing policy". When it is granted, add SignPath's signing step to `release.yml` after the
   build and before the MARs are made, and its attribution line to the README and the download page.
+- **The readiness audit.** `docs/AUDIT-RELEASE-2026-12.md` is the pass over these three gates and the website, run on
+  19 December 2026: the protection gate passed against the live server, the files the download page offers match
+  their published checksums, and the site was ready. Re-run its section 1 before the first release if more than a few
+  days have passed, and start from section 5 to cut it.
+- **The share cards.** `node site/scripts/social.mjs` redraws them, and the release needs them: the card's channel
+  line comes from `COPY[lang].channel`, which says "Beta for Windows and Linux" until the copy or the card changes.
+  The page's title, buttons and version line switch from beta to release on their own; the cards and `shareAlt` do
+  not. Commit the redrawn `site/assets/social/` with the release.
 
 ## Owner steps
 

@@ -189,7 +189,7 @@ export const COPY = {
         id: "sshield",
         shot: "count",
         title: `${SSHIELD_AR} يحظر الإعلانات والمتتبعات`,
-        body: `يوقف ${SSHIELD_AR} الإعلانات والمتتبعات قبل أن تحمّلها الصفحة، والرقم بجانب العنوان يعدّ ما أوقفه فيها.`,
+        body: `يوقف ${SSHIELD_AR} الإعلانات والمتتبعات قبل أن تحمّلها الصفحة. والرقم بجانب العنوان يعدّ ما أوقفه فيها، وبطاقة في التبويب الجديد تعدّ ما أوقفه هذا الأسبوع، على هذا الجهاز وحده.`,
         alt: `لوحة الموقع على ${iso("news.example")}: المحظور في هذه الصفحة ١٢، ثلاثة إعلانات وتسعة متتبعات، وأسماء خوادمها.`,
       },
       {
@@ -203,7 +203,7 @@ export const COPY = {
         id: "newtab",
         shot: "homephone",
         title: "اعرف الساعة والطقس في كل تبويب جديد",
-        body: "يعرض التبويب الجديد صورة اليوم والساعة وطقس مدينتك وخانة البحث، ولا شيء غيرها إلا ما تضيفه.",
+        body: "يعرض التبويب الجديد صورة اليوم وخانة البحث، ثم بطاقات للوقت والتاريخ والطقس، وما حظره SShield هذا الأسبوع، ومن حيث توقّفت. وتشغّل عناوين نور أو توقف أي بطاقة من «تخصيص التبويب الجديد».",
         alt: "التبويب الجديد في سديم: خانة البحث، وبطاقة اليوم بالساعة والتاريخ والطقس، وبطاقة الإعلانات والمتتبعات المحظورة هذا الأسبوع.",
       },
       {
@@ -366,6 +366,31 @@ export const COPY = {
       "يجب أن يكون \u2066~/.local/bin\u2069 ضمن \u2066PATH\u2069، وهو كذلك في أغلب أسطح المكتب.",
     ],
     unsigned: `الملفات غير موقعة بعد. إذا أوقف ويندوز المثبت بنافذة «قام ${iso("Windows")} بحماية جهاز الكمبيوتر الخاص بك»، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    // The page that explains the warning once, linked wherever the warning is
+    // mentioned (/<lang>/why-windows-warns/, pages.mjs whyWindowsPage).
+    windowsWarnLink: "لماذا يحذّر ويندوز من الملف",
+    windowsWarnTitle: "لماذا يحذّر ويندوز من سديم",
+    windowsWarnDescription: "سديم غير موقّع بعد، فيتوقف ويندوز عند ملفه مرة واحدة. هذه الصفحة تشرح التحذير، والخطوات الثلاث التي تتجاوزه.",
+    windowsWarnLead: "ويندوز لا يعرف هذا الملف بعد، لأنه غير موقّع. هذا ليس إنذاراً بخطر، بل إنذار بعدم المعرفة.",
+    windowsWarnBody: "تظهر النافذة حين تشغّل المثبت، وتقول إن ويندوز لا يعرف من أصدر الملف. ثلاث خطوات تتجاوزها، ثم يثبت سديم ويعمل.",
+    windowsWarnSteps: [
+      {
+        title: "اضغط «مزيد من المعلومات»",
+        body: "النافذة تعرض اسم الناشر «ناشر غير معروف»، لأن الملف لم يوقّع بعد. «مزيد من المعلومات» هو الرابط الوحيد فيها الذي يفتح بقية الخيارات.",
+      },
+      {
+        title: "اضغط «تشغيل على أي حال»",
+        body: "يظهر هذا الزر بعد الخطوة الأولى، وهو يقول لويندوز إنك تعرف الملف وتريد تشغيله.",
+      },
+      {
+        title: "تأكد أن الملف هو ملفنا",
+        body: `بصمة الملف على صفحة التنزيل، وأمر واحد يطابقها ويطبع ${iso("True")}. لا تحتاج أن تقرأ البصمة بنفسك.`,
+      },
+    ],
+    windowsWarnSigningTitle: "لماذا لا نوقّعه الآن",
+    windowsWarnSigning: `التوقيع شهادة باسم المشروع. الشهادة التجارية ثمنها سنوي وتطلب شركة مسجلة، أما مؤسسة ${iso("SignPath")} فتوقّع المشاريع مفتوحة المصدر دون ذلك، وسديم في انتظار جوابها. والتوقيع وحده لا يمنع التحذير في أول أيام الملف، لأن ويندوز لا يعرف الملف الجديد بعد. لذلك تبقى هذه الصفحة بعد التوقيع أيضًا.`,
+    windowsWarnDownload: "نزّل سديم",
+    windowsWarnCheck: "تحقق من بصمة الملف قبل أن تفتحه",
     // What to do once a download finishes, shown under the link that started
     // it (pages.mjs nextStep): {file} is the file's name on the download page
     // and the kind of file in the home page's hero, {commands} links the
@@ -407,6 +432,11 @@ export const COPY = {
     checkBody: "كل ملف من صفحة إصدار سديم على GitHub.",
     checkRun: `قبل أن تفتح الملف، شغّل أمره في مجلده، فيطبع ${iso("OK")} أو ${iso("True")} إذا طابق الملف بصمة SHA\u2011256 المنشورة له.`,
     noChecksum: "لم تُنشر بصمة لهذا الملف، فلا يمكن التحقق منه.",
+    // Why the command is there, before it is given (Karim, 2026-12-19: the
+    // brand brief, «التنزيل: التحقق قبل الثقة»). The reason first, then one
+    // copy button, then one button that opens the file it checked.
+    checkWhy: "الملف غير موقّع بعد. هذا الأمر يثبت أن الملف الذي وصل إليك هو نفسه الذي أصدرناه، قبل أن تفتحه.",
+    checkOpen: "تحققتُ، افتح الملف",
     checkLinux: "لينكس، في الطرفية",
     checkWindows: `ويندوز، في ${iso("PowerShell")}`,
     releasesLink: "كل الإصدارات وملفاتها على GitHub",
@@ -418,6 +448,11 @@ export const COPY = {
     techRows: [
       "كل تحديث موقع بمفتاح سديم، ولا يثبت سديم تحديثا لا يطابق التوقيع.",
     ],
+    // A version's notes, in three lines (Karim, 2026-12-19: the brand brief,
+    // «ملاحظات التحديث»): what changed for the reader, what was fixed, and
+    // what is still open. The version and the day sit under them, small.
+    noteForYou: "ما تغيّر لك",
+    noteKnown: "ما نعرفه ونعمل عليه",
 
     // The footer (site/lib/pages.mjs layout): the endorsement under the name,
     // with {name} and {operator} from launch/hosts.json, then the columns.
@@ -575,7 +610,7 @@ export const COPY = {
         id: "sshield",
         shot: "count",
         title: "SShield blocks ads and trackers",
-        body: "SShield stops ads and trackers before the page loads them, and the number beside the address counts what it stopped on the page.",
+        body: "SShield stops ads and trackers before the page loads them. The number beside the address counts what it stopped on the page, and a new tab's card counts what it stopped this week, on this device only.",
         alt: "The site panel on news.example: Blocked on this page: 12, 3 ads and 9 trackers, and the servers they came from.",
       },
       {
@@ -589,7 +624,7 @@ export const COPY = {
         id: "newtab",
         shot: "homephone",
         title: "Time and weather in every new tab",
-        body: "A new tab shows the picture of the day, the time, the weather where you are and the search box, and nothing else unless you add it.",
+        body: "A new tab shows the picture of the day with the search box, then cards for the time, the date and the weather, what SShield blocked this week, and where you left off. Turn on Headlines from Nour, or turn any card off, in Customize new tab.",
         alt: "Sadim's new tab: the search box, the Today card with the time, the date and the weather, and the card of ads and trackers blocked this week.",
       },
       {
@@ -751,6 +786,29 @@ export const COPY = {
       "~/.local/bin must be on your PATH, as it is on most desktops.",
     ],
     unsigned: "The files are not signed yet. If Windows stops the installer with a Windows protected your PC window, choose More info, then Run anyway.",
+    windowsWarnLink: "Why Windows warns about the file",
+    windowsWarnTitle: "Why Windows warns about Sadim",
+    windowsWarnDescription: "Sadim isn't signed yet, so Windows stops at its file once. This page explains the warning, and the three steps past it.",
+    windowsWarnLead: "Windows hasn't seen this file before, because it isn't signed yet. That isn't a warning of danger; it's a warning of not knowing.",
+    windowsWarnBody: "The window appears when you run the installer, and says Windows doesn't know who published the file. Three steps get past it, and then Sadim installs and runs.",
+    windowsWarnSteps: [
+      {
+        title: "Choose More info",
+        body: "The window names the publisher as Unknown publisher, because the file isn't signed yet. More info is the only link in it that opens the rest of the options.",
+      },
+      {
+        title: "Choose Run anyway",
+        body: "That button appears after the first step. It tells Windows you know the file and mean to run it.",
+      },
+      {
+        title: "Check the file is ours",
+        body: "The file's fingerprint is on the download page, and one command compares them and prints True. You don't have to read the fingerprint yourself.",
+      },
+    ],
+    windowsWarnSigningTitle: "Why we don't sign it yet",
+    windowsWarnSigning: "Signing needs a certificate in the project's name. A commercial certificate costs every year and asks for a registered company; SignPath Foundation signs open-source projects without one, and Sadim is waiting on its answer. Signing alone doesn't stop the warning in a file's first days either, because Windows hasn't seen the new file yet. So this page stays after we sign too.",
+    windowsWarnDownload: "Download Sadim",
+    windowsWarnCheck: "Check the file's fingerprint before you open it",
     nextInstallerCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Open the file only if the command prints True. If Windows stops it, choose More info, then Run anyway.",
     nextPortableCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Extract the file only if the command prints True. Then open sadim.exe in the sadim folder. If Windows stops it, choose More info, then Run anyway.",
     nextInstaller: "When the download finishes, open {file}. If Windows stops it, choose More info, then Run anyway.",
@@ -788,6 +846,8 @@ export const COPY = {
     checkBody: "Every file comes from Sadim's release page on GitHub.",
     checkRun: "Before you open a file, run its command in its folder: it prints OK or True when the file matches its published SHA\u2011256 checksum.",
     noChecksum: "No checksum was published for this file, so it cannot be checked.",
+    checkWhy: "This file isn't signed yet. This command proves the file you received is the one we published, before you open it.",
+    checkOpen: "I checked it, open the file",
     checkLinux: "Linux, in a terminal",
     checkWindows: "Windows, in PowerShell",
     releasesLink: "Every release and its files on GitHub",
@@ -797,6 +857,8 @@ export const COPY = {
     techRows: [
       "Every update is signed with Sadim's key, and Sadim installs none that fails the check.",
     ],
+    noteForYou: "What changed for you",
+    noteKnown: "What we know and are working on",
 
     footSadim: "Sadim",
     footSource: "Source code",
