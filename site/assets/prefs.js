@@ -61,6 +61,17 @@
     for (const button of document.querySelectorAll("[data-theme-toggle]")) {
       button.setAttribute("aria-pressed", String(isDark()));
     }
+    syncHero();
+  }
+
+  // The hero screenshot is one <picture> that follows the system's setting
+  // (lib/pages.mjs, heroShot). A theme the reader picked, stored or from the
+  // button, decides it instead: the dark sources go off, or past the system's
+  // setting, so the page fetches the screenshot it shows.
+  function syncHero() {
+    for (const source of document.querySelectorAll("picture[data-hero] > source[data-dark]")) {
+      source.media = isDark() ? source.dataset.media : "not all";
+    }
   }
 
   systemDark.addEventListener("change", sync);

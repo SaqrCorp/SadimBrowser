@@ -128,16 +128,15 @@ function shotSet(name, lang, scheme, assets) {
 
 // One screenshot in the page's light and dark schemes: site.css shows the one
 // that matches the page (the system's setting, or the header's theme button),
-// and a hidden lazy image is never fetched. The hero's image comes first in
-// the page, so it is fetched at once; every other one when it nears the
-// screen. `lang` names the language the browser in the picture speaks.
-// `phone` names the crop a phone gets in place of `name` (the hero's).
+// and a hidden lazy image is never fetched. Every one but the hero's when it
+// nears the screen. `lang` names the language the browser in the picture
+// speaks. `phone` names the crop a phone gets in place of `name` (the hero's).
 function shot(name, lang, alt, assets, { sizes, eager = false, phone = null }) {
+  if (eager) return heroShot(name, lang, alt, assets, sizes, phone);
   return ["light", "dark"]
     .map((scheme) => {
       const s = shotSet(name, lang, scheme, assets);
-      const load = eager ? "" : ' loading="lazy"';
-      const img = `<img class="shot shot-${scheme}" src="${s.src}" srcset="${s.srcset}" sizes="${sizes}" width="${s.width}" height="${s.height}" alt="${esc(alt)}"${load} decoding="async">`;
+      const img = `<img class="shot shot-${scheme}" src="${s.src}" srcset="${s.srcset}" sizes="${sizes}" width="${s.width}" height="${s.height}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
       if (!phone) return img;
       const p = shotSet(phone, lang, scheme, assets);
       return `<picture class="shot-${scheme}">
@@ -146,6 +145,31 @@ ${img}
 </picture>`;
     })
     .join("\n");
+}
+
+// The hero is one <picture>, not the two screenshots above: it comes first in
+// the page, so a browser fetched both of them and site.css hid one, ~220 KB for
+// a picture nobody saw (2026-12-19 review). The dark sources follow the
+// system's setting; prefs.js switches them off, or past it, when the reader
+// picked a theme, and data-media is the media without the scheme, so a dark
+// page on a light system still gets the dark screenshot.
+function heroShot(name, lang, alt, assets, sizes, phone) {
+  const light = shotSet(name, lang, "light", assets);
+  const dark = shotSet(name, lang, "dark", assets);
+  const sources = [];
+  if (phone) {
+    const phoneLight = shotSet(phone, lang, "light", assets);
+    const phoneDark = shotSet(phone, lang, "dark", assets);
+    sources.push(
+      `<source data-dark data-media="(max-width: ${PHONE}px)" media="(max-width: ${PHONE}px) and (prefers-color-scheme: dark)" srcset="${phoneDark.srcset}" sizes="calc(100vw - 32px)" width="${phoneDark.width}" height="${phoneDark.height}">`,
+      `<source media="(max-width: ${PHONE}px)" srcset="${phoneLight.srcset}" sizes="calc(100vw - 32px)" width="${phoneLight.width}" height="${phoneLight.height}">`,
+    );
+  }
+  sources.push(`<source data-dark data-media="all" media="(prefers-color-scheme: dark)" srcset="${dark.srcset}" sizes="${sizes}">`);
+  return `<picture data-hero>
+${sources.join("\n")}
+<img class="shot" src="${light.src}" srcset="${light.srcset}" sizes="${sizes}" width="${light.width}" height="${light.height}" alt="${esc(alt)}" decoding="async">
+</picture>`;
 }
 
 // Link previews and search results (site/scripts/social.mjs draws the cards

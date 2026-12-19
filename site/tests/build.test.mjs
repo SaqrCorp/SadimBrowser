@@ -804,6 +804,12 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   // of the screen where it is taller, and stops once none of it shows.
   const prefs = site.read(site.list.find((p) => /^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)));
   assert.match(prefs, /const watch = "IntersectionObserver" in window;\n\s*if \(watch\) root\.classList\.add\("js"\);/);
+  // The hero's one <picture> follows the theme the reader picked, not only the system's setting: its dark sources are
+  // switched off for a light page, or past the system's setting for a dark one.
+  assert.match(
+    prefs,
+    /for \(const source of document\.querySelectorAll\("picture\[data-hero\] > source\[data-dark\]"\)\) \{\n\s*source\.media = isDark\(\) \? source\.dataset\.media : "not all";/,
+  );
   assert.match(prefs, /entry\.target\.classList\.add\("is-in"\);\n\s*arrive\.unobserve\(entry\.target\);/);
   assert.match(prefs, /const room = Math\.min\(entry\.boundingClientRect\.height, entry\.rootBounds\?\.height \?\? innerHeight\);/);
   assert.match(prefs, /if \(entry\.isIntersecting && entry\.intersectionRect\.height >= 0\.6 \* room\) entry\.target\.classList\.add\("is-playing"\);/);
@@ -1115,25 +1121,40 @@ test("the home page shows the browser: one headline, the stage, then one row per
     const [before, after] = t.heroTitle.split(t.heroAccent);
     assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>`), lang);
     // Every picture is a screenshot in both schemes, with its size and the
-    // page's words for what it shows: the hero and the site panel beside it.
-    // The features are scenes drawn in the page.
+    // page's words for what it shows: the hero, one <picture> whose dark
+    // screenshots are sources so only the one the page shows is fetched, and
+    // the site panel beside it. The features are scenes drawn in the page.
     const images = [...home.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(images.length, 2 * 2, lang);
-    for (const tag of images) {
-      assert.match(tag, /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/, tag);
-    }
+    assert.equal(images.length, 3, lang);
+    const [hero, ...panel] = images;
+    assert.match(
+      hero,
+      /^<img class="shot" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/,
+      hero,
+    );
+    assert.ok(hero.includes(`alt="${esc(t.heroAlt)}"`), lang);
+    assert.match(hero, new RegExp(`shots/home-${lang}-light`), lang);
+    assert.doesNotMatch(hero, /loading="lazy"/, lang);
     // The stage is Sadim's own new tab (owner, 2026-12-17), after the hero,
     // with a phone crop that keeps its words readable.
-    const hero = images.slice(0, 2);
-    for (const tag of hero) {
-      assert.ok(tag.includes(`alt="${esc(t.heroAlt)}"`), lang);
-      assert.match(tag, new RegExp(`shots/home-${lang}-`));
-      assert.doesNotMatch(tag, /loading="lazy"/);
-    }
     const sources = [...home.matchAll(/<source\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(sources.length, 2, lang);
-    for (const tag of sources) assert.match(tag, new RegExp(`^<source media="\\(max-width: \\d+px\\)" srcset="[^"]*shots/homephone-${lang}-`));
-    for (const tag of images.slice(2)) assert.match(tag, /loading="lazy"/);
+    assert.equal(sources.length, 3, lang);
+    const [phoneDark, phoneLight, dark] = sources;
+    assert.match(
+      phoneDark,
+      new RegExp(`^<source data-dark data-media="\\(max-width: \\d+px\\)" media="\\(max-width: \\d+px\\) and \\(prefers-color-scheme: dark\\)" srcset="[^"]*shots/homephone-${lang}-dark`),
+      phoneDark,
+    );
+    assert.match(phoneLight, new RegExp(`^<source media="\\(max-width: \\d+px\\)" srcset="[^"]*shots/homephone-${lang}-light`), phoneLight);
+    assert.match(dark, new RegExp(`^<source data-dark data-media="all" media="\\(prefers-color-scheme: dark\\)" srcset="[^"]*shots/home-${lang}-dark`), dark);
+    for (const tag of panel) {
+      assert.match(
+        tag,
+        /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/,
+        tag,
+      );
+      assert.match(tag, /loading="lazy"/, tag);
+    }
     const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
     assert.ok(stage.includes(`alt="${esc(t.heroAlt)}"`) && stage.includes("<source"), lang);
     // The site panel floats beside the window with its own words.
