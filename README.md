@@ -41,7 +41,8 @@ Sadim is a web browser by Saqr Tech, built on Firefox ESR.
 - **Tabs** start above the address bar. One switch moves them to a sidebar and back.
 - History, bookmarks and settings stay on your device. Telemetry is off.
 
-Sadim is in beta. Builds are not signed yet, so Windows SmartScreen warns once before the installer runs.
+Sadim is in beta. Builds are not signed yet, so Windows SmartScreen warns once before the installer runs:
+[why Windows warns, and the three steps past it](https://sadim.saqrcorp.tech/en/why-windows-warns/).
 
 ## Download
 

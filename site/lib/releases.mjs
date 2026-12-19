@@ -34,6 +34,9 @@ export function validateRelease(release, file = "release") {
   }
   if (!release.draft && release.advisory === null) throw new Error(`${file}: a release names its security advisory`);
   text(release.summary, `${file}: summary`);
+  // Optional: what is still open in this version, shown under «ما نعرفه
+  // ونعمل عليه» (pages.mjs releasePage, copy.mjs noteKnown).
+  if (release.known !== undefined) text(release.known, `${file}: known`);
   // At most three: users skip longer tours (docs/RELEASE_ENGINEERING.md,
   // What users said, rule 17). The home page lists everything else.
   if (!Array.isArray(release.steps) || release.steps.length === 0 || release.steps.length > MAX_STEPS) {

@@ -144,7 +144,7 @@ test("the website's drawings are plain line drawings, each where its page needs 
   const dir = join(SITE, "drawings");
   const names = readdirSync(dir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)).sort();
   const facing = ["changes", "trackers", "trackers-row"];
-  assert.deepEqual(names, [...facing, ...facing.map((n) => `${n}-rtl`), "download", "lost", "mark", "not-yet", "stack"].sort());
+  assert.deepEqual(names, [...facing, ...facing.map((n) => `${n}-rtl`), "download", "lost", "mark", "not-yet", "stack", "windows-warn"].sort());
   for (const name of names) {
     const svg = readFileSync(join(dir, `${name}.svg`), "utf8");
     assert.ok(Buffer.byteLength(svg) <= 4096, name);
@@ -1289,7 +1289,9 @@ test("the download page has a card per system with files, the planned ones, and 
     assert.match(page, /<script src="\/assets\/download\.[0-9a-f]{10}\.js" defer><\/script>/);
     // Only the systems Sadim has a build target for (owner, 2026-12-14: no plans on the site).
     for (const key of ["macos", "android"]) assert.ok(!page.includes(`data-platform="${key}"`), key);
-    assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`));
+    // The reason comes before the commands (copy.mjs checkWhy), and each
+    // file's command carries one button that opens the file it checked.
+    assert.ok(page.includes(`<p>${esc(t.checkBody)}</p>\n<p class="check-why">${esc(t.checkWhy)}</p>\n<p>${esc(t.checkRun)}</p>\n`));
     // The Linux commands check the package first, and each runs only if the
     // one before it worked. An option never splits after its hyphen where a
     // command wraps.
@@ -1342,7 +1344,7 @@ test("a file with no published checksum says it cannot be checked, and no other 
     // Each installer the page offers: both in Arabic, the English one in English.
     assert.equal(checks(page).split('<code dir="ltr">(Get-FileHash ').length - 1, lang === "ar" ? 2 : 1, lang);
     assert.doesNotMatch(page, /<code dir="ltr">[^<]*(?:\.win64\.zip|\.tar\.xz)/, lang);
-    assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`), lang);
+    assert.ok(page.includes(`<p class="check-why">${esc(t.checkWhy)}</p>`), lang);
     // Without the package's checksum the Linux commands start at mkdir, and
     // still stop at the first that fails.
     assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir <span class="opt">-p<\/span> [^<]+ &amp;&amp;\n<\/span>/, lang);
@@ -2184,4 +2186,56 @@ test("no small label above a heading: each h1 and h2 opens its block, with any t
     assert.doesNotMatch(html, /<p class="(?:news-meta|notice)">(?:(?!<\/p>)[\s\S])*<\/p>\s*<h[12][ >]/, path);
   }
   assert.doesNotMatch(readFileSync(join(SITE, "assets/site.css"), "utf8"), /\.(eyebrow|kicker|overline)\b/);
+});
+
+test("the Windows warning is explained once, on its own page, and every place that names it links there (Karim, 2026-12-19)", () => {
+  const site = build("why-windows");
+  const sitemapXml = site.read("sitemap.xml");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = site.read(`${lang}/why-windows-warns/index.html`);
+    assert.ok(page.includes(`<h1 data-reveal="1">${esc(t.windowsWarnTitle)}</h1>`), lang);
+    // The brief's line, word for word, before any step.
+    assert.ok(page.includes(`<p class="lead" data-reveal="2">${esc(t.windowsWarnLead)}</p>`), lang);
+    assert.equal(t.windowsWarnSteps.length, 3, lang);
+    for (const step of t.windowsWarnSteps) assert.ok(page.includes(`<h2>${esc(step.title)}</h2>\n<p>${esc(step.body)}</p>`), `${lang} ${step.title}`);
+    // Its drawing, its way back to the file to check, and its indexed address.
+    assert.ok(page.includes('<svg class="ill art art-warn" aria-hidden="true" focusable="false"'), lang);
+    assert.ok(page.includes(`<a class="button button-quiet" href="/${lang}/download/#check">${esc(t.windowsWarnCheck)}</a>`), lang);
+    assert.ok(sitemapXml.includes(`<loc>https://sadim.saqrcorp.tech/${lang}/why-windows-warns/</loc>`), lang);
+    assert.ok(!page.includes('content="noindex"'), lang);
+    // The download page's card that names the warning links it, and the
+    // root address sends a reader on in their language.
+    assert.ok(site.read(`${lang}/download/index.html`).includes(`<a class="arrow-link" href="/${lang}/why-windows-warns/"><span>${esc(t.windowsWarnLink)}</span>`), lang);
+    assert.ok(site.read("why-windows-warns/index.html").includes('data-route="why-windows-warns"'), lang);
+  }
+});
+
+test("a file's command carries one button that opens the file it checked (Karim, 2026-12-19)", () => {
+  const site = build("check-open");
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = site.read(`${lang}/download/index.html`);
+    const open = [...page.matchAll(/<a class="button button-quiet check-open" href="([^"]+)">/g)].map((m) => m[1]);
+    // One per checked file the page offers, each the file itself.
+    assert.ok(open.length >= 1, lang);
+    for (const href of open) assert.match(href, /releases\/download\/|github\.com/, lang);
+    assert.ok(page.includes(`<span>${esc(t.checkOpen)}</span>`), lang);
+  }
+});
+
+test("a version's notes are what changed for the reader, and the version sits under them (Karim, 2026-12-19)", () => {
+  const plain = "Signed beta build.";
+  const site = build("notes-three", { published: publishedReleases([ghRelease("v153.9.0.1b1", { body: plain, date: "2027-01-02T08:00:00Z" })]) });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = site.read(`${lang}/update-log/153.9.0.1b1/index.html`);
+    const notes = page.indexOf(`<h2 id="note-for-you">${esc(t.noteForYou)}</h2>`);
+    const foot = page.indexOf('<p class="news-meta">');
+    assert.ok(notes > 0, lang);
+    assert.ok(foot > notes, lang);
+    // The day and the channel are under the notes, and the heading is above them.
+    assert.ok(page.indexOf("<h1") < notes, lang);
+    assert.ok(page.slice(foot).includes(esc(fill(t.released, { date: formatDate(lang, "2027-01-02") }))), lang);
+  }
 });

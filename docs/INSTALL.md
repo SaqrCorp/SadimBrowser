@@ -7,6 +7,8 @@ The newest build is the beta 153.9.0.1b1 of 14 December 2026, on the
 file's size and SHA-256. Every build of a pull request also puts test packages on the draft release
 **Test build: &lt;branch&gt;** (Releases page, visible to people with write access). Files are unsigned, so Windows
 SmartScreen stops the installer with "Windows protected your PC": choose **More info**, then **Run anyway**.
+What that window is saying, and the three steps past it, are on
+[sadim.saqrcorp.tech/en/why-windows-warns](https://sadim.saqrcorp.tech/en/why-windows-warns/).
 
 ## What Sadim needs
 
@@ -114,7 +116,8 @@ its own engine (MSHTML), so the real look on Windows is checked by the CI build 
 [صفحة الإصدارات](https://github.com/SaqrCorp/SadimBrowser/releases) وفي صفحة التنزيل على الموقع، مع حجم كل ملف وبصمته
 SHA-256. وكل بناء لطلب دمج يضع أيضًا حِزمًا تجريبية على المسودة **Test build: &lt;الفرع&gt;** في صفحة الإصدارات، ولا
 يراها إلا من له صلاحية الكتابة. الملفات غير موقّعة، لذا يوقف Windows SmartScreen المثبّت بنافذة «قام Windows بحماية جهاز
-الكمبيوتر الخاص بك»: اختر **مزيد من المعلومات**، ثم **تشغيل على أي حال**.
+الكمبيوتر الخاص بك»: اختر **مزيد من المعلومات**، ثم **تشغيل على أي حال**. وشرح النافذة والخطوات الثلاث التي
+تتجاوزها على [sadim.saqrcorp.tech/ar/why-windows-warns](https://sadim.saqrcorp.tech/ar/why-windows-warns/).
 
 ## ما يحتاج إليه سديم
 
