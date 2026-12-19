@@ -347,7 +347,7 @@ test("every page a reader can share has a preview card in its language, and inde
   }
   // A release page sits under the update log.
   const crumbs = ldJson(site.read("en/update-log/153.9.0-1/index.html"))["@graph"].find((n) => n["@type"] === "BreadcrumbList").itemListElement;
-  assert.deepEqual(crumbs.map((c) => c.name), ["Home", "Update log", "What's new in Sadim 153.9.0-1"]);
+  assert.deepEqual(crumbs.map((c) => c.name), ["Home", "Update log", `What's new in Sadim ${showVersion("153.9.0-1")}`]);
   // Titles and descriptions differ from page to page in each language.
   for (const lang of ["ar", "en"]) {
     // Indexed pages at their own address (an alias names its version's page).
@@ -1186,7 +1186,7 @@ test("the home page shows the browser: one headline, the stage, then one row per
     assert.ok(home.includes(`<a class="arrow-link" href="/${lang}/features/"><span>${esc(t.everythingLink)}</span>`), lang);
     const news = home.slice(home.indexOf('<section class="whats-new"'), home.indexOf("</section>", home.indexOf('<section class="whats-new"')));
     assert.ok(news.includes(`<h2 id="whats-new-title" data-reveal="1">${esc(t.whatsNewTitle)}</h2>`), lang);
-    assert.ok(news.includes(`<a class="log-row" href="/${lang}/update-log/153.9.0-1/">\n<span class="log-version">${esc(fill(t.whatsNew, { version: "153.9.0-1" }))}</span>`), lang);
+    assert.ok(news.includes(`<a class="log-row" href="/${lang}/update-log/153.9.0-1/">\n<span class="log-version">${esc(fill(t.whatsNew, { version: showVersion("153.9.0-1") }))}</span>`), lang);
     assert.ok(news.includes(`href="/${lang}/update-log/"`), lang);
     // The page closes with each system as a row to its files on the download
     // page: links, not a second download button.
@@ -1902,7 +1902,10 @@ test("screenshots stay small: each file and each page's total", () => {
 
 test("versions show without esr and the primary buttons are steel (owner, 2026-12-13)", () => {
   assert.equal(showVersion("153.9.0.1b1esr"), "153.9.0.1b1");
-  assert.equal(showVersion("153.9.0.1"), "153.9.0.1");
+  // A release shows the name in release-names.json; a version with no name shows its number.
+  assert.equal(showVersion("153.9.0.1"), "1.0");
+  assert.equal(showVersion("153.9.0-1"), "1.0");
+  assert.equal(showVersion("153.10.0.1"), "153.10.0.1");
   const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
   const site = build("steel", { channels: withBuilds(["beta"], windows, null, { windows: "153.10.0.1b1esr" }) });
   for (const lang of ["ar", "en"]) {
