@@ -481,12 +481,38 @@ export const SadimSpaces = {
     const [name] = await win.document.l10n.formatValues([
       { id: "sadim-space-new-name", args: { number: readIds().length + 1 } },
     ]);
-    const before = new Set(service.getPublicIdentities().map(identity => identity.userContextId));
-    await win.gDialogBox.open(CONTAINER_DIALOG, {
-      identity: { name, icon: NEW_SPACE_ICON, color: this.freeColor() },
-    });
-    // The dialog does not say how it closed: a container that was not there before is the one it saved.
-    const saved = service.getPublicIdentities().find(identity => !before.has(identity.userContextId));
+    const ids = () => new Set(service.getPublicIdentities().map(identity => identity.userContextId));
+    // The dialog does not say how it closed or what it made. Its Save makes the container synchronously inside this
+    // dialog's own dialogaccept, so the container that appears between the event's capture and bubble on this
+    // dialog's window is this dialog's, whatever another window saves meanwhile.
+    let saved = null;
+    let watching = true;
+    const onLoaded = dialogWin => {
+      if (
+        dialogWin.location.href != CONTAINER_DIALOG ||
+        dialogWin.top != win ||
+        dialogWin.arguments?.[0]?.userContextId
+      ) {
+        return;
+      }
+      Services.obs.removeObserver(onLoaded, "subdialog-loaded");
+      watching = false;
+      let before;
+      dialogWin.addEventListener("dialogaccept", () => (before = ids()), true);
+      dialogWin.addEventListener("dialogaccept", () => {
+        saved = service.getPublicIdentities().find(identity => !before.has(identity.userContextId)) ?? null;
+      });
+    };
+    Services.obs.addObserver(onLoaded, "subdialog-loaded");
+    try {
+      await win.gDialogBox.open(CONTAINER_DIALOG, {
+        identity: { name, icon: NEW_SPACE_ICON, color: this.freeColor() },
+      });
+    } finally {
+      if (watching) {
+        Services.obs.removeObserver(onLoaded, "subdialog-loaded");
+      }
+    }
     if (saved) {
       this.adopt(saved.userContextId);
       this.switchTo(win, saved.userContextId);
