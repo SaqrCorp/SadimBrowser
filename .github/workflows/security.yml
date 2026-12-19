@@ -63,6 +63,7 @@ jobs:
         # declare (docs/LAUNCH-RUNBOOK.md).
         run: |
           python3 -m unittest discover -s tests/launch -v
+          python3 -m unittest discover -s tests/release -v
           python3 scripts/launch-hosts.py check
 
       - name: Mozilla and Firefox names in branding
