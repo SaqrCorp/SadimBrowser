@@ -127,6 +127,7 @@ const ICONS = {
   'browser/themes/shared/tabbrowser/tab-audio-blocked-small.svg': 'play', // The same, on a pinned or collapsed tab
   'browser/themes/shared/tabbrowser/tab-audio-muted-small.svg': 'volume-x', // A muted tab
   'browser/themes/shared/tabbrowser/tab-audio-playing-small.svg': 'volume-2', // A tab playing sound
+  'browser/themes/shared/update-badge.svg': 'circle-arrow-up', // The update rows at the top of the main menu, the update prompt and Settings' Updates heading
   'layout/style/res/close-12.svg': 'x', // Close tab
   'toolkit/themes/shared/extensions/extension.svg': 'puzzle', // Extensions button
   'toolkit/themes/shared/icons/arrow-down.svg': 'arrow-down', // Panel and list arrows

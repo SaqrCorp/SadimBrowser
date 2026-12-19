@@ -1,13 +1,18 @@
 # Release engineering
 
 How a Sadim release gets from `main` to a running browser, how versions and channels are named, what the builds
-cost, what opens after an update, how crash summaries work, and what is left for later. Status, 2026-12-11:
-everything here is written and tested in CI and locally; nothing is released or deployed. `docs/RELEASING-UPDATES.md`
-is the step-by-step for a release, `docs/DEPLOYMENT.md` for the Worker and the website.
+cost, what opens after an update, how crash summaries work, and what is left for later. Status, 2026-12-18: the
+beta channel has three releases (153.9.0.1b1 to b3), the release channel none; partial updates, the menu badge as
+soon as an update is ready and the update log after every update reach users with the next beta.
+`docs/RELEASING-UPDATES.md` is the step-by-step for a release, `docs/DEPLOYMENT.md` for the Worker and the website.
 
 Owner's decisions, 2026-12-11: updates come from GitHub Releases; versions and channels follow twlm-playground's
 scheme; profile-guided and link-time optimisation only in the builds users get, with the cost written down; crash
 reports are opt-in summaries to a Worker, published in this repository; the website is redone to a company standard.
+SadimBrowser #130's answers to the owner's report on the beta of 2026-12-18, quoted in sections 6 and 8: partial
+updates on beta and release (section 8), the menu button's dot as soon as an update is ready, and the update log once
+after every update to a higher version on beta and release (section 6). Opening it after a release with only
+Mozilla's security fixes is #130's choice, `[CONFIRM]`.
 
 The research behind it, kept in the project's internal release-engineering notes with every source and the date it was
 opened:
@@ -20,6 +25,9 @@ opened:
   updates, "What's new" pages and download pages, and the 20 rules drawn from them.
 - The crash report notes [R]: Firefox ESR 153's crash reporter from the source,
   Socorro, Crashpad, Brave, Cloudflare's and GitHub's free limits, and Sadim's design.
+- `docs/research/2026-12-18-updates-partial-badge-whatsnew.md`, in this repository: how Zen, Brave, Chrome and
+  Firefox download an update, tell the user and show what is new, from their source and pages opened on 2026-12-18,
+  with Sadim's partials measured.
 
 ## 1. The path of a release
 
@@ -38,8 +46,9 @@ sequenceDiagram
     O->>M: pull request copying release/channels.json, reviewed and merged
     M->>P: push to main
     P->>G: channel-target.xml files on the updates prerelease
-    S->>G: update check, then the complete MAR
-    S->>S: after the restart, open the update log once (feature releases only)
+    S->>G: update check, then the partial MAR, or the complete MAR if the partial does not fit
+    S->>S: a dot on the menu button and a restart row in the menu at once
+    S->>S: after the restart, open the version's update log once
 ```
 
 Nothing on the update path runs code on a server: the update files are static files on the `updates` prerelease, and
@@ -84,9 +93,8 @@ A Sadim-only change raises the last number (`153.9.0.2`); Mozilla's next point r
 `MAR_CHANNEL_ID` and `ACCEPTED_MAR_CHANNEL_IDS` from it, so a release build never applies a dev or beta MAR. A final
 release is recorded in both `beta` and `release`, so a beta install moves on to the release and never stays behind.
 
-UNVERIFIED: no build with `--enable-update-channel=beta` has run, and Firefox's code has conditions on the channel
-name `beta` that were not reviewed for this. The first beta is the test; if it misbehaves, rename the channel
-(`mozconfigs/common`, `updates/channels.json`, `release.yml`, `scripts/sadim-version.py`) before any install exists.
+Three releases have shipped on `beta` (153.9.0.1b1 to b3), built with `--enable-update-channel=beta`. UNVERIFIED:
+Firefox's code has conditions on the channel name `beta`, which were not reviewed for this.
 
 ## 4. Update files on GitHub Releases
 
@@ -98,8 +106,8 @@ https://github.com/SaqrCorp/SadimBrowser/releases/download/updates/%CHANNEL%-%BU
 
 One static file per channel and platform, for example `release-WINNT_x86_64-msvc-x64.xml`, on the prerelease
 tagged `updates`. `scripts/make-update-xml.py manifests` writes them from `updates/channels.json`; a halted channel,
-or one with no release yet, gets `<updates/>`. The MARs, installers and symbols are files on each version's own
-release.
+or one with no release yet, gets `<updates/>`. The MARs (the complete one, and on beta and release a partial from the
+release before), installers and symbols are files on each version's own release.
 
 What this costs and what it gives up:
 
@@ -139,35 +147,62 @@ week stands in for Balrog's staged share.
 
 ## 6. Update log
 
-What Firefox does (ESR 153.9.0 source, [F] "the page after an update"):
+What Firefox does (ESR 153.9.0 source, `browser/components/BrowserContentHandler.sys.mjs`, [F] "the page after an
+update"):
 
-- It opens a page after an update only when the platform version changed (`OVERRIDE_NEW_MSTONE`), once per profile,
-  and only for an update the updater applied (a `succeeded` record). An upgrade made with the full installer opens
-  nothing.
-- The page comes from the update: the update file must carry `actions` containing `showURL` and an `openURL`.
-- The client replaces the first `%OLD_VERSION%` in `openURL` with the version the profile last ran.
-- It is turned off by `startup.homepage_override_nimbus_disable_wnp`, the `OverridePostUpdatePage` policy, and a
-  `browser.startup.homepage_override.mstone` of `ignore`, which the Tor window's profile sets. Sadim keeps
-  `startup.homepage_override_url` empty, so nothing opens without `openURL`.
+- `needHomepageOverride()` compares Gecko's version (`Services.appinfo.platformVersion`) and build ID with the ones the
+  profile last ran. Only a new Gecko version (`OVERRIDE_NEW_MSTONE`) opens a page after an update:
+  `startup.homepage_override_url`, or the update file's `openURL` when its `actions` include `showURL`. A new build
+  ID alone (`OVERRIDE_NEW_BUILD_ID`) opens nothing.
+- Every Sadim release on one ESR has the same Gecko version (153.9.0 from 153.9.0.1b1 to 153.9.0.2), so to Firefox
+  each Sadim update was only a new build ID, and nothing opened, whatever the update file said. The owner saw it on
+  the beta (2026-12-18): "it also does not open whats new page after restart after update".
 
 What users said ([U] rules 15 to 17): show it once, after feature releases only, never after a security point
-release; make it a short changelog with the security fixes linked, not marketing; any walkthrough has three steps at
-most and can be skipped.
+release, as a background tab or a small panel that gives the focus back to the user's tab; make it a short changelog
+with the security fixes linked, not marketing; any walkthrough has three steps at most and can be skipped. Reports of
+a "What's new" tab after every update or at every start, in Firefox and Brave
+(`docs/research/2026-12-18-updates-partial-badge-whatsnew.md`), are why it opens once per version and never at a
+later start. SadimBrowser #130 departs from rule 15 in two ways. A release with only Mozilla's security fixes opens
+the page too, a short one (below); that is #130's choice, not the owner's, `[CONFIRM]`. And the page opens as the
+selected tab, not in the background: observed on b3 (`docs/research/2026-12-18-updates-partial-badge-whatsnew.md`
+section 5) and left as it is.
 
-What Sadim does:
+What Sadim does (SadimBrowser #130):
 
-- `release.yml` adds `openURL` only for a beta or release whose notes are published, `site/releases/<version>.json`
-  with `draft: false`. A release with nothing but Mozilla's security fixes has no notes file and opens nothing. Every
-  release has `detailsURL`, which About links to.
-- The address is `https://sadim.saqrcorp.tech/update-log/<version>/?from=%OLD_VERSION%`. The page has the
-  version, the date, a line naming the version the reader came from, a summary, at most three steps
-  (`site/lib/releases.mjs`, `MAX_STEPS`) and a link to Mozilla's security advisory for the ESR version. With script
-  the steps show one at a time with Back, Next, the arrow keys and Show all; without script all steps are listed.
+- `patches/0032` asks `components/sadimupdate` once per start, right after Firefox has chosen its first page. After
+  any update, a new Gecko version or only a new build ID, Sadim's answer replaces Firefox's: on the beta and release
+  channels, when this build's version is higher than the one the profile last ran (`Services.appinfo.lastAppVersion`,
+  in Firefox's version order), the first window opens `startup.homepage_override_url` once, with `%OLD_VERSION%`
+  filled in. Anything else opens nothing: a rebuild of the same version, a downgrade, a dev or test build. A new
+  profile keeps the first-run screens. When the session is restored, the page opens with the restored tabs and no
+  home page, as Firefox's own does. The rules are `SadimPostUpdateRules.sys.mjs`, tested by
+  `tests/update/postupdate.test.mjs`.
+- The address is `https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%&from=%OLD_VERSION%`
+  (`settings/prefs.js`), for example `/update-log/?lang=ar&to=153.9.0.1b3&from=153.9.0.1b2`. The site sends it to
+  the Arabic or English page of that version (`site/assets/route.js`), or to the list of versions when its last
+  deploy has no page for that version, so the tab is never a 404: the site writes `/update-log/<version>/` only for
+  the versions that deploy saw (`site/build.mjs`), and the Worker answers 404 for any other address
+  (`worker/src/site.js`). The page has the version, the date, a line naming the version the reader came from, a
+  summary, at most three steps (`site/lib/releases.mjs`, `MAX_STEPS`) and a link to Mozilla's security advisory for
+  the ESR version. With script the steps show one at a time with Back, Next, the arrow keys and Show all; without
+  script all steps are listed.
+- The rule follows the version, not the way it arrived, so a newer version from the full installer opens the page
+  too. The update file names no page any more: `release.yml` writes no `openURL`. Every release has `detailsURL`,
+  which About links to.
 - Notes files can be edited by hand or in Saqr Tech's CMS (SaqrCorp/saqrcorp.github.io `docs/CMS.md`), which writes
   an empty `date` or `advisory` as `""`; `loadReleases` reads `""` as `null`, so both forms are the same.
-- `[CONFIRM]` An off switch in Settings (rule 15) needs a small patch to Settings, Updates; not built. Until then
-  `browser.startup.homepage_override.mstone` set to `ignore` in `about:config` turns it off.
+- Turned off by `browser.startup.homepage_override.mstone` set to `ignore` in `about:config` (the Tor window's
+  profile sets it), by an empty `startup.homepage_override_url`, or by the `OverridePostUpdatePage` policy with an
+  empty address. `[CONFIRM]` An off switch in Settings (rule 15) needs a small patch to Settings, Updates; not built.
 - UNVERIFIED: whether the page opens in a window that starts in permanent private browsing mode.
+
+The rule changed: SadimBrowser #130's answer to the owner's report of 2026-12-18, "it also does not open whats new
+page after restart after update". Before: the page opened only for a beta or release with its own published notes
+(`site/releases/<version>.json`), and a release with nothing but Mozilla's security fixes opened nothing. Now: every
+update to a higher Sadim version on beta or release opens the update log once. A release with no notes file opens the
+page the site builds from its GitHub release: the version, the date, the security line and Mozilla's advisory.
+`[CONFIRM]` Opening it after a release with only Mozilla's security fixes is #130's choice, not the owner's.
 
 ## 7. Installers
 
@@ -211,12 +246,31 @@ shows the reason and a link to the full installer in the same language. No insta
 Measured sizes for comparison ([C], 2026-12-11): online installers Chrome 13.0 MB, Brave 1.28 MB, Edge 1.99 MB, Opera
 3.56 MB, Vivaldi none; offline Chrome 175 MB, Brave 176 MB, Edge's MSI 296 MB.
 
-## 8. Partial updates: later
+## 8. Partial updates
 
-Measured: a partial MAR from 153.8.0 to 153.9.0 for win64 is 14,529,754 bytes, 14.9% of the complete MAR, and took
-206 s on 8 vCPU ([F] "maintenance service and partial updates"). Waterfox makes one partial from the previous release
-only. Sadim stays on complete MARs until there are users. A static update file cannot pick a partial by the
-client's build ID, so partials need a second file per previous release or a server; decide when there are users.
+The owner's report on the beta (2026-12-18): "for updates it redownloads the entire browser ... make download the new
+changes properly and merge like real browsers not redownloading from scratch the 100MBs". SadimBrowser #130's answer:
+beta and release offer a partial MAR from the release before each update, with the complete MAR behind it in the same
+update file.
+`docs/RELEASING-UPDATES.md` section 6 has the mechanism, the `release.yml` steps and the test.
+
+| Update | Partial | Complete | Share |
+| --- | --- | --- | --- |
+| Sadim 153.9.0.1b2 to b3, Linux | 8,648,215 bytes | 97,287,681 bytes | 8.9% |
+| Sadim 153.9.0.1b2 to b3, Windows | 119,644 bytes | 104,962,575 bytes | 0.11% |
+| Firefox 153.8.0esr to 153.9.0esr, win64 ([F] "maintenance service and partial updates") | 14,529,754 bytes | | 14.9% |
+
+Sadim's rows were made on 2026-12-18 from the published MARs with Mozilla's `mar` and `mbsdiff` compiled from
+153.9.0esr's signed source, in 3 to 5 minutes each on 8 vCPU; Firefox's took 206 s. Most of the Linux partial is
+`libxul.so`, which profile-guided and link-time optimisation change at every release build. UNVERIFIED: the size of
+a Sadim partial across an ESR point release, which changes Gecko itself; Firefox's own row is the best guide.
+
+A static update file answers every install the same, so it offers one partial, made from what the channel offered
+before. An install more than one release behind downloads that partial, the updater refuses it before changing any
+file, and Firefox downloads the complete MAR. A partial is made only when the run's update tests take it: on a release
+run, beta gets one only if it offered the same build as release, and otherwise its users download the complete MAR.
+Per-build update files, partials from older releases and Chromium's diff format were weighed and not taken
+(`docs/research/2026-12-18-updates-partial-badge-whatsnew.md`).
 
 ## 9. Build cost
 
@@ -321,15 +375,15 @@ From [U] "Rules for Sadim":
 | 3. Sign everything from the first public build | M9 `[CONFIRM]` (SignPath) |
 | 4, 5. No bundles, no identifier in the installer | Done: none in the NSIS installer or on the site; the installer's window makes no request and says it sends nothing (section 7) |
 | 6. Per-user and per-machine are explicit | Per-user today, said on the installer's first screen ("For you only, with no administrator rights needed"; `docs/INSTALL.md`); MSI not built |
-| 7. Never interrupt a session to update | Firefox's behaviour: applied at the next start |
+| 7. Never interrupt a session to update | Firefox's behaviour: applied at the next start. A dot on the menu button and a restart row at the top of the menu as soon as an update is ready (SadimBrowser #130); the restart prompt opens from the menu button only after 8 days (`settings/prefs.js`) |
 | 8. Users and admins control updates | Firefox's settings and policies |
 | 9. Protect the profile; rollbacks are newer versions | Done (section 5) |
 | 10. Staged release, a stop in minutes | Done: beta first, the halt dispatch (section 5) |
 | 11. Track every expiry date | `docs/RELEASING-UPDATES.md` section 9 for the MAR keys; an alarm is not built |
 | 12. Mozilla's fixes within two days, published | Rule in `docs/RELEASING.md`; the delay is not on the site yet |
 | 13. The updater reports its own health | Firefox's About dialog |
-| 14. Respect bandwidth | Complete MARs only for now (section 8) |
-| 15. What's new once, after feature releases only | Done (section 6); the Settings switch is `[CONFIRM]` |
+| 14. Respect bandwidth | Done: partials from the release before on beta and release, the complete MAR when a partial does not fit (section 8) |
+| 15. What's new once, after feature releases only | Changed by SadimBrowser #130: once after every update to a higher version on beta and release, never at a later start (section 6); after a release with only Mozilla's security fixes too, `[CONFIRM]`; as the selected tab, not in the background; the Settings switch is `[CONFIRM]` |
 | 16. A changelog, not marketing | Done: version, steps, the advisory link |
 | 17. Three steps at most, skippable | Done: enforced by the site build |
 | 18. An update never changes the user's choices | Firefox's behaviour; no Sadim migration changes them |
@@ -371,11 +425,13 @@ rules, the pictures, the release notes, the GitHub data, SShield's figures, the 
 
 ## 13. UNVERIFIED and open
 
-- A build on the `beta` update channel (section 3).
+- Firefox's conditions on the update channel name `beta` (section 3).
 - GitHub's limits on release downloads (section 4).
 - The crash client on a built Sadim and on Windows (section 10).
 - ESR 153.10.0's date.
 - Whether the post-update page opens in permanent private browsing mode (section 6).
+- The size of a partial across an ESR point release (section 8).
+- `[CONFIRM]` A Settings switch for the update log (section 6).
 - The Arabic on the website needs a native read `[CONFIRM]`.
 - `[CONFIRM]` No stub until signing (section 7).
 - The installer's window on real Windows: MSHTML's rendering and the title bar colours (section 7; checked under Wine only).

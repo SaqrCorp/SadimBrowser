@@ -376,12 +376,14 @@ class Workflows(unittest.TestCase):
             elif wf.name == "release.yml":
                 # Started by hand on main only (the plan job refuses another
                 # ref): the two build calls (their publish job is skipped for
-                # release channels) and the signing job, which stages the
-                # release behind the protected release environment.
+                # release channels), the call that stages the partial updates
+                # (stage-release.yml, which runs no build code) and the signing
+                # job, which stages the release behind the protected release
+                # environment. The partials job itself only reads.
                 self.assertRegex(text, r"(?m)^on:\n  workflow_dispatch:\n")
                 self.assertNotRegex(text, r"(?m)^  (push|pull_request|schedule):")
                 self.assertIn('if [ "$GITHUB_REF" != refs/heads/main ]; then', text)
-                self.assertEqual(writes, ["contents"] * 3, wf.name)
+                self.assertEqual(writes, ["contents"] * 4, wf.name)
                 self.assertIn("    environment: release\n    permissions:\n      contents: write\n", text)
             elif wf.name == "upstream-check.yml":
                 # The propose job pushes the rebase branch and opens its pull request
@@ -466,8 +468,14 @@ class Workflows(unittest.TestCase):
             "steps.handoff.outputs.key",
             "steps.toolchains.outputs.cache-primary-key",
             "inputs.cache-key",
-            # release.yml's own run's update test files.
+            # release.yml's own run's update test files and partial updates.
             "${{ github.run_id }}",
+            # release.yml's partials job reads the builds' handoff to their
+            # stage jobs, saved under the run-unique key above.
+            "needs.windows.outputs.cache-key",
+            "needs.linux.outputs.cache-key",
+            # The update tests restore the sign job's run-unique key above.
+            "needs.sign.outputs.update-test-key",
         )
         for wf in self.files:
             text = wf.read_text(encoding="utf-8")
@@ -738,16 +746,47 @@ class ReleaseChain(unittest.TestCase):
         release = self.wf("release.yml")
         sign = self.job(release, "sign")
         self.assertNotIn("actions/cache/restore", sign)
-        self.assertNotIn("outputs.cache-key", release)
+        self.assertNotIn("outputs.cache-key", sign)
         download = self.step(sign, "Download the builds from the staging draft")
         self.assertIn("WIN_SHA256: ${{ needs.windows.outputs.sha256 }}", download)
         self.assertIn("LINUX_SHA256: ${{ needs.linux.outputs.sha256 }}", download)
+        # The partial updates come the same way, checked against the sha256
+        # the partials job printed.
+        self.assertIn("      PARTIAL_SHA256: ${{ needs.partials.outputs.sha256 }}\n", sign)
+        self.assertIn("for pair in $WIN_SHA256 $LINUX_SHA256 $PARTIAL_SHA256; do", download)
         self.assertIn('export RELEASE_NAME="Staging: run $GITHUB_RUN_ID"', download)
         self.assertIn("select(.draft and .name == env.RELEASE_NAME)", download)
         self.assertIn('(cd out && sha256sum --check --strict "$sums")', download)
         # Every file the signing step reads has a printed sha256.
         self.assertIn("for f in $WIN_FILES $WIN_MAR $LINUX_FILE $LINUX_MAR $WIN_SYMBOLS $LINUX_SYMBOLS; do", download)
         self.assertLess(sign.index("Download the builds from the staging draft"), sign.index("- name: Sign, verify"))
+
+    def test_partials_job_holds_no_key_and_cannot_write(self):
+        # The partials job compiles Mozilla's update tools and runs them on the
+        # builds, so it gets a read-only token, no secret and no environment;
+        # it checks the builds and the release it starts from before using them.
+        # stage-partials, which runs no build code, uploads what it made, and
+        # only the sign job signs it.
+        release = self.wf("release.yml")
+        partials = self.job(release, "partials")
+        self.assertIn("    permissions:\n      contents: read\n", partials)
+        self.assertEqual(write_grants(partials), [])
+        self.assertNotIn("secrets.", partials)
+        self.assertNotIn("environment:", partials)
+        self.assertIn('(cd out && sha256sum --check --strict "$sums")', partials)
+        self.assertIn('sha512sum --check --strict', partials)
+        self.assertIn("scripts/fetch-source.sh", partials)
+        stage = self.job(release, "stage-partials")
+        self.assertIn("    needs: partials\n", stage)
+        self.assertIn("    uses: ./.github/workflows/stage-release.yml\n", stage)
+        self.assertIn("      sha256: ${{ needs.partials.outputs.sha256 }}\n", stage)
+        sign = self.job(release, "sign")
+        self.assertIn("    needs: [check, windows, linux, partials, stage-partials]\n", sign)
+        # Every partial is signed and verified like a complete MAR before
+        # make-update-xml.py records it.
+        signing = self.step(sign, "Sign, verify, write the update files")
+        self.assertIn('scripts/sign-mar.sh verify "release/$name" updates/certs/release_primary.der', signing)
+        self.assertLess(signing.index('scripts/sign-mar.sh verify "release/$name"'), signing.index("make-update-xml.py add-partial"))
 
     def test_staging_draft_is_kept_for_a_rerun_until_signed(self):
         # The sign job deletes this run's staging draft last, and only when

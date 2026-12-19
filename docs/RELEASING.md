@@ -10,9 +10,10 @@ in `docs/RELEASING-UPDATES.md`; the website and its Worker are in `docs/DEPLOYME
 - **Within two days of Mozilla**, from Mozilla's release date to Sadim's.
 - **Budgets block a release** (below). A measure past its budget stops the release until it is fixed or the owner
   changes the budget in writing.
-- **Sadim's version is Firefox's.** `MOZ_APP_VERSION` stays the ESR version, so add-ons and Mozilla's advisories line
-  up. Sadim's own build number is the fourth part of `version.txt` (`153.9.0.1`); a respin raises it and gets a newer
-  build ID.
+- **Sadim's version starts with Firefox's.** Its first three parts are the ESR version, which stays Gecko's own
+  version, so add-ons and Mozilla's advisories line up. Sadim's build number is the fourth part of `version.txt`
+  (`153.9.0.1`) and a beta adds `b<n>` (`153.9.0.1b3`, `docs/RELEASE_ENGINEERING.md` section 2); a respin raises the
+  build number and gets a newer build ID.
 
 ## Before the first public release
 
@@ -96,11 +97,15 @@ With a fresh profile, in Arabic and in English, light and dark:
 
 1. Merge the pull request. Feature pull requests merge `main` after it.
 2. Write release notes in Arabic and English (`site/releases/<version>.json`): what Mozilla fixed, with the advisory
-   link, and what Sadim changed.
+   link, and what Sadim changed. Every update to a higher version on beta and release opens that version's page in
+   the update log once (`docs/RELEASE_ENGINEERING.md` section 6). Without a notes file the page still exists once the
+   GitHub release is published: the version, the date, the lines under `## English` and `## العربية` in the release's
+   notes, and the security line.
 3. Set `version.txt` in the same pull request: an ESR bump resets the last number (`153.10.0.1`), a Sadim change
    raises it.
-4. Run Release on `main` (`docs/RELEASING-UPDATES.md` section 5). It builds, signs the MARs in the protected
-   `release` environment and stages the update files for review.
+4. Run Release on `main` (`docs/RELEASING-UPDATES.md` section 5). It builds, makes the partial updates from the
+   release each channel offers now, signs the MARs in the protected `release` environment and stages the update
+   files for review.
 
 ## 4. Beta, then release
 
@@ -109,6 +114,11 @@ With a fresh profile, in Arabic and in English, light and dark:
    pass; holding a security fix for 48 hours would break the two-day rule.
 3. **A release with Sadim's own changes** goes to `beta` first, then `release` after 48 hours with no regression
    report (issues and the daily crash record).
+4. **On the beta, before the release**, update an install of the beta before it, in Arabic and in English. As soon as
+   the update has downloaded, the menu button has a dot and the menu's first row reads "Restart to update Sadim"
+   («أعِد التشغيل لتحديث سديم»). After the restart the new version's update log opens once, in the browser's language,
+   and not at the next start. `release.yml`'s update tests check the partial and the fallback to the complete MAR
+   unattended.
 
 ## 5. Rollback
 

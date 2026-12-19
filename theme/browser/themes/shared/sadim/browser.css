@@ -120,11 +120,12 @@
     --tab-background-color-selected: var(--sadim-raised);
   }
 
-  /* The menu button is Sadim's mark in its colours, where Firefox draws three lines (round 2); the gradient lifts in
-     dark mode so it holds its contrast on the dark deck */
-  :root:not([lwtheme]) #PanelUI-menu-button .toolbarbutton-icon {
-    list-style-image: url("chrome://global/skin/sadim/sadim-mark-auto.svg");
-    -moz-context-properties: none;
+  /* The update dot on the menu button, the update row at the top of the menu and the update prompt's icon in Sadim's
+     accent, the colour of its information icons and links (notifications.css), where Firefox has its own green. The
+     dot shows as soon as an update is ready (app.update.badgeWaitTime in settings/prefs.js): SadimBrowser #130's
+     answer to the owner's report of 2026-12-18, "there is no update tag behind the sadim menu" */
+  :root:not([lwtheme]) {
+    --panel-banner-item-update-supported-bgcolor: var(--sadim-accent);
   }
 
   /* The date and time picker's panel in the raised surface its page draws (toolkit/themes/shared/sadim/pickers.css),
@@ -200,6 +201,26 @@
 #reload-button:-moz-locale-dir(rtl) > .toolbarbutton-animatable-box > .toolbarbutton-animatable-image,
 #PanelUI-menu-button:-moz-locale-dir(rtl) > .toolbarbutton-badge-stack > .toolbarbutton-icon {
   scale: none;
+}
+
+/*
+ * The menu button is three lines, Saqr Icons' menu at Firefox's menu.svg (scripts/sync-icons.mjs), not Sadim's mark:
+ * SadimBrowser #130's answer to the owner's report of 2026-12-18, "why sadim menu is just sadim logo?". With a dot on
+ * it, Firefox shortens the top line so the dot stands apart (menu-badged.svg, the same statuses as
+ * toolbarbutton-icons.css); Saqr Icons has one menu icon, so the top line's end is masked instead, on the side the dot
+ * sits: the line stops 2 px before the dot, about where Firefox's stops, and the middle line is never touched. Under
+ * every theme, since the icon is the same under all of them.
+ */
+#PanelUI-menu-button:is([badge-status="update-available"], [badge-status="update-downloading"],
+                        [badge-status="update-manual"], [badge-status="update-other-instance"],
+                        [badge-status="update-restart"], [badge-status="update-unsupported"],
+                        [badge-status="addon-alert"], [badge-status="fxa-needs-authentication"])
+  > .toolbarbutton-badge-stack > .toolbarbutton-icon {
+  mask: linear-gradient(#000, #000) right top / 8px 6px no-repeat exclude, linear-gradient(#000, #000);
+
+  &:-moz-locale-dir(rtl) {
+    mask-position: left top, 0 0;
+  }
 }
 
 /*
