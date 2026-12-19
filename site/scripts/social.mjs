@@ -77,9 +77,9 @@ const FACES = `
 `;
 
 // The card's words, all from copy.mjs: the name, the hero's line ("A web
-// browser that blocks ads and trackers."), the channel line ("Beta for
-// Windows and Linux"; redraw the cards when the first release replaces the
-// beta) and the byline. shareAlt and shareAltBoth say the same for screen
+// browser that blocks ads and trackers."), the channel line ("For Windows
+// and Linux"; redraw the cards whenever the channel words change) and the
+// byline. shareAlt and shareAltBoth say the same for screen
 // readers.
 export function cardWords(lang) {
   const t = COPY[lang];
