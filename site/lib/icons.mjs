@@ -16,10 +16,11 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const SADIM = "theme/browser/themes/shared/sadim/icons";
 
 const FILES = {
-  // The header: the language menu, the theme switch (the home page's own
-  // copies), Download and the phone's menu button.
+  // The header: the language menu, the theme switch (the sun and moon are the
+  // home page's own copies; the tick is the one Sadim draws beside a checked
+  // menu row), Download and the phone's menu button.
   globe: `${SADIM}/globe.svg`,
-  check: "homepage/lib/icons/check.svg",
+  check: "theme/toolkit/themes/shared/icons/check.svg",
   sun: "homepage/lib/icons/sun.svg",
   moon: "homepage/lib/icons/moon.svg",
   download: `${SADIM}/download.svg`,
@@ -34,9 +35,6 @@ const FILES = {
   // server.
   bookmark: `${SADIM}/bookmark.svg`,
   server: "vpn/icons/server.svg",
-  // The home page's clips: pause and play.
-  pause: `${SADIM}/pause.svg`,
-  play: `${SADIM}/play.svg`,
 };
 
 const cache = new Map();
@@ -60,12 +58,13 @@ function load(name) {
 // the header's theme button as well as the system.
 const DRAWINGS = "site/drawings";
 
-// One drawing, with its own class for site.css to place it.
-export function art(name, cls) {
+// One drawing, with its own class for site.css to place it; a story plays
+// its parts once as it comes into view (site.css, Motion).
+export function art(name, cls, { story = false } = {}) {
   const source = readFileSync(join(REPO, DRAWINGS, `${name}.svg`), "utf8");
   const svg = source.slice(source.indexOf("<svg"), source.lastIndexOf("</svg>") + 6);
   if (!svg.startsWith("<svg") || /<style|<script|href=/.test(svg)) throw new Error(`site drawings: ${name}.svg is not a plain drawing`);
-  return svg.replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"`);
+  return svg.replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"${story ? " data-story" : ""}`);
 }
 
 // One icon as markup; decorative, so screen readers skip it.

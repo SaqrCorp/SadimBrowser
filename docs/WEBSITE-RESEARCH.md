@@ -5,6 +5,9 @@ tags, the h1 to h3 outline, the footer's headings). Write-ups by third parties a
 is copied: not wording, not pictures, not layouts. The site's own rules stay in `docs/DESIGN.md` (steel and violet,
 no Saqr Tech gold) and in the voice notes at the top of `site/lib/copy.mjs`.
 
+Browsers' own sites were studied on 2026-12-18, for their pictures, motion and weight and what Sadim's site took from
+them: `docs/research/2026-12-18-browser-sites.md`.
+
 ## Sources
 
 | Page (opened 2026-12-14) | What it shows |
@@ -46,4 +49,4 @@ no Saqr Tech gold) and in the voice notes at the top of `site/lib/copy.mjs`.
   nothing planned.
 - **A newsroom.** The update log already is one: dated versions with what changed, one page each.
 - **Large display type in bold, gradients, shadows.** `docs/DESIGN.md` rules them out; the site keeps weight 600 at
-  most, flat surfaces and 1 px lines.
+  most and flat surfaces, set apart by space rather than lines or panels.

@@ -12,6 +12,16 @@
 // Both choices live in localStorage on this site only. The language is read
 // by route.js on the addresses that have none (/, /update-log/).
 //
+// It also starts the site's motion (site.css, Motion): where
+// IntersectionObserver exists it marks <html> .js before the first paint, so
+// the parts that arrive are hidden only when this script will show them. A
+// part marked data-reveal is marked is-in the first time it comes into view
+// and is then left alone; a picture marked data-story is marked is-playing
+// once enough of it shows and loses it once it is wholly out of view, so it
+// plays its task once each time it comes back (clips.js starts a scene's
+// clip with it). With reduced motion site.css ignores both, and the page is
+// whole and still.
+//
 // A classic script shares the page's global scope with walkthrough.js and
 // download.js, so everything here stays inside one function.
 
@@ -37,6 +47,9 @@
       // Kept on the page only.
     }
   }
+
+  const watch = "IntersectionObserver" in window;
+  if (watch) root.classList.add("js");
 
   const stored = read(THEME_KEY);
   if (stored === "light" || stored === "dark") root.dataset.theme = stored;
@@ -74,7 +87,50 @@
         if (menu.open) closeMenus(menu);
       });
     }
+    if (watch) motion();
   });
+
+  // A part counts as in view once it is past the bottom 8% of the screen. The
+  // first screen arrives on load, all of it, even a part only just showing at
+  // its foot: the observer's first report marks every part whose top is on
+  // the screen. That report comes once the page has been drawn with the parts
+  // hidden; marked any sooner, a part can appear at once with nothing to move
+  // from. A picture starts once the height of it that shows reaches 60% of
+  // its own height, or of the screen's where the picture is taller (a scene
+  // on a phone held sideways), so its story plays where it can be seen; the
+  // observer reports each 5% of it that comes into view. It leaves only when
+  // none of it shows, so it never restarts in sight.
+  function motion() {
+    let first = true;
+    const arrive = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting && !(first && entry.boundingClientRect.top < innerHeight)) continue;
+          entry.target.classList.add("is-in");
+          arrive.unobserve(entry.target);
+        }
+        first = false;
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    const enter = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const room = Math.min(entry.boundingClientRect.height, entry.rootBounds?.height ?? innerHeight);
+          if (entry.isIntersecting && entry.intersectionRect.height >= 0.6 * room) entry.target.classList.add("is-playing");
+        }
+      },
+      { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+    );
+    const leave = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (!entry.isIntersecting) entry.target.classList.remove("is-playing");
+    });
+    for (const part of document.querySelectorAll("[data-reveal]")) arrive.observe(part);
+    for (const story of document.querySelectorAll("[data-story]")) {
+      enter.observe(story);
+      leave.observe(story);
+    }
+  }
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;

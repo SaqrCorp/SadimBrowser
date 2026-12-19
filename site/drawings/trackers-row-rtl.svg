@@ -1,19 +1,23 @@
-<!-- Site drawing "stopped at the shield", for a phone: SShield's shield with its check, a violet line in
-   - front of it, and an ad and two trackers, struck through, stopped there after coming in from the page's edge. Above
-   - the stage, where the site panel does not fit. Shown about 340 px wide; stroke 3 in a 360 by 100 grid.
+<!-- Site drawing "stopped at the shield", for a phone: SShield's shield, a violet line in front of it, and
+   - an ad and two trackers that came in from the page's edge, stopped there and were struck out; then the shield's
+   - check arrives. Above the stage, where the site panel does not fit. Shown about 340 px wide; stroke 3 in a 360 by
+   - 100 grid.
    - Right to left: the marks come in from the left edge and the shield stands at the right; mirrored as a whole. docs/design/ILLUSTRATIONS.md -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
   <g transform="matrix(-1 0 0 1 360 0)">
-    <path class="s t" d="M60 10L90 21V46C90 66 77 80 60 88C43 80 30 66 30 46V21Z"/>
-    <path class="v" d="M47 48L56 57L74 39"/>
+    <g data-act="rise" data-step="0"><path class="s t" d="M60 10L90 21V46C90 66 77 80 60 88C43 80 30 66 30 46V21Z"/></g>
+    <path class="v" d="M47 48L56 57L74 39" data-act="rise" data-step="7"/>
     <path class="v" d="M40 94H80"/>
-    <rect class="u" x="108" y="6" width="12" height="88" rx="4"/>
-    <path class="v" d="M114 6V94"/>
-    <path class="s" d="M360 7C263.0 7 263.0 19 166 19"/>
-    <rect class="s t" x="128" y="8" width="32" height="22" rx="4"/><path class="s" d="M133 24L141 16L147 22L151 18L155 24"/><path class="v" d="M125 33L163 5"/>
-    <path class="s" d="M360 48C263.0 48 263.0 48 166 48"/>
-    <rect class="s t" x="128" y="37" width="32" height="22" rx="4"/><path class="s" d="M134 48.0C138.0 39.0 150.0 39.0 154 48.0C150.0 57.0 138.0 57.0 134 48.0Z"/><circle class="f" cx="144.0" cy="48.0" r="2.5"/><path class="v" d="M125 62L163 34"/>
-    <path class="s" d="M360 97C263.0 97 263.0 77 166 77"/>
-    <rect class="s t" x="128" y="66" width="32" height="22" rx="4"/><path class="s" d="M134 77.0C138.0 68.0 150.0 68.0 154 77.0C150.0 86.0 138.0 86.0 134 77.0Z"/><circle class="f" cx="144.0" cy="77.0" r="2.5"/><path class="v" d="M125 91L163 63"/>
+    <g data-act="rise" data-step="0"><rect class="u" x="108" y="6" width="12" height="88" rx="4"/></g>
+    <path class="v" d="M114 6V94" data-act="rise" data-step="0"/>
+    <path class="s" d="M360 7C263.0 7 263.0 19 166 19" data-act="rise" data-step="1"/>
+    <g data-act="fly" data-step="1"><rect class="s t" x="128" y="8" width="32" height="22" rx="4"/><path class="s" d="M133 24L141 16L147 22L151 18L155 24"/></g>
+    <path class="v" d="M125 33L163 5" data-act="rise" data-step="4"/>
+    <path class="s" d="M360 48C263.0 48 263.0 48 166 48" data-act="rise" data-step="2"/>
+    <g data-act="fly" data-step="2"><rect class="s t" x="128" y="37" width="32" height="22" rx="4"/><path class="s" d="M134 48.0C138.0 39.0 150.0 39.0 154 48.0C150.0 57.0 138.0 57.0 134 48.0Z"/><circle class="f" cx="144.0" cy="48.0" r="2.5"/></g>
+    <path class="v" d="M125 62L163 34" data-act="rise" data-step="5"/>
+    <path class="s" d="M360 97C263.0 97 263.0 77 166 77" data-act="rise" data-step="3"/>
+    <g data-act="fly" data-step="3"><rect class="s t" x="128" y="66" width="32" height="22" rx="4"/><path class="s" d="M134 77.0C138.0 68.0 150.0 68.0 154 77.0C150.0 86.0 138.0 86.0 134 77.0Z"/><circle class="f" cx="144.0" cy="77.0" r="2.5"/></g>
+    <path class="v" d="M125 91L163 63" data-act="rise" data-step="6"/>
   </g>
 </svg>

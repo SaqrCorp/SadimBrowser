@@ -6,7 +6,8 @@
 // same keys (site/tests/build.test.mjs) and tell the same story in the same
 // order: what Sadim is, the download and its new tab, then what it does
 // (SShield at work, tabs on top or in a sidebar, the private window through
-// Tor). Each language says the same facts and nothing more.
+// Tor). Each language says the same facts and nothing more, except the
+// regional ones, which only Arabic names (Regional, below).
 //
 // One headline (owner, 2026-12-16): heroTitle is the home page's only
 // headline, one outcome for the person in place of a mechanism. It never
@@ -16,9 +17,18 @@
 // the footer only. No version strings, checksums or limits above the fold;
 // they sit on the download page beside the file they describe.
 //
-// Voice (owner, 2026-12-13): short, flat statements, one fact each. No hype
-// words, no exclamation marks, no "free" or "independent", no "X, not Y", no
-// dashes. The product speaks for itself (owner, 2026-12-14, docs/DESIGN.md
+// Voice (owner, 2026-12-18, "Write like Karim" in SAQR_AGENT_INSTRUCTIONS.md
+// section 1.5, in place of 2026-12-13's where the two differ): direct, plain
+// and short, the point first, from the reader's side, in the imperative. No
+// hedging ("may", "can help", "it looks like"): when something is true only
+// sometimes, say when ("If Windows stops the installer, choose More info").
+// Facts carry a line, never adjectives such as "smart" or "simple". None of
+// the AI-writing words, phrases and shapes in docs/DESIGN.md, "Phrases we
+// never write", in either language; in Arabic an active verb stands in for
+// «تم» or «يتم» with a verbal noun, and the verb for «قم بـ». Kept from
+// 2026-12-13: one fact a sentence, no exclamation marks, no "free" or
+// "independent", no "X, not Y", no firsts, no dashes. The product speaks for
+// itself (owner, 2026-12-14, docs/DESIGN.md
 // "Website words"): the home page leads with the name and one short line on
 // what Sadim does for the reader (heroLine), in place of the earlier "no
 // taglines"; no line about which languages the site or Sadim speaks, about
@@ -37,8 +47,16 @@
 // «مجانًا», «بلا مقابل», «دون مقابل», «دون تكلفة», in headlines, titles,
 // descriptions, share cards, JSON-LD (no Offer with a price of 0), the
 // manifest, buttons or help text. The language switch stays, and so do the
-// installer's language choice on the download page, licence text and code
+// Arabic download page's choice of installer language, licence text and code
 // names. A line says what Sadim does for the reader instead.
+//
+// Regional (owner, 2026-12-18): English never names Arabic, an Arabic-only
+// feature or a regional one (the Hijri date, prayer and Ramadan times,
+// regional shortcuts and news, Franco-Arabic), and never sells Sadim as
+// regional, "right to left" included. Arabic may name them. English keeps
+// the language switch's «العربية», lang and hreflang, and licence and font
+// names. So an English page offers the English installer only (pages.mjs
+// offered), and the English installerAr below is never shown.
 //
 // Every claim names something the browser
 // already has, and the picture beside it is a screenshot of that thing in a built
@@ -81,7 +99,7 @@ export const COPY = {
     // search results and link previews (og:description, twitter:description).
     // The home page's opens with what Sadim is and who makes it, the sentence
     // search snippets and AI answers quote (owner, 2026-12-18).
-    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR. يحظر فيه SShield الإعلانات والمتتبعات قبل تحميل الصفحة، وفيه مساعد وصل الذكي ومحرك بحث نور.",
+    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR. يحظر فيه SShield الإعلانات والمتتبعات قبل تحميل الصفحة، وفيه مساعد وصل ومحرك بحث نور.",
     downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، ٦٤ بت. بجانب كل ملف حجمه وبصمة SHA-256، مع خطوات التثبيت لكل نظام.",
     privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
     logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان التي يتضمنها. ولكل إصدار صفحته.",
@@ -160,9 +178,6 @@ export const COPY = {
       },
     ],
     everythingLink: "كل ما في سديم",
-    // A clip's button (site/assets/clips.js): shown only where clips play.
-    clipPause: "أوقف المقطع",
-    clipPlay: "شغّل المقطع",
 
     // The features page (site/lib/pages.mjs featuresPage): every feature
     // with a screenshot from a built Sadim, cut to what its words say.
@@ -172,6 +187,8 @@ export const COPY = {
     // when it was measured on Sadim, with a link to how (`proof`).
     everythingTitle: "كل ما في سديم",
     everythingLead: "ما يفعله سديم، ولكل ميزة صورة من المتصفح نفسه.",
+    // The name of the list of the features' headings under the lead.
+    jumpLabel: "الميزات في هذه الصفحة",
     everythingDescription: "ميزات سديم كلها، ولكل منها صورة من المتصفح: الحظر، ولوحة الموقع، والتبويب الجديد، والبحث، ووصل، والتبويبات، ونافذة تور، والشبكة الخاصة، والتوفير، والتحديثات.",
     proofLink: "كيف قيس ذلك",
     everything: [
@@ -200,7 +217,7 @@ export const COPY = {
         id: "nour",
         shot: "nour",
         title: "ابحث بنور من شريط العنوان",
-        body: "اكتب في شريط العنوان لتبحث بنور، محرك بحث صقر تك. ويمكنك اختيار محرك آخر من الإعدادات.",
+        body: "اكتب في شريط العنوان لتبحث بنور، محرك بحث صقر تك. ولتبحث بمحرك آخر، اختره من الإعدادات.",
         alt: "شريط العنوان وفيه «قطارات الليل»: «ابحث بـ نور»، ثم صفحة من السجل.",
       },
       {
@@ -235,8 +252,8 @@ export const COPY = {
         id: "reader",
         shot: "reader",
         title: "اقرأ المقال وحده",
-        body: "يعرض وضع القراءة المقال وحده مع تاريخه ومدة قراءته. وفي الشرق الأوسط وشمال أفريقيا يظهر التاريخ بالتقويمين.",
-        alt: "وضع القراءة لخبر: عنوانه، و«قسم السفر»، و«نُشر في ١٧ ديسمبر ٢٠٢٦، الموافق ٨ رجب ١٤٤٨ هـ».",
+        body: "يعرض وضع القراءة المقال دون بقية الصفحة، مع تاريخ نشره ومدة قراءته. وفي الشرق الأوسط وشمال أفريقيا يظهر التاريخ بالتقويمين.",
+        alt: "وضع القراءة لمقال: عنوانه، و«قسم السفر»، و«نُشر في ١٧ ديسمبر ٢٠٢٦، الموافق ٨ رجب ١٤٤٨ هـ»، و«نحو دقيقتين».",
       },
       {
         id: "tor",
@@ -256,7 +273,7 @@ export const COPY = {
         id: "savers",
         shot: "savers",
         title: "استخدم ذاكرة وبطارية وبيانات أقل",
-        body: "يفرّغ سديم من الذاكرة التبويبات التي لم تستعملها منذ مدة، ويبطّئ المؤقتات في الخلفية على البطارية. ويوقف «استخدم بيانات أقل» الفيديو والتحميل المسبق حتى تفتحها.",
+        body: "يفرّغ سديم من الذاكرة التبويبات التي لم تستعملها منذ ساعتين، ويبطّئ المؤقتات في التبويبات الخلفية عندما يصل شحن البطارية إلى ٢٠٪. ومع «استخدم بيانات أقل» لا تبدأ مقاطع الفيديو حتى تشغّلها.",
         proof: "في صفحة اختبار فيها فيديو، خفّض «استخدم بيانات أقل» ما نزّلته الصفحة من ٨٫٩ ميغابايت إلى ٠٫١١ ميغابايت.",
         alt: "الإعدادات: «فرّغ من الذاكرة التبويبات التي لم تستعملها منذ مدة» بعد ساعتين، و«وفّر الطاقة عند العمل على البطارية»، و«استخدم بيانات أقل» وهو معطّل.",
       },
@@ -328,7 +345,7 @@ export const COPY = {
     // The download page.
     downloadPageTitle: "نزّل سديم",
     downloadPageLead: "اختر نظامك. بجانب كل ملف حجمه وبصمة SHA-256.",
-    detected: "يبدو أنك تستخدم {os}.",
+    detected: "تستخدم {os}.",
     detectedOther: "لا توجد ملفات لنظامك. هذه الأنظمة لها ملفات:",
     notReleased: "لم تصدر بعد",
     version: "الإصدار \u2066{version}\u2069",
@@ -352,10 +369,33 @@ export const COPY = {
       "بعد ذلك يحدّث سديم نفسه ويخبرك بما تغير.",
     ],
     linuxSteps: [
-      "نزّل الحزمة، ثم استخرجها وأضف مدخل القائمة لحسابك:",
+      "نزّل هذه الحزمة، ثم افتح الطرفية في مجلدها، وشغّل هذه الأوامر لتثبيتها لحسابك، ولا يعمل كل أمر إلا إذا نجح الذي قبله:",
       "يجب أن يكون \u2066~/.local/bin\u2069 ضمن \u2066PATH\u2069، وهو كذلك في أغلب أسطح المكتب.",
     ],
-    unsigned: `الملفات غير موقعة بعد، لذلك قد يوقف ويندوز المثبت بنافذة «قام ${iso("Windows")} بحماية جهاز الكمبيوتر الخاص بك». اختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    unsigned: `الملفات غير موقعة بعد. إذا أوقف ويندوز المثبت بنافذة «قام ${iso("Windows")} بحماية جهاز الكمبيوتر الخاص بك»، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    // What to do once a download finishes, shown under the link that started
+    // it (pages.mjs nextStep): {file} is the file's name on the download page
+    // and the kind of file in the home page's hero, {commands} links the
+    // Linux commands, and {check} is the file's check command: the command
+    // under the step on the download page, a link to it from the hero. A
+    // file with no published checksum gets noChecksum, then the step without
+    // the check.
+    nextInstallerCheck: `عندما ينتهي التنزيل، افتح ${iso("PowerShell")} في المجلد الذي فيه {file}، وشغّل {check}. ولا تفتح الملف إلا إذا طبع الأمر ${iso("True")}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    nextPortableCheck: `عندما ينتهي التنزيل، افتح ${iso("PowerShell")} في المجلد الذي فيه {file}، وشغّل {check}. ولا تستخرج الملف إلا إذا طبع الأمر ${iso("True")}. وبعد استخراجه، افتح ${iso("sadim.exe")} في مجلد ${iso("sadim")}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
+    nextInstaller: "عندما ينتهي التنزيل، افتح {file}. وإذا أوقفه ويندوز، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».",
+    nextPortable: `عندما ينتهي التنزيل، استخرج {file}، ثم افتح ${iso("sadim.exe")} في مجلد ${iso("sadim")}.`,
+    nextLinux: "عندما ينتهي التنزيل، افتح الطرفية في المجلد الذي فيه {file}، وشغّل {commands}.",
+    nextCheckBelow: "الأمر أدناه",
+    nextCheckLink: "أمر التحقق منه",
+    nextCommands: "أوامر التثبيت",
+    nextFileInstaller: "المثبت",
+    nextFilePortable: `ملف ${iso("zip")}`,
+    nextFilePackage: "الحزمة",
+    // The buttons under a command (pages.mjs copyButton).
+    copyCommands: "انسخ الأوامر",
+    copyCommand: "انسخ الأمر",
+    copied: "نُسخ",
+    copyFailed: "تعذّر النسخ. حدد النص وانسخه.",
     needsTitle: "ما يحتاج إليه",
     windowsNeeds: "نحو ٤٠٠ ميغابايت من مساحة القرص.",
     linuxNeeds: "لينكس \u2066x86-64\u2069 مع \u2066GTK 3\u2069، و\u2066glibc 2.18\u2069 أو أحدث، ومكتبة \u2066C++\u2069 من \u2066GCC 9\u2069 أو أحدث (وكلاهما في \u2066Ubuntu 20.04\u2069 و\u2066Debian 11\u2069)، ونحو ٤٠٠ ميغابايت من مساحة القرص.",
@@ -366,12 +406,14 @@ export const COPY = {
     phoneBody: "أرسل الرابط إلى نفسك، ثم افتحه على جهاز الكمبيوتر.",
     phoneSend: "أرسل لي الرابط",
     phoneCopy: "انسخ الرابط",
-    phoneCopied: "تم نسخ الرابط",
+    phoneCopied: "نُسخ الرابط",
     phoneCopyFailed: "تعذّر النسخ. حاول مرة أخرى، أو أرسل الرابط بالبريد.",
     phoneShareFailed: "تعذّرت المشاركة. انقر مرة أخرى لإرساله بالبريد.",
     phoneMailSubject: "رابط تنزيل سديم",
     checkTitle: "تحقق من الملف",
-    checkBody: "كل ملف من صفحة إصدار سديم على GitHub، ومعه بصمة SHA-256. قارنها ببصمة الملف الذي نزّلته قبل تشغيله.",
+    checkBody: "كل ملف من صفحة إصدار سديم على GitHub.",
+    checkRun: `قبل أن تفتح الملف، شغّل أمره في مجلده، فيطبع ${iso("OK")} أو ${iso("True")} إذا طابق الملف بصمة SHA\u2011256 المنشورة له.`,
+    noChecksum: "لم تُنشر بصمة لهذا الملف، فلا يمكن التحقق منه.",
     checkLinux: "لينكس، في الطرفية",
     checkWindows: `ويندوز، في ${iso("PowerShell")}`,
     releasesLink: "كل الإصدارات وملفاتها على GitHub",
@@ -417,7 +459,7 @@ export const COPY = {
     waitlistLead: "هذه الميزات مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
-      ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `يمكنك الآن إضافة ملف ${iso("WireGuard")} أو خادم وسيط خاص بك من الإعدادات.`],
+      ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `لتستخدم الآن ملف ${iso("WireGuard")} أو خادمًا وسيطًا تملكه، أضفه من الإعدادات.`],
     ],
     waitlistFormTitle: "انضم إلى قائمة الانتظار",
     waitlistEmail: "البريد الإلكتروني",
@@ -437,7 +479,7 @@ export const COPY = {
     waitlistLeftTitle: "غادرت قائمة الانتظار",
     waitlistLeftBody: "حذف عنوانك من قائمة كل ميزة. لن نرسل إليك شيئا.",
     waitlistExpiredTitle: "هذا الرابط لم يعد يعمل",
-    waitlistExpiredBody: "يحذف العنوان إذا لم يؤكد خلال ٧ أيام من رسالة التأكيد. يمكنك الانضمام مرة أخرى من صفحة قائمة الانتظار.",
+    waitlistExpiredBody: "يحذف العنوان إذا لم يؤكد خلال ٧ أيام من رسالة التأكيد. انضم مرة أخرى من صفحة قائمة الانتظار.",
     waitlistLeaveTitle: "مغادرة قائمة الانتظار",
     waitlistLeaveBody: "يحذف عنوانك من قائمة كل ميزة، ولن نرسل إليك شيئا بعد ذلك.",
     waitlistLeaveButton: "غادر قائمة الانتظار",
@@ -448,7 +490,7 @@ export const COPY = {
     planned: "مخطط",
     draftNotice: "لم يصدر هذا الإصدار بعد. تعرض هذه الصفحة ما هو مخطط له.",
     whatsNew: "الجديد في سديم \u2066{version}\u2069",
-    updatedFrom: "تم تحديث سديم من الإصدار \u2066{from}\u2069.",
+    updatedFrom: "حدّث سديم نفسه من الإصدار \u2066{from}\u2069.",
     released: "صدر في {date}",
     // A version's search description when its notes have no summary (pages.mjs releaseDescription).
     betaDescription: "النسخة التجريبية \u2066{version}\u2069 من سديم، صدرت في {date}.",
@@ -536,11 +578,10 @@ export const COPY = {
       },
     ],
     everythingLink: "Everything in Sadim",
-    clipPause: "Pause the clip",
-    clipPlay: "Play the clip",
 
     everythingTitle: "Everything in Sadim",
     everythingLead: "What Sadim does, each with a screenshot from the browser itself.",
+    jumpLabel: "Features on this page",
     everythingDescription: "Every Sadim feature, each with a screenshot from the browser: blocking, the site panel, the new tab, search, Wasl, tabs, the Tor window, your own VPN, the savers and updates.",
     proofLink: "How it was measured",
     everything: [
@@ -569,7 +610,7 @@ export const COPY = {
         id: "nour",
         shot: "nour",
         title: "Search with Nour from the address bar",
-        body: "Type in the address bar to search with Nour, Saqr Tech's search engine. You can pick another engine in Settings.",
+        body: "Type in the address bar to search with Nour, Saqr Tech's search engine. To search with another engine, pick it in Settings.",
         alt: "The address bar with night trains typed: Search with Nour, then a page from your history.",
       },
       {
@@ -604,8 +645,8 @@ export const COPY = {
         id: "reader",
         shot: "reader",
         title: "Read the article alone",
-        body: "Reader view shows the article alone, with its date and how long it takes to read.",
-        alt: "Reader view of a news story: its title, Travel desk, and the date it was published.",
+        body: "Reader view shows the article without the rest of the page, with the date it was published and how long it takes to read.",
+        alt: "Reader view of an article: its title, Travel desk, the date it was published, and About 1 minute.",
       },
       {
         id: "tor",
@@ -625,7 +666,7 @@ export const COPY = {
         id: "savers",
         shot: "savers",
         title: "Use less memory, battery and data",
-        body: "Sadim unloads tabs you have not used for a while, and slows background timers on battery. Use less data holds back videos and prefetching until you open them.",
+        body: "Sadim unloads tabs you have not used for 2 hours, and slows timers in background tabs when the battery reaches 20%. With Use less data on, videos wait until you play them.",
         proof: "On a test page with a video, Use less data cut what the page downloaded from 8.9 MB to 0.11 MB.",
         alt: "Settings: Unload tabs you have not used for a while, after 2 hours; Save energy on battery; Use less data, off.",
       },
@@ -693,7 +734,7 @@ export const COPY = {
 
     downloadPageTitle: "Download Sadim",
     downloadPageLead: "Choose your system. Every file is listed with its size and SHA-256 checksum.",
-    detected: "It looks like you use {os}.",
+    detected: "You use {os}.",
     detectedOther: "There are no files for your system. These systems have files:",
     notReleased: "Not released yet",
     version: "Version {version}",
@@ -702,10 +743,11 @@ export const COPY = {
     linux: "Linux, 64\u2011bit",
     windowsName: "Windows",
     linuxName: "Linux",
-    // The Arabic installer by the name the language menu gives it (langName):
-    // English copy never names Arabic (owner, 2026-12-18).
-    installerAr: `Installer in ${iso("العربية")}`,
-    installerEn: "Installer in English",
+    // Never shown: an English page offers the English installer only
+    // (Regional, above; pages.mjs offered). Both installers put the same
+    // browser on the computer, and only the installer's own words differ.
+    installerAr: "Installer in Arabic",
+    installerEn: "Installer",
     portable: "Without an installer (zip)",
     linuxPackage: "tar.xz package",
     size: "{size} MB",
@@ -714,15 +756,30 @@ export const COPY = {
     filesTitle: "Files",
     installTitle: "Installing",
     installSteps: [
-      "Download the installer in your language.",
+      "Download the installer.",
       "Run it. Sadim installs for your account, with no administrator rights.",
       "After that, Sadim updates itself and tells you what changed.",
     ],
     linuxSteps: [
-      "Download the package, then extract it and add the menu entry for your account:",
+      "Download this package, open a terminal in its folder, and run these commands to install it for your account. Each runs only if the one before it worked:",
       "~/.local/bin must be on your PATH, as it is on most desktops.",
     ],
-    unsigned: "The files are not signed yet, so Windows may stop the installer with a Windows protected your PC window. Choose More info, then Run anyway.",
+    unsigned: "The files are not signed yet. If Windows stops the installer with a Windows protected your PC window, choose More info, then Run anyway.",
+    nextInstallerCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Open the file only if the command prints True. If Windows stops it, choose More info, then Run anyway.",
+    nextPortableCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Extract the file only if the command prints True. Then open sadim.exe in the sadim folder. If Windows stops it, choose More info, then Run anyway.",
+    nextInstaller: "When the download finishes, open {file}. If Windows stops it, choose More info, then Run anyway.",
+    nextPortable: "When the download finishes, extract {file}, then open sadim.exe in the sadim folder.",
+    nextLinux: "When the download finishes, open a terminal in the folder that holds {file} and run {commands}.",
+    nextCheckBelow: "the command below",
+    nextCheckLink: "its check command",
+    nextCommands: "the install commands",
+    nextFileInstaller: "the installer",
+    nextFilePortable: "the zip file",
+    nextFilePackage: "the package",
+    copyCommands: "Copy the commands",
+    copyCommand: "Copy the command",
+    copied: "Copied",
+    copyFailed: "Couldn't copy. Select the text and copy it.",
     // What each system needs (docs/INSTALL.md, "What Sadim needs"): the
     // newest glibc and libstdc++ symbols the Linux build's binaries ask for,
     // and the space the extracted files take, about 370 MB on Linux and 411 MB
@@ -742,7 +799,9 @@ export const COPY = {
     phoneShareFailed: "Couldn't share. Tap again to send it by email.",
     phoneMailSubject: "Sadim download link",
     checkTitle: "Check your file",
-    checkBody: "Every file comes from Sadim's release page on GitHub, with its SHA-256 checksum. Compare it with the checksum of your file before you run it.",
+    checkBody: "Every file comes from Sadim's release page on GitHub.",
+    checkRun: "Before you open a file, run its command in its folder: it prints OK or True when the file matches its published SHA\u2011256 checksum.",
+    noChecksum: "No checksum was published for this file, so it cannot be checked.",
     checkLinux: "Linux, in a terminal",
     checkWindows: "Windows, in PowerShell",
     releasesLink: "Every release and its files on GitHub",
@@ -777,7 +836,7 @@ export const COPY = {
     waitlistLead: "These features cost a fee. They are not on sale yet, and no price is set.",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],
-      ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "You can already add your own WireGuard file or proxy in Settings."],
+      ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "To use your own WireGuard file or proxy now, add it in Settings."],
     ],
     waitlistFormTitle: "Join the waitlist",
     waitlistEmail: "Email address",
@@ -797,7 +856,7 @@ export const COPY = {
     waitlistLeftTitle: "You have left the waitlist",
     waitlistLeftBody: "Your address was deleted from every feature's list. Nothing more is sent to you.",
     waitlistExpiredTitle: "This link no longer works",
-    waitlistExpiredBody: "An address is deleted if it is not confirmed within 7 days of the confirm email. You can join again from the waitlist page.",
+    waitlistExpiredBody: "An address is deleted if it is not confirmed within 7 days of the confirm email. Join again from the waitlist page.",
     waitlistLeaveTitle: "Leave the waitlist",
     waitlistLeaveBody: "Your address is deleted from every feature's list, and nothing more is sent to you.",
     waitlistLeaveButton: "Leave the waitlist",
@@ -808,7 +867,7 @@ export const COPY = {
     planned: "Planned",
     draftNotice: "This version is not released yet. This page shows what is planned for it.",
     whatsNew: "What's new in Sadim {version}",
-    updatedFrom: "Sadim was updated from version {from}.",
+    updatedFrom: "Sadim updated itself from version {from}.",
     released: "Released on {date}",
     betaDescription: "Sadim {version}, a beta released on {date}.",
     releaseDescription: "Sadim {version}, released on {date}.",
