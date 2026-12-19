@@ -192,6 +192,19 @@ export class SadimHomeFeed {
   }
 
   /**
+   * Whether the page may write this setting here: a valid name and value, never in a private or Tor window, and a
+   * regional row only in MENA, even from a page still drawn for it. One rule for both ways in: a single switch and a
+   * layout preset, which is a set of switches.
+   */
+  canWrite(name, value, target) {
+    return (
+      isValidSetting(name, value) &&
+      !this.isPrivate(target?.browser) &&
+      (Services.prefs.getBoolPref(MENA_PREF, false) || !SETTINGS[name].pref.startsWith("sadim.regional."))
+    );
+  }
+
+  /**
    * Fetch what the blocks that are on need and is due; true when something new arrived. Never throws. The weather is
    * asked for only when a visible new tab says hello (`visible`), never at startup or from a hidden preloaded tab.
    */
@@ -586,12 +599,7 @@ export class SadimHomeFeed {
         break;
       case "set": {
         const { name, value } = action.data;
-        // A regional row is saved only in MENA, even from a page still drawn for it.
-        if (
-          isValidSetting(name, value) &&
-          !this.isPrivate(action._target?.browser) &&
-          (Services.prefs.getBoolPref(MENA_PREF, false) || !SETTINGS[name].pref.startsWith("sadim.regional."))
-        ) {
+        if (this.canWrite(name, value, action._target)) {
           writeSetting(name, value);
         }
         break;
@@ -609,7 +617,9 @@ export class SadimHomeFeed {
         const preset = LAYOUTS[action.data.layout];
         if (preset) {
           for (const [name, value] of Object.entries(preset)) {
-            writeSetting(name, value);
+            if (this.canWrite(name, value, action._target)) {
+              writeSetting(name, value);
+            }
           }
         }
         break;
