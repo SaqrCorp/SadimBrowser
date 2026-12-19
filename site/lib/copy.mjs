@@ -108,7 +108,7 @@ export const COPY = {
     // heroLine, channel and shareBy) and its description for screen
     // readers, in og:image:alt and twitter:image:alt.
     shareBy: "من صقر تك",
-    shareAlt: "شعار سديم واسمه، وعبارة «متصفح ويب يحظر الإعلانات والمتتبعات.» وتحتها: نسخة تجريبية لويندوز ولينكس. من صقر تك.",
+    shareAlt: "شعار سديم واسمه، وعبارة «متصفح ويب يحظر الإعلانات والمتتبعات.» وتحتها: لويندوز ولينكس. من صقر تك.",
     // The card with both names, for the addresses that pick a language.
     shareAltBoth: "شعار سديم، والاسمان Sadim وسديم، والعبارتان A web browser that blocks ads and trackers. و«متصفح ويب يحظر الإعلانات والمتتبعات.» من صقر تك.",
     skip: "انتقل إلى المحتوى",
@@ -129,7 +129,7 @@ export const COPY = {
     // The headline never lists products and never changes (owner,
     // 2026-12-16, docs/DESIGN.md "Website words"). heroLine, what Sadim is,
     // is the title's, the description's and the share card's line.
-    channel: "نسخة تجريبية لويندوز ولينكس",
+    channel: "لويندوز ولينكس",
     heroLine: "متصفح ويب يحظر الإعلانات والمتتبعات.",
     heroTitle: "الويب دون إعلانات ولا متتبعات.",
     heroAccent: "دون",
@@ -555,7 +555,7 @@ export const COPY = {
     logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and the security fixes it includes. Each version has a page of its own.",
     waitlistDescription: "Sync between your devices and a VPN run by Saqr Tech are paid features of Sadim. Neither is on sale and no price is set. Leave an email to hear once one opens.",
     shareBy: "by Saqr Tech",
-    shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. Below it: Beta for Windows and Linux. By Saqr Tech.",
+    shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. Below it: For Windows and Linux. By Saqr Tech.",
     shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and trackers. and متصفح ويب يحظر الإعلانات والمتتبعات. By Saqr Tech.",
     skip: "Skip to content",
     navFeatures: "Features",
@@ -566,7 +566,7 @@ export const COPY = {
     langName: "English",
     themeDark: "Dark theme",
 
-    channel: "Beta for Windows and Linux",
+    channel: "For Windows and Linux",
     heroLine: "A web browser that blocks ads and trackers.",
     heroTitle: "The web without ads or trackers.",
     heroAccent: "without",
