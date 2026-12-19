@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "The values the Microsoft Store's package manifest must carry, and where each one comes from.",
+    "name and publisher are NOT chosen here: Partner Center shows them under the app's",
+    "'View app identity details' page, after the app's name is reserved, and the Store rejects a",
+    "package whose Identity element does not match them character for character",
+    "(https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements).",
+    "Copy them exactly, case included. docs/STORE.md, 'Identity values'.",
+    "publisherDisplayName and displayName are the owner's own choice; they appear on the Store listing.",
+    "This file holds no secret."
+  ],
+  "name": "SaqrTech.SadimBrowser",
+  "publisher": "CN=REPLACE-FROM-PARTNER-CENTER",
+  "publisherDisplayName": "Saqr Tech",
+  "displayName": "Sadim",
+  "description": "Sadim, a web browser that blocks ads and trackers"
+}
