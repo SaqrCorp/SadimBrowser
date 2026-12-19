@@ -660,6 +660,23 @@ jobs:
             echo "Deleted the staging draft $id."
           done
 
+  msix:
+    name: MSIX package
+    needs: [check, sign]
+    # Release builds only: an MSIX version is four numbers, so a beta number
+    # (153.9.0.1b4) has no form the Store accepts, and a dev build is replaced
+    # by the next one (docs/STORE.md). After the sign job because that job
+    # creates the draft release whose zip this packages. Nothing here signs or
+    # submits: the Store re-signs a package after certification, and the file
+    # waits as an artifact until the owner uploads it in Partner Center.
+    if: needs.check.outputs.channel == 'release'
+    uses: ./.github/workflows/msix.yml
+    permissions:
+      contents: read
+    with:
+      version: ${{ needs.check.outputs.version }}
+      tag: ${{ needs.check.outputs.tag }}
+
   update-test-linux:
     permissions:
       contents: read
