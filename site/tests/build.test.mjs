@@ -16,6 +16,7 @@ import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, formatNumber, showVersion } from "../lib/html.mjs";
+import { scene } from "../lib/icons.mjs";
 import { PAGE_UPDATED, PRIVACY_UPDATED, SHOTS, sitemap } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
 import { pickLang, routeTarget } from "../assets/route.js";
@@ -81,6 +82,9 @@ const release = (overrides = {}) => ({
   ...overrides,
 });
 
+// The scene each of the home page's features plays (pages.mjs SCENE).
+const SCENES = { blocked: "sshield", tabs: "tabs", tor: "tor" };
+
 // The keys and list lengths of a string tree, with every leaf as "".
 function shape(value) {
   if (typeof value === "string") return "";
@@ -90,7 +94,7 @@ function shape(value) {
 
 test("both languages have the same strings", () => {
   assert.deepEqual(shape(COPY.ar), shape(COPY.en));
-  const ids = (lang) => [...COPY[lang].features, ...COPY[lang].everything].map((x) => [x.id, x.shot, x.clip ?? ""].join());
+  const ids = (lang) => [...COPY[lang].features, ...COPY[lang].everything].map((x) => [x.id, x.shot ?? ""].join());
   assert.deepEqual(ids("ar"), ids("en"));
   for (const [key, value] of Object.entries(COPY.en)) {
     const placeholders = (s) => JSON.stringify(s).match(/\{\w+\}/g)?.sort() ?? [];
@@ -139,7 +143,7 @@ test("the website's drawings are plain line drawings, each where its page needs 
   // (docs/design/ILLUSTRATIONS.md section 10).
   const dir = join(SITE, "drawings");
   const names = readdirSync(dir).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4)).sort();
-  const facing = ["changes", "relays", "requests", "tabs-fold", "trackers", "trackers-row"];
+  const facing = ["changes", "trackers", "trackers-row"];
   assert.deepEqual(names, [...facing, ...facing.map((n) => `${n}-rtl`), "download", "lost", "mark", "not-yet", "stack"].sort());
   for (const name of names) {
     const svg = readFileSync(join(dir, `${name}.svg`), "utf8");
@@ -176,15 +180,6 @@ test("the website's drawings are plain line drawings, each where its page needs 
     const piece = stage.slice(stage.indexOf('<div class="piece" data-story data-beat>'));
     assert.ok(piece.includes(`<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count" data-beat>${count}</span>`), lang);
     assert.ok(has(piece, `trackers${rtl}`, "art-side") && piece.includes(`matrix(-1 0 0 1 180 0)`) === Boolean(rtl), lang);
-    // Each feature's scene: the drawing that explains it, with the
-    // feature's screenshot over the slot it leaves; the scene arrives, then
-    // plays as one story.
-    for (const [id, name] of [["blocked", "requests"], ["tabs", "tabs-fold"], ["tor", "relays"]]) {
-      const show = home.slice(home.indexOf(`<section class="show" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="show" id="${id}"`)));
-      assert.ok(show.includes(`<figure class="scene scene-${name}" data-reveal="2" data-story>\n`), `${lang} ${id}`);
-      assert.ok(has(show, `${name}${rtl}`, "art-scene"), `${lang} ${id}`);
-      assert.match(show, /<\/svg>\n<div class="scene-shot">\n(?:<div class="clip" data-clip>\n)?<img class="shot shot-light"/, `${lang} ${id}`);
-    }
     assert.ok(has(home, `changes${rtl}`, "art-changes", true) && has(home, "download", "art-download", true), lang);
     assert.ok(has(site.read(`${lang}/download/index.html`), "download", "art-box", true), lang);
   }
@@ -205,7 +200,9 @@ test("the site loads nothing from another origin and has no inline script or sty
     }
   }
   assert.match(site.read("_headers"), /Content-Security-Policy: default-src 'none'; script-src 'self'/);
-  assert.match(site.read("_headers"), /manifest-src 'self'; media-src 'self';/);
+  // No video or audio anywhere: the home page's scenes are drawn in the page.
+  assert.match(site.read("_headers"), /manifest-src 'self'; base-uri 'none';/);
+  assert.doesNotMatch(site.read("_headers"), /media-src/);
 });
 
 // _headers as { pattern: [[lower-case name, value] or ["!", name]] }, in file order.
@@ -621,7 +618,6 @@ test("the pitch says what you get, briefly, with no internal terms or other name
     for (const f of t.features) {
       assert.ok(words(f.title) >= 2 && words(f.title) <= 7, `${lang} ${f.id}: ${f.title}`);
       assert.ok(sentences(f.body) <= 2, `${lang} ${f.id}: ${f.body}`);
-      assert.ok(f.alt.length > 20, `${lang} ${f.id}: alt`);
     }
     // The beta is for Windows and Linux; no other system is promised.
     assert.doesNotMatch([t.channel, t.heroLine, t.heroSub, t.allFiles, t.pendingBody].join(" "), /macOS|Mac\b|iOS|Android|ماك|أندرويد/);
@@ -632,7 +628,7 @@ test("the pitch says what you get, briefly, with no internal terms or other name
     assert.ok(words(t.heroLine) <= 10, t.heroLine);
     assert.ok(t.heroTitle.includes(t.heroAccent), t.heroAccent);
     assert.ok(sentences(t.heroSub) <= 2, t.heroSub);
-    for (const text of [t.heroTitle, t.heroSub, t.featuresTitle, ...t.features.flatMap((f) => [f.title, f.body, f.alt])]) {
+    for (const text of [t.heroTitle, t.heroSub, t.featuresTitle, ...t.features.flatMap((f) => [f.title, f.body])]) {
       assert.doesNotMatch(text, /Nour|Wasl|SShield|Saqr Icons|نور|وصل/, text);
     }
     // Headings are what the reader does or gets, not feature labels; the
@@ -799,7 +795,7 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
     assert.match(home, /<figure class="stage">\n<div class="wrap-wide stage-inner">\n<div class="stage-window" data-reveal="4">/);
     assert.match(home, /<div class="stopped stopped-row" aria-hidden="true" data-story><span class="stopped-count" data-beat>/);
     assert.match(home, /<div class="piece" data-story data-beat>/);
-    assert.doesNotMatch(home, /data-motion-toggle|data-clip-toggle|class="[^"]*\bis-(?:in|playing)\b/, lang);
+    assert.doesNotMatch(home, /data-motion-toggle|data-scene-pause|class="[^"]*\bis-(?:in|playing)\b/, lang);
     assert.equal([...home.matchAll(/data-reveal="([1-5])"/g)].length > 8, true, lang);
   }
   // prefs.js, in <head>, marks .js only where IntersectionObserver exists, so
@@ -812,16 +808,126 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   assert.match(prefs, /const room = Math\.min\(entry\.boundingClientRect\.height, entry\.rootBounds\?\.height \?\? innerHeight\);/);
   assert.match(prefs, /if \(entry\.isIntersecting && entry\.intersectionRect\.height >= 0\.6 \* room\) entry\.target\.classList\.add\("is-playing"\);/);
   assert.match(prefs, /if \(!entry\.isIntersecting\) entry\.target\.classList\.remove\("is-playing"\);/);
-  // No script animates. clips.js plays the clip once when its scene's story
-  // starts, never with reduced motion, and never loops.
+  // One script animates: motion.js plays a home scene (site/scenes) once
+  // each time its story starts, only where prefs.js marked .js, never with
+  // reduced motion, and jumps to the last frame when the tab is hidden.
+  // Nothing loops, and only prefs.js watches the screen.
   for (const p of site.list.filter((f) => f.endsWith(".js"))) {
-    assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame|setInterval|\.loop\b/, p);
-    if (!/^assets\/(?:clips|prefs)\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
+    assert.doesNotMatch(site.read(p), /animate\(|setInterval|\.loop\b/, p);
+    if (!/^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /requestAnimationFrame/, p);
+    if (!/^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
   }
-  const clips = site.read(site.list.find((p) => /^assets\/clips\.[0-9a-f]{10}\.js$/.test(p)));
-  assert.match(clips, /prefers-reduced-motion: reduce/);
-  assert.match(clips, /if \(s\.seen && !s\.played\) \{/);
-  assert.match(clips, /s\.seen = s\.scene\.classList\.contains\("is-playing"\);/);
+  const motion = site.read(site.list.find((p) => /^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)));
+  assert.match(motion, /if \(!document\.documentElement\.classList\.contains\("js"\)\) return;/);
+  assert.match(motion, /const reduce = matchMedia\("\(prefers-reduced-motion: reduce\)"\);/);
+  assert.match(motion, /if \(!reduce\.matches\) show\(0\);/);
+  assert.match(motion, /if \(on === figure\.classList\.contains\("is-playing"\)\) return;/);
+  assert.match(motion, /if \(document\.hidden && raf\) show\(end\);/);
+});
+
+// A transform attribute as the matrix [a b c d e f].
+function matrix(transform = "") {
+  let m = [1, 0, 0, 1, 0, 0];
+  for (const [, fn, args] of transform.matchAll(/(\w+)\(([^)]*)\)/g)) {
+    const n = args.trim().split(/[\s,]+/).map(Number);
+    const [cos, sin] = [Math.cos((n[0] * Math.PI) / 180), Math.sin((n[0] * Math.PI) / 180)];
+    const t = { translate: [1, 0, 0, 1, n[0], n[1] ?? 0], scale: [n[0], 0, 0, n[1] ?? n[0], 0, 0], rotate: [cos, sin, -sin, cos, 0, 0], matrix: n }[fn];
+    m = [m[0] * t[0] + m[2] * t[1], m[1] * t[0] + m[3] * t[1], m[0] * t[2] + m[2] * t[3], m[1] * t[2] + m[3] * t[3], m[0] * t[4] + m[2] * t[5] + m[4], m[1] * t[4] + m[3] * t[5] + m[5]];
+  }
+  return m;
+}
+
+// The home page's scenes (site/scenes; docs/design/MOTION-GRAPHICS.md
+// sections 2, 4 and 5). Each timeline runs here as motion.js runs it, and
+// every part must end where the scene's markup draws it, so a reader without
+// script, with reduced motion or in a hidden tab sees the last frame a
+// watching reader sees.
+test("each home scene is in both languages, within its bytes, done within five seconds, and ends on its markup", () => {
+  const site = build("scenes");
+  const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
+  const motion = site.read(site.list.find((p) => /^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)));
+  const engine = readFileSync(join(SITE, "assets/motion.js"), "utf8");
+  const brotli = (text) => brotliCompressSync(text, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }).length;
+  assert.ok(brotli(engine) <= 2_500, `motion.js: ${brotli(engine)} bytes`);
+  assert.deepEqual(readdirSync(join(SITE, "scenes")).sort(), Object.values(SCENES).flatMap((name) => [`${name}.js`, `${name}.svg`]).sort());
+  // The engine's own curves, resting values and path shares.
+  const curves = [...engine.match(/const CURVES = \{([\s\S]*?)\n {2}\};/)[1].matchAll(/^\s+(\w+):/gm)].map(([, name]) => name);
+  const REST = runInNewContext(`(${engine.match(/const REST = (\{[^}]*\});/)[1]})`);
+  const ends = runInNewContext(`(${engine.match(/\n {2}(function ends\(svg, id\) \{[\s\S]*?\n {2}\})\n/)[1]})`);
+  const round = (n) => Math.round(n * 1000) / 1000;
+  const homes = { en: site.read("en/index.html"), ar: site.read("ar/index.html") };
+  for (const [lang, home] of Object.entries(homes)) {
+    const ids = [...home.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+    assert.equal(new Set(ids).size, ids.length, `${lang}: an id twice`);
+  }
+  for (const [id, name] of Object.entries(SCENES)) {
+    const svg = readFileSync(join(SITE, "scenes", `${name}.svg`), "utf8").replace(/<!--[\s\S]*?-->\s*/g, "").trim();
+    const js = readFileSync(join(SITE, "scenes", `${name}.js`), "utf8");
+    assert.ok(brotli(svg) + brotli(js) <= 3_000, `${name}: ${brotli(svg) + brotli(js)} bytes`);
+    assert.ok(motion.includes(js), name);
+    // No words and nothing from outside: every class has its colour in
+    // site.css and every link points at the scene's own parts.
+    assert.doesNotMatch(svg, /<(?:text|style|script|image|foreignObject|a)\b|\sstyle=/, name);
+    for (const [, classes] of svg.matchAll(/class="([^"]+)"/g)) {
+      for (const cls of classes.split(" ")) assert.match(css, new RegExp(`\\.scene-art \\.${cls}\\b[^{]*\\{`), `${name}: .${cls}`);
+    }
+    for (const [, ref] of svg.matchAll(/(?:href="#|url\(#)([\w-]+)/g)) assert.ok(svg.includes(` id="${ref}"`), `${name}: #${ref}`);
+    assert.doesNotMatch(svg, /<clipPath\b(?:(?!<\/clipPath>)[\s\S])*data-p=/, `${name}: a clip path moves`);
+    // Both languages: the English page has the file's markup; right to left
+    // mirrors the world, and a check or the pointer (data-keep="x") is
+    // mirrored back around x, so it keeps its side.
+    const width = Number(svg.match(/viewBox="0 0 ([\d.]+) [\d.]+"/)[1]);
+    assert.equal(scene(name, "ltr"), svg.replace("<svg", '<svg class="scene-art" aria-hidden="true" focusable="false"'));
+    const rtl = scene(name, "rtl");
+    assert.ok(rtl.includes(`<g data-world transform="matrix(-1 0 0 1 ${width} 0)">`), name);
+    for (const [, x, rest] of svg.matchAll(/<g data-keep="([\d.]+)"([^>]*)>/g)) assert.ok(rtl.includes(`<g data-keep="${x}" transform="matrix(-1 0 0 1 ${2 * Number(x)} 0)"${rest}>`), `${name} ${x}`);
+    for (const [lang, home] of Object.entries(homes)) {
+      const row = home.slice(home.indexOf(`<section class="show" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="show" id="${id}"`)));
+      assert.ok(row.includes(`\n${lang === "ar" ? rtl : scene(name, "ltr")}\n</figure>`), `${lang} ${name}`);
+    }
+    // Its timeline, as motion.js reads it.
+    let timeline;
+    const add = (n, fn) => {
+      assert.equal(n, name);
+      timeline = fn;
+    };
+    runInNewContext(js, { Motion: { add } });
+    const doc = { querySelector: (sel) => ({ getAttribute: () => svg.match(new RegExp(`<\\w+ id="${sel.slice(1)}"[^>]*\\sd="([^"]+)"`))[1] }) };
+    const { init = {}, tl } = timeline({ ends: (path) => ends(doc, path) });
+    const parts = new Map([...svg.matchAll(/<\w+\b[^>]*\sdata-p="([^"]+)"[^>]*>/g)].map(([tag, part]) => [part, tag]));
+    assert.ok(parts.size <= 30, `${name}: ${parts.size} parts`);
+    for (const part of Object.keys(init)) assert.ok(parts.has(part), `${name}: ${part}`);
+    for (const [part, , , curve, to] of tl) {
+      assert.ok(parts.has(part), `${name}: ${part}`);
+      assert.ok(curves.includes(curve), `${name} ${part}: ${curve}`);
+      for (const key of Object.keys(to)) assert.ok(Object.hasOwn(REST, key), `${name} ${part}: ${key}`);
+    }
+    // Done within five seconds, or its row has a pause control (WCAG 2.2.2).
+    const end = Math.max(...tl.map(([, at, dur]) => at + dur));
+    if (end > 5_000) for (const home of Object.values(homes)) assert.match(home.slice(home.indexOf(`<section class="show" id="${id}"`)).split("</section>")[0], /data-scene-pause/, `${name}: ${end} ms`);
+    // Where each part ends, drawn as motion.js draws it, is where its markup
+    // puts it: place, scale, turn and opacity, a line drawn whole, a part on
+    // a path at the path's end. A part that scales or turns names its centre.
+    for (const [part, tag] of parts) {
+      const attr = (key) => tag.match(new RegExp(`\\s${key}="([^"]*)"`))?.[1];
+      const tweens = tl.filter(([p, at]) => p === part && at < end).sort((a, b) => a[1] - b[1]);
+      const st = { ...REST, ...init[part] };
+      for (const [, , , , to] of tweens) Object.assign(st, to);
+      const moves = [init[part] ?? {}, ...tweens.map(([, , , , to]) => to)];
+      if (moves.some((to) => ["s", "sx", "sy", "r"].some((key) => key in to))) assert.ok(attr("data-o"), `${name} ${part}: data-o`);
+      if (moves.some((to) => "d" in to)) assert.equal(st.d, 1, `${name} ${part}: d`);
+      const [ox, oy] = (attr("data-o") ?? "0 0").split(" ").map(Number);
+      let [x, y] = [ox, oy];
+      if (attr("data-path")) {
+        assert.equal(st.a, 1, `${name} ${part}: a`);
+        [x, y] = doc.querySelector(`#${attr("data-path")}`).getAttribute("d").match(/-?[\d.]+/g).slice(-2).map(Number);
+      }
+      const drawn = matrix(`translate(${round(x + st.x)} ${round(y + st.y)})${st.r ? ` rotate(${round(st.r)})` : ""} scale(${round(st.s * st.sx)} ${round(st.s * st.sy)}) translate(${-ox} ${-oy})`);
+      const markup = matrix(attr("transform"));
+      assert.ok(drawn.every((v, i) => Math.abs(v - markup[i]) < 0.002), `${name} ${part}: ${drawn} is not ${markup}`);
+      assert.ok(Math.abs(round(Math.max(0, Math.min(1, st.o))) - Number(attr("opacity") ?? 1)) < 0.002, `${name} ${part}: opacity`);
+    }
+  }
 });
 
 test("on touch every header control is at least 44 px", () => {
@@ -999,7 +1105,7 @@ test("a release with only a Linux package offers it and no Windows file", () => 
   assert.ok(windows.includes(esc(COPY.en.pendingTitle)));
 });
 
-test("the home page shows the browser: one headline, the stage, then one row per feature with its scene and clip, every feature, what's new and the systems", () => {
+test("the home page shows the browser: one headline, the stage, then one row per feature with its scene, every feature, what's new and the systems", () => {
   const site = build("home");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
@@ -1009,10 +1115,10 @@ test("the home page shows the browser: one headline, the stage, then one row per
     const [before, after] = t.heroTitle.split(t.heroAccent);
     assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>`), lang);
     // Every picture is a screenshot in both schemes, with its size and the
-    // page's words for what it shows: the hero and the site panel beside it,
-    // then one per feature.
+    // page's words for what it shows: the hero and the site panel beside it.
+    // The features are scenes drawn in the page.
     const images = [...home.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(images.length, 2 * (2 + t.features.length), lang);
+    assert.equal(images.length, 2 * 2, lang);
     for (const tag of images) {
       assert.match(tag, /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/, tag);
     }
@@ -1036,31 +1142,24 @@ test("the home page shows the browser: one headline, the stage, then one row per
     assert.ok(piece.includes(`alt="${esc(t.everything.find((f) => f.id === "site").alt)}"`), lang);
     assert.ok(home.indexOf("</section>") < home.indexOf('<figure class="stage">'), lang);
     // One row per feature, no panel behind it: its heading and words beside
-    // its scene, the screenshot in its drawing, and its clip over the still,
-    // muted, loaded only when it nears the screen, hidden from screen
-    // readers, played once by script.
+    // its scene, drawn in the page and hidden from screen readers, as the
+    // words carry its meaning; no screenshot or video in a row (Karim,
+    // 2026-12-19). motion.js plays the scenes.
     assert.doesNotMatch(home, /feature-flip|class="cards?"/, lang);
     assert.equal([...home.matchAll(/<section class="show" id="/g)].length, t.features.length, lang);
     for (const f of t.features) {
       const row = home.slice(home.indexOf(`id="${f.id}"`), home.indexOf("</section>", home.indexOf(`id="${f.id}"`)));
       assert.ok(row.includes(`<h3 id="${f.id}-title">${esc(f.title)}</h3>`), f.id);
-      assert.ok(row.includes(esc(f.body)) && row.includes(`alt="${esc(f.alt)}"`), f.id);
-      assert.match(row, new RegExp(`shots/${f.shot}-${lang}-`));
-      if (!f.clip) {
-        assert.doesNotMatch(row, /<video/, f.id);
-        continue;
-      }
-      assert.match(row, new RegExp(`<video class="clip-video" muted playsinline preload="none" data-light="/assets/clips/${f.clip}-${lang}-light\\.[0-9a-f]{10}\\.mp4" data-dark="/assets/clips/${f.clip}-${lang}-dark\\.[0-9a-f]{10}\\.mp4" aria-hidden="true" tabindex="-1"></video>`), f.id);
-      assert.doesNotMatch(row, /<video[^>]*\s(?:src|autoplay)\b/, f.id);
-      // It plays once and rests on its last frame, so it has no pause button.
-      assert.doesNotMatch(row, /<video[^>]*\sloop\b|data-clip-toggle/, f.id);
+      assert.ok(row.includes(esc(f.body)), f.id);
+      const name = SCENES[f.id];
+      assert.ok(row.includes(`<figure class="scene scene-${name}" data-reveal="2" data-story>\n<svg class="scene-art" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" data-scene="${name}"`), `${lang} ${f.id}`);
+      assert.doesNotMatch(row, /<img|<video/, f.id);
     }
-    assert.ok(t.features.some((f) => f.clip), lang);
-    assert.match(home, /<script src="\/assets\/clips\.[0-9a-f]{10}\.js" defer><\/script>/);
+    assert.match(home, /<script src="\/assets\/motion\.[0-9a-f]{10}\.js" defer><\/script>/);
     // The blocker is shown at work, first; no other product is linked from
     // the page's body (owner, 2026-12-16: other products in the footer only).
-    assert.equal(t.features[0].shot, "count");
-    assert.equal(t.features[0].clip, "count");
+    assert.equal(t.features[0].id, "blocked");
+    assert.equal(home.match(/data-scene="([a-z]+)"/)[1], "sshield");
     // Then the way to every feature, and the newest version's notes with the
     // way to every version.
     assert.ok(home.includes(`<a class="arrow-link" href="/${lang}/features/"><span>${esc(t.everythingLink)}</span>`), lang);
@@ -1121,8 +1220,8 @@ test("the features page shows every feature with its screenshot, and a figure me
       assert.match(row, new RegExp(`shots/${f.shot}-${lang}-`));
       if (f.proof) assert.ok(row.includes(`<p class="proof">${esc(f.proof)} <a class="arrow-link" href="https://github.com/SaqrCorp/SadimBrowser/blob/main/docs/PERFORMANCE.md#5-data-saver-2026-12-15">`), f.id);
     }
-    // Clips play on the home page only.
-    assert.doesNotMatch(page, /<video|clips\./, lang);
+    // Scenes play on the home page only.
+    assert.doesNotMatch(page, /<video|data-scene|motion\./, lang);
     assert.equal([...page.matchAll(/<img\b/g)].length, 2 * t.everything.length, lang);
   }
   // The proof is the data saver's measured result (docs/PERFORMANCE.md section 5), once per language.
@@ -1766,16 +1865,6 @@ test("screenshots stay small: each file and each page's total", () => {
     for (const lang of ["ar", "en"]) for (const scheme of ["light", "dark"]) for (const w of widths) {
       assert.ok(shots.some((p) => p.startsWith(`assets/shots/${name}-${lang}-${scheme}-${w}.`)), `${name}-${lang}-${scheme}-${w}`);
     }
-  }
-  // The home page's clips are MP4, each under 200 KB, one per language and
-  // scheme for every clip a feature names.
-  const clips = site.list.filter((p) => p.startsWith("assets/clips/"));
-  for (const path of clips) {
-    assert.match(path, /\.mp4$/, path);
-    assert.ok(statSync(join(site.out, path)).size <= 200_000, path);
-  }
-  for (const f of COPY.en.features.filter((x) => x.clip)) {
-    for (const lang of ["ar", "en"]) for (const scheme of ["light", "dark"]) assert.ok(clips.some((p) => p.startsWith(`assets/clips/${f.clip}-${lang}-${scheme}.`)), `${f.clip}-${lang}-${scheme}`);
   }
   for (const lang of ["ar", "en"]) {
     const home = site.read(`${lang}/index.html`);

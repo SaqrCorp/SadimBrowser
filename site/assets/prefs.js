@@ -18,9 +18,9 @@
 // part marked data-reveal is marked is-in the first time it comes into view
 // and is then left alone; a picture marked data-story is marked is-playing
 // once enough of it shows and loses it once it is wholly out of view, so it
-// plays its task once each time it comes back (clips.js starts a scene's
-// clip with it). With reduced motion site.css ignores both, and the page is
-// whole and still.
+// plays its task once each time it comes back (motion.js plays a scene with
+// it). With reduced motion site.css and motion.js ignore both, and the page
+// is whole and still.
 //
 // A classic script shares the page's global scope with walkthrough.js and
 // download.js, so everything here stays inside one function.

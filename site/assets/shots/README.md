@@ -1,10 +1,11 @@
 # Screenshots of Sadim for the website
 
-Every picture of the browser on the website is a screenshot of a built Sadim, never a drawing. They were taken on
-2026-12-17 from the beta `153.9.0.1b2` (Linux x64) under Xvfb at twice the pixel density, with a fresh profile per
-language and scheme, then cropped to the one thing the page's words describe and saved as WebP. The pages opened in
-them are a local test site (`news.example`, served over HTTPS on the capture machine) and Wikipedia's article Nebula
-(Arabic: «سديم»), so no real person's data is pictured.
+Every picture of the browser on the website is a screenshot of a built Sadim, except the home page's three feature
+scenes, which are drawn in the page to explain how a feature works (`site/scenes/`, `docs/design/MOTION-GRAPHICS.md`).
+The screenshots were taken on 2026-12-17 from the beta `153.9.0.1b2` (Linux x64) under Xvfb at twice the pixel
+density, with a fresh profile per language and scheme, then cropped to the one thing the page's words describe and
+saved as WebP. The pages opened in them are a local test site (`news.example`, served over HTTPS on the capture
+machine) and Wikipedia's article Nebula (Arabic: «سديم»), so no real person's data is pictured.
 
 `home`, `homephone` and `tabs` were retaken the same day from a test build of `153.9.0.1` with the new tab and
 sidebar look that is in review for the next beta (the cards on the browser's own card colour, no lines), at
@@ -17,8 +18,7 @@ sidebar look that is in review for the next beta (the cards on the browser's own
 | `shield` | The site panel on `news.example`, cut to the panel: blocked on this page, ads and trackers, the servers, the switch for this site |
 | `tabs` | Vertical tabs beside the new tab (Nebula on Wikipedia, New tab, Sadim on GitHub), cut to the sidebar and the edge of the page beside it |
 | `tor` | A Private window with Tor on `about:sadim-tor` once connected, the whole window at 712 px with its tab strip and toolbar, cut under the connected card (English is padded with the page's own colour to the Arabic height; captured on the beta, 2026-12-17) |
-| `torcard` | The start of `tor` at 880 px: the heading, the words and the connected card with New identity, for the home page's Tor scene |
-| `count` | The last frame of the `count` clip: the site panel on `news.example/live/` once all 12 test trackers and ads are blocked |
+| `count` | The site panel on `news.example/live/` once all 12 test trackers and ads are blocked |
 | `wasl` | The page's context menu on a news story with Wasl's submenu open |
 | `nour` | The address bar with a search typed: "Search with Nour", then a page from history |
 | `actions` | The actions list (F2) over a page, with the shortcuts |
@@ -29,17 +29,11 @@ sidebar look that is in review for the next beta (the cards on the browser's own
 | `arc` | The import window with Arc picked, reading the Arc test profile in `arcimport/tests/fixtures/` |
 | `updates` | The About Sadim window saying Sadim is up to date |
 
-The home page also has one short clip in `site/assets/clips/` (`<name>-<lang>-<scheme>.mp4`, H.264, muted, under
-200 KB each), recorded from the same beta and cropped the same way: `count`, the site panel counting up as
-`news.example/live/` loads 12 test trackers and ads (the first 0.8 s, before the panel opens, cut). It plays over
-the still of its last frame (`count`), which is what shows without script and with reduced motion.
-
 Each name exists as `<name>-<lang>-<scheme>-<width>.webp` for `ar` and `en`, `light` and `dark`, at two widths: the
 size the page draws it at and twice that (`home` at 1160 and 1400). The home page uses `home`, `homephone` and
-`shield` on its stage, then `count`, `tabs` and `torcard` in its three feature scenes, each laid over the slot its
-drawing leaves (`site/drawings/requests.svg`, `tabs-fold.svg`, `relays.svg`) at 64% of the scene's width, about
-410 px on a wide screen; the features page (`/<lang>/features/`) uses the rest as well. `site/lib/pages.mjs`
-(`SHOTS`) lists the widths and heights, and `site/tests/build.test.mjs` caps each file's size and each page's total.
+`shield` on its stage; the features page (`/<lang>/features/`) uses `shield`, `homephone` and the rest.
+`site/lib/pages.mjs` (`SHOTS`) lists the widths and heights, and `site/tests/build.test.mjs` caps each file's size
+and each page's total.
 
 Retake them when a pictured screen changes: the same window size, a fresh profile, no other add-ons, and only
 pages that are public or local. Commit all four of a name's variants together.

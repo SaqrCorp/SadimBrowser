@@ -1,8 +1,9 @@
 # Motion graphics for Saqr's sites
 
-**Proposed, 2026-12-19.** Once Karim has reviewed it, this page goes upstream to SaqrCorp/Wasl's
-`SAQR_AGENT_INSTRUCTIONS.md` and to SaqrCorp/saqrcorp.github.io, and each site's tests follow it. Until then it binds
-nothing. The research and the three samples behind it: `docs/research/2026-12-19-motion-study.md` and
+**Adopted for Sadim's site, 2026-12-19 (Karim).** Sadim's home page draws its three feature scenes this way, and its
+tests check sections 4 and 5 (see In Sadim, below). Once Karim has reviewed it for the other sites, this page goes
+upstream to SaqrCorp/Wasl's `SAQR_AGENT_INSTRUCTIONS.md` and to SaqrCorp/saqrcorp.github.io; until then it binds
+Sadim's site only. The research and the three samples behind it: `docs/research/2026-12-19-motion-study.md` and
 `docs/design/motion-samples/`.
 
 It covers the explainer scene: a short animated picture on a website that shows how something works. Interface
@@ -86,12 +87,17 @@ and screen recordings prove a feature; a scene explains it.
 5. Reduced motion and no script show the last frame.
 6. Within its bytes, measured.
 
-## Adopting it in Sadim
+## In Sadim
 
-`docs/DESIGN.md` (Motion) gains the explainer scene as the way to show the product working; the scene rules in
-`docs/design/ILLUSTRATIONS.md` section 10 make way for section 2 here; the site's motion test
-(`site/tests/build.test.mjs:749` to `825`) lets the scene engine animate, which no script may today, and checks that
-every tween of a scene ends by 5,000 ms; and `site/assets/clips.js` gives a rendered scene its own speed.
+The home page's three features are scenes drawn in the page (Karim, 2026-12-19): `site/scenes/<name>.svg` is the
+last frame, with notes that name every emphasis, and `site/scenes/<name>.js` is its timeline. `site/assets/motion.js`
+is the engine, the one script on the site that animates; `site/build.mjs` joins it and the timelines into one
+deferred script, and `scene()` in `site/lib/icons.mjs` puts a scene in its row and mirrors it for Arabic, keeping
+each part marked `data-keep` on its side. `site/tests/build.test.mjs` runs each timeline as the engine does and
+checks that every part ends where the markup draws it, that the story ends by 5,000 ms or its row has a pause control,
+and the weights in section 5. `docs/DESIGN.md` (Motion) names the explainer scene as the way the site shows the
+product working; the line drawings of `docs/design/ILLUSTRATIONS.md` section 10 stay for the rest of the site. No
+scene ships as a clip.
 
 Learned from the Tor Project's film, Kurzgesagt, 3Blue1Brown, Stripe and GitHub; Apple's scroll scenes show the
 cost of ignoring section 4 (the study, section 3).

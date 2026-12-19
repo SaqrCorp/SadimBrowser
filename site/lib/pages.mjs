@@ -7,10 +7,10 @@
 // button, shows a download's next step and copies a link or a command at a
 // press, walkthrough.js pages through a release's steps and names the
 // version the reader updated from, prefs.js keeps the theme and closes the
-// menus and marks the parts that move as they come into view, and clips.js
-// plays the home page's clip once over its still. Motion is one system
-// (site.css, Motion): a part marked data-reveal arrives once, a picture
-// marked data-story plays its task once, beat by beat, and rests.
+// menus and marks the parts that move as they come into view, and motion.js
+// plays the home page's scenes, whose markup is their last frame. Motion is
+// one system (site.css, Motion): a part marked data-reveal arrives once, a
+// picture marked data-story plays its task once and rests.
 //
 // What changes with each release is data, never text in this file: the
 // download buttons and versions (downloads.mjs), the update log
@@ -23,7 +23,7 @@ import { readFileSync } from "node:fs";
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
-import { art, icon } from "./icons.mjs";
+import { art, icon, scene } from "./icons.mjs";
 
 export const SITE = "https://sadim.saqrcorp.tech";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -92,16 +92,13 @@ export function securityTxt(now = new Date()) {
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one. Each is cut to the one thing its words
 // describe (owner, 2026-12-17), at the width the page draws it and twice that;
-// the hero's is the whole window, and `homephone` is its phone crop. `count`
-// is the last frame of the home page's clip (CLIPS); `torcard` is the start of
-// `tor`, for the home page's Tor scene.
+// the hero's is the whole window, and `homephone` is its phone crop.
 export const SHOTS = {
   home: { widths: [1160, 1400], height: 787 },
   homephone: { widths: [440, 880], height: 427 },
   shield: { widths: [407, 814], height: 816 },
   tabs: { widths: [400, 800], height: 671 },
   tor: { widths: [712, 1424], height: 866 },
-  torcard: { widths: [440, 880], height: 866 },
   count: { widths: [460, 920], height: 820 },
   wasl: { widths: [460, 920], height: 1010 },
   nour: { widths: [619, 1238], height: 468 },
@@ -691,26 +688,6 @@ function releaseMeta(lang, entry) {
 // Where a figure on the features page was measured (`proof` in copy.mjs).
 const PROOF = `${SOURCE}/blob/main/docs/PERFORMANCE.md#5-data-saver-2026-12-15`;
 
-// One of the home page's clips over the still of its last frame, which shows
-// before the clip loads, without script, and under reduced motion. clips.js
-// loads the clip in the page's scheme as it nears the screen and plays it
-// once, muted, when its scene's story starts, so it shows the product
-// working and rests on its last frame (site.css, Motion); it never plays one
-// under reduced motion. The still carries the words for what it shows, so
-// the clip is hidden from screen readers.
-function clip(name, lang, still, assets) {
-  const src = (scheme) => {
-    const file = `${name}-${lang}-${scheme}.mp4`;
-    const href = assets.clips[file];
-    if (!href) throw new Error(`site/assets/clips/${file} is missing`);
-    return href;
-  };
-  return `<div class="clip" data-clip>
-${still}
-<video class="clip-video" muted playsinline preload="none" data-light="${src("light")}" data-dark="${src("dark")}" aria-hidden="true" tabindex="-1"></video>
-</div>`;
-}
-
 // One feature on the features page: its words at the start, its picture at
 // the end on Sadim's violet tint; the same on every row, so the page reads as
 // one surface (owner, 2026-12-17). Each picture is cut to the one thing its
@@ -733,29 +710,23 @@ ${still}
 </section>`;
 }
 
-// The scene each of the home page's features plays (site/drawings,
-// docs/design/ILLUSTRATIONS.md section 10): a drawing that leaves a slot for
-// the feature's screenshot, which site.css lays over it.
-const SCENE = { blocked: "requests", tabs: "tabs-fold", tor: "relays" };
+// The scene each of the home page's features plays (site/scenes,
+// docs/design/MOTION-GRAPHICS.md).
+const SCENE = { blocked: "sshield", tabs: "tabs", tor: "tor" };
 
 // One of the home page's three features: its heading and words beside its
-// scene, the browser's own screenshot (or clip) in a drawing of what it does.
-// As the scene comes into view its drawing tells the task once around the
-// screenshot, beat by beat (site.css, Motion). The screenshot is 64% of the
-// drawing's width, at most about 410 px, and about 90% of the column on a
-// phone, where the scene shows only the part of the drawing around it.
-function featureShow(lang, f, assets) {
-  const still = shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 1240px) 412px, (min-width: 961px) 34vw, (min-width: 561px) 410px, 90vw" });
+// scene, the browser doing what the words say, drawn in the page. As the
+// scene comes into view it tells the task once, within five seconds, and
+// rests on its last frame, which is its markup (motion.js; site.css,
+// Motion).
+function featureShow(lang, f) {
   return `<section class="show" id="${f.id}" aria-labelledby="${f.id}-title">
 <div class="show-text" data-reveal="1">
 <h3 id="${f.id}-title">${esc(f.title)}</h3>
 <p class="lead">${esc(f.body)}</p>
 </div>
 <figure class="scene scene-${SCENE[f.id]}" data-reveal="2" data-story>
-${facing(lang, SCENE[f.id], "art-scene")}
-<div class="scene-shot">
-${f.clip ? clip(f.clip, lang, still, assets) : still}
-</div>
+${scene(SCENE[f.id], dirOf(lang))}
 </figure>
 </section>`;
 }
@@ -766,14 +737,14 @@ ${f.clip ? clip(f.clip, lang, still, assets) : still}
 // or gets. The research behind the page decided what to say and in what
 // order (owner, 2026-12-16) and, from the reference sites (owner,
 // 2026-12-18; docs/research/2026-12-18-browser-sites.md), that each feature
-// is shown large, with the drawing that explains it around the browser's own
-// picture.
-function featuresSection(lang, assets) {
+// is shown large; each is a scene of the browser doing it (Karim,
+// 2026-12-19; docs/research/2026-12-19-motion-study.md).
+function featuresSection(lang) {
   const t = COPY[lang];
   return `<section id="features" class="features" aria-labelledby="features-title">
 <div class="wrap-wide">
 <h2 id="features-title" class="features-title" data-reveal="1">${esc(t.featuresTitle)}</h2>
-${t.features.map((f) => featureShow(lang, f, assets)).join("\n")}
+${t.features.map((f) => featureShow(lang, f)).join("\n")}
 <p class="features-more" data-reveal="1">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
 </div>
 </section>`;
@@ -850,14 +821,12 @@ function logRow(lang, entry) {
 // stopped arrives one by one and is struck out, then the count; then it
 // rests (site.css, Motion). A phone gets the new tab's corner, cut so its
 // words stay readable, and the same story in a row above it.
-// Then the three features, each a row with its scene: the browser's own
-// screenshot (the first one's clip) inside a large drawing of the task,
-// which plays once as it comes into view; every feature; what's new. One
-// download, in the hero. No other Saqr Tech product and no claim without its
-// picture. The website's own drawings frame the stage, hold the features'
-// screenshots and mark each section (site/drawings,
-// docs/design/ILLUSTRATIONS.md section 10). No panel behind any part but
-// the stage.
+// Then the three features, each a row with its scene, the browser doing the
+// task, which plays once as it comes into view; every feature; what's new.
+// One download, in the hero. No other Saqr Tech product and no claim without
+// its picture. The website's own drawings frame the stage and mark each
+// section (site/drawings, docs/design/ILLUSTRATIONS.md section 10). No panel
+// behind any part but the stage.
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -885,11 +854,11 @@ ${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { 
 </div>
 </div>
 </figure>
-${featuresSection(lang, assets)}
+${featuresSection(lang)}
 ${whatsNewSection(lang, log)}
 ${closingSection(lang, platforms)}`;
   const title = release ? t.titleRelease : t.title;
-  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.clipsJs], wide: true, software: platforms });
+  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.motion], wide: true, software: platforms });
 }
 
 // /<lang>/features/: every feature, each with its picture from the browser,

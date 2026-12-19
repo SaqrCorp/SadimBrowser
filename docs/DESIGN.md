@@ -90,11 +90,12 @@ object in steel outline, the part that carries the meaning in violet, standing o
 dark in the same file. A dashed line inside a drawing means "nothing here yet"; it is not a dashed border. The
 system, the list of every picture and the rules a test checks are in `docs/design/ILLUSTRATIONS.md`.
 The website draws its own in the same line, each at the scale of its section (owner, 2026-12-17): windows and the
-Sadim mark behind the stage's window, trackers stopped beside the tilted site panel with its count, a scene for each
-of the home page's three features with the browser's real screenshot in it (owner, 2026-12-18: a Sadim window whose
-site panel counts while the page's ads and trackers are struck out, the chosen tab going from the tab strip into
-the sidebar and back, a path through three relays to the Tor window), the versions for See what changed, the
-download box, the empty update log and the missing page (`docs/design/ILLUSTRATIONS.md` section 10).
+Sadim mark behind the stage's window, trackers stopped beside the tilted site panel with its count, the versions for
+See what changed, the download box, the empty update log and the missing page (`docs/design/ILLUSTRATIONS.md`
+section 10). The home page's three features are explainer scenes in flat fills instead (Karim, 2026-12-19;
+`docs/design/MOTION-GRAPHICS.md`, `site/scenes/`): a shield on the page's edge stops an ad and two trackers, then
+SShield's button takes its check; the tabs fly from the strip into the sidebar, then a second space's tabs take their
+place; a request passes through three relays, each peeling a layer, to a site that sees only the last relay.
 
 ## Motion
 
@@ -136,21 +137,23 @@ same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.i
   page's feature rows (the words, then the scene), each row of the features page (the words, then the picture) and
   the download page's systems after its heading (owner, 2026-12-18). The headings of the privacy policy, the
   waitlist, a release's page and the missing page are simply there.
-- Show the product working. A drawing, row or scene marked `data-story` plays its beats (`data-act` rise or fly, in
-  `data-step` order, and the counts as `data-beat`) once 60% of it shows, or 60% of the screen's height where it is
-  taller than that (a scene on a phone held sideways), rests on its last frame, and is done within 5 s; it plays
-  again only after leaving the screen and coming back. Each of the home page's three feature scenes is one story
-  (owner, 2026-12-18): the drawing's window and the screenshot in it arrive as one picture, then the drawing tells
-  the task around the screenshot, while the first scene's clip counts what the page asked for. The home page's clips
-  of the browser play once from the start at 1.25 times speed when their scene's story starts, rest on their last
-  frame, and show the still of that frame before and in their place (`site/assets/clips.js`). No loops, floats,
-  breathing, backdrop motion or hover tilts, and no pause control is needed because nothing runs for more than 5 s.
+- Show the product working. A drawing, row or scene marked `data-story` plays once 60% of it shows, or 60% of the
+  screen's height where it is taller than that (a scene on a phone held sideways), rests on its last frame, and is
+  done within 5 s; it plays again only after leaving the screen and coming back. A drawing or row plays its beats
+  (`data-act` rise or fly, in `data-step` order, and the counts as `data-beat`). Each of the home page's three
+  features is an explainer scene (Karim, 2026-12-19; `docs/design/MOTION-GRAPHICS.md`): inline SVG whose markup is
+  its last frame, played from its timeline in `site/scenes/` by `site/assets/motion.js`, the one script that
+  animates. Its parts travel, meet and change on the scene curves (ease out, standard, ease in, and settle, which
+  lands 2.5% past its mark and comes back); without script, with reduced motion or in a hidden tab it shows its last
+  frame. No loops, floats, breathing, backdrop motion or hover tilts, and no pause control is needed because nothing
+  runs for more than 5 s (the scenes end at 3.8, 3.92 and 4.49 s).
 - Respond. Menus open from their button in 150 ms on the standard curve and close at once, and a download's next
   step comes out from under the link that started it the same way; hover, focus and press change colour only.
 
-All of it changes opacity and transform only, sits under `prefers-reduced-motion: no-preference`, mirrors in Arabic
-(a beat that flies in along its line comes from the inline end) and needs no inline style (`site/assets/site.css`,
-`site/tests/build.test.mjs`).
+All of it changes opacity and transform only (a scene also draws a line or moves a part along a path), sits under
+`prefers-reduced-motion: no-preference`, mirrors in Arabic (a beat that flies in along its line comes from the inline
+end; a scene's world mirrors and its check and pointer keep their side) and needs no inline style
+(`site/assets/site.css`, `site/assets/motion.js`, `site/tests/build.test.mjs`).
 
 ## Address bar
 
@@ -374,23 +377,22 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   unless the package extracted. The features page opens with a link to every feature's row.
 - Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
   rows that alternate sides (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), each its heading
-  and words beside a scene, Sadim's drawing of the task with the browser's real screenshot in it (owner,
-  2026-12-18); on the features page one row per feature, the words beside the screenshot on Sadim's violet tint.
-  Each screenshot is cut to the one thing its words describe, so its words stay readable on a phone (owner,
-  2026-12-17). Under 960 px a home row is its words, then its scene, at most 40rem wide; on a phone the scene shows
-  only the part of its drawing around the screenshot, so the screenshot is drawn at 0.72 of its size or more at
-  390 px, where the whole drawing would leave it at about half. Then what changed, as a row of the update log's
-  index, and the page closes on "Download Sadim" with one large row per system leading to its files. Research
+  and words beside a scene of the browser doing the task, drawn in the page on Sadim's violet tint (Karim,
+  2026-12-19; `docs/design/MOTION-GRAPHICS.md`); on the features page one row per feature, the words beside the
+  screenshot on Sadim's violet tint. Each screenshot is cut to the one thing its words describe, so its words stay
+  readable on a phone (owner, 2026-12-17). Under 960 px a home row is its words, then its scene, at most 40rem wide;
+  a scene has no words to keep readable, so it shows whole at every width. Then what changed, as a row of the update
+  log's index, and the page closes on "Download Sadim" with one large row per system leading to its files. Research
   decides what to say and in what order and informs the pictures and the motion (owner, 2026-12-18) and the layout
   (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), as ideas only: the colours, type, drawings
   and illustration style stay Sadim's own, and a screen that could pass for another browser's with the name swapped
-  is redone. The home page is about five phone screens (4,105 px at 390 by 844 px in English, 4,133 in Arabic); the
-  three scenes are 1,289 px of it, each as wide as the phone so its screenshot stays readable.
+  is redone. The home page is under five phone screens (3,745 px at 390 by 844 px in English, 3,751 in Arabic); the
+  three scenes are 921 px of it, 307 px each.
 - No filled panels, no hairlines (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`, replacing the
   soft cards of 2026-12-17): parts are set apart by space, never by a grey panel or a 1 px line. The only fills are
-  the home page's stage, Sadim's violet tint behind a screenshot or under a notice (an unreleased version's page),
-  controls, menus, code, and the reader's own system on the download page; a field keeps its line, which a control
-  needs.
+  the home page's stage, Sadim's violet tint behind a screenshot or a home scene or under a notice (an unreleased
+  version's page), controls, menus, code, and the reader's own system on the download page; a field keeps its line,
+  which a control needs.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
   chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
 - Written like Karim (owner, 2026-12-18, `SAQR_AGENT_INSTRUCTIONS.md` section 1.5): direct, plain and short, the
