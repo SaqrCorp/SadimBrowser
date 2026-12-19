@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+- License, v. 2.0. If a copy of the MPL was not distributed with this file,
+- You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- The MSIX package manifest for the Microsoft Store build of Sadim
+- (docs/STORE.md). scripts/make-msix.py fills the tokens in from
+- packaging/windows/msix/identity.json and version.txt; nothing here is
+- written by hand at release time.
+-
+- Modelled on Firefox's own manifest,
+- browser/installer/windows/msix/AppxManifest.xml.in in the engine tree, so a
+- packaged Sadim registers the same file types, protocols, execution alias and
+- notification server that a packaged Firefox does. The differences are the
+- identity, the install directory and the app name. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap2="http://schemas.microsoft.com/appx/manifest/uap/windows10/2"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap2 uap3 uap5 uap10 rescap">
+
+  <!-- Name and Publisher must match the values Partner Center shows under
+  - "View app identity details", character for character: the Store rejects a
+  - package whose identity does not. Version is worked out by
+  - scripts/make-msix.py; the fourth part is 0 because the Store reserves it. -->
+  <Identity Name="@APPX_IDENTITY@" Publisher="@APPX_PUBLISHER@" Version="@APPX_VERSION@" ProcessorArchitecture="@APPX_ARCH@" />
+  <Properties>
+    <DisplayName>@APPX_DISPLAYNAME@</DisplayName>
+    <PublisherDisplayName>@APPX_PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Description>@APPX_DESCRIPTION@</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <uap10:PackageIntegrity>
+      <uap10:Content Enforcement="on" />
+    </uap10:PackageIntegrity>
+  </Properties>
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="ar" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22621.1555" />
+  </Dependencies>
+  <Capabilities>
+    <!-- A browser needs its full Win32 process: the Gecko content processes,
+    - the sandbox, Tor and the proxy all run outside the app container. This
+    - is the same restricted capability Firefox's package declares. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+  <Applications>
+    <Application Id="App" Executable="VFS\ProgramFiles\@APPX_INSTDIR@\@MOZ_APP_NAME@.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements BackgroundColor="#20123A" DisplayName="@APPX_DISPLAYNAME@" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" Description="@APPX_DESCRIPTION@">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" Square71x71Logo="Assets\Square71x71Logo.png">
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo"/>
+            <uap:ShowOn Tile="wide310x150Logo"/>
+            <uap:ShowOn Tile="square310x310Logo"/>
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+      </uap:VisualElements>
+      <Extensions>
+        <uap3:Extension Category="windows.appExecutionAlias" EntryPoint="Windows.FullTrustApplication" Executable="VFS\ProgramFiles\@APPX_INSTDIR@\@MOZ_APP_NAME@.exe">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="@MOZ_APP_NAME@.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="htm">
+            <uap:SupportedFileTypes>
+              <!-- The types Firefox's package claims; keep the two lists in step. -->
+              <uap:FileType>.avif</uap:FileType>
+              <uap:FileType>.htm</uap:FileType>
+              <uap:FileType>.html</uap:FileType>
+              <uap:FileType>.pdf</uap:FileType>
+              <uap:FileType>.shtml</uap:FileType>
+              <uap:FileType>.xht</uap:FileType>
+              <uap:FileType>.xhtml</uap:FileType>
+              <uap:FileType>.svg</uap:FileType>
+              <uap:FileType>.webp</uap:FileType>
+            </uap:SupportedFileTypes>
+            <uap:Logo>Assets\Document44x44.png</uap:Logo>
+            <uap2:SupportedVerbs>
+              <uap3:Verb Id="open" Parameters="-osint -url &quot;%1&quot;">open</uap3:Verb>
+            </uap2:SupportedVerbs>
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="http" Parameters="-osint -url &quot;%1&quot;">
+            <uap:DisplayName>http</uap:DisplayName>
+            <uap:Logo>Assets\Document44x44.png</uap:Logo>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="https" Parameters="-osint -url &quot;%1&quot;">
+            <uap:DisplayName>https</uap:DisplayName>
+            <uap:Logo>Assets\Document44x44.png</uap:Logo>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="mailto" Parameters="-osint -url &quot;%1&quot;">
+            <uap:DisplayName>mailto</uap:DisplayName>
+            <uap:Logo>Assets\Document44x44.png</uap:Logo>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <!-- COM registration for the notification server. The CLSID is the one
+        - toolkit/mozapps/notificationserver compiles in
+        - (NotificationComServer.cpp), the same one Firefox's package declares:
+        - it is per package, so Sadim's and Firefox's registrations do not clash. -->
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:SurrogateServer DisplayName="NotificationServer"
+                                 AppId="@MOZ_INOTIFICATIONACTIVATION_CLSID@">
+              <com:Class Id="@MOZ_INOTIFICATIONACTIVATION_CLSID@"
+                         Path="VFS\ProgramFiles\@APPX_INSTDIR@\notificationserver.dll"
+                         ThreadingModel="Both" />
+            </com:SurrogateServer>
+          </com:ComServer>
+        </com:Extension>
+        <uap5:Extension
+          Category="windows.startupTask"
+          Executable="VFS\ProgramFiles\@APPX_INSTDIR@\@MOZ_APP_NAME@.exe"
+          EntryPoint="Windows.FullTrustApplication"
+          uap10:Parameters="-os-autostart">
+          <uap5:StartupTask
+            TaskId="LaunchOnLogin"
+            Enabled="false"
+            DisplayName="@APPX_DISPLAYNAME@" />
+        </uap5:Extension>
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="@MOZ_INOTIFICATIONACTIVATION_CLSID@" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>
