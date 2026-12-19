@@ -84,11 +84,12 @@ class PlanTest(unittest.TestCase):
                          ("153.9.0.1", "v153.9.0.1", "false"))
         self.assertEqual((p("beta")["version"], p("beta")["tag"]), ("153.9.0.1b1", "v153.9.0.1b1"))
         self.assertEqual(p("beta", ["v153.9.0.1b1", "v153.9.0.1b2", "v153.9.0.0b9", "dev"])["version"], "153.9.0.1b3")
-        self.assertEqual((p("dev")["version"], p("dev")["tag"]), ("153.9.0.1a1", "dev"))
+        self.assertEqual((p("dev")["version"], p("dev")["tag"]), ("153.9.0.1a1", "v153.9.0.1a1"))
         self.assertEqual((p("test")["version"], p("test")["tag"]), ("153.9.0.1a0", ""))
         for channel in sv.CHANNELS:
             plan = p(channel)
-            self.assertEqual(plan["display"], plan["version"] + "esr")
+            self.assertEqual(plan["display"], sv.display_version(plan["version"]))
+            self.assertTrue(plan["display"].endswith("esr"), plan["display"])
             self.assertEqual(plan["mar_channel_id"], f"sadim-{channel}")
             self.assertEqual(plan["prerelease"], "false" if channel == "release" else "true")
 
@@ -202,7 +203,9 @@ class OfferTest(unittest.TestCase):
 
         self.assertEqual(history["release"], ["153.9.0.1", "153.9.0.2", "153.9.0.3"])
         self.assertEqual(history["beta"], ["153.9.0.1b1", "153.9.0.1b2", "153.9.0.1", "153.9.0.2b1", "153.9.0.2", "153.9.0.3"])
-        self.assertEqual(history["dev"], ["153.9.0.1a1", "153.9.0.1a1", "153.9.0.2a1"])
+        # Dev builds are numbered now, so the second 153.9.0.1 dev build is a2
+        # and the installed a1 takes it: that is the update path 1.0 relies on.
+        self.assertEqual(history["dev"], ["153.9.0.1a1", "153.9.0.1a2", "153.9.0.2a1"])
         self.assertEqual(history["test"], [])
         for name, versions in history.items():
             for a, b in zip(versions, versions[1:]):

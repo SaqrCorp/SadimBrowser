@@ -14,7 +14,7 @@ from it the way Mozilla names its own (docs/RELEASE_ENGINEERING.md, Versions):
 
     release  153.9.0.1      tag v153.9.0.1     a release
     beta     153.9.0.1b2    tag v153.9.0.1b2   a prerelease; 2 is the next free number
-    dev      153.9.0.1a1    tag dev            the rolling dev prerelease
+    dev      153.9.0.1a1    tag v153.9.0.1a1   a dev prerelease; 1 is the next free number
     test     153.9.0.1a0    no tag             pull request and hand builds; their
                                                update file is always empty
 
@@ -181,7 +181,12 @@ def plan(channel, tags=(), core=None, esr=None):
         version = f"{core}b{max(used, default=0) + 1}"
         tag = f"v{version}"
     elif channel == "dev":
-        version, tag = f"{core}a1", "dev"
+        # A dev build is numbered like a beta, from the tags that exist, so an
+        # installed a1 has an a2 above it to update to. A fixed a1 would leave
+        # every dev build offering its own version and updating to nothing.
+        used = [int(t[len(f"v{core}a") :]) for t in tags if re.fullmatch(rf"v{re.escape(core)}a\d+", t)]
+        version = f"{core}a{max(used, default=0) + 1}"
+        tag = f"v{version}"
     else:
         version, tag = f"{core}a0", ""
     return {

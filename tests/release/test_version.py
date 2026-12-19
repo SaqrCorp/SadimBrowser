@@ -44,6 +44,17 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(plan["tag"], "v153.9.0.1")
         self.assertEqual(plan["display"], "1.0esr")
 
+    def test_a_dev_build_takes_the_next_free_alpha(self):
+        # An installed dev build has to have a higher version to update to, so
+        # dev numbers climb with the tags that exist (153.9.0.1a1, a2, ...).
+        plan = sv.plan("dev", tags={"v153.9.0.1a1", "v153.9.0.1a2"})
+        self.assertEqual(plan["version"], "153.9.0.1a3")
+        self.assertEqual(plan["tag"], "v153.9.0.1a3")
+        self.assertEqual(plan["display"], "153.9.0.1a3esr")
+        self.assertEqual(plan["mar_channel_id"], "sadim-dev")
+        self.assertEqual(plan["prerelease"], "true")
+        self.assertEqual(sv.plan("dev")["version"], "153.9.0.1a1")
+
     def test_a_beta_shows_its_build_version(self):
         plan = sv.plan("beta", tags=["v153.9.0.1b1", "v153.9.0.1b2", "v153.9.0.1b3"])
         self.assertEqual(plan["version"], "153.9.0.1b4")

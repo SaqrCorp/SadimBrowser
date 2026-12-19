@@ -59,8 +59,12 @@ SKIP = (
 
 
 def release_tag(channel, version):
-    """The release whose symbols match a build: the rolling dev prerelease, or v<version>."""
-    return "dev" if channel == "dev" else f"v{version}"
+    """The release whose symbols match a build: v<version>, on every channel.
+
+    A dev build is tagged like any other now (v153.9.0.1a1, a2, ...), so its
+    symbols sit on its own release rather than on one rolling `dev` prerelease.
+    """
+    return f"v{version}"
 
 
 class SymFile:

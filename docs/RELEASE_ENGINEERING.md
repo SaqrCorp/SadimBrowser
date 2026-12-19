@@ -54,7 +54,8 @@ sequenceDiagram
 Nothing on the update path runs code on a server: the update files are static files on the `updates` prerelease, and
 every change to what is offered is a reviewed pull request to `updates/channels.json`. The one exception is the stop
 (section 5), which a dispatch of `publish-updates.yml` does without a review. Dev builds skip the pull request:
-`release.yml` replaces the rolling `dev` prerelease and its update files at once.
+`release.yml` writes their update files straight to the `updates` prerelease, and gives each dev build its own
+tagged prerelease (`v153.9.0.1a1`, `a2`, ...) so an installed dev build has a higher version to update to.
 
 ## 2. Versions
 
@@ -65,7 +66,7 @@ today. `scripts/sadim-version.py plan --channel <channel>` names each build from
 | --- | --- | --- | --- |
 | `release` | `153.9.0.1` | `v153.9.0.1`; refused if it exists | `sadim-release` |
 | `beta` | `153.9.0.1b<n>` | `v153.9.0.1b<n>`, `n` the next free number | `sadim-beta` |
-| `dev` | `153.9.0.1a1` | `dev`, one rolling prerelease | `sadim-dev` |
+| `dev` | `153.9.0.1a<n>` | `v153.9.0.1a<n>`, `n` the next free number | `sadim-dev` |
 | `test` | `153.9.0.1a0` | none | `sadim-test` |
 
 Firefox orders versions with `nsVersionComparator`, which `sadim-version.py` ports line for line:

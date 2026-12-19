@@ -627,16 +627,17 @@ jobs:
           gh release create "$TAG" "${flags[@]}" --notes-file "$notes" release/*
 
       - name: Publish the dev build
-        # Dev: the rolling `dev` prerelease is replaced, then its update files.
-        # Clients that check in between download nothing and try again later.
+        # Dev: one release per build, tagged v<version> (153.9.0.1a1, a2, ...), so
+        # an installed dev build has a higher version to update to. Its update
+        # files go straight to the `updates` prerelease; channels.json is not
+        # involved, and no beta or release user is offered a dev build.
         if: steps.key.outputs.present == 'true' && env.CHANNEL == 'dev'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete dev --yes --cleanup-tag 2>/dev/null || true
-          gh release create dev --prerelease --target "$GITHUB_SHA" --title "Sadim dev $VERSION" \
-            --notes "Dev build $VERSION of $GITHUB_SHA. Replaced by every dev release; not for everyday use." \
+          gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Sadim dev $VERSION" \
+            --notes "Dev build $VERSION of $GITHUB_SHA. Not for everyday use." \
             release/*
           gh release view updates >/dev/null 2>&1 || gh release create updates --prerelease --target "$GITHUB_SHA" \
             --title "Update files" --notes "Read by Sadim's updater (patches/0030). Written by release.yml and publish-updates.yml only."
