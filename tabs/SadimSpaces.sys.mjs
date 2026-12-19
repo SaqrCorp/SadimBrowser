@@ -52,6 +52,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const ICON_URL = name => `chrome://browser/content/sadim/tabs/icons/${name}.svg`;
+/**
+ * Firefox's container dialog: a space's name, colour and icon. It opens in the window, as Settings opens it; in a
+ * window of its own its setup stops at the title, leaving the name, colours and icons empty.
+ */
+const CONTAINER_DIALOG = "chrome://browser/content/preferences/dialogs/containers.xhtml";
 const CONTAINER_TOPICS = [
   "contextual-identity-created",
   "contextual-identity-updated",
@@ -125,16 +130,22 @@ export const SadimSpaces = {
    * @returns {number} The space's userContextId.
    */
   add({ name, icon = NEW_SPACE_ICON, color }) {
-    const used = this.list()
-      .map(space => space.color)
-      .filter(Boolean);
     const identity = lazy.ContextualIdentityService.create(
       name,
       icon,
-      color ?? nextColor(used)
+      color ?? this.freeColor()
     );
     this.adopt(identity.userContextId);
     return identity.userContextId;
+  },
+
+  /** @returns {string} A container colour no space uses, so each space's button has its own. */
+  freeColor() {
+    return nextColor(
+      this.list()
+        .map(space => space.color)
+        .filter(Boolean)
+    );
   },
 
   /**
@@ -268,6 +279,7 @@ export const SadimSpaces = {
     gWindows.set(win, state);
 
     this.buildSwitcher(win);
+    this.addMenuItem(win);
 
     const onTabOpen = event => {
       const tab = event.target;
@@ -363,8 +375,11 @@ export const SadimSpaces = {
 
   /**
    * The switcher: one button per space at the bottom of the sidebar, with the
-   * space's Saqr Icon in its colour and its name as the button's name, then a
-   * button that adds a space. Right-click a space to edit or remove it.
+   * space's Saqr Icon in its colour and its name as the button's name. It shows
+   * from the second space on: one space is no choice, and its button beside the
+   * new tab button read as a second +, which the owner asked about on 2026-12-18
+   * ("why there is two '+' buttons?"); hiding it is SadimBrowser #128's answer.
+   * Right-click it for New space, and a space to edit or remove it.
    */
   buildSwitcher(win) {
     const doc = win.document;
@@ -379,27 +394,20 @@ export const SadimSpaces = {
       bar.setAttribute("role", "toolbar");
       doc.l10n.setAttributes(bar, "sadim-spaces-toolbar");
       bar.addEventListener("click", event => {
-        const button = event.target.closest("button");
-        if (!button) {
-          return;
-        }
-        if (button.id == "sadim-spaces-add") {
-          this.addFromSwitcher(win).catch(console.error);
-        } else {
+        const button = event.target.closest("button[data-user-context-id]");
+        if (button) {
           this.switchTo(win, Number(button.dataset.userContextId));
         }
       });
       bar.addEventListener("contextmenu", event => {
-        const button = event.target.closest("button.sadim-space[data-user-context-id]");
         event.preventDefault();
-        if (button && Number(button.dataset.userContextId) !== MAIN_SPACE) {
-          this.openSpaceMenu(win, button, event);
-        }
+        this.openSpaceMenu(win, event.target.closest("button.sadim-space[data-user-context-id]"), event);
       });
       container.append(bar);
     }
-    bar.hidden = !Services.prefs.getBoolPref(PREFS.spacesEnabled, true);
-    const buttons = this.list().map(space => {
+    const spaces = this.list();
+    bar.hidden = !Services.prefs.getBoolPref(PREFS.spacesEnabled, true) || spaces.length < 2;
+    const buttons = spaces.map(space => {
       const button = doc.createElement("button");
       button.className = "sadim-space";
       button.dataset.userContextId = String(space.userContextId);
@@ -418,17 +426,35 @@ export const SadimSpaces = {
       button.append(icon);
       return button;
     });
-    const add = doc.createElement("button");
-    add.id = "sadim-spaces-add";
-    add.className = "sadim-space";
-    doc.l10n.setAttributes(add, "sadim-spaces-add");
-    const addIcon = doc.createElement("img");
-    addIcon.className = "sadim-space-icon";
-    addIcon.setAttribute("src", ICON_URL("plus"));
-    addIcon.setAttribute("alt", "");
-    add.append(addIcon);
-    bar.replaceChildren(...buttons, add);
+    bar.replaceChildren(...buttons);
     this.render(win);
+  },
+
+  /**
+   * "New space" in the menu the list of tabs opens on a right-click, after New
+   * Tab, where it is found with one space as with many; shown while spaces apply.
+   */
+  addMenuItem(win) {
+    const doc = win.document;
+    const menu = doc.getElementById("toolbar-context-menu");
+    if (!menu) {
+      return;
+    }
+    const item = doc.createXULElement("menuitem");
+    item.id = "toolbar-context-sadimNewSpace";
+    doc.l10n.setAttributes(item, "sadim-spaces-new");
+    item.addEventListener("command", () => this.addSpace(win).catch(console.error));
+    const anchor = doc.getElementById("toolbar-context-openANewTab");
+    if (anchor) {
+      anchor.after(item);
+    } else {
+      menu.prepend(item);
+    }
+    menu.addEventListener("popupshowing", event => {
+      if (event.target == menu) {
+        item.hidden = !enabled() || !menu.triggerNode?.closest?.("#vertical-tabs");
+      }
+    });
   },
 
   /** Marks the window's space in the switcher. */
@@ -445,33 +471,70 @@ export const SadimSpaces = {
     }
   },
 
-  async addFromSwitcher(win) {
+  /**
+   * New space: the container dialog for a new container, filled in with the next space's name and a free colour.
+   * Firefox makes the container only when the dialog is saved; it then becomes a space and shows. Cancel leaves no
+   * container and no space.
+   */
+  async addSpace(win) {
+    const service = lazy.ContextualIdentityService;
     const [name] = await win.document.l10n.formatValues([
       { id: "sadim-space-new-name", args: { number: readIds().length + 1 } },
     ]);
-    const id = this.add({ name });
-    this.switchTo(win, id);
-    this.editSpace(win, id);
+    const ids = () => new Set(service.getPublicIdentities().map(identity => identity.userContextId));
+    // The dialog does not say how it closed or what it made. Its Save makes the container synchronously inside this
+    // dialog's own dialogaccept, so the container that appears between the event's capture and bubble on this
+    // dialog's window is this dialog's, whatever another window saves meanwhile.
+    let saved = null;
+    let watching = true;
+    const onLoaded = dialogWin => {
+      if (
+        dialogWin.location.href != CONTAINER_DIALOG ||
+        dialogWin.top != win ||
+        dialogWin.arguments?.[0]?.userContextId
+      ) {
+        return;
+      }
+      Services.obs.removeObserver(onLoaded, "subdialog-loaded");
+      watching = false;
+      let before;
+      dialogWin.addEventListener("dialogaccept", () => (before = ids()), true);
+      dialogWin.addEventListener("dialogaccept", () => {
+        saved = service.getPublicIdentities().find(identity => !before.has(identity.userContextId)) ?? null;
+      });
+    };
+    Services.obs.addObserver(onLoaded, "subdialog-loaded");
+    try {
+      await win.gDialogBox.open(CONTAINER_DIALOG, {
+        identity: { name, icon: NEW_SPACE_ICON, color: this.freeColor() },
+      });
+    } finally {
+      if (watching) {
+        Services.obs.removeObserver(onLoaded, "subdialog-loaded");
+      }
+    }
+    if (saved) {
+      this.adopt(saved.userContextId);
+      this.switchTo(win, saved.userContextId);
+    }
   },
 
-  /** Firefox's container dialog: the space's name, colour and icon. */
+  /** Edit space: the container dialog on the space's own container. */
   editSpace(win, userContextId) {
     const service = lazy.ContextualIdentityService;
     const identity = service.getPublicIdentityFromId(userContextId);
     if (!identity) {
       return;
     }
-    win.openDialog(
-      "chrome://browser/content/preferences/dialogs/containers.xhtml",
-      "_blank",
-      "chrome,modal,centerscreen,resizable=no",
-      {
+    win.gDialogBox
+      .open(CONTAINER_DIALOG, {
         userContextId,
         identity: { ...identity, name: service.getUserContextLabel(userContextId) },
-      }
-    );
+      })
+      .catch(console.error);
   },
 
+  /** The switcher's menu: Edit space and Remove space on a space of the user's, and New space. */
   openSpaceMenu(win, button, event) {
     const doc = win.document;
     let menu = doc.getElementById("sadim-space-menu");
@@ -484,18 +547,29 @@ export const SadimSpaces = {
       const remove = doc.createXULElement("menuitem");
       remove.id = "sadim-space-menu-remove";
       doc.l10n.setAttributes(remove, "sadim-space-menu-remove");
-      menu.append(edit, remove);
+      const separator = doc.createXULElement("menuseparator");
+      separator.id = "sadim-space-menu-separator";
+      const add = doc.createXULElement("menuitem");
+      add.id = "sadim-space-menu-new";
+      doc.l10n.setAttributes(add, "sadim-spaces-new");
+      menu.append(edit, remove, separator, add);
       menu.addEventListener("command", ({ target }) => {
         const id = Number(menu.dataset.userContextId);
         if (target.id == "sadim-space-menu-edit") {
           this.editSpace(win, id);
         } else if (target.id == "sadim-space-menu-remove") {
           this.remove(id);
+        } else if (target.id == "sadim-space-menu-new") {
+          this.addSpace(win).catch(console.error);
         }
       });
       doc.getElementById("mainPopupSet").append(menu);
     }
-    menu.dataset.userContextId = button.dataset.userContextId;
+    const id = button ? Number(button.dataset.userContextId) : MAIN_SPACE;
+    menu.dataset.userContextId = String(id);
+    for (const item of menu.querySelectorAll("#sadim-space-menu-edit, #sadim-space-menu-remove, #sadim-space-menu-separator")) {
+      item.hidden = id === MAIN_SPACE;
+    }
     menu.openPopupAtScreen(event.screenX, event.screenY, true, event);
   },
 };

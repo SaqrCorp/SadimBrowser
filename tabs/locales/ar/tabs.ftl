@@ -28,7 +28,7 @@ sadim-focus-setting-reveal-edge =
 # مع التبويبات العمودية فقط.
 sadim-tabs-setting-spaces =
     .label = المساحات
-    .description = مجموعات منفصلة من التبويبات، لكل منها اسم ولون وأيقونة، أسفل الشريط الجانبي.
+    .description = مجموعات منفصلة من التبويبات، لكل منها اسم ولون وأيقونة. انقر بالزر الأيمن أسفل تبويباتك واختر «مساحة جديدة»، وحين يصير عددها اثنتين تظهر أسفل الشريط الجانبي.
 
 ## وضع التركيز: سطر القراءة وقوائمه وتلميح الاستعمال الأول
 
@@ -81,9 +81,9 @@ sadim-space-main =
 sadim-space-button =
     .title = { $name }
     .aria-label = { $name }
-sadim-spaces-add =
-    .title = مساحة جديدة
-    .aria-label = مساحة جديدة
+sadim-spaces-new =
+    .label = مساحة جديدة
+    .accesskey = { "" }
 sadim-space-new-name = مساحة { $number }
 sadim-space-menu-edit =
     .label = عدّل المساحة

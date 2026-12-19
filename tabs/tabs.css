@@ -6,18 +6,18 @@
  * Sadim's two tab layouts (internal tab-layouts notes). Imported by Sadim's browser.css, so it applies from the
  * window's first paint.
  *
- * Sidebar (the default since 2026-12-16, sidebar.verticalTabs true): Firefox's vertical tabs, laid out like Arc.
- * The address field stays in the toolbar at the top of the window, as in the horizontal layout (owner, 2026-12-16:
- * "Keep the address bar at the top"); the sidebar holds tabs, pinned tabs and spaces only. Pinned tabs are a grid of
- * icons, tab groups read as folders, new tab is one + button at the end of the list (the open new tab is the only row
- * that says "New tab") and the spaces switcher sits at the bottom (SadimSpaces.sys.mjs). The page is a card inset
- * from the window's edges, and the frame round it, the toolbar and the sidebar, is glass over the new tab's picture
- * (below, "Glass"). In focus mode (sadim.focus.enabled, below) the toolbar thins to one line and the sidebar leaves the
- * window, coming back over the page from its edge when the frame grows. The sidebar is on the inline
+ * Sidebar (one switch away, sidebar.verticalTabs true): Firefox's vertical tabs, laid out like Arc. The address
+ * field stays in the toolbar at the top of the window, as in the horizontal layout (owner, 2026-12-16: "Keep the
+ * address bar at the top"); the sidebar holds tabs, pinned tabs and spaces only. Pinned tabs are a grid of icons, tab
+ * groups read as folders, new tab is one written row at the end of the list ("+ New Tab", the window's only new tab
+ * button) and the spaces switcher sits at the bottom once there are two spaces (SadimSpaces.sys.mjs). The page is a
+ * card inset from the window's edges, and the frame round it, the toolbar and the sidebar, is glass over the new tab's
+ * picture (below, "Glass"). In focus mode (sadim.focus.enabled, below) the toolbar thins to one line and the sidebar
+ * leaves the window, coming back over the page from its edge when the frame grows. The sidebar is on the inline
  * start: left in English, right in Arabic, because Firefox places it with logical order.
  *
- * Horizontal (one switch away, sidebar.verticalTabs false): Firefox's tab strip above the address bar, with the few
- * rules below that keep it flat.
+ * Horizontal (the default again since 2026-12-17, sidebar.verticalTabs false): Firefox's tab strip above the address
+ * bar, with the few rules below that keep it flat.
  *
  * Both layouts: Firefox's tab groups and split view, with the state of tabs picked by Ctrl or Shift made plain, a
  * split view two tabs wide in the strip and a close button on the chosen side of a split (SadimTabGroups.sys.mjs).
@@ -58,17 +58,24 @@
       border-block-start-color: transparent;
     }
 
-    /* New tab once: the button at the end of the list is a + alone, its name in the tooltip, so an open new tab is
-       the only row that reads "New tab" (owner's review, 2026-12-16). */
+    /* New tab, written out: SadimBrowser #128's answer to the owner's question of 2026-12-18, "why making new tab
+       button is not clear? why there is two '+' buttons?", replacing the + alone of 2026-12-16. Firefox's
+       "+ New Tab" row at the end of the list, in the secondary text colour so it reads as an action and not as an
+       open tab. Adding a space has no + of its own; it is in the sidebar's menu and the spaces' menu
+       (SadimSpaces.sys.mjs). */
     #tabbrowser-tabs[orient="vertical"][expanded] :is(#vertical-tabs-newtab-button, #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button) {
-      width: var(--tab-min-height);
-      justify-content: center;
-      padding-inline: 0;
+      color: var(--sadim-text-muted, var(--text-color-deemphasized));
 
-      > .toolbarbutton-text {
-        display: none;
+      &:hover {
+        color: var(--sadim-text, currentColor);
       }
     }
+  }
+
+  /* One new tab button: turning on vertical tabs moves the toolbar's + into the address bar's row, beside the
+     sidebar's own row. It shows while the sidebar is hidden, and while the toolbar is customised, so it can be moved. */
+  :root:not([customizing]):has(#sidebar-container:not([hidden])) #nav-bar #new-tab-button {
+    display: none;
   }
 }
 
@@ -598,8 +605,8 @@
 
 /* ---------------------------------------------------------------------------------------------------------------
  * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
- * each icon in its colour, the chosen one on the selected tab's tone; a button to add a space. Shown only with
- * vertical tabs. Switching is instant.
+ * each icon in its colour, the chosen one on the selected tab's tone. Shown only with vertical tabs and from the
+ * second space on; "New space" is in the sidebar's menu and the switcher's (SadimBrowser #128). Switching is instant.
  * ------------------------------------------------------------------------------------------------------------ */
 
 #sadim-spaces {
@@ -662,7 +669,6 @@
   }
 }
 
-#sadim-spaces-add > .sadim-space-icon,
 .sadim-space[data-user-context-id="0"] > .sadim-space-icon {
   fill: var(--toolbox-text-color);
 }

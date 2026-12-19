@@ -23,7 +23,6 @@ browser.jar:
   content/browser/sadim/tabs/icons/loader-circle.svg          (../../themes/shared/sadim/tabs/loader-circle.svg)
   content/browser/sadim/tabs/icons/paw-print.svg              (../../themes/shared/sadim/tabs/paw-print.svg)
   content/browser/sadim/tabs/icons/plane.svg                  (../../themes/shared/sadim/tabs/plane.svg)
-  content/browser/sadim/tabs/icons/plus.svg                   (../../themes/shared/sadim/tabs/plus.svg)
   content/browser/sadim/tabs/icons/shopping-cart.svg          (../../themes/shared/sadim/tabs/shopping-cart.svg)
   content/browser/sadim/tabs/icons/sofa.svg                   (../../themes/shared/sadim/tabs/sofa.svg)
   content/browser/sadim/tabs/icons/trees.svg                  (../../themes/shared/sadim/tabs/trees.svg)
