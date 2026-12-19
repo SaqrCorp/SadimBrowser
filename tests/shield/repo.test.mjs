@@ -393,3 +393,32 @@ test("a Tor window never asks Sadim's list server for lists", () => {
   assert.match(leak, /def classify\(trace, marks, socks=None\)/);
   assert.match(leak, /if name == "connect" and not a\.control:\s*failed \|= c\["proxied"\] > 0/);
 });
+
+test("a panic in the engine comes back as a failed call, never into C++", () => {
+  const ffi = read("components/sadimshield/rust/ffi/src/lib.rs");
+  const names = [...ffi.matchAll(/pub unsafe extern "C" fn (\w+)\(/g)].map(m => m[1]);
+  assert.equal(names.length, 7);
+  const bodies = ffi.split(/pub unsafe extern "C" fn \w+\(/).slice(1);
+  for (let i = 0; i < names.length; i++) {
+    // A panic that unwinds into C++ is undefined behaviour, and the abort
+    // build takes the browser down with it. Each body runs inside
+    // catch_unwind: through `guard` where the call can report a failure,
+    // directly where it cannot.
+    assert.match(bodies[i], /guard\(\|\| \{|catch_unwind/, `${names[i]} guards its body`);
+  }
+  // One place holds the rule for the calls that can report a failure
+  assert.match(
+    ffi,
+    /fn guard\(body: impl FnOnce\(\) -> nsresult\) -> nsresult \{\s*match std::panic::catch_unwind\(std::panic::AssertUnwindSafe\(body\)\) \{\s*Ok\(rv\) => rv,\s*Err\(_\) => NS_ERROR_FAILURE,/
+  );
+});
+test("the stand-in redirect sets its flag before the redirect", () => {
+  const cpp = read("components/sadimshield/SadimShield.cpp");
+  const apply = cpp.slice(cpp.indexOf("bool SadimShieldService::Apply("));
+  const flag = apply.indexOf("SetAllowInsecureRedirectToDataURI(true)");
+  const redirect = apply.indexOf("http->RedirectTo(standIn)");
+  assert.ok(flag > 0, "the flag is set");
+  assert.ok(redirect > 0, "the stand-in is redirected");
+  // RedirectTo reads the flag: set after the call, every stand-in was refused
+  assert.ok(flag < redirect, "the flag is set before RedirectTo");
+});
