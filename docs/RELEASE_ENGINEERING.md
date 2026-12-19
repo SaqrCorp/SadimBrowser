@@ -74,7 +74,10 @@ release of the same number, and the updater never offers a lower version.
 
 `scripts/apply.sh` writes `sadim/config/version.txt` and `version_display.txt` into the tree
 (`sadim-version.py stamp`), and `mozconfigs/common` names that folder with `--with-version-file-path`. The display
-version ends in `esr` (`153.9.0.1esr`), so the build stays an ESR build (`MOZ_ESR`). The Gecko milestone, the user
+version ends in `esr`, so the build stays an ESR build (`MOZ_ESR`); the suffix is `ESR_SUFFIX` in the script, written
+once and appended, never typed into a version. A release can also have a name (`release-names.json`: `153.9.0.1` is `1.0`, read by the script and by the site through `site/lib/release-names.mjs`, so the page and About agree),
+and then the display is that name plus the suffix (`1.0esr`, what About shows), while `version.txt`, the tag, the
+update XML and everything the updater compares stay the numeric version (`153.9.0.1`). The Gecko milestone, the user
 agent's `Firefox/153.0` and add-on compatibility still come from Firefox's own files.
 
 A Sadim-only change raises the last number (`153.9.0.2`); Mozilla's next point release resets it
