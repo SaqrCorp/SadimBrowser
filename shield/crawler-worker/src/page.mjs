@@ -120,6 +120,7 @@ const MESSAGES = {
   ok_dangerous: ["شكرًا، استلمنا البلاغ. سيفحص الزاحف الموقع قريبًا.", "Thank you, we have the report. The crawler will look at the site soon."],
   ok_mistake: ["شكرًا، استلمنا البلاغ وسيراجعه شخص. لا يُرفع الحظر تلقائيًا.", "Thank you, we have the report and a person will review it. Nothing is unblocked automatically."],
   host_only: ["اكتب اسم الموقع فقط، مثل example.com، بلا مسار ولا استفهام.", "Write the site's name only, like example.com, with no path or question mark."],
+  host_not_public: ["تعذّر فحص عنوان هذا الموقع. تأكد من اسمه وأعد المحاولة.", "We could not check this site's address. Check the name and try again."],
   reason: ["اختر نوع البلاغ.", "Choose the kind of report."],
   turnstile: ["تعذّر التحقق من أنك شخص حقيقي. ارجع وأعد المحاولة.", "We could not check that you are a person. Go back and try again."],
   address_limit: ["وصلت إلى الحد اليومي من البلاغات. جرّب غدًا.", "You have reached today's limit of reports. Please try again tomorrow."],

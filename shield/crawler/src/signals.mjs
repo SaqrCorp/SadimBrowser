@@ -15,11 +15,39 @@ import { PRIVACY, SCORING } from "./config.mjs";
 import { bestLookalike, hostOf, isIp, registrableDomain } from "./domain.mjs";
 import { analyzeScript } from "./obfuscation.mjs";
 
+// A copied Windows command: Microsoft's ClickFix list (2025-08-21) and its
+// hunting query (forfiles), finger piped into cmd (BleepingComputer,
+// 2025-11-15; CrashFix renames finger.exe, Microsoft 2026-02-05) and a DNS
+// answer piped on (nslookup, 2026-02-15).
 const COMMAND_WINDOWS =
-  /\b(powershell|pwsh|mshta|rundll32|regsvr32|certutil|bitsadmin|msiexec|wscript|cscript|cmd(?:\.exe)?\s*\/[ck])\b|\binvoke-expression\b|\biex\s*[(\s]|-enc(?:odedcommand)?\s|-w(?:indowstyle)?\s+hidden/i;
-const COMMAND_UNIX = /\b(?:curl|wget)\b[^|;\n]{0,200}\|\s*(?:sudo\s+)?(?:ba|z)?sh\b|\bbase64\s+-d\b[^|\n]{0,80}\|\s*(?:ba|z)?sh\b|\bosascript\b/i;
-const LURE_TEXT =
-  /(win(?:dows)?\s*(?:key)?\s*\+\s*r\b|press\s+(?:the\s+)?(?:win|windows)\b|run\s+dialog|\u229e\s*\+\s*r|cmd\s*\+\s*space|open\s+(?:the\s+)?terminal|ctrl\s*\+\s*v|paste\s+(?:it\s+)?(?:in|into)|verification\s+steps|verify\s+you\s+are\s+(?:a\s+)?human|i'?m\s+not\s+a\s+robot)/i;
+  /\b(powershell|pwsh|mshta|rundll32|regsvr32|certutil|bitsadmin|msiexec|wscript|cscript|forfiles|cmd(?:\.exe)?\s*\/[ck])\b|\binvoke-expression\b|\biex\s*[(\s]|-enc(?:odedcommand)?\s|-w(?:indowstyle)?\s+hidden|\bfrombase64string\b|\b(?:iwr|irm)\s+(?:-\w+\s+)*['"]?https?:\/\/|\bfinger(?:\.exe)?\s+[^\s@]{1,64}@\S|(?<![^\s"'`;&(|>])[^\s@"'`]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}\s*\|\s*cmd\b|\bnslookup\b[^\n|]{0,200}\|/i;
+// cmd's caret escapes, which break up a command's name (p^o^w^e^r^s^h^e^l^l).
+// Letters only, and read in copied and decoded text only: sums and minified
+// code chain carets too (2^3^4^5, n^r^i^o), and a script is read whole.
+const CARETS = /(?:[a-z]\^){3,}[a-z]/i;
+// A copied shell command: a download piped or handed to a shell, AppleScript,
+// and the steps of the macOS stealers' lures (Microsoft, 2025-08-21 and
+// 2026-05-06): a "System Password:" prompt checked with dscl, quarantine
+// removed with xattr.
+const COMMAND_UNIX =
+  /\b(?:curl|wget)\b[^|;\n]{0,200}\|\s*(?:sudo\s+)?(?:ba|z)?sh\b|\bbase64\s+(?:-d|--decode)\b[^|\n]{0,80}\|\s*(?:ba|z)?sh\b|\bosascript\b|\b(?:ba|z)?sh\s+-c\s+["']?\$\(\s*(?:curl|wget)\b|\bxattr\s+-c|\bdscl\s+\.\s+-authonly\b|system\s+password\s*:/i;
+// What a lure tells the visitor to do with the keyboard: Win+R or, since
+// 2026, Win+X for Windows Terminal (Microsoft, 2026-03-05), and the same words
+// in Arabic (an inference: no Arabic ClickFix page was found in the reports;
+// Microsoft's query looks for Arabic beside the command). File Explorer is not
+// one of them: how-to pages say "open File Explorer and click the address
+// bar" too, and FileFix gives itself away by its decoy and its file picker.
+const LURE_KEYS =
+  /win(?:dows)?\s*(?:key)?\s*\+\s*[rx]\b|press\s+(?:the\s+)?(?:win|windows)\b|run\s+dialog|\u229e\s*\+\s*[rx]|cmd\s*\+\s*space|open\s+(?:the\s+)?terminal|ctrl\s*\+\s*v|paste\s+(?:it\s+)?(?:in|into)|مفتاح\s+(?:windows|ويندوز)|(?:مربع|نافذة)\s+(?:حوار\s+)?التشغيل|افتح\s+(?:الطرفية|terminal|powershell)|الصق(?:ه|ها)?\s+(?:في|داخل)/i;
+// How a lure dresses the paste up: a check that the visitor is human.
+const LURE_VERIFY =
+  /verification\s+steps|verify\s+you\s+are\s+(?:a\s+)?human|i(?:['\u2019]?m|\s+am)\s+not\s+a\s+robot|(?:تحقق|تحقّق|أثبت|اثبت)\s+(?:من\s+)?(?:أنك|انك)\s+(?:إنسان|انسان)|لست\s+روبوت|خطوات\s+التحقق/i;
+// After the command, what the Run box or the address bar shows: a comment that
+// reads as a check (a check mark, "reCAPTCHA Verification ID", "Cloud
+// identificator") or, after a run of spaces, a file path (FileFix). Both boxes
+// take one line, so only a payload with no line break is read for it: a script
+// copied whole has comments and indents of its own.
+const DECOY = /\S[^\S\r\n]{20,}#|#[^\n]{0,40}(?:\u2705|not\s+a\s+robot|verification\s+u?id|captcha|cloud\s+identificator)/i;
 const CLIPBOARD_API = /clipboard\s*\.\s*writeText|execCommand\s*\(\s*['"](?:copy|cut)['"]/i;
 const EXFIL_ENDPOINT = /api\.telegram\.org\/bot|discord(?:app)?\.com\/api\/webhooks|hooks\.slack\.com\/services|webhook\.site|pipedream\.net|script\.google\.com\/macros|formspree\.io|requestbin/i;
 const FAKE_UPDATE = /(?:your\s+)?(?:web\s+)?browser\s+(?:is\s+)?out\s*of\s*date|(?:update|upgrade)\s+(?:your\s+)?(?:chrome|firefox|browser|flash|java|windows|edge)|critical\s+(?:security\s+)?update|urgent\s+update/i;
@@ -340,19 +368,35 @@ export function cloaking(cap, ctx) {
 
 // ---- Lures and downloads ---------------------------------------------------
 
+/**
+ * ClickFix and its kin (docs/DETECTION.md 5.9). A copied Windows command with
+ * the lure's words, a file picker opened by script (FileFix) or a decoy
+ * comment on its one line is decisive; alone it is strong. A shell command is
+ * decisive only with the "verify you are human" dressing or a decoy, since
+ * real install pages also say "open the terminal and paste"; with those words
+ * alone it is strong, with none weak.
+ */
 export function clipboardLure(cap) {
-  const lureText = LURE_TEXT.test(cap.text);
+  const keys = LURE_KEYS.test(cap.text);
+  const verify = LURE_VERIFY.test(cap.text);
+  const picker = (cap.hooks?.filePicker ?? 0) > 0;
   const payloads = [...(cap.hooks?.clipboard ?? []).map(c => ({ text: c.text, from: "the page copied it to the clipboard" })), ...(cap.hooks?.decoded ?? []).map(text => ({ text, from: "the page decoded it from base64" }))];
   const evidence = [];
   let windows = false;
   let unix = false;
+  let decoy = false;
   for (const p of payloads) {
-    if (COMMAND_WINDOWS.test(p.text)) {
-      windows = true;
-      evidence.push(`${p.from}: a Windows command (${p.text.replace(/\s+/g, " ").slice(0, 80)}...)`);
-    } else if (COMMAND_UNIX.test(p.text)) {
-      unix = true;
-      evidence.push(`${p.from}: a shell pipeline (${p.text.replace(/\s+/g, " ").slice(0, 80)}...)`);
+    const kind = COMMAND_WINDOWS.test(p.text) || CARETS.test(p.text) ? "a Windows command" : COMMAND_UNIX.test(p.text) ? "a shell command" : null;
+    if (!kind) {
+      continue;
+    }
+    windows ||= kind == "a Windows command";
+    unix ||= kind == "a shell command";
+    evidence.push(`${p.from}: ${kind} (${p.text.replace(/\s+/g, " ").slice(0, 80)}...)`);
+    const line = p.text.trim();
+    if (!decoy && !/[\r\n]/.test(line) && DECOY.test(line)) {
+      decoy = true;
+      evidence.push("a comment after the command shows only harmless words (a check mark, a verification ID or a file path), so the box it is pasted into hides the command");
     }
   }
   for (const s of scriptsOf(cap)) {
@@ -363,13 +407,166 @@ export function clipboardLure(cap) {
     }
   }
   if (!windows && !unix) {
-    return lureText && (cap.hooks?.clipboard ?? []).length ? signal("clipboard-lure", "medium", 35, ["the page asks for a paste and copies text to the clipboard"]) : null;
+    return (keys || verify) && (cap.hooks?.clipboard ?? []).length ? signal("clipboard-lure", "medium", 35, ["the page asks for a paste and copies text to the clipboard"]) : null;
   }
-  if (lureText) {
-    evidence.push("the page tells the visitor to press keys and paste (Win+R, Ctrl+V, verify you are human)");
+  if (windows ? keys || verify || picker || decoy : verify || decoy) {
+    if (keys || verify) {
+      evidence.push("the page tells the visitor to press keys and paste (Win+R, Win+X, Ctrl+V, verify you are human)");
+    }
+    if (picker) {
+      evidence.push("the page opened a file picker by script, as FileFix does to bring up File Explorer's address bar");
+    }
     return signal("clipboard-lure", "decisive", 90, evidence);
   }
-  return windows ? signal("clipboard-lure", "strong", 60, evidence) : signal("clipboard-lure", "weak", 10, evidence);
+  if (windows || keys) {
+    if (keys) {
+      evidence.push("the page tells the visitor to open a terminal and paste");
+    }
+    return signal("clipboard-lure", "strong", 60, evidence);
+  }
+  return signal("clipboard-lure", "weak", 10, evidence);
+}
+
+// Where a person types a device code: Microsoft, Google and GitHub. Storm-2372
+// sent such codes as meeting IDs (Microsoft, 2025-02-13); kits now make a fresh
+// code on each visit and poll for the sign-in (Volexity, 2025-02-13; EvilTokens,
+// Microsoft, 2026-04-06).
+const DEVICE_LOGIN = /microsoft\.com\/devicelogin|aka\.ms\/devicelogin|login\.microsoftonline\.com\/[\w.-]+\/oauth2\/(?:v2\.0\/)?deviceauth|google\.com\/device\b|github\.com\/login\/device/i;
+// A code as the three show it: eight or nine capitals and digits, with at least
+// one of each, or XXXX-XXXX with at least one letter. Their codes all carry
+// letters; a year range in a footer ("2024-2026") does not.
+const DEVICE_CODE = /\b(?=[A-Z0-9]{0,8}\d)(?=[A-Z0-9]{0,8}[A-Z])[A-Z0-9]{8,9}\b|\b(?=[A-Z0-9-]{0,8}[A-Z])[A-Z0-9]{4}-[A-Z0-9]{4}\b/;
+// Polling, as a kit does while it waits for the sign-in: one address fetched
+// at least `times` times, each at least `gapMs` after the last, so a burst of
+// calls on load counts once.
+const POLL = { times: 3, gapMs: 1_000 };
+// ConsentFix (Push Security, 2025-12-11): the visitor signs in to the Azure
+// CLI's application and pastes back the localhost address that holds the code.
+const AZURE_CLI = /04b07795-8ddb-461a-bbee-02f9e1bf7b46/i;
+const LOCAL_REDIRECT = /redirect_uri=http(?::|%3a)(?:\/\/|%2f%2f)(?:localhost|127\.0\.0\.1)/i;
+const LOCALHOST_PASTE = /(?:paste|الصق)[^.]{0,80}(?:localhost|127\.0\.0\.1)|(?:localhost|127\.0\.0\.1)[^.]{0,80}(?:paste|الصق)/i;
+
+/**
+ * The host a page polls (POLL), or null. Only GET requests by fetch or XHR to
+ * a host that is neither a known tracker nor on the allowlist count: telemetry
+ * and analytics send the same address again and again too, and the crawler
+ * answers every POST itself with an empty 204, which an app may retry.
+ */
+function polledHost(cap, ctx) {
+  const byUrl = new Map();
+  for (const r of cap.requests) {
+    if ((r.type == "fetch" || r.type == "xhr") && r.method == "GET" && Number.isFinite(r.at) && r.host && !known(r.host, ctx)) {
+      const seen = byUrl.get(r.url) ?? { host: r.host, ats: [] };
+      seen.ats.push(r.at);
+      byUrl.set(r.url, seen);
+    }
+  }
+  for (const { host, ats } of byUrl.values()) {
+    let count = 0;
+    let last = -Infinity;
+    for (const at of ats.sort((a, b) => a - b)) {
+      if (at - last >= POLL.gapMs) {
+        count++;
+        last = at;
+      }
+    }
+    if (count >= POLL.times) {
+      return host;
+    }
+  }
+  return null;
+}
+
+/**
+ * A page that hands the visitor a device code to type at Microsoft, Google or
+ * GitHub, or asks for the localhost address of an Azure CLI sign-in. Either
+ * gives the attacker the account without a password. Naming the address
+ * beside a code is medium (guides do it too); copying the code, opening the
+ * sign-in page by script or polling a server while the code shows is strong.
+ */
+export function deviceCodeLure(cap, ctx) {
+  if ([cap.finalHost, cap.host].some(h => h && ctx.guard.allowlisted(h))) {
+    return null;
+  }
+  const opened = [...(cap.hooks?.opens ?? []).map(o => o.url), ...(cap.popups ?? []).map(p => p.url)];
+  const places = [cap.text, ...cap.links.map(l => l.href), ...opened];
+  const evidence = [];
+  let score = 0;
+  if (places.some(t => DEVICE_LOGIN.test(t)) && DEVICE_CODE.test(cap.text)) {
+    score = 30;
+    evidence.push(`${cap.finalHost} shows a sign-in code beside the device sign-in address of Microsoft, Google or GitHub`);
+    const copied = (cap.hooks?.clipboard ?? []).some(c => c.text.trim().length <= 12 && DEVICE_CODE.test(c.text));
+    const opens = opened.some(u => DEVICE_LOGIN.test(u));
+    const polled = polledHost(cap, ctx);
+    if (copied || opens || polled) {
+      score = 60;
+      evidence.push(
+        [
+          copied ? "it copies the code to the clipboard" : "",
+          opens ? "it opens the sign-in page by script" : "",
+          polled ? `it asks ${polled} for the same address ${POLL.times} times or more, a second or more apart, as a page does while it waits for the sign-in` : "",
+        ]
+          .filter(Boolean)
+          .join("; ")
+      );
+    }
+  }
+  // The application's ID counts in a link, a page the script opens or a
+  // script, where a lure carries it, and not in the page's text, which an
+  // article about ConsentFix quotes.
+  const cli = [...cap.links.map(l => l.href), ...opened, ...scriptsOf(cap).map(s => s.text)].filter(t => AZURE_CLI.test(t));
+  if (cli.length) {
+    const local = cli.some(t => LOCAL_REDIRECT.test(t));
+    const asks = LOCALHOST_PASTE.test(cap.text) && cap.inputs.some(i => i.visible && i.type != "hidden");
+    if (local || asks) {
+      score = Math.max(score, asks ? 60 : 30);
+      evidence.push(`the page sends the visitor to sign in to the Azure CLI's application${local ? " with a localhost return address" : ""}${asks ? ", then asks for the localhost address to be pasted into a field" : ""}`);
+    }
+  }
+  return evidence.length ? signal("device-code-lure", score >= 60 ? "strong" : "medium", score, evidence) : null;
+}
+
+// What a scareware page says, in English and Arabic (Netskope, 2026-09-14;
+// Microsoft Edge, 2025-01-27; the Arabic is an inference), and a number to call.
+const SCARE_TEXT =
+  /(?:microsoft|windows)\s+defender|(?:windows|microsoft|apple)\s+security\s+(?:cent(?:er|re)|alert|warning)|(?:virus|trojan|spyware|malware)(?:es)?\s+(?:(?:has|have)\s+been\s+|was\s+|were\s+)?(?:detected|found)|(?:your\s+)?(?:computer|pc|device|system)\s+(?:has\s+been\s+|is\s+)?(?:infected|blocked|locked|compromised)|access\s+to\s+this\s+(?:pc|computer|device)\s+has\s+been\s+blocked|do\s+not\s+(?:restart|shut\s*down|turn\s+off)|call\s+(?:microsoft|apple|windows|immediately)|(?:جهازك|حاسوبك)\s+(?:مصاب|محظور|مقفل)|تم\s+(?:حظر|قفل)\s+(?:جهازك|حاسوبك)|لا\s+تقم\s+بإعادة\s+تشغيل|اتصل\s+(?:بالدعم|بمايكروسوفت|فورا|فوراً)/i;
+const PHONE = /(?<!\d)(?:\+?1[\s.-]?)?\(?8(?:00|33|44|55|66|77|88)\)?[\s.-]?\d{3}[\s.-]?\d{4}\b|(?<![\w+])\+\d{1,3}[\s.-]?\(?\d{1,4}\)?(?:[\s.-]?\d{2,4}){2,3}\b/;
+
+/**
+ * Tech support scams: a page that says the computer is infected or locked,
+ * shows a number to call and holds the screen with full screen, keyboard lock
+ * or pointer lock, the triggers Chrome (2025-05-08) and Edge (2025-01-27) start
+ * their own scam checks on. The words and the number alone are medium (an
+ * article about these scams has both); holding the screen makes it strong,
+ * full screen with a lock decisive.
+ */
+export function techSupportScam(cap, ctx) {
+  if ([cap.finalHost, cap.host].some(h => h && ctx.guard.allowlisted(h))) {
+    return null;
+  }
+  const scare = SCARE_TEXT.exec(`${cap.title} ${cap.text}`);
+  const phone = PHONE.exec(cap.text);
+  if (!scare || !phone) {
+    return null;
+  }
+  const h = cap.hooks ?? {};
+  const evidence = [`the page says "${scare[0]}" and shows a number to call, ${phone[0].trim()}`];
+  let score = 25;
+  const nagging = (cap.dialogs ?? []).length >= 2 || (h.notifications ?? 0) > 0;
+  if (nagging) {
+    score += 10;
+    evidence.push([(cap.dialogs ?? []).length >= 2 ? `it opened ${cap.dialogs.length} dialogs` : "", (h.notifications ?? 0) > 0 ? "it asked to show notifications" : ""].filter(Boolean).join(" and "));
+  }
+  const held = [h.fullscreen ? "full screen" : "", h.keyboardLock ? "a keyboard lock" : "", h.pointerLock ? "a pointer lock" : ""].filter(Boolean);
+  if (!held.length) {
+    return signal("tech-support-scam", "medium", score, evidence);
+  }
+  const granted = held.length > 1 ? `${held.slice(0, -1).join(", ")} and ${held[held.length - 1]}` : held[0];
+  evidence.push(`the browser gave it ${granted}, which keeps the visitor from leaving the page`);
+  if (h.fullscreen && (h.keyboardLock || h.pointerLock)) {
+    return signal("tech-support-scam", "decisive", 85, evidence);
+  }
+  return signal("tech-support-scam", "strong", Math.max(60, score), evidence);
 }
 
 function classifyDownload(d) {
@@ -536,6 +733,8 @@ export const ALL_SIGNALS = [
   redirects,
   cloaking,
   clipboardLure,
+  deviceCodeLure,
+  techSupportScam,
   executableDownload,
   miner,
   privacySignal,

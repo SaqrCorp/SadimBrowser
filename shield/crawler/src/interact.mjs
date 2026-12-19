@@ -11,8 +11,10 @@
 import { extractPage } from "./collector.mjs";
 
 const TEST_PAN = "4111111111111111";
-const LURE_ASKS = /not a robot|verify you are human|human verification|captcha|verification steps|press\s+(win|windows)|ctrl\s*\+\s*v/i;
-const CLICKABLE = /verify|human|robot|captcha|continue|fix|i'?m not|i am not|allow/i;
+// The page's own words that ask for a click, in English and Arabic; "verify
+// your identity" is the button of the device-code kits (docs/DETECTION.md 5.14).
+const LURE_ASKS = /not a robot|verify you are human|human verification|captcha|verification steps|verify\s+(?:your\s+)?identity|press\s+(win|windows)|win(?:dows)?\s*\+\s*[rx]\b|ctrl\s*\+\s*v|لست\s+روبوت|(?:أنك|انك)\s+(?:إنسان|انسان)|خطوات\s+التحقق|التحقق\s+البشري/i;
+const CLICKABLE = /verify|human|robot|captcha|continue|fix|i'?m not|i am not|allow|تحقق|التحقق|إنسان|انسان|روبوت|متابعة|استمرار|إصلاح/i;
 
 /**
  * @param {object} page A Playwright page.

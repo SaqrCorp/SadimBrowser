@@ -53,6 +53,7 @@ t.me
 bit.ly
 tinyurl.com
 forms.gle
+saqrcorp.tech
 sadimbrowser.sqr.workers.dev
 sadim-shield.sqr.workers.dev
 sadim-shield.sshield.workers.dev

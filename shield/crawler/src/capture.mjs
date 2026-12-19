@@ -25,6 +25,11 @@ export function emptyHooks() {
     writes: [],
     dynamicScripts: [],
     submitsBlocked: 0,
+    fullscreen: 0,
+    keyboardLock: 0,
+    pointerLock: 0,
+    notifications: 0,
+    filePicker: 0,
   };
 }
 

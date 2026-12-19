@@ -11,10 +11,12 @@
 //       lib/rules.mjs. The private key goes
 //       only into the shield environment's secret SADIM_SHIELD_SIGNING_KEY
 //       (docs/SHIELD.md section 11): never into a file of this repository.
-//   node tools/sign.mjs sign <private-key.pem|--test> <payload.json> <out.json>
+//   node tools/sign.mjs sign <private-key.pem|env:NAME|--test> <payload.json> <out.json>
 //       Sign a manifest or emergency payload into the envelope Sadim
 //       downloads. --test signs with the public TEST key, which Sadim accepts
-//       only with sadim.shield.testKey set. Any other key must be the PEM
+//       only with sadim.shield.testKey set. env:NAME reads the key file's
+//       text from the environment variable NAME, so the publish workflow
+//       never writes the key to disk. Any other key must be the PEM
 //       file keygen wrote and its public half must be in PINNED_KEYS; if not,
 //       it stops and says which, without printing the key.
 //   node tools/sign.mjs verify <envelope.json> [--test]
@@ -39,7 +41,8 @@ import {
 const PKCS8_ED25519 = Buffer.from("302e020100300506032b657004220420", "hex");
 
 // What a signing key must be, said in every error about one. In the publish
-// workflow the key file is written from the secret SADIM_SHIELD_SIGNING_KEY.
+// workflow the key is read from the secret SADIM_SHIELD_SIGNING_KEY through
+// the environment (env:KEY), never from a file.
 const KEY_FORMAT =
   "The key must be the whole file `node tools/sign.mjs keygen` wrote: an unencrypted PKCS #8 Ed25519 key, " +
   "from the line -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----. In the publish workflow it comes from " +
@@ -114,6 +117,16 @@ export function assertPinned(privateKey, pinned = PINNED_KEYS) {
   }
 }
 
+/**
+ * The text of the key `source` names: env:NAME is the environment variable
+ * NAME (an unset or empty one is an empty key, which readPrivateKey refuses),
+ * anything else a file.
+ */
+export function keyText(source, env = process.env) {
+  const name = /^env:([A-Za-z_][A-Za-z0-9_]*)$/.exec(source)?.[1];
+  return name ? (env[name] ?? "") : readFileSync(source, "utf8");
+}
+
 export function testPrivateKey() {
   const seed = createHash("sha256").update(TEST_KEY_SEED).digest();
   return createPrivateKey({ key: Buffer.concat([PKCS8_ED25519, seed]), format: "der", type: "pkcs8" });
@@ -178,14 +191,14 @@ async function main([command, ...args]) {
     case "sign": {
       const [keyFile, payloadFile, out] = args;
       if (!keyFile || !payloadFile || !out) {
-        fail("sign <private-key.pem|--test> <payload.json> <out.json>");
+        fail("sign <private-key.pem|env:NAME|--test> <payload.json> <out.json>");
       }
       let key;
       if (keyFile === "--test") {
         key = testPrivateKey();
       } else {
         try {
-          key = readPrivateKey(readFileSync(keyFile, "utf8"));
+          key = readPrivateKey(keyText(keyFile));
           assertPinned(key);
         } catch (e) {
           fail(e.message);

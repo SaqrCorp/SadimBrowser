@@ -40,25 +40,29 @@ function fakeD1() {
           return {
             async run() {
               let changes = 0;
-              if (/^INSERT INTO crash_days/.test(sql)) {
+              if (/^INSERT INTO crash_days[\s\S]*VALUES \(\?1, 1, 0\)/.test(sql)) {
+                // The day's tally, claimed after its stack was written.
                 const day = days.get(args[0]);
                 if (!day) days.set(args[0], { summaries: 1, stacks: 0 }), (changes = 1);
                 else if (day.summaries < DAY_SUMMARIES) day.summaries += 1, (changes = 1);
+              } else if (/^INSERT INTO crash_days[\s\S]*VALUES \(\?1, 0, 1\)/.test(sql)) {
+                // A new stack counted on the day's row, created if the day has none.
+                const day = days.get(args[0]);
+                if (!day) days.set(args[0], { summaries: 0, stacks: 1 }), (changes = 1);
+                else day.stacks += 1, (changes = 1);
               } else if (/^UPDATE crash_counts/.test(sql)) {
                 const row = rows.get(keyOf(args));
-                if (row && row.count < DAILY_CAP) row.count += 1, (changes = 1);
+                if (row && row.count < DAILY_CAP && (days.get(args[0])?.summaries ?? 0) < DAY_SUMMARIES) row.count += 1, (changes = 1);
               } else if (/^INSERT INTO crash_counts/.test(sql)) {
-                assert.match(sql, /WHERE \(SELECT stacks FROM crash_days WHERE day = \?1\) < /);
+                assert.match(sql, /WHERE COALESCE\(\(SELECT stacks FROM crash_days WHERE day = \?1\), 0\) < /);
+                assert.match(sql, /AND COALESCE\(\(SELECT summaries FROM crash_days WHERE day = \?1\), 0\) < /);
                 assert.match(sql, /DO NOTHING$/);
                 const [day, version, build_id, channel, os, arch, process, crash_type, frames_key, frames] = args;
                 const key = keyOf([day, build_id, channel, os, arch, process, crash_type, frames_key]);
-                if (!rows.has(key) && (days.get(day)?.stacks ?? Infinity) < DAY_STACKS) {
+                if (!rows.has(key) && (days.get(day)?.stacks ?? 0) < DAY_STACKS && (days.get(day)?.summaries ?? 0) < DAY_SUMMARIES) {
                   rows.set(key, { day, version, build_id, channel, os, arch, process, crash_type, frames, count: 1 });
                   changes = 1;
                 }
-              } else if (/^UPDATE crash_days SET stacks/.test(sql)) {
-                days.get(args[0]).stacks += 1;
-                changes = 1;
               } else {
                 assert.fail(`unexpected statement ${sql}`);
               }
@@ -76,7 +80,7 @@ function fakeD1() {
   };
 }
 
-function stackTraces({ frames = 3, crashThread = 0 } = {}) {
+function stackTraces({ frames = 3, crashThread = 0, offset = 0 } = {}) {
   return JSON.stringify({
     crash_type: "EXCEPTION_ACCESS_VIOLATION_READ",
     crash_address: "0x0",
@@ -86,7 +90,7 @@ function stackTraces({ frames = 3, crashThread = 0 } = {}) {
       { base_address: "0x10000", end_address: "0x20000", filename: "C:\\Users\\name\\evil.dll", debug_file: "evil.pdb", debug_id: "FEDCBA9876543210FEDCBA98765432101" },
     ],
     threads: [
-      { frames: Array.from({ length: frames }, (_, i) => ({ ip: `0x${(0x7ff000001000 + i * 16).toString(16)}`, module_index: 0, trust: "cfi" })) },
+      { frames: Array.from({ length: frames }, (_, i) => ({ ip: `0x${(0x7ff000001000 + (i + offset) * 16).toString(16)}`, module_index: 0, trust: "cfi" })) },
       { frames: [{ ip: "0x10010", module_index: 1 }] },
     ],
   });
@@ -282,6 +286,38 @@ test("a sender varying the stack stops at DAY_STACKS rows a day; known stacks st
   assert.ok(Number(res.headers.get("retry-after")) > 0);
   assert.equal(env.CRASHES.rows.size, 1);
   assert.equal((await post(form({ extra: extraPart(extra()) }), env, "192.0.2.3")).status, 200);
+  assert.equal([...env.CRASHES.rows.values()][0].count, 2);
+});
+
+test("a flood of unique stacks stops at DAY_STACKS rows and spends nothing on what it cannot store", async () => {
+  const env = { CRASHES: fakeD1() };
+  const day = () => env.CRASHES.days.get("2026-12-11");
+  // The day fills up with distinct stacks, one summary each.
+  for (let i = 0; i < DAY_STACKS; i++) {
+    const res = await post(form({ extra: extraPart(extra({ StackTraces: stackTraces({ offset: i * 8 }) })) }), env, `192.0.${i >> 8}.${i & 255}`);
+    assert.equal(res.status, 200, `post ${i}`);
+  }
+  assert.equal(env.CRASHES.rows.size, DAY_STACKS);
+  assert.equal(day().stacks, DAY_STACKS);
+  const counted = day().summaries;
+  assert.equal(counted, DAY_STACKS, "one summary a stack, not one a post");
+
+  // Every further unique stack is answered 429, stores nothing, and costs the
+  // day nothing: with the tally claimed before the write, each of these posts
+  // would have spent one of DAY_SUMMARIES and the day would have closed for
+  // every sender at 10,000 posts.
+  for (let i = 0; i < 5; i++) {
+    const res = await post(form({ extra: extraPart(extra({ StackTraces: stackTraces({ offset: (DAY_STACKS + i) * 8 }) })) }), env, `198.51.100.${i + 1}`);
+    assert.equal(res.status, 429);
+    assert.equal(await res.text(), "Discarded=daily_limit\n");
+    assert.equal(day().summaries, counted, `post ${i} spent no summary`);
+  }
+  assert.equal(env.CRASHES.rows.size, DAY_STACKS, "nothing new was stored");
+  assert.ok(counted < DAY_SUMMARIES, "the day is not exhausted");
+
+  // A stack the day already knows still counts, and still costs one summary.
+  assert.equal((await post(form({ extra: extraPart(extra()) }), env, "203.0.113.9")).status, 200);
+  assert.equal(day().summaries, counted + 1);
   assert.equal([...env.CRASHES.rows.values()][0].count, 2);
 });
 

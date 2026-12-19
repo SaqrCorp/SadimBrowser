@@ -7,16 +7,19 @@
 // (site/), its Worker, the crawler Worker and the tools import them from here.
 // Plain module, no packages.
 //
-// server.json keeps today's workers.dev addresses in server, reportURL and
-// site: the deploys check them and installed clients read them. canonical
-// names each one on Saqr Tech's own domain once it exists; empty means the
-// workers.dev address is the public one. With a canonical address set:
+// server.json keeps the workers.dev addresses in server, reportURL and site:
+// the deploys check them and installed clients read them. canonical names a
+// service's address on Saqr Tech's own domain; empty means the workers.dev
+// address is the public one. With a canonical address set, links, canonical
+// tags and emails name it, and lists, list files, the report form's posts and
+// every token or API endpoint keep answering on the old host, with no
+// redirect, because installed Sadim builds and Wasl call them there.
 //
-//   - links, canonical tags and emails name it;
-//   - a page asked for on any other host answers 301 to it (canonicalRedirect);
-//   - lists, list files, the report form's posts and every token or API
-//     endpoint keep answering on the old host, with no redirect, because
-//     installed Sadim builds and Wasl call them there.
+// The page's canonical address is answered by the forwarder (forwarder/), a
+// Worker on the domain's account that passes every request to site. The page
+// Worker serves the forwarder's request and calls canonicalRedirect only for a
+// direct visit to a page on its workers.dev host (site/worker/moved.mjs), so
+// nothing loops.
 
 import SETTINGS from "../server.json" with { type: "json" };
 
@@ -44,6 +47,13 @@ export const LIVE_MANIFEST = new URL("manifest.json", LIST_SERVER).href;
 export const REPORT_URL = PUBLIC.reportURL;
 /** The crawler Worker's deploy address (workers.dev), for its token endpoints. */
 export const CRAWLER_WORKER = new URL(SETTINGS.reportURL).origin;
+/** Wasl's workers.dev address before the move, which keeps answering: a fallback. */
+export const WASL_PREVIOUS = SETTINGS.previous.wasl;
+/**
+ * The Cloudflare zone of Saqr Tech's domain. Cloudflare adds CF-Worker: <zone>
+ * to every subrequest of a Worker on it, and no Worker can set that header.
+ */
+export const ZONE = SETTINGS.zone;
 /** Wasl, Saqr Tech's company site, Nour, Sadim and Saqr Icons, each with a trailing slash. */
 export const WASL = SETTINGS.wasl;
 export const COMPANY = SETTINGS.company;
@@ -52,8 +62,24 @@ export const SADIM = SETTINGS.sadim;
 export const ICONS_SITE = SETTINGS.icons;
 /** Saqr Tech Community, the forum and help centre, with a trailing slash. */
 export const COMMUNITY = SETTINGS.community;
-/** The address people write to. */
+/** Saqr Tech's GitHub organisation, no trailing slash: the company's one sameAs (no social accounts). */
+export const GITHUB_ORG = SETTINGS.github;
+/**
+ * The company's logo on its own site, as the company site's Organization node
+ * names it, so every Saqr Tech site describes one company with one node.
+ */
+export const COMPANY_LOGO = Object.freeze({
+  url: new URL(SETTINGS.companyLogo.path, COMPANY).href,
+  width: SETTINGS.companyLogo.width,
+  height: SETTINGS.companyLogo.height,
+});
+/** The company's Organization @id, shared by every Saqr Tech site. */
+export const COMPANY_ORG_ID = new URL("#organization", COMPANY).href;
+/** The IndexNow key of the page's canonical host; public by design. */
+export const INDEXNOW_KEY = SETTINGS.indexNow.key;
+/** The address people write to, and the one for security reports (SECURITY.md, security.txt). */
 export const CONTACT = SETTINGS.contact;
+export const SECURITY_CONTACT = SETTINGS.security;
 /** Who runs the services, in English and Arabic: the trade name until the company is registered. */
 export const OPERATOR = Object.freeze({ en: SETTINGS.operator.en, ar: SETTINGS.operator.ar });
 

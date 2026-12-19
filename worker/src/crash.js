@@ -27,7 +27,10 @@ export const DAILY_CAP = 1000;
 // its stack's count) and a new stack three, so at most DAY_SUMMARIES a day
 // are counted, at most DAY_STACKS of them as new rows; past either, a summary
 // is answered 429 and stays pending on the device until the next day. A sender
-// who varies the stack on every post therefore stops at DAY_STACKS rows.
+// who varies the stack on every post therefore stops at DAY_STACKS rows. The
+// tally is claimed after the stack is written, never before: a post that
+// stores nothing (the day full of stacks, or its stack at DAILY_CAP) spends
+// nothing of the day, so such a flood cannot close the day for everyone else.
 export const DAY_SUMMARIES = 10_000;
 export const DAY_STACKS = 2_000;
 // Per sender (limit.js: the address's bucket, in memory or hashed, never
@@ -147,19 +150,24 @@ export function summary(extra) {
 }
 
 // The day's tally: one more summary, unless the day already has DAY_SUMMARIES.
+// Claimed after the stack is written, so it counts only what was stored.
 const CLAIM = `INSERT INTO crash_days (day, summaries, stacks) VALUES (?1, 1, 0)
   ON CONFLICT (day) DO UPDATE SET summaries = summaries + 1 WHERE summaries < ${DAY_SUMMARIES}`;
+// A day at its tally takes no more stacks: both numbers are claimed together.
+const ROOM = `COALESCE((SELECT summaries FROM crash_days WHERE day = ?1), 0) < ${DAY_SUMMARIES}`;
 // A stack already counted today.
 const BUMP = `UPDATE crash_counts SET count = count + 1
   WHERE day = ?1 AND build_id = ?2 AND channel = ?3 AND os = ?4 AND arch = ?5 AND process = ?6
-    AND crash_type = ?7 AND frames_key = ?8 AND count < ${DAILY_CAP}`;
+    AND crash_type = ?7 AND frames_key = ?8 AND count < ${DAILY_CAP} AND ${ROOM}`;
 // A new stack, only while the day has fewer than DAY_STACKS rows.
 const ADD = `INSERT INTO crash_counts
   (day, version, build_id, channel, os, arch, process, crash_type, frames_key, frames, count)
   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1
-  WHERE (SELECT stacks FROM crash_days WHERE day = ?1) < ${DAY_STACKS}
+  WHERE COALESCE((SELECT stacks FROM crash_days WHERE day = ?1), 0) < ${DAY_STACKS} AND ${ROOM}
   ON CONFLICT (day, build_id, channel, os, arch, process, crash_type, frames_key) DO NOTHING`;
-const ADDED = `UPDATE crash_days SET stacks = stacks + 1 WHERE day = ?1`;
+// The new stack is counted, and the day's row exists for the tally that follows.
+const ADDED = `INSERT INTO crash_days (day, summaries, stacks) VALUES (?1, 0, 1)
+  ON CONFLICT (day) DO UPDATE SET stacks = stacks + 1`;
 
 const changes = (result) => result?.meta?.changes ?? 0;
 
@@ -195,7 +203,7 @@ async function submit(request, env, now) {
   const frames = JSON.stringify(s.frames);
   const key = await sha256(frames);
   const db = env.CRASHES;
-  if (!changes(await db.prepare(CLAIM).bind(day).run())) return later("daily_limit", secondsToNextDay(now));
+  // The stack is written first: what a post cannot store, it cannot spend.
   const bumped = await db.prepare(BUMP).bind(day, s.buildId, s.channel, s.os, s.arch, s.process, s.crashType, key).run();
   if (!changes(bumped)) {
     const added = await db
@@ -206,6 +214,10 @@ async function submit(request, env, now) {
     if (!changes(added)) return later("daily_limit", secondsToNextDay(now));
     await db.prepare(ADDED).bind(day).run();
   }
+  // Count the summary now that its stack is stored. A day already at
+  // DAY_SUMMARIES keeps the report pending, as it did before, and its stacks
+  // are closed by ROOM above, so nothing was written for it.
+  if (!changes(await db.prepare(CLAIM).bind(day).run())) return later("daily_limit", secondsToNextDay(now));
   return new Response(`CrashID=bp-${crypto.randomUUID()}\n`, { headers: TEXT });
 }
 

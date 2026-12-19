@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handle } from "../src/index.mjs";
 import { PRIORITY, REPORTS } from "../src/limits.mjs";
+import { makeHostPolicy } from "../src/network.mjs";
 import { limitKey, reportHost } from "../src/report.mjs";
 import { HOUR, MIN, NOW, fakeFetch, makeDb } from "./helpers.mjs";
 
@@ -18,7 +19,10 @@ const env = db => ({ DB: db, TURNSTILE_SECRET_KEY: SECRET, TURNSTILE_SITE_KEY: "
 function post(body, { headers = {}, ip = "198.51.100.7", raw } = {}) {
   return new Request(`${ORIGIN}/report`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", origin: ORIGIN, "cf-connecting-ip": ip, ...headers }, body: raw ?? JSON.stringify({ token: "x".repeat(20), ...body }) });
 }
-const send = (db, body, opts = {}, fetchImpl = turnstile(), now = NOW) => handle(post(body, opts), env(db), { now, fetchImpl });
+// Every host answers with a public address here; the resolving rule has its
+// own tests below and in network.test.mjs.
+const allowAll = async () => "public";
+const send = (db, body, opts = {}, fetchImpl = turnstile(), now = NOW) => handle(post(body, opts), env(db), { now, fetchImpl, allowHost: allowAll });
 const count = (db, table) => db.one(`SELECT COUNT(*) AS n FROM ${table}`).n;
 
 test("a report names a bare host: a path, query, user name, port, scheme or space is refused, never trimmed", () => {
@@ -38,6 +42,34 @@ test("a dangerous report queues the host at the report priority, as a lead", asy
   assert.deepEqual({ ...row }, { host: "evil-bank.example", source: "report", priority: PRIORITY.report, url: "https://evil-bank.example/" });
   assert.equal(count(db, "entries"), 0, "a report lists nothing");
   assert.equal(count(db, "reviews"), 0);
+});
+
+test("a name that answers with a private address is refused, whatever the name says", async () => {
+  // A wildcard-DNS service makes any public-looking name answer with the
+  // address its maker chose: 127.0.0.1.nip.io, localtest.me and
+  // 10.0.0.1.sslip.io are all the crawler's own network. The answer decides.
+  const addresses = { "127.0.0.1.nip.io": ["127.0.0.1"], "localtest.me": ["127.0.0.1"], "10.0.0.1.sslip.io": ["10.0.0.1"], "evil-bank.example": ["93.184.216.34"] };
+  const allowHost = makeHostPolicy(async host => addresses[host] ?? null);
+  const db = makeDb();
+  const report = (host, ip) => handle(post({ host, reason: "dangerous" }, { ip }), env(db), { now: NOW, fetchImpl: turnstile(), allowHost });
+  for (const [i, host] of ["127.0.0.1.nip.io", "localtest.me", "10.0.0.1.sslip.io"].entries()) {
+    const res = await report(host, `198.51.100.${i + 1}`);
+    assert.equal(res.status, 400, host);
+    assert.equal((await res.json()).error, "host_not_public");
+  }
+  assert.equal(count(db, "queue"), 0, "nothing reached the queue");
+  // An ordinary public host still goes through.
+  assert.equal((await report("evil-bank.example", "198.51.100.9")).status, 200);
+  assert.equal(db.one("SELECT host FROM queue").host, "evil-bank.example");
+});
+
+test("a host the resolver cannot answer for is refused too (fail closed)", async () => {
+  const db = makeDb();
+  const unknown = makeHostPolicy(async () => null);
+  const res = await handle(post({ host: "evil-bank.example", reason: "dangerous" }), env(db), { now: NOW, fetchImpl: turnstile(), allowHost: unknown });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, "host_not_public");
+  assert.equal(count(db, "queue"), 0);
 });
 
 test("a report about an allowlisted host answers OK and queues nothing", async () => {
@@ -151,10 +183,23 @@ test("only this site's own page may send a report, and only a small form or JSON
   assert.equal((await send(db, body, { headers: { origin: "null" } })).status, 403);
   const noOrigin = post(body);
   noOrigin.headers.delete("origin");
-  assert.equal((await handle(noOrigin, env(db), { now: NOW, fetchImpl: turnstile() })).status, 403, "a missing Origin is refused too");
+  assert.equal((await handle(noOrigin, env(db), { now: NOW, fetchImpl: turnstile(), allowHost: allowAll })).status, 403, "a missing Origin is refused too");
   assert.equal((await send(db, body)).status, 200);
   assert.equal((await send(db, body, { headers: { "content-type": "text/plain" } })).status, 415);
   assert.equal((await send(db, null, { raw: JSON.stringify({ host: "evil.example", reason: "dangerous", token: "x".repeat(REPORTS.maxBodyBytes) }) })).status, 413);
+});
+
+test("the report page's own form posts with Origin: null (no-referrer) and Sec-Fetch-Site, and is taken", async () => {
+  const db = makeDb();
+  const body = { host: "evil.example", reason: "dangerous" };
+  // What a browser sends for the form on a page with Referrer-Policy: no-referrer.
+  assert.equal((await send(db, body, { headers: { origin: "null", "sec-fetch-site": "same-origin" } })).status, 200);
+  // Sec-Fetch-Site wins over a matching Origin: another site's page is refused.
+  for (const site of ["cross-site", "same-site", "none"]) {
+    assert.equal((await send(db, body, { headers: { "sec-fetch-site": site } })).status, 403, site);
+  }
+  const page = await handle(new Request(`${ORIGIN}/report`), env(db), { now: NOW });
+  assert.equal(page.headers.get("referrer-policy"), "no-referrer", "the reason the Origin is null");
 });
 
 test("old report counters are deleted by the daily clean-up", async () => {
@@ -195,7 +240,7 @@ function form(fields, { accept = "text/html", ip = "198.51.100.7" } = {}) {
 
 test("a form post gets a small page back, Arabic first, with its own policy", async () => {
   const db = makeDb();
-  const res = await handle(form({ host: "evil-bank.example", reason: "dangerous", "cf-turnstile-response": "x".repeat(20) }), env(db), { now: NOW, fetchImpl: turnstile() });
+  const res = await handle(form({ host: "evil-bank.example", reason: "dangerous", "cf-turnstile-response": "x".repeat(20) }), env(db), { now: NOW, fetchImpl: turnstile(), allowHost: allowAll });
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-type"), /^text\/html/);
   const nonce = /style-src 'nonce-([^']+)'/.exec(res.headers.get("content-security-policy"))[1];
@@ -208,7 +253,7 @@ test("a form post gets a small page back, Arabic first, with its own policy", as
 
 test("a refused form post says why, in both languages, and still sends no cookie", async () => {
   const db = makeDb();
-  const res = await handle(form({ host: "https://evil.example/x", reason: "dangerous", "cf-turnstile-response": "x".repeat(20) }), env(db), { now: NOW, fetchImpl: turnstile() });
+  const res = await handle(form({ host: "https://evil.example/x", reason: "dangerous", "cf-turnstile-response": "x".repeat(20) }), env(db), { now: NOW, fetchImpl: turnstile(), allowHost: allowAll });
   assert.equal(res.status, 400);
   assert.equal(res.headers.get("set-cookie"), null);
   assert.match(await res.text(), /role="alert"/);
@@ -217,6 +262,6 @@ test("a refused form post says why, in both languages, and still sends no cookie
 
 test("a caller that asks for JSON gets JSON for a form post too", async () => {
   const db = makeDb();
-  const res = await handle(form({ host: "evil.example", reason: "mistake", "cf-turnstile-response": "x".repeat(20) }, { accept: "application/json" }), env(db), { now: NOW, fetchImpl: turnstile() });
+  const res = await handle(form({ host: "evil.example", reason: "mistake", "cf-turnstile-response": "x".repeat(20) }, { accept: "application/json" }), env(db), { now: NOW, fetchImpl: turnstile(), allowHost: allowAll });
   assert.deepEqual(await res.json(), { ok: true });
 });

@@ -3265,6 +3265,102 @@
    ],
    "category": "bank",
    "region": "ps"
+  },
+  {
+   "id": "saqrtech",
+   "name": "Saqr Tech",
+   "names": [
+    "Saqr Tech",
+    "صقر تك",
+    "Saqr ID",
+    "Wasl",
+    "وصل",
+    "Nour",
+    "نور",
+    "Sadim",
+    "سديم",
+    "SShield",
+    "Saqr Icons"
+   ],
+   "domains": [
+    "saqrtech.sqr.workers.dev",
+    "wasl.sqr.workers.dev",
+    "id.sqr.workers.dev",
+    "sadimbrowser.sqr.workers.dev",
+    "icons.sqr.workers.dev",
+    "community.sqr.workers.dev",
+    "search.nourengine.workers.dev",
+    "secure.sshield.workers.dev",
+    "saqrcorp.tech"
+   ],
+   "verified": [
+    {
+     "domain": "saqrtech.sqr.workers.dev",
+     "source": "https://saqrtech.sqr.workers.dev/en/",
+     "date": "2026-12-15",
+     "evidence": "Saqr Tech site; title \"Saqr Tech makes Wasl, Nour and Sadim\""
+    },
+    {
+     "domain": "wasl.sqr.workers.dev",
+     "source": "https://saqrtech.sqr.workers.dev/en/",
+     "date": "2026-12-15",
+     "evidence": "linked from the Saqr Tech site; title \"Wasl, by Saqr Tech\""
+    },
+    {
+     "domain": "id.sqr.workers.dev",
+     "source": "https://wasl.sqr.workers.dev/",
+     "date": "2026-12-15",
+     "evidence": "Saqr ID sign-in used by Wasl; title \"Saqr ID\""
+    },
+    {
+     "domain": "sadimbrowser.sqr.workers.dev",
+     "source": "https://saqrtech.sqr.workers.dev/en/",
+     "date": "2026-12-15",
+     "evidence": "linked from the Saqr Tech site; title \"Sadim\""
+    },
+    {
+     "domain": "icons.sqr.workers.dev",
+     "source": "https://saqrtech.sqr.workers.dev/en/",
+     "date": "2026-12-15",
+     "evidence": "linked from the Saqr Tech site; title \"Saqr Icons | Saqr Tech\""
+    },
+    {
+     "domain": "community.sqr.workers.dev",
+     "source": "https://saqrtech.sqr.workers.dev/en/",
+     "date": "2026-12-15",
+     "evidence": "linked from the Saqr Tech site; title \"Saqr Tech Community\""
+    },
+    {
+     "domain": "search.nourengine.workers.dev",
+     "source": "https://saqrtech.sqr.workers.dev/en/",
+     "date": "2026-12-15",
+     "evidence": "linked from the Saqr Tech site as Nour"
+    },
+    {
+     "domain": "secure.sshield.workers.dev",
+     "source": "https://saqrtech.sqr.workers.dev/en/",
+     "date": "2026-12-15",
+     "evidence": "linked from the Saqr Tech site as SShield"
+    }
+   ],
+   "unverified": [
+    "saqrcorp.tech"
+   ],
+   "tokens": [
+    "saqrtech",
+    "saqrcorp",
+    "saqrid",
+    "sadimbrowser",
+    "sadimshield",
+    "noursearch",
+    "nourengine",
+    "sshield",
+    "saqricons",
+    "waslai",
+    "waslapp"
+   ],
+   "category": "service",
+   "region": "global"
   }
  ]
 }
