@@ -1,0 +1,75 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* What both directions share: Sadim's faces (the files the build bundles), the window at the size of the Today
+ * captures, Saqr Icons drawn as masks in the text colour, and the few controls every screen uses. Each
+ * direction's own colours, sizes and shapes are in a.css and b.css. */
+
+@font-face { font-family: "Sora"; font-weight: 400; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/sora-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sora"; font-weight: 500; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/sora-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sora"; font-weight: 600 700; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/sora-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Sora"; font-weight: 400; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/sora-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Sora"; font-weight: 500; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/sora-latin-ext-500-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Sora"; font-weight: 600 700; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/sora-latin-ext-600-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 400; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC; size-adjust: 108%; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 500; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC; size-adjust: 108%; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 600 700; src: url("../../../../theme/toolkit/themes/shared/sadim/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC; size-adjust: 108%; }
+
+:root {
+  --accent: #6c4f98;
+  --primary: #3a5a7a;
+  --on-primary: #fff;
+  --gold: #daa842;
+  --wasl-ink: #14171d;
+  --font: "Sora", "IBM Plex Sans Arabic", sans-serif;
+  color-scheme: light;
+}
+:root.dark {
+  --accent: #a795c1;
+  --primary: #899caf;
+  --on-primary: #0f1720;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1366px; height: 768px; overflow: hidden; }
+body { font: 13px/1.35 var(--font); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+:lang(ar) body { line-height: 1.5; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img { display: block; }
+
+.win { position: relative; width: 1366px; height: 768px; overflow: hidden; display: flex; flex-direction: column; }
+.body { position: relative; flex: 1; display: flex; min-height: 0; }
+.spring { flex: 1; }
+
+/* A Saqr Icon in the text colour */
+.i { display: inline-block; flex: none; inline-size: var(--is, 16px); block-size: var(--is, 16px); background: currentColor;
+  -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+:dir(rtl) .i.flip { transform: scaleX(-1); }
+.tb { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.tb.off { opacity: .42; }
+
+.title, .t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.url { white-space: nowrap; overflow: hidden; unicode-bidi: isolate; }
+
+/* The web page: a picture of the live page at this rectangle's size */
+.page { position: relative; overflow: hidden; min-width: 0; }
+.page.web { flex: 1; background: #fff; }
+.page.web .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: none; object-position: left top; }
+:dir(rtl) .page.web .shot { object-position: right top; }
+
+/* Controls */
+.switch { position: relative; display: inline-block; flex: none; inline-size: 30px; block-size: 18px; border-radius: 9px; background: var(--switch-off, #b9bec7); }
+.switch .knob { position: absolute; inset-block-start: 3px; inset-inline-start: 3px; inline-size: 12px; block-size: 12px; border-radius: 50%; background: #fff; }
+.switch.on { background: var(--accent); }
+.switch.on .knob { inset-inline-start: 15px; }
+.check { display: flex; align-items: center; gap: 10px; }
+.check .box { inline-size: 18px; block-size: 18px; border-radius: 5px; border: 1.5px solid currentColor; opacity: .7; flex: none; }
+.check .box.on { background: var(--accent); border-color: var(--accent); opacity: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); background-size: 14px; background-position: center; background-repeat: no-repeat; }
+.link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.primary { display: inline-flex; align-items: center; justify-content: center; block-size: 34px; padding-inline: 16px; border-radius: 8px;
+  background: var(--primary); color: var(--on-primary); font-weight: 500; white-space: nowrap; }
+.primary.big { block-size: 42px; padding-inline: 22px; font-size: 15px; }

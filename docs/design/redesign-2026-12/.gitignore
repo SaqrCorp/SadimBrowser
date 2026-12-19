@@ -1,0 +1,3 @@
+# Today captures, page pictures, renders and full-size sheets: rebuilt by tools/capture.py and tools/render.mjs,
+# and they hold other sites' pages, so they stay out of git.
+scratch/

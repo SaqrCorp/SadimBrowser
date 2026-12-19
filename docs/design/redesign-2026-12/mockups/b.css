@@ -1,0 +1,213 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Direction B, "Rooms": the frame changes. The window is a room tinted by the space it shows (steel for
+ * "Personal" here); the tabs, the navigation buttons, the address field and the tools sit on it in groups; the page
+ * is a card with a 10 px margin and a 14 px radius. The address field is a command field in the middle that shows
+ * the host only at rest. Wasl, the new tab's sheet and first run's setup are cards in the same room. Radii stay
+ * moderate and there are no gradients: rounded corners are the biggest complaint about Nova (../README.md). */
+
+:root {
+  --room: #c9d6e3;
+  --island: rgba(255, 255, 255, .55);
+  --sel: #ffffff;
+  --text: #14151b;
+  --muted: #4c5563;
+  --field: #ffffff;
+  --card: #ffffff;
+  --panel: #ffffff;
+  --group: #f0f3f7;
+  --hover: #dfe7f0;
+  --tile: #edf1f6;
+  --bubble: #e4ebf3;
+  --line: rgba(20, 30, 45, .08);
+  --glass: rgba(255, 255, 255, .58);
+  --glass-strong: rgba(255, 255, 255, .78);
+  --switch-off: #b3bcc8;
+}
+:root.dark {
+  --room: #13202d;
+  --island: #1b2836;
+  --sel: #2c3d50;
+  --text: #e8edf2;
+  --muted: #9fb0c0;
+  --field: #22303f;
+  --card: #18191c;
+  --panel: #1b2836;
+  --group: #22303f;
+  --hover: #2f4157;
+  --tile: #22303f;
+  --bubble: #26384a;
+  --line: rgba(255, 255, 255, .07);
+  --glass: rgba(19, 32, 45, .55);
+  --glass-strong: rgba(19, 32, 45, .80);
+  --switch-off: #3f5064;
+}
+
+.win { background: var(--room); color: var(--text); }
+.island { background: var(--island); border-radius: 10px; }
+.card { border-radius: 14px; overflow: hidden; }
+
+/* Tab islands: one per tab, 6 px apart, the space switcher first */
+.tabrow { display: flex; align-items: center; gap: 6px; block-size: 42px; padding: 8px 10px 0; flex: none; }
+.space { display: flex; align-items: center; gap: 8px; block-size: 34px; padding-inline: 10px 12px; font-weight: 600; flex: none; }
+.space .dots { display: inline-flex; gap: 4px; margin-inline-start: 2px; }
+.space .dots i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: currentColor; opacity: .28; }
+.space .dots i.on { opacity: .85; }
+.tab { display: flex; align-items: center; gap: 8px; flex: 0 1 196px; min-width: 64px; block-size: 34px; padding-inline: 10px; }
+.tab .title { flex: 1; }
+.tab .x { --is: 14px; opacity: .7; }
+.tab.sel { background: var(--sel); font-weight: 600; }
+.fav { display: inline-flex; align-items: center; justify-content: center; inline-size: 16px; block-size: 16px; flex: none; }
+.fav img { inline-size: 16px; block-size: 16px; }
+.fav.none .i { --is: 15px; }
+.tabrow .newtab { display: inline-flex; align-items: center; justify-content: center; inline-size: 34px; block-size: 34px; --is: 18px; flex: none; }
+
+/* The toolbar as islands, the command field in the middle of the window */
+.toolrow { position: relative; display: flex; align-items: center; justify-content: space-between; block-size: 54px; padding: 8px 10px; flex: none; }
+.toolrow .island { display: flex; align-items: center; gap: 2px; block-size: 38px; padding-inline: 4px; border-radius: 12px; }
+.toolrow .tb { inline-size: 34px; block-size: 30px; border-radius: 8px; --is: 18px; }
+.toolrow .tb.on { background: var(--sel); }
+.cmd { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; inline-size: 600px; block-size: 38px; padding-inline: 5px 12px; border-radius: 12px; background: var(--field); }
+.cmd .site { display: inline-flex; align-items: center; justify-content: center; inline-size: 30px; block-size: 28px; border-radius: 8px; background: var(--group); --is: 16px; }
+.cmd .host { position: absolute; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.cmd .end { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; --is: 17px; color: var(--muted); }
+/* SShield's own gold mark, as Today draws it: on an ink disc on the light field, bare on the dark one */
+.cmd .end .sshield { display: inline-flex; margin-inline: -3px; padding: 3px; border-radius: 50%; background: var(--text); }
+:root.dark .cmd .end .sshield { background: transparent; }
+.cmd .end .sshield img { inline-size: 16px; block-size: 16px; }
+.cmd.focus { box-shadow: 0 0 0 2px var(--primary); }
+.cmd.empty { padding-inline: 14px; gap: 10px; }
+.cmd .nour { inline-size: 20px; block-size: 20px; }
+.cmd .ph { font-size: 14px; color: var(--muted); }
+
+.win > .body { gap: 10px; padding: 0 10px 10px; }
+.page.web.card { background: #fff; }
+
+/* Vertical: a sidebar card and a page card under one row of islands */
+.side { display: flex; flex-direction: column; gap: 2px; inline-size: 240px; flex: none; padding: 8px; background: var(--island); }
+.spacehead { display: flex; align-items: center; gap: 8px; block-size: 34px; padding-inline: 10px; margin-block-end: 4px; font-size: 14px; }
+.vtab { display: flex; align-items: center; gap: 10px; block-size: 34px; padding-inline: 10px; border-radius: 10px; }
+.vtab .title { flex: 1; }
+.vtab.sel { background: var(--sel); font-weight: 600; }
+.vtab.add { color: var(--muted); }
+.vtab.add .i { --is: 18px; }
+.spacepick { display: flex; align-items: center; gap: 4px; }
+.spacepick .sp { display: inline-flex; align-items: center; justify-content: center; inline-size: 32px; block-size: 32px; border-radius: 10px; --is: 16px; }
+.spacepick .sp.on { background: var(--sel); }
+.spacepick .tb { inline-size: 32px; block-size: 32px; border-radius: 8px; --is: 16px; color: var(--muted); }
+
+/* New tab: the picture is the room; the islands are glass on it; one sheet holds the cards; the address field is
+ * focused, so there is no second search box */
+.win.room-picture { background: #0b1118; }
+.room { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.room-picture .tabrow, .room-picture .toolrow { position: relative; z-index: 1; }
+.room-picture .island { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); }
+.room-picture .tab.sel, .room-picture .cmd { background: var(--glass-strong); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+.sheet { position: absolute; z-index: 1; inset-block-end: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 16px; inline-size: 1060px; padding: 14px 26px 22px; border-radius: 18px;
+  background: var(--glass-strong); -webkit-backdrop-filter: blur(28px) saturate(1.2); backdrop-filter: blur(28px) saturate(1.2); }
+/* The sheet's first line: whose page this is, what the picture is, and the one way to change the page */
+.sheet header { display: flex; align-items: center; gap: 10px; block-size: 32px; }
+.sheet header .mk { block-size: 22px; }
+.sheet header b { font-size: 15px; font-weight: 600; }
+.sheet header .credit { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--muted); }
+.sheet header .txtbtn { display: inline-flex; align-items: center; gap: 6px; flex: none; block-size: 32px; padding-inline: 10px; margin-inline-end: -10px; border-radius: 8px; font-weight: 500; --is: 16px; }
+.sheet .cols { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr; gap: 30px; }
+.sheet h2 { margin-block-end: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.sheet .big { font-size: 40px; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; }
+.sheet .big small { margin-inline-start: 6px; font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.sheet p { margin-block-start: 6px; font-size: 13px; }
+.sheet .hijri { display: block; color: var(--muted); }
+.sheet .wx { display: flex; align-items: center; gap: 6px; --is: 16px; }
+.sheet .meta { margin: 0 0 2px; font-size: 12px; color: var(--muted); }
+.sheet li { display: flex; align-items: center; gap: 8px; block-size: 28px; }
+.sheet .link { display: inline-block; margin-block-start: 8px; }
+.sheet label.news { display: flex; align-items: center; justify-content: space-between; block-size: 38px; margin-block-start: 16px; padding-inline: 12px; border-radius: 10px; background: var(--group); font-weight: 500; }
+
+/* Wasl: a card at the inline end of the room, beside the page */
+.card.wasl { display: flex; flex-direction: column; inline-size: 360px; flex: none; background: var(--panel); }
+.wasl header { display: flex; align-items: center; gap: 10px; block-size: 54px; padding-inline: 16px 10px; }
+.wasl header b { font-size: 16px; font-weight: 600; }
+.wasl header .tb { inline-size: 30px; block-size: 30px; border-radius: 8px; --is: 16px; color: var(--muted); }
+.wmark { inline-size: 28px; }
+.avatar { display: inline-flex; align-items: center; justify-content: center; inline-size: 28px; block-size: 28px; border-radius: 50%; background: var(--gold); color: var(--wasl-ink); font-weight: 600; }
+.wasl .convo { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 6px 16px; overflow: hidden; }
+.bubble { align-self: flex-end; max-inline-size: 86%; padding: 10px 14px; border-radius: 14px; background: var(--bubble); }
+.bubble .att { display: flex; align-items: center; gap: 6px; margin-block-end: 4px; font-size: 12px; color: var(--muted); --is: 14px; }
+.bubble .att .t { min-width: 0; }
+.bubble p:last-child { font-size: 14px; font-weight: 500; }
+.answer p { margin-block-end: 10px; font-size: 14px; line-height: 1.6; }
+:lang(ar) .answer p { line-height: 1.8; }
+.wasl .composer { padding: 10px 14px 14px; }
+.wasl .field { padding: 12px 12px 8px; border-radius: 14px; background: var(--group); }
+.wasl .field .ph { padding-inline: 4px; font-size: 14px; color: var(--muted); }
+.wasl .field .row { display: flex; align-items: center; gap: 8px; margin-block-start: 14px; }
+.wasl .row .tb { inline-size: 30px; block-size: 30px; --is: 18px; color: var(--muted); }
+.browse { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.send { display: inline-flex; align-items: center; justify-content: center; inline-size: 34px; block-size: 34px; border-radius: 10px; background: var(--gold); color: var(--wasl-ink); --is: 18px; }
+.wasl .foot { margin-block-start: 8px; padding-inline: 4px; font-size: 12px; color: var(--muted); }
+
+/* Menus: panels in groups. The four ways to open something are a row of tiles; zoom is one segmented control */
+.panel { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 14px; background: var(--panel); font-size: 13px;
+  box-shadow: 0 12px 32px rgba(10, 20, 35, .22), 0 0 0 1px var(--line); }
+.panel.app { inset-block-start: 92px; inset-inline-end: 10px; inline-size: 340px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; block-size: 66px; padding-inline: 4px; border-radius: 10px; background: var(--tile); font-size: 11.5px; line-height: 1.2; text-align: center; --is: 20px; }
+.group { padding: 4px; border-radius: 10px; background: var(--group); }
+.panel .mi { display: flex; align-items: center; gap: 12px; block-size: 30px; padding-inline: 10px; border-radius: 7px; }
+.panel .mi .label { flex: 1; white-space: nowrap; }
+.panel .mi .key { font-size: 12px; color: var(--muted); }
+.panel .mi .sub { --is: 14px; color: var(--muted); }
+.panel .mi.hover { background: var(--hover); }
+.zoomrow { display: flex; align-items: center; gap: 8px; block-size: 34px; padding-inline: 10px 0; }
+.zoomrow .label { flex: 1; }
+.zoomrow .seg { display: inline-flex; align-items: center; padding: 2px; border-radius: 9px; background: var(--group); }
+.zoomrow .seg > span { display: inline-flex; align-items: center; justify-content: center; inline-size: 34px; block-size: 28px; border-radius: 7px; --is: 14px; }
+.zoomrow .seg .v { inline-size: 58px; font-weight: 500; }
+.zoomrow .tb { inline-size: 34px; block-size: 32px; border-radius: 9px; background: var(--group); --is: 16px; }
+.panel.ctx { inset-block-start: 330px; inset-inline-start: 500px; inline-size: 256px; gap: 6px; }
+:lang(ar) .panel.ctx { inset-block-start: 165px; }
+.navseg { display: flex; justify-content: space-between; padding: 3px; border-radius: 10px; background: var(--group); }
+.navseg .tb { inline-size: 54px; block-size: 30px; border-radius: 7px; --is: 18px; }
+.panel.ctx .mi { block-size: 28px; }
+
+/* Settings opens on an overview: one search field, Saqr ID, then every section with how it is set now */
+.page.settings { flex: 1; background: var(--card); color: var(--text); }
+.ov { inline-size: 1000px; margin-inline: auto; padding-block-start: 28px; }
+.ov h1 { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+.ov .find { display: flex; align-items: center; gap: 10px; block-size: 48px; margin-block-start: 14px; padding-inline: 16px; border-radius: 12px; background: var(--group); font-size: 15px; color: var(--muted); --is: 18px; }
+.idcard { display: flex; align-items: center; gap: 16px; margin-block-start: 14px; padding: 16px 18px; border-radius: 14px; background: var(--group); }
+.idcard > div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.idcard b { font-size: 15px; }
+.idcard > div span { color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-block-start: 10px; }
+.oc { display: flex; flex-direction: column; gap: 4px; min-block-size: 78px; padding: 14px 16px; border-radius: 14px; background: var(--group); }
+.oc b { font-size: 14px; font-weight: 600; }
+.oc span { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+
+/* First run: the new tab works at once; a setup card at the inline end asks four things, each with its default */
+.setup { position: absolute; z-index: 2; inset-block: 96px 10px; inset-inline-end: 10px; display: flex; flex-direction: column; gap: 10px; inline-size: 360px; padding: 18px; border-radius: 16px; background: var(--panel); color: var(--text); }
+.setup header { display: flex; align-items: center; gap: 10px; }
+.setup header .mk { block-size: 26px; }
+.setup header b { flex: 1; font-size: 17px; font-weight: 600; }
+.setup header .of { font-size: 12px; color: var(--muted); }
+.setup .note { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.acc { display: flex; align-items: center; gap: 10px; block-size: 52px; padding-inline: 14px; border-radius: 12px; background: var(--group); }
+.acc .n { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--card); font-size: 12px; font-weight: 600; }
+.acc b { flex: 1; font-weight: 600; }
+.acc .val { color: var(--muted); }
+.acc .chev { --is: 14px; color: var(--muted); }
+.acc.open { display: block; block-size: auto; padding: 14px; }
+.acch { display: flex; align-items: center; gap: 10px; }
+.accb { display: flex; flex-direction: column; gap: 8px; margin-block-start: 12px; }
+.radio { display: flex; align-items: center; gap: 10px; block-size: 40px; padding-inline: 12px; border-radius: 10px; background: var(--card); }
+.radio .dot { inline-size: 16px; block-size: 16px; border-radius: 50%; border: 1.5px solid var(--muted); }
+.radio.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.radio.on .dot { border: 5px solid var(--accent); }
+.accb .primary { align-self: flex-start; margin-block-start: 4px; }
+.setup footer { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; line-height: 1.4; }
+.link.quiet { color: var(--muted); }
+.with-setup .sheet { left: auto; transform: none; inset-inline-start: 20px; inline-size: 940px; }
+.with-setup .sheet .cols { grid-template-columns: 1fr 1.3fr 1fr; }
+.with-setup .sheet section:last-child { display: none; }
