@@ -145,36 +145,29 @@ export const COPY = {
     pendingPlanned: "ما في النسخة التجريبية",
 
     // The home page's features (site/lib/pages.mjs featuresSection): each a
-    // heading, one or two sentences and the browser doing what they say,
-    // a short muted clip (site/assets/clips/<clip>-<lang>-<scheme>.mp4) with
-    // its last frame as the still (`shot`), or a screenshot
-    // (site/assets/shots/<shot>-<lang>-<scheme>-<width>.webp). Each title is
-    // something the reader does or gets (owner, 2026-12-16), and no line
-    // names another Saqr Tech product: the blocker is shown in the browser
-    // doing its work. Everything else is on the features page (`everything`).
+    // heading, one or two sentences and a scene of the browser doing what
+    // they say (site/scenes, named by the id in pages.mjs SCENE). A scene has
+    // no words and is hidden from screen readers, so these carry the
+    // meaning. Each title is something the reader does or gets (owner,
+    // 2026-12-16), and no line names another Saqr Tech product: the blocker
+    // is shown in the browser doing its work. Everything else is on the
+    // features page (`everything`).
     featuresTitle: "ما يمكنك فعله في سديم",
     features: [
       {
         id: "blocked",
-        shot: "count",
-        clip: "count",
         title: "اعرف ما حاول كل موقع تحميله",
         body: "انقر الدرع بجانب العنوان لترى الإعلانات والمتتبعات التي أوقفها سديم في الموقع، وأوقف الحظر في موقع تثق به.",
-        alt: `لوحة الموقع على ${iso("news.example")} وهو يحمّل: يرتفع العدد في «المحظور في هذه الصفحة» حتى ١٢، ثلاثة إعلانات وتسعة متتبعات، مع أسماء خوادمها.`,
       },
       {
         id: "tabs",
-        shot: "tabs",
         title: "اختر مكان التبويبات",
         body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
-        alt: "التبويبات في شريط جانبي بجانب التبويب الجديد: «سديم - ويكيبيديا»، و«تبويب جديد»، وصفحة سديم على GitHub.",
       },
       {
         id: "tor",
-        shot: "torcard",
         title: "افتح نافذة تمر عبر تور",
         body: "يتصل كل موقع فيها عبر شبكة تور، ولا يبقى منها شيء حين تُغلق آخر نافذة تور.",
-        alt: "نافذة سديم عبر تور: تقول صفحتها «متصل بشبكة تور»، وتحتها زر «هوية جديدة».",
       },
     ],
     everythingLink: "كل ما في سديم",
@@ -556,25 +549,18 @@ export const COPY = {
     features: [
       {
         id: "blocked",
-        shot: "count",
-        clip: "count",
         title: "See what each site tried to load",
         body: "Click the shield beside the address to see the ads and trackers Sadim stopped on that site, and turn blocking off on a site you trust.",
-        alt: "The site panel on news.example while it loads: Blocked on this page counts up to 12, 3 ads and 9 trackers, with the servers they came from.",
       },
       {
         id: "tabs",
-        shot: "tabs",
         title: "Choose where your tabs sit",
         body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
-        alt: "Tabs in a sidebar beside the new tab: Nebula on Wikipedia, New tab, and Sadim on GitHub.",
       },
       {
         id: "tor",
-        shot: "torcard",
         title: "Open a window that goes through Tor",
         body: "Every site in it connects through the Tor network, and nothing stays once you close the last Tor window.",
-        alt: "A Sadim window through Tor: its page says Connected to the Tor network, with a New identity button under it.",
       },
     ],
     everythingLink: "Everything in Sadim",

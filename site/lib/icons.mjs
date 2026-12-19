@@ -67,6 +67,29 @@ export function art(name, cls, { story = false } = {}) {
   return svg.replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"${story ? " data-story" : ""}`);
 }
 
+// The home page's scenes (site/scenes, docs/design/MOTION-GRAPHICS.md):
+// fills in the site's colours (site.css, .scene-art), whose markup is the
+// scene's last frame; site/scenes/<name>.js plays it (assets/motion.js).
+// The words beside a scene carry its meaning, so screen readers skip it. A
+// scene has no text, so one file serves both languages: right to left
+// mirrors its world, and a part marked data-keep="x" (a check, the pointer)
+// is mirrored back around x so it keeps its side.
+const SCENES = "site/scenes";
+
+export function scene(name, dir) {
+  const svg = readFileSync(join(REPO, SCENES, `${name}.svg`), "utf8").replace(/<!--[\s\S]*?-->\s*/g, "").trim();
+  if (!svg.startsWith("<svg") || !svg.endsWith("</svg>") || /<(?:style|script|text|image|foreignObject|a)\b|href="(?!#)|url\((?!#)/.test(svg) || svg.split("<g data-world>").length !== 2) {
+    throw new Error(`site scenes: ${name}.svg is not a plain scene`);
+  }
+  const marked = svg.replace("<svg", '<svg class="scene-art" aria-hidden="true" focusable="false"');
+  if (dir !== "rtl") return marked;
+  const width = marked.match(/viewBox="0 0 ([\d.]+) [\d.]+"/)[1];
+  return marked.replace("<g data-world>", `<g data-world transform="matrix(-1 0 0 1 ${width} 0)">`).replace(/<g data-keep="([\d.]+)"([^>]*)>/g, (tag, x, rest) => {
+    if (rest.includes("transform=")) throw new Error(`site scenes: ${name}.svg moves a data-keep group`);
+    return `<g data-keep="${x}" transform="matrix(-1 0 0 1 ${2 * Number(x)} 0)"${rest}>`;
+  });
+}
+
 // One icon as markup; decorative, so screen readers skip it.
 export function icon(name, cls = "") {
   if (!cache.has(name)) cache.set(name, load(name));

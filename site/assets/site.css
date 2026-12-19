@@ -11,26 +11,25 @@
  * 8 px button radius, as Saqr Tech's own site does, and a version's tag
  * 4 px; the download buttons are 12 px rectangles so they read as the page's
  * one main action; surfaces take the browser's own radii, 12 px for a
- * screenshot and 24 px for the flat violet tint it sits on. site/build.mjs
- * puts the @font-face rules above this and swaps each picture it names
- * (url) for the hashed asset.
+ * screenshot and 24 px for the flat violet tint it or a home scene sits on.
+ * site/build.mjs puts the @font-face rules above this and swaps each
+ * picture it names (url) for the hashed asset.
  *
  * One surface (owner, 2026-12-17; no filled panels since SadimBrowser #125,
  * from docs/research/2026-12-18-browser-sites.md): every page is the page's
  * own colour from the header to the footer, with space between its parts;
  * no bands, no hairlines and no filled panels. The only fills are the home
  * page's stage (the deep violet sheet under Sadim's new tab), Sadim's
- * violet tint behind a screenshot or under a notice, controls, menus
- * (--card, the browser's own card colour), code, and the reader's own
- * system on the download page.
+ * violet tint behind a screenshot or a home scene or under a notice,
+ * controls, menus (--card, the browser's own card colour), code, and the
+ * reader's own system on the download page.
  *
  * Motion (owner, 2026-12-17: as coherent as the recorded references): one
  * system, at the end of this file. A part arrives once as it first comes
- * into view; a picture plays its task once, beat by beat, and rests; a
- * control answers in 150 ms. Nothing scrubs with the scroll, floats or
- * loops, and with reduced motion or without script every page is whole and
- * still. An in-page link scrolls smoothly unless the reader asks for
- * reduced motion.
+ * into view; a picture plays its task once and rests; a control answers in
+ * 150 ms. Nothing scrubs with the scroll, floats or loops, and with reduced
+ * motion or without script every page is whole and still. An in-page link
+ * scrolls smoothly unless the reader asks for reduced motion.
  *
  * Every text colour clears 4.5:1 on the surface it sits on, and the focus
  * line 3:1:
@@ -772,14 +771,13 @@ button:disabled {
 }
 
 /* Features. The home page's three are rows (pages.mjs featureShow), each its
-   heading and words beside its scene: the feature's drawing, large, with the
-   browser's own screenshot in the place the drawing leaves for it. The
-   scenes stand at the end, the start and the end, so the eye walks down the
-   page; on a narrow screen the words come first and the scene under them.
-   No panel behind any of it, only the page. The features page has one row
-   each, the words at the start and the screenshot at the end on Sadim's
-   violet tint, the same on every row, stacked on a narrow screen (pages.mjs
-   featureRow). */
+   heading and words beside its scene, the browser doing the task, drawn in
+   the page on Sadim's violet tint. The scenes stand at the end, the start
+   and the end, so the eye walks down the page; on a narrow screen the words
+   come first and the scene under them. No panel behind the words, only the
+   page. The features page has one row each, the words at the start and the
+   screenshot at the end on Sadim's violet tint, the same on every row,
+   stacked on a narrow screen (pages.mjs featureRow). */
 
 .features {
   padding-block: clamp(48px, 7vw, 88px) 0;
@@ -825,54 +823,113 @@ button:disabled {
   color: var(--text-muted);
 }
 
-/* A scene: the drawing (560 by 480, site/drawings) fills the figure and the
-   screenshot lies over its slot, 64% of the drawing's width, at the slot's
-   place in the drawing's units (--x, --y), so the two stay together at
-   every size. A right to left page has the mirrored drawing and its slot at
-   the other side. The figure shows --span units of the drawing's width from
-   --crop: all of it, but on a phone only the part around the slot, so the
-   screenshot keeps about 0.7 of its size or more at 390 px and its words
-   stay readable; there the drawing's beats beside the slot fall outside
-   it. In one column a scene is at most as wide as on a desktop. */
+/* A scene (site/scenes, docs/design/MOTION-GRAPHICS.md): flat fills on the
+   violet tint, 1120 by 960, the width of its column. The browser's own
+   surfaces come from tokens.css (the tab strip, the toolbar and a card);
+   the page, its text, steel and violet are the site's, so a scene follows
+   the header's theme button as well as the system. Its markup is its last
+   frame; motion.js moves its parts. In one column a scene is at most as
+   wide as on a desktop. */
 .scene {
-  --crop: 0;
-  --span: 560;
+  --strip: light-dark(#e3e2ec, #0d0d16);
+  --deck: light-dark(#f4f3f8, #1e1e2a);
+  --muted: light-dark(#f1f1f5, #2a2b30);
   grid-area: scene;
-  position: relative;
+  overflow: hidden;
   margin: 0;
+  border-radius: 24px;
+  background: var(--tint);
 }
 
-.scene .art {
+.scene-art {
   display: block;
-  width: calc(100% * 560 / var(--span));
-  height: auto;
-  margin-inline-start: calc(-100% * var(--crop) / var(--span));
-}
-
-.scene-shot {
-  position: absolute;
-  inset-block-start: calc(100% * var(--y) / 480);
-  inset-inline-start: calc(100% * (var(--x) - var(--crop)) / var(--span));
-  width: calc(100% * 358.4 / var(--span));
-}
-
-.scene-requests {
-  --x: 24;
-  --y: 98;
-}
-
-.scene-tabs-fold {
-  --x: 192;
-  --y: 150;
-}
-
-.scene-relays {
-  --x: 194;
-  --y: 68;
-}
-
-.scene-shot .clip {
   width: 100%;
+  height: auto;
+}
+
+.scene-art .plate {
+  fill: var(--tint);
+}
+
+.scene-art .strip {
+  fill: var(--strip);
+}
+
+.scene-art .deck {
+  fill: var(--deck);
+}
+
+.scene-art .page {
+  fill: var(--page);
+}
+
+.scene-art .muted {
+  fill: var(--muted);
+}
+
+.scene-art .ink {
+  fill: var(--text);
+}
+
+.scene-art .ink-muted {
+  fill: var(--text-muted);
+}
+
+.scene-art .violet {
+  fill: var(--accent);
+}
+
+.scene-art .steel {
+  fill: var(--primary);
+}
+
+/* A shape drawn by <use>: a rule inside the shape it copies cannot reach
+   it, so the <use> passes its fill and, for a second colour, its color. */
+.scene-art .srv {
+  color: var(--page);
+  fill: var(--primary);
+}
+
+/* Saqr Icons' glyphs: the 24 unit grid, square caps, mitred joins. */
+.scene-art .gl {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.scene-art .on-muted {
+  stroke: var(--text-muted);
+}
+
+.scene-art .on-violet {
+  stroke: var(--accent);
+}
+
+.scene-art .on-steel {
+  stroke: var(--primary);
+}
+
+.scene-art .on-page {
+  stroke: var(--page);
+}
+
+/* The pointer's edge, so it shows on every surface. */
+.scene-art .edge {
+  stroke: var(--page);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* A route or a trail: fills first, so a line is the exception. */
+.scene-art .line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scene-art .to-violet {
+  stroke: var(--accent);
 }
 
 @media (max-width: 960px) {
@@ -884,27 +941,6 @@ button:disabled {
 
   .scene {
     max-width: 40rem;
-  }
-}
-
-@media (max-width: 560px) {
-  .scene {
-    overflow: hidden;
-  }
-
-  .scene-requests {
-    --crop: 2;
-    --span: 390;
-  }
-
-  .scene-tabs-fold {
-    --crop: 150;
-    --span: 406;
-  }
-
-  .scene-relays {
-    --crop: 156;
-    --span: 404;
   }
 }
 
@@ -988,30 +1024,6 @@ button:disabled {
 
 .frame-split .shot {
   width: 900px;
-}
-
-/* A clip over its still (pages.mjs clip): hidden until it plays, so the
-   still is what shows before, without script and with reduced motion; it
-   rests on its last frame, which is the still. */
-.clip {
-  position: relative;
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
-}
-
-.clip-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 12px;
-  object-fit: cover;
-  opacity: 0;
-}
-
-[data-playing] > .clip-video {
-  opacity: 1;
 }
 
 /* A figure measured on Sadim, under the feature it measures. */
@@ -2311,26 +2323,27 @@ code {
      part is-in and stops watching it. A part that holds the keyboard's
      focus shows at once, even before it has come into view. Nothing scrubs
      with the scroll.
-   - Show the product working: a picture (data-story) plays its task once,
-     one beat at a time, each beat an arrival on the same curve, and rests
-     on its last frame within five seconds, so it needs no pause control
-     (WCAG 2.2.2). prefs.js marks it is-playing once 60% of it shows (60%
-     of the screen's height, where it is taller) and clears that once none
-     of it shows, so it plays where it can be seen and again only when it
-     comes back; a home feature's clip starts with its scene's story
-     (clips.js). A beat is a drawing's part (data-act, data-step,
-     site/drawings) or a part of the stage's site panel (data-beat).
+   - Show the product working: a picture (data-story) plays its task once
+     and rests on its last frame within five seconds, so it needs no pause
+     control (WCAG 2.2.2). prefs.js marks it is-playing once 60% of it
+     shows (60% of the screen's height, where it is taller) and clears that
+     once none of it shows, so it plays where it can be seen and again only
+     when it comes back. A drawing's beats (data-act, data-step,
+     site/drawings) and the stage's site panel (data-beat) arrive one at a
+     time on the arrival curve. A home feature's scene (site/scenes)
+     arrives, then motion.js, the one script that animates, plays it: its
+     parts travel, meet and change on the curves of
+     docs/design/MOTION-GRAPHICS.md, and its markup is its last frame.
      Nothing floats, breathes or loops; the backdrop (the windows behind
-     the stage's and the mark, a scene's window or frame and the
-     screenshot in it) arrives with its picture and never moves. A home
-     feature's scene is one picture: it arrives, then the drawing around
-     its screenshot tells the task.
+     the stage's and the mark) arrives with its picture and never moves.
    - Respond: a control answers a pointer or a press in 150 ms.
-   Opacity and transform only, never layout, all under
-   prefers-reduced-motion: no-preference, and a part is hidden first only
+   Opacity and transform only, never layout (a scene also draws strokes and
+   moves parts along paths), all under prefers-reduced-motion:
+   no-preference, which motion.js reads too, and a part is hidden first only
    under .js (set by prefs.js where IntersectionObserver exists), so without
    script or with reduced motion every page is whole and still. A right to
-   left drawing mirrors its parts' way in with it; the mark never mirrors. */
+   left drawing or scene mirrors its parts' way in with it; the mark, a
+   check and the pointer never mirror. */
 
 @media (prefers-reduced-motion: no-preference) {
   html {

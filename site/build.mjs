@@ -54,7 +54,6 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt"];
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
 // manifest-src 'self': each page's /<lang>/manifest.webmanifest.
-// media-src 'self': the home page's clips (/assets/clips/).
 // Strict-Transport-Security and Cross-Origin-Opener-Policy are also on every
 // answer the Worker makes itself (worker/src/headers.js, with the same values).
 // Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
@@ -64,7 +63,7 @@ const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
@@ -104,8 +103,11 @@ const CSS_IMAGES = {
 
 // Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.
 const SHOTS_DIR = join(SITE_DIR, "assets/shots");
-// The home page's clips of a built Sadim (site/assets/shots/README.md), MP4 only.
-const CLIPS_DIR = join(SITE_DIR, "assets/clips");
+// The home page's scenes (site/lib/icons.mjs scene): the engine, then each
+// scene's timeline, in one block so nothing reaches the page's global scope.
+const SCENES_DIR = join(SITE_DIR, "scenes");
+const motionJs = () =>
+  `{\n${[join(SITE_DIR, "assets/motion.js"), ...readdirSync(SCENES_DIR).filter((name) => name.endsWith(".js")).sort().map((name) => join(SCENES_DIR, name))].map((file) => readFileSync(file, "utf8")).join("\n")}}\n`;
 // Link preview cards and icons (site/scripts/social.mjs).
 const SOCIAL_DIR = join(SITE_DIR, "assets/social");
 const social = (out, name) => asset(out, `social/${name}`, readFileSync(join(SOCIAL_DIR, name)));
@@ -134,7 +136,7 @@ function buildAssets(out) {
     download: asset(out, "download.js", readFileSync(join(SITE_DIR, "assets/download.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
-    clipsJs: asset(out, "clips.js", readFileSync(join(SITE_DIR, "assets/clips.js"))),
+    motion: asset(out, "motion.js", motionJs()),
     social: {
       card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png"), both: social(out, "card-both.png") },
       icon32: social(out, "icon-32.png"),
@@ -148,11 +150,6 @@ function buildAssets(out) {
       readdirSync(SHOTS_DIR)
         .filter((name) => name.endsWith(".webp"))
         .map((name) => [name, asset(out, `shots/${name}`, readFileSync(join(SHOTS_DIR, name)))]),
-    ),
-    clips: Object.fromEntries(
-      readdirSync(CLIPS_DIR)
-        .filter((name) => name.endsWith(".mp4"))
-        .map((name) => [name, asset(out, `clips/${name}`, readFileSync(join(CLIPS_DIR, name)))]),
     ),
     // The home page's heading wraps differently in a fallback face, so its
     // faces are fetched with the styles, not after them.
