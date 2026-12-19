@@ -1,0 +1,13 @@
+--- a/browser/components/preferences/findInPage.js
++++ b/browser/components/preferences/findInPage.js
+@@ -75,7 +75,9 @@
+       this.searchInput.addEventListener("input", this);
+       window.addEventListener("DOMContentLoaded", () => {
+         this.searchInput.updateComplete.then(() => {
+-          this.searchInput.focus();
++          // Sadim: the caret goes in the field, without the focus line a field
++          // shows when the user moves to it (patches/0188).
++          this.searchInput.inputEl.focus({ focusVisible: false });
+         });
+         // Initialize other panes in an idle callback.
+         window.requestIdleCallback(() => this.initializeCategories());

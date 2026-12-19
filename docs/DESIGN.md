@@ -226,6 +226,35 @@ name and email it is signed in as, "Sign in with Saqr ID" (off, with the reason,
 Saqr ID", then an offer to sign out on the Saqr ID site too. SShield has its own section. The default browser
 question appears at most twice, with "always check" unticked.
 
+The look (`theme/browser/themes/shared/sadim/settings.css`; owner, 2026-12-12; the choices marked SadimBrowser #127
+are that pull request's, `docs/research/2026-12-18-settings-look.md`, accepted by merging it):
+
+- **Three tones, no outlines.** The canvas (the rail and the space round the cards), the cards a step lighter, and
+  the rows inside a card a half step off the card. The only lines are the hairlines between the rows of one list.
+- **Shapes.** A card is 24 px with 16 px inside it, and everything in a card (rows, notices, pictured choices) is
+  8 px, so the corners nest (SadimBrowser #127). Cards are 16 px apart. Fields and buttons keep Firefox's radius.
+- **The column** is at most 720 px and sits beside the rail, as in Firefox; it never centres in a wide window
+  (SadimBrowser #127, in place of an older rule to centre it that never took effect).
+- **Nothing scrolls sideways** (owner, 2026-12-18), at any window width or zoom, in English and Arabic, in either tab
+  layout. The column is never wider than the space beside the rail, and the rail's separators fit inside the rail.
+- **The rail.** Each section is a row with its Saqr Icons icon; the chosen one is the page's one solid violet shape.
+  Under 950 px the rail folds to its icons, as Firefox's does.
+- **Search** is a 40 px soft field on the card tone with no line at rest. Settings opens with the caret in it but no
+  focus line (`patches/0188`, SadimBrowser #127); the 2 px focus line shows once the reader clicks or tabs into it.
+  This narrows the focus rule in Frame above (owner, 2026-12-15) for this one field, on open only.
+- **Headings, one step each, all weight 500.** The section's name is the page's one large line, a card's name is
+  Firefox's medium heading, and a heading inside a card ("Opening", "Closing") is the body size.
+- **Built into Sadim**, first under Saqr ID: one tile per feature Sadim adds (SShield, VPN, the Private window with
+  Tor, Wasl, the search engine, the tab layout, the memory and energy savers, quick actions), two to a row and one in a
+  narrow window. A tile is its icon, its name and its state now in a few words ("On, standard", "Off", "Nour"); it
+  opens the feature's section, or the feature itself. A tile's words never name keys (SadimBrowser #127): the keys
+  show at the end of its state's line, in the muted tone, while the pointer is on it or the keyboard has focused it,
+  and screen readers hear them as the tile's shortcut and description. They are read from the window's own shortcut,
+  so they stay right when the keys change. Regional options have no tile (owner, 2026-12-18): they are not a main
+  feature, and stay in Settings, Languages, Regional.
+- **Card icons are Saqr Icons.** The ones Firefox still draws are listed in
+  `docs/research/2026-12-18-settings-look.md`.
+
 ## Words
 
 | Concept | English | Arabic | Avoid |

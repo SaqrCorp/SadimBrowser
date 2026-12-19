@@ -9,6 +9,35 @@
  
  const { SCOPE_APP_SYNC } = ChromeUtils.importESModule(
    "resource://gre/modules/FxAccountsCommon.sys.mjs"
+--- a/browser/components/preferences/config/tabs-browsing.mjs
++++ b/browser/components/preferences/config/tabs-browsing.mjs
+@@ -609,7 +609,7 @@
+   tabs: {
+     l10nId: "tabs-group-header2",
+     headingLevel: 2,
+-    iconSrc: "chrome://browser/skin/tabs.svg",
++    iconSrc: "chrome://browser/skin/sadim/icons/app-window.svg",
+     items: [
+       {
+         id: "tabsOpening",
+@@ -703,7 +703,7 @@
+   pageNavigation: {
+     l10nId: "page-navigation-group",
+     headingLevel: 2,
+-    iconSrc: "chrome://global/skin/icons/cursor-arrow.svg",
++    iconSrc: "chrome://browser/skin/sadim/icons/keyboard.svg",
+     items: [
+       { id: "useCursorNavigation", l10nId: "browsing-use-cursor-navigation" },
+       { id: "searchStartTyping", l10nId: "browsing-search-on-start-typing" },
+@@ -751,7 +751,7 @@
+   performance: {
+     l10nId: "performance-group",
+     headingLevel: 2,
+-    iconSrc: "chrome://global/skin/icons/chevron.svg",
++    iconSrc: "chrome://browser/skin/sadim/icons/gauge.svg",
+     items: [
+       {
+         id: "useRecommendedPerformanceSettings",
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
 @@ -390,9 +390,8 @@ const CONFIG_PANES = Object.freeze({
