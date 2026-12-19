@@ -1,0 +1,15 @@
+# Pinned Python packages for scripts/make-msix.py, every wheel by sha256.
+# Install with: pip install --require-hashes --no-deps --only-binary=:all: -r scripts/requirements-msix.txt
+# Pillow draws the package's tile, store and document images from
+# branding/sadim/default256.png at the sizes Windows requires. MIT-CMU licence;
+# its notice is already in licenses/. The wheels cover the two platforms the
+# workflow uses, Linux x86_64 (the tests, Python 3.12) and Windows x64 (the
+# package job, whichever Python the runner has), so the same file installs on
+# both.
+pillow==13.0.0 \
+    --hash=sha256:a625df9a2a5597fa5e5266e01aefc82604bb85d291e3547981e863560d75da6c \
+    --hash=sha256:d7710eb676e9bb68965cb045be0d333b4c0d7f9dfbaa7fbf121385b1588683d3 \
+    --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca \
+    --hash=sha256:ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b \
+    --hash=sha256:5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582 \
+    --hash=sha256:9dda0788a9932776a75d8bcc020076edc308ce2508b51f6739a45e3158b3fc42
