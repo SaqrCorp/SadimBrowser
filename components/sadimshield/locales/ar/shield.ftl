@@ -199,3 +199,17 @@ sadim-shield-hide-element =
 sadim-shield-sanitize-count =
     .label = عدد ما أوقفه { -sshield-brand }
 sadim-shield-sanitize-count-description = الرقم في بطاقة { -sshield-brand } في التبويب الجديد، محفوظ على هذا الجهاز فقط
+
+## تمويه البصمة الرقمية (docs/SHIELD.md section 13): مفتاح الإعدادات، متوقف
+## افتراضيًا، ومفتاحه لموقع واحد في لوحة الموقع. «البصمة الرقمية» كما في
+## إعدادات سديم. [CONFIRM] native review.
+
+sadim-shield-fingerprinting =
+    .label = تمويه البصمة الرقمية
+    .description = تحصل المواقع والمتتبعات على تفاصيل وهمية عن الشاشة والنافذة وبطاقة الرسوميات والخطوط والمعالج، فيصعب عليها التعرّف على هذا الجهاز من موقع إلى آخر. ولا يغيّر نوع جهازك، هاتفًا كان أو حاسوبًا، ولا لغتك ولا منطقتك الزمنية ولا بلدك. وإن لم يعمل موقع، فيمكنك إيقافه لذلك الموقع من شريط العنوان.
+sadim-shield-fingerprinting-site =
+    .label = تمويه البصمة الرقمية في هذا الموقع
+    .description = يحصل هذا الموقع على تفاصيل وهمية عن جهازك.
+sadim-shield-fingerprinting-site-off =
+    .label = تمويه البصمة الرقمية في هذا الموقع
+    .description = متوقف في هذا الموقع حتى تعيد تشغيله.

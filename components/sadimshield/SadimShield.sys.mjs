@@ -25,12 +25,16 @@
  * minute and at shutdown, never from a private or Tor window
  * (SadimShieldCount.sys.mjs). Clearing history clears it (clearCount, called by
  * Firefox's Sanitizer, patches/0168). It never leaves the device.
+ *
+ * Fingerprinting protection, off by default, is SadimShieldFingerprinting.sys.mjs,
+ * started here (docs/SHIELD.md section 13).
  */
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { SadimShieldStore } from "moz-src:///browser/components/sadimshield/SadimShieldStore.sys.mjs";
 import { SadimShieldUpdater } from "moz-src:///browser/components/sadimshield/SadimShieldBundle.sys.mjs";
+import { SadimShieldFingerprinting } from "moz-src:///browser/components/sadimshield/SadimShieldFingerprinting.sys.mjs";
 import {
   FLUSH_MS,
   COUNT_FILE,
@@ -204,6 +208,7 @@ class Shield {
     Services.obs.addObserver(this, "window-global-created");
     Services.prefs.addObserver("sadim.shield.", this);
     this.#applyEnabled();
+    SadimShieldFingerprinting.init();
     this.#updater
       .loadSaved()
       .catch(e => console.warn("SShield: saved rules not loaded:", e.message));

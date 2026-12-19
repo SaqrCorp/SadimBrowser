@@ -4,7 +4,8 @@
 
 /*
  * Settings, SShield (its own section since patches/0185): on or off, the level, the
- * dangerous-site warning (docs/SHIELD.md section 12), the lists' state with a "Check now" button, and the sites where SShield is off.
+ * dangerous-site warning (docs/SHIELD.md section 12), the look-alike warning,
+ * fingerprinting protection (section 13), the lists' state with a "Check now" button, and the sites where SShield is off.
  * Registered as the setting group sadimShield by Firefox's privacy.mjs and
  * listed in the privacy section of preferences.js
  * (patches/0160-sadim-shield.patch). Strings in browser/sadim/shield.ftl,
@@ -24,6 +25,7 @@ Preferences.addAll([
   { id: "sadim.shield.level", type: "string" },
   { id: "sadim.shield.dangerous", type: "bool" },
   { id: "sadim.shield.lookalike", type: "bool" },
+  { id: "sadim.shield.fingerprinting", type: "bool" },
 ]);
 
 Preferences.addSetting({
@@ -52,6 +54,16 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "sadimShieldLookalike",
   pref: "sadim.shield.lookalike",
+  deps: ["sadimShieldEnabled"],
+  disabled: ({ sadimShieldEnabled }) => !sadimShieldEnabled.value,
+});
+
+// Off by default (owner, 2026-12-18). On, sites read made-up details about the
+// device, never whether it is a phone or a computer, its language or its time
+// zone (SadimShieldFingerprinting.sys.mjs). The site panel turns it off for one site.
+Preferences.addSetting({
+  id: "sadimShieldFingerprinting",
+  pref: "sadim.shield.fingerprinting",
   deps: ["sadimShieldEnabled"],
   disabled: ({ sadimShieldEnabled }) => !sadimShieldEnabled.value,
 });
@@ -202,6 +214,7 @@ export const SadimShieldSettingGroup = {
         },
         { id: "sadimShieldDangerous", l10nId: "sadim-shield-dangerous" },
         { id: "sadimShieldLookalike", l10nId: "sadim-shield-lookalike" },
+        { id: "sadimShieldFingerprinting", l10nId: "sadim-shield-fingerprinting" },
       ],
     },
     {
