@@ -390,6 +390,12 @@ class Workflows(unittest.TestCase):
                 # and issue; it never runs for a pull request and checks out nothing.
                 self.assertIn("if: github.event_name != 'pull_request' && needs.check.outputs.newer == 'true'", text)
                 self.assertEqual(writes, ["contents", "pull-requests", "issues"], wf.name)
+            elif wf.name == "msix.yml":
+                # Packages one release's Windows zip for the Microsoft Store
+                # (docs/STORE.md): it downloads the release and uploads an
+                # artifact, so it reads only, signs nothing and submits
+                # nothing. The Store re-signs the package after certification.
+                self.assertEqual(writes, [], wf.name)
             elif wf.name == "publish-updates.yml":
                 # Uploads update files made from updates/channels.json on main
                 # (a reviewed pull request) to the `updates` prerelease, or
