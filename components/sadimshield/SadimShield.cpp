@@ -426,13 +426,19 @@ bool SadimShieldService::Apply(nsIChannel* aChannel,
     // for the blocked file working. Firefox lets only WebExtensions redirect
     // a script to data:, by a flag on the load info; Sadim sets it the same
     // way WebExtensions do (toolkit/components/extensions/webrequest).
+    // RedirectTo reads the flag, so it has to be set before the redirect and
+    // not after: set afterwards, every stand-in was refused and the file was
+    // stopped instead.
     nsCOMPtr<nsIURI> standIn;
-    if (NS_SUCCEEDED(NS_NewURI(getter_AddRefs(standIn), aResult.mRedirect)) &&
-        NS_SUCCEEDED(http->RedirectTo(standIn))) {
+    if (NS_SUCCEEDED(NS_NewURI(getter_AddRefs(standIn), aResult.mRedirect))) {
       nsCOMPtr<nsILoadInfo> loadInfo = aChannel->LoadInfo();
-      loadInfo->SetAllowInsecureRedirectToDataURI(true);
-      Notify(aChannel, aResult.mNote);
-      return true;
+      if (loadInfo) {
+        loadInfo->SetAllowInsecureRedirectToDataURI(true);
+      }
+      if (NS_SUCCEEDED(http->RedirectTo(standIn))) {
+        Notify(aChannel, aResult.mNote);
+        return true;
+      }
     }
     // Fall through: stop it instead.
   }
