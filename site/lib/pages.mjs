@@ -534,12 +534,13 @@ const CTA = {
 
 // The systems with a download button, Windows first, each with the file its
 // button points at: the installer in the page's language, else the first
-// file the build lists.
+// file the build lists. A build that offers this page no file, such as one
+// with only the Arabic installer on an English page, has no button.
 function buttons(lang, platforms) {
   return ["windows", "linux"].flatMap((key) => {
     const build = platforms.find((p) => p.key === key);
-    if (!build) return [];
-    return [{ ...build, file: offered(lang, build.files)[0] }];
+    const file = build && offered(lang, build.files)[0];
+    return file ? [{ ...build, file }] : [];
   });
 }
 
@@ -939,10 +940,11 @@ export function downloadPage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   const card = (key, i) => {
     const build = platforms.find((p) => p.key === key);
-    const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
-<p class="meta">${esc(build ? versionLine(lang, build) : t.notReleased)}</p>`;
+    // A build that offers this page no file shows as not released yet.
     const first = build && offered(lang, build.files)[0];
-    const files = build
+    const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
+<p class="meta">${esc(first ? versionLine(lang, build) : t.notReleased)}</p>`;
+    const files = first
       ? `${bigButton(t, { ...build, file: first })}
 ${nextStep(lang, first, { named: true })}
 <h3>${esc(t.filesTitle)}</h3>
