@@ -1,0 +1,138 @@
+name: Package MSIX
+
+# Packages one release's Windows zip as an MSIX for the Microsoft Store
+# (docs/STORE.md). release.yml calls it for a `release` build; a run by hand
+# packages any published release, which is what a resubmission needs.
+#
+# The file this makes is neither signed nor submitted. The Store re-signs a
+# package after certification, so the only thing a person does with it is
+# upload it in Partner Center; nothing here needs a certificate or a secret.
+# `scripts/make-msix.py` turns the updater off for the packaged build, because
+# the Store, not Sadim, updates a package.
+#
+# Windows only for the packing itself: makeappx.exe ships with the Windows SDK.
+# The images Windows requires are drawn on Linux, where Pillow is pinned with
+# hashes, and handed over, so the Windows job installs no Python package.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version from scripts/sadim-version.py plan; a release, not a beta
+        required: true
+        type: string
+      tag:
+        description: Release tag whose Windows zip is packaged (v153.9.0.1)
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of the release to package (153.9.0.1)
+        required: true
+        type: string
+      tag:
+        description: Release tag (v153.9.0.1)
+        required: true
+        type: string
+
+# Nothing by default; each job asks for what it needs (docs/SECURITY.md, CI).
+permissions: {}
+
+concurrency:
+  group: build-msix-${{ inputs.tag }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    name: Tests and images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pillow
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --no-deps \
+            --only-binary=:all: -r scripts/requirements-msix.txt
+
+      - name: Tests
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s tests/msix -v
+
+      # The tile, store and document images the manifest names, drawn from
+      # branding/sadim/default256.png at the sizes Windows requires.
+      - name: Package images
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" scripts/make-msix.py --assets-out msix-images
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: msix-images
+          path: msix-images
+          if-no-files-found: error
+
+  package:
+    name: Package
+    needs: images
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: msix-images
+          path: msix-images
+
+      - name: Download the release's Windows package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          gh release download "$TAG" --pattern 'sadim-*.en-US.win64.zip' --dir out
+          ls -l out
+
+      - name: Package
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          zip="$(ls out/sadim-*.en-US.win64.zip)"
+          python scripts/make-msix.py --zip "$zip" --out "out/sadim-$VERSION.win64.msix" --assets msix-images
+
+      - name: Checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd out
+          sha256sum sadim-*.msix | tee msix.sha256
+          {
+            echo "### MSIX package"
+            echo
+            echo '```'
+            cat msix.sha256
+            echo '```'
+            echo
+            echo "Unsigned: upload it in Partner Center, which re-signs it after certification (docs/STORE.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sadim-msix
+          path: out/*.msix
+          if-no-files-found: error
