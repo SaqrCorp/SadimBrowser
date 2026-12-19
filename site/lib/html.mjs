@@ -24,8 +24,12 @@ export const otherLang = (lang) => (lang === "ar" ? "en" : "ar");
 // Numbers and dates in the page's language: Arabic pages use Arabic-Indic
 // digits, with «٬» for thousands and «٫» for decimals (owner, 2026-12-15).
 // Versions, addresses and code are never formatted here, so they keep Latin
-// digits.
-const LOCALES = { ar: "ar-EG-u-nu-arab", en: "en-GB" };
+// digits. The Arabic locale names the language only, never a country: the
+// site is for every Arabic reader (owner, 2026-12-18), and "ar" gives the
+// same digits, separators and month names as the Egyptian locale it
+// replaced. en-GB is the spelling the English copy uses ("Licence",
+// "summarise"), not a region it targets.
+const LOCALES = { ar: "ar-u-nu-arab", en: "en-GB" };
 
 export const formatNumber = (lang, n, options) => new Intl.NumberFormat(LOCALES[lang], options).format(n);
 

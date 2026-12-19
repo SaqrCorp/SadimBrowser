@@ -5,13 +5,14 @@ Tests for Sadim's updater, its signing, its version numbers and its update files
 
 | File | What it does |
 | --- | --- |
-| `test_make_update_xml.py` | `scripts/make-update-xml.py`: reads a MAR, writes update.xml, moves `current` to `previous`, refuses downgrades and bad `channels.json`, and writes every channel's update file, empty when halted |
+| `test_make_update_xml.py` | `scripts/make-update-xml.py`: reads a MAR, writes update.xml, moves `current` to `previous`, refuses downgrades and bad `channels.json`, and writes every channel's update file, empty when halted. `PartialUpdateTest`: plans the partials, records one with `add-partial` only when it was made from the previous release, and offers it before the complete MAR |
 | `test_versions.py` | `scripts/sadim-version.py`: each channel's version and tag, the next beta number, a release tag that exists, and Firefox's version order |
 | `test_sign_mar.py` | `scripts/sign-mar.sh`: signs and verifies with a throwaway key; refuses no key, a wrong key, a key under 4096 bits, a tampered or unsigned MAR and the placeholder certificates |
-| `updatetools.py` | Shared helpers: a small fake package, MARs, throwaway keys and certificates, `respin`, `replace_certs` |
+| `updatetools.py` | Shared helpers: a small fake package, MARs, a stand-in partial MAR (`make_partial_mar`), throwaway keys and certificates, `respin`, `replace_certs` |
 | `respin.py` | Copies a MAR with a newer build ID (unsigned), the N+1 for an update test. The ID changes in `application.ini`, `platform.ini` and the binaries that compile it in |
 | `serve.mjs` | A stand-in for the GitHub releases on 127.0.0.1: the update files and MARs from one folder; `--delay-ms` holds each check |
-| `apply_update.py` | A real N to N+1 update over Marionette: checks, downloads, stages, restarts, and checks the new build ID and the same profile |
+| `apply_update.py` | A real N to N+1 update over Marionette: checks, downloads, stages, restarts, and checks the new build ID and the same profile. With `--partial` the update file offers that partial first, and the test fails if the complete MAR is downloaded; with `--fallback` too, one file the partial patches is changed first, and the complete MAR must take over |
+| `postupdate.test.mjs` | The update log after an update (`components/sadimupdate`): which start opens it, on which channel, the address and its `%OLD_VERSION%`, the pref and `patches/0032`'s hook. `node --test tests/update/postupdate.test.mjs` |
 
 Run the unit tests (Python 3.12 and the pinned packages):
 
@@ -32,3 +33,9 @@ python3 tests/update/apply_update.py --install sadim-copy/ --mar next.mar \
 `--install` is changed in place, so pass a copy. `apply_update.py` points the copy at a local `serve.mjs` with the
 `AppUpdateURL` policy in `distribution/policies.json`, the only way to move the compiled update URL without a
 rebuild. Throwaway keys live in temporary folders only; never commit one.
+
+A partial by hand: make it with `scripts/make-partial-mar.sh make` from N's complete MAR to N+1's, and pass it with
+`--partial`. `--replace-certs` changes the copy's updater, which the partial also patches, so make the partial from
+a complete MAR of N whose `updater` carries the same throwaway certificate; otherwise the updater refuses the partial
+(`LoadSourceFile: destination file crc ... does not match`), the complete MAR takes over and `--partial` fails.
+`release.yml` signs with the real key and needs no swap.

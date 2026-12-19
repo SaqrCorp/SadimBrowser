@@ -67,6 +67,23 @@ def make_mar(package, out, channel_id, version=None):
     return Path(out)
 
 
+def make_partial_mar(out, channel_id, version, files=("application.ini", "sadim-bin")):
+    """A stand-in partial MAR laid out as make_incremental_update.sh writes one.
+
+    Its updatev3.manifest says type "partial" and patches each of `files`; the
+    diffs are placeholders, since only the updater reads them. As in a real
+    partial, application.ini is a diff, so the version is only in the product
+    information block.
+    """
+    lines = ['type "partial"', 'add "precomplete"', *(f'patch "{f}.patch" "{f}"' for f in files)]
+    members = {"updatev3.manifest": ("\n".join(lines) + "\n").encode(), "precomplete": b'remove "sadim-bin"\n'}
+    members.update({f"{f}.patch": b"MBDIFF10" + f.encode() for f in files})
+    with open(out, "w+b") as f, MarWriter(f, productversion=version, channel=channel_id) as m:
+        for name, data in members.items():
+            m.add_fileobj(io.BytesIO(xz(data)), name, compress=None, flags=0o644)
+    return Path(out)
+
+
 def respin(mar_in, mar_out, build_id, also=()):
     """Copy a complete MAR with a new build ID.
 

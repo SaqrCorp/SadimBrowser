@@ -148,31 +148,47 @@ test("the website's drawings are plain line drawings, each where its page needs 
     assert.doesNotMatch(svg, /<(?:style|script|text|image|a)\b|href=|url\(|gradient/i, name);
     for (const [, cls] of svg.matchAll(/class="([^"]+)"/g)) assert.match(cls, /^[stuvfb](?: [stuvfb])?$/, name);
     if (name.endsWith("-rtl")) assert.match(svg, /<g transform="matrix\(-1 0 0 1 [\d.]+ 0\)">/, name);
+    // Its beats (site.css, Motion): each moving part names how it arrives
+    // (data-act: it rises, or it flies in along its line from the inline
+    // end) and its place in the story (data-step 0 to 7, so the story ends
+    // within five seconds). The windows behind the stage's window and the
+    // mark are its backdrop and have none; nothing answers a hover.
+    const acts = [...svg.matchAll(/<[a-z]+\b[^>]*\bdata-act="([a-z]+)"[^>]*>/g)];
+    assert.equal(acts.length > 0, !["stack", "mark"].includes(name), name);
+    for (const [tag, act] of acts) {
+      assert.ok(["rise", "fly"].includes(act), `${name} ${act}`);
+      assert.match(tag, /\bdata-step="[0-7]"/, `${name} ${tag}`);
+    }
+    assert.equal((svg.match(/data-step=/g) ?? []).length, acts.length, name);
+    assert.doesNotMatch(svg, /data-hover/, name);
   }
   const site = build("drawings");
   for (const lang of ["en", "ar"]) {
     const rtl = lang === "ar" ? "-rtl" : "";
     const home = site.read(`${lang}/index.html`);
-    const has = (html, name, cls) => html.includes(readFileSync(join(dir, `${name}.svg`), "utf8").match(/<svg[^>]*>/)[0].replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"`));
+    const has = (html, name, cls, story = false) => html.includes(readFileSync(join(dir, `${name}.svg`), "utf8").match(/<svg[^>]*>/)[0].replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"${story ? " data-story" : ""}`));
     const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
     // The stage: windows and the mark behind the window, and what the site
     // panel stopped beside it, with the count its screenshot shows.
     const count = formatNumber(lang, 3);
     assert.ok(COPY[lang].everything.find((f) => f.id === "site").alt.includes(count), lang);
     for (const [name, cls] of [["stack", "art-stack"], ["mark", "art-mark"], [`trackers-row${rtl}`, "art-row"]]) assert.ok(has(stage, name, cls), `${lang} ${name}`);
-    const piece = stage.slice(stage.indexOf('<div class="piece">'));
-    assert.ok(piece.includes(`<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count">${count}</span>`), lang);
+    const piece = stage.slice(stage.indexOf('<div class="piece" data-story data-beat>'));
+    assert.ok(piece.includes(`<div class="stopped stopped-side" aria-hidden="true"><span class="stopped-count" data-beat>${count}</span>`), lang);
     assert.ok(has(piece, `trackers${rtl}`, "art-side") && piece.includes(`matrix(-1 0 0 1 180 0)`) === Boolean(rtl), lang);
-    // Each feature card opens with the drawing that explains it.
+    // Each feature's scene: the drawing that explains it, with the
+    // feature's screenshot over the slot it leaves; the scene arrives, then
+    // plays as one story.
     for (const [id, name] of [["blocked", "requests"], ["tabs", "tabs-fold"], ["tor", "relays"]]) {
-      const card = home.slice(home.indexOf(`<section class="card" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="card" id="${id}"`)));
-      assert.ok(card.startsWith(`<section class="card" id="${id}" aria-labelledby="${id}-title">\n<svg class="ill art art-card"`), `${lang} ${id}`);
-      assert.ok(has(card, `${name}${rtl}`, "art-card"), `${lang} ${id}`);
+      const show = home.slice(home.indexOf(`<section class="show" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="show" id="${id}"`)));
+      assert.ok(show.includes(`<figure class="scene scene-${name}" data-reveal="2" data-story>\n`), `${lang} ${id}`);
+      assert.ok(has(show, `${name}${rtl}`, "art-scene"), `${lang} ${id}`);
+      assert.match(show, /<\/svg>\n<div class="scene-shot">\n(?:<div class="clip" data-clip>\n)?<img class="shot shot-light"/, `${lang} ${id}`);
     }
-    assert.ok(has(home, `changes${rtl}`, "art-changes") && has(home, "download", "art-download"), lang);
-    assert.ok(has(site.read(`${lang}/download/index.html`), "download", "art-box"), lang);
+    assert.ok(has(home, `changes${rtl}`, "art-changes", true) && has(home, "download", "art-download", true), lang);
+    assert.ok(has(site.read(`${lang}/download/index.html`), "download", "art-box", true), lang);
   }
-  for (const lang of ["en", "ar"]) assert.ok(site.read(`${lang}/404.html`).includes('<svg class="ill art art-lost"'), lang);
+  for (const lang of ["en", "ar"]) assert.ok(site.read(`${lang}/404.html`).includes('<svg class="ill art art-lost" aria-hidden="true" focusable="false" data-story'), lang);
 });
 
 test("the site loads nothing from another origin and has no inline script or style", () => {
@@ -238,11 +254,15 @@ const COMPANY_NODE = {
   "@type": "Organization",
   "@id": "https://saqrcorp.tech/#organization",
   name: "Saqr Tech",
-  alternateName: "صقر تك",
+  alternateName: ["صقر تك", "SaqrCorp", "Saqr Corp"],
   url: "https://saqrcorp.tech/",
   logo: { "@type": "ImageObject", url: "https://saqrcorp.tech/brand/icon-512.png", width: 512, height: 512 },
   sameAs: ["https://github.com/SaqrCorp"],
 };
+// How every other node names it as publisher: the @id with its name and address (owner, 2026-12-18).
+const PUBLISHER = { "@id": "https://saqrcorp.tech/#organization", name: "Saqr Tech", url: "https://saqrcorp.tech/" };
+// Sadim's names in both languages (owner, 2026-12-18).
+const SADIM_NAMES = ["Sadim", "Sadim Browser", "Sadim web browser", "سديم", "متصفح سديم"];
 
 test("every page a reader can share has a preview card in its language, and indexed pages have structured data", () => {
   const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
@@ -291,13 +311,16 @@ test("every page a reader can share has a preview card in its language, and inde
     const nodes = Object.fromEntries(data["@graph"].map((n) => [n["@type"], n]));
     assert.equal(data["@context"], "https://schema.org");
     assert.equal(nodes.WebSite.name, "Sadim", path);
-    assert.equal(nodes.WebSite.alternateName, "سديم", path);
+    assert.deepEqual(nodes.WebSite.alternateName, SADIM_NAMES.slice(1), path);
+    assert.equal(nodes.WebSite.description, COPY[lang].description, path);
     assert.equal(nodes.WebSite.url, `${HOST}/${lang}/`, path);
     // The one company node every Saqr Tech site writes, with no social account in sameAs.
     assert.deepEqual(nodes.Organization, COMPANY_NODE, path);
-    assert.deepEqual(nodes.WebSite.publisher, { "@id": COMPANY_NODE["@id"] }, path);
+    assert.deepEqual(nodes.WebSite.publisher, PUBLISHER, path);
     for (const node of data["@graph"]) {
-      if (node.publisher) assert.deepEqual(node.publisher, { "@id": COMPANY_NODE["@id"] }, `${path} ${node["@type"]}`);
+      if (node.publisher) assert.deepEqual(node.publisher, PUBLISHER, `${path} ${node["@type"]}`);
+      // A language, never a country (owner, 2026-12-18).
+      for (const key of ["areaServed", "address", "addressCountry", "countryOfOrigin", "location"]) assert.equal(node[key], undefined, `${path} ${node["@type"]} ${key}`);
     }
     assert.doesNotMatch(html, /#publisher/, path);
     const rest = path.slice(2, -"index.html".length);
@@ -310,8 +333,11 @@ test("every page a reader can share has a preview card in its language, and inde
     }
     if (rest === "/" || rest === "/download/") {
       const app = nodes.SoftwareApplication;
-      assert.equal(app.name, "Sadim", path);
-      assert.equal(app.alternateName, "سديم", path);
+      assert.equal(app.name, COPY[lang].name, path);
+      assert.deepEqual(app.alternateName, SADIM_NAMES.filter((n) => n !== COPY[lang].name), path);
+      assert.equal(app.description, COPY[lang].description, path);
+      // Sadim's page on the company site, in both languages; no social account.
+      assert.deepEqual(app.sameAs, ["https://saqrcorp.tech/en/products/sadim/", "https://saqrcorp.tech/ar/products/sadim/"], path);
       assert.equal(app.applicationCategory, "BrowserApplication", path);
       assert.equal(app.operatingSystem, "Windows, Linux", path);
       assert.equal(app.softwareVersion, "153.10.0.1b1", path);
@@ -429,8 +455,74 @@ test("inner page titles name Sadim once", () => {
       const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
       assert.equal(title.split(COPY[lang].name).length - 1, 1, `${lang}/${path}: ${title}`);
     }
+    // A heading without the name ends with the words people search.
+    for (const path of ["privacy/", "waitlist/", "update-log/"]) {
+      const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
+      assert.ok(title.endsWith(`: ${esc(COPY[lang].searchName)}`), `${lang}/${path}: ${title}`);
+    }
   }
   assert.equal(site.read("en/download/index.html").match(/<title>([^<]*)<\/title>/)[1], "Download Sadim");
+  assert.equal(site.read("en/privacy/index.html").match(/<title>([^<]*)<\/title>/)[1], "Privacy policy: Sadim Browser");
+});
+
+test("the home page's title leads with the words people search, and its first line and description say what Sadim is and who makes it", () => {
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe")];
+  const beta = build("search-beta", { channels: withBeta(windows, null) });
+  const ready = build("search-release", { channels: withRelease(windows, null) });
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    for (const [site, key] of [[beta, "title"], [ready, "titleRelease"]]) {
+      assert.equal(site.read(`${lang}/index.html`).match(/<title>([^<]*)<\/title>/)[1], esc(t[key]), `${lang} ${key}`);
+      assert.ok(t[key].startsWith(t.searchName), `${lang} ${key}: ${t[key]}`);
+      // Under about 60 characters, so a result shows it whole.
+      assert.ok([...t[key]].length <= 60, `${lang} ${key}: ${[...t[key]].length}`);
+    }
+    // Search snippets and AI answers quote this sentence (owner, 2026-12-18).
+    const opener = lang === "ar" ? "سديم متصفح ويب من صقر تك" : "Sadim is a web browser from Saqr Tech";
+    assert.ok(t.description.startsWith(opener), t.description);
+    assert.ok(t.heroSub.startsWith(opener), t.heroSub);
+    assert.match(t.description, /Firefox ESR/);
+    const length = [...t.description].length;
+    assert.ok(length >= 140 && length <= 160, `${lang} description: ${length}`);
+  }
+});
+
+test("pages target a language, never a country", () => {
+  const site = build("region");
+  for (const path of site.list.filter((p) => p.endsWith(".html"))) {
+    const html = site.read(path);
+    for (const [, value] of html.matchAll(/hreflang="([^"]+)"/g)) assert.match(value, /^(?:ar|en|x-default)$/, `${path}: ${value}`);
+    assert.match(html, /<html lang="(?:ar|en)"/, path);
+    assert.doesNotMatch(html, /name="(?:geo\.[a-z]+|ICBM)"/i, path);
+    assert.doesNotMatch(html, /"(?:areaServed|addressCountry)"/, path);
+  }
+  // hreflang in the sitemap is language-only too.
+  for (const [, value] of site.read("sitemap.xml").matchAll(/hreflang="([^"]+)"/g)) assert.match(value, /^(?:ar|en|x-default)$/, value);
+  // Numbers and dates in Arabic are formatted for the language, with Arabic-Indic digits.
+  assert.equal(formatDate("ar", "2026-12-17"), "١٧ ديسمبر ٢٠٢٦");
+  assert.match(readFileSync(join(SITE, "lib/html.mjs"), "utf8") + readFileSync(join(SITE, "assets/walkthrough.js"), "utf8"), /"ar-u-nu-arab"/);
+  assert.doesNotMatch(readFileSync(join(SITE, "lib/html.mjs"), "utf8") + readFileSync(join(SITE, "assets/walkthrough.js"), "utf8"), /ar-[A-Z]{2}/);
+});
+
+test("/llms.txt says what Sadim is, its names, who makes it and its pages in both languages, and crawlers may read it", () => {
+  const site = build("llms");
+  const text = site.read("llms.txt");
+  assert.ok(text.startsWith(`# Sadim\n\n> ${COPY.en.description}\n\n${COPY.ar.description}\n`), text.slice(0, 400));
+  assert.ok(text.includes(`- Names: ${SADIM_NAMES.join(", ")}\n`), text);
+  assert.ok(text.includes("[Saqr Tech (صقر تك)](https://saqrcorp.tech/)"), text);
+  assert.ok(text.includes("https://saqrcorp.tech/en/products/sadim/ and https://saqrcorp.tech/ar/products/sadim/"), text);
+  assert.ok(text.includes(COPY.en.footer) && text.includes(COPY.ar.footer), "the trademark line");
+  for (const lang of ["ar", "en"]) {
+    for (const rest of ["/", "/features/", "/download/", "/privacy/", "/update-log/"]) {
+      const html = site.read(`${lang}${rest}index.html`);
+      const title = html.match(/<title>([^<]*)<\/title>/)[1].replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+      assert.ok(text.includes(`- [${title}](${HOST}/${lang}${rest}): `), `${lang}${rest}`);
+    }
+  }
+  assert.doesNotMatch(text, /\bfree\b|مجان|bilingual/i);
+  // Served as a file, so it costs no Worker request; robots.txt keeps every crawler welcome.
+  assert.match(readFileSync(join(REPO, "worker/wrangler.toml"), "utf8"), /"!\/llms\.txt",/);
+  assert.doesNotMatch(site.read("robots.txt"), /Disallow/);
 });
 
 test("security.txt says where to report a security problem and expires 180 days after the build", () => {
@@ -578,12 +670,36 @@ const BANNED_EN = [
   /\bbilingual\b/, /\b(Arabic and English|English and Arabic)\b/, /\?/,
   // No line sells Sadim by its languages or its price (owner, 2026-12-16; site/lib/copy.mjs).
   /\b(both|two) languages\b/, /\bfree\b/, /\b(no cost|at no charge)\b/,
+  // The AI-writing words, phrases and shapes, hedging, and adjectives doing a
+  // fact's work (owner, 2026-12-18, "Write like Karim", SAQR_AGENT_INSTRUCTIONS.md
+  // section 1.5; docs/DESIGN.md, "Phrases we never write").
+  /\bdelv(e|es|ed|ing)\b/, /\btapestr/, /\btestament\b/, /\beffortless/, /\bgame[- ]chang/, /\brevolution/,
+  /\b(next[- ]generation|state[- ]of[- ]the[- ]art|world[- ]class|one[- ]stop|diverse array)\b/, /\binnovati/, /\bsolutions?\b/,
+  /\b(pivotal|crucial|vibrant|interplay|enduring|valuable|groundbreaking|renowned|nestled|landscape|highlighting|emphasi[sz]ing)\b/,
+  /\bmeticulous/, /\bintricat/, /\bboast/, /\bbolster/, /\bgarner/, /\bfoster/, /\bshowcas/, /\bunderscor/, /\benhanc/,
+  /\balign(s|ed)? with\b/, /(^|\. )Additionally\b/, /\bfast-paced\b/, /\bsay goodbye to\b/, /\b(stands|serves) as\b/,
+  /\bplays an? \w+ role\b/, /\b(indelible|deeply rooted|setting the stage|in the heart of|commitment to|trusted partner|experts say|industry reports)\b/,
+  /\bwe( are|'re|\u2019re) (proud|pleased|excited|thrilled) to\b/, /\b(despite these challenges|in summary|in conclusion|overall)\b/,
+  /\b(i hope this helps|certainly|great question|let me know|feel free to)\b/, /\bnot only\b/,
+  /\bit('|\u2019)s not \w+( \w+)?, it('|\u2019)s\b/, /\bno \w+, no \w+, just\b/, /, (ensuring|highlighting|fostering|underscoring|showcasing)\b/,
+  // Matched without case, so "may" beside a number is the month and passes.
+  /(?<!\d )\bmay\b(?! \d)/, /\b(might|perhaps|maybe|seems?|looks like|aims? to|strives? to|helps? you|can help|a bit)\b/,
+  /\b(smart|simple|simply|easy|easily)\b/,
 ];
 const BANNED_AR = [
   "بسلاسة", "أطلق العنان", "ارتق ب", "مصمم ل", "صمم خصيصا", "سواء كنت", "في جوهره", "ليس مجرد", "أكثر من مجرد", "بطريقتك", "تجربة فريدة", "بكل سهولة", "كل ما تحتاجه", "عالم من", "اكتشف", "ثنائي اللغة", "؟", "?",
   // Languages and price (owner, 2026-12-16). Matched without harakat, so «مجان» also catches «مجانًا».
   "بلغتين", "باللغتين", "العربية والإنجليزية", "الإنجليزية والعربية", "مجان", "بلا مقابل", "دون مقابل", "دون تكلفة",
+  // The AI-writing words and calques, hedging and "smart" (owner, 2026-12-18,
+  // SAQR_AGENT_INSTRUCTIONS.md section 1.5).
+  "تجربة سلسة", "ثورة", "ثوري", "لا مثيل له", "الجيل القادم", "حلول متكاملة", "الأول من نوعه", "الأفضل", "نفخر", "يسعدنا", "شريككم الموثوق",
+  "نقلة نوعية", "بخطى ثابتة", "لا تتردد في", "سريع الخطى", "لنغص", "دورا محوريا", "دور محوري", "شهادة على", "نسيج من", "رحلتك",
+  "في نهاية المطاف", "هل سئمت", "يبدو أن", "ربما", "يساعدك", "بسهولة", "الذكي",
 ];
+// «تم» or «يتم» with a verbal noun, «قم بـ», and «قد» before a present verb
+// ("may"; «وقد اختير», "has been chosen", passes), with or without «و» or «ف»:
+// a plain verb instead (owner, 2026-12-18). Matched as words, without harakat.
+const CALQUES_AR = [/(^|\s)[وف]?(تم|يتم)\s/, /(^|\s)[وف]?قم\sب/, /(^|\s)[وف]?قد\s[يت]/];
 
 test("no banned phrase in the site's words", () => {
   const strings = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : []);
@@ -597,6 +713,7 @@ test("no banned phrase in the site's words", () => {
     // «يمكّنك» ("empowers you") keeps its shadda; without it, it is «يمكنك», "you can".
     assert.ok(!text.includes("يمكّن"), text);
     for (const phrase of BANNED_AR) assert.ok(!bare(text).includes(phrase), `${phrase}: ${text}`);
+    for (const calque of CALQUES_AR) assert.doesNotMatch(bare(text), calque, text);
   }
   // The name leads the title without a colon-led tagline, and the line under it
   // says what Sadim is.
@@ -607,40 +724,104 @@ test("no banned phrase in the site's words", () => {
   assert.match(COPY.ar.heroLine, /^متصفح ويب /);
 });
 
-test("motion: one moment on scroll, the home page's stage and its panel, menus open in 150 ms, and every change is instant with reduced motion", () => {
+test("English pages name no Arabic and no regional feature", () => {
+  // Regional (owner, 2026-12-18; site/lib/copy.mjs): Arabic may name the Hijri
+  // date, prayer and Ramadan times, regional shortcuts and news and
+  // Franco-Arabic; English never names them or Arabic, and sells nothing as
+  // regional. Checked on what a reader sees or hears on every page that is
+  // not Arabic, with a release that has both installers: the text, and the
+  // words in alt, title, aria-label, content and data- attributes. The
+  // language menu's «العربية» stays, and lang and hreflang are attributes.
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe"), download("sadim-153.10.0.en-US.win64.zip")];
+  const site = build("regional", { channels: withRelease(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
+  const REGIONAL = /\b(Arabic|Arabs?|Hijri|Islamic|prayers?|Ramadan|Eid|Franco|Arabizi|right[- ]to[- ]left|RTL|MENA|Middle East|Gulf|regional|AH)\b/i;
+  const heard = (html) =>
+    [
+      html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " "),
+      ...[...html.matchAll(/\s(?:alt|title|aria-label|content|data-[\w-]+)="([^"]*)"/g)].map(([, value]) => value),
+    ].join("\n");
+  const pages = site.list.filter((p) => p.endsWith(".html") && !p.startsWith("ar/"));
+  assert.ok(pages.includes("en/download/index.html") && pages.includes("en/features/index.html"), pages.join());
+  for (const page of pages) assert.doesNotMatch(heard(site.read(page)), REGIONAL, page);
+  assert.match(site.read("en/download/index.html"), /<a class="menu-item" href="\/ar\/download\/" lang="ar" hreflang="ar" data-lang-switch><span class="i"><\/span><span>العربية<\/span><\/a>/);
+});
+
+test("motion: one system (arrive, show the product working, respond), nothing scrubbed or looping, and whole and still with reduced motion or without script", () => {
   const site = build("motion");
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
-  // One scroll moment (owner, 2026-12-17): the stage grows and the site
-  // panel beside it opens from its corner, by transform only, on the page's
-  // scroll timeline, only where scroll timelines exist and the reader has not
-  // asked for reduced motion; their own styles are the end state.
-  assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["stage-open", "piece-open"]);
-  assert.match(css, /@keyframes stage-open \{\s*from \{\s*transform: scale\(0\.9\);\s*\}\s*\}/);
-  assert.match(css, /@keyframes piece-open \{\s*from \{\s*transform: scale\(0\.8\);\s*\}\s*\}/);
-  const uses = [...css.matchAll(/animation(?:-[a-z]+)?:[^;{}]+;/g)].map(([rule]) => rule);
-  const scroll = (name) => [`animation: ${name} linear both;`, "animation-timeline: scroll(root);", "animation-range: 0 60vh;"];
-  assert.deepEqual(uses, [...scroll("stage-open"), ...scroll("piece-open")]);
-  assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{\s*@media \(prefers-reduced-motion: no-preference\) \{\s*\.stage \{\s*animation: stage-open[^}]*\}\s*\.piece \{\s*animation: piece-open/);
-  for (const rule of [".stage {", ".piece {"]) assert.doesNotMatch(css.slice(css.indexOf(rule), css.indexOf("}", css.indexOf(rule))), /transform:|opacity:/, rule);
-  // A menu opens in 150 ms by opacity and transform from its button, only
-  // without reduced motion, and closes at once (no transition on the closed
-  // list).
-  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.menu\[open\] \.menu-list,\s*\.menu\[open\] \.nav-menu-list \{\s*transition: opacity 150ms ease-out, transform 150ms ease-out;\s*@starting-style \{\s*opacity: 0;\s*transform: scale\(0\.96\);/);
-  const transitions = [...css.matchAll(/transition: ([^;]+);/g)].map(([, v]) => v);
-  for (const v of transitions) assert.match(v, /^(?:(?:background-color|color|border-color|opacity|transform) 150ms ease-out(?:, )?)+$/, v);
+  // One system for every Saqr Tech site (owner, 2026-12-17; site.css,
+  // Motion; SaqrCorp/saqrcorp.github.io's motion references note,
+  // https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md). The tokens: Dust's
+  // arrival curve, 500 ms, 80 ms between siblings, a 1rem rise, 150 ms to
+  // answer a pointer.
+  const token = (name) => css.match(new RegExp(`--${name}: ([^;]+);`))[1];
+  assert.deepEqual(["ease-out", "ease-standard", "dur-fast", "dur-slow", "stagger", "rise"].map(token), ["cubic-bezier(0.215, 0.61, 0.355, 1)", "cubic-bezier(0.4, 0, 0.2, 1)", "150ms", "500ms", "80ms", "1rem"]);
+  // One keyframe, an arrival: it fades in from an offset made of opacity
+  // and transform only and ends on the part's own style.
+  assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name), ["arrive"]);
+  assert.match(css, /@keyframes arrive \{\s*from \{\s*opacity: 0;\s*transform: var\(--from, translateY\(var\(--rise\)\)\);\s*\}\s*\}/);
+  // Nothing scrubs with the scroll, loops, or runs on another clock.
+  assert.doesNotMatch(css, /animation-timeline|animation-range|view-timeline|scroll-timeline|infinite|alternate/);
+  const animations = [...css.matchAll(/animation:\s*([^;]+);/g)].map(([, v]) => v);
+  assert.deepEqual(animations, ["arrive var(--dur-slow) var(--ease-out) var(--at, 0ms) both"]);
+  // Everything that moves is under prefers-reduced-motion: no-preference and
+  // hides a part first only under .js; outside it only colours change, in
+  // 150 ms, and reduced motion cuts even those to nothing.
+  const outside = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, "").replace(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g, "");
+  assert.doesNotMatch(outside, /animation|scroll-behavior|data-reveal|data-story|is-in|is-playing/);
+  for (const [, v] of outside.matchAll(/transition: ([^;]+);/g)) assert.match(v, /^(?:(?:background-color|color|border-color) 150ms ease-out(?:, )?)+$/, v);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
-  assert.doesNotMatch(site.read("en/index.html"), /class="[^"]*\brise\b/);
-  assert.match(site.read("en/index.html"), /<figure class="stage">/);
-  // No script moves the page. Only clips.js watches the screen, to play the
-  // clips while they show; it never plays one with reduced motion.
-  assert.ok(!site.list.some((p) => /motion\./.test(p)));
+  const quiet = [...css.matchAll(/@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/g)].map(([, body]) => body).join("\n");
+  for (const [rule] of quiet.matchAll(/^ {2}([^\s{}@][^{}]*)\{[^{}]*\b(?:opacity: 0|translate: 0 var\(--rise\))[^{}]*\}/gm)) assert.match(rule, /^ {2}\.js /, rule);
+  // Arrive: once, in 500 ms on the arrival curve, rising 1rem, siblings
+  // 80 ms apart; a part that holds the keyboard's focus shows at once, in
+  // the same frame: its rule follows the delays, outranks them and resets
+  // them, so it neither fades nor waits.
+  assert.match(quiet, /\.js \[data-reveal\] \{\s*transition: opacity var\(--dur-slow\) var\(--ease-out\), translate var\(--dur-slow\) var\(--ease-out\);\s*\}\s*\.js \[data-reveal\]:not\(\.is-in, :focus-within\) \{\s*opacity: 0;\s*translate: 0 var\(--rise\);\s*\}(?:\s*\.js \[data-reveal="[2-5]"\] \{\s*transition-delay: [^;]+;\s*\})+\s*\.js \[data-reveal\]:focus-within \{\s*transition: none;\s*\}/);
+  for (const n of [2, 3, 4, 5]) assert.match(quiet, new RegExp(`\\.js \\[data-reveal="${n}"\\] \\{\\s*transition-delay: ${n === 2 ? "var\\(--stagger\\)" : `calc\\(${n - 1} \\* var\\(--stagger\\)\\)`};`));
+  // Show the product working: each beat an arrival at its moment, a
+  // drawing's steps four staggers apart; the site panel's story is still
+  // by 3.9 s and every drawing's within five seconds.
+  assert.match(quiet, /\.js \[data-story\]:not\(\.is-playing\):is\(\[data-beat\]\),\s*\.js \[data-story\]:not\(\.is-playing\) :is\(\[data-act\], \[data-beat\]\) \{\s*opacity: 0;\s*\}\s*\.js \[data-story\]\.is-playing:is\(\[data-beat\]\),\s*\.js \[data-story\]\.is-playing :is\(\[data-act\], \[data-beat\]\) \{\s*animation: arrive/);
+  assert.match(quiet, /\[data-act\] \{\s*--at: calc\(var\(--t0, 200ms\) \+ var\(--s, 0\) \* 4 \* var\(--stagger\)\);/);
+  const ends = [...quiet.matchAll(/--at: calc\((\d+)ms \+ 7 \* 4 \* var\(--stagger\)\);/g)].map(([, t0]) => Number(t0) + 7 * 4 * 80 + 500);
+  assert.equal(ends.length, 2);
+  for (const end of ends) assert.ok(end <= 5000, String(end));
+  for (const [, t0] of quiet.matchAll(/--t0: (\d+)ms;/g)) assert.ok(Number(t0) + 7 * 4 * 80 + 500 <= 5000, t0);
+  // Respond: a menu opens from its button in 150 ms and closes at once.
+  assert.match(quiet, /\.menu\[open\] \.menu-list,\s*\.menu\[open\] \.nav-menu-list \{\s*transition: opacity var\(--dur-fast\) var\(--ease-standard\), transform var\(--dur-fast\) var\(--ease-standard\);\s*@starting-style \{\s*opacity: 0;\s*transform: scale\(0\.96\);/);
+  assert.doesNotMatch(css, /:hover[^{]*\{[^}]*(?:translate|transform|rotate|scale):/);
+  // The pages: the headline arrives once, then the stage plays SShield's
+  // task; no pause control, as nothing moves for more than five seconds.
+  for (const lang of ["en", "ar"]) {
+    const home = site.read(`${lang}/index.html`);
+    assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
+    assert.match(home, /<figure class="stage">\n<div class="wrap-wide stage-inner">\n<div class="stage-window" data-reveal="4">/);
+    assert.match(home, /<div class="stopped stopped-row" aria-hidden="true" data-story><span class="stopped-count" data-beat>/);
+    assert.match(home, /<div class="piece" data-story data-beat>/);
+    assert.doesNotMatch(home, /data-motion-toggle|data-clip-toggle|class="[^"]*\bis-(?:in|playing)\b/, lang);
+    assert.equal([...home.matchAll(/data-reveal="([1-5])"/g)].length > 8, true, lang);
+  }
+  // prefs.js, in <head>, marks .js only where IntersectionObserver exists, so
+  // a part is hidden only when it will be shown; it marks a part is-in once
+  // and stops watching it. A story is-playing once 60% of it shows, or 60%
+  // of the screen where it is taller, and stops once none of it shows.
+  const prefs = site.read(site.list.find((p) => /^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)));
+  assert.match(prefs, /const watch = "IntersectionObserver" in window;\n\s*if \(watch\) root\.classList\.add\("js"\);/);
+  assert.match(prefs, /entry\.target\.classList\.add\("is-in"\);\n\s*arrive\.unobserve\(entry\.target\);/);
+  assert.match(prefs, /const room = Math\.min\(entry\.boundingClientRect\.height, entry\.rootBounds\?\.height \?\? innerHeight\);/);
+  assert.match(prefs, /if \(entry\.isIntersecting && entry\.intersectionRect\.height >= 0\.6 \* room\) entry\.target\.classList\.add\("is-playing"\);/);
+  assert.match(prefs, /if \(!entry\.isIntersecting\) entry\.target\.classList\.remove\("is-playing"\);/);
+  // No script animates. clips.js plays the clip once when its scene's story
+  // starts, never with reduced motion, and never loops.
   for (const p of site.list.filter((f) => f.endsWith(".js"))) {
-    assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame/, p);
-    if (!/^assets\/clips\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
+    assert.doesNotMatch(site.read(p), /animate\(|requestAnimationFrame|setInterval|\.loop\b/, p);
+    if (!/^assets\/(?:clips|prefs)\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
   }
   const clips = site.read(site.list.find((p) => /^assets\/clips\.[0-9a-f]{10}\.js$/.test(p)));
   assert.match(clips, /prefers-reduced-motion: reduce/);
-  assert.match(clips, /const run = s\.seen && !s\.paused && !reduce\.matches;/);
+  assert.match(clips, /if \(s\.seen && !s\.played\) \{/);
+  assert.match(clips, /s\.seen = s\.scene\.classList\.contains\("is-playing"\);/);
 });
 
 test("on touch every header control is at least 44 px", () => {
@@ -662,6 +843,8 @@ test("before a release the site says so and offers no download", () => {
       // The download page names each system as not released; the home page
       // says so once.
       if (page.includes("download")) assert.ok(html.includes(esc(COPY[lang].notReleased)), page);
+      // With no file there is no command to check one with, and no words asking for it.
+      assert.ok(!html.includes(esc(COPY[lang].checkRun)), page);
       assert.ok(html.includes(esc(COPY[lang].pendingTitle)), page);
       assert.doesNotMatch(html, /data-channel=|data-os=/, page);
       assert.doesNotMatch(html, /\.exe|\.tar\.xz"|\.zip|releases\/download/, page);
@@ -672,7 +855,7 @@ test("before a release the site says so and offers no download", () => {
     // The header's Download goes to the download page; the browser's own
     // link (settings/prefs.js, /?lang=…#download) still finds the hero's action.
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/download/"`));
-    assert.match(home, /<div class="cta" id="download">/);
+    assert.match(home, /<div class="cta" id="download" data-reveal="3">/);
   }
 });
 
@@ -706,14 +889,17 @@ test("a release lists each file with its size and checksum, the page's language 
   const en = site.read("en/download/index.html");
   const files = (html) => html.slice(html.indexOf('<ul class="files">'));
   assert.ok(files(ar).indexOf(".ar.win64.installer.exe") < files(ar).indexOf(".en-US.win64.installer.exe"));
-  assert.ok(files(en).indexOf(".en-US.win64.installer.exe") < files(en).indexOf(".ar.win64.installer.exe"));
   assert.ok(files(en).indexOf(".win64.installer.exe") < files(en).indexOf(".win64.zip"));
+  // An English page names no Arabic (owner, 2026-12-18), so it offers the
+  // English installer only; both put the same browser on the computer.
+  assert.ok(!en.includes(".ar.win64.installer.exe") && !en.includes(esc(COPY.en.installerAr)));
   assert.match(en, /98\.0 MB/);
   assert.match(ar, /١٢٠٫٠ ميغابايت/);
-  assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
+  assert.equal([...ar.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
+  assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 3);
   assert.ok(en.includes(esc(COPY.en.unsigned)));
   // The Linux steps name the real package.
-  assert.match(en, /tar -xJf sadim-153\.10\.0\.en-US\.linux-x86_64\.tar\.xz -C ~\/\.local\/opt/);
+  assert.match(en, /tar <span class="opt">-xJf<\/span> sadim-153\.10\.0\.en-US\.linux-x86_64\.tar\.xz <span class="opt">-C<\/span> ~\/\.local\/opt/);
   // The home page's button is the Windows installer in the page's language;
   // a release build is not called a beta.
   const homeEn = site.read("en/index.html");
@@ -750,6 +936,8 @@ test("before a release the beta build is offered and labelled beta, Windows firs
       assert.deepEqual(buttons.map(([, , channel]) => channel), ["beta", "beta"]);
       assert.ok(buttons[0][1].endsWith(`.${installer}.win64.installer.exe`), buttons[0][1]);
       assert.ok(buttons[1][1].endsWith(".linux-x86_64.tar.xz"), buttons[1][1]);
+      // Under each button, what to do once the file is in, shown at a press.
+      assert.equal([...pick.matchAll(/<div class="next-step" role="status"><p hidden>/g)].length, 2);
     }
     assert.ok(home.includes(esc(t.ctaWindows)), lang);
     assert.ok(home.includes(esc(t.ctaLinux)), lang);
@@ -811,7 +999,7 @@ test("a release with only a Linux package offers it and no Windows file", () => 
   assert.ok(windows.includes(esc(COPY.en.pendingTitle)));
 });
 
-test("the home page shows the browser: one headline, the stage, then one card per feature with its clip, every feature, what's new and the systems", () => {
+test("the home page shows the browser: one headline, the stage, then one row per feature with its scene and clip, every feature, what's new and the systems", () => {
   const site = build("home");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
@@ -819,7 +1007,7 @@ test("the home page shows the browser: one headline, the stage, then one card pe
     // One fixed headline with its accent word, then the two sentences.
     assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
     const [before, after] = t.heroTitle.split(t.heroAccent);
-    assert.ok(home.includes(`<h1 id="hero-title">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub">${esc(t.heroSub)}</p>`), lang);
+    assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>`), lang);
     // Every picture is a screenshot in both schemes, with its size and the
     // page's words for what it shows: the hero and the site panel beside it,
     // then one per feature.
@@ -843,16 +1031,16 @@ test("the home page shows the browser: one headline, the stage, then one card pe
     const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
     assert.ok(stage.includes(`alt="${esc(t.heroAlt)}"`) && stage.includes("<source"), lang);
     // The site panel floats beside the window with its own words.
-    const piece = stage.slice(stage.indexOf('<div class="piece">'));
+    const piece = stage.slice(stage.indexOf('<div class="piece" data-story data-beat>'));
     assert.match(piece, new RegExp(`shots/shield-${lang}-`));
     assert.ok(piece.includes(`alt="${esc(t.everything.find((f) => f.id === "site").alt)}"`), lang);
     assert.ok(home.indexOf("</section>") < home.indexOf('<figure class="stage">'), lang);
-    // One card per feature, three side by side: its heading, its words and
-    // its screenshot at its foot, and its clip over the still,
+    // One row per feature, no panel behind it: its heading and words beside
+    // its scene, the screenshot in its drawing, and its clip over the still,
     // muted, loaded only when it nears the screen, hidden from screen
-    // readers, with a pause button that needs script.
-    assert.doesNotMatch(home, /feature-flip/, lang);
-    assert.equal([...home.matchAll(/<section class="card" id="/g)].length, t.features.length, lang);
+    // readers, played once by script.
+    assert.doesNotMatch(home, /feature-flip|class="cards?"/, lang);
+    assert.equal([...home.matchAll(/<section class="show" id="/g)].length, t.features.length, lang);
     for (const f of t.features) {
       const row = home.slice(home.indexOf(`id="${f.id}"`), home.indexOf("</section>", home.indexOf(`id="${f.id}"`)));
       assert.ok(row.includes(`<h3 id="${f.id}-title">${esc(f.title)}</h3>`), f.id);
@@ -862,9 +1050,10 @@ test("the home page shows the browser: one headline, the stage, then one card pe
         assert.doesNotMatch(row, /<video/, f.id);
         continue;
       }
-      assert.match(row, new RegExp(`<video class="clip-video" muted loop playsinline preload="none" data-light="/assets/clips/${f.clip}-${lang}-light\\.[0-9a-f]{10}\\.mp4" data-dark="/assets/clips/${f.clip}-${lang}-dark\\.[0-9a-f]{10}\\.mp4" aria-hidden="true" tabindex="-1"></video>`), f.id);
+      assert.match(row, new RegExp(`<video class="clip-video" muted playsinline preload="none" data-light="/assets/clips/${f.clip}-${lang}-light\\.[0-9a-f]{10}\\.mp4" data-dark="/assets/clips/${f.clip}-${lang}-dark\\.[0-9a-f]{10}\\.mp4" aria-hidden="true" tabindex="-1"></video>`), f.id);
       assert.doesNotMatch(row, /<video[^>]*\s(?:src|autoplay)\b/, f.id);
-      assert.ok(row.includes(`data-clip-toggle data-pause="${esc(t.clipPause)}" data-play="${esc(t.clipPlay)}" aria-label="${esc(t.clipPause)}" hidden>`), f.id);
+      // It plays once and rests on its last frame, so it has no pause button.
+      assert.doesNotMatch(row, /<video[^>]*\sloop\b|data-clip-toggle/, f.id);
     }
     assert.ok(t.features.some((f) => f.clip), lang);
     assert.match(home, /<script src="\/assets\/clips\.[0-9a-f]{10}\.js" defer><\/script>/);
@@ -876,13 +1065,13 @@ test("the home page shows the browser: one headline, the stage, then one card pe
     // way to every version.
     assert.ok(home.includes(`<a class="arrow-link" href="/${lang}/features/"><span>${esc(t.everythingLink)}</span>`), lang);
     const news = home.slice(home.indexOf('<section class="whats-new"'), home.indexOf("</section>", home.indexOf('<section class="whats-new"')));
-    assert.ok(news.includes(`<h2 id="whats-new-title">${esc(t.whatsNewTitle)}</h2>`), lang);
+    assert.ok(news.includes(`<h2 id="whats-new-title" data-reveal="1">${esc(t.whatsNewTitle)}</h2>`), lang);
     assert.ok(news.includes(`<a class="log-row" href="/${lang}/update-log/153.9.0-1/">\n<span class="log-version">${esc(fill(t.whatsNew, { version: "153.9.0-1" }))}</span>`), lang);
     assert.ok(news.includes(`href="/${lang}/update-log/"`), lang);
     // The page closes with each system as a row to its files on the download
     // page: links, not a second download button.
     const closing = home.slice(home.indexOf('<section class="closing"'), home.indexOf("</section>", home.indexOf('<section class="closing"')));
-    assert.ok(closing.includes(`<h2 id="closing-title">${esc(t.closingTitle)}</h2>`), lang);
+    assert.ok(closing.includes(`<h2 id="closing-title" data-reveal="1">${esc(t.closingTitle)}</h2>`), lang);
     for (const key of ["windows", "linux"]) assert.ok(closing.includes(`<a class="os-row" href="/${lang}/download/#${key}"><span class="os-name">${esc(t[`${key}Name`])}</span>`), key);
     assert.doesNotMatch(closing, /data-channel=|class="button/, lang);
     assert.doesNotMatch(news.replace(/<[^>]+>/g, ""), /Nour|Wasl|SShield|نور|وصل/, lang);
@@ -916,11 +1105,15 @@ test("the features page shows every feature with its screenshot, and a figure me
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const page = site.read(`${lang}/features/index.html`);
-    assert.ok(page.includes(`<h1>${esc(t.everythingTitle)}</h1>\n<p class="lead">${esc(t.everythingLead)}</p>`), lang);
+    assert.ok(page.includes(`<h1 data-reveal="1">${esc(t.everythingTitle)}</h1>\n<p class="lead" data-reveal="2">${esc(t.everythingLead)}</p>`), lang);
     assert.ok(page.includes(`<title>${esc(t.everythingTitle.includes(t.name) ? t.everythingTitle : `${t.everythingTitle}: ${t.name}`)}</title>`), lang);
     assert.ok(page.includes(`<meta name="description" content="${esc(t.everythingDescription)}">`), lang);
     assert.ok(page.includes(`<link rel="canonical" href="${HOST}/${lang}/features/">`), lang);
     assert.equal([...page.matchAll(/<section class="feature" id="/g)].length, t.everything.length, lang);
+    // Above the rows, a link to each one in the page's order.
+    const jump = page.slice(page.indexOf('<nav class="jump"'), page.indexOf("</nav>", page.indexOf('<nav class="jump"')));
+    assert.ok(jump.startsWith(`<nav class="jump" aria-label="${esc(t.jumpLabel)}"`), lang);
+    assert.deepEqual([...jump.matchAll(/<li><a href="#([^"]+)">/g)].map(([, id]) => id), t.everything.map((f) => f.id), lang);
     for (const f of t.everything) {
       const row = page.slice(page.indexOf(`<section class="feature" id="${f.id}"`), page.indexOf("</section>", page.indexOf(`<section class="feature" id="${f.id}"`)));
       assert.ok(row.includes(`<h2 id="${f.id}-title">${esc(f.title)}</h2>`), f.id);
@@ -976,13 +1169,117 @@ test("the download page has a card per system with files, the planned ones, and 
     assert.match(page, /<script src="\/assets\/download\.[0-9a-f]{10}\.js" defer><\/script>/);
     // Only the systems Sadim has a build target for (owner, 2026-12-14: no plans on the site).
     for (const key of ["macos", "android"]) assert.ok(!page.includes(`data-platform="${key}"`), key);
-    assert.ok(page.includes(esc(t.checkBody)));
-    assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir -p ~\/\.local\/opt/);
-    // What each system needs, and the commands that print a file's checksum.
+    assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`));
+    // The Linux commands check the package first, and each runs only if the
+    // one before it worked. An option never splits after its hyphen where a
+    // command wraps.
+    assert.match(page, /<pre dir="ltr"><code><span class="cmd">echo &quot;[0-9a-f]{64}  sadim-[^<]+\.linux-x86_64\.tar\.xz&quot; \| sha256sum <span class="opt">-c<\/span> &amp;&amp;\n<\/span><span class="cmd">mkdir <span class="opt">-p<\/span> ~\/\.local\/opt/);
+    // The commands copy at a press, as the page shows them.
+    const copied = page.match(/<\/pre>\n<button class="quiet copy" type="button" data-copy="([^"]+)" data-copied="[^"]+" data-copy-failed="[^"]+" hidden>/)?.[1];
+    assert.ok(copied, lang);
+    const lines = copied.replaceAll("&quot;", '"').replaceAll("&amp;", "&").split("\n");
+    assert.equal(lines.length, 6, lang);
+    assert.match(lines[0], /^echo "[0-9a-f]{64} {2}sadim-\S+\.linux-x86_64\.tar\.xz" \| sha256sum -c &&$/);
+    for (const line of lines.slice(0, -1)) assert.ok(line.endsWith(" &&"), line);
+    assert.ok(!lines.at(-1).endsWith("&&"), lang);
+    // Under each download, what to do once the file is in, naming the file.
+    const steps = [...page.matchAll(/<div class="next-step" role="status"><p hidden>([\s\S]*?)<\/p><\/div>/g)].map(([, step]) => step);
+    assert.ok(steps.length >= 2, lang);
+    for (const step of steps) assert.match(step, /<bdi dir="ltr">sadim-[^<]+<\/bdi>/, lang);
+    // What each system needs, and the commands that check a file against its
+    // checksum and say whether it matches.
     for (const key of ["windowsNeeds", "linuxNeeds", "checkLinux", "checkWindows"]) assert.ok(page.includes(esc(t[key])), `${lang} ${key}`);
-    assert.match(page, /<code dir="ltr">sha256sum sadim-/);
-    assert.match(page, /<code dir="ltr">Get-FileHash \.\\sadim-/);
+    assert.match(page, /<code dir="ltr">echo &quot;[0-9a-f]{64}  sadim-[^<]+\.linux-x86_64\.tar\.xz&quot; \| sha256sum <span class="opt">-c<\/span><\/code>/);
+    assert.match(page, /<code dir="ltr">\(Get-FileHash \.\\sadim-[^<]+\.win64\.installer\.exe\)\.Hash <span class="opt">-eq<\/span> &quot;[0-9a-f]{64}&quot;<\/code>/);
+    // Every file has its own command, naming it with its own checksum, so no
+    // file's check stands in for another's.
+    const listed = [...page.matchAll(/<li>\n<a href="[^"]*\/(sadim-[^"/]+)">(?:(?!<\/li>)[\s\S])*?<code dir="ltr">([0-9a-f]{64})<\/code>/g)];
+    assert.ok(listed.length >= 2, lang);
+    for (const [, name, sum] of listed) {
+      const cmd = name.endsWith(".tar.xz")
+        ? `echo &quot;${sum}  ${name}&quot; | sha256sum <span class="opt">-c</span>`
+        : `(Get-FileHash .\\${name}).Hash <span class="opt">-eq</span> &quot;${sum}&quot;`;
+      assert.ok(page.includes(`<code dir="ltr">${cmd}</code>`), `${lang} ${name}`);
+    }
     assert.match(page, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/download/">`));
+  }
+});
+
+test("a file with no published checksum says it cannot be checked, and no other file's command stands in", () => {
+  const bare = (name) => ({ ...download(name), sha256: null });
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe"), bare("sadim-153.10.0.en-US.win64.zip")];
+  const linux = [bare("sadim-153.10.0.en-US.linux-x86_64.tar.xz")];
+  const some = build("bare-some", { channels: withRelease(windows, linux) });
+  const none = build("bare-all", { channels: withRelease(windows.map((f) => ({ ...f, sha256: null })), linux) });
+  // The list of checks, below the cards and their steps.
+  const checks = (html) => html.slice(html.indexOf('<dl class="check-cmds">'), html.indexOf("</dl>", html.indexOf('<dl class="check-cmds">')));
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const page = some.read(`${lang}/download/index.html`);
+    for (const label of ["portable", "linuxPackage"]) {
+      assert.ok(page.includes(`<dd id="check-${label}"><span class="check-file">${esc(t[label])}</span>${esc(t.noChecksum)}</dd>`), `${lang} ${label}`);
+    }
+    // Each installer the page offers: both in Arabic, the English one in English.
+    assert.equal(checks(page).split('<code dir="ltr">(Get-FileHash ').length - 1, lang === "ar" ? 2 : 1, lang);
+    assert.doesNotMatch(page, /<code dir="ltr">[^<]*(?:\.win64\.zip|\.tar\.xz)/, lang);
+    assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`), lang);
+    // Without the package's checksum the Linux commands start at mkdir, and
+    // still stop at the first that fails.
+    assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir <span class="opt">-p<\/span> [^<]+ &amp;&amp;\n<\/span>/, lang);
+    // The step shown at a download checks the file first. An installer's
+    // step has the file's own command under it, outside the status region,
+    // and keeps what to choose if Windows stops it. A file with no checksum
+    // says so first, and the zip's step then leaves Windows' warning out.
+    const warning = esc(t.nextInstaller.slice(t.nextInstaller.indexOf(". ") + 2));
+    const steps = [...page.matchAll(/<div class="next-step" role="status"><p hidden>([\s\S]*?)<\/p><\/div>(?:\n<div class="next-check" hidden><code dir="ltr">((?:(?!<\/code>)[\s\S])*)<\/code>)?/g)];
+    // The card's and the list's: Arabic lists both installers.
+    assert.equal(steps.length, lang === "ar" ? 6 : 5, lang);
+    for (const [, words, cmd] of steps) {
+      const name = words.match(/<bdi dir="ltr">(sadim-[^<]+)<\/bdi>/)[1];
+      if (name.endsWith(".installer.exe")) {
+        assert.ok(words.includes(esc(t.nextCheckBelow)) && words.endsWith(warning), `${lang} ${name}`);
+        assert.equal(cmd, `(Get-FileHash .\\${name}).Hash <span class="opt">-eq</span> &quot;${"ab".repeat(32)}&quot;`, `${lang} ${name}`);
+      } else {
+        assert.ok(words.startsWith(`${esc(t.noChecksum)} `) && !words.includes(warning) && cmd === undefined, `${lang} ${name}`);
+      }
+    }
+    // The home page shows no checksum (owner, 2026-12-17), so the hero's step
+    // links to the file's own command on the download page.
+    const home = some.read(`${lang}/index.html`);
+    const installer = lang === "ar" ? "installerAr" : "installerEn";
+    assert.ok(home.includes(`<a href="/${lang}/download/#check-${installer}">${esc(t.nextCheckLink)}</a>`), lang);
+    assert.ok(page.includes(`<dd id="check-${installer}">`), lang);
+    assert.doesNotMatch(home, /next-check|Get-FileHash/, lang);
+    // With no checksum at all, nothing asks for a command.
+    const unchecked = none.read(`${lang}/download/index.html`);
+    assert.ok(!unchecked.includes(esc(t.checkRun)), lang);
+    assert.equal(checks(unchecked).split(esc(t.noChecksum)).length - 1, lang === "ar" ? 4 : 3, lang);
+    assert.doesNotMatch(unchecked, /next-check/, lang);
+  }
+});
+
+test("a build that offers a page no file is not released there, on the home page as on the download page", () => {
+  const site = build("sparse", { channels: withRelease([download("sadim-153.10.0.ar.win64.installer.exe")], [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
+  const part = (html, start) => html.slice(html.indexOf(start), html.indexOf("</section>", html.indexOf(start)));
+  for (const lang of ["ar", "en"]) {
+    const t = COPY[lang];
+    const home = site.read(`${lang}/index.html`);
+    const closing = part(home, '<section class="closing"');
+    const card = part(site.read(`${lang}/download/index.html`), '<section class="dl-card" id="windows"');
+    const row = `<a class="os-row" href="/${lang}/download/#windows"><span class="os-name">${esc(t.windowsName)}</span>`;
+    if (lang === "en") {
+      // An English page never offers the Arabic installer, so Windows has
+      // nothing for it: no button, and the closing row and the card agree.
+      assert.doesNotMatch(home, /data-os="windows"/);
+      assert.match(home, /<div class="cta-one" data-os="linux">/);
+      assert.ok(closing.includes(`${row}<span class="meta">${esc(t.notReleased)}</span>`));
+      assert.ok(card.includes(`<p class="meta">${esc(t.notReleased)}</p>`));
+      assert.doesNotMatch(card, /data-channel=|\.exe/);
+    } else {
+      assert.match(home, /<div class="cta-one" data-os="windows">\n<a class="button button-big" href="[^"]+\.ar\.win64\.installer\.exe"/);
+      assert.ok(closing.includes(row) && !closing.includes(esc(t.notReleased)));
+      assert.ok(!card.includes(esc(t.notReleased)));
+    }
   }
 });
 
@@ -1025,6 +1322,29 @@ test("download.js shows the reader's system where it has files and leaves the re
   assert.deepEqual(run({ userAgentData: { platform: "Linux" }, userAgent: "" }, ["windows"]).shown, ["windows"]);
 });
 
+test("download.js shows a download's next step at the press, with a Windows file's check command", () => {
+  const source = readFileSync(join(SITE, "assets/download.js"), "utf8");
+  let ready;
+  const step = (after) => {
+    const link = { presses: [], addEventListener: (_, fn) => link.presses.push(fn) };
+    return { link, firstElementChild: { hidden: true }, nextElementSibling: after, parentElement: { querySelector: () => link } };
+  };
+  const check = { hidden: true, matches: (sel) => sel === ".next-check" };
+  const other = { hidden: true, matches: () => false };
+  const steps = [step(check), step(other), step(null)];
+  const document = {
+    addEventListener: (_, fn) => (ready = fn),
+    querySelectorAll: (sel) => (sel === ".next-step" ? steps : []),
+    querySelector: () => null,
+  };
+  runInNewContext(source, { navigator: { userAgent: "" }, document });
+  ready();
+  assert.deepEqual([...steps.map((s) => s.firstElementChild.hidden), check.hidden], [true, true, true, true]);
+  for (const { link } of steps) for (const press of link.presses) press();
+  // Each step shows; the check command shows with its own step only.
+  assert.deepEqual([...steps.map((s) => s.firstElementChild.hidden), check.hidden, other.hidden], [false, false, false, false, true]);
+});
+
 test("a download with a name the page cannot label stops the build", () => {
   assert.throws(() => releaseDownloads(withRelease([download("sadim.msi")])), /no label for the download sadim\.msi/);
   assert.deepEqual(releaseDownloads(withRelease(null, null)), []);
@@ -1043,7 +1363,7 @@ test("the update log lists releases newest first and each walkthrough pages its 
   assert.match(page, /data-step-of="الخطوة \{n\} من \{total\}"/);
   assert.match(page, /<div class="controls" hidden>/);
   assert.match(page, /href="https:\/\/www\.mozilla\.org\/en-US\/security\/advisories\/mfsa2027-03\/"/);
-  assert.match(page, /data-updated-from data-template="تم تحديث سديم من الإصدار \u2066\{from\}\u2069\."/);
+  assert.match(page, /data-updated-from data-template="حدّث سديم نفسه من الإصدار \u2066\{from\}\u2069\."/);
   // The version keeps its order in a right-to-left heading.
   assert.match(page, /<h1>الجديد في سديم \u2066153\.10\.0-1\u2069<\/h1>/);
   assert.match(page, /<script src="\/assets\/walkthrough\.[0-9a-f]{10}\.js" defer><\/script>/);
@@ -1130,8 +1450,19 @@ test("the address the updater opens goes to that release's walkthrough, else to 
     ["?lang=en&from=153.9.0&to=../../etc", "/en/update-log/?from=153.9.0"],
     ["?lang=en&from=1%22onload&to=153.10.0", "/en/update-log/"],
     ["?lang=en&from=//evil.example&to=//evil.example", "/en/update-log/"],
+    // A beta's version goes along; a notes file's form or anything after the beta number does not.
+    ["?lang=en-US&from=153.9.0.1b2&to=153.10.0-1", "/en/update-log/153.10.0-1/?from=153.9.0.1b2"],
+    ["?lang=en&from=153.9.0-1&to=153.10.0-1", "/en/update-log/153.10.0-1/"],
+    ["?lang=en&from=153.9.0.1b2x&to=153.10.0-1", "/en/update-log/153.10.0-1/"],
   ];
   for (const [search, target] of cases) assert.equal(routeTarget("update-log", search, ["en"], releases), target, search);
+  // The address Sadim opens once after an update (startup.homepage_override_url, patches/0032): %LOCALE% is en-US or
+  // ar, %VERSION% the beta or release now running, %OLD_VERSION% the one before. A version the last deploy did not
+  // see goes to the list, never to a 404.
+  const betas = ["153.9.0.1b3", "153.9.0.1b2", "153.9.0.1b1"];
+  assert.equal(routeTarget("update-log", "?lang=en-US&to=153.9.0.1b3&from=153.9.0.1b2", ["ar"], betas), "/en/update-log/153.9.0.1b3/?from=153.9.0.1b2");
+  assert.equal(routeTarget("update-log", "?lang=ar&to=153.9.0.1b4&from=153.9.0.1b3", ["en"], betas), "/ar/update-log/?from=153.9.0.1b3");
+  assert.equal(routeTarget("update-log", "?lang=ar&to=153.9.0.1&from=153.9.0.1b3", ["en"], betas), "/ar/update-log/?from=153.9.0.1b3");
   assert.equal(routeTarget("home", "?lang=ar-EG", ["en"], releases), "/ar/");
   assert.equal(routeTarget("home", "", ["ar"], releases), "/ar/");
   assert.equal(routeTarget("home", "", ["en"], releases, "ar"), "/ar/");
@@ -1397,6 +1728,9 @@ test("the updater's address for a version routes to that version's page", () => 
   assert.equal(routeTarget("release", "?lang=ar&from=153.9.0", ["en"], ["153.9.0.1b2"]), "/ar/update-log/153.9.0.1b2/?from=153.9.0");
   assert.equal(routeTarget("release", "?from=%OLD_VERSION%", ["ar-EG"], ["153.9.0.1"]), "/ar/update-log/153.9.0.1/");
   assert.equal(routeTarget("release", "", ["en"], ["../x"]), "/en/update-log/");
+  // A beta's version goes along here too, and ?lang= may be a full tag such as en-US.
+  assert.equal(routeTarget("release", "?lang=en-US&from=153.9.0.1b2", ["ar"], ["153.9.0.1b3"]), "/en/update-log/153.9.0.1b3/?from=153.9.0.1b2");
+  assert.equal(routeTarget("release", "?lang=ar&from=153.9.0.1", ["en"], ["153.9.0.2"]), "/ar/update-log/153.9.0.2/?from=153.9.0.1");
 });
 
 test("a home page transfers at most 250 KB with brotli: HTML, styles, scripts and fonts", () => {
@@ -1706,8 +2040,8 @@ test("a published version's page is an Article by Saqr Tech on its release day, 
       assert.ok(article.headline.length <= 110, article.headline);
       assert.deepEqual([article.datePublished, article.dateModified, article.inLanguage], [day, day, lang], url);
       assert.deepEqual([article.url, article.mainEntityOfPage], [url, url]);
-      assert.deepEqual(article.author, { "@id": COMPANY_NODE["@id"] }, url);
-      assert.deepEqual(article.publisher, { "@id": COMPANY_NODE["@id"] }, url);
+      assert.deepEqual(article.author, PUBLISHER, url);
+      assert.deepEqual(article.publisher, PUBLISHER, url);
       assert.deepEqual(graph.find((n) => n["@type"] === "Organization"), COMPANY_NODE, url);
       assert.equal(article.image, tag(html, "property", "og:image"), url);
       // The title names Sadim once; the description says which version and when.

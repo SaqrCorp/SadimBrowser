@@ -7,7 +7,9 @@
  * Arabizi ("7aga", "3arabi"), one extra row offers "Search in Arabic:
  * <converted text>" with the default search engine. The text is converted on
  * the device (Arabizi.sys.mjs); the only request is the search the user
- * picks. Off by default; Settings, Languages, Regional turns it on
+ * picks. A regional feature: on only while the region is in MENA
+ * (sadim.region.mena, features/SadimRegion.sys.mjs), where a profile starts
+ * with it on and Settings, Languages, Regional turns it off and on
  * (sadim.regional.francoArabic.enabled).
  */
 
@@ -45,6 +47,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
   "sadim.regional.francoArabic.enabled",
   false
 );
+XPCOMUtils.defineLazyPreferenceGetter(lazy, "inMena", "sadim.region.mena", false);
 
 const DYNAMIC_RESULT_TYPE = "sadimArabizi";
 
@@ -84,6 +87,7 @@ export class UrlbarProviderArabizi extends UrlbarProvider {
   async isActive(queryContext) {
     return (
       lazy.enabled &&
+      lazy.inMena &&
       !queryContext.searchMode &&
       !!queryContext.trimmedSearchString &&
       lazy.looksLikeArabizi(queryContext.trimmedSearchString)

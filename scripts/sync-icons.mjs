@@ -127,6 +127,7 @@ const ICONS = {
   'browser/themes/shared/tabbrowser/tab-audio-blocked-small.svg': 'play', // The same, on a pinned or collapsed tab
   'browser/themes/shared/tabbrowser/tab-audio-muted-small.svg': 'volume-x', // A muted tab
   'browser/themes/shared/tabbrowser/tab-audio-playing-small.svg': 'volume-2', // A tab playing sound
+  'browser/themes/shared/update-badge.svg': 'circle-arrow-up', // The update rows at the top of the main menu, the update prompt and Settings' Updates heading
   'layout/style/res/close-12.svg': 'x', // Close tab
   'toolkit/themes/shared/extensions/extension.svg': 'puzzle', // Extensions button
   'toolkit/themes/shared/icons/arrow-down.svg': 'arrow-down', // Panel and list arrows
@@ -229,7 +230,7 @@ for (const name of [
   'bookmark-minus', // Address bar action: remove this page from Read later
   'bookmark-plus', // Address bar action and page context menu: save this page to read later
   'bot', // about:robots' title and tab icon, and the address bar under remote control, in place of Firefox's robot (patch 0173)
-  'calendar-days', // Address bar action: Hijri date settings; Settings, Built into Sadim: Regional
+  'calendar-days', // Address bar action: Hijri date settings
   'chevron-right', // Every menu: a submenu's arrow; mirrored right to left (tokens.css)
   'circle-question-mark', // Main menu: Help
   'circle-small', // Every menu: the chosen row of a radio group, filled (tokens.css)
@@ -239,7 +240,7 @@ for (const name of [
   'command', // Settings, Built into Sadim: Quick actions
   'copy-x', // Address bar action: close duplicate tabs
   'download', // Main menu: Downloads
-  'flag', // Main menu: Report broken site
+  'flag', // Main menu: Report broken site; the Settings Region group
   'focus', // Focus mode: the address bar action, the menus' item and the sidebar's button that turn it on
   'gauge', // Settings, Built into Sadim: memory and energy savers
   'globe', // Address bar action: language settings; the Settings Regional group
@@ -331,8 +332,6 @@ for (const name of [
 const HOME_ICONS = [
   'book-open-text',
   'calendar',
-  // The website's language menu reads this copy (site/lib/icons.mjs).
-  'check',
   'chevron-down',
   'cloud',
   'cloud-fog',

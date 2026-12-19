@@ -1,22 +1,17 @@
-<!-- Site drawing "through three relays": a computer, a violet path through three relays, each a node in
-   - steel, and an onion at its end, the site it reaches. The home page's Tor feature card. Shown at the card's width;
-   - stroke 3 in a 320 by 160 grid.
-   - Right to left: the path runs from the right; mirrored as a whole. docs/design/ILLUSTRATIONS.md -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
-  <g transform="matrix(-1 0 0 1 320 0)">
-    <rect class="u" x="10" y="146" width="300" height="10" rx="4"/>
-    <rect class="s t" x="14" y="78" width="54" height="38" rx="4"/>
-    <path class="s" d="M6 124H76L70 116H12Z"/>
-    <path class="v" d="M68 92L104 54L170 110L226 50L262 92"/>
-    <path class="v" d="M253 88L262 92L262 82"/>
-    <circle class="s t" cx="104" cy="54" r="14"/>
-    <circle class="f" cx="104" cy="54" r="4"/>
-    <circle class="s t" cx="170" cy="110" r="14"/>
-    <circle class="f" cx="170" cy="110" r="4"/>
-    <circle class="s t" cx="226" cy="50" r="14"/>
-    <circle class="f" cx="226" cy="50" r="4"/>
-    <path class="s t" d="M288 84C302 94 312 106 310 120C308 134 298 142 288 142C278 142 268 134 266 120C264 106 274 94 288 84Z"/>
-    <path class="s" d="M288 86C295 99 298 109 298 121C298 132 294 139 288 142M288 86C281 99 278 109 278 121C278 132 282 139 288 142"/>
-    <path class="v" d="M288 84V66M288 72C292 66 298 63 304 63"/>
+<!-- Site drawing "through three relays": A computer, a violet path through three relays, each a node in steel, and the Tor window it reaches: the
+   - screenshot in the slot at x 194, y 68, 64% of the width, in a drawn window frame with its violet tab. The
+   - path arrives from the computer and each relay comes in as it passes. The home page's Tor feature. Shown 300 to
+   - 680 px wide; stroke 3 in a 560 by 480 grid.
+   - Right to left: the slot and the story stand mirrored, as the Arabic screenshot does; mirrored as a whole. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 480" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+  <g transform="matrix(-1 0 0 1 560 0)">
+    <rect class="u" x="14" y="466" width="532" height="10" rx="4"/>
+    <rect class="s t" x="184" y="40" width="374" height="392" rx="10"/><path class="s" d="M184 64H558"/><rect class="v u" x="196" y="47" width="84" height="11" rx="3"/>
+    <rect class="s t" x="20" y="390" width="72" height="50" rx="4"/><path class="s" d="M10 452H102L94 444H18Z"/>
+    <g data-act="rise" data-step="1"><path class="v" d="M56 388L38 296L132 334L86 202L176 248"/></g>
+    <g data-act="rise" data-step="2"><circle class="s t" cx="38" cy="296" r="14"/><circle class="f" cx="38" cy="296" r="4"/></g>
+    <g data-act="rise" data-step="3"><circle class="s t" cx="132" cy="334" r="14"/><circle class="f" cx="132" cy="334" r="4"/></g>
+    <g data-act="rise" data-step="4"><circle class="s t" cx="86" cy="202" r="14"/><circle class="f" cx="86" cy="202" r="4"/></g>
+    <g data-act="rise" data-step="5"><path class="v" d="M164 250L176 248L170 237"/></g>
   </g>
 </svg>

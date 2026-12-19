@@ -2,11 +2,19 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-// Picks the reader's system for the download button. Without this script
-// the button is the first system with files (Windows) and the download page
-// lists every system; nothing else changes. Nothing is stored or sent.
+// Picks the reader's system for the download button, shows what to do once
+// a download finishes, and copies a link or a command at a press. Without
+// this script the button is the first system with files (Windows), the
+// download page lists every system with its install steps, and the commands
+// are there to select; nothing else changes. Nothing is stored or sent.
 
 (() => {
+  // Puts `text` in a button's or a link's label, its first <span>.
+  const say = (el, text) => {
+    const label = el.querySelector("span");
+    if (label) label.textContent = text;
+  };
+
   // "windows", "linux", "macos", "android", "ios" or null, from what the
   // browser says about itself. Android before Linux: its user agent names
   // both. "Darwin" holds "win", so Windows is matched by its own names only.
@@ -25,15 +33,9 @@
   // A phone cannot run Sadim: the home page's download gives way to a line
   // that says what it runs on and a way to send the link to a computer. The
   // send button opens the phone's share sheet where there is one, else it
-  // stays the new email its address already is; the copy button shows only
-  // where the clipboard can be written. A share sheet that fails to open
-  // (not one the reader closed) says so, and the next tap is the email; a
-  // copy that fails says so and can be tried again.
+  // stays the new email its address already is. A share sheet that fails to
+  // open (not one the reader closed) says so, and the next tap is the email.
   function phone() {
-    const say = (el, text) => {
-      const label = el.querySelector("span");
-      if (label) label.textContent = text;
-    };
     for (const el of document.querySelectorAll("[data-computer]")) el.hidden = true;
     for (const el of document.querySelectorAll("[data-phone]")) el.hidden = false;
     for (const link of document.querySelectorAll("[data-share]")) {
@@ -49,19 +51,48 @@
         });
       });
     }
+  }
+
+  // The copy buttons (the phone's link, the download page's commands) show
+  // only where the browser has navigator.clipboard.writeText. The one pressed
+  // says it copied, or, if the browser refuses the write, how to copy by
+  // hand, until another is pressed; the others go back to their own words.
+  function copies() {
     if (!navigator.clipboard?.writeText) return;
-    for (const button of document.querySelectorAll("[data-copy]")) {
+    const buttons = [...document.querySelectorAll("[data-copy]")];
+    const labels = new Map(buttons.map((button) => [button, button.querySelector("span")?.textContent ?? ""]));
+    let latest = null;
+    for (const button of buttons) {
       button.hidden = false;
       button.addEventListener("click", () => {
+        const press = {};
+        latest = press;
+        for (const [other, label] of labels) if (other !== button) say(other, label);
         navigator.clipboard.writeText(button.dataset.copy).then(
-          () => say(button, button.dataset.copied),
-          () => say(button, button.dataset.copyFailed),
+          () => latest === press && say(button, button.dataset.copied),
+          () => latest === press && say(button, button.dataset.copyFailed),
         );
       });
     }
   }
 
+  // Each download link has its next step beside it, hidden inside a status
+  // region: pressing the link shows the step, and a screen reader reads it.
+  // A Windows file's check command, just after the region, shows with it.
+  function nextSteps() {
+    for (const step of document.querySelectorAll(".next-step")) {
+      const link = step.parentElement.querySelector(":scope > a[href]");
+      const check = step.nextElementSibling?.matches(".next-check") ? step.nextElementSibling : null;
+      link?.addEventListener("click", () => {
+        step.firstElementChild.hidden = false;
+        if (check) check.hidden = false;
+      });
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    copies();
+    nextSteps();
     const os = system();
     if (!os) return;
     if (os === "android" || os === "ios") phone();

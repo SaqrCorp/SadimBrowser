@@ -90,7 +90,7 @@ browser (`tests/shield/smoke.py`, `tests/performance/`, `tests/bench/`) run by h
 | --- | --- |
 | `patches/` | Changes to Firefox's source, each with its reason in `patches/README.md` |
 | `branding/`, `brand/`, `theme/` | Sadim's name, artwork, icons and styles |
-| `settings/`, `l10n/`, `international/` | Default preferences and the English and Arabic strings |
+| `settings/`, `l10n/`, `international/` | Default preferences and the interface strings |
 | `components/`, `features/`, `tabs/`, `privacy/`, `vpn/`, `sponsored/`, `homepage/`, `newtab/`, `search/` | Sadim's own parts of the browser |
 | `extensions/wasl/` | The Wasl panel, a built-in add-on |
 | `shield/` | SShield's lists, crawler and signing tools |

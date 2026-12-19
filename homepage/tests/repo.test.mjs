@@ -329,7 +329,7 @@ test("the SShield card: SShield's own count, this week or all time, no zero, nev
   assert.match(feed, /newsOffer: false,\s*resume: false,/);
   assert.match(feed, /shield: false,\s*weather: false,/);
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.shield", false\);$/m);
-  // Western digits unless Regional's digits switch is on
+  // Western digits unless the digits switch is on
   assert.match(page, /const figure = n => formatNumber\(n, locale, digits\(\)\);/);
   // Its switches: the customise panel and Settings, Home; its link opens SShield's settings
   assert.match(page, /toggle\("sadim-toggle-shield"/);
@@ -350,4 +350,32 @@ test("the cards' row is measured again when the page's middle changes size, not 
 
 test("Where you left off's time headings start with a capital, as Intl writes them in lower case", () => {
   assert.match(read("homepage/lib/home.css"), /\.sadim-resume-when::first-letter \{\s*text-transform: uppercase;/);
+});
+
+test("the regional blocks and their switches show only in MENA (owner, 2026-12-18); the digits stay a choice", () => {
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  // The feed follows features/SadimRegion.sys.mjs, and a change of region redraws the page at once
+  assert.match(feed, /const MENA_PREF = "sadim\.region\.mena";/);
+  assert.match(feed, /const OBSERVED = \[\.\.\.new Set\(\[\.\.\.Object\.values\(SETTINGS\)\.map\(rule => rule\.pref\), MENA_PREF\]\)\];/);
+  assert.match(feed, /if \(!regional\) \{\s*Object\.assign\(s, \{ hijri: false, prayer: false, ramadan: false \}\);/);
+  assert.match(page, /\.\.\.\(state\.regional\s*\?\s*\[\s*el\("h3", \{ text: t\("sadim-home-regional"\) \}\),/);
+  // A state older than the one drawn is dropped, and a regional row is saved only in MENA, even from an older page
+  assert.match(feed, /const seq = \+\+stateCount;/);
+  assert.match(page, /if \(action\.data\.seq < state\.seq\) \{\s*return;\s*\}/);
+  assert.match(
+    feed,
+    /\(Services\.prefs\.getBoolPref\(MENA_PREF, false\) \|\| !SETTINGS\[name\]\.pref\.startsWith\("sadim\.regional\."\)\)\s*\) \{\s*writeSetting\(name, value\);/
+  );
+  // Settings, Home shows the same four only in MENA
+  const settings = read("patches/0122-sadim-home-settings.patch");
+  assert.match(settings, /Preferences\.addSetting\(\{ id: "sadimHomeMena", pref: "sadim\.region\.mena" \}\);/);
+  for (const id of ["sadimHijri", "sadimPrayer", "sadimRamadan"]) {
+    assert.match(settings, new RegExp(`\\["${id}", "[a-z.]+", sadimRegional\\]`), id);
+  }
+  assert.match(settings, /id: "sadimDigits",[^}]*\.\.\.sadimRegional,/);
+  // The note under the city search shows with the weather everywhere, so it names no regional feature
+  for (const locale of ["en-US", "ar"]) {
+    const line = read(`homepage/locales/${locale}/newtab.ftl`).match(/^sadim-home-city-none = (.+)$/m)[1];
+    assert.doesNotMatch(line, /prayer|الصلاة/i, locale);
+  }
 });

@@ -143,6 +143,14 @@ test('focus mode offers the other state and sets its pref', () => {
   assert.equal(prefs.get('sadim.focus.enabled'), false);
 });
 
+test('the Hijri date action shows only in MENA, where its settings show (owner, 2026-12-18)', () => {
+  prefs.delete('sadim.region.mena');
+  assert.equal(ACTIONS['sadim-dates'].isVisible(), false);
+  prefs.set('sadim.region.mena', true);
+  assert.equal(ACTIONS['sadim-dates'].isVisible(), true);
+  prefs.delete('sadim.region.mena');
+});
+
 test('every action has a label and words in English and Arabic', () => {
   const en = fluent('en-US');
   const ar = fluent('ar');

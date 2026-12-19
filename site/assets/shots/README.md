@@ -17,13 +17,13 @@ sidebar look that is in review for the next beta (the cards on the browser's own
 | `shield` | The site panel on `news.example`, cut to the panel: blocked on this page, ads and trackers, the servers, the switch for this site |
 | `tabs` | Vertical tabs beside the new tab (Nebula on Wikipedia, New tab, Sadim on GitHub), cut to the sidebar and the edge of the page beside it |
 | `tor` | A Private window with Tor on `about:sadim-tor` once connected, the whole window at 712 px with its tab strip and toolbar, cut under the connected card (English is padded with the page's own colour to the Arabic height; captured on the beta, 2026-12-17) |
-| `torcard` | The start of `tor` at 880 px: the heading, the words and the connected card with New identity, for the home page's card |
+| `torcard` | The start of `tor` at 880 px: the heading, the words and the connected card with New identity, for the home page's Tor scene |
 | `count` | The last frame of the `count` clip: the site panel on `news.example/live/` once all 12 test trackers and ads are blocked |
 | `wasl` | The page's context menu on a news story with Wasl's submenu open |
 | `nour` | The address bar with a search typed: "Search with Nour", then a page from history |
 | `actions` | The actions list (F2) over a page, with the shortcuts |
 | `split` | Two pages of `news.example` in split view |
-| `reader` | Reader view of a story, with the Hijri date turned on in Settings, Languages, Regional |
+| `reader` | Reader view of a story, with the Hijri date turned on in Settings, Languages, Regional. English pages never name the Hijri date (owner, 2026-12-18), so retake the four `reader-en-*` files with it off from the next build |
 | `vpn` | Settings, VPN, with no connection added yet |
 | `savers` | Settings, Performance: unload tabs, save energy on battery, use less data |
 | `arc` | The import window with Arc picked, reading the Arc test profile in `arcimport/tests/fixtures/` |
@@ -36,8 +36,10 @@ the still of its last frame (`count`), which is what shows without script and wi
 
 Each name exists as `<name>-<lang>-<scheme>-<width>.webp` for `ar` and `en`, `light` and `dark`, at two widths: the
 size the page draws it at and twice that (`home` at 1160 and 1400). The home page uses `home`, `homephone` and
-`shield` on its stage, then `count`, `tabs` and `torcard` on its cards; the features page (`/<lang>/features/`) uses the rest as well. `site/lib/pages.mjs` (`SHOTS`) lists the widths
-and heights, and `site/tests/build.test.mjs` caps each file's size and each page's total.
+`shield` on its stage, then `count`, `tabs` and `torcard` in its three feature scenes, each laid over the slot its
+drawing leaves (`site/drawings/requests.svg`, `tabs-fold.svg`, `relays.svg`) at 64% of the scene's width, about
+410 px on a wide screen; the features page (`/<lang>/features/`) uses the rest as well. `site/lib/pages.mjs`
+(`SHOTS`) lists the widths and heights, and `site/tests/build.test.mjs` caps each file's size and each page's total.
 
 Retake them when a pictured screen changes: the same window size, a fresh profile, no other add-ons, and only
 pages that are public or local. Commit all four of a name's variants together.

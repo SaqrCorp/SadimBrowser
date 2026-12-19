@@ -1,15 +1,15 @@
-<!-- Site drawing "what a page asked for": a page in a Sadim window; an ad and a tracker that came to it are
-   - struck through and stopped at a violet line, and the one request the page needs passes through the gap. The home
-   - page's first feature card. Shown at the card's width, 280 to 360 px; stroke 3 in a 320 by 160 grid. docs/design/ILLUSTRATIONS.md -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
-  <rect class="u" x="10" y="146" width="300" height="10" rx="4"/>
-  <rect class="s t" x="16" y="18" width="140" height="120" rx="8"/><path class="s" d="M16 36H156"/><rect class="v u" x="24.0" y="23" width="44.0" height="9" rx="2"/><rect class="s" x="74.0" y="23" width="44.0" height="9" rx="2"/>
-  <path class="s" d="M32 60H120M32 76H138M32 92H104M32 108H128"/>
-  <path class="v" d="M170 20V58M170 96V136"/>
-  <path class="s" d="M300 77H182"/>
-  <path class="s" d="M192 69L182 77L192 85"/>
-  <path class="s" d="M320 13C273.0 13 273.0 37 226 37"/>
-  <rect class="s t" x="186" y="24" width="34" height="26" rx="4"/><path class="s" d="M191 44L199 36L205 42L209 38L215 44"/><path class="v" d="M183 53L223 21"/>
-  <path class="s" d="M320 143C273.0 143 273.0 117 226 117"/>
-  <rect class="s t" x="186" y="104" width="34" height="26" rx="4"/><path class="s" d="M192 117.0C197.0 108.0 209.0 108.0 214 117.0C209.0 126.0 197.0 126.0 192 117.0Z"/><circle class="f" cx="203.0" cy="117.0" r="2.5"/><path class="v" d="M183 133L223 101"/>
+<!-- Site drawing "what a page asked for": A Sadim window with the shield at the start of its address field; the site panel's screenshot hangs from
+   - the shield in the slot at x 24, y 98, 64% of the width, and plays its clip. Beside it the page's ads and
+   - trackers are struck out one by one while the panel counts them, then the shield fills. The home page's first
+   - feature. Shown 300 to 680 px wide; stroke 3 in a 560 by 480 grid. docs/design/ILLUSTRATIONS.md -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 480" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+  <rect class="u" x="14" y="466" width="532" height="10" rx="4"/>
+  <rect class="s t" x="10" y="12" width="540" height="444" rx="10"/><path class="s" d="M10 46H550M10 90H550M58 68H220"/><rect class="v u" x="24" y="22" width="92" height="14" rx="3"/><rect class="s" x="128" y="22" width="92" height="14" rx="3"/><rect class="s" x="24" y="56" width="512" height="24" rx="4"/><path class="v" d="M40 60L47 63V68C47 72 44 75 40 77C36 75 33 72 33 68V63Z"/>
+  <g data-act="rise" data-step="1"><path class="s" d="M402 110H540M402 126H510M402 206H540M402 222H490M402 302H540M402 318H520M402 334H470M402 364H540M402 380H500M24 432H540M24 446H360"/><path class="v" d="M32 98L40 89L48 98"/></g>
+  <g data-act="rise" data-step="2"><rect class="s t" x="402" y="144" width="60" height="44" rx="4"/><path class="s" d="M410 180L424 164L434 174L440 168L454 180"/><rect class="s t" x="478" y="144" width="60" height="44" rx="4"/><path class="s" d="M488 166C496 154 520 154 528 166C520 178 496 178 488 166Z"/><circle class="f" cx="508" cy="166" r="3.5"/><rect class="s t" x="402" y="240" width="60" height="44" rx="4"/><path class="s" d="M412 262C420 250 444 250 452 262C444 274 420 274 412 262Z"/><circle class="f" cx="432" cy="262" r="3.5"/><rect class="s t" x="478" y="240" width="60" height="44" rx="4"/><path class="s" d="M486 276L500 260L510 270L516 264L530 276"/></g>
+  <g data-act="rise" data-step="3"><path class="v" d="M396 194L468 138"/></g>
+  <g data-act="rise" data-step="4"><path class="v" d="M472 194L544 138"/></g>
+  <g data-act="rise" data-step="5"><path class="v" d="M396 290L468 234"/></g>
+  <g data-act="rise" data-step="6"><path class="v" d="M472 290L544 234"/></g>
+  <g data-act="rise" data-step="7"><path class="f" d="M40 60L47 63V68C47 72 44 75 40 77C36 75 33 72 33 68V63Z"/></g>
 </svg>

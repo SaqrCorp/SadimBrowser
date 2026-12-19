@@ -90,10 +90,11 @@ object in steel outline, the part that carries the meaning in violet, standing o
 dark in the same file. A dashed line inside a drawing means "nothing here yet"; it is not a dashed border. The
 system, the list of every picture and the rules a test checks are in `docs/design/ILLUSTRATIONS.md`.
 The website draws its own in the same line, each at the scale of its section (owner, 2026-12-17): windows and the
-Sadim mark behind the stage's window, trackers stopped beside the tilted site panel with its count, a drawing for
-each feature card (requests struck out, the tab strip folding into a sidebar, a path through three relays to an
-onion), the versions for See what changed, the download box, the empty update log and the missing page
-(`docs/design/ILLUSTRATIONS.md` section 10).
+Sadim mark behind the stage's window, trackers stopped beside the tilted site panel with its count, a scene for each
+of the home page's three features with the browser's real screenshot in it (owner, 2026-12-18: a Sadim window whose
+site panel counts while the page's ads and trackers are struck out, the chosen tab going from the tab strip into
+the sidebar and back, a path through three relays to the Tor window), the versions for See what changed, the
+download box, the empty update log and the missing page (`docs/design/ILLUSTRATIONS.md` section 10).
 
 ## Motion
 
@@ -103,18 +104,38 @@ ease-in out. Hover, focus and press change colour only (100 ms or instant). Prog
 there is real progress. With reduced motion (`prefers-reduced-motion`, `ui.prefersReducedMotion`) every change is
 instant.
 
-Never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces, overshooting
-springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects.
+In the browser, never: entrance animations, staggered lists, fades on text being read, shimmer, pulses, bounces,
+overshooting springs, parallax, animated icons, hover lifts or scaling, count-ups, typing effects. Horizontal tabs
+keep Firefox's 100 ms open and close.
 
-Exceptions: horizontal tabs keep Firefox's 100 ms open and close. The website (`site/`) has one moment on scroll
-(owner, 2026-12-17, replacing "no scroll scenes" of 2026-12-16): on the home page, the stage holding Sadim's new tab
-grows from 90% to the full width over the first 60% of a screen of scrolling, while the site panel floating beside
-the window opens from its top corner, as it opens from the address bar. It is a CSS scroll timeline that changes
-`transform` only, so nothing else shifts; each one's own style is the end state, so without scroll timelines or with
-reduced motion they are simply in place, and no content needs script to show. The site's menus open from their button
-in 150 ms (opacity and transform) and close at once. The home page's short clips of
-the browser play muted while on screen, with a pause button, and never with reduced motion; the still of each clip's
-last frame shows before and in their place. Nothing else on the site moves on scroll (`site/assets/site.css`,
+The website (`site/`) has one motion system of three kinds (owner, 2026-12-17, replacing the scroll moment of the
+same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.io's motion references note
+(https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md), with the same tokens (`--ease-out`
+`cubic-bezier(0.215, 0.61, 0.355, 1)`, `--ease-standard`, `--dur-fast` 150 ms, `--dur-slow` 500 ms, `--stagger`
+80 ms, `--rise` 1rem):
+
+- Arrive. A part marked `data-reveal` fades in and rises 1rem over 500 ms on the ease-out curve, its siblings 80 ms
+  apart, once, when it comes into view; the first screen arrives on load, and a part that holds the keyboard's focus
+  shows at once. It is hidden first only under the `.js` class, which `site/assets/prefs.js` sets only where
+  IntersectionObserver exists, so without script every part is simply there. Nothing is tied to the scroll position.
+  The headings of the home page, the features page, the download page and the update log arrive; so do the home
+  page's feature rows (the words, then the scene), each row of the features page (the words, then the picture) and
+  the download page's systems after its heading (owner, 2026-12-18). The headings of the privacy policy, the
+  waitlist, a release's page and the missing page are simply there.
+- Show the product working. A drawing, row or scene marked `data-story` plays its beats (`data-act` rise or fly, in
+  `data-step` order, and the counts as `data-beat`) once 60% of it shows, or 60% of the screen's height where it is
+  taller than that (a scene on a phone held sideways), rests on its last frame, and is done within 5 s; it plays
+  again only after leaving the screen and coming back. Each of the home page's three feature scenes is one story
+  (owner, 2026-12-18): the drawing's window and the screenshot in it arrive as one picture, then the drawing tells
+  the task around the screenshot, while the first scene's clip counts what the page asked for. The home page's clips
+  of the browser play once from the start at 1.25 times speed when their scene's story starts, rest on their last
+  frame, and show the still of that frame before and in their place (`site/assets/clips.js`). No loops, floats,
+  breathing, backdrop motion or hover tilts, and no pause control is needed because nothing runs for more than 5 s.
+- Respond. Menus open from their button in 150 ms on the standard curve and close at once, and a download's next
+  step comes out from under the link that started it the same way; hover, focus and press change colour only.
+
+All of it changes opacity and transform only, sits under `prefers-reduced-motion: no-preference`, mirrors in Arabic
+(a beat that flies in along its line comes from the inline end) and needs no inline style (`site/assets/site.css`,
 `site/tests/build.test.mjs`).
 
 ## Address bar
@@ -167,7 +188,7 @@ last frame shows before and in their place. Nothing else on the site moves on sc
 
 Sadim's own (owner, 2026-12-17; the internal new-tab-hero decision): the picture of the day, and in the middle only
 the plain mark and the search box (Nour, or the engine the user chose). Everything else is one row of cards at the
-bottom of the window: Today (the time, the date and the weather, with the Hijri date and Ramadan's times when those
+bottom of the window: Today (the time, the date and the weather, in MENA with the Hijri date and Ramadan's times when those
 switches are on), SShield (what it blocked this week, or in total when the user picks All time, counted on the device and cleared
 with history, shown once it has blocked something, never a zero), Where you left off (the newest three Read later pages and closed tabs,
 then the week's visited pages no tab has open, so it has three lines; read on the device, shown once there is one), and Headlines from Nour. Headlines is off: its card offers one
@@ -177,7 +198,7 @@ neutral, white in light and a dark grey in dark, over the picture greyed (intern
 The one control on first sight is the customise button at the top inline end; the mark, Shortcuts and News are
 switches in its panel. Ideas are taken from other browsers, never copied, and improved (internal identity notes
 row I31). No default or pinned tiles: the shortcuts, once on, are the sites the user visits most, ranked by Firefox's frecency
-(`browser.newtabpage.activity-stream.default.sites` is empty). The regional blocks are off; each is one
+(`browser.newtabpage.activity-stream.default.sites` is empty). The regional blocks show only in MENA; each is one
 click in the customise panel (Home page blocks, below). No search shortcut tiles. At most one sponsored shortcut,
 after the user's own, labelled «إعلان» / "Sponsored" as plain muted text on its own line under the name (Firefox's
 own label, in Saqr slate), never gold and never animated; built and off until the owner publishes a list
@@ -210,17 +231,19 @@ else is off until the user turns it on, with one click on the page or in the cus
 | Privacy | Off | Trackers Sadim blocked this week, counted on this device, and no time figure; opens `about:protections` |
 | Weather | On | One line before the time on the panel's head: icon, temperature, condition and place; the city is picked in the customise panel. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
 | News | Off | Headlines from Nour (`sadim.home.news.endpoint` `[CONFIRM]`) in the interface language; hidden when empty |
-| Prayer times and qibla | Off | Worked out on the device for the chosen city (adhan, `homepage/lib/adhan.mjs`), the qibla as a still needle |
-| Ramadan times | Off | Suhoor and iftar under the clock, only in Ramadan |
-| Arabic-Indic digits | Off (Western digits) | The new tab's numbers in Arabic-Indic digits |
+| Prayer times and qibla | Off, in MENA only | Worked out on the device for the chosen city (adhan, `homepage/lib/adhan.mjs`), the qibla as a still needle |
+| Ramadan times | Off, in MENA only | Suhoor and iftar under the clock, only in Ramadan |
+| Arabic-Indic digits | On in an Arabic interface, off in others; the switch in MENA only | The new tab's numbers in Arabic-Indic digits |
 
-Regional rows (Hijri, prayer, Ramadan, digits) are off by default in every region, MENA included (owner,
-2026-12-11), and use the `sadim.regional.*` prefs shared with the Regional Settings section.
+Regional rows (Hijri, prayer, Ramadan, digits) show only in MENA (owner, 2026-12-18; `features/SadimRegion.sys.mjs`),
+where the Hijri date starts on and prayer and Ramadan times start off. Elsewhere the page draws no Hijri date, prayer
+times or Ramadan times and no switch names them; the digits keep their setting, Arabic-Indic by default in an Arabic
+interface. They use the `sadim.regional.*` prefs shared with Settings, Languages.
 
 The gear at the top inline end opens the customise panel, a `<dialog>` under the button with Firefox's own controls
 (`moz-radio-group`, `moz-toggle`, `moz-select`, `moz-input-search`): Layout ("Search only": search on the plain page;
 "Picture", the default: the picture, search, the clock and the weather; "More": adds privacy and news), Background, the blocks,
-the regional rows and the city. A layout never changes a regional row. Firefox's own customise button is hidden;
+the regional rows (in MENA) and the city. A layout never changes a regional row. Firefox's own customise button is hidden;
 the same rows are in Settings, Home, and its "Choose a wallpaper" link opens this panel (`about:home#sadim-customize`).
 No prompt, nag, upsell or assistant appears on the page.
 
@@ -231,6 +254,35 @@ The first section is General; Mozilla accounts are off, so its first group is Sa
 name and email it is signed in as, "Sign in with Saqr ID" (off, with the reason, in a private window) and "Sign out of
 Saqr ID", then an offer to sign out on the Saqr ID site too. SShield has its own section. The default browser
 question appears at most twice, with "always check" unticked.
+
+The look (`theme/browser/themes/shared/sadim/settings.css`; owner, 2026-12-12; the choices marked SadimBrowser #127
+are that pull request's, `docs/research/2026-12-18-settings-look.md`, accepted by merging it):
+
+- **Three tones, no outlines.** The canvas (the rail and the space round the cards), the cards a step lighter, and
+  the rows inside a card a half step off the card. The only lines are the hairlines between the rows of one list.
+- **Shapes.** A card is 24 px with 16 px inside it, and everything in a card (rows, notices, pictured choices) is
+  8 px, so the corners nest (SadimBrowser #127). Cards are 16 px apart. Fields and buttons keep Firefox's radius.
+- **The column** is at most 720 px and sits beside the rail, as in Firefox; it never centres in a wide window
+  (SadimBrowser #127, in place of an older rule to centre it that never took effect).
+- **Nothing scrolls sideways** (owner, 2026-12-18), at any window width or zoom, in English and Arabic, in either tab
+  layout. The column is never wider than the space beside the rail, and the rail's separators fit inside the rail.
+- **The rail.** Each section is a row with its Saqr Icons icon; the chosen one is the page's one solid violet shape.
+  Under 950 px the rail folds to its icons, as Firefox's does.
+- **Search** is a 40 px soft field on the card tone with no line at rest. Settings opens with the caret in it but no
+  focus line (`patches/0188`, SadimBrowser #127); the 2 px focus line shows once the reader clicks or tabs into it.
+  This narrows the focus rule in Frame above (owner, 2026-12-15) for this one field, on open only.
+- **Headings, one step each, all weight 500.** The section's name is the page's one large line, a card's name is
+  Firefox's medium heading, and a heading inside a card ("Opening", "Closing") is the body size.
+- **Built into Sadim**, first under Saqr ID: one tile per feature Sadim adds (SShield, VPN, the Private window with
+  Tor, Wasl, the search engine, the tab layout, the memory and energy savers, quick actions), two to a row and one in a
+  narrow window. A tile is its icon, its name and its state now in a few words ("On, standard", "Off", "Nour"); it
+  opens the feature's section, or the feature itself. A tile's words never name keys (SadimBrowser #127): the keys
+  show at the end of its state's line, in the muted tone, while the pointer is on it or the keyboard has focused it,
+  and screen readers hear them as the tile's shortcut and description. They are read from the window's own shortcut,
+  so they stay right when the keys change. Regional options have no tile (owner, 2026-12-18): they are not a main
+  feature, and stay in Settings, Languages, Regional.
+- **Card icons are Saqr Icons.** The ones Firefox still draws are listed in
+  `docs/research/2026-12-18-settings-look.md`.
 
 ## Words
 
@@ -265,7 +317,8 @@ Owner, 2026-12-15: Arabic pages and Arabic interface text use Arabic-Indic digit
 (123). Western digits stay in code, addresses, version numbers, phone numbers, and wherever a test or a standard
 needs them. In the browser an Arabic interface starts with Arabic-Indic digits in dates and numbers
 (`sadim.regional.arabicIndicDigits`, `features/SadimDates.sys.mjs`, `patches/0132`), and the switch in Settings,
-Regional still lets anyone choose; web pages keep their own digits unless the user turns that switch on.
+Languages, Region lets the person choose. It shows in MENA and in an Arabic interface anywhere, and the region never
+sets the digits (owner, 2026-12-18). Web pages keep their own digits unless the user turns that switch on.
 
 ## Website words
 
@@ -291,17 +344,53 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - No spec sheet on the home page (owner, 2026-12-16 and 2026-12-17): versions, dates, checksums, supported system
   versions and limits sit on the download page, beside the file they describe. The download button names the system
   only.
+- A download says what comes next where it started (2026-12-18, `docs/research/2026-12-18-browser-sites.md`
+  section 10): the page stays, and under the pressed link a status region shows the one next step, never a dialog. A
+  Windows file is checked first: the step says to run its command in PowerShell and to open the installer, or extract
+  the zip and open `sadim.exe`, only if it prints True, then what to choose if Windows stops it. On the download page
+  the command and its copy button come out under the step, outside the status region so no checksum is read aloud; the
+  hero links to the command, because the home page shows no checksum. On Linux the step is to open a terminal and run
+  the install commands, which check the package first. A file with no published checksum says so first, and the zip's
+  step then leaves out how to get past Windows' warning. On the download page the step names the file; the hero names
+  only the kind of file, because the home page shows no version. Every command has a copy button, shown where the
+  browser has `navigator.clipboard.writeText`, that says Copied until another is pressed, or how to copy by hand if
+  the browser refuses the write. Each file is checked by its own command, which names it and prints OK or True, so no
+  checksum is compared by eye; a file with no published checksum says it cannot be checked. The Linux commands ask for
+  the package the page names, check it first and stop at the first that fails, so nothing is linked or put in the menu
+  unless the package extracted. The features page opens with a link to every feature's row.
 - Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
-  equal cards on the browser's own card colour, each its heading, words and screenshot at its foot; on the features
-  page one row per feature, the words beside the screenshot on Sadim's violet tint. Each screenshot is cut to the one
-  thing its words describe, so its words stay readable on a phone (owner, 2026-12-17). Then what changed, as a row of
-  the update log's index, and the page closes on "Download Sadim" with one large row per system leading to its files.
-  Research decides what to say and in what order, never the layout, colours or illustration style; a screen that
-  could pass for another browser's with the name swapped is redone. About four phone screens in all.
-- Soft fills, no hairlines (2026-12-17): parts are set apart by space, and a part that needs an edge is a card on the
-  browser's own card colour (`--card`), never a 1 px line; a field keeps its line, which a control needs.
+  rows that alternate sides (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), each its heading
+  and words beside a scene, Sadim's drawing of the task with the browser's real screenshot in it (owner,
+  2026-12-18); on the features page one row per feature, the words beside the screenshot on Sadim's violet tint.
+  Each screenshot is cut to the one thing its words describe, so its words stay readable on a phone (owner,
+  2026-12-17). Under 960 px a home row is its words, then its scene, at most 40rem wide; on a phone the scene shows
+  only the part of its drawing around the screenshot, so the screenshot is drawn at 0.72 of its size or more at
+  390 px, where the whole drawing would leave it at about half. Then what changed, as a row of the update log's
+  index, and the page closes on "Download Sadim" with one large row per system leading to its files. Research
+  decides what to say and in what order and informs the pictures and the motion (owner, 2026-12-18) and the layout
+  (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), as ideas only: the colours, type, drawings
+  and illustration style stay Sadim's own, and a screen that could pass for another browser's with the name swapped
+  is redone. The home page is about five phone screens (4,105 px at 390 by 844 px in English, 4,133 in Arabic); the
+  three scenes are 1,289 px of it, each as wide as the phone so its screenshot stays readable.
+- No filled panels, no hairlines (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`, replacing the
+  soft cards of 2026-12-17): parts are set apart by space, never by a grey panel or a 1 px line. The only fills are
+  the home page's stage, Sadim's violet tint behind a screenshot or under a notice (an unreleased version's page),
+  controls, menus, code, and the reader's own system on the download page; a field keeps its line, which a control
+  needs.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
   chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
+- Written like Karim (owner, 2026-12-18, `SAQR_AGENT_INSTRUCTIONS.md` section 1.5): direct, plain and short, the
+  point first, from the reader's side, in the imperative. No hedging ("may", "can help", "it looks like"): when
+  something is true only sometimes, say when ("If Windows stops the installer, choose More info, then Run anyway.").
+  Facts carry a line, never adjectives. In Arabic an active verb stands in for «تم» or «يتم» with a verbal noun
+  («نُسخ» for «تم النسخ»). The words and shapes that read as written by an AI are under "Phrases we never write".
+- Regional (owner, 2026-12-18): English never names Arabic, an Arabic-only feature or a regional one (the Hijri date,
+  prayer and Ramadan times, regional shortcuts and news, Franco-Arabic), and never sells Sadim as regional, "right to
+  left" included; Arabic may. English keeps the language menu's «العربية», `lang` and `hreflang`, and licence and font
+  names. So the English download page offers the English installer and the zip, never the Arabic installer (both
+  installers put the same browser on the computer, `docs/INSTALL.md`), and the English words for reader view leave
+  its Hijri date out. The English reader screenshots (`site/assets/shots/reader-en-*`) still show a Hijri date until
+  they are retaken from a build. `site/tests/build.test.mjs` checks every English page.
 - No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and
   every string is still written natively in each.
 - No line that sells Sadim by its languages or by being free (owner, 2026-12-16): no "both languages", "free", "no
@@ -357,8 +446,37 @@ Arabic, the same spirit, written natively, never translated from the English: no
 «تجربة فريدة», «بكل سهولة», «كل ما تحتاجه», «عالم من», «اكتشف», «قوي» as praise, rhetorical questions or three
 adjectives in a row.
 
+The AI-writing patterns (owner, 18 December 2026, `SAQR_AGENT_INSTRUCTIONS.md` section 1.5): a line with any of
+these is rewritten, in either language and in any form.
+
+- Words: delve, tapestry, testament, effortless, game-changer, revolutionize, revolutionary, next-generation,
+  state-of-the-art, world-class, innovative, solution(s), one-stop, pivotal, crucial, vibrant, meticulous, intricate,
+  interplay, boasts, bolstered, garner, enduring, fostering, showcasing, underscore, highlighting, emphasizing, align
+  with, enhance, valuable, groundbreaking, renowned, nestled, diverse array, "landscape" for anything but land, "rich"
+  and "key" as praise, and "Additionally" to open a sentence.
+- Phrases: "in today's fast-paced world", "say goodbye to", "stands as", "serves as", "a testament to", "plays a
+  pivotal role", "evolving landscape", "indelible mark", "deeply rooted", "setting the stage for", "in the heart of",
+  "commitment to", "we are proud to", "we are pleased to", "trusted partner", "experts say", "industry reports show",
+  "despite these challenges", "in summary", "in conclusion", "overall", "I hope this helps", "Certainly!", "Great
+  question", "let me know", "feel free to".
+- Hedging and adjectives: "may", "might", "aims to", "strives to", "helps you", "can help", "a bit", "it looks
+  like"; "smart", "simple", "safe" or "powerful" doing a fact's work.
+- Shapes: "not only X but also Y"; "it's not X, it's Y"; "no X, no Y, just Z"; three phrases where the third is
+  there for the rhythm; a closing line that repeats the point; a tail such as ", ensuring ..." or ", highlighting
+  ..."; a claim put in the mouth of unnamed experts; a heading every few lines; bold on every other phrase; Title
+  Case Headings; a new synonym for the same thing in each sentence.
+- Arabic: «تجربة سلسة»، «ثورة» and «ثوري»، «لا مثيل له»، «الجيل القادم»، «حلول متكاملة»، «رائد»، «الأفضل»، «الأول من
+  نوعه»، «نفخر»، «يسعدنا»، «شريككم الموثوق»، «نقلة نوعية»، «بخطى ثابتة»، «الذكي» as praise, «يبدو أن» and «قد» before
+  a verb as hedges. The calques of English marketing: «لا تتردد في التواصل» (write «راسلنا على ...»)، «في عالم اليوم
+  سريع الخطى» and «لنغص في التفاصيل» (cut them)، «يلعب دورًا محوريًا» (say what it does)، «شهادة على» (cut it)، «نسيج
+  من» (name the things)، «رحلتك» (say what the person does)، «في نهاية المطاف» (cut it)، «هل سئمت من...؟»، «قم بـ» with
+  a verbal noun (the verb), and «تم» or «يتم» with a verbal noun (an active verb).
+
 | Instead of | Write |
 | --- | --- |
+| "It looks like you use Windows." | "You use Windows." |
+| "Windows may stop the installer." | "If Windows stops the installer, choose More info, then Run anyway." |
+| «تم نسخ الرابط» | «نُسخ الرابط» |
 | "Pages load. Ads don't." | "A web browser that blocks ads and trackers." |
 | "Every feature in one place." | "Settings, General starts with a tile for each feature." |
 | "Seamless browsing with built-in AI." | "Press Ctrl+Alt+W and Wasl opens beside the page." |
@@ -367,7 +485,8 @@ adjectives in a row.
 | "Whether you're a student or a professional..." | "Wasl reads a page only after you attach it." |
 
 `site/tests/build.test.mjs` ("no banned phrase in the site's words") checks every string in `site/lib/copy.mjs` and
-the release notes in `site/releases/` against this list.
+the release notes in `site/releases/` against this list, except the shapes a pattern cannot see and the words that
+need a reader's judgement ("key", "rich", "safe", «قوي», «رائد»).
 
 ## Checklist for a screen
 

@@ -395,9 +395,17 @@ class NebulaHeader(unittest.TestCase):
             self.assertGreaterEqual(contrast(text, frame), 4.5)
             self.assertGreaterEqual(contrast(text, deck), 4.5)
 
-    def test_menu_button_is_the_mark(self):
+    def test_menu_button_is_three_lines(self):
+        # SadimBrowser #130's answer to the owner's report of 2026-12-18, "why sadim menu is just sadim logo?". The
+        # button keeps Firefox's menu.svg, which scripts/sync-icons.mjs replaces with Saqr Icons' menu, and no rule
+        # swaps in the mark. With a dot on it, the top line's end is masked on the side the dot sits.
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
-        self.assertRegex(css, r"#PanelUI-menu-button \.toolbarbutton-icon \{\s*list-style-image: url\(\"chrome://global/skin/sadim/sadim-mark-auto\.svg\"\)")
+        self.assertNotRegex(css, r"#PanelUI-menu-button[^{]*\{[^}]*list-style-image")
+        icons = (REPO / "scripts/sync-icons.mjs").read_text(encoding="utf-8")
+        for name in ("menu.svg", "menu-badged.svg"):
+            self.assertIn(f"'browser/themes/shared/icons/{name}': 'menu',", icons)
+        self.assertIn("mask: linear-gradient(#000, #000) right top / 8px 6px no-repeat exclude, linear-gradient(#000, #000);", css)
+        self.assertIn("&:-moz-locale-dir(rtl) {\n    mask-position: left top, 0 0;", css)
 
 
 class SShieldMark(unittest.TestCase):

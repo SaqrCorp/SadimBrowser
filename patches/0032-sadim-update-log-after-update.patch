@@ -1,0 +1,38 @@
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -141,3 +141,6 @@
+ MARIONETTE_MANIFESTS += ["tests/marionette/manifest.toml"]
+ 
+ XPCSHELL_TESTS_MANIFESTS += ["tests/unit/xpcshell.toml"]
++
++# Sadim: the update log after each update (components/sadimupdate in SadimBrowser).
++DIRS += ["sadimupdate"]
+--- a/browser/components/BrowserContentHandler.sys.mjs
++++ b/browser/components/BrowserContentHandler.sys.mjs
+@@ -21,6 +21,8 @@
+   LaterRun: "resource:///modules/LaterRun.sys.mjs",
+   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
+   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
++  SadimPostUpdate:
++    "moz-src:///browser/components/sadimupdate/SadimPostUpdate.sys.mjs",
+   SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
+   SessionStartup: "resource:///modules/sessionstore/SessionStartup.sys.mjs",
+   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
+@@ -1030,6 +1032,17 @@
+       }
+     } catch (ex) {}
+ 
++    // Sadim: the update log once after each update of Sadim's own version,
++    // which Firefox does not count as an update while Gecko's version stays
++    // the same (components/sadimupdate/SadimPostUpdate.sys.mjs).
++    try {
++      let sadim = lazy.SadimPostUpdate.firstWindowPage(override, overridePage);
++      overridePage = sadim.page;
++      willRestoreSession ||= sadim.restoreSession;
++    } catch (ex) {
++      console.error(ex);
++    }
++
+     // formatURLPref might return "about:blank" if getting the pref fails
+     if (overridePage == "about:blank") {
+       overridePage = "";

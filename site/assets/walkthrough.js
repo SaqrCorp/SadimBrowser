@@ -5,10 +5,11 @@
 // The update log's two enhancements. Without this script every step shows
 // as a list and nothing else changes.
 
-const VERSION = /^\d+(\.\d+){1,3}$/;
+// A version as route.js passes it on: 153.9.0.1, beta 153.9.0.1b2, or a platform version such as 153.9.0.
+const VERSION = /^\d+(\.\d+){1,3}(b\d+)?$/;
 
-// The version the reader came from: Firefox fills it in the address it opens
-// after an update (%OLD_VERSION%, docs/RELEASE_ENGINEERING.md).
+// The version the reader came from: Sadim fills it in the address it opens
+// after an update (%OLD_VERSION%, patches/0032, docs/RELEASE_ENGINEERING.md).
 function showUpdatedFrom() {
   const note = document.querySelector("[data-updated-from]");
   const from = new URLSearchParams(location.search).get("from");
@@ -33,7 +34,7 @@ function pageSteps(root) {
       step.hidden = k !== i;
     });
     // In the page's digits: Arabic-Indic on Arabic pages (owner, 2026-12-15).
-    const digits = new Intl.NumberFormat(document.documentElement.lang === "ar" ? "ar-EG-u-nu-arab" : "en-GB");
+    const digits = new Intl.NumberFormat(document.documentElement.lang === "ar" ? "ar-u-nu-arab" : "en-GB");
     count.textContent = root.dataset.stepOf
       .replace("{n}", digits.format(i + 1))
       .replace("{total}", digits.format(steps.length));

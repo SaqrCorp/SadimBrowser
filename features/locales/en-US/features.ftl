@@ -99,9 +99,25 @@ sadim-actions-group-sadim =
 sadim-actions-group-settings =
     .label = Settings
 
-## Settings, Languages: the Regional group (sadim-regional.mjs). Every
-## regional feature in it is off by default except Retype, which is on
-## (owner, 2026-12-13) since it shows only for text typed in the wrong layout.
+## Settings, Languages: the Region group (sadim-regional.mjs). Automatic
+## follows the system's regional format; a country picked here wins.
+
+sadim-region-header =
+    .label = Region
+sadim-region-choice =
+    .label = Country or region
+    .description = Automatic follows the region in your system settings.
+# Variables:
+#   $region (String): the country the system's settings name, for example "Canada".
+sadim-region-automatic =
+    .label = Automatic ({ $region })
+sadim-region-automatic-none =
+    .label = Automatic
+
+## Settings, Languages: the Regional group (sadim-regional.mjs), shown only
+## in MENA (SadimRegion.sys.mjs). The Hijri dates start on there, and Retype
+## is on (owner, 2026-12-13) since it shows only for text typed in the wrong
+## layout.
 
 sadim-regional-header =
     .label = Regional
@@ -258,8 +274,11 @@ sadim-urlbar-remove-search =
 sadim-urlbar-remove-page =
     .title = Remove from history
     .aria-label = Remove from history
-## Settings: Sadim's own section for SShield, and "Built into Sadim", the first
-## card of General: one tile per feature Sadim adds, with its state now
+## Settings: Sadim's own section for SShield, and "Built into Sadim", at the top
+## of General: one tile per feature Sadim adds, with its state now in a few
+## words. A tile's words never name keys: the keys show at the end of its state's
+## line while it is hovered or has keyboard focus, and screen readers read its
+## "-keys" message
 ## (features/sadim-overview.mjs, patches/0185-sadim-settings-pages.patch).
 
 # The section in the Settings rail. SShield is the name of Sadim's blocker.
@@ -287,14 +306,32 @@ sadim-overview-vpn =
     .description =
         { $state ->
             [on] On
-           *[off] Off. Uses your own WireGuard or proxy
+           *[off] Off
         }
 sadim-overview-tor =
     .label = Private window with Tor
-    .description = A new window that reaches sites through Tor
+    .description = Opens in its own window
+# Read by screen readers on the tile; the keys alone show on it, after its state.
+# Variables:
+#   $shortcut (String): the keys that open a Private window with Tor, as the
+#   menus write them, for example "Shift+Alt+N"; "none" when it has none.
+sadim-overview-tor-keys =
+    { $shortcut ->
+        [none] { "" }
+       *[other] Shortcut: { $shortcut }
+    }
 sadim-overview-wasl =
     .label = Wasl
-    .description = Open it in the sidebar (Ctrl+Alt+W)
+    .description = In the sidebar
+# Read by screen readers on the tile; the keys alone show on it, after its state.
+# Variables:
+#   $shortcut (String): the keys that open the Wasl panel, as the menus write
+#   them, for example "Ctrl+Alt+W"; "none" when it has none.
+sadim-overview-wasl-keys =
+    { $shortcut ->
+        [none] { "" }
+       *[other] Shortcut: { $shortcut }
+    }
 # Variables:
 #   $engine (String): the name of the default search engine, for example "Nour".
 sadim-overview-search =
@@ -320,19 +357,19 @@ sadim-overview-savers =
             [energy] Energy saver on
            *[off] Both off
         }
-# Variables:
-#   $on (Number): how many of Hijri dates, prayer times and Arabic-Indic digits are on.
-sadim-overview-regional =
-    .label = Regional
-    .description =
-        { $on ->
-            [0] Hijri dates, prayer times, digits: all off
-            [one] One of three on
-           *[other] { $on } of three on
-        }
 sadim-overview-actions =
     .label = Quick actions
-    .description = Press F2, or type > in the address bar
+    .description = In the address bar
+# Read by screen readers on the tile; the key alone shows on it, after its state.
+# Variables:
+#   $shortcut (String): the key that lists the address bar's actions, as the
+#   menus write it, for example "F2"; "none" when it has none. Typing ">" in
+#   the address bar lists them too.
+sadim-overview-actions-keys =
+    { $shortcut ->
+        [none] Type > in the address bar
+       *[other] Shortcut: { $shortcut }, or type > in the address bar
+    }
 
 ## Settings, General: Saqr ID, the one account for the browser, where Firefox
 ## shows its own account (features/sadim-saqrid.mjs). Saqr ID is always

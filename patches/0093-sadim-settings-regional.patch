@@ -1,9 +1,10 @@
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -327,6 +327,7 @@
+@@ -327,6 +327,8 @@
        "websiteLanguage",
        "translations",
        "spellCheck",
++      "sadimRegion",
 +      "sadimRegional",
      ],
      module: "chrome://browser/content/preferences/config/languages.mjs",

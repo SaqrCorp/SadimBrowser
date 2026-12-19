@@ -18,7 +18,17 @@ pref("intl.locale.requested", "");
 // own first-run screens (language, tab position, default browser), which
 // scripts/apply.sh adds from settings/firstrun.json as
 // browser.aboutwelcome.screens; none of Mozilla's onboarding screens show.
-pref("startup.homepage_override_url", "");
+// After an update to a higher Sadim version on the beta or release channel,
+// the first start opens Sadim's update log for that version once, as the
+// selected tab beside the tabs the start opens anyway (components/sadimupdate,
+// patches/0032): SadimBrowser #130's answer to the owner's report of
+// 2026-12-18, "it also does not open whats new page after restart after
+// update". Firefox fills %VERSION% and %LOCALE%, Sadim fills %OLD_VERSION%
+// with the version the profile ran before. The site's /update-log/ sends ?to=
+// to that version's page, or to the list while its last deploy has no page
+// for the version, where /update-log/<version>/ would be a 404
+// (site/assets/route.js). Empty opens nothing.
+pref("startup.homepage_override_url", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%&from=%OLD_VERSION%");
 pref("startup.homepage_welcome_url", "about:welcome");
 pref("startup.homepage_welcome_url.additional", "");
 pref("browser.aboutwelcome.enabled", true);
@@ -110,11 +120,15 @@ pref("browser.preferences.aiControls", false);
 // Updates: Firefox's updater reads static update files from Sadim's GitHub
 // Releases (patches/0030) and installs only MARs signed with Sadim's keys
 // (docs/RELEASING-UPDATES.md). This file replaces Mozilla's branding prefs,
-// so the update timings Firefox keeps there are set here, with the values of
-// Mozilla's release branding: check every 6 hours, ask after 8 days, badge
-// the menu 4 days after an update is ready. The manual download and the
-// release notes are on Sadim's site (site/); Firefox fills %LOCALE%, the bare
-// site picks Arabic or English and keeps the #download fragment.
+// so the update timings Firefox keeps there are set here: check every 6 hours
+// and open the restart prompt from the menu button only after 8 days, as
+// Mozilla's release branding does, but badge the menu as soon as an update is
+// ready, where the menu's first row offers the restart: SadimBrowser #130's
+// answer to the owner's report of 2026-12-18, "there is no update tag behind
+// the sadim menu". Mozilla's release branding waits 4 days for the badge. The
+// manual download and the release notes are on Sadim's site (site/); Firefox
+// fills %LOCALE%, the bare site picks Arabic or English and keeps the
+// #download fragment.
 pref("app.update.url.manual", "https://sadim.saqrcorp.tech/?lang=%LOCALE%#download");
 pref("app.update.url.details", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%");
 // The About window's links are Sadim's: What's new opens the update log, and
@@ -130,7 +144,7 @@ pref("app.support.baseURL", "https://community.saqrcorp.tech/en/?topic=");
 pref("app.update.interval", 21600);
 pref("app.update.promptWaitTime", 691200);
 pref("app.update.checkInstallTime.days", 63);
-pref("app.update.badgeWaitTime", 345600);
+pref("app.update.badgeWaitTime", 0);
 // Windows installs are per user with no maintenance service, so background
 // updates need this (firefox.js:197; firefox-engineering.md section 4.7).
 pref("app.update.background.allowUpdatesForUnelevatedInstallations", true);
@@ -361,11 +375,14 @@ pref("browser.urlbar.suggest.quickactions", true);
 pref("browser.urlbar.shortcuts.actions", true);
 pref("browser.translations.quickAction.enabled", true);
 // Hijri dates (Umm al-Qura) in history, downloads, page details and the reader
-// view: a regional feature, off for every user and every interface language,
-// Arabic included, until the user turns it on in Settings, Regional (owner,
-// 2026-12-11, internal international-defaults decision). Sadim's own
-// preference, read by patches/0092 and features/SadimDates.sys.mjs.
-pref("sadim.regional.hijri.enabled", false);
+// view: a regional feature, on only while the region is in MENA
+// (sadim.region.mena in the international block; owner, 2026-12-18). false
+// here; while the region is in MENA, features/SadimRegion.sys.mjs
+// (MENA_DEFAULTS) makes true the default at each start, never written into
+// the profile, and Settings, Regional turns it off. Sticky, so a choice equal
+// to the default of the moment is still saved. Sadim's own preference, read
+// by patches/0092 and features/SadimDates.sys.mjs.
+pref("sadim.regional.hijri.enabled", false, sticky);
 
 // SShield, the content blocker (docs/SHIELD.md). On by default; Standard
 // blocks ads, trackers and harmful sites, Strict adds annoyance lists. The
@@ -439,8 +456,8 @@ pref("dom.prefetch_dns_for_anchor_http_document", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", true);
 pref("browser.sadim.sponsored.listURL", "");
 // Regional sponsored shortcuts (a campaign marked "regional" in the list, such
-// as a Ramadan one): off for everyone, everywhere. Defaults are international;
-// the switch is in Settings, Regional (iiGreenFOXYT/international).
+// as a Ramadan one): off. Only in MENA can they turn on, from their switch in
+// Settings, Regional, which shows only there (owner, 2026-12-18).
 pref("sadim.regional.sponsored.enabled", false);
 // Reserved for a child's profile: no ads when true.
 pref("browser.sadim.kids.enabled", false);
@@ -457,7 +474,7 @@ pref("browser.sadim.kids.enabled", false);
 // switch (sadim.home.news.offer; its hide button turns the offer off). The
 // shortcuts and the news are off, each one switch in the customise panel
 // behind the page's one gear button, and stay as the user leaves them. The
-// regional blocks are off.
+// regional blocks and their switches show only in MENA (owner, 2026-12-18).
 pref("sadim.home.background", "daily");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
@@ -484,7 +501,8 @@ pref("sadim.home.here.endpoint", "https://search.nourengine.workers.dev/api/v1/h
 pref("sadim.home.here.cache", "");
 pref("sadim.home.here.testFile", "");
 // Regional blocks, in the sadim.regional. branch that Settings, Regional uses
-// (international/.../regional.mjs): off for everyone. Digits follow the
+// (international/.../regional.mjs): shown only in MENA, and off there until
+// the user turns them on, but for the Hijri date. Digits follow the
 // interface: Arabic-Indic in Arabic, Western in every other language, until
 // the user picks (owner, 2026-12-15): the home page reads
 // sadim.regional.arabicIndicDigits, set in the international block below, so
@@ -494,7 +512,7 @@ pref("sadim.regional.prayer.method", "auto");
 pref("sadim.regional.prayer.madhab", "shafi");
 pref("sadim.regional.ramadan.enabled", false);
 // The Hijri date block reads sadim.regional.hijri.enabled, set once above in
-// the features block, so one switch turns it on everywhere.
+// the features block, so one switch turns it on wherever it shows.
 // Where the news comes from when it is on (internal home-page notes,
 // section 7): Nour's search API, until Nour has a news address [CONFIRM]. The
 // contact goes in the User-Agent Wikimedia asks for [CONFIRM] a public address
@@ -503,9 +521,15 @@ pref("sadim.home.news.endpoint", "https://search.nourengine.workers.dev/api/v1/s
 pref("sadim.home.contact", "https://github.com/SaqrCorp/SadimBrowser");
 
 // International (international/, internal international notes). The same
-// defaults for everyone; regional features are switches in Settings,
-// Languages, Regional, off for every user and every interface language
-// (owner, 2026-12-11).
+// defaults for everyone, except regional features: they turn on and show only
+// in MENA (owner, 2026-12-18, replacing 2026-12-11's off everywhere). The
+// region is the one the system's regional format names, or the country picked
+// in Settings, Languages, Region (sadim.region.choice; "" is Automatic), never
+// the connection, the interface language or a request.
+// features/SadimRegion.sys.mjs sets sadim.region.mena on the default branch
+// before the first window and when the choice changes; false until then.
+pref("sadim.region.choice", "");
+pref("sadim.region.mena", false);
 //
 // Languages beyond English and Arabic: Mozilla's signed language packs from
 // addons.mozilla.org, offered in Settings, Languages. They install on
@@ -528,20 +552,23 @@ pref("browser.region.update.enabled", false);
 // everywhere). false here is the default for other languages;
 // SadimDates.beforeUIStartup (features/) sets true as the default when the
 // interface is Arabic, so a fresh Arabic profile shows Arabic-Indic digits
-// in dates and numbers (patches/0132) and the Settings switch shows it on. A
+// in dates and numbers (patches/0132) and the switch in Settings, Region
+// shows it on. A choice, never a region default (owner, 2026-12-18). A
 // user value wins in every language. Turning the switch on or off also sets
 // bidi.numeral for digits in web pages; until then pages keep their own.
 // Sticky, so a user value that matches another language's default is still
 // saved and survives the next start in Arabic.
 pref("sadim.regional.arabicIndicDigits", false, sticky);
 // Franco-Arabic help in the address bar ("3arabi" offers a search for
-// «عربي»): off.
-pref("sadim.regional.francoArabic.enabled", false);
+// «عربي»): a regional feature, on only in MENA. false here; while the region
+// is in MENA, features/SadimRegion.sys.mjs makes true the default at each
+// start, never written into the profile. Sticky, as the Hijri date.
+pref("sadim.regional.francoArabic.enabled", false, sticky);
 // Retype in Arabic and Retype in English in a text field's context menu
 // (features/SadimLayout.sys.mjs): text typed with the wrong keyboard layout,
-// rewritten on this device. On, the one regional feature that is (owner,
-// 2026-12-13): the item shows only when a field holds such text, so it adds
-// nothing elsewhere. Settings, Regional turns it off.
+// rewritten on this device. On (owner, 2026-12-13): the item shows only when
+// a field holds such text, so it adds nothing elsewhere. A regional feature,
+// so only in MENA (owner, 2026-12-18), where Settings, Regional turns it off.
 pref("sadim.regional.layoutFix.enabled", true);
 // Arabic pages use the bundled IBM Plex Sans Arabic first (patches/0136). In
 // text boxes (monospace), Linux's usual DejaVu Sans Mono leaves Arabic
