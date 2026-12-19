@@ -194,7 +194,13 @@ class Version(unittest.TestCase):
 
     def test_the_build_keeps_esr(self):
         script = (REPO / "scripts/sadim-version.py").read_text(encoding="utf-8")
-        self.assertIn('"display": version + "esr"', script)
+        # The suffix is a named constant, so the display version cannot drift
+        # away from "esr" by an edit somewhere else (release-names.json names
+        # the version a reader sees; the build's display version still ends in
+        # esr, which is what keeps MOZ_ESR on).
+        self.assertIn('ESR_SUFFIX = "esr"', script)
+        self.assertIn("return name + ESR_SUFFIX", script)
+        self.assertIn('"display": display_version(version)', script)
 
 
 class Bidi(unittest.TestCase):
