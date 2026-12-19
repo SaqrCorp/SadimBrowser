@@ -331,8 +331,6 @@ for (const name of [
 const HOME_ICONS = [
   'book-open-text',
   'calendar',
-  // The website's language menu reads this copy (site/lib/icons.mjs).
-  'check',
   'chevron-down',
   'cloud',
   'cloud-fog',

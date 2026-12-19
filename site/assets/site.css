@@ -5,7 +5,7 @@
 /* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
  * and brand/sadim/: violet accent, steel focus and primary buttons (owner,
  * 2026-12-13, with the installer's hover and pressed shades, #43), soft
- * fills in place of lines (2026-12-17: the browser's own cards), no
+ * fills in place of lines on controls, menus and code (2026-12-17), no
  * shadows and no gradients. No pills (docs/DESIGN.md, Shapes):
  * links, buttons and fields in the header and the page take the browser's
  * 8 px button radius, as Saqr Tech's own site does, and a version's tag
@@ -15,11 +15,14 @@
  * puts the @font-face rules above this and swaps each picture it names
  * (url) for the hashed asset.
  *
- * One surface (owner, 2026-12-17): every page is the page's own colour from
- * the header to the footer, with space between its parts and soft cards
- * (--card, the browser's own card colour) where a part needs an edge; no
- * bands and no hairlines. The one exception is the home page's stage, the
- * deep violet sheet under Sadim's new tab.
+ * One surface (owner, 2026-12-17; no filled panels since SadimBrowser #125,
+ * from docs/research/2026-12-18-browser-sites.md): every page is the page's
+ * own colour from the header to the footer, with space between its parts;
+ * no bands, no hairlines and no filled panels. The only fills are the home
+ * page's stage (the deep violet sheet under Sadim's new tab), Sadim's
+ * violet tint behind a screenshot or under a notice, controls, menus
+ * (--card, the browser's own card colour), code, and the reader's own
+ * system on the download page.
  *
  * Motion (owner, 2026-12-17: as coherent as the recorded references): one
  * system, at the end of this file. A part arrives once as it first comes
@@ -50,7 +53,8 @@
   --page: light-dark(#ffffff, #18191c);
   --tint: light-dark(#f3f0f9, #221b2f);
   --raised: light-dark(#ffffff, #222328);
-  /* A card: the browser's own card colour on its pages, no line. */
+  /* The browser's own card colour, no line: a menu, and a row link on
+     hover. */
   --card: light-dark(#f1f1f5, #222328);
   --card-hover: light-dark(#e9e9ef, #2a2b31);
   --hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
@@ -652,15 +656,12 @@ button:disabled {
   align-items: center;
 }
 
+/* The button, then its next step, which keeps its own space so the button
+   stays where it is until the step shows. */
 .cta-one {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space);
-}
-
-.cta-one .meta {
-  margin: 0;
 }
 
 .cta-row {
@@ -770,12 +771,15 @@ button:disabled {
   text-wrap: balance;
 }
 
-/* Features. The home page's three are equal cards side by side, each its
-   heading, its words and its picture at its foot, cut to the same height
-   from the top; one under another on a narrow screen (pages.mjs
-   featureCard). The features page has one row each, the words at the start
-   and the screenshot at the end on Sadim's violet tint, the same on every
-   row, stacked on a narrow screen (pages.mjs featureRow). */
+/* Features. The home page's three are rows (pages.mjs featureShow), each its
+   heading and words beside its scene: the feature's drawing, large, with the
+   browser's own screenshot in the place the drawing leaves for it. The
+   scenes stand at the end, the start and the end, so the eye walks down the
+   page; on a narrow screen the words come first and the scene under them.
+   No panel behind any of it, only the page. The features page has one row
+   each, the words at the start and the screenshot at the end on Sadim's
+   violet tint, the same on every row, stacked on a narrow screen (pages.mjs
+   featureRow). */
 
 .features {
   padding-block: clamp(48px, 7vw, 88px) 0;
@@ -787,76 +791,120 @@ button:disabled {
   line-height: 1.2;
 }
 
-.cards {
+.show {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  margin-block-start: clamp(24px, 4vw, 40px);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-areas: "text scene";
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  padding-block: clamp(32px, 5vw, 64px);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  padding: clamp(20px, 2.5vw, 32px);
-  border-radius: 24px;
-  background: var(--card);
+/* The second of the three: the scene first. */
+.show:nth-of-type(even) {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas: "scene text";
 }
 
-.card h3 {
+.features-title + .show {
+  padding-block-start: clamp(24px, 4vw, 48px);
+}
+
+.show-text {
+  grid-area: text;
+}
+
+.show h3 {
   margin-block: 0 var(--space);
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-size: clamp(1.5rem, 3vw, 2rem);
   line-height: 1.25;
 }
 
-.card p {
+.show .lead {
+  margin: 0;
   color: var(--text-muted);
 }
 
-.card-shot {
-  height: 300px;
-  margin: auto 0 0;
-  padding-block-start: calc(var(--space) * 2);
+/* A scene: the drawing (560 by 480, site/drawings) fills the figure and the
+   screenshot lies over its slot, 64% of the drawing's width, at the slot's
+   place in the drawing's units (--x, --y), so the two stay together at
+   every size. A right to left page has the mirrored drawing and its slot at
+   the other side. The figure shows --span units of the drawing's width from
+   --crop: all of it, but on a phone only the part around the slot, so the
+   screenshot keeps about 0.7 of its size or more at 390 px and its words
+   stay readable; there the drawing's beats beside the slot fall outside
+   it. In one column a scene is at most as wide as on a desktop. */
+.scene {
+  --crop: 0;
+  --span: 560;
+  grid-area: scene;
+  position: relative;
+  margin: 0;
 }
 
-.card-shot .clip {
+.scene .art {
+  display: block;
+  width: calc(100% * 560 / var(--span));
+  height: auto;
+  margin-inline-start: calc(-100% * var(--crop) / var(--span));
+}
+
+.scene-shot {
+  position: absolute;
+  inset-block-start: calc(100% * var(--y) / 480);
+  inset-inline-start: calc(100% * (var(--x) - var(--crop)) / var(--span));
+  width: calc(100% * 358.4 / var(--span));
+}
+
+.scene-requests {
+  --x: 24;
+  --y: 98;
+}
+
+.scene-tabs-fold {
+  --x: 192;
+  --y: 150;
+}
+
+.scene-relays {
+  --x: 194;
+  --y: 68;
+}
+
+.scene-shot .clip {
   width: 100%;
-  height: 100%;
 }
 
-.card-shot .shot,
-.card-shot .clip-video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 0 0;
-}
-
-.card-shot:dir(rtl) .shot,
-.card-shot:dir(rtl) .clip-video {
-  object-position: 100% 0;
-}
-
-.card-shot picture {
-  display: contents;
-}
-
-@media (max-width: 900px) {
-  .cards {
-    grid-template-columns: 1fr;
+@media (max-width: 960px) {
+  .show,
+  .show:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "text" "scene";
   }
 
-  .card-shot {
-    height: 260px;
+  .scene {
+    max-width: 40rem;
   }
 }
 
 @media (max-width: 560px) {
-  .cards {
-    gap: 16px;
+  .scene {
+    overflow: hidden;
   }
 
-  .card-shot {
-    height: 140px;
+  .scene-requests {
+    --crop: 2;
+    --span: 390;
+  }
+
+  .scene-tabs-fold {
+    --crop: 150;
+    --span: 406;
+  }
+
+  .scene-relays {
+    --crop: 156;
+    --span: 404;
   }
 }
 
@@ -1039,7 +1087,9 @@ button:disabled {
 }
 
 /* The page's last words: the closing line, then one large row per system,
-   each a link to its files on the download page. */
+   each a link to its files on the download page: the name on the page, a
+   soft fill on hover as on the update log's rows, the name in line with the
+   heading above it. */
 .closing {
   padding-block: clamp(56px, 8vw, 104px);
 }
@@ -1050,7 +1100,7 @@ button:disabled {
 
 .os-rows {
   display: grid;
-  gap: 12px;
+  gap: 4px;
   margin: calc(var(--space) * 3) 0 0;
   padding: 0;
   list-style: none;
@@ -1062,22 +1112,22 @@ button:disabled {
   grid-template-areas: "name meta go";
   align-items: center;
   gap: 4px 24px;
-  padding: clamp(20px, 3vw, 32px) clamp(20px, 3vw, 40px);
+  margin-inline: max(-20px, var(--gutter) * -1);
+  padding: clamp(12px, 2vw, 20px) min(20px, var(--gutter));
   border-radius: 24px;
-  background: var(--card);
   color: var(--text);
   text-decoration: none;
   transition: background-color 150ms ease-out;
 }
 
 .os-row:hover {
-  background: var(--card-hover);
+  background: var(--card);
   color: var(--text);
 }
 
 .os-name {
   grid-area: name;
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -1104,7 +1154,7 @@ button:disabled {
   .os-row {
     grid-template-columns: 1fr auto;
     grid-template-areas: "name go" "meta meta";
-    padding-block: 16px;
+    padding-block: 12px;
   }
 
   .os-row .meta {
@@ -1125,6 +1175,34 @@ button:disabled {
 .page-head .lead {
   max-width: var(--measure);
   color: var(--text-muted);
+}
+
+/* The features page's list of every feature, each heading a link to its row,
+   in as many columns as fit: links in the accent colour, underlined on hover
+   as the arrow links are, no panel. */
+.jump ul {
+  columns: 3 16rem;
+  column-gap: 48px;
+  margin: calc(var(--space) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jump li {
+  break-inside: avoid;
+  padding-block: 2px;
+}
+
+.jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  text-decoration: none;
+  transition: color 150ms ease-out;
+}
+
+.jump a:hover {
+  text-decoration: underline;
 }
 
 .everything,
@@ -1214,10 +1292,12 @@ button:disabled {
   align-items: start;
 }
 
+/* A system's files on the page itself; the reader's own system, once
+   download.js knows it, on Sadim's violet tint. The padding keeps the two
+   columns' words in line either way. */
 .dl-card {
   padding: clamp(20px, 3vw, 32px);
   border-radius: 24px;
-  background: var(--card);
 }
 
 .dl-card[data-yours] {
@@ -1236,6 +1316,49 @@ button:disabled {
 
 .dl-card .button-big {
   margin-block: var(--space) calc(var(--space) * 2);
+}
+
+/* What to do once a download finishes, under the link that started it
+   (download.js shows it at the press). A file's name stays on one line
+   where it fits; on a narrow screen it breaks rather than widening the
+   page. */
+.next-step p {
+  max-width: 34rem;
+  margin: var(--space) 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .next-step bdi {
+    white-space: nowrap;
+  }
+}
+
+.dl-card .button-big + .next-step p {
+  margin-block-start: calc(var(--space) * -1);
+}
+
+/* A Windows file's check command, under its next step and shown with it,
+   as the check list below shows it. */
+.next-check {
+  max-width: 34rem;
+  margin-block-start: var(--space);
+}
+
+/* A command's copy button, under the command: a quiet button a size
+   smaller than the page's, 44 px tall on touch. download.js shows it where
+   the browser has navigator.clipboard.writeText. */
+.copy {
+  display: flex;
+  width: fit-content;
+  min-height: 36px;
+  margin-block-start: var(--space);
+  padding-inline: 12px;
+  font-size: 0.875rem;
+}
+
+pre + .copy {
+  margin-block: calc(var(--space) * -1) calc(var(--space) * 2);
 }
 
 .dl-more {
@@ -1273,7 +1396,7 @@ pre {
   margin: 0 0 calc(var(--space) * 2);
   padding: 16px;
   border-radius: 12px;
-  background: var(--page);
+  background: var(--fill);
   font-size: 0.8125rem;
   line-height: 1.6;
 }
@@ -1293,21 +1416,47 @@ pre .cmd {
   text-indent: -2ch;
 }
 
+/* An option such as -C or -eq never splits after its hyphen. */
+code .opt {
+  white-space: nowrap;
+}
+
 .check-cmds {
   margin: 0 0 calc(var(--space) * 2);
 }
 
+/* Each system, then each of its files with its command: the system a step
+   stronger than its files, and a wider gap before the next system. */
 .check-cmds dt {
-  color: var(--text-muted);
   font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.check-cmds dd + dt {
+  margin-block-start: calc(var(--space) * 3);
 }
 
 .check-cmds dd {
   margin: 4px 0 var(--space);
+}
+
+/* The file a command checks, on its own line above it, clear of the
+   command's padding. */
+.check-file {
+  display: block;
+  margin-block-end: 8px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* Spaces kept as written: the checksum and the name are two apart. */
+.check-cmds code,
+.next-check code {
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--card);
+  background: var(--fill);
   font-size: 0.8125rem;
+  white-space: pre-wrap;
 }
 
 .no-files {
@@ -1395,16 +1544,13 @@ code {
   margin-block-start: calc(var(--space) * 6);
 }
 
-/* The missing page: the drawing on a card, the heading, then Home and
-   Download, from the start of the reading column as on Saqr Tech's own
-   missing page. */
+/* The missing page: the drawing, the heading, then Home and Download, from
+   the start of the reading column as on Saqr Tech's own missing page. */
 .ill-card {
   display: grid;
   place-items: center;
   margin-block-end: calc(var(--space) * 4);
-  padding: clamp(32px, 6vw, 64px);
-  border-radius: 24px;
-  background: var(--card);
+  padding-block: clamp(16px, 4vw, 40px);
 }
 
 .ill-card .ill {
@@ -1455,15 +1601,10 @@ code {
 /* The website's own drawings (docs/design/ILLUSTRATIONS.md section 10;
    owner, 2026-12-17): each is a composition with a job, at the scale of
    what it explains, never an icon. .b is the surface the drawing stands on,
-   so a shape in front hides the one behind it. Sizes and places are here. */
+   so a shape in front hides the one behind it: the page, but for the
+   stage's sheet. Sizes and places are here. */
 .art {
   margin: 0;
-}
-
-.card,
-.log-empty,
-.ill-card {
-  --ill-back: var(--card);
 }
 
 /* The stage. Behind the window, two drawn Sadim windows show their tab
@@ -1577,21 +1718,6 @@ code {
 @media (min-width: 1280px) {
   .art-mark {
     display: block;
-  }
-}
-
-/* A feature card: its drawing over its words, at the card's width; on a
-   phone a smaller one, so the three cards stay short. */
-.art-card {
-  width: 100%;
-  max-width: 400px;
-  margin-block-end: calc(var(--space) * 3);
-}
-
-@media (max-width: 560px) {
-  .art-card {
-    max-width: 200px;
-    margin-block-end: calc(var(--space) * 2);
   }
 }
 
@@ -1717,9 +1843,7 @@ code {
 .log-empty {
   display: grid;
   justify-items: center;
-  padding: clamp(32px, 5vw, 56px) var(--gutter);
-  border-radius: 24px;
-  background: var(--card);
+  padding-block: clamp(16px, 4vw, 40px);
   color: var(--text-muted);
   text-align: center;
 }
@@ -1732,7 +1856,7 @@ code {
   margin-block-start: calc(var(--space) * 3);
 }
 
-/* The missing page's drawing, on its card. */
+/* The missing page's drawing. */
 .ill-card .art-lost {
   width: clamp(240px, 40vw, 360px);
 }
@@ -1771,10 +1895,7 @@ code {
 }
 
 .wl-join {
-  margin-block-start: calc(var(--space) * 2);
-  padding: clamp(20px, 3vw, 32px);
-  border-radius: 24px;
-  background: var(--card);
+  margin-block-start: calc(var(--space) * 4);
 }
 
 .wl-join h2 {
@@ -1858,13 +1979,7 @@ code {
 
 .connections {
   display: grid;
-  gap: 12px;
-}
-
-.connections > li {
-  padding: 16px 20px;
-  border-radius: 12px;
-  background: var(--card);
+  gap: calc(var(--space) * 4);
 }
 
 .connections h3 {
@@ -2130,7 +2245,8 @@ code {
   }
 
   .foot-links a,
-  .foot-legal a {
+  .foot-legal a,
+  .jump a {
     min-height: 24px;
   }
 
@@ -2151,7 +2267,8 @@ code {
   .brand,
   .bar-nav a,
   .tool,
-  .nav-cta {
+  .nav-cta,
+  .copy {
     min-height: 44px;
   }
 
@@ -2191,16 +2308,23 @@ code {
      --ease-out, the first time it comes into view (on load for the first
      screen). Parts that belong together arrive one after another, --stagger
      apart, in reading order (data-reveal="1", "2" ...). prefs.js marks a
-     part is-in and stops watching it. Nothing scrubs with the scroll.
+     part is-in and stops watching it. A part that holds the keyboard's
+     focus shows at once, even before it has come into view. Nothing scrubs
+     with the scroll.
    - Show the product working: a picture (data-story) plays its task once,
      one beat at a time, each beat an arrival on the same curve, and rests
      on its last frame within five seconds, so it needs no pause control
-     (WCAG 2.2.2). prefs.js marks it is-playing while it is in view, so it
-     plays again only when it comes back. A beat is a drawing's part
-     (data-act, data-step, site/drawings) or a part of the stage's site
-     panel (data-beat). Nothing floats, breathes or loops; the backdrop
-     (the windows behind and the mark) arrives with its window and never
-     moves.
+     (WCAG 2.2.2). prefs.js marks it is-playing once 60% of it shows (60%
+     of the screen's height, where it is taller) and clears that once none
+     of it shows, so it plays where it can be seen and again only when it
+     comes back; a home feature's clip starts with its scene's story
+     (clips.js). A beat is a drawing's part (data-act, data-step,
+     site/drawings) or a part of the stage's site panel (data-beat).
+     Nothing floats, breathes or loops; the backdrop (the windows behind
+     the stage's and the mark, a scene's window or frame and the
+     screenshot in it) arrives with its picture and never moves. A home
+     feature's scene is one picture: it arrives, then the drawing around
+     its screenshot tells the task.
    - Respond: a control answers a pointer or a press in 150 ms.
    Opacity and transform only, never layout, all under
    prefers-reduced-motion: no-preference, and a part is hidden first only
@@ -2218,7 +2342,7 @@ code {
     transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out);
   }
 
-  .js [data-reveal]:not(.is-in) {
+  .js [data-reveal]:not(.is-in, :focus-within) {
     opacity: 0;
     translate: 0 var(--rise);
   }
@@ -2238,19 +2362,24 @@ code {
   .js [data-reveal="5"] {
     transition-delay: calc(4 * var(--stagger));
   }
+
+  /* Focus shows a part that has not arrived in the same frame: no fade and,
+     as this outranks the rules above, no delay. */
+  .js [data-reveal]:focus-within {
+    transition: none;
+  }
 }
 
 /* Show the product working. Each beat arrives at its moment (--at) on one
-   clock from the moment its picture comes into view: a drawing's parts one
-   step (four staggers) apart from its start (--t0), a part flying in from
-   the page's edge along the line instead of rising, the chosen tab moving
-   from the tab strip to the sidebar. On the stage, once the window has
-   arrived: the site panel opens from its top corner, what it stopped
-   arrives one by one and is struck out, then the count; still within
-   3.9 s. A phone tells the same in the row above the window. */
+   clock from the moment its picture's story starts: a drawing's parts one
+   step (four staggers) apart from its start (--t0), a part on a line (fly)
+   coming in along it from the inline end instead of rising. On the stage,
+   once the window has arrived: the site panel opens from its top corner,
+   what it stopped arrives one by one and is struck out, then the count;
+   still within 3.9 s. A phone tells the same in the row above the window. */
 @keyframes arrive {
   from {
-    opacity: var(--from-opacity, 0);
+    opacity: 0;
     transform: var(--from, translateY(var(--rise)));
   }
 }
@@ -2272,11 +2401,6 @@ code {
 
   [data-act="fly"] {
     --from: translateX(var(--rise));
-  }
-
-  [data-act="fold"] {
-    --from: translate(-150px, -21px);
-    --from-opacity: 1;
   }
 
   [data-step="1"] {
@@ -2330,7 +2454,8 @@ code {
 }
 
 /* Respond: a menu opens from its button in --dur-fast, by opacity and
-   transform only; it closes at once, as <details> hides it. */
+   transform only; it closes at once, as <details> hides it. A download's
+   next step comes out from under its link the same way. */
 @media (prefers-reduced-motion: no-preference) {
   .menu[open] .menu-list,
   .menu[open] .nav-menu-list {
@@ -2339,6 +2464,16 @@ code {
     @starting-style {
       opacity: 0;
       transform: scale(0.96);
+    }
+  }
+
+  .next-step p,
+  .next-check {
+    transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-4px);
     }
   }
 }

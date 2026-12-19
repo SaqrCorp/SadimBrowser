@@ -171,8 +171,8 @@ shadow, no text. Each frames a real screen or explains a feature, a section or a
 The files are `site/drawings/<name>.svg`, written by hand with no `<style>` (the site's policy has none): `art()` in
 `site/lib/icons.mjs` inlines them hidden from screen readers, and `site/assets/site.css` colours `.s`, `.v`, `.t`,
 `.u` and `.f` with the page's steel and violet, as for the missing page above. The site adds `.b`, a fill in the
-colour of the surface the drawing stands on (`--ill-back`: the card's on cards, the stage's on the stage), so a shape
-in front hides the line behind it. `site/tests/build.test.mjs` checks each file (square caps, the six classes, no
+colour of the surface the drawing stands on (`--ill-back`: the page's, and the stage's on the stage), so a shape in
+front hides the line behind it. `site/tests/build.test.mjs` checks each file (square caps, the six classes, no
 text, style, script or link, at most 4 KB) and where it shows. A drawing that points a direction (something coming
 in from the page's edge, a path, an arrow across) has its own right to left file, `<name>-rtl.svg`, the same drawing
 in `matrix(-1 0 0 1 <width> 0)`; the Sadim mark, the download and the empty states point nowhere and have one file.
@@ -183,9 +183,9 @@ in `matrix(-1 0 0 1 <width> 0)`; the Sadim mark, the download and the empty stat
 | `mark` | The Sadim mark in outline, its bar in violet | Home, the stage, behind the window at its inline-start edge, from 1280 px | Sadim's own shape behind its window; never turned or mirrored |
 | `trackers`, `trackers-rtl` | An ad, two trackers' eyes, each struck through, and a violet line | Home, the stage, beside the site panel's screenshot from 1200 px, with the count the screenshot shows (3) | What the panel stopped came in from the page's edge and stopped at the line beside it |
 | `trackers-row`, `trackers-row-rtl` | SShield's shield (`components/sadimshield/content/sshield-icon.svg`) with its check, a violet line and the same three marks | Home, the stage, below the window on a phone, with the same count | The same story where the panel's screenshot does not fit |
-| `requests`, `requests-rtl` | A page in a Sadim window, an ad and a tracker struck through at a violet line, one request through the gap | Home, the site panel's card | What a page asked for, what was stopped and what passed |
-| `tabs-fold`, `tabs-fold-rtl` | One window with its tabs on top and the same window with them in a sidebar, the chosen tab violet, two arrows | Home, the tabs card | One switch moves the tabs, and back |
-| `relays`, `relays-rtl` | A computer, a violet path through three relays and an onion at its end | Home, the Tor card | A Tor window reaches a site through three relays |
+| `requests`, `requests-rtl` | A scene, 560 by 480: a Sadim window with the shield at the start of its address field, a slot under it for the site panel's screenshot (the `count` clip), and beside it the page's text, two ads and two trackers; each is struck through in turn, then the shield fills | Home, the first feature, about 640 px wide | What a page asked for and what was stopped, beside the panel counting it |
+| `tabs-fold`, `tabs-fold-rtl` | A scene, 560 by 480: a Sadim window with its tabs on top, the chosen one violet, and in front of it a slot for the sidebar's screenshot (`tabs`); the chosen tab's way from the strip into the sidebar, then the way back | Home, the tabs feature, about 640 px wide | One switch moves the tabs, and back |
+| `relays`, `relays-rtl` | A scene, 560 by 480: a computer, a violet path through three relays, and a window frame with its violet tab whose slot holds the Tor window's screenshot (`torcard`) | Home, the Tor feature, about 640 px wide | A Tor window reaches a site through three relays |
 | `changes`, `changes-rtl` | A stack of version cards, the newest with its channel tag and the two turning arrows of an update, on a lit stage | Home, See what changed | The newest version on top of the ones before |
 | `download` | A Sadim window going down into an open box that carries the mark, on a lit stage | Home, the closing section; the download page's heading | Where the files go; no system's logo |
 | `not-yet` | A calendar with a dashed clock beside three dashed version cards | The update log with no version; a download card with no files | Nothing here yet, the dashed line as in section 6 |
@@ -194,11 +194,23 @@ in `matrix(-1 0 0 1 <width> 0)`; the Sadim mark, the download and the empty stat
 The site panel's screenshot on the stage stands turned 3 degrees on a violet plate turned the other way, by
 `rotate` in `site.css` (no shadow).
 
+A scene (owner, 2026-12-18, from the browser sites study in `docs/research/2026-12-18-browser-sites.md`) is a
+drawing that leaves a slot for a real screenshot: `site.css` lays the screenshot over it at 64% of the drawing's
+width, at the slot's place in the 560 by 480 grid, so the two stay together at every size, and the right to left
+file has the slot at the other side, where the Arabic screenshot goes. On a phone (560 px and under) the scene
+shows only the part of the drawing around the slot, 390 to 406 of its 560 units, so the screenshot is drawn at
+0.72 of its size or more at 390 px instead of about half. The beats beside the slot then fall outside it; what
+plays there is the clip and the shield filling (`requests`), the chosen tab's way into the sidebar and back
+(`tabs-fold`) and the path's last arrow into the window (`relays`). The drawing is the picture's ground and
+explanation, never a copy of the screen: no text in it, and the screenshot carries the words.
+
 A drawing that tells a story carries its beats as attributes, which `site.css` plays and `build.test.mjs` checks
-(`docs/DESIGN.md`, Motion): `data-act` on a part names how it arrives (`rise`, `fly` in from the inline start, `fold`
-from tabs on top into the sidebar), `data-step` (0 to 7) its order, 320 ms apart, and `art()` marks the drawing
-`data-story` where it plays. The stack and the mark carry none: they arrive with the window and never move. A part's
-own drawn position is its last frame, so with reduced motion or without script the drawing is whole and still.
+(`docs/DESIGN.md`, Motion): `data-act` on a part names how it arrives (`rise`, or `fly` in along its line from the
+inline end), `data-step` (0 to 7) its order, 320 ms apart, and `art()` marks the drawing `data-story` where it
+plays. A scene is marked on its figure instead, so the scene and its screenshot arrive as one picture and the
+drawing's parts then play around the screenshot once 60% of the scene shows. The stack, the mark and a scene's
+window or frame carry none: they arrive with their picture and never move. A part's own drawn position is its last
+frame, so with reduced motion or without script the drawing is whole and still.
 
 ## 11. Sources
 

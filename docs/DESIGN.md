@@ -84,10 +84,11 @@ object in steel outline, the part that carries the meaning in violet, standing o
 dark in the same file. A dashed line inside a drawing means "nothing here yet"; it is not a dashed border. The
 system, the list of every picture and the rules a test checks are in `docs/design/ILLUSTRATIONS.md`.
 The website draws its own in the same line, each at the scale of its section (owner, 2026-12-17): windows and the
-Sadim mark behind the stage's window, trackers stopped beside the tilted site panel with its count, a drawing for
-each feature card (requests struck out, the tab strip folding into a sidebar, a path through three relays to an
-onion), the versions for See what changed, the download box, the empty update log and the missing page
-(`docs/design/ILLUSTRATIONS.md` section 10).
+Sadim mark behind the stage's window, trackers stopped beside the tilted site panel with its count, a scene for each
+of the home page's three features with the browser's real screenshot in it (owner, 2026-12-18: a Sadim window whose
+site panel counts while the page's ads and trackers are struck out, the chosen tab going from the tab strip into
+the sidebar and back, a path through three relays to the Tor window), the versions for See what changed, the
+download box, the empty update log and the missing page (`docs/design/ILLUSTRATIONS.md` section 10).
 
 ## Motion
 
@@ -108,21 +109,28 @@ same day), taken from the recorded reference sites in SaqrCorp/saqrcorp.github.i
 80 ms, `--rise` 1rem):
 
 - Arrive. A part marked `data-reveal` fades in and rises 1rem over 500 ms on the ease-out curve, its siblings 80 ms
-  apart, once, when it comes into view; the first screen arrives on load. It is hidden first only under the `.js`
-  class, which `site/assets/prefs.js` sets only where IntersectionObserver exists, so without script every part is
-  simply there. Nothing is tied to the scroll position.
-- Show the product working. A drawing or row marked `data-story` plays its beats (`data-act` rise, fly or fold, in
-  `data-step` order, and the counts as `data-beat`) once when 60% of it is in view, rests on its last frame, and is
-  done within 5 s; it plays again only after leaving the screen and coming back. The home page's clips of the
-  browser play once from the start at 1.25 times speed when seen, rest on their last frame, and show the still of
-  that frame before and in their place (`site/assets/clips.js`). No loops, floats, breathing, backdrop motion or
-  hover tilts, and no pause control is needed because nothing runs for more than 5 s.
-- Respond. Menus open from their button in 150 ms on the standard curve and close at once; hover, focus and press
-  change colour only.
+  apart, once, when it comes into view; the first screen arrives on load, and a part that holds the keyboard's focus
+  shows at once. It is hidden first only under the `.js` class, which `site/assets/prefs.js` sets only where
+  IntersectionObserver exists, so without script every part is simply there. Nothing is tied to the scroll position.
+  The headings of the home page, the features page, the download page and the update log arrive; so do the home
+  page's feature rows (the words, then the scene), each row of the features page (the words, then the picture) and
+  the download page's systems after its heading (owner, 2026-12-18). The headings of the privacy policy, the
+  waitlist, a release's page and the missing page are simply there.
+- Show the product working. A drawing, row or scene marked `data-story` plays its beats (`data-act` rise or fly, in
+  `data-step` order, and the counts as `data-beat`) once 60% of it shows, or 60% of the screen's height where it is
+  taller than that (a scene on a phone held sideways), rests on its last frame, and is done within 5 s; it plays
+  again only after leaving the screen and coming back. Each of the home page's three feature scenes is one story
+  (owner, 2026-12-18): the drawing's window and the screenshot in it arrive as one picture, then the drawing tells
+  the task around the screenshot, while the first scene's clip counts what the page asked for. The home page's clips
+  of the browser play once from the start at 1.25 times speed when their scene's story starts, rest on their last
+  frame, and show the still of that frame before and in their place (`site/assets/clips.js`). No loops, floats,
+  breathing, backdrop motion or hover tilts, and no pause control is needed because nothing runs for more than 5 s.
+- Respond. Menus open from their button in 150 ms on the standard curve and close at once, and a download's next
+  step comes out from under the link that started it the same way; hover, focus and press change colour only.
 
 All of it changes opacity and transform only, sits under `prefers-reduced-motion: no-preference`, mirrors in Arabic
-(a beat that comes in from the page's edge comes from the inline start) and needs no inline style
-(`site/assets/site.css`, `site/tests/build.test.mjs`).
+(a beat that flies in along its line comes from the inline end) and needs no inline style (`site/assets/site.css`,
+`site/tests/build.test.mjs`).
 
 ## Address bar
 
@@ -277,17 +285,53 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
 - No spec sheet on the home page (owner, 2026-12-16 and 2026-12-17): versions, dates, checksums, supported system
   versions and limits sit on the download page, beside the file they describe. The download button names the system
   only.
+- A download says what comes next where it started (2026-12-18, `docs/research/2026-12-18-browser-sites.md`
+  section 10): the page stays, and under the pressed link a status region shows the one next step, never a dialog. A
+  Windows file is checked first: the step says to run its command in PowerShell and to open the installer, or extract
+  the zip and open `sadim.exe`, only if it prints True, then what to choose if Windows stops it. On the download page
+  the command and its copy button come out under the step, outside the status region so no checksum is read aloud; the
+  hero links to the command, because the home page shows no checksum. On Linux the step is to open a terminal and run
+  the install commands, which check the package first. A file with no published checksum says so first, and the zip's
+  step then leaves out how to get past Windows' warning. On the download page the step names the file; the hero names
+  only the kind of file, because the home page shows no version. Every command has a copy button, shown where the
+  browser has `navigator.clipboard.writeText`, that says Copied until another is pressed, or how to copy by hand if
+  the browser refuses the write. Each file is checked by its own command, which names it and prints OK or True, so no
+  checksum is compared by eye; a file with no published checksum says it cannot be checked. The Linux commands ask for
+  the package the page names, check it first and stop at the first that fails, so nothing is linked or put in the menu
+  unless the package extracted. The features page opens with a link to every feature's row.
 - Products are shown in Sadim's own look (owner, 2026-12-16: take the idea, never the look): on the home page three
-  equal cards on the browser's own card colour, each its heading, words and screenshot at its foot; on the features
-  page one row per feature, the words beside the screenshot on Sadim's violet tint. Each screenshot is cut to the one
-  thing its words describe, so its words stay readable on a phone (owner, 2026-12-17). Then what changed, as a row of
-  the update log's index, and the page closes on "Download Sadim" with one large row per system leading to its files.
-  Research decides what to say and in what order, never the layout, colours or illustration style; a screen that
-  could pass for another browser's with the name swapped is redone. About four phone screens in all.
-- Soft fills, no hairlines (2026-12-17): parts are set apart by space, and a part that needs an edge is a card on the
-  browser's own card colour (`--card`), never a 1 px line; a field keeps its line, which a control needs.
+  rows that alternate sides (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), each its heading
+  and words beside a scene, Sadim's drawing of the task with the browser's real screenshot in it (owner,
+  2026-12-18); on the features page one row per feature, the words beside the screenshot on Sadim's violet tint.
+  Each screenshot is cut to the one thing its words describe, so its words stay readable on a phone (owner,
+  2026-12-17). Under 960 px a home row is its words, then its scene, at most 40rem wide; on a phone the scene shows
+  only the part of its drawing around the screenshot, so the screenshot is drawn at 0.72 of its size or more at
+  390 px, where the whole drawing would leave it at about half. Then what changed, as a row of the update log's
+  index, and the page closes on "Download Sadim" with one large row per system leading to its files. Research
+  decides what to say and in what order and informs the pictures and the motion (owner, 2026-12-18) and the layout
+  (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`), as ideas only: the colours, type, drawings
+  and illustration style stay Sadim's own, and a screen that could pass for another browser's with the name swapped
+  is redone. The home page is about five phone screens (4,105 px at 390 by 844 px in English, 4,133 in Arabic); the
+  three scenes are 1,289 px of it, each as wide as the phone so its screenshot stays readable.
+- No filled panels, no hairlines (SadimBrowser #125, from `docs/research/2026-12-18-browser-sites.md`, replacing the
+  soft cards of 2026-12-17): parts are set apart by space, never by a grey panel or a 1 px line. The only fills are
+  the home page's stage, Sadim's violet tint behind a screenshot or under a notice (an unreleased version's page),
+  controls, menus, code, and the reader's own system on the download page; a field keeps its line, which a control
+  needs.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
   chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
+- Written like Karim (owner, 2026-12-18, `SAQR_AGENT_INSTRUCTIONS.md` section 1.5): direct, plain and short, the
+  point first, from the reader's side, in the imperative. No hedging ("may", "can help", "it looks like"): when
+  something is true only sometimes, say when ("If Windows stops the installer, choose More info, then Run anyway.").
+  Facts carry a line, never adjectives. In Arabic an active verb stands in for «تم» or «يتم» with a verbal noun
+  («نُسخ» for «تم النسخ»). The words and shapes that read as written by an AI are under "Phrases we never write".
+- Regional (owner, 2026-12-18): English never names Arabic, an Arabic-only feature or a regional one (the Hijri date,
+  prayer and Ramadan times, regional shortcuts and news, Franco-Arabic), and never sells Sadim as regional, "right to
+  left" included; Arabic may. English keeps the language menu's «العربية», `lang` and `hreflang`, and licence and font
+  names. So the English download page offers the English installer and the zip, never the Arabic installer (both
+  installers put the same browser on the computer, `docs/INSTALL.md`), and the English words for reader view leave
+  its Hijri date out. The English reader screenshots (`site/assets/shots/reader-en-*`) still show a Hijri date until
+  they are retaken from a build. `site/tests/build.test.mjs` checks every English page.
 - No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and
   every string is still written natively in each.
 - No line that sells Sadim by its languages or by being free (owner, 2026-12-16): no "both languages", "free", "no
@@ -343,8 +387,37 @@ Arabic, the same spirit, written natively, never translated from the English: no
 «تجربة فريدة», «بكل سهولة», «كل ما تحتاجه», «عالم من», «اكتشف», «قوي» as praise, rhetorical questions or three
 adjectives in a row.
 
+The AI-writing patterns (owner, 18 December 2026, `SAQR_AGENT_INSTRUCTIONS.md` section 1.5): a line with any of
+these is rewritten, in either language and in any form.
+
+- Words: delve, tapestry, testament, effortless, game-changer, revolutionize, revolutionary, next-generation,
+  state-of-the-art, world-class, innovative, solution(s), one-stop, pivotal, crucial, vibrant, meticulous, intricate,
+  interplay, boasts, bolstered, garner, enduring, fostering, showcasing, underscore, highlighting, emphasizing, align
+  with, enhance, valuable, groundbreaking, renowned, nestled, diverse array, "landscape" for anything but land, "rich"
+  and "key" as praise, and "Additionally" to open a sentence.
+- Phrases: "in today's fast-paced world", "say goodbye to", "stands as", "serves as", "a testament to", "plays a
+  pivotal role", "evolving landscape", "indelible mark", "deeply rooted", "setting the stage for", "in the heart of",
+  "commitment to", "we are proud to", "we are pleased to", "trusted partner", "experts say", "industry reports show",
+  "despite these challenges", "in summary", "in conclusion", "overall", "I hope this helps", "Certainly!", "Great
+  question", "let me know", "feel free to".
+- Hedging and adjectives: "may", "might", "aims to", "strives to", "helps you", "can help", "a bit", "it looks
+  like"; "smart", "simple", "safe" or "powerful" doing a fact's work.
+- Shapes: "not only X but also Y"; "it's not X, it's Y"; "no X, no Y, just Z"; three phrases where the third is
+  there for the rhythm; a closing line that repeats the point; a tail such as ", ensuring ..." or ", highlighting
+  ..."; a claim put in the mouth of unnamed experts; a heading every few lines; bold on every other phrase; Title
+  Case Headings; a new synonym for the same thing in each sentence.
+- Arabic: «تجربة سلسة»، «ثورة» and «ثوري»، «لا مثيل له»، «الجيل القادم»، «حلول متكاملة»، «رائد»، «الأفضل»، «الأول من
+  نوعه»، «نفخر»، «يسعدنا»، «شريككم الموثوق»، «نقلة نوعية»، «بخطى ثابتة»، «الذكي» as praise, «يبدو أن» and «قد» before
+  a verb as hedges. The calques of English marketing: «لا تتردد في التواصل» (write «راسلنا على ...»)، «في عالم اليوم
+  سريع الخطى» and «لنغص في التفاصيل» (cut them)، «يلعب دورًا محوريًا» (say what it does)، «شهادة على» (cut it)، «نسيج
+  من» (name the things)، «رحلتك» (say what the person does)، «في نهاية المطاف» (cut it)، «هل سئمت من...؟»، «قم بـ» with
+  a verbal noun (the verb), and «تم» or «يتم» with a verbal noun (an active verb).
+
 | Instead of | Write |
 | --- | --- |
+| "It looks like you use Windows." | "You use Windows." |
+| "Windows may stop the installer." | "If Windows stops the installer, choose More info, then Run anyway." |
+| «تم نسخ الرابط» | «نُسخ الرابط» |
 | "Pages load. Ads don't." | "A web browser that blocks ads and trackers." |
 | "Every feature in one place." | "Settings, General starts with a tile for each feature." |
 | "Seamless browsing with built-in AI." | "Press Ctrl+Alt+W and Wasl opens beside the page." |
@@ -353,7 +426,8 @@ adjectives in a row.
 | "Whether you're a student or a professional..." | "Wasl reads a page only after you attach it." |
 
 `site/tests/build.test.mjs` ("no banned phrase in the site's words") checks every string in `site/lib/copy.mjs` and
-the release notes in `site/releases/` against this list.
+the release notes in `site/releases/` against this list, except the shapes a pattern cannot see and the words that
+need a reader's judgement ("key", "rich", "safe", «قوي», «رائد»).
 
 ## Checklist for a screen
 

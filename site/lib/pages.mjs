@@ -4,7 +4,8 @@
 
 // The website's pages as HTML strings. Everything is readable without
 // script: download.js only picks the reader's system for the download
-// button, walkthrough.js pages through a release's steps and names the
+// button, shows a download's next step and copies a link or a command at a
+// press, walkthrough.js pages through a release's steps and names the
 // version the reader updated from, prefs.js keeps the theme and closes the
 // menus and marks the parts that move as they come into view, and clips.js
 // plays the home page's clip once over its still. Motion is one system
@@ -93,7 +94,7 @@ export function securityTxt(now = new Date()) {
 // describe (owner, 2026-12-17), at the width the page draws it and twice that;
 // the hero's is the whole window, and `homephone` is its phone crop. `count`
 // is the last frame of the home page's clip (CLIPS); `torcard` is the start of
-// `tor`, for the home page's card.
+// `tor`, for the home page's Tor scene.
 export const SHOTS = {
   home: { widths: [1160, 1400], height: 787 },
   homephone: { widths: [440, 880], height: 427 },
@@ -469,20 +470,69 @@ ${langMenu(lang, alt(other), "foot-lang")}
 // In the page's digits: Arabic-Indic on Arabic pages (owner, 2026-12-15).
 const megabytes = (lang, bytes) => formatNumber(lang, Number((bytes / 1e6).toFixed(1)), { minimumFractionDigits: 1 });
 
-// The installer in the page's language comes first.
-function fileOrder(lang) {
+// The files a page offers, the installer in the page's language first. An
+// English page names no Arabic (owner, 2026-12-18; copy.mjs, Regional), so
+// it leaves the Arabic installer out: both installers put the same browser,
+// with both languages, on the computer (docs/INSTALL.md), and the releases
+// on GitHub still list every file (releasesLink).
+function offered(lang, files) {
   const first = lang === "ar" ? "installerAr" : "installerEn";
-  return (a, b) => (b.label === first) - (a.label === first);
+  return files.filter((f) => lang === "ar" || f.label !== "installerAr").sort((a, b) => (b.label === first) - (a.label === first));
+}
+
+// The download page's own anchor for the Linux commands, from any page.
+const linuxInstall = (lang) => `/${lang}/download/#linux-install`;
+
+// What to do once a download finishes, beside the link that started it:
+// download.js shows it when the link is pressed, inside a status region, so a
+// screen reader reads it too. On the download page it names the file; the
+// home page's hero shows no version (owner, 2026-12-17), so there it names
+// the kind of file. A Windows file is checked before it is opened or
+// extracted: on the download page the step shows the file's own command
+// under it, outside the status region so no checksum is read aloud; the
+// hero shows no checksum either, so it links to that command. The Linux
+// install commands check the package first (linuxCommands). A file with no
+// published checksum says so first, and then the zip's step leaves out how
+// to get past Windows' warning. [the step with a check, the step without
+// one, the kind of file].
+const NEXT = {
+  installerEn: ["nextInstallerCheck", "nextInstaller", "nextFileInstaller"],
+  installerAr: ["nextInstallerCheck", "nextInstaller", "nextFileInstaller"],
+  portable: ["nextPortableCheck", "nextPortable", "nextFilePortable"],
+  linuxPackage: ["nextLinux", "nextLinux", "nextFilePackage"],
+};
+
+function nextStep(lang, file, { named = false } = {}) {
+  const t = COPY[lang];
+  const [checked, unchecked, kind] = NEXT[file.label];
+  const name = named ? `<bdi dir="ltr">${esc(file.name)}</bdi>` : esc(t[kind]);
+  const commands = `<a href="${linuxInstall(lang)}">${esc(t.nextCommands)}</a>`;
+  const status = (words) => `<div class="next-step" role="status"><p hidden>${words}</p></div>`;
+  if (!file.sha256) return status(`${esc(t.noChecksum)} ${fill(esc(t[unchecked]), { file: name, commands })}`);
+  const check = named ? esc(t.nextCheckBelow) : `<a href="/${lang}/download/#check-${file.label}">${esc(t.nextCheckLink)}</a>`;
+  const step = status(fill(esc(t[checked]), { file: name, commands, check }));
+  if (!named || file.label === "linuxPackage") return step;
+  const cmd = checkCommand("windows", file);
+  return `${step}
+<div class="next-check" hidden><code dir="ltr">${shell(cmd)}</code>
+${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</div>`;
+}
+
+// A button that copies `text` and says so on its label, which is a polite
+// live region; download.js shows it only where the browser has
+// navigator.clipboard.writeText.
+function copyButton(cls, text, label, copied, failed) {
+  return `<button class="${cls}" type="button" data-copy="${esc(text)}" data-copied="${esc(copied)}" data-copy-failed="${esc(failed)}" hidden>${icon("copy")}<span aria-live="polite">${esc(label)}</span></button>`;
 }
 
 function fileList(lang, files) {
   const t = COPY[lang];
-  const items = [...files]
-    .sort(fileOrder(lang))
+  const items = offered(lang, files)
     .map((f) => {
       const sum = f.sha256 ? `\n<details><summary>${esc(t.checksum)}</summary><code dir="ltr">${esc(f.sha256)}</code></details>` : "";
       return `<li>
 <a href="${esc(f.url)}">${icon("download")}<span>${esc(t[f.label])}</span></a> <span class="meta">${esc(fill(t.size, { size: megabytes(lang, f.size) }))}</span>${sum}
+${nextStep(lang, f, { named: true })}
 </li>`;
     })
     .join("\n");
@@ -497,15 +547,20 @@ const CTA = {
   linux: ["ctaLinux", "ctaLinuxRelease"],
 };
 
-// The systems with a download button, Windows first, each with the file its
-// button points at: the installer in the page's language, else the first
-// file the build lists.
+// A system's build with the file its button points at: the installer in the
+// page's language, else the first file the build lists. A build that offers
+// this page no file, such as one with only the Arabic installer on an
+// English page, is not released there: it has no button, and its card and
+// its closing row say so.
+function offeredBuild(lang, platforms, key) {
+  const build = platforms.find((p) => p.key === key);
+  const file = build && offered(lang, build.files)[0];
+  return file ? { ...build, file } : null;
+}
+
+// The systems with a download button, Windows first.
 function buttons(lang, platforms) {
-  return ["windows", "linux"].flatMap((key) => {
-    const build = platforms.find((p) => p.key === key);
-    if (!build) return [];
-    return [{ ...build, file: [...build.files].sort(fileOrder(lang))[0] }];
-  });
+  return ["windows", "linux"].flatMap((key) => offeredBuild(lang, platforms, key) ?? []);
 }
 
 function versionLine(lang, platform) {
@@ -525,7 +580,7 @@ function bigButton(t, build) {
 // home page). Without script it is the first system with files (Windows);
 // download.js shows the reader's own when it has files, and on a computer
 // without files says so under the button. Each system's button is in the
-// page either way.
+// page either way, with its next step under it.
 function downloadButtons(lang, list) {
   const t = COPY[lang];
   return `<div class="cta-os" data-os-pick>
@@ -533,6 +588,7 @@ ${list
   .map(
     (build, i) => `<div class="cta-one" data-os="${build.key}"${i ? " hidden" : ""}>
 ${bigButton(t, build)}
+${nextStep(lang, build.file)}
 </div>`,
   )
   .join("\n")}
@@ -554,7 +610,7 @@ function phoneSend(lang) {
 <p class="meta">${esc(t.phoneBody)}</p>
 <div class="cta-row">
 <a class="button button-big" href="${esc(mail)}" data-share="${link}" data-share-title="${esc(t.name)}" data-share-failed="${esc(t.phoneShareFailed)}">${icon("mail")}<span>${esc(t.phoneSend)}</span></a>
-<button class="quiet button-big" type="button" data-copy="${link}" data-copied="${esc(t.phoneCopied)}" data-copy-failed="${esc(t.phoneCopyFailed)}" hidden>${icon("copy")}<span>${esc(t.phoneCopy)}</span></button>
+${copyButton("quiet button-big", link, t.phoneCopy, t.phoneCopied, t.phoneCopyFailed)}
 </div>
 </div>`;
 }
@@ -638,10 +694,10 @@ const PROOF = `${SOURCE}/blob/main/docs/PERFORMANCE.md#5-data-saver-2026-12-15`;
 // One of the home page's clips over the still of its last frame, which shows
 // before the clip loads, without script, and under reduced motion. clips.js
 // loads the clip in the page's scheme as it nears the screen and plays it
-// once, muted, when it comes into view, so it shows the product working and
-// rests on its last frame (site.css, Motion); it never plays one under
-// reduced motion. The still carries the words for what it shows, so the clip
-// is hidden from screen readers.
+// once, muted, when its scene's story starts, so it shows the product
+// working and rests on its last frame (site.css, Motion); it never plays one
+// under reduced motion. The still carries the words for what it shows, so
+// the clip is hidden from screen readers.
 function clip(name, lang, still, assets) {
   const src = (scheme) => {
     const file = `${name}-${lang}-${scheme}.mp4`;
@@ -658,7 +714,8 @@ ${still}
 // One feature on the features page: its words at the start, its picture at
 // the end on Sadim's violet tint; the same on every row, so the page reads as
 // one surface (owner, 2026-12-17). Each picture is cut to the one thing its
-// words describe and drawn at its own size, never stretched.
+// words describe and drawn at its own size, never stretched. The words and
+// then the picture arrive as the row comes into view (site.css, Motion).
 function featureRow(lang, f, assets, { heading = "h3" } = {}) {
   const t = COPY[lang];
   const w = SHOTS[f.shot].widths[0];
@@ -666,47 +723,58 @@ function featureRow(lang, f, assets, { heading = "h3" } = {}) {
   const still = shot(f.shot, lang, f.alt, assets, { sizes });
   const proof = f.proof ? `<p class="proof">${esc(f.proof)} ${arrowLink(PROOF, t.proofLink)}</p>\n` : "";
   return `<section class="feature" id="${f.id}" aria-labelledby="${f.id}-title">
-<div class="feature-text">
+<div class="feature-text" data-reveal="1">
 <${heading} id="${f.id}-title">${esc(f.title)}</${heading}>
 <p class="lead">${esc(f.body)}</p>
 ${proof}</div>
-<figure class="frame frame-${f.shot}">
+<figure class="frame frame-${f.shot}" data-reveal="2">
 ${still}
 </figure>
 </section>`;
 }
 
-// One of the home page's three cards: its words, then its picture at the
-// card's foot, so the three pictures line up whatever the words' length.
-const CARD_ART = { blocked: "requests", tabs: "tabs-fold", tor: "relays" };
+// The scene each of the home page's features plays (site/drawings,
+// docs/design/ILLUSTRATIONS.md section 10): a drawing that leaves a slot for
+// the feature's screenshot, which site.css lays over it.
+const SCENE = { blocked: "requests", tabs: "tabs-fold", tor: "relays" };
 
-function featureCard(lang, f, assets, i) {
-  const w = SHOTS[f.shot].widths[0];
-  const still = shot(f.shot, lang, f.alt, assets, { sizes: `(min-width: 1100px) ${w}px, (min-width: 800px) 30vw, calc(100vw - 64px)` });
-  return `<section class="card" id="${f.id}" aria-labelledby="${f.id}-title" data-reveal="${i + 1}">
-${facing(lang, CARD_ART[f.id], "art-card", STORY)}
+// One of the home page's three features: its heading and words beside its
+// scene, the browser's own screenshot (or clip) in a drawing of what it does.
+// As the scene comes into view its drawing tells the task once around the
+// screenshot, beat by beat (site.css, Motion). The screenshot is 64% of the
+// drawing's width, at most about 410 px, and about 90% of the column on a
+// phone, where the scene shows only the part of the drawing around it.
+function featureShow(lang, f, assets) {
+  const still = shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 1240px) 412px, (min-width: 961px) 34vw, (min-width: 561px) 410px, 90vw" });
+  return `<section class="show" id="${f.id}" aria-labelledby="${f.id}-title">
+<div class="show-text" data-reveal="1">
 <h3 id="${f.id}-title">${esc(f.title)}</h3>
-<p>${esc(f.body)}</p>
-<figure class="card-shot card-${f.shot}">
+<p class="lead">${esc(f.body)}</p>
+</div>
+<figure class="scene scene-${SCENE[f.id]}" data-reveal="2" data-story>
+${facing(lang, SCENE[f.id], "art-scene")}
+<div class="scene-shot">
 ${f.clip ? clip(f.clip, lang, still, assets) : still}
+</div>
 </figure>
 </section>`;
 }
 
-// The home page's three features, the blocker first, as three equal cards
-// side by side (one under another on a phone), then the way to every
-// feature. Each heading is what the reader does or gets. The research behind
-// the page decided what to say and in what order, never how it looks (owner,
-// 2026-12-16).
+// The home page's three features, the blocker first, as three rows whose
+// scenes stand at the end, the start and the end (one under another on a
+// phone), then the way to every feature. Each heading is what the reader does
+// or gets. The research behind the page decided what to say and in what
+// order (owner, 2026-12-16) and, from the reference sites (owner,
+// 2026-12-18; docs/research/2026-12-18-browser-sites.md), that each feature
+// is shown large, with the drawing that explains it around the browser's own
+// picture.
 function featuresSection(lang, assets) {
   const t = COPY[lang];
   return `<section id="features" class="features" aria-labelledby="features-title">
 <div class="wrap-wide">
 <h2 id="features-title" class="features-title" data-reveal="1">${esc(t.featuresTitle)}</h2>
-<div class="cards">
-${t.features.map((f, i) => featureCard(lang, f, assets, i)).join("\n")}
-</div>
-<p class="features-more" data-reveal="4">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
+${t.features.map((f) => featureShow(lang, f, assets)).join("\n")}
+<p class="features-more" data-reveal="1">${arrowLink(`/${lang}/features/`, t.everythingLink)}</p>
 </div>
 </section>`;
 }
@@ -714,11 +782,12 @@ ${t.features.map((f, i) => featureCard(lang, f, assets, i)).join("\n")}
 // The page's last words: the closing line, then one large row per system
 // that leads to its files on the download page. The hero has the page's one
 // download button; these are links, not a second one. Versions stay on the
-// download page, so a row only says when a system has nothing yet.
+// download page, so a row only says when a system has no file for this page
+// yet, as its card does.
 function closingSection(lang, platforms) {
   const t = COPY[lang];
   const row = (p, i) => {
-    const meta = platforms.some((b) => b.key === p.key) ? "" : `<span class="meta">${esc(t.notReleased)}</span>`;
+    const meta = offeredBuild(lang, platforms, p.key) ? "" : `<span class="meta">${esc(t.notReleased)}</span>`;
     return `<li data-reveal="${Math.min(i + 3, 5)}"><a class="os-row" href="/${lang}/download/#${p.key}"><span class="os-name">${esc(t[`${p.key}Name`])}</span>${meta}${icon("chevron", "flip")}</a></li>`;
   };
   return `<section class="closing" aria-labelledby="closing-title">
@@ -781,11 +850,14 @@ function logRow(lang, entry) {
 // stopped arrives one by one and is struck out, then the count; then it
 // rests (site.css, Motion). A phone gets the new tab's corner, cut so its
 // words stay readable, and the same story in a row above it.
-// Then the three features with their clips, every feature, and what's new.
-// One download, in the hero. No other Saqr Tech product and no claim without
-// its picture. The website's own drawings frame the stage and mark each
-// section (site/drawings, docs/design/ILLUSTRATIONS.md section 10). About
-// four phone screens.
+// Then the three features, each a row with its scene: the browser's own
+// screenshot (the first one's clip) inside a large drawing of the task,
+// which plays once as it comes into view; every feature; what's new. One
+// download, in the hero. No other Saqr Tech product and no claim without its
+// picture. The website's own drawings frame the stage, hold the features'
+// screenshots and mark each section (site/drawings,
+// docs/design/ILLUSTRATIONS.md section 10). No panel behind any part but
+// the stage.
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -821,13 +893,19 @@ ${closingSection(lang, platforms)}`;
 }
 
 // /<lang>/features/: every feature, each with its picture from the browser,
-// in the home page's rows. A figure measured on Sadim stands beside the
-// feature it measures, with the way to how it was measured (`proof`).
+// in the home page's rows, after a list of their headings that links each
+// row. A figure measured on Sadim stands beside the feature it measures,
+// with the way to how it was measured (`proof`).
 export function featuresPage(lang, { assets }) {
   const t = COPY[lang];
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.everythingTitle)}</h1>
 <p class="lead" data-reveal="2">${esc(t.everythingLead)}</p>
+<nav class="jump" aria-label="${esc(t.jumpLabel)}" data-reveal="3">
+<ul>
+${t.everything.map((f) => `<li><a href="#${f.id}">${esc(f.title)}</a></li>`).join("\n")}
+</ul>
+</nav>
 </div>
 <div class="wrap-wide everything">
 ${t.everything.map((f) => featureRow(lang, f, assets, { heading: "h2" })).join("\n")}
@@ -835,33 +913,58 @@ ${t.everything.map((f) => featureRow(lang, f, assets, { heading: "h2" })).join("
   return layout(lang, { title: titled(t, t.everythingTitle), description: t.everythingDescription, path: "/features/", body, assets, wide: true });
 }
 
-// Linux has no installer: the package and four commands, with the real file
-// name once there is one (docs/INSTALL.md).
-function linuxCommands(build) {
-  const name = build?.files.find((f) => f.label === "linuxPackage")?.name ?? "sadim-<version>.en-US.linux-x86_64.tar.xz";
+// A command as the page shows it, with each option (-p, -C, -eq) kept whole
+// where the command wraps, so none splits after its hyphen (site.css .opt).
+// The copy buttons copy the command itself.
+function shell(command) {
+  return esc(command).replace(/(^| )(-[A-Za-z]+)(?= |$)/g, '$1<span class="opt">$2</span>');
+}
+
+// The command that checks one file against its SHA-256 in the file's
+// folder: it prints OK (a terminal) or True (PowerShell) when they match, so
+// nothing is compared by eye, and it names the file, so it checks no other.
+function checkCommand(key, file) {
+  return key === "linux" ? `echo "${file.sha256}  ${file.name}" | sha256sum -c` : `(Get-FileHash .\\${file.name}).Hash -eq "${file.sha256}"`;
+}
+
+// Linux has no installer: the package and the commands that install it,
+// with the real file name once there is one (docs/INSTALL.md), and then a
+// button that copies them all. With the package's checksum they check it
+// first, and each ends in && so it runs only if the one before it worked: a
+// package that is missing, damaged or another release's stops them before
+// anything is extracted or linked.
+function linuxCommands(lang, build) {
+  const t = COPY[lang];
+  const file = build?.files.find((f) => f.label === "linuxPackage");
+  const name = file?.name ?? "sadim-<version>.en-US.linux-x86_64.tar.xz";
   // One block per command: a long one wraps with its continuation indented,
   // so each still reads as one line and copies as one (site.css .cmd).
   const lines = [
+    ...(file?.sha256 ? [checkCommand("linux", file)] : []),
     "mkdir -p ~/.local/opt ~/.local/bin ~/.local/share/applications ~/.local/share/icons",
     `tar -xJf ${name} -C ~/.local/opt`,
     "ln -sf ~/.local/opt/sadim/sadim ~/.local/bin/sadim",
     "cp ~/.local/opt/sadim/sadim.desktop ~/.local/share/applications/",
     // hicolor only: icons/ also holds the updater's own picture.
     "cp -r ~/.local/opt/sadim/icons/hicolor ~/.local/share/icons/",
-  ];
-  return `<pre dir="ltr"><code>${lines.map((line) => `<span class="cmd">${esc(line)}\n</span>`).join("")}</code></pre>`;
+  ].map((line, i, all) => (i < all.length - 1 ? `${line} &&` : line));
+  const pre = `<pre dir="ltr"><code>${lines.map((line) => `<span class="cmd">${shell(line)}\n</span>`).join("")}</code></pre>`;
+  return file ? `${pre}\n${copyButton("quiet copy", lines.join("\n"), t.copyCommands, t.copied, t.copyFailed)}` : pre;
 }
 
-// /<lang>/download/: one card per system Sadim builds, with its files and how
-// to install them, then how to check a file and where every release is. download.js marks the reader's system and says which it is.
+// /<lang>/download/: one column per system Sadim builds, with its files and
+// how to install them, then how to check a file and where every release is.
+// download.js marks the reader's system, which site.css sets on Sadim's
+// violet tint, and says which it is. The columns arrive after the heading.
 export function downloadPage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
-  const card = (key) => {
-    const build = platforms.find((p) => p.key === key);
+  const card = (key, i) => {
+    const build = offeredBuild(lang, platforms, key);
     const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
 <p class="meta">${esc(build ? versionLine(lang, build) : t.notReleased)}</p>`;
     const files = build
-      ? `${bigButton(t, { ...build, file: [...build.files].sort(fileOrder(lang))[0] })}
+      ? `${bigButton(t, build)}
+${nextStep(lang, build.file, { named: true })}
 <h3>${esc(t.filesTitle)}</h3>
 ${fileList(lang, build.files)}`
       : `${art("not-yet", "art-empty", STORY)}
@@ -871,24 +974,37 @@ ${fileList(lang, build.files)}`
     const install =
       key === "windows"
         ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p>${esc(t.unsigned)}</p>`
-        : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
-    return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title">
+        : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(lang, build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
+    return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title" data-reveal="${Math.min(i + 3, 5)}">
 ${head}
 ${files}
-<h3>${esc(t.installTitle)}</h3>
+<h3 id="${key}-install">${esc(t.installTitle)}</h3>
 ${install}
 <h3>${esc(t.needsTitle)}</h3>
 <p>${esc(t[`${key}Needs`])}</p>
 </section>`;
   };
-  // The commands that print a file's SHA-256, for each system with a file.
-  const fileName = (key, label) => platforms.find((p) => p.key === key)?.files.find((f) => f.label === label)?.name;
+  // Every file under its system, in the order of its card, with the command
+  // that checks it and a button that copies it, or, when no checksum was
+  // published for it, a line saying it cannot be checked: no file's check
+  // stands in for another's. The words that ask for a command are there only
+  // with one. Each file's item is the anchor the hero's next step links to.
   const checks = [
-    [t.checkLinux, "sha256sum ", fileName("linux", "linuxPackage")],
-    [t.checkWindows, "Get-FileHash .\\", fileName("windows", lang === "ar" ? "installerAr" : "installerEn")],
-  ].filter(([, , name]) => name);
+    ["linux", t.checkLinux],
+    ["windows", t.checkWindows],
+  ].flatMap(([key, where]) => {
+    const files = offered(lang, platforms.find((p) => p.key === key)?.files ?? []);
+    return files.length ? [{ key, where, files }] : [];
+  });
+  const checkItem = (key, file) => {
+    const item = `<dd id="check-${file.label}"><span class="check-file">${esc(t[file.label])}</span>`;
+    if (!file.sha256) return `${item}${esc(t.noChecksum)}</dd>`;
+    const cmd = checkCommand(key, file);
+    return `${item}<code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}</dd>`;
+  };
+  const runnable = checks.some(({ files }) => files.some((f) => f.sha256));
   const checkList = checks.length
-    ? `<dl class="check-cmds">\n${checks.map(([where, cmd, name]) => `<dt>${esc(where)}</dt><dd><code dir="ltr">${esc(cmd + name)}</code></dd>`).join("\n")}\n</dl>\n`
+    ? `<dl class="check-cmds">\n${checks.map(({ key, where, files }) => `<dt>${esc(where)}</dt>\n${files.map((f) => checkItem(key, f)).join("\n")}`).join("\n")}\n</dl>\n`
     : "";
   const body = `<section class="dl-head">
 <div class="wrap-wide dl-head-inner">
@@ -900,12 +1016,12 @@ ${art("download", "art-box", STORY)}
 </section>
 <div class="wrap-wide dl-page">
 <div class="dl-cards">
-${PLATFORMS.filter((p) => p.target).map((p) => card(p.key)).join("\n")}
+${PLATFORMS.filter((p) => p.target).map((p, i) => card(p.key, i)).join("\n")}
 </div>
 <div class="dl-more">
 <section class="dl-block" aria-labelledby="check-title">
 <h2 id="check-title">${icon("keyRound")}<span>${esc(t.checkTitle)}</span></h2>
-<p>${esc(t.checkBody)}</p>
+<p>${esc(t.checkBody)}${runnable ? ` ${esc(t.checkRun)}` : ""}</p>
 ${checkList}<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
 </section>
 <section class="dl-block" aria-labelledby="notes-title">
@@ -1146,9 +1262,9 @@ export const PRIVACY_UPDATED = "2026-12-16";
 // read it as sitemap.xml's <lastmod> (pageUpdated), so it moves when a page
 // does and never with the daily rebuild.
 export const PAGE_UPDATED = {
-  home: "2026-12-18",
+  home: "2026-12-19",
   features: "2026-12-17",
-  download: "2026-12-18",
+  download: "2026-12-19",
   privacy: PRIVACY_UPDATED,
   waitlist: "2026-12-18",
   "update-log": "2026-12-18",

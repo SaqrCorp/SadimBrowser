@@ -21,6 +21,25 @@ on:
       - worker/**
       - site/**
       - waitlist/**
+      # The files the site reads from outside site/, the same list as
+      # deploy-site.yml, so a pull request that moves or deletes one builds the
+      # site before it merges (site/lib/icons.mjs, site/lib/pages.mjs and
+      # CSS_IMAGES in site/build.mjs).
+      - launch/hosts.json
+      - brand/sadim/sadim-mark*.svg
+      - theme/toolkit/themes/shared/sadim/fonts/**
+      - theme/browser/themes/shared/icons/**
+      - theme/browser/themes/shared/identity-block/**
+      - theme/browser/themes/shared/sadim/icons/**
+      - theme/browser/themes/shared/sadim/privacy/**
+      - theme/browser/themes/shared/sadim/tabs/**
+      - theme/toolkit/themes/shared/icons/**
+      - extensions/wasl/extension/icons/**
+      - components/tor/content/icons/**
+      - components/sadimshield/content/sshield-icon.svg
+      - vpn/icons/**
+      - homepage/lib/icons/**
+      - search/nour.svg
       - tests/update/**
       - tests/crash/**
       - .github/workflows/updates.yml
