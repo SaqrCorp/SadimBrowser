@@ -9,6 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 import {
   ADDITIONS,
@@ -394,7 +395,71 @@ test("off by default, no connection, never resist fingerprinting, not in the Tor
   assert.match(read("components/sadimshield/SadimShield.sys.mjs"), /SadimShieldFingerprinting\.init\(\);/);
 });
 
-test("Settings has the switch under SShield's, and the site panel turns it off for one site", () => {
+/**
+ * The site panel's script run in a stand-in window, with a stand-in for the
+ * fingerprinting module whose writes settle when the test says. stored.off is
+ * the site's stored choice.
+ */
+function sitePanel(stored) {
+  const elements = {};
+  const el = id => (elements[id] ??= { id, hidden: false, disabled: false, pressed: false });
+  const run = { calls: [], reloads: 0, closed: 0, pending: null };
+  const browser = { contentPrincipal: {}, reloadWithFlags: () => run.reloads++ };
+  const fingerprinting = {
+    canChange: () => true,
+    siteOff: () => stored.off,
+    // As the module does: the permission at once, Gecko's list later, and the
+    // permission put back when that write fails.
+    setSiteOff(principal, off) {
+      run.calls.push(off);
+      const before = stored.off;
+      stored.off = off;
+      return new Promise((resolve, reject) => {
+        run.pending = ok => {
+          if (ok) {
+            resolve();
+          } else {
+            stored.off = before;
+            reject(new Error("not written"));
+          }
+        };
+      });
+    },
+  };
+  const context = vm.createContext({
+    ChromeUtils: { importESModule: () => ({ SadimShield: {}, SadimShieldFingerprinting: fingerprinting }) },
+    Services: { obs: { addObserver() {} } },
+    window: { windowUtils: { loadSheetUsingURIString() {} }, addEventListener() {} },
+    console: { error() {} },
+    gBrowser: { selectedBrowser: browser },
+    document: { getElementById: el, l10n: { setAttributes: (node, id) => (node.l10nId = id) } },
+    PanelMultiView: { hidePopup: () => run.closed++ },
+    Ci: { nsIWebNavigation: { LOAD_FLAGS_BYPASS_CACHE: 1, LOAD_FLAGS_BYPASS_PROXY: 2 } },
+  });
+  vm.runInContext(read("components/sadimshield/content/panel.js"), context);
+  const panel = context.gSadimShieldPanel;
+  const toggle = el("sadim-shield-fingerprinting-site");
+  return Object.assign(run, {
+    toggle,
+    note: el("sadim-shield-note"),
+    open: () => panel._showFingerprinting(browser),
+    // As moz-toggle: a disabled switch takes no click, else a click flips it and fires "toggle".
+    click() {
+      if (toggle.disabled) {
+        return false;
+      }
+      toggle.pressed = !toggle.pressed;
+      panel.handleEvent({ type: "toggle", currentTarget: toggle, target: toggle });
+      return true;
+    },
+    async settle(ok) {
+      run.pending(ok);
+      await new Promise(resolve => setImmediate(resolve));
+    },
+  });
+}
+
+test("Settings has the switch under SShield's, and the site panel turns it off for one site", async () => {
   const settings = read("components/sadimshield/content/settings.mjs");
   assert.match(settings, /\{ id: "sadim\.shield\.fingerprinting", type: "bool" \}/);
   assert.match(settings, /id: "sadimShieldFingerprinting",\s+pref: "sadim\.shield\.fingerprinting",\s+deps: \["sadimShieldEnabled"\]/);
@@ -402,14 +467,36 @@ test("Settings has the switch under SShield's, and the site panel turns it off f
   const panel = read("components/sadimshield/content/panel.js");
   assert.match(panel, /<html:moz-toggle id="sadim-shield-fingerprinting-site"/);
   assert.match(panel, /this\.fingerprinting\.canChange\(principal\)/);
-  // The page reloads only once Gecko has the exception; no second click until
-  // the write settles; a write that fails shows the choice as it was and says
-  // so, and setSiteOff puts the permissions back as they were.
-  assert.match(panel, /let off = !toggle\.pressed;\s+let written;[^]*?toggle\.disabled = true;\s+try \{\s+written = this\.fingerprinting\.setSiteOff\(principal, off\);/);
-  assert.match(
-    panel,
-    /written\.then\(\s+\(\) => \{\s+this\._hidePanel\(\);\s+this\._reload\(browser\);\s+\},\s+\(\) => \{[^}]*toggle\.pressed = off;\s+toggle\.disabled = false;\s+this\._note\("sadim-shield-save-error"\);\s+\}/
-  );
+  // One change at a time, in the panel opened again too, until its write
+  // settles; the page reloads only once Gecko has the exception; a write that
+  // fails shows the stored choice and says so, and setSiteOff puts the
+  // permissions back as they were.
+  const stored = { off: false };
+  const ui = sitePanel(stored);
+  ui.open();
+  assert.equal(ui.toggle.pressed, true);
+  assert.ok(ui.click(), "off for the site");
+  assert.equal(ui.toggle.disabled, true);
+  assert.equal(ui.click(), false, "no second click while it is written");
+  ui.open();
+  assert.equal(ui.click(), false, "nor in the panel opened again");
+  assert.deepEqual(ui.calls, [true]);
+  assert.equal(ui.reloads, 0);
+  await ui.settle(true);
+  assert.equal(ui.toggle.disabled, false, "a click again once written");
+  assert.equal(ui.closed, 1);
+  assert.equal(ui.reloads, 1);
+  ui.open();
+  assert.equal(ui.toggle.pressed, false);
+  assert.ok(ui.click(), "back on for the site");
+  assert.equal(ui.click(), false);
+  assert.deepEqual(ui.calls, [true, false]);
+  await ui.settle(false);
+  assert.equal(ui.toggle.disabled, false, "a click again once the write failed");
+  assert.equal(stored.off, true);
+  assert.equal(ui.toggle.pressed, false, "the stored choice");
+  assert.equal(ui.note.l10nId, "sadim-shield-save-error");
+  assert.equal(ui.reloads, 1);
   assert.doesNotMatch(panel, /setSiteOff\(principal, !off\)/);
   const module = read("components/sadimshield/SadimShieldFingerprinting.sys.mjs");
   assert.match(module, /getPermissionObject\(p, FINGERPRINT_PERMISSION, true\)/);

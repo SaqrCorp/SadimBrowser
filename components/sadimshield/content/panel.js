@@ -361,6 +361,8 @@ var gSadimShieldPanel = {
     if (toggle.hidden) {
       return;
     }
+    // Whether it takes a click is _onFingerprintingToggle's to say: a panel
+    // opened again while a change is written takes no second one.
     let off = this.fingerprinting.siteOff(principal);
     toggle.pressed = !off;
     document.l10n.setAttributes(
@@ -403,7 +405,8 @@ var gSadimShieldPanel = {
     let principal = browser.contentPrincipal;
     let off = !toggle.pressed;
     let written;
-    // One change at a time: no second click until this one is written.
+    // One change at a time: no second click until this one has settled, in
+    // this panel or in the panel opened again.
     toggle.disabled = true;
     try {
       written = this.fingerprinting.setSiteOff(principal, off);
@@ -417,14 +420,15 @@ var gSadimShieldPanel = {
     // A page gets its exceptions when it loads: reload once Gecko has them.
     written.then(
       () => {
+        toggle.disabled = false;
         this._hidePanel();
         this._reload(browser);
       },
       () => {
         // Gecko does not have them, and setSiteOff put the permissions back
-        // as they were: say so, and show the choice as it was.
-        toggle.pressed = off;
+        // as they were: say so, and show the choice as it is stored.
         toggle.disabled = false;
+        this._showFingerprinting(gBrowser.selectedBrowser);
         this._note("sadim-shield-save-error");
       }
     );
