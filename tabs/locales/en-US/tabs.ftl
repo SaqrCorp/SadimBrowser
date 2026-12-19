@@ -18,19 +18,24 @@ sadim-tabs-context-vertical-off =
 
 sadim-focus-setting =
     .label = Focus mode
-    .description = The page gets the window: the tabs hide and the toolbar thins to one line that keeps the address. Ctrl+Shift+F turns it on and off.
+    .description = The page gets the window: the tabs hide and the toolbar thins to one line that keeps the address. The focus button in the toolbar or Ctrl+Shift+F turns it on and off.
 sadim-focus-setting-reveal-line =
-    .label = Show your tabs and tools when the pointer rests on the line
-# Shown only with vertical tabs.
+    .label = Show the toolbar when the pointer reaches the top of the window
 sadim-focus-setting-reveal-edge =
-    .label = Show the sidebar when the pointer rests at the window’s edge
+    .label = Show the sidebar when the pointer reaches the window’s edge
 # Shown only with vertical tabs.
 sadim-tabs-setting-spaces =
     .label = Spaces
     .description = Separate sets of tabs, each with its own name, colour and icon. Right-click below your tabs and choose New space; once there are two, they show at the bottom of the sidebar.
 
-## Focus mode: the reading line, its menus and the first-use hint
+## Focus mode: the button, the reading line, its menus and the first-use hint
 
+# The toolbar button that turns focus mode on; focus mode hides it and shows
+# the leave button below in its place.
+# $shortcut (String) - The key that turns focus mode on and off, as menus write it.
+sadim-focus-button =
+    .label = Focus mode
+    .tooltiptext = Turn on focus mode ({ $shortcut })
 # The chip on the reading line that opens the list of tabs.
 # $count (Number) - The number of tabs in this window.
 # $label (String) - The same number, as the chip shows it.
@@ -54,7 +59,12 @@ sadim-focus-menu =
     .label = Focus mode
     .accesskey = o
 # $shortcut (String) - The key that turns focus mode on and off, as menus write it.
-sadim-focus-hint = Focus mode is on. The address stays here. Point at this line to see your tabs and tools, or press { $shortcut } to leave.
+# $layout (String) - "sidebar" when the tabs are in the sidebar, "horizontal" when they are above the address.
+sadim-focus-hint =
+    { $layout ->
+        [sidebar] Focus mode is on. Move the pointer to the top of the window for your tools, or to its edge for your tabs. Press { $shortcut } to leave.
+       *[horizontal] Focus mode is on. Move the pointer to the top of the window for your tabs and tools. Press { $shortcut } to leave.
+    }
 sadim-focus-hint-leave =
     .label = Leave focus mode
 sadim-focus-hint-close =

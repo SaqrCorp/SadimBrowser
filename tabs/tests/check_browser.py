@@ -13,6 +13,7 @@ Needs the selenium package and a display (Xvfb). It uses a new temporary
 profile and changes nothing else.
 """
 import argparse
+import re
 import sys
 import time
 
@@ -193,9 +194,21 @@ def run(d, spaces_module=SPACES_MODULE):
     chrome(d, "SadimSpaces.remove(arguments[0])", made["userContextId"])
     wait(d, "return SadimSpaces.activeSpace(window)==0 && gBrowser.tabs.every(t=>!t.hidden)")
 
-    # 5. Focus mode in the sidebar layout: the line thins, the sidebar leaves, focus or the key brings it back.
-    chrome(d, "Services.prefs.setBoolPref('sadim.focus.hintShown', true); Services.prefs.setBoolPref('sadim.focus.enabled', true); gBrowser.selectedBrowser.focus()")
-    check("focus: root marked", wait(d, "return document.documentElement.hasAttribute('sadim-focus')"))
+    # 5. Focus mode in the sidebar layout. The focus button at the toolbar's end turns it on: the line thins and the
+    #    sidebar leaves. The pointer at the window's edge brings the sidebar back over the page, at the top of the
+    #    window the full line; moving off sends them away, Escape at once.
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.hintShown', true)")
+    check(
+        "focus: the button is in the toolbar and its tooltip names the key",
+        wait(d, "let b=document.getElementById('sadim-focus-button');"
+                " return CustomizableUI.getPlacementOfWidget('sadim-focus-button')?.area == 'nav-bar'"
+                " && !!b && /Ctrl\\+Shift\\+F/.test(b.getAttribute('tooltiptext') || '')"),
+    )
+    chrome(d, "document.getElementById('sadim-focus-button').doCommand(); gBrowser.selectedBrowser.focus()")
+    check(
+        "focus: the button turns it on",
+        wait(d, "return Services.prefs.getBoolPref('sadim.focus.enabled') && document.documentElement.hasAttribute('sadim-focus')"),
+    )
     time.sleep(0.6)
     offscreen = chrome(
         d,
@@ -216,28 +229,82 @@ def run(d, spaces_module=SPACES_MODULE):
         offscreen["t"][0] <= edge and offscreen["t"][1] >= offscreen["w"] - edge,
         str(offscreen),
     )
-    check("focus: the line is about 32 px", offscreen["line"] <= 36, str(offscreen))
+    check("focus: the line is about 24 px", offscreen["line"] <= 28, str(offscreen))
     check(
-        "focus: the chip and leave button show",
-        chrome(d, "return ['sadim-focus-tabs','sadim-focus-leave'].every(id=>document.getElementById(id).getBoundingClientRect().width>0)"),
+        "focus: the chip and leave button show, the focus button gives way",
+        chrome(d, "return ['sadim-focus-tabs','sadim-focus-leave'].every(id=>document.getElementById(id).getBoundingClientRect().width>0)"
+                  " && document.getElementById('sadim-focus-button').getBoundingClientRect().width == 0"),
+    )
+
+    def move(x, y):
+        # The pointer as the window sees it, over the page too, with no button held (Gecko's own synthetic events)
+        chrome(d, "window.synthesizeMouseEvent('mousemove', arguments[0], arguments[1], {buttons: 0})", x, y)
+
+    size = chrome(d, "return {w: innerWidth, h: innerHeight, rtl: window.RTL_UI, line: document.getElementById('nav-bar').getBoundingClientRect().toJSON()}")
+    # Off the line first: turning focus mode on holds the top and the edge until the pointer has left them
+    move(size["w"] / 2, size["h"] / 2)
+    move(size["w"] - 2 if size["rtl"] else 1, size["h"] / 2)
+    check("focus: the window's edge brings the sidebar over the page", wait(d, "return document.documentElement.hasAttribute('sadim-focus-side')", 2))
+    panel = chrome(
+        d,
+        """let s=document.getElementById('sidebar-container').getBoundingClientRect();
+           let t=document.getElementById('tabbrowser-tabbox').getBoundingClientRect();
+           return {s: s.toJSON(), t: t.toJSON()};""",
+    )
+    check(
+        "focus: the sidebar lies on the page's top and bottom edges",
+        abs(panel["s"]["top"] - panel["t"]["top"]) <= 1 and abs(panel["s"]["bottom"] - panel["t"]["bottom"]) <= 1,
+        str(panel),
+    )
+    move(size["w"] / 2, size["h"] / 2)
+    check("focus: moving off sends the sidebar away", wait(d, "return !document.documentElement.hasAttribute('sadim-focus-side')", 2))
+    line = size["line"]
+    move(line["left"] + line["width"] / 2, line["top"] + line["height"] / 2)
+    check(
+        "focus: the top of the window brings the full line",
+        wait(d, "return document.documentElement.getAttribute('sadim-focus-grown') == 'true'", 2),
+    )
+    chrome(d, "window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
+    check(
+        "focus: Escape sends it away at once",
+        wait(d, "return document.documentElement.getAttribute('sadim-focus-grown') != 'true'", 1),
     )
     chrome(d, "gURLBar.focus()")
     check(
         "focus: the address field stays and does not grow the frame",
         wait(d, "return !document.documentElement.hasAttribute('sadim-focus-grown') && document.getElementById('urlbar-container').getBoundingClientRect().height > 0", 2),
     )
+    move(size["w"] / 2, size["h"] / 2)
     chrome(d, "gBrowser.selectedTab.focus()")
-    check("focus: focus in the sidebar grows the frame", wait(d, "return document.documentElement.hasAttribute('sadim-focus-grown')"))
+    check("focus: focus in the sidebar brings it in", wait(d, "return document.documentElement.hasAttribute('sadim-focus-side')"))
     chrome(d, "gBrowser.selectedBrowser.focus()")
     check(
         "focus: focus back on the page hides it",
-        wait(d, "return !document.documentElement.hasAttribute('sadim-focus-grown')", 2),
+        wait(d, "return !document.documentElement.hasAttribute('sadim-focus-side')", 2),
     )
-    chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', false)")
+    # The move starts where the page was drawn: its first frame counts the line's full new height, the address
+    # field's kept height let go before the move is measured
+    off = chrome(
+        d,
+        """let t=document.getElementById('tabbrowser-tabbox'); let was=t.getBoundingClientRect().top;
+           Services.prefs.setBoolPref('sadim.focus.enabled', false);
+           let first=t.getAnimations().map(a=>a.effect.getKeyframes()[0]?.transform).find(Boolean) || '';
+           return {was, first, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches};""",
+    )
     check(
-        "focus off: both attributes cleared",
-        wait(d, "let r=document.documentElement; return !r.hasAttribute('sadim-focus') && !r.hasAttribute('sadim-focus-grown')"),
+        "focus off: every attribute cleared and the page its own size again",
+        wait(d, "let r=document.documentElement, t=document.getElementById('tabbrowser-tabbox');"
+                " return !['sadim-focus','sadim-focus-grown','sadim-focus-side','sadim-focus-moving'].some(a=>r.hasAttribute(a))"
+                " && ['marginLeft','marginRight','marginBottom'].every(p=>!t.style[p])"),
     )
+    if not off["reduced"]:
+        now = chrome(d, "return document.getElementById('tabbrowser-tabbox').getBoundingClientRect().top")
+        dy = re.search(r"translate\([^,]+,\s*(-?[\d.]+)px\)", off["first"])
+        check(
+            "focus off: the page moves from where it was drawn, in one piece",
+            bool(dy) and abs(off["was"] - now - float(dy.group(1))) <= 1,
+            f"{off} now {now}",
+        )
 
     # 6. Back to horizontal: everything shows again.
     chrome(d, "Services.prefs.setBoolPref('sidebar.verticalTabs', false)")

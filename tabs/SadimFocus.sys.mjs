@@ -8,8 +8,12 @@
  * compact mode. While sadim.focus.enabled is true, every window with a
  * toolbar gives the page the window: the tab strip or the sidebar hides and
  * the toolbar thins to one 24 px line (tabs/tabs.css, "Focus mode"). The
- * window's root gets [sadim-focus] while it is on and [sadim-focus-grown]
- * while the full frame is out over the page.
+ * window's root gets [sadim-focus] while it is on, [sadim-focus-grown] while
+ * the full line is out ("true"; "leaving" for the 150 ms it takes to fold, so
+ * its buttons fade before they go) and [sadim-focus-side] while the sidebar
+ * floats in over the page. Turning focus mode on or off moves the page, the
+ * line and the sidebar to their new places in 250 ms instead of one frame
+ * (flip).
  *
  * - The compact line (owner, 2026-12-17, second round; initLine): at rest no
  *   field, only the page's host, 12 px and centred, with the shield beside it
@@ -24,21 +28,29 @@
  *   with the address selected ([sadim-focus-unfolded]); Escape, leaving it or
  *   going to a page folds it back.
  *
- * - Grow: the pointer resting on the line's empty space or address
- *   (sadim.focus.revealDelay, 200 ms; off with sadim.focus.revealOnLine),
- *   Ctrl+Alt+Z (macOS Control+Z, Firefox's sidebar key) which keeps it out,
- *   focus moving into the tab strip or the sidebar (F6, Tab), and, opt-in in
- *   the sidebar layout, the pointer resting at the sidebar's edge
- *   (sadim.focus.revealOnEdge).
- * - Hide: sadim.focus.hideDelay (300 ms) after the pointer leaves the frame,
+ * - Grow (docs/research/2026-12-18-focus-mode-motion.md): the pointer at the
+ *   top of the window, anywhere on the line but its buttons, brings the full
+ *   line (and in the horizontal layout the tab strip under it); the pointer at
+ *   the window's edge on the sidebar's side, over the page too, brings the
+ *   sidebar. Each after sadim.focus.revealDelay (50 ms), each with its switch
+ *   (sadim.focus.revealOnLine, sadim.focus.revealOnEdge, both on), never while
+ *   a button is held (a drag or a selection). Ctrl+Alt+Z (macOS Control+Z,
+ *   Firefox's own sidebar key) brings both and keeps them out; focus moving
+ *   into the tab strip or the sidebar (F6, Tab) brings that part.
+ * - Hide: sadim.focus.hideDelay (150 ms) after the pointer moves off the
+ *   frame within the window (the sidebar's column counts as the sidebar),
  *   never while focus is in it, a menu or panel opened from it is open, a tab
- *   is being dragged or a permission prompt waits; at once on Escape (resting
- *   on the line then grows nothing until the pointer has left it) or when the
- *   page takes focus.
- * - On and off: Ctrl+Shift+F (macOS Control+Shift+F, reserved so a page
- *   cannot take it), the line's leave button, the tab, page and toolbar
- *   context menus, View, the F2 actions list (features/SadimQuickActions)
- *   and Settings (sadim-tabs-settings.mjs). Never turned on by Sadim itself.
+ *   is being dragged or a permission prompt waits; at once on Escape (the top
+ *   and the edge then bring nothing until the pointer has left them), on a
+ *   click in the page, or when another window takes over. A pointer that
+ *   overshoots the window's edge leaves the frame out.
+ * - On and off: the focus button, at the toolbar's end until the user moves
+ *   it (addButton), Ctrl+Shift+F (macOS Control+Shift+F, reserved so a page
+ *   cannot take it), the line's leave button in the button's place, the tab,
+ *   page and toolbar context menus, View, the F2 actions list
+ *   (features/SadimQuickActions) and Settings (sadim-tabs-settings.mjs). The
+ *   button's and the leave button's tooltips name the key. Never turned on by
+ *   Sadim itself.
  * - The chip opens Firefox's list of all tabs under it, the tab shelf.
  * - A hint under the line the first time, once per profile
  *   (sadim.focus.hintShown), with no timer.
@@ -51,17 +63,21 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import {
   FOCUS_DELAYS,
   FOCUS_LINE,
+  FOCUS_MOTION,
   PREFS,
+  TABS_FTL,
   atRevealEdge,
   clampDelay,
   focusActive,
   focusHost,
+  inSidebarColumn,
   loadFraction,
   nearLineStart,
 } from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  CustomizableUI: "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   SadimShield: "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
 });
@@ -71,6 +87,17 @@ const SHIELD = "chrome://browser/skin/sadim/privacy/shield-check.svg";
 const SHIELD_OFF = "chrome://browser/skin/sadim/privacy/shield-off.svg";
 
 export const FOCUS_KEY_ID = "key_sadimFocus";
+export const FOCUS_BUTTON_ID = "sadim-focus-button";
+
+/** The root's attributes: the full line out ("true", or "leaving" while it folds) and the sidebar out. */
+const GROWN = "sadim-focus-grown";
+const SIDE = "sadim-focus-side";
+
+/** What on the line does not bring the full line: its buttons, which the pointer goes to in order to press them. */
+const LINE_BUTTONS = "toolbarbutton, toolbaritem:not(#urlbar-container), #PanelUI-button, .titlebar-buttonbox-container";
+
+/** Set once the focus button is registered; CustomizableUI builds it in every window from then on. */
+let buttonMade = false;
 
 /** The menus that carry the "Focus mode" checkbox, each after the item named, or at the end. */
 const MENUS = [
@@ -111,10 +138,13 @@ export const SadimFocus = {
     });
   },
 
-  /** The focus key as menus write it, for tooltips and the hint. */
-  shortcut(win) {
-    const key = win.document.getElementById(FOCUS_KEY_ID);
-    return key ? lazy.ShortcutUtils.prettifyShortcut(key) : "";
+  /**
+   * The focus key as menus write it (Ctrl+Shift+F, or ⌃⇧F on macOS), for tooltips and the hint. Written from the
+   * key's own attributes, so a toolbar CustomizableUI builds before the window's keys are added already has it.
+   */
+  shortcut() {
+    const attributes = this.keyAttributes();
+    return lazy.ShortcutUtils.prettifyShortcut({ getAttribute: name => attributes[name] ?? null });
   },
 
   init(win) {
@@ -123,10 +153,35 @@ export const SadimFocus = {
     if (!navBar || doc.getElementById("sadim-focus-tabs")) {
       return;
     }
+    this.addButton();
     this.addLineButtons(win);
     this.addMenuItems(win);
     this.initGrow(win);
     this.initLine(win);
+  },
+
+  /**
+   * The focus button, SadimBrowser #129's answer to the owner's ask of 2026-12-18, "the focus mode must have easy
+   * accessible button": Saqr Icons' focus at the toolbar's end, beside the main menu, in every window and both
+   * layouts; a toolbar button like any other, so the user can move it or put it back in Customize. CustomizableUI
+   * places it once per profile (its default area), and a user who removes it keeps it removed. In focus mode
+   * tabs.css hides it and the line's leave button stands in its place. Both tooltips name the key.
+   */
+  addButton() {
+    if (buttonMade) {
+      return;
+    }
+    buttonMade = true;
+    lazy.CustomizableUI.createWidget({
+      id: FOCUS_BUTTON_ID,
+      type: "button",
+      defaultArea: lazy.CustomizableUI.AREA_NAVBAR,
+      l10nId: "sadim-focus-button",
+      // A window opened later builds its toolbar before SadimTabs.init links the strings there.
+      onBeforeCreated: doc => doc.defaultView.MozXULElement.insertFTLIfNeeded(TABS_FTL),
+      onCreated: node => node.ownerDocument.l10n.setAttributes(node, "sadim-focus-button", { shortcut: this.shortcut() }),
+      onCommand: () => this.toggle(),
+    });
   },
 
   /** The chip at the line's start and the leave button beside the main menu; tabs.css shows them only in focus mode. */
@@ -162,7 +217,7 @@ export const SadimFocus = {
     leave.className = "toolbarbutton-1 chromeclass-toolbar-additional";
     leave.setAttribute("removable", "false");
     leave.addEventListener("command", () => this.toggle());
-    doc.l10n.setAttributes(leave, "sadim-focus-leave", { shortcut: this.shortcut(win) });
+    doc.l10n.setAttributes(leave, "sadim-focus-leave", { shortcut: this.shortcut() });
     // Inside the main menu's item, so it stays beside the menu when Firefox moves the line's items between layouts.
     doc.getElementById("PanelUI-button").prepend(leave);
   },
@@ -206,121 +261,210 @@ export const SadimFocus = {
     const navBar = doc.getElementById("nav-bar");
     const sidebar = doc.getElementById("sidebar-container");
     const tabsToolbar = doc.getElementById("TabsToolbar");
+    const page = doc.getElementById("tabbrowser-tabbox");
     const frame = [toolbox, sidebar].filter(Boolean);
+    const reduced = win.matchMedia("(prefers-reduced-motion: reduce)");
 
     let revealTimer = null;
+    // The part the waiting reveal brings in: "line" or "side".
+    let revealing = null;
     let hideTimer = null;
-    let edgeTimer = null;
-    // Escape hides the frame and resting on the line grows nothing until the pointer has left the line.
+    let leaveTimer = null;
+    // Escape, or turning focus mode on, sends the frame away, and the top and the edge bring nothing in until the
+    // pointer has left them: a pointer still on the focus button does not grow the line it just thinned.
     let held = false;
     // Ctrl+Alt+Z keeps the frame out until the same key, Escape or the page taking focus.
     let pinned = false;
 
     const delay = (pref, range) => clampDelay(Services.prefs.getIntPref(pref, range.fallback), range);
-    const grown = () => root.hasAttribute("sadim-focus-grown");
+    const lineOut = () => root.getAttribute(GROWN) == "true";
+    const sideOut = () => root.hasAttribute(SIDE);
+    const out = () => lineOut() || sideOut();
+    const hasSidebar = () => !!sidebar && !sidebar.hidden;
+    const sidebarSide = () => ({ rtl: win.RTL_UI, positionEnd: !!sidebar?.hasAttribute("sidebar-positionend") });
     const inside = node => !!node && frame.some(part => part.contains(node));
-    const vertical = () => bool(PREFS.verticalTabs, false) && !!sidebar && !sidebar.hidden;
     const popupOpen = () =>
       [...doc.querySelectorAll("menupopup, panel")].some(
         popup =>
           (popup.state == "open" || popup.state == "showing") &&
           inside(popup.anchorNode ?? popup.triggerNode)
       );
-    const busy = () =>
+    // In use: focus in it, a menu or panel opened from it, a tab being dragged or a permission prompt waiting
+    const inUse = () =>
       inside(doc.activeElement) ||
-      frame.some(part => part.matches(":hover")) ||
       popupOpen() ||
       win.gBrowser.tabContainer.hasAttribute("movingtab") ||
       !!win.PopupNotifications?.isPanelOpen;
-    const clear = () => {
-      for (const timer of [revealTimer, hideTimer, edgeTimer]) {
-        win.clearTimeout(timer);
-      }
-      revealTimer = hideTimer = edgeTimer = null;
+    const busy = () => inUse() || frame.some(part => part.matches(":hover"));
+    const cancelReveal = () => {
+      win.clearTimeout(revealTimer);
+      revealTimer = revealing = null;
     };
-
-    const grow = () => {
+    const cancelHide = () => {
       win.clearTimeout(hideTimer);
       hideTimer = null;
-      if (this.active(win)) {
-        root.setAttribute("sadim-focus-grown", "true");
-      }
     };
-    const hide = () => {
-      clear();
-      pinned = false;
-      root.removeAttribute("sadim-focus-grown");
-    };
-    const hideSoon = () => {
-      if (!grown() || pinned) {
+
+    // Brings in the parts named; the motion is tabs.css's.
+    const show = ({ line = false, side = false }) => {
+      cancelHide();
+      if (!this.active(win)) {
         return;
       }
-      win.clearTimeout(hideTimer);
+      if (line) {
+        win.clearTimeout(leaveTimer);
+        leaveTimer = null;
+        root.setAttribute(GROWN, "true");
+      }
+      if (side && hasSidebar()) {
+        root.setAttribute(SIDE, "true");
+      }
+    };
+    // The line folds in two steps: "leaving" fades its buttons and the field where they stand, and only then do they
+    // go, so nothing on the line jumps while it can still be seen.
+    const fold = () => {
+      win.clearTimeout(leaveTimer);
+      root.setAttribute(GROWN, "leaving");
+      leaveTimer = win.setTimeout(() => {
+        leaveTimer = null;
+        root.removeAttribute(GROWN);
+      }, FOCUS_MOTION.OUT);
+    };
+    // Sends the frame away, the line folding unless told otherwise.
+    const hide = ({ instant = false } = {}) => {
+      cancelReveal();
+      cancelHide();
+      pinned = false;
+      root.removeAttribute(SIDE);
+      if (instant || reduced.matches) {
+        win.clearTimeout(leaveTimer);
+        leaveTimer = null;
+        root.removeAttribute(GROWN);
+      } else if (lineOut()) {
+        fold();
+      }
+    };
+    // A pointer that goes on moving away does not put the hide off: the first timer stands.
+    const hideSoon = () => {
+      if (!out() || pinned || hideTimer) {
+        return;
+      }
       hideTimer = win.setTimeout(() => {
         hideTimer = null;
         if (!busy()) {
-          root.removeAttribute("sadim-focus-grown");
+          hide();
         }
       }, delay(PREFS.focusHideDelay, FOCUS_DELAYS.hide));
     };
 
-    // Resting on the line: its empty space and the address count, its buttons do not.
-    navBar.addEventListener("mousemove", event => {
+    // Where the pointer is: at the window's edge on the sidebar's side, over the page too ("side"), on the line away
+    // from its buttons ("line"), or neither. Never while a button is held, so a drag or a selection that reaches the
+    // edge brings nothing in.
+    const zoneOf = event => {
+      if (event.buttons) {
+        return null;
+      }
       if (
-        !this.active(win) ||
-        grown() ||
-        held ||
-        root.hasAttribute("sadim-focus-unfolded") ||
-        !bool(PREFS.focusRevealOnLine, true)
+        hasSidebar() &&
+        bool(PREFS.focusRevealOnEdge, true) &&
+        atRevealEdge(event.clientX, win.innerWidth, sidebarSide())
       ) {
-        return;
+        return "side";
       }
-      if (event.target.closest?.("toolbarbutton, #stop-reload-button, #PanelUI-button, #sadim-focus-host")) {
-        win.clearTimeout(revealTimer);
-        revealTimer = null;
-      } else if (!revealTimer) {
-        revealTimer = win.setTimeout(() => {
-          revealTimer = null;
-          grow();
-        }, delay(PREFS.focusRevealDelay, FOCUS_DELAYS.reveal));
+      const { target } = event;
+      if (
+        bool(PREFS.focusRevealOnLine, true) &&
+        !root.hasAttribute("sadim-focus-unfolded") &&
+        navBar.contains(target) &&
+        !target.closest?.(LINE_BUTTONS)
+      ) {
+        return "line";
       }
-    });
-    navBar.addEventListener("mouseleave", () => {
-      win.clearTimeout(revealTimer);
-      revealTimer = null;
-      held = false;
-    });
-    for (const part of frame) {
-      part.addEventListener("mouseenter", () => {
-        if (grown()) {
-          win.clearTimeout(hideTimer);
-          hideTimer = null;
+      return null;
+    };
+
+    // One listener on the window, which hears the pointer over the page too: it brings a part in when the pointer
+    // stays at the top or the edge, and sends the frame away once the pointer is off every part that is out.
+    win.addEventListener(
+      "mousemove",
+      event => {
+        if (!root.hasAttribute("sadim-focus")) {
+          return;
         }
-      });
-      part.addEventListener("mouseleave", hideSoon);
+        const zone = zoneOf(event);
+        // Held until the pointer is off the edge and the whole line, its buttons too
+        if (!zone && !navBar.contains(event.target)) {
+          held = false;
+        }
+        const wanted = zone && !held && !(zone == "line" ? lineOut() : sideOut()) ? zone : null;
+        if (wanted != revealing) {
+          cancelReveal();
+          if (wanted) {
+            revealing = wanted;
+            revealTimer = win.setTimeout(() => {
+              revealTimer = revealing = null;
+              show({ [wanted]: true });
+            }, delay(PREFS.focusRevealDelay, FOCUS_DELAYS.reveal));
+          }
+        }
+        if (!out() || pinned) {
+          return;
+        }
+        const keep =
+          !!zone ||
+          inside(event.target) ||
+          (sideOut() && inSidebarColumn(event.clientX, win.windowUtils.getBoundsWithoutFlushing(sidebar), sidebarSide()));
+        if (keep) {
+          cancelHide();
+        } else {
+          hideSoon();
+        }
+      },
+      { capture: true, passive: true }
+    );
+    // A button pressed before a reveal is due stops it, so a press held at the edge brings nothing in either.
+    win.addEventListener("mousedown", cancelReveal, { capture: true, passive: true });
+    // A pointer that leaves the window over the frame, past an edge it overshot, leaves the frame out: the listener
+    // above sends it away once the pointer is back over the page.
+    for (const part of frame) {
       part.addEventListener("focusout", event => {
         if (!inside(event.relatedTarget)) {
           hideSoon();
         }
       });
     }
-    // Keyboard: F6 or Tab into the tab strip or the sidebar grows the frame first, so focus never lands on something
-    // hidden.
-    for (const part of [tabsToolbar, sidebar]) {
-      part?.addEventListener("focusin", () => {
-        if (this.active(win)) {
-          grow();
-        }
-      });
-    }
-    // The page taking focus (a click in it) hides the frame at once.
+    // Keyboard: F6 or Tab into the tab strip or the sidebar brings that part in first, so focus never lands on
+    // something out of sight.
+    tabsToolbar?.addEventListener("focusin", () => show({ line: true }));
+    sidebar?.addEventListener("focusin", () => show({ side: true }));
+    // A click in the page hides the frame at once. A tab chosen in the frame gives the page focus too, and the frame
+    // stays while the pointer is on it; so does the window coming back, which gives focus back to the page in the
+    // same task as its activate event.
+    let activating = false;
+    win.addEventListener("activate", () => {
+      activating = true;
+      win.setTimeout(() => (activating = false), 0);
+    });
     doc.addEventListener("focusin", event => {
-      if (grown() && event.target?.localName == "browser") {
+      if (
+        out() &&
+        !activating &&
+        event.target?.localName == "browser" &&
+        !frame.some(part => part.matches(":hover"))
+      ) {
         hide();
       }
     });
     // A menu opened from the frame kept it out; try again once it closes.
     doc.addEventListener("popuphidden", () => hideSoon());
+    // Another window taking over sends the frame away, unless the key pinned it or it is in use. The pointer resting
+    // on it does not count: the user went elsewhere, and a part that slid in under a still pointer stays :hover.
+    win.addEventListener("deactivate", () => {
+      cancelReveal();
+      if (out() && !pinned && !inUse()) {
+        hide();
+      }
+    });
 
     win.addEventListener(
       "keydown",
@@ -335,72 +479,151 @@ export const SadimFocus = {
           !event.metaKey &&
           (AppConstants.platform == "macosx" ? !event.altKey : event.altKey);
         if (growKey) {
+          // Firefox's own sidebar key, kept for the frame in focus mode: without this, Firefox would fold the sidebar
+          // the user cannot see.
           event.preventDefault();
           event.stopPropagation();
-          if (grown()) {
+          if (lineOut() && (sideOut() || !hasSidebar())) {
             hide();
           } else {
             pinned = true;
-            grow();
+            show({ line: true, side: true });
           }
-        } else if (event.key == "Escape" && grown() && !popupOpen()) {
+        } else if (event.key == "Escape" && (out() || revealing) && !popupOpen() && !win.gURLBar.focused) {
+          cancelReveal();
+          // Escape in the field is the field's own: it puts the address back first.
+          const focused = inside(doc.activeElement);
           hide();
           held = true;
+          if (focused) {
+            win.gBrowser.selectedBrowser.focus();
+          }
         }
       },
       { capture: true }
     );
 
-    // The opt-in edge, sidebar layout only: the same rest as the line.
-    win.addEventListener(
-      "mousemove",
-      event => {
-        if (!this.active(win) || grown() || !vertical() || !bool(PREFS.focusRevealOnEdge, false)) {
-          return;
+    // Where the page, the line, the sidebar and the tab strip are drawn now, without asking for a new layout.
+    const measure = () =>
+      new Map(
+        [page, navBar, sidebar, tabsToolbar]
+          .filter(Boolean)
+          .map(part => [part, win.windowUtils.getBoundsWithoutFlushing(part)])
+      );
+    let moving = [];
+    // Ends a move: the page takes its own size again and the frame its own place in the stack.
+    const settle = () => {
+      for (const animation of moving) {
+        animation.cancel();
+      }
+      moving = [];
+      for (const side of ["margin-left", "margin-right", "margin-bottom"]) {
+        page.style.removeProperty(side);
+      }
+      root.removeAttribute("sadim-focus-moving");
+    };
+    // Turning focus mode on or off lays the window out again in one frame. Each part then starts where it was drawn
+    // and moves to its new place (flip), by transform and opacity only: the page and the line slide, the sidebar to or
+    // from its edge with the page, and the tab strip of the horizontal layout leaves upward with the line, or comes
+    // down ahead of it. A page that gets smaller keeps its old size until it is in place, the extra past its end edge
+    // (the right one, the left in Arabic) and past its bottom, so no gap opens behind it; it takes its new size, out of
+    // sight, when the move ends. The frame stays over the page while they move ([sadim-focus-moving], tabs.css).
+    const flip = (before, active) => {
+      root.setAttribute("sadim-focus-moving", "true");
+      const was = before.get(page);
+      const now = page.getBoundingClientRect();
+      if (was?.width && now.width) {
+        const style = win.getComputedStyle(page);
+        const wider = was.width - now.width;
+        const taller = was.height - now.height;
+        if (wider > 0) {
+          // Past its end edge whichever side the sidebar is on, so the side its lines start from never moves away and
+          // back: the left in a left-to-right window, the right in Arabic. Text set to the other edge moves either way.
+          const end = win.RTL_UI ? "marginLeft" : "marginRight";
+          page.style[end] = `${parseFloat(style[end]) - wider}px`;
         }
-        const atEdge = atRevealEdge(event.clientX, win.innerWidth, {
-          rtl: win.RTL_UI,
-          positionEnd: sidebar.hasAttribute("sidebar-positionend"),
-        });
-        if (!atEdge) {
-          win.clearTimeout(edgeTimer);
-          edgeTimer = null;
-        } else if (!edgeTimer) {
-          edgeTimer = win.setTimeout(() => {
-            edgeTimer = null;
-            grow();
-          }, delay(PREFS.focusRevealDelay, FOCUS_DELAYS.reveal));
+        if (taller > 0) {
+          page.style.marginBottom = `${parseFloat(style.marginBottom) - taller}px`;
         }
-      },
-      { capture: true, passive: true }
-    );
+      }
+      const options = { duration: FOCUS_MOTION.MOVE, easing: FOCUS_MOTION.ENTER };
+      for (const [part, from] of before) {
+        const to = part.getBoundingClientRect();
+        if (!from.width || !to.width) {
+          continue;
+        }
+        const dx = from.left - to.left;
+        const dy = from.top - to.top;
+        let keyframes = null;
+        if (part == tabsToolbar) {
+          if (!bool(PREFS.verticalTabs, false)) {
+            keyframes = active
+              ? [
+                  { transform: `translateY(${dy}px)`, opacity: 1 },
+                  { transform: `translateY(${dy - from.height}px)`, opacity: 0 },
+                ]
+              : [
+                  { transform: `translateY(${-to.height}px)`, opacity: 0 },
+                  { transform: "none", opacity: 1 },
+                ];
+          }
+        } else if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) {
+          keyframes = [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }];
+        }
+        if (keyframes) {
+          moving.push(part.animate(keyframes, options));
+        }
+      }
+      if (moving.length) {
+        // They start and end together
+        moving[0].finished.then(settle, () => {});
+      } else {
+        settle();
+      }
+    };
 
     let wasActive = false;
-    const update = () => {
+    const update = (animate = false) => {
       const active = this.active(win);
-      root.toggleAttribute("sadim-focus", active);
-      if (active != wasActive) {
-        // The address bar measures its own height once and keeps it (UrlbarInput's layout breakout); Firefox's
-        // density change asks it to measure again, and so does the line thinning or coming back.
-        win.dispatchEvent(new win.CustomEvent("uidensitychanged"));
+      const changed = active != wasActive;
+      const before = changed && animate && !reduced.matches ? measure() : null;
+      if (changed) {
+        settle();
       }
       if (!active) {
-        hide();
-      } else if (!wasActive && !bool(PREFS.focusHintShown, false) && win == Services.wm.getMostRecentBrowserWindow()) {
-        this.showHint(win);
+        hide({ instant: true });
+      }
+      root.toggleAttribute("sadim-focus", active);
+      if (changed) {
+        held = active;
+        // The address bar measures its own height once and keeps it (UrlbarInput's layout breakout); Firefox's
+        // density change asks it to measure again, and so does the line thinning or coming back. Before the move is
+        // measured: the field leaves its kept height at once, so the page's new place counts the line's new height.
+        win.dispatchEvent(new win.CustomEvent("uidensitychanged"));
+        if (before) {
+          if (active) {
+            // The buttons that leave the line fade out where they stand while it thins, as when it folds
+            fold();
+          }
+          flip(before, active);
+        }
+        if (active && !bool(PREFS.focusHintShown, false) && win == Services.wm.getMostRecentBrowserWindow()) {
+          this.showHint(win, before ? FOCUS_MOTION.MOVE : 0);
+        }
       }
       wasActive = active;
     };
-    const prefs = [PREFS.focus, PREFS.verticalTabs];
-    for (const pref of prefs) {
-      Services.prefs.addObserver(pref, update);
-    }
-    // The tab strip's height, so the sidebar launcher of the horizontal layout grows in under it (tabs.css).
+    // Only the switch itself moves the window: a layout change, full screen or Customize lay it out their own way.
+    const onFocusPref = () => update(true);
+    const onLayoutPref = () => update();
+    Services.prefs.addObserver(PREFS.focus, onFocusPref);
+    Services.prefs.addObserver(PREFS.verticalTabs, onLayoutPref);
+    // The tab strip's height, so the sidebar launcher of the horizontal layout comes in under it (tabs.css).
     const strip = new win.ResizeObserver(() => {
       root.style.setProperty("--sadim-focus-strip-height", `${tabsToolbar.getBoundingClientRect().height}px`);
     });
     strip.observe(tabsToolbar);
-    const attributes = new win.MutationObserver(update);
+    const attributes = new win.MutationObserver(() => update());
     attributes.observe(root, {
       attributes: true,
       attributeFilter: ["customizing", "inFullscreen", "inDOMFullscreen", "chromehidden"],
@@ -408,12 +631,13 @@ export const SadimFocus = {
     win.addEventListener(
       "unload",
       () => {
-        clear();
+        cancelReveal();
+        cancelHide();
+        win.clearTimeout(leaveTimer);
         strip.disconnect();
         attributes.disconnect();
-        for (const pref of prefs) {
-          Services.prefs.removeObserver(pref, update);
-        }
+        Services.prefs.removeObserver(PREFS.focus, onFocusPref);
+        Services.prefs.removeObserver(PREFS.verticalTabs, onLayoutPref);
       },
       { once: true }
     );
@@ -608,7 +832,14 @@ export const SadimFocus = {
     // Unfold: the field grows from where the host sits to the line's width, the address selected by whoever focused
     // it. Clip only, so the field is laid out once at its full width (internal design-system notes section 5.7).
     const unfold = () => {
-      if (!this.active(win) || grown() || unfolded()) {
+      if (!this.active(win) || unfolded()) {
+        return;
+      }
+      // A line still fading out folds now, so the field it would leave hidden can unfold
+      if (root.getAttribute("sadim-focus-grown") == "leaving") {
+        root.removeAttribute("sadim-focus-grown");
+      }
+      if (grown()) {
         return;
       }
       const from = host.getBoundingClientRect();
@@ -629,7 +860,7 @@ export const SadimFocus = {
             { clipPath: `inset(0 ${right}px 0 ${left}px round 4px)` },
             { clipPath: "inset(0 0 0 0 round 4px)" },
           ],
-          { duration: FOCUS_LINE.UNFOLD, easing: "cubic-bezier(0, 0, 0, 1)" }
+          { duration: FOCUS_LINE.UNFOLD, easing: FOCUS_MOTION.ENTER }
         );
       });
     };
@@ -714,10 +945,11 @@ export const SadimFocus = {
   },
 
   /**
-   * The first-use hint under the line's start: what focus mode keeps and how to leave, with "Leave focus mode" and a
-   * close button. No timer; it stays until a click or a key, then never shows again in this profile.
+   * The first-use hint under the line's start: where the tabs and the tools went and how to leave, with "Leave focus
+   * mode" and a close button. No timer; it stays until a click or a key, then never shows again in this profile.
+   * Opened once the window has moved into focus mode (wait, in ms).
    */
-  showHint(win) {
+  showHint(win, wait = 0) {
     const doc = win.document;
     let panel = doc.getElementById("sadim-focus-hint");
     if (!panel) {
@@ -730,7 +962,6 @@ export const SadimFocus = {
       box.className = "sadim-focus-hint-box";
       const text = doc.createXULElement("description");
       text.className = "sadim-focus-hint-text";
-      doc.l10n.setAttributes(text, "sadim-focus-hint", { shortcut: this.shortcut(win) });
       const buttons = doc.createXULElement("hbox");
       buttons.className = "sadim-focus-hint-buttons";
       const leave = doc.createXULElement("button");
@@ -748,8 +979,17 @@ export const SadimFocus = {
       panel.addEventListener("popuphidden", () => Services.prefs.setBoolPref(PREFS.focusHintShown, true));
       doc.getElementById("mainPopupSet").append(panel);
     }
+    // On every show: the layout may have changed since the panel was made
+    doc.l10n.setAttributes(panel.querySelector(".sadim-focus-hint-text"), "sadim-focus-hint", {
+      shortcut: this.shortcut(),
+      layout: bool(PREFS.verticalTabs, false) ? "sidebar" : "horizontal",
+    });
     const anchor = doc.getElementById("sadim-focus-tabs");
-    // After the line has thinned, so the panel points at the chip where it stays.
-    win.requestAnimationFrame(() => panel.openPopup(anchor, "after_start"));
+    // After the line has thinned and moved into place, so the panel points at the chip where it stays.
+    win.setTimeout(() => {
+      if (this.active(win)) {
+        win.requestAnimationFrame(() => panel.openPopup(anchor, "after_start"));
+      }
+    }, wait);
   },
 };
