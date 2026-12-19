@@ -33,6 +33,7 @@ Standard library only.
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -47,11 +48,28 @@ INT32_MAX = 2**31 - 1
 # is written once here and appended, never typed into a version by hand.
 ESR_SUFFIX = "esr"
 
-# The name a release build shows, keyed by its build version. A version with no
-# name here shows its build version, so a beta, a dev build and a test build are
+# The name a release build shows, from release-names.json at the root of the
+# repository: a build version to the name people see. A version with no name
+# shows its build version, so a beta, a dev build and a test build are
 # unchanged. The binary's version (version.txt, what the updater compares) is
-# always the build version: only the display changes.
-RELEASE_NAMES = {"153.9.0.1": "1.0"}
+# always the build version: only the display changes. site/lib/release-names.mjs
+# reads the same file, so the site and About cannot disagree.
+RELEASE_NAMES_FILE = "release-names.json"
+
+
+def release_names():
+    """release-names.json, or nothing when the file is not there."""
+    path = os.path.join(REPO, RELEASE_NAMES_FILE)
+    try:
+        with open(path, encoding="utf-8") as f:
+            names = json.load(f)
+    except FileNotFoundError:
+        return {}
+    if not isinstance(names, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in names.items()
+    ):
+        raise ValueError(f"{RELEASE_NAMES_FILE} must map a build version to a name, both strings")
+    return names
 
 
 # nsVersionComparator (xpcom/base/nsVersionComparator.cpp), ported line for
@@ -137,7 +155,7 @@ def core_version(esr=None, core=None):
 
 def display_version(version):
     """The version a person sees: the release's name when it has one, then the ESR suffix."""
-    name = RELEASE_NAMES.get(version)
+    name = release_names().get(version)
     if name is not None:
         if name.endswith(ESR_SUFFIX):
             raise ValueError(f"release name {name!r} already ends in {ESR_SUFFIX!r}")
