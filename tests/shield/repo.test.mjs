@@ -375,3 +375,21 @@ test("hidden elements: picked from the context menu, kept per site, private ones
   // Show hidden elements brings the site's back
   assert.match(panel, /\.showHidden\(browser\.contentPrincipal\)\s*\.then\(\(\) => this\._reload\(browser\)\)/);
 });
+
+test("a Tor window never asks Sadim's list server for lists", () => {
+  const shield = read("components/sadimshield/SadimShield.sys.mjs");
+  // The scheduled check runs in every Sadim process, the Tor window's own included. A request through tor is not a
+  // leak of the address, but a window that promises the browser keeps to itself must not start one on its own; what
+  // is on disk still blocks there.
+  assert.match(
+    shield,
+    /async #tick\(\) \{[\s\S]*?if \(Services\.prefs\.getBoolPref\(TOR_PREF, false\)\) \{\s*return;\s*\}/
+  );
+  // The Tor window's prefs leave SShield on, so the check above is the only thing that stops the request
+  assert.match(read("components/tor/profile/tor-window-prefs.js"), /user_pref\("sadim\.home\.shield", false\)/);
+  assert.doesNotMatch(read("components/tor/profile/tor-window-prefs.js"), /user_pref\("sadim\.shield\.enabled"/);
+  // The leak test counts requests that go through tor, not only the ones that bypass it
+  const leak = read("components/tor/tests/leak-test.py");
+  assert.match(leak, /def classify\(trace, marks, socks=None\)/);
+  assert.match(leak, /if name == "connect" and not a\.control:\s*failed \|= c\["proxied"\] > 0/);
+});

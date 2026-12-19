@@ -153,11 +153,17 @@ STEPS = [
 ]
 
 
-def classify(trace, marks):
-    """Count attempts per step from an `strace -f -ttt` log."""
+def classify(trace, marks, socks=None):
+    """Count attempts per step from an `strace -f -ttt` log.
+
+    `socks` is tor's SOCKS port: a connection to it is a request the browser made through tor, which never leaves
+    loopback and so is invisible to the leak counts below. The step before any page is loaded must show none: that is
+    what catches a component of Sadim's own asking the network for something from inside a Tor window
+    (SadimShield's list check, 2026-12-19).
+    """
     exe = {}
     names = [name for name, _ in STEPS] + ["shutdown"]
-    counts = {name: {"tcp": 0, "udp": 0, "dns": 0, "samples": []} for name in names}
+    counts = {name: {"tcp": 0, "udp": 0, "dns": 0, "proxied": 0, "samples": []} for name in names}
     udp_fds = {}
     step_of = lambda t: next((name for name, start in reversed(marks) if t >= start), STEPS[0][0])
     pending = {}
@@ -211,6 +217,9 @@ def classify(trace, marks):
             step["samples"].append(sample)
             continue
         if host.startswith(("127.", "::ffff:127.")) or host in ("::1", "0.0.0.0", "::"):
+            if socks and port[1] == str(socks) and kind == "connect":
+                step["proxied"] += 1
+                step["samples"].append(f"proxied {sample}")
             continue
         if kind == "connect" and not udp_fds.get((pid, fd)):
             step["tcp"] += 1
@@ -274,12 +283,20 @@ def main():
         stdout=open(work / "sadim.log", "w"), stderr=subprocess.STDOUT)
     marks = []
     results = {}
+    socks = None
     try:
         m = Marionette(PORT)
         marks.append(("connect", time.time()))
         if not a.control:
             m.wait(f"{STATUS}.status.state == 'connected' || {STATUS}.status.progress >= 100", 180)
-        time.sleep(2)
+        # The browser's idle work starts in this window, and Sadim's own components check for their files then
+        # (SadimShield's list check runs at browser-idle-startup). The step that follows must show no request through
+        # tor, so the wait is long enough for that work to have started.
+        time.sleep(20)
+        try:
+            socks = m.js("return Services.prefs.getIntPref('network.proxy.socks_port', 9)")
+        except Exception:
+            socks = None
         for name, run in STEPS[1:]:
             marks.append((name, time.time()))
             try:
@@ -295,15 +312,19 @@ def main():
             pass
     finally:
         stop(proc, work)
-    counts = classify(trace, marks)
+    counts = classify(trace, marks, socks)
     failed = False
     for name in [n for n, _ in STEPS] + ["shutdown"]:
         c = counts[name]
-        line = f"{name:22} tcp {c['tcp']:3}  udp {c['udp']:3}  dns {c['dns']:3}  {results.get(name, '')}"
+        line = f"{name:22} tcp {c['tcp']:3}  udp {c['udp']:3}  dns {c['dns']:3}  through tor {c['proxied']:3}  {results.get(name, '')}"
         print(line)
         for s in c["samples"]:
             print("    " + s)
         failed |= any(c[k] for k in ("tcp", "udp", "dns"))
+        # Before the test loads anything, the window must not have asked tor for anything either: a request through
+        # tor is not a leak of the address, but a Tor window has no business starting one on its own.
+        if name == "connect" and not a.control:
+            failed |= c["proxied"] > 0
     if a.json:
         Path(a.json).write_text(json.dumps({"steps": counts, "results": results}, indent=2))
     if a.keep:

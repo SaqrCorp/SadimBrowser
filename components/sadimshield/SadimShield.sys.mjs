@@ -388,6 +388,14 @@ class Shield {
     if (!enabled || !server || !this.#updater.canVerify) {
       return;
     }
+    // The Tor window never asks Sadim's server for lists. Every other window's traffic leaves from the person's own
+    // connection; a Tor window's leaves through tor, and the one mode that promises the browser keeps to itself would
+    // otherwise contact the vendor at every start and every half hour after it. What is already on disk still blocks:
+    // the engine reads the saved bundle whether or not a check runs, and a Tor window's own profile starts with none
+    // (components/tor/profile/tor-window-prefs.js turns the new tab's blocks off for the same reason).
+    if (Services.prefs.getBoolPref(TOR_PREF, false)) {
+      return;
+    }
     const hours = Math.max(1, Services.prefs.getIntPref(PREFS.checkHours, 6));
     const state = await this.#store.state();
     try {
