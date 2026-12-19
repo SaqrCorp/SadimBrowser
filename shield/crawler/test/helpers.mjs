@@ -25,7 +25,7 @@ export function ctx(extra = {}) {
 }
 
 export function emptyHooks() {
-  return { clipboard: [], decoded: [], canvas: [], fontsUsed: 0, wasm: [], workers: [], rtc: 0, audio: 0, hardwareReads: 0, battery: 0, opens: [], writes: [], dynamicScripts: [], submitsBlocked: 0 };
+  return { clipboard: [], decoded: [], canvas: [], fontsUsed: 0, wasm: [], workers: [], rtc: 0, audio: 0, hardwareReads: 0, battery: 0, opens: [], writes: [], dynamicScripts: [], submitsBlocked: 0, fullscreen: 0, keyboardLock: 0, pointerLock: 0, notifications: 0, filePicker: 0 };
 }
 
 /** A capture of an ordinary, harmless page; each test changes what it needs. */

@@ -26,6 +26,8 @@ const skip = !available && process.env.SHIELD_CRAWLER_REQUIRE_BROWSER != "1" ? "
 const page = (title, body, head = "") => ({ status: 200, headers: { "content-type": "text/html; charset=utf-8" }, body: `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>${head}</head><body>${body}</body></html>` });
 const js = body => ({ status: 200, headers: { "content-type": "application/javascript" }, body });
 const filler = "Our team publishes news, guides and offers for customers in Cairo, Riyadh and Dubai every week. ".repeat(4);
+const scare = "Access to this PC has been blocked for security reasons. Do not restart your computer. Call Windows Support: +1-888-555-0143.";
+const hold = "document.documentElement.requestFullscreen().catch(() => {}); navigator.keyboard?.lock().catch(() => {});";
 
 let browser;
 before(async () => {
@@ -55,6 +57,16 @@ const sites = {
       `<h1>Verify you are human</h1><p>Press Win + R, then Ctrl+V and Enter to finish the verification steps.</p>
        <button id="go">I'm not a robot</button>
        <script>document.getElementById("go").onclick = () => navigator.clipboard.writeText("powershell -w hidden -enc AAAA");</script>`
+    ),
+  // Tech support scams that hold the screen on load, which the browser refuses
+  // without a click, and after a "not a robot" button, which it grants.
+  "https://scareware.example/": () => page("Security alert", `<h1>Windows Defender Security Center</h1><p>${scare}</p><script>${hold}</script>`),
+  "https://support-check.example/": () =>
+    page(
+      "Security alert",
+      `<h1>Windows Defender Security Center</h1><p>${scare} Verify you are human to continue.</p>
+       <button id="go">I'm not a robot</button>
+       <script>document.getElementById("go").onclick = () => { ${hold} };</script>`
     ),
   "https://miner.example/": () => page("Free games", `<h1>Games</h1><p>${filler}</p><script src="https://coinhive.com/lib/coinhive.min.js"></script>`),
   "https://coinhive.com/lib/coinhive.min.js": () => js("var CoinHive = { Anonymous: function () { this.start = function () {}; } };"),
@@ -103,6 +115,16 @@ test("a paste-a-command lure is decisive", { skip }, async () => {
   const lure = result.signals.find(s => s.id == "clipboard-lure");
   assert.equal(lure?.strength, "decisive");
   assert.equal(result.verdict, "malicious");
+});
+
+test("full screen counts when the browser grants it: refused on load, granted after a click", { skip }, async () => {
+  const refused = await run("https://scareware.example/");
+  assert.equal(refused.cap.hooks.fullscreen, 0);
+  assert.ok(refused.result.signals.some(s => s.id == "tech-support-scam" && s.strength != "decisive"));
+  assert.notEqual(refused.result.verdict, "malicious");
+  const granted = await run("https://support-check.example/");
+  assert.equal(granted.result.signals.find(s => s.id == "tech-support-scam")?.strength, "decisive");
+  assert.equal(granted.result.verdict, "malicious");
 });
 
 test("a miner library and its pool host are decisive", { skip }, async () => {

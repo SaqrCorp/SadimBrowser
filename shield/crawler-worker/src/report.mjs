@@ -26,6 +26,7 @@
 import { guard } from "./data.mjs";
 import { bareHost } from "./hosts.mjs";
 import { PRIORITY, REPORTS } from "./limits.mjs";
+import { makeHostPolicy } from "./network.mjs";
 import { csp, makeNonce, renderResult } from "./page.mjs";
 import { enqueue } from "./queue.mjs";
 import { dayKey } from "./schedule.mjs";
@@ -115,6 +116,20 @@ function answer(request, { ok, key }, status) {
   return new Response(renderResult({ ok, key: ok ? `ok_${ok}` : key, nonce }), { status, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": csp(nonce), ...HEADERS } });
 }
 
+/**
+ * Was this post sent by a page of this Worker? Sec-Fetch-Site first: the
+ * report page sends Referrer-Policy: no-referrer, so a browser posts its form
+ * with Origin: null (Fetch standard, "append a request Origin header").
+ * Without Sec-Fetch-Site (an older browser), the Origin must be ours.
+ */
+export function sameOrigin(request, url) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) {
+    return site == "same-origin";
+  }
+  return request.headers.get("origin") == url.origin;
+}
+
 /** The fields of a report, from a form post or from JSON. */
 async function readBody(request) {
   const type = request.headers.get("content-type") ?? "";
@@ -140,13 +155,14 @@ async function readBody(request) {
 /**
  * @param {Request} request
  * @param {{DB: object, TURNSTILE_SECRET_KEY?: string}} env
- * @param {{now?: number, fetchImpl?: Function}} [options]
+ * @param {{now?: number, fetchImpl?: Function, allowHost?: Function}} [options]
+ *   `allowHost`: what may be done with a host (network.mjs); a report never
+ *   queues one it answers "private" or "unknown" for.
  */
-export async function handleReport(request, env, { now = Date.now(), fetchImpl = fetch } = {}) {
+export async function handleReport(request, env, { now = Date.now(), fetchImpl = fetch, allowHost = makeHostPolicy() } = {}) {
   const url = new URL(request.url);
-  const origin = request.headers.get("origin");
-  if (!origin || origin != url.origin) {
-    // A browser sends Origin with every form post; a missing or foreign one is not this page.
+  if (!sameOrigin(request, url)) {
+    // Another site's page, or a post with neither Sec-Fetch-Site nor our Origin.
     return answer(request, { key: "origin" }, 403);
   }
   if (!env.TURNSTILE_SECRET_KEY) {
@@ -170,6 +186,13 @@ export async function handleReport(request, env, { now = Date.now(), fetchImpl =
   const limited = await countReport(env.DB, await limitKey(env.TURNSTILE_SECRET_KEY, request.headers.get("cf-connecting-ip"), day), day);
   if (limited) {
     return answer(request, { key: limited == "address" ? "address_limit" : "day_limit" }, 429);
+  }
+  // A name is not a place: what the name answers with decides whether the
+  // crawler may open it (network.mjs). Asked after Turnstile and after the
+  // count, so a bot cannot spend the resolver's requests, and asked for a
+  // "mistake" report too, which would otherwise queue a held host again.
+  if ((await allowHost(host)) != "public") {
+    return answer(request, { key: "host_not_public" }, 400);
   }
   await applyReport(env.DB, host, body.reason, now);
   return answer(request, { ok: body.reason, key: "" }, 200);

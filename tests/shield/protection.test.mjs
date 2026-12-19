@@ -39,13 +39,19 @@ const phish = text => ({
 });
 const ads = { ...phish("||ads.example^\n"), id: "ads", category: "ads" };
 
-/** A server's files: the signed manifest and the lists, as read() sees them. */
-function server(lists, { issued = NOW, key = testPrivateKey(), tamper } = {}) {
+/**
+ * A server's files: the signed manifest and the lists, as read() sees them.
+ * `days` is the bundle's life: a published bundle lives 7 days, and a longer
+ * one (up to the 45 a client accepts) is what the gate's age check can see
+ * still valid and too old.
+ */
+function server(lists, { issued = NOW, key = testPrivateKey(), tamper, days = 7 } = {}) {
   const { manifest, files } = buildManifest({
     sources: lists,
     texts: new Map(lists.map(l => [l.id, l.text])),
     canaries: { block: [], allow: [] },
     now: issued,
+    days,
     allowlist: ALLOW,
   });
   const byPath = new Map(manifest.lists.map(l => [l.path, files.get(l.sha256)]));
@@ -92,7 +98,9 @@ test("with no key, a fresh signed dangerous list passes", async () => {
 
 test("a stale, expired, empty, unsigned or altered list fails with no key", async () => {
   const cases = [
-    [{ now: NOW + (MAX_LIST_AGE_DAYS + 1) * DAY }, /issued 8 days ago/],
+    // A bundle that lives a month is still valid 8 days on, and the gate
+    // refuses it for its age alone.
+    [{ now: NOW + (MAX_LIST_AGE_DAYS + 1) * DAY, read: server([ads], { days: 30 }) }, /issued 8 days ago/],
     [{ now: NOW + 31 * DAY }, /expired/],
     [{ read: server([ads]) }, /no dangerous list with entries/],
     [{ read: server([ads, phish("bad.example\n")], { key: generateKeyPairSync("ed25519").privateKey }) }, /not signed by a pinned key/],

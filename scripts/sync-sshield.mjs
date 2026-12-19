@@ -8,8 +8,13 @@
 // lives"). Node 24 and tar; no packages.
 //
 //   node scripts/sync-sshield.mjs            write the copy
-//   node scripts/sync-sshield.mjs --check    exit 1 if the copy differs
+//   node scripts/sync-sshield.mjs --check    exit 1 if the copy differs from upstream's main
 //   node scripts/sync-sshield.mjs <commit>   pin a new commit, then write
+//
+// --check asks SShield-Extended for its main commit (git ls-remote) and
+// compares the copy with that, not only with the recorded pin: a pin that
+// falls behind is exactly the drift this check exists to catch. Node 24, tar
+// and git; no packages.
 //
 // It owns every file it writes: shield/ (all but upstream.json), the engine
 // in components/sadimshield/rust/core, the four shared modules
@@ -114,6 +119,13 @@ export function browserModule(text) {
   });
 }
 
+/** Upstream's main as it is now, or null when git cannot say. */
+function headCommit(repository) {
+  const git = spawnSync("git", ["ls-remote", `https://github.com/${repository}.git`, "HEAD"], { encoding: "utf8", timeout: 30_000 });
+  if (git.status != 0) return null;
+  return /^([0-9a-f]{40})\s+HEAD$/m.exec(git.stdout ?? "")?.[1] ?? null;
+}
+
 function download(repository, commit) {
   if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repository)) throw new Error(`bad repository ${repository}`);
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`pin a full commit, not ${commit}`);
@@ -158,7 +170,14 @@ function main(args) {
     pin.commit = commit;
     writeFileSync(join(ROOT, PIN), `${JSON.stringify(pin, null, 2)}\n`);
   }
-  const want = mapFiles(download(pin.repository, pin.commit), pin);
+  // --check asks what upstream's main holds now. Without git there is nothing
+  // to ask, so it says so and checks the pin alone.
+  const head = check ? headCommit(pin.repository) : null;
+  if (check && !head) {
+    console.error(`Could not ask ${pin.repository} for its main commit (git ls-remote failed); checking the pinned ${pin.commit} alone.`);
+  }
+  const at = head ?? pin.commit;
+  const want = mapFiles(download(pin.repository, at), { ...pin, commit: at });
   const differ = [];
   for (const [path, text] of want) {
     const file = join(ROOT, path);
@@ -176,11 +195,12 @@ function main(args) {
     if (!check) rmSync(join(ROOT, path));
   }
   if (check && differ.length) {
-    console.error(`SShield differs from ${pin.repository} at ${pin.commit}. Change it there, then run node scripts/sync-sshield.mjs <commit>.`);
+    const where = head && head != pin.commit ? `upstream's main; the pin says ${pin.commit}` : `the pinned commit`;
+    console.error(`SShield differs from ${pin.repository} at ${at} (${where}). Change it there if it is wrong, then run node scripts/sync-sshield.mjs ${at} and commit the pin.`);
     for (const line of differ) console.error(`  ${line}`);
     process.exit(1);
   }
-  console.log(`${check ? "Matches" : "Synced"} ${pin.repository} at ${pin.commit}${differ.length && !check ? ` (${differ.length} files changed)` : ""}.`);
+  console.log(`${check ? "Matches" : "Synced"} ${pin.repository} at ${at}${differ.length && !check ? ` (${differ.length} files changed)` : ""}.`);
 }
 
 if (process.argv[1] == fileURLToPath(import.meta.url)) main(process.argv.slice(2));

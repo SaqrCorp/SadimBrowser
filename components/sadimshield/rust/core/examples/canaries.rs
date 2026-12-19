@@ -8,7 +8,14 @@
 //! `allow` request is not. A `block` canary that names a list is checked
 //! only when that list is in the folder.
 //!
-//! cargo run --release --example canaries -- <lists dir> <canaries.json>
+//! cargo run --release --example canaries -- <bundle or lists dir> <canaries.json>
+//!
+//! A folder with `manifest.payload.json` (what tools/build.mjs writes) is
+//! read as Sadim reads a bundle: each list with its category and trust, so a
+//! page is stopped only as the browser would stop it (a dangerous list or a
+//! harmful list; section 5.3 of docs/SHIELD.md). Any other folder's `<id>.txt`
+//! files are read as ad lists. Every list is compiled, as at the Strict
+//! level, which holds the most.
 //!
 //! Prints one line per canary and exits 1 when one fails.
 
@@ -19,6 +26,7 @@ use adblock::url_parser::set_domain_resolver;
 use resolver::NaiveResolver;
 use sadim_shield_core::{Category, ListInput, Shield};
 use serde::Deserialize;
+use std::path::Path;
 
 #[derive(Deserialize)]
 struct Canary {
@@ -35,19 +43,41 @@ struct Canaries {
     allow: Vec<Canary>,
 }
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    if args.len() != 3 {
-        eprintln!("usage: canaries <lists dir> <canaries.json>");
-        std::process::exit(2);
-    }
-    let _ = set_domain_resolver(Box::new(NaiveResolver));
-    let canaries: Canaries =
-        serde_json::from_str(&std::fs::read_to_string(&args[2]).expect("canaries"))
-            .expect("canaries JSON");
+/// A list as a bundle's manifest names it.
+#[derive(Deserialize)]
+struct BundleList {
+    id: String,
+    category: String,
+    path: String,
+    #[serde(default)]
+    trusted: bool,
+}
 
+#[derive(Deserialize)]
+struct Bundle {
+    lists: Vec<BundleList>,
+}
+
+/// The lists of a built bundle, or the `<id>.txt` files of a folder.
+fn read_lists(dir: &Path) -> Vec<ListInput> {
+    let manifest = dir.join("manifest.payload.json");
+    if manifest.exists() {
+        let bundle: Bundle =
+            serde_json::from_str(&std::fs::read_to_string(&manifest).expect("manifest"))
+                .expect("manifest JSON");
+        return bundle
+            .lists
+            .into_iter()
+            .map(|l| ListInput {
+                text: std::fs::read_to_string(dir.join(&l.path)).expect("list"),
+                category: Category::parse(&l.category).expect("category"),
+                trusted: l.trusted,
+                id: l.id,
+            })
+            .collect();
+    }
     let mut lists = Vec::new();
-    for entry in std::fs::read_dir(&args[1]).expect("lists dir") {
+    for entry in std::fs::read_dir(dir).expect("lists dir") {
         let path = entry.expect("entry").path();
         if path.extension().map(|x| x == "txt").unwrap_or(false) {
             lists.push(ListInput {
@@ -58,6 +88,21 @@ fn main() {
             });
         }
     }
+    lists
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() != 3 {
+        eprintln!("usage: canaries <bundle or lists dir> <canaries.json>");
+        std::process::exit(2);
+    }
+    let _ = set_domain_resolver(Box::new(NaiveResolver));
+    let canaries: Canaries =
+        serde_json::from_str(&std::fs::read_to_string(&args[2]).expect("canaries"))
+            .expect("canaries JSON");
+
+    let lists = read_lists(Path::new(&args[1]));
     let ids: Vec<String> = lists.iter().map(|l| l.id.clone()).collect();
     let shield = Shield::build(&lists, &[], None, true).expect("build");
 

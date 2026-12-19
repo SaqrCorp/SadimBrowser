@@ -17,7 +17,8 @@ Sadim keeps a copy at the commit pinned in `shield/upstream.json`, written by `n
 `shield/` (tools, crawler, crawler Worker, lists, `server.json`), the engine in `components/sadimshield/rust/core`,
 the four shared modules `SadimShield{Rules,Brands,Lookalike,Procedural}.sys.mjs` and `tests/shield/vectors`. Change
 those files in SShield-Extended, then run `node scripts/sync-sshield.mjs <commit>`; `shield-tests.yml` fails when the
-copy differs (`--check`). The browser's own parts (the C++ service, the FFI crate, the store, updater, window actor,
+copy differs from upstream's main (`--check`, which asks SShield-Extended for its main commit rather than trusting the
+recorded pin, so a pin that falls behind fails instead of passing silently). The browser's own parts (the C++ service, the FFI crate, the store, updater, window actor,
 Settings and strings) stay here. The browser's defaults for the server and the check times equal `shield/server.json`
 (a test in `tests/shield/repo.test.mjs`). Until the publishing secrets move to SShield-Extended's `shield`
 environment, this repository's `shield-publish.yml` and crawler workflows keep publishing the lists from the copy.

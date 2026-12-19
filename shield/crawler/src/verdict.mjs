@@ -14,7 +14,7 @@
 // confirms nor clears anything.
 
 import { SCORING } from "./config.mjs";
-import { isOfficial } from "./domain.mjs";
+import { isOfficial, registrableDomain } from "./domain.mjs";
 import { ALL_SIGNALS, freshCertificate, privacy } from "./signals.mjs";
 
 /**
@@ -59,11 +59,14 @@ export function judge(cap, ctx) {
 
   const hosts = [cap.finalHost, cap.host].filter(Boolean);
   const allowlisted = hosts.find(h => ctx.guard.allowlisted(h));
+  // The evidence belongs to the site that served the page: a visit that ended
+  // on another site cannot list the host it started from (section 8.1).
+  const elsewhere = Boolean(cap.host && cap.finalHost) && registrableDomain(cap.host) != registrableDomain(cap.finalHost);
   const result = {
     verdict,
     score,
     confidence: Math.min(1, score / 100),
-    high: verdict == "malicious" && (decisive || score >= 90),
+    high: verdict == "malicious" && (decisive || score >= 90) && !elsewhere,
     status: "ok",
     signals: signals.sort((a, b) => b.score - a.score),
     privacy: privacy(cap, ctx),
