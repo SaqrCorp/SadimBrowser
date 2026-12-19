@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import { releaseName } from "./release-names.mjs";
+
 export const LANGS = ["ar", "en"];
 
 const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -33,9 +35,11 @@ const LOCALES = { ar: "ar-u-nu-arab", en: "en-GB" };
 
 export const formatNumber = (lang, n, options) => new Intl.NumberFormat(LOCALES[lang], options).format(n);
 
-// A version as the site shows it: Sadim's own number, never the "esr" the
-// build's display version ends in (owner, 2026-12-13).
-export const showVersion = (version) => String(version).replace(/esr$/i, "");
+// A version as the site shows it: the release's name when it has one (1.0, from
+// release-names.json), else Sadim's own number, and never the "esr" the build's
+// display version ends in (owner, 2026-12-13). What the download page matches on
+// stays the build version; only what a reader sees changes.
+export const showVersion = (version) => releaseName(String(version).replace(/esr$/i, ""));
 
 // "2026-12-12" to "12 December 2026" or "١٢ ديسمبر ٢٠٢٦".
 export function formatDate(lang, iso) {
