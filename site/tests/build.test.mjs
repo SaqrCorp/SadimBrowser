@@ -670,12 +670,36 @@ const BANNED_EN = [
   /\bbilingual\b/, /\b(Arabic and English|English and Arabic)\b/, /\?/,
   // No line sells Sadim by its languages or its price (owner, 2026-12-16; site/lib/copy.mjs).
   /\b(both|two) languages\b/, /\bfree\b/, /\b(no cost|at no charge)\b/,
+  // The AI-writing words, phrases and shapes, hedging, and adjectives doing a
+  // fact's work (owner, 2026-12-18, "Write like Karim", SAQR_AGENT_INSTRUCTIONS.md
+  // section 1.5; docs/DESIGN.md, "Phrases we never write").
+  /\bdelv(e|es|ed|ing)\b/, /\btapestr/, /\btestament\b/, /\beffortless/, /\bgame[- ]chang/, /\brevolution/,
+  /\b(next[- ]generation|state[- ]of[- ]the[- ]art|world[- ]class|one[- ]stop|diverse array)\b/, /\binnovati/, /\bsolutions?\b/,
+  /\b(pivotal|crucial|vibrant|interplay|enduring|valuable|groundbreaking|renowned|nestled|landscape|highlighting|emphasi[sz]ing)\b/,
+  /\bmeticulous/, /\bintricat/, /\bboast/, /\bbolster/, /\bgarner/, /\bfoster/, /\bshowcas/, /\bunderscor/, /\benhanc/,
+  /\balign(s|ed)? with\b/, /(^|\. )Additionally\b/, /\bfast-paced\b/, /\bsay goodbye to\b/, /\b(stands|serves) as\b/,
+  /\bplays an? \w+ role\b/, /\b(indelible|deeply rooted|setting the stage|in the heart of|commitment to|trusted partner|experts say|industry reports)\b/,
+  /\bwe( are|'re|\u2019re) (proud|pleased|excited|thrilled) to\b/, /\b(despite these challenges|in summary|in conclusion|overall)\b/,
+  /\b(i hope this helps|certainly|great question|let me know|feel free to)\b/, /\bnot only\b/,
+  /\bit('|\u2019)s not \w+( \w+)?, it('|\u2019)s\b/, /\bno \w+, no \w+, just\b/, /, (ensuring|highlighting|fostering|underscoring|showcasing)\b/,
+  // Matched without case, so "may" beside a number is the month and passes.
+  /(?<!\d )\bmay\b(?! \d)/, /\b(might|perhaps|maybe|seems?|looks like|aims? to|strives? to|helps? you|can help|a bit)\b/,
+  /\b(smart|simple|simply|easy|easily)\b/,
 ];
 const BANNED_AR = [
   "بسلاسة", "أطلق العنان", "ارتق ب", "مصمم ل", "صمم خصيصا", "سواء كنت", "في جوهره", "ليس مجرد", "أكثر من مجرد", "بطريقتك", "تجربة فريدة", "بكل سهولة", "كل ما تحتاجه", "عالم من", "اكتشف", "ثنائي اللغة", "؟", "?",
   // Languages and price (owner, 2026-12-16). Matched without harakat, so «مجان» also catches «مجانًا».
   "بلغتين", "باللغتين", "العربية والإنجليزية", "الإنجليزية والعربية", "مجان", "بلا مقابل", "دون مقابل", "دون تكلفة",
+  // The AI-writing words and calques, hedging and "smart" (owner, 2026-12-18,
+  // SAQR_AGENT_INSTRUCTIONS.md section 1.5).
+  "تجربة سلسة", "ثورة", "ثوري", "لا مثيل له", "الجيل القادم", "حلول متكاملة", "الأول من نوعه", "الأفضل", "نفخر", "يسعدنا", "شريككم الموثوق",
+  "نقلة نوعية", "بخطى ثابتة", "لا تتردد في", "سريع الخطى", "لنغص", "دورا محوريا", "دور محوري", "شهادة على", "نسيج من", "رحلتك",
+  "في نهاية المطاف", "هل سئمت", "يبدو أن", "ربما", "يساعدك", "بسهولة", "الذكي",
 ];
+// «تم» or «يتم» with a verbal noun, «قم بـ», and «قد» before a present verb
+// ("may"; «وقد اختير», "has been chosen", passes), with or without «و» or «ف»:
+// a plain verb instead (owner, 2026-12-18). Matched as words, without harakat.
+const CALQUES_AR = [/(^|\s)[وف]?(تم|يتم)\s/, /(^|\s)[وف]?قم\sب/, /(^|\s)[وف]?قد\s[يت]/];
 
 test("no banned phrase in the site's words", () => {
   const strings = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : []);
@@ -689,6 +713,7 @@ test("no banned phrase in the site's words", () => {
     // «يمكّنك» ("empowers you") keeps its shadda; without it, it is «يمكنك», "you can".
     assert.ok(!text.includes("يمكّن"), text);
     for (const phrase of BANNED_AR) assert.ok(!bare(text).includes(phrase), `${phrase}: ${text}`);
+    for (const calque of CALQUES_AR) assert.doesNotMatch(bare(text), calque, text);
   }
   // The name leads the title without a colon-led tagline, and the line under it
   // says what Sadim is.
@@ -697,6 +722,28 @@ test("no banned phrase in the site's words", () => {
   }
   assert.match(COPY.en.heroLine, /^A web browser /);
   assert.match(COPY.ar.heroLine, /^متصفح ويب /);
+});
+
+test("English pages name no Arabic and no regional feature", () => {
+  // Regional (owner, 2026-12-18; site/lib/copy.mjs): Arabic may name the Hijri
+  // date, prayer and Ramadan times, regional shortcuts and news and
+  // Franco-Arabic; English never names them or Arabic, and sells nothing as
+  // regional. Checked on what a reader sees or hears on every page that is
+  // not Arabic, with a release that has both installers: the text, and the
+  // words in alt, title, aria-label, content and data- attributes. The
+  // language menu's «العربية» stays, and lang and hreflang are attributes.
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe"), download("sadim-153.10.0.en-US.win64.zip")];
+  const site = build("regional", { channels: withRelease(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
+  const REGIONAL = /\b(Arabic|Arabs?|Hijri|Islamic|prayers?|Ramadan|Eid|Franco|Arabizi|right[- ]to[- ]left|RTL|MENA|Middle East|Gulf|regional|AH)\b/i;
+  const heard = (html) =>
+    [
+      html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " "),
+      ...[...html.matchAll(/\s(?:alt|title|aria-label|content|data-[\w-]+)="([^"]*)"/g)].map(([, value]) => value),
+    ].join("\n");
+  const pages = site.list.filter((p) => p.endsWith(".html") && !p.startsWith("ar/"));
+  assert.ok(pages.includes("en/download/index.html") && pages.includes("en/features/index.html"), pages.join());
+  for (const page of pages) assert.doesNotMatch(heard(site.read(page)), REGIONAL, page);
+  assert.match(site.read("en/download/index.html"), /<a class="menu-item" href="\/ar\/download\/" lang="ar" hreflang="ar" data-lang-switch><span class="i"><\/span><span>العربية<\/span><\/a>/);
 });
 
 test("motion: one system (arrive, show the product working, respond), nothing scrubbed or looping, and whole and still with reduced motion or without script", () => {
@@ -842,11 +889,14 @@ test("a release lists each file with its size and checksum, the page's language 
   const en = site.read("en/download/index.html");
   const files = (html) => html.slice(html.indexOf('<ul class="files">'));
   assert.ok(files(ar).indexOf(".ar.win64.installer.exe") < files(ar).indexOf(".en-US.win64.installer.exe"));
-  assert.ok(files(en).indexOf(".en-US.win64.installer.exe") < files(en).indexOf(".ar.win64.installer.exe"));
   assert.ok(files(en).indexOf(".win64.installer.exe") < files(en).indexOf(".win64.zip"));
+  // An English page names no Arabic (owner, 2026-12-18), so it offers the
+  // English installer only; both put the same browser on the computer.
+  assert.ok(!en.includes(".ar.win64.installer.exe") && !en.includes(esc(COPY.en.installerAr)));
   assert.match(en, /98\.0 MB/);
   assert.match(ar, /١٢٠٫٠ ميغابايت/);
-  assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
+  assert.equal([...ar.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
+  assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 3);
   assert.ok(en.includes(esc(COPY.en.unsigned)));
   // The Linux steps name the real package.
   assert.match(en, /tar <span class="opt">-xJf<\/span> sadim-153\.10\.0\.en-US\.linux-x86_64\.tar\.xz <span class="opt">-C<\/span> ~\/\.local\/opt/);
@@ -1167,7 +1217,8 @@ test("a file with no published checksum says it cannot be checked, and no other 
     for (const label of ["portable", "linuxPackage"]) {
       assert.ok(page.includes(`<dd><span class="check-file">${esc(t[label])}</span>${esc(t.noChecksum)}</dd>`), `${lang} ${label}`);
     }
-    assert.equal(page.split('<code dir="ltr">(Get-FileHash ').length - 1, 2, lang);
+    // Each installer the page offers: both in Arabic, the English one in English.
+    assert.equal(page.split('<code dir="ltr">(Get-FileHash ').length - 1, lang === "ar" ? 2 : 1, lang);
     assert.doesNotMatch(page, /<code dir="ltr">[^<]*(?:\.win64\.zip|\.tar\.xz)/, lang);
     assert.ok(page.includes(`${esc(t.checkBody)} ${esc(t.checkRun)}`), lang);
     // Without the package's checksum the Linux commands start at mkdir, and
@@ -1176,7 +1227,7 @@ test("a file with no published checksum says it cannot be checked, and no other 
     // With no checksum at all, nothing asks for a command.
     const unchecked = none.read(`${lang}/download/index.html`);
     assert.ok(!unchecked.includes(esc(t.checkRun)), lang);
-    assert.equal(unchecked.split(esc(t.noChecksum)).length - 1, 4, lang);
+    assert.equal(unchecked.split(esc(t.noChecksum)).length - 1, lang === "ar" ? 4 : 3, lang);
   }
 });
 
@@ -1237,7 +1288,7 @@ test("the update log lists releases newest first and each walkthrough pages its 
   assert.match(page, /data-step-of="الخطوة \{n\} من \{total\}"/);
   assert.match(page, /<div class="controls" hidden>/);
   assert.match(page, /href="https:\/\/www\.mozilla\.org\/en-US\/security\/advisories\/mfsa2027-03\/"/);
-  assert.match(page, /data-updated-from data-template="تم تحديث سديم من الإصدار \u2066\{from\}\u2069\."/);
+  assert.match(page, /data-updated-from data-template="حدّث سديم نفسه من الإصدار \u2066\{from\}\u2069\."/);
   // The version keeps its order in a right-to-left heading.
   assert.match(page, /<h1>الجديد في سديم \u2066153\.10\.0-1\u2069<\/h1>/);
   assert.match(page, /<script src="\/assets\/walkthrough\.[0-9a-f]{10}\.js" defer><\/script>/);

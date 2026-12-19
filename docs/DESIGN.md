@@ -316,6 +316,18 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   needs.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
   chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
+- Written like Karim (owner, 2026-12-18, `SAQR_AGENT_INSTRUCTIONS.md` section 1.5): direct, plain and short, the
+  point first, from the reader's side, in the imperative. No hedging ("may", "can help", "it looks like"): when
+  something is true only sometimes, say when ("If Windows stops the installer, choose More info, then Run anyway.").
+  Facts carry a line, never adjectives. In Arabic an active verb stands in for «تم» or «يتم» with a verbal noun
+  («نُسخ» for «تم النسخ»). The words and shapes that read as written by an AI are under "Phrases we never write".
+- Regional (owner, 2026-12-18): English never names Arabic, an Arabic-only feature or a regional one (the Hijri date,
+  prayer and Ramadan times, regional shortcuts and news, Franco-Arabic), and never sells Sadim as regional, "right to
+  left" included; Arabic may. English keeps the language menu's «العربية», `lang` and `hreflang`, and licence and font
+  names. So the English download page offers the English installer and the zip, never the Arabic installer (both
+  installers put the same browser on the computer, `docs/INSTALL.md`), and the English words for reader view leave
+  its Hijri date out. The English reader screenshots (`site/assets/shots/reader-en-*`) still show a Hijri date until
+  they are retaken from a build. `site/tests/build.test.mjs` checks every English page.
 - No line that sells languages ("Arabic and English throughout", "bilingual"); the pages simply exist in both, and
   every string is still written natively in each.
 - No line that sells Sadim by its languages or by being free (owner, 2026-12-16): no "both languages", "free", "no
@@ -371,8 +383,37 @@ Arabic, the same spirit, written natively, never translated from the English: no
 «تجربة فريدة», «بكل سهولة», «كل ما تحتاجه», «عالم من», «اكتشف», «قوي» as praise, rhetorical questions or three
 adjectives in a row.
 
+The AI-writing patterns (owner, 18 December 2026, `SAQR_AGENT_INSTRUCTIONS.md` section 1.5): a line with any of
+these is rewritten, in either language and in any form.
+
+- Words: delve, tapestry, testament, effortless, game-changer, revolutionize, revolutionary, next-generation,
+  state-of-the-art, world-class, innovative, solution(s), one-stop, pivotal, crucial, vibrant, meticulous, intricate,
+  interplay, boasts, bolstered, garner, enduring, fostering, showcasing, underscore, highlighting, emphasizing, align
+  with, enhance, valuable, groundbreaking, renowned, nestled, diverse array, "landscape" for anything but land, "rich"
+  and "key" as praise, and "Additionally" to open a sentence.
+- Phrases: "in today's fast-paced world", "say goodbye to", "stands as", "serves as", "a testament to", "plays a
+  pivotal role", "evolving landscape", "indelible mark", "deeply rooted", "setting the stage for", "in the heart of",
+  "commitment to", "we are proud to", "we are pleased to", "trusted partner", "experts say", "industry reports show",
+  "despite these challenges", "in summary", "in conclusion", "overall", "I hope this helps", "Certainly!", "Great
+  question", "let me know", "feel free to".
+- Hedging and adjectives: "may", "might", "aims to", "strives to", "helps you", "can help", "a bit", "it looks
+  like"; "smart", "simple", "safe" or "powerful" doing a fact's work.
+- Shapes: "not only X but also Y"; "it's not X, it's Y"; "no X, no Y, just Z"; three phrases where the third is
+  there for the rhythm; a closing line that repeats the point; a tail such as ", ensuring ..." or ", highlighting
+  ..."; a claim put in the mouth of unnamed experts; a heading every few lines; bold on every other phrase; Title
+  Case Headings; a new synonym for the same thing in each sentence.
+- Arabic: «تجربة سلسة»، «ثورة» and «ثوري»، «لا مثيل له»، «الجيل القادم»، «حلول متكاملة»، «رائد»، «الأفضل»، «الأول من
+  نوعه»، «نفخر»، «يسعدنا»، «شريككم الموثوق»، «نقلة نوعية»، «بخطى ثابتة»، «الذكي» as praise, «يبدو أن» and «قد» before
+  a verb as hedges. The calques of English marketing: «لا تتردد في التواصل» (write «راسلنا على ...»)، «في عالم اليوم
+  سريع الخطى» and «لنغص في التفاصيل» (cut them)، «يلعب دورًا محوريًا» (say what it does)، «شهادة على» (cut it)، «نسيج
+  من» (name the things)، «رحلتك» (say what the person does)، «في نهاية المطاف» (cut it)، «هل سئمت من...؟»، «قم بـ» with
+  a verbal noun (the verb), and «تم» or «يتم» with a verbal noun (an active verb).
+
 | Instead of | Write |
 | --- | --- |
+| "It looks like you use Windows." | "You use Windows." |
+| "Windows may stop the installer." | "If Windows stops the installer, choose More info, then Run anyway." |
+| «تم نسخ الرابط» | «نُسخ الرابط» |
 | "Pages load. Ads don't." | "A web browser that blocks ads and trackers." |
 | "Every feature in one place." | "Settings, General starts with a tile for each feature." |
 | "Seamless browsing with built-in AI." | "Press Ctrl+Alt+W and Wasl opens beside the page." |
@@ -381,7 +422,8 @@ adjectives in a row.
 | "Whether you're a student or a professional..." | "Wasl reads a page only after you attach it." |
 
 `site/tests/build.test.mjs` ("no banned phrase in the site's words") checks every string in `site/lib/copy.mjs` and
-the release notes in `site/releases/` against this list.
+the release notes in `site/releases/` against this list, except the shapes a pattern cannot see and the words that
+need a reader's judgement ("key", "rich", "safe", «قوي», «رائد»).
 
 ## Checklist for a screen
 

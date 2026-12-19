@@ -470,10 +470,14 @@ ${langMenu(lang, alt(other), "foot-lang")}
 // In the page's digits: Arabic-Indic on Arabic pages (owner, 2026-12-15).
 const megabytes = (lang, bytes) => formatNumber(lang, Number((bytes / 1e6).toFixed(1)), { minimumFractionDigits: 1 });
 
-// The installer in the page's language comes first.
-function fileOrder(lang) {
+// The files a page offers, the installer in the page's language first. An
+// English page names no Arabic (owner, 2026-12-18; copy.mjs, Regional), so
+// it leaves the Arabic installer out: both installers put the same browser,
+// with both languages, on the computer (docs/INSTALL.md), and the releases
+// on GitHub still list every file (releasesLink).
+function offered(lang, files) {
   const first = lang === "ar" ? "installerAr" : "installerEn";
-  return (a, b) => (b.label === first) - (a.label === first);
+  return files.filter((f) => lang === "ar" || f.label !== "installerAr").sort((a, b) => (b.label === first) - (a.label === first));
 }
 
 // The download page's own anchor for the Linux commands, from any page.
@@ -508,8 +512,7 @@ function copyButton(cls, text, label, copied, failed) {
 
 function fileList(lang, files) {
   const t = COPY[lang];
-  const items = [...files]
-    .sort(fileOrder(lang))
+  const items = offered(lang, files)
     .map((f) => {
       const sum = f.sha256 ? `\n<details><summary>${esc(t.checksum)}</summary><code dir="ltr">${esc(f.sha256)}</code></details>` : "";
       return `<li>
@@ -536,7 +539,7 @@ function buttons(lang, platforms) {
   return ["windows", "linux"].flatMap((key) => {
     const build = platforms.find((p) => p.key === key);
     if (!build) return [];
-    return [{ ...build, file: [...build.files].sort(fileOrder(lang))[0] }];
+    return [{ ...build, file: offered(lang, build.files)[0] }];
   });
 }
 
@@ -938,7 +941,7 @@ export function downloadPage(lang, { platforms, log = [], assets }) {
     const build = platforms.find((p) => p.key === key);
     const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
 <p class="meta">${esc(build ? versionLine(lang, build) : t.notReleased)}</p>`;
-    const first = build && [...build.files].sort(fileOrder(lang))[0];
+    const first = build && offered(lang, build.files)[0];
     const files = build
       ? `${bigButton(t, { ...build, file: first })}
 ${nextStep(lang, first, { named: true })}
@@ -970,8 +973,8 @@ ${install}
     ["linux", t.checkLinux],
     ["windows", t.checkWindows],
   ].flatMap(([key, where]) => {
-    const files = platforms.find((p) => p.key === key)?.files;
-    return files?.length ? [{ key, where, files: [...files].sort(fileOrder(lang)) }] : [];
+    const files = offered(lang, platforms.find((p) => p.key === key)?.files ?? []);
+    return files.length ? [{ key, where, files }] : [];
   });
   const checkItem = (key, file) => {
     const what = `<span class="check-file">${esc(t[file.label])}</span>`;

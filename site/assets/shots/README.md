@@ -23,7 +23,7 @@ sidebar look that is in review for the next beta (the cards on the browser's own
 | `nour` | The address bar with a search typed: "Search with Nour", then a page from history |
 | `actions` | The actions list (F2) over a page, with the shortcuts |
 | `split` | Two pages of `news.example` in split view |
-| `reader` | Reader view of a story, with the Hijri date turned on in Settings, Languages, Regional |
+| `reader` | Reader view of a story, with the Hijri date turned on in Settings, Languages, Regional. English pages never name the Hijri date (owner, 2026-12-18), so retake the four `reader-en-*` files with it off from the next build |
 | `vpn` | Settings, VPN, with no connection added yet |
 | `savers` | Settings, Performance: unload tabs, save energy on battery, use less data |
 | `arc` | The import window with Arc picked, reading the Arc test profile in `arcimport/tests/fixtures/` |
