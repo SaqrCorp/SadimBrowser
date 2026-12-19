@@ -337,7 +337,14 @@ test("the SShield card: SShield's own count, this week or all time, no zero, nev
   // Its switches: the customise panel and Settings, Home; its link opens SShield's settings
   assert.match(page, /toggle\("sadim-toggle-shield"/);
   assert.match(read("patches/0122-sadim-home-settings.patch"), /\{ id: "sadimShield", l10nId: "home-prefs-sadim-shield", control: "moz-toggle" \}/);
-  assert.match(feed, /openPreferences\("privacy-sadimShield"\)/);
+  // The card's link opens SShield's pane by its id, the one patches/0185 registers and the one SShield's own panel and
+  // the address bar's shield open. A "privacy-" path is not an id, and it left the reader on Settings' first page.
+  assert.match(feed, /openPreferences\("sadimShield"\)/);
+  assert.doesNotMatch(feed, /openPreferences\("privacy-/);
+  assert.match(read("patches/0185-sadim-settings-pages.patch"), /sadimShield: \{[^}]*sadim-shield-pane-header/s);
+  for (const file of ["components/sadimshield/content/panel.js", "features/SadimUrlbar.sys.mjs"]) {
+    assert.match(read(file), /openPreferences\("sadimShield"\)/, file);
+  }
   // The words the owner chose: «حظر» and «المتتبعات»
   const ar = read("homepage/locales/ar/newtab.ftl");
   assert.match(ar, /^sadim-home-shield-blocked = .*المتتبعات.*المحظورة/m);

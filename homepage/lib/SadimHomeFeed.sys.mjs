@@ -623,7 +623,9 @@ export class SadimHomeFeed {
         }
         break;
       case "shield":
-        action._target?.window?.openPreferences("privacy-sadimShield");
+        // The pane's id, as patches/0185 registers it and as SShield's own panel and address bar open it: a bare id,
+        // not a "privacy-" path. A name Firefox does not know leaves the reader on Settings' first page.
+        action._target?.window?.openPreferences("sadimShield");
         break;
       case "resume":
         this.openResume(action.data.id, action._target);
