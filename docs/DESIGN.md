@@ -307,7 +307,8 @@ sheet; everything else is off until the user turns it on, with one click on the 
 | Arabic-Indic digits | On in an Arabic interface, off in others; the switch in MENA only | The new tab's numbers in Arabic-Indic digits |
 
 Regional rows (Hijri, prayer, Ramadan, digits) show only in MENA (owner, 2026-12-18; `features/SadimRegion.sys.mjs`),
-where the Hijri date starts on and prayer and Ramadan times start off. Elsewhere the page draws no Hijri date, prayer
+where the Hijri date, prayer and Ramadan times all start off (owner, 2026-12-19: the Gregorian date is the default and
+the Hijri one is a switch, in the new tab and in Settings, Regional). Elsewhere the page draws no Hijri date, prayer
 times or Ramadan times and no switch names them; the digits keep their setting, Arabic-Indic by default in an Arabic
 interface. They use the `sadim.regional.*` prefs shared with Settings, Languages.
 

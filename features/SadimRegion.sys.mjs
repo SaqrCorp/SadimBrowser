@@ -46,15 +46,16 @@ export const MENA = new Set([
 ]);
 
 /**
- * The defaults while the region is in MENA: the Hijri date, as on Nour
- * (owner, 2026-12-15), and Franco-Arabic help, which adds a row only when the
- * address bar holds Arabic typed in Latin letters. Outside MENA they go back
- * to false, their value in settings/prefs.js. Prayer times, Ramadan times and
- * regional sponsored shortcuts show in MENA and stay off until the person
- * turns them on.
+ * The defaults while the region is in MENA: Franco-Arabic help, which adds a
+ * row only when the address bar holds Arabic typed in Latin letters. Outside
+ * MENA it goes back to false, its value in settings/prefs.js. The Hijri date
+ * was a MENA default from 2026-12-15 to 2026-12-19 and is not one now
+ * (owner): the Gregorian date is the default everywhere and the Hijri one is
+ * a switch in Settings, Regional. Prayer times, Ramadan times and regional
+ * sponsored shortcuts show in MENA and stay off until the person turns them
+ * on.
  */
 export const MENA_DEFAULTS = {
-  "sadim.regional.hijri.enabled": true,
   "sadim.regional.francoArabic.enabled": true,
 };
 
