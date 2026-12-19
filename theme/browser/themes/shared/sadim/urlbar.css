@@ -126,7 +126,9 @@
 
   /* At rest the field is an island of the room (browser.css, Rooms): the gold mark needs no disc there (6.50:1 on the
      light room's island and 7.36:1 on the dark, 5.15:1 on the light hover tone), the count sits on the room's hover
-     tone in the room's text and Off in its muted text */
+     tone in the room's text and Off in its muted text. Under the pointer the field and the button take the hover
+     tone, where the muted text falls to 4.25:1 in dark, so Off takes the room's text there and while its menu is
+     open. */
   :root:not([lwtheme]) #urlbar:not([focused], [open]) & {
     > .urlbar-icon {
       background-color: transparent;
@@ -139,6 +141,11 @@
 
     &[state="off"] {
       color: var(--sadim-on-room-muted);
+    }
+
+    #urlbar:hover &[state="off"],
+    &[state="off"][open] {
+      color: var(--sadim-on-room);
     }
 
     &:focus-visible {

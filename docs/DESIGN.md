@@ -36,10 +36,11 @@ People open Sadim to get to a page, not to read about Sadim. The main task is th
   (`tests/identity/test_emoji.py`). Icons mirror right to left only when they point a direction
   (`docs/ICON-LICENSES.md`).
 - Gradients (the Sadim mark excepted), gradient text, glows, halos, pulsing or glowing dots, shadows on cards.
-- Glass, anywhere (Rooms, 2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision). The room is solid ink in
+- Glass by default (Rooms, 2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision). The room is solid ink in
   both layouts and in focus mode, and the new tab's sheet is opaque, so their text keeps its contrast over any page or
   picture. This replaces the glass of 2026-12-16 (owner) in the sidebar layout's frame and on the new tab, and
-  SadimBrowser #129's glass in focus mode; #129's curved edges stay.
+  SadimBrowser #129's glass in focus mode; #129's curved edges stay. Karim asked the same day for a glass option: it
+  is its own pull request, a switch the person turns on, with the solid room as its default and its fallback.
 - Badges and chips that repeat what the screen already says.
 - Uppercase eyebrows, sparkles as decoration, dashed borders.
 - Saqr Tech's colours (gold `#DAA842`, ink `#14171D`) anywhere but the Wasl panel's own interface

@@ -740,7 +740,9 @@
   }
 }
 
-/* At the top of the sidebar, lined up with the tabs under it */
+/* At the top of the sidebar, lined up with the tabs under it. The dots take only the width the name leaves, so they
+   never narrow the name or widen the sidebar: with many spaces (31 fill 306 px) the dots that fit show, whole, and the
+   rest wrap onto a second line that is clipped. */
 @media -moz-pref("sidebar.verticalTabs") {
   #sidebar-container[sidebar-launcher-expanded] > #sadim-space-chip-side:not([hidden]) {
     display: flex;
@@ -750,6 +752,14 @@
 
     &:is(:hover, [open]) {
       background-color: var(--tab-background-color-hover, var(--toolbarbutton-background-color-hover));
+    }
+
+    > .sadim-space-chip-dots {
+      flex-grow: 1;
+      flex-wrap: wrap;
+      inline-size: 0;
+      block-size: 6px;
+      overflow: hidden;
     }
   }
 }

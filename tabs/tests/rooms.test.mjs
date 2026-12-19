@@ -4,9 +4,9 @@
 
 // The room (direction B "Rooms", 2026-12-19; docs/design/redesign-2026-12/README.md, Decision): the window is one
 // solid room and the page a card in it, with no glass. The room's text keeps 4.5:1 on the room, its islands and its
-// hover tone, the muted text 4.5:1 where it sits (the room and the islands), the focus line, the chosen tab and the
-// tab loader 3:1, in ink, the neutral frame and every built-in theme, light and dark, untinted and tinted by every
-// space colour.
+// hover tone, the muted text 4.5:1 where it sits (the room and the islands; on the hover tone the room's text takes
+// its place), the focus line, the chosen tab and the tab loader 3:1, in ink, the neutral frame and every built-in
+// theme, light and dark, untinted and tinted by every space colour. Pressed, open and checked keep the hover tone.
 // Run: node --test tabs/tests/*.test.mjs
 
 import { test } from 'node:test';
@@ -203,6 +203,23 @@ test('the room keeps its text, muted text, focus line, chosen tab and loader apa
     tabs,
     /@media not \(\(forced-colors\) or \(prefers-contrast\)\) \{\s*:root:not\(\[lwtheme\]\) \.tabbrowser-tab\[multiselected\]:not\(\[selected\]\) > \.tab-stack > \.tab-background \{\s*--sadim-picked: var\(--sadim-room-focus\);/
   );
+});
+
+test("on the hover tone the room's text takes the muted text's place, and pressed, open and checked keep that tone", () => {
+  // A step lighter than the hover tone leaves the room's text at 3.20:1, and the muted text on the hover tone falls to
+  // 3.88:1, in a tinted light theme: so the room has no fourth tone, and the muted text never sits on the hover tone
+  const urlbar = strip(read('theme/browser/themes/shared/sadim/urlbar.css'));
+  assert.match(browser, /--toolbarbutton-background-color-active: var\(--sadim-room-hover\);/);
+  assert.match(browser, /--urlbar-box-background-color-active: var\(--sadim-room-hover\);/);
+  assert.doesNotMatch(browser, /color-mix\(in srgb, var\(--sadim-on-room\) \d+%, var\(--sadim-room-hover\)\)/);
+  // Every use of the muted text, each on the room or an island at rest and in the room's text on the hover tone: the
+  // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row and the spaces switcher
+  const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
+  assert.equal(uses.length, 4, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
+  assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
+  assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);
+  assert.match(tabs, /\.sadim-space \{\s*color: var\(--sadim-on-room-muted\);\s*&:is\(:hover, \[selected\]\) \{\s*background-color: var\(--sadim-room-hover\);\s*color: var\(--sadim-on-room\);/);
 });
 
 test('the window is a room and the page a card in it: 10 px apart, 14 px corners, a hairline in dark only', () => {

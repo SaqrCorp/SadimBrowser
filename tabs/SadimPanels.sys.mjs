@@ -18,9 +18,10 @@
  *   back. Only translate and clip-path change, so nothing is laid out while it moves: the page card keeps its old
  *   width under a rounded clip until the move ends, a panel slides in from under the room's edge with the 10 px strip
  *   of room before it, and a closing panel keeps its page while it slides out. A second click while it moves starts
- *   from where things are drawn, so it turns round instead of jumping. With reduced motion, and with the sidebar moved
- *   to the window's end (sidebar.position_start false, where Firefox's own order lays the parts out), a panel fades in
- *   and out where it stands and nothing slides. A move puts back only the inline styles it set, so the limits Firefox
+ *   from where things are drawn, so it turns round instead of jumping. With reduced motion (the system's, or the
+ *   window's gReduceMotion, which the energy saver turns on), and with the sidebar moved to the window's end
+ *   (sidebar.position_start false, where Firefox's own order lays the parts out), a panel fades in and out where it
+ *   stands and nothing slides. A move puts back only the inline styles it set, so the limits Firefox
  *   keeps on the launcher and the panel stay and the launcher keeps its width beside a panel at its widest. The
  *   launcher's tools show all the way in (markMoving), where Firefox would hide them until the move ends.
  */
@@ -269,7 +270,9 @@ export const SadimPanels = {
     const areaBox = area.getBoundingClientRect();
     const pageMid = pageAt >= 0 ? to[pageAt].left + to[pageAt].width / 2 : areaBox.left + areaBox.width / 2;
     const inset = parseFloat(win.getComputedStyle(root).getPropertyValue("--sadim-inset")) || 0;
-    const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // browser.js's gReduceMotion carries the energy saver's gReduceMotionOverride, which the media query does not see;
+    // it is also on until the window's idle tasks read the system's setting, as for Firefox's own motion at startup
+    const reduced = win.gReduceMotion || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ordered = Services.prefs.getBoolPref("sidebar.position_start", true);
 
     const moves = parts

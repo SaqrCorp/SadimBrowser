@@ -54,7 +54,8 @@ test('only translate and clip move, the page keeps its width until the end, and 
   assert.deepEqual([...properties].sort(), ['clipPath', 'opacity', 'translate']);
   assert.match(panels, /const fade = move\.is \? \[\{ opacity: 0 \}, \{ opacity: 1 \}\] : \[\{ opacity: 1 \}, \{ opacity: 0 \}\];/);
   assert.match(panels, /const FADE = Object\.freeze\(\{ IN: 200, OUT: 150 \}\);/);
-  assert.match(panels, /const reduced = win\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches;/);
+  // The energy saver's override too (gReduceMotion), since patch 0195 drops Firefox's own gReduceMotion guards
+  assert.match(panels, /const reduced = win\.gReduceMotion \|\| win\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches;/);
   // More room for the panels is an entrance, on the smooth spring; less an exit, on the micro one
   assert.match(panels, /const curve = room > 0 \? SMOOTH : MICRO;/);
   // A part that gets narrower keeps its old width under a clip until the move ends, so nothing is laid out mid-move

@@ -214,10 +214,12 @@ pull request made the choices below. `docs/DESIGN.md` carries the rules that fol
   text `#b7adcc` / `#a99dc0`. The selected tab is white in light and lilac `#cbbde6` in dark, and the focus line is
   lilac. Sadim's six other themes make their room from their primary colour, and the neutral frame makes it grey.
   `tabs/tests/rooms.test.mjs` checks 4.5:1 for text and 3:1 for the focus line and the loader on every room surface,
-  in every theme and space tint.
-- No glass anywhere, focus mode included. A solid room keeps its text readable over any page and needs no copy of the
-  picture behind the frame. This reverses the glass of 2026-12-16 and SadimBrowser #129's glass in focus mode; #129's
-  curved edges stay.
+  in every theme and space tint. So pressed, open and checked keep the hover tone, and muted text takes the room's
+  text on it: a step lighter leaves the room's text at 3.20:1, and the muted text on the hover tone falls to 3.88:1,
+  in a tinted light theme.
+- No glass by default, focus mode included. A solid room keeps its text readable over any page and needs no copy of
+  the picture behind the frame. This reverses the glass of 2026-12-16 and SadimBrowser #129's glass in focus mode;
+  #129's curved edges stay. Karim asked the same day for a glass option, which is left for later (below).
 - The page, the side panel and the tabs sidebar are cards with 14 px corners. The gaps are `#browser`'s own `gap` and
   `padding` of 10 px (`--sadim-inset`). Each splitter is the 10 px between two cards, laid over the gap with negative
   margins, so the room between the cards is what a pointer drags. In dark a hairline of the room's text at 14% marks a
@@ -229,8 +231,9 @@ pull request made the choices below. `docs/DESIGN.md` carries the rules that fol
 ### Tabs and the toolbar
 
 - Spaces work in both layouts. A chip names the window's space at the start of the row of tabs, or at the top of the
-  sidebar: the space's icon and name and, from the second space on, a dot per space. The chip, the spaces switcher and
-  a container's name and icon in the address field take the room's text colour, because the containers' own colours
+  sidebar: the space's icon and name and, from the second space on, a dot per space (in the sidebar, as many as fit
+  after the name, so the dots never widen the sidebar or crowd out the name). The chip, the spaces switcher and a
+  container's name and icon in the address field take the room's text colour, because the containers' own colours
   fall between 1.5:1 and 5.4:1 on the islands and on the focused field. A space's own tabs hide Firefox's container
   line; a tab of another container keeps it.
 - Each tab is an island, 34 px tall and at most 196 px wide. The loader takes the tab's text colour, at 70% until the
@@ -297,6 +300,8 @@ pull request made the choices below. `docs/DESIGN.md` carries the rules that fol
 
 - Settings opening on an overview, every section a tile with its state: its own pull request.
 - First run as a "Set up Sadim" card beside a working new tab: its own pull request, since it reworks `patches/0024`.
+- A glass option (Karim, 2026-12-19): its own pull request, a switch the person turns on, with the solid room as its
+  default and its fallback.
 - The Arabic menu words under Words found on the way: a words pull request.
 - Site icons drawn for a light page, such as GitHub's and Nour's, stand dark on the room's islands in light. The page
   picks its icon for its own scheme and Firefox draws a site's SVG icon for the window's, so a fix needs a plate

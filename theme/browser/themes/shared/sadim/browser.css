@@ -91,16 +91,22 @@
     color: var(--sadim-text-muted);
     opacity: 1;
   }
-  /* At rest, on the island: the room's muted text, 4.69:1 or more (tabs/tests/rooms.test.mjs) */
+  /* At rest, on the island: the room's muted text, 4.69:1 or more (tabs/tests/rooms.test.mjs). Under the pointer the
+     field takes the room's hover tone (urlbar.css), where the muted text falls to 4.25:1 in dark (3.88:1 in a tinted
+     light theme), so the placeholder takes the room's text there. */
   :root:not([lwtheme]) #urlbar:not([focused], [open]) .urlbar-input::placeholder {
     color: var(--sadim-on-room-muted);
   }
+  :root:not([lwtheme]) #urlbar:not([focused], [open]):hover .urlbar-input::placeholder {
+    color: var(--sadim-on-room);
+  }
   /* At rest the field's buttons (the site button, the page's actions, SShield, the zoom level) take the room's hover
-     tone, where Firefox's page tones would put the room's text on a light grey */
+     tone, where Firefox's page tones would put the room's text on a light grey. Pressed and open keep it, as the
+     toolbar's buttons do below. */
   :root:not([lwtheme]) #urlbar:not([focused], [open]) {
     --urlbar-box-background-color: var(--sadim-room-hover);
     --urlbar-box-background-color-hover: var(--sadim-room-hover);
-    --urlbar-box-background-color-active: color-mix(in srgb, var(--sadim-on-room) 20%, var(--sadim-room-hover));
+    --urlbar-box-background-color-active: var(--sadim-room-hover);
     --urlbar-box-background-color-focus: var(--sadim-room-hover);
   }
   /* A container's name and icon in the field take the field's text, as the space's chip and switcher do: the
@@ -185,7 +191,9 @@
 @media not ((forced-colors) or (prefers-contrast)) {
   /* The bars are transparent on the room. Their text and icons take the room's text colour (6.79:1 or more), a button
      under the pointer the room's hover tone, and the keyboard's focus line and an icon's attention state the room's
-     lilac (5.04:1 on the room, 4.15:1 on an island; tabs/tests/rooms.test.mjs) */
+     lilac (5.04:1 on the room, 4.15:1 on an island; tabs/tests/rooms.test.mjs). Pressed, open and checked keep the
+     hover tone: an open bookmark folder shows its name there, as the field's buttons show theirs, and a step lighter
+     left the room's text at 3.20:1 in a tinted light theme. */
   :root:not([lwtheme]) :is(#navigator-toolbox, #sidebar-container) {
     --toolbar-background-color: transparent;
     --toolbar-text-color: var(--sadim-on-room);
@@ -193,7 +201,7 @@
     --toolbarbutton-icon-fill-attention: var(--sadim-room-focus);
     --toolbarbutton-icon-fill-attention-text: var(--sadim-on-room-selected);
     --toolbarbutton-background-color-hover: var(--sadim-room-hover);
-    --toolbarbutton-background-color-active: color-mix(in srgb, var(--sadim-on-room) 20%, var(--sadim-room-hover));
+    --toolbarbutton-background-color-active: var(--sadim-room-hover);
     /* Both: Firefox works out --focus-outline from the colour once, on the root */
     --focus-outline-color: var(--sadim-room-focus);
     --focus-outline: var(--focus-outline-width) solid var(--sadim-room-focus);

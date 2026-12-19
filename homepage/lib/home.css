@@ -355,6 +355,21 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   inline-size: var(--sadim-space-4);
   block-size: var(--sadim-space-4);
 }
+/* On a narrow page (under 610 px, where Firefox's new tab narrows too) the credit takes a line of its own under the
+   first, and Customise moves to a line of its own, at the end, when it no longer fits beside the name: nothing runs
+   past the sheet at 320 px (docs/DESIGN.md, Checklist for a screen) */
+@media (max-width: 609px) {
+  .sadim-sheet-head {
+    flex-wrap: wrap;
+  }
+  .sadim-sheet-credit {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .sadim-sheet-customise {
+    margin-inline-start: auto;
+  }
+}
 
 /*
  * The blocks: Today, Where you left off, SShield, prayer times when Regional is on, and Headlines from Nour, in
