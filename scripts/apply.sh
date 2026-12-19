@@ -140,6 +140,11 @@ cp -R "$src/browser/branding/unofficial" "$branding"
 cp -R "$repo/branding/sadim/." "$branding/"
 cp "$repo/settings/prefs.js" "$branding/pref/firefox-branding.js"
 
+# The updater's icon. Firefox's art shows in the Windows updater program and as
+# the Linux package's icons/updater.png (which comes with the branding copy
+# above); both are Sadim's mark here.
+cp "$repo/branding/sadim/updater.ico" "$src/toolkit/mozapps/update/updater/updater.ico"
+
 # --- Windows installer window (patches/0026, internal redesign notes round 3) --
 # Sadim's one-window installer and uninstaller: the NSIS side, the page, its
 # icons, fonts and mark, into nsis/sadim/ (Makefile.in and moz.build list
