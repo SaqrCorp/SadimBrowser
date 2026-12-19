@@ -189,7 +189,7 @@ export const COPY = {
         id: "sshield",
         shot: "count",
         title: `${SSHIELD_AR} يحظر الإعلانات والمتتبعات`,
-        body: `يوقف ${SSHIELD_AR} الإعلانات والمتتبعات قبل أن تحمّلها الصفحة، والرقم بجانب العنوان يعدّ ما أوقفه فيها.`,
+        body: `يوقف ${SSHIELD_AR} الإعلانات والمتتبعات قبل أن تحمّلها الصفحة. والرقم بجانب العنوان يعدّ ما أوقفه فيها، وبطاقة في التبويب الجديد تعدّ ما أوقفه هذا الأسبوع، على هذا الجهاز وحده.`,
         alt: `لوحة الموقع على ${iso("news.example")}: المحظور في هذه الصفحة ١٢، ثلاثة إعلانات وتسعة متتبعات، وأسماء خوادمها.`,
       },
       {
@@ -203,7 +203,7 @@ export const COPY = {
         id: "newtab",
         shot: "homephone",
         title: "اعرف الساعة والطقس في كل تبويب جديد",
-        body: "يعرض التبويب الجديد صورة اليوم والساعة وطقس مدينتك وخانة البحث، ولا شيء غيرها إلا ما تضيفه.",
+        body: "يعرض التبويب الجديد صورة اليوم وخانة البحث، ثم بطاقات للوقت والتاريخ والطقس، وما حظره SShield هذا الأسبوع، ومن حيث توقّفت. وتشغّل عناوين نور أو توقف أي بطاقة من «تخصيص التبويب الجديد».",
         alt: "التبويب الجديد في سديم: خانة البحث، وبطاقة اليوم بالساعة والتاريخ والطقس، وبطاقة الإعلانات والمتتبعات المحظورة هذا الأسبوع.",
       },
       {
@@ -388,7 +388,7 @@ export const COPY = {
       },
     ],
     windowsWarnSigningTitle: "لماذا لا نوقّعه الآن",
-    windowsWarnSigning: "التوقيع شهادة باسم شركة مسجلة، وثمنها سنوي. والتوقيع وحده لا يمنع التحذير في أول أيام الملف، لأن ويندوز لا يعرف الملف الجديد بعد. لذلك تبقى هذه الصفحة بعد التوقيع أيضًا.",
+    windowsWarnSigning: `التوقيع شهادة باسم المشروع. الشهادة التجارية ثمنها سنوي وتطلب شركة مسجلة، أما مؤسسة ${iso("SignPath")} فتوقّع المشاريع مفتوحة المصدر دون ذلك، وسديم في انتظار جوابها. والتوقيع وحده لا يمنع التحذير في أول أيام الملف، لأن ويندوز لا يعرف الملف الجديد بعد. لذلك تبقى هذه الصفحة بعد التوقيع أيضًا.`,
     windowsWarnDownload: "نزّل سديم",
     windowsWarnCheck: "تحقق من بصمة الملف قبل أن تفتحه",
     // What to do once a download finishes, shown under the link that started
@@ -610,7 +610,7 @@ export const COPY = {
         id: "sshield",
         shot: "count",
         title: "SShield blocks ads and trackers",
-        body: "SShield stops ads and trackers before the page loads them, and the number beside the address counts what it stopped on the page.",
+        body: "SShield stops ads and trackers before the page loads them. The number beside the address counts what it stopped on the page, and a new tab's card counts what it stopped this week, on this device only.",
         alt: "The site panel on news.example: Blocked on this page: 12, 3 ads and 9 trackers, and the servers they came from.",
       },
       {
@@ -624,7 +624,7 @@ export const COPY = {
         id: "newtab",
         shot: "homephone",
         title: "Time and weather in every new tab",
-        body: "A new tab shows the picture of the day, the time, the weather where you are and the search box, and nothing else unless you add it.",
+        body: "A new tab shows the picture of the day with the search box, then cards for the time, the date and the weather, what SShield blocked this week, and where you left off. Turn on Headlines from Nour, or turn any card off, in Customize new tab.",
         alt: "Sadim's new tab: the search box, the Today card with the time, the date and the weather, and the card of ads and trackers blocked this week.",
       },
       {
@@ -806,7 +806,7 @@ export const COPY = {
       },
     ],
     windowsWarnSigningTitle: "Why we don't sign it yet",
-    windowsWarnSigning: "Signing is a certificate in a registered company's name, and it costs every year. Signing alone doesn't stop the warning in a file's first days either, because Windows hasn't seen the new file yet. So this page stays after we sign too.",
+    windowsWarnSigning: "Signing needs a certificate in the project's name. A commercial certificate costs every year and asks for a registered company; SignPath Foundation signs open-source projects without one, and Sadim is waiting on its answer. Signing alone doesn't stop the warning in a file's first days either, because Windows hasn't seen the new file yet. So this page stays after we sign too.",
     windowsWarnDownload: "Download Sadim",
     windowsWarnCheck: "Check the file's fingerprint before you open it",
     nextInstallerCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Open the file only if the command prints True. If Windows stops it, choose More info, then Run anyway.",
