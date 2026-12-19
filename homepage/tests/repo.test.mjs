@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CARD, HOME_CARD, SEARCH, SETTINGS, contrast } from "../lib/SadimHomeRules.mjs";
+import { CARD, SHEET, SETTINGS, contrast } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].map(m => m[1]));
@@ -44,7 +44,7 @@ test("settings/prefs.js sets every home pref to the rules' default", () => {
     const value = rule.type === "city" ? "" : rule.default;
     assert.equal(JSON.parse(match[1]), value, name);
   }
-  // Sadim's own new tab (owner, 2026-12-17): the plain mark over the search box; the shortcuts are one switch away.
+  // Sadim's own new tab: the plain mark heads the sheet (Rooms, 2026-12-19); the shortcuts are one switch away.
   assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.hideLogo", false\);$/m);
   assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.feeds\.topsites", false\);$/m);
 });
@@ -52,8 +52,6 @@ test("settings/prefs.js sets every home pref to the rules' default", () => {
 test("every icon the page names is a generated Saqr Icon", () => {
   const names = new Set([
     ...[...page.matchAll(/icon\("([a-z0-9-]+)"/g)].map(m => m[1]),
-    // A card's heading icon, card(kind, title, "icon", ...)
-    ...[...page.matchAll(/card\(\s*"[a-z]+",\s*[^,]+,\s*"([a-z0-9-]+)"/g)].map(m => m[1]),
     ...[...page.matchAll(/\["([a-z0-9-]+)", "([a-z0-9-]+)"\]/g)].flatMap(m => [m[1], m[2]]),
     "navigation-2",
   ]);
@@ -99,74 +97,93 @@ test("the hello says whether the tab is visible, so a preloaded hidden tab never
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.weather", false\);$/m);
 });
 
-test("the middle holds the mark and the search box only; every block is a card in the row at the bottom", () => {
+test("every block is a column of the one sheet at the page's bottom, which never covers the shortcuts", () => {
   assert.doesNotMatch(css, /\.sadim-background::(before|after)/);
   assert.doesNotMatch(css + page, /sadim-shade|sadim-widgets|sadim-greeting|greetingOf/);
-  // Nothing of Sadim's goes into Firefox's search wrapper; the cards follow the shortcuts in the content column
+  // Nothing of Sadim's goes into Firefox's search wrapper; the sheet follows the shortcuts in the content column
   assert.doesNotMatch(page, /inner\.before\(/);
-  assert.match(page, /after\.after\(cards\)/);
+  assert.match(page, /after\.after\(sheet\)/);
+  // In B's order: Today, Where you left off, SShield, prayer times, Headlines
   assert.match(
     page,
-    /const list = \[todayCard\(\), s\.shield && shieldCard\(\), s\.resume && resumeCard\(\), s\.prayer && prayerCard\(\), newsCard\(\)\]/
+    /const list = \[todayCard\(\), s\.resume && resumeCard\(\), s\.shield && shieldCard\(\), s\.prayer && prayerCard\(\), newsCard\(\)\]/
   );
-  // In a window with room the row sits at the bottom, and the page keeps its height free so nothing hides under it
-  assert.match(css, /@media \(min-width: 720px\) and \(min-height: 640px\) \{\s*:root\[sadim-home-ready\]:not\(\[sadim-cards-flow\]\) \.sadim-cards \{\s*position: fixed;/);
-  // A window too short for the row to clear the search box keeps the row in the page (a real 1366 by 768 build).
-  assert.match(page, /if \(fixed && \(overlap\(\) > 0 \|\| tooWide\(\)\)\) \{\s*if \(!tooWide\(\)\) \{\s*html\.style\.setProperty\("--sadim-middle-lift", `\$\{Math\.ceil\(overlap\(\)\)\}px`\);\s*\}\s*if \(tooWide\(\) \|\| overlap\(\) > 0\) \{[\s\S]*?html\.setAttribute\("sadim-cards-flow", ""\);/);
-  // One row at the bottom: the cards narrow to 168 px before the row moves into the page.
-  assert.match(css, /position: fixed;[^}]*flex-wrap: nowrap;\s*& > \.sadim-card \{\s*min-inline-size: 168px;/);
-  // In the page the row takes the window's width, not Firefox's narrow shortcuts column.
-  assert.match(css, /--sadim-cards-row: calc\(100vw - 2 \* var\(--sadim-space-6\)\);\s*inline-size: var\(--sadim-cards-row\);/);
+  // In a window with room the sheet sits at the bottom, and the page keeps its height free so nothing hides under it
+  assert.match(css, /@media \(min-height: 480px\) \{\s*:root\[sadim-home-ready\]:not\(\[sadim-sheet-flow\]\) \.sadim-sheet \{\s*position: fixed;/);
+  // A window too short for the sheet to clear the shortcuts, or a sheet whose columns wrapped higher than the page,
+  // keeps the sheet in the page (a real 1366 by 768 build)
+  assert.match(page, /const tooTall = \(\) => sheet\.getBoundingClientRect\(\)\.top < 24;/);
+  assert.match(page, /if \(fixed && \(overlap\(\) > 0 \|\| tooTall\(\)\)\) \{\s*if \(!tooTall\(\)\) \{\s*html\.style\.setProperty\("--sadim-middle-lift", `\$\{Math\.ceil\(overlap\(\)\)\}px`\);\s*\}\s*if \(tooTall\(\) \|\| overlap\(\) > 0\) \{[\s\S]*?html\.setAttribute\("sadim-sheet-flow", ""\);/);
+  // In the page the sheet takes the window's width up to B's 1060 px, not Firefox's narrow shortcuts column
+  assert.match(css, /--sadim-sheet-width: min\(var\(--sadim-sheet-inline\), calc\(100vw - 2 \* var\(--sadim-space-6\)\)\);/);
+  assert.match(css, /--sadim-sheet-inline: 1060px;/);
+  // Firefox's row for the hidden mark goes, so two rows of shortcuts clear the sheet at 1366 by 768
+  assert.match(css, /body\.activity-stream #root \.nova-enabled\.logo-in-content \.content \{\s*grid-row: 2 \/ span 2;/);
   assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), calc\(22vh - var\(--sadim-middle-lift, 0px\)\)\);/);
-  assert.match(css, /padding-block-end: calc\(var\(--sadim-cards-block\) \+ var\(--sadim-space-16\)\);/);
-  assert.match(page, /setProperty\("--sadim-cards-block"/);
-  // The middle's lowest edge counts the shortcuts, which Firefox wraps in a box of display: contents, and the room the
-  // credit's button takes above the row: SadimBrowser #128's answer to the owner's "the shortcuts are being overlapped
-  // with the cards" (2026-12-18)
+  assert.match(css, /padding-block-end: calc\(var\(--sadim-sheet-block\) \+ var\(--sadim-space-16\)\);/);
+  assert.match(page, /setProperty\("--sadim-sheet-block"/);
+  // The middle's lowest edge counts the shortcuts, which Firefox wraps in a box of display: contents: SadimBrowser
+  // #128's answer to the owner's "the shortcuts are being overlapped with the cards" (2026-12-18)
   assert.match(page, /if \(style\.display === "contents"\) \{\s*walk\(child\);/);
-  assert.match(page, /return bottom \+ 24 \+ creditAbove\(row\) - row\.top;/);
-  // The credit follows the cards; while they follow the page it takes its own line after them, never over a card
-  assert.match(page, /cards\.after\(credit\)/);
-  assert.match(page, /html\.toggleAttribute\("sadim-credit-flow", !fixed && !cards\.hidden\);/);
-  assert.match(css, /:root\[sadim-credit-flow\] \.sadim-credit \{\s*position: static;/);
+  assert.match(page, /return bottom \+ 24 - sheet\.getBoundingClientRect\(\)\.top;/);
   // The shortcuts' names sit on the card tint, also when Firefox's section draws no box of its own
   assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: var\(--sadim-card-tint\);/);
-  // A narrow page never scrolls sideways: Firefox's empty side columns take no room, then the shortcuts go three a row
-  assert.match(css, /@media \(max-width: 705px\) \{\s*body\.activity-stream #root \.nova-enabled\.container:not\(:has\(> aside > \*\)\) \{\s*grid-template-columns: 0 minmax\(0, 1fr\) 0;/);
+  // A narrow page never scrolls sideways: Firefox's side columns, empty but for its hidden mark, take no room, then
+  // the shortcuts go three a row
+  assert.match(css, /@media \(max-width: 705px\) \{\s*body\.activity-stream #root \.nova-enabled\.container:not\(:has\(> aside > :not\(\.logo-and-wordmark-wrapper\)\)\) \{\s*grid-template-columns: 0 minmax\(0, 1fr\) 0;/);
   assert.match(css, /@media \(max-width: 667px\) \{\s*body\.activity-stream #root \.nova-enabled \.top-sites-list \{\s*grid-template-columns: repeat\(3, auto\);/);
-  // One control on first sight: the gear
-  assert.match(page, /topbar\.append\(gear\)/);
 });
 
-test("the bottom cards: the values the contrast test checks, a soft fill with no line, the picture greyed behind", () => {
-  const hex = c => `#${c.slice(0, 3).map(v => v.toString(16).padStart(2, "0")).join("")}`;
-  const { light, dark } = HOME_CARD;
+test("no search box and no mark in the middle: the address field is the search, and the sheet's first line names Sadim", () => {
+  // Hidden from the first paint, with the bar Firefox draws across the top for its search box once the page scrolls
+  assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\s*display: none;/);
+  assert.match(css, /body\.activity-stream #root \.nova-outer-wrapper\.stuck-search::before \{\s*content: none;/);
+  // The plain mark and Sadim's name, the picture's credit, then Customise at the line's end
   assert.match(
-    css,
-    new RegExp(`--sadim-home-card: light-dark\\(rgb\\(${light.fill.join(" ")} / ${light.alpha}\\), rgb\\(${dark.fill.join(" ")} / ${dark.alpha}\\)\\);`)
+    page,
+    /el\("header", \{ class: "sadim-sheet-head" \}, brandMark, brandName, el\("span", \{ class: "sadim-sheet-spring" \}\), credit, customise\)/
   );
-  assert.match(css, new RegExp(`--sadim-home-card-text: light-dark\\(${hex(light.text)}, ${hex(dark.text)}\\);`));
-  assert.match(css, new RegExp(`--sadim-home-card-text-secondary: light-dark\\(${hex(light.secondary)}, ${hex(dark.secondary)}\\);`));
-  assert.match(css, /body\.sadim-image \.sadim-card \{\s*backdrop-filter: blur\(var\(--sadim-glass-blur\)\) saturate\(0\);/);
-  assert.match(
-    css,
-    new RegExp(`:root\\[lwt-newtab-brighttext\\] body\\.sadim-image \\.sadim-card \\{\\s*backdrop-filter: blur\\(var\\(--sadim-glass-blur\\)\\) saturate\\(0\\) brightness\\(${dark.brightness}\\);`)
-  );
-  const rule = css.slice(css.indexOf(".sadim-card {"), css.indexOf(".sadim-card-news {"));
-  assert.match(rule, /background: var\(--sadim-card-fill\);/);
-  assert.match(rule, /border-radius: var\(--sadim-radius-card\);/);
-  assert.doesNotMatch(rule, /border:/);
-  // Secondary text at the card's text size, 14 px and 15 px in Arabic
-  assert.match(css, /--sadim-type-card: 14px;/);
+  assert.match(css, /\.sadim-sheet-mark \{[^}]*background: url\("chrome:\/\/global\/skin\/sadim\/sadim-mark-auto\.svg"\) center \/ contain no-repeat;/);
+  for (const locale of ["en-US", "ar"]) {
+    assert.match(read(`homepage/locales/${locale}/newtab.ftl`), /^sadim-home-name = \{ -brand-short-name \}$/m, locale);
+  }
+  // The mark and the name follow the customise panel's mark switch (Firefox's hideLogo)
+  assert.match(page, /brandMark\.hidden = brandName\.hidden = state\.firefox\?\.mark === false;/);
+  // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
+  assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
+  assert.match(page, /credit\.title = credit\.textContent;/);
+  // One control on first sight: Customise, which opens the panel; none in a private or Tor window
+  assert.match(page, /"aria-haspopup": "dialog",\s*"aria-expanded": "false",\s*onclick: \(\) => openPanel\(\),/);
+  assert.match(page, /customise\.hidden = !!state\.private;/);
+});
+
+test("the sheet: the values the contrast test checks, opaque with no line, the blocks in columns with no fill of their own", () => {
+  const hex = c => `#${c.map(v => v.toString(16).padStart(2, "0")).join("")}`;
+  const { light, dark } = SHEET;
+  for (const [suffix, key] of [["", "fill"], ["-plain", "plain"], ["-text", "text"], ["-secondary", "secondary"]]) {
+    assert.match(css, new RegExp(`--sadim-home-sheet${suffix}: light-dark\\(${hex(light[key])}, ${hex(dark[key])}\\);`), key);
+  }
+  assert.match(css, new RegExp(`--sadim-focus: light-dark\\(${hex(light.focus)}, ${hex(dark.focus)}\\);`));
+  // Opaque: no glass, no blur, no line round it, so its text keeps its contrast on any picture (Rooms, 2026-12-19)
+  assert.doesNotMatch(css, /backdrop-filter|--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
+  const ruleOf = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
+  const sheet = ruleOf(".sadim-sheet");
+  assert.match(sheet, /background: var\(--sadim-sheet-fill\);/);
+  assert.match(sheet, /border-radius: var\(--sadim-radius-sheet\);/);
+  assert.doesNotMatch(sheet, /border:/);
+  assert.match(css, /--sadim-radius-sheet: 16px;/);
+  assert.match(css, /body\.activity-stream:not\(\.sadim-image\) \.sadim-sheet \{\s*--sadim-sheet-fill: var\(--sadim-home-sheet-plain\);/);
+  // The sheet's text at the frame's 13 px, 15 px in Arabic
+  assert.match(css, /--sadim-type-card: 13px;/);
   assert.match(css, /:root:dir\(rtl\) \{[^}]*--sadim-type-card: 15px;/);
-  // No fixed height: every card is as high as the tallest one's content (review of 8826661)
-  assert.doesNotMatch(css, /--sadim-card-block|min-block-size/);
-  // Headlines a step narrower (owner, 2026-12-17)
-  assert.match(css, /\.sadim-card-news \{\s*flex-basis: var\(--sadim-card-narrow\);/);
-  // One top edge and one bottom edge: the cards stretch to the row, the Headlines switch on its card's bottom edge
+  // Columns with no fill, line, radius or fixed height: each as high as the tallest one's content (review of 8826661)
+  const column = ruleOf(".sadim-card");
+  assert.match(column, /flex: 1 1 0;\s*min-inline-size: 176px;/);
+  assert.doesNotMatch(column, /background:|\bborder[a-z-]*:|block-size:/);
+  assert.doesNotMatch(css, /--sadim-card-block|--sadim-card-fill|\.sadim-card-news \{|\.sadim-card-offer/);
+  // One top edge and one bottom edge: the columns stretch to the sheet, the Headlines switch on its column's bottom edge
   assert.match(css, /\.sadim-cards \{[^}]*align-items: stretch;/);
   assert.match(css, /\.sadim-card-switch \{[^}]*margin-block-start: auto;/);
-  assert.doesNotMatch(css, /\.sadim-card-offer \.sadim-card-switch/);
   // A wrapped secondary line is balanced, never one word alone
   assert.match(css, /\.sadim-card :is\(\.sadim-note, \.sadim-dates\) \{[^}]*text-wrap: balance;/);
 });
@@ -197,31 +214,17 @@ test("Where you left off: on the device, ids only, never in a private or Tor win
   assert.match(page, /toggle\("sadim-toggle-resume"/);
 });
 
-test("the small controls and the customise panel keep the dark tint, a thin light line, no shadow", () => {
+test("the shortcuts keep the dark tint on the picture; the customise panel is a plain surface with one line, no shadow", () => {
   assert.match(css, new RegExp(`--sadim-card-tint: rgb\\(${CARD.color.join(" ")} / ${CARD.alpha}\\);`));
-  assert.match(css, new RegExp(`--sadim-card-text-secondary: rgb\\(255 255 255 / ${CARD.secondary}\\);`));
-  assert.match(css, /--sadim-glass-edge: rgb\(255 255 255 \/ 0\.22\);/);
-  const panel = css.slice(css.indexOf("body.sadim-image .sadim-panel {"));
-  assert.match(panel, /background: var\(--sadim-card-tint\);/);
-  assert.match(panel, /border-color: var\(--sadim-glass-edge\);/);
-  // Every surface on the picture goes flat in high contrast
-  assert.match(css, /@media \(forced-colors\)[\s\S]*backdrop-filter: none;/);
-});
-
-test("the centre search box on the picture: neutral, white in light and dark grey in dark, the picture greyed behind", () => {
-  const { light, dark } = SEARCH;
-  assert.match(
-    css,
-    new RegExp(`--sadim-home-search: light-dark\\(rgb\\(${light.fill.join(" ")} / ${light.alpha}\\), rgb\\(${dark.fill.join(" ")} / ${dark.alpha}\\)\\);`)
-  );
-  assert.match(css, /--sadim-home-search-text: light-dark\(#3d424b, rgb\(255 255 255 \/ 0\.9\)\);/);
-  const box = css.slice(css.indexOf(":root body.activity-stream.sadim-image .search-wrapper content-search-handoff-ui {"));
-  assert.match(box, /--content-search-handoff-ui-background-color: var\(--sadim-home-search\);/);
-  assert.match(box, /backdrop-filter: blur\(var\(--sadim-glass-blur\)\) saturate\(0\);/);
-  assert.match(css, new RegExp(`saturate\\(0\\) brightness\\(${dark.brightness}\\);\\s*\\}`));
-  // Nour's mark and the focus line follow the page's scheme: no forced dark scheme, no focus colour of its own
-  assert.doesNotMatch(box.slice(0, box.indexOf("}")), /color-scheme|fakefocus-border-color/);
-  assert.doesNotMatch(css, /--sadim-glass-field/);
+  const start = css.indexOf(".sadim-panel {");
+  const panel = css.slice(start, css.indexOf("}", start));
+  assert.match(panel, /background: var\(--sadim-surface\);/);
+  assert.match(panel, /border: 1px solid var\(--sadim-line\);/);
+  // The same on the picture as on the plain page
+  assert.doesNotMatch(css, /body\.sadim-image \.sadim-panel/);
+  // High contrast: the sheet and the panel in the system's colours, the picture gone
+  assert.match(css, /@media \(forced-colors\) \{\s*\.sadim-background \{\s*display: none;/);
+  assert.match(css, /@media \(forced-colors\) \{[\s\S]*\.sadim-sheet \{\s*border: 1px solid CanvasText;\s*background: Canvas;/);
 });
 
 test("the search box: 52 px, Firefox's 6 px radius, focus a 1 px steel line with no ring", () => {
@@ -254,7 +257,7 @@ test("the search box is a soft fill with no line at rest; the steel line shows o
   }
 });
 
-test("the new tab's wordmark shows in both languages, plain: Sadim and «سديم» in the mark's one colour, never hidden", () => {
+test("Firefox's wordmark, where content.css draws it, says Sadim and «سديم» in the mark's one colour (home.css hides it on the new tab, whose sheet names Sadim)", () => {
   const content = read("theme/toolkit/themes/shared/sadim/content.css");
   assert.match(content, /\.logo-and-wordmark \.wordmark::before \{\s*content: "Sadim";\s*color: var\(--newtab-wordmark-color\);/);
   assert.match(content, /:root:lang\(ar\) body\.activity-stream \.logo-and-wordmark \.wordmark::before \{\s*content: "سديم";/);
@@ -342,9 +345,9 @@ test("the SShield card: SShield's own count, this week or all time, no zero, nev
   assert.match(ar, /^sadim-home-shield-description = ما حظره SShield/m);
 });
 
-test("the cards' row is measured again when the page's middle changes size, not only on a resize", () => {
+test("the sheet is measured again when the page's middle changes size, not only on a resize", () => {
   const home = read("homepage/lib/SadimHome.mjs");
-  assert.match(home, /const sizes = new ResizeObserver\(measureCards\);\s*sizes\.observe\(cards\);/);
+  assert.match(home, /const sizes = new ResizeObserver\(measureSheet\);\s*sizes\.observe\(sheet\);/);
   assert.match(home, /sizes\.observe\(content\);/);
 });
 

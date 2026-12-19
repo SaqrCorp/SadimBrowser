@@ -37,36 +37,7 @@ export const PREFS = Object.freeze({
   focusHintShown: "sadim.focus.hintShown",
   spacesEnabled: "sadim.spaces.enabled",
   spaceIds: "sadim.spaces.ids",
-  // The new tab's background and its saved picture of the day (homepage/lib/SadimHomeFeed.sys.mjs).
-  homeBackground: "sadim.home.background",
-  dailyImage: "sadim.home.daily.image",
 });
-
-/** Sadim's own picture, the new tab's fallback until the day's picture is saved (homepage/lib/wallpaper.svg). */
-export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/wallpaper.svg";
-
-/**
- * The picture the sidebar layout's glass frame shows, the same one the new tab shows (owner, 2026-12-16): the saved
- * picture of the day, Sadim's picture until it is saved, or none when the new tab is plain. Only a picture the feed
- * saved in the profile (moz-newtab-wallpaper://) or the built-in one is ever returned, so the frame loads nothing
- * from the network.
- *
- * @param {{background: string, image: string}} prefs sadim.home.background and sadim.home.daily.image (JSON).
- * @returns {string} A URL, or "" for no picture.
- */
-export function framePictureOf({ background, image }) {
-  if (background === "sadim") {
-    return BUILT_IN_PICTURE;
-  }
-  if (background !== "daily") {
-    return "";
-  }
-  let url = null;
-  try {
-    url = JSON.parse(image || "null")?.url;
-  } catch {}
-  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : BUILT_IN_PICTURE;
-}
 
 /** The main space: tabs in no space's container. */
 export const MAIN_SPACE = 0;
@@ -313,6 +284,67 @@ export const FOCUS_MOTION = Object.freeze({
   ENTER: "cubic-bezier(0, 0, 0.58, 1)",
   EXIT: "cubic-bezier(0.3, 0, 1, 1)",
 });
+
+/**
+ * The side panels' motion (SadimPanels.sys.mjs; Karim, 2026-12-19: "the animation of closing the chats panel is
+ * horrible and not as organic"): critically damped springs, so nothing bounces or overshoots, named by their
+ * perceptual duration in seconds as Apple names its springs. A panel and the page beside it move on one curve; a
+ * panel comes in on the smooth spring and goes on the micro one, so exits are faster than entrances.
+ */
+export const PANEL_SPRINGS = Object.freeze({ SMOOTH: 0.5, MICRO: 0.25 });
+
+/** How close to the end a spring's CSS length runs: the first time it is within 0.1% of its rest. */
+export const SPRING_REST = 0.001;
+
+/**
+ * Where a critically damped spring from rest stands after t seconds: x(t) = 1 - (1 + wt) e^(-wt), w = 2 pi / d.
+ *
+ * @param {number} perceptual d, the spring's perceptual duration in seconds.
+ * @param {number} t Seconds since it started.
+ * @returns {number} From 0 towards 1, never past it.
+ */
+export function springAt(perceptual, t) {
+  const wt = ((2 * Math.PI) / perceptual) * Math.max(0, t);
+  return 1 - (1 + wt) * Math.exp(-wt);
+}
+
+/**
+ * The first time, in seconds, a spring is within `within` of its rest.
+ *
+ * @param {number} perceptual
+ * @param {number} within A fraction, as SPRING_REST.
+ * @returns {number}
+ */
+export function springSettles(perceptual, within) {
+  // (1 + u) e^(-u) = within, solved for u by Newton's method from a point past the root
+  let u = 1 - Math.log(within) + 2;
+  for (let i = 0; i < 40; i++) {
+    const f = (1 + u) * Math.exp(-u) - within;
+    const slope = -u * Math.exp(-u);
+    u -= f / slope;
+  }
+  return (u * perceptual) / (2 * Math.PI);
+}
+
+/**
+ * A spring as Web Animations take it: its CSS length in whole ms, where it is within SPRING_REST of its rest, and a
+ * linear() easing sampled at even steps of that length, scaled so it ends at exactly 1.
+ *
+ * @param {number} perceptual
+ * @param {number} [steps]
+ * @returns {{duration: number, easing: string}}
+ */
+export function springCurve(perceptual, steps = 50) {
+  const length = springSettles(perceptual, SPRING_REST);
+  const duration = Math.ceil(length * 1000);
+  const end = springAt(perceptual, duration / 1000);
+  const points = [];
+  for (let i = 0; i <= steps; i++) {
+    const value = i == steps ? 1 : Math.min(1, springAt(perceptual, (duration / 1000) * (i / steps)) / end);
+    points.push(+value.toFixed(4));
+  }
+  return { duration, easing: `linear(${points.join(", ")})` };
+}
 
 /**
  * @param {number} value The pref's value.

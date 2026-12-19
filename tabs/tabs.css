@@ -10,9 +10,9 @@
  * field stays in the toolbar at the top of the window, as in the horizontal layout (owner, 2026-12-16: "Keep the
  * address bar at the top"); the sidebar holds tabs, pinned tabs and spaces only. Pinned tabs are a grid of icons, tab
  * groups read as folders, new tab is one written row at the end of the list ("+ New Tab", the window's only new tab
- * button) and the spaces switcher sits at the bottom once there are two spaces (SadimSpaces.sys.mjs). The page is a
- * card inset from the window's edges, and the frame round it, the toolbar and the sidebar, is glass over the new tab's
- * picture (below, "Glass"). In focus mode (sadim.focus.enabled, below) the toolbar thins to one line and the sidebar
+ * button) and the spaces switcher sits at the bottom once there are two spaces (SadimSpaces.sys.mjs). The window is a
+ * room in the space's ink and the page a card in it (browser.css, "Rooms"); the sidebar is a card of the room's
+ * lighter island tone beside the page. In focus mode (sadim.focus.enabled, below) the toolbar thins to one line and the sidebar
  * leaves the window, coming back over the page from its edge when the frame grows. The sidebar is on the inline
  * start: left in English, right in Arabic, because Firefox places it with logical order.
  *
@@ -24,13 +24,13 @@
  *
  * Rules (internal design-system notes): one type scale (Firefox's --font-size-*), weights 400 and 500, a 4 px grid
  * (Firefox's --space-*), the radii of internal identity notes row I4, Firefox's own controls, no shadows, pills or
- * gradients, the selected item marked by tone, logical properties only. Glass is the one exception to flat surfaces
- * (owner, 2026-12-16; SYSTEM.md section 1.4): a translucent tone over the blurred picture and a thin light line, never
- * a shadow. The only motion is focus mode's (below): the frame coming in (200 ms, 250 ms for the sidebar's longer way,
- * decelerating), going (150 ms, accelerating) and the window moving as it turns on or off (250 ms), opacity and
- * position only, instant with reduced motion; hover colours change at once, and switching spaces, menus and tab rows
- * have no motion. High contrast and user themes keep Firefox's colours: every colour here is a Firefox token, which
- * those modes set.
+ * gradients, the selected item marked by tone, logical properties only. No glass: the room is solid in both layouts and
+ * in focus mode (docs/design/redesign-2026-12/README.md, Decision, 2026-12-19). The motion is focus mode's (below):
+ * the frame coming in (200 ms, 250 ms for the sidebar's longer way, decelerating), going (150 ms, accelerating) and the
+ * window moving as it turns on or off (250 ms), opacity and position only, instant with reduced motion; and the side
+ * panels' springs (SadimPanels.sys.mjs). Hover colours change at once, and switching spaces, menus and tab rows have no
+ * motion. High contrast and user themes keep Firefox's colours: every colour here is a Firefox token, which those
+ * modes set.
  */
 
 /* Both layouts: no shadow under the selected tab; it stands apart by tone. Same selector as tokens.css, later. */
@@ -65,10 +65,10 @@
        open tab. Adding a space has no + of its own; it is in the sidebar's menu and the spaces' menu
        (SadimSpaces.sys.mjs). */
     #tabbrowser-tabs[orient="vertical"][expanded] :is(#vertical-tabs-newtab-button, #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button) {
-      color: var(--sadim-text-muted, var(--text-color-deemphasized));
+      color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
 
       &:hover {
-        color: var(--sadim-text, currentColor);
+        color: var(--sadim-on-room, currentColor);
       }
     }
   }
@@ -77,95 +77,6 @@
      sidebar's own row. It shows while the sidebar is hidden, and while the toolbar is customised, so it can be moved. */
   :root:not([customizing]):has(#sidebar-container:not([hidden])) #nav-bar #new-tab-button {
     display: none;
-  }
-}
-
-/* ---------------------------------------------------------------------------------------------------------------
- * Glass (owner, 2026-12-16): in the sidebar layout the frame round the page card is one sheet of glass over the new
- * tab's picture of the day. SadimTabs.sys.mjs puts the picture in #sadim-frame-picture at the back of the body and
- * sets [sadim-frame-picture] while there is one (none in a private window or with a plain new tab). The box draws
- * the frame's glass tone over the picture and blurs both once, so the toolbar and the sidebar over it stay clear and
- * need no blur of their own. A user theme, high contrast and reduced transparency keep the flat frame. In focus mode
- * the line stays glass, and the sidebar that floats over the page draws its own copy of the picture, so the glass
- * runs on from the frame into it while it stays opaque (SadimBrowser #129's answer to the owner's ask of 2026-12-18,
- * "on compact/focus mode why u removed the curved edges glassy?"). It stays opaque because Gecko does not blur a page
- * drawn by a content process under a backdrop-filter, so a see-through panel let the page's text show through the
- * tabs (the first real build, 2026-12-17).
- * ------------------------------------------------------------------------------------------------------------ */
-
-#sadim-frame-picture {
-  display: none;
-}
-
-@media -moz-pref("sidebar.verticalTabs") {
-  @media not ((forced-colors) or (prefers-contrast) or (prefers-reduced-transparency: reduce)) {
-    :root[sadim-frame-picture]:not([lwtheme], [customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) {
-      /* Muted text on glass, 4.5:1 over a black or a white picture (tabs/tests/glass.test.mjs) */
-      --sadim-text-muted: var(--sadim-glass-text-muted);
-
-      /* The frame's own surfaces, the toolbar above and the sidebar beside the page, let the glass show through; the
-         page panel takes the glass's light line */
-      #navigator-toolbox,
-      #nav-bar,
-      #browser,
-      sidebar-main {
-        background-color: transparent;
-      }
-
-      &:not([sadim-focus]) #sidebar-container {
-        background-color: transparent;
-      }
-
-      /* Focus mode's floating sidebar (below, "Focus mode") keeps its opaque fill under a copy of the picture, laid
-         where the window's picture lies, so the two meet without a seam */
-      &[sadim-focus] #sidebar-container {
-        isolation: isolate;
-        border-color: var(--sadim-glass-line);
-
-        &::before {
-          content: "";
-          position: absolute;
-          inset-block-end: calc(-1 * var(--sadim-inset) - 1px - 2 * var(--sadim-glass-blur));
-          inset-inline-start: calc(-1 * var(--sadim-inset) - 1px - 2 * var(--sadim-glass-blur));
-          inline-size: calc(100vw + 4 * var(--sadim-glass-blur));
-          block-size: calc(100vh + 4 * var(--sadim-glass-blur));
-          z-index: -1;
-          background-image: image(var(--sadim-glass)), var(--sadim-frame-picture);
-          background-position: center;
-          background-size: auto, cover;
-          background-repeat: no-repeat;
-          filter: blur(var(--sadim-glass-blur)) saturate(1.5);
-          pointer-events: none;
-        }
-      }
-
-      &[sadim-focus]:has(#sidebar-container[sidebar-positionend]) #sidebar-container::before {
-        inset-inline-start: auto;
-        inset-inline-end: calc(-1 * var(--sadim-inset) - 1px - 2 * var(--sadim-glass-blur));
-      }
-
-      #navigator-toolbox {
-        border-block-end-color: transparent;
-      }
-
-      #tabbrowser-tabbox {
-        outline-color: var(--sadim-glass-line);
-      }
-
-      #sadim-frame-picture {
-        display: block;
-        position: absolute;
-        /* Past the window's edges, so the blur has no faded rim; the body clips it (contain: paint) */
-        inset: calc(-2 * var(--sadim-glass-blur));
-        z-index: -1;
-        background-image: image(var(--sadim-glass)), var(--sadim-frame-picture);
-        background-position: center;
-        background-size: auto, cover;
-        background-repeat: no-repeat;
-        filter: blur(var(--sadim-glass-blur)) saturate(1.5);
-        pointer-events: none;
-      }
-    }
   }
 }
 
@@ -594,8 +505,8 @@
 }
 
 /* The sidebar (the tabs in the sidebar layout, the launcher in the other) leaves the window and comes back over the
- * page from the window's edge ([sadim-focus-side]): a panel laid on the page's own edges and corners, glass in the
- * sidebar layout (above, "Glass"), the frame's tone otherwise. Over the page, under the toolbox, so the tab strip
+ * page from the window's edge ([sadim-focus-side]): a panel laid on the page's own edges and corners, in the room's
+ * tone, so its curved edges stay without the retired glass. Over the page, under the toolbox, so the tab strip
  * hanging from the line covers the launcher's top. */
 :root[sadim-focus]:has(#sidebar-container:not([hidden])) {
   #sidebar-container {
@@ -743,9 +654,136 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
+ * The space chip (SadimSpaces.sys.mjs, buildChips): the window's space by name before its tabs, in both layouts
+ * (direction B "Rooms", Karim 2026-12-19: "the space's name opens the tab row"). In the row it is an island of the
+ * room at a tab's height and radius, 10 px from the window's edge and 6 px before the first tab; at the top of the
+ * sidebar it is a row like a tab's, on the sidebar's own tone. The space's icon and name in the room's text at the
+ * medium weight, then from the second space on a dot per space, the window's one stronger. Under the pointer or open,
+ * the hover tone; switching from its menu is instant.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+.sadim-space-chip {
+  display: none;
+  appearance: none;
+  align-items: center;
+  gap: var(--space-small);
+  flex: none;
+  box-sizing: border-box;
+  block-size: var(--tab-min-height);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 10px 12px;
+  border: none;
+  border-radius: var(--tab-border-radius);
+  background-color: var(--toolbarbutton-background-color-hover);
+  color: var(--toolbox-text-color);
+  font: inherit;
+  font-weight: var(--sadim-weight-medium, 500);
+  white-space: nowrap;
+  -moz-window-dragging: no-drag;
+  transition: none;
+
+  &:is(:hover, [open]) {
+    background-color: var(--toolbarbutton-background-color-active);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline-width, 2px) solid var(--focus-outline-color);
+    outline-offset: -2px;
+  }
+
+  > .sadim-space-chip-icon {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+
+  > .sadim-space-chip-name {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-inline-size: 12em;
+  }
+
+  > .sadim-space-chip-dots {
+    display: inline-flex;
+    gap: 4px;
+    margin-inline-start: 2px;
+
+    &:empty {
+      display: none;
+    }
+
+    > i {
+      inline-size: 6px;
+      block-size: 6px;
+      border-radius: 50%;
+      background-color: currentColor;
+      opacity: 0.28;
+
+      &[selected] {
+        opacity: 0.85;
+      }
+    }
+  }
+}
+
+/* In the row: before the first tab, 10 px from the window's edge as the toolbar's first group, with the tabs' own
+   4 px above and below */
+@media not -moz-pref("sidebar.verticalTabs") {
+  #sadim-space-chip-row:not([hidden]) {
+    display: flex;
+    margin-block: var(--tab-block-margin, 4px);
+    margin-inline: var(--sadim-inset, 4px) calc(6px - var(--tab-overflow-clip-margin, 2px));
+  }
+}
+
+/* At the top of the sidebar, lined up with the tabs under it */
+@media -moz-pref("sidebar.verticalTabs") {
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-chip-side:not([hidden]) {
+    display: flex;
+    margin: var(--space-small) var(--space-small) 0;
+    padding-inline: var(--space-medium);
+    background-color: transparent;
+
+    &:is(:hover, [open]) {
+      background-color: var(--tab-background-color-hover, var(--toolbarbutton-background-color-hover));
+    }
+  }
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) .sadim-space-chip {
+    background-color: var(--sadim-room-island);
+    color: var(--sadim-on-room);
+
+    &:is(:hover, [open]) {
+      background-color: var(--sadim-room-hover);
+    }
+  }
+
+  :root:not([lwtheme]) #sidebar-container > #sadim-space-chip-side {
+    background-color: transparent;
+
+    &:is(:hover, [open]) {
+      background-color: var(--sadim-room-hover);
+    }
+  }
+}
+
+/* A space's own tabs carry no container line: the chip and the room's tint already name the space
+   (SadimSpaces.render sets [sadim-space-tab]). A tab of a container that is not the window's space keeps its line. */
+.tabbrowser-tab[sadim-space-tab] .tab-context-line {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
  * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
- * each icon in its colour, the chosen one on the selected tab's tone. Shown only with vertical tabs and from the
- * second space on; "New space" is in the sidebar's menu and the switcher's (SadimBrowser #128). Switching is instant.
+ * each icon in the room's text colour, the chosen one on the hover tone. Shown only with vertical tabs and from the
+ * second space on; "New space" is in the chip's menu, the sidebar's menu and the switcher's (SadimBrowser #128).
+ * Switching is instant.
  * ------------------------------------------------------------------------------------------------------------ */
 
 #sadim-spaces {
@@ -787,29 +825,32 @@
   color: var(--toolbox-text-color);
   transition: none;
 
-  &:hover {
+  &:is(:hover, [selected]) {
     background-color: var(--button-background-color-ghost-hover);
   }
 
   &:focus-visible {
-    outline: var(--focus-outline);
+    outline: var(--focus-outline-width, 2px) solid var(--focus-outline-color);
     outline-offset: var(--focus-outline-offset, 2px);
-  }
-
-  &[selected] {
-    background-color: var(--tab-background-color-selected);
   }
 
   > .sadim-space-icon {
     inline-size: 16px;
     block-size: 16px;
     -moz-context-properties: fill;
-    fill: var(--identity-icon-color, currentColor);
+    fill: currentColor;
   }
 }
 
-.sadim-space[data-user-context-id="0"] > .sadim-space-icon {
-  fill: var(--toolbox-text-color);
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) .sadim-space {
+    color: var(--sadim-on-room-muted);
+
+    &:is(:hover, [selected]) {
+      background-color: var(--sadim-room-hover);
+      color: var(--sadim-on-room);
+    }
+  }
 }
 
 /* The close button keeps 4 px from the title, and a hovered or chosen title fades over 2 em, not 1, so a long
@@ -824,8 +865,8 @@
   }
 }
 
-/* A split view, both layouts: two tiles side by side on a step of the frame's tone, where Firefox draws one outline
- * and a dark line (the toolbar icon colour) between them. The chosen side stays on the deck. */
+/* A split view, both layouts: two tiles side by side in the room's island tone, as every tab, where Firefox draws one
+ * outline and a dark line (the toolbar icon colour) between them. The chosen side is the one light shape. */
 :root:not([lwtheme]) #tabbrowser-tabs tab-split-view-wrapper {
   outline-color: transparent;
 
@@ -834,7 +875,7 @@
   }
 
   > .tabbrowser-tab:not(:hover) > .tab-stack > .tab-background:not([selected], [multiselected]) {
-    background-color: var(--sadim-hover);
+    background-color: var(--sadim-room-island);
   }
 }
 
@@ -857,6 +898,22 @@
 
   &::before {
     content: none;
+  }
+}
+
+/* In the room the loader takes the tab's own text colour, at 70% until the page answers and whole after it: 3:1 or
+ * more on an island, the hover tone and the chosen tab in every theme, light and dark, tinted or not
+ * (tabs/tests/rooms.test.mjs). The muted text and the accent are the page's colours and fall under 2:1 on the room's
+ * islands. */
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) #tabbrowser-tabs .tab-throbber[busy] {
+    fill: currentColor;
+    opacity: 0.7;
+
+    &[progress] {
+      fill: currentColor;
+      opacity: 1;
+    }
   }
 }
 
@@ -922,13 +979,21 @@
 
 /* Tabs selected with Ctrl or Shift and a click: Firefox draws a 1 px line only. Each also takes a tint of the focus
  * colour, the state "picked for the next action", so a row of picked tabs reads at a glance in both layouts. The
- * current tab keeps the deck's tone and its line. Text stays on Firefox's tab colours: 4.5:1 or more on the tint in
- * light and dark. High contrast keeps Firefox's look. */
+ * current tab keeps its own tone. On the room the line and the tint are the room's lilac, which keeps 3:1 on the room
+ * where the page's focus colour has 2:1 in light, and the text stays the room's; with more contrast, where Firefox's
+ * frame stays, they are the page's focus colour. High contrast keeps Firefox's look. */
 @media not (forced-colors) {
   :root:not([lwtheme]) .tabbrowser-tab[multiselected]:not([selected]) > .tab-stack > .tab-background {
-    background-color: color-mix(in srgb, var(--sadim-focus) 18%, transparent);
-    outline: 1px solid var(--sadim-focus);
+    --sadim-picked: var(--sadim-focus);
+    background-color: color-mix(in srgb, var(--sadim-picked) 18%, transparent);
+    outline: 1px solid var(--sadim-picked);
     outline-offset: -1px;
+  }
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) .tabbrowser-tab[multiselected]:not([selected]) > .tab-stack > .tab-background {
+    --sadim-picked: var(--sadim-room-focus);
   }
 }
 

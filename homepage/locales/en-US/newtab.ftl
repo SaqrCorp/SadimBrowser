@@ -2,6 +2,8 @@
 ## Sadim: the home page's blocks and customise panel (homepage/, internal home-page notes).
 ## scripts/apply.sh appends this file to browser/newtab/newtab.ftl.
 
+# The name beside the mark at the start of the new tab's sheet
+sadim-home-name = { -brand-short-name }
 sadim-home-customise = Customize new tab
 sadim-home-cards-label = Your cards
 sadim-home-today-title = Today
@@ -10,7 +12,6 @@ sadim-home-credit-by = by { $author }
 sadim-home-credit-separator = {", "}
 sadim-home-credit-unknown = an unnamed author
 sadim-home-credit-source = Wikimedia Commons
-sadim-home-credit-label = About this picture
 sadim-home-credit-sadim = Sadim's own picture, drawn for Sadim. The picture of the day replaces it once it has loaded.
 # $time (String) - a time of day, for example 5:42 PM
 sadim-home-iftar = Iftar { $time }

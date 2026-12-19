@@ -57,7 +57,15 @@ def run(d, spaces_module=SPACES_MODULE):
         wait(d, "return gBrowser.tabContainer.closest('#TabsToolbar') != null && !document.getElementById('TabsToolbar').collapsed"
                 " && !!document.querySelector('#TabsToolbar #new-tab-button')"),
     )
-    check("no glass in the horizontal layout", chrome(d, "return !document.documentElement.hasAttribute('sadim-frame-picture')"))
+    # The room (Rooms, 2026-12-19): the page is a card 10 px in from the room, with 14 px corners, and no picture
+    # behind the frame in either layout.
+    check(
+        "the page is a card in the room",
+        chrome(d, """let b=getComputedStyle(document.getElementById('browser')),
+                         p=getComputedStyle(document.getElementById('tabbrowser-tabbox'));
+                     return b.paddingInlineStart == '10px' && p.borderStartStartRadius == '14px'
+                       && !document.getElementById('sadim-frame-picture')"""),
+    )
 
     # 2. The tab context menu switches to the sidebar layout and back.
     def menu_label():
@@ -75,11 +83,12 @@ def run(d, spaces_module=SPACES_MODULE):
     check("menu turns vertical tabs on", wait(d, "return gBrowser.tabContainer.verticalMode"))
     check("menu offers turning them off", menu_label() == "sadim-tabs-context-vertical-off", menu_label())
 
-    # The glass frame: the new tab's picture behind the frame (tabs/tabs.css, "Glass"), never in a private window.
+    # The tabs sidebar is a card of the room's island tone, no glass
     check(
-        "glass: the picture is behind the frame",
-        wait(d, "let p=document.getElementById('sadim-frame-picture'); return document.documentElement.hasAttribute('sadim-frame-picture')"
-                " && !!p && getComputedStyle(p).display == 'block'"),
+        "the tabs sidebar is a card on the room",
+        wait(d, """let c=getComputedStyle(document.getElementById('sidebar-container'));
+                   return c.borderStartStartRadius == '14px' && c.backgroundColor != 'rgba(0, 0, 0, 0)'
+                     && !document.documentElement.hasAttribute('sadim-frame-picture')"""),
     )
 
     # 3. The sidebar layout: the address field in the toolbar at the top, the sidebar and the page under it; Back,

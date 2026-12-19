@@ -15,11 +15,11 @@
  * - the keys: Ctrl+Shift+F turns focus mode on and off, Ctrl+Alt+PageDown and
  *   Ctrl+Alt+PageUp go to the next and previous space;
  * - "Turn on vertical tabs" and "Turn off vertical tabs" in the tab context menu;
- * - spaces (SadimSpaces.sys.mjs);
- * - the glass frame's picture: the new tab's picture of the day behind the
- *   frame, blurred, in a box at the back of the window
- *   (#sadim-frame-picture); the root gets [sadim-frame-picture] while it has
- *   one. Never in a private window.
+ * - spaces and the space chip (SadimSpaces.sys.mjs);
+ * - the side panels: resized from the keyboard, and opened and closed with
+ *   spring motion (SadimPanels.sys.mjs);
+ * - the address field shows the page's host at rest and the full address on
+ *   focus (initHostAtRest);
  * - tab group and split view keys, saved groups on the toolbar, grouping by
  *   site and the split view close button (SadimTabGroups.sys.mjs).
  *
@@ -30,13 +30,15 @@
 import {
   PREFS,
   TABS_FTL,
-  framePictureOf,
+  focusHost,
   tidyNavbar,
 } from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
 import { FOCUS_KEY_ID, SadimFocus } from "moz-src:///browser/components/sadimtabs/SadimFocus.sys.mjs";
+import { SadimPanels } from "moz-src:///browser/components/sadimtabs/SadimPanels.sys.mjs";
 import { SadimSpaces } from "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs";
-import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 import { SadimTabGroups } from "moz-src:///browser/components/sadimtabs/SadimTabGroups.sys.mjs";
+
+const HTML = "http://www.w3.org/1999/xhtml";
 
 export { TABS_FTL };
 
@@ -56,48 +58,62 @@ export const SadimTabs = {
     this.addKeys(win);
     this.addContextMenuItem(win);
     SadimFocus.init(win);
-    this.initFramePicture(win);
+    this.initHostAtRest(win);
     SadimSpaces.initWindow(win);
+    SadimPanels.initWindow(win);
     SadimTabGroups.initWindow(win);
   },
 
   /**
-   * The picture behind the glass frame (tabs/tabs.css, "Glass"): a box at the back of the window's body, under the
-   * toolbar, the sidebar and the page, showing the new tab's picture. tabs.css draws it only in the sidebar layout,
-   * blurred, under the glass tone. It follows the new tab's Background setting and the day's picture as they change.
+   * The address field at rest shows the page's host alone, centred (browser.css, "Rooms"; direction B, owner
+   * 2026-12-19), and the full address once the field has focus. The host is a label over the field that browser.css
+   * shows only while the field is at rest on the page's own address ([sadim-host] with pageproxystate "valid"), so
+   * typing, selection, screen readers and every Firefox feature of the field still see the field's own value. The host
+   * is focus mode's (focusHost), with www. dropped; a page that is not on the web keeps the field as Firefox draws it.
    */
-  initFramePicture(win) {
+  initHostAtRest(win) {
     const doc = win.document;
-    if (PrivateBrowsingUtils.isWindowPrivate(win) || !doc.body) {
+    const { gBrowser } = win;
+    const urlbar = doc.getElementById("urlbar");
+    const container = urlbar?.querySelector(".urlbar-input-container");
+    if (!container || !gBrowser) {
       return;
     }
-    const root = doc.documentElement;
-    const layer = doc.createXULElement("box");
-    layer.id = "sadim-frame-picture";
-    doc.body.prepend(layer);
-    const update = () => {
-      const url = framePictureOf({
-        background: Services.prefs.getCharPref(PREFS.homeBackground, "daily"),
-        image: Services.prefs.getStringPref(PREFS.dailyImage, ""),
-      });
-      // On the root, so focus mode's floating sidebar draws the same picture (tabs.css, "Glass")
-      root.style.setProperty("--sadim-frame-picture", url ? `url("${url}")` : "none");
-      root.toggleAttribute("sadim-frame-picture", !!url);
+    const label = doc.createElementNS(HTML, "span");
+    label.id = "sadim-urlbar-host";
+    label.setAttribute("aria-hidden", "true");
+    // A host is Latin, left to right in both languages
+    label.dir = "ltr";
+    container.append(label);
+    const paint = () => {
+      const uri = gBrowser.currentURI;
+      let display = "";
+      try {
+        display = uri.displayHost;
+      } catch {}
+      const web = uri.schemeIs("http") || uri.schemeIs("https");
+      const text = web ? focusHost({ spec: uri.spec, scheme: uri.scheme, host: display }) : "";
+      label.textContent = text;
+      urlbar.toggleAttribute("sadim-host", !!text);
     };
-    const prefs = [PREFS.homeBackground, PREFS.dailyImage];
-    for (const pref of prefs) {
-      Services.prefs.addObserver(pref, update);
-    }
+    const listener = {
+      onLocationChange(webProgress) {
+        if (webProgress?.isTopLevel) {
+          paint();
+        }
+      },
+    };
+    gBrowser.addProgressListener(listener);
+    gBrowser.tabContainer.addEventListener("TabSelect", paint);
     win.addEventListener(
       "unload",
       () => {
-        for (const pref of prefs) {
-          Services.prefs.removeObserver(pref, update);
-        }
+        gBrowser.removeProgressListener(listener);
+        gBrowser.tabContainer.removeEventListener("TabSelect", paint);
       },
       { once: true }
     );
-    update();
+    paint();
   },
 
   /** Turns vertical tabs on or off in every window, as Firefox's own switch does. */

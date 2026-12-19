@@ -2,6 +2,8 @@
 ## سديم: كتل الصفحة الرئيسية ولوحة التخصيص (homepage/، internal home-page notes).
 ## يُلحق scripts/apply.sh هذا الملف بـ browser/newtab/newtab.ftl.
 
+# الاسم بجانب الشعار في أول لوح التبويب الجديد
+sadim-home-name = { -brand-short-name }
 sadim-home-customise = خصّص التبويب الجديد
 sadim-home-cards-label = بطاقاتك
 sadim-home-today-title = اليوم
@@ -10,7 +12,6 @@ sadim-home-credit-by = تصوير { $author }
 sadim-home-credit-separator = {"، "}
 sadim-home-credit-unknown = مصوّر لم يُذكر اسمه
 sadim-home-credit-source = ويكيميديا كومنز
-sadim-home-credit-label = عن هذه الصورة
 sadim-home-credit-sadim = صورة سديم الخاصة، رُسمت له. تحلّ محلها صورة اليوم حين تُحمَّل.
 # $time (String) - وقت من اليوم، مثل 5:42 م
 sadim-home-iftar = الإفطار { $time }

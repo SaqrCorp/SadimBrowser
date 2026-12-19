@@ -16,6 +16,11 @@ appmenuitem-banner-update-unsupported =
 appmenuitem-banner-update-restart =
     .label = Restart to update { -brand-short-name }
 
+# The main menu opens on four tiles (Rooms, Karim, 2026-12-19), each a short name: New Tab, New Window, Private
+# Window, Tor Window (components/tor/locales).
+appmenuitem-new-private-window =
+    .label = Private Window
+
 appmenu-menu-button-closed2 =
     .tooltiptext = Open menu
     .label = Menu

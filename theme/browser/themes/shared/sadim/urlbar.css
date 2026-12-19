@@ -49,9 +49,9 @@
   animation: none !important;
 }
 
-/* The field under the pointer at rest takes the hover tone, so it reads as a control before it is clicked. */
+/* The field under the pointer at rest takes the room's hover tone, so it reads as a control before it is clicked. */
 :root:not([lwtheme]) #urlbar:not([focused], [open]):hover > .urlbar-background {
-  background-color: color-mix(in srgb, var(--sadim-frame) 70%, var(--sadim-hover));
+  background-color: var(--sadim-room-hover);
 }
 
 /* SShield's button: SShield's mark, and the count beside it in a neutral chiclet once something is stopped. */
@@ -122,6 +122,28 @@
   &:focus-visible {
     outline: 2px solid var(--sadim-focus);
     outline-offset: 1px;
+  }
+
+  /* At rest the field is an island of the room (browser.css, Rooms): the gold mark needs no disc there (6.50:1 on the
+     light room's island and 7.36:1 on the dark, 5.15:1 on the light hover tone), the count sits on the room's hover
+     tone in the room's text and Off in its muted text */
+  :root:not([lwtheme]) #urlbar:not([focused], [open]) & {
+    > .urlbar-icon {
+      background-color: transparent;
+    }
+
+    &[counted] {
+      background-color: var(--sadim-room-hover);
+      color: var(--sadim-on-room);
+    }
+
+    &[state="off"] {
+      color: var(--sadim-on-room-muted);
+    }
+
+    &:focus-visible {
+      outline-color: var(--sadim-room-focus);
+    }
   }
 
   &[hidden],

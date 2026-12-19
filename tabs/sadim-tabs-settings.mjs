@@ -13,8 +13,9 @@
  *   (sadim.focus.revealOnLine) and whether the pointer at the window's edge
  *   shows the sidebar (sadim.focus.revealOnEdge): the tabs in the sidebar
  *   layout, Firefox's sidebar of tools in the other when it is shown;
- * - spaces at the bottom of the sidebar (sadim.spaces.enabled), with
- *   vertical tabs only.
+ * - spaces (sadim.spaces.enabled), in both layouts: the space's name comes
+ *   before the tabs, at the start of the row or at the top of the sidebar
+ *   (SadimSpaces.sys.mjs).
  *
  * Imported by Firefox's main.js after tabs-browsing.mjs, which registers the
  * group (patches/0150-sadim-tabs.patch).
@@ -39,9 +40,6 @@ Preferences.addAll([
   { id: PREFS.spacesEnabled, type: "bool" },
 ]);
 
-const vertical = ({ browserLayoutRadioGroup }) =>
-  browserLayoutRadioGroup.value === "true";
-
 Preferences.addSetting({
   id: "sadimFocus",
   pref: PREFS.focus,
@@ -61,8 +59,6 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "sadimSpacesEnabled",
   pref: PREFS.spacesEnabled,
-  deps: ["browserLayoutRadioGroup"],
-  visible: vertical,
 });
 
 const SADIM_ITEMS = [
@@ -75,7 +71,7 @@ const SADIM_ITEMS = [
       { id: "sadimFocusRevealOnEdge", l10nId: "sadim-focus-setting-reveal-edge" },
     ],
   },
-  { id: "sadimSpacesEnabled", l10nId: "sadim-tabs-setting-spaces" },
+  { id: "sadimSpacesEnabled", l10nId: "sadim-tabs-setting-spaces-rooms" },
 ];
 
 const layout = SettingGroupManager.get("browserLayout");

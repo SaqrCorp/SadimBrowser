@@ -3,17 +3,25 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Spaces: separate sets of tabs in one window, switched from the bottom of the
- * sidebar. A space is a Firefox container listed in sadim.spaces.ids; the main
- * space is every other tab. The rules are in SadimTabsModel.sys.mjs; the
- * reasons in internal tab-layouts notes, section 5.
+ * Spaces: separate sets of tabs in one window. A space is a Firefox container
+ * listed in sadim.spaces.ids; the main space is every other tab. The rules are
+ * in SadimTabsModel.sys.mjs; the reasons in internal tab-layouts notes,
+ * section 5.
+ *
+ * The window's space is named before its tabs, in both layouts: a chip at the
+ * start of the row of tabs, or at the top of the sidebar with vertical tabs
+ * (direction B "Rooms", Karim, 2026-12-19: "the space's name opens the tab
+ * row"). A click on it lists the spaces and New space. With vertical tabs a row
+ * of buttons at the bottom of the sidebar switches too, from the second space on.
+ * With sadim.appearance.spaceTint the room takes a little of the space's colour
+ * ([sadim-space-color] on the window, appearance.css).
  *
  * A window shows only its space's tabs (and the main space's pinned tabs): the
  * others are hidden with gBrowser.hideTab, which also keeps them out of
  * Ctrl+Tab, Ctrl+1 to 8 and the tab strip, and they stay loaded or unloaded as
  * they were. Switching is instant: tabs are hidden and shown in one pass, with
- * no animation. Spaces apply only with vertical tabs and sadim.spaces.enabled;
- * otherwise every tab shows.
+ * no animation. Spaces apply in both layouts while sadim.spaces.enabled is on;
+ * off, every tab shows and the chip goes.
  *
  * Other code uses the profile-wide functions; the Arc importer
  * (arcimport/SadimArcWorkspaces.sys.mjs) calls adopt:
@@ -78,10 +86,7 @@ function writeIds(ids) {
 }
 
 function enabled() {
-  return (
-    Services.prefs.getBoolPref(PREFS.verticalTabs, false) &&
-    Services.prefs.getBoolPref(PREFS.spacesEnabled, true)
-  );
+  return Services.prefs.getBoolPref(PREFS.spacesEnabled, true);
 }
 
 function tabInfo(win, tab) {
@@ -95,6 +100,11 @@ function tabInfo(win, tab) {
     hiddenBy: lazy.SessionStore.getCustomTabValue(tab, "hiddenBy") || null,
     lastAccessed: tab.lastAccessed,
   };
+}
+
+/** Marks a tab of the window's own space, whose container line the chip and the tint already say (tabs/tabs.css). */
+function markSpaceTab(tab, active) {
+  tab.toggleAttribute("sadim-space-tab", active !== MAIN_SPACE && tab.userContextId === active);
 }
 
 export const SadimSpaces = {
@@ -278,6 +288,7 @@ export const SadimSpaces = {
     const state = { switching: false };
     gWindows.set(win, state);
 
+    this.buildChips(win);
     this.buildSwitcher(win);
     this.addMenuItem(win);
 
@@ -293,6 +304,7 @@ export const SadimSpaces = {
         ? tab.userContextId
         : this.activeSpace(win);
       lazy.SessionStore.setCustomTabValue(tab, TAB_SPACE_KEY, String(space));
+      markSpaceTab(tab, this.activeSpace(win));
       if (!showsIn(tabInfo(win, tab), this.activeSpace(win), ids) && !tab.selected) {
         gBrowser.hideTab(tab, HIDDEN_BY);
       }
@@ -348,7 +360,7 @@ export const SadimSpaces = {
       this.buildSwitcher(win);
       this.apply(win);
     };
-    const prefs = [PREFS.spaceIds, PREFS.verticalTabs, PREFS.spacesEnabled];
+    const prefs = [PREFS.spaceIds, PREFS.spacesEnabled];
     for (const pref of prefs) {
       Services.prefs.addObserver(pref, onChange);
     }
@@ -375,11 +387,12 @@ export const SadimSpaces = {
 
   /**
    * The switcher: one button per space at the bottom of the sidebar, with the
-   * space's Saqr Icon in its colour and its name as the button's name. It shows
-   * from the second space on: one space is no choice, and its button beside the
-   * new tab button read as a second +, which the owner asked about on 2026-12-18
-   * ("why there is two '+' buttons?"); hiding it is SadimBrowser #128's answer.
-   * Right-click it for New space, and a space to edit or remove it.
+   * space's Saqr Icon in the room's text colour (direction B; a container colour
+   * on the room's chosen tone fell under 3:1) and its name as the button's name.
+   * It shows from the second space on: one space is no choice, and its button
+   * beside the new tab button read as a second +, which the owner asked about on
+   * 2026-12-18 ("why there is two '+' buttons?"); hiding it is SadimBrowser #128's
+   * answer. Right-click it for New space, and a space to edit or remove it.
    */
   buildSwitcher(win) {
     const doc = win.document;
@@ -431,6 +444,106 @@ export const SadimSpaces = {
   },
 
   /**
+   * The chips: the window's space, before its tabs. One opens the row of tabs, the other tops the sidebar with
+   * vertical tabs; tabs/tabs.css shows the one for the layout. Each holds the space's Saqr Icon in the text colour,
+   * its name and, from the second space on, a dot per space with the window's one stronger. A click opens the list of
+   * spaces (openChipMenu); a right-click the switcher's menu for the window's space (openSpaceMenu).
+   */
+  buildChips(win) {
+    const doc = win.document;
+    const places = [
+      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items")],
+      ["sadim-space-chip-side", doc.getElementById("sidebar-container")],
+    ];
+    for (const [id, parent] of places) {
+      if (!parent || doc.getElementById(id)) {
+        continue;
+      }
+      const chip = doc.createElement("button");
+      chip.id = id;
+      chip.className = "sadim-space-chip";
+      chip.setAttribute("aria-haspopup", "menu");
+      chip.setAttribute("aria-expanded", "false");
+      const icon = doc.createElement("img");
+      icon.className = "sadim-space-chip-icon";
+      icon.setAttribute("alt", "");
+      // The main space's name follows the interface language; a space of the user's shows the name they chose
+      const mainName = doc.createElement("span");
+      mainName.className = "sadim-space-chip-name";
+      mainName.dataset.space = "main";
+      doc.l10n.setAttributes(mainName, "sadim-space-main-name");
+      const name = doc.createElement("span");
+      name.className = "sadim-space-chip-name";
+      name.dataset.space = "own";
+      const dots = doc.createElement("span");
+      dots.className = "sadim-space-chip-dots";
+      dots.setAttribute("aria-hidden", "true");
+      chip.append(icon, mainName, name, dots);
+      chip.addEventListener("click", () => this.openChipMenu(win, chip).catch(console.error));
+      chip.addEventListener("contextmenu", event => {
+        // Not the tab strip's own menu
+        event.preventDefault();
+        event.stopPropagation();
+        this.openSpaceMenu(win, chip, event);
+      });
+      parent.prepend(chip);
+    }
+  },
+
+  /**
+   * The chip's menu: every space, the window's one checked, then New space. Its Fluent names are translated before it
+   * opens, so its first frame has them all and keeps its final width.
+   */
+  async openChipMenu(win, chip) {
+    const doc = win.document;
+    let menu = doc.getElementById("sadim-space-chip-menu");
+    if (!menu) {
+      menu = doc.createXULElement("menupopup");
+      menu.id = "sadim-space-chip-menu";
+      menu.addEventListener("command", ({ target }) => {
+        if (target.id == "sadim-space-chip-menu-new") {
+          this.addSpace(win).catch(console.error);
+        } else if (target.dataset.userContextId) {
+          this.switchTo(win, Number(target.dataset.userContextId));
+        }
+      });
+      menu.addEventListener("popuphidden", event => {
+        if (event.target == menu) {
+          for (const open of doc.querySelectorAll(".sadim-space-chip[open]")) {
+            open.removeAttribute("open");
+            open.setAttribute("aria-expanded", "false");
+          }
+        }
+      });
+      doc.getElementById("mainPopupSet").append(menu);
+    }
+    const active = this.activeSpace(win);
+    const items = this.list().map(space => {
+      const item = doc.createXULElement("menuitem");
+      item.setAttribute("type", "radio");
+      item.setAttribute("name", "sadim-space");
+      item.dataset.userContextId = String(space.userContextId);
+      if (space.name === null) {
+        doc.l10n.setAttributes(item, "sadim-space-menu-main");
+      } else {
+        item.setAttribute("label", space.name);
+      }
+      if (space.userContextId === active) {
+        item.setAttribute("checked", "true");
+      }
+      return item;
+    });
+    const add = doc.createXULElement("menuitem");
+    add.id = "sadim-space-chip-menu-new";
+    doc.l10n.setAttributes(add, "sadim-spaces-new");
+    menu.replaceChildren(...items, doc.createXULElement("menuseparator"), add);
+    await doc.l10n.translateElements([...menu.querySelectorAll("[data-l10n-id]")]);
+    chip.setAttribute("open", "true");
+    chip.setAttribute("aria-expanded", "true");
+    menu.openPopup(chip, "after_start");
+  },
+
+  /**
    * "New space" in the menu the list of tabs opens on a right-click, after New
    * Tab, where it is found with one space as with many; shown while spaces apply.
    */
@@ -452,22 +565,52 @@ export const SadimSpaces = {
     }
     menu.addEventListener("popupshowing", event => {
       if (event.target == menu) {
-        item.hidden = !enabled() || !menu.triggerNode?.closest?.("#vertical-tabs");
+        item.hidden = !enabled() || !menu.triggerNode?.closest?.("#vertical-tabs, #TabsToolbar");
       }
     });
   },
 
-  /** Marks the window's space in the switcher. */
+  /** Shows the window's space: on the chips, in the switcher and, as a tint, in the room. */
   render(win) {
-    const bar = win.document.getElementById("sadim-spaces");
-    if (!bar) {
-      return;
-    }
+    const doc = win.document;
     const active = this.activeSpace(win);
-    for (const button of bar.querySelectorAll("button[data-user-context-id]")) {
+    const bar = doc.getElementById("sadim-spaces");
+    for (const button of bar?.querySelectorAll("button[data-user-context-id]") ?? []) {
       const selected = Number(button.dataset.userContextId) === active;
       button.toggleAttribute("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
+    }
+    const on = enabled();
+    const spaces = this.list();
+    const space = spaces.find(item => item.userContextId === active) ?? spaces[0];
+    for (const chip of doc.querySelectorAll(".sadim-space-chip")) {
+      chip.hidden = !on;
+      chip.dataset.userContextId = String(space.userContextId);
+      if (space.name === null) {
+        doc.l10n.setAttributes(chip, "sadim-space-chip-main");
+      } else {
+        doc.l10n.setAttributes(chip, "sadim-space-chip", { name: space.name });
+      }
+      chip.querySelector(".sadim-space-chip-icon").setAttribute("src", ICON_URL(space.icon));
+      chip.querySelector(".sadim-space-chip-name[data-space='main']").hidden = space.name !== null;
+      const name = chip.querySelector(".sadim-space-chip-name[data-space='own']");
+      name.hidden = space.name === null;
+      name.textContent = space.name ?? "";
+      const dots = spaces.length > 1 ? spaces.map(item => {
+        const dot = doc.createElement("i");
+        dot.toggleAttribute("selected", item === space);
+        return dot;
+      }) : [];
+      chip.querySelector(".sadim-space-chip-dots").replaceChildren(...dots);
+    }
+    for (const tab of win.gBrowser.tabs) {
+      markSpaceTab(tab, on ? active : MAIN_SPACE);
+    }
+    // The space tint (theme/toolkit/themes/shared/sadim/appearance.css): a space of the user's, while spaces apply
+    if (on && space.color) {
+      doc.documentElement.setAttribute("sadim-space-color", space.color);
+    } else {
+      doc.documentElement.removeAttribute("sadim-space-color");
     }
   },
 

@@ -23,10 +23,9 @@ sadim-focus-setting-reveal-line =
     .label = Show the toolbar when the pointer reaches the top of the window
 sadim-focus-setting-reveal-edge =
     .label = Show the sidebar when the pointer reaches the window’s edge
-# Shown only with vertical tabs.
-sadim-tabs-setting-spaces =
+sadim-tabs-setting-spaces-rooms =
     .label = Spaces
-    .description = Separate sets of tabs, each with its own name, colour and icon. Right-click below your tabs and choose New space; once there are two, they show at the bottom of the sidebar.
+    .description = Separate sets of tabs, each with its own name, colour and icon. The space’s name comes before your tabs; click it to change space or make a new one.
 
 ## Focus mode: the button, the reading line, its menus and the first-use hint
 
@@ -72,6 +71,27 @@ sadim-focus-hint-close =
 # The site's name on the focus line; a click shows the full address, selected, to edit.
 sadim-focus-host =
     .title = Edit the address
+
+## The space chip: the window's space, at the start of the row of tabs or at the top of the sidebar
+
+# The main space's name on the chip and in its menu: the space every tab is in until the user makes other spaces.
+sadim-space-main-name = Main
+# $name (String) - The space's name, which the user chose.
+sadim-space-chip =
+    .title = Spaces
+    .aria-label = Space: { $name }
+sadim-space-chip-main =
+    .title = Spaces
+    .aria-label = Space: { sadim-space-main-name }
+sadim-space-menu-main =
+    .label = { sadim-space-main-name }
+
+## The side panels' edges, which a pointer drags and the arrow keys move
+
+sadim-panel-splitter =
+    .aria-label = Resize side panel
+sadim-sidebar-splitter =
+    .aria-label = Resize sidebar
 
 ## The spaces switcher at the bottom of the sidebar
 

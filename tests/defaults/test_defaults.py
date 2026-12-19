@@ -127,9 +127,10 @@ class FreshProfile(unittest.TestCase):
         self.assertFalse([s for s in sites if "aljazeera.net" in s["domains"]])
 
     def test_new_tab_hero(self):
-        # Sadim's own new tab (owner, 2026-12-17): the picture of the day, the plain mark and the search box, and a row
-        # of cards at the bottom (Today with the time and the weather, SShield once it has blocked something this week,
-        # Where you left off once there is something to resume); shortcuts off, news off behind its card's offer.
+        # Sadim's own new tab (owner, 2026-12-17; Rooms, 2026-12-19): the picture of the day and one sheet at the bottom,
+        # headed by the plain mark (hideLogo false), with Today (the time and the weather), Where you left off once
+        # there is something to resume and SShield once it has blocked something this week; the address field is the
+        # search; shortcuts off, news off behind its column's offer.
         self.assertEqual(self.prefs["sadim.home.background"], "daily")
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.hideLogo"], False)
         self.assertIs(self.prefs["sadim.home.clock"], True)
