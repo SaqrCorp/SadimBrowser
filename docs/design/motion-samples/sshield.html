@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sample: SShield stops what a page asks for before it loads</title>
+<link rel="stylesheet" href="scene.css">
+<!-- Close on the start of a Sadim window: the address field with its shield
+     and the page's edge. The page's own parts arrive in place, as the site's
+     arrive motion does. Then an ad and two trackers rush in from outside, one
+     at a time; a violet shield rises on the page's edge, takes the hit and
+     holds, and each falls back, dimmed, the trackers looking away. Last, the
+     shield in the address field takes its check. No count badge: Sadim has
+     none (docs/SHIELD.md section 7). -->
+<svg data-scene viewBox="0 0 1120 960" role="img" aria-label="A page loads its own parts. An ad and two trackers rush at the page and a violet shield on its edge stops each one. The shield in the address field takes its check.">
+  <defs>
+    <path id="shield" d="M20 13C20 18 16.5 20.5 12.34 21.95C12.12 22.02 11.89 22.02 11.67 21.94C7.5 20.5 4 18 4 13V6C4 5.73 4.11 5.48 4.29 5.29C4.48 5.11 4.73 5 5 5C7 5 9.5 3.8 11.24 2.28C11.45 2.1 11.72 2 12 2C12.28 2 12.55 2.1 12.76 2.28C14.51 3.81 17 5 19 5C19.27 5 19.52 5.11 19.71 5.29C19.89 5.48 20 5.73 20 6V13Z"/>
+    <path id="eye" d="M2.06 12.35C1.98 12.12 1.98 11.88 2.06 11.65C2.87 9.68 4.25 8 6.02 6.82C7.79 5.63 9.87 5 12 5C14.13 5 16.21 5.63 17.98 6.82C19.75 8 21.13 9.68 21.94 11.65C22.02 11.88 22.02 12.12 21.94 12.35C21.13 14.32 19.75 16 17.98 17.18C16.21 18.37 14.13 19 12 19C9.87 19 7.79 18.37 6.02 17.18C4.25 16 2.87 14.32 2.06 12.35Z"/>
+    <path id="pupil" d="M15 12C15 13.66 13.66 15 12 15C10.34 15 9 13.66 9 12C9 10.34 10.34 9 12 9C13.66 9 15 10.34 15 12Z"/>
+  </defs>
+  <rect class="plate" width="1120" height="960"/>
+  <g data-world>
+    <path class="deck" d="M470 182A32 32 0 0 1 502 150H1120V960H470Z"/>
+    <path class="frame" d="M470 230V182A32 32 0 0 1 502 150H1120V230Z"/>
+    <rect class="deck" x="490" y="164" width="320" height="80" rx="16"/>
+    <circle class="steel" cx="528" cy="203" r="13"/>
+    <rect class="ink" fill-opacity=".55" x="556" y="196" width="170" height="14" rx="7"/>
+    <circle class="ink-muted" fill-opacity=".45" cx="858" cy="203" r="13"/>
+    <rect class="ink" fill-opacity=".28" x="886" y="196" width="120" height="14" rx="7"/>
+    <rect class="page" x="490" y="250" width="700" height="60" rx="16"/>
+    <rect data-p="shieldTint" class="violet" fill-opacity=".14" x="510" y="256" width="52" height="48" rx="12"/>
+    <g transform="translate(512 256) scale(2)">
+      <use class="gl on-muted" href="#shield"/>
+      <use data-p="shieldOn" class="gl on-violet" href="#shield"/>
+      <g data-keep><path data-p="check" class="gl on-violet" d="M9 12L11 14L15 10"/></g>
+    </g>
+    <rect class="ink" fill-opacity=".45" x="576" y="274" width="220" height="12" rx="6"/>
+    <rect class="page" x="470" y="330" width="700" height="700"/>
+
+    <g data-p="hero">
+      <rect class="steel" fill-opacity=".14" x="514" y="376" width="390" height="260" rx="20"/>
+      <circle class="steel" fill-opacity=".5" cx="838" cy="442" r="34"/>
+      <path class="steel" fill-opacity=".3" d="M514 588C600 520 700 512 790 560C840 536 880 530 904 538V616A20 20 0 0 1 884 636H534A20 20 0 0 1 514 616Z"/>
+      <path class="steel" fill-opacity=".55" d="M514 612C590 574 660 574 730 600C780 584 840 584 904 604V616A20 20 0 0 1 884 636H534A20 20 0 0 1 514 616Z"/>
+    </g>
+    <g data-p="text">
+      <rect class="ink" fill-opacity=".82" x="944" y="380" width="220" height="26" rx="8"/>
+      <rect class="ink" fill-opacity=".22" x="944" y="434" width="200" height="12" rx="6"/>
+      <rect class="ink" fill-opacity=".22" x="944" y="464" width="172" height="12" rx="6"/>
+      <rect class="ink" fill-opacity=".22" x="944" y="494" width="190" height="12" rx="6"/>
+      <rect class="ink" fill-opacity=".22" x="944" y="524" width="130" height="12" rx="6"/>
+      <rect class="steel" x="944" y="574" width="150" height="52" rx="10"/>
+    </g>
+    <g data-p="cardA">
+      <rect class="muted" x="514" y="680" width="320" height="320" rx="20"/>
+      <rect class="steel" fill-opacity=".14" x="534" y="700" width="280" height="130" rx="12"/>
+      <rect class="ink" fill-opacity=".22" x="534" y="856" width="220" height="12" rx="6"/>
+      <rect class="ink" fill-opacity=".22" x="534" y="884" width="160" height="12" rx="6"/>
+    </g>
+    <g data-p="cardB">
+      <rect class="muted" x="862" y="680" width="320" height="320" rx="20"/>
+      <rect class="steel" fill-opacity=".14" x="882" y="700" width="280" height="130" rx="12"/>
+      <rect class="ink" fill-opacity=".22" x="882" y="856" width="200" height="12" rx="6"/>
+      <rect class="ink" fill-opacity=".22" x="882" y="884" width="150" height="12" rx="6"/>
+    </g>
+
+    <g transform="translate(398 348) scale(6)"><use data-p="sh1" class="violet" href="#shield" data-o="12 12"/></g>
+    <g transform="translate(398 548) scale(6)"><use data-p="sh2" class="violet" href="#shield" data-o="12 12"/></g>
+    <g transform="translate(398 740) scale(6)"><use data-p="sh3" class="violet" href="#shield" data-o="12 12"/></g>
+
+    <g data-p="ad" opacity=".4" data-o="316 420">
+      <rect class="ink-muted" x="96" y="345" width="220" height="150" rx="24"/>
+      <g transform="translate(170 384) scale(3)">
+        <path class="gl on-page" d="M5 3H19C20.1 3 21 3.9 21 5V19C21 20.1 20.1 21 19 21H5C3.9 21 3 20.1 3 19V5C3 3.9 3.9 3 5 3Z"/>
+        <path class="gl on-page" d="M11 9C11 10.1 10.1 11 9 11C7.9 11 7 10.1 7 9C7 7.9 7.9 7 9 7C10.1 7 11 7.9 11 9Z"/>
+        <path class="gl on-page" d="M21 15L17.91 11.91C17.54 11.54 17.03 11.33 16.5 11.33C15.97 11.33 15.46 11.54 15.09 11.91L6 21"/>
+      </g>
+    </g>
+    <g data-p="eye1" opacity=".4" data-o="278 620">
+      <circle class="ink-muted" cx="206" cy="620" r="72"/>
+      <g transform="translate(170 584) scale(3)">
+        <use class="gl on-page" href="#eye"/>
+        <use data-p="pupil1" transform="translate(-1.6 1.6)" class="gl on-page" href="#pupil" data-o="12 12"/>
+      </g>
+    </g>
+    <g data-p="eye2" opacity=".4" data-o="278 812">
+      <circle class="ink-muted" cx="206" cy="812" r="72"/>
+      <g transform="translate(170 776) scale(3)">
+        <use class="gl on-page" href="#eye"/>
+        <use data-p="pupil2" transform="translate(-1.6 1.6)" class="gl on-page" href="#pupil" data-o="12 12"/>
+      </g>
+    </g>
+  </g>
+</svg>
+<script src="motion.js"></script>
+<script>
+  var init = {}, tl = [];
+  /* The page's own parts arrive in place: the site's arrive motion. */
+  ["hero", "text", "cardA", "cardB"].forEach(function (name, i) {
+    init[name] = { o: 0, y: 24 };
+    tl.push([name, 150 + i * 80, 500, "out", { o: 1, y: 0 }]);
+  });
+  /* Something from outside tries to load: it rushes in; the shield rises on
+     the page's edge just before it lands, takes the hit and gives a little;
+     the thing squashes, falls back and dims. */
+  function attempt(name, shield, at, start, contact, pupil) {
+    var hit = at + 440;
+    init[name] = { x: start };
+    tl.push([name, at, 440, "in", { x: contact }]);
+    tl.push([name, hit, 70, "out", { sx: 0.86, sy: 1.08 }]);
+    tl.push([name, hit + 70, 320, "settle", { sx: 1, sy: 1 }]);
+    tl.push([name, hit + 20, 600, "out", { x: 0 }]);
+    tl.push([name, hit + 160, 420, "standard", { o: 0.4 }]);
+    init[shield] = { o: 0, s: 0.5 };
+    tl.push([shield, hit - 120, 240, "settle", { o: 1, s: 1 }]);
+    tl.push([shield, hit, 70, "out", { x: 8 / 6 }]);
+    tl.push([shield, hit + 70, 300, "settle", { x: 0 }]);
+    if (pupil) {
+      /* A tracker looks at the page on the way in, and away once stopped. */
+      tl.push([pupil, at, 300, "out", { x: 2.2 }]);
+      tl.push([pupil, hit + 260, 360, "standard", { x: -1.6, y: 1.6 }]);
+    }
+  }
+  attempt("ad", "sh1", 1200, -346, 106);
+  attempt("eye1", "sh2", 1900, -306, 144, "pupil1");
+  attempt("eye2", "sh3", 2600, -306, 144, "pupil2");
+  /* SShield did it: the shield in the address field takes its check. */
+  init.shieldOn = { o: 0 };
+  init.check = { d: 0 };
+  init.shieldTint = { o: 0 };
+  tl.push(["shieldTint", 3500, 150, "standard", { o: 1 }]);
+  tl.push(["shieldOn", 3500, 150, "standard", { o: 1 }]);
+  tl.push(["check", 3560, 360, "out", { d: 1 }]);
+  Motion.scene({ duration: 7000, init: init, tl: tl });
+</script>

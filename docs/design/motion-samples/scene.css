@@ -1,0 +1,65 @@
+/* The samples' colours: the site's and the browser's tokens, light and dark
+   (site/assets/site.css, theme/toolkit/themes/shared/sadim/tokens.css). On
+   the site these come from site.css; only the class rules would be new. */
+:root {
+  color-scheme: light dark;
+  --plate: light-dark(#f3f0f9, #221b2f);
+  --frame: light-dark(#e3e2ec, #0d0d16);
+  --deck: light-dark(#f4f3f8, #1e1e2a);
+  --page: light-dark(#ffffff, #18191c);
+  --muted: light-dark(#f1f1f5, #2a2b30);
+  --ink: light-dark(#14151b, #ececee);
+  --ink-muted: light-dark(#5d6370, #a8adb6);
+  --violet: light-dark(#6c4f98, #a795c1);
+  --steel: light-dark(#3a5a7a, #899caf);
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--plate);
+}
+
+svg[data-scene] {
+  display: block;
+  width: 100%;
+  max-width: 1120px;
+  height: auto;
+}
+
+.plate { fill: var(--plate); }
+.frame { fill: var(--frame); }
+.deck { fill: var(--deck); }
+.page { fill: var(--page); }
+.muted { fill: var(--muted); }
+.ink { fill: var(--ink); }
+.ink-muted { fill: var(--ink-muted); }
+.violet { fill: var(--violet); }
+.steel { fill: var(--steel); }
+
+/* Saqr Icons glyphs: the 24 unit grid, square caps, mitred joins. */
+.gl {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+.gl.on-muted { stroke: var(--ink-muted); }
+.gl.on-violet { stroke: var(--violet); }
+.gl.on-steel { stroke: var(--steel); }
+.gl.on-page { stroke: var(--page); }
+
+/* The pointer's edge, so it shows on every surface. */
+.edge {
+  stroke: var(--page);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* A route or a trail: fills first, so a line is the exception. */
+.line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.line.to-violet { stroke: var(--violet); }
