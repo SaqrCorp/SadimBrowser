@@ -1809,6 +1809,7 @@ code {
 /* The check block's reason, between the command's words and the commands. */
 .check-why {
   font-weight: 500;
+  line-height: 2;
 }
 
 .check-open {
