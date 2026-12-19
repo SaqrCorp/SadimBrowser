@@ -129,6 +129,24 @@ def run(d, spaces_module=SPACES_MODULE):
                      return (!b || b.getBoundingClientRect().width == 0) && n.getBoundingClientRect().width > 0"""),
     )
 
+    # The same rule with the sidebar collapsed to its launcher, where the row is not drawn: the toolbar's + is the
+    # window's new tab button again. Keyed on the sidebar being shown alone, the + stayed hidden and the row was not
+    # drawn either, so the window had no new tab button at all; this is the case that was never checked.
+    chrome(d, "SidebarController.hide()")
+    check(
+        "collapsed: the toolbar's + comes back when the sidebar's New Tab row goes",
+        wait(d, """let c=document.getElementById('sidebar-container');
+                    let row=document.getElementById('vertical-tabs-newtab-button');
+                    let b=document.querySelector('#nav-bar #new-tab-button');
+                    return !c.hasAttribute('sidebar-launcher-expanded') && !!b && b.getBoundingClientRect().width > 0
+                      && (!row || row.getBoundingClientRect().width == 0)"""),
+    )
+    # Back to the expanded sidebar the rest of the checks run in, through Sadim's own switch (the context menu's).
+    chrome(d, """let m=ChromeUtils.importESModule('moz-src:///browser/components/sadimtabs/SadimTabs.sys.mjs');
+                 m.SadimTabs.setVertical(false); m.SadimTabs.setVertical(true); return true""")
+    wait(d, "return document.getElementById('sidebar-container').hasAttribute('sidebar-launcher-expanded')")
+    time.sleep(0.5)
+
     # 4. Spaces: a new space shows only its own tabs and the main pinned tabs.
     ids = chrome(
         d,
