@@ -55,7 +55,7 @@ sadim-home-city-results = المدن
 # $city (String) - المدينة المختارة
 sadim-home-city-current = { $city }
 sadim-home-city-clear = أزِل
-sadim-home-city-none = لم تختر مدينة بعد. يُعرض الطقس للمكان الذي تتصل منه كما يراه نور، أما مواقيت الصلاة فتحتاج إلى مدينة.
+sadim-home-city-none = لم تختر مدينة بعد. يُعرض الطقس للمكان الذي تتصل منه كما يراه نور.
 sadim-home-city-source = قائمة المدن من GeoNames محفوظة في سديم، والبحث فيها لا يرسل شيئًا.
 sadim-home-panel-title = خصّص التبويب الجديد
 sadim-home-panel-close = أغلق

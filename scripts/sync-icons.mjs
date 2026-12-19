@@ -239,7 +239,7 @@ for (const name of [
   'command', // Settings, Built into Sadim: Quick actions
   'copy-x', // Address bar action: close duplicate tabs
   'download', // Main menu: Downloads
-  'flag', // Main menu: Report broken site
+  'flag', // Main menu: Report broken site; the Settings Region group
   'focus', // Focus mode: the address bar action, the menus' item and the sidebar's button that turn it on
   'gauge', // Settings, Built into Sadim: memory and energy savers
   'globe', // Address bar action: language settings; the Settings Regional group

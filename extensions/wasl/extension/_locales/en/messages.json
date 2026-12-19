@@ -114,7 +114,7 @@
     "description": "Put in the box for Find on this page; the user finishes it"
   },
   "promptTranslate": {
-    "message": "Translate the selected text into English, or into Arabic if it is in English.",
+    "message": "Translate the selected text into English. If it is already in English, ask me which language to translate it into.",
     "description": "Sent with the selection for Translate"
   },
   "attach": {

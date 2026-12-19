@@ -162,7 +162,7 @@ All of it changes opacity and transform only, sits under `prefers-reduced-motion
 
 Sadim's own (owner, 2026-12-17; the internal new-tab-hero decision): the picture of the day, and in the middle only
 the plain mark and the search box (Nour, or the engine the user chose). Everything else is one row of cards at the
-bottom of the window: Today (the time, the date and the weather, with the Hijri date and Ramadan's times when those
+bottom of the window: Today (the time, the date and the weather, in MENA with the Hijri date and Ramadan's times when those
 switches are on), SShield (what it blocked this week, or in total when the user picks All time, counted on the device and cleared
 with history, shown once it has blocked something, never a zero), Where you left off (the newest three Read later pages and closed tabs,
 then the week's visited pages no tab has open, so it has three lines; read on the device, shown once there is one), and Headlines from Nour. Headlines is off: its card offers one
@@ -172,7 +172,7 @@ neutral, white in light and a dark grey in dark, over the picture greyed (intern
 The one control on first sight is the customise button at the top inline end; the mark, Shortcuts and News are
 switches in its panel. Ideas are taken from other browsers, never copied, and improved (internal identity notes
 row I31). No default or pinned tiles: the shortcuts, once on, are the sites the user visits most, ranked by Firefox's frecency
-(`browser.newtabpage.activity-stream.default.sites` is empty). The regional blocks are off; each is one
+(`browser.newtabpage.activity-stream.default.sites` is empty). The regional blocks show only in MENA; each is one
 click in the customise panel (Home page blocks, below). No search shortcut tiles. At most one sponsored shortcut,
 after the user's own, labelled «إعلان» / "Sponsored" as plain muted text on its own line under the name (Firefox's
 own label, in Saqr slate), never gold and never animated; built and off until the owner publishes a list
@@ -204,17 +204,19 @@ else is off until the user turns it on, with one click on the page or in the cus
 | Privacy | Off | Trackers Sadim blocked this week, counted on this device, and no time figure; opens `about:protections` |
 | Weather | On | One line before the time on the panel's head: icon, temperature, condition and place; the city is picked in the customise panel. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
 | News | Off | Headlines from Nour (`sadim.home.news.endpoint` `[CONFIRM]`) in the interface language; hidden when empty |
-| Prayer times and qibla | Off | Worked out on the device for the chosen city (adhan, `homepage/lib/adhan.mjs`), the qibla as a still needle |
-| Ramadan times | Off | Suhoor and iftar under the clock, only in Ramadan |
-| Arabic-Indic digits | Off (Western digits) | The new tab's numbers in Arabic-Indic digits |
+| Prayer times and qibla | Off, in MENA only | Worked out on the device for the chosen city (adhan, `homepage/lib/adhan.mjs`), the qibla as a still needle |
+| Ramadan times | Off, in MENA only | Suhoor and iftar under the clock, only in Ramadan |
+| Arabic-Indic digits | On in an Arabic interface, off in others; the switch in MENA only | The new tab's numbers in Arabic-Indic digits |
 
-Regional rows (Hijri, prayer, Ramadan, digits) are off by default in every region, MENA included (owner,
-2026-12-11), and use the `sadim.regional.*` prefs shared with the Regional Settings section.
+Regional rows (Hijri, prayer, Ramadan, digits) show only in MENA (owner, 2026-12-18; `features/SadimRegion.sys.mjs`),
+where the Hijri date starts on and prayer and Ramadan times start off. Elsewhere the page draws no Hijri date, prayer
+times or Ramadan times and no switch names them; the digits keep their setting, Arabic-Indic by default in an Arabic
+interface. They use the `sadim.regional.*` prefs shared with Settings, Languages.
 
 The gear at the top inline end opens the customise panel, a `<dialog>` under the button with Firefox's own controls
 (`moz-radio-group`, `moz-toggle`, `moz-select`, `moz-input-search`): Layout ("Search only": search on the plain page;
 "Picture", the default: the picture, search, the clock and the weather; "More": adds privacy and news), Background, the blocks,
-the regional rows and the city. A layout never changes a regional row. Firefox's own customise button is hidden;
+the regional rows (in MENA) and the city. A layout never changes a regional row. Firefox's own customise button is hidden;
 the same rows are in Settings, Home, and its "Choose a wallpaper" link opens this panel (`about:home#sadim-customize`).
 No prompt, nag, upsell or assistant appears on the page.
 
@@ -288,7 +290,8 @@ Owner, 2026-12-15: Arabic pages and Arabic interface text use Arabic-Indic digit
 (123). Western digits stay in code, addresses, version numbers, phone numbers, and wherever a test or a standard
 needs them. In the browser an Arabic interface starts with Arabic-Indic digits in dates and numbers
 (`sadim.regional.arabicIndicDigits`, `features/SadimDates.sys.mjs`, `patches/0132`), and the switch in Settings,
-Regional still lets anyone choose; web pages keep their own digits unless the user turns that switch on.
+Languages, Region lets the person choose. It shows in MENA and in an Arabic interface anywhere, and the region never
+sets the digits (owner, 2026-12-18). Web pages keep their own digits unless the user turns that switch on.
 
 ## Website words
 

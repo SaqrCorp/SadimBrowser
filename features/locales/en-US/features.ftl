@@ -99,9 +99,25 @@ sadim-actions-group-sadim =
 sadim-actions-group-settings =
     .label = Settings
 
-## Settings, Languages: the Regional group (sadim-regional.mjs). Every
-## regional feature in it is off by default except Retype, which is on
-## (owner, 2026-12-13) since it shows only for text typed in the wrong layout.
+## Settings, Languages: the Region group (sadim-regional.mjs). Automatic
+## follows the system's regional format; a country picked here wins.
+
+sadim-region-header =
+    .label = Region
+sadim-region-choice =
+    .label = Country or region
+    .description = Automatic follows the region in your system settings.
+# Variables:
+#   $region (String): the country the system's settings name, for example "Canada".
+sadim-region-automatic =
+    .label = Automatic ({ $region })
+sadim-region-automatic-none =
+    .label = Automatic
+
+## Settings, Languages: the Regional group (sadim-regional.mjs), shown only
+## in MENA (SadimRegion.sys.mjs). The Hijri dates start on there, and Retype
+## is on (owner, 2026-12-13) since it shows only for text typed in the wrong
+## layout.
 
 sadim-regional-header =
     .label = Regional
