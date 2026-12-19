@@ -374,7 +374,13 @@ test("the regional blocks and their switches show only in MENA (owner, 2026-12-1
   assert.match(page, /if \(action\.data\.seq < state\.seq\) \{\s*return;\s*\}/);
   assert.match(
     feed,
-    /\(Services\.prefs\.getBoolPref\(MENA_PREF, false\) \|\| !SETTINGS\[name\]\.pref\.startsWith\("sadim\.regional\."\)\)\s*\) \{\s*writeSetting\(name, value\);/
+    /canWrite\(name, value, target\) \{\s*return \(\s*isValidSetting\(name, value\) &&\s*!this\.isPrivate\(target\?\.browser\) &&\s*\(Services\.prefs\.getBoolPref\(MENA_PREF, false\) \|\| !SETTINGS\[name\]\.pref\.startsWith\("sadim\.regional\."\)\)\s*\);/
+  );
+  // One switch and a layout preset, which is a set of them, go through the same rule
+  assert.match(feed, /case "set": \{\s*const \{ name, value \} = action\.data;\s*if \(this\.canWrite\(name, value, action\._target\)\) \{/);
+  assert.match(
+    feed,
+    /case "layout": \{[\s\S]*?for \(const \[name, value\] of Object\.entries\(preset\)\) \{\s*if \(this\.canWrite\(name, value, action\._target\)\) \{\s*writeSetting\(name, value\);/
   );
   // Settings, Home shows the same four only in MENA
   const settings = read("patches/0122-sadim-home-settings.patch");
