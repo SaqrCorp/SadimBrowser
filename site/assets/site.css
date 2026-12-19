@@ -1780,6 +1780,41 @@ code {
   width: clamp(220px, 24vw, 320px);
 }
 
+/* The why-windows-warns page: the box Windows shows, under the page's lead,
+   at the width of what it explains. */
+.art-warn {
+  width: clamp(220px, 46vw, 320px);
+  margin-block: calc(var(--space) * 3);
+}
+
+/* A version's notes, in the brief's three lines (copy.mjs noteForYou,
+   noteKnown): one block each, the heading small and quiet above its list. */
+.note + .note,
+.steps + .note,
+.note + .steps {
+  margin-block-start: calc(var(--space) * 4);
+}
+
+.note h2 {
+  font-size: 1rem;
+}
+
+/* The version and its day, under the notes rather than above them. */
+.news-foot {
+  margin-block-start: calc(var(--space) * 4);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* The check block's reason, between the command's words and the commands. */
+.check-why {
+  font-weight: 500;
+}
+
+.check-open {
+  margin-block-start: 8px;
+}
+
 @media (max-width: 760px) {
   .whats-new .wrap-wide,
   .closing .wrap-wide {
