@@ -669,6 +669,15 @@ function pending(lang, log) {
 </div>`;
 }
 
+// The Windows installer is unsigned, and Windows warns once before it runs.
+// The reader meets that on the next click, so the hero says it first, beside
+// the button it belongs to, and links to the steps that follow the warning.
+const HERO_UNSIGNED = {
+  en: "The Windows installer isn't signed yet, so Windows warns once before it runs.",
+  ar: "مثبّت ويندوز غير موقّع بعد، فينبّه ويندوز مرة قبل تشغيله.",
+};
+const HERO_UNSIGNED_LINK = { en: "What to do", ar: "ما العمل" };
+
 // One action in the hero, and the page's only download (owner, 2026-12-17):
 // the download for the reader's system, or on a phone the way to send the
 // link to a computer. It keeps the id the browser's own link names
@@ -688,6 +697,7 @@ ${downloadButtons(lang, list)}
 </div>
 ${phoneSend(lang)}
 <p data-computer>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
+${list.some((b) => b.key === "windows") ? `<p class="cta-note" data-computer>${esc(HERO_UNSIGNED[lang])} ${arrowLink(`/${lang}/download/#windows`, HERO_UNSIGNED_LINK[lang])}</p>` : ""}
 </div>`;
 }
 
@@ -1625,3 +1635,4 @@ ${section("en")}
 ${section("ar")}
 `;
 }
+

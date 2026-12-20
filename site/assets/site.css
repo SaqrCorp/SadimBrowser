@@ -675,6 +675,17 @@ button:disabled {
   align-items: flex-start;
 }
 
+/* The unsigned installer, said under the button it belongs to: a fact a
+   reader meets on the next click, so it is small, muted and close. */
+.cta-note {
+  margin-block-start: 4px;
+  max-width: 64ch;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
 .pending-title {
   margin-block-end: 4px;
   font-size: 1.125rem;
@@ -2534,3 +2545,4 @@ code {
     transition-duration: 0s !important;
   }
 }
+
