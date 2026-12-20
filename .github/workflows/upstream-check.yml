@@ -93,6 +93,7 @@ jobs:
           def parts(v):
               return tuple(int(x) for x in re.findall(r"\d+", v))
 
+          base = "https://product-details.mozilla.org/1.0/"
           current = open("upstream.txt").read().strip()
           major = parts(current)[0]
           target, next_major = current, ""
@@ -101,13 +102,27 @@ jobs:
           elif os.environ["INPUT_VERSION"].strip():
               target = os.environ["INPUT_VERSION"].strip()
           else:
-              url = "https://product-details.mozilla.org/1.0/firefox_versions.json"
-              data = json.load(urllib.request.urlopen(url, timeout=60))
+              data = json.load(urllib.request.urlopen(base + "firefox_versions.json", timeout=60))
               esr = [v for v in (data.get("FIREFOX_ESR"), data.get("FIREFOX_ESR_NEXT")) if v]
+              # Every stability release Mozilla has published, with its date,
+              # keys without the "esr" suffix. FIREFOX_ESR names one line only:
+              # the day it moves to the next one, keying on it alone stops
+              # finding the old line's security releases, and a late point
+              # release there is one Sadim must still ship
+              # (docs/AUDIT-2026-12.md U8). The history keeps them.
+              history = json.load(urllib.request.urlopen(
+                  base + "firefox_history_stability_releases.json", timeout=60))
+              on_line = [v for v in history if re.fullmatch(r"\d+(?:\.\d+)+", v) and parts(v)[0] == major]
+              # The newest release on Sadim's line: from the history, and from
+              # the ESR keys in case the history is a release behind.
               same = [v for v in esr if parts(v)[0] == major]
-              # Sadim's ESR line; once Mozilla ends it, the newest ESR.
-              target = same[0] if same else data["FIREFOX_ESR"]
-              next_major = next((v for v in esr if parts(v)[0] > major), "")
+              candidates = [v for v in (max(on_line, key=parts, default=""), *same) if v]
+              newest = max(candidates, key=parts, default="")
+              if newest and parts(newest) > parts(current):
+                  target = newest
+              # A newer line, for the yearly rebase window. It is never a
+              # substitute for a point release on this one.
+              next_major = max((v for v in esr if parts(v)[0] > major), key=parts, default="")
           if not re.fullmatch(r"\d+\.\d+(\.\d+)?(esr)?", target):
               raise SystemExit(f"error: '{target}' is not an ESR version")
           target = target if target.endswith("esr") else target + "esr"
