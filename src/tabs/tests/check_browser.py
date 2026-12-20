@@ -273,6 +273,11 @@ def run(d, spaces_module=SPACES_MODULE):
     # Focus mode is on by default from 2026-12-20 (settings/prefs.js, the owner's word for dev1), so this section
     # normalises the pref before it starts instead of assuming the browser opens with it off. CHANGED 2026-12-20:
     # the setup changed because the default changed, not because a check failed. Every assertion below is as it was.
+    print(
+        "CHANGED 2026-12-20: this section sets sadim.focus.enabled itself instead of assuming the browser opens with it "
+        "off, because the default changed. Every assertion below is as it was.",
+        flush=True,
+    )
     was = chrome(d, "return Services.prefs.getBoolPref('sadim.focus.enabled')")
     chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', false)")
     check("focus: the section starts from focus mode off, whatever the default is", not chrome(d, "return Services.prefs.getBoolPref('sadim.focus.enabled')"), f"default was {was}")
