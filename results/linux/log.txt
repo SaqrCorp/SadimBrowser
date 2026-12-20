@@ -2,10 +2,10 @@
 release: Test build: dev1
 asset: sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz
 binary: /tmp/build/sadim/sadim
-[3153] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+[2653] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
 SaqrTech Sadim 153.9.0.1a0esr
 source branch: dev1 at 91e3711111878890742386d2d04e53770eb88390
-run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50576064517
+run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50577142736
 
 == tabs/tests/check_browser.py
 PASS horizontal by default
@@ -60,18 +60,20 @@ PASS toolbar spans the window again
 check_browser.py exit 14
 
 == ci/browser_checks.py (the four checks only a build can settle)
+PASS a second space exists to move tabs into
+CHECK moving several selected tabs at once asserts: with three tabs selected at once, the tab menu's Move to space item moves all three into the target space, in their original order, and leaves none of them behind in the space they came from
+PASS three tabs are selected at once
+FAIL the tab menu offers a space to move to: {'choices': 0, 'shown': False}
 Traceback (most recent call last):
-  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 438, in <module>
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 455, in <module>
     main()
-  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 430, in main
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 447, in main
     failures_count = run(d)
                      ^^^^^^
-  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 402, in run
-    space = spaces_setup(d)
-            ^^^^^^^^^^^^^^^
-  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 124, in spaces_setup
-    info = chrome(
-           ^^^^^^^
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 421, in run
+    check_multi_select_move(d, space)
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 190, in check_multi_select_move
+    chrome(d, "document.getElementById('sadimMoveToSpacePopup').children[0].doCommand(); return true")
   File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 51, in chrome
     return d.execute_script(script, *args)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -82,10 +84,10 @@ Traceback (most recent call last):
     self.error_handler.check_response(response)
   File "/home/runner/.local/lib/python3.12/site-packages/selenium/webdriver/remote/errorhandler.py", line 234, in check_response
     raise exception_class(message, screen, stacktrace)
-selenium.common.exceptions.JavascriptException: Message: ReferenceError: SadimSpaces is not defined
+selenium.common.exceptions.JavascriptException: Message: TypeError: can't access property "doCommand", document.getElementById(...).children[0] is undefined
 Stacktrace:
-@[System Principal]:2:18
-@[System Principal]:7:8
+@[System Principal]:2:16
+@[System Principal]:3:8
 evaluate.sandbox/promise<@chrome://remote/content/marionette/evaluate.sys.mjs:127:10
 evaluate.sandbox@chrome://remote/content/marionette/evaluate.sys.mjs:103:17
 executeScript@chrome://remote/content/marionette/actors/MarionetteCommandsChild.sys.mjs:354:26
