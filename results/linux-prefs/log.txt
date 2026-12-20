@@ -2,10 +2,10 @@
 release: Test build: dev1
 asset: sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz
 binary: /tmp/build/sadim/sadim
-[2804] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+[2689] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
 SaqrTech Sadim 153.9.0.1a0esr
 source branch: dev1 at 91e3711111878890742386d2d04e53770eb88390
-run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50578229221
+run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50578620255
 
 == tabs/tests/check_browser.py
 PASS horizontal by default
@@ -75,23 +75,24 @@ PASS it is still in its tab group, under the same label
 PASS the group's other two tabs stay where they were
 SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/2-tab-group-after.png
 CHECK a page that swaps its favicon by script, then has its mark cleared asserts: after a page swaps its favicon by script, a tab mark stands where the favicon was, and clearing the mark brings back the favicon the page has now, not the one it had before the swap
-FAIL the page's swapped favicon is the tab's icon
+PASS the page loads
+FAIL the page's swapped favicon is the tab's icon:  | iconURL 
 SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-favicon-swapped.png
-FAIL the mark stands where the favicon was: {'mark': True, 'src': 'chrome://browser/content/sadim/tabs/icons/gift.svg'}
+PASS the mark stands where the favicon was
 SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-mark-set.png
 FAIL clearing the mark brings the page's current favicon back: {'iconURL': '', 'mark': False, 'src': 'chrome://browser/content/browser.xhtml'}
 PASS and the mark's own attribute is gone
 SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-mark-cleared.png
 CHECK the deck animation at real frame rates asserts: switching space animates the tab deck with one leave on a cubic-bezier(0.4, 0, 1, 1) ease-in, the tabs swap only once that leave has finished (also when the main thread stalls in the middle of it), the arrival starts within one frame of the swap, and the deck ends at rest with no offset left
-TIMELINE switch to space: {'swap': 10, 'frames': 46, 'leave': {'duration': 129, 'easing': 'cubic-bezier(0.4, 0, 1, 1)'}, 'leave_start': None, 'last_before_swap': {'currentTime': 118.747174, 'count': 1}, 'at_swap': {'t': 24508.728691999997, 'currentTime': 129, 'count': 2}, 'arrival': None, 'gap_ms': None, 'final_translate': 'none', 'switch_at': 24339.428971}
+TIMELINE switch to space: {'swap': 10, 'frames': 45, 'leave': {'duration': 129, 'easing': 'cubic-bezier(0.4, 0, 1, 1)'}, 'leave_start': None, 'last_before_swap': {'currentTime': 118.671542, 'count': 1}, 'at_swap': {'t': 34998.659894, 'currentTime': 129, 'count': 2}, 'arrival': {'t': 34998.659894, 'startTime': None, 'easing': 'linear(0 0%, 0.0152 2%, 0.0537 4%, 0.1074 6%, 0.17 8%, 0.2369 10%, 0.3049 12%, 0.3717 14%, 0.4358 16%, 0.4962 18%, 0.5524 20%, 0.6039 22%, 0.6509 24%, 0.6933 26%, 0.7313 28%, 0.7653 30%, 0.7955 32%, 0.8222 34%, 0.8458 36%, 0.8665 38%, 0.8846 40%, 0.9005 42%, 0.9143 44%, 0.9263 46%, 0.9367 48%, 0.9458 50%, 0.9536 52%, 0.9603 54%, 0.9662 56%, 0.9712 58%, 0.9755 60%, 0.9792 62%, 0.9824 64%, 0.9851 66%, 0.9874 68%, 0.9894 70%, 0.9912 72%, 0.9926 74%, 0.9939 76%, 0.9949 78%, 0.9958 80%, 0.9966 82%, 0.9973 84%, 0.9978 86%, 0.9983 88%, 0.9987 90%, 0.9991 92%, 0.9994 94%, 0.9996 96%, 0.9998 98%, 1 100%)', 'duration': 239}, 'gap_ms': 0.0, 'final_translate': 'none', 'switch_at': 34829.833968000006}
 PASS the deck is animated, on one leaving animation
 PASS the leave is the ease-in the code names
 PASS the tabs swap when the leave ends, not during it
-FAIL the arrival starts within one frame of the swap: None
+PASS the arrival starts within one frame of the swap
 PASS the deck ends at rest
 SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/4-deck-after-switch.png
-TIMELINE switch with a 120 ms stall: {'swap': 18, 'frames': 70, 'leave': {'duration': 129, 'easing': 'cubic-bezier(0.4, 0, 1, 1)'}, 'leave_start': None, 'last_before_swap': {'currentTime': 118.830371, 'count': 1}, 'at_swap': {'t': 25879.301831, 'currentTime': 129, 'count': 2}, 'arrival': None, 'gap_ms': None, 'final_translate': 'none', 'switch_at': 25609.474407}
+TIMELINE switch with a 120 ms stall: {'swap': 18, 'frames': 70, 'leave': {'duration': 129, 'easing': 'cubic-bezier(0.4, 0, 1, 1)'}, 'leave_start': None, 'last_before_swap': {'currentTime': 118.777583, 'count': 1}, 'at_swap': {'t': 36368.173229, 'currentTime': 129, 'count': 2}, 'arrival': {'t': 36368.173229, 'startTime': None, 'easing': 'linear(0 0%, 0.0152 2%, 0.0537 4%, 0.1074 6%, 0.17 8%, 0.2369 10%, 0.3049 12%, 0.3717 14%, 0.4358 16%, 0.4962 18%, 0.5524 20%, 0.6039 22%, 0.6509 24%, 0.6933 26%, 0.7313 28%, 0.7653 30%, 0.7955 32%, 0.8222 34%, 0.8458 36%, 0.8665 38%, 0.8846 40%, 0.9005 42%, 0.9143 44%, 0.9263 46%, 0.9367 48%, 0.9458 50%, 0.9536 52%, 0.9603 54%, 0.9662 56%, 0.9712 58%, 0.9755 60%, 0.9792 62%, 0.9824 64%, 0.9851 66%, 0.9874 68%, 0.9894 70%, 0.9912 72%, 0.9926 74%, 0.9939 76%, 0.9949 78%, 0.9958 80%, 0.9966 82%, 0.9973 84%, 0.9978 86%, 0.9983 88%, 0.9987 90%, 0.9991 92%, 0.9994 94%, 0.9996 96%, 0.9998 98%, 1 100%)', 'duration': 239}, 'gap_ms': 0.0, 'final_translate': 'none', 'switch_at': 36098.080623999995}
 PASS with the main thread stalled, the swap still waits for the leave to end
 SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/4-deck-after-stalled-switch.png
-RESULT 4 failing check(s)
-browser_checks.py exit 4
+RESULT 2 failing check(s)
+browser_checks.py exit 2
