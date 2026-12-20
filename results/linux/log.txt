@@ -1,1 +1,16 @@
-the checks did not run
+== build
+release: Test build: dev1
+asset: sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz
+binary: /tmp/build/sadim/sadim
+[2668] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+SaqrTech Sadim 153.9.0.1a0esr
+source branch: dev1 at 
+run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50575018186
+
+== tabs/tests/check_browser.py
+python3: can't open file '/home/runner/work/SadimBrowser/SadimBrowser/../src/tabs/tests/check_browser.py': [Errno 2] No such file or directory
+check_browser.py exit 2
+
+== ci/browser_checks.py (the four checks only a build can settle)
+python3: can't open file '/home/runner/work/SadimBrowser/SadimBrowser/ci/browser_checks.py': [Errno 2] No such file or directory
+browser_checks.py exit 2
