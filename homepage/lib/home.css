@@ -324,9 +324,9 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   inline-size: var(--sadim-sheet-width);
   margin-block-start: var(--sadim-space-12);
   margin-inline: calc((100% - var(--sadim-sheet-width)) / 2);
-  padding: var(--sadim-space-4) var(--sadim-space-6) var(--sadim-space-6);
-  border-radius: var(--sadim-radius-sheet);
-  background: var(--sadim-sheet-fill);
+  /* No surface of its own: the blocks are the tiles, as in b3 (owner, 2026-12-20: "the whole bottom card is bad,
+     not like the old build b3"). The sheet is the row that holds them, the Customise control above and the credit
+     below; the fill, the padding and the radius moved to .sadim-card. */
   color: var(--sadim-sheet-ink);
   font-size: var(--sadim-type-card);
   line-height: var(--sadim-type-card-line);
@@ -437,7 +437,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: var(--sadim-space-6) var(--sadim-space-8);
+  gap: var(--sadim-space-3);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -456,6 +456,10 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   gap: var(--sadim-space-2);
   flex: 1 1 0;
   min-inline-size: 176px;
+  /* Each block is its own tile on the page, as in b3: its own fill, its own padding, its own corners */
+  padding: var(--sadim-space-4) var(--sadim-space-5);
+  border-radius: var(--sadim-radius);
+  background: var(--sadim-sheet-fill);
 }
 /* Where you left off has the longest lines: about two and a half times a column, as wide as B draws it, so a page's
    title mostly fits on its one line */
