@@ -577,7 +577,7 @@
       margin: 0;
       padding: 6px 4px;
       border-radius: 10px;
-      background-color: var(--sadim-muted);
+      background-color: color-mix(in srgb, var(--sadim-on-room) 10%, transparent);
       font-size: var(--sadim-text-small);
       line-height: 1.2;
 
@@ -624,7 +624,7 @@
         position: absolute;
         inset: 0 -4px;
         z-index: -1;
-        background-color: var(--sadim-muted);
+        background-color: color-mix(in srgb, var(--sadim-on-room) 8%, transparent);
       }
 
       toolbarseparator + &,
