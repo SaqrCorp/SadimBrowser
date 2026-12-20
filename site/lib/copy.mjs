@@ -536,7 +536,7 @@ export const COPY = {
 
     logTitle: "سجل التحديثات",
     logIntro: "كل إصدارات سديم، وما تغير في كل منها.",
-    logEmpty: "لم يصدر أي إصدار بعد.",
+    logEmpty: "لم يصدر أي إصدار بعد. يبدأ السجل مع ١٫٠.",
     planned: "مخطط",
     draftNotice: "لم يصدر هذا الإصدار بعد. تعرض هذه الصفحة ما هو مخطط له.",
     whatsNew: "الجديد في سديم \u2066{version}\u2069",
@@ -957,7 +957,7 @@ export const COPY = {
 
     logTitle: "Update log",
     logIntro: "Every version of Sadim, and what changed in each.",
-    logEmpty: "No version is released yet.",
+    logEmpty: "No version is released yet. The log starts at 1.0.",
     planned: "Planned",
     draftNotice: "This version is not released yet. This page shows what is planned for it.",
     whatsNew: "What's new in Sadim {version}",
