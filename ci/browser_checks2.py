@@ -195,14 +195,17 @@ def tab_state(d):
     )
 
 
-def check_multi_select_move(d, space):
+def check_multi_select_move(d, space, port):
     name = "moving several selected tabs at once"
     asserts(
         name,
         "with three tabs selected at once, the tab menu's Move to space item moves all three into the target space, "
         "in their original order, and leaves none of them behind in the space they came from",
     )
-    urls = ["about:blank#one", "about:blank#two", "about:blank#three"]
+    # A real page, not about:blank: about:blank is a page Gecko normalises hard, and the fragment loss that turned up
+    # here was only ever about:blank's. A check that asserts what a moved tab keeps has to move a real address.
+    base = "http://127.0.0.1:%d/page.html" % port
+    urls = [base + "#one", base + "#two", base + "#three"]
     open_tabs(d, urls)
     selected = chrome(
         d,
@@ -239,24 +242,20 @@ def check_multi_select_move(d, space):
     )
     # The moved tab is a new tab opened by reopenInContainer, and it reports about:blank without the fragment the
     # original had. The page is what matters, so the comparison drops the fragment and says so.
-    check(
-        "all three tabs arrive in the space, in order",
-        moved and [u.split("#")[0] for u in state["here"]] == [u.split("#")[0] for u in urls]
-        and [u.split("#")[1] if "#" in u else "" for u in state["here"]] == [u.split("#")[1] if "#" in u else "" for u in urls],
-        str(state),
-    )
+    check("all three tabs arrive in the space, in order, with their fragments", moved and state["here"] == urls, str(state))
     check("none of the three stays behind", state["left"] == 0, str(state))
     shot(d, "1-multi-select-move")
 
 
-def check_tab_in_group(d, space):
+def check_tab_in_group(d, space, port):
     name = "a tab that sits in a tab group"
     asserts(
         name,
         "a tab that sits in a tab group keeps that group, by its label, when it moves to another space, and the "
         "group's other tabs stay in the space it left",
     )
-    urls = ["about:blank#group-one", "about:blank#group-two", "about:blank#group-three"]
+    base = "http://127.0.0.1:%d/page.html" % port
+    urls = [base + "#group-one", base + "#group-two", base + "#group-three"]
     open_tabs(d, urls)
     made = chrome(
         d,
@@ -660,10 +659,10 @@ def run(d):
     import_modules(d)
     space = spaces_setup(d)
     check("a second space exists to move tabs into", space not in (0, None), str(space))
-    guarded("moving several selected tabs at once", check_multi_select_move, d, space)
-    guarded("a tab that sits in a tab group", check_tab_in_group, d, space)
     server, port = serve()
     try:
+        guarded("moving several selected tabs at once", check_multi_select_move, d, space, port)
+        guarded("a tab that sits in a tab group", check_tab_in_group, d, space, port)
         guarded("a page that swaps its favicon by script", check_favicon_mark, d, port)
     finally:
         server.shutdown()
