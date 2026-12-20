@@ -2780,6 +2780,16 @@ body.home-a {
    2026-12-21): the field's first screen is a sentence, a line, then the ask. */
 .home-a .a-lead { margin: clamp(16px, 1.8vw, 24px) 0 0; max-width: 46ch; font-size: clamp(1.02rem, 1.35vw, 1.24rem); line-height: 1.5; color: #c6c4d6; }
 .home-a .a-lead:lang(ar) { line-height: 1.75; max-width: 42ch; }
+/* The ask in the first screen, with the systems beside it and the promise
+   under it (owner via main, 2026-12-21): the field's first screen asks. */
+.home-a .a-hero-acts { margin-top: clamp(20px, 2.4vw, 30px); align-items: center; }
+.home-a .a-os { margin: 0; font-size: .95rem; color: #a9a7bd; }
+.home-a .a-hero-promise { margin-top: 12px; color: #a9a7bd; }
+@media (max-width: 720px) {
+  .home-a .a-hero-acts { flex-direction: column; align-items: stretch; gap: 14px; }
+  .home-a .a-hero-acts .button { justify-content: center; }
+  .home-a .a-os { text-align: center; }
+}
 .home-a .a-accent { color: #a795c1; }
 /* The slice starts under the last line's middle: its top edge cuts the words. */
 /* The crossing is a plane the words stand on, not a near miss (owner,

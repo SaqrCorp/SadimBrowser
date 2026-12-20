@@ -921,11 +921,20 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // one line saying what the product is, then the ask as a real button, then the product. Until 2026-12-21 the
   // hero carried neither a line nor a button: the header's pill was the only ask above the fold, and the page
   // asked again at full weight at its end. That read as a page that states and never offers.
+  // The button is the page's real action, not a mock, and while 1.0 is closed that action is the waitlist: the
+  // download page itself is the closed page, so the hero cannot offer a file the site does not offer. The systems
+  // and the two-email promise sit under it, as Zen, Dia, SigmaOS and Vivaldi each put a button and one line under
+  // their sentence.
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
 <div class="wrap-wide">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 <p class="a-lead" data-reveal="2">${esc(t.heroLine)}</p>
+<div class="a-acts a-hero-acts" data-reveal="3">
+<a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
+<p class="a-os">${esc(t.heroPlatforms)}</p>
+</div>
+<p class="a-promise a-hero-promise" data-reveal="3">${esc(a.close.promise)}</p>
 </div>
 </section>
 <figure class="a-plate" data-reveal="2">
