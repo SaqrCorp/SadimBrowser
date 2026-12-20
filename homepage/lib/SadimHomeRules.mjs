@@ -512,6 +512,17 @@ export function resumeRows(items, labelOf) {
   });
 }
 
+/**
+ * What the new tab's search box sends: one line, whitespace collapsed, at most `max` characters, and nothing at all
+ * for a blank box. The engine's own submission URL does the rest (SadimHomeFeed), so a query is never parsed here.
+ */
+export function searchQuery(value, max = 200) {
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
 /** City search: case, Latin accents and Arabic letter forms folded, so "sao paulo" finds "São Paulo". */
 export function fold(text) {
   return String(text)
