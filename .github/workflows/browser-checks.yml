@@ -88,6 +88,24 @@ jobs:
           echo "binary: $BIN"
           "$BIN" --version || true
 
+      - name: Harness prefs, when the inputs ask for them
+        # A diagnostic: the same build with one default turned back, so a failure can be attributed to that default
+        # rather than to the code. The inputs file's "prefs" object becomes a defaults/pref file in the unpacked build,
+        # which sorts after the build's own and so wins. Nothing in the build's source is touched.
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          prefs=$(jq -c '.prefs // {}' ci/inputs-linux.json)
+          if [ "$prefs" != "{}" ]; then
+            dir="$(dirname "$SADIM_BIN")"
+            mkdir -p "$dir/defaults/pref"
+            echo "$prefs" | jq -r 'to_entries[] | "pref(\"\(.key)\", \(.value|tojson));"' > "$dir/defaults/pref/zz-harness.js"
+            echo "harness prefs written to $dir/defaults/pref/zz-harness.js:"
+            cat "$dir/defaults/pref/zz-harness.js"
+          else
+            echo "no harness prefs asked for"
+          fi
+
       - name: What a Mozilla build needs to run
         run: |
           sudo apt-get update -qq

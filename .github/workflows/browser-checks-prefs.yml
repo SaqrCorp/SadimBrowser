@@ -1,0 +1,167 @@
+name: Browser checks (Linux, harness prefs)
+
+# Runs the tab checks against a Linux build that already exists on a draft release.
+#
+# This workflow lives on a scratch branch (ci/dev1-checks) and nothing here touches
+# main or the branch under test: the job downloads the build from the draft release
+# with its own token, unpacks it, checks out the branch under test only to get its
+# tests, runs them under Xvfb, and commits the log and the screenshots back to this
+# branch so they can be read without an account.
+#
+# It runs when ci/inputs-prefs.json changes, because a workflow that exists only on a
+# branch cannot be started by hand: GitHub only offers "Run workflow" for a workflow
+# file on the default branch. Writing that file is how a run is asked for. The results
+# commit is under results/, which this trigger does not watch, so it starts nothing.
+#
+# It is never merged and publishes nothing.
+
+on:
+  push:
+    branches: [ci/dev1-checks]
+    paths:
+      - ci/inputs-prefs.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  checks:
+    name: Checks on the Linux build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          fetch-depth: 0
+
+      - name: What to test, from ci/inputs-prefs.json
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          jq . ci/inputs-prefs.json
+          {
+            echo "RELEASE=$(jq -r .release ci/inputs-prefs.json)"
+            echo "ASSET=$(jq -r .asset ci/inputs-prefs.json)"
+            echo "SOURCE_BRANCH=$(jq -r .source_branch ci/inputs-prefs.json)"
+            echo "RESULTS=$GITHUB_WORKSPACE/harness/results/linux-prefs"
+          } >> "$GITHUB_ENV"
+
+      - name: The branch under test, for its tests only
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin "$SOURCE_BRANCH"
+          git worktree add ../src "origin/$SOURCE_BRANCH"
+          git -C ../src log --oneline -1
+
+      - name: Download the build from the draft release
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          release_id=$(gh api "/repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.name == \"$RELEASE\") | .id" | head -1)
+          test -n "$release_id" || { echo "no release named $RELEASE"; exit 1; }
+          asset_id=$(gh api "/repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq ".[] | select(.name == \"$ASSET\") | .id" | head -1)
+          test -n "$asset_id" || { echo "no asset named $ASSET on $RELEASE"; exit 1; }
+          gh api -H "Accept: application/octet-stream" \
+            "/repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
+          ls -l "/tmp/$ASSET"
+          sha256sum "/tmp/$ASSET"
+          echo "the release's own digest:"
+          gh api "/repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq ".[] | select(.name == \"$ASSET\") | .digest" | head -1
+
+      - name: Unpack it
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/build
+          tar -xJf "/tmp/$ASSET" -C /tmp/build
+          ls /tmp/build
+          BIN=$(find /tmp/build -maxdepth 3 -type f -name sadim -perm -u+x | head -1)
+          test -n "$BIN" || { echo "no sadim binary in the tarball"; find /tmp/build -maxdepth 3 | head -40; exit 1; }
+          echo "SADIM_BIN=$BIN" >> "$GITHUB_ENV"
+          echo "binary: $BIN"
+          "$BIN" --version || true
+
+      - name: Harness prefs, when the inputs ask for them
+        # A diagnostic: the same build with one default turned back, so a failure can be attributed to that default
+        # rather than to the code. The inputs file's "prefs" object becomes a defaults/pref file in the unpacked build,
+        # which sorts after the build's own and so wins. Nothing in the build's source is touched.
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          prefs=$(jq -c '.prefs // {}' ci/inputs-prefs.json)
+          if [ "$prefs" != "{}" ]; then
+            dir="$(dirname "$SADIM_BIN")"
+            mkdir -p "$dir/defaults/pref"
+            echo "$prefs" | jq -r 'to_entries[] | "pref(\"\(.key)\", \(.value|tojson));"' > "$dir/defaults/pref/zz-harness.js"
+            echo "harness prefs written to $dir/defaults/pref/zz-harness.js:"
+            cat "$dir/defaults/pref/zz-harness.js"
+          else
+            echo "no harness prefs asked for"
+          fi
+
+      - name: What a Mozilla build needs to run
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libx11-xcb1 \
+            libxtst6 libxrandr2 libgbm1 libpango-1.0-0 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 \
+            libdrm2 libxcomposite1 libxdamage1 libxfixes3 fonts-dejavu-core python3-pip
+          pip install --break-system-packages -q selenium
+          python3 -c "import selenium; print('selenium', selenium.__version__)"
+
+      - name: geckodriver
+        run: |
+          set -euo pipefail
+          # gh, not curl: an unauthenticated api.github.com call from a runner's shared address is rate limited, and
+          # the reply has no assets in it (the first run of this job died exactly there)
+          url=$(gh api /repos/mozilla/geckodriver/releases/latest \
+            --jq '[.assets[].browser_download_url | select(endswith("linux64.tar.gz"))][0]' || true)
+          test -n "$url" || url=https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-linux64.tar.gz
+          echo "geckodriver: $url"
+          curl -sSL "$url" -o /tmp/geckodriver.tar.gz
+          sudo tar -xzf /tmp/geckodriver.tar.gz -C /usr/local/bin
+          geckodriver --version | head -1
+
+      - name: The checks the review asked for
+        continue-on-error: true
+        # In harness, so ../src is the worktree the step above made and ci/browser_checks.py is this branch's copy.
+        # Run from the workspace root, both paths miss (attempt 2's log shows exactly that).
+        working-directory: harness
+        run: |
+          set -uo pipefail
+          mkdir -p "$RESULTS"
+          {
+            echo "== build"
+            echo "release: $RELEASE"
+            echo "asset: $ASSET"
+            echo "binary: $SADIM_BIN"
+            "$SADIM_BIN" --version 2>&1 | head -3 || true
+            echo "source branch: $SOURCE_BRANCH at $(git -C ../src rev-parse HEAD)"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "== tabs/tests/check_browser.py"
+            xvfb-run -a python3 ../src/tabs/tests/check_browser.py --binary "$SADIM_BIN" --geckodriver "$(command -v geckodriver)" 2>&1 || echo "check_browser.py exit $?"
+            echo
+            echo "== ci/browser_checks.py (the four checks only a build can settle)"
+            RESULTS="$RESULTS" xvfb-run -a python3 ci/browser_checks2.py --binary "$SADIM_BIN" --geckodriver "$(command -v geckodriver)" 2>&1 || echo "browser_checks.py exit $?"
+          } | tee "$RESULTS/log.txt"
+          ls -l "$RESULTS"
+
+      - name: Commit the log and the screenshots to this branch
+        if: always()
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          mkdir -p results/linux-prefs
+          [ -f results/linux-prefs/log.txt ] || echo "the checks did not run" > results/linux-prefs/log.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A results
+          git commit -m "browser checks: $ASSET on $SOURCE_BRANCH (run $GITHUB_RUN_ID)" || echo "nothing new to commit"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
