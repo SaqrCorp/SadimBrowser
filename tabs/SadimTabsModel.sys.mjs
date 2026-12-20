@@ -623,10 +623,11 @@ export function tidyNavbar(placements) {
   if (urlbar < 0) {
     return placements;
   }
-  // The sidebar button is placed here too, and it is not an ordinary widget: the
-  // sidebar opens at the window's end, so its button stands first in the row
-  // after the address bar, before the main menu (owner, 2026-12-20: "move it to
-  // the right, first in the row").
+  // The sidebar button is placed here too, and it is not an ordinary widget: it
+  // opens the container that hosts the vertical tab strip, and it stays at the
+  // nav-bar's start, where browser.uiCustomization.state puts it and where the
+  // owner wants the vertical tabs toggle (2026-12-21). It was moved to the row's
+  // end on 2026-12-20 and that is withdrawn with the panel.
   const hasSidebar = placements.includes("sidebar-button");
   const without = hasSidebar ? placements.filter(id => id != "sidebar-button") : placements;
   const at = without.indexOf("urlbar-container");
@@ -635,17 +636,15 @@ export function tidyNavbar(placements) {
   const after = without.slice(at + 1);
   const spring = after.length && isSpacer(after[0]) ? 1 : 0;
   return [
+    // Back at the row's start, ahead of Back, as browser.uiCustomization.state
+    // lists it (owner, 2026-12-21: the vertical tabs toggle returns to where it
+    // was; the panel it used to sit beside is gone).
+    ...(hasSidebar ? ["sidebar-button"] : []),
     ...before.filter(id => !moved.includes(id)),
     "urlbar-container",
     ...after.slice(0, spring),
     ...moved,
     ...after.slice(spring),
-    // Last in the row, so nothing stands between it and the main menu: the owner
-    // asked for it at the window's end, first of the buttons there and ahead of
-    // the menu button itself (2026-12-20, third time of asking). It was moved to
-    // the row's end once already and still landed ahead of the other buttons,
-    // which is what he kept seeing.
-    ...(hasSidebar ? ["sidebar-button"] : []),
   ];
 }
 
