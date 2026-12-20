@@ -213,3 +213,11 @@ sadim-shield-fingerprinting-site =
 sadim-shield-fingerprinting-site-off =
     .label = تمويه البصمة الرقمية في هذا الموقع
     .description = متوقف في هذا الموقع حتى تعيد تشغيله.
+
+## نافذة تور تقاوم البصمة بنفسها، فلا ينطبق التمويه فيها
+## (SadimShieldFingerprinting.sys.mjs، TOR_PREF): تقول لوحة الموقع ذلك بدل أن
+## تقول إن الموقع مشمول، أو تعرض مفتاحًا لا يغيّر شيئًا.
+
+sadim-shield-fingerprinting-tor =
+    .label = تمويه البصمة الرقمية في نوافذ تور
+    .description = متوقف هنا: نافذة تور تجعل كل النوافذ متشابهة أمام المواقع التي تزورها، فلا ينطبق هذا المفتاح فيها.
