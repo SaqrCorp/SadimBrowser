@@ -1,7 +1,7 @@
 {
   "release": "Test build: main",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
-  "source_branch": "dev1",
-  "attempt": 1,
-  "asked_for": "the baseline: main's build at f32f64d with dev1's tests, so the two logs differ only by the build"
+  "source_branch": "main",
+  "attempt": 2,
+  "asked_for": "the baseline: main build with main tests, because dev1 test file calls SadimSpaces.moveToSpace which main does not have, so it stops there"
 }
