@@ -93,8 +93,8 @@ export const COPY = {
     // home page's title and close every inner page's title (pages.mjs
     // titled). Titles stay under about 60 characters.
     searchName: "متصفّح سديم",
-    title: "سديم التجريبي، متصفح من صقر تك يحظر الإعلانات والمتتبعات",
-    titleRelease: "متصفّح سديم، متصفح ويب يحظر الإعلانات والمتتبعات",
+    title: "متصفّح سديم التجريبي من صقر تك، يحظر الإعلانات والمتتبعات",
+    titleRelease: "متصفّح سديم من صقر تك، يحظر الإعلانات والمتتبعات",
     // Each indexed page's own description, about 150 to 160 characters, for
     // search results and link previews (og:description, twitter:description).
     // The home page's opens with what Sadim is and who makes it, the sentence
@@ -550,8 +550,8 @@ export const COPY = {
   en: {
     name: "Sadim",
     searchName: "Sadim Browser",
-    title: "Sadim beta, a browser from Saqr Tech that blocks ads and trackers",
-    titleRelease: "Sadim Browser, a web browser that blocks ads and trackers",
+    title: "Sadim Browser beta by Saqr Tech, blocks ads and trackers",
+    titleRelease: "Sadim Browser from Saqr Tech, which blocks ads and trackers",
     description: "Sadim is a web browser from Saqr Tech for Windows and Linux, built on Firefox ESR. SShield blocks ads and trackers, and Wasl AI and Nour search are built in.",
     downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file is listed with its size and SHA-256 checksum, with install steps for each system.",
     privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
@@ -945,4 +945,5 @@ export const COPY = {
     footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim's source code is available under the Mozilla Public License 2.0.",
   },
 };
+
 
