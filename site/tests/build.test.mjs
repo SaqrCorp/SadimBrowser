@@ -190,7 +190,9 @@ test("the website's drawings are plain line drawings, each where its page needs 
     // block that carried it (owner, 2026-12-20).
     assert.ok(has(home, `changes${rtl}`, "art-changes", true), lang);
     assert.ok(!has(home, "download", "art-download", true), lang);
-    assert.ok(has(site.read(`${lang}/download/index.html`), "download", "art-box", true), lang);
+    // The download page carries no drawing (owner, 2026-12-20): a window
+    // dropping into a box said nothing a sentence does not say better.
+    assert.ok(!has(site.read(`${lang}/download/index.html`), "download", "art-box", true), lang);
   }
   for (const lang of ["en", "ar"]) assert.ok(site.read(`${lang}/404.html`).includes('<svg class="ill art art-lost" aria-hidden="true" focusable="false" data-story'), lang);
 });
@@ -1040,7 +1042,7 @@ test("the home page shows the browser: one headline, the stage, then one row per
     const videos = [...home.matchAll(/<video\b[^>]*>/g)].map(([tag]) => tag);
     assert.equal(videos.length, 1, lang);
     const [hero] = videos;
-    assert.match(hero, /^<video class="stage-video" data-hero-video muted loop playsinline autoplay preload="none" poster="\/assets\/media\/hero-poster\.[0-9a-f]{10}\.png" aria-label="[^"]{20,}">$/, hero);
+    assert.match(hero, /^<video class="stage-video" data-hero-video muted loop playsinline autoplay preload="none" poster="\/assets\/media\/hero-poster\.[0-9a-f]{10}\.jpg" aria-label="[^"]{20,}">$/, hero);
     assert.ok(hero.includes(`aria-label="${esc(t.heroVideoAlt)}"`), lang);
     assert.equal([...home.matchAll(/<source\b[^>]*>/g)].length, 1, lang);
     const images = [...home.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
@@ -1659,19 +1661,23 @@ test("the waitlist page names each planned paid feature, says none is on sale, a
       assert.ok(html.includes(`<h2>${esc(title)}</h2>`), `${lang} ${id}`);
       assert.ok(html.includes(esc(body)), `${lang} ${id}`);
       if (note) assert.ok(html.includes(esc(note)), `${lang} ${id}`);
-      // One box per feature, none ticked.
-      assert.ok(html.includes(`<input type="checkbox" name="feature" value="${id}">`), `${lang} ${id}`);
+      // No tick box per feature (owner, 2026-12-20): a list of features with
+      // boxes reads as a settings screen, and this page is persuading someone
+      // to leave an address. The features are a list, and the page has one
+      // form, so the way to join is the loudest thing on it.
+      assert.ok(!html.includes(`<input type="checkbox" name="feature" value="${id}">`), `${lang} ${id}`);
     }
     assert.doesNotMatch(html, /checked/);
-    // Two forms on one page: the launch list first, the paid features below.
+    assert.doesNotMatch(html, /type="checkbox"/, lang);
+    // One form on the page (owner, 2026-12-20): the paid features lead back to
+    // it rather than asking for the address a second time.
     const forms = [...html.matchAll(/<form class="wl-form" method="post" action="\/waitlist\/join">([\s\S]*?)<\/form>/g)].map((m) => m[1]);
-    assert.equal(forms.length, 2, `${lang} forms`);
-    const [launch, paid] = forms;
+    assert.equal(forms.length, 1, `${lang} forms`);
+    assert.match(html, /<p class="wl-next"><a class="button-big" href="#join">/, lang);
+    const [launch] = forms;
     assert.ok(launch.includes(`<input type="hidden" name="feature" value="launch">`), lang);
     assert.match(launch, new RegExp(`<input id="wl-email" type="email" name="email" required maxlength="${MAX_EMAIL}"`));
     assert.doesNotMatch(launch, /type="checkbox"/, lang);
-    assert.match(paid, new RegExp(`<input id="wl-paid-email" type="email" name="email" required maxlength="${MAX_EMAIL}"`));
-    assert.doesNotMatch(paid, /value="launch"/, lang);
     for (const form of forms) {
       assert.ok(form.includes(`<input type="hidden" name="lang" value="${lang}">`));
       // Only the address, the features, the language and the honeypot go up.

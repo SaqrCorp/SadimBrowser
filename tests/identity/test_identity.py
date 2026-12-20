@@ -132,6 +132,21 @@ class Faces(unittest.TestCase):
             self.assertTrue((self.FONTS / name).is_file(), name)
             self.assertIn(f"skin/classic/global/sadim/fonts/{name} ", registered)
 
+    def test_plex_is_whole_not_subset(self):
+        # The owner wants Plex whole, not subset: the Arabic page went from 130 KB
+        # to 270 KB and he accepted that cost out loud. A subset name - an infix
+        # like "-arabic-" before the weight - is the design he rejected, so it
+        # fails here on the reason rather than as a missing file later (#192
+        # named three that were never committed, and dev2 went red on the
+        # existence check instead of on the decision).
+        css = self.TOKENS.read_text(encoding="utf-8")
+        names = [u.rsplit("/", 1)[1] for u in re.findall(r'src: url\("([^"]+)"\)', css)]
+        plex = [n for n in names if n.startswith("ibm-plex")]
+        self.assertTrue(plex, "no Plex face in tokens.css")
+        for name in plex:
+            self.assertRegex(name, r"^ibm-plex-sans-arabic-(400|500|600)\.woff2$",
+                             f"{name}: Plex is whole, not subset (owner's instruction)")
+
     def test_no_font_from_the_network(self):
         css = self.TOKENS.read_text(encoding="utf-8")
         self.assertNotRegex(css, r"url\(\"?https?:")

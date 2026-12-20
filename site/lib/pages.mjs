@@ -991,8 +991,11 @@ function linuxCommands(lang, build) {
 // violet tint, and says which it is. The columns arrive after the heading.
 export function downloadPage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
+  // No drawing above the heading (owner, 2026-12-20): a window dropping into a
+  // box with the mark was a lot of line for one idea, and nothing in it said
+  // download except the arrow. A download page does not need a picture of
+  // downloading.
   const body = `<div class="wrap-wide page-head">
-${art("download", "art-box", STORY)}
 <h1 data-reveal="1">${esc(t.dlSoonTitle)}</h1>
 <p class="lead" data-reveal="2">${esc(t.dlSoonLead)}</p>
 </div>
@@ -1188,9 +1191,7 @@ export function waitlistPage(lang, { assets }) {
 <p>${esc(body)}</p>
 ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
     .join("\n");
-  const boxes = t.waitlistFeatures
-    .map(([id, , title]) => `<label class="wl-check"><input type="checkbox" name="feature" value="${id}"><span>${esc(title)}</span></label>`)
-    .join("\n");
+
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
 <p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
@@ -1214,17 +1215,7 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
 <ul class="wl-features">
 ${features}
 </ul>
-<form class="wl-form" method="post" action="/waitlist/join">
-<input type="hidden" name="lang" value="${lang}">
-<label class="wl-field" for="wl-paid-email">${esc(t.waitlistEmail)}</label>
-<input id="wl-paid-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr">
-<fieldset class="wl-pick">
-<legend>${esc(t.waitlistPick)}</legend>
-${boxes}
-</fieldset>
-<div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-<button class="button-big" type="submit">${esc(t.waitlistPaidButton)}</button>
-</form>
+<p class="wl-next"><a class="button-big" href="#join">${esc(t.waitlistPaidButton)}</a></p>
 <p class="meta">${esc(t.waitlistPromise)}</p>
 </section>`;
   return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, wide: true });

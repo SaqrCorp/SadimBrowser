@@ -2651,3 +2651,36 @@ code {
 .stage-window.needs-tap .stage-play {
   display: inline-flex;
 }
+
+/* The waitlist's paid features read as a list of what is coming, not as a
+   settings screen (owner, 2026-12-20): the checkboxes are gone, and the page
+   has one form, so the way to join is the loudest thing on it. */
+.wl-next {
+  margin-block: calc(var(--space) * 3) 0;
+}
+
+.wl-next .button-big {
+  display: inline-flex;
+}
+
+/* The hero's site panel is an annotation, not a second window (owner,
+   2026-12-20): where there is room it stands in the band beside the window
+   instead of over the page's own content, and where there is not, it is not
+   shown. Checked in Arabic first, because that is where it collided. */
+@media (min-width: 1180px) {
+  .stage-inner {
+    padding-inline: 210px;
+  }
+
+  .piece {
+    inset-inline-end: 24px;
+    inset-block-start: 56px;
+    width: 168px;
+  }
+}
+
+@media (max-width: 1179px) {
+  .piece {
+    display: none;
+  }
+}
