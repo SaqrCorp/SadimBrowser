@@ -2,7 +2,7 @@
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
   "source_branch": "dev1",
-  "attempt": 11,
-  "prefs": {},
-  "asked_for": "dev1 build at 09d15c3 on Linux: screenshots taken from the X display with ImageMagick, because drawWindow is gone from this Gecko"
+  "attempt": 12,
+  "asked_for": "dev1 build on Linux with the harness that says when it cannot see: favicon diagnostics, move dumps",
+  "prefs": {}
 }
