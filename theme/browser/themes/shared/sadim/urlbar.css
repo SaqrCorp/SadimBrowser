@@ -43,34 +43,44 @@
   }
 }
 
-/* The field: open in place, without Firefox's 150 ms scale from 98% (people read it as the bar jumping;
-   internal urlbar notes, "Mistakes to avoid"). */
+/*
+ * The focused field is a panel over the page (owner, 2026-12-20: the focused look was "trash, not chic, not
+ * professional" and Zen's focus mode is the reference; at rest he said to leave the bar exactly as it is). It keeps
+ * Firefox's own behaviour, which is what makes the three rules hold without a line of script: the first keystroke
+ * lands before anything paints, Escape restores the field and returns focus to the page, and no key is swallowed,
+ * because nothing here delays input. What changes is the shape: the panel lifts off the page on a soft shadow instead
+ * of sitting flush with a hairline, it fades in over 150 ms (the motion budget, docs/DESIGN.md) rather than scaling
+ * from 98%, which people read as the bar jumping, and it keeps the 12 px radius the field has at rest. The 1 px steel
+ * line is untouched: it is the owner's 2026-12-16 decision and today's complaint was the shape, not the line.
+ */
 #urlbar[breakout-extend] > .urlbar-background {
-  /* No scale from 98%: people read Firefox's 150 ms growth as the bar jumping (internal urlbar notes, "Mistakes to
-     avoid"). The field opens at its size, on a soft shadow that lifts it off the page, so focus reads as a panel over
-     the page rather than as the bar changing shape. */
   animation: none !important;
   border-radius: var(--urlbar-background-border-radius, 12px);
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.18),
-    0 1px 3px rgba(0, 0, 0, 0.12);
+    0 12px 32px rgb(0 0 0 / 0.16),
+    0 2px 8px rgb(0 0 0 / 0.08);
 }
 
-/* What moves instead of the size: the panel fades in, 150 ms, and holds still. Nothing animates under reduced motion. */
+/* The panel arrives by fading, never by moving or growing: a bar that resizes under the pointer reads as a jump. */
 @media (prefers-reduced-motion: no-preference) {
-  #urlbar[breakout-extend] {
+  #urlbar[breakout-extend] > .urlbar-background {
     animation: sadim-urlbar-panel-in 150ms ease-out;
   }
 }
 
 @keyframes sadim-urlbar-panel-in {
   from {
-    opacity: 0;
+    opacity: 0.6;
   }
-
   to {
     opacity: 1;
   }
+}
+
+/* Inside the panel the first row gets room to breathe from the field above it, so the panel reads as one surface
+   rather than a field with a list stuck under it. */
+#urlbar[breakout-extend] .urlbarView-results {
+  padding-block-start: 6px;
 }
 
 /* The field under the pointer at rest takes the room's hover tone, so it reads as a control before it is clicked. */
