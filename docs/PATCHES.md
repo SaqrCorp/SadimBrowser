@@ -4,6 +4,22 @@ A patch here is a diff against the Firefox ESR named in `upstream.txt`, applied 
 the last resort: it costs work at every Firefox release, so the set stays small (100 patches, 1,821 lines added and
 643 removed on `main` at 9a871e8, 2026-12-20) and every one of them says why it exists.
 
+**The layer is thin; the conflict risk is concentrated.** Nine patches insert into
+`toolkit/themes/shared/desktop-jar.inc.mn`, nine into `browser/components/moz.build`, seven into
+`browser/components/preferences/preferences.js`, five into `browser/themes/shared/jar.inc.mn`. Adding a file means
+editing a manifest patch, and a build-file mistake stops the build rather than a feature. That is the sentence that
+costs a newcomer a day and the one a rebase breaks first; everything below it is detail.
+
+The rest of the shape, measured at the same commit: 152 distinct upstream files touched, about 1.5 per patch; 61
+patches touch upstream JavaScript, 15 upstream CSS, 23 a manifest (`jar.mn`, `moz.build`, `package-manifest.in`, and 33
+if the two `jar.inc.mn` includes counted in the seams below are included too); 14
+are installer, uninstaller, update or crash-reporter work (`0020`–`0027`, `0030`–`0032`, `0035`–`0037`), which no
+layering can deliver and which earn their place permanently.
+
+Two numbers in older documents differ from these, and both are right at their commit: the source audit measured
+1,806 added lines at `bb4803e` (patch `0071` grew by 15 lines before `9a871e8`), and its "101 patches" is the
+`patches/` directory listing, which includes `README.md`. There are 100 patch files.
+
 `patches/README.md` is the register: one row per patch, one reason. `scripts/check-patches.py` fails a pull request
 that adds a patch without a row, or names a patch that is not in `patches/`.
 
