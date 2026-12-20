@@ -192,6 +192,52 @@ def run(d, spaces_module=SPACES_MODULE):
         wait(d, "return SadimSpaces.activeSpace(window)==0 && gBrowser.tabs.every(t=>!t.hidden)"),
     )
 
+    # Moving a tab to another space (SadimSpaces.moveToSpace, dev1 2026-12-20). The tab is put back where it was, the
+    # window keeps showing a tab of its own space, and the moved one is hidden as a space's tab, not shown in the
+    # space it left. The unit suite cannot see any of this: it needs a window with tabs in it.
+    moved = chrome(
+        d,
+        """let id=SadimSpaces.add({name:'Move', color:'blue', icon:'folder'});
+           let first=gBrowser.addTrustedTab('about:logo');
+           let middle=gBrowser.addTrustedTab('about:robots');
+           let last=gBrowser.addTrustedTab('about:rights');
+           gBrowser.selectedTab=middle;
+           let index=gBrowser.tabs.indexOf(middle);
+           let before=gBrowser.selectedTab;
+           SadimSpaces.moveToSpace(window, middle, id);
+           return {id, index, before: gBrowser.tabs.indexOf(before)};""",
+    )
+    space2 = moved["id"]
+    time.sleep(0.5)
+    after = chrome(
+        d,
+        """let [id, index]=arguments;
+           let own=gBrowser.selectedTab;
+           let inSpace=gBrowser.tabs.filter(t=>t.userContextId==id);
+           return {active: SadimSpaces.activeSpace(window), ownSpace: own.userContextId,
+                   ownHidden: own.hidden, count: inSpace.length,
+                   hiddenBy: inSpace.length ? SessionStore.getCustomTabValue(inSpace[0], 'hiddenBy') : null,
+                   at: inSpace.length ? gBrowser.tabs.indexOf(inSpace[0]) : -1,
+                   closed: SessionStore.getClosedTabCount(window)};""",
+        space2, moved["index"],
+    )
+    check("the window still shows a tab of its own space", after["ownSpace"] == after["active"] and not after["ownHidden"], str(after))
+    check("the moved tab is hidden as a space's tab", after["hiddenBy"] == "sadim-spaces", str(after))
+    check("the moved tab keeps its place in the row", after["at"] == moved["index"], f'{after["at"]} vs {moved["index"]}')
+    check("moving a tab is not a close to undo", after["closed"] == 0, str(after["closed"]))
+    chrome(d, "SadimSpaces.remove(arguments[0])", space2)
+    wait(d, "return SadimSpaces.activeSpace(window)==0")
+    # Leave the window as the rest of the checks expect it: the three tabs this added are closed again.
+    chrome(
+        d,
+        """for (let t of [...gBrowser.tabs]) {
+             if (['about:logo', 'about:robots', 'about:rights'].includes(t.linkedBrowser?.currentURI?.spec)) {
+               gBrowser.removeTab(t, {animate: false});
+             }
+           }
+           return true""",
+    )
+
     # New space: Firefox's dialog for a new container, filled in with the next space's name. Firefox makes the
     # container only on Save, so Cancel leaves no space and no container.
     def new_space(button):
