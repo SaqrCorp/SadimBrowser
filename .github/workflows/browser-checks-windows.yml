@@ -105,6 +105,8 @@ jobs:
       - name: The checks the review asked for
         continue-on-error: true
         shell: bash
+        # In harness, so ../src is the worktree the step above made and ci/browser_checks.py is this branch's copy
+        working-directory: harness
         run: |
           set -uo pipefail
           mkdir -p "$RESULTS"
