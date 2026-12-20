@@ -168,10 +168,11 @@ pref("app.update.badgeWaitTime", 0);
 // MOZ_APP_UA_NAME, implied as "Sadim" in patches/0010-ua-name.patch, because
 // configure accepts that option only from the project and refuses it from a
 // branding confvars. This pref is what keeps the "Firefox/153.0" compat token
-// once the app is no longer named Firefox (all.js sets it false;
-// nsHttpHandler.cpp adds the Firefox token when the app is Firefox or this pref
-// is on, and the app's own token when it is not). Never a replacement for the
-// Firefox token: sites branch on it, addons.mozilla.org among them.
+// once the app is no longer named Firefox (nsHttpHandler.cpp:1078-1081 appends
+// the Firefox token when the app is Firefox or this pref is on, and the app's
+// own token when it is not; the pref itself is read at 1321-1323 through
+// UA_PREF). Never a replacement for the Firefox token: sites branch on it,
+// addons.mozilla.org among them.
 pref("general.useragent.compatMode.firefox", true);
 // Windows installs are per user with no maintenance service, so background
 // updates need this (firefox.js:197; firefox-engineering.md section 4.7).
