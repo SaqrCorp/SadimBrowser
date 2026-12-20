@@ -2,7 +2,7 @@
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
   "source_branch": "dev1",
-  "attempt": 9,
+  "attempt": 10,
   "prefs": {},
-  "asked_for": "dev1 build at 09d15c3, Linux, on a display with a window manager so the screenshots are real"
+  "asked_for": "dev1 build at 09d15c3 on Linux with the fixed harness: pointer re-based for the openbox display, Escape to the focused node, tab-group retry, and screenshots drawn by the browser itself"
 }
