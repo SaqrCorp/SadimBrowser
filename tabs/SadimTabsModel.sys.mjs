@@ -610,11 +610,6 @@ export function tidyNavbar(placements) {
     ...before.filter(id => !moved.includes(id)),
     "urlbar-container",
     ...after.slice(0, spring),
-<<<<<<< HEAD
-    ...(hasSidebar ? ["sidebar-button"] : []),
-    ...moved,
-    ...after.slice(spring),
-=======
     ...moved,
     ...after.slice(spring),
     // Last in the row, so nothing stands between it and the main menu: the owner
@@ -623,7 +618,6 @@ export function tidyNavbar(placements) {
     // the row's end once already and still landed ahead of the other buttons,
     // which is what he kept seeing.
     ...(hasSidebar ? ["sidebar-button"] : []),
->>>>>>> origin/main
   ];
 }
 
