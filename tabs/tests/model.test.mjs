@@ -12,6 +12,7 @@ import {
   MAIN_SPACE,
   PREFS,
   SPACE_COLORS,
+  SPACE_SLIDE,
   SPACE_ICONS,
   TABS_FTL,
   atRevealEdge,
@@ -22,6 +23,7 @@ import {
   iconFor,
   inSidebarColumn,
   sidebarAtLeft,
+  spaceSlide,
   layoutOf,
   tidyNavbar,
   nextColor,
@@ -248,4 +250,23 @@ test("focus mode's compact line: the host only, the reach of back and reload, th
   assert.equal(loadFraction(0.1, 50, 100), 0.45);
   assert.equal(loadFraction(0.45, 10, 100), 0.45);
   assert.equal(loadFraction(0.5, 100, 100), 0.9);
+});
+
+test("a space switch moves the page the way the row of spaces runs, and the arriving one comes from the far side", () => {
+  const ids = [4, 6, 8];
+  // The main space is first in the row (MAIN_SPACE, 0).
+  assert.equal(PREFS.spacesMotion, 'sadim.spaces.motion');
+  // Left to right, to the next space: the page goes left, the next one comes from the right.
+  assert.deepEqual(spaceSlide({ from: MAIN_SPACE, to: 4, ids }), { out: -SPACE_SLIDE, in: SPACE_SLIDE });
+  assert.deepEqual(spaceSlide({ from: 4, to: 6, ids }), { out: -SPACE_SLIDE, in: SPACE_SLIDE });
+  // And back the other way.
+  assert.deepEqual(spaceSlide({ from: 8, to: MAIN_SPACE, ids }), { out: SPACE_SLIDE, in: -SPACE_SLIDE });
+  // A right-to-left window runs the other way, so the motion mirrors.
+  assert.deepEqual(spaceSlide({ from: 4, to: 6, ids, rtl: true }), { out: SPACE_SLIDE, in: -SPACE_SLIDE });
+  assert.deepEqual(spaceSlide({ from: 6, to: 4, ids, rtl: true }), { out: -SPACE_SLIDE, in: SPACE_SLIDE });
+  // The same space moves nothing, and a space that is not in the row is not a place to move to.
+  assert.equal(spaceSlide({ from: 4, to: 4, ids }), null);
+  assert.equal(spaceSlide({ from: 4, to: 99, ids }), null);
+  // A jump of two spaces travels as far as one step: the row is not a place the eye follows.
+  assert.deepEqual(spaceSlide({ from: MAIN_SPACE, to: 8, ids }), { out: -SPACE_SLIDE, in: SPACE_SLIDE });
 });
