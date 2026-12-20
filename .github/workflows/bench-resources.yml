@@ -77,22 +77,38 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             xvfb xdotool inotify-tools python3-venv python3-pip jq unzip
 
-      - name: Sadim from the prerelease asset
+      - name: Sadim, from the draft asset or the release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/sadim"
           asset="sadim-${SADIM_TAG#v}.en-US.linux-x86_64.tar.xz"
-          if [ -n "${SADIM_ASSET_URL:-}" ]; then
-            # A draft release's asset: the API with a token and the octet-stream type, which is the only way to fetch a
-            # file that is not public yet. Nothing here publishes it.
-            curl -fsSL -o "$RUNNER_TEMP/sadim.tar.xz" \
-              -H "Authorization: Bearer ${{ github.token }}" \
-              -H "Accept: application/octet-stream" \
-              "${SADIM_ASSET_URL}"
+          # A draft release's asset has no public URL: the API with the octet-stream type is the only
+          # way in. gh drops the token when the redirect leaves api.github.com, and the status is
+          # printed first so a stale asset id names itself instead of failing as a bare exit code.
+          fetch_api() {
+            # -L because the API answers a valid asset with a redirect to storage; 200 after it
+            # means the token can see the asset, 404 means the id is stale or not visible.
+            code=$(curl -sSL -o /dev/null -w '%{http_code}' \
+                     -H "Authorization: Bearer $GH_TOKEN" \
+                     -H "Accept: application/octet-stream" "$SADIM_ASSET_URL")
+            echo "asset endpoint $SADIM_ASSET_URL -> HTTP $code"
+            [ "$code" = "200" ] || return 1
+            gh api -H "Accept: application/octet-stream" "$SADIM_ASSET_URL" > "$RUNNER_TEMP/sadim.tar.xz"
+          }
+          fetch_tag() {
+            rm -rf "$RUNNER_TEMP/dl"; mkdir -p "$RUNNER_TEMP/dl"
+            gh release download "$SADIM_TAG" --pattern "$asset" --dir "$RUNNER_TEMP/dl"
+            mv "$RUNNER_TEMP/dl/$asset" "$RUNNER_TEMP/sadim.tar.xz"
+          }
+          if [ -n "${SADIM_ASSET_URL:-}" ] && fetch_api; then
+            echo "took the asset through the API"
           else
-            curl -fsSL -o "$RUNNER_TEMP/sadim.tar.xz" \
-              "https://github.com/SaqrCorp/SadimBrowser/releases/download/${SADIM_TAG}/${asset}"
+            echo "asset endpoint unusable, falling back to release $SADIM_TAG"
+            fetch_tag
           fi
+          tar -tJf "$RUNNER_TEMP/sadim.tar.xz" > /dev/null
           tar -xJf "$RUNNER_TEMP/sadim.tar.xz" -C "$RUNNER_TEMP/sadim"
           binary="$(find "$RUNNER_TEMP/sadim" -maxdepth 2 -type f -name sadim -perm -u+x | head -1)"
           test -n "$binary"
@@ -145,6 +161,7 @@ jobs:
       - name: Baseline, both browsers, every measure
         run: |
           set -euo pipefail
+          xdpyinfo -display "$DISPLAY_NUM" > /dev/null 2>&1 || { Xvfb "$DISPLAY_NUM" -screen 0 1280x720x24 & sleep 2; }
           mkdir -p results
           sudo systemd-run --scope -p MemoryMax=4G -p MemorySwapMax=0 -- \
             runuser -u "$USER" -- .venv/bin/python tests/bench/bench.py \
@@ -159,6 +176,7 @@ jobs:
       - name: Lever 1, preallocated content processes 3 against 1
         run: |
           set -euo pipefail
+          xdpyinfo -display "$DISPLAY_NUM" > /dev/null 2>&1 || { Xvfb "$DISPLAY_NUM" -screen 0 1280x720x24 & sleep 2; }
           sudo systemd-run --scope -p MemoryMax=4G -p MemorySwapMax=0 -- \
             runuser -u "$USER" -- .venv/bin/python tests/bench/bench.py \
               --display "$DISPLAY_NUM" --cpus 0-1 \
@@ -173,6 +191,7 @@ jobs:
       - name: Lever 2, newtab preload on against off
         run: |
           set -euo pipefail
+          xdpyinfo -display "$DISPLAY_NUM" > /dev/null 2>&1 || { Xvfb "$DISPLAY_NUM" -screen 0 1280x720x24 & sleep 2; }
           sudo systemd-run --scope -p MemoryMax=4G -p MemorySwapMax=0 -- \
             runuser -u "$USER" -- .venv/bin/python tests/bench/bench.py \
               --display "$DISPLAY_NUM" --cpus 0-1 \
@@ -186,7 +205,7 @@ jobs:
       - name: Table
         if: always()
         run: |
-          .venv/bin/python tests/bench/ci/table.py --results results --out table.md
+          python3 tests/bench/ci/table.py --results results --out table.md
           cat table.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload
@@ -215,24 +234,42 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xdotool inotify-tools python3-venv
 
-      - name: Sadim
+      - name: Sadim, from the draft asset or the release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/sadim"
           asset="sadim-${SADIM_TAG#v}.en-US.linux-x86_64.tar.xz"
-          if [ -n "${SADIM_ASSET_URL:-}" ]; then
-            # A draft release's asset: the API with a token and the octet-stream type, which is the only way to fetch a
-            # file that is not public yet. Nothing here publishes it.
-            curl -fsSL -o "$RUNNER_TEMP/sadim.tar.xz" \
-              -H "Authorization: Bearer ${{ github.token }}" \
-              -H "Accept: application/octet-stream" \
-              "${SADIM_ASSET_URL}"
+          # A draft release's asset has no public URL: the API with the octet-stream type is the only
+          # way in. gh drops the token when the redirect leaves api.github.com, and the status is
+          # printed first so a stale asset id names itself instead of failing as a bare exit code.
+          fetch_api() {
+            # -L because the API answers a valid asset with a redirect to storage; 200 after it
+            # means the token can see the asset, 404 means the id is stale or not visible.
+            code=$(curl -sSL -o /dev/null -w '%{http_code}' \
+                     -H "Authorization: Bearer $GH_TOKEN" \
+                     -H "Accept: application/octet-stream" "$SADIM_ASSET_URL")
+            echo "asset endpoint $SADIM_ASSET_URL -> HTTP $code"
+            [ "$code" = "200" ] || return 1
+            gh api -H "Accept: application/octet-stream" "$SADIM_ASSET_URL" > "$RUNNER_TEMP/sadim.tar.xz"
+          }
+          fetch_tag() {
+            rm -rf "$RUNNER_TEMP/dl"; mkdir -p "$RUNNER_TEMP/dl"
+            gh release download "$SADIM_TAG" --pattern "$asset" --dir "$RUNNER_TEMP/dl"
+            mv "$RUNNER_TEMP/dl/$asset" "$RUNNER_TEMP/sadim.tar.xz"
+          }
+          if [ -n "${SADIM_ASSET_URL:-}" ] && fetch_api; then
+            echo "took the asset through the API"
           else
-            curl -fsSL -o "$RUNNER_TEMP/sadim.tar.xz" \
-              "https://github.com/SaqrCorp/SadimBrowser/releases/download/${SADIM_TAG}/${asset}"
+            echo "asset endpoint unusable, falling back to release $SADIM_TAG"
+            fetch_tag
           fi
+          tar -tJf "$RUNNER_TEMP/sadim.tar.xz" > /dev/null
           tar -xJf "$RUNNER_TEMP/sadim.tar.xz" -C "$RUNNER_TEMP/sadim"
           binary="$(find "$RUNNER_TEMP/sadim" -maxdepth 2 -type f -name sadim -perm -u+x | head -1)"
+          test -n "$binary"
+          "$binary" --version
           echo "SADIM=$binary" >> "$GITHUB_ENV"
 
       - name: Brave
@@ -252,6 +289,7 @@ jobs:
       - name: Two windows per browser, same profile
         run: |
           set -euo pipefail
+          xdpyinfo -display "$DISPLAY_NUM" > /dev/null 2>&1 || { Xvfb "$DISPLAY_NUM" -screen 0 1280x720x24 & sleep 2; }
           mkdir -p results
           for browser in sadim brave; do
             case "$browser" in
@@ -259,7 +297,7 @@ jobs:
               brave) bin="$BRAVE"; kind=chromium ;;
             esac
             sudo systemd-run --scope -p MemoryMax=4G -p MemorySwapMax=0 -- \
-              runuser -u "$USER" -- .venv/bin/python tests/bench/ci/writes.py \
+              runuser -u "$USER" -- python3 tests/bench/ci/writes.py \
                 --kind "$kind" --binary "$bin" --profile "$RUNNER_TEMP/profile-$browser" \
                 --display "$DISPLAY_NUM" --minutes 20 --tabs 10 \
                 --out "results/writes-$browser.json"
@@ -268,9 +306,7 @@ jobs:
       - name: Table
         if: always()
         run: |
-          .venv/bin/python -m venv .venv 2>/dev/null || true
-          .venv/bin/pip install -q -r tests/bench/requirements.txt 2>/dev/null || true
-          .venv/bin/python tests/bench/ci/table.py --results results --out table.md
+          python3 tests/bench/ci/table.py --results results --out table.md
           cat table.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload
