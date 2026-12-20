@@ -158,6 +158,38 @@ jobs:
           xdpyinfo -display "$DISPLAY_NUM" > /dev/null
           echo "Xvfb up on $DISPLAY_NUM"
 
+      # Ubuntu 24.04 restricts unprivileged user namespaces to processes that have an AppArmor profile, and Sadim is a
+      # build of our own with none: its content sandbox then fails with `unshare(CLONE_NEWPID): EPERM` and the browser
+      # never maps a window (run 50669901912, job 156351445544, where the only trace of it was one line during
+      # `--version`). This restores the kernel default on the runner so the browser keeps its own sandbox: the bench
+      # is not run with the sandbox off, and no measure or threshold changes. The check below fails here, in one line,
+      # rather than 120 seconds later as "no window".
+      - name: User namespaces, which the browser's sandbox needs
+        run: |
+          set -euo pipefail
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            echo "apparmor_restrict_unprivileged_userns now $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          else
+            echo "no apparmor unprivileged-userns restriction on this kernel"
+          fi
+          if ! sudo runuser -u "$USER" -- unshare --user --pid --fork true; then
+            echo "unprivileged user namespaces are blocked for $USER; the browser's sandbox cannot start" >&2
+            exit 1
+          fi
+          echo "unprivileged user namespaces work as $USER"
+          # The browser's own answer, in the same context the bench launches it in: on the failing run this printed
+          # `[2944] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM` and still printed its version, so
+          # the version alone is not proof. This looks for that line.
+          version="$(sudo runuser -u "$USER" -- "$SADIM" --version 2>&1 || true)"
+          printf '%s\n' "$version"
+          case "$version" in
+            *CanCreateUserNamespace*)
+              echo "Sadim still cannot create a user namespace in this environment; its sandbox will not start" >&2
+              exit 1 ;;
+          esac
+          echo "Sadim reports no namespace error"
+
       - name: Baseline, both browsers, every measure
         run: |
           set -euo pipefail
@@ -285,6 +317,38 @@ jobs:
           Xvfb "$DISPLAY_NUM" -screen 0 1280x720x24 &
           sleep 2
           xdpyinfo -display "$DISPLAY_NUM" > /dev/null
+
+      # Ubuntu 24.04 restricts unprivileged user namespaces to processes that have an AppArmor profile, and Sadim is a
+      # build of our own with none: its content sandbox then fails with `unshare(CLONE_NEWPID): EPERM` and the browser
+      # never maps a window (run 50669901912, job 156351445544, where the only trace of it was one line during
+      # `--version`). This restores the kernel default on the runner so the browser keeps its own sandbox: the bench
+      # is not run with the sandbox off, and no measure or threshold changes. The check below fails here, in one line,
+      # rather than 120 seconds later as "no window".
+      - name: User namespaces, which the browser's sandbox needs
+        run: |
+          set -euo pipefail
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            echo "apparmor_restrict_unprivileged_userns now $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          else
+            echo "no apparmor unprivileged-userns restriction on this kernel"
+          fi
+          if ! sudo runuser -u "$USER" -- unshare --user --pid --fork true; then
+            echo "unprivileged user namespaces are blocked for $USER; the browser's sandbox cannot start" >&2
+            exit 1
+          fi
+          echo "unprivileged user namespaces work as $USER"
+          # The browser's own answer, in the same context the bench launches it in: on the failing run this printed
+          # `[2944] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM` and still printed its version, so
+          # the version alone is not proof. This looks for that line.
+          version="$(sudo runuser -u "$USER" -- "$SADIM" --version 2>&1 || true)"
+          printf '%s\n' "$version"
+          case "$version" in
+            *CanCreateUserNamespace*)
+              echo "Sadim still cannot create a user namespace in this environment; its sandbox will not start" >&2
+              exit 1 ;;
+          esac
+          echo "Sadim reports no namespace error"
 
       - name: Two windows per browser, same profile
         run: |
