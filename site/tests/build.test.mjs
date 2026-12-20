@@ -214,6 +214,16 @@ function headerRules(text) {
   return rules;
 }
 
+test("a page is never stored between us and a reader, and a hashed file still is", async () => {
+  const rules = headerRules(build("headers").read("_headers"));
+  // A fetch of /en/ answered with a copy seven hours old while a browser got
+  // the current page, and the stale read was raised as a defect on the site
+  // (owner via main, 2026-12-20). No page may be kept; a file whose name
+  // changes with its bytes may.
+  assert.equal(Object.fromEntries(rules["/*"])["cache-control"], "no-store");
+  assert.equal(Object.fromEntries(rules["/assets/*"])["cache-control"], "public, max-age=31536000, immutable");
+});
+
 test("every file carries SShield's security baseline with the Worker's values, and only the site's own assets are same-origin", async () => {
   const { BASELINE_HEADERS } = await import("../../worker/src/headers.js");
   const rules = headerRules(build("headers").read("_headers"));

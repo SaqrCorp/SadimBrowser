@@ -64,6 +64,11 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "Alexandria-OFL.t
 // manifest-src 'self': each page's /<lang>/manifest.webmanifest.
 // Strict-Transport-Security and Cross-Origin-Opener-Policy are also on every
 // answer the Worker makes itself (worker/src/headers.js, with the same values).
+// Cache-Control: no-store on the pages (owner via main, 2026-12-20): a
+// programmatic fetch of /en/ answered with a copy seven hours old while a
+// browser got the current page, and that stale read was raised as a defect on
+// the site. A page nothing between us and the reader may keep cannot go stale.
+// The hashed files under /assets/ keep their year in the rule below.
 // Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
 // fonts and pictures, but not on the link preview cards and icons in
 // /assets/social/, which other sites' link previews may load.
@@ -75,6 +80,7 @@ const HEADERS = `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
+  Cache-Control: no-store
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
   Cross-Origin-Resource-Policy: same-origin

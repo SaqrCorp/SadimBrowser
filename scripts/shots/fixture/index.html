@@ -28,6 +28,15 @@
   figure svg { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 8px; }
   figcaption { color: #666; font-size: 13px; margin-top: 8px; }
   p { margin: 0 0 18px; }
+  /* Dark, for a capture inside the dark browser (owner, 2026-12-20 23:1x): the frame has to read as one dark scene
+     with the shield panel as its brightest thing, not as a pale page inside a dark window. */
+  @media (prefers-color-scheme: dark) {
+    body { background: #14141c; color: #ecebf3; }
+    header { border-bottom-color: #2a2a38; }
+    nav { color: #a9a8bb; }
+    p.byline, figcaption { color: #a3a2b4; }
+    figure svg rect:first-of-type { fill: #1d2230; }
+  }
 </style>
 </head>
 <body>
