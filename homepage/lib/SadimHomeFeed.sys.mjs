@@ -8,7 +8,8 @@
  * (SadimHome.mjs) talks to it with SADIM_HOME actions and gets SADIM_HOME_STATE back.
  *
  * Network rules (internal home-page notes, section 7): nothing is fetched for a block that is off; every request
- * is anonymous (no cookies sent or kept, no referrer) and names Sadim in its User-Agent, as Wikimedia's terms ask;
+ * is anonymous (no cookies sent or kept, no referrer), has a deadline and a size ceiling and stays on https (audit
+ * S13), and names Sadim in its User-Agent, as Wikimedia's terms ask;
  * the picture is fetched at most once a day and kept in the profile, so opening a new tab sends nothing. The weather
  * is one request to Nour's GET /api/v1/here, only while a new tab is visible, cached 30 minutes in the profile, and
  * never in a private or Tor window (weatherPlan in SadimHomeRules.mjs). No geolocation, no other weather service.
@@ -54,6 +55,13 @@ ChromeUtils.defineESModuleGetters(lazy, {
 // Where you left off's page icons: 32 px for a 16 px icon on a 2x screen, at most 24 KB each as a data: address.
 const RESUME_ICON_SIZE = 32;
 const RESUME_ICON_BYTES = 24 * 1024;
+
+// Every request the feed makes is bounded (audit S13): 15 s is longer than the
+// picture, the news or the weather take on a slow line, and 4 MB is room for
+// the picture at a wide screen. Past either, the block hides instead of leaving
+// a new tab waiting or a huge answer in memory.
+const FETCH_TIMEOUT_MS = 15 * 1000;
+const FETCH_MAX_BYTES = 4 * 1024 * 1024;
 
 const ACTION = "SADIM_HOME";
 const STATE = "SADIM_HOME_STATE";
@@ -563,17 +571,60 @@ export class SadimHomeFeed {
     return searchCities(this.cities, String(query ?? "").slice(0, 60));
   }
 
-  fetch(url) {
-    return fetch(url, {
+  /**
+   * The one place the feed reaches the network. Redirects are followed only
+   * while they stay on https, the answer has FETCH_TIMEOUT_MS to arrive and
+   * FETCH_MAX_BYTES to be; anything else throws, and the caller's catch hides
+   * that block and logs one line.
+   *
+   * @param {string} url
+   * @returns {Promise<Response>} The answer, already read, so its size is known.
+   */
+  async fetch(url) {
+    const response = await fetch(url, {
       credentials: "omit",
       referrerPolicy: "no-referrer",
       cache: "no-store",
+      redirect: "follow",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: { "User-Agent": this.userAgent, "Api-User-Agent": this.userAgent },
-    }).then(response => {
-      if (!response.ok) {
-        throw new Error(`${response.status} from ${new URL(url).host}`);
+    });
+    if (!response.ok) {
+      throw new Error(`${response.status} from ${new URL(url).host}`);
+    }
+    const landed = new URL(response.url || url);
+    if (landed.protocol !== "https:") {
+      throw new Error(`${landed.protocol} from ${landed.host}`);
+    }
+    const tooBig = new Error(`over ${FETCH_MAX_BYTES} bytes from ${landed.host}`);
+    if (Number(response.headers.get("content-length")) > FETCH_MAX_BYTES) {
+      throw tooBig;
+    }
+    // Content-Length is a claim and is often absent: count the bytes as they come.
+    const reader = response.body.getReader();
+    const chunks = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
       }
-      return response;
+      total += value.byteLength;
+      if (total > FETCH_MAX_BYTES) {
+        reader.cancel().catch(() => {});
+        throw tooBig;
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let at = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, at);
+      at += chunk.byteLength;
+    }
+    return new Response(bytes, {
+      status: response.status,
+      headers: { "content-type": response.headers.get("content-type") ?? "" },
     });
   }
 
