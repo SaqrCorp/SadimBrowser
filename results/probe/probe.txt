@@ -1,3 +1,6 @@
 == asset: sadim-153.9.0.1a0.en-US.win64.installer.exe
+== who the runner is
+runneradmin
+elevated shell
 
-== NSIS /S: /tmp/sadim-153.9.0.1a0.en-US.win64.installer.exe /S
+== WiX bundle /quiet: /tmp/sadim-153.9.0.1a0.en-US.win64.installer.exe /quiet
