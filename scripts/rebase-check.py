@@ -9,8 +9,9 @@ stops at the first problem; this collects every problem first, so one run
 lists all the work a rebase needs:
 
 1. patches/README.md has a reason for every patch (scripts/check-patches.py).
-2. Every patch applies, in name order, on a copy of the files it touches.
-   Fuzz is a warning: patch accepts it, but the patch should be refreshed.
+2. Every patch applies exactly, in name order, on a copy of the files it
+   touches. Fuzz is off here, as in scripts/apply.sh: a hunk whose context no
+   longer matches is a failure, not a patch that landed a few lines off.
 3. Every theme/ icon replaces a file Firefox still has, and no theme/**/sadim/
    file collides with a new Firefox file (both whole-file copies).
 4. Every l10n/ overlay file has its original, every message id in it still
@@ -129,8 +130,11 @@ def check_patches(src, report, scratch):
                 (scratch / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src / rel, scratch / rel)
     for p in patches:
+        # --fuzz=0, as scripts/apply.sh runs patch: what would apply with fuzz
+        # here fails here, so a rebase reports it before a build does.
         run = subprocess.run(
-            ["patch", "--directory", str(scratch), "--strip=1", "--forward", "--batch", "--input", str(p)],
+            ["patch", "--directory", str(scratch), "--strip=1", "--forward", "--batch", "--fuzz=0",
+             "--input", str(p)],
             capture_output=True, text=True)
         out = (run.stdout + run.stderr).strip()
         fuzz = re.findall(r"with fuzz (\d+)", out)
@@ -145,7 +149,9 @@ def check_patches(src, report, scratch):
                 detail = ", ".join(failed) or ("a file it patches is gone" if missing else "does not apply")
             report.add(name, "fail", detail, out)
         elif fuzz:
-            report.add(name, "warn", f"applies with fuzz {max(map(int, fuzz))}; refresh it", out)
+            # --fuzz=0 should make this impossible; if GNU patch still reports
+            # fuzz, it is the failure it would be in scripts/apply.sh.
+            report.add(name, "fail", f"applied with fuzz {max(map(int, fuzz))}", out)
         elif offsets:
             report.add(name, "pass", f"applies, {plural(len(offsets), 'hunk')} moved")
         else:

@@ -17,10 +17,17 @@ platform="${2:?usage: scripts/apply.sh <firefox-source> <platform>}"
 [ -f "$repo/mozconfigs/$platform" ] || { echo "error: no mozconfigs/$platform" >&2; exit 1; }
 
 echo "Patches"
+# Fuzz is off (docs/AUDIT-2026-12.md U4). GNU patch's default fuzz applies a
+# hunk whose context no longer matches, a few lines from where the patch's
+# author put it, and the protection it adds can then miss its target without
+# a word: on Firefox 162.0 that is how 0140 landed in the wrong place. With
+# --fuzz=0 a patch that no longer fits fails here, and the fix is to refresh
+# it (docs/ENGINEERING.md, "Refresh a patch"). An offset on its own is not
+# fuzz: a hunk that moved still applies.
 for p in "$repo"/patches/*.patch; do
   [ -e "$p" ] || continue
   echo "  $(basename "$p")"
-  patch --directory="$src" --strip=1 --forward --silent < "$p"
+  patch --directory="$src" --strip=1 --forward --fuzz=0 --silent < "$p"
 done
 
 echo "Private window with Tor: components/tor"
