@@ -963,9 +963,9 @@ test("each home scene is in both languages, within its bytes, done within five s
     assert.ok(rtl.includes(`<g data-world transform="matrix(-1 0 0 1 ${width} 0)">`), name);
     for (const [, x, rest] of svg.matchAll(/<g data-keep="([\d.]+)"([^>]*)>/g)) assert.ok(rtl.includes(`<g data-keep="${x}" transform="matrix(-1 0 0 1 ${2 * Number(x)} 0)"${rest}>`), `${name} ${x}`);
     for (const [lang, home] of Object.entries(homes)) {
-      // The tabs row left the home page (owner, 2026-12-20). Its scene is still
-      // built and checked above, and the feature is still in `everything`, which
-      // is what /features/ renders; no other row may go missing.
+      // The tabs row left the home page (owner, 2026-12-20). Its scene is still built and checked above, and no
+      // other row may go missing from the home page. The row itself is out of `everything` too until its picture
+      // can be retaken (2026-12-20, site/lib/copy.mjs says why), so it is not expected on /features/ either.
       const at = home.indexOf(`<section class="show" id="${id}"`);
       if (at === -1) {
         assert.equal(id, "tabs", `${lang}: ${id} row is missing`);

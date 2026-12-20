@@ -233,13 +233,13 @@ export const COPY = {
         body: `انقر الصفحة بالزر الأيمن واختر وصل ليلخّصها أو لتسأله عنها. لا يقرأ وصل صفحة إلا حين تطلب، وتدخل إليه بحساب ${iso("Saqr ID")}.`,
         alt: "قائمة الصفحة مفتوحة على خبر، وفيها قائمة وصل: «لخّص هذه الصفحة» و«اسأل عن هذه الصفحة».",
       },
-      {
-        id: "tabs",
-        shot: "tabs",
-        title: "اختر مكان التبويبات",
-        body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
-        alt: "التبويبات في شريط جانبي بجانب التبويب الجديد: «سديم - ويكيبيديا»، و«تبويب جديد»، وصفحة سديم على GitHub.",
-      },
+      // The tabs row is out until its picture can be retaken (2026-12-20): the capture it used shows a repository's
+      // name in the tab strip, and a repository name on our own site is the claim we removed from the words. It
+      // comes back with the 2.5 capture; these are its words, kept so they need not be written again.
+      //   id: "tabs", shot: "tabs",
+      //   title: "اختر مكان التبويبات",
+      //   body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
+      //   alt: "التبويبات في شريط جانبي بجانب التبويب الجديد: «سديم - ويكيبيديا»، و«تبويب جديد»، وصفحة أخرى.",
       {
         id: "split",
         shot: "split",
@@ -678,13 +678,13 @@ export const COPY = {
         body: "Right-click a page and choose Wasl to summarise it or ask about it. Wasl reads a page only when you ask, and you sign in with your Saqr ID.",
         alt: "The page menu open on a news story, with Wasl's submenu: Summarise this page, Ask about this page.",
       },
-      {
-        id: "tabs",
-        shot: "tabs",
-        title: "Choose where your tabs sit",
-        body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
-        alt: "Tabs in a sidebar beside the new tab: Nebula on Wikipedia, New tab, and Sadim on GitHub.",
-      },
+      // The tabs row is out until its picture can be retaken (2026-12-20): the capture it used shows a repository's
+      // name in the tab strip, and a repository name on our own site is the claim we removed from the words. It
+      // comes back with the 2.5 capture; these are its words, kept so they need not be written again.
+      //   id: "tabs", shot: "tabs",
+      //   title: "Choose where your tabs sit",
+      //   body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
+      //   alt: "Tabs in a sidebar beside the new tab: Nebula on Wikipedia, New tab, and another page.",
       {
         id: "split",
         shot: "split",
