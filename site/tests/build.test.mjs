@@ -565,6 +565,36 @@ test("security.txt says where to report a security problem and expires 180 days 
   assert.ok(readFileSync(join(REPO, ".github/SECURITY.md"), "utf8").includes(`**${contact}**`));
 });
 
+test("every capture of the browser carries the build it came from, and a caption cannot be written without one", async () => {
+  // Owner, 2026-12-20: a page that says "captured from the running build" while
+  // nothing records which build is a claim dressed as evidence. The manifest is
+  // the record, scripts/stamp-shots.mjs is its only writer, and the caption is
+  // read from it rather than written by hand.
+  const { allStamps, shotCaption } = await import("../lib/shots.mjs");
+  const shotsDir = join(REPO, "site/assets/shots");
+  const files = readdirSync(shotsDir).filter((f) => f.endsWith(".webp"));
+  const stamps = allStamps();
+  // One row per file, and no row for a file that is not there.
+  assert.deepEqual(stamps.map((s) => s.file).sort(), files.sort());
+  for (const s of stamps) {
+    assert.match(s.file, /^[a-z]+-(ar|en)-(light|dark)-\d+\.webp$/, s.file);
+    assert.ok(s.build, `${s.file} has no build`);
+    assert.match(s.capturedAt, /^\d{4}-\d{2}-\d{2}$/, s.file);
+    assert.ok(s.commit === null || /^[0-9a-f]{7,40}$/.test(s.commit), `${s.file} commit is neither null nor a commit`);
+    // A commit is null only on a capture taken before this existed.
+    if (s.commit === null) assert.equal(s.legacy, true, `${s.file} has no commit and is not marked legacy`);
+  }
+  // Every capture that exists today predates the stamp, so the caption gate
+  // refuses them all: that is the gate working, and re-capturing is what opens
+  // it. A page that tried to caption one of these today would fail the build.
+  const unstamped = stamps.filter((s) => !s.build || !s.commit);
+  assert.equal(unstamped.length, stamps.length, "a capture is stamped; move it into the gate case below");
+  for (const s of unstamped.slice(0, 4)) {
+    assert.throws(() => shotCaption(s.name, s.lang, s.scheme, s.width, () => "x"), /has no build and commit stamped/);
+  }
+  // A file with no row at all is not a capture the site knows.
+  assert.throws(() => shotCaption("nope", "en", "dark", 1, () => "x"), /no capture of nope/);
+});
 test("assets are named by their hash and every reference resolves", () => {
   const site = build("assets");
   const css = site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p));

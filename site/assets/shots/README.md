@@ -37,3 +37,15 @@ and each page's total.
 
 Retake them when a pictured screen changes: the same window size, a fresh profile, no other add-ons, and only
 pages that are public or local. Commit all four of a name's variants together.
+
+## Which build each picture came from
+
+`manifest.json` in this directory is the record: one row per file with the build it was captured from, the commit that
+built it, and the day. `scripts/stamp-shots.mjs` is its only writer, and it refuses a capture with no build or no
+commit. `site/lib/shots.mjs` reads it: `shotCaption()` writes the sentence under a figure from the stamp and throws
+when the stamp is missing, so a page cannot say "captured from the running build" while nothing records which build
+(owner, 2026-12-20).
+
+The rows that exist today were backfilled from the paragraph above and are marked `"legacy": true` with
+`"commit": null`, because the commit was never recorded at capture time. They are honest about what is known and they
+cannot be captioned: retake a name with a build from a known commit, stamp it, and the caption opens.
