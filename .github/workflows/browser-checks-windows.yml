@@ -58,18 +58,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          release_id=$(gh api "/repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+          export MSYS_NO_PATHCONV=1
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq ".[] | select(.name == \"$RELEASE\") | .id" | head -1)
           test -n "$release_id" || { echo "no release named $RELEASE"; exit 1; }
-          asset_id=$(gh api "/repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+          asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
             --jq ".[] | select(.name == \"$ASSET\") | .id" | head -1)
           test -n "$asset_id" || { echo "no asset named $ASSET on $RELEASE"; exit 1; }
           gh api -H "Accept: application/octet-stream" \
-            "/repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
+            "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
           ls -l "/tmp/$ASSET"
           sha256sum "/tmp/$ASSET"
           echo "the release's own digest:"
-          gh api "/repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
             --jq ".[] | select(.name == \"$ASSET\") | .digest" | head -1
 
       - name: Install it, the way a person would
@@ -94,7 +95,7 @@ jobs:
           python -m pip install -q --upgrade pip selenium
           python -c "import selenium; print('selenium', selenium.__version__)"
           # gh, not curl: an unauthenticated api.github.com call from a runner's shared address is rate limited
-          url=$(gh api /repos/mozilla/geckodriver/releases/latest \
+          url=$(MSYS_NO_PATHCONV=1 gh api repos/mozilla/geckodriver/releases/latest \
             --jq '[.assets[].browser_download_url | select(endswith("win64.zip"))][0]' || true)
           test -n "$url" || url=https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-win64.zip
           echo "geckodriver: $url"
