@@ -42,18 +42,36 @@
 //                            "Revenue and marketing" (REVENUE).
 // Anything there without a good signature is a 404.
 //
+// For the owner, one page:
+//   GET /waitlist/count?t=   counts only, no addresses: how many registered,
+//                            per list, per language, per day, and the channel
+//                            each kept sign-up arrived from. A Worker secret
+//                            (WAITLIST_COUNT_TOKEN) in the query, compared in
+//                            constant time; unset, the route is a 404. Nothing
+//                            on the page is stored, and nothing there leaves
+//                            the browser: no script, no picture, no font.
+//
 // One row per address and feature (schema.sql waitlist_entries). Joining
 // again keeps the first row and gets the same page, so the answer never says
 // whether an address was already on the list. No IP address, user agent or
 // anything else is stored. The daily Cron Trigger (prune) deletes a row
 // still unconfirmed 7 days after its confirm email (never one whose confirm
 // email has not gone out) and a notified row 12 months after its email.
+//
+// A sign-up's channel is counted, never stored on the row (schema.sql
+// waitlist_sources): the link's ?from= tag is one of SOURCES, or site.
 
 import LIST from "../../waitlist/features.json" with { type: "json" };
 import { readCapped, senderBucket } from "./limit.js";
 
 export const APP = LIST.app;
+// The launch list is the browser itself: one row in features.json beside the
+// paid features, so the same confirm, leave and notify-on-open path sends the
+// launch email when its `open` turns true. LISTS is every list this Worker
+// keeps; FEATURES stays the paid ones the site's waitlist page offers.
+export const LISTS = [LIST.launch, ...LIST.features];
 export const FEATURES = LIST.features.map((f) => f.id);
+const ALL = LISTS.map((f) => f.id);
 export const LANGS = ["ar", "en"];
 const DEFAULT_LANG = "en";
 // RFC 5321's limits: 254 characters for the address, 64 before the @.
@@ -109,6 +127,48 @@ export const KEEP_NOTIFIED_MONTHS = 12;
 // A second confirm email for the same row only after a day, so the form
 // cannot be used to fill someone's inbox.
 const CONFIRM_AGAIN_MS = DAY;
+
+// The channels a link can name with ?from= (site/lib/pages.mjs bakes a tag into
+// the pages it builds; a post elsewhere carries its own). Anything else counts
+// as site, so a made-up tag can neither flood the table nor split a count.
+export const SOURCES = [
+  "site",
+  "download",
+  "campus",
+  "facebook",
+  "telegram",
+  "whatsapp",
+  "x",
+  "youtube",
+  "reddit",
+  "hackernews",
+  "producthunt",
+  "lobsters",
+  "mastodon",
+  "newsletter",
+  "creator",
+  "github",
+  "friend",
+];
+export const DEFAULT_SOURCE = "site";
+// A count a day and a channel (schema.sql waitlist_sources).
+const COUNT_SOURCE = `INSERT INTO waitlist_sources (day, source, joins) VALUES (?1, ?2, 1)
+ON CONFLICT (day, source) DO UPDATE SET joins = joins + 1`;
+
+/** The link's channel tag, or site. */
+export function tagOf(request) {
+  const asked = (new URL(request.url).searchParams.get("from") ?? "").trim().toLowerCase();
+  return SOURCES.includes(asked) ? asked : DEFAULT_SOURCE;
+}
+
+async function countSource(env, day, source) {
+  try {
+    await env.CRASHES.prepare(COUNT_SOURCE).bind(day, source).run();
+  } catch (error) {
+    // The sign-up is kept either way; a lost count is not a lost address.
+    console.error(`waitlist: channel not counted: ${error?.name ?? "Error"}`);
+  }
+}
 
 const TEXT = { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" };
 const notFound = () => new Response("Not found\n", { status: 404, headers: TEXT });
@@ -173,20 +233,24 @@ async function join(request, env, now) {
   if (form.get("website")) return seeOther(lang, "joined");
   const email = cleanEmail(form.get("email"));
   const picked = form.getAll("feature");
-  const features = FEATURES.filter((f) => picked.includes(f));
-  if (!email || !features.length || picked.some((f) => !FEATURES.includes(f))) return seeOther(lang, "retry");
+  const features = ALL.filter((f) => picked.includes(f));
+  if (!email || !features.length || picked.some((f) => !ALL.includes(f))) return seeOther(lang, "retry");
   // Only a sign-up that would be kept counts, so a mistyped address does not
   // use up the hour.
   if (!allowed(senderBucket(request), now.getTime())) return seeOther(lang, "retry");
   const at = now.toISOString();
   const again = new Date(now.getTime() - CONFIRM_AGAIN_MS).toISOString();
+  const source = tagOf(request);
   // One batch is one transaction: every feature's row is kept, or none is.
   try {
     const claimed = await env.CRASHES.prepare(CLAIM_JOIN).bind(at.slice(0, 10)).run();
     if (!claimed?.meta?.changes) return seeOther(lang, "retry");
-    await env.CRASHES.batch(
+    const kept = await env.CRASHES.batch(
       features.map((feature) => env.CRASHES.prepare(INSERT).bind(email, feature, lang, newToken(), at, again)),
     );
+    // The channel is counted only when a row was kept, so joining again for a
+    // feature already on the list adds nothing to it.
+    if (kept.some((r) => r?.meta?.changes)) await countSource(env, at.slice(0, 10), source);
   } catch (error) {
     console.error(`waitlist: join not stored: ${error?.name ?? "Error"}`);
     return seeOther(lang, "retry");
@@ -360,8 +424,8 @@ export const PENDING_DEFAULT = 50;
 export const PENDING_MAX = 200;
 export const SENT_MAX = 500;
 
-const openFeatures = () => LIST.features.filter((f) => f.open).map((f) => f.id);
-const featureOf = (id) => LIST.features.find((f) => f.id === id);
+const openFeatures = () => LISTS.filter((f) => f.open).map((f) => f.id);
+const featureOf = (id) => LISTS.find((f) => f.id === id);
 
 const PENDING = `SELECT 'confirm' AS kind, id, email, feature, lang, token, created_at FROM waitlist_entries
 WHERE state = 'unconfirmed' AND confirm_mailed_at IS NULL
@@ -425,9 +489,9 @@ async function entries(env) {
     "SELECT email, feature, state, created_at, confirm_mailed_at, notified_at FROM waitlist_entries ORDER BY created_at, id",
   ).all();
   const counts = Object.fromEntries(
-    FEATURES.map((f) => [f, Object.fromEntries(STATES.map((s) => [s, results.filter((r) => r.feature === f && r.state === s).length]))]),
+    ALL.map((f) => [f, Object.fromEntries(STATES.map((s) => [s, results.filter((r) => r.feature === f && r.state === s).length]))]),
   );
-  return json({ app: APP, features: LIST.features, counts, rows: results });
+  return json({ app: APP, features: LISTS, counts, rows: results });
 }
 
 async function api(request, env, now) {
@@ -484,12 +548,159 @@ export async function prune(env, now = new Date()) {
   return counts;
 }
 
+// --- The owner's count page -------------------------------------------------
+//
+// GET /waitlist/count?t=<WAITLIST_COUNT_TOKEN>: how many registered, and
+// nothing about who. Counts only, so a leaked link shows no address. The token
+// is a Worker secret compared in constant time; with no secret set the route is
+// a 404, like the signed API. No script, no picture, no font: reading the page
+// makes no other request, and nothing on it is stored.
+export const COUNT_TOKEN_MIN = 32;
+const DAYS_SHOWN = 14;
+
+const COUNT_PAGE_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "content-security-policy":
+    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "x-robots-tag": "noindex",
+  "cache-control": "no-store",
+};
+
+const esc = (value) =>
+  String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const count = (value) => Number(value ?? 0).toLocaleString("en-US");
+
+async function sha256(text) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+}
+
+async function countTokenOk(request, env) {
+  const secret = env?.WAITLIST_COUNT_TOKEN;
+  const given = new URL(request.url).searchParams.get("t") ?? "";
+  if (typeof secret !== "string" || secret.length < COUNT_TOKEN_MIN || !given) return false;
+  const [a, b] = await Promise.all([sha256(secret), sha256(given)]);
+  let differ = 0;
+  for (let i = 0; i < a.length; i++) differ |= a[i] ^ b[i];
+  return differ === 0;
+}
+
+// One table of rows, header included, from [head, ...rows].
+function table(head, rows) {
+  if (!rows.length) return "<p class=\"none\">Nothing yet.</p>";
+  const th = head.map((h) => `<th>${esc(h)}</th>`).join("");
+  const body = rows.map((cells) => `<tr>${cells.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("\n");
+  return `<table><thead><tr>${th}</tr></thead><tbody>\n${body}\n</tbody></table>`;
+}
+
+async function countPage(request, env, now) {
+  if (request.method !== "GET") {
+    return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET" } });
+  }
+  if (!(await countTokenOk(request, env))) return notFound();
+  const since = new Date(now.getTime() - DAYS_SHOWN * DAY).toISOString();
+  const all = (sql, ...args) => (args.length ? env.CRASHES.prepare(sql).bind(...args) : env.CRASHES.prepare(sql)).all();
+  const [total, confirmed, states, byList, byLang, byDay, bySource] = await Promise.all([
+    all("SELECT count(DISTINCT email) AS addresses FROM waitlist_entries"),
+    all("SELECT count(DISTINCT email) AS addresses FROM waitlist_entries WHERE state = 'confirmed'"),
+    all("SELECT state, count(*) AS rows FROM waitlist_entries GROUP BY state"),
+    all("SELECT feature, state, count(*) AS rows FROM waitlist_entries GROUP BY feature, state"),
+    all("SELECT lang, count(DISTINCT email) AS addresses FROM waitlist_entries GROUP BY lang"),
+    all(
+      "SELECT substr(created_at, 1, 10) AS day, count(*) AS rows, count(DISTINCT email) AS addresses FROM waitlist_entries WHERE created_at >= ?1 GROUP BY day ORDER BY day DESC",
+      since,
+    ),
+    all("SELECT day, source, joins FROM waitlist_sources WHERE day >= ?1 ORDER BY day DESC, joins DESC", since),
+  ]);
+  const rows = (result) => result?.results ?? [];
+  const addresses = Number(rows(total)[0]?.addresses ?? 0);
+  const ready = Number(rows(confirmed)[0]?.addresses ?? 0);
+  const stateRows = Object.fromEntries(rows(states).map((r) => [r.state, Number(r.rows)]));
+
+  // One row per list in features.json's order, with a state's count or 0.
+  const listRows = LISTS.map((list) => {
+    const mine = rows(byList).filter((r) => r.feature === list.id);
+    const of = (state) => count(mine.find((r) => r.state === state)?.rows ?? 0);
+    const name = `${list.name.en} / ${list.name.ar}`;
+    return [name, list.open ? "open" : "closed", of("confirmed"), of("unconfirmed"), of("notified")];
+  });
+
+  const dayRows = rows(byDay).map((r) => [r.day, count(r.addresses), count(r.rows)]);
+  const sourceRows = rows(bySource).map((r) => [r.day, r.source, count(r.joins)]);
+  const langRows = rows(byLang).map((r) => [r.lang, count(r.addresses)]);
+  const when = now.toISOString().slice(0, 16).replace("T", " ");
+
+  const body = `<h1>Sadim waitlist</h1>
+<p class="when">Counted ${esc(when)} UTC. Days are UTC. Nothing on this page is an address.</p>
+<p class="big">${count(addresses)} <span>addresses on the list</span></p>
+<p class="sub">${count(ready)} with a confirmed row, ${count(Math.max(addresses - ready, 0))} unconfirmed only.</p>
+<p class="sub">Rows: ${count(stateRows.confirmed ?? 0)} confirmed, ${count(stateRows.unconfirmed ?? 0)} unconfirmed, ${count(stateRows.notified ?? 0)} already emailed.</p>
+<h2>By list</h2>
+${table(["List", "State", "Confirmed", "Unconfirmed", "Emailed"], listRows)}
+<h2>By language</h2>
+${table(["Page language", "Addresses"], langRows)}
+<h2>Sign-ups a day, last ${DAYS_SHOWN} days</h2>
+${table(["Day", "Addresses", "Rows"], dayRows)}
+<h2>The channel a kept sign-up came from</h2>
+<p class="sub">The tag in the link the reader arrived on. Counted a day; a person's row never records it.</p>
+${table(["Day", "Channel", "Sign-ups kept"], sourceRows)}
+<p class="foot">A row is one address and one list, so an address on two lists is two rows. Joining again adds nothing.</p>`;
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sadim waitlist</title>
+<style>
+body{margin:2rem auto;max-width:46rem;padding:0 1rem;font:16px/1.5 system-ui,sans-serif;color:#1b1b1f;background:#fff}
+h1{font-size:1.4rem;margin:0 0 .25rem}h2{font-size:1rem;margin:2rem 0 .5rem}
+.when,.sub,.foot{color:#555;margin:.25rem 0}
+.big{font-size:2.5rem;font-weight:600;margin:1.5rem 0 .25rem}
+.big span{font-size:1rem;font-weight:400;color:#555}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:.35rem .5rem;border-bottom:1px solid #e3e3e8}
+th{font-weight:600;color:#555}
+.none{color:#555}
+@media (prefers-color-scheme:dark){body{color:#eee;background:#16161a}th,td{border-bottom-color:#2c2c33}.when,.sub,.foot,.big span,th,.none{color:#a5a5b0}}
+</style>
+</head>
+<body>
+${body}
+</body>
+</html>
+`;
+  return new Response(html, { headers: COUNT_PAGE_HEADERS });
+}
+
+// A page whose link names a channel: the form it holds posts to the join with
+// that tag, so the count knows where the reader came from and the row does not.
+// Built pages carry no tag, so this adds one only when ?from= is a known tag.
+export const TAGGED_PAGES = /^\/(ar|en)\/(waitlist|download)\/$/;
+const JOIN_ACTION = /action="\/waitlist\/join(\?[^"]*)?"/g;
+
+export async function tagged(request, response) {
+  if (request.method !== "GET" || !TAGGED_PAGES.test(new URL(request.url).pathname)) return response;
+  const tag = tagOf(request);
+  if (tag === DEFAULT_SOURCE) return response;
+  if (!(response.headers.get("content-type") ?? "").startsWith("text/html")) return response;
+  const html = (await response.text()).replace(JOIN_ACTION, `action="/waitlist/join?from=${tag}"`);
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "no-store");
+  return new Response(html, { status: response.status, headers });
+}
+
 // null when the path is not the waitlist's, so the site answers it.
 export function waitlist(request, env, now = new Date()) {
   const path = new URL(request.url).pathname;
   if (path === "/waitlist/join") return join(request, env, now);
   if (path === "/waitlist/confirm") return confirm(request, env);
   if (path === "/waitlist/leave") return leave(request, env);
+  if (path === "/waitlist/count") return countPage(request, env, now);
   if (path.startsWith("/waitlist/api/")) return api(request, env, now);
   return null;
 }
