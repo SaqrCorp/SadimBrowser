@@ -56,26 +56,25 @@ jobs:
           sha256sum "/tmp/$ASSET"
 
       - name: What it is made of
-        shell: pwsh
+        # The pwsh step died in 0 s with no output (run 50593418532). Bash has been reliable on this runner, so this
+        # reads the version resources through powershell -Command and the markers with grep.
+        shell: bash
         run: |
-          $exe = "/tmp/$env:ASSET"
-          $v = (Get-Item $exe).VersionInfo
-          "== version resources"
-          "CompanyName:      $($v.CompanyName)"
-          "FileDescription:  $($v.FileDescription)"
-          "ProductName:      $($v.ProductName)"
-          "FileVersion:      $($v.FileVersion)"
-          "OriginalFilename: $($v.OriginalFilename)"
-          "Signature:        $((Get-AuthenticodeSignature $exe).Status)"
-          $text = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($exe))
-          "== installer markers in the binary"
-          foreach ($marker in @('Nullsoft','NSIS','Inno Setup','Squirrel','WiX','MSIX','InstallShield','7-Zip')) {
-            if ($text -match $marker) { "found: $marker" }
-          }
-          "== what 7-Zip sees inside it (first 30 lines)"
-          if (Test-Path 'C:\Program Files\7-Zip\7z.exe') {
-            & 'C:\Program Files\7-Zip\7z.exe' l $exe 2>&1 | Select-Object -First 30
-          } else { "no 7-Zip on the runner" }
+          set -uo pipefail
+          EXE="/tmp/$ASSET"
+          echo "== version resources"
+          powershell -NoProfile -Command "\$v = (Get-Item '$EXE').VersionInfo; 'CompanyName: ' + \$v.CompanyName; 'FileDescription: ' + \$v.FileDescription; 'ProductName: ' + \$v.ProductName; 'FileVersion: ' + \$v.FileVersion; 'OriginalFilename: ' + \$v.OriginalFilename" || true
+          powershell -NoProfile -Command "'Signature: ' + (Get-AuthenticodeSignature '$EXE').Status" || true
+          echo "== installer markers in the binary"
+          for m in Nullsoft NSIS "Inno Setup" Squirrel WiX MSIX InstallShield; do
+            if grep -a -q -m1 "$m" "$EXE"; then echo "found: $m"; fi
+          done
+          echo "== what 7-Zip sees inside it (first 30 lines)"
+          if [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
+            "/c/Program Files/7-Zip/7z.exe" l "$EXE" 2>&1 | head -30 || true
+          else
+            echo "no 7-Zip on the runner"
+          fi
 
       - name: Try the silent switches, each with its own limit
         shell: bash
