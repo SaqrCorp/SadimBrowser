@@ -548,13 +548,16 @@ export async function prune(env, now = new Date()) {
   return counts;
 }
 
-// --- The owner's count page -------------------------------------------------
+// --- The count page ---------------------------------------------------------
 //
-// GET /waitlist/count?t=<WAITLIST_COUNT_TOKEN>: how many registered, and
-// nothing about who. Counts only, so a leaked link shows no address. The token
-// is a Worker secret compared in constant time; with no secret set the route is
-// a 404, like the signed API. No script, no picture, no font: reading the page
-// makes no other request, and nothing on it is stored.
+// GET /waitlist/count, and /<lang>/waitlist/count/: how many registered, and
+// nothing about who. Counts only, so the page can be public: no address, no
+// channel, no per-day detail. A Worker secret (WAITLIST_COUNT_TOKEN) in ?t=
+// adds the owner's detail on the same page: the per-day rows, the language
+// split and the channel each kept sign-up arrived from. The token is compared
+// in constant time; with no secret set, ?t= is ignored and the public page is
+// served. No script, no picture, no font: reading the page makes no other
+// request, and nothing on it is stored.
 export const COUNT_TOKEN_MIN = 32;
 const DAYS_SHOWN = 14;
 
@@ -568,6 +571,10 @@ const COUNT_PAGE_HEADERS = {
   "x-robots-tag": "noindex",
   "cache-control": "no-store",
 };
+
+// The public page is the same for everyone, so it may sit at the edge for a
+// minute: the number stays close without every reader reaching the database.
+const PUBLIC_COUNT_HEADERS = { ...COUNT_PAGE_HEADERS, "cache-control": "public, max-age=60" };
 
 const esc = (value) =>
   String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -600,20 +607,13 @@ async function countPage(request, env, now) {
   if (request.method !== "GET") {
     return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET" } });
   }
-  if (!(await countTokenOk(request, env))) return notFound();
-  const since = new Date(now.getTime() - DAYS_SHOWN * DAY).toISOString();
+  const owner = await countTokenOk(request, env);
   const all = (sql, ...args) => (args.length ? env.CRASHES.prepare(sql).bind(...args) : env.CRASHES.prepare(sql)).all();
-  const [total, confirmed, states, byList, byLang, byDay, bySource] = await Promise.all([
+  const [total, confirmed, states, byList] = await Promise.all([
     all("SELECT count(DISTINCT email) AS addresses FROM waitlist_entries"),
     all("SELECT count(DISTINCT email) AS addresses FROM waitlist_entries WHERE state = 'confirmed'"),
     all("SELECT state, count(*) AS rows FROM waitlist_entries GROUP BY state"),
     all("SELECT feature, state, count(*) AS rows FROM waitlist_entries GROUP BY feature, state"),
-    all("SELECT lang, count(DISTINCT email) AS addresses FROM waitlist_entries GROUP BY lang"),
-    all(
-      "SELECT substr(created_at, 1, 10) AS day, count(*) AS rows, count(DISTINCT email) AS addresses FROM waitlist_entries WHERE created_at >= ?1 GROUP BY day ORDER BY day DESC",
-      since,
-    ),
-    all("SELECT day, source, joins FROM waitlist_sources WHERE day >= ?1 ORDER BY day DESC, joins DESC", since),
   ]);
   const rows = (result) => result?.results ?? [];
   const addresses = Number(rows(total)[0]?.addresses ?? 0);
@@ -628,26 +628,39 @@ async function countPage(request, env, now) {
     return [name, list.open ? "open" : "closed", of("confirmed"), of("unconfirmed"), of("notified")];
   });
 
-  const dayRows = rows(byDay).map((r) => [r.day, count(r.addresses), count(r.rows)]);
-  const sourceRows = rows(bySource).map((r) => [r.day, r.source, count(r.joins)]);
-  const langRows = rows(byLang).map((r) => [r.lang, count(r.addresses)]);
   const when = now.toISOString().slice(0, 16).replace("T", " ");
-
-  const body = `<h1>Sadim waitlist</h1>
-<p class="when">Counted ${esc(when)} UTC. Days are UTC. Nothing on this page is an address.</p>
+  let body = `<h1>Sadim waitlist</h1>
+<p class="when">Counted ${esc(when)} UTC. Nothing on this page is an address.</p>
 <p class="big">${count(addresses)} <span>addresses on the list</span></p>
-<p class="sub">${count(ready)} with a confirmed row, ${count(Math.max(addresses - ready, 0))} unconfirmed only.</p>
-<p class="sub">Rows: ${count(stateRows.confirmed ?? 0)} confirmed, ${count(stateRows.unconfirmed ?? 0)} unconfirmed, ${count(stateRows.notified ?? 0)} already emailed.</p>
+<p class="sub">${count(ready)} confirmed, ${count(Math.max(addresses - ready, 0))} waiting for a confirm click.</p>
 <h2>By list</h2>
-${table(["List", "State", "Confirmed", "Unconfirmed", "Emailed"], listRows)}
+${table(["List", "State", "Confirmed", "Unconfirmed", "Emailed"], listRows)}`;
+
+  if (owner) {
+    const since = new Date(now.getTime() - DAYS_SHOWN * DAY).toISOString();
+    const [byLang, byDay, bySource] = await Promise.all([
+      all("SELECT lang, count(DISTINCT email) AS addresses FROM waitlist_entries GROUP BY lang"),
+      all(
+        "SELECT substr(created_at, 1, 10) AS day, count(*) AS rows, count(DISTINCT email) AS addresses FROM waitlist_entries WHERE created_at >= ?1 GROUP BY day ORDER BY day DESC",
+        since,
+      ),
+      all("SELECT day, source, joins FROM waitlist_sources WHERE day >= ?1 ORDER BY day DESC, joins DESC", since),
+    ]);
+    const dayRows = rows(byDay).map((r) => [r.day, count(r.addresses), count(r.rows)]);
+    const sourceRows = rows(bySource).map((r) => [r.day, r.source, count(r.joins)]);
+    const langRows = rows(byLang).map((r) => [r.lang, count(r.addresses)]);
+    body += `
+<p class="sub">Rows: ${count(stateRows.confirmed ?? 0)} confirmed, ${count(stateRows.unconfirmed ?? 0)} unconfirmed, ${count(stateRows.notified ?? 0)} already emailed.</p>
 <h2>By language</h2>
 ${table(["Page language", "Addresses"], langRows)}
 <h2>Sign-ups a day, last ${DAYS_SHOWN} days</h2>
 ${table(["Day", "Addresses", "Rows"], dayRows)}
 <h2>The channel a kept sign-up came from</h2>
 <p class="sub">The tag in the link the reader arrived on. Counted a day; a person's row never records it.</p>
-${table(["Day", "Channel", "Sign-ups kept"], sourceRows)}
-<p class="foot">A row is one address and one list, so an address on two lists is two rows. Joining again adds nothing.</p>`;
+${table(["Day", "Channel", "Sign-ups kept"], sourceRows)}`;
+  }
+
+  body += `\n<p class="foot">A row is one address and one list, so an address on two lists is two rows. Joining again adds nothing.</p>`;
 
   const html = `<!doctype html>
 <html lang="en">
@@ -674,7 +687,7 @@ ${body}
 </body>
 </html>
 `;
-  return new Response(html, { headers: COUNT_PAGE_HEADERS });
+  return new Response(html, { headers: owner ? COUNT_PAGE_HEADERS : PUBLIC_COUNT_HEADERS });
 }
 
 // A page whose link names a channel: the form it holds posts to the join with
@@ -700,7 +713,9 @@ export function waitlist(request, env, now = new Date()) {
   if (path === "/waitlist/join") return join(request, env, now);
   if (path === "/waitlist/confirm") return confirm(request, env);
   if (path === "/waitlist/leave") return leave(request, env);
-  if (path === "/waitlist/count") return countPage(request, env, now);
+  if (path === "/waitlist/count" || /^\/(en|ar)\/waitlist\/count\/?$/.test(path)) {
+    return countPage(request, env, now);
+  }
   if (path.startsWith("/waitlist/api/")) return api(request, env, now);
   return null;
 }
