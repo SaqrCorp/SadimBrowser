@@ -133,12 +133,23 @@ jobs:
               report_state
             }
 
-            run_try "7-Zip SFX -y" "$EXE" -y
-            run_try "7-Zip SFX -y into a directory" "$EXE" -y -o"C:\\Sadim"
-            if [ -n "$MSI" ]; then
-              run_try "extracted MSI through msiexec /qn" msiexec /i "$(cygpath -w "$MSI")" /qn /norestart
+            # The stub is a 7-Zip SFX around setup.exe + core\. The silent switch belongs to setup.exe, so that is
+            # what gets run here. The stub's own -y just runs setup.exe interactively and hangs, so it is not tried.
+            SETUP=$(find /c/sfx -maxdepth 1 -type f -iname 'setup.exe' | head -1)
+            echo
+            echo "== inner installer: ${SETUP:-none}"
+            if [ -n "$SETUP" ]; then
+              run_try "inner setup.exe /S" "$SETUP" /S
+              run_try "inner setup.exe /S with /D last" "$SETUP" /S /D=C:\\Sadim
+              echo
+              echo "== uninstaller, if one was installed"
+              HELPER=$(find "/c/Program Files" "/c/Program Files (x86)" /c/Sadim "$LOCALAPPDATA" -maxdepth 5 -type f -iname 'helper.exe' -path '*uninstall*' 2>/dev/null | head -1)
+              echo "helper: ${HELPER:-none}"
+              if [ -n "$HELPER" ]; then
+                run_try "the installed uninstaller, silently" "$HELPER" /S
+              fi
             else
-              echo "== no MSI inside, so the msiexec route does not apply"
+              echo "no setup.exe in the payload"
             fi
             echo
             echo "== done"
