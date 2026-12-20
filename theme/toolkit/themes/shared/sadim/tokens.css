@@ -321,15 +321,30 @@
   }
 
   /*
-   * Menus and panels (internal identity notes row I11): Sadim's raised surface and line in place of the system's
-   * Menu, MenuText and ThreeDShadow, Wasl's 12 px radius, rows inset 4 px with an 8 px radius and a neutral hover
+   * Menus and panels (internal identity notes row I11): Sadim's surface and line in place of the system's Menu,
+   * MenuText and ThreeDShadow, Wasl's 12 px radius, rows inset 4 px with an 8 px radius and a neutral hover
    * (owner, 2026-12-12; internal redesign notes). macOS keeps its native menus.
+   *
+   * The surface is the room's island, not --sadim-raised: the room is ink in both themes (see below), and raised is
+   * white in a light system, which is the white card in a dark room he photographed on 2026-12-20 (the spaces rail,
+   * the app menu, the site panel). A menu is another island in the room, so it takes the island's tone and the room's
+   * text.
+   *
+   * Arrow panels get none of these variables: popup.css sets --panel-background-color only on
+   * :where(:not([type="arrow"])), and an arrow panel falls through to the toolkit's design-system default, white in a
+   * light system. Their surface is painted on ::part(content) below instead, which is the same part popup.css paints.
    */
   @media not (-moz-platform: macos) {
+    :root:not([lwtheme]) panel[type="arrow"]::part(content) {
+      background: var(--sadim-room-island);
+      color: var(--sadim-on-room);
+      border: 1px solid var(--sadim-room-hover);
+      border-radius: 12px;
+    }
     :root:not([lwtheme]) :is(menupopup, panel):where(:not([type="arrow"])) {
-      --panel-background-color: var(--sadim-raised);
-      --panel-text-color: var(--sadim-text);
-      --panel-border-color: var(--sadim-line);
+      --panel-background-color: var(--sadim-room-island);
+      --panel-text-color: var(--sadim-on-room);
+      --panel-border-color: var(--sadim-room-hover);
       --panel-border-radius: 12px;
       --menuitem-border-radius: 8px;
       --menuitem-margin: 0 4px;
