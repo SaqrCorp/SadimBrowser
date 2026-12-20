@@ -26,7 +26,7 @@ const ISSUER = "https://id.saqrcorp.tech";
 async function keySettings() {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
   const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
-  return { syncAssertion: { kid: "saqr-2026-12", privateJwk }, saqrIdOrigin: ISSUER };
+  return { syncAssertion: { kid: "saqr-2026-12", privateJwk }, syncPreviousKeys: [], saqrIdOrigin: ISSUER };
 }
 
 test("the assertion Saqr ID mints is the one the sync server verifies", async () => {
@@ -43,7 +43,7 @@ test("the assertion Saqr ID mints is the one the sync server verifies", async ()
   const checked = await verifyAssertion(jwt, {
     keys: jwks.keys.map((key) => ({ kid: key.kid, jwk: key })),
     issuer: ISSUER,
-    audience: "sadim-sync",
+    audience: "sync.saqrcorp.tech",
   });
   assert.equal(checked.ok, true);
   assert.equal(checked.sub, "acct-42");
@@ -65,9 +65,19 @@ test("an assertion minted for another audience is refused", async () => {
 });
 
 test("without a key, Saqr ID mints nothing and publishes nothing", async () => {
-  const settings = { saqrIdOrigin: ISSUER };
+  const settings = { saqrIdOrigin: ISSUER, syncPreviousKeys: [] };
   assert.equal(await mintSyncAssertion("acct-42", settings), null);
   assert.deepEqual(syncJwks(settings), { keys: [] });
+});
+
+test("a key being retired is still published, and a private one is never", async () => {
+  const active = await keySettings();
+  const retiring = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const { d: _private, ...publicRetiring } = await crypto.subtle.exportKey("jwk", retiring.privateKey);
+  const settings = { ...active, syncPreviousKeys: [{ ...publicRetiring, kid: "saqr-2026-11" }] };
+  const jwks = syncJwks(settings);
+  assert.deepEqual(jwks.keys.map((key) => key.kid), ["saqr-2026-12", "saqr-2026-11"]);
+  for (const key of jwks.keys) assert.equal("d" in key, false, "a published key never carries the private half");
 });
 
 test("both sides sign a revocation the same way", async () => {

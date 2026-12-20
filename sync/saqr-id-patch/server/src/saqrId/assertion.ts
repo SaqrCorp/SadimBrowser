@@ -1,20 +1,24 @@
 /**
  * The sync assertion: what Saqr ID tells Sadim's sync server about a person.
  *
- * One thing, and nothing else: "this is account <sub>", signed ES256, good for
- * five minutes. No email, no name, no plan, no device: a storage server needs
- * none of it to store a bookmark, and a token that carries an email turns every
+ * One thing, and nothing else: "this is account <sub>", signed ES256, good for five minutes. No email, no name, no plan,
+ * no device: a storage server needs none of it to store a bookmark, and a token that carries an email turns every
  * storage log into a directory of users.
  *
- * The contract this implements is docs/SYNC-TOKEN.md in SaqrCorp/SadimBrowser
- * (worker/sync/docs/SYNC-TOKEN.md once the worker lands there). The public half
- * is published at GET /.well-known/jwks.json, which is the only thing the sync
- * server reads to verify one.
+ * The contract is docs/SYNC-TOKEN.md in SaqrCorp/SadimBrowser. The public half is published at
+ * GET /.well-known/jwks.json (saqrId/app.ts), which is the only thing the sync server reads to verify one - it never
+ * calls back here.
  */
 import type { Settings } from '../env.ts';
 
-/** The `aud` the sync server requires. A shape change gets a new one, never a new meaning. */
-export const SYNC_AUDIENCE = 'sadim-sync';
+/** A published key: a JWK with the `kid` that names it (JsonWebKey itself has no `kid`). */
+type PublishedJwk = JsonWebKey & { kid: string };
+
+/**
+ * The `aud` the sync server requires: its own address, so an assertion minted for anything else cannot be replayed at
+ * it. A shape change gets a new `aud`, never a new meaning.
+ */
+export const SYNC_AUDIENCE = 'sync.saqrcorp.tech';
 
 /** How long an assertion lives. Five minutes: long enough for one trade, short enough to forget. */
 export const ASSERTION_SECONDS = 300;
@@ -31,34 +35,35 @@ function base64urlJson(value: unknown): string {
   return base64url(encoder.encode(JSON.stringify(value)));
 }
 
+/** The public half of a signing key, as it is published. `d` is never read, so it can never be published. */
+function publicJwk(kid: string, jwk: JsonWebKey): PublishedJwk {
+  const { kty, crv, x, y } = jwk;
+  return { kty, crv, x, y, kid, alg: 'ES256', use: 'sig' };
+}
+
 /**
- * The signing key, when one is configured. `SAQR_ID_ASSERTION_KEY` is a private
- * JWK as JSON (EC, P-256, with `d`); `SAQR_ID_ASSERTION_KID` names it. Without
- * both, no assertion is minted and the sync trade says `sync_unavailable`,
- * which is the safe direction: a client that cannot prove itself syncs nothing.
+ * The published key set: the key that signs now, then any key still in its rotation overlap. Empty when no key is
+ * configured, which is the honest answer - a server with no keys refuses every assertion, and the deploy refuses to
+ * ship one.
  */
-export function assertionKey(settings: Settings): { kid: string; privateJwk: JsonWebKey } | null {
-  const configured = settings.syncAssertion;
-  return configured ?? null;
-}
-
-/** The public half, as a JWKS document. `d` never leaves the private JWK. */
-export function syncJwks(settings: Settings): { keys: JsonWebKey[] } {
-  const configured = assertionKey(settings);
-  if (!configured) return { keys: [] };
-  const { kty, crv, x, y } = configured.privateJwk as JsonWebKey & { kty: string; crv: string; x: string; y: string };
-  return {
-    keys: [{ kty, crv, x, y, kid: configured.kid, alg: 'ES256', use: 'sig' }],
-  };
+export function syncJwks(settings: Settings): { keys: PublishedJwk[] } {
+  const active = settings.syncAssertion;
+  const keys: PublishedJwk[] = [];
+  if (active) keys.push(publicJwk(active.kid, active.privateJwk));
+  for (const previous of settings.syncPreviousKeys) {
+    // A previous key wearing the active kid would publish two different keys under one name: the active one wins.
+    if (active && previous.kid === active.kid) continue;
+    keys.push(publicJwk(previous.kid, previous));
+  }
+  return { keys };
 }
 
 /**
- * Mint an assertion for one account. Returns null when no key is configured, so
- * the caller can answer `sync_unavailable` rather than minting something the
- * sync server would refuse anyway.
+ * Mint an assertion for one account. Returns null when no key is configured, so the caller answers
+ * `sync_unavailable` rather than handing back an id it cannot vouch for.
  */
 export async function mintSyncAssertion(uid: string, settings: Settings, now = Date.now()): Promise<string | null> {
-  const configured = assertionKey(settings);
+  const configured = settings.syncAssertion;
   if (!configured) return null;
 
   const key = await crypto.subtle.importKey(
@@ -79,7 +84,6 @@ export async function mintSyncAssertion(uid: string, settings: Settings, now = D
     exp: issued + ASSERTION_SECONDS,
     jti: crypto.randomUUID(),
   });
-
   const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, encoder.encode(`${header}.${payload}`));
   return `${header}.${payload}.${base64url(new Uint8Array(signature))}`;
 }

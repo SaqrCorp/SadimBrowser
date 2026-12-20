@@ -21,7 +21,7 @@ function wiring(env, origin) {
   const identity = createSaqrIdentity({
     keys,
     issuer: env.SAQR_ID_ISSUER ?? "https://id.saqrcorp.tech",
-    audience: env.SYNC_AUDIENCE ?? "sadim-sync",
+    audience: env.SYNC_AUDIENCE ?? "sync.saqrcorp.tech",
     isRevoked: (uid) => store.isRevoked(uid),
   });
 
