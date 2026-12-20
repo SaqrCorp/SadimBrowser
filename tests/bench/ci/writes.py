@@ -85,6 +85,37 @@ def label(kind, cmd):
     return m.group(1) if m else "browser"
 
 
+def alive(pid):
+    """Whether a process exists and is not a zombie."""
+    try:
+        st = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    except (OSError, IndexError):
+        return False
+    return bool(st) and st[0] != "Z"
+
+
+def binary_in_tree(pid, binary):
+    """The pid in this tree whose executable is the binary we launched, or None.
+
+    A window that measures a dead browser reports a tidy 0.0, and a tidy 0.0 enters a document and
+    gets quoted: on 2026-12-20 Brave's two windows both read 0.0 MB/h with an 8.1 MB process tree
+    and nothing touched, and the only thing wrong was that Brave was not running. So the window
+    refuses to report unless the process it is measuring is the binary it launched.
+    """
+    want = Path(binary)
+    try:
+        want = want.resolve()
+    except OSError:
+        pass
+    for p in tree(pid):
+        try:
+            if Path(f"/proc/{p}/exe").resolve() == want:
+                return p
+        except OSError:
+            continue
+    return None
+
+
 def counters(pid, kind):
     out = {}
     for p in tree(pid):
@@ -129,11 +160,29 @@ def launch(a, urls):
     return subprocess.Popen(args, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def dead_tree(c1, grew, touched):
+    """A one-process, single-digit-MB tree with nothing written and nothing touched.
+
+    Brave's two windows on 2026-12-20 were exactly this: one process, 8.1 MB, zero files grown, zero
+    files touched, reported as 0.0 MB/h. That is a browser that was not there, not a quiet one.
+    """
+    biggest = max((v["pss_kb"] for v in c1.values()), default=0)
+    return len(c1) <= 1 and biggest < 50 * 1024 and not grew and not touched
+
+
 def window(a, minutes, inotify_log):
     """One idle window: write_bytes and file growth for `minutes` after a 30 s settle."""
     proc = launch(a, TABS[:a.tabs])
     root = root_pid(a.profile) or proc.pid
     time.sleep(a.settle)
+    # The browser has to be up, and it has to be the binary we launched, before a single byte counts.
+    if proc.poll() is not None or not alive(root):
+        raise SystemExit(f"writes: {a.kind} exited during the {a.settle:.0f} s settle "
+                         f"(launched {a.binary}, exit status {proc.poll()}); nothing was measured")
+    measured = binary_in_tree(root, a.binary)
+    if measured is None:
+        raise SystemExit(f"writes: {a.kind} is running but {a.binary} is not in its process tree "
+                         f"(root {root}, {len(tree(root))} process(es)); nothing was measured")
     before_sizes = sizes(a.profile)
     ino = None
     if inotify_log:
@@ -141,7 +190,18 @@ def window(a, minutes, inotify_log):
                                 "-e", "close_write,modify", a.profile],
                                stdout=open(inotify_log, "w"), stderr=subprocess.DEVNULL)
     t0, c0 = time.monotonic(), counters(root, a.kind)
-    time.sleep(minutes * 60)
+    # Watch the browser while it is being measured: a browser that dies in the window would
+    # otherwise leave a small, tidy, wrong number behind.
+    deadline = t0 + minutes * 60
+    while True:
+        left = deadline - time.monotonic()
+        if left <= 0:
+            break
+        time.sleep(min(30, left))
+        if not alive(root) or binary_in_tree(root, a.binary) is None:
+            proc.kill()
+            raise SystemExit(f"writes: {a.kind} died {time.monotonic() - t0:.0f} s into a "
+                             f"{minutes:.0f}-minute window (launched {a.binary}); nothing was measured")
     seconds = time.monotonic() - t0
     c1 = counters(root, a.kind)
     after_sizes = sizes(a.profile)
@@ -177,8 +237,15 @@ def window(a, minutes, inotify_log):
         touched = [{"file": k, "events": v}
                    for k, v in sorted(counts.items(), key=lambda kv: -kv[1])[:10]]
 
+    if dead_tree(c1, grew, touched):
+        raise SystemExit(f"writes: {a.kind} measured {len(c1)} process at "
+                         f"{max((v['pss_kb'] for v in c1.values()), default=0) / 1024:.1f} MB with nothing "
+                         f"written and no file touched in {seconds / 60:.0f} minutes, which is a browser that "
+                         f"was not there (launched {a.binary}); nothing was measured")
+
     return {
         "minutes": round(seconds / 60, 1),
+        "launch": {"binary": a.binary, "root_pid": root, "binary_pid": measured},
         "mb_written_per_hour": round(total / 2**20 * 3600 / seconds, 1),
         "by_process": {k: {"mb_written_per_hour": round(v["write"] / 2**20 * 3600 / seconds, 1),
                            "pss_mb": round(v["pss"] / 1024, 1)} for k, v in by.items()},
