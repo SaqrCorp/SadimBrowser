@@ -772,10 +772,12 @@ pref("sadim.spaces.enabled", true);
 pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 // The containers that are spaces, in order (tabs/SadimSpaces.sys.mjs).
 pref("sadim.spaces.ids", "");
-// A space switch moves the page: it leaves towards the space being opened and
-// the new one arrives from the other side, on the panels' micro spring
-// (tabs/SadimSpaces.sys.mjs morph; Karim, 2026-12-20, dev1: the switch was an
-// instant hide and show). Reduced motion still makes it instant.
+// A space switch moves the page: the tabs change at once and the page of the
+// space just shown arrives from the side it came from, on the panels' micro
+// spring (tabs/SadimSpaces.sys.mjs arrive; Karim, 2026-12-20, dev1: the switch
+// was an instant hide and show, and the owner's review of dev1 removed the
+// leaving half so a switch is applied when it returns). Reduced motion still
+// makes it instant.
 pref("sadim.spaces.motion", true);
 // The error pages show Sadim's illustrations (docs/design/ILLUSTRATIONS.md):
 // branding/firefox-art.tsv draws them over Firefox's fox, and
