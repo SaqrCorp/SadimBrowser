@@ -8,7 +8,7 @@ open. Claims are labelled **verified** (run or read in this repository, with whe
 
 Status: built into every Sadim build and tested end to end on Linux x64 (section 10); Windows is not run end to end
 yet (UNVERIFIED). The signing key is pinned in `PINNED_KEYS`, and `shield-publish.yml` publishes a signed bundle every
-six hours to `https://sadim-shield.sqr.workers.dev/manifest.json`.
+six hours to `https://shield.saqrcorp.tech/manifest.json`.
 
 ## 0. Where SShield lives
 
@@ -314,7 +314,7 @@ The server is a Cloudflare Worker of its own, `sadim-shield` (`shield/wrangler.t
 so it needs no database and does not depend on the site Worker. Static assets are free and not counted against the
 100,000 Worker requests a day. `emergency.json` is signed in every deploy so the 30-minute check never meets a 404: a file still in force is carried over as it is, otherwise an empty one (no rules, 10 days) is signed, which withdraws nothing. A deploy replaces every file, so emergency rules are published by committing them to this job (open, section 11), not by uploading a file. `updates.json` is not published yet, and the bundle carries no resources file.
 
-`<server>` is `sadim.shield.server`, `https://sadim-shield.sqr.workers.dev/` by default. The browser accepts
+`<server>` is `sadim.shield.server`, `https://shield.saqrcorp.tech/` by default. The browser accepts
 only an `https` server, sends no cookies (`credentials: "omit"`), revalidates with `If-None-Match`, gives up after 60
 seconds and never reads more than the limit for the file. Files never change once written, so a new bundle shares
 unchanged lists with the old one. GitHub stops scheduled workflows in a repository with no activity for 60 days; a bundle older than 7 days fails the release gate, so run the workflow by hand after a quiet spell.

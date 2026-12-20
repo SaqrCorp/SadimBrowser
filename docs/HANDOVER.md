@@ -26,8 +26,8 @@ Releases, and SShield's signed blocking lists (two more Workers). Everything run
 | Update files | The `updates` prerelease on this repository: one `<channel>-<target>.xml` per channel and platform (`patches/0030`) | GitHub Releases on a public repository: free, each file under 2 GiB; download limits UNVERIFIED |
 | Releases | `v<version>` releases (installers, signed MARs, symbols, `SHA256SUMS`), the rolling `dev` prerelease, staging drafts `staging-<run id>` | Same |
 | Pull request builds | Draft releases "Test build: `<branch>`", deleted when the pull request closes (`delete-draft.yml`) | Actions: free standard runners on a public repository, 10 GB Actions cache |
-| SShield's bundles | Worker `sadim-shield` on `kimo` (`shield/wrangler.toml`), `sadim-shield.sqr.workers.dev`: static assets only, no bindings | 20,000 files, 25 MiB a file; asset requests are free |
-| SShield's crawler and report page | Worker `sadim-shield-crawler` on `kimo` (`shield/crawler-worker/`), `sadim-shield-crawler.sqr.workers.dev`: D1 `sadim-shield-crawler`, Browser binding, cron `7 */2 * * *` | Browser Rendering: 10 minutes a day (the Worker keeps to 8); Turnstile: free |
+| SShield's bundles | Worker `sadim-shield` on `kimo` (`shield/wrangler.toml`), `shield.saqrcorp.tech` (custom domain; `sadim-shield.sqr.workers.dev` keeps answering for installed builds): static assets only, no bindings | 20,000 files, 25 MiB a file; asset requests are free |
+| SShield's crawler and report page | Worker `sadim-shield-crawler` on `kimo` (`shield/crawler-worker/`), `shield-report.saqrcorp.tech` (custom domain; `sadim-shield-crawler.sqr.workers.dev` keeps answering): D1 `sadim-shield-crawler`, Browser binding, cron `7 */2 * * *` | Browser Rendering: 10 minutes a day (the Worker keeps to 8); Turnstile: free |
 | Crash summary record | Branch `crash-data`, `crashes/YYYY-MM-DD.json` (`crash-summary.yml`); not created yet `[CONFIRM]` | Actions, free on a public repository |
 | SShield's code | SaqrCorp/SShield-Extended, copied here at the commit in `shield/upstream.json` (`docs/SHIELD.md` section 0) | |
 | Nour, the default search | `search.nourengine.workers.dev`, on Nour's own Cloudflare account (SaqrCorp/NourSearch) | Nour's own |
@@ -108,7 +108,7 @@ Compiled into installed builds, so it can never move:
   (`patches/0030`). This repository must stay public, keep its owner and name, and keep the `updates` prerelease.
 - Crash URL: `https://sadim.saqrcorp.tech/crash` (`mozconfigs/common`), and `sadimbrowser.sqr.workers.dev` in builds
   made before 2026-12-15, the beta `153.9.0.1b1` among them.
-- SShield: `sadim-shield.sqr.workers.dev` and `sadim-shield-crawler.sqr.workers.dev` (`settings/prefs.js`).
+- SShield: `shield.saqrcorp.tech` and `shield-report.saqrcorp.tech` (`settings/prefs.js`); builds before 2026-12-20 call `sadim-shield.sqr.workers.dev` and `sadim-shield-crawler.sqr.workers.dev`, which keep answering.
 - Nour: `search.nourengine.workers.dev` (`search/nour.json`, `settings/prefs.js`).
 - The Wasl and Saqr ID hosts in the built-in add-on (`extensions/wasl/extension/lib/address.js`).
 

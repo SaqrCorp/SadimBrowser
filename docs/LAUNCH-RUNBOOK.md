@@ -21,7 +21,7 @@ custom domains answer:
 | `hosts.saqrId` | `id.saqrcorp.tech` | Worker `id`, custom domain |
 | `hosts.icons` | `icons.saqrcorp.tech` | Worker `icons`, custom domain |
 | `hosts.nour` | `search.nourengine.workers.dev`, unchanged | Nour's own account |
-| `hosts.shield`, `hosts.shieldReport` | unchanged | `kimo` workers.dev; shipped builds pin them |
+| `hosts.shield`, `hosts.shieldReport` | `shield.saqrcorp.tech`, `shield-report.saqrcorp.tech` (2026-12-20, below) | Custom domains on `kimo`; the workers.dev hosts keep answering |
 | `family.company` | `saqrcorp.tech` | Worker `saqrtech`, custom domain |
 | `family.nour` | `nour.saqrcorp.tech` | A forwarding Worker on `kimo` to Nour's own host; links for people only |
 | `family.sshield` | `sshield.saqrcorp.tech` | A forwarding Worker on `kimo` to SShield's page |
@@ -54,6 +54,56 @@ custom domain on `sadimbrowser`, so `cf-connecting-ip` is still the sender (`wor
 Not moved: the waitlist emails' sender, SShield's list server and report page, the update files on GitHub Releases,
 and `operator` (section 5, step 11). Since 2026-12-16 every page on the old host answers 301 to the same path and
 query on `sadim.saqrcorp.tech` (section 6); crash summaries, the waitlist, its API and the files keep answering there.
+
+## Status, 2026-12-20: our products on our own domains
+
+The owner's rule, in his own words: a product of Saqr Tech's that ships inside Sadim ships on its own domain, never on a
+`workers.dev` or any other hosting-issued address, and the same for anything else Sadim needs from Saqr Tech's products.
+That overrides the 2026-12-15 decision to keep SShield's list server and report page on `kimo`'s workers.dev subdomain.
+Nour's endpoints do not move yet, and cannot from this repository: section 3's reasons still hold, and they are measured
+below.
+
+| Key | Value | Served by | Called by |
+| --- | --- | --- | --- |
+| `hosts.shield` | `shield.saqrcorp.tech` | Worker `sadim-shield`, custom domain on the `saqrcorp.tech` zone | SShield's list updates in new builds; `sadim-shield.sqr.workers.dev` keeps answering for installed ones |
+| `hosts.shieldReport` | `shield-report.saqrcorp.tech` | Worker `sadim-shield-crawler`, custom domain | The warning page's "report a mistake" link in new builds; the old host keeps answering and 301s `/report` once `canonical.reportURL` is set |
+
+`workers_dev = true` stays on both Workers. A custom domain is an addition, not a move: every installed build keeps
+reading the address it shipped with, which is the whole reason the old host is kept for good (section 8).
+
+The order is not optional, and step 3 is what makes the pref change safe:
+
+1. In SaqrCorp/SShield-Extended, give each Worker its canonical route, which is what attaches the domain on the next
+   deploy (`wrangler.toml` for the lists, `crawler-worker/wrangler.toml` for the report page; the shield's own
+   `test/hosts.test.mjs` requires the route and `custom_domain = true` before `server.json` may name a canonical
+   address):
+
+   ```toml
+   routes = [{ pattern = "shield.saqrcorp.tech", custom_domain = true }]
+   ```
+
+   Merge it. Its own `test/hosts.test.mjs` refuses a canonical address whose Worker has no route, so the two land
+   together.
+2. In this repository: `node scripts/sync-sshield.mjs <commit>` copies the routes into `shield/` and bumps
+   `shield/upstream.json`; merge that too. The bundle is published from this repository, so the next `Publish SShield
+   bundle` run deploys `shield/wrangler.toml` with the route and attaches `shield.saqrcorp.tech`, and the next crawler
+   deploy attaches `shield-report.saqrcorp.tech`; Cloudflare writes both DNS records and certificates.
+3. Check both hosts answer what the old ones answer, byte for byte:
+   `curl -sI https://shield.saqrcorp.tech/manifest.json` and `curl -s "https://shield-report.saqrcorp.tech/verdicts.txt"`.
+   A host that resolves but answers 404 is not attached.
+4. The pref (`sadim.shield.server`, `sadim.shield.dangerous.reportURL`) is in this same branch, and the crawler
+   already moves `GET /report` to the canonical host with a 301 once `canonical.reportURL` is set: a build cut after
+   step 3 has both, and one cut before it must not be released.
+
+Until step 3 passes, no build should carry the pref: a build whose `sadim.shield.server` does not resolve has no lists, and a
+blocker with no lists is worse than a list server on a hosting address.
+
+Nour stays where it is. `nour.saqrcorp.tech` is a forwarder, and Nour's `GET /api/v1/here` takes the visitor's place from
+`request.cf`, which the forwarder replaces with its own address; measured 2026-12-20, the same request answered
+`West Pasco` on `nour.saqrcorp.tech` and `Boardman` on `search.nourengine.workers.dev`. It ignores `?city=`, `?lat=`/
+`?lon=` and every forwarded header tried (`x-saqr-client-ip`, `x-forwarded-for`, `cf-ipcity`), so no forwarder and no
+client change can give it the reader's place: the fix is in SaqrCorp/NourSearch, and the domain belongs on the same
+account as the zone. Suggestions are a second reason, section 3.
 
 ## 1. What is hosted where today
 

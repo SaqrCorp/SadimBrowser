@@ -3,7 +3,9 @@ name: Publish SShield bundle
 # Every 6 hours, as often as the browser checks (sadim.shield.checkHours), and
 # by hand, on main only: fetches SShield's lists, builds the bundle, signs its
 # manifest and emergency file and deploys them to
-# https://sadim-shield.sqr.workers.dev/ (shield/wrangler.toml), a
+# https://shield.saqrcorp.tech/ (shield/wrangler.toml; the Worker's
+# sadim-shield.sqr.workers.dev address keeps answering for installed
+# builds), a
 # static-assets Worker on Cloudflare's free plan that does not depend on the
 # site Worker. The browser and the release gate
 # (scripts/check-protection.mjs) read it from there (docs/SHIELD.md sections 6

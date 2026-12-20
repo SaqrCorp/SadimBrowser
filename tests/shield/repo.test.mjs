@@ -104,7 +104,7 @@ test("SShield is on at Standard and talks only to Sadim's server", () => {
   const p = prefs();
   assert.equal(p["sadim.shield.enabled"], true);
   assert.equal(p["sadim.shield.level"], "standard");
-  assert.equal(p["sadim.shield.server"], "https://sadim-shield.sqr.workers.dev/");
+  assert.equal(p["sadim.shield.server"], "https://shield.saqrcorp.tech/");
   assert.equal(p["sadim.shield.testKey"], false, "the TEST key is for test profiles only");
   assert.ok(p["sadim.shield.checkHours"] >= 1);
   assert.ok(p["sadim.shield.emergencyMinutes"] >= 15);
@@ -271,13 +271,16 @@ test("the browser's SShield defaults are SShield-Extended's server.json", () => 
     assert.ok(m, `${name} is set in settings/prefs.js`);
     return JSON.parse(m[1]);
   };
-  assert.equal(pref("sadim.shield.server"), server.server);
+  // The build's own addresses come from launch/hosts.json, the one place for
+  // Sadim's public hosts: the list server is hosts.shield and the report page
+  // is hosts.shieldReport, each on Saqr Tech's own domain (owner, 2026-12-20).
+  // SShield-Extended keeps its workers.dev address in server.json for the
+  // deploys and for the hosts installed builds still call; its canonical.server
+  // and canonical.reportURL name the same two hosts.
+  const hosts = JSON.parse(read("launch/hosts.json")).hosts;
+  assert.equal(pref("sadim.shield.server"), `https://${hosts.shield}/`);
   assert.equal(pref("sadim.shield.checkHours"), server.checkHours);
   assert.equal(pref("sadim.shield.emergencyMinutes"), server.emergencyMinutes);
-  // SShield-Extended's reportURL names the crawler it deploys on its own
-  // account; builds keep the report page on launch/hosts.json's shieldReport
-  // host until the cutover in SShield-Extended's docs/SHIELD.md section 11.1.
-  const hosts = JSON.parse(read("launch/hosts.json")).hosts;
   assert.equal(pref("sadim.shield.dangerous.reportURL"), `https://${hosts.shieldReport}/report?site=`);
   assert.equal(new URL(server.reportURL).pathname, "/report");
 });

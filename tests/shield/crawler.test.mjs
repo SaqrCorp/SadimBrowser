@@ -135,7 +135,9 @@ test("the crawl workflow stays the by-hand tool, and the tests workflow runs the
 
 test("the warning page's report link is the Worker's page, and the Worker's host is never blocked whole", () => {
   const prefs = read("settings/prefs.js");
-  assert.match(prefs, /pref\("sadim\.shield\.dangerous\.reportURL", "https:\/\/sadim-shield-crawler\.sqr\.workers\.dev\/report\?site="\);/);
+  const hosts = JSON.parse(read("launch/hosts.json")).hosts;
+  const value = /^pref\("sadim\.shield\.dangerous\.reportURL", (.+)\);$/m.exec(prefs)[1];
+  assert.equal(JSON.parse(value), `https://${hosts.shieldReport}/report?site=`);
   assert.match(read("patches/0163-sadim-dangerous-page.patch"), /report \+ encodeURIComponent\(host\)/);
   const allow = json("shield/crawler/data/allowlist.json").domains;
   assert.ok(allow.includes("sqr.workers.dev"));

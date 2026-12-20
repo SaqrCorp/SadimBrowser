@@ -145,7 +145,7 @@ class FreshProfile(unittest.TestCase):
         self.assertEqual(self.prefs["sadim.home.shield.period"], "week")
         self.assertIs(self.prefs["privacy.clearHistory.sadimShieldCount"], True)
         self.assertIs(self.prefs["privacy.clearOnShutdown_v2.sadimShieldCount"], True)
-        self.assertEqual(self.prefs["sadim.shield.server"], "https://sadim-shield.sqr.workers.dev/")
+        self.assertEqual(self.prefs["sadim.shield.server"], "https://shield.saqrcorp.tech/")
         self.assertIs(self.prefs["sadim.home.shield"], True)
         self.assertNotIn("sadim.home.stats", self.prefs)
         self.assertEqual(self.prefs["sadim.home.city"], "")

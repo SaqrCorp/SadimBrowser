@@ -525,7 +525,7 @@ pref("sadim.regional.hijri.enabled", false, sticky);
 // lists come as a signed bundle from the server below, checked every
 // checkHours, with the emergency rules every emergencyMinutes; a bundle
 // verifies only with the key pinned in SadimShieldRules.sys.mjs, the one
-// that signs the lists on sadim-shield.sqr.workers.dev.
+// that signs the lists on shield.saqrcorp.tech.
 // lists.disabled is a comma-separated list of list ids turned off. testKey
 // accepts bundles signed with the public TEST key, only in builds of the test
 // update channel (pull request and hand builds); dev, beta and release ignore it.
@@ -533,7 +533,7 @@ pref("sadim.regional.hijri.enabled", false, sticky);
 // bundle's phishing lists gets the deceptive-site page (docs/SHIELD.md 12).
 pref("sadim.shield.enabled", true);
 pref("sadim.shield.level", "standard");
-pref("sadim.shield.server", "https://sadim-shield.sqr.workers.dev/");
+pref("sadim.shield.server", "https://shield.saqrcorp.tech/");
 pref("sadim.shield.checkHours", 6);
 pref("sadim.shield.emergencyMinutes", 30);
 pref("sadim.shield.lists.disabled", "");
@@ -560,7 +560,7 @@ pref("sadim.shield.fingerprinting", true);
 // link is the list's source. The form is the crawler Worker's report page
 // (shield/crawler-worker, SShield-Extended's docs/DETECTION.md section 10.4): Arabic and
 // English, no account, a human check, and it keeps the host and nothing else.
-pref("sadim.shield.dangerous.reportURL", "https://sadim-shield-crawler.sqr.workers.dev/report?site=");
+pref("sadim.shield.dangerous.reportURL", "https://shield-report.saqrcorp.tech/report?site=");
 pref("sadim.shield.dangerous.sourceURL", "https://github.com/Phishing-Database/Phishing.Database");
 
 // Performance (components/sadimperformance, internal performance notes).
