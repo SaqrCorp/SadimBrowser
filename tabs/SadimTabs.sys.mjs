@@ -44,8 +44,17 @@ const HTML = "http://www.w3.org/1999/xhtml";
 
 export { TABS_FTL };
 
-/** Set once the toolbar has been put in Sadim's order (tidyToolbar). */
-const TOOLBAR_TIDIED = "sadim.toolbar.tidied";
+/**
+ * Which tidy of the toolbar a profile has had (tidyToolbar). A number, not a
+ * once-only flag: the owner's order is a moving target, and a profile that had
+ * tidy 1 keeps its old row for ever under a flag (owner, 2026-12-20, third time
+ * of asking for the sidebar button on the right: the model had the new order and
+ * his window still showed the old one, because sadim.toolbar.tidied was already
+ * true from the first tidy). Raise TIDY_VERSION whenever the order changes.
+ */
+const TOOLBAR_TIDY_VERSION = "sadim.toolbar.tidyVersion";
+/** The current tidy: 2 is the sidebar button at the row's end, ahead of the menu (owner, 2026-12-20). */
+export const TIDY_VERSION = 2;
 
 export const SadimTabs = {
   init(win) {
@@ -125,15 +134,17 @@ export const SadimTabs = {
   },
 
   /**
-   * Once per profile, Back, Forward and Reload are left standing alone: any
-   * other button before the address bar moves after it (tidyNavbar). A layout
-   * the user makes afterwards is theirs.
+   * Once per profile and tidy version, Back, Forward and Reload are left
+   * standing alone: any other button before the address bar moves after it and
+   * the sidebar button goes last (tidyNavbar). A layout the user makes
+   * afterwards is theirs until the next tidy version, which is how a change of
+   * order reaches a profile that already had an older one.
    */
   tidyToolbar(win) {
-    if (Services.prefs.getBoolPref(TOOLBAR_TIDIED, false)) {
+    if (Services.prefs.getIntPref(TOOLBAR_TIDY_VERSION, 0) >= TIDY_VERSION) {
       return;
     }
-    Services.prefs.setBoolPref(TOOLBAR_TIDIED, true);
+    Services.prefs.setIntPref(TOOLBAR_TIDY_VERSION, TIDY_VERSION);
     const { CustomizableUI } = win;
     const area = CustomizableUI.AREA_NAVBAR;
     const placements = CustomizableUI.getWidgetIdsInArea(area);
