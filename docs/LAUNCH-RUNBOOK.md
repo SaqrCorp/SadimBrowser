@@ -64,7 +64,7 @@ query on `sadim.saqrcorp.tech` (section 6); crash summaries, the waitlist, its A
 | `wasl.sqr.workers.dev` | The Wasl gateway the built-in add-on talks to; the waitlist key the site Worker fetches; the words of the website's panel (`/api/panels`, read by the pages from `hosts.wasl`) | `kimo` | Yes: `DEFAULT_SERVER` in the add-on |
 | `id.sqr.workers.dev` | Saqr ID, Wasl's accounts on their own site: where Sadim signs in (`/connect`, `/api/auth/connect/token`) and Settings' offer of its `/signout` page | `kimo` (Wasl's runbook) | Yes: `SAQR_ID_ORIGIN` in the add-on |
 | `sadim-shield.sqr.workers.dev` | Worker `sadim-shield`: SShield's signed bundles (`manifest.json`, `emergency.json`, `files/`) | `kimo` | Yes: pref `sadim.shield.server` |
-| `sadim-shield-crawler.sqr.workers.dev` | The crawler Worker: the "report a mistake" page (Turnstile widget "SShield report form") and the verdicts list | `kimo` | Yes: pref `sadim.shield.dangerous.reportURL` |
+| `sadim-shield-crawler.sqr.workers.dev` | The crawler Worker: the "report a mistake" page (Turnstile widget "SShield report form") and the verdicts list | `kimo` | No: builds call `hosts.shieldReport`, `shield-report.saqrcorp.tech`; this host answers a GET with a 301 to it |
 | `icons.sqr.workers.dev` | Saqr Icons' catalogue, named only in licence notices and comments; icons are fetched from GitHub at a pinned commit, never from this host | `kimo` | Only as a link on about:license |
 | `github.com/SaqrCorp/SadimBrowser/releases` | Installers, update files (`patches/0030`), MARs | GitHub | Yes, and it does not move |
 
@@ -83,7 +83,7 @@ is what moves every installed build onto the new hosts (section 7). Nour and SSh
 | `hosts.wasl` | `wasl.sqr.workers.dev` | The Wasl add-on's default gateway, the waitlist key |
 | `hosts.saqrId` | `id.sqr.workers.dev` | Saqr ID, where the browser signs in (`SAQR_ID_ORIGIN` in the add-on) |
 | `hosts.shield` | `sadim-shield.sqr.workers.dev` | SShield's list server |
-| `hosts.shieldReport` | `sadim-shield-crawler.sqr.workers.dev` | SShield's report page and verdicts |
+| `hosts.shieldReport` | `shield-report.saqrcorp.tech` | SShield's report page and verdicts |
 | `hosts.icons` | `icons.sqr.workers.dev` | Saqr Icons' attribution link |
 | `family.company`, `family.sshield` | `saqrtech.sqr.workers.dev`, `secure.sshield.workers.dev` | The website's footer and header links to Saqr Tech's other sites (`site/lib/pages.mjs` `FAMILY`). They move with their own repositories, so the two hosts are also in `allowed` and `rewrite` leaves them alone |
 | `family.community` | `community.sqr.workers.dev` | Saqr Tech Community, the forum and help centre: the footer's Help links to Sadim's help articles, forum and ideas (`site/lib/pages.mjs` `HELP`). Its public address is on `kimo` (subdomain `sqr`), like `family.company`; it is also in `allowed`, so `rewrite` leaves it alone. It moves with the other `sqr` hosts on domain day: once Community answers on `community.DOMAIN`, change it here and in `allowed`, by hand |
