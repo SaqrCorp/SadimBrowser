@@ -238,10 +238,16 @@ export function buildSite({
 
 // The data a deploy reads from the network (SITE_LIVE_DATA=1); nothing for a
 // local build, which uses the repository's files only.
-export async function liveData(env = process.env) {
+export async function liveData(env = process.env, fetchImpl = fetchReleases) {
   if (env.SITE_LIVE_DATA !== "1") return {};
-  const published = await fetchReleases({ repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN });
-  console.log(`${published.length} published releases`);
+  const fetched = await fetchImpl({ repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN });
+  // The owner's rule (2026-12-20): the log carries nothing until 1.0, so a beta
+  // that is published as a GitHub prerelease does not reach the site. The
+  // filter lives here, where the deploy reads the network, and not in
+  // buildSite: a test that hands the builder its own releases decides for
+  // itself, and the site's own build lists releases only.
+  const published = fetched.filter((release) => release.channel !== "beta");
+  console.log(`${published.length} published releases, ${fetched.length - published.length} betas not listed`);
   return { published, checked: true };
 }
 

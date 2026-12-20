@@ -1106,6 +1106,20 @@ test("no page links the repository, and no page claims a version (owner, 2026-12
   }
 });
 
+test("a published beta does not reach the site's log (owner, 2026-12-20)", async () => {
+  // He asked for the log to carry nothing until 1.0. The betas are published as
+  // GitHub prereleases, so the rule has to hold where the deploy reads the
+  // network, not in the page: liveData drops them before the build sees them.
+  const { liveData } = await import("../build.mjs");
+  const beta = { version: "153.9.0.1b3", channel: "beta", date: "2026-12-18", notes: null, url: null, esr: false };
+  const release = { version: "153.10.0.1", channel: "release", date: "2027-03-01", notes: null, url: null, esr: false };
+  const live = await liveData({ SITE_LIVE_DATA: "1", GITHUB_REPOSITORY: "x/y" }, async () => [beta, release]);
+  assert.deepEqual(live.published.map((r) => r.version), ["153.10.0.1"]);
+  assert.equal(live.checked, true);
+  // A local build reads nothing from the network, as before.
+  assert.deepEqual(await liveData({}), {});
+});
+
 test("the download page says 1.0 opens soon, carries the form, and lists no file", () => {
   const windows = [download("sadim-153.10.0.en-US.win64.installer.exe")];
   const site = build("dl-soon", { channels: withRelease(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
