@@ -35,14 +35,22 @@ The new tab makes one request for its daily content, and it is a good citizen:
 
 The sponsors strip is two pieces of work, not one extension:
 
-1. **Server side.** A dashboard that publishes the payload, and the key that signs it. That is a
-   SaqrCorp service decision: which repository hosts it, who may publish, and how the public key
-   reaches the build.
-2. **Client side.** Verification before parsing, the same cache rules as the weather, a strip that
-   renders nothing when the payload is absent, stale, unsigned or badly signed, and a comment in the
-   code saying in those words that it must fail silently to the static page, that it must be
-   cacheable, and that it must carry nothing identifying.
+1. **A service that publishes and signs the document.** Two facts narrow it, and neither is a design question:
+   - **The key is not a repository question.** The private half is generated once and held as a secret on whichever
+     Worker publishes the document (a `wrangler secret`), and it never appears in any tree, public or private. The
+     public half ships in the build, which is safe because a public key is public by definition. The only step that
+     needs a person is running the command that sets the secret, the same shape as setting a count token.
+   - **The repository question has one consequence to weigh.** `SaqrCorp/SadimBrowser` is public, and its `worker/`
+     directory is public today. A dashboard that holds campaign data, pricing or a rotation schedule should not be
+     public. So there are two honest options: the dashboard lives in a private repository, or it lives in the public
+     one and carries nothing that would embarrass SaqrCorp if a competitor read it. That tradeoff is the one question
+     worth putting to the owner.
+2. **A client that draws nothing it has not verified.** Built and tested on dev2 (`homepage/lib/SadimHomeSponsors.mjs`
+   and `homepage/tests/sponsors.test.mjs`): the signature is ECDSA P-256 over SHA-256 of the document's exact bytes,
+   the public key ships as a JWK, a document that is missing, stale, badly shaped or badly signed draws nothing at
+   all, only `https` campaigns are read, only live ones are drawn, and at most three. The fetch keeps the weather's
+   rules: https only, credentials omitted, no referrer, a deadline, a size ceiling, a profile cache, and nothing in a
+   private or Tor window.
 
-The client half can be built and tested without the service: the payload's shape, the verification
-step and the fallback are all local, and a test can feed it a good payload, a tampered one and no
-payload at all. The service half needs a decision first, and it is not mine to make.
+The page's strip itself, and the fetch that feeds it, are the remaining client work; the verification, the shape and
+the fallback are in place and tested.
