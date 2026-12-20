@@ -31,7 +31,7 @@ SAQR_ID_ISSUER = "https://id.saqrcorp.tech"
 # by publishing the new key here at least a day before it is used. Empty is
 # refused by the deploy workflow: a server with no keys rejects every
 # assertion, and that reads the same as a server with no users.
-SAQR_ID_JWKS = '{"keys":[]}'
+SAQR_ID_JWKS = '{"keys":[{"kty":"EC","crv":"P-256","x":"OwnrPbqjmrE9_f701IpGMoxVmmr6z7cIdTlqKOhpzQ4","y":"CzkgMv_FQ5aNZ4Sq7_HL6I_02LESW98EmYD4IG5o7wE","kid":"1","alg":"ES256","use":"sig"}]}'
 
 # Secrets are not vars. Set them with:
 #   npx wrangler secret put SYNC_SECRETS      # {"1":"...","2":"..."}
