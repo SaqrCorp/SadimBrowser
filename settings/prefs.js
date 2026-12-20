@@ -278,6 +278,11 @@ pref("signon.firefoxRelay.feature", "");
 // Add-ons come from addons.mozilla.org and must carry Mozilla's signature.
 pref("xpinstall.signatures.required", true);
 pref("extensions.getAddons.showPane", false);
+// Firefox asks services.addons.mozilla.org at start for its four built-in
+// themes' metadata, the only request that host gets here. Sadim's themes are
+// its own, so the cache is off and the request is not made (internal audit
+// notes S12; docs/NETWORK.md lists the host as off).
+pref("extensions.getAddons.cache.enabled", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 
 // Mozilla accounts and Sync: off (internal architecture notes section 3).
