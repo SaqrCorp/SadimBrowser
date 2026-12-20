@@ -41,7 +41,7 @@ Two consequences worth internalising:
 ## 2. Where a change belongs
 
 Ask in this order, and stop at the first yes. The order is the project's rule, not a preference
-(`docs/ENGINEERING.md`, `.github/CONTRIBUTING.md`):
+(`docs/ENGINEERING.md`, `CONTRIBUTING.md`):
 
 | # | Layer | Use it when | Cost |
 | --- | --- | --- | --- |

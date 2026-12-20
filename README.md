@@ -116,7 +116,7 @@ cost, once it accepts Sadim. Until then, installers are unsigned. Once it is, ev
 
 ## Contributing
 
-Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before opening a pull request. Report security problems privately
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report security problems privately
 as described in [SECURITY.md](.github/SECURITY.md), never in a public issue. Questions: [SUPPORT.md](.github/SUPPORT.md).
 Everyone taking part follows the [Code of Conduct](.github/CODE_OF_CONDUCT.md); decisions are made as described in
 [GOVERNANCE.md](.github/GOVERNANCE.md).
@@ -173,7 +173,7 @@ not licensed under the MPL.
 
 ### المساهمة
 
-اقرأ [CONTRIBUTING.md](.github/CONTRIBUTING.md) قبل فتح طلب دمج. أبلغ عن الثغرات الأمنية سرًّا كما في
+اقرأ [CONTRIBUTING.md](CONTRIBUTING.md) قبل فتح طلب دمج. أبلغ عن الثغرات الأمنية سرًّا كما في
 [SECURITY.md](.github/SECURITY.md)، لا في بلاغ عام. وللأسئلة [SUPPORT.md](.github/SUPPORT.md). ويلتزم كل مشارك
 [بقواعد السلوك](.github/CODE_OF_CONDUCT.md)، وتُتخذ القرارات كما في [GOVERNANCE.md](.github/GOVERNANCE.md).
 

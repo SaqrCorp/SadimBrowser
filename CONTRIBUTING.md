@@ -3,19 +3,19 @@
 Thank you for helping. This guide covers how to propose a change and get a
 pull request merged.
 
-By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-How decisions are made is described in [GOVERNANCE.md](GOVERNANCE.md).
+By taking part you agree to follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
+How decisions are made is described in [GOVERNANCE.md](.github/GOVERNANCE.md).
 
 ## Before you start
 
-- Read [README.md](../README.md) and [docs/ENGINEERING.md](../docs/ENGINEERING.md).
+- Read [README.md](README.md) and [docs/ENGINEERING.md](docs/ENGINEERING.md).
 - **Bugs and small fixes:** open a pull request directly. Link the issue if
   there is one.
 - **Features and larger changes** (a new dependency, a new top-level
   directory, a change to the security model or the release process): open an
   issue first, so the design can be agreed before you write code.
 - **Security problems:** do not open an issue. Follow
-  [SECURITY.md](SECURITY.md).
+  [SECURITY.md](.github/SECURITY.md).
 
 ## Project rules
 
