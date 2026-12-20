@@ -387,3 +387,8 @@ sadim-saqrid-sign-out =
 sadim-saqrid-web-sign-out =
     .label = تسجيل الخروج من موقع Saqr ID أيضًا
     .description = سجّل { -brand-short-name } الخروج. وهذا ينهي جلستك على موقع Saqr ID أيضًا، فلا تُدخلك مواقع صقر تك تلقائيًا بعد ذلك.
+
+## إعدادات سديم بباب خاص بها (SadimSettingsDoor.sys.mjs): زر واحد في أسفل الشريط الجانبي،
+## بجانب زر التخصيص في فايرفوكس، يفتح الإعدادات على قسم سديم.
+sadim-settings-door =
+    .tooltiptext = إعدادات سديم
