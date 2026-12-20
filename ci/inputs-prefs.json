@@ -2,7 +2,7 @@
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
   "source_branch": "dev1",
-  "attempt": 12,
-  "asked_for": "dev1 build on Linux with the harness that says when it cannot see: favicon diagnostics, move dumps",
-  "prefs": {}
+  "attempt": 13,
+  "prefs": {},
+  "asked_for": "dev1 build on Linux with the harness that reports what the favicon service says; re-run so the log commits cleanly"
 }
