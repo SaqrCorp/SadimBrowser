@@ -682,6 +682,16 @@ button:disabled {
   align-items: flex-start;
 }
 
+/* The systems, at the button itself (competitor comparison, 2026-12-20):
+   every browser site names them beside the call to action, not in a paragraph
+   three lines up. Muted like the note under it, and closer to the button. */
+.cta-platforms {
+  margin-block-start: 10px;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
 /* The unsigned installer, said under the button it belongs to: a fact a
    reader meets on the next click, so it is small, muted and close. */
 .cta-note {
