@@ -531,11 +531,23 @@ def check_deck(d, space):
         return
     seen = analyse(deck, space)
     print("TIMELINE switch to space: " + str(seen), flush=True)
+    # Timing on a shared runner needs more than one sample: attempt 11 measured 0.0 ms and attempt 14 measured 37.9 ms
+    # on the same build. So the same switch is measured three times in this job and all three gaps are reported, and
+    # every one of them has to be within the allowance. The allowance itself is unchanged.
+    gaps = []
+    if seen.get("at_swap") is not None and seen.get("switch_at") is not None:
+        gaps.append(round(seen["at_swap"]["t"] - seen["switch_at"], 1))
+    for _ in range(2):
+        chrome(d, "SadimSpaces.switchTo(window, 0); return true")
+        time.sleep(0.4)
+        again = analyse(deck_run(d, space), space)
+        if again.get("at_swap") is not None and again.get("switch_at") is not None:
+            gaps.append(round(again["at_swap"]["t"] - again["switch_at"], 1))
+    print("GAPS the state change after the switch call, three samples: " + str(gaps), flush=True)
     check(
         "the tabs change at once, not when an animation ends",
-        seen.get("swap") is not None and seen.get("at_swap") is not None
-        and (seen["at_swap"]["t"] - seen["switch_at"]) <= 34,
-        f"swap at {seen.get('at_swap')}, switch at {seen.get('switch_at')}",
+        len(gaps) == 3 and all(g <= 34 for g in gaps),
+        f"gaps {gaps}",
     )
     check("the deck animates the arrival", bool(seen.get("arrival")), str(seen.get("arrival")))
     if seen.get("arrival"):
