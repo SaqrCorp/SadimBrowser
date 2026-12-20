@@ -92,8 +92,10 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
   to the owner's question of 2026-12-18, "why there is two '+' buttons?".
 - **The space's name opens the tabs** (Karim, 2026-12-19), in both layouts: a chip at the start of the row of tabs,
   or at the top of the sidebar, with the space's icon and name in the room's text and, from the second space on, a
-  dot per space, the window's one stronger. A click lists the spaces and New space; a switch moves the page (the
-  panels' micro spring, `sadim.spaces.motion`) and the tab's own menu moves a tab to another space. A space's
+  dot per space, the window's one stronger. A click lists the spaces and New space; a switch changes the tabs at once and the
+  page of the space just shown arrives from the side it came from (the panels' micro spring,
+  `sadim.spaces.motion`; there is no leaving half since the owner's review of dev1, 2026-12-20, so the
+  outgoing page is replaced at once rather than sliding away), and the tab's own menu moves a tab to another space. A space's
   own tabs drop Firefox's container line, since the chip and the tint already name the space. In the sidebar layout
   the spaces also show at the bottom from the second space on, and New space is in the menu a right-click below the
   tabs opens too.
