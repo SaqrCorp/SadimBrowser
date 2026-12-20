@@ -915,7 +915,7 @@ ${a.chapters
 <div class="a-ch-body">
 <h2 id="c${i + 1}-title">${esc(c.title)}</h2>
 ${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
-${c.fig ? `<figure class="a-fig">${shot(c.fig.shot, lang, c.fig.alt, assets, "calc(100vw - 32px)")}<figcaption>${esc(c.fig.caption)}</figcaption></figure>` : ""}
+${c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
 ${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
 ${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
 </div>

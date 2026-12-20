@@ -2723,3 +2723,9 @@ body.home-a { background: light-dark(#fbfaf8, #08080b); }
   .home-a .a-stats { grid-template-columns: 1fr; border-top: 0; }
   .home-a .a-stats > div { border-inline-start: 0; border-top: 1px solid light-dark(#e6e2dc, #232230); padding: 14px 0 0; }
 }
+
+/* The three claims keep the drawings he loves (owner, 2026-12-20): the scene
+   is the figure in the chapter, and its own timeline plays as it comes into
+   view. The real captures of the same screens stay on the features page and
+   in the hero, so the page still shows the browser itself. */
+.home-a .a-ch-body .scene { margin: 30px 0 0; width: min(calc(100vw - 2 * clamp(20px, 4vw, 56px)), 56rem); max-width: none; }

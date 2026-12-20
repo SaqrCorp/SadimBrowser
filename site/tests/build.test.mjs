@@ -845,12 +845,13 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   for (const lang of ["en", "ar"]) {
     const home = site.read(`${lang}/index.html`);
     assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
-    // The home page's one motion is the arrival of what it has: the sentence,
-    // then the browser (owner, 2026-12-20). There is no stage and no story to
-    // play, so nothing carries data-story and no pause control exists.
+    // The home page's motion is the arrival of the sentence and the picture,
+    // then each scene telling its own task once as it comes into view (owner,
+    // 2026-12-20). There is no stage and no recording.
     assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
     assert.match(home, /<figure class="a-plate" data-reveal="2">/);
-    assert.doesNotMatch(home, /class="stage|data-story|data-beat|class="stopped/, lang);
+    assert.equal([...home.matchAll(/data-story/g)].length, 3, `${lang}: three scenes, one story each`);
+    assert.doesNotMatch(home, /class="stage|class="stopped|<video/, lang);
     assert.doesNotMatch(home, /data-motion-toggle|data-scene-pause|class="[^"]*\bis-(?:in|playing)\b/, lang);
   }
   // prefs.js, in <head>, marks .js only where IntersectionObserver exists, so
@@ -907,17 +908,26 @@ function matrix(transform = "") {
 // every part must end where the scene's markup draws it, so a reader without
 // script, with reduced motion or in a hidden tab sees the last frame a
 // watching reader sees.
-test("no page carries a drawn scene or a video any more (owner, 2026-12-20)", () => {
-  // The home page stopped explaining features with drawn scenes when it became
-  // one sentence and the browser: nothing left needs a scene, a beat or a
-  // recording, so no page loads one. The files are still in site/scenes for the
-  // day a page wants one; nothing references them.
-  const site = build("scenes-gone");
+test("the home page draws his three scenes, in order, and no page carries a video (owner, 2026-12-20)", () => {
+  // He asked for the three drawings back because he loves them: the shield, the
+  // tabs and the Tor window are the figures of the first three claims, in that
+  // order, and each carries its own timeline. The real captures of the same
+  // screens stay on the features page and in the hero, so the page still shows
+  // the browser itself. Nothing on the site plays a video.
+  const site = build("scenes-home");
+  for (const lang of ["en", "ar"]) {
+    const home = site.read(`${lang}/index.html`);
+    assert.deepEqual([...home.matchAll(/<figure class="scene scene-([a-z]+)"/g)].map(([, name]) => name), ["sshield", "tabs", "tor"], lang);
+    for (const name of ["sshield", "tabs", "tor"]) assert.ok(home.includes(`data-scene="${name}"`), `${lang} ${name}`);
+    assert.match(home, new RegExp(`shots/home-${lang}-`), `${lang}: the hero is still the real window`);
+  }
   for (const path of site.list.filter((x) => x.endsWith(".html"))) {
     const html = site.read(path);
-    assert.doesNotMatch(html, /data-scene|data-beat|<video|<source[^>]*type="video/, path);
+    assert.doesNotMatch(html, /<video|<source[^>]*type="video|assets\/media\//, path);
   }
-  for (const path of site.list.filter((x) => x.endsWith(".html"))) assert.doesNotMatch(site.read(path), /assets\/media\//, path);
+  // The features page keeps the real capture of each of the three.
+  const features = site.read("en/features/index.html");
+  for (const name of ["shield", "tabs", "tor"]) assert.match(features, new RegExp(`shots/${name}-en-`), name);
 });
 
 test("on touch every header control is at least 44 px", () => {

@@ -1,6 +1,9 @@
 // The home page's words (owner, 2026-12-20): one sentence, then the browser.
 // Written in each language rather than translated: the Arabic sentence is its
 // own sentence, not a rendering of the English one.
+//
+// The first three claims carry the drawings he asked to keep (owner,
+// 2026-12-20): the scene is the figure, and its timeline is the motion.
 export const HOME_A = {
   "en": {
     "sentence": "Nothing between you and the page.",
@@ -23,7 +26,8 @@ export const HOME_A = {
           "caption": "The shield, per site."
         },
         "stats": null,
-        "source": null
+        "source": null,
+        "scene": "sshield"
       },
       {
         "label": "02 / One switch",
@@ -40,7 +44,8 @@ export const HOME_A = {
           "caption": "Two pages in one window, side by side."
         },
         "stats": null,
-        "source": null
+        "source": null,
+        "scene": "tabs"
       },
       {
         "label": "03 / Through Tor",
@@ -57,7 +62,8 @@ export const HOME_A = {
           "caption": "A Tor window, marked in the strip."
         },
         "stats": null,
-        "source": null
+        "source": null,
+        "scene": "tor"
       },
       {
         "label": "04 / In Arabic, first",
@@ -92,7 +98,7 @@ export const HOME_A = {
     }
   },
   "ar": {
-    "sentence": "اقرأ الصفحة، لا ما حولها.",
+    "sentence": "لا شيء بينك وبين الصفحة.",
     "cta": "انضم إلى قائمة الانتظار",
     "plateAlt": "نافذة سديم: التبويب الجديد، والدرع في شريط العنوان، وشريط التبويبات فوقه",
     "plateCaption": "الواجهة التي ستُنشر، من بناء تجريبي 153.9.0.1، ١٧ ديسمبر ٢٠٢٦. البصمة لم تُسجَّل بعد.",
@@ -112,7 +118,8 @@ export const HOME_A = {
           "caption": "الدرع، لكل موقع."
         },
         "stats": null,
-        "source": null
+        "source": null,
+        "scene": "sshield"
       },
       {
         "label": "٠٢ / مفتاح واحد",
@@ -129,7 +136,8 @@ export const HOME_A = {
           "caption": "صفحتان في نافذة واحدة، جنبا إلى جنب."
         },
         "stats": null,
-        "source": null
+        "source": null,
+        "scene": "tabs"
       },
       {
         "label": "٠٣ / عبر تور",
@@ -146,7 +154,8 @@ export const HOME_A = {
           "caption": "نافذة تور، معلَّمة في الشريط."
         },
         "stats": null,
-        "source": null
+        "source": null,
+        "scene": "tor"
       },
       {
         "label": "٠٤ / العربية أولا",
