@@ -18,8 +18,13 @@ name: Print check (Arabic to PDF, Linux)
 on:
   push:
     branches: [ci/dev1-checks]
-    paths:
-      - ci/inputs-print.json
+    # Any push but the results commit itself. The first version watched only
+    # ci/inputs-print.json, and after two runs it stopped firing at all - a push that
+    # changed exactly that file produced a commit and no run. Watching the branch and
+    # ignoring results/ takes the file name out of it, and results/ is what the job
+    # commits, so it still cannot start itself.
+    paths-ignore:
+      - results/**
   workflow_dispatch:
 
 permissions:
