@@ -9,7 +9,7 @@
 ! and fetches before they load. Only parameters the other SShield lists do not already remove; campaign labels
 ! (utm_*) stay, because they name a campaign, not a person, and some sites read them. Identifiers an unsubscribe
 ! page needs (mkt_tok, ck_subscriber_id) stay too: the engine cannot yet keep them on those pages only.
-! https://github.com/SaqrCorp/SShield-Extended/blob/551d54ea32cf29e2a75e1b232824c3976ffc6a67/docs/research/2026-12-15-sshield-vs-ublock-origin-brave.md says where each name comes from.
+! https://github.com/SaqrCorp/SShield-Extended/blob/c46948c95bd47e3242e5b2e7c72f03a9ee7faae3/docs/research/2026-12-15-sshield-vs-ublock-origin-brave.md says where each name comes from.
 !
 ! Ad click identifiers
 $removeparam=epik

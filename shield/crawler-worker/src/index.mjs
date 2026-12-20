@@ -46,7 +46,11 @@ export async function handle(request, env, { now = Date.now(), fetchImpl = fetch
   const path = url.pathname;
 
   if (path == "/report" && method == "GET") {
-    const moved = canonicalRedirect(request, "reportURL");
+    // The report page promises no referrer, and the move has to keep that
+    // promise: a redirect's Referrer-Policy governs the request that follows
+    // it, so without this the canonical host is handed a referrer the page
+    // itself never sends.
+    const moved = canonicalRedirect(request, "reportURL", { headers: { "referrer-policy": "no-referrer" } });
     if (moved) return moved;
     const nonce = makeNonce();
     const html = renderForm({ siteKey: env.TURNSTILE_SITE_KEY ?? "", site: url.searchParams.get("site"), nonce });

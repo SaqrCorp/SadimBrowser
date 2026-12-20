@@ -97,15 +97,22 @@ export function canonicalOrigin(kind, settings = SETTINGS) {
  * Only GET and HEAD, never a path in `keep` (endpoints that installed clients
  * or other services call), and never while the service has no canonical
  * address. Path and query are kept.
+ *
+ * `headers` are the calling page's own: a redirect stands in for that page, and
+ * a Referrer-Policy on a redirect response governs the referrer of the request
+ * that follows it (Fetch standard, "HTTP-redirect fetch"). A 301 that drops the
+ * policy hands the next host a referrer the page itself promises not to send,
+ * so the policy rides on the redirect too. Location and cache-control stay this
+ * function's and cannot be replaced from outside.
  */
-export function canonicalRedirect(request, kind, { keep = [], settings = SETTINGS } = {}) {
+export function canonicalRedirect(request, kind, { keep = [], settings = SETTINGS, headers = {} } = {}) {
   const origin = canonicalOrigin(kind, settings);
   if (!origin || (request.method != "GET" && request.method != "HEAD")) return null;
   const url = new URL(request.url);
   if (url.origin == origin || keep.some(prefix => url.pathname.startsWith(prefix))) return null;
   return new Response(null, {
     status: 301,
-    headers: { location: `${origin}${url.pathname}${url.search}`, "cache-control": "public, max-age=3600" },
+    headers: { ...headers, location: `${origin}${url.pathname}${url.search}`, "cache-control": "public, max-age=3600" },
   });
 }
 
