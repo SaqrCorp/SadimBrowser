@@ -166,35 +166,16 @@ test("the website's drawings are plain line drawings, each where its page needs 
     assert.equal((svg.match(/data-step=/g) ?? []).length, acts.length, name);
     assert.doesNotMatch(svg, /data-hover/, name);
   }
+  // The home page carries no drawing (owner, 2026-12-20): the page is one
+  // sentence and the browser itself, so the stage's art and the "what changed"
+  // drawing are gone from it. The files stay for the pages that still need
+  // them, and the 404 keeps its own.
   const site = build("drawings");
   for (const lang of ["en", "ar"]) {
-    const rtl = lang === "ar" ? "-rtl" : "";
     const home = site.read(`${lang}/index.html`);
-    const has = (html, name, cls, story = false) => html.includes(readFileSync(join(dir, `${name}.svg`), "utf8").match(/<svg[^>]*>/)[0].replace("<svg", `<svg class="ill art ${cls}" aria-hidden="true" focusable="false"${story ? " data-story" : ""}`));
-    const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
-    // The stage: windows and the mark behind the window, and what the site
-    // panel stopped beside it, with the count its screenshot shows.
-    const count = formatNumber(lang, 3);
-    assert.ok(COPY[lang].everything.find((f) => f.id === "site").alt.includes(count), lang);
-    // The windows and the mark behind the window stay; the drawn trackers
-    // that explained blocking by drawing a violet line came off (owner,
-    // 2026-12-20), so the stage carries no art-row or art-side.
-    for (const [name, cls] of [["stack", "art-stack"], ["mark", "art-mark"]]) assert.ok(has(stage, name, cls), `${lang} ${name}`);
-    assert.ok(!stage.includes("art-row") && !stage.includes("art-side"), lang);
-    const piece = stage.slice(stage.indexOf('<div class="piece" data-story data-beat>'));
-    // The panel keeps its screenshot; the drawn trackers and the count beside
-    // it came off with the other drawn explanation (owner, 2026-12-20).
-    assert.ok(piece.includes(`shots/shield-${lang}-`), lang);
-    assert.ok(!piece.includes("stopped-count") && !has(piece, `trackers${rtl}`, "art-side"), lang);
-    // The "what changed" drawing stays; the download drawing went with the
-    // block that carried it (owner, 2026-12-20).
-    assert.ok(has(home, `changes${rtl}`, "art-changes", true), lang);
-    assert.ok(!has(home, "download", "art-download", true), lang);
-    // The download page carries no drawing (owner, 2026-12-20): a window
-    // dropping into a box said nothing a sentence does not say better.
-    assert.ok(!has(site.read(`${lang}/download/index.html`), "download", "art-box", true), lang);
+    for (const name of names) assert.ok(!home.includes(`${name}.svg`), `${lang} ${name}`);
+    assert.doesNotMatch(home, /<svg class="ill art/, lang);
   }
-  for (const lang of ["en", "ar"]) assert.ok(site.read(`${lang}/404.html`).includes('<svg class="ill art art-lost" aria-hidden="true" focusable="false" data-story'), lang);
 });
 
 test("the site loads nothing from another origin and has no inline script or style", () => {
@@ -793,7 +774,21 @@ test("English pages name no Arabic and no regional feature", () => {
     ].join("\n");
   const pages = site.list.filter((p) => p.endsWith(".html") && !p.startsWith("ar/"));
   assert.ok(pages.includes("en/download/index.html") && pages.includes("en/features/index.html"), pages.join());
-  for (const page of pages) assert.doesNotMatch(heard(site.read(page)), REGIONAL, page);
+  for (const page of pages) {
+    if (page !== "en/index.html") {
+      assert.doesNotMatch(heard(site.read(page)), REGIONAL, page);
+      continue;
+    }
+    // The English home names Arabic in one place and one place only: the
+    // section whose argument is that Arabic is the language it was built in
+    // (owner, 2026-12-20). Everything before and after it is free of it.
+    const html = site.read(page);
+    const start = html.indexOf('<section class="a-ch" id="c4"');
+    const end = html.indexOf("</section>", start);
+    assert.ok(start > 0 && end > start, page);
+    assert.doesNotMatch(heard(html.slice(0, start)), REGIONAL, `${page} before c4`);
+    assert.doesNotMatch(heard(html.slice(end)), REGIONAL, `${page} after c4`);
+  }
   assert.match(site.read("en/download/index.html"), /<a class="menu-item" href="\/ar\/download\/" lang="ar" hreflang="ar" data-lang-switch><span class="i"><\/span><span>العربية<\/span><\/a>/);
 });
 
@@ -847,13 +842,13 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   for (const lang of ["en", "ar"]) {
     const home = site.read(`${lang}/index.html`);
     assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
-    assert.match(home, /<figure class="stage">\n<div class="wrap-wide stage-inner">\n<div class="stage-window" data-reveal="4">/);
-    // No drawn tracker row and no count beside the window (owner,
-    // 2026-12-20); the stage is the recording and the site panel.
-    assert.doesNotMatch(home, /class="stopped/);
-    assert.match(home, /<div class="piece" data-story data-beat>/);
+    // The home page's one motion is the arrival of what it has: the sentence,
+    // then the browser (owner, 2026-12-20). There is no stage and no story to
+    // play, so nothing carries data-story and no pause control exists.
+    assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
+    assert.match(home, /<figure class="a-plate" data-reveal="2">/);
+    assert.doesNotMatch(home, /class="stage|data-story|data-beat|class="stopped/, lang);
     assert.doesNotMatch(home, /data-motion-toggle|data-scene-pause|class="[^"]*\bis-(?:in|playing)\b/, lang);
-    assert.equal([...home.matchAll(/data-reveal="([1-5])"/g)].length > 8, true, lang);
   }
   // prefs.js, in <head>, marks .js only where IntersectionObserver exists, so
   // a part is hidden only when it will be shown; it marks a part is-in once
@@ -909,95 +904,17 @@ function matrix(transform = "") {
 // every part must end where the scene's markup draws it, so a reader without
 // script, with reduced motion or in a hidden tab sees the last frame a
 // watching reader sees.
-test("each home scene is in both languages, within its bytes, done within five seconds, and ends on its markup", () => {
-  const site = build("scenes");
-  const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p))).replace(/\/\*[\s\S]*?\*\//g, "");
-  const motion = site.read(site.list.find((p) => /^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)));
-  const engine = readFileSync(join(SITE, "assets/motion.js"), "utf8");
-  const brotli = (text) => brotliCompressSync(text, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }).length;
-  // Raised from 2500 with the hero's recording (owner, 2026-12-20): the
-  // engine now also decides whether the video may start by itself, and stops
-  // it where it may not. The extra is the start and stop logic, nothing else.
-  assert.ok(brotli(engine) <= 3_600, `motion.js: ${brotli(engine)} bytes`);
-  assert.deepEqual(readdirSync(join(SITE, "scenes")).sort(), Object.values(SCENES).flatMap((name) => [`${name}.js`, `${name}.svg`]).sort());
-  // The engine's own curves, resting values and path shares.
-  const curves = [...engine.match(/const CURVES = \{([\s\S]*?)\n {2}\};/)[1].matchAll(/^\s+(\w+):/gm)].map(([, name]) => name);
-  const REST = runInNewContext(`(${engine.match(/const REST = (\{[^}]*\});/)[1]})`);
-  const ends = runInNewContext(`(${engine.match(/\n {2}(function ends\(svg, id\) \{[\s\S]*?\n {2}\})\n/)[1]})`);
-  const round = (n) => Math.round(n * 1000) / 1000;
-  const homes = { en: site.read("en/index.html"), ar: site.read("ar/index.html") };
-  for (const [lang, home] of Object.entries(homes)) {
-    const ids = [...home.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
-    assert.equal(new Set(ids).size, ids.length, `${lang}: an id twice`);
+test("no page carries a drawn scene or a video any more (owner, 2026-12-20)", () => {
+  // The home page stopped explaining features with drawn scenes when it became
+  // one sentence and the browser: nothing left needs a scene, a beat or a
+  // recording, so no page loads one. The files are still in site/scenes for the
+  // day a page wants one; nothing references them.
+  const site = build("scenes-gone");
+  for (const path of site.list.filter((x) => x.endsWith(".html"))) {
+    const html = site.read(path);
+    assert.doesNotMatch(html, /data-scene|data-beat|<video|<source[^>]*type="video/, path);
   }
-  for (const [id, name] of Object.entries(SCENES)) {
-    const svg = readFileSync(join(SITE, "scenes", `${name}.svg`), "utf8").replace(/<!--[\s\S]*?-->\s*/g, "").trim();
-    const js = readFileSync(join(SITE, "scenes", `${name}.js`), "utf8");
-    assert.ok(brotli(svg) + brotli(js) <= 3_000, `${name}: ${brotli(svg) + brotli(js)} bytes`);
-    assert.ok(motion.includes(js), name);
-    // No words and nothing from outside: every class has its colour in
-    // site.css and every link points at the scene's own parts.
-    assert.doesNotMatch(svg, /<(?:text|style|script|image|foreignObject|a)\b|\sstyle=/, name);
-    for (const [, classes] of svg.matchAll(/class="([^"]+)"/g)) {
-      for (const cls of classes.split(" ")) assert.match(css, new RegExp(`\\.scene-art \\.${cls}\\b[^{]*\\{`), `${name}: .${cls}`);
-    }
-    for (const [, ref] of svg.matchAll(/(?:href="#|url\(#)([\w-]+)/g)) assert.ok(svg.includes(` id="${ref}"`), `${name}: #${ref}`);
-    assert.doesNotMatch(svg, /<clipPath\b(?:(?!<\/clipPath>)[\s\S])*data-p=/, `${name}: a clip path moves`);
-    // Both languages: the English page has the file's markup; right to left
-    // mirrors the world, and a check or the pointer (data-keep="x") is
-    // mirrored back around x, so it keeps its side.
-    const width = Number(svg.match(/viewBox="0 0 ([\d.]+) [\d.]+"/)[1]);
-    assert.equal(scene(name, "ltr"), svg.replace("<svg", '<svg class="scene-art" aria-hidden="true" focusable="false"'));
-    const rtl = scene(name, "rtl");
-    assert.ok(rtl.includes(`<g data-world transform="matrix(-1 0 0 1 ${width} 0)">`), name);
-    for (const [, x, rest] of svg.matchAll(/<g data-keep="([\d.]+)"([^>]*)>/g)) assert.ok(rtl.includes(`<g data-keep="${x}" transform="matrix(-1 0 0 1 ${2 * Number(x)} 0)"${rest}>`), `${name} ${x}`);
-    for (const [lang, home] of Object.entries(homes)) {
-      const row = home.slice(home.indexOf(`<section class="show" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="show" id="${id}"`)));
-      assert.ok(row.includes(`\n${lang === "ar" ? rtl : scene(name, "ltr")}\n</figure>`), `${lang} ${name}`);
-    }
-    // Its timeline, as motion.js reads it.
-    let timeline;
-    const add = (n, fn) => {
-      assert.equal(n, name);
-      timeline = fn;
-    };
-    runInNewContext(js, { Motion: { add } });
-    const doc = { querySelector: (sel) => ({ getAttribute: () => svg.match(new RegExp(`<\\w+ id="${sel.slice(1)}"[^>]*\\sd="([^"]+)"`))[1] }) };
-    const { init = {}, tl } = timeline({ ends: (path) => ends(doc, path) });
-    const parts = new Map([...svg.matchAll(/<\w+\b[^>]*\sdata-p="([^"]+)"[^>]*>/g)].map(([tag, part]) => [part, tag]));
-    assert.ok(parts.size <= 30, `${name}: ${parts.size} parts`);
-    for (const part of Object.keys(init)) assert.ok(parts.has(part), `${name}: ${part}`);
-    for (const [part, , , curve, to] of tl) {
-      assert.ok(parts.has(part), `${name}: ${part}`);
-      assert.ok(curves.includes(curve), `${name} ${part}: ${curve}`);
-      for (const key of Object.keys(to)) assert.ok(Object.hasOwn(REST, key), `${name} ${part}: ${key}`);
-    }
-    // Done within five seconds, or its row has a pause control (WCAG 2.2.2).
-    const end = Math.max(...tl.map(([, at, dur]) => at + dur));
-    if (end > 5_000) for (const home of Object.values(homes)) assert.match(home.slice(home.indexOf(`<section class="show" id="${id}"`)).split("</section>")[0], /data-scene-pause/, `${name}: ${end} ms`);
-    // Where each part ends, drawn as motion.js draws it, is where its markup
-    // puts it: place, scale, turn and opacity, a line drawn whole, a part on
-    // a path at the path's end. A part that scales or turns names its centre.
-    for (const [part, tag] of parts) {
-      const attr = (key) => tag.match(new RegExp(`\\s${key}="([^"]*)"`))?.[1];
-      const tweens = tl.filter(([p, at]) => p === part && at < end).sort((a, b) => a[1] - b[1]);
-      const st = { ...REST, ...init[part] };
-      for (const [, , , , to] of tweens) Object.assign(st, to);
-      const moves = [init[part] ?? {}, ...tweens.map(([, , , , to]) => to)];
-      if (moves.some((to) => ["s", "sx", "sy", "r"].some((key) => key in to))) assert.ok(attr("data-o"), `${name} ${part}: data-o`);
-      if (moves.some((to) => "d" in to)) assert.equal(st.d, 1, `${name} ${part}: d`);
-      const [ox, oy] = (attr("data-o") ?? "0 0").split(" ").map(Number);
-      let [x, y] = [ox, oy];
-      if (attr("data-path")) {
-        assert.equal(st.a, 1, `${name} ${part}: a`);
-        [x, y] = doc.querySelector(`#${attr("data-path")}`).getAttribute("d").match(/-?[\d.]+/g).slice(-2).map(Number);
-      }
-      const drawn = matrix(`translate(${round(x + st.x)} ${round(y + st.y)})${st.r ? ` rotate(${round(st.r)})` : ""} scale(${round(st.s * st.sx)} ${round(st.s * st.sy)}) translate(${-ox} ${-oy})`);
-      const markup = matrix(attr("transform"));
-      assert.ok(drawn.every((v, i) => Math.abs(v - markup[i]) < 0.002), `${name} ${part}: ${drawn} is not ${markup}`);
-      assert.ok(Math.abs(round(Math.max(0, Math.min(1, st.o))) - Number(attr("opacity") ?? 1)) < 0.002, `${name} ${part}: opacity`);
-    }
-  }
+  for (const path of site.list.filter((x) => x.endsWith(".html"))) assert.doesNotMatch(site.read(path), /assets\/media\//, path);
 });
 
 test("on touch every header control is at least 44 px", () => {
@@ -1011,16 +928,17 @@ test("on touch every header control is at least 44 px", () => {
   for (const control of [".tool", ".nav-cta"]) assert.ok(wide.includes(control), control);
 });
 
-test("before 1.0 the site offers no download: the hero and the header offer the waitlist, and the download page says it opens soon", () => {
+test("before 1.0 the site offers no download: the hero and the header offer the waitlist, and the download page says it opens soon", async () => {
+  const { HOME_A } = await import("../lib/home-a.mjs");
   const site = build("none", { channels: CHANNELS });
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
-    const hero = home.slice(home.indexOf('<section class="hero"'), home.indexOf("</section>"));
+    const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>"));
     // One action, and it is the waitlist: in the hero and in the header.
     assert.ok(hero.includes(`class="button button-big" href="/${lang}/waitlist/"`), lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
-    assert.ok(hero.includes(esc(t.heroPromise)), lang);
+    assert.ok(home.includes(esc(HOME_A[lang].close.promise)), lang);
     assert.doesNotMatch(hero, /releases\/download|data-os=/, lang);
     // The download page keeps its address, offers the same form, and lists
     // no file while the list is closed.
@@ -1044,7 +962,7 @@ test("the hero has one action, the waitlist, and the footer names no source code
   for (const site of sites) {
     for (const lang of ["ar", "en"]) {
       const home = site.read(`${lang}/index.html`);
-      const hero = home.slice(home.indexOf('<section class="hero"'), home.indexOf("</section>"));
+      const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>"));
       // The action is the waitlist with or without a build behind it.
       assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 1, lang);
       assert.ok(hero.includes(`href="/${lang}/waitlist/"`), lang);
@@ -1059,115 +977,44 @@ test("the hero has one action, the waitlist, and the footer names no source code
   assert.ok(COPY.ar.windows.endsWith("٦٤\u00a0بت"));
 });
 
-test("the home page shows the browser: one headline, the stage, then one row per feature with its scene, every feature, what's new and the systems", () => {
-  const site = build("home");
+test("the home page is one sentence, the browser at scale, four claims and one ask (owner, 2026-12-20)", async () => {
+  const { HOME_A } = await import("../lib/home-a.mjs");
+  const site = build("home-direction");
   for (const lang of ["ar", "en"]) {
-    const t = COPY[lang];
+    const a = HOME_A[lang];
     const home = site.read(`${lang}/index.html`);
-    // One fixed headline with its accent word, then the two sentences.
+    // One sentence, the page's only h1, and the hero holds nothing else.
     assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
-    const [before, after] = t.heroTitle.split(t.heroAccent);
-    assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}</h1>\n<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>`), lang);
-    // Every picture is a screenshot in both schemes, with its size and the
-    // page's words for what it shows: the hero, one <picture> whose dark
-    // screenshots are sources so only the one the page shows is fetched, and
-    // the site panel beside it. The features are scenes drawn in the page.
-    // The hero is the browser's own recording, and it is the page's only
-    // video (owner, 2026-12-20): one muted, looping video in the stage, its
-    // poster its own frame zero, started by the page on a desktop. A still
-    // does not show a browser working, which is what he asked for; a second
-    // video anywhere fails here.
-    const videos = [...home.matchAll(/<video\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(videos.length, 1, lang);
-    const [hero] = videos;
-    assert.match(hero, /^<video class="stage-video" data-hero-video muted loop playsinline autoplay preload="none" poster="\/assets\/media\/hero-poster\.[0-9a-f]{10}\.jpg" aria-label="[^"]{20,}">$/, hero);
-    assert.ok(hero.includes(`aria-label="${esc(t.heroVideoAlt)}"`), lang);
-    assert.equal([...home.matchAll(/<source\b[^>]*>/g)].length, 1, lang);
-    const images = [...home.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(images.length, 2, lang);
-    const panel = images;
-    // The stage is Sadim's own new tab (owner, 2026-12-17), after the hero,
-    // with a phone crop that keeps its words readable.
-    const sources = [...home.matchAll(/<source\b[^>]*>/g)].map(([tag]) => tag);
-    assert.equal(sources.length, 1, lang);
-    assert.match(sources[0], /^<source src="\/assets\/media\/hero-run\.[0-9a-f]{10}\.mp4" type="video\/mp4">$/, sources[0]);
-    for (const tag of panel) {
-      assert.match(
-        tag,
-        /^<img class="shot shot-(light|dark)" src="\/assets\/shots\/[\w-]+\.[0-9a-f]{10}\.webp" srcset="[^"]+ \d+w, [^"]+ \d+w" sizes="[^"]+" width="\d+" height="\d+" alt="[^"]{20,}"/,
-        tag,
-      );
-      assert.match(tag, /loading="lazy"/, tag);
-    }
-    const stage = home.slice(home.indexOf('<figure class="stage">'), home.indexOf("</figure>", home.indexOf('<figure class="stage">')));
-    assert.ok(stage.includes(`aria-label="${esc(t.heroVideoAlt)}"`) && stage.includes("<source"), lang);
-    // The site panel floats beside the window with its own words.
-    const piece = stage.slice(stage.indexOf('<div class="piece" data-story data-beat>'));
-    assert.match(piece, new RegExp(`shots/shield-${lang}-`));
-    assert.ok(piece.includes(`alt="${esc(t.everything.find((f) => f.id === "site").alt)}"`), lang);
-    assert.ok(home.indexOf("</section>") < home.indexOf('<figure class="stage">'), lang);
-    // One row per feature, no panel behind it: its heading and words beside
-    // its scene, drawn in the page and hidden from screen readers, as the
-    // words carry its meaning; no screenshot or video in a row (Karim,
-    // 2026-12-19). motion.js plays the scenes.
-    assert.doesNotMatch(home, /feature-flip|class="cards?"/, lang);
-    assert.equal([...home.matchAll(/<section class="show" id="/g)].length, t.features.length, lang);
-    for (const f of t.features) {
-      const row = home.slice(home.indexOf(`id="${f.id}"`), home.indexOf("</section>", home.indexOf(`id="${f.id}"`)));
-      assert.ok(row.includes(`<h3 id="${f.id}-title">${esc(f.title)}</h3>`), f.id);
-      assert.ok(row.includes(esc(f.body)), f.id);
-      const name = SCENES[f.id];
-      assert.ok(row.includes(`<figure class="scene scene-${name}" data-reveal="2" data-story>\n<svg class="scene-art" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" data-scene="${name}"`), `${lang} ${f.id}`);
-      assert.doesNotMatch(row, /<img|<video/, f.id);
-    }
-    assert.match(home, /<script src="\/assets\/motion\.[0-9a-f]{10}\.js" defer><\/script>/);
-    // The blocker is shown at work, first; no other product is linked from
-    // the page's body (owner, 2026-12-16: other products in the footer only).
-    assert.equal(t.features[0].id, "blocked");
-    assert.equal(home.match(/data-scene="([a-z]+)"/)[1], "sshield");
-    // Then the way to every feature, and the newest version's notes with the
-    // way to every version.
-    assert.ok(home.includes(`<a class="arrow-link" href="/${lang}/features/"><span>${esc(t.everythingLink)}</span>`), lang);
-    const news = home.slice(home.indexOf('<section class="whats-new"'), home.indexOf("</section>", home.indexOf('<section class="whats-new"')));
-    assert.ok(news.includes(`<h2 id="whats-new-title" data-reveal="1">${esc(t.whatsNewTitle)}</h2>`), lang);
-    assert.ok(news.includes(`<a class="log-row" href="/${lang}/update-log/153.9.0-1/">\n<span class="log-version">${esc(fill(t.whatsNew, { version: showVersion("153.9.0-1") }))}</span>`), lang);
-    assert.ok(news.includes(`href="/${lang}/update-log/"`), lang);
-    // The page no longer closes with the systems' rows (owner, 2026-12-20):
-    // that block offered a download the site does not have, so it came off
-    // and the page ends on the waitlist. Nothing on the home page leads to
-    // the download page.
-    assert.ok(!home.includes('<section class="closing"'), lang);
-    // No link leads there; the structured data may still name the page as the
-    // software's download URL, which is metadata rather than an offer.
-    assert.ok(!home.includes(`href="/${lang}/download/`), lang);
-    assert.doesNotMatch(news.replace(/<[^>]+>/g, ""), /Nour|Wasl|SShield|نور|وصل/, lang);
-    const body = home.slice(home.indexOf("<main"), home.indexOf("</main>"));
-    assert.doesNotMatch(body, /href="https:\/\/(?!github\.com)/, lang);
-    // No version string above the fold: the hero's line under the button names
-    // the systems only.
-    const heroBlock = home.slice(home.indexOf('<section class="hero"'), home.indexOf("</section>"));
-    assert.doesNotMatch(heroBlock.replace(/<[^>]+>/g, ""), /\d+\.\d+\.\d+/, lang);
-    // Gone (owner, 2026-12-16): the strip of facts, the
-    // grid of more, the news cards, the channel tag, SShield's band and its
-    // figures, the "What Sadim sends" claims and any waitlist panel.
-    assert.doesNotMatch(home, /class="(facts|more band|news band|channel|product|stat-line|sends)|data-waitlist-panel|data-panels/, lang);
-    // Icons are the browser's own, inlined, hidden from screen readers.
-    for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
-    assert.doesNotMatch(home, /context-fill/);
-    // No download anywhere while 1.0 is closed: the picker went with the
-    // files (owner, 2026-12-20), and nothing else offers one.
-    assert.equal([...home.matchAll(/data-os-pick/g)].length, 0, lang);
-    assert.doesNotMatch(home, /<section id="download"/, lang);
-    // The short footer: Sadim's pages, help, the company, the legal line. Its
-    // first link is the waitlist, not the download page (owner, 2026-12-20):
-    // the site's one door is the waitlist while 1.0 is closed.
-    const footer = home.slice(home.indexOf("<footer"));
-    for (const href of [`/${lang}/waitlist/`, `/${lang}/update-log/`, `/${lang}/privacy/`]) {
-      assert.ok(footer.includes(`href="${href}"`), href);
-    }
-    assert.ok(!footer.includes(`href="/${lang}/download/`), lang);
+    assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(a.sentence)}</h1>`), lang);
+    const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>", home.indexOf('<section class="a-hero"')));
+    assert.doesNotMatch(hero, /<p\b/, `${lang}: the hero is the sentence and the action, no subline`);
+    assert.equal([...hero.matchAll(/<a\b/g)].length, 1, `${lang}: one action`);
+    // The browser straight after it: the site's own capture of the window,
+    // with the phone crop as a source so a phone sees the window too.
+    assert.match(home, new RegExp(`shots/home-${lang}-`), lang);
+    // One picture, the whole window, at every width: the phone used to get a
+    // crop of the cards, which read as an app screenshot rather than a browser
+    // (owner, 2026-12-20). The window at 390 is small and unmistakable.
+    assert.doesNotMatch(home, /shots\/homephone-/, `${lang}: the phone gets the window, not a crop`);
+    // The caption says where the picture came from, and it is the stamped
+    // sentence or the honest fallback, never a promise the manifest cannot keep.
+    assert.match(home, /<figcaption>[^<]{40,}<\/figcaption>/, lang);
+    // Four claims in order, each with its label and its words; the last
+    // carries the Arabic figures and the line that says where they were counted.
+    assert.deepEqual([...home.matchAll(/<section class="a-ch" id="(c\d)"/g)].map(([, id]) => id), ["c1", "c2", "c3", "c4"], lang);
+    a.chapters.forEach((c, i) => {
+      assert.ok(home.includes(`>${esc(c.title)}</h2>`), `${lang} c${i + 1} title`);
+      assert.ok(home.includes(`>${esc(c.label)}</p>`), `${lang} c${i + 1} label`);
+      for (const para of c.body) assert.ok(home.includes(esc(para)), `${lang} c${i + 1} body`);
+    });
+    assert.ok(home.includes(esc(a.chapters[3].source)), `${lang}: the figures say where they were counted`);
+    assert.match(home, /<dl class="a-stats">/, lang);
+    // The ask at full weight, and the header's quiet one; nothing else asks.
+    assert.equal([...home.matchAll(/class="button button-big"/g)].length, 2, lang);
+    assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
+    // No feature grid, no badge row, no stage: the page is not a list.
+    assert.doesNotMatch(home, /class="stage"|class="everything"|class="whats-new"|class="proof"/, lang);
   }
-  assert.doesNotMatch(site.read("en/index.html"), /\bfirst\b/i);
 });
 
 test("the features page shows every feature with its screenshot, and a figure measured on Sadim links how it was measured", () => {

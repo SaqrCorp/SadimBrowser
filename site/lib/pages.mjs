@@ -24,6 +24,7 @@ import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
 import { art, icon, scene } from "./icons.mjs";
+import { HOME_A } from "./home-a.mjs";
 
 export const SITE = "https://sadim.saqrcorp.tech";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -407,7 +408,7 @@ ${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle
 // (default: this page, named by its title before ": Sadim Browser"); `software` is
 // the builds on a page that offers the browser and `nodes` the page's own
 // schema.org nodes (structuredData).
-function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null, nodes = [] }) {
+function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null, nodes = [], bodyClass = "" }) {
   const t = COPY[lang];
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
@@ -442,7 +443,7 @@ ${shareTags(lang, { title, description, url, assets })}${iconLinks(assets)}<link
 ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`).join("") : ""}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets, nodes })}</head>
-<body>
+<body${bodyClass ? ` class="${bodyClass}"` : ""}>
 ${header(lang, { switchTo: alt(other) })}
 <main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
@@ -888,37 +889,55 @@ function heroSignup(lang) {
 
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
+  const a = HOME_A[lang];
   // Until a system has a release build, the page is the beta's.
   const release = isRelease(buttons(lang, platforms)[0]);
-  const [before, after] = t.heroTitle.split(t.heroAccent);
-  const headline = `${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}`;
-  const body = `<section class="hero" aria-labelledby="hero-title">
-<div class="wrap-wide hero-text">
-<h1 id="hero-title" data-reveal="1">${headline}</h1>
-<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>
-${heroSignup(lang)}
+  // The page as the owner chose it on 2026-12-20: one sentence, the browser at
+  // real scale under it, then four claims that each need a picture, and the ask
+  // once at full weight. No feature grid, no badge row, no stage.
+  const body = `<section class="a-hero" aria-labelledby="hero-title">
+<div class="wrap-wide">
+<h1 id="hero-title" data-reveal="1">${esc(a.sentence)}</h1>
+<div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.cta)}</span></a></div>
 </div>
 </section>
-<figure class="stage">
-<div class="wrap-wide stage-inner">
-<div class="stage-window" data-reveal="4">
-${art("stack", "art-stack")}
-${art("mark", "art-mark")}
-<video class="stage-video" data-hero-video muted loop playsinline autoplay preload="none" poster="${assets.media.heroPoster}" aria-label="${esc(t.heroVideoAlt)}"><source src="${assets.media.hero}" type="video/mp4"></video>
-<button class="stage-play" type="button" data-hero-play>${esc(t.playRecording)}</button>
-</div>
-<div class="piece" data-story data-beat>
-${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { sizes: "300px" })}
-</div>
+<figure class="a-plate" data-reveal="2">
+<div class="wrap-wide">
+${heroShot("home", lang, a.plateAlt, assets, "(max-width: 700px) 100vw, calc(100vw - 32px)")}
+<figcaption>${esc(a.plateCaption)}</figcaption>
 </div>
 </figure>
-${proofSection(lang)}
-${featuresSection(lang, assets)}
-${whatsNewSection(lang, log)}`;
+${a.chapters
+  .map(
+    (c, i) => `<section class="a-ch" id="c${i + 1}" aria-labelledby="c${i + 1}-title">
+<div class="wrap-wide a-ch-grid">
+<p class="a-label">${esc(c.label)}</p>
+<div class="a-ch-body">
+<h2 id="c${i + 1}-title">${esc(c.title)}</h2>
+${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
+${c.fig ? `<figure class="a-fig">${shot(c.fig.shot, lang, c.fig.alt, assets, "calc(100vw - 32px)")}<figcaption>${esc(c.fig.caption)}</figcaption></figure>` : ""}
+${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
+${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
+</div>
+</div>
+</section>`,
+  )
+  .join("\n")}
+<section class="a-close">
+<div class="wrap-wide">
+<h2>${esc(a.close.title)}</h2>
+<p>${esc(a.close.body)}</p>
+<div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a></div>
+<p class="a-promise">${esc(a.close.promise)}</p>
+</div>
+</section>`;
   const title = release ? t.titleRelease : t.title;
-  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.motion], wide: true, software: platforms });
+  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.motion], wide: true, software: platforms, bodyClass: "home-a" });
 }
 
+// One version in an index row, as on the update log: its version and
+// channel, the day it came out, and one line, the whole row a link to its
+// page.
 // /<lang>/features/: every feature, each with its picture from the browser,
 // in the home page's rows, after a list of their headings that links each
 // row. A figure measured on Sadim stands beside the feature it measures,
