@@ -428,7 +428,7 @@ function sitePanel(stored) {
   };
   const context = vm.createContext({
     ChromeUtils: { importESModule: () => ({ SadimShield: {}, SadimShieldFingerprinting: fingerprinting }) },
-    Services: { obs: { addObserver() {} } },
+    Services: { obs: { addObserver() {} }, prefs: { getBoolPref: (name, fallback) => fallback } },
     window: { windowUtils: { loadSheetUsingURIString() {} }, addEventListener() {} },
     console: { error() {} },
     gBrowser: { selectedBrowser: browser },
