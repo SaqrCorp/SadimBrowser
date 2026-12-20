@@ -882,6 +882,7 @@ function heroSignup(lang) {
   const t = COPY[lang];
   return `<div class="cta" id="join" data-reveal="3">
 <div class="cta-row"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a></div>
+<p class="cta-platforms">${esc(t.heroPlatforms)}</p>
 <p class="cta-note">${esc(t.heroPromise)}</p>
 </div>`;
 }
@@ -1002,6 +1003,7 @@ export function downloadPage(lang, { platforms, log = [], assets }) {
 <div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 <button class="button-big" type="submit">${esc(t.heroJoin)}</button>
 </form>
+<p class="cta-platforms">${esc(t.heroPlatforms)}</p>
 <p class="meta">${esc(t.heroPromise)}</p>
 <p class="meta">${esc(t.waitlistKept)}</p>
 <p class="meta">${esc(t.waitlistLeave)}</p>
