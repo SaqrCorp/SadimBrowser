@@ -91,6 +91,13 @@
    * state is found without the colour of the words (WCAG 2.2 1.4.11). It replaces the 1 px line of row I21.
    */
   :root#preferences-root:not([lwtheme]) #categories {
+    /* The rail's own scrollbar covered its nav buttons (owner, 2026-12-20, marked in red on a screenshot). The track
+       keeps a reserved gutter so nothing is drawn over the buttons, the rows are not shifted to make room, and the bar
+       is invisible until the pointer is over the rail. */
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    padding-block: 8px;
     --page-nav-border-color: transparent;
     --page-nav-margin-block-start: 32px;
     --page-nav-margin-inline-start: 24px;
@@ -98,6 +105,10 @@
     --page-nav-hr-background-color: var(--sadim-settings-hairline);
     background-color: var(--sadim-settings-canvas);
   }
+  :root#preferences-root:not([lwtheme]) #categories:is(:hover, :focus-within) {
+    scrollbar-color: var(--sadim-line-strong) transparent;
+  }
+
   :root#preferences-root:not([lwtheme]) moz-page-nav-button {
     --page-nav-button-padding: 8px 12px;
     --page-nav-button-text-color: var(--sadim-text);
