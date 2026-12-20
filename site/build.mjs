@@ -7,7 +7,7 @@
 //
 //   node site/build.mjs [out-dir]
 //
-// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/privacy/, /<lang>/waitlist/ with the six
+// Pages: /ar/ and /en/, /<lang>/download/, /<lang>/privacy/, /<lang>/waitlist/ with the seven
 // pages its form and its emails' links lead to (worker/src/waitlist.js), /<lang>/update-log/ and one page
 // per version, from data only (site/lib/pages.mjs): updates/channels.json
 // and the notes in site/releases/ always; with SITE_LIVE_DATA=1 (deploy-site.yml) also the
@@ -29,7 +29,7 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
-import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistDonePage, waitlistLeavePage, waitlistPage, whyWindowsPage } from "./lib/pages.mjs";
+import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistConfirmPage, waitlistDonePage, waitlistLeavePage, waitlistPage, whyWindowsPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -191,6 +191,7 @@ export function buildSite({
     page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }), updated("waitlist"));
     for (const done of WAITLIST_DONE) page(`${lang}/waitlist/${done}/index.html`, waitlistDonePage(lang, { page: done, assets }));
     page(`${lang}/waitlist/leave/index.html`, waitlistLeavePage(lang, { assets }));
+    page(`${lang}/waitlist/confirm/index.html`, waitlistConfirmPage(lang, { assets }));
     for (const entry of log) {
       for (const version of [entry.version, ...entry.aliases]) {
         page(`${lang}/update-log/${version}/index.html`, releasePage(lang, { entry, version, assets }), updated("release", entry));

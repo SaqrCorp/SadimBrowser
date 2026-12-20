@@ -14,7 +14,12 @@
 //                            /<lang>/waitlist/joined/, or /<lang>/waitlist/retry/
 //                            for a bad address, no feature, too many tries or
 //                            a failed write.
-//   GET /waitlist/confirm?t= the confirm link: the row is confirmed.
+//   GET /waitlist/confirm?t= the confirm link: the static page
+//                            /<lang>/waitlist/confirm/ with one button that
+//                            posts the same token. A GET confirms nothing, so a
+//                            mail provider's link scanner cannot confirm anyone
+//                            (internal audit notes SAD-9).
+//   POST /waitlist/confirm?t= confirms the row: a 303 to
 //                            /<lang>/waitlist/confirmed/, or .../expired/ for a
 //                            token that is gone.
 //   GET /waitlist/leave?t=   the leave link: the static page
@@ -192,21 +197,29 @@ async function join(request, env, now) {
 const rowOf = (env, token) => env.CRASHES.prepare("SELECT email, lang, state FROM waitlist_entries WHERE token = ?1").bind(token).first();
 
 async function confirm(request, env) {
-  if (request.method !== "GET") return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET" } });
+  if (request.method !== "GET" && request.method !== "POST") {
+    return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET, POST" } });
+  }
   const token = new URL(request.url).searchParams.get("t") ?? "";
   const row = TOKEN.test(token) ? await rowOf(env, token) : null;
   if (!row) return seeOther(guessLang(request), "expired");
+  if (request.method === "GET") {
+    // The link only shows the page; the button posts (SAD-9). As with leaving,
+    // opening the link any number of times confirms no one.
+    return tokenPage(env, request, row.lang, "confirm", token);
+  }
   await env.CRASHES.prepare("UPDATE waitlist_entries SET state = 'confirmed' WHERE token = ?1 AND state = 'unconfirmed'").bind(token).run();
   return seeOther(row.lang, "confirmed");
 }
 
-// In the static leave page's form (site/lib/pages.mjs waitlistLeavePage);
-// the Worker puts the row's token in its place.
+// In the static leave and confirm pages' forms (site/lib/pages.mjs
+// waitlistLeavePage, waitlistConfirmPage); the Worker puts the row's token in
+// its place.
 export const TOKEN_SLOT = "__WAITLIST_TOKEN__";
 // The site's _headers rules cover only responses served straight from the
-// assets, so the Worker sets them on the leave page it returns. The token is
-// in the page, so no cache keeps it and no link sends it on.
-const LEAVE_PAGE_HEADERS = {
+// assets, so the Worker sets them on the page it returns. The token is in the
+// page, so no cache keeps it and no link sends it on.
+const TOKEN_PAGE_HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "content-security-policy":
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -217,6 +230,23 @@ const LEAVE_PAGE_HEADERS = {
   "cache-control": "no-store",
 };
 
+/**
+ * One of the site's token pages, with the row's token in place of TOKEN_SLOT.
+ * TOKEN allows only [A-Za-z0-9_-], so it is safe inside the form's attribute.
+ *
+ * @param {object} env
+ * @param {Request} request
+ * @param {string} lang
+ * @param {"confirm"|"leave"} page
+ * @param {string} token
+ * @returns {Promise<Response>}
+ */
+async function tokenPage(env, request, lang, page, token) {
+  const asset = await env.ASSETS.fetch(new Request(new URL(`/${lang}/waitlist/${page}/`, request.url)));
+  if (!asset.ok) return new Response("Not found\n", { status: 404, headers: TEXT });
+  return new Response((await asset.text()).replaceAll(TOKEN_SLOT, token), { headers: TOKEN_PAGE_HEADERS });
+}
+
 async function leave(request, env) {
   if (request.method !== "GET" && request.method !== "POST") {
     return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET, POST" } });
@@ -226,10 +256,7 @@ async function leave(request, env) {
   if (request.method === "GET") {
     // A link used after leaving says the same: the address is not on the list.
     if (!row) return seeOther(guessLang(request), "left");
-    const page = await env.ASSETS.fetch(new Request(new URL(`/${row.lang}/waitlist/leave/`, request.url)));
-    if (!page.ok) return new Response("Not found\n", { status: 404, headers: TEXT });
-    // TOKEN allows only [A-Za-z0-9_-], so it is safe inside the attribute.
-    return new Response((await page.text()).replaceAll(TOKEN_SLOT, token), { headers: LEAVE_PAGE_HEADERS });
+    return tokenPage(env, request, row.lang, "leave", token);
   }
   // Every feature's row for the address goes, not only this one's.
   if (row) await env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE email = ?1").bind(row.email).run();
