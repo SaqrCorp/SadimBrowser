@@ -9,8 +9,8 @@ How decisions are made is described in [GOVERNANCE.md](.github/GOVERNANCE.md).
 ## Before you start
 
 - Read [README.md](README.md) and [docs/ENGINEERING.md](docs/ENGINEERING.md).
-- **Bugs and small fixes:** open a pull request directly. Link the issue if
-  there is one.
+- **Bugs and small fixes:** open an issue first if there is not one - a
+  single line is enough - and let the pull request close it.
 - **Features and larger changes** (a new dependency, a new top-level
   directory, a change to the security model or the release process): open an
   issue first, so the design can be agreed before you write code.
@@ -33,6 +33,20 @@ How decisions are made is described in [GOVERNANCE.md](.github/GOVERNANCE.md).
 - Every public claim points to something that exists.
 - Every dependency gets a one-line reason in `docs/DEPENDENCIES.md`.
 - Report results honestly. Never claim something works that was not run.
+
+## Every change has an issue
+
+No work merges without an issue, however small. The issue is where his words,
+what done looks like and the proof are written down **before** the code
+exists; the pull request closes it. A pull request on its own loses the why,
+and the why is the part that cannot be reconstructed from a diff.
+
+- If the item comes from the owner's ledger (`docs/state/owner-requests.md`),
+  open the **Work item** form: it asks for the row number, his words copied
+  rather than paraphrased, what done looks like, and what will prove it.
+- The proof is named in the issue, before the work. A pull request does not
+  get to choose its own evidence after the fact.
+- "Closes #123" in the pull request body, and the pull request does one issue.
 
 ## Commits and pull requests
 
