@@ -516,6 +516,7 @@ export const SadimSpaces = {
           this.switchTo(win, Number(button.dataset.userContextId));
         }
       });
+      bar.addEventListener("keydown", event => this.onSwitcherKey(win, event));
       bar.addEventListener("contextmenu", event => {
         event.preventDefault();
         this.openSpaceMenu(win, event.target.closest("button.sadim-space[data-user-context-id]"), event);
@@ -545,6 +546,48 @@ export const SadimSpaces = {
     });
     bar.replaceChildren(...buttons);
     this.render(win);
+  },
+
+  /**
+   * The arrow keys across the space buttons, which is what role="toolbar" promises and what was missing: focus moves
+   * with Left and Right, Home and End go to the first and the last, and Enter or Space picks, which a button does by
+   * itself. Left and Right follow the reading direction, so in an Arabic window the right arrow moves towards the
+   * previous space, and the keys wrap at both ends rather than stopping dead.
+   */
+  onSwitcherKey(win, event) {
+    const bar = win.document.getElementById("sadim-spaces");
+    const buttons = [...(bar?.querySelectorAll("button[data-user-context-id]") ?? [])].filter(
+      button => !button.hidden
+    );
+    const index = buttons.indexOf(win.document.activeElement);
+    if (index < 0 || !buttons.length) {
+      return;
+    }
+    const rtl = win.getComputedStyle(bar).direction === "rtl";
+    let next;
+    switch (event.key) {
+      case "ArrowRight":
+        next = rtl ? index - 1 : index + 1;
+        break;
+      case "ArrowLeft":
+        next = rtl ? index + 1 : index - 1;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = buttons.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const target = buttons[(next + buttons.length) % buttons.length];
+    for (const button of buttons) {
+      button.setAttribute("tabindex", button === target ? "0" : "-1");
+    }
+    target.focus();
   },
 
   /**
@@ -827,10 +870,23 @@ export const SadimSpaces = {
     const doc = win.document;
     const active = this.activeSpace(win);
     const bar = doc.getElementById("sadim-spaces");
-    for (const button of bar?.querySelectorAll("button[data-user-context-id]") ?? []) {
+    const buttons = [...(bar?.querySelectorAll("button[data-user-context-id]") ?? [])];
+    for (const button of buttons) {
       const selected = Number(button.dataset.userContextId) === active;
       button.toggleAttribute("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
+    }
+    // A toolbar is one tab stop, not one per button: whichever button has the focus keeps it, and if none has, the
+    // window's space takes it. Without this, every space was a separate stop between the address bar and the tabs,
+    // which with six spaces is six presses of Tab before the page (source audit, 2026-12-20).
+    if (buttons.length) {
+      const keeper =
+        buttons.find(button => button.getAttribute("tabindex") === "0") ??
+        buttons.find(button => button.hasAttribute("selected")) ??
+        buttons[0];
+      for (const button of buttons) {
+        button.setAttribute("tabindex", button === keeper ? "0" : "-1");
+      }
     }
     const on = enabled();
     const spaces = this.list();
