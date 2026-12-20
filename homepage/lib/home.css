@@ -134,15 +134,78 @@ body.activity-stream.sadim-image {
 }
 
 /*
- * No search box or mark in the middle (Rooms, 2026-12-19): the address field, focused on a new tab, is the search, and
- * the mark and name head the sheet. Hidden from the first paint, so neither shows before SadimHome.mjs runs; Firefox
- * also draws a bar across the top for its search box once the page scrolls, which goes with it.
+ * Firefox's own box on this page is a button that hands the query to the address field, and its mark is a second logo
+ * beside the sheet's. Both stay hidden from the first paint; the page's own search box (SadimHome.mjs, owner
+ * 2026-12-20, "a real search box on the new tab") takes their place in the middle, and the mark and name head the
+ * sheet. Firefox also draws a bar across the top for its box once the page scrolls, which goes with it.
  */
 body.activity-stream #root :is(.search-wrapper, .logo-and-wordmark-wrapper) {
   display: none;
 }
 body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   content: none;
+}
+
+/*
+ * The page's search box: one flat line on the sheet's tone, 640 px at most and the page's width less 48 px on a narrow
+ * window, centred above the shortcuts. No glass, no shadow, no gradient (docs/DESIGN.md, New tab, Search). The button
+ * is the word, in the sheet's secondary grey, and takes the focus ring the page's other controls take.
+ */
+.sadim-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sadim-space-2);
+  box-sizing: border-box;
+  inline-size: min(640px, calc(100% - 2 * var(--sadim-space-6)));
+  margin: 0 auto var(--sadim-space-6);
+  padding-inline: var(--sadim-space-4);
+  block-size: 48px;
+  border: 1px solid transparent;
+  border-radius: var(--sadim-radius);
+  background: var(--sadim-home-sheet);
+  color: var(--sadim-home-sheet-text);
+}
+.sadim-search:focus-within {
+  border-color: var(--sadim-focus);
+  outline: 2px solid var(--sadim-focus);
+  outline-offset: 1px;
+}
+.sadim-search-input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 24px;
+}
+.sadim-search-input::placeholder {
+  color: var(--sadim-home-sheet-secondary);
+}
+.sadim-search-input:focus {
+  outline: none;
+}
+.sadim-search-go {
+  flex: none;
+  border: 0;
+  border-radius: var(--sadim-radius);
+  background: none;
+  color: var(--sadim-home-sheet-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  padding: var(--sadim-space-1) var(--sadim-space-2);
+  cursor: pointer;
+}
+.sadim-search-go:hover {
+  background: var(--sadim-home-sheet-well);
+  color: var(--sadim-home-sheet-text);
+}
+.sadim-search-go:focus-visible {
+  outline: 2px solid var(--sadim-focus);
+  outline-offset: 2px;
 }
 
 .sadim-sheet :is(a, button):focus-visible,
