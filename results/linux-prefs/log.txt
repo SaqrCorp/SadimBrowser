@@ -1,0 +1,97 @@
+== build
+release: Test build: dev1
+asset: sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz
+binary: /tmp/build/sadim/sadim
+[2804] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+SaqrTech Sadim 153.9.0.1a0esr
+source branch: dev1 at 91e3711111878890742386d2d04e53770eb88390
+run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50578229221
+
+== tabs/tests/check_browser.py
+PASS horizontal by default
+PASS the tab list is in the tab strip, with new tab beside it
+PASS the page is a card in the room
+PASS menu offers turning vertical tabs on
+PASS menu turns vertical tabs on
+PASS menu offers turning them off
+PASS the tabs sidebar is a card on the room
+PASS address field at the top, above the sidebar
+PASS page starts under the toolbar
+PASS only the sidebar button, Back, Forward and Reload before the address field
+PASS sidebar on the inline-start side
+PASS spaces switcher hidden with one space
+PASS one new tab button: the toolbar's + hidden while the sidebar's New Tab row shows
+FAIL collapsed: the toolbar's + comes back when the sidebar's New Tab row goes
+PASS switching selects the space
+FAIL other spaces' tabs hidden: {'active': 6, 'buttons': 2, 'mainHidden': False, 'pinShown': True, 'sel': 0, 'shown': True, 'visible': 2}
+PASS main pinned tabs stay
+FAIL an empty space opens a tab in its container: {'active': 6, 'buttons': 2, 'mainHidden': False, 'pinShown': True, 'sel': 0, 'shown': True, 'visible': 2}
+PASS one button per space, shown from the second space
+FAIL a new tab opens in the space: [0, 2]
+FAIL switching back to main: {'active': 0, 'hidden': 1}
+PASS switching is instant (under 200 ms round trip)
+PASS Ctrl+Alt+PageDown's step goes to the next space
+PASS removing a space shows its tabs in main
+PASS the window still shows a tab of its own space
+PASS the moved tab is hidden as a space's tab
+PASS the moved tab keeps its place in the row
+PASS moving a tab is not a close to undo
+PASS New space opens the dialog for a new container
+PASS Cancel leaves no space and no container
+PASS Save makes the space and shows it
+PASS focus: the button is in the toolbar and its tooltip names the key
+FAIL focus: the button turns it on
+FAIL focus: sidebar out of the window: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
+FAIL focus: page fills the window: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
+FAIL focus: the line is about 24 px: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
+FAIL focus: the chip and leave button show, the focus button gives way
+FAIL focus: the window's edge brings the sidebar over the page
+PASS focus: the sidebar lies on the page's top and bottom edges
+PASS focus: moving off sends the sidebar away
+FAIL focus: the top of the window brings the full line
+PASS focus: Escape sends it away at once
+PASS focus: the address field stays and does not grow the frame
+FAIL focus: focus in the sidebar brings it in
+PASS focus: focus back on the page hides it
+PASS focus off: every attribute cleared and the page its own size again
+FAIL focus off: the page moves from where it was drawn, in one piece: {'first': '', 'reduced': False, 'was': 60} now 60
+PASS back to horizontal
+PASS toolbar spans the window again
+check_browser.py exit 14
+
+== ci/browser_checks.py (the four checks only a build can settle)
+PASS a second space exists to move tabs into
+CHECK moving several selected tabs at once asserts: with three tabs selected at once, the tab menu's Move to space item moves all three into the target space, in their original order, and leaves none of them behind in the space they came from
+PASS three tabs are selected at once
+PASS the tab menu offers a space to move to
+PASS all three tabs arrive in the space
+PASS none of the three stays behind
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/1-multi-select-move.png
+CHECK a tab that sits in a tab group asserts: a tab that sits in a tab group keeps that group, by its label, when it moves to another space, and the group's other tabs stay in the space it left
+PASS a group of three tabs exists
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/2-tab-group-before.png
+PASS the tab arrives in the other space
+PASS it is still in its tab group, under the same label
+PASS the group's other two tabs stay where they were
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/2-tab-group-after.png
+CHECK a page that swaps its favicon by script, then has its mark cleared asserts: after a page swaps its favicon by script, a tab mark stands where the favicon was, and clearing the mark brings back the favicon the page has now, not the one it had before the swap
+FAIL the page's swapped favicon is the tab's icon
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-favicon-swapped.png
+FAIL the mark stands where the favicon was: {'mark': True, 'src': 'chrome://browser/content/sadim/tabs/icons/gift.svg'}
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-mark-set.png
+FAIL clearing the mark brings the page's current favicon back: {'iconURL': '', 'mark': False, 'src': 'chrome://browser/content/browser.xhtml'}
+PASS and the mark's own attribute is gone
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-mark-cleared.png
+CHECK the deck animation at real frame rates asserts: switching space animates the tab deck with one leave on a cubic-bezier(0.4, 0, 1, 1) ease-in, the tabs swap only once that leave has finished (also when the main thread stalls in the middle of it), the arrival starts within one frame of the swap, and the deck ends at rest with no offset left
+TIMELINE switch to space: {'swap': 10, 'frames': 46, 'leave': {'duration': 129, 'easing': 'cubic-bezier(0.4, 0, 1, 1)'}, 'leave_start': None, 'last_before_swap': {'currentTime': 118.747174, 'count': 1}, 'at_swap': {'t': 24508.728691999997, 'currentTime': 129, 'count': 2}, 'arrival': None, 'gap_ms': None, 'final_translate': 'none', 'switch_at': 24339.428971}
+PASS the deck is animated, on one leaving animation
+PASS the leave is the ease-in the code names
+PASS the tabs swap when the leave ends, not during it
+FAIL the arrival starts within one frame of the swap: None
+PASS the deck ends at rest
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/4-deck-after-switch.png
+TIMELINE switch with a 120 ms stall: {'swap': 18, 'frames': 70, 'leave': {'duration': 129, 'easing': 'cubic-bezier(0.4, 0, 1, 1)'}, 'leave_start': None, 'last_before_swap': {'currentTime': 118.830371, 'count': 1}, 'at_swap': {'t': 25879.301831, 'currentTime': 129, 'count': 2}, 'arrival': None, 'gap_ms': None, 'final_translate': 'none', 'switch_at': 25609.474407}
+PASS with the main thread stalled, the swap still waits for the leave to end
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/4-deck-after-stalled-switch.png
+RESULT 4 failing check(s)
+browser_checks.py exit 4
