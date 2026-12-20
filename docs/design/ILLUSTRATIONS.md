@@ -5,6 +5,15 @@ tab, about:license and the privacy shields; the website draws its own in the sam
 the system they follow, the list of every place Firefox shows a picture and what Sadim shows there, and how a new
 drawing ships.
 
+## 0. The rule a drawing on the website has to pass
+
+A drawing that shows a thing is not the same as a diagram that explains a mechanism. A diagram has to be decoded, and it
+fails the moment the reader has to work out what it means; a drawing that shows the thing it describes passes, because
+there is nothing to decode. So the website keeps the three drawings that show a browser window and what happens inside
+it (the shield stopping a page's ads, tabs at the top or in a sidebar, a Tor window), and it does not carry a diagram
+that explains the mechanism behind them. (Owner, 2026-12-20: the drawn scenes stay, the drawn trackers that explained
+blocking by drawing a violet line came off, and the diagram that could not be read stays off.)
+
 ## 1. What an illustration is for
 
 A picture on a page that says something has gone wrong, or that a list is empty, tells the reader at a glance what
