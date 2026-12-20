@@ -3,7 +3,7 @@ Sadim VPN connection is in use, not only for Firefox's IP Protection.
 
 --- a/toolkit/content/aboutNetErrorHelpers.mjs
 +++ b/toolkit/content/aboutNetErrorHelpers.mjs
-@@ -39,10 +39,12 @@
+@@ -39,10 +39,27 @@
  // the File menu. gOffline is true for both that case and when there's no
  // network connectivity.
  export let gOffline = gErrorCode === "netOffline" || gNoConnectivity;
@@ -14,9 +14,24 @@ Sadim VPN connection is in use, not only for Firefox's IP Protection.
 +// Sadim: also true while any scope uses a Sadim VPN connection
 +// (browser/components/sadimvpn), so a page its kill switch blocks shows the
 +// VPN error instead of "proxy refused".
++//
++// Read through the RemotePage bridge when the page has it, and straight from
++// the pref when it does not: this module is also evaluated where RPMGetBoolPref
++// is not defined, and a bare call there is a ReferenceError in the console on a
++// real error page (audit S-N1).
++function sadimBoolPref(name) {
++  if (typeof RPMGetBoolPref == "function") {
++    return RPMGetBoolPref(name, false);
++  }
++  try {
++    return Services.prefs.getBoolPref(name, false);
++  } catch (e) {
++    return false;
++  }
++}
 +export const VPN_ACTIVE =
-+  RPMGetBoolPref("browser.ipProtection.userEnabled", false) ||
-+  RPMGetBoolPref("sadim.vpn.active", false);
++  sadimBoolPref("browser.ipProtection.userEnabled") ||
++  sadimBoolPref("sadim.vpn.active");
  
  export function isCaptive() {
    return searchParams.get("captive") == "true";
