@@ -93,7 +93,7 @@ export const COPY = {
     // home page's title and close every inner page's title (pages.mjs
     // titled). Titles stay under about 60 characters.
     searchName: "متصفّح سديم",
-    title: "متصفّح سديم التجريبي، متصفح يحظر الإعلانات والمتتبعات",
+    title: "سديم التجريبي، متصفح من صقر تك يحظر الإعلانات والمتتبعات",
     titleRelease: "متصفّح سديم، متصفح ويب يحظر الإعلانات والمتتبعات",
     // Each indexed page's own description, about 150 to 160 characters, for
     // search results and link previews (og:description, twitter:description).
@@ -308,7 +308,7 @@ export const COPY = {
       ["نور، لطقس التبويب الجديد", "ما دام تبويب جديد مفتوحا، مرة كل ٣٠ دقيقة على الأكثر. لا يرسل من نافذة خاصة أو نافذة تور.", "عنوان اتصالك، وموقع المدينة إذا اخترت مدينة.", "في لوحة «خصّص التبويب الجديد»، أوقف «الطقس»."],
       ["نور، لأخبار التبويب الجديد", "إذا شغلت «الأخبار»، وهي متوقفة في البداية. مرة كل ٣٠ دقيقة على الأكثر، ولا يرسل من نافذة خاصة أو نافذة تور.", "لغة الواجهة وكلمة بحث ثابتة، وعنوان اتصالك.", "في لوحة «خصّص التبويب الجديد»، أوقف «الأخبار»."],
       ["ويكيميديا كومنز", "مرة في اليوم، لصورة التبويب الجديد.", "التاريخ، وعرض الصورة المناسب لحجم شاشتك، ولا شيء غيرهما.", "في لوحة «خصّص التبويب الجديد»، اختر خلفية «سادة» أو «سديم»."],
-      [`خادم قوائم ${SSHIELD_AR}`, "كل ٣٠ دقيقة وكل ٦ ساعات. ولا يرسل من نافذة تور.", "لا شيء عنك. ينزّل سديم منه قوائم حظر موقعة، دون ملفات تعريف الارتباط.", `من الإعدادات، ${SSHIELD_AR}: أوقف «احظر الإعلانات والمتتبعات والمواقع الضارة». يتوقف الحظر أيضا.`],
+      [`خادم قوائم ${SSHIELD_AR}`, "كل ٣٠ دقيقة لقواعد الطوارئ، وكل ٦ ساعات لقوائم الحظر. ولا يرسل من نافذة تور.", "لا شيء عنك. ينزّل سديم منه قوائم حظر موقعة، دون ملفات تعريف الارتباط.", `من الإعدادات، ${SSHIELD_AR}: أوقف «احظر الإعلانات والمتتبعات والمواقع الضارة». يتوقف الحظر أيضا.`],
       ["GitHub، حيث تنشر إصدارات سديم", "كل ٦ ساعات، للتحقق من التحديثات.", "الإصدار والقناة والنظام في العنوان، دون أي معرف.", "يبقى التحقق قائما لتصلك إصلاحات الأمان. ومن الإعدادات، عام، التحديثات تختار هل تثبت التحديثات وحدها."],
       ["Saqr ID، حساب منتجات صقر تك", "حين تختار «الدخول باستخدام Saqr ID» في لوحة وصل أو الإعدادات أو شاشات الترحيب. لا يرسل من نافذة خاصة أو نافذة تور.", "دخولك في صفحة Saqr ID داخل تبويب، ثم رمز لمرة واحدة يبادله سديم بجلسة. ويحفظ Saqr ID ملف تعريف ارتباط خاصا به، فتدخلك مواقع صقر تك التي تفتحها في سديم.", "لا تسجل الدخول. وإن سجلته، فاختر «تسجيل الخروج من Saqr ID» في الإعدادات، ثم سجل الخروج من موقع Saqr ID أيضا."],
       ["وصل، مساعد صقر تك", "عند إرسال رسالة إلى وصل، وعند تسجيل الخروج.", "رسالتك والصفحات التي ترفقها، مع جلستك. وعند تسجيل الخروج يطلب سديم من وصل إنهاء الجلسة، وينساها حتى لو تعذر الوصول إلى وصل.", "لا يرسل سديم شيئا إلى وصل قبل أن تسجل الدخول. ولخدمة وصل شروطها الخاصة."],
@@ -550,7 +550,7 @@ export const COPY = {
   en: {
     name: "Sadim",
     searchName: "Sadim Browser",
-    title: "Sadim Browser beta, a browser that blocks ads and trackers",
+    title: "Sadim beta, a browser from Saqr Tech that blocks ads and trackers",
     titleRelease: "Sadim Browser, a web browser that blocks ads and trackers",
     description: "Sadim is a web browser from Saqr Tech for Windows and Linux, built on Firefox ESR. SShield blocks ads and trackers, and Wasl AI and Nour search are built in.",
     downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file is listed with its size and SHA-256 checksum, with install steps for each system.",
@@ -729,7 +729,7 @@ export const COPY = {
       ["Nour, for the new tab's weather", "While a new tab is open, at most once every 30 minutes. Never from a private or Tor window.", "Your connection's address, and a city's position if you picked one.", "In Customize new tab, turn Weather off."],
       ["Nour, for the new tab's news", "If you turn News on, which starts off. At most once every 30 minutes, never from a private or Tor window.", "The interface language, a fixed search word, and your connection's address.", "In Customize new tab, turn News off."],
       ["Wikimedia Commons", "Once a day, for the new tab's picture.", "The date and the picture width that suits your screen size, nothing else.", "In Customize new tab, pick the Plain or Sadim background."],
-      ["SShield's list server", "Every 30 minutes and every 6 hours. Never from a Tor window.", "Nothing about you. Sadim downloads signed block lists from it, with no cookies.", "In Settings, SShield, turn off Block ads, trackers and harmful sites. Blocking stops too."],
+      ["SShield's list server", "Every 30 minutes for the emergency rules, and every 6 hours for the block lists. Never from a Tor window.", "Nothing about you. Sadim downloads signed block lists from it, with no cookies.", "In Settings, SShield, turn off Block ads, trackers and harmful sites. Blocking stops too."],
       ["GitHub, where Sadim's releases are published", "Every 6 hours, to check for updates.", "The version, channel and system in the address. No identifier.", "The check stays on so security fixes reach you. In Settings, General, Updates, you choose whether updates install on their own."],
       ["Saqr ID, the account for Saqr Tech's products", "When you choose Sign in with Saqr ID in the Wasl panel, in Settings or on the welcome screens. Never from a private or Tor window.", "Your sign-in on the Saqr ID page, in a tab, then a one-time code that Sadim trades for a session. Saqr ID keeps its own cookie, so Saqr Tech's sites you open in Sadim sign you in.", "Do not sign in. Once signed in, choose Sign out of Saqr ID in Settings, then sign out on the Saqr ID site too."],
       ["Wasl, Saqr Tech's assistant", "When you send Wasl a message, and when you sign out.", "Your message and the pages you attach, with your session. Signing out asks Wasl to end the session, and Sadim forgets it even if Wasl cannot be reached.", "Sadim sends nothing to Wasl until you sign in. The Wasl service has its own terms."],
@@ -945,3 +945,4 @@ export const COPY = {
     footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim's source code is available under the Mozilla Public License 2.0.",
   },
 };
+
