@@ -833,3 +833,99 @@ jobs:
           python tests/update/apply_update.py --headless \
             --install "$RUNNER_TEMP/p/sadim" --mar "update-test/$MAR" --partial "update-test/partial-$MAR" \
             --channel "$CHANNEL" --target WINNT_x86_64-msvc-x64
+
+  publish:
+    permissions:
+      contents: write
+      pull-requests: write
+    name: Publish and serve the update
+    needs: [check, sign, update-test-linux, update-test-windows]
+    # Steps 6 and 7 of docs/RELEASING-UPDATES.md section 5, done by the run
+    # instead of by hand: one dispatch, one approval at the signing gate, and
+    # the release is published and its update files are online. It runs only
+    # for beta and release (dev publishes itself in the sign job), only when
+    # the signing job produced signed files, and only after both update tests
+    # passed - so nothing here can publish a build that was not signed and not
+    # tested. The environment approval is untouched: it is still the one place
+    # a person says yes.
+    if: >-
+      needs.sign.outputs.signed == 'true' && !cancelled() && !failure() &&
+      needs.check.outputs.channel != 'dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      CHANNEL: ${{ needs.check.outputs.channel }}
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Publish the draft
+        # The MAR addresses work from this moment, which is why the update files
+        # are written after it and not before.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --draft=false
+          echo "Published $TAG on the $CHANNEL channel." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write the update files from what was published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --pattern channels.json --dir "$RUNNER_TEMP/release"
+          python3 scripts/make-update-xml.py manifests \
+            --channels "$RUNNER_TEMP/release/channels.json" --out "$RUNNER_TEMP/files"
+          {
+            echo
+            echo "### Update files"
+            for f in "$RUNNER_TEMP"/files/*.xml; do
+              echo "- \`$(basename "$f")\`: $(grep -o 'appVersion="[^"]*" buildID="[^"]*"' "$f" || echo 'no update')"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Serve them to installed builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view updates >/dev/null 2>&1 || gh release create updates --prerelease --target "$GITHUB_SHA" \
+            --title "Update files" --notes "Read by Sadim's updater (patches/0030). Written by release.yml and publish-updates.yml only."
+          gh release upload updates "$RUNNER_TEMP"/files/*.xml --clobber
+
+      - name: Record the channel on main
+        # The record, not the gate. main's updates/channels.json catches up in a
+        # pull request this run opens itself, so the file says what is live
+        # without a person having to make it true first. If the pull request is
+        # never merged, the next release still publishes its own files; a push
+        # to main that changes channels.json republishes from the record, so the
+        # two can only differ while the pull request is open.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          branch="release/record-$TAG"
+          cp "$RUNNER_TEMP/release/channels.json" updates/channels.json
+          if git diff --quiet -- updates/channels.json; then
+            echo "channels.json on main already says this; nothing to record." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "Sadim release"
+          git config user.email "release@saqrcorp.tech"
+          git checkout -b "$branch"
+          git add updates/channels.json
+          git commit -m "Updates: record $TAG on the $CHANNEL channel"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Updates: record $TAG on the $CHANNEL channel" \
+            --body "Written by the release run that published $TAG ($CHANNEL). The update files are already online and installed builds already see them; merging this keeps updates/channels.json, the record of what is live, in step with them. It is not a gate: the next release publishes its own files whether or not this is merged."
