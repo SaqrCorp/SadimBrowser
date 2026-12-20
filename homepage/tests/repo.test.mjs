@@ -463,3 +463,21 @@ test("the cards are one strip that scrolls, never a second row that pushes the s
   assert.match(css, /\.sadim-cards:is\(:hover, :focus-within\) \{\n\s+scrollbar-color:/, "the bar comes with the pointer");
   assert.match(css, /\.sadim-card \{[\s\S]{0,120}?scroll-snap-align: start;/, "a card is a snap point");
 });
+
+test("the sponsors strip draws nothing until a signed document checks out", () => {
+  // Owner, dev2, 2026-12-20: a dashboard publishes, the page verifies. Off by default, and never a placeholder.
+  const prefs = read("settings/prefs.js");
+  for (const pref of ["sadim.home.sponsors.endpoint", "sadim.home.sponsors.cache", "sadim.home.sponsors.key"]) {
+    assert.match(prefs, new RegExp(`^pref\\("${pref.replaceAll(".", "\\.")}", ""\\);$`, "m"), `${pref} is empty by default`);
+  }
+  assert.match(page, /import \{ SPONSOR_LABEL, sponsorsToDraw \} from "\.\/SadimHomeSponsors\.mjs";/);
+  const render = page.slice(page.indexOf("async function renderSponsors()"), page.indexOf("function renderCards()"));
+  assert.match(render, /sponsorStrip\.hidden = true;[\s\S]*?if \(!document\?\.payload \|\| !document\.key\) \{\s*return;/, "hidden before anything is checked");
+  assert.match(render, /await sponsorsToDraw\(document\.payload, document\.signature, document\.key\)/, "verified in the page");
+  assert.match(render, /if \(!campaigns\.length\) \{\s*return;/, "an empty or unverified list draws nothing");
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  assert.match(feed, /const SPONSORS_CACHE_MS = 30 \* 60000;/, "cached for 30 minutes");
+  assert.match(feed, /out\.sponsors = await this\.sponsors\(\);/, "the feed carries the document to the page");
+  assert.match(feed, /const response = await this\.fetch\(endpoint\);/, "it goes through the bounded fetch, like the weather");
+  assert.match(feed, /sponsors: null,/, "a private window gets none");
+});
