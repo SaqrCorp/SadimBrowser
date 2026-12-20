@@ -1,7 +1,7 @@
 {
-  "release": "Test build: main",
+  "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
-  "source_branch": "main",
-  "attempt": 2,
-  "asked_for": "the baseline: main build with main tests, because dev1 test file calls SadimSpaces.moveToSpace which main does not have, so it stops there"
+  "source_branch": "dev1",
+  "attempt": 7,
+  "asked_for": "the dev1 build with the arrival-only switch (dev1 at 09d15c3, Build Linux run 50579643705): the whole suite, with the deck check asserting the arrival and the new last-tab-out-of-a-space check"
 }
