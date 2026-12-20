@@ -185,6 +185,13 @@ pref("media.autoplay.default", 5);
 // person can turn it on.
 pref("dom.webserial.enabled", false);
 pref("dom.webserial.gated", true);
+// WebGPU off (the owner's list, docs/improvements-inventory-2026-12-20.md row 34): it is a new device API with its
+// own fingerprinting surface, and a page that wants it falls back to canvas or WebGL. Nothing in Sadim uses it.
+pref("dom.webgpu.enabled", false);
+// PDF scripting off (row 36): a PDF is a document, and a script inside one runs with the browser's own privileges.
+// The cost is stated where the decision is recorded: a scripted PDF form stops working, and a form that needs a
+// script has to be filled in another reader.
+pref("pdfjs.enableScripting", false);
 // A page cannot hand the referrer to another site's origin with the whole
 // address on it: cross-origin requests send the origin only, same-origin
 // requests keep the full path. The path is often the thing that names the
