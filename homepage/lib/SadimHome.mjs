@@ -847,13 +847,18 @@ async function start() {
     subtree: true,
   });
   window.addEventListener("resize", measureSheet);
-  // The clock moves on the minute; the dates and prayer times follow.
+  // The clock moves on the minute; the dates and prayer times follow. A hidden
+  // tab draws none of it (S-H1): nobody sees it, and a minute timer in every
+  // background new tab is work for nothing. Coming back draws at once, so the
+  // clock is never a minute behind.
+  const draw = () =>
+    keepFocus(document, [cards], () => {
+      renderCards();
+      place();
+    });
   const tick = () => {
-    if (state.settings) {
-      keepFocus(document, [cards], () => {
-        renderCards();
-        place();
-      });
+    if (state.settings && document.visibilityState === "visible") {
+      draw();
     }
     setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
   };
@@ -861,6 +866,9 @@ async function start() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       hello();
+      if (state.settings) {
+        draw();
+      }
     }
   });
 }
