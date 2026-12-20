@@ -134,21 +134,22 @@ test("every block is a column of the one sheet at the page's bottom, which never
   assert.match(css, /@media \(max-width: 667px\) \{\s*body\.activity-stream #root \.nova-enabled \.top-sites-list \{\s*grid-template-columns: repeat\(3, auto\);/);
 });
 
-test("no search box and no mark in the middle: the address field is the search, and the sheet's first line names Sadim", () => {
+test("the card: the blocks first, one Customise control above them, the picture's credit as the last line, no letterhead", () => {
   // Hidden from the first paint, with the bar Firefox draws across the top for its search box once the page scrolls
   assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\s*display: none;/);
   assert.match(css, /body\.activity-stream #root \.nova-outer-wrapper\.stuck-search::before \{\s*content: none;/);
-  // The plain mark and Sadim's name, the picture's credit, then Customise at the line's end
+  // No letterhead: the wordmark, the name and the sentence about the picture are out of the card (owner, 2026-12-20,
+  // "the whole bottom card is bad, not like the old build b3"), so the blocks come first and Customise is the only
+  // control above them
   assert.match(
     page,
-    /el\("header", \{ class: "sadim-sheet-head" \}, brandMark, brandName, el\("span", \{ class: "sadim-sheet-spring" \}\), credit, customise\)/
+    /el\("header", \{ class: "sadim-sheet-head" \}, el\("span", \{ class: "sadim-sheet-spring" \}\), customise\)/
   );
-  assert.match(css, /\.sadim-sheet-mark \{[^}]*background: url\("chrome:\/\/global\/skin\/sadim\/sadim-mark-auto\.svg"\) center \/ contain no-repeat;/);
-  for (const locale of ["en-US", "ar"]) {
-    assert.match(read(`homepage/locales/${locale}/newtab.ftl`), /^sadim-home-name = \{ -brand-short-name \}$/m, locale);
-  }
-  // The mark and the name follow the customise panel's mark switch (Firefox's hideLogo)
-  assert.match(page, /brandMark\.hidden = brandName\.hidden = state\.firefox\?\.mark === false;/);
+  assert.doesNotMatch(css, /\.sadim-sheet-mark \{/);
+  assert.doesNotMatch(css, /\.sadim-sheet-name \{/);
+  assert.doesNotMatch(page, /brandMark|brandName/);
+  // The credit is the card's last line, under the blocks
+  assert.match(page, /\n  cards,\n  credit\n\);/);
   // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
   assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
   assert.match(page, /credit\.title = credit\.textContent;/);
