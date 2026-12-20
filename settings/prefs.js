@@ -639,6 +639,15 @@ pref("sadim.home.city", "");
 pref("sadim.home.here.endpoint", "https://search.nourengine.workers.dev/api/v1/here");
 pref("sadim.home.here.cache", "");
 pref("sadim.home.here.testFile", "");
+// The sponsors strip (owner, dev2, 2026-12-20): a dashboard publishes a signed document and the page draws at most
+// three live campaigns from it, labelled "Sponsored" / «إعلان» in plain muted text. Empty by default, so nothing is
+// fetched and nothing is drawn until the owner publishes. The key is the PUBLIC half of the signing key, as a JWK;
+// the private half is a secret on the Worker and never appears in any tree. A document that is missing, stale, badly
+// shaped or badly signed draws nothing at all and leaves the page's static look in place.
+// (docs/research/2026-12-20-home-sponsors-endpoint.md)
+pref("sadim.home.sponsors.endpoint", "");
+pref("sadim.home.sponsors.cache", "");
+pref("sadim.home.sponsors.key", "");
 // Regional blocks, in the sadim.regional. branch that Settings, Regional uses
 // (international/.../regional.mjs): shown only in MENA, and off there until
 // the user turns them on, but for the Hijri date. Digits follow the
