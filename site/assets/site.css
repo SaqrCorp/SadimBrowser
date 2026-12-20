@@ -2801,7 +2801,14 @@ body.home-a {
 .home-a .a-ch-grid { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
 .home-a .a-label { margin: 0; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: light-dark(#6b655c, #9b98a8); position: sticky; top: 88px; align-self: start; }
 .home-a .a-label:lang(ar) { letter-spacing: 0; text-transform: none; }
-.home-a .a-ch-body { max-width: 46rem; }
+/* The content column is unequal on purpose (owner via main, 2026-12-20): the
+   words keep a measured column and the drawing takes the column's full width,
+   so the right edge of every scene sits on the grid line instead of stopping
+   20 px short of it. Before this the scene was sized from the viewport
+   (100vw - padding, capped at 56rem) and landed at 1227, 1224 and 1243 on a
+   grid that ends at 1248. */
+.home-a .a-ch-body { max-width: none; }
+.home-a .a-ch-text { max-width: 46rem; }
 /* The three moves below are the owner's (via main, 2026-12-20): the page was
    one repeated rhythm - label, heading, two paragraphs, one picture - three
    times over, and a magazine changes shape between spreads. */
@@ -2834,12 +2841,17 @@ body.home-a {
 .home-a .a-ch-aside { padding-block: clamp(28px, 4vw, 56px); }
 .home-a .a-ch-aside .a-ch-grid { border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; background: light-dark(#ffffff, #14151b); padding: clamp(20px, 3vw, 44px); }
 /* 3. One claim sets its words and its drawing side by side in unequal
-   columns, so the eye crosses the page instead of running down one column. */
-.home-a .a-ch-split .a-ch-body { display: flex; flex-wrap: wrap; gap: clamp(24px, 4vw, 56px); align-items: flex-start; max-width: none; }
-.home-a .a-ch-split .a-ch-text { flex: 1 1 26rem; min-width: 0; }
-.home-a .a-ch-split .a-ch-text { max-width: 34rem; }
-.home-a .a-ch-split .a-ch-body .scene { margin-top: 0; flex: 1 1 20rem; min-width: 0; width: auto; max-width: 100%; }
-.home-a .a-ch-split .a-ch-body > * { min-width: 0; }
+   columns, so the eye crosses the page instead of running down one column.
+   The heading runs across both columns and the drawing gets the wider one
+   (5 : 7), which is the opposite of what the flex pair did: the words had 469
+   and the drawing 373, so the picture was the smaller half. */
+.home-a .a-ch-split .a-ch-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(24px, 4vw, 64px); align-items: start; }
+.home-a .a-ch-split .a-ch-text { display: contents; max-width: none; }
+.home-a .a-ch-split .a-ch-text > h2 { grid-column: 1 / -1; margin-block-end: clamp(18px, 2vw, 28px); }
+.home-a .a-ch-split .a-ch-text > p { grid-column: 1; }
+.home-a .a-ch-split .a-ch-body > .a-stats,
+.home-a .a-ch-split .a-ch-body > .a-src { grid-column: 1 / -1; }
+.home-a .a-ch-split .a-ch-body > .scene { grid-column: 2; grid-row: 2 / span 20; margin-top: 0; }
 .home-a .a-ch-split .scene svg { display: block; width: 100%; height: auto; }
 /* 56 px at 1280, not 42: with the sentence at 104 and the body at 17, a 42 px
    heading was only 2.7x from the hero and too close to the text under it. At
@@ -2863,6 +2875,9 @@ body.home-a {
 .home-a .a-promise { font-size: .85rem; color: light-dark(#6b655c, #9b98a8); margin-top: 14px; }
 @media (max-width: 820px) {
   .home-a .a-ch-grid { grid-template-columns: 1fr; gap: 10px; }
+  .home-a .a-ch-split .a-ch-body { display: block; }
+  .home-a .a-ch-split .a-ch-text { display: block; }
+  .home-a .a-ch-split .a-ch-body > .scene { margin-top: 24px; }
   .home-a .a-label { position: static; }
   .home-a .a-stats { grid-template-columns: 1fr; border-top: 0; }
   .home-a .a-stats > div { border-inline-start: 0; border-top: 1px solid light-dark(#e6e2dc, #232230); padding: 14px 0 0; }
@@ -2872,4 +2887,4 @@ body.home-a {
    is the figure in the chapter, and its own timeline plays as it comes into
    view. The real captures of the same screens stay on the features page and
    in the hero, so the page still shows the browser itself. */
-.home-a .a-ch-body .scene { margin: 30px 0 0; width: min(calc(100vw - 2 * clamp(20px, 4vw, 56px)), 56rem); max-width: none; }
+.home-a .a-ch-body .scene { margin: 30px 0 0; width: 100%; max-width: none; }
