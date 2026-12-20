@@ -1,13 +1,13 @@
-[3225] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+[3314] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
 *** You are running in headless mode.
-defaults/preferences/firefox-branding.js:241: prefs parse error: unexpected character
-defaults/preferences/firefox-branding.js:242: prefs parse error: unexpected character
+defaults/preferences/firefox-branding.js:258: prefs parse error: unexpected character
+defaults/preferences/firefox-branding.js:259: prefs parse error: unexpected character
 console.error: "Warning: unrecognized command line flag" "-print-to-pdf"
 [GFX1-]: RenderCompositorSWGL failed mapping default framebuffer, no dt
-[Parent 3223, Main Thread] WARNING: Failed to enumerate devices of org.freedesktop.UPower: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
+[Parent 3312, Main Thread] WARNING: Failed to enumerate devices of org.freedesktop.UPower: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
 : 'glib warning', file toolkit/xre/nsSigHandlers.cpp:200
 
-** (sadim-test:3223): WARNING **: 12:18:51.403: Failed to enumerate devices of org.freedesktop.UPower: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
+** (sadim-test:3312): WARNING **: 13:09:14.897: Failed to enumerate devices of org.freedesktop.UPower: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
 
 JavaScript warning: moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs, line 672: unreachable code after return statement
 console.error: "Sadim home: picture of the day" (new InvalidStateError("AbortSignal.timeout: Could not find window.", (void 0), 611))
