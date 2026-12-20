@@ -73,6 +73,10 @@
   --sadim-home-sheet-secondary: light-dark(#535b68, #a8adb6);
   --sadim-home-sheet-well: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
   --sadim-line: light-dark(#e2e2e8, #2e2f35);
+  /* The search field's edge. One colour for both themes: on the plain page it is 3.25:1 against #ebebef and 4.55:1
+     against #18191c, where a line in --sadim-line is 1.06:1 and 1.5:1 - a white field on a white page (owner,
+     2026-12-20). */
+  --sadim-search-edge: #80818b;
   --sadim-surface: light-dark(#ffffff, #1b1c20);
   --sadim-text: var(--newtab-text-primary-color);
   --sadim-text-secondary: var(--newtab-text-secondary-text);
@@ -160,7 +164,7 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   margin: 0 auto var(--sadim-space-6);
   padding-inline: var(--sadim-space-4);
   block-size: 48px;
-  border: 1px solid transparent;
+  border: 1px solid var(--sadim-search-edge);
   border-radius: var(--sadim-radius);
   background: var(--sadim-home-sheet);
   color: var(--sadim-home-sheet-text);

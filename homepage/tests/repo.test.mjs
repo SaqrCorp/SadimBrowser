@@ -520,6 +520,21 @@ test("the sponsors strip draws nothing until a signed document checks out", () =
   assert.match(feed, /sponsors: null,/, "a private window gets none");
 });
 
+test("the search field has an edge on a plain page, in both themes", () => {
+  // A white field on the plain page is 1.06:1 in the light theme: it had no boundary at all, so on a plain new tab the
+  // search box read as a hole rather than a field (owner, 2026-12-20). Assert the measured contrast, not the words.
+  const edge = css.match(/--sadim-search-edge:\s*(#[0-9a-f]{6});/i);
+  assert.ok(edge, "the edge token");
+  const rgb = [1, 3, 5].map(i => parseInt(edge[1].slice(i, i + 2), 16));
+  const plain = css.match(/--sadim-home-sheet-plain:\s*light-dark\((#(?:[0-9a-f]{6})),\s*(#(?:[0-9a-f]{6}))\);/i);
+  assert.ok(plain, "the plain page's two tones");
+  for (const tone of [plain[1], plain[2]]) {
+    const ground = [1, 3, 5].map(i => parseInt(tone.slice(i, i + 2), 16));
+    assert.ok(contrast(rgb, ground) >= 3, `the edge on ${tone}`);
+  }
+  assert.match(css, /\.sadim-search \{[^}]*border: 1px solid var\(--sadim-search-edge\);/, "the field uses it");
+});
+
 test("every var(--sadim-space-N) the page uses is a step the scale defines", () => {
   // An undefined custom property in a shorthand makes the whole declaration invalid at computed-value time, so it is
   // dropped rather than falling back: .sadim-card's padding named --sadim-space-5, the scale has no step 5, and the
