@@ -1,0 +1,23 @@
+[3225] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+*** You are running in headless mode.
+defaults/preferences/firefox-branding.js:241: prefs parse error: unexpected character
+defaults/preferences/firefox-branding.js:242: prefs parse error: unexpected character
+console.error: "Warning: unrecognized command line flag" "-print-to-pdf"
+[GFX1-]: RenderCompositorSWGL failed mapping default framebuffer, no dt
+[Parent 3223, Main Thread] WARNING: Failed to enumerate devices of org.freedesktop.UPower: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
+: 'glib warning', file toolkit/xre/nsSigHandlers.cpp:200
+
+** (sadim-test:3223): WARNING **: 12:18:51.403: Failed to enumerate devices of org.freedesktop.UPower: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
+
+JavaScript warning: moz-src:///browser/components/urlbar/QuickSuggest.sys.mjs, line 672: unreachable code after return statement
+console.error: "Sadim home: picture of the day" (new InvalidStateError("AbortSignal.timeout: Could not find window.", (void 0), 611))
+console.warn: BackupService: "There was an error while trying to get the Document's directory" [Exception... "Component returned failure code: 0x80004005 (NS_ERROR_FAILURE) [nsIProperties.get]"  nsresult: "0x80004005 (NS_ERROR_FAILURE)"  location: "JS frame :: resource:///modules/backup/BackupService.sys.mjs :: get docsDirFolderPath :: line 1299"  data: no]
+JavaScript error: resource:///modules/backup/BackupService.sys.mjs, line 4408: NotAllowedError: PathUtils.join: PathUtils does not support empty paths
+console.log: "RemoteSettingsWorker error: TypeError: can't access property \"sort\", records is null"
+console.error: services.settings: 
+  Message: RemoteSettingsWorkerError: TypeError: can't access property "sort", records is null
+  Stack:
+    RemoteSettingsWorkerError@resource://services-settings/RemoteSettingsWorker.sys.mjs:37:5
+_onWorkerMessage@resource://services-settings/RemoteSettingsWorker.sys.mjs:93:14
+
+console.error: BroadcastService: "receivedBroadcastMessage: handler for" "remote-settings/monitor_changes" "threw error:" (new RemoteSettingsWorkerError("TypeError: can't access property \"sort\", records is null", "resource://services-settings/RemoteSettingsWorker.sys.mjs", 37))
