@@ -223,18 +223,32 @@ async function initMainInstance() {
     return;
   }
 
+  // One request at a time (S-T2): a control-port answer that has not come back
+  // by the next tick is still the answer to wait for, and a rejected request is
+  // one log line instead of an unhandled rejection (S-A1).
+  let polling = false;
   let poll = async () => {
-    let s = await TorWindow.status();
-    showStatus(
-      s.running
-        ? {
-            state: s.progress >= 100 ? "connected" : "connecting",
-            progress: s.progress,
-            tag: s.tag,
-          }
-        : { state: "stopped" },
-      { torInstance: false }
-    );
+    if (polling) {
+      return;
+    }
+    polling = true;
+    try {
+      let s = await TorWindow.status();
+      showStatus(
+        s.running
+          ? {
+              state: s.progress >= 100 ? "connected" : "connecting",
+              progress: s.progress,
+              tag: s.tag,
+            }
+          : { state: "stopped" },
+        { torInstance: false }
+      );
+    } catch (e) {
+      console.error("Sadim Tor:", e);
+    } finally {
+      polling = false;
+    }
   };
   poll();
   let timer = setInterval(poll, 2000);

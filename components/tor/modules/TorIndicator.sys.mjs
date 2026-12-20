@@ -174,11 +174,16 @@ export const TorIndicator = {
     win.document.l10n.setAttributes(button, id);
     let panel = win.document.getElementById("sadim-tor-panel");
     if (panel?.state == "open") {
-      this._fill(win);
+      // A failed fill is one log line, not an unhandled rejection (S-A1).
+      this._fill(win).catch(e => console.error("Sadim Tor:", e));
     }
   },
 
   async _fill(win) {
+    // One redraw at a time (S-T3). Two overlapping fills each emptied the list
+    // and then appended their own hops, so the same relay showed twice; a fill
+    // that is no longer the newest stops after its await.
+    let token = (this._fillToken = (this._fillToken ?? 0) + 1);
     let doc = win.document;
     let s = TorProcess.status;
     let $ = id => doc.getElementById(id);
@@ -229,6 +234,12 @@ export const TorIndicator = {
     }
     doc.l10n.setAttributes($("sadim-tor-circuit-heading"), "sadim-tor-circuit-heading", { site: host });
     let circuit = await TorProcess.circuitForSite(site).catch(() => null);
+    if (token !== this._fillToken) {
+      return;
+    }
+    // Emptied again: the list was cleared before the wait, and a newer fill may
+    // have filled it since.
+    list.replaceChildren();
     if (!circuit) {
       doc.l10n.setAttributes(note, "sadim-tor-circuit-wait");
       return;
