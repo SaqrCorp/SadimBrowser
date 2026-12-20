@@ -511,6 +511,9 @@ export const COPY = {
     waitlistLeaveTitle: "مغادرة قائمة الانتظار",
     waitlistLeaveBody: "يحذف عنوانك من قائمة كل ميزة، ولن نرسل إليك شيئا بعد ذلك.",
     waitlistLeaveButton: "غادر قائمة الانتظار",
+    waitlistConfirmTitle: "تأكيد العنوان",
+    waitlistConfirmBody: "اضغط الزر أدناه لتأكيد عنوانك. تصلك رسالة واحدة عند توفر الميزة.",
+    waitlistConfirmButton: "أكّد العنوان",
 
     logTitle: "سجل التحديثات",
     logIntro: "كل إصدارات سديم، وما تغير في كل منها.",
@@ -908,6 +911,9 @@ export const COPY = {
     waitlistLeaveTitle: "Leave the waitlist",
     waitlistLeaveBody: "Your address is deleted from every feature's list, and nothing more is sent to you.",
     waitlistLeaveButton: "Leave the waitlist",
+    waitlistConfirmTitle: "Confirm your address",
+    waitlistConfirmBody: "Press the button below to confirm your address. You get one email when the feature opens.",
+    waitlistConfirmButton: "Confirm my address",
 
     logTitle: "Update log",
     logIntro: "Every version of Sadim, and what changed in each.",
