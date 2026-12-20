@@ -78,7 +78,15 @@ jobs:
         run: |
           set -euo pipefail
           case "$ASSET" in
-            *.exe) echo "running the installer silently"; "/tmp/$ASSET" /S || true ;;
+            # Run 50586716252 sat in this step for half an hour: the silent install never returned, and with no timeout
+            # it could only be ended by the job's own limit. Ten minutes is enough for a silent install; if it has not
+            # finished by then the run says so instead of hanging.
+            *.exe)
+              echo "running the installer silently, ten minute limit"
+              start=$(date +%s)
+              timeout 600 "/tmp/$ASSET" /S || echo "installer did not exit within the limit (or exited non-zero)"
+              echo "installer step took $(( $(date +%s) - start )) s"
+              ;;
             *.zip) mkdir -p /c/sadim && unzip -q "/tmp/$ASSET" -d /c/sadim ;;
             *) echo "unknown Windows asset type"; exit 1 ;;
           esac
