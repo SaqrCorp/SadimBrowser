@@ -735,17 +735,22 @@ const TOKEN = "c".repeat(40);
 const counted = () => ({ ...env(), WAITLIST_COUNT_TOKEN: TOKEN });
 const countAt = (environment, query = `t=${TOKEN}`) => worker.fetch(new Request(`${HOST}/waitlist/count?${query}`), environment);
 
-test("the count page answers with its token only: none, a wrong one, or no secret set is a 404", async () => {
+test("the count page is public; the token adds the owner's detail", async () => {
   const e = counted();
-  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/count`), e)).status, 404);
-  assert.equal((await countAt(e, "t=nope")).status, 404);
-  assert.equal((await countAt(env())).status, 404, "no secret set, no page");
-  assert.equal((await countAt({ ...env(), WAITLIST_COUNT_TOKEN: "short" })).status, 404, "a short secret is refused");
+  const open = await worker.fetch(new Request(`${HOST}/waitlist/count`), e);
+  assert.equal(open.status, 200, "no token, the public page");
+  assert.match(open.headers.get("content-security-policy"), /default-src 'none'/);
+  assert.equal(open.headers.get("x-robots-tag"), "noindex");
+  assert.equal(open.headers.get("cache-control"), "public, max-age=60");
+  assert.equal((await countAt(e, "t=nope")).status, 200, "a wrong token gets the public page");
+  assert.equal((await countAt(env())).status, 200, "no secret set, the public page");
+  assert.equal((await countAt({ ...env(), WAITLIST_COUNT_TOKEN: "short" })).status, 200, "a short secret is refused");
   const res = await countAt(e);
   assert.equal(res.status, 200);
-  assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
-  assert.equal(res.headers.get("x-robots-tag"), "noindex");
-  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(res.headers.get("cache-control"), "no-store", "the owner's view is not cached");
+  for (const path of ["/en/waitlist/count", "/en/waitlist/count/", "/ar/waitlist/count/"]) {
+    assert.equal((await worker.fetch(new Request(`${HOST}${path}`), env())).status, 200, path);
+  }
 });
 
 test("the count page says how many registered, per list, language and day, and holds no address", async () => {
@@ -757,11 +762,22 @@ test("the count page says how many registered, per list, language and day, and h
   await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${first.token}`, { method: "POST" }), e);
   const html = await (await countAt(e)).text();
   assert.match(html, /2 <span>addresses on the list<\/span>/);
-  assert.match(html, /1 with a confirmed row, 1 unconfirmed only/);
+  assert.match(html, /1 confirmed, 1 waiting for a confirm click/);
   assert.match(html, /Sadim 1\.0 \/ سديم ١٫٠/);
   assert.match(html, /Sadim sync \//);
   assert.match(html, /<td>ar<\/td>/);
   assert.doesNotMatch(html, /one@example\.org|two@example\.org/);
+  assert.doesNotMatch(html, /<script|<img|<link/i);
+});
+
+test("the public count page holds the number and the lists, and none of the owner's detail", async () => {
+  const e = env();
+  await join(e, { email: "one@example.org", feature: "launch", lang: "ar" });
+  const html = await (await worker.fetch(new Request(`${HOST}/waitlist/count`), e)).text();
+  assert.match(html, /1 <span>addresses on the list<\/span>/);
+  assert.match(html, /Sadim 1\.0 \/ سديم ١٫٠/);
+  assert.doesNotMatch(html, /By language|Sign-ups a day|The channel a kept sign-up came from/);
+  assert.doesNotMatch(html, /one@example\.org/);
   assert.doesNotMatch(html, /<script|<img|<link/i);
 });
 
