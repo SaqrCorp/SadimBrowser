@@ -558,6 +558,12 @@ export async function prune(env, now = new Date()) {
 // in constant time; with no secret set, ?t= is ignored and the public page is
 // served. No script, no picture, no font: reading the page makes no other
 // request, and nothing on it is stored.
+//
+// No word for the `open` flag appears here. It means "the thing this list
+// waits for exists, so Wasl sends the one email", and every list takes
+// sign-ups from the day its form posts its id, so a state column built from it
+// read as "closed" beside a list that was open (2026-12-20). What a reader
+// needs is how many have been told.
 export const COUNT_TOKEN_MIN = 32;
 const DAYS_SHOWN = 14;
 
@@ -595,12 +601,13 @@ async function countTokenOk(request, env) {
   return differ === 0;
 }
 
-// One table of rows, header included, from [head, ...rows].
-function table(head, rows) {
-  if (!rows.length) return "<p class=\"none\">Nothing yet.</p>";
-  const th = head.map((h) => `<th>${esc(h)}</th>`).join("");
-  const body = rows.map((cells) => `<tr>${cells.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("\n");
-  return `<table><thead><tr>${th}</tr></thead><tbody>\n${body}\n</tbody></table>`;
+// One block per line: a name, then its numbers in words, so a phone shows the
+// whole thing without a column running off the edge or a name breaking inside
+// a word. From 640px the two sit on one line, the numbers on the right.
+function lines(items) {
+  if (!items.length) return "<p class=\"none\">Nothing yet.</p>";
+  const rows = items.map(([name, detail]) => `<li><span class="k">${esc(name)}</span><span class="v">${esc(detail)}</span></li>`);
+  return `<ul class="rows">\n${rows.join("\n")}\n</ul>`;
 }
 
 async function countPage(request, env, now) {
@@ -625,7 +632,7 @@ async function countPage(request, env, now) {
     const mine = rows(byList).filter((r) => r.feature === list.id);
     const of = (state) => count(mine.find((r) => r.state === state)?.rows ?? 0);
     const name = `${list.name.en} / ${list.name.ar}`;
-    return [name, list.open ? "open" : "closed", of("confirmed"), of("unconfirmed"), of("notified")];
+    return [name, `${of("confirmed")} confirmed · ${of("unconfirmed")} unconfirmed · ${of("notified")} told it is open`];
   });
 
   const when = now.toISOString().slice(0, 16).replace("T", " ");
@@ -634,7 +641,7 @@ async function countPage(request, env, now) {
 <p class="big">${count(addresses)} <span>addresses on the list</span></p>
 <p class="sub">${count(ready)} confirmed, ${count(Math.max(addresses - ready, 0))} waiting for a confirm click.</p>
 <h2>By list</h2>
-${table(["List", "State", "Confirmed", "Unconfirmed", "Emailed"], listRows)}`;
+${lines(listRows)}`;
 
   if (owner) {
     const since = new Date(now.getTime() - DAYS_SHOWN * DAY).toISOString();
@@ -646,18 +653,19 @@ ${table(["List", "State", "Confirmed", "Unconfirmed", "Emailed"], listRows)}`;
       ),
       all("SELECT day, source, joins FROM waitlist_sources WHERE day >= ?1 ORDER BY day DESC, joins DESC", since),
     ]);
-    const dayRows = rows(byDay).map((r) => [r.day, count(r.addresses), count(r.rows)]);
-    const sourceRows = rows(bySource).map((r) => [r.day, r.source, count(r.joins)]);
-    const langRows = rows(byLang).map((r) => [r.lang, count(r.addresses)]);
+    const plural = (n, one, many) => `${count(n)} ${n === 1 ? one : many}`;
+    const dayRows = rows(byDay).map((r) => [r.day, `${plural(Number(r.addresses), "address", "addresses")} · ${plural(Number(r.rows), "row", "rows")}`]);
+    const sourceRows = rows(bySource).map((r) => [r.source, `${r.day} · ${plural(Number(r.joins), "sign-up kept", "sign-ups kept")}`]);
+    const langRows = rows(byLang).map((r) => [r.lang, plural(Number(r.addresses), "address", "addresses")]);
     body += `
 <p class="sub">Rows: ${count(stateRows.confirmed ?? 0)} confirmed, ${count(stateRows.unconfirmed ?? 0)} unconfirmed, ${count(stateRows.notified ?? 0)} already emailed.</p>
 <h2>By language</h2>
-${table(["Page language", "Addresses"], langRows)}
+${lines(langRows)}
 <h2>Sign-ups a day, last ${DAYS_SHOWN} days</h2>
-${table(["Day", "Addresses", "Rows"], dayRows)}
+${lines(dayRows)}
 <h2>The channel a kept sign-up came from</h2>
 <p class="sub">The tag in the link the reader arrived on. Counted a day; a person's row never records it.</p>
-${table(["Day", "Channel", "Sign-ups kept"], sourceRows)}`;
+${lines(sourceRows)}`;
   }
 
   body += `\n<p class="foot">A row is one address and one list, so an address on two lists is two rows. Joining again adds nothing.</p>`;
@@ -675,11 +683,14 @@ h1{font-size:1.4rem;margin:0 0 .25rem}h2{font-size:1rem;margin:2rem 0 .5rem}
 .when,.sub,.foot{color:#555;margin:.25rem 0}
 .big{font-size:2.5rem;font-weight:600;margin:1.5rem 0 .25rem}
 .big span{font-size:1rem;font-weight:400;color:#555}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:.35rem .5rem;border-bottom:1px solid #e3e3e8}
-th{font-weight:600;color:#555}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{padding:.5rem 0;border-bottom:1px solid #e3e3e8}
+.rows .k{display:block;font-weight:600;overflow-wrap:anywhere}
+.rows .v{display:block;color:#555;font-variant-numeric:tabular-nums}
 .none{color:#555}
-@media (prefers-color-scheme:dark){body{color:#eee;background:#16161a}th,td{border-bottom-color:#2c2c33}.when,.sub,.foot,.big span,th,.none{color:#a5a5b0}}
+@media (min-width:640px){.rows li{display:flex;align-items:baseline;justify-content:space-between;gap:1.5rem}
+.rows .k{display:inline}.rows .v{display:inline;text-align:right;white-space:nowrap}}
+@media (prefers-color-scheme:dark){body{color:#eee;background:#16161a}.rows li{border-bottom-color:#2c2c33}.when,.sub,.foot,.big span,.rows .v,.none{color:#a5a5b0}}
 </style>
 </head>
 <body>
