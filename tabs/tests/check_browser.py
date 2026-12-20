@@ -192,6 +192,52 @@ def run(d, spaces_module=SPACES_MODULE):
         wait(d, "return SadimSpaces.activeSpace(window)==0 && gBrowser.tabs.every(t=>!t.hidden)"),
     )
 
+    # Moving a tab to another space (SadimSpaces.moveToSpace, dev1 2026-12-20). The tab is put back where it was, the
+    # window keeps showing a tab of its own space, and the moved one is hidden as a space's tab, not shown in the
+    # space it left. The unit suite cannot see any of this: it needs a window with tabs in it.
+    moved = chrome(
+        d,
+        """let id=SadimSpaces.add({name:'Move', color:'blue', icon:'folder'});
+           let first=gBrowser.addTrustedTab('about:logo');
+           let middle=gBrowser.addTrustedTab('about:robots');
+           let last=gBrowser.addTrustedTab('about:rights');
+           gBrowser.selectedTab=middle;
+           let index=gBrowser.tabs.indexOf(middle);
+           let before=gBrowser.selectedTab;
+           SadimSpaces.moveToSpace(window, middle, id);
+           return {id, index, before: gBrowser.tabs.indexOf(before)};""",
+    )
+    space2 = moved["id"]
+    time.sleep(0.5)
+    after = chrome(
+        d,
+        """let [id, index]=arguments;
+           let own=gBrowser.selectedTab;
+           let inSpace=gBrowser.tabs.filter(t=>t.userContextId==id);
+           return {active: SadimSpaces.activeSpace(window), ownSpace: own.userContextId,
+                   ownHidden: own.hidden, count: inSpace.length,
+                   hiddenBy: inSpace.length ? SessionStore.getCustomTabValue(inSpace[0], 'hiddenBy') : null,
+                   at: inSpace.length ? gBrowser.tabs.indexOf(inSpace[0]) : -1,
+                   closed: SessionStore.getClosedTabCount(window)};""",
+        space2, moved["index"],
+    )
+    check("the window still shows a tab of its own space", after["ownSpace"] == after["active"] and not after["ownHidden"], str(after))
+    check("the moved tab is hidden as a space's tab", after["hiddenBy"] == "sadim-spaces", str(after))
+    check("the moved tab keeps its place in the row", after["at"] == moved["index"], f'{after["at"]} vs {moved["index"]}')
+    check("moving a tab is not a close to undo", after["closed"] == 0, str(after["closed"]))
+    chrome(d, "SadimSpaces.remove(arguments[0])", space2)
+    wait(d, "return SadimSpaces.activeSpace(window)==0")
+    # Leave the window as the rest of the checks expect it: the three tabs this added are closed again.
+    chrome(
+        d,
+        """for (let t of [...gBrowser.tabs]) {
+             if (['about:logo', 'about:robots', 'about:rights'].includes(t.linkedBrowser?.currentURI?.spec)) {
+               gBrowser.removeTab(t, {animate: false});
+             }
+           }
+           return true""",
+    )
+
     # New space: Firefox's dialog for a new container, filled in with the next space's name. Firefox makes the
     # container only on Save, so Cancel leaves no space and no container.
     def new_space(button):
@@ -224,6 +270,12 @@ def run(d, spaces_module=SPACES_MODULE):
     # 5. Focus mode in the sidebar layout. The focus button at the toolbar's end turns it on: the line thins and the
     #    sidebar leaves. The pointer at the window's edge brings the sidebar back over the page, at the top of the
     #    window the full line; moving off sends them away, Escape at once.
+    # Focus mode is on by default from 2026-12-20 (settings/prefs.js, the owner's word for dev1), so this section
+    # normalises the pref before it starts instead of assuming the browser opens with it off. CHANGED 2026-12-20:
+    # the setup changed because the default changed, not because a check failed. Every assertion below is as it was.
+    was = chrome(d, "return Services.prefs.getBoolPref('sadim.focus.enabled')")
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', false)")
+    check("focus: the section starts from focus mode off, whatever the default is", not chrome(d, "return Services.prefs.getBoolPref('sadim.focus.enabled')"), f"default was {was}")
     chrome(d, "Services.prefs.setBoolPref('sadim.focus.hintShown', true)")
     check(
         "focus: the button is in the toolbar and its tooltip names the key",
@@ -332,6 +384,15 @@ def run(d, spaces_module=SPACES_MODULE):
             bool(dy) and abs(off["was"] - now - float(dy.group(1))) <= 1,
             f"{off} now {now}",
         )
+
+    # Focus mode back to the state the browser opens in, and the window in it: the default is on, and a fresh window
+    # shows focus mode from its first frame.
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', true)")
+    check(
+        "focus: the browser opens with focus mode on",
+        wait(d, "return document.documentElement.hasAttribute('sadim-focus')", 3),
+    )
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', false)")
 
     # 6. Back to horizontal: everything shows again.
     chrome(d, "Services.prefs.setBoolPref('sidebar.verticalTabs', false)")

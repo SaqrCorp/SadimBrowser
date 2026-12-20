@@ -37,6 +37,7 @@ export const PREFS = Object.freeze({
   focusHintShown: "sadim.focus.hintShown",
   spacesEnabled: "sadim.spaces.enabled",
   spaceIds: "sadim.spaces.ids",
+  spacesMotion: "sadim.spaces.motion",
 });
 
 /** The main space: tabs in no space's container. */
@@ -344,6 +345,101 @@ export function springCurve(perceptual, steps = 50) {
     points.push(+value.toFixed(4));
   }
   return { duration, easing: `linear(${points.join(", ")})` };
+}
+
+/** The session values a tab's own name, icon and colour are kept in (tabs/SadimTabMarks.sys.mjs). */
+export const TAB_NAME_KEY = "sadim-tab-name";
+export const TAB_ICON_KEY = "sadim-tab-icon";
+export const TAB_COLOR_KEY = "sadim-tab-color";
+
+/** How long a name given to a tab may be, in characters: a tab shows about this much before it fades out. */
+export const TAB_NAME_MAX = 40;
+
+/**
+ * The icons a tab can be given, all of them Saqr Icons already in the tab's own icon set
+ * (tabs/jar.mn, theme/browser/themes/shared/sadim/tabs/), so nothing new is drawn and the build carries no extra file.
+ */
+export const TAB_ICONS = Object.freeze([
+  "briefcase",
+  "circle",
+  "folder",
+  "gift",
+  "house",
+  "layers",
+  "paw-print",
+  "plane",
+  "shopping-cart",
+  "trees",
+  "utensils",
+]);
+
+/**
+ * The name to put on a tab, as the person typed it: one line, no run of spaces, and no longer than TAB_NAME_MAX.
+ * Counted in characters as they are drawn, so a name of emoji is not cut in the middle of one.
+ *
+ * @param {string} value
+ * @returns {string|null} The name, or null when the person left it empty, which means the page's own title again.
+ */
+export function parseTabName(value) {
+  const name = String(value ?? "").replace(/\s+/g, " ").trim();
+  return name ? [...name].slice(0, TAB_NAME_MAX).join("") : null;
+}
+
+/**
+ * The name a tab shows: the one given to it, else the page's title.
+ *
+ * @param {{name?: string|null, title?: string|null}} tab
+ * @returns {string}
+ */
+export function tabNameShown({ name, title }) {
+  return name || title || "";
+}
+
+/**
+ * @param {string} value
+ * @returns {string|null} The colour, when it is one of SPACE_COLOR_VALUES; null for none or an unknown name, so a
+ *   value from an older profile cannot paint a tab with nothing.
+ */
+export function tabColorOf(value) {
+  return Object.hasOwn(SPACE_COLOR_VALUES, value) ? value : null;
+}
+
+/**
+ * @param {string} value
+ * @returns {string|null} The icon, when it is one of TAB_ICONS; null otherwise.
+ */
+export function tabIconOf(value) {
+  return TAB_ICONS.includes(value) ? value : null;
+}
+
+/** How far a space's page travels as the window changes space: enough to read as a move, not as a jump. */
+export const SPACE_SLIDE = 24;
+
+/**
+ * The two halves of a space switch: where the page that leaves is drawn when the swap happens, and where the page
+ * that arrives comes from. The window's spaces are a row, so the page travels the way the row runs: towards the next
+ * space in a left-to-right window the page goes left and the next one comes from the right, and the other way round
+ * in a right-to-left one. A jump that skips spaces travels the same distance as one step, because the row is not a
+ * place the eye follows.
+ *
+ * @param {{from: number, to: number, ids: number[], rtl?: boolean}} move
+ *   from and to are userContextIds, MAIN_SPACE (0) for the main space; ids is the list readIds() returns.
+ * @returns {{out: number, in: number}|null} Translate in px for the page that leaves and the one that arrives, or
+ *   null when the two are the same space.
+ */
+export function spaceSlide({ from, to, ids, rtl = false }) {
+  const known = id => id == MAIN_SPACE || ids.includes(id);
+  if (!known(from) || !known(to)) {
+    return null;
+  }
+  const at = id => (id == MAIN_SPACE ? 0 : ids.indexOf(id) + 1);
+  const delta = at(to) - at(from);
+  if (!delta) {
+    return null;
+  }
+  // Which way the row runs: to the next space, the leaving page goes towards the start of the line
+  const way = (delta > 0 ? -1 : 1) * (rtl ? -1 : 1);
+  return { out: way * SPACE_SLIDE, in: -way * SPACE_SLIDE };
 }
 
 /**

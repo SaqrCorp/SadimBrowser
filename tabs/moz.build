@@ -13,6 +13,7 @@ MOZ_SRC_FILES += [
     "SadimPanels.sys.mjs",
     "SadimSpaces.sys.mjs",
     "SadimTabGroups.sys.mjs",
+    "SadimTabMarks.sys.mjs",
     "SadimTabs.sys.mjs",
     "SadimTabsModel.sys.mjs",
 ]

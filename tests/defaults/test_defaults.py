@@ -42,9 +42,10 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["sidebar.verticalTabs"], False)
         # The address bar stays in the toolbar at the top (owner, 2026-12-16): no setting moves it into the sidebar.
         self.assertNotIn("sadim.tabs.addressInSidebar", self.prefs)
-        # Focus mode replaced compact mode (the internal focus-mode decision): off, with the spec's delays.
+        # Focus mode replaced compact mode (the internal focus-mode decision): on from 2026-12-20 (the owner's word,
+        # dev1), with the spec's delays.
         self.assertNotIn("sadim.tabs.compact", self.prefs)
-        self.assertIs(self.prefs["sadim.focus.enabled"], False)
+        self.assertIs(self.prefs["sadim.focus.enabled"], True)
         self.assertEqual(self.prefs["sadim.focus.revealDelay"], 50)
         self.assertEqual(self.prefs["sadim.focus.hideDelay"], 150)
         self.assertIs(self.prefs["sadim.focus.revealOnLine"], True)
@@ -167,10 +168,72 @@ class FreshProfile(unittest.TestCase):
         self.assertEqual(self.prefs["browser.region.network.url"], "")
         self.assertIs(self.prefs["browser.region.update.enabled"], False)
 
+    def test_space_switch_moves_the_page(self):
+        # A space switch arrives on the panels' micro spring (tabs/SadimSpaces.sys.mjs arrive, dev1 2026-12-20; the
+        # leaving half went in the owner's review the same day); off, it is the instant hide and show it was. The read
+        # falls back to true, so the pref must exist or turning it off would stop working without anything failing.
+        self.assertIs(self.prefs["sadim.spaces.motion"], True)
+
+    def test_scrolling_feels_like_zen(self):
+        # Zen's own set (zen-browser/desktop, prefs/fastfox/smoothscroll.yaml at 74e8945), applied in dev1 on
+        # 2026-12-20. Zen sets them only off macOS; this file has no per-platform branch, so they are on everywhere.
+        self.assertIs(self.prefs["general.smoothScroll.msdPhysics.enabled"], True)
+        for name, value in {
+            "general.smoothScroll.currentVelocityWeighting": 0.15,
+            "general.smoothScroll.stopDecelerationWeighting": 0.6,
+            "general.smoothScroll.mouseWheel.durationMinMS": 80,
+            "general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS": 12,
+            "general.smoothScroll.msdPhysics.motionBeginSpringConstant": 600,
+            "general.smoothScroll.msdPhysics.regularSpringConstant": 650,
+            "general.smoothScroll.msdPhysics.slowdownMinDeltaMS": 25,
+            "general.smoothScroll.msdPhysics.slowdownSpringConstant": 250,
+            "mousewheel.min_line_scroll_amount": 10,
+            "mousewheel.default.delta_multiplier_y": 200,
+        }.items():
+            self.assertEqual(self.prefs[name], value, name)
+
+    def test_no_autoplay_and_no_serial_port(self):
+        # The audit inventory applied in dev1 (2026-12-20): no page starts sound on its own, no page reaches a serial
+        # device, and a referrer that leaves for another origin carries the origin only.
+        self.assertEqual(self.prefs["media.autoplay.default"], 5)
+        self.assertIs(self.prefs["dom.webserial.enabled"], False)
+        self.assertIs(self.prefs["dom.webserial.gated"], True)
+        self.assertEqual(self.prefs["network.http.referer.XOriginTrimmingPolicy"], 2)
+
     def test_unloaded_tabs_and_compact_density(self):
         # internal browser-ux-feedback notes, A4 and B1.
         self.assertIs(self.prefs["browser.tabs.fadeOutUnloadedTabs"], True)
         self.assertIs(self.prefs["browser.compactmode.show"], True)
+    def test_no_connection_before_the_person_asks(self):
+        # Nothing is fetched, resolved or connected ahead of the page the person opened: no speculative connect on
+        # a hovered link or a typed address, no rel=prefetch/dns-prefetch, no preconnect from 103 Early Hints, no
+        # 0-RTT flight that a server cannot tell from a repeat, and no root certificate trusted because the machine
+        # has it. LibreWolf 162.0.1-1 turns the same ones off; docs/NETWORK.md records what a fresh profile contacts,
+        # and these are the requests that then never leave it.
+        for name, value in {
+            "network.http.speculative-parallel-limit": 0,
+            "network.prefetch-next": False,
+            "network.dns.disablePrefetch": True,
+            "network.dns.disablePrefetchFromHTTPS": True,
+            "network.early-hints.preconnect.enabled": False,
+            "network.early-hints.preconnect.max_connections": 0,
+            "network.IDN_show_punycode": True,
+            "network.ssl_tokens_cache_persistence": False,
+            "security.tls.enable_0rtt_data": False,
+            "network.http.http3.enable_0rtt": False,
+            "security.tls.version.enable-deprecated": False,
+            "security.enterprise_roots.enabled": False,
+            "security.certerrors.mitm.auto_enable_enterprise_roots": False,
+        }.items():
+            self.assertEqual(self.prefs[name], value, name)
+
+    def test_fingerprinting_protection_on_at_first_start(self):
+        # Settings' "Fingerprinting protection" is on in a fresh profile (the owner's word, 2026-12-20; it shipped off from
+        # 2026-12-18). It only adds targets to Firefox's own protection, never takes one away, and the module writes
+        # them on the default branch so nothing lands in the profile's prefs.js
+        # (components/sadimshield/SadimShieldFingerprinting.sys.mjs, docs/SHIELD.md 13).
+        self.assertIs(self.prefs["sadim.shield.fingerprinting"], True)
+
 
 
 def ftl_ids(locale):

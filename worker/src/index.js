@@ -16,14 +16,16 @@ import { crash } from "./crash.js";
 import { withBaseline } from "./headers.js";
 import { moved } from "./moved.js";
 import { site } from "./site.js";
-import { prune, waitlist } from "./waitlist.js";
+import { prune, tagged, waitlist } from "./waitlist.js";
 
 // wrangler.toml runs this Worker first for every path but the static files,
 // so a page can move; what it does not answer is the website's, as before.
 async function page(request, env) {
   if (request.method !== "GET" && request.method !== "HEAD") return site(request, env);
   const asset = await env.ASSETS.fetch(request);
-  return asset.status === 404 ? site(request, env) : asset;
+  // A page whose link names a channel carries that tag into its form
+  // (src/waitlist.js tagged); every other page is handed on untouched.
+  return asset.status === 404 ? site(request, env) : tagged(request, asset);
 }
 
 function route(request, env) {

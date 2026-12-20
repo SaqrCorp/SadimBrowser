@@ -1062,3 +1062,27 @@
     fill: currentColor;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * A tab's own marks (SadimTabMarks.sys.mjs): the name goes on the tab itself, the icon is the tab image's own src set
+ * by the module (an <html:img>, so not a CSS image), and the colour tints the tab's own background, so it reads the same in a light and a dark window and never fights
+ * the space's tint. Each is one attribute on the tab, so clearing a mark puts the page's own favicon and title back.
+ */
+.tabbrowser-tab[sadim-tab-color] .tab-background {
+  background-color: color-mix(in srgb, var(--sadim-tab-color) 22%, transparent);
+}
+
+.tabbrowser-tab[sadim-tab-color][selected] .tab-background {
+  background-color: color-mix(in srgb, var(--sadim-tab-color) 34%, transparent);
+}
+
+/* The colour in the tab's own menu: a dot of it before the name. */
+.sadim-tab-color-item::before {
+  content: "";
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background-color: var(--sadim-tab-color);
+}

@@ -275,3 +275,92 @@ jobs:
             echo
             echo "$where"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  heartbeat:
+    name: The daily check is running
+    # A schedule GitHub has disabled (60 days without activity in the
+    # repository), or a cron that stopped firing, looks exactly like "nothing
+    # to do": no run, no issue, no mail. This writes a dated line on every run
+    # and fails when no scheduled run has succeeded in 36 hours
+    # (docs/AUDIT-2026-12.md U1). A pull request says nothing about the
+    # schedule, so it is left out.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: The last scheduled run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # gh run list, not the raw API: the repository's tests refuse the
+          # privileged trigger by name anywhere in a workflow file.
+          last="$(gh run list -R "$GH_REPO" --workflow upstream-check.yml --event schedule --status success \
+            --limit 1 --json createdAt --jq '.[0].createdAt // empty')"
+          {
+            echo "### Heartbeat"
+            echo
+            echo "Checked $(date -u +%Y-%m-%dT%H:%MZ)."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 - "$last" <<'EOF'
+          import sys
+          from datetime import datetime, timedelta, timezone
+
+          last = sys.argv[1].strip()
+          if not last:
+              print("::notice title=No scheduled run yet::No scheduled run of this workflow has succeeded. The 36-hour rule starts once one has.")
+              sys.exit(0)
+          when = datetime.fromisoformat(last.replace("Z", "+00:00"))
+          hours = (datetime.now(timezone.utc) - when).total_seconds() / 3600
+          print(f"The last scheduled run that succeeded was {when:%Y-%m-%d %H:%M} UTC, {hours:.1f} hours ago.")
+          if hours > 36:
+              print("::error title=The daily check is not running::No scheduled run of this workflow has succeeded in 36 hours. A broken schedule looks exactly like nothing to do. Check Actions, Upstream check, and whether GitHub turned the schedule off after 60 days without repository activity (docs/RELEASING.md).")
+              sys.exit(1)
+          EOF
+
+  deadline:
+    name: Mozilla's two-day deadline
+    needs: [check, propose]
+    # Only on a schedule, and only while upstream.txt is still behind: a
+    # release Mozilla shipped more than two days ago that Sadim has not
+    # shipped is the alarm the rule needs (docs/RELEASING.md, "Within two days
+    # of Mozilla"). docs/AUDIT-2026-12.md U2.
+    if: always() && github.event_name == 'schedule' && needs.check.outputs.newer == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Days since Mozilla's release
+        env:
+          TARGET: ${{ needs.check.outputs.target }}
+          CURRENT: ${{ needs.check.outputs.current }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys, urllib.request
+          from datetime import date, datetime, timedelta, timezone
+
+          target = os.environ["TARGET"]
+          current = os.environ["CURRENT"]
+          version = target[:-3] if target.endswith("esr") else target
+          url = "https://product-details.mozilla.org/1.0/firefox_history_stability_releases.json"
+          history = json.load(urllib.request.urlopen(url, timeout=60))
+          released = history.get(version)
+          if not released:
+              print(f"::error title=No release date::Mozilla's history lists no date for {version}, so the two-day rule cannot be counted.")
+              sys.exit(1)
+          due = date.fromisoformat(released) + timedelta(days=2)
+          today = datetime.now(timezone.utc).date()
+          print(f"Mozilla released {version} on {released}; Sadim is on {current}.")
+          print(f"Within two days of Mozilla means by {due}.")
+          if today <= due:
+              sys.exit(0)
+          late = (today - due).days
+          print(f"::error title={late} days past Mozilla's deadline::Firefox {version} came out on {released} and Sadim is still on {current}. Merge the rebase pull request, or say in its issue why it is held (docs/RELEASING.md).")
+          sys.exit(1)
+          EOF

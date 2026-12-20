@@ -675,6 +675,17 @@ button:disabled {
   align-items: flex-start;
 }
 
+/* The unsigned installer, said under the button it belongs to: a fact a
+   reader meets on the next click, so it is small, muted and close. */
+.cta-note {
+  margin-block-start: 4px;
+  max-width: 64ch;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
 .pending-title {
   margin-block-end: 4px;
   font-size: 1.125rem;
@@ -2533,4 +2544,69 @@ code {
   ::after {
     transition-duration: 0s !important;
   }
+}
+
+/* The proof section: the claim, then its numbers as term and note. */
+.proof {
+  padding-block: clamp(40px, 7vw, 88px) 0;
+}
+
+.proof h2 {
+  max-width: 22ch;
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.proof .lead {
+  max-width: 46rem;
+  color: var(--text-muted);
+}
+
+.proof-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--space) * 3);
+  margin: calc(var(--space) * 4) 0 0;
+}
+
+.proof-facts div {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: calc(var(--space) * 1.5);
+}
+
+.proof-facts dt {
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+  font-weight: 600;
+}
+
+.proof-facts dd {
+  margin: calc(var(--space) / 2) 0 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 700px) {
+  .proof-facts {
+    grid-template-columns: 1fr;
+    gap: calc(var(--space) * 2);
+  }
+}
+
+.cta-note:lang(ar) {
+  line-height: 1.9;
+}
+
+/* On a phone the header's waitlist button is the hero's button said twice;
+   the menu carries it instead (owner, 2026-12-20). */
+@media (max-width: 560px) {
+  .nav-cta {
+    display: none;
+  }
+}
+
+/* A menu label that wraps in Arabic needs the Arabic leading, not the
+   one-line control value the header otherwise keeps (site/tests/overlap.mjs). */
+.nav-menu-list a:lang(ar) {
+  line-height: 1.75;
 }
