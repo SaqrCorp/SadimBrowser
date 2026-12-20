@@ -134,15 +134,78 @@ body.activity-stream.sadim-image {
 }
 
 /*
- * No search box or mark in the middle (Rooms, 2026-12-19): the address field, focused on a new tab, is the search, and
- * the mark and name head the sheet. Hidden from the first paint, so neither shows before SadimHome.mjs runs; Firefox
- * also draws a bar across the top for its search box once the page scrolls, which goes with it.
+ * Firefox's own box on this page is a button that hands the query to the address field, and its mark is a second logo
+ * beside the sheet's. Both stay hidden from the first paint; the page's own search box (SadimHome.mjs, owner
+ * 2026-12-20, "a real search box on the new tab") takes their place in the middle, and the mark and name head the
+ * sheet. Firefox also draws a bar across the top for its box once the page scrolls, which goes with it.
  */
 body.activity-stream #root :is(.search-wrapper, .logo-and-wordmark-wrapper) {
   display: none;
 }
 body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   content: none;
+}
+
+/*
+ * The page's search box: one flat line on the sheet's tone, 640 px at most and the page's width less 48 px on a narrow
+ * window, centred above the shortcuts. No glass, no shadow, no gradient (docs/DESIGN.md, New tab, Search). The button
+ * is the word, in the sheet's secondary grey, and takes the focus ring the page's other controls take.
+ */
+.sadim-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sadim-space-2);
+  box-sizing: border-box;
+  inline-size: min(640px, calc(100% - 2 * var(--sadim-space-6)));
+  margin: 0 auto var(--sadim-space-6);
+  padding-inline: var(--sadim-space-4);
+  block-size: 48px;
+  border: 1px solid transparent;
+  border-radius: var(--sadim-radius);
+  background: var(--sadim-home-sheet);
+  color: var(--sadim-home-sheet-text);
+}
+.sadim-search:focus-within {
+  border-color: var(--sadim-focus);
+  outline: 2px solid var(--sadim-focus);
+  outline-offset: 1px;
+}
+.sadim-search-input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  line-height: 24px;
+}
+.sadim-search-input::placeholder {
+  color: var(--sadim-home-sheet-secondary);
+}
+.sadim-search-input:focus {
+  outline: none;
+}
+.sadim-search-go {
+  flex: none;
+  border: 0;
+  border-radius: var(--sadim-radius);
+  background: none;
+  color: var(--sadim-home-sheet-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  padding: var(--sadim-space-1) var(--sadim-space-2);
+  cursor: pointer;
+}
+.sadim-search-go:hover {
+  background: var(--sadim-home-sheet-well);
+  color: var(--sadim-home-sheet-text);
+}
+.sadim-search-go:focus-visible {
+  outline: 2px solid var(--sadim-focus);
+  outline-offset: 2px;
 }
 
 .sadim-sheet :is(a, button):focus-visible,
@@ -300,20 +363,6 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   gap: var(--sadim-space-3);
   min-block-size: var(--sadim-control);
 }
-/* The plain mark, as everywhere in Sadim (sadim-mark-auto.svg: the mark's colours, lifted in dark) */
-.sadim-sheet-mark {
-  flex: none;
-  inline-size: var(--sadim-mark);
-  block-size: var(--sadim-mark);
-  background: url("chrome://global/skin/sadim/sadim-mark-auto.svg") center / contain no-repeat;
-}
-.sadim-sheet-name {
-  flex: none;
-  font-size: var(--sadim-type-title);
-  line-height: var(--sadim-type-title-line);
-  font-weight: 600;
-  white-space: nowrap;
-}
 .sadim-sheet-spring {
   flex: 1 1 0;
   min-inline-size: 0;
@@ -321,6 +370,8 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 /* The picture's credit (title, author, licence and source, as CC BY-SA asks) on one line, cut with an ellipsis; the
    whole of it in the tooltip and to a screen reader */
 .sadim-sheet-credit {
+  /* The card's last line, under the blocks: the picture's credit, small and quiet (it was the letterhead's middle) */
+  margin-block-start: calc(-1 * var(--sadim-space-2));
   flex: 0 1 auto;
   min-inline-size: 0;
   overflow: hidden;
@@ -376,15 +427,31 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
  * columns with no fill, line or radius of their own, each as high as the tallest one, so a column's last line (a link,
  * the Headlines switch) sits on the sheet's bottom edge. A narrow page wraps them onto a second line.
  */
+/*
+ * One strip, scrolled sideways when the columns do not fit (owner, 2026-12-20: the widget strip "must scroll"). A
+ * wrapped second row pushed the sheet up and cut a column in half; a strip never does, and it is what Brave's new tab
+ * does with its widgets. The cards keep their widths and snap one at a time; the bar is thin and stays invisible until
+ * the pointer is over the strip or the reader is in it, as the Settings rail's does.
+ */
 .sadim-cards {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: stretch;
   gap: var(--sadim-space-6) var(--sadim-space-8);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  padding-block-end: 2px;
+}
+.sadim-cards:is(:hover, :focus-within) {
+  scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
 }
 .sadim-card {
   box-sizing: border-box;
   display: flex;
+  scroll-snap-align: start;
   flex-direction: column;
   gap: var(--sadim-space-2);
   flex: 1 1 0;
@@ -753,4 +820,44 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   .sadim-panel {
     border-color: CanvasText;
   }
+}
+
+/*
+ * The sponsors strip (owner, dev2, 2026-12-20): a row above the cards, each sponsor a link at the sheet's text size
+ * with the word "Sponsored" under it in the sheet's secondary grey, plain and muted, never gold and never animated.
+ * The strip is hidden entirely when there is no verified document, so it never leaves a gap.
+ */
+.sadim-sponsors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sadim-space-2) var(--sadim-space-6);
+  margin-block-end: var(--sadim-space-4);
+}
+
+.sadim-sponsor {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.sadim-sponsor-link {
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-inline-size: 32ch;
+}
+
+.sadim-sponsor-link:hover {
+  text-decoration: underline;
+}
+
+.sadim-sponsor-label {
+  color: var(--sadim-home-sheet-secondary);
+  font-size: 13px;
+  line-height: 20px;
 }
