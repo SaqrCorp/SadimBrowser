@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CARD, SHEET, SETTINGS, contrast } from "../lib/SadimHomeRules.mjs";
+import { CARD, SHEET, SETTINGS, contrast, over } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].map(m => m[1]));
@@ -177,7 +177,7 @@ test("the tiles: the values the contrast test checks, each block opaque with no 
   const tile = ruleOf(".sadim-card");
   assert.match(tile, /background: var\(--sadim-sheet-fill\);/);
   assert.match(tile, /border-radius: var\(--sadim-radius\);/);
-  assert.match(tile, /padding: var\(--sadim-space-4\) var\(--sadim-space-5\);/);
+  assert.match(tile, /padding: var\(--sadim-space-4\) var\(--sadim-space-6\);/);
   assert.doesNotMatch(tile, /border:/);
   assert.match(css, /body\.activity-stream:not\(\.sadim-image\) \.sadim-sheet \{\s*--sadim-sheet-fill: var\(--sadim-home-sheet-plain\);/);
   // The sheet's text at the frame's 13 px, 15 px in Arabic
@@ -518,4 +518,34 @@ test("the sponsors strip draws nothing until a signed document checks out", () =
   assert.match(feed, /out\.sponsors = await this\.sponsors\(\);/, "the feed carries the document to the page");
   assert.match(feed, /const response = await this\.fetch\(endpoint\);/, "it goes through the bounded fetch, like the weather");
   assert.match(feed, /sponsors: null,/, "a private window gets none");
+});
+
+test("every var(--sadim-space-N) the page uses is a step the scale defines", () => {
+  // An undefined custom property in a shorthand makes the whole declaration invalid at computed-value time, so it is
+  // dropped rather than falling back: .sadim-card's padding named --sadim-space-5, the scale has no step 5, and the
+  // tiles shipped with no padding at all (measured in the 2026-12-20 16:41 build: the text sat 2 px from the tile's
+  // left edge). Assert the steps, not the declarations.
+  const scale = new Set([...css.matchAll(/--sadim-space-(\d+):/g)].map(m => m[1]));
+  assert.ok(scale.size >= 8, "the scale");
+  const used = [...new Set([...css.matchAll(/var\(--sadim-space-(\d+)/g)].map(m => m[1]))];
+  assert.deepEqual(used.filter(n => !scale.has(n)), [], "steps the scale does not define");
+});
+
+test("the credit and Customise hold 4.5:1 on a black and a white picture, on the shortcuts' tint", () => {
+  // They stand on the picture, not on a tile, so the sheet's ink is the wrong ink for them: on a dark picture the
+  // shipped build measured 1.05:1 for Customise and 2.57:1 for the credit. A bare colour cannot hold on both a dark
+  // and a white picture, so they take the page's own answer for text on the picture, the shortcuts' tint under white.
+  assert.match(css, /--sadim-card-tint: rgb\(10 11 14 \/ 0\.7\);/);
+  const start = css.indexOf("body.sadim-image .sadim-sheet-customise,");
+  const end = css.indexOf("}", css.indexOf("body.sadim-image .sadim-sheet-credit {", start));
+  assert.ok(start > 0 && end > start, "the rule over the picture");
+  const tinted = css.slice(start, end);
+  assert.match(tinted, /background: var\(--sadim-card-tint\);/);
+  assert.match(tinted, /color: #ffffff;/);
+  assert.doesNotMatch(tinted, /--sadim-sheet-ink/, "the sheet's ink is right only on the sheet's fill");
+  const white = [255, 255, 255];
+  for (const picture of [[0, 0, 0], white]) {
+    const ground = over(CARD.color, CARD.alpha, picture);
+    assert.ok(contrast(white, ground) >= 4.5, `white on the tint over ${picture.join(",")}`);
+  }
 });
