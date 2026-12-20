@@ -53,6 +53,15 @@ pages that are public or local. Commit all four of a name's variants together.
 
 ## Which build each picture came from
 
+**In one look: the set on disk is older than the build, on purpose.** All 104 files were captured 2026-12-17 —
+96 from `153.9.0.1b2`, the 8 `homephone-*` from `153.9.0.1` — while `version.txt` already reads `153.9.0.1` and the
+build that ships is dev2.5. They are retaken once, in a single pass, from the release build (owner via main,
+2026-12-21), because a set retaken from the build before the release would be stale again within hours. To check
+whether the set matches what the site ships, compare the two:
+
+    jq -r '.captures[].build' site/assets/shots/manifest.json | sort -u   # what the pictures are
+    cat version.txt                                                      # what the build is
+
 `manifest.json` in this directory is the record: one row per file with the build it was captured from, the commit that
 built it, and the day. `scripts/stamp-shots.mjs` is its only writer, and it refuses a capture with no build or no
 commit. `site/lib/shots.mjs` reads it: `shotCaption()` writes the sentence under a figure from the stamp and throws
