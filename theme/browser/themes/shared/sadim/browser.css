@@ -331,6 +331,14 @@
     background-color: var(--sadim-room-island);
   }
 
+/* Wasl's own button in the toolbar, beside the menu (patches/0197): the mark the sidebar used to draw, in the toolbar's
+   ink. The button is placed by CustomizableUI, not by where it sits in browser.xhtml. */
+#wasl-button {
+  list-style-image: url("chrome://browser/skin/sadim/wasl.svg");
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+}
+
   /* The toolbar: two groups of buttons, back, forward and reload with the sidebar button before the field and the tools
      after it, each an island 38 px tall: 30 px buttons with 4 px of island round them and 12 px corners at its ends.
      Customising the toolbar and focus mode keep Firefox's flat row, so items can be moved and the line stays thin. */
@@ -530,6 +538,14 @@
     --panel-border-radius: 14px;
   }
 
+  /* The shortcuts are painted by [shortcut]::after in panelUI-shared.css, not by a class of ours, and they take
+     --text-color-deemphasized - a light-system grey that nearly vanishes on the room's island. The variable is set here,
+     which is the value that rule reads; a rule on a .subviewbutton-shortcut class did nothing because no such element
+     exists. */
+  :root:not([lwtheme]) #appMenu-popup {
+    --text-color-deemphasized: var(--sadim-on-room-muted);
+  }
+
   :root:not([lwtheme]) #appMenu-mainView > .panel-subview-body {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -569,7 +585,7 @@
       margin: 0;
       padding: 6px 4px;
       border-radius: 10px;
-      background-color: var(--sadim-muted);
+      background-color: color-mix(in srgb, var(--sadim-on-room) 10%, transparent);
       font-size: var(--sadim-text-small);
       line-height: 1.2;
 
@@ -616,7 +632,7 @@
         position: absolute;
         inset: 0 -4px;
         z-index: -1;
-        background-color: var(--sadim-muted);
+        background-color: color-mix(in srgb, var(--sadim-on-room) 8%, transparent);
       }
 
       toolbarseparator + &,
@@ -726,9 +742,10 @@
       }
     }
   }
-  /* A bookmarked page: the star filled in the accent, as the address bar's */
+  /* A bookmarked page: the star filled, as the address bar's; the room's light shape, not the accent, which on the
+     plum island is 1.84:1 in a light system */
   :root:not([lwtheme]) #context-bookmarkpage[starred]:not([disabled]) {
-    --menuitem-icon-fill: var(--sadim-accent);
+    --menuitem-icon-fill: var(--sadim-room-selected);
   }
 
   /* Wasl's submenu: the 16 px Wasl mark in the text colour, as the sidebar draws it, beside icons in the same
@@ -774,7 +791,7 @@
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]) :is(#contentAreaContextMenu, #tabContextMenu, #toolbar-context-menu) > :is(menu, menuitem) {
-    --menuitem-icon-fill: var(--sadim-text-muted);
+    --menuitem-icon-fill: var(--sadim-on-room-muted);
 
     &[disabled] {
       --menuitem-icon-fill: currentColor;

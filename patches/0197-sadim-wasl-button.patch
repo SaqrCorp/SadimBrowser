@@ -1,0 +1,69 @@
+--- a/browser/base/content/browser.xhtml
++++ b/browser/base/content/browser.xhtml
+@@ -97,6 +97,7 @@
+   <link rel="localization" href="preview/smartTabGroups.ftl"/>
+   <link rel="localization" href="preview/genai.ftl"/>
+   <link rel="localization" href="preview/aiWindow.ftl" />
++  <link rel="localization" href="browser/sadim/tabs.ftl"/>
+ 
+   <title data-l10n-id="browser-main-window-default-title"></title>
+ 
+--- a/browser/base/content/navigator-toolbox.inc.xhtml
++++ b/browser/base/content/navigator-toolbox.inc.xhtml
+@@ -531,6 +531,12 @@
+       </box>
+     </toolbarbutton>
+ 
++    <toolbarbutton id="wasl-button"
++                   class="toolbarbutton-1 chromeclass-toolbar-additional"
++                   removable="false"
++                   data-l10n-id="sadim-wasl-button"
++                   oncommand="SidebarController.show('wasl_sadim-sidebar-action')"/>
++
+     <toolbaritem id="PanelUI-button"
+                  removable="false">
+       <toolbarbutton id="PanelUI-menu-button"
+--- a/browser/components/customizableui/CustomizableUI.sys.mjs
++++ b/browser/components/customizableui/CustomizableUI.sys.mjs
+@@ -367,6 +367,9 @@
+       "downloads-button",
+       AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
+       lazy.ippEnabled ? "ipprotection-button" : null,
++      // Sadim: Wasl's own button beside the menu, so the panel it opens is a click away and the tabs strip keeps
++      // only its tools (owner, 2026-12-20).
++      "wasl-button",
+       "fxa-toolbar-menu-button",
+       lazy.resetPBMToolbarButtonEnabled ? "reset-pbm-toolbar-button" : null,
+     ].filter(name => name);
+--- a/browser/components/sidebar/sidebar-main.mjs
++++ b/browser/components/sidebar/sidebar-main.mjs
+@@ -831,7 +831,15 @@
+           >
+             ${when(!this.isToolsOverflowing(), () =>
+               repeat(
+-                this.getToolsAndExtensions().values(),
++                // Sadim: a sidebar panel (Wasl among them) opens on the window's far side from the tabs strip, so with
++                // vertical tabs the strip lists tools only, and Wasl has its own button in the toolbar (owner,
++                // 2026-12-20: the second bar "is a catastrophe"). The tools row and the panel row are ONE group that
++                // wraps into two rows at this width, so this filters rather than hides: hiding it takes the tools too.
++                // A tool or extension entry carries the add-on's id as `extensionId`; `action.extension` matched
++                // nothing, which is how Wasl survived the first cut of this filter.
++                [...this.getToolsAndExtensions().values()].filter(
++                  action => !(window.SidebarController.sidebarVerticalTabsEnabled && action.extensionId == "wasl@sadim")
++                ),
+                 action => action.view,
+                 action => this.entrypointTemplate(action)
+               )
+@@ -845,7 +853,11 @@
+             )}
+             ${when(this.isToolsOverflowing(), () =>
+               repeat(
+-                this.getToolsAndExtensions().values(),
++                // The same filter again: when the tools overflow this branch draws the list a second time, and
++                // without it Wasl came back as a fourth icon in the strip's footer (owner, 2026-12-20).
++                [...this.getToolsAndExtensions().values()].filter(
++                  action => !(window.SidebarController.sidebarVerticalTabsEnabled && action.extensionId == "wasl@sadim")
++                ),
+                 action => action.view,
+                 action => this.entrypointTemplate(action)
+               )

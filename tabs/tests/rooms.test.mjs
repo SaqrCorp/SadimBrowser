@@ -213,9 +213,11 @@ test("on the hover tone the room's text takes the muted text's place, and presse
   assert.match(browser, /--urlbar-box-background-color-active: var\(--sadim-room-hover\);/);
   assert.doesNotMatch(browser, /color-mix\(in srgb, var\(--sadim-on-room\) \d+%, var\(--sadim-room-hover\)\)/);
   // Every use of the muted text, each on the room or an island at rest and in the room's text on the hover tone: the
-  // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row and the spaces switcher
+  // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row, the spaces switcher, the app
+  // menu's shortcut hints (which take it through --text-color-deemphasized on the popup, never on a hover tone), and the
+  // context menus' row icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone)
   const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
-  assert.equal(uses.length, 4, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.equal(uses.length, 6, 'a new use of the muted text: keep it off the hover tone and list it here');
   assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
   assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
   assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);

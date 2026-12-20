@@ -20,12 +20,23 @@
    * inherited text styles from the host, and a rule on the host outranks its own :host rules, so everything is set
    * here on the host. The buttons are light-DOM children and take ordinary rules.
    */
+  /*
+   * The bar's surface is the room's island, and it is ungated: Firefox paints --info-bar-background-color as
+   * light-dark(white, rgb(66,65,77)) in infobar.css, which follows the SYSTEM, while the room is ink in both themes
+   * (owner, 2026-12-20: the "Open previous tabs?" bar came up white in the ink room). Under a user theme this one
+   * surface stays Sadim's, because a white card in an ink room is not a theme choice; every other declaration in the
+   * block below keeps Firefox's look under a user theme.
+   */
+  notification-message {
+    --info-bar-background-color: var(--sadim-room-island);
+    --info-bar-text-color: var(--sadim-on-room);
+    --message-bar-text-color: var(--sadim-on-room);
+    --message-bar-border-color: var(--sadim-room-hover);
+  }
+
   :root:not([lwtheme]) notification-message {
-    /* The surface floats on the deck between the toolbar and the page: raised, a hairline, 12 px, no shadow */
-    --info-bar-background-color: var(--sadim-raised);
-    --info-bar-text-color: var(--sadim-text);
-    --message-bar-text-color: var(--sadim-text);
-    --message-bar-border-color: var(--sadim-line);
+    /* The surface floats on the deck between the toolbar and the page: the room's island (above), a hairline, 12 px,
+       no shadow */
     --message-bar-border-width: 1px;
     --message-bar-border-radius: 12px;
     --message-bar-container-padding-inline: 12px 8px;
@@ -50,8 +61,9 @@
     --focus-outline-offset: 2px;
 
     /* An extension or feature that picks its own bar colour keeps it */
-    background-color: var(--info-bar-background-color-configurable, var(--sadim-raised));
-    color: var(--sadim-text);
+    background-color: var(--info-bar-background-color-configurable, var(--sadim-room-island));
+    /* The host's own text colour, which the shadow content inherits: the room's, not the page's ink */
+    color: var(--sadim-on-room);
     border: 1px solid var(--sadim-line);
     border-radius: 12px;
     box-shadow: none;
