@@ -1,5 +1,5 @@
 {
- "release": "Test build: dev1",
+ "release": "Test build: dev2",
  "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
- "asked_for": "print Arabic to PDF through the built browser (the article page and an Arabic PDF through the viewer, every page rendered to PNG with the embedded fonts listed), then prove the Arabic interface is inside this Linux package: list the language packs, launch with --ui-locale ar on a virtual display and photograph the Arabic new tab, the privacy settings and an error page"
+ "asked_for": "the Arabic interface check against the dev2 build: list the language packs inside this package, launch it with --ui-locale ar on a virtual display and photograph the Arabic new tab, the privacy settings and an error page. The print documents ride along because the script does them first; the answer this run exists for is whether --ui-locale ar gives an Arabic interface."
 }
