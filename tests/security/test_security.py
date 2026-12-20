@@ -406,6 +406,18 @@ class Workflows(unittest.TestCase):
                     continue
                 self.assertRegex(uses, r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$", f"{wf.name}: {uses} is not pinned by commit")
 
+    def test_sshield_tests_run_on_any_push_that_touches_the_copy(self):
+        # It ran for pull requests only, so a branch nobody opened a pull
+        # request from was invisible until it reached main - which is how the
+        # copy sat seven files behind on dev2 with nothing saying so.
+        text = (REPO / ".github" / "workflows" / "shield-tests.yml").read_text(encoding="utf-8")
+        triggers = text.split("\non:", 1)[1].split("\npermissions:", 1)[0]
+        self.assertRegex(triggers, r"(?m)^  push:\n    paths:\n")
+        # No branch filter: a push to any branch is what a guard has to see.
+        self.assertNotRegex(triggers, r"(?m)^    branches:")
+        for path in ("components/sadimshield/**", "shield/**", "extensions/wasl/**"):
+            self.assertIn(f"      - {path}", triggers)
+
     def test_top_level_permissions_are_empty(self):
         for wf in self.files:
             self.assertRegex(wf.read_text(encoding="utf-8"), r"(?m)^permissions: \{\}$", f"{wf.name}: set permissions: {{}} at the top")

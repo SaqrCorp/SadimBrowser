@@ -119,6 +119,13 @@ jobs:
           SAFEBROWSING_KEY: ${{ secrets.SADIM_SAFEBROWSING_KEY }}
         run: node scripts/check-protection.mjs
 
+      # The build carries a copy of SShield-Extended pinned by commit, and a
+      # release cut from a tree whose copy is out of step ships a product whose
+      # parts disagree. This is the same check the SShield tests run, moved in
+      # front of the build so it stops a release instead of reporting on one.
+      - name: SShield copy matches its pin
+        run: node scripts/sync-sshield.mjs --check
+
       - name: Plan
         id: plan
         env:

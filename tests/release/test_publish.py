@@ -76,6 +76,15 @@ class Publish(unittest.TestCase):
         # saying yes to the signature is the whole human decision.
         self.assertNotIn("environment:", job_block("publish"))
 
+    def test_the_copy_is_checked_before_anything_is_built(self):
+        # A release cut from a tree whose SShield copy is out of step ships a
+        # product whose parts disagree - row 47's failure, at release scale.
+        # The plan job is the one every other job needs, so the check there
+        # stops the run before a build, a signature or a publish.
+        self.assertIn("node scripts/sync-sshield.mjs --check", job_block("check"))
+        for job in ("windows", "linux", "sign"):
+            self.assertRegex(job_block(job), r"(?m)^    needs: .*\bcheck\b")
+
     def test_publishing_serves_the_files_installed_builds_read(self):
         steps = re.findall(r"(?m)^      - name: (.+)$", job_block("publish"))
         for name in (
