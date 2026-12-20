@@ -49,7 +49,8 @@ Cloudflare D1 database:
 - each feature you picked;
 - the language of the page (Arabic or English);
 - whether you confirmed, and a random code for the links in your emails;
-- when you joined, when the confirm email was sent and when the email that a feature is open was sent.
+- when you joined, when the confirm email was sent, when the email that a feature is open was sent, and, if you
+  enter your address again to ask for another confirm email, when you asked.
 
 Nothing else is stored: no IP address, no browser details, no cookie. The Worker counts tries from one connection in
 memory for an hour (about 5) to stop automated sign-ups, and that count is never written anywhere. The database also
@@ -57,7 +58,8 @@ counts the sign-ups it kept each day, a number that says nothing about who, so a
 1,000 a day.
 
 We send you one email to confirm, then one when it opens. Every email has a link to leave. Nothing is sent to an address
-that has not confirmed, except that first email. The emails come from saqrcorp@gmail.com: Wasl, Saqr Tech's assistant
+that has not confirmed, except the confirm email and, if you enter your address again more than ten minutes after it
+went out, one more. The emails come from saqrcorp@gmail.com: Wasl, Saqr Tech's assistant
 service, reads the list from the website's Worker over a signed connection and sends them through Gmail, and Saqr Tech's
 staff see the list on Wasl's admin page.
 
@@ -119,14 +121,15 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 - كل ميزة اخترتها؛
 - لغة الصفحة (العربية أو الإنجليزية)؛
 - هل أكدت عنوانك، ورمز عشوائي للروابط في رسائلك؛
-- تاريخ انضمامك، وتاريخ إرسال رسالة التأكيد، وتاريخ إرسال رسالة توفر الميزة.
+- تاريخ انضمامك، وتاريخ إرسال رسالة التأكيد، وتاريخ إرسال رسالة توفر الميزة، وتاريخ طلبك رسالة تأكيد أخرى إن
+  أدخلت عنوانك مرة ثانية.
 
 لا يحفظ شيء غير ذلك: لا عنوان IP، ولا بيانات المتصفح، ولا ملفات تعريف الارتباط. يعد الخادم المحاولات من الاتصال
 الواحد في الذاكرة لمدة ساعة (نحو ٥) لمنع التسجيل الآلي، ولا يكتب هذا العدد في أي مكان. وتعد قاعدة البيانات أيضا
 التسجيلات التي حفظتها كل يوم، رقما لا يدل على أحد، فيتوقف سيل العناوين المختلقة عند ١٬٠٠٠ تسجيل في اليوم.
 
 نرسل إليك رسالة واحدة للتأكيد، ثم رسالة واحدة عند توفر الميزة. في كل رسالة رابط لمغادرة القائمة. لا يرسل إلى عنوان لم
-يؤكد شيء غير الرسالة الأولى. تأتي الرسائل من saqrcorp@gmail.com: تقرأ خدمة وصل، مساعد صقر تك، القائمة من خادم الموقع
+يؤكد شيء غير رسالة التأكيد، ورسالة أخرى إن أدخلت عنوانك مرة ثانية بعد مرور عشر دقائق على الأولى. تأتي الرسائل من saqrcorp@gmail.com: تقرأ خدمة وصل، مساعد صقر تك، القائمة من خادم الموقع
 عبر اتصال موقع، وترسلها عبر Gmail، ويرى فريق صقر تك القائمة في صفحة الإدارة في وصل.
 
 يفتح رابط المغادرة صفحة فيها زر واحد؛ الضغط عليه، أو على زر المغادرة في برنامج بريدك، يحذف عنوانك من قائمة كل ميزة فورا.
