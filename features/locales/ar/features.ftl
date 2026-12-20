@@ -392,3 +392,10 @@ sadim-saqrid-web-sign-out =
 ## بجانب زر التخصيص في فايرفوكس، يفتح الإعدادات على قسم سديم.
 sadim-settings-door =
     .tooltiptext = إعدادات سديم
+
+## رمز QR لعنوان الصفحة (SadimQrButton.sys.mjs، SadimQr.sys.mjs): الزر بجانب زر SShield في شريط العنوان،
+## واللوحة التي يفتحها.
+sadim-qr-button =
+    .tooltiptext = أظهر رمز QR لهذه الصفحة
+sadim-qr-panel-title = رمز QR لهذه الصفحة
+sadim-qr-panel-hint = وجّه كاميرا هاتفك إلى الرمز لتفتح هذه الصفحة هناك.
