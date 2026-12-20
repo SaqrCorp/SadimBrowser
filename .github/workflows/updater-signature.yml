@@ -1,0 +1,68 @@
+name: Updater refuses a bad MAR
+
+# S11 (docs/AUDIT-2026-12.md): CI never checked that a built updater refuses an
+# unsigned or a wrongly signed MAR. A person proved it once by hand, on
+# 2026-12-11, and docs/SECURITY.md R4.3 records it: an unsigned MAR, refused
+# with error 19. This runs the same check against a real Linux test build, so a
+# rebase that drops the signature check fails here and not in someone's
+# install.
+#
+# Not a step in updates.yml: that workflow runs on pull requests that touch the
+# update tools, and this needs a package and a real updater, which no pull
+# request has. It runs weekly and by hand, on the draft release the branch's
+# last build left (publish-draft.yml), and writes nothing outside $RUNNER_TEMP.
+on:
+  schedule:
+    # Mondays, 07:00 UTC, after the weekend's builds and before the week.
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch whose test build to check (its draft release "Test build <branch>")
+        required: false
+        default: main
+
+permissions: {}
+
+jobs:
+  refuse:
+    name: An unsigned and a wrongly signed MAR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ inputs.branch || 'main' }}
+        run: |
+          set -euo pipefail
+          # The draft release publish-draft.yml keeps for a branch, by tag:
+          # build-<branch>, with every "/" made "-".
+          tag="build-${BRANCH//\//-}"
+          mkdir -p "$RUNNER_TEMP/pkg"
+          if ! gh release download "$tag" -R "$GH_REPO" --pattern 'sadim-*.linux-x86_64.tar.xz' \
+              --dir "$RUNNER_TEMP/pkg" 2>"$RUNNER_TEMP/download.err"; then
+            echo "::notice title=No test build::No Linux package on the draft release \"Test build: $BRANCH\": $(tr '\n' ' ' < "$RUNNER_TEMP/download.err" | head -c 200). Build that branch first, then run this again."
+            exit 0
+          fi
+          tar -xJf "$RUNNER_TEMP"/pkg/sadim-*.linux-x86_64.tar.xz -C "$RUNNER_TEMP/pkg"
+          [ -x "$RUNNER_TEMP/pkg/sadim/updater" ] || { echo "::error title=No updater::The package has no updater in $RUNNER_TEMP/pkg/sadim."; exit 1; }
+          echo "have=true" >> "$GITHUB_OUTPUT"
+          echo "Checking $RUNNER_TEMP/pkg/sadim/updater" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The two MARs
+        if: steps.build.outputs.have == 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --no-deps --only-binary=:all: \
+            -r scripts/requirements-updates.txt
+          "$RUNNER_TEMP/venv/bin/python" -B tests/update/refuse_bad_mar.py --build "$RUNNER_TEMP/pkg/sadim" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
