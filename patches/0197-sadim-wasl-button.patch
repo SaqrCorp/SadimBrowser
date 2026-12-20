@@ -1,15 +1,16 @@
 --- a/browser/base/content/browser.xhtml
 +++ b/browser/base/content/browser.xhtml
-@@ -85,6 +85,7 @@
+@@ -89,6 +89,7 @@
+   <link rel="localization" href="browser/sidebar.ftl"/>
    <link rel="localization" href="browser/syncedTabs.ftl"/>
    <link rel="localization" href="browser/profiles.ftl"/>
-   <link rel="localization" href="browser/sadimTor.ftl"/>
 +  <link rel="localization" href="browser/sadim/tabs.ftl"/>
    <!-- Untranslated FTL files -->
    <link rel="localization" href="preview/credentialChooser.ftl" />
    <link rel="localization" href="preview/enUS-searchFeatures.ftl" />
-@@ -6389,6 +6390,12 @@
-       </box>
+--- a/browser/base/content/navigator-toolbox.inc.xhtml
++++ b/browser/base/content/navigator-toolbox.inc.xhtml
+@@ -532,5 +532,11 @@
      </toolbarbutton>
  
 +    <toolbarbutton id="wasl-button"
