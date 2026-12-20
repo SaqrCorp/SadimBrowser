@@ -68,7 +68,9 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "Alexandria-OFL.t
 // programmatic fetch of /en/ answered with a copy seven hours old while a
 // browser got the current page, and that stale read was raised as a defect on
 // the site. A page nothing between us and the reader may keep cannot go stale.
-// The hashed files under /assets/ keep their year in the rule below.
+// The hashed files under /assets/ keep their year in the rule below, which
+// drops this one first: rules are applied one after another, so a later
+// Cache-Control adds to an earlier one rather than replacing it.
 // Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
 // fonts and pictures, but not on the link preview cards and icons in
 // /assets/social/, which other sites' link previews may load.
@@ -82,6 +84,7 @@ const HEADERS = `/*
   Cross-Origin-Opener-Policy: same-origin
   Cache-Control: no-store
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
   Cross-Origin-Resource-Policy: same-origin
 /assets/social/*
