@@ -833,3 +833,43 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
     border-color: CanvasText;
   }
 }
+
+/*
+ * The sponsors strip (owner, dev2, 2026-12-20): a row above the cards, each sponsor a link at the sheet's text size
+ * with the word "Sponsored" under it in the sheet's secondary grey, plain and muted, never gold and never animated.
+ * The strip is hidden entirely when there is no verified document, so it never leaves a gap.
+ */
+.sadim-sponsors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sadim-space-2) var(--sadim-space-6);
+  margin-block-end: var(--sadim-space-4);
+}
+
+.sadim-sponsor {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.sadim-sponsor-link {
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-inline-size: 32ch;
+}
+
+.sadim-sponsor-link:hover {
+  text-decoration: underline;
+}
+
+.sadim-sponsor-label {
+  color: var(--sadim-home-sheet-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
