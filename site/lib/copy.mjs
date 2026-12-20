@@ -564,7 +564,7 @@ export const COPY = {
     home: "الصفحة الرئيسية",
     // The line under the copyright: the notice Mozilla's trademark policy
     // asks for, and the licence.
-    footer: "سديم مبني على Firefox ESR، ولا يرتبط رسميا بـ Mozilla. ‏Firefox علامة تجارية لمؤسسة Mozilla. شيفرة سديم المصدرية متاحة بموجب رخصة Mozilla العامة 2.0.",
+    footer: "سديم مبني على Firefox ESR، ولا يرتبط رسميا بـ Mozilla. ‏Firefox علامة تجارية لمؤسسة Mozilla. سديم منشور بموجب رخصة Mozilla العامة 2.0.",
   },
   en: {
     name: "Sadim",
@@ -980,7 +980,7 @@ export const COPY = {
     notFoundTitle: "Page not found",
     notFoundBody: "There is no page at this address.",
     home: "Home",
-    footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim's source code is available under the Mozilla Public License 2.0.",
+    footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim is released under the Mozilla Public License 2.0.",
   },
 };
 
