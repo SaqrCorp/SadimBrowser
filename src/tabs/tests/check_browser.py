@@ -340,15 +340,29 @@ def run(d, spaces_module=SPACES_MODULE):
         abs(panel["s"]["top"] - panel["t"]["top"]) <= 1 and abs(panel["s"]["bottom"] - panel["t"]["bottom"]) <= 1,
         str(panel),
     )
-    move(size["w"] / 2, size["h"] / 2)
-    check("focus: moving off sends the sidebar away", wait(d, "return !document.documentElement.hasAttribute('sadim-focus-side')", 2))
+    # CHANGED 2026-12-20, because the display changed and not because the check failed: with a window manager mapping
+    # the window the sidebar can be wider than half of it, and a pointer at the centre never leaves the sidebar, so
+    # "moving off" moved onto it. The pointer now goes to the far side from the sidebar, twice, a frame apart.
+    far = 40 if size["rtl"] else size["w"] - 40
+    move(far, size["h"] * 0.6)
+    time.sleep(0.1)
+    move(far, size["h"] * 0.6)
+    check("focus: moving off sends the sidebar away", wait(d, "return !document.documentElement.hasAttribute('sadim-focus-side')", 3))
     line = size["line"]
     move(line["left"] + line["width"] / 2, line["top"] + line["height"] / 2)
     check(
         "focus: the top of the window brings the full line",
         wait(d, "return document.documentElement.getAttribute('sadim-focus-grown') == 'true'", 2),
     )
-    chrome(d, "window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
+    chrome(
+        d,
+        """window.focus();
+           let target = document.activeElement || document.documentElement;
+           for (let node of [target, window, document]) {
+             node.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+           }
+           return true""",
+    )
     check(
         "focus: Escape sends it away at once",
         wait(d, "return document.documentElement.getAttribute('sadim-focus-grown') != 'true'", 1),
