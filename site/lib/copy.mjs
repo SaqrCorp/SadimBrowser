@@ -103,7 +103,7 @@ export const COPY = {
     downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، ٦٤ بت. بجانب كل ملف حجمه وبصمة SHA-256، مع خطوات التثبيت لكل نظام.",
     privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
     logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان التي يتضمنها. ولكل إصدار صفحته.",
-    waitlistDescription: "المزامنة بين أجهزتك وشبكة VPN تديرها صقر تك ميزتان مدفوعتان في سديم. لا تباع أي منهما بعد ولا سعر لهما. سجّل بريدك لتصلك رسالة واحدة عند توفرها.",
+    waitlistDescription: "سديم ١٫٠ يفتح قريبا. انضم إلى قائمة الانتظار لتصلك رسالة واحدة عند فتحه، وأخبرنا أي الميزات المدفوعة تهمك.",
     // The link preview card (site/scripts/social.mjs draws it from the name,
     // heroLine, channel and shareBy) and its description for screen
     // readers, in og:image:alt and twitter:image:alt.
@@ -497,8 +497,11 @@ export const COPY = {
     // worker/src/waitlist.js, docs/PRIVACY.md). Nothing is on sale and no price is set,
     // so none is shown. Each feature: its id (waitlist.js FEATURES), icon,
     // name, what it does, and a line beside it ("" for none).
-    waitlistTitle: "ميزات مدفوعة",
-    waitlistLead: "هذه الميزات مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
+    waitlistTitle: "انضم إلى قائمة الانتظار",
+    waitlistLead: "سديم ١٫٠ لم يتوفر بعد. اترك بريدك ونكتب إليك مرة واحدة عند فتحه.",
+    waitlistPaidTitle: "ميزات مدفوعة",
+    waitlistPaidLead: "هذه الميزات مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
+    waitlistPaidButton: "أبلغني عند توفرها",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
       ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `لتستخدم الآن ملف ${iso("WireGuard")} أو خادمًا وسيطًا تملكه، أضفه من الإعدادات.`],
@@ -570,7 +573,7 @@ export const COPY = {
     downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file is listed with its size and SHA-256 checksum, with install steps for each system.",
     privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
     logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and the security fixes it includes. Each version has a page of its own.",
-    waitlistDescription: "Sync between your devices and a VPN run by Saqr Tech are paid features of Sadim. Neither is on sale and no price is set. Leave an email to hear once one opens.",
+    waitlistDescription: "Sadim 1.0 opens soon. Join the waitlist for one email when it opens, and say which paid features you want to hear about.",
     shareBy: "by Saqr Tech",
     shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. Below it: Beta for Windows and Linux. By Saqr Tech.",
     shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and trackers. and متصفح ويب يحظر الإعلانات والمتتبعات. By Saqr Tech.",
@@ -911,8 +914,11 @@ export const COPY = {
     legalCompanyPrivacy: "Saqr Tech privacy",
     legalCompanyTerms: "Saqr Tech terms",
 
-    waitlistTitle: "Paid features",
-    waitlistLead: "These features cost a fee. They are not on sale yet, and no price is set.",
+    waitlistTitle: "Join the waitlist",
+    waitlistLead: "Sadim 1.0 is not out yet. Leave an email and we write once, when it opens.",
+    waitlistPaidTitle: "Paid features",
+    waitlistPaidLead: "These features cost a fee. They are not on sale yet, and no price is set.",
+    waitlistPaidButton: "Tell me when these open",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],
       ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "To use your own WireGuard file or proxy now, add it in Settings."],

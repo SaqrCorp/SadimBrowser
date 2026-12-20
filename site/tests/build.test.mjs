@@ -1629,14 +1629,22 @@ test("the waitlist page names each planned paid feature, says none is on sale, a
       assert.ok(html.includes(`<input type="checkbox" name="feature" value="${id}">`), `${lang} ${id}`);
     }
     assert.doesNotMatch(html, /checked/);
-    const form = html.slice(html.indexOf("<form"), html.indexOf("</form>"));
-    assert.match(form, /<form class="wl-form" method="post" action="\/waitlist\/join">/);
-    assert.ok(form.includes(`<input type="hidden" name="lang" value="${lang}">`));
-    assert.match(form, new RegExp(`<input id="wl-email" type="email" name="email" required maxlength="${MAX_EMAIL}"`));
-    // Only the address, the features, the language and the honeypot go up.
-    assert.deepEqual([...form.matchAll(/name="([^"]+)"/g)].map(([, n]) => n).filter((n, i, a) => a.indexOf(n) === i).sort(), ["email", "feature", "lang", "website"]);
-    assert.match(form, /<div class="wl-hp" aria-hidden="true"><label>[^<]+ <input type="text" name="website" tabindex="-1" autocomplete="off"><\/label><\/div>/);
-    assert.match(form, /<button class="button-big" type="submit">/);
+    // Two forms on one page: the launch list first, the paid features below.
+    const forms = [...html.matchAll(/<form class="wl-form" method="post" action="\/waitlist\/join">([\s\S]*?)<\/form>/g)].map((m) => m[1]);
+    assert.equal(forms.length, 2, `${lang} forms`);
+    const [launch, paid] = forms;
+    assert.ok(launch.includes(`<input type="hidden" name="feature" value="launch">`), lang);
+    assert.match(launch, new RegExp(`<input id="wl-email" type="email" name="email" required maxlength="${MAX_EMAIL}"`));
+    assert.doesNotMatch(launch, /type="checkbox"/, lang);
+    assert.match(paid, new RegExp(`<input id="wl-paid-email" type="email" name="email" required maxlength="${MAX_EMAIL}"`));
+    assert.doesNotMatch(paid, /value="launch"/, lang);
+    for (const form of forms) {
+      assert.ok(form.includes(`<input type="hidden" name="lang" value="${lang}">`));
+      // Only the address, the features, the language and the honeypot go up.
+      assert.deepEqual([...form.matchAll(/name="([^"]+)"/g)].map(([, n]) => n).filter((n, i, a) => a.indexOf(n) === i).sort(), ["email", "feature", "lang", "website"]);
+      assert.match(form, /<div class="wl-hp" aria-hidden="true"><label>[^<]+ <input type="text" name="website" tabindex="-1" autocomplete="off"><\/label><\/div>/);
+      assert.match(form, /<button class="button-big" type="submit">/);
+    }
     // What happens to the address, and how to leave.
     for (const key of ["waitlistPromise", "waitlistKept"]) assert.ok(html.includes(esc(t[key])), `${lang} ${key}`);
     assert.ok(html.includes(esc(t.waitlistLeave)), lang);
@@ -1699,6 +1707,9 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
     const words = [
       t.waitlistTitle,
       t.waitlistLead,
+      t.waitlistPaidTitle,
+      t.waitlistPaidLead,
+      t.waitlistPaidButton,
       ...t.waitlistFeatures.flatMap(([, , title, body, note]) => [title, body, note]),
       t.waitlistPromise,
       t.waitlistKept,
@@ -1719,7 +1730,7 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
   }
   // The VPN line says what people can already do in Settings.
   assert.match(COPY.en.waitlistFeatures.find(([id]) => id === "vpn")[4], /your own WireGuard file or proxy/);
-  assert.match(COPY.en.waitlistLead, /not on sale yet, and no price is set/);
+  assert.match(COPY.en.waitlistPaidLead, /not on sale yet, and no price is set/);
   // No planning status on a public page (docs/DESIGN.md, "Website words")
   for (const lang of ["ar", "en"]) {
     for (const key of ["waitlistLead", "waitlistDescription"]) assert.doesNotMatch(COPY[lang][key], /\bplan|تخطط|مخطط/i, `${lang} ${key}`);
