@@ -36,3 +36,4 @@ SAQR_ID_JWKS = '{"keys":[]}'
 # Secrets are not vars. Set them with:
 #   npx wrangler secret put SYNC_SECRETS      # {"1":"...","2":"..."}
 #   npx wrangler secret put SYNC_ACTIVE_KID   # the kid new tokens are signed with
+#   npx wrangler secret put SYNC_CONNECT_SECRET  # Saqr ID's X-Connect-Secret for the sadim-sync client

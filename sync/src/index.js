@@ -6,6 +6,7 @@
 // stores records with it. Everything else is the storage server.
 
 import { createHandler } from "./api.js";
+import { createConnectHandler } from "./connect.js";
 import { createSaqrIdentity, keysFromJwks } from "./assertion.js";
 import { Store } from "./store.js";
 import { createRevokeHandler } from "./revoke.js";
@@ -25,9 +26,17 @@ function wiring(env, origin) {
     isRevoked: (uid) => store.isRevoked(uid),
   });
 
+  const connect = createConnectHandler({
+    secret: env.SYNC_CONNECT_SECRET,
+    keys,
+    issuer: env.SAQR_ID_ISSUER ?? "https://id.saqrcorp.tech",
+    audience: env.SYNC_AUDIENCE ?? "sync.saqrcorp.tech",
+  });
+
   return {
     secrets,
     activeKid,
+    connect,
     isRevoked: (uid) => store.isRevoked(uid),
     tokens: createTokenHandler({
       identify: identity,
@@ -41,11 +50,14 @@ function wiring(env, origin) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const { secrets, isRevoked, tokens } = wiring(env, url.origin);
+    const { secrets, isRevoked, tokens, connect } = wiring(env, url.origin);
     const storage = createHandler({ db: env.DB, secrets, isRevoked });
 
     if (url.pathname === "/1.0/sync/1.5" || url.pathname === "/1.0/sync/1.5/") {
       return tokens(request);
+    }
+    if (url.pathname === "/connect/done" || url.pathname === "/connect/done/") {
+      return connect(request);
     }
     if (url.pathname === "/__revoke") {
       const revoke = createRevokeHandler({ db: env.DB, secret: env.SYNC_REVOKE_SECRET });
