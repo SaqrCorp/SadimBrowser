@@ -256,6 +256,11 @@ any other URL baked into Sadim.
 
 ## 7. What must keep the old host, and why
 
+Half the report cutover is done and half is not: `shield-report.saqrcorp.tech` answers, and new builds call it.
+The list server is waiting on the publish: `shield.saqrcorp.tech` has no DNS record yet (Cloudflare answers 1016 to
+it), so `sadim.shield.server` stays on `sadim-shield.sqr.workers.dev` until it does, while `hosts.shield` names the
+new one for the day it moves.
+
 Installed builds keep calling the hosts baked into them: the crash URL is compiled in; the download and update log
 pages are defaults in the build; the Wasl gateway is a constant in the built-in add-on. Nour's and SShield's URLs do
 not move at all (section 3). A build only learns the new hosts by updating, and the
