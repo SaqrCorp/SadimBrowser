@@ -395,3 +395,19 @@ test("the regional blocks and their switches show only in MENA (owner, 2026-12-1
     assert.doesNotMatch(line, /prayer|الصلاة/i, locale);
   }
 });
+
+test("every request the feed makes has a deadline, a size ceiling and stays on https", () => {
+  // S13: without them a stalled or endless answer left a new tab waiting, and a
+  // redirect could take the fetch off https.
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  assert.match(feed, /const FETCH_TIMEOUT_MS = 15 \* 1000;/);
+  assert.match(feed, /const FETCH_MAX_BYTES = 4 \* 1024 \* 1024;/);
+  assert.match(feed, /signal: AbortSignal\.timeout\(FETCH_TIMEOUT_MS\)/);
+  assert.match(feed, /if \(Number\(response\.headers\.get\("content-length"\)\) > FETCH_MAX_BYTES\)/);
+  assert.match(feed, /if \(total > FETCH_MAX_BYTES\)/);
+  assert.match(feed, /if \(landed\.protocol !== "https:"\)/);
+  // One choke point: the only global fetch() left is the packaged city list,
+  // which is a resource: URL on the device, not a request.
+  const direct = [...feed.matchAll(/[^.\w]fetch\((?!url|CITIES_URL)/g)];
+  assert.deepEqual(direct.map(m => m[0]), [], "the feed reaches the network only through its own fetch()");
+});
