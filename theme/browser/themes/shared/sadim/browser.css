@@ -538,6 +538,14 @@
     --panel-border-radius: 14px;
   }
 
+  /* The shortcuts are painted by [shortcut]::after in panelUI-shared.css, not by a class of ours, and they take
+     --text-color-deemphasized - a light-system grey that nearly vanishes on the room's island. The variable is set here,
+     which is the value that rule reads; a rule on a .subviewbutton-shortcut class did nothing because no such element
+     exists. */
+  :root:not([lwtheme]) #appMenu-popup {
+    --text-color-deemphasized: var(--sadim-on-room-muted);
+  }
+
   :root:not([lwtheme]) #appMenu-mainView > .panel-subview-body {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
