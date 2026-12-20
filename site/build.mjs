@@ -155,9 +155,18 @@ function buildAssets(out) {
       maskable: social(out, "icon-maskable-512.png"),
       apple: social(out, "apple-touch-icon.png"),
     },
+    // The hero is a recording of the running build, not a still (owner, 2026-12-20 23:0x): one clip per language,
+    // recorded by scripts/shots/record.py from 153.9.0.1b3 (SourceStamp f358a20), 1280 px wide, silent, 8 s, looped,
+    // and a poster frame that stands in for it before it arrives and instead of it under reduced motion.
     media: {
-      hero: asset(out, "media/hero-run.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-run.mp4"))),
-      heroPoster: asset(out, "media/hero-poster.jpg", readFileSync(join(SITE_DIR, "assets/media/hero-poster.jpg"))),
+      hero: {
+        en: asset(out, "media/hero-en.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-en.mp4"))),
+        ar: asset(out, "media/hero-ar.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-ar.mp4"))),
+      },
+      heroPoster: {
+        en: asset(out, "media/hero-en-poster.webp", readFileSync(join(SITE_DIR, "assets/media/hero-en-poster.webp"))),
+        ar: asset(out, "media/hero-ar-poster.webp", readFileSync(join(SITE_DIR, "assets/media/hero-ar-poster.webp"))),
+      },
     },
     shots: Object.fromEntries(
       readdirSync(SHOTS_DIR)

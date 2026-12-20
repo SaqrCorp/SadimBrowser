@@ -903,7 +903,11 @@ export function homePage(lang, { platforms, log = [], assets }) {
 </section>
 <figure class="a-plate" data-reveal="2">
 <div class="wrap-wide">
-${heroShot("home", lang, a.plateAlt, assets, "(max-width: 700px) 100vw, calc(100vw - 32px)")}
+<div class="a-clip" data-clip>
+<video class="a-clip-video" width="1280" height="720" muted loop playsinline preload="none" poster="${assets.media.heroPoster[lang]}" aria-label="${esc(a.plateAlt)}">
+<source src="${assets.media.hero[lang]}" type="video/mp4">
+</video>
+</div>
 <figcaption>${esc(a.plateCaption)}</figcaption>
 </div>
 </figure>
