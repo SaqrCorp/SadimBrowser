@@ -12,7 +12,7 @@
 
 community-exp = { -brand-short-name } من صنع { -vendor-short-name }، مبنيّ على الشيفرة المصدرية لـ ⁨Mozilla Firefox⁩ التي يطوّرها <label data-l10n-name="community-exp-creditsLink">مجتمعٌ عالميّ</label>.
 community-2 = { -brand-short-name } من صنع { -vendor-short-name }، مبنيّ على الشيفرة المصدرية لـ ⁨Mozilla Firefox⁩ التي يطوّرها <label data-l10n-name="community-creditsLink">مجتمعٌ عالميّ</label>.
-helpus = { -brand-short-name } مفتوح المصدر، برخصة ⁨Mozilla⁩ العامة ⁨2.0⁩، وهي رخصة ⁨Firefox⁩ نفسها.
+helpus = { -brand-short-name } برخصة ⁨Mozilla⁩ العامة ⁨2.0⁩، وهي رخصة ⁨Firefox⁩ نفسها.
 bottom-links-privacy = إعدادات الخصوصية
 
 # قناة التحديث بالكلمات؛ نسخة الإصدار العام تُخفي السطر.
