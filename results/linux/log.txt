@@ -2,10 +2,10 @@
 release: Test build: main
 asset: sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz
 binary: /tmp/build/sadim/sadim
-[3020] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+[2812] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
 SaqrTech Sadim 153.9.0.1a0esr
-source branch: dev1 at 91e3711111878890742386d2d04e53770eb88390
-run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50577479090
+source branch: main at 2e6c1236bff67dc9256b375e5f22105667773c71
+run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50577713038
 
 == tabs/tests/check_browser.py
 PASS horizontal by default
@@ -32,34 +32,27 @@ PASS switching back to main
 PASS switching is instant (under 200 ms round trip)
 PASS Ctrl+Alt+PageDown's step goes to the next space
 PASS removing a space shows its tabs in main
-Traceback (most recent call last):
-  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/../src/tabs/tests/check_browser.py", line 411, in <module>
-    main()
-  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/../src/tabs/tests/check_browser.py", line 405, in main
-    sys.exit(run(d))
-             ^^^^^^
-  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/../src/tabs/tests/check_browser.py", line 198, in run
-    moved = chrome(
-            ^^^^^^^
-  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/../src/tabs/tests/check_browser.py", line 35, in chrome
-    return d.execute_script(script, *args)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/.local/lib/python3.12/site-packages/selenium/webdriver/remote/webdriver.py", line 680, in execute_script
-    return self.execute(command, {"script": script, "args": converted_args})["value"]
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/.local/lib/python3.12/site-packages/selenium/webdriver/remote/webdriver.py", line 569, in execute
-    self.error_handler.check_response(response)
-  File "/home/runner/.local/lib/python3.12/site-packages/selenium/webdriver/remote/errorhandler.py", line 234, in check_response
-    raise exception_class(message, screen, stacktrace)
-selenium.common.exceptions.JavascriptException: Message: TypeError: SadimSpaces.moveToSpace is not a function
-Stacktrace:
-@[System Principal]:9:24
-@[System Principal]:11:8
-evaluate.sandbox/promise<@chrome://remote/content/marionette/evaluate.sys.mjs:127:10
-evaluate.sandbox@chrome://remote/content/marionette/evaluate.sys.mjs:103:17
-executeScript@chrome://remote/content/marionette/actors/MarionetteCommandsChild.sys.mjs:354:26
-receiveMessage@chrome://remote/content/marionette/actors/MarionetteCommandsChild.sys.mjs:210:31
-
+PASS New space opens the dialog for a new container
+PASS Cancel leaves no space and no container
+PASS Save makes the space and shows it
+PASS focus: the button is in the toolbar and its tooltip names the key
+PASS focus: the button turns it on
+PASS focus: sidebar out of the window
+PASS focus: page fills the window
+PASS focus: the line is about 24 px
+PASS focus: the chip and leave button show, the focus button gives way
+PASS focus: the window's edge brings the sidebar over the page
+PASS focus: the sidebar lies on the page's top and bottom edges
+PASS focus: moving off sends the sidebar away
+PASS focus: the top of the window brings the full line
+PASS focus: Escape sends it away at once
+PASS focus: the address field stays and does not grow the frame
+PASS focus: focus in the sidebar brings it in
+PASS focus: focus back on the page hides it
+PASS focus off: every attribute cleared and the page its own size again
+PASS focus off: the page moves from where it was drawn, in one piece
+PASS back to horizontal
+PASS toolbar spans the window again
 check_browser.py exit 1
 
 == ci/browser_checks.py (the four checks only a build can settle)
