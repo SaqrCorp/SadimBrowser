@@ -270,6 +270,12 @@ def run(d, spaces_module=SPACES_MODULE):
     # 5. Focus mode in the sidebar layout. The focus button at the toolbar's end turns it on: the line thins and the
     #    sidebar leaves. The pointer at the window's edge brings the sidebar back over the page, at the top of the
     #    window the full line; moving off sends them away, Escape at once.
+    # Focus mode is on by default from 2026-12-20 (settings/prefs.js, the owner's word for dev1), so this section
+    # normalises the pref before it starts instead of assuming the browser opens with it off. CHANGED 2026-12-20:
+    # the setup changed because the default changed, not because a check failed. Every assertion below is as it was.
+    was = chrome(d, "return Services.prefs.getBoolPref('sadim.focus.enabled')")
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', false)")
+    check("focus: the section starts from focus mode off, whatever the default is", not chrome(d, "return Services.prefs.getBoolPref('sadim.focus.enabled')"), f"default was {was}")
     chrome(d, "Services.prefs.setBoolPref('sadim.focus.hintShown', true)")
     check(
         "focus: the button is in the toolbar and its tooltip names the key",
@@ -378,6 +384,15 @@ def run(d, spaces_module=SPACES_MODULE):
             bool(dy) and abs(off["was"] - now - float(dy.group(1))) <= 1,
             f"{off} now {now}",
         )
+
+    # Focus mode back to the state the browser opens in, and the window in it: the default is on, and a fresh window
+    # shows focus mode from its first frame.
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', true)")
+    check(
+        "focus: the browser opens with focus mode on",
+        wait(d, "return document.documentElement.hasAttribute('sadim-focus')", 3),
+    )
+    chrome(d, "Services.prefs.setBoolPref('sadim.focus.enabled', false)")
 
     # 6. Back to horizontal: everything shows again.
     chrome(d, "Services.prefs.setBoolPref('sidebar.verticalTabs', false)")
