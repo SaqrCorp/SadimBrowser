@@ -363,20 +363,6 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   gap: var(--sadim-space-3);
   min-block-size: var(--sadim-control);
 }
-/* The plain mark, as everywhere in Sadim (sadim-mark-auto.svg: the mark's colours, lifted in dark) */
-.sadim-sheet-mark {
-  flex: none;
-  inline-size: var(--sadim-mark);
-  block-size: var(--sadim-mark);
-  background: url("chrome://global/skin/sadim/sadim-mark-auto.svg") center / contain no-repeat;
-}
-.sadim-sheet-name {
-  flex: none;
-  font-size: var(--sadim-type-title);
-  line-height: var(--sadim-type-title-line);
-  font-weight: 600;
-  white-space: nowrap;
-}
 .sadim-sheet-spring {
   flex: 1 1 0;
   min-inline-size: 0;
@@ -384,6 +370,8 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 /* The picture's credit (title, author, licence and source, as CC BY-SA asks) on one line, cut with an ellipsis; the
    whole of it in the tooltip and to a screen reader */
 .sadim-sheet-credit {
+  /* The card's last line, under the blocks: the picture's credit, small and quiet (it was the letterhead's middle) */
+  margin-block-start: calc(-1 * var(--sadim-space-2));
   flex: 0 1 auto;
   min-inline-size: 0;
   overflow: hidden;
