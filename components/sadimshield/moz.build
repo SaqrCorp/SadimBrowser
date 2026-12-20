@@ -56,8 +56,10 @@ MOZ_SRC_FILES += [
     "accounts/signals.mjs",
     "SadimShield.sys.mjs",
     # The browser's side of the account protection above: loads the copy and
-    # answers the three questions a caller in the browser can ask.
+    # answers the three questions a caller in the browser can ask, and the
+    # generator rule that is asserted in Node (tests/shield/generated.test.mjs).
     "SadimShieldAccounts.sys.mjs",
+    "SadimShieldGenerated.mjs",
     "SadimShieldBrands.sys.mjs",
     "SadimShieldBundle.sys.mjs",
     "SadimShieldChild.sys.mjs",

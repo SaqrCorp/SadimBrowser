@@ -43,6 +43,23 @@ function accounts() {
   return loaded;
 }
 
+const GENERATED = "moz-src:///browser/components/sadimshield/SadimShieldGenerated.mjs";
+
+let generatedLoaded = null;
+
+/** The generated-password rule, loaded once, failing the same quiet way. */
+function generated() {
+  if (generatedLoaded) {
+    return generatedLoaded;
+  }
+  try {
+    generatedLoaded = ChromeUtils.importESModule(GENERATED);
+  } catch (e) {
+    generatedLoaded = { error: String(e?.message ?? e) };
+  }
+  return generatedLoaded;
+}
+
 /** Whether the rules are there at all, for a caller that wants to hide a
  * control rather than offer one that cannot answer. */
 export function available() {
@@ -113,6 +130,32 @@ export function signInSignals(input = {}) {
   return rules.assessSignIn(input);
 }
 
+/**
+ * Whether a password the browser itself generated is one SShield's rules
+ * accept: the password when it is, and null when it is not, so a caller offers
+ * nothing rather than something weaker it still calls generated.
+ *
+ * The rule itself is SadimShieldGenerated.mjs, a plain module so the same
+ * function is asserted in Node (tests/shield/generated.test.mjs) over thousands
+ * of generated passwords. Only generated passwords come through here; nothing a
+ * person typed does.
+ */
+export function acceptGenerated(password, { context = [] } = {}) {
+  const rules = generated();
+  if (rules.error) {
+    // No rules in the build: keep the browser's behaviour rather than take
+    // generated passwords away over a copy that did not load.
+    return password;
+  }
+  return rules.acceptGenerated(password, { context });
+}
+
+/** The reason a generated password was refused, or null when it was accepted. */
+export function generatedRefusal(password, { context = [] } = {}) {
+  const rules = generated();
+  return rules.error ? null : rules.refusal(password, { context });
+}
+
 /** The copy's version, for a caller that reports what it is running against. */
 export function version() {
   return accounts().ACCOUNTS_VERSION ?? 0;
@@ -129,4 +172,6 @@ export const SadimShieldAccounts = Object.freeze({
   checkPassword,
   checkBreached,
   signInSignals,
+  acceptGenerated,
+  generatedRefusal,
 });
