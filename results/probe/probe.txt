@@ -1,6 +1,91 @@
 == asset: sadim-153.9.0.1a0.en-US.win64.installer.exe
-== who the runner is
 runneradmin
 elevated shell
 
-== WiX bundle /quiet: /tmp/sadim-153.9.0.1a0.en-US.win64.installer.exe /quiet
+== what is inside the self-extractor
+2026-12-20 05:14:56 ....A       608256               core\mozavutil.dll
+2026-12-20 05:14:56 ....A       660992               core\mozglue.dll
+2026-12-20 05:14:56 ....A      2349056               core\mozinference.dll
+2026-12-20 05:14:56 ....A       296960               core\mozwer.dll
+2026-12-20 05:14:56 ....A       553552               core\msvcp140.dll
+2026-12-20 05:14:56 ....A        48800               core\msvcp140_atomic_wait.dll
+2026-12-20 05:14:56 ....A       647168               core\nmhproxy.exe
+2026-12-20 05:14:56 ....A        54272               core\notificationserver.dll
+2026-12-20 05:14:56 ....A      2964480               core\nss3.dll
+2026-12-20 05:14:57 ....A     52615540               core\omni.ja
+2026-12-20 05:14:57 ....A      9781248               core\onnxruntime.dll
+2026-12-20 05:14:57 ....A        72192               core\pingsender.exe
+2026-12-20 05:14:57 ....A          102               core\platform.ini
+2026-12-20 05:14:57 ....A       175104               core\plugin-container.exe
+2026-12-20 05:14:57 ....A         3049               core\precomplete
+2026-12-20 05:14:57 ....A          559               core\private_browsing.VisualElementsManifest.xml
+2026-12-20 05:14:57 ....A        39936               core\private_browsing.exe
+2026-12-20 05:14:57 ....A           16               core\removed-files
+2026-12-20 05:14:57 ....A     10666496               core\sadim-wireproxy.exe
+2026-12-20 05:14:57 ....A          557               core\sadim.VisualElementsManifest.xml
+2026-12-20 05:14:57 ....A       628736               core\sadim.exe
+2026-12-20 05:14:57 ....A       321536               core\softokn3.dll
+2026-12-20 05:14:57 ....A      1142772               core\uninstall\helper.exe
+2026-12-20 05:14:57 ....A       105920               core\uninstall\sadim\WebBrowser.dll
+2026-12-20 05:14:57 ....A         3910               core\uninstall\sadim\sadim-icons.js
+2026-12-20 05:14:57 ....A         3988               core\uninstall\sadim\sadim-mark.js
+2026-12-20 05:14:57 ....A        13733               core\uninstall\sadim\sadim-window.css
+2026-12-20 05:14:57 ....A          975               core\uninstall\sadim\sadim-window.html
+2026-12-20 05:14:57 ....A        19593               core\uninstall\sadim\sadim-window.js
+2026-12-20 05:14:57 ....A         6572               core\uninstall\sadim\sora-400.ttf
+2026-12-20 05:14:57 ....A         6716               core\uninstall\sadim\sora-600.ttf
+2026-12-20 05:14:57 ....A          119               core\update-settings.ini
+2026-12-20 05:14:57 ....A      1057280               core\updater.exe
+2026-12-20 05:14:57 ....A          903               core\updater.ini
+2026-12-20 05:14:57 ....A       123472               core\vcruntime140.dll
+2026-12-20 05:14:57 ....A        47264               core\vcruntime140_1.dll
+2026-12-20 05:14:58 ....A    179813888               core\xul.dll
+2026-12-20 05:14:58 ....A       829294               setup.exe
+------------------- ----- ------------ ------------  ------------------------
+2026-12-20 05:14:58          411593728     98347609  84 files, 15 folders
+
+== extract it, to see the payload
+/c/sfx
+/c/sfx/core
+/c/sfx/core/AccessibleMarshal.dll
+/c/sfx/core/application.ini
+/c/sfx/core/browser
+/c/sfx/core/CoreMessagingXP.dll
+/c/sfx/core/crashhelper.exe
+/c/sfx/core/crashreporter.exe
+/c/sfx/core/defaults
+/c/sfx/core/dependentlibs.list
+/c/sfx/core/dxcompiler.dll
+/c/sfx/core/fonts
+/c/sfx/core/freebl3.dll
+/c/sfx/core/gkcodecs.dll
+/c/sfx/core/gmp-clearkey
+/c/sfx/core/InstallationDirLayout.dll
+/c/sfx/core/installation_dir_layout
+/c/sfx/core/lgpllibs.dll
+/c/sfx/core/libEGL.dll
+/c/sfx/core/libGLESv2.dll
+/c/sfx/core/LICENSE-wireproxy
+/c/sfx/core/marshal.dll
+/c/sfx/core/Microsoft.InputStateManager.dll
+/c/sfx/core/Microsoft.Internal.FrameworkUdk.dll
+/c/sfx/core/Microsoft.UI.Composition.OSSupport.dll
+/c/sfx/core/Microsoft.UI.Input.dll
+/c/sfx/core/Microsoft.UI.Windowing.Core.dll
+/c/sfx/core/Microsoft.UI.Windowing.dll
+/c/sfx/core/Microsoft.WindowsAppRuntime.dll
+/c/sfx/core/Microsoft.WindowsAppRuntime.Insights.Resource.dll
+/c/sfx/core/mozavcodec.dll
+/c/sfx/core/mozavutil.dll
+/c/sfx/core/mozglue.dll
+/c/sfx/core/mozinference.dll
+/c/sfx/core/mozwer.dll
+/c/sfx/core/msvcp140.dll
+/c/sfx/core/msvcp140_atomic_wait.dll
+/c/sfx/core/nmhproxy.exe
+/c/sfx/core/notificationserver.dll
+/c/sfx/core/nss3.dll
+msi: none
+msix/appx: none
+
+== 7-Zip SFX -y: /tmp/sadim-153.9.0.1a0.en-US.win64.installer.exe -y
