@@ -6,15 +6,15 @@ name = "sadim-sync"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
-# The storage: one D1 database, two tables (schema.sql). Create it with
-#   npx wrangler d1 create sadim-sync
-# and put the printed id here, then
+# The storage: one D1 database, two tables (schema.sql), created 2026-12-20 as
+# sadim-sync on the Saqr Tech account; the schema is applied. A new database is
+#   npx wrangler d1 create sadim-sync   # then its id here
 #   npx wrangler d1 execute sadim-sync --remote --file schema.sql
 
 [[d1_databases]]
 binding = "DB"
 database_name = "sadim-sync"
-database_id = "REPLACE_WITH_THE_ID_WRANGLER_PRINTS"
+database_id = "3522712b-f5ac-4e22-897d-0002886f355d"
 
 [vars]
 # The endpoint the tokenserver hands the client, and the URL the client signs
