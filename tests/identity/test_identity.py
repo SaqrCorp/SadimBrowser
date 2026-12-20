@@ -711,3 +711,36 @@ class FocusedAddressPanel(unittest.TestCase):
         browser = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertIn("--urlbar-background-border: 1px solid transparent;", browser)
         self.assertIn("--urlbar-background-outline-focused: none;", browser)
+
+
+class OneSettingsDoor(unittest.TestCase):
+    """One settings door in the sidebar's footer, and it is Sadim's own (owner, 2026-12-20: "ماشي شيل بتاع فايرفوكس الي بيلغبط ده").
+
+    Firefox's Customize sidebar panel ends with a link labelled "Manage { -brand-short-name } settings" - with our
+    brand name on it, "Manage Sadim settings" - and it opens about:preferences, the browser's settings. He read it as
+    Sadim's settings and got Firefox's, so two doors in one footer, one of them wearing our name, is what confused him.
+    The panel's block goes; SadimSettingsDoor, our own door beside Firefox's customiser gear, stays. The test holds
+    the removal and the reason: a patch that only removes it once would be undone by the next merge that touches the
+    panel, so every other patch is checked for putting the block or the string back.
+    """
+
+    def test_firefoxs_settings_link_is_out_of_the_panel(self):
+        patch = (REPO / "patches/0196-sadim-one-settings-door.patch").read_text(encoding="utf-8")
+        removed = [line[1:] for line in patch.splitlines() if line.startswith("-") and not line.startswith("---")]
+        joined = "\n".join(removed)
+        self.assertIn('id="manage-settings"', joined, "the panel's manage-settings block is what goes")
+        self.assertIn('href="about:preferences"', joined, "the link that opens the browser's settings goes with it")
+        self.assertIn("sidebar-customize-firefox-settings", joined, "and its label, which reads as ours")
+
+    def test_no_other_patch_puts_it_back(self):
+        for other in sorted((REPO / "patches").glob("*.patch")):
+            if other.name.startswith("0196-"):
+                continue
+            added = "\n".join(added_lines(other))
+            self.assertNotIn('id="manage-settings"', added, other.name)
+            self.assertNotIn("sidebar-customize-firefox-settings", added, other.name)
+
+    def test_sadims_own_door_stays(self):
+        door = (REPO / "features/SadimSettingsDoor.sys.mjs").read_text(encoding="utf-8")
+        self.assertIn('DOOR_ID = "sadim-settings-door"', door)
+        self.assertIn('DOOR_PANE = "sync"', door)
