@@ -12,7 +12,7 @@
    get: (_value, deps) => {
      return (
        deps.enableSafeBrowsingPhishing.value &&
-@@ -2449,7 +2454,6 @@
+@@ -2449,9 +2454,8 @@
  Preferences.addSetting({
    id: "safeBrowsingWarningMessageBox",
    deps: ["warningSafeBrowsing"],
@@ -21,8 +21,10 @@
 -  },
 +  // Never warn that Safe Browsing is off: there is nothing to turn on (0174).
 +  visible: () => false,
- });
-@@ -2459,6 +2466,7 @@
+   onMessageBarDismiss(_, { warningSafeBrowsing }) {
+     warningSafeBrowsing.config.dismiss();
+   },
+@@ -2459,6 +2463,7 @@
  Preferences.addSetting({
    id: "blockDownloads",
    pref: "browser.safebrowsing.downloads.enabled",
@@ -30,7 +32,7 @@
    deps: ["enableSafeBrowsing"],
    disabled: (deps, selfSetting) => {
      return !deps.enableSafeBrowsing.value || selfSetting.locked;
-@@ -2471,10 +2479,12 @@
+@@ -2471,10 +2476,12 @@
  Preferences.addSetting({
    id: "blockUncommonDownloads",
    pref: "browser.safebrowsing.downloads.remote.block_uncommon",
