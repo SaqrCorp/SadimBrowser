@@ -207,21 +207,6 @@ test("the sidebar's side, and its column from the window's edge to the panel's f
 });
 
 test('Back, Forward and Reload stand alone in the toolbar', () => {
-<<<<<<< HEAD
-  const fresh = ['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'vertical-spacer', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'unified-extensions-button'];
-  // The sidebar opens at the window's end, so its button is first in the row
-  // there, before the main menu (owner, 2026-12-20).
-  assert.deepEqual(tidyNavbar(fresh), ['back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'vertical-spacer', 'urlbar-container', 'customizableui-special-spring2', 'sidebar-button', 'downloads-button', 'unified-extensions-button']);
-  // A button next to Reload, as the first beta's sidebar layout showed, moves after the address bar.
-  assert.deepEqual(
-    tidyNavbar(['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'wasl_sadim-browser-action', 'tab-groups-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button']),
-    ['back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'sidebar-button', 'wasl_sadim-browser-action', 'tab-groups-button', 'downloads-button']
-  );
-  // Home, before Back, moves too; the sidebar button starts the row after it.
-  assert.deepEqual(
-    tidyNavbar(['home-button', 'sidebar-button', 'back-button', 'urlbar-container']),
-    ['back-button', 'urlbar-container', 'sidebar-button', 'home-button']
-=======
   const fresh = ['back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'vertical-spacer', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'unified-extensions-button', 'sidebar-button'];
   // The sidebar opens at the window's end, so its button is first in the row
   // there, before the main menu (owner, 2026-12-20).
@@ -235,7 +220,6 @@ test('Back, Forward and Reload stand alone in the toolbar', () => {
   assert.deepEqual(
     tidyNavbar(['home-button', 'back-button', 'urlbar-container', 'sidebar-button']),
     ['back-button', 'urlbar-container', 'home-button', 'sidebar-button']
->>>>>>> origin/main
   );
   // No address bar in the toolbar: nothing to order against.
   const none = ['back-button', 'home-button'];
