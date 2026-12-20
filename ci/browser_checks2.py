@@ -312,23 +312,38 @@ def check_tab_in_group(d, space):
 
 
 def service_icon(d):
-    """What the favicon service itself says about the page's icon. execute_script does not await a promise, so the
-    answer is parked on the window and read a moment later."""
-    chrome(
-        d,
-        """let uri = window.__fav.linkedBrowser.currentURI;
-           window.__favService = 'asking';
-           PlacesUtils.favicons.getFaviconURLForPage(uri).then(
-             u => { window.__favService = u ? u.spec : 'none'; },
-             e => { window.__favService = 'error ' + e; });
-           return true""",
-    )
-    for _ in range(20):
-        value = chrome(d, "return window.__favService")
-        if value and value != "asking":
-            return value
-        time.sleep(0.1)
-    return "no answer"
+    """What the favicon service says about the page's icon, without assuming which method this Gecko has.
+
+    getFaviconURLForPage is not a function in this build (run 50609042097), and an exception there took the whole
+    favicon check with it. So: report which method exists, use it inside its own catch, and never throw.
+    """
+    try:
+        chrome(
+            d,
+            """let s = PlacesUtils.favicons, uri = window.__fav.linkedBrowser.currentURI;
+               window.__favService = 'asking';
+               try {
+                 if (typeof s.getFaviconURLForPage === 'function') {
+                   s.getFaviconURLForPage(uri).then(u => { window.__favService = 'url ' + (u ? u.spec : 'none'); },
+                                                 e => { window.__favService = 'url error ' + e; });
+                 } else if (typeof s.getFaviconForPage === 'function') {
+                   s.getFaviconForPage(uri).then(f => {
+                     window.__favService = f ? 'page ' + (f.mimeType || '?') + ' ' + ((f.data && f.data.length) || 0) + ' bytes' : 'page none';
+                   }, e => { window.__favService = 'page error ' + e; });
+                 } else {
+                   window.__favService = 'no method: ' + Object.keys(s).join(',');
+                 }
+               } catch (e) { window.__favService = 'threw ' + e; }
+               return true""",
+        )
+        for _ in range(20):
+            value = chrome(d, "return window.__favService")
+            if value and value != "asking":
+                return value
+            time.sleep(0.1)
+        return "no answer"
+    except Exception as error:
+        return "diagnostic failed: " + str(error)
 
 
 def check_favicon_mark(d, port):
