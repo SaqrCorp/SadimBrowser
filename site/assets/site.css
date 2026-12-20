@@ -251,20 +251,31 @@ main:focus,
   color: var(--text);
 }
 
+/* The mark is the brand's own drawing, and its colour follows the ground
+   (owner, 2026-12-20: take the SVG and set it to the site's theme). The
+   drawing is the mask, so the shape is always the brand's file; the fill is
+   the surface's. On cream that is the gradient as drawn; on a dark ground -
+   the room, and the dark theme - it is one colour in the text's own value,
+   because at 16 px a dark violet gradient has nothing to separate it from a
+   near-black ground, and a mark that does not read is not a mark. The
+   brand's own dark-ground file (sadim-mark-dark.svg) is lifted for the
+   browser's chrome, not for this page's ink. */
 .mark {
   width: 16px;
   height: 25px;
   background: url("sadim-mark.svg") center / contain no-repeat;
+  -webkit-mask: url("sadim-mark.svg") center / contain no-repeat;
+  mask: url("sadim-mark.svg") center / contain no-repeat;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .mark {
-    background-image: url("sadim-mark-dark.svg");
+    background: currentColor;
   }
 }
 
 :root[data-theme="dark"] .mark {
-  background-image: url("sadim-mark-dark.svg");
+  background: currentColor;
 }
 
 .bar-nav {
@@ -2761,8 +2772,8 @@ body.home-a {
 .home-a .bar { position: static; background: transparent; }
 .home-a .bar .brand,
 .home-a .bar .brand:hover { color: #f6f5fa; }
-/* The lifted mark, whatever the theme: the room is dark even on a light page. */
-.home-a .bar .mark { background-image: url("sadim-mark-dark.svg"); }
+/* The room is dark whatever the theme is, so its mark is one colour too. */
+.home-a .bar .mark { background: currentColor; }
 .home-a .bar-nav a { color: #b9b7cd; }
 .home-a .bar-nav a:hover { background: rgb(255 255 255 / 0.08); color: #f6f5fa; }
 .home-a .bar .tool { color: #b9b7cd; }

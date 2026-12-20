@@ -115,7 +115,6 @@ function asset(out, name, bytes) {
 // gradient, the deeper one on a light page and the lifted one on a dark page.
 const CSS_IMAGES = {
   "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
-  "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
   // The new tab's own ground, drawn at 1920x1080 (the owner's three, of which
   // the home page's room uses the orbits one: see site.css).
   "sadim-bg-2-orbits.svg": "brand/sadim/backgrounds/sadim-bg-2-orbits.svg",
