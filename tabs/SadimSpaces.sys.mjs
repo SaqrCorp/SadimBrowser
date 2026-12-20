@@ -993,43 +993,35 @@ export const SadimSpaces = {
     const [name] = await win.document.l10n.formatValues([
       { id: "sadim-space-new-name", args: { number: readIds().length + 1 } },
     ]);
-    const ids = () => new Set(service.getPublicIdentities().map(identity => identity.userContextId));
-    // The dialog does not say how it closed or what it made. Its Save makes the container synchronously inside this
-    // dialog's own dialogaccept, so the container that appears between the event's capture and bubble on this
-    // dialog's window is this dialog's, whatever another window saves meanwhile.
-    let saved = null;
-    let watching = true;
-    const onLoaded = dialogWin => {
-      if (
-        dialogWin.location.href != CONTAINER_DIALOG ||
-        dialogWin.top != win ||
-        dialogWin.arguments?.[0]?.userContextId
-      ) {
-        return;
-      }
-      Services.obs.removeObserver(onLoaded, "subdialog-loaded");
-      watching = false;
-      let before;
-      dialogWin.addEventListener("dialogaccept", () => (before = ids()), true);
-      dialogWin.addEventListener("dialogaccept", () => {
-        saved = service.getPublicIdentities().find(identity => !before.has(identity.userContextId)) ?? null;
-      });
-    };
-    Services.obs.addObserver(onLoaded, "subdialog-loaded");
+    // The dialog makes the container itself on Save and says nothing about what it made, so the containers are
+    // compared across the dialog's lifetime: what appeared is this dialog's. The window it loads in was watched for
+    // "subdialog-loaded" before, and that could never match: a subdialog is a browser of its own, so its top is
+    // never this window, the guard returned at once and `saved` stayed null. Every New space then left the container
+    // the dialog made unadopted, and the window showed one space with no error anywhere (source audit of 2026-12-21:
+    // both menu items closed their menu and created nothing).
+    const ids = () =>
+      new Set(service.getPublicIdentities().map(identity => identity.userContextId));
+    const before = ids();
+    let opened = true;
     try {
       await win.gDialogBox.open(CONTAINER_DIALOG, {
         identity: { name, icon: NEW_SPACE_ICON, color: this.freeColor() },
       });
-    } finally {
-      if (watching) {
-        Services.obs.removeObserver(onLoaded, "subdialog-loaded");
-      }
+    } catch (error) {
+      // No window-modal dialog in this build: the space is made here instead, so the item always makes one.
+      opened = false;
+      console.error(error);
     }
-    if (saved) {
-      this.adopt(saved.userContextId);
-      this.switchTo(win, saved.userContextId);
+    const created = service
+      .getPublicIdentities()
+      .find(identity => !before.has(identity.userContextId));
+    if (created) {
+      this.adopt(created.userContextId);
+      this.switchTo(win, created.userContextId);
+    } else if (!opened) {
+      this.switchTo(win, this.add({ name }));
     }
-  },
+  }
 
   /** Edit space: the container dialog on the space's own container. */
   editSpace(win, userContextId) {

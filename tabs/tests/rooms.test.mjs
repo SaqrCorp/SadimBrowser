@@ -289,3 +289,24 @@ test("the chip's list of spaces opens with its Fluent names already read", () =>
   assert.doesNotMatch(spaces, /createXULElement\("(button|image|label|hbox)"\)/);
   assert.match(spaces, /this\.openChipMenu\(win, chip\)\.catch\(console\.error\)/);
 });
+
+test("New space adopts the container the dialog made, and still makes one without a dialog", () => {
+  const spaces = read('tabs/SadimSpaces.sys.mjs');
+  const start = spaces.indexOf('async addSpace(win) {');
+  const end = spaces.indexOf('/** Edit space:', start);
+  assert.ok(start > 0 && end > start);
+  // Comments say why the old watch is gone; the code is what the assertions read.
+  const add = spaces.slice(start, end).replace(/\/\/[^\n]*/g, "");
+  // A subdialog is a browser of its own, so its top is never this window: watching "subdialog-loaded" and comparing
+  // the dialog's top to the window returned at once, and every New space made a container and adopted nothing
+  // (source audit, 2026-12-21: both menu items closed the menu and created nothing).
+  assert.doesNotMatch(add, /subdialog-loaded/);
+  assert.doesNotMatch(add, /\.top != win/);
+  // What appeared across the dialog is this dialog's container, and it becomes the space
+  assert.match(add, /const before = ids\(\);/);
+  assert.match(add, /\.find\(identity => !before\.has\(identity\.userContextId\)\)/);
+  assert.match(add, /this\.adopt\(created\.userContextId\);/);
+  assert.match(add, /this\.switchTo\(win, created\.userContextId\);/);
+  // A build with no window-modal dialog makes the space itself rather than leaving the item inert
+  assert.match(add, /this\.switchTo\(win, this\.add\(\{ name \}\)\);/);
+});
