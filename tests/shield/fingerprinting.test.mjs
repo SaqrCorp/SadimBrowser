@@ -333,9 +333,9 @@ test("exceptionsFor writes what Gecko needs and nothing empty", () => {
   );
 });
 
-test("off by default, no connection, never resist fingerprinting, not in the Tor window", () => {
+test("on by default, no connection, never resist fingerprinting, not in the Tor window", () => {
   const prefs = read("settings/prefs.js");
-  assert.match(prefs, /^pref\("sadim\.shield\.fingerprinting", false\);$/m);
+  assert.match(prefs, /^pref\("sadim\.shield\.fingerprinting", true\);$/m);
   assert.doesNotMatch(prefs, /^pref\("privacy\.(resistFingerprinting|fingerprintingProtection|baselineFingerprintingProtection)/m);
   const module = read("components/sadimshield/SadimShieldFingerprinting.sys.mjs");
   const rules = read("components/sadimshield/SadimShieldFingerprintRules.sys.mjs");
