@@ -928,6 +928,7 @@ ${a.chapters
   .map(
     (c, i) => `<section class="a-ch${i === 2 ? " a-ch-aside" : ""}" id="c${i + 1}"${c.title ? ` aria-labelledby="c${i + 1}-title"` : ` aria-label="${esc(c.label.split(" / ")[1])}"`} data-chapter>
 <div class="wrap-wide a-ch-grid">
+<span class="a-mark" aria-hidden="true"></span>
 <p class="a-label"><span class="a-num">${esc(c.label.split(" / ")[0])}</span> <span class="a-name">${esc(c.label.split(" / ")[1])}</span></p>
 <div class="a-ch-body">
 <div class="a-ch-text">
