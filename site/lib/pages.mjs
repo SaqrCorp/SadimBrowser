@@ -911,7 +911,8 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // page needs no artwork, no light and no shadow. The hero carries no button
   // of its own - the header's one action is the same one, and the page asks
   // again at full weight at its end.
-  const body = `<section class="a-hero" aria-labelledby="hero-title">
+  const body = `<div class="a-stage">
+<section class="a-hero" aria-labelledby="hero-title">
 <div class="wrap-wide">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 </div>
@@ -922,11 +923,12 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <source src="${assets.media.hero[lang]}" type="video/mp4">
 </video>
 </div>
-<div class="wrap-wide"><p class="a-cap">${esc(a.plateCaption)}</p></div>
 </figure>
+<div class="a-ghost" aria-hidden="true"><div class="wrap-wide"><span class="a-ghost-line">${accented(a.sentence, a.accent)}</span></div></div>
+</div>
 ${a.chapters
   .map(
-    (c, i) => `<section class="a-ch${i === 2 ? " a-ch-aside" : ""}" id="c${i + 1}"${c.title ? ` aria-labelledby="c${i + 1}-title"` : ` aria-label="${esc(c.label.split(" / ")[1])}"`} data-chapter>
+    (c, i) => `<section class="a-ch${i === 2 ? " a-ch-aside" : ""}${i === 1 ? " a-ch-split" : ""}" id="c${i + 1}"${c.title ? ` aria-labelledby="c${i + 1}-title"` : ` aria-label="${esc(c.label.split(" / ")[1])}"`} data-chapter>
 <div class="wrap-wide a-ch-grid">
 <span class="a-mark" aria-hidden="true"></span>
 <p class="a-label"><span class="a-num">${esc(c.label.split(" / ")[0])}</span> <span class="a-name">${esc(c.label.split(" / ")[1])}</span></p>

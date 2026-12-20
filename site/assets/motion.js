@@ -194,3 +194,20 @@ const Motion = (() => {
   }
 })();
 
+
+/* The slice lifts as the page scrolls and stops (owner, 2026-12-20, 23:51):
+   one transform, 0.35 of the scroll, capped so the slice never rises past the
+   sentence. Under reduced motion it does not move at all. */
+(function () {
+  var stage = document.querySelector(".a-stage");
+  if (!stage || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var cap = 120;
+  var raf = 0;
+  function set() {
+    raf = 0;
+    var lift = Math.min(Math.max(scrollY, 0) * 0.35, cap);
+    stage.style.setProperty("--lift", lift.toFixed(1) + "px");
+  }
+  addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(set); }, { passive: true });
+  set();
+})();

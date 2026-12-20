@@ -1078,12 +1078,13 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     // (owner, 2026-12-20). The window at 390 is small and unmistakable.
     assert.doesNotMatch(home, /shots\/homephone-/, `${lang}: the phone gets the window, not a crop`);
     assert.doesNotMatch(home, /<picture[^>]*data-hero/, `${lang}: the hero is one clip, not a picture with sources`);
-    // One muted line under the slice, on the ink band (owner via main,
-    // 2026-12-20, 23:44): with the address bar as the evidence and a 104 px
-    // sentence above it, the line is what makes the picture legible. It is a
-    // <p>, not a figcaption: it hangs from the band under the slice, not from
-    // an edge the slice no longer has.
-    assert.match(home, /<p class="a-cap">[^<]{40,}<\/p>/, `${lang}: the line under the slice`);
+    // No caption under the slice (owner, 2026-12-20, 23:51: "take the note
+    // under the picture, the grey one"), and the crossing is built instead:
+    // the sentence is set twice, once on the ink and once clipped to the
+    // slice, where it inverts to the product's ink.
+    assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
+    assert.match(home, /<div class="a-stage">/, lang);
+    assert.equal([...home.matchAll(/class="a-ghost"/g)].length, 1, `${lang}: one inverted copy`);
     // The claims in order, each with its label and its words. English has three
     // and Arabic four: the Arabic page keeps the claim that Arabic is the
     // language the browser was built in, with its figures and the line saying
