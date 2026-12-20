@@ -1,0 +1,38 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+name = "sadim-sync"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# The storage: one D1 database, two tables (schema.sql). Create it with
+#   npx wrangler d1 create sadim-sync
+# and put the printed id here, then
+#   npx wrangler d1 execute sadim-sync --remote --file schema.sql
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sadim-sync"
+database_id = "REPLACE_WITH_THE_ID_WRANGLER_PRINTS"
+
+[vars]
+# The endpoint the tokenserver hands the client, and the URL the client signs
+# its Hawk requests against. Both have to be the public address.
+SYNC_NODE = "https://sync.saqrcorp.tech/1.5"
+
+# Which audience an assertion must carry, and who must have signed it.
+SYNC_AUDIENCE = "sync.saqrcorp.tech"
+SAQR_ID_ISSUER = "https://id.saqrcorp.tech"
+
+# Saqr ID's published keys: the document served at
+#   https://id.saqrcorp.tech/.well-known/jwks.json
+# pasted here as it is (single quotes, so the JSON needs no escaping). Rotated
+# by publishing the new key here at least a day before it is used. Empty is
+# refused by the deploy workflow: a server with no keys rejects every
+# assertion, and that reads the same as a server with no users.
+SAQR_ID_JWKS = '{"keys":[]}'
+
+# Secrets are not vars. Set them with:
+#   npx wrangler secret put SYNC_SECRETS      # {"1":"...","2":"..."}
+#   npx wrangler secret put SYNC_ACTIVE_KID   # the kid new tokens are signed with

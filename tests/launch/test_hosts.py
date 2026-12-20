@@ -109,7 +109,10 @@ class RealConfig(unittest.TestCase):
     def test_launch_hosts_json_has_every_key(self):
         config = json.loads((REPO / lh.CONFIG).read_text(encoding="utf-8"))
         self.assertEqual(
-            set(config["hosts"]), {"site", "crash", "nour", "wasl", "saqrId", "shield", "shieldReport", "icons"}
+            set(config["hosts"]),
+            # sync: the storage server sync/ deploys (sync/wrangler.toml, its
+            # workflow, and the token contract name it).
+            {"site", "crash", "nour", "wasl", "saqrId", "sync", "shield", "shieldReport", "icons"},
         )
         self.assertEqual(set(config["operator"]), {"en", "ar"})
         self.assertTrue(config["contact"] and config["watch"])

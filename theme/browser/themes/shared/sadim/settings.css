@@ -104,6 +104,20 @@
     --page-nav-button-gap: 2px;
     --page-nav-hr-background-color: var(--sadim-settings-hairline);
     background-color: var(--sadim-settings-canvas);
+    /*
+     * The rail scrolls in its own box, with the track out of the rows' column (owner, 2026-12-20: the scrollbar's
+     * place was wrong and it covered the rail's buttons). The gutter keeps the track's width reserved inside the rail,
+     * so the rows are laid out beside it rather than under it; the bar is thin and stays invisible until the pointer is
+     * over the rail or the reader is in it; the block padding holds the last row clear of the track's ends. The rows
+     * are not moved to make room: the track leaves the column.
+     */
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    padding-block: 8px;
+  }
+  :root#preferences-root:not([lwtheme]) #categories:is(:hover, :focus-within) {
+    scrollbar-color: color-mix(in srgb, var(--sadim-text) 35%, transparent) transparent;
   }
   :root#preferences-root:not([lwtheme]) #categories:is(:hover, :focus-within) {
     scrollbar-color: var(--sadim-line-strong) transparent;

@@ -23,6 +23,7 @@ import {
   resumeItems,
   resumeRows,
   resumeWhen,
+  searchQuery,
   RESUME_VISITED_DAYS,
   over,
   parseHere,
@@ -335,4 +336,12 @@ test("Where you left off groups by this hour, then by calendar day", () => {
   assert.deepEqual(resumeWhen(new Date(2026, 11, 17, 0, 5).getTime(), now), [-0, "day"]);
   assert.deepEqual(resumeWhen(new Date(2026, 11, 16, 23, 59).getTime(), now), [-1, "day"]);
   assert.deepEqual(resumeWhen(new Date(2026, 11, 14, 9, 0).getTime(), now), [-3, "day"]);
+});
+
+test("the search box sends one clean line, and nothing for a blank box", () => {
+  assert.equal(searchQuery("  cats \n and  dogs "), "cats and dogs");
+  assert.equal(searchQuery(""), "");
+  assert.equal(searchQuery("   "), "");
+  assert.equal(searchQuery(null), "");
+  assert.equal(searchQuery("x".repeat(300)).length, 200);
 });

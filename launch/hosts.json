@@ -6,6 +6,7 @@
     "nour": "search.nourengine.workers.dev",
     "wasl": "wasl.saqrcorp.tech",
     "saqrId": "id.saqrcorp.tech",
+    "sync": "sync.saqrcorp.tech",
     "shield": "sadim-shield.sqr.workers.dev",
     "shieldReport": "sadim-shield-crawler.sqr.workers.dev",
     "icons": "icons.saqrcorp.tech"

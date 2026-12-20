@@ -61,6 +61,27 @@ The suites that live beside their code rather than under `tests/` are the ones w
 `features/tests/`, `arcimport/tests/`, `components/tor/tests/`, `homepage/tests/`, `sponsored/tests/`,
 `extensions/wasl/tests/`, `components/sadimshield/rust/core`.
 
+## Running these locally
+
+Most Python suites run as they are:
+
+```sh
+python3 -m unittest discover -s tests/identity
+```
+
+Three of them need a package installed first. Without it they do not fail a test, they fail to import, and the report
+reads `Ran 1 test ... FAILED (errors=1)` with `ModuleNotFoundError` underneath - which looks like a broken tree and is
+not one:
+
+| Suite | Needs | Then |
+| --- | --- | --- |
+| `tests/bench`, `tests/performance` (the Python half) | `pip install -r tests/bench/requirements.txt` (selenium) | `python -m unittest tests/bench/test_bench.py` |
+| `tests/update` | a venv with `pip install --require-hashes --no-deps --only-binary=:all: -r scripts/requirements-updates.txt` | `python -m unittest discover -s tests/update` |
+
+`scripts/requirements-updates.txt` pins need Python 3.11 or newer: `pycparser==3.12` refuses 3.10, so on an older
+interpreter the two MAR tests (`test_make_update_xml`, `test_sign_mar`) cannot import at all and the rest of the suite
+runs without them (12 tests instead of 45). CI is ubuntu-24.04, whose `python3` is 3.12, so CI runs all 45.
+
 ## The built-browser checks
 
 These need a build and a display. They are the only way to see what a person sees:
@@ -76,6 +97,35 @@ These need a build and a display. They are the only way to see what a person see
 
 The benchmark (`tests/bench/bench.py`) compares a Sadim build with stock Firefox ESR of the same version on one
 machine, interleaved; `docs/PERFORMANCE.md` holds the numbers and `docs/ENGINEERING.md` the command.
+
+## A menu item is a promise: test the pref behind it
+
+A menu entry that is live while the preference it depends on does not exist is worse than a feature that is absent: an
+absent feature is a decision, a dead menu item is a bug a person finds by clicking it. The defaults in
+`settings/prefs.js` were dropped once (patch `0001-prefs-restore-the-34-defaults`), and the runtime pass found the
+result on the build without the patch: the tab context menu offered a live "Focus mode" item (Ctrl+Shift+F) while
+`sadim.focus.enabled` did not exist, so clicking it did nothing.
+
+The acceptance test for those defaults is therefore not "is the pref in about:config" but the click:
+
+1. Right-click a tab and choose **Focus mode** (Ctrl+Shift+F). The toolbar must thin to one line and the sidebar's
+   tools must move out of the way. Ctrl+Shift+F again brings them back.
+2. Right-click the toolbar and choose **Turn on vertical tabs**. The tab strip must move to the sidebar and the space
+   chip must appear at its foot.
+3. Open the spaces switcher and pick a space. The tabs of that space must show and the others must go.
+
+Every menu entry that reads one of those defaults, and the pref each one needs:
+
+| Entry, where it is | Pref |
+| --- | --- |
+| "Focus mode", the tab context menu; the Focus mode button; the Focus mode menu (`tabs/locales/en-US/tabs.ftl` 20, 36, 58) | `sadim.focus.enabled` |
+| "Turn on vertical tabs", the toolbar's context menu (`tabs/locales/en-US/tabs.ftl` 11) | `sadim.spaces.enabled` |
+| The space chip's switcher and a tab's "move to space" menu (`tabs/SadimSpaces.sys.mjs`) | `sadim.spaces.enabled`, `sadim.spaces.ids` |
+| The space switch's arrival motion (`tabs/SadimSpaces.sys.mjs`) | `sadim.spaces.motion` |
+| Arc's import (`arcimport/SadimArcWorkspaces.sys.mjs`) | `sadim.spaces.enabled`, `browser.migrate.arc.enabled` |
+
+`tests/defaults/test_defaults.py` holds the list of defaults and fails when one is missing, so the click above is the
+second half of the same check, not a substitute for it.
 
 ## What no check covers
 

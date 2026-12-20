@@ -35,12 +35,17 @@ People open Sadim to get to a page, not to read about Sadim. The main task is th
 - Any icon that is not Saqr Icons (outline, 24 grid, 1.75 stroke, square caps), and emoji used as icons
   (`tests/identity/test_emoji.py`). Icons mirror right to left only when they point a direction
   (`docs/ICON-LICENSES.md`).
-- Gradients (the Sadim mark excepted), gradient text, glows, halos, pulsing or glowing dots, shadows on cards.
+- Gradients (the Sadim mark excepted, and the glass option's sheen: `glass.css`, behind a switch that is off, one
+  gradient in the whole frame, removed by setting `--sadim-glass-veil` to 0%), gradient text, glows, halos, pulsing or
+  glowing dots, shadows on cards.
 - Glass by default (Rooms, 2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision). The room is solid ink in
   both layouts and in focus mode, and the new tab's sheet is opaque, so their text keeps its contrast over any page or
   picture. This replaces the glass of 2026-12-16 (owner) in the sidebar layout's frame and on the new tab, and
   SadimBrowser #129's glass in focus mode; #129's curved edges stay. Karim asked the same day for a glass option: it
-  is its own pull request, a switch the person turns on, with the solid room as its default and its fallback.
+  is its own pull request, a switch the person turns on, with the solid room as its default and its fallback. That
+  option is `sadim.appearance.glass` (`glass.css`, off), and it is depth, not blur: Gecko on Sadim's base cannot blur
+  the page under the chrome (bug 1799334, fixed only in 161), and where it can blur it costs a frame whenever the page
+  moves (`docs/research/2026-12-20-glass.md`).
 - Badges and chips that repeat what the screen already says.
 - Uppercase eyebrows, sparkles as decoration, dashed borders.
 - Saqr Tech's colours (gold `#DAA842`, ink `#14171D`) anywhere but the Wasl panel's own interface
@@ -87,8 +92,10 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
   island, 34 px tall and at most 196 px wide, 6 px apart, and new tab is an island of its own beside them; Firefox's
   launcher, its few tools, sits on the room at the window's end beside the side panel. In the sidebar layout the tabs
   sit on a card of the island tone at the window's start. In the sidebar, new tab is one written row at the end of
-  the list, "+ New Tab" in the room's muted text, and the window's only new tab button: the toolbar's + is hidden
-  while the sidebar shows. This is SadimBrowser #128's answer (`docs/research/2026-12-18-wasl-panel-sidebar-newtab.md`)
+  the list, "+ New Tab" in the room's muted text, and while that row is drawn it is the window's only new tab
+  button: the toolbar's + is hidden while the sidebar is shown and its list is expanded. Collapsed to its launcher
+  the sidebar draws no row, so the + stays and the window always has one. This is SadimBrowser #128's answer
+  (`docs/research/2026-12-18-wasl-panel-sidebar-newtab.md`)
   to the owner's question of 2026-12-18, "why there is two '+' buttons?".
 - **The space's name opens the tabs** (Karim, 2026-12-19), in both layouts: a chip at the start of the row of tabs,
   or at the top of the sidebar, with the space's icon and name in the room's text and, from the second space on, a
@@ -265,9 +272,9 @@ end; a scene's world mirrors and its check and pointer keep their side) and need
 
 A card in the room (Rooms, 2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision), in place of the hero of
 2026-12-17 (owner; the internal new-tab-hero decision): the picture of the day fills the page card, and one opaque
-sheet at its bottom holds the page. The address field, focused on every new tab, is the search (Nour, or the engine
-the user chose), so the middle has no search box and no mark: the field is where the user already types (Task
-first). The sheet's first line is the Sadim mark and name, the picture's credit and "Customize new tab"; under it the
+sheet at its bottom holds the page. The middle carries one search box (owner, 2026-12-20: "a real search box on the new tab"):
+Enter searches in this tab with the default engine, Nour unless the user chose another, and the address field is focused
+on every new tab as well, so typing straight away still searches (Task first). The middle has no mark. The sheet's first line is the Sadim mark and name, the picture's credit and "Customize new tab"; under it the
 blocks stand in columns: Today (the time, the date and the weather, in MENA with the Hijri date and Ramadan's times
 when those switches are on), Where you left off (the newest three Read later pages and closed tabs, then the week's
 visited pages no tab has open, so it has three lines; read on the device, shown once there is one), SShield (what it
@@ -292,7 +299,7 @@ the same spec:
 | --- | --- |
 | Mark | On by default (`browser.newtabpage.activity-stream.hideLogo` false, "Sadim mark" in the panel), at the start of the sheet's first line: the Sadim mark at 24 px (`sadim-mark-auto.svg`, the gradient mark alone, lifted in dark, as every mark inside the app since 2026-12-12; `tests/identity/`), and the name beside it, "Sadim" or «سديم», at 16/24 and weight 600 in the sheet's text. No tile or background. The new tab's tab icon is the same mark (`patches/0153`) |
 | Sheet | One opaque sheet at the page card's bottom (Rooms, 2026-12-19): 1060 px wide, or the page's width less 24 px on each side, radius 16, 16 px inside at the top and 24 px on the other sides, no line and no shadow. On the picture white in light and `#222328` in dark; on the plain page a step off it (`#ebebef` / `#222328`). Text `#14151b` / `#ececee` and secondary `#535b68` / `#a8adb6`: 18.22:1 and 6.85:1 on white, 15.32:1 and 5.76:1 on the plain page, 13.29:1 and 6.96:1 in dark (`SHEET` in `homepage/lib/SadimHomeRules.mjs`). The first line is the mark and name, the picture's credit on one line cut with an ellipsis (whole in its tooltip and to a screen reader) and "Customize new tab" with the gear. Under it the columns, with no fill, line, icon or radius of their own, 32 px apart, each as high as the tallest one, so a column's last line (a link, the Headlines switch) sits on the sheet's bottom edge; Where you left off is about two and a half columns wide, so a page's title mostly fits its one line, cut with an ellipsis and its time or "Read later" at the end. Headings at 13/20, weight 600, in the secondary grey, text at 13/20 (14/24 and 15/24 in Arabic), and the time and SShield's count as figures at 40/44: hierarchy by size and weight, not by fading. A secondary line that wraps is balanced (`text-wrap: balance`), never one word alone. A narrow page wraps the columns onto a second line, 24 px under the first. The sheet stays at the bottom while the window is at least 480 px tall and the sheet clears the middle (the shortcuts, when they are on) by 24 px. Otherwise the middle first moves up, never closer than 48 px to the top; if that is not enough, the sheet follows the shortcuts in the page's flow and the page scrolls, so it never covers a shortcut (SadimBrowser #128's answer to the owner's "the shortcuts are being overlapped with the cards", 2026-12-18). Nothing fades in on load |
-| Search | The address field, focused on every new tab. The page draws no search box and no mark in the middle, from the first paint (`homepage/lib/home.css`), and no bar for a search box when it scrolls |
+| Search | The page's own search box, in the middle above the shortcuts (owner, 2026-12-20: "a real search box on the new tab"): 640 px at most, the page's width less 48 px on a narrow window, 48 px high, one flat line on the sheet's tone (`--sadim-home-sheet`), no glass, no shadow, no gradient, the engine's name as its placeholder and "Search" as its button. Enter searches in this tab with the default engine (Nour, unless the user chose another): the page sends the query to `SadimHomeFeed`, which opens the engine's own submission URL, so no query is parsed on the page. Firefox's own box on this page is a button that hands the query to the address field, and it stays hidden with its mark (`homepage/lib/home.css`). The address field is focused on every new tab too, so typing straight away still searches. No bar for a box when the page scrolls |
 | Shortcut | 88 px wide. A 48 px circle (owner, 2026-12-11; it was a square at 8 px radius) on a flat tone (`#ebebe8` light, `#222328` dark): a bundled icon sits in it at 32 px, a small favicon at 24 px; a site with no icon shows its first letter as plain text, never a coloured disc. No border, no shadow, no growth on hover (`homepage/lib/home.css`) |
 | Label | Sora (IBM Plex Sans Arabic in Arabic), the primary text colour, one line, cut with an ellipsis. On the picture the names are white and the row sits on the card tint, as wide as the row and centred |
 | Hover and focus | The whole shortcut takes a flat tint (`rgb(20 21 27 / 0.05)` light, `rgb(255 255 255 / 0.06)` dark) at 8 px; keyboard focus is a 1 px steel outline (`--sadim-focus`) | The concept's nebula photo is not shipped: its licence is unknown and this document allows no gradients.

@@ -314,6 +314,23 @@ class BuildInputs(unittest.TestCase):
         self.assertRegex(common, r"(?m)^ac_add_options --enable-proxy-bypass-protection$")
 
 
+class NoUploadDuplicates(unittest.TestCase):
+    """A second upload of an existing file stages "name (2).ext", and the copy
+    is committed by the next person who touches the folder. Two of them once
+    asked for write access in a workflow the security tests allow to read, and
+    one sat in 22 branches because it was carried forward from a single
+    mistake. The browser's number is never a filename we want."""
+
+    def test_no_duplicate_upload_names(self):
+        pattern = re.compile(r" \([0-9]+\)\.[A-Za-z0-9]+$")
+        found = []
+        for folder in (".github", "patches"):
+            for path in sorted((REPO / folder).rglob("*")):
+                if path.is_file() and pattern.search(path.name):
+                    found.append(str(path.relative_to(REPO)))
+        self.assertEqual(found, [], "a duplicate upload was committed: " + ", ".join(found))
+
+
 class Workflows(unittest.TestCase):
     """R6: least privilege, pinned actions, no untrusted input in scripts."""
 
@@ -593,9 +610,23 @@ class Workflows(unittest.TestCase):
         order = [publish.index(s) for s in ("sign.mjs sign", "sign.mjs verify", "check-protection.mjs --manifest", "wrangler@4.173.1 deploy")]
         self.assertEqual(order, sorted(order))
 
+    # The workflows that may hold the Cloudflare API token. Each one deploys a
+    # Worker of its own, which is the only thing the token is for; anything else
+    # naming it is a mistake. A new name needs a reason on its line.
+    CLOUDFLARE_DEPLOYS = (
+        "deploy-site.yml",  # the site and its crash intake
+        "shield-publish.yml",  # the signed SShield list
+        "shield-crawler-deploy.yml",  # the SShield crawler
+        # The sync storage server: its own Worker (sadim-sync) and D1 database,
+        # deployed from sync/ by this repository's workflow, in the same
+        # `production` environment as the site because it is the same account
+        # and the same token.
+        "sync-tests.yml",
+    )
+
     def test_cloudflare_token_only_in_deploys(self):
         for wf in self.files:
-            if wf.name not in ("deploy-site.yml", "shield-publish.yml", "shield-crawler-deploy.yml"):
+            if wf.name not in self.CLOUDFLARE_DEPLOYS:
                 self.assertNotRegex(wf.read_text(encoding="utf-8"), r"CLOUDFLARE_API_TOKEN", wf.name)
 
     def test_crawler_worker_deploy_holds_no_signing_key(self):
@@ -615,8 +646,9 @@ class Workflows(unittest.TestCase):
         # required reviewer (R6.7, H3).
         "SADIM_MAR_KEY_PRIMARY": ({"release.yml", "check-setup.yml"}, {"release"}),
         "SADIM_SHIELD_SIGNING_KEY": ({"shield-publish.yml"}, {"shield"}),
-        "CLOUDFLARE_API_TOKEN": ({"deploy-site.yml", "shield-publish.yml", "shield-crawler-deploy.yml"},
-                                 {"production", "shield"}),
+        # Every deployment above, in one of the two environments that hold the
+        # token. sync-tests.yml deploys in `production`, like deploy-site.yml.
+        "CLOUDFLARE_API_TOKEN": (set(CLOUDFLARE_DEPLOYS), {"production", "shield"}),
         "SHIELD_CRAWLER_TOKEN": ({"shield-publish.yml", "shield-crawler-deploy.yml", "shield-crawler-feed.yml"},
                                  {"shield"}),
         "TURNSTILE_SECRET_KEY": ({"shield-crawler-deploy.yml"}, {"shield"}),

@@ -1,0 +1,47 @@
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -2408,6 +2408,11 @@
+ Preferences.addSetting({
+   id: "enableSafeBrowsing",
+   deps: ["enableSafeBrowsingPhishing", "enableSafeBrowsingMalware"],
++  // Sadim has no Safe Browsing: no Google key and no agreement, and SShield's
++  // own lists do that job (patches/README.md, 0174). A switch left showing
++  // off tells the person their protection is off, which is worse than never
++  // offering it, so the row is not built at all.
++  visible: () => false,
+   get: (_value, deps) => {
+     return (
+       deps.enableSafeBrowsingPhishing.value &&
+@@ -2449,9 +2454,8 @@
+ Preferences.addSetting({
+   id: "safeBrowsingWarningMessageBox",
+   deps: ["warningSafeBrowsing"],
+-  visible({ warningSafeBrowsing }) {
+-    return warningSafeBrowsing.visible;
+-  },
++  // Never warn that Safe Browsing is off: there is nothing to turn on (0174).
++  visible: () => false,
+   onMessageBarDismiss(_, { warningSafeBrowsing }) {
+     warningSafeBrowsing.config.dismiss();
+   },
+@@ -2459,6 +2463,7 @@
+ Preferences.addSetting({
+   id: "blockDownloads",
+   pref: "browser.safebrowsing.downloads.enabled",
++  visible: () => false,
+   deps: ["enableSafeBrowsing"],
+   disabled: (deps, selfSetting) => {
+     return !deps.enableSafeBrowsing.value || selfSetting.locked;
+@@ -2471,10 +2476,12 @@
+ Preferences.addSetting({
+   id: "blockUncommonDownloads",
+   pref: "browser.safebrowsing.downloads.remote.block_uncommon",
++  visible: () => false,
+ });
+ Preferences.addSetting({
+   id: "blockUnwantedDownloads",
+   pref: "browser.safebrowsing.downloads.remote.block_potentially_unwanted",
++  visible: () => false,
+ });
+ Preferences.addSetting({
+   id: "blockUncommonUnwanted",
