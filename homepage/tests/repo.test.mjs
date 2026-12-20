@@ -452,3 +452,14 @@ test("the new tab has a search box of its own, and the design says so", () => {
   assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\n\s+display: none;/, "Firefox's handoff box stays hidden");
   assert.match(css, /\.sadim-search \{/, "the box has its own styles");
 });
+
+test("the cards are one strip that scrolls, never a second row that pushes the sheet up", () => {
+  // Owner, 2026-12-20: the widget strip "must scroll". A wrapped row moved the sheet and cut a column in half.
+  const strip = css.slice(css.indexOf(".sadim-cards {"), css.indexOf(".sadim-cards {") + 700);
+  assert.match(strip, /flex-wrap: nowrap;/, "one row");
+  assert.match(strip, /overflow-x: auto;/, "the strip scrolls");
+  assert.match(strip, /scroll-snap-type: x proximity;/, "cards settle one at a time");
+  assert.match(strip, /scrollbar-color: transparent transparent;/, "no bar at rest");
+  assert.match(css, /\.sadim-cards:is\(:hover, :focus-within\) \{\n\s+scrollbar-color:/, "the bar comes with the pointer");
+  assert.match(css, /\.sadim-card \{[\s\S]{0,120}?scroll-snap-align: start;/, "a card is a snap point");
+});
