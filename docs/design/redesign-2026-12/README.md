@@ -300,8 +300,10 @@ pull request made the choices below. `docs/DESIGN.md` carries the rules that fol
 
 - Settings opening on an overview, every section a tile with its state: its own pull request.
 - First run as a "Set up Sadim" card beside a working new tab: its own pull request, since it reworks `patches/0024`.
-- A glass option (Karim, 2026-12-19): its own pull request, a switch the person turns on, with the solid room as its
-  default and its fallback.
+- ~~A glass option (Karim, 2026-12-19)~~: built, as `sadim.appearance.glass` (Settings, Appearance, Glass; off). It is
+  depth, not blur: a sheen of the accent behind the frame and panes that keep 78% of their tone over it, because Gecko
+  cannot blur the page under the chrome on this base and pays a frame for it where it can
+  (`docs/research/2026-12-20-glass.md`).
 - The Arabic menu words under Words found on the way: a words pull request.
 - Site icons drawn for a light page, such as GitHub's and Nour's, stand dark on the room's islands in light. The page
   picks its icon for its own scheme and Firefox draws a site's SVG icon for the window's, so a fix needs a plate

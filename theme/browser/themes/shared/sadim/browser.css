@@ -270,6 +270,16 @@
       box-shadow: none;
       outline: none;
     }
+
+    /* The glass option's light edge (sadim.appearance.glass; glass.css): the page card and the side panel take a 1 px
+       line in the room's text at 16%, where the solid room draws one in dark only. It is here, not in glass.css,
+       because this block sets both cards' outline: a rule from the global sheet would lose the cascade and the edge
+       would silently not appear. Only the colour changes, so the line's width and style stay the cards' own. */
+    @media -moz-pref("sadim.appearance.glass") {
+      :is(#tabbrowser-tabbox, #sidebar-box) {
+        outline-color: color-mix(in srgb, var(--sadim-on-room) 16%, transparent);
+      }
+    }
   }
 
   /* The tabs sidebar is a card of the island tone; the launcher of the horizontal layout, its few tools, stays on the

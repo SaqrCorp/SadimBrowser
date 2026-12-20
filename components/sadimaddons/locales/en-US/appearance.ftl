@@ -98,6 +98,10 @@ sadim-appearance-reduce-motion =
     .label = Always reduce motion
     .description = Panels and tabs open without animation, whatever the system setting.
 
+sadim-appearance-glass =
+    .label = Glass
+    .description = Translucent panes over a soft sheen of the theme’s colour, for depth. No blur, so nothing slows down.
+
 sadim-appearance-space-tint =
     .label = Tint the sidebar with the space’s colour
     .description = With vertical tabs and spaces on.
