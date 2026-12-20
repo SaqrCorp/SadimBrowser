@@ -1,5 +1,6 @@
 {
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.win64.installer.exe",
-  "asked_for": "what kind of installer this is and whether its own silent switch works"
+  "asked_for": "what kind of installer this is and whether its own silent switch works",
+  "attempt": 2
 }
