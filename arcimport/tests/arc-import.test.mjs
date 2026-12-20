@@ -331,7 +331,7 @@ test("opens each space as a container with pinned tabs and collapsed tab groups"
   await session.migrate((ok, details) => (result = { ok, details }));
 
   assert.equal(result.ok, true);
-  assert.deepEqual(result.details.created, { containers: 4, reusedContainers: 1, pinnedTabs: 7, groups: 3, tabs: 7, alreadyOpen: 0, sidebarLayout: true });
+  assert.deepEqual(result.details.created, { containers: 4, reusedContainers: 1, pinnedTabs: 7, groups: 3, tabs: 7, alreadyOpen: 0, refused: 0, sidebarLayout: true });
   // Spaces switch only from the tab sidebar, so the import turns it on.
   assert.equal(prefs.get("sidebar.verticalTabs"), true);
   // Work reuses Firefox's own Work container (id 2, orange) instead of a
@@ -363,7 +363,7 @@ test("opens each space as a container with pinned tabs and collapsed tab groups"
   await session.migrate((ok, details) => (again = details));
   assert.equal(stubs.ContextualIdentityService.identities.length, 8);
   assert.deepEqual(stubs.SadimSpaces.ids, [2, 5, 6, 7, 8], "a second import adds no space twice");
-  assert.deepEqual(again.created, { containers: 0, reusedContainers: 5, pinnedTabs: 0, groups: 1, tabs: 1, alreadyOpen: 13, sidebarLayout: false });
+  assert.deepEqual(again.created, { containers: 0, reusedContainers: 5, pinnedTabs: 0, groups: 1, tabs: 1, alreadyOpen: 13, refused: 0, sidebarLayout: false });
   assert.equal(win.tabs.length, 15);
 });
 
@@ -472,4 +472,51 @@ test("no Arc import message selects on one variable twice", async () => {
       assert.equal(new Set(selectors).size, selectors.length, `${locale}: ${message.split(" =")[0]}`);
     }
   }
+});
+
+test("a saved URL opens under its own principal, and only http and https open", () => {
+  // S15: the importer used the system principal, so every restored page was
+  // vouched for by the browser itself, and it opened file: and ftp: too.
+  const { SadimArcWorkspaces } = modules.get(`${kSadim}SadimArcWorkspaces.sys.mjs`);
+  const win = fakeWindow();
+  stubs.ContextualIdentityService = fakeContainers(kDefaultContainers);
+  const workspace = {
+    id: "space-1",
+    name: "Work",
+    color: "orange",
+    icon: "briefcase",
+    pinned: [
+      { url: "https://example.org/a", title: "A" },
+      { url: "file:///etc/passwd", title: "local file" },
+      { url: "ftp://example.org/b", title: "ftp" },
+      { url: "javascript:alert(1)", title: "script" },
+    ],
+    groups: [
+      {
+        label: "Docs",
+        tabs: [
+          { url: "http://example.net/c", title: "C" },
+          { url: "file:///tmp/x", title: "x" },
+        ],
+      },
+    ],
+  };
+  const result = SadimArcWorkspaces.openWorkspaces(win, [workspace]);
+  assert.deepEqual(win.tabs.map(t => t.url), ["https://example.org/a", "http://example.net/c"]);
+  for (const opened of win.tabs) {
+    assert.equal(opened.triggeringPrincipal.isContentPrincipal, true, opened.url);
+    assert.equal(opened.triggeringPrincipal.isSystemPrincipal, undefined, opened.url);
+    assert.equal(opened.triggeringPrincipal.userContextId, opened.userContextId, opened.url);
+  }
+  assert.equal(result.pinnedTabs, 1);
+  assert.equal(result.tabs, 1);
+  assert.equal(result.refused, 4);
+  assert.deepEqual(win.groups.map(g => g.tabs.length), [1]);
+});
+
+test("a saved URL that is not http or https never reaches the plan", () => {
+  assert.equal(SadimArcMigrationUtils.normalizeArcUrl("file:///etc/passwd"), null);
+  assert.equal(SadimArcMigrationUtils.normalizeArcUrl("ftp://example.org/file"), null);
+  assert.equal(SadimArcMigrationUtils.normalizeArcUrl("arc://boosts"), null);
+  assert.equal(SadimArcMigrationUtils.normalizeArcUrl(" https://example.org/x "), "https://example.org/x");
 });
