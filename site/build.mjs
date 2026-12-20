@@ -52,12 +52,21 @@ const FACES = [
     // checked 2026-12-20). ARABIC_METRICS still evens its x-height to Sora's.
     { family: "IBM Plex Sans Arabic", weight: w === 600 ? "600 700" : w, file: `ibm-plex-sans-arabic-${w}.woff2`, extra: ARABIC_METRICS },
   ]),
+  // IBM Plex Mono for the label system (owner via main, 2026-12-20): Latin
+  // only. The Arabic labels keep IBM Plex Sans Arabic at the same size, with
+  // no tracking at all, because tracking breaks Arabic letter joining, so the
+  // mono label system does not transfer to Arabic.
+  // This one face is the latin subset as Google Fonts publishes it, not the
+  // 49 KB whole face: the whole face took the Arabic page's transfer to
+  // 516,712 bytes, over the 500 KB budget. The whole-face rule above exists
+  // because Arabic coverage cannot be cut into Google's blocks; Latin can.
+  { family: "IBM Plex Mono", weight: 400, file: "ibm-plex-mono-400.woff2", range: LATIN },
   // Alexandria, the Arabic display face (owner, 2026-12-20), self-hosted and
   // whole: the variable file as Google Fonts publishes it, no subsetting and
   // no metric overrides, so headings are the drawn face.
   { family: "Alexandria", weight: "100 900", file: "alexandria-arabic-var.woff2" },
 ];
-const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "Alexandria-OFL.txt"];
+const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "IBMPlexMono-OFL.txt", "Alexandria-OFL.txt"];
 
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
@@ -115,7 +124,6 @@ function asset(out, name, bytes) {
 // gradient, the deeper one on a light page and the lifted one on a dark page.
 const CSS_IMAGES = {
   "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
-  "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
 };
 
 // Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.

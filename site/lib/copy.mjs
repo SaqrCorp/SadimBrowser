@@ -777,7 +777,7 @@ export const COPY = {
     privacyOthersTitle: "Websites and add-ons",
     privacyOthers: "Websites you visit receive what any browser sends them. Add-ons you install have their own policies.",
     privacySiteTitle: "This website",
-    privacySite: "Cloudflare serves this website for Saqr Tech, and the site sets no cookies and loads no scripts, fonts or pictures from other sites. Your language and light or dark choices stay in your browser's storage for this site.",
+    privacySite: "Cloudflare serves this website for Saqr Tech, and the site sets no cookies and loads no scripts, fonts or pictures from other sites. Your light or dark choice stays in your browser's storage for this site.",
     privacyWaitlist: "The paid features waitlist and the launch list keep what their pages list, whether you confirmed, and a random code for the links in their emails. They keep nothing else. The channel a signup came through is counted by the day and is not stored on the person's row.",
     privacyContactTitle: "Contact",
     privacyContact: "Saqr Tech publishes Sadim and this policy. Write to Saqr Tech with any question about it.",

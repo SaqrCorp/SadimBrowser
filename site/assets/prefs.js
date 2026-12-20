@@ -189,3 +189,22 @@
     if (location.hash) link.hash = location.hash;
   });
 })();
+
+// The home page's marginal rail: the claim you are passing takes full
+// contrast and the others stay back (owner via main, 2026-12-20). This is the
+// one script that watches the screen, so the rail is marked here; it changes
+// colour, never layout.
+if (watch) {
+  const chapters = document.querySelectorAll("[data-chapter]");
+  const rail = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        for (const chapter of chapters) chapter.removeAttribute("data-active");
+        entry.target.setAttribute("data-active", "");
+      }
+    },
+    { rootMargin: "-45% 0px -45% 0px" },
+  );
+  for (const chapter of chapters) rail.observe(chapter);
+}

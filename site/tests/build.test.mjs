@@ -108,7 +108,11 @@ test("every page exists in Arabic and English with its language and direction", 
     for (const page of [`${lang}/index.html`, `${lang}/features/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`]) {
       const html = site.read(page);
       assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), page);
-      assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadim\.saqrcorp\.tech\/ar\//, page);
+      // The English pages name no Arabic alternate (owner, 2026-12-21, 00:03):
+      // a visitor reading them never learns the Arabic site exists. The Arabic
+      // pages keep both alternates, so the pairing still reaches search engines.
+      if (lang === "ar") assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadim\.saqrcorp\.tech\/ar\//, page);
+      else assert.doesNotMatch(html, /hreflang="ar"/, page);
       assert.match(html, /<link rel="alternate" hreflang="en" href="https:\/\/sadim\.saqrcorp\.tech\/en\//, page);
     }
   }
@@ -290,7 +294,9 @@ test("every page a reader can share has a preview card in its language, and inde
     assert.equal(tag(html, "property", "og:type"), "website", path);
     assert.equal(tag(html, "property", "og:site_name"), COPY[lang].name, path);
     assert.equal(tag(html, "property", "og:locale"), lang === "ar" ? "ar_AR" : "en_GB", path);
-    assert.equal(tag(html, "property", "og:locale:alternate"), lang === "ar" ? "en_GB" : "ar_AR", path);
+    // No other locale on the English pages (owner, 2026-12-21, 00:03).
+    if (lang === "ar") assert.equal(tag(html, "property", "og:locale:alternate"), "en_GB", path);
+    else assert.equal(tag(html, "property", "og:locale:alternate"), undefined, path);
     const image = tag(html, "property", "og:image");
     assert.match(image, new RegExp(`^${HOST}/assets/social/card-${lang}\\.[0-9a-f]{10}\\.png$`), path);
     assert.ok(site.list.includes(image.slice(HOST.length + 1)), image);
@@ -319,7 +325,9 @@ test("every page a reader can share has a preview card in its language, and inde
     const nodes = Object.fromEntries(data["@graph"].map((n) => [n["@type"], n]));
     assert.equal(data["@context"], "https://schema.org");
     assert.equal(nodes.WebSite.name, "Sadim", path);
-    assert.deepEqual(nodes.WebSite.alternateName, SADIM_NAMES.slice(1), path);
+    // Latin names only on the English pages (owner, 2026-12-21, 00:03).
+    const names = lang === "ar" ? SADIM_NAMES : SADIM_NAMES.filter((n) => /^[\x20-\x7E]+$/.test(n));
+    assert.deepEqual(nodes.WebSite.alternateName, names.slice(1), path);
     assert.equal(nodes.WebSite.description, COPY[lang].description, path);
     assert.equal(nodes.WebSite.url, `${HOST}/${lang}/`, path);
     // The one company node every Saqr Tech site writes, with no social account in sameAs.
@@ -342,10 +350,10 @@ test("every page a reader can share has a preview card in its language, and inde
     if (rest === "/" || rest === "/download/") {
       const app = nodes.SoftwareApplication;
       assert.equal(app.name, COPY[lang].name, path);
-      assert.deepEqual(app.alternateName, SADIM_NAMES.filter((n) => n !== COPY[lang].name), path);
+      assert.deepEqual(app.alternateName, names.filter((n) => n !== COPY[lang].name), path);
       assert.equal(app.description, COPY[lang].description, path);
       // Sadim's page on the company site, in both languages; no social account.
-      assert.deepEqual(app.sameAs, ["https://saqrcorp.tech/en/products/sadim/", "https://saqrcorp.tech/ar/products/sadim/"], path);
+      assert.deepEqual(app.sameAs, lang === "ar" ? ["https://saqrcorp.tech/en/products/sadim/", "https://saqrcorp.tech/ar/products/sadim/"] : ["https://saqrcorp.tech/en/products/sadim/"], path);
       assert.equal(app.applicationCategory, "BrowserApplication", path);
       assert.equal(app.operatingSystem, "Windows, Linux", path);
       // No version claim at all (owner, 2026-12-20): softwareVersion is the
@@ -617,9 +625,11 @@ test("assets are named by their hash and every reference resolves", () => {
   assert.ok(css);
   const styles = site.read(css);
   for (const [, url] of styles.matchAll(/url\("([^"]+)"\)/g)) assert.ok(site.list.includes(url.slice(1)), url);
-  // Ten faces, not nine (owner, 2026-12-20): Alexandria joins the six Sora
-  // faces and the three whole IBM Plex Sans Arabic faces.
-  assert.equal([...styles.matchAll(/@font-face \{/g)].length, 10);
+  // Eleven faces, not ten (owner via main, 2026-12-20, 23:59): IBM Plex Mono
+  // joins for the Latin label system. The Arabic labels stay on IBM Plex Sans
+  // Arabic with no tracking, because tracking breaks Arabic letter joining.
+  assert.equal([...styles.matchAll(/@font-face \{/g)].length, 11);
+  assert.match(styles, /IBM Plex Mono[^}]*font-display: swap/);
   assert.match(styles, /IBM Plex Sans Arabic[^}]*size-adjust: 130%/);
   for (const path of site.list.filter((p) => p.endsWith(".html"))) {
     for (const [, url] of site.read(path).matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
@@ -820,7 +830,10 @@ test("English pages name no Arabic and no regional feature", () => {
     const html = site.read(page);
     assert.doesNotMatch(heard(html), REGIONAL, page);
   }
-  assert.match(site.read("en/download/index.html"), /<a class="menu-item" href="\/ar\/download\/" lang="ar" hreflang="ar" data-lang-switch><span class="i"><\/span><span>العربية<\/span><\/a>/);
+  // The switch to Arabic is gone from the English pages (owner, 2026-12-21,
+  // 00:03): no visible way to the Arabic site, in the header, the phone menu or
+  // the footer. The Arabic pages keep theirs.
+  assert.doesNotMatch(site.read("en/download/index.html"), /data-lang-switch|lang-menu|>العربية</);
 });
 
 test("motion: one system (arrive, show the product working, respond), nothing scrubbed or looping, and whole and still with reduced motion or without script", () => {
@@ -1006,8 +1019,11 @@ test("before 1.0 the site offers no download: the hero and the header offer the 
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>"));
-    // One action, and it is the waitlist: in the hero and in the header.
-    assert.ok(hero.includes(`class="button button-big" href="/${lang}/waitlist/"`), lang);
+    // The header's one action is the waitlist, and the hero stopped carrying
+    // a button of its own (owner via main, 2026-12-20, 23:39: the hero is one
+    // composition, the sentence crosses onto the product, and the header's
+    // action is the same one).
+    assert.doesNotMatch(hero, /class="button/, lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
     assert.ok(home.includes(esc(HOME_A[lang].close.promise)), lang);
     assert.doesNotMatch(hero, /releases\/download|data-os=/, lang);
@@ -1034,9 +1050,11 @@ test("the hero has one action, the waitlist, and the footer names no source code
     for (const lang of ["ar", "en"]) {
       const home = site.read(`${lang}/index.html`);
       const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>"));
-      // The action is the waitlist with or without a build behind it.
-      assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 1, lang);
-      assert.ok(hero.includes(`href="/${lang}/waitlist/"`), lang);
+      // The action is the waitlist with or without a build behind it, and it
+      // is the header's: the hero's own button is gone (owner via main,
+      // 2026-12-20, 23:39).
+      assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 0, lang);
+      assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
       assert.doesNotMatch(hero, /button-quiet|releases\/download/, lang);
       // The hero is the name, the line and the action: no paragraph between them.
       assert.doesNotMatch(hero.slice(0, hero.indexOf("</div>")), /<p class="lead">/, lang);
@@ -1056,10 +1074,15 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     const home = site.read(`${lang}/index.html`);
     // One sentence, the page's only h1, and the hero holds nothing else.
     assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
-    assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(a.sentence)}</h1>`), lang);
+    // The sentence, with one word in the mark's violet (owner via main,
+    // 2026-12-20, 23:39). The word is named in the copy so it can move.
+    const h1 = home.match(/<h1 id="hero-title"[^>]*>([\s\S]*?)<\/h1>/)[1];
+    assert.equal(h1.replace(/<[^>]+>/g, ""), esc(a.sentence), lang);
+    assert.equal([...h1.matchAll(/class="a-accent"/g)].length, 1, `${lang}: one word carries the accent`);
+    assert.ok(h1.includes(`>${esc(a.accent)}<`), `${lang}: ${a.accent}`);
     const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>", home.indexOf('<section class="a-hero"')));
     assert.doesNotMatch(hero, /<p\b/, `${lang}: the hero is the sentence and the action, no subline`);
-    assert.equal([...hero.matchAll(/<a\b/g)].length, 1, `${lang}: one action`);
+    assert.equal([...hero.matchAll(/<a\b/g)].length, 0, `${lang}: the header carries the action`);
     // The browser straight after it: the site's own capture of the window,
     // with the phone crop as a source so a phone sees the window too.
     assert.match(home, new RegExp(`/assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4`), lang);
@@ -1068,27 +1091,40 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     // (owner, 2026-12-20). The window at 390 is small and unmistakable.
     assert.doesNotMatch(home, /shots\/homephone-/, `${lang}: the phone gets the window, not a crop`);
     assert.doesNotMatch(home, /<picture[^>]*data-hero/, `${lang}: the hero is one clip, not a picture with sources`);
-    // The caption says where the picture came from, and it is the stamped
-    // sentence or the honest fallback, never a promise the manifest cannot keep.
-    assert.match(home, /<figcaption>[^<]{40,}<\/figcaption>/, lang);
+    // No caption under the slice (owner, 2026-12-20, 23:51: "take the note
+    // under the picture, the grey one").
+    assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
+    assert.match(home, /<div class="a-stage">/, lang);
+    // The crossing is gone, by decision: the sentence sits above the slice with
+    // a gap. The inverted copy was built and measured (owner via main,
+    // 2026-12-20, 23:56: "if the line still lands on any of the window's own
+    // text or icons, we drop the crossing and take the gap"). At 1280 the last
+    // line spans x 56-710 and the window's toolbar carries its navigation
+    // icons at x 20-140 and the address text from x 270, so every placement of
+    // the slice's top edge put the inverted line on the window's own controls.
+    assert.equal([...home.matchAll(/class="a-ghost"/g)].length, 0, `${lang}: no inverted copy`);
     // The claims in order, each with its label and its words. English has three
     // and Arabic four: the Arabic page keeps the claim that Arabic is the
     // language the browser was built in, with its figures and the line saying
     // where they were counted, and the English page does not carry it at all
     // (owner, 2026-12-20, 22:41).
     const ids = a.chapters.map((_, i) => `c${i + 1}`);
-    assert.deepEqual([...home.matchAll(/<section class="a-ch" id="(c\d)"/g)].map(([, id]) => id), ids, lang);
+    assert.deepEqual([...home.matchAll(/<section class="a-ch[^"]*" id="(c\d)"/g)].map(([, id]) => id), ids, lang);
     a.chapters.forEach((c, i) => {
       assert.ok(home.includes(`>${esc(c.title)}</h2>`), `${lang} c${i + 1} title`);
-      assert.ok(home.includes(`>${esc(c.label)}</p>`), `${lang} c${i + 1} label`);
+      // The rail sets the number apart from the name (owner via main,
+      // 2026-12-20), so each is its own element.
+      assert.ok(home.includes(`<span class="a-num">${esc(c.label.split(" / ")[0])}</span>`), `${lang} c${i + 1} number`);
+      assert.ok(home.includes(`<span class="a-name">${esc(c.label.split(" / ")[1])}</span>`), `${lang} c${i + 1} label`);
       for (const para of c.body) assert.ok(home.includes(esc(para)), `${lang} c${i + 1} body`);
       if (c.source) assert.ok(home.includes(esc(c.source)), `${lang} c${i + 1}: the figures say where they were counted`);
       if (c.stats) assert.match(home, /<dl class="a-stats">/, lang);
     });
     assert.equal(a.chapters.length, lang === "en" ? 3 : 4, `${lang}: the claims the page makes`);
     assert.equal([...home.matchAll(/<dl class="a-stats">/g)].length, lang === "en" ? 0 : 1, `${lang}: figures only where the claim has them`);
-    // The ask at full weight, and the header's quiet one; nothing else asks.
-    assert.equal([...home.matchAll(/class="button button-big"/g)].length, 2, lang);
+    // The ask at full weight, once, and the header's quiet one; nothing else
+    // asks. The hero's own button is gone (owner via main, 2026-12-20, 23:39).
+    assert.equal([...home.matchAll(/class="button button-big"/g)].length, 1, lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
     // No feature grid, no badge row, no stage: the page is not a list.
     assert.doesNotMatch(home, /class="stage"|class="everything"|class="whats-new"|class="proof"/, lang);
@@ -1419,13 +1455,17 @@ test("the header: site links, the language, a theme button that needs script, an
       // The stored theme is set before the first paint: a blocking script, ahead of the styles.
       assert.match(html, /<script src="\/assets\/prefs\.[0-9a-f]{10}\.js"><\/script>\n<link rel="stylesheet"/, page);
       const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-      // The language menu (owner, 2026-12-16): a globe and this page's
-      // language by its own name, opening both languages; the other one links
-      // this page in it.
-      assert.ok(header.includes(`<details class="menu lang-menu bar-lang" data-menu>`), page);
-      assert.ok(header.includes(`<span class="lang-name">${esc(COPY[lang].langName)}</span></summary>`), page);
-      assert.ok(header.includes(`hreflang="${other}" data-lang-switch>`), page);
-      assert.ok(header.includes(`<span>${esc(COPY[other].langName)}</span></a>`), page);
+      // The language menu (owner, 2026-12-16) is on the Arabic pages only:
+      // the English pages carry no way to the Arabic site (owner, 2026-12-21,
+      // 00:03).
+      if (lang === "ar") {
+        assert.ok(header.includes(`<details class="menu lang-menu bar-lang" data-menu>`), page);
+        assert.ok(header.includes(`<span class="lang-name">${esc(COPY[lang].langName)}</span></summary>`), page);
+        assert.ok(header.includes(`hreflang="${other}" data-lang-switch>`), page);
+        assert.ok(header.includes(`<span>${esc(COPY[other].langName)}</span></a>`), page);
+      } else {
+        assert.doesNotMatch(header, /lang-menu|data-lang-switch|العربية/, page);
+      }
       assert.doesNotMatch(header, /文A|languages\.svg/, page);
       // On a phone the site's links are in the menu button's list.
       assert.ok(header.includes(`<summary class="tool" aria-label="${esc(COPY[lang].menu)}">`), page);
@@ -1434,8 +1474,12 @@ test("the header: site links, the language, a theme button that needs script, an
       assert.match(header, new RegExp(`<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(COPY[lang].themeDark)}"[^>]* hidden>`), page);
       assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), page);
       const footer = html.slice(html.indexOf("<footer"));
-      assert.ok(footer.includes(`<details class="menu lang-menu foot-lang" data-menu>`), page);
-      assert.ok(footer.includes(`hreflang="${other}" data-lang-switch>`), page);
+      if (lang === "ar") {
+        assert.ok(footer.includes(`<details class="menu lang-menu foot-lang" data-menu>`), page);
+        assert.ok(footer.includes(`hreflang="${other}" data-lang-switch>`), page);
+      } else {
+        assert.doesNotMatch(footer, /lang-menu|data-lang-switch|العربية/, page);
+      }
     }
   }
   // The bare pages honour the stored theme too.

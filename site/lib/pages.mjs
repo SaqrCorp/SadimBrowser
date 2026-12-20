@@ -235,7 +235,8 @@ function shareTags(lang, { title, description, url, assets }) {
     ["og:description", description],
     ["og:url", url],
     ["og:locale", locale],
-    ["og:locale:alternate", alternate],
+    // The English pages declare no other locale (owner, 2026-12-21, 00:03).
+    ...(lang === "en" ? [] : [["og:locale:alternate", alternate]]),
     ["og:image", image],
     ["og:image:type", "image/png"],
     ["og:image:width", CARD.width],
@@ -275,6 +276,9 @@ function systems(platforms) {
 function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
   const t = COPY[lang];
   const home = `${SITE}/${lang}/`;
+  // The English pages name Sadim in Latin letters only and declare one
+  // language (owner, 2026-12-21, 00:03); the Arabic pages are untouched.
+  const names = (exclude) => SADIM_NAMES.filter((n) => n !== exclude && (lang !== "en" || /^[\x20-\x7E]+$/.test(n)));
   // The WebSite keeps one name in both languages, so search engines read one
   // site name for the host; the browser takes the page's language's.
   const graph = [
@@ -283,7 +287,7 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
       "@id": `${home}#website`,
       url: home,
       name: COPY.en.name,
-      alternateName: SADIM_NAMES.filter((n) => n !== COPY.en.name),
+      alternateName: names(COPY.en.name),
       description: t.description,
       inLanguage: lang,
       publisher: ORGANIZATION_REF,
@@ -295,14 +299,14 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
       "@type": "SoftwareApplication",
       "@id": `${home}#browser`,
       name: t.name,
-      alternateName: SADIM_NAMES.filter((n) => n !== t.name),
+      alternateName: names(t.name),
       description: t.description,
       url: home,
-      sameAs: ["en", "ar"].map(COMPANY_PRODUCT),
+      sameAs: (lang === "en" ? ["en"] : ["en", "ar"]).map(COMPANY_PRODUCT),
       image: `${SITE}${assets.social.card[lang]}`,
       applicationCategory: "BrowserApplication",
       operatingSystem: systems(software),
-      inLanguage: ["ar", "en"],
+      inLanguage: lang === "en" ? lang : ["ar", "en"],
       publisher: ORGANIZATION_REF,
       ...(software.length ? { downloadUrl: `${home}download/` } : {}),
     });
@@ -343,6 +347,11 @@ const navLinks = (lang, t) => [
 // Escape. The other language's entry is a plain link to this page in it.
 // `href` is this page in the other language; the missing page has none.
 function langMenu(lang, href, cls) {
+  // The English pages carry no language menu and no way to the Arabic site
+  // (owner, 2026-12-21, 00:03): "the browser is the subject; a visitor reading
+  // the English page should never learn that an Arabic version exists." The
+  // Arabic pages keep theirs, untouched.
+  if (lang === "en") return "";
   const t = COPY[lang];
   const other = otherLang(lang);
   const items = ["ar", "en"]
@@ -369,7 +378,7 @@ function header(lang, { switchTo = null } = {}) {
   const t = COPY[lang];
   const links = navLinks(lang, t);
   const other = otherLang(lang);
-  const menuLang = switchTo
+  const menuLang = switchTo && lang !== "en"
     ? `<a class="menu-extra" href="${switchTo}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("globe")}<span>${esc(COPY[other].langName)}</span></a>\n`
     : "";
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
@@ -436,8 +445,7 @@ ${links.map(link).join("\n")}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="canonical" href="${url}">
-<link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">
-<link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
+${lang === "ar" ? `<link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">\n` : ""}<link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
 <link rel="alternate" hreflang="x-default" href="${SITE}${alt("en", canonical)}">
 ${shareTags(lang, { title, description, url, assets })}${iconLinks(assets)}<link rel="manifest" href="/${lang}/manifest.webmanifest">
 ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`).join("") : ""}<script src="${assets.prefs}"></script>
@@ -887,6 +895,14 @@ function heroSignup(lang) {
 </div>`;
 }
 
+// One word of the sentence carries the mark's violet (owner via main,
+// 2026-12-20). It is named in the copy so moving it is a one-line change.
+function accented(sentence, word) {
+  const at = sentence.indexOf(word);
+  if (at < 0) throw new Error(`the sentence has no "${word}" to colour`);
+  return `${esc(sentence.slice(0, at))}<span class="a-accent">${esc(word)}</span>${esc(sentence.slice(at + word.length))}`;
+}
+
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   const a = HOME_A[lang];
@@ -895,30 +911,39 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // The page as the owner chose it on 2026-12-20: one sentence, the browser at
   // real scale under it, then four claims that each need a picture, and the ask
   // once at full weight. No feature grid, no badge row, no stage.
-  const body = `<section class="a-hero" aria-labelledby="hero-title">
+  // The hero as one composition (owner via main, 2026-12-20): the sentence,
+  // one word in the mark's violet, and the product as a slice that runs off
+  // both edges of the viewport with no frame around it. The sentence's last
+  // line crosses onto the slice's top edge, so the words sit partly on the ink
+  // and partly on the product: that crossing is the depth, and it is why the
+  // page needs no artwork, no light and no shadow. The hero carries no button
+  // of its own - the header's one action is the same one, and the page asks
+  // again at full weight at its end.
+  const body = `<div class="a-stage">
+<section class="a-hero" aria-labelledby="hero-title">
 <div class="wrap-wide">
-<h1 id="hero-title" data-reveal="1">${esc(a.sentence)}</h1>
-<div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.cta)}</span></a></div>
+<h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 </div>
 </section>
 <figure class="a-plate" data-reveal="2">
-<div class="wrap-wide">
 <div class="a-clip" data-clip>
 <video class="a-clip-video" width="1280" height="720" muted loop playsinline preload="none" poster="${assets.media.heroPoster[lang]}" aria-label="${esc(a.plateAlt)}">
 <source src="${assets.media.hero[lang]}" type="video/mp4">
 </video>
 </div>
-<figcaption>${esc(a.plateCaption)}</figcaption>
-</div>
 </figure>
+</div>
 ${a.chapters
   .map(
-    (c, i) => `<section class="a-ch" id="c${i + 1}" aria-labelledby="c${i + 1}-title">
+    (c, i) => `<section class="a-ch${i === 2 ? " a-ch-aside" : ""}${i === 1 ? " a-ch-split" : ""}" id="c${i + 1}"${c.title ? ` aria-labelledby="c${i + 1}-title"` : ` aria-label="${esc(c.label.split(" / ")[1])}"`} data-chapter>
 <div class="wrap-wide a-ch-grid">
-<p class="a-label">${esc(c.label)}</p>
+<span class="a-mark" aria-hidden="true"></span>
+<p class="a-label"><span class="a-num">${esc(c.label.split(" / ")[0])}</span> <span class="a-name">${esc(c.label.split(" / ")[1])}</span></p>
 <div class="a-ch-body">
-<h2 id="c${i + 1}-title">${esc(c.title)}</h2>
+<div class="a-ch-text">
+${c.title ? `<h2 id="c${i + 1}-title">${esc(c.title)}</h2>` : ""}
 ${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
+</div>
 ${c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
 ${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
 ${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
@@ -929,7 +954,7 @@ ${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
   .join("\n")}
 <section class="a-close">
 <div class="wrap-wide">
-<h2>${esc(a.close.title)}</h2>
+${a.close.title ? `<h2>${esc(a.close.title)}</h2>` : ""}
 <p>${esc(a.close.body)}</p>
 <div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a></div>
 <p class="a-promise">${esc(a.close.promise)}</p>
