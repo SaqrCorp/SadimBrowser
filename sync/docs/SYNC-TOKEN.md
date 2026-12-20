@@ -14,7 +14,7 @@ A signed assertion, JWT, **ES256**, five minutes of life, from
 | Claim | Value |
 | --- | --- |
 | `iss` | `https://id.saqrcorp.tech` |
-| `aud` | `sadim-sync` |
+| `aud` | `sync.saqrcorp.tech` |
 | `sub` | the account id: opaque, 128 random bits, base64url. Never derived from an email, a name or a number, and never reused |
 | `iat`, `exp` | seconds; `exp` is five minutes after `iat` |
 | `jti` | random, so a replay can be recognised in a log |
@@ -100,5 +100,5 @@ signed.
 ## 7. Versioning
 
 `aud` carries the version. If the shape ever changes, the new one is
-`sadim-sync.v2` and both are accepted while devices in the field catch up. A
-claim is never repurposed and never removed without a new `aud`.
+`sync.saqrcorp.tech.v2` and both are accepted while devices in the field catch
+up. A claim is never repurposed and never removed without a new `aud`.

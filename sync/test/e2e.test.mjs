@@ -28,7 +28,7 @@ const schema = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 const encoder = new TextEncoder();
 
 const ISSUER = "https://id.saqrcorp.tech";
-const AUDIENCE = "sadim-sync";
+const AUDIENCE = "sync.saqrcorp.tech";
 
 async function keypair(kid) {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);

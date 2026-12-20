@@ -1,4 +1,9 @@
-# Applying the sync assertion to Saqr ID
+# The sync assertion in Saqr ID
+
+**Implemented.** This is no longer a patch to paste: it is branch `sync/assertion` in
+`SaqrCorp/Wasl` (commit `4eb4f2c3`), with `server/test/saqrIdSync.test.ts` covering
+the published set, the rotation overlap and the trade. The hunks below are what it
+contains, kept so the change can be read without a diff.
 
 Everything here is against files I read in `SaqrCorp/Wasl` today, with the paths
 and the anchors quoted from them. The two new files are complete; the rest are

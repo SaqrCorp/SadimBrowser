@@ -22,7 +22,7 @@ database_id = "REPLACE_WITH_THE_ID_WRANGLER_PRINTS"
 SYNC_NODE = "https://sync.saqrcorp.tech/1.5"
 
 # Which audience an assertion must carry, and who must have signed it.
-SYNC_AUDIENCE = "sadim-sync"
+SYNC_AUDIENCE = "sync.saqrcorp.tech"
 SAQR_ID_ISSUER = "https://id.saqrcorp.tech"
 
 # Saqr ID's published keys: the document served at
