@@ -115,7 +115,16 @@ globalThis.Services = {
     getStringPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
     getIntPref: (name, fallback) => (prefs.has(name) ? prefs.get(name) : fallback),
   },
-  scriptSecurityManager: { getSystemPrincipal: () => ({ isSystemPrincipal: true }) },
+  io: {
+    newURI(url) {
+      const parsed = new URL(url);
+      return { scheme: parsed.protocol.replace(/:$/, ""), spec: parsed.href };
+    },
+  },
+  scriptSecurityManager: {
+    getSystemPrincipal: () => ({ isSystemPrincipal: true }),
+    createContentPrincipal: (uri, attrs) => ({ isContentPrincipal: true, scheme: uri.scheme, spec: uri.spec, userContextId: attrs?.userContextId }),
+  },
   obs: {
     addObserver(fn, topic) {
       observers.set(topic, fn);
