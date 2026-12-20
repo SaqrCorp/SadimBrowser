@@ -314,6 +314,23 @@ class BuildInputs(unittest.TestCase):
         self.assertRegex(common, r"(?m)^ac_add_options --enable-proxy-bypass-protection$")
 
 
+class NoUploadDuplicates(unittest.TestCase):
+    """A second upload of an existing file stages "name (2).ext", and the copy
+    is committed by the next person who touches the folder. Two of them once
+    asked for write access in a workflow the security tests allow to read, and
+    one sat in 22 branches because it was carried forward from a single
+    mistake. The browser's number is never a filename we want."""
+
+    def test_no_duplicate_upload_names(self):
+        pattern = re.compile(r" \([0-9]+\)\.[A-Za-z0-9]+$")
+        found = []
+        for folder in (".github", "patches"):
+            for path in sorted((REPO / folder).rglob("*")):
+                if path.is_file() and pattern.search(path.name):
+                    found.append(str(path.relative_to(REPO)))
+        self.assertEqual(found, [], "a duplicate upload was committed: " + ", ".join(found))
+
+
 class Workflows(unittest.TestCase):
     """R6: least privilege, pinned actions, no untrusted input in scripts."""
 
