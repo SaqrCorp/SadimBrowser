@@ -62,7 +62,7 @@ see where a change of a given kind goes.
 
 | Feature | Code | Strings | Preferences | Registration | Checks |
 | --- | --- | --- | --- | --- | --- |
-| SShield, the blocker | `components/sadimshield/`, `components/sadimshield/rust/` | `components/sadimshield/locales/` | `sadim.shield.*` | `0160`, `0168` | `tests/shield/`, `shield-tests.yml` |
+| SShield, the blocker | `components/sadimshield/` (JavaScript, C++ and `rust/`) | `components/sadimshield/locales/` | `sadim.shield.*` | `0160`, `0168` | `tests/shield/`, `shield-tests.yml` |
 | Wasl panel | `extensions/wasl/extension/` | `extensions/wasl/extension/_locales/` | `wasl.*` | `0041` | `extensions/wasl/tests/`, `addon-tests.yml` |
 | Private window with Tor | `components/tor/` | `components/tor/locales/` | `components/tor/profile/tor-window-prefs.js` | `0060`–`0063` | `components/tor/tests/`, `tests/security` |
 | VPN | `vpn/` | `vpn/locales/` | `sadim.vpn.*` | `0070`–`0072` | `tests/vpn/`, `unit-tests.yml` |
@@ -76,6 +76,24 @@ see where a change of a given kind goes.
 | Memory and energy savers | `components/sadimperformance/` | `components/sadimperformance/locales/` | `sadim.performance.*` | `0100` | `tests/performance/` |
 | Themes and Appearance | `components/sadimaddons/`, `theme/` | `components/sadimaddons/locales/` | `sadim.theme.*` | `0187` | `tests/appearance/` |
 | Update log after an update | `components/sadimupdate/` | `components/sadimupdate/locales/` | `startup.homepage_override_url` | `0032` | `tests/update/` |
+
+### SShield: read the right layer, or lose a day
+
+The blocker is three languages doing three jobs, and a change in the wrong one is wasted work:
+
+- **The matcher is Rust**, and it is not ours. `components/sadimshield/rust/core` is Brave's adblock-rust 0.12.1, the
+  copy Firefox ESR 153 vendors. Nobody here writes a matcher, and a filter-syntax bug is not ours to fix in
+  JavaScript: new syntax arrives with Firefox, on Firefox's schedule.
+- **The network hook is C++.** `components/sadimshield/SadimShield.cpp` is called from Necko's URL classifier, wired
+  by `patches/0160` (`netwerk/url-classifier/AsyncUrlChannelClassifier.cpp`, `toolkit/library/rust/shared`). Blocking
+  happens in the network path, before a content script could run.
+- **The JavaScript is rules, cosmetics, the danger set and the counts.** `SadimShield*.sys.mjs`: bundles and
+  signatures, procedural rules on a `MutationObserver` in a window actor, look-alike sign-in pages in their own actor
+  (no lists needed), and four numbers per ISO week kept on the device (`SadimShieldCount.sys.mjs`, cleared by
+  `patches/0168`).
+
+What we do not have, and should not be surprised by: no custom filter list for the user, and no per-API farbling of
+our own (we add targets to Gecko's Fingerprinting Protection instead).
 
 ## 3. The four seams
 
@@ -143,7 +161,40 @@ the convention when you add one; it is what makes a rebase a reading job instead
 
 Full list of what touches what: [`PATCHES.md`](PATCHES.md), "The four seams".
 
-## 4. Keeping this map true
+## 4. What is not here, and why
+
+Nine things a newcomer looks for and will not find, with where each one actually lives. Every one of them is a
+decision, not an omission, and knowing which saves a search.
+
+| Looking for | Where it actually is | What we do |
+| --- | --- | --- |
+| Downloads, history, the Library | Firefox's download panel and Places window | we restyle an icon and the app menu's badge states in `theme/browser/themes/shared/sadim/browser.css`; we own no module |
+| Printing and PDF | Firefox's print preview and pdf.js | nothing: no `print.*` or `pdfjs.*` pref in `settings/prefs.js`, so pdf.js scripting stays at Mozilla's default, which is on |
+| Split view | Firefox's own, two panes | we restyle the picker (`patches/0096`) and own the sidebar splitter (`0170`); none of the split itself |
+| Reader extraction | `Readability.js` inside `about:reader` | a 76-line sheet (`theme/toolkit/themes/shared/sadim/reader.css`), reading time and the Hijri date (`patches/0091`), and Read Later (`features/SadimReadLater*.mjs`) |
+| Media controls, picture-in-picture | Firefox's tab controls and the PiP button | nothing of ours: no media module, no playlist, no second copy of media on disk |
+| Sync | nothing: `identity.fxaccounts.enabled` is false in `settings/prefs.js` | Saqr ID, a single sign-on for Saqr Tech's products (`features/SadimSaqrId.sys.mjs`), which is not a sync service and has no record store |
+| Installed web apps (PWA) | nothing | none, as in Zen; Brave inherits Chromium's |
+| An add-on store or a mods API | nothing | `theme/` is a design we own, not a surface others can change |
+| Accessibility of the platform | Firefox's | we write ARIA in our own surfaces (the spaces bar) and have no accessibility test in `tests/` |
+
+## 5. Before you assume it is missing
+
+Twice, work was planned for something already built, because the plan looked for a directory instead of reading a
+module. These five exist, with the paragraph at the top of each file saying so:
+
+| Looks missing | Actually here |
+| --- | --- |
+| The sidebar's motion | `tabs/SadimPanels.sys.mjs` (404 lines), on the spring curves in `SadimTabsModel.sys.mjs` |
+| Spaces | `tabs/SadimSpaces.sys.mjs` (718 lines) |
+| Focus mode, with its one-time hint | `tabs/SadimFocus.sys.mjs`; the hint is `sadim.focus.hintShown`, once per profile, no timer |
+| Quick actions, and the address bar's actions list | `features/SadimQuickActions.sys.mjs` (589 lines), `features/SadimActionsList.sys.mjs` |
+| The sidebar's page sheet | `patches/0178-sadim-sidebar-pages.patch` over the sidebar's own styles |
+
+The rule that follows: read the module's header comment before writing a plan. Every Sadim module opens with what it
+does and why, and that paragraph is the cheapest research in the tree.
+
+## 6. Keeping this map true
 
 The table in section 1 is meant to be checked by `scripts/check-map.py`: every top-level directory must have a row,
 every `lands at` path must be a directory or file that a build actually writes (by `scripts/apply.sh` or by a
