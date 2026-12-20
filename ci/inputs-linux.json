@@ -1,7 +1,7 @@
 {
-  "release": "Test build: dev1",
+  "release": "Test build: main",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
   "source_branch": "dev1",
-  "attempt": 4,
-  "asked_for": "the four checks the dev1 review asked for, on the Linux build of dev1 (run 420); attempt 4 after attempt 3 died on a missing SadimSpaces import in my script"
+  "attempt": 1,
+  "asked_for": "the baseline: main's build at f32f64d with dev1's tests, so the two logs differ only by the build"
 }
