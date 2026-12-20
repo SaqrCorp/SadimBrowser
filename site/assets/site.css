@@ -2723,3 +2723,48 @@ code {
     display: none;
   }
 }
+
+/* The home page (owner, 2026-12-20): one sentence, the browser at real scale,
+   four claims that each need a picture, and the ask once at full weight. */
+body.home-a { background: light-dark(#fbfaf8, #08080b); }
+.home-a .a-hero { padding-block: clamp(48px, 7vw, 96px) clamp(20px, 3vw, 36px); }
+.home-a .a-hero h1 { font-size: clamp(40px, 6.2vw, 88px); line-height: 1.02; letter-spacing: -.03em; max-width: 20ch; margin: 0; }
+.home-a .a-hero h1:lang(ar) { line-height: 1.28; letter-spacing: 0; max-width: 18ch; }
+.home-a .a-acts { margin-top: 28px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.home-a .a-plate { margin: 0; padding-block: clamp(16px, 3vw, 36px) clamp(28px, 4vw, 48px); }
+.home-a .a-plate img { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; vertical-align: top; }
+.home-a .a-plate figcaption { margin-top: 12px; font-size: .82rem; color: light-dark(#6b655c, #9b98a8); max-width: 62ch; }
+.home-a .a-ch { padding-block: clamp(36px, 5vw, 72px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-ch-grid { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
+.home-a .a-label { margin: 0; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: light-dark(#6b655c, #9b98a8); position: sticky; top: 88px; align-self: start; }
+.home-a .a-label:lang(ar) { letter-spacing: 0; text-transform: none; }
+.home-a .a-ch-body { max-width: 46rem; }
+.home-a .a-ch-body h2 { font-size: clamp(26px, 3vw, 42px); line-height: 1.1; margin: 0; letter-spacing: -.02em; max-width: 22ch; }
+.home-a .a-ch-body h2:lang(ar) { line-height: 1.35; letter-spacing: 0; }
+.home-a .a-ch-body p { margin: 18px 0 0; font-size: 1.06rem; line-height: 1.65; color: light-dark(#2b2620, #c9c6d4); }
+.home-a .a-fig { margin: 30px 0 0; }
+.home-a .a-fig img { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 8px; vertical-align: top; }
+.home-a .a-fig figcaption { margin-top: 10px; font-size: .8rem; color: light-dark(#6b655c, #9b98a8); }
+.home-a .a-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 28px 0 0; border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-stats > div { padding: 16px 18px 0; border-inline-start: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-stats > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.home-a .a-stats dt { font-size: 1.7rem; font-weight: 600; }
+.home-a .a-stats dd { margin: 6px 0 0; font-size: .82rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.4; }
+.home-a .a-src { margin: 12px 0 0; font-size: .78rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.5; }
+.home-a .a-close { padding-block: clamp(48px, 7vw, 96px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-close h2 { font-size: clamp(28px, 4vw, 54px); line-height: 1.06; margin: 0; max-width: 22ch; letter-spacing: -.02em; }
+.home-a .a-close h2:lang(ar) { line-height: 1.3; letter-spacing: 0; }
+.home-a .a-close p { max-width: 48ch; margin: 16px 0 0; }
+.home-a .a-promise { font-size: .85rem; color: light-dark(#6b655c, #9b98a8); margin-top: 14px; }
+@media (max-width: 820px) {
+  .home-a .a-ch-grid { grid-template-columns: 1fr; gap: 10px; }
+  .home-a .a-label { position: static; }
+  .home-a .a-stats { grid-template-columns: 1fr; border-top: 0; }
+  .home-a .a-stats > div { border-inline-start: 0; border-top: 1px solid light-dark(#e6e2dc, #232230); padding: 14px 0 0; }
+}
+
+/* The three claims keep the drawings he loves (owner, 2026-12-20): the scene
+   is the figure in the chapter, and its own timeline plays as it comes into
+   view. The real captures of the same screens stay on the features page and
+   in the hero, so the page still shows the browser itself. */
+.home-a .a-ch-body .scene { margin: 30px 0 0; width: min(calc(100vw - 2 * clamp(20px, 4vw, 56px)), 56rem); max-width: none; }
