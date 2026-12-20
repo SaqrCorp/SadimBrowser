@@ -68,11 +68,25 @@ export const TorPreferences = {
         // Polls only in a build with tor. load() can set `bundled` after
         // setup has run, so its emitAll() starts the poll then.
         let timer = null;
+        // One request at a time (S-T2): the control port is asked again only
+        // after the last answer, and a rejected request is one log line rather
+        // than an unhandled rejection (S-A1).
+        let asking = false;
         let poll = () => {
           if (bundled && !timer) {
             timer = window.setInterval(async () => {
-              status = await TorWindow.status();
-              emit();
+              if (asking) {
+                return;
+              }
+              asking = true;
+              try {
+                status = await TorWindow.status();
+                emit();
+              } catch (e) {
+                console.error("Sadim Tor:", e);
+              } finally {
+                asking = false;
+              }
             }, 3000);
           }
         };
