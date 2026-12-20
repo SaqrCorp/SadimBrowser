@@ -463,6 +463,9 @@ jobs:
           # xvfb-run sets DISPLAY for the command it starts, so the display is
           # read inside it.
           export RUNNER_TEMP
+          # shellcheck disable=SC2016  the variables are meant to expand inside
+          # sh -c: xvfb-run sets DISPLAY for the command it starts, so reading
+          # it out here would read an empty string.
           xvfb-run -a --server-args="-screen 0 1920x1080x24" sh -c \
             '"$RUNNER_TEMP/smoke-venv/bin/python" tests/bench/bench.py --only smoke --display "$DISPLAY" --out "$RUNNER_TEMP/smoke.json" "$RUNNER_TEMP/smoke-build/sadim/sadim"'
           {
