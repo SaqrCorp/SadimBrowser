@@ -42,7 +42,9 @@ Idle, one tab, 10 minutes:
 | --- | --- | --- | --- |
 | CPU | 12.19% | 12.34% | 7.73% |
 | Wakeups a second | 367 | 367 | 496 |
-| Disk writes an hour | 446.5 MB | 451.8 MB | 404 MB |
+| Disk writes an hour | 446.5 MB | withdrawn, see below | 404 MB |
+
+**Disk writes (2026-12-20).** The idle table above gave the second run on the same profile the same cost as the first (446.5 MB an hour, then 451.8, one tab for ten minutes). That row assumed a second run costs what the first costs; a different measurement, ten tabs left alone for 20 minutes on a GitHub-hosted `ubuntu-24.04` runner inside a `MemoryMax=4G` scope, medians with the interquartile range, puts a fresh profile at **317.5 MB an hour** and a second run of that same profile at **37.2 MB an hour** — a factor of eight apart. The second figure is therefore withdrawn as unreproduced and not replaced. The fresh window is first-run cost: cache2 entries and `crlite.filter`, 6.8 MB, and its largest single writer is the browser's own chrome-process IndexedDB at 9,430 inotify events, not a page. `tests/bench/ci/writes.py` measures this, `.github/workflows/bench-resources.yml` runs it, and the `resource-writes` artifact carries the table.
 
 ### Before and after the combined pull request, 4 GB and 2 GB (2026-12-11)
 
