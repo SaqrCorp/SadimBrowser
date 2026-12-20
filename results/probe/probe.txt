@@ -88,4 +88,6 @@ elevated shell
 msi: none
 msix/appx: none
 
-== 7-Zip SFX -y: /tmp/sadim-153.9.0.1a0.en-US.win64.installer.exe -y
+== inner installer: /c/sfx/setup.exe
+
+== inner setup.exe /S: /c/sfx/setup.exe /S
