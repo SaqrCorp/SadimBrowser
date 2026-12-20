@@ -158,7 +158,11 @@ export class SadimHomeFeed {
       Services.prefs.addObserver(pref, this.onPrefChange);
     }
     this.image = this.storedImage();
-    this.timer = lazy.setTimeout(() => this.refresh(), STARTUP_DELAY);
+    // A failed refresh is one log line: this timer is not awaited by anyone (S-A1).
+    this.timer = lazy.setTimeout(
+      () => this.refresh().catch(e => console.error("Sadim home: refresh", e)),
+      STARTUP_DELAY
+    );
   }
 
   uninit() {
@@ -221,12 +225,19 @@ export class SadimHomeFeed {
     if (this.isPrivate(browser)) {
       return false;
     }
-    const changed = await Promise.all([
-      s.background === "daily" ? this.refreshImage(browser) : false,
-      s.weather && visible ? this.refreshWeather(s) : false,
-      s.news ? this.refreshNews() : false,
-    ]);
-    return changed.some(Boolean);
+    // Never throws, as its callers assume: one block that fails is one log
+    // line, not an unhandled rejection from a timer or a pref change (S-A1).
+    try {
+      const changed = await Promise.all([
+        s.background === "daily" ? this.refreshImage(browser) : false,
+        s.weather && visible ? this.refreshWeather(s) : false,
+        s.news ? this.refreshNews() : false,
+      ]);
+      return changed.some(Boolean);
+    } catch (e) {
+      console.error("Sadim home: refresh", e);
+      return false;
+    }
   }
 
   weatherPlan(s, visible) {
@@ -326,12 +337,23 @@ export class SadimHomeFeed {
 
   async reply(target, { visible = false, browser = null } = {}) {
     // Due work runs in the background; the page gets what is ready now and the rest when it arrives.
-    this.refresh({ visible, browser }).then(changed => changed && this.broadcast());
-    this.store.dispatch(ac.OnlyToOneContent({ type: STATE, data: await this.state(browser) }, target));
+    // Neither half is awaited by the page, so neither may reject unhandled (S-A1).
+    this.refresh({ visible, browser })
+      .then(changed => changed && this.broadcast())
+      .catch(e => console.error("Sadim home: refresh", e));
+    try {
+      this.store.dispatch(ac.OnlyToOneContent({ type: STATE, data: await this.state(browser) }, target));
+    } catch (e) {
+      console.error("Sadim home: state", e);
+    }
   }
 
   async broadcast() {
-    this.store.dispatch(ac.BroadcastToContent({ type: STATE, data: await this.state() }));
+    try {
+      this.store.dispatch(ac.BroadcastToContent({ type: STATE, data: await this.state() }));
+    } catch (e) {
+      console.error("Sadim home: state", e);
+    }
   }
 
   // The picture of the day.
