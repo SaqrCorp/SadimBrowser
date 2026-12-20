@@ -109,6 +109,73 @@ sadim-space-button =
 sadim-spaces-new =
     .label = New space
     .accesskey = N
+# In the menu a tab opens on a right-click: the spaces the tab is not in, to move it to one of them.
+sadim-tabs-move-to-space =
+    .label = Move to Space
+    .accesskey = M
+# One space in that submenu. $name (String) - the space's name.
+sadim-tabs-move-to-space-item =
+    .label = { $name }
+
+## A tab's own marks (SadimTabMarks.sys.mjs): a name, an icon and a colour, from the menu a tab opens on a right-click.
+
+# The submenu that holds them.
+sadim-tab-marks =
+    .label = Tab
+    .accesskey = T
+sadim-tab-rename =
+    .label = Rename Tab…
+    .accesskey = R
+sadim-tab-rename-title = Rename Tab
+sadim-tab-rename-text = A name for this tab. Leave it empty to go back to the page's title.
+sadim-tab-icon-menu =
+    .label = Icon
+sadim-tab-icon-none =
+    .label = No icon
+sadim-tab-icon-briefcase =
+    .label = Work
+sadim-tab-icon-circle =
+    .label = Plain
+sadim-tab-icon-folder =
+    .label = Folder
+sadim-tab-icon-gift =
+    .label = Gift
+sadim-tab-icon-house =
+    .label = Home
+sadim-tab-icon-layers =
+    .label = Layers
+sadim-tab-icon-paw-print =
+    .label = Pets
+sadim-tab-icon-plane =
+    .label = Travel
+sadim-tab-icon-shopping-cart =
+    .label = Shopping
+sadim-tab-icon-trees =
+    .label = Outdoors
+sadim-tab-icon-utensils =
+    .label = Food
+sadim-tab-color-menu =
+    .label = Colour
+sadim-tab-color-none =
+    .label = No colour
+sadim-tab-color-blue =
+    .label = Blue
+sadim-tab-color-green =
+    .label = Green
+sadim-tab-color-orange =
+    .label = Orange
+sadim-tab-color-purple =
+    .label = Purple
+sadim-tab-color-red =
+    .label = Red
+sadim-tab-color-cyan =
+    .label = Cyan
+sadim-tab-color-yellow =
+    .label = Yellow
+sadim-tab-color-pink =
+    .label = Pink
+sadim-tab-color-gray =
+    .label = Grey
 # The name a new space starts with. $number (Number) - its place in the list.
 sadim-space-new-name = Space { $number }
 sadim-space-menu-edit =

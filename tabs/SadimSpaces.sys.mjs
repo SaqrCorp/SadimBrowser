@@ -13,15 +13,17 @@
  * (direction B "Rooms", Karim, 2026-12-19: "the space's name opens the tab
  * row"). A click on it lists the spaces and New space. With vertical tabs a row
  * of buttons at the bottom of the sidebar switches too, from the second space on.
+ * The menu a tab opens on a right-click moves that tab to another space (moveToSpace).
  * With sadim.appearance.spaceTint the room takes a little of the space's colour
  * ([sadim-space-color] on the window, appearance.css).
  *
  * A window shows only its space's tabs (and the main space's pinned tabs): the
  * others are hidden with gBrowser.hideTab, which also keeps them out of
  * Ctrl+Tab, Ctrl+1 to 8 and the tab strip, and they stay loaded or unloaded as
- * they were. Switching is instant: tabs are hidden and shown in one pass, with
- * no animation. Spaces apply in both layouts while sadim.spaces.enabled is on;
- * off, every tab shows and the chip goes.
+ * they were. The tabs are hidden and shown in one pass, at once; the page of the
+ * space just shown arrives on a spring (arrive, below) while sadim.spaces.motion
+ * is on, and the pass alone is what changes. Spaces apply in both layouts while
+ * sadim.spaces.enabled is on; off, every tab shows and the chip goes.
  *
  * Other code uses the profile-wide functions; the Arc importer
  * (arcimport/SadimArcWorkspaces.sys.mjs) calls adopt:
@@ -36,6 +38,7 @@ import {
   MAIN_SPACE,
   MAIN_SPACE_ICON,
   NEW_SPACE_ICON,
+  PANEL_SPRINGS,
   PREFS,
   TAB_SPACE_KEY,
   WINDOW_SPACE_KEY,
@@ -46,6 +49,8 @@ import {
   serializeSpaceIds,
   showsIn,
   spaceOf,
+  spaceSlide,
+  springCurve,
   stepSpace,
 } from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
 
@@ -55,6 +60,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ContextualIdentityService:
     "resource://gre/modules/ContextualIdentityService.sys.mjs",
+  E10SUtils: "resource:///modules/E10SUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
 });
@@ -73,6 +79,9 @@ const CONTAINER_TOPICS = [
 
 /** Windows set up by initWindow, with what each needs to tear down. */
 const gWindows = new Map();
+
+/** The switch's motion, on the panels' micro spring: the one an exit takes (tabs/SadimPanels.sys.mjs). */
+const MICRO = springCurve(PANEL_SPRINGS.MICRO);
 
 function readIds() {
   const service = lazy.ContextualIdentityService;
@@ -196,7 +205,7 @@ export const SadimSpaces = {
   /**
    * Shows a space in a window: its tabs and the main space's pinned tabs. When
    * the selected tab is not in it, its most recent tab is selected, or a new
-   * tab opens in it. Instant, with no animation.
+   * tab opens in it.
    *
    * @param {Window} win
    * @param {number} userContextId MAIN_SPACE or a space's container.
@@ -204,8 +213,93 @@ export const SadimSpaces = {
   switchTo(win, userContextId) {
     const ids = readIds();
     const target = ids.includes(userContextId) ? userContextId : MAIN_SPACE;
+    // The space on screen, not the one the session already records: a switch that has not finished has written the
+    // new one there, and a direction taken from a space that was never displayed is the wrong direction.
+    const from = gWindows.get(win)?.shown ?? this.activeSpace(win);
     lazy.SessionStore.setCustomWindowValue(win, WINDOW_SPACE_KEY, String(target));
+    // The tabs change now, and only the page's arrival animates. The leaving half was removed on 2026-12-20: it
+    // deferred apply() to an animation's finished promise, so for the whole leave (129 ms) activeSpace already
+    // reported the target while the tabs were untouched, and anything reading the window in that span saw a switch
+    // that had not happened. A caller that switches and then reads gets the state on screen.
     this.apply(win);
+    this.arrive(win, from, target);
+  },
+
+  /**
+   * The switch's arrival motion (sadim.spaces.motion, on by default): the page of the space just shown comes in from
+   * 24 px on the side it came from, on the micro spring, and the switch is over when it settles.
+   *
+   * There is no leaving half any more (owner's review of dev1, 2026-12-20). The outgoing page used to slide out first
+   * and the tabs swapped on its finished promise, which made the switch asynchronous: the window's space was written
+   * before the tabs changed, so for 129 ms the window reported a space it was not showing. The page is now replaced
+   * at once and only the new one eases in; the cost, accepted, is that the old page no longer slides away.
+   *
+   * The element that moves is #tabbrowser-tabpanels, the tabbox's child that holds the page, not the tabbox itself:
+   * the side panels move the tabbox (tabs/SadimPanels.sys.mjs), and two animations on one element replace each other,
+   * which would make a switch during a panel move snap the page and undo the panel's clip. The card's own
+   * overflow: clip and radius cut the page while it moves, so no clip is animated here.
+   *
+   * A switch asked for while the page is still arriving starts from where it is drawn, so it turns instead of jumping
+   * back. With reduced motion (the system's, or the window's gReduceMotion, which the energy saver turns on) nothing
+   * animates: the page is simply there.
+   *
+   * @param {Window} win
+   * @param {number} from The space the window showed before the switch.
+   * @param {number} target The space it shows now.
+   * @returns {boolean} Whether this animated. False means there is nothing to animate.
+   */
+  arrive(win, from, target) {
+    const state = gWindows.get(win);
+    const panels = win.document.getElementById("tabbrowser-tabpanels");
+    if (!state || from === target || !panels?.animate) {
+      return false;
+    }
+    if (!Services.prefs.getBoolPref(PREFS.spacesMotion, true)) {
+      return false;
+    }
+    const reduced =
+      win.gReduceMotion ||
+      win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      return false;
+    }
+    const slide = spaceSlide({
+      from,
+      to: target,
+      ids: readIds(),
+      rtl: win.getComputedStyle(panels).direction === "rtl",
+    });
+    // A direction is always there today; if it ever is not, the switch is simply already done rather than animated
+    // from nowhere.
+    if (!slide) {
+      return false;
+    }
+    for (const animation of state.moving) {
+      animation.cancel();
+    }
+    state.moving = [];
+    // A switch asked for while the page is still arriving starts from where it is drawn, so it turns instead of
+    // jumping back to the start
+    const drawn = win.getComputedStyle(panels).translate;
+    const startX = drawn && drawn !== "none" ? parseFloat(drawn) || 0 : 0;
+    const arriving = panels.animate(
+      [{ translate: `${startX || slide.in}px 0` }, { translate: "0 0" }],
+      { duration: MICRO.duration, easing: MICRO.easing, fill: "both" }
+    );
+    state.moving = [arriving];
+    arriving.finished
+      .catch(() => {})
+      .then(() => {
+        if (!state.moving.includes(arriving)) {
+          return;
+        }
+        for (const animation of state.moving) {
+          animation.cancel();
+        }
+        state.moving = [];
+      })
+      .catch(() => {});
+    return true;
   },
 
   /** Moves a window to the next (delta 1) or previous (delta -1) space. */
@@ -224,6 +318,8 @@ export const SadimSpaces = {
     }
     const ids = readIds();
     if (!enabled()) {
+      // With spaces off every tab shows, so the window is on the main space as far as a switch is concerned
+      gWindows.get(win).shown = MAIN_SPACE;
       gBrowser.sadimSpaceUserContextId = undefined;
       for (const tab of gBrowser.tabs) {
         if (
@@ -262,6 +358,8 @@ export const SadimSpaces = {
     } finally {
       state.switching = false;
     }
+    // What the window is showing now; a switch still in flight has not shown it yet
+    state.shown = target;
     this.render(win);
   },
 
@@ -285,12 +383,13 @@ export const SadimSpaces = {
       return;
     }
     const gBrowser = win.gBrowser;
-    const state = { switching: false };
+    const state = { switching: false, moving: [], shown: null };
     gWindows.set(win, state);
 
     this.buildChips(win);
     this.buildSwitcher(win);
     this.addMenuItem(win);
+    this.addTabMenuItem(win);
 
     const onTabOpen = event => {
       const tab = event.target;
@@ -371,6 +470,11 @@ export const SadimSpaces = {
     win.addEventListener(
       "unload",
       () => {
+        for (const animation of state.moving) {
+          animation.cancel();
+        }
+        // Nothing may run against a closing window: a cancelled chain checks this list before it animates or applies
+        state.moving = [];
         gWindows.delete(win);
         for (const pref of prefs) {
           Services.prefs.removeObserver(pref, onChange);
@@ -568,6 +672,154 @@ export const SadimSpaces = {
         item.hidden = !enabled() || !menu.triggerNode?.closest?.("#vertical-tabs, #TabsToolbar");
       }
     });
+  },
+
+  /**
+   * "Move to Space" in the menu a tab opens on a right-click, with the spaces the tab is not in. A pinned tab is in
+   * every space already, so it is offered nothing, and neither is a window with one space.
+   */
+  addTabMenuItem(win) {
+    const doc = win.document;
+    const menu = doc.getElementById("tabContextMenu");
+    if (!menu) {
+      return;
+    }
+    const item = doc.createXULElement("menu");
+    item.id = "context_sadimMoveToSpace";
+    doc.l10n.setAttributes(item, "sadim-tabs-move-to-space");
+    const popup = doc.createXULElement("menupopup");
+    popup.id = "sadimMoveToSpacePopup";
+    item.append(popup);
+    // After the vertical tabs switch, before the sharing and closing items.
+    const after =
+      doc.getElementById("context_sadimToggleVerticalTabs") ||
+      doc.getElementById("context_selectAllTabs");
+    if (after) {
+      after.after(item);
+    } else {
+      menu.append(item);
+    }
+    let target = null;
+    menu.addEventListener("popupshowing", event => {
+      if (event.target !== menu) {
+        return;
+      }
+      const tab =
+        win.gBrowser.contextTab ?? menu.triggerNode?.closest?.("tab") ?? null;
+      const ids = readIds();
+      const here = tab ? spaceOf(tabInfo(win, tab), ids) : null;
+      const choices =
+        tab && !tab.pinned
+          ? this.list().filter(space => space.userContextId !== here)
+          : [];
+      item.hidden = !enabled() || choices.length == 0;
+      target = item.hidden ? null : tab;
+      popup.replaceChildren(
+        ...choices.map(space => {
+          const choice = doc.createXULElement("menuitem");
+          if (space.name === null) {
+            doc.l10n.setAttributes(choice, "sadim-space-menu-main");
+          } else {
+            doc.l10n.setAttributes(choice, "sadim-tabs-move-to-space-item", {
+              name: space.name,
+            });
+          }
+          choice.addEventListener("command", () => {
+            if (!target) {
+              return;
+            }
+            // A tab that is part of a selection takes the others with it
+            const selected = win.gBrowser.selectedTabs;
+            const moving = selected.includes(target) ? [...selected] : [target];
+            for (const tab of moving) {
+              this.moveToSpace(win, tab, space.userContextId).catch(console.error);
+            }
+          });
+          return choice;
+        })
+      );
+    });
+  },
+
+  /**
+   * Moves a tab to a space. A tab's container is fixed when it opens, so it cannot change in place: the tab opens
+   * again in the other space at the same place in the row, and closes here. This follows Firefox's own
+   * reopen-in-container (tabbrowser.js, reopenInContainer): the new tab gets the old one's content principal, remapped
+   * to the target container, so the load is the page's own and not the browser's; a tab that the session restored and
+   * that has not loaded yet gives its address from the session, because currentURI is not set until it does. The cost
+   * is its history, which does not come along. Muted state and tab-group membership do come along.
+   *
+   * What the window shows is then left to apply(), which selects a tab of the window's space before hiding the rest;
+   * doing that by hand here ends with a tab of another space selected and visible, because hideTab refuses to hide a
+   * selected tab.
+   *
+   * @param {Window} win
+   * @param {MozTabbrowserTab} tab
+   * @param {number} userContextId
+   */
+  async moveToSpace(win, tab, userContextId) {
+    const gBrowser = win.gBrowser;
+    if (!tab?.linkedBrowser || tab.pinned || !enabled()) {
+      return;
+    }
+    const ids = readIds();
+    if (!ids.includes(userContextId) || spaceOf(tabInfo(win, tab), ids) === userContextId) {
+      return;
+    }
+    const browser = tab.linkedBrowser;
+    const loaded = browser.isConnected && browser.currentURI;
+    const url = loaded
+      ? browser.currentURI.spec
+      : lazy.SessionStore.getLazyTabValue(tab, "url") || win.BROWSER_NEW_TAB_URL;
+    const manager = Services.scriptSecurityManager;
+    let principal = null;
+    if (loaded) {
+      principal = browser.contentPrincipal;
+    } else {
+      // A restored tab has not loaded, so its principal is the one the session stored; a null principal only when
+      // there is none to read, as Firefox's own reopen-in-container does
+      try {
+        const state = JSON.parse(lazy.SessionStore.getTabState(tab));
+        if (state.triggeringPrincipal_base64) {
+          principal = lazy.E10SUtils.deserializePrincipal(
+            state.triggeringPrincipal_base64
+          );
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    // principalWithOA hands a null principal back unchanged, so one has to be made again in the target container
+    if (!principal || principal.isNullPrincipal) {
+      principal = manager.createNullPrincipal({ userContextId });
+    } else {
+      principal = manager.principalWithOA(principal, { userContextId });
+    }
+    const group = tab.group ?? null;
+    const moved = gBrowser.addTab(url, {
+      userContextId,
+      tabIndex: tab._tPos,
+      inBackground: true,
+      skipAnimation: true,
+      triggeringPrincipal: principal,
+    });
+    if (group) {
+      group.addTabs([moved]);
+    }
+    // addTab takes no muted option in ESR 153, so the sound goes with the tab by hand
+    if (tab.muted) {
+      moved.toggleMuteAudio(tab.muteReason);
+    }
+    lazy.SessionStore.setCustomTabValue(moved, TAB_SPACE_KEY, String(userContextId));
+    // removeTab selects the nearest tab, and the nearest is the tab just inserted at the same index. If that tab does
+    // not show in the window's space, selecting it makes onTabSelect switch the window into the space it was moved
+    // to. Hiding it first, under the same HIDDEN_BY the rest of the switch uses, keeps removeTab from choosing it;
+    // apply() below then sorts out what the window shows. (Owner's review of dev1, 2026-12-20.)
+    if (userContextId !== this.activeSpace(win)) {
+      gBrowser.hideTab(moved, HIDDEN_BY);
+    }
+    gBrowser.removeTab(tab, { animate: false, skipSessionStore: true });
+    this.apply(win);
   },
 
   /** Shows the window's space: on the chips, in the switcher and, as a tint, in the room. */

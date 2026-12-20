@@ -1,0 +1,97 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+// Run: node --test tabs/tests/*.test.mjs
+// A tab's own marks (SadimTabMarks.sys.mjs): the names, icons and colours it can carry, and the interface strings for
+// them. The window half is not tested here; nothing in this file needs a browser.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import {
+  SPACE_COLOR_VALUES,
+  TAB_ICONS,
+  TAB_NAME_MAX,
+  parseTabName,
+  tabColorOf,
+  tabIconOf,
+  tabNameShown,
+} from '../SadimTabsModel.sys.mjs';
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url));
+const read = path => readFileSync(join(REPO, path), 'utf8');
+
+test('a name given to a tab is one line, and never longer than a tab can show', () => {
+  assert.equal(parseTabName('  Inbox  '), 'Inbox');
+  assert.equal(parseTabName('Work\n\tmail'), 'Work mail');
+  assert.equal(parseTabName('a'.repeat(TAB_NAME_MAX + 20)).length, TAB_NAME_MAX);
+  // Counted as characters are drawn: an emoji is never cut in half.
+  const emoji = '🙂'.repeat(TAB_NAME_MAX);
+  assert.equal([...parseTabName(emoji)].length, TAB_NAME_MAX);
+  // Empty, or only spaces, means the page's own title again.
+  assert.equal(parseTabName(''), null);
+  assert.equal(parseTabName('   '), null);
+  assert.equal(parseTabName(undefined), null);
+  assert.equal(parseTabName(null), null);
+});
+
+test('a tab shows the name it was given, else its page title', () => {
+  assert.equal(tabNameShown({ name: 'Inbox', title: 'Gmail' }), 'Inbox');
+  assert.equal(tabNameShown({ name: null, title: 'Gmail' }), 'Gmail');
+  assert.equal(tabNameShown({ name: '', title: '' }), '');
+  assert.equal(tabNameShown({}), '');
+});
+
+test('a colour is one the theme knows, and anything else is dropped rather than painted', () => {
+  for (const color of Object.keys(SPACE_COLOR_VALUES)) {
+    assert.equal(tabColorOf(color), color);
+  }
+  assert.equal(tabColorOf('blue'), 'blue');
+  assert.equal(tabColorOf('chartreuse'), null);
+  assert.equal(tabColorOf(''), null);
+  assert.equal(tabColorOf(undefined), null);
+  // A colour from an older profile that this build no longer knows is not drawn.
+  assert.equal(tabColorOf('#7bb2ff'), null);
+});
+
+test('every icon a tab can be given is a file the build actually carries', () => {
+  const jar = read('tabs/jar.mn');
+  const carried = new Set([...jar.matchAll(/content\/browser\/sadim\/tabs\/icons\/([a-z0-9-]+)\.svg/g)].map(([, name]) => name));
+  assert.ok(carried.size > 10, `the tab icon set is ${carried.size} icons`);
+  for (const icon of TAB_ICONS) {
+    assert.ok(carried.has(icon), `${icon}.svg is in tabs/jar.mn`);
+  }
+  assert.equal(tabIconOf(TAB_ICONS[0]), TAB_ICONS[0]);
+  assert.equal(tabIconOf('not-an-icon'), null);
+  assert.equal(tabIconOf(''), null);
+});
+
+test('the tab menu has a word in both languages for every icon and colour it offers', () => {
+  const ids = locale =>
+    new Set([...read(`tabs/locales/${locale}/tabs.ftl`).matchAll(/^([a-z][a-z0-9-]*)\s*=/gm)].map(([, id]) => id));
+  const en = ids('en-US');
+  const ar = ids('ar');
+  const wanted = [
+    'sadim-tab-marks',
+    'sadim-tab-rename',
+    'sadim-tab-rename-title',
+    'sadim-tab-rename-text',
+    'sadim-tab-icon-menu',
+    'sadim-tab-icon-none',
+    'sadim-tab-color-menu',
+    'sadim-tab-color-none',
+    ...TAB_ICONS.map(icon => `sadim-tab-icon-${icon}`),
+    ...Object.keys(SPACE_COLOR_VALUES).map(color => `sadim-tab-color-${color}`),
+  ];
+  for (const id of wanted) {
+    assert.ok(en.has(id), `en-US has ${id}`);
+    assert.ok(ar.has(id), `ar has ${id}`);
+  }
+  // And nothing on one side that the other is missing, so a menu cannot come out half translated.
+  const onlyEn = [...en].filter(id => id.startsWith('sadim-tab-') && !ar.has(id));
+  const onlyAr = [...ar].filter(id => id.startsWith('sadim-tab-') && !en.has(id));
+  assert.deepEqual(onlyEn, []);
+  assert.deepEqual(onlyAr, []);
+});
