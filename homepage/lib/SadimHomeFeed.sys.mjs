@@ -76,6 +76,12 @@ const CHECKED_PREF = "sadim.home.daily.checked";
 // until Nour's /api/v1/here is deployed (SaqrCorp/NourSearch #49).
 const HERE_PREF = "sadim.home.here.endpoint";
 const HERE_CACHE_PREF = "sadim.home.here.cache";
+// The sponsors document: a signed envelope published by a dashboard (docs/research/2026-12-20-home-sponsors-endpoint.md).
+// The public key ships in the build; the private half is a secret on the Worker and never appears in any tree.
+const SPONSORS_PREF = "sadim.home.sponsors.endpoint";
+const SPONSORS_CACHE_PREF = "sadim.home.sponsors.cache";
+const SPONSORS_KEY_PREF = "sadim.home.sponsors.key";
+const SPONSORS_CACHE_MS = 30 * 60000;
 const HERE_FIXTURE_PREF = "sadim.home.here.testFile";
 // Test hooks that replace a network answer with a local file work only on the test update channel (pull request and
 // hand builds); dev, beta and release ignore them.
@@ -253,6 +259,43 @@ export class SadimHomeFeed {
     });
   }
 
+  /**
+   * The sponsors document, cached in the profile for SPONSORS_CACHE_MS. The feed only carries it: the page verifies
+   * the signature (homepage/lib/SadimHomeSponsors.mjs) before a single campaign is drawn, so a document that does not
+   * check out never reaches the sheet. Nothing identifying is sent, as with every other request here.
+   */
+  async sponsors() {
+    const endpoint = Services.prefs.getStringPref(SPONSORS_PREF, "");
+    const key = Services.prefs.getStringPref(SPONSORS_KEY_PREF, "");
+    if (!endpoint || !key) {
+      return null;
+    }
+    let cached = null;
+    try {
+      cached = JSON.parse(Services.prefs.getStringPref(SPONSORS_CACHE_PREF, "") || "null");
+    } catch {
+      cached = null;
+    }
+    if (cached && cached.endpoint === endpoint && Date.now() - cached.at < SPONSORS_CACHE_MS) {
+      return { payload: cached.payload, signature: cached.signature, key };
+    }
+    try {
+      const response = await this.fetch(endpoint);
+      const envelope = JSON.parse(await response.text());
+      if (typeof envelope?.payload !== "string" || typeof envelope?.signature !== "string") {
+        return null;
+      }
+      Services.prefs.setStringPref(
+        SPONSORS_CACHE_PREF,
+        JSON.stringify({ at: Date.now(), endpoint, payload: envelope.payload, signature: envelope.signature })
+      );
+      return { payload: envelope.payload, signature: envelope.signature, key };
+    } catch (e) {
+      console.error("Sadim home: sponsors", e);
+      return null;
+    }
+  }
+
   async state(browser = null) {
     const seq = ++stateCount;
     const s = this.settings();
@@ -287,6 +330,7 @@ export class SadimHomeFeed {
         here: null,
         news: null,
         resume: null,
+        sponsors: null,
       };
     }
     const as = name => `browser.newtabpage.activity-stream.${name}`;
@@ -310,7 +354,9 @@ export class SadimHomeFeed {
       here: null,
       news: null,
       resume: null,
+      sponsors: null,
     };
+    out.sponsors = await this.sponsors();
     if (s.background === "daily") {
       out.image = this.image;
     }
