@@ -788,3 +788,32 @@ export function splitKeyAction(selected) {
 export function closeGroupAction({ privateWindow, saveable }) {
   return !privateWindow && saveable ? "save" : "close";
 }
+
+/**
+ * Where a key moves the focus in the space rail, or null for a key the rail does not use.
+ *
+ * @param {string} key - the KeyboardEvent key
+ * @param {number} index - the focused card
+ * @param {number} count - how many cards the rail holds
+ * @param {boolean} rtl - whether the rail runs from the right
+ * @returns {number|null}
+ */
+export function railTarget(key, index, count, rtl) {
+  if (count < 1) {
+    return null;
+  }
+  const back = rtl ? 1 : -1;
+  const forward = rtl ? -1 : 1;
+  switch (key) {
+    case "ArrowRight":
+      return (index + forward + count) % count;
+    case "ArrowLeft":
+      return (index + back + count) % count;
+    case "Home":
+      return rtl ? count - 1 : 0;
+    case "End":
+      return rtl ? 0 : count - 1;
+    default:
+      return null;
+  }
+}
