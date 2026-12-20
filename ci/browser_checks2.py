@@ -61,17 +61,43 @@ def wait(d, script, timeout=8, *args):
 
 
 def shot(d, name):
+    """One PNG of the browser window itself, through the browser's own drawing, not the desktop.
+
+    Selenium's screenshot came back byte-identical for every shot in three runs. The window is now mapped (openbox),
+    which changed the bytes but not the duplication, so this draws the window with windowUtils.drawWindow from inside
+    the browser and writes what comes back. Selenium is the fallback, and the digest is printed either way.
+    """
+    import hashlib
+
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".png")
+    written = False
     try:
-        # The last run's ten PNGs came back byte-identical, which is not evidence of anything. Take the shot from the
-        # window that is actually showing, and print its digest so the log says plainly whether the frames differ.
-        d.switch_to.window(d.current_window_handle)
-        d.save_screenshot(path)
-        with open(path, "rb") as fh:
-            print("SHOT " + path + " md5=" + __import__("hashlib").md5(fh.read()).hexdigest(), flush=True)
+        data = chrome(
+            d,
+            """let w = window; let c = w.document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
+               let width = w.innerWidth, height = w.innerHeight;
+               c.width = width; c.height = height;
+               let ctx = c.getContext('2d');
+               w.windowUtils.drawWindow(w, 0, 0, width, height, 'rgb(255,255,255)', ctx, width, height);
+               return c.toDataURL('image/png');""",
+        )
+        if isinstance(data, str) and data.startswith("data:image/png;base64,"):
+            with open(path, "wb") as fh:
+                fh.write(base64.b64decode(data.split(",", 1)[1]))
+            written = True
     except Exception as error:  # a screenshot is evidence, never a failure of the check
-        print(f"SHOT FAILED {name}: {error}", flush=True)
+        print(f"SHOT drawWindow failed for {name}: {error}", flush=True)
+    if not written:
+        try:
+            d.switch_to.window(d.current_window_handle)
+            d.save_screenshot(path)
+            written = True
+        except Exception as error:
+            print(f"SHOT FAILED {name}: {error}", flush=True)
+    if written:
+        with open(path, "rb") as fh:
+            print("SHOT " + path + " md5=" + hashlib.md5(fh.read()).hexdigest(), flush=True)
 
 
 def png(rgb):
@@ -249,7 +275,10 @@ def check_tab_in_group(d, space):
         urls[0], space,
     )
     wait(d, "return !!window.__moved", 25)
-    outcome = chrome(
+    # A moved tab comes back through reopenInContainer, and its group can be attached a moment after it lands. The
+    # check used to read the state once, immediately, which could not tell "lost the group" from "looked too soon".
+    def group_state():
+        return chrome(
         d,
         """let spec = t => (t.linkedBrowser && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec) || '';
            // Exact first: three tabs in one group are all about:blank with different fragments, and matching on the
@@ -262,7 +291,14 @@ def check_tab_in_group(d, space):
            return {moved: window.__moved, found: !!moved, group: moved && moved.group ? (moved.group.label || 'group') : null,
                    stayed: stayed.length};""",
         space, urls[0],
-    )
+   )
+
+    outcome = group_state()
+    for _ in range(10):
+        if outcome.get("group"):
+            break
+        time.sleep(0.3)
+        outcome = group_state()
     check("the tab arrives in the other space", outcome["found"], str(outcome))
     check("it is still in its tab group, under the same label", outcome["group"] == "Checks", str(outcome))
     check("the group's other two tabs stay where they were", outcome["stayed"] == 2, str(outcome))
