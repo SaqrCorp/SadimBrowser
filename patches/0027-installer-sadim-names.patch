@@ -2,7 +2,7 @@ diff --git a/browser/branding/branding-common.mozbuild b/browser/branding/brandi
 index dd02e32..253f9c4 100644
 --- a/browser/branding/branding-common.mozbuild
 +++ b/browser/branding/branding-common.mozbuild
-@@ -16,7 +16,7 @@ def FirefoxBranding():
+@@ -16,8 +16,8 @@ def FirefoxBranding():
  
      if CONFIG["MOZ_WIDGET_TOOLKIT"] == "windows":
          FINAL_TARGET_FILES[".."] += [
@@ -11,6 +11,7 @@ index dd02e32..253f9c4 100644
 +            "sadim.VisualElementsManifest.xml",
          ]
          FINAL_TARGET_FILES.VisualElements += [
+             "PrivateBrowsing_150.png",
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
 index 9759768..a424cd1 100644
 --- a/browser/installer/package-manifest.in
