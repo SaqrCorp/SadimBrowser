@@ -28,6 +28,10 @@ FIREFOX_BLUE = re.compile(
 SAQR_COLOURS = re.compile(r"daa842|c0902f|8a6420|14171d", re.IGNORECASE)
 
 
+# --sadim-room-focus is one value for both themes (the room is ink in both), so it is not a light-dark() pair
+FOCUS_ROOM = (203, 189, 230)
+
+
 def alpha_token(name):
     """A light-dark() pair of rgb(r g b / a) values, as ((r, g, b), a) per scheme."""
     css = TOKENS.read_text(encoding="utf-8")
@@ -57,34 +61,53 @@ def menus_in_browser_css():
 
 
 def grounds():
-    """Per scheme: the menu surface, the hover tone and the pressed tone over it."""
-    raised = token("--sadim-raised")
-    hover = alpha_token("--sadim-hover")
-    active = alpha_token("--sadim-active")
-    return [
-        (raised[i], over(*hover[i], raised[i]), over(*active[i], raised[i]))
-        for i in (0, 1)
-    ]
+    """Per scheme: the menu surface, a highlighted row and a pressed row.
+
+    The surface is the room's island (owner, 2026-12-20: a menu is another island in the ink room, in both themes), and
+    a row steps to the room's hover tone and then to the room's ground. Reading these from the room's own tokens is the
+    point: the surface moved from --sadim-raised to the island tonight, and a test that names the variable has to be
+    rewritten every time the design moves instead of failing when the menu stops being the room's.
+    """
+    island = token("--sadim-room-island-ground")
+    hover = token("--sadim-room-hover-ground")
+    ground = token("--sadim-room-ground")
+    return [(island[i], hover[i], ground[i]) for i in (0, 1)]
 
 
 class Surface(unittest.TestCase):
-    """Sadim's raised surface, text and line, a 12 px menu with 8 px rows 4 px from every edge."""
+    """The menu is another island in the room: the room's surface, text and edge in both themes, a 12 px menu with 8 px
+    rows 4 px from every edge."""
 
     def test_surface_tokens(self):
         css = menu_block()
         for line in (
-            "--panel-background-color: var(--sadim-raised);",
-            "--panel-text-color: var(--sadim-text);",
-            "--panel-border-color: var(--sadim-line);",
+            "--panel-background-color: var(--sadim-room-island);",
+            "--panel-text-color: var(--sadim-on-room);",
+            "--panel-border-color: var(--sadim-room-hover);",
             "--panel-border-radius: 12px;",
             "--menuitem-border-radius: 8px;",
             "--menuitem-padding: 6px 12px;",
         ):
             self.assertIn(line, css)
+        # An arrow panel reads none of those variables (popup.css sets them only on :not([type="arrow"])): its surface is
+        # painted on ::part(content), the part popup.css paints
+        self.assertRegex(
+            css,
+            r'panel\[type="arrow"\]::part\(content\) \{\s*background: var\(--sadim-room-island\);',
+        )
         rows = css[css.index(":root:not([lwtheme]) menupopup:where(:not([type=\"arrow\"])) {") :]
         rows = rows[: rows.index("}")]
         self.assertIn("--panel-padding: 4px;", rows)
         self.assertIn("--menuitem-margin: 0;", rows)
+
+    def test_the_room_is_ink_in_both_themes(self):
+        # What the owner asked for: the same picture on a light desktop as on a dark one. The surface is ink in both
+        # schemes, and the text on it reads, so a light system cannot turn a menu into a white card again
+        island = token("--sadim-room-island-ground")
+        text = token("--sadim-on-room")
+        for scheme, name in enumerate(("light", "dark")):
+            self.assertGreater(contrast(island[scheme], (255, 255, 255)), 7, name)
+            self.assertGreaterEqual(contrast(text[scheme], island[scheme]), 4.5, name)
 
     def test_no_new_shadow(self):
         # The edge is the line plus Firefox's own popup shadow, as Sadim's panels; no Sadim shadow
@@ -92,32 +115,45 @@ class Surface(unittest.TestCase):
         self.assertNotIn("box-shadow", menus_in_browser_css())
 
     def test_text_reads_on_every_row_tone(self):
-        text = token("--sadim-text")
-        muted = token("--sadim-text-muted")
+        # The room's text on the island, on a highlighted row and on a pressed row: 4.5:1 or more in both themes. The
+        # page's --sadim-text is not it: in a light system it is ink on a plum island, 1.3:1
+        text = token("--sadim-on-room")
+        muted = token("--sadim-on-room-muted")
         for scheme, ground_set in enumerate(grounds()):
             for name, ground in zip(("surface", "hover", "pressed"), ground_set):
                 self.assertGreaterEqual(contrast(text[scheme], ground), 4.5, (scheme, name))
-                # Shortcuts and submenu arrows are the muted text
-                self.assertGreaterEqual(contrast(muted[scheme], ground), 4.5, (scheme, name))
+            # Shortcuts and submenu arrows are the room's muted text on the island; on a highlighted row they take the
+            # row's own tone, because muted on the next step is 4.47:1 light and 4.25:1 dark
+            self.assertGreaterEqual(contrast(muted[scheme], ground_set[0]), 4.5, (scheme, "muted on the island"))
+        css = menu_block()
+        self.assertRegex(
+            css,
+            r":is\(menu, menuitem\)\[_moz-menuactive\]:not\(\[disabled\]\) > \.menu-accel \{\s*color: var\(--sadim-on-room\);",
+        )
 
     def test_hover_and_pressed_tones(self):
+        # A highlighted row is the room's text on the next step of the island, a pressed row the step below it: the
+        # page's --sadim-hover and --sadim-active are washes for a white card, not for the plum island
         css = menu_block()
         self.assertRegex(
             css,
             r":root:not\(\[lwtheme\]\) :is\(menu, menuitem\)\[_moz-menuactive\]:not\(\[disabled\]\) \{\s*"
-            r"color: var\(--sadim-text\);\s*background-color: var\(--sadim-hover\);",
+            r"color: var\(--sadim-on-room\);\s*background-color: var\(--sadim-room-hover\);",
         )
-        self.assertRegex(css, r"\[_moz-menuactive\]:not\(\[disabled\]\):hover:active \{\s*background-color: var\(--sadim-active\);")
+        self.assertRegex(css, r"\[_moz-menuactive\]:not\(\[disabled\]\):hover:active \{\s*background-color: var\(--sadim-room-ground\);")
 
     def test_disabled_rows_still_read(self):
         # Not held to 4.5:1 (WCAG exempts inactive controls), but legible and plainly quieter than a live row
-        self.assertIn("--sadim-menu-disabled: color-mix(in srgb, var(--sadim-text-muted) 70%, var(--sadim-raised));", menu_block())
+        self.assertIn(
+            "--sadim-menu-disabled: color-mix(in srgb, var(--sadim-on-room-muted) 70%, var(--sadim-room-island));",
+            menu_block(),
+        )
         self.assertRegex(menu_block(), r":is\(menu, menuitem\)\[disabled\] \{\s*color: var\(--sadim-menu-disabled\);")
-        text, muted, raised = token("--sadim-text"), token("--sadim-text-muted"), token("--sadim-raised")
+        text, muted, island = token("--sadim-on-room"), token("--sadim-on-room-muted"), token("--sadim-room-island-ground")
         for scheme in (0, 1):
-            disabled = mix(muted[scheme], raised[scheme], 0.7)
-            self.assertGreaterEqual(contrast(disabled, raised[scheme]), 3, scheme)
-            self.assertLess(contrast(disabled, raised[scheme]), contrast(text[scheme], raised[scheme]) / 2, scheme)
+            disabled = mix(muted[scheme], island[scheme], 0.7)
+            self.assertGreaterEqual(contrast(disabled, island[scheme]), 3, scheme)
+            self.assertLess(contrast(disabled, island[scheme]), contrast(text[scheme], island[scheme]) / 2, scheme)
 
 
 class LinesAndEdges(unittest.TestCase):
@@ -125,30 +161,29 @@ class LinesAndEdges(unittest.TestCase):
 
     def test_separator_is_a_hairline_with_margin(self):
         css = menu_block()
-        self.assertIn("--panel-separator-color: var(--sadim-line);", css)
+        self.assertIn("--panel-separator-color: var(--sadim-room-hover);", css)
         self.assertRegex(css, r"menupopup > menuseparator \{\s*padding: 4px 8px;")
 
     def test_line_is_a_visible_step(self):
-        line, raised, page = token("--sadim-line"), token("--sadim-raised"), token("--sadim-page")
+        # The separator is the island's next step, the same tone the panel's edge takes: on the island in both themes
+        line, island = token("--sadim-room-hover-ground"), token("--sadim-room-island-ground")
         for scheme in (0, 1):
-            # Noted, not required: 1.29:1 light and 1.18:1 dark on the surface
-            self.assertGreater(contrast(line[scheme], raised[scheme]), 1.1, scheme)
-            self.assertGreater(contrast(line[scheme], page[scheme]), 1.1, scheme)
+            self.assertGreater(contrast(line[scheme], island[scheme]), 1.1, scheme)
 
 
 class KeyboardFocus(unittest.TestCase):
-    """The row the arrow keys are on gets a 2 px --sadim-focus line (owner, 2026-12-15), 3:1 or more on every tone it
-    can sit on."""
+    """The row the arrow keys are on gets a 2 px line in the room's focus tone (owner, 2026-12-15), 3:1 or more on
+    every tone it can sit on. The steel --sadim-focus is for the page's fields; on the plum island it is 1.6:1."""
 
     def test_rule(self):
         self.assertRegex(
             menu_block(),
             r"menupopup :is\(menu, menuitem\)\[_moz-menuactive\]:not\(:hover, \[open\]\) \{\s*"
-            r"outline: 2px solid var\(--sadim-focus\);\s*outline-offset: -2px;",
+            r"outline: 2px solid var\(--sadim-room-focus\);\s*outline-offset: -2px;",
         )
 
     def test_contrast(self):
-        focus = token("--sadim-focus")
+        focus = (FOCUS_ROOM, FOCUS_ROOM)
         for scheme, ground_set in enumerate(grounds()):
             for name, ground in zip(("surface", "hover", "pressed"), ground_set):
                 self.assertGreaterEqual(contrast(focus[scheme], ground), 3, (scheme, name))
@@ -162,11 +197,12 @@ class Marks(unittest.TestCase):
         self.assertIn("appearance: none;", css)
         self.assertIn('content: url("chrome://global/skin/icons/check.svg");', css)
         self.assertIn('content: url("chrome://browser/skin/sadim/icons/circle-small.svg");', css)
-        self.assertIn("fill: var(--sadim-accent);", css)
-        accent = token("--sadim-accent")
+        self.assertIn("fill: var(--sadim-room-selected);", css)
+        # The room's light shape, not the accent: #6c4f98 on the plum island is 1.84:1 in a light system
+        mark = token("--sadim-room-selected")
         for scheme, ground_set in enumerate(grounds()):
             for ground in ground_set:
-                self.assertGreaterEqual(contrast(accent[scheme], ground), 3, scheme)
+                self.assertGreaterEqual(contrast(mark[scheme], ground), 3, scheme)
 
     def test_submenu_arrow_mirrors(self):
         css = menu_block()
@@ -225,7 +261,7 @@ class BrowserItems(unittest.TestCase):
     def test_navigation_row_is_round(self):
         css = menus_in_browser_css()
         self.assertRegex(css, r"#context-navigation \{[^}]*> \.menuitem-iconic \{\s*flex: none;\s*border-radius: 50%;")
-        self.assertIn("--menuitem-icon-fill: var(--sadim-accent);", css)
+        self.assertIn("--menuitem-icon-fill: var(--sadim-room-selected);", css)
 
     def test_reload_does_not_mirror(self):
         self.assertRegex(menus_in_browser_css(), r"#context-reload:-moz-locale-dir\(rtl\) \{\s*transform: none;")
@@ -354,13 +390,14 @@ class RowIcons(unittest.TestCase):
 
     def test_one_column_in_the_muted_colour(self):
         css = menus_in_browser_css()
-        self.assertIn("--menuitem-icon-fill: var(--sadim-text-muted);", css)
+        self.assertIn("--menuitem-icon-fill: var(--sadim-on-room-muted);", css)
         self.assertRegex(css, r"> \.menu-icon \{\s*display: revert;\s*margin-inline-end: 10px;")
         # A row with no icon keeps the column with an empty picture, so labels line up
         self.assertIn("content: var(--sadim-menu-icon, url(\"data:image/svg+xml,", css)
-        muted, raised = token("--sadim-text-muted"), token("--sadim-raised")
+        # The row icons are the room's muted tone on the island, 5.65:1 light and 5.36:1 dark
+        muted, island = token("--sadim-on-room-muted"), token("--sadim-room-island-ground")
         for scheme in (0, 1):
-            self.assertGreaterEqual(contrast(muted[scheme], raised[scheme]), 3, scheme)
+            self.assertGreaterEqual(contrast(muted[scheme], island[scheme]), 3, scheme)
 
     def test_only_pointing_icons_mirror(self):
         mapping = self.icon_of()

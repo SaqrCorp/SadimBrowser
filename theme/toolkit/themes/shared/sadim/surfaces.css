@@ -78,8 +78,8 @@
    * page's 8 px inset. Rules on the host from this side outrank infobar.css's :host rules.
    */
   :root:not([lwtheme]) notification-message:is(.infobar, [message-bar-type="infobar"]) {
-    --info-bar-background-color: var(--sadim-raised);
-    --info-bar-text-color: var(--sadim-text);
+    --info-bar-background-color: var(--sadim-room-island);
+    --info-bar-text-color: var(--sadim-on-room);
     --message-bar-border-color: transparent;
     --message-bar-border-radius: 12px;
     --message-bar-icon-color: var(--sadim-text-muted);

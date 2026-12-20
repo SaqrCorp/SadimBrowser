@@ -52,18 +52,34 @@ const FACES = [
     // checked 2026-12-20). ARABIC_METRICS still evens its x-height to Sora's.
     { family: "IBM Plex Sans Arabic", weight: w === 600 ? "600 700" : w, file: `ibm-plex-sans-arabic-${w}.woff2`, extra: ARABIC_METRICS },
   ]),
+  // IBM Plex Mono for the label system (owner via main, 2026-12-20): Latin
+  // only. The Arabic labels keep IBM Plex Sans Arabic at the same size, with
+  // no tracking at all, because tracking breaks Arabic letter joining, so the
+  // mono label system does not transfer to Arabic.
+  // This one face is the latin subset as Google Fonts publishes it, not the
+  // 49 KB whole face: the whole face took the Arabic page's transfer to
+  // 516,712 bytes, over the 500 KB budget. The whole-face rule above exists
+  // because Arabic coverage cannot be cut into Google's blocks; Latin can.
+  { family: "IBM Plex Mono", weight: 400, file: "ibm-plex-mono-400.woff2", range: LATIN },
   // Alexandria, the Arabic display face (owner, 2026-12-20), self-hosted and
   // whole: the variable file as Google Fonts publishes it, no subsetting and
   // no metric overrides, so headings are the drawn face.
   { family: "Alexandria", weight: "100 900", file: "alexandria-arabic-var.woff2" },
 ];
-const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "Alexandria-OFL.txt"];
+const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "IBMPlexMono-OFL.txt", "Alexandria-OFL.txt"];
 
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
 // manifest-src 'self': each page's /<lang>/manifest.webmanifest.
 // Strict-Transport-Security and Cross-Origin-Opener-Policy are also on every
 // answer the Worker makes itself (worker/src/headers.js, with the same values).
+// Cache-Control: no-store on the pages (owner via main, 2026-12-20): a
+// programmatic fetch of /en/ answered with a copy seven hours old while a
+// browser got the current page, and that stale read was raised as a defect on
+// the site. A page nothing between us and the reader may keep cannot go stale.
+// The hashed files under /assets/ keep their year in the rule below, which
+// drops this one first: rules are applied one after another, so a later
+// Cache-Control adds to an earlier one rather than replacing it.
 // Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
 // fonts and pictures, but not on the link preview cards and icons in
 // /assets/social/, which other sites' link previews may load.
@@ -75,7 +91,9 @@ const HEADERS = `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
+  Cache-Control: no-store
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
   Cross-Origin-Resource-Policy: same-origin
 /assets/social/*
@@ -106,7 +124,6 @@ function asset(out, name, bytes) {
 // gradient, the deeper one on a light page and the lifted one on a dark page.
 const CSS_IMAGES = {
   "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
-  "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
 };
 
 // Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.
@@ -155,9 +172,18 @@ function buildAssets(out) {
       maskable: social(out, "icon-maskable-512.png"),
       apple: social(out, "apple-touch-icon.png"),
     },
+    // The hero is a recording of the running build, not a still (owner, 2026-12-20 23:0x): one clip per language,
+    // recorded by scripts/shots/record.py from 153.9.0.1b3 (SourceStamp f358a20), 1280 px wide, silent, 8 s, looped,
+    // and a poster frame that stands in for it before it arrives and instead of it under reduced motion.
     media: {
-      hero: asset(out, "media/hero-run.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-run.mp4"))),
-      heroPoster: asset(out, "media/hero-poster.jpg", readFileSync(join(SITE_DIR, "assets/media/hero-poster.jpg"))),
+      hero: {
+        en: asset(out, "media/hero-en.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-en.mp4"))),
+        ar: asset(out, "media/hero-ar.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-ar.mp4"))),
+      },
+      heroPoster: {
+        en: asset(out, "media/hero-en-poster.webp", readFileSync(join(SITE_DIR, "assets/media/hero-en-poster.webp"))),
+        ar: asset(out, "media/hero-ar-poster.webp", readFileSync(join(SITE_DIR, "assets/media/hero-ar-poster.webp"))),
+      },
     },
     shots: Object.fromEntries(
       readdirSync(SHOTS_DIR)
@@ -191,7 +217,11 @@ export function buildSite({
     if (path.endsWith("/index.html")) pages.push([path.slice(0, -"index.html".length), html, updated]);
   };
   const platforms = releaseDownloads(channels, published, { checked });
-  const log = updateLog(releases, published);
+  // The log carries nothing until 1.0 (owner, 2026-12-20, confirmed twice): no
+  // beta and no planned entry. A draft is a version that does not exist yet, so
+  // it has no row and no page of its own; the first row is 1.0, on the day it
+  // ships. The page says it lists nothing, and lists nothing.
+  const log = updateLog(releases, published).filter((entry) => !entry.draft);
   const updated = (kind, entry) => pageUpdated(kind, { log, platforms, entry });
   for (const lang of LANGS) {
     page(`${lang}/index.html`, homePage(lang, { platforms, log, assets }), updated("home"));
@@ -238,10 +268,16 @@ export function buildSite({
 
 // The data a deploy reads from the network (SITE_LIVE_DATA=1); nothing for a
 // local build, which uses the repository's files only.
-export async function liveData(env = process.env) {
+export async function liveData(env = process.env, fetchImpl = fetchReleases) {
   if (env.SITE_LIVE_DATA !== "1") return {};
-  const published = await fetchReleases({ repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN });
-  console.log(`${published.length} published releases`);
+  const fetched = await fetchImpl({ repo: env.GITHUB_REPOSITORY, token: env.GITHUB_TOKEN });
+  // The owner's rule (2026-12-20): the log carries nothing until 1.0, so a beta
+  // that is published as a GitHub prerelease does not reach the site. The
+  // filter lives here, where the deploy reads the network, and not in
+  // buildSite: a test that hands the builder its own releases decides for
+  // itself, and the site's own build lists releases only.
+  const published = fetched.filter((release) => release.channel !== "beta");
+  console.log(`${published.length} published releases, ${fetched.length - published.length} betas not listed`);
   return { published, checked: true };
 }
 

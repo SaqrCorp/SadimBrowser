@@ -21,7 +21,7 @@ on:
       - settings/prefs.js
       - patches/0160-sadim-shield.patch
       - patches/0163-sadim-dangerous-page.patch
-      - patches/0197-sadim-generated-passwords.patch
+      - patches/0198-sadim-generated-passwords.patch
       - scripts/check-protection.mjs
       - scripts/sync-sshield.mjs
       - mozconfigs/common
@@ -37,7 +37,7 @@ on:
       - settings/prefs.js
       - patches/0160-sadim-shield.patch
       - patches/0163-sadim-dangerous-page.patch
-      - patches/0197-sadim-generated-passwords.patch
+      - patches/0198-sadim-generated-passwords.patch
       - scripts/check-protection.mjs
       - scripts/sync-sshield.mjs
       - mozconfigs/common

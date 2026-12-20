@@ -20,11 +20,11 @@
 // The pictures of the browser are screenshots of a built Sadim
 // (site/assets/shots/README.md), one per language and scheme at two widths.
 import { readFileSync } from "node:fs";
-import { arcBanner } from "./arc-banner.mjs";
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
 import { art, icon, scene } from "./icons.mjs";
+import { HOME_A } from "./home-a.mjs";
 
 export const SITE = "https://sadim.saqrcorp.tech";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -94,7 +94,7 @@ export const SHOTS = {
   home: { widths: [1160, 1400], height: 787 },
   homephone: { widths: [440, 880], height: 427 },
   shield: { widths: [407, 814], height: 816 },
-  tabs: { widths: [400, 800], height: 671 },
+  // No `tabs` entry: the row is out until its picture can be retaken without a repository's name in it (main, 2026-12-20)
   tor: { widths: [712, 1424], height: 866 },
   count: { widths: [460, 920], height: 820 },
   wasl: { widths: [460, 920], height: 1010 },
@@ -235,7 +235,8 @@ function shareTags(lang, { title, description, url, assets }) {
     ["og:description", description],
     ["og:url", url],
     ["og:locale", locale],
-    ["og:locale:alternate", alternate],
+    // The English pages declare no other locale (owner, 2026-12-21, 00:03).
+    ...(lang === "en" ? [] : [["og:locale:alternate", alternate]]),
     ["og:image", image],
     ["og:image:type", "image/png"],
     ["og:image:width", CARD.width],
@@ -275,6 +276,9 @@ function systems(platforms) {
 function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
   const t = COPY[lang];
   const home = `${SITE}/${lang}/`;
+  // The English pages name Sadim in Latin letters only and declare one
+  // language (owner, 2026-12-21, 00:03); the Arabic pages are untouched.
+  const names = (exclude) => SADIM_NAMES.filter((n) => n !== exclude && (lang !== "en" || /^[\x20-\x7E]+$/.test(n)));
   // The WebSite keeps one name in both languages, so search engines read one
   // site name for the host; the browser takes the page's language's.
   const graph = [
@@ -283,7 +287,7 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
       "@id": `${home}#website`,
       url: home,
       name: COPY.en.name,
-      alternateName: SADIM_NAMES.filter((n) => n !== COPY.en.name),
+      alternateName: names(COPY.en.name),
       description: t.description,
       inLanguage: lang,
       publisher: ORGANIZATION_REF,
@@ -295,14 +299,14 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
       "@type": "SoftwareApplication",
       "@id": `${home}#browser`,
       name: t.name,
-      alternateName: SADIM_NAMES.filter((n) => n !== t.name),
+      alternateName: names(t.name),
       description: t.description,
       url: home,
-      sameAs: ["en", "ar"].map(COMPANY_PRODUCT),
+      sameAs: (lang === "en" ? ["en"] : ["en", "ar"]).map(COMPANY_PRODUCT),
       image: `${SITE}${assets.social.card[lang]}`,
       applicationCategory: "BrowserApplication",
       operatingSystem: systems(software),
-      inLanguage: ["ar", "en"],
+      inLanguage: lang === "en" ? lang : ["ar", "en"],
       publisher: ORGANIZATION_REF,
       ...(software.length ? { downloadUrl: `${home}download/` } : {}),
     });
@@ -343,6 +347,11 @@ const navLinks = (lang, t) => [
 // Escape. The other language's entry is a plain link to this page in it.
 // `href` is this page in the other language; the missing page has none.
 function langMenu(lang, href, cls) {
+  // The English pages carry no language menu and no way to the Arabic site
+  // (owner, 2026-12-21, 00:03): "the browser is the subject; a visitor reading
+  // the English page should never learn that an Arabic version exists." The
+  // Arabic pages keep theirs, untouched.
+  if (lang === "en") return "";
   const t = COPY[lang];
   const other = otherLang(lang);
   const items = ["ar", "en"]
@@ -369,7 +378,7 @@ function header(lang, { switchTo = null } = {}) {
   const t = COPY[lang];
   const links = navLinks(lang, t);
   const other = otherLang(lang);
-  const menuLang = switchTo
+  const menuLang = switchTo && lang !== "en"
     ? `<a class="menu-extra" href="${switchTo}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("globe")}<span>${esc(COPY[other].langName)}</span></a>\n`
     : "";
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
@@ -408,7 +417,7 @@ ${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle
 // (default: this page, named by its title before ": Sadim Browser"); `software` is
 // the builds on a page that offers the browser and `nodes` the page's own
 // schema.org nodes (structuredData).
-function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null, nodes = [] }) {
+function layout(lang, { title, description, path, canonical = path, body, assets, scripts = [], wide = false, noindex = false, crumbs, software = null, nodes = [], bodyClass = "" }) {
   const t = COPY[lang];
   const other = otherLang(lang);
   const alt = (l, p = path) => `/${l}${p}`;
@@ -436,14 +445,13 @@ ${links.map(link).join("\n")}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="canonical" href="${url}">
-<link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">
-<link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
+${lang === "ar" ? `<link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">\n` : ""}<link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
 <link rel="alternate" hreflang="x-default" href="${SITE}${alt("en", canonical)}">
 ${shareTags(lang, { title, description, url, assets })}${iconLinks(assets)}<link rel="manifest" href="/${lang}/manifest.webmanifest">
 ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`).join("") : ""}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets, nodes })}</head>
-<body>
+<body${bodyClass ? ` class="${bodyClass}"` : ""}>
 ${header(lang, { switchTo: alt(other) })}
 <main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
@@ -883,45 +891,82 @@ function heroSignup(lang) {
   const t = COPY[lang];
   return `<div class="cta" id="join" data-reveal="3">
 <div class="cta-row"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a></div>
-<p class="cta-platforms">${esc(t.heroPlatforms)}</p>
 <p class="cta-note">${esc(t.heroPromise)}</p>
 </div>`;
 }
 
-export function homePage(lang, { platforms, log = [], assets }) {
-  const t = COPY[lang];
-  // Until a system has a release build, the page is the beta's.
-  const release = isRelease(buttons(lang, platforms)[0]);
-  const [before, after] = t.heroTitle.split(t.heroAccent);
-  const headline = `${esc(before)}<em class="accent">${esc(t.heroAccent)}</em>${esc(after)}`;
-  const body = `<section class="hero" aria-labelledby="hero-title">
-<div class="wrap-wide hero-text">
-<h1 id="hero-title" data-reveal="1">${headline}</h1>
-<p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>
-${heroSignup(lang)}
-</div>
-</section>
-<figure class="stage">
-<div class="wrap-wide stage-inner">
-<div class="stage-window" data-reveal="4">
-${art("stack", "art-stack")}
-${art("mark", "art-mark")}
-<video class="stage-video" data-hero-video muted loop playsinline autoplay preload="none" poster="${assets.media.heroPoster}" aria-label="${esc(t.heroVideoAlt)}"><source src="${assets.media.hero}" type="video/mp4"></video>
-<button class="stage-play" type="button" data-hero-play>${esc(t.playRecording)}</button>
-</div>
-<p class="stage-line">${esc(t.heroVideoLine)}</p>
-<div class="piece" data-story data-beat>
-${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { sizes: "300px" })}
-</div>
-</div>
-</figure>
-${proofSection(lang)}
-${featuresSection(lang, assets)}
-${whatsNewSection(lang, log)}`;
-  const title = release ? t.titleRelease : t.title;
-  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.motion], wide: true, software: platforms });
+// One word of the sentence carries the mark's violet (owner via main,
+// 2026-12-20). It is named in the copy so moving it is a one-line change.
+function accented(sentence, word) {
+  const at = sentence.indexOf(word);
+  if (at < 0) throw new Error(`the sentence has no "${word}" to colour`);
+  return `${esc(sentence.slice(0, at))}<span class="a-accent">${esc(word)}</span>${esc(sentence.slice(at + word.length))}`;
 }
 
+export function homePage(lang, { platforms, log = [], assets }) {
+  const t = COPY[lang];
+  const a = HOME_A[lang];
+  // Until a system has a release build, the page is the beta's.
+  const release = isRelease(buttons(lang, platforms)[0]);
+  // The page as the owner chose it on 2026-12-20: one sentence, the browser at
+  // real scale under it, then four claims that each need a picture, and the ask
+  // once at full weight. No feature grid, no badge row, no stage.
+  // The hero as one composition (owner via main, 2026-12-20): the sentence,
+  // one word in the mark's violet, and the product as a slice that runs off
+  // both edges of the viewport with no frame around it. The sentence's last
+  // line crosses onto the slice's top edge, so the words sit partly on the ink
+  // and partly on the product: that crossing is the depth, and it is why the
+  // page needs no artwork, no light and no shadow. The hero carries no button
+  // of its own - the header's one action is the same one, and the page asks
+  // again at full weight at its end.
+  const body = `<div class="a-stage">
+<section class="a-hero" aria-labelledby="hero-title">
+<div class="wrap-wide">
+<h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
+</div>
+</section>
+<figure class="a-plate" data-reveal="2">
+<div class="a-clip" data-clip>
+<video class="a-clip-video" width="1280" height="720" muted loop playsinline preload="none" poster="${assets.media.heroPoster[lang]}" aria-label="${esc(a.plateAlt)}">
+<source src="${assets.media.hero[lang]}" type="video/mp4">
+</video>
+</div>
+</figure>
+</div>
+${a.chapters
+  .map(
+    (c, i) => `<section class="a-ch${i === 2 ? " a-ch-aside" : ""}${i === 1 ? " a-ch-split" : ""}" id="c${i + 1}"${c.title ? ` aria-labelledby="c${i + 1}-title"` : ` aria-label="${esc(c.label.split(" / ")[1])}"`} data-chapter>
+<div class="wrap-wide a-ch-grid">
+<span class="a-mark" aria-hidden="true"></span>
+<p class="a-label"><span class="a-num">${esc(c.label.split(" / ")[0])}</span> <span class="a-name">${esc(c.label.split(" / ")[1])}</span></p>
+<div class="a-ch-body">
+<div class="a-ch-text">
+${c.title ? `<h2 id="c${i + 1}-title">${esc(c.title)}</h2>` : ""}
+${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
+</div>
+${c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
+${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
+${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
+</div>
+</div>
+</section>`,
+  )
+  .join("\n")}
+<section class="a-close">
+<div class="wrap-wide">
+${a.close.title ? `<h2>${esc(a.close.title)}</h2>` : ""}
+<p>${esc(a.close.body)}</p>
+<div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a></div>
+<p class="a-promise">${esc(a.close.promise)}</p>
+</div>
+</section>`;
+  const title = release ? t.titleRelease : t.title;
+  return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.motion], wide: true, software: platforms, bodyClass: "home-a" });
+}
+
+// One version in an index row, as on the update log: its version and
+// channel, the day it came out, and one line, the whole row a link to its
+// page.
 // /<lang>/features/: every feature, each with its picture from the browser,
 // in the home page's rows, after a list of their headings that links each
 // row. A figure measured on Sadim stands beside the feature it measures,
@@ -1005,7 +1050,6 @@ export function downloadPage(lang, { platforms, log = [], assets }) {
 <div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 <button class="button-big" type="submit">${esc(t.heroJoin)}</button>
 </form>
-<p class="cta-platforms">${esc(t.heroPlatforms)}</p>
 <p class="meta">${esc(t.heroPromise)}</p>
 <p class="meta">${esc(t.waitlistKept)}</p>
 <p class="meta">${esc(t.waitlistLeave)}</p>
@@ -1190,7 +1234,7 @@ export function waitlistPage(lang, { assets }) {
 ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
     .join("\n");
 
-  const body = `${arcBanner(lang)}<div class="wrap-wide page-head">
+  const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
 <p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
 </div>
@@ -1585,3 +1629,4 @@ ${section("en")}
 ${section("ar")}
 `;
 }
+

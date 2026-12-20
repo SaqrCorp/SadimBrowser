@@ -270,6 +270,13 @@ end; a scene's world mirrors and its check and pointer keep their side) and need
 
 ## New tab
 
+> **2026-12-20, shape 1 (owner's pick):** the bottom is one bar, not a card of tiles. One fill, one radius, four slots -
+> today, weather, one content slot (Ramadan, then a headline, then where you left off, then the next prayer, then
+> SShield, then the Headlines offer), and Customize - separated by a 1 px rule, with the picture's credit as the bar's
+> own second line. 609 px and under drops the content slot and keeps one row. **In Focused the bar is not drawn at all**,
+> which is what the owner approved; Settings > Home carries the switches. The paragraph below describes the shape it
+> replaced and is kept for the reasoning, not as the current layout.
+
 A card in the room (Rooms, 2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision), in place of the hero of
 2026-12-17 (owner; the internal new-tab-hero decision): the picture of the day fills the page card, and one opaque
 sheet at its bottom holds the page. The middle carries one search box (owner, 2026-12-20: "a real search box on the new tab"):
@@ -578,7 +585,9 @@ need a reader's judgement ("key", "rich", "safe", «قوي», «رائد»).
 
 ## Checklist for a screen
 
-1. Both languages, light and dark, at 320 px and 1366 px: nothing cut, no sideways scroll.
+1. Both languages, light and dark, at 320 px, 360 px, 609 px and 1366 px: nothing cut, no sideways scroll. On the new
+   tab also: no picture, no weather, no headlines, the credit on, and the Focused layout, where the bar is not drawn at
+   all.
 2. Every control at least 24 px (44 px on touch), with a visible focus line.
 3. Text contrast 4.5:1, control edges and focus lines 3:1.
 4. Arabic: right to left throughout, imperative buttons, Arabic punctuation, 13 px smallest step, no italics.

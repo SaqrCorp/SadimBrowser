@@ -192,6 +192,21 @@ test("the workflow runs as often as the browser checks, on main", () => {
   assert.match(workflow, /^  workflow_dispatch:$/m);
 });
 
+test("the live publish refuses a bundle the engine would refuse, before it is signed", () => {
+  // The publish workflow had no engine check at all: every list was compiled
+  // for the first time in a browser, so a bundle that blocks a sign-in page or
+  // lets through what it must stop was signed, deployed, and refused by every
+  // client in turn. The canaries run in the build job, which has the engine and
+  // holds no secret, and a failure there means nothing is signed.
+  const workflow = read(".github/workflows/shield-publish.yml");
+  const build = workflow.slice(workflow.indexOf("  build:"), workflow.indexOf("  publish:"));
+  assert.match(build, /- name: Canaries/);
+  assert.match(build, /rustup toolchain install "\$RUST_VERSION"/);
+  assert.match(build, /--example canaries -- bundle shield\/canaries\.json/);
+  assert.ok(build.indexOf("- name: Build") < build.indexOf("- name: Canaries"), "the canaries run on what was just built");
+  assert.ok(build.indexOf("- name: Canaries") < build.indexOf("upload-artifact"), "and before the bundle is handed on");
+});
+
 test("an old bundle can still be the previous one", async () => {
   // A pause in publishing longer than a bundle's life must not stop the next publish.
   const { fetchImpl } = served({ now: Date.parse("2020-01-01T00:00:00Z") });

@@ -148,7 +148,6 @@ export const COPY = {
     proofFacts: [
       ["٤٩", "ملفا عربيا مقابل ٤٦ إنجليزيا"],
       ["١٠", "رقع خاصة بالعربية"],
-      ["١", "قاعدة: الخصائص المنطقية في كل موضع"],
     ],
     dlSoonLead: "لا توجد ملفات للتنزيل بعد. اترك بريدك ونكتب إليك مرة واحدة عند الفتح.",
     dlSoonDescription: "سديم ١٫٠ لم يتوفر بعد. انضم إلى قائمة الانتظار لتصلك رسالة واحدة عند فتحه.",
@@ -233,13 +232,13 @@ export const COPY = {
         body: `انقر الصفحة بالزر الأيمن واختر وصل ليلخّصها أو لتسأله عنها. لا يقرأ وصل صفحة إلا حين تطلب، وتدخل إليه بحساب ${iso("Saqr ID")}.`,
         alt: "قائمة الصفحة مفتوحة على خبر، وفيها قائمة وصل: «لخّص هذه الصفحة» و«اسأل عن هذه الصفحة».",
       },
-      {
-        id: "tabs",
-        shot: "tabs",
-        title: "اختر مكان التبويبات",
-        body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
-        alt: "التبويبات في شريط جانبي بجانب التبويب الجديد: «سديم - ويكيبيديا»، و«تبويب جديد»، وصفحة سديم على GitHub.",
-      },
+      // The tabs row is out until its picture can be retaken (2026-12-20): the capture it used shows a repository's
+      // name in the tab strip, and a repository name on our own site is the claim we removed from the words. It
+      // comes back with the 2.5 capture; these are its words, kept so they need not be written again.
+      //   id: "tabs", shot: "tabs",
+      //   title: "اختر مكان التبويبات",
+      //   body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
+      //   alt: "التبويبات في شريط جانبي بجانب التبويب الجديد: «سديم - ويكيبيديا»، و«تبويب جديد»، وصفحة أخرى.",
       {
         id: "split",
         shot: "split",
@@ -537,7 +536,7 @@ export const COPY = {
 
     logTitle: "سجل التحديثات",
     logIntro: "كل إصدارات سديم، وما تغير في كل منها.",
-    logEmpty: "لم يصدر أي إصدار بعد.",
+    logEmpty: "لم يصدر أي إصدار بعد. يبدأ السجل مع ١٫٠.",
     planned: "مخطط",
     draftNotice: "لم يصدر هذا الإصدار بعد. تعرض هذه الصفحة ما هو مخطط له.",
     whatsNew: "الجديد في سديم \u2066{version}\u2069",
@@ -678,13 +677,13 @@ export const COPY = {
         body: "Right-click a page and choose Wasl to summarise it or ask about it. Wasl reads a page only when you ask, and you sign in with your Saqr ID.",
         alt: "The page menu open on a news story, with Wasl's submenu: Summarise this page, Ask about this page.",
       },
-      {
-        id: "tabs",
-        shot: "tabs",
-        title: "Choose where your tabs sit",
-        body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
-        alt: "Tabs in a sidebar beside the new tab: Nebula on Wikipedia, New tab, and Sadim on GitHub.",
-      },
+      // The tabs row is out until its picture can be retaken (2026-12-20): the capture it used shows a repository's
+      // name in the tab strip, and a repository name on our own site is the claim we removed from the words. It
+      // comes back with the 2.5 capture; these are its words, kept so they need not be written again.
+      //   id: "tabs", shot: "tabs",
+      //   title: "Choose where your tabs sit",
+      //   body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
+      //   alt: "Tabs in a sidebar beside the new tab: Nebula on Wikipedia, New tab, and another page.",
       {
         id: "split",
         shot: "split",
@@ -778,7 +777,7 @@ export const COPY = {
     privacyOthersTitle: "Websites and add-ons",
     privacyOthers: "Websites you visit receive what any browser sends them. Add-ons you install have their own policies.",
     privacySiteTitle: "This website",
-    privacySite: "Cloudflare serves this website for Saqr Tech, and the site sets no cookies and loads no scripts, fonts or pictures from other sites. Your language and light or dark choices stay in your browser's storage for this site.",
+    privacySite: "Cloudflare serves this website for Saqr Tech, and the site sets no cookies and loads no scripts, fonts or pictures from other sites. Your light or dark choice stays in your browser's storage for this site.",
     privacyWaitlist: "The paid features waitlist and the launch list keep what their pages list, whether you confirmed, and a random code for the links in their emails. They keep nothing else. The channel a signup came through is counted by the day and is not stored on the person's row.",
     privacyContactTitle: "Contact",
     privacyContact: "Saqr Tech publishes Sadim and this policy. Write to Saqr Tech with any question about it.",
@@ -958,7 +957,7 @@ export const COPY = {
 
     logTitle: "Update log",
     logIntro: "Every version of Sadim, and what changed in each.",
-    logEmpty: "No version is released yet.",
+    logEmpty: "No version is released yet. The log starts at 1.0.",
     planned: "Planned",
     draftNotice: "This version is not released yet. This page shows what is planned for it.",
     whatsNew: "What's new in Sadim {version}",

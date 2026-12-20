@@ -122,10 +122,8 @@ test("every block is a column of the one sheet at the page's bottom, which never
   assert.doesNotMatch(page, /inner\.before\(/);
   assert.match(page, /after\.after\(sheet\)/);
   // In B's order: Today, Where you left off, SShield, prayer times, Headlines
-  assert.match(
-    page,
-    /const list = \[todayCard\(\), s\.resume && resumeCard\(\), s\.shield && shieldCard\(\), s\.prayer && prayerCard\(\), newsCard\(\)\]/
-  );
+  // The bar's three drawn slots, in the spec's order (shape 1, section 2)
+  assert.match(page, /const slots = \[todaySlot\(\), weatherSlot\(\), contentSlot\(\)\]\.filter\(Boolean\);/);
   // In a window with room the sheet sits at the bottom, and the page keeps its height free so nothing hides under it
   assert.match(css, /@media \(min-height: 480px\) \{\s*:root\[sadim-home-ready\]:not\(\[sadim-sheet-flow\]\) \.sadim-sheet \{\s*position: fixed;/);
   // A window too short for the sheet to clear the shortcuts, or a sheet whose columns wrapped higher than the page,
@@ -152,65 +150,61 @@ test("every block is a column of the one sheet at the page's bottom, which never
   assert.match(css, /@media \(max-width: 667px\) \{\s*body\.activity-stream #root \.nova-enabled \.top-sites-list \{\s*grid-template-columns: repeat\(3, auto\);/);
 });
 
-test("the card: the blocks first, one Customise control above them, the picture's credit as the last line, no letterhead", () => {
+test("the bar: the slots in one row, a rule between each pair, Customise last, the credit as its own second line", () => {
   // Hidden from the first paint, with the bar Firefox draws across the top for its search box once the page scrolls
   assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\s*display: none;/);
   assert.match(css, /body\.activity-stream #root \.nova-outer-wrapper\.stuck-search::before \{\s*content: none;/);
-  // No letterhead: the wordmark, the name and the sentence about the picture are out of the card (owner, 2026-12-20,
-  // "the whole bottom card is bad, not like the old build b3"), so the blocks come first and Customise is the only
-  // control above them
-  assert.match(
-    page,
-    /el\("header", \{ class: "sadim-sheet-head" \}, el\("span", \{ class: "sadim-sheet-spring" \}\), customise\)/
-  );
-  assert.doesNotMatch(css, /\.sadim-sheet-mark \{/);
-  assert.doesNotMatch(css, /\.sadim-sheet-name \{/);
-  assert.doesNotMatch(page, /brandMark|brandName/);
-  // The credit is the card's last line, under the blocks
-  assert.match(page, /\n  cards,\n  credit\n\);/);
+  // One surface: the row of slots and the credit, and nothing above them (no letterhead, no head row)
+  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, credit\);/);
+  assert.doesNotMatch(page, /sadim-sheet-head|sadim-sheet-spring/);
+  assert.doesNotMatch(css, /\.sadim-sheet-mark \{|\.sadim-sheet-name \{/);
+  // A rule between each pair of slots and only there; Customise is the last thing in the row
+  assert.match(page, /slots\.forEach\(\(node, index\) => \{\s*if \(index\) \{\s*barRow\.append\(el\("span", \{ class: "sadim-rule", "aria-hidden": "true" \}\)\);\s*\}\s*barRow\.append\(node\);/);
+  assert.match(page, /barRow\.append\(customise\);/);
   // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
   assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
   assert.match(page, /credit\.title = credit\.textContent;/);
   // One control on first sight: Customise, which opens the panel; none in a private or Tor window
   assert.match(page, /"aria-haspopup": "dialog",\s*"aria-expanded": "false",\s*onclick: \(\) => openPanel\(\),/);
   assert.match(page, /customise\.hidden = !!state\.private;/);
+  // Focused is the page with nothing on it but the search box and the shortcuts, as the owner wrote it
+  assert.match(page, /sheet\.hidden = !slots\.length && layoutOf\(state\.settings\) === "focused";/);
 });
 
-test("the tiles: the values the contrast test checks, each block opaque with no line and its own corners, the row with no surface", () => {
+test("the bar is the only surface: the tokens it stands on, and no slot with a fill, a line or corners of its own", () => {
   const hex = c => `#${c.map(v => v.toString(16).padStart(2, "0")).join("")}`;
   const { light, dark } = SHEET;
   for (const [suffix, key] of [["", "fill"], ["-plain", "plain"], ["-text", "text"], ["-secondary", "secondary"]]) {
     assert.match(css, new RegExp(`--sadim-home-sheet${suffix}: light-dark\\(${hex(light[key])}, ${hex(dark[key])}\\);`), key);
   }
   assert.match(css, new RegExp(`--sadim-focus: light-dark\\(${hex(light.focus)}, ${hex(dark.focus)}\\);`));
-  // Opaque: no glass, no blur, no line round it, so its text keeps its contrast on any picture (Rooms, 2026-12-19)
   assert.doesNotMatch(css, /backdrop-filter|--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
   const ruleOf = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
-  // The row has no surface: the blocks are the tiles (owner, 2026-12-20, b3's card)
-  const sheet = ruleOf(".sadim-sheet");
-  assert.doesNotMatch(sheet, /background:|border-radius:/);
-  assert.doesNotMatch(sheet, /border:/);
-  // Each block is its own tile: the sheet's opaque fill, its own corners and padding, so its text keeps its contrast
-  // on any picture without the row painting anything
-  const tile = ruleOf(".sadim-card");
-  assert.match(tile, /background: var\(--sadim-sheet-fill\);/);
-  assert.match(tile, /border-radius: var\(--sadim-radius\);/);
-  assert.match(tile, /padding: var\(--sadim-space-4\) var\(--sadim-space-6\);/);
-  assert.doesNotMatch(tile, /border:/);
+  // The bar is the surface: one fill, one radius, one padding, and no line round it
+  const bar = ruleOf(".sadim-sheet");
+  assert.match(bar, /background: var\(--sadim-sheet-fill\);/);
+  assert.match(bar, /border-radius: var\(--sadim-radius-sheet\);/);
+  assert.match(bar, /padding: var\(--sadim-space-4\) var\(--sadim-space-6\);/);
+  assert.doesNotMatch(bar, /\bborder(?!-radius)[a-z-]*:/);
+  assert.doesNotMatch(bar, /box-shadow|gradient/);
   assert.match(css, /body\.activity-stream:not\(\.sadim-image\) \.sadim-sheet \{\s*--sadim-sheet-fill: var\(--sadim-home-sheet-plain\);/);
+  // A slot paints nothing: the bar behind it is the surface (shape 1, section 2)
+  const slotRule = ruleOf(".sadim-slot");
+  assert.doesNotMatch(slotRule, /background:|border-radius:|\bborder(?!-radius)[a-z-]*:/);
+  assert.doesNotMatch(css, /\.sadim-card \{|\.sadim-cards \{|\.sadim-card-resume \{/);
+  // The row's floor keeps the bar's height when a slot comes or goes
+  assert.match(css, /\.sadim-bar-row \{[^}]*min-block-size: 60px;/);
+  // The rule between slots: 1 px wide, 40 px tall, the page's line colour
+  assert.match(css, /\.sadim-rule \{[^}]*inline-size: 1px;[^}]*block-size: 40px;[^}]*background: var\(--sadim-line\);/);
   // The sheet's text at the frame's 13 px, 15 px in Arabic
   assert.match(css, /--sadim-type-card: 13px;/);
   assert.match(css, /:root:dir\(rtl\) \{[^}]*--sadim-type-card: 15px;/);
-  // Columns with no fill, line, radius or fixed height: each as high as the tallest one's content (review of 8826661)
-  const column = ruleOf(".sadim-card");
-  assert.match(column, /flex: 1 1 0;\s*min-inline-size: 176px;/);
-  assert.doesNotMatch(column, /\bborder(?!-radius)[a-z-]*:|block-size:/);
-  assert.doesNotMatch(css, /--sadim-card-block|--sadim-card-fill|\.sadim-card-news \{|\.sadim-card-offer/);
-  // One top edge and one bottom edge: the columns stretch to the sheet, the Headlines switch on its column's bottom edge
-  assert.match(css, /\.sadim-cards \{[^}]*align-items: stretch;/);
-  assert.match(css, /\.sadim-card-switch \{[^}]*margin-block-start: auto;/);
-  // A wrapped secondary line is balanced, never one word alone
-  assert.match(css, /\.sadim-card :is\(\.sadim-note, \.sadim-dates\) \{[^}]*text-wrap: balance;/);
+  // The slot's label is quiet and its line is one line
+  assert.match(css, /\.sadim-slot \.k \{[^}]*color: var\(--sadim-sheet-ink-secondary\);/);
+  assert.match(css, /\.sadim-slot \.sadim-line \{[^}]*white-space: nowrap;/);
+  // 609 px and under: the content slot goes so the bar stays one row, and Customise is the icon alone
+  assert.match(css, /@media \(max-width: 609px\) \{[\s\S]*?\.sadim-slot-content \{\s*display: none;/);
+  assert.match(css, /@media \(max-width: 609px\) \{[\s\S]*?\.sadim-sheet-customise span:not\(\.sadim-icon\) \{\s*display: none;/);
 });
 
 test("Where you left off: on the device, ids only, never in a private or Tor window, gone when empty", () => {
@@ -231,10 +225,10 @@ test("Where you left off: on the device, ids only, never in a private or Tor win
   assert.match(page, /if \(!items\.length \|\| state\.private\) \{\s*return null;/);
   // One line per page, cut with an ellipsis, so the card keeps the row's height in both languages
   assert.match(css, /\.sadim-resume-title \{[^}]*text-overflow: ellipsis;\s*white-space: nowrap;/);
-  // The title has the row's width: no time at its end, the page's icon before it, from Places on the device
-  assert.match(page, /resumeRows\(items, item =>/);
-  assert.match(page, /: when\(item\.at\)\)\)\.flatMap\(/);
-  assert.match(page, /el\("img", \{ class: "sadim-resume-icon", src: item\.icon, alt: "" \}\)/);
+  // The bar has room for one line: the newest item's title, its site or when, and the shipped click
+  assert.match(page, /const item = items\[0\];/);
+  assert.match(page, /el\("span", \{ class: "sadim-resume-title", dir: "auto", text: item\.title \}\)/);
+  assert.match(page, /item\.kind === "later" \? t\("sadim-home-resume-later"\) : when\(item\.at\)/);
   assert.match(feed, /PlacesUtils\.favicons\.getFaviconForPage\(/);
   assert.match(page, /toggle\("sadim-toggle-resume"/);
 });
@@ -358,7 +352,7 @@ test("the SShield card: SShield's own count, this week or all time, no zero, nev
   assert.match(feed, /shield: false,\s*weather: false,/);
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.shield", false\);$/m);
   // Western digits unless the digits switch is on
-  assert.match(page, /const figure = n => formatNumber\(n, locale, digits\(\)\);/);
+  assert.match(page, /const figure = formatNumber\(week\.blocked, locale, digits\(\)\);/);
   // Its switches: the customise panel and Settings, Home; its link opens SShield's settings
   assert.match(page, /toggle\("sadim-toggle-shield"/);
   assert.match(read("patches/0122-sadim-home-settings.patch"), /\{ id: "sadimShield", l10nId: "home-prefs-sadim-shield", control: "moz-toggle" \}/);
@@ -509,17 +503,6 @@ test("the new tab has a search box of its own, and the design says so", () => {
   assert.match(css, /\.sadim-search \{/, "the box has its own styles");
 });
 
-test("the cards are one strip that scrolls, never a second row that pushes the sheet up", () => {
-  // Owner, 2026-12-20: the widget strip "must scroll". A wrapped row moved the sheet and cut a column in half.
-  const strip = css.slice(css.indexOf(".sadim-cards {"), css.indexOf(".sadim-cards {") + 700);
-  assert.match(strip, /flex-wrap: nowrap;/, "one row");
-  assert.match(strip, /overflow-x: auto;/, "the strip scrolls");
-  assert.match(strip, /scroll-snap-type: x proximity;/, "cards settle one at a time");
-  assert.match(strip, /scrollbar-color: transparent transparent;/, "no bar at rest");
-  assert.match(css, /\.sadim-cards:is\(:hover, :focus-within\) \{\n\s+scrollbar-color:/, "the bar comes with the pointer");
-  assert.match(css, /\.sadim-card \{[\s\S]{0,120}?scroll-snap-align: start;/, "a card is a snap point");
-});
-
 test("the sponsors strip draws nothing until a signed document checks out", () => {
   // Owner, dev2, 2026-12-20: a dashboard publishes, the page verifies. Off by default, and never a placeholder.
   const prefs = read("settings/prefs.js");
@@ -527,7 +510,8 @@ test("the sponsors strip draws nothing until a signed document checks out", () =
     assert.match(prefs, new RegExp(`^pref\\("${pref.replaceAll(".", "\\.")}", ""\\);$`, "m"), `${pref} is empty by default`);
   }
   assert.match(page, /import \{ SPONSOR_LABEL, sponsorsToDraw \} from "\.\/SadimHomeSponsors\.mjs";/);
-  const render = page.slice(page.indexOf("async function renderSponsors()"), page.indexOf("function renderCards()"));
+  const sponsorsAt = page.indexOf("async function renderSponsors()");
+  const render = page.slice(sponsorsAt, page.indexOf("function render(", sponsorsAt));
   assert.match(render, /sponsorStrip\.hidden = true;[\s\S]*?if \(!document\?\.payload \|\| !document\.key\) \{\s*return;/, "hidden before anything is checked");
   assert.match(render, /await sponsorsToDraw\(document\.payload, document\.signature, document\.key\)/, "verified in the page");
   assert.match(render, /if \(!campaigns\.length\) \{\s*return;/, "an empty or unverified list draws nothing");
@@ -536,6 +520,21 @@ test("the sponsors strip draws nothing until a signed document checks out", () =
   assert.match(feed, /out\.sponsors = await this\.sponsors\(\);/, "the feed carries the document to the page");
   assert.match(feed, /const response = await this\.fetch\(endpoint\);/, "it goes through the bounded fetch, like the weather");
   assert.match(feed, /sponsors: null,/, "a private window gets none");
+});
+
+test("the search field has an edge on a plain page, in both themes", () => {
+  // A white field on the plain page is 1.06:1 in the light theme: it had no boundary at all, so on a plain new tab the
+  // search box read as a hole rather than a field (owner, 2026-12-20). Assert the measured contrast, not the words.
+  const edge = css.match(/--sadim-search-edge:\s*(#[0-9a-f]{6});/i);
+  assert.ok(edge, "the edge token");
+  const rgb = [1, 3, 5].map(i => parseInt(edge[1].slice(i, i + 2), 16));
+  const plain = css.match(/--sadim-home-sheet-plain:\s*light-dark\((#(?:[0-9a-f]{6})),\s*(#(?:[0-9a-f]{6}))\);/i);
+  assert.ok(plain, "the plain page's two tones");
+  for (const tone of [plain[1], plain[2]]) {
+    const ground = [1, 3, 5].map(i => parseInt(tone.slice(i, i + 2), 16));
+    assert.ok(contrast(rgb, ground) >= 3, `the edge on ${tone}`);
+  }
+  assert.match(css, /\.sadim-search \{[^}]*border: 1px solid var\(--sadim-search-edge\);/, "the field uses it");
 });
 
 test("every var(--sadim-space-N) the page uses is a step the scale defines", () => {
@@ -549,21 +548,15 @@ test("every var(--sadim-space-N) the page uses is a step the scale defines", () 
   assert.deepEqual(used.filter(n => !scale.has(n)), [], "steps the scale does not define");
 });
 
-test("the credit and Customise hold 4.5:1 on a black and a white picture, on the shortcuts' tint", () => {
-  // They stand on the picture, not on a tile, so the sheet's ink is the wrong ink for them: on a dark picture the
-  // shipped build measured 1.05:1 for Customise and 2.57:1 for the credit. A bare colour cannot hold on both a dark
-  // and a white picture, so they take the page's own answer for text on the picture, the shortcuts' tint under white.
-  assert.match(css, /--sadim-card-tint: rgb\(10 11 14 \/ 0\.7\);/);
-  const start = css.indexOf("body.sadim-image .sadim-sheet-customise,");
-  const end = css.indexOf("}", css.indexOf("body.sadim-image .sadim-sheet-credit {", start));
-  assert.ok(start > 0 && end > start, "the rule over the picture");
-  const tinted = css.slice(start, end);
-  assert.match(tinted, /background: var\(--sadim-card-tint\);/);
-  assert.match(tinted, /color: #ffffff;/);
-  assert.doesNotMatch(tinted, /--sadim-sheet-ink/, "the sheet's ink is right only on the sheet's fill");
-  const white = [255, 255, 255];
-  for (const picture of [[0, 0, 0], white]) {
-    const ground = over(CARD.color, CARD.alpha, picture);
-    assert.ok(contrast(white, ground) >= 4.5, `white on the tint over ${picture.join(",")}`);
+test("the credit and Customise stand on the bar's fill, and hold 4.5:1 in both themes", () => {
+  // Shape 1 moved them inside the bar (owner, 2026-12-20): no text on the bare picture any more, so the bar's own ink is
+  // the right ink and the shortcuts' tint under white is no longer needed for them.
+  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, credit\);/);
+  assert.doesNotMatch(css, /body\.sadim-image \.sadim-sheet-credit \{/);
+  assert.doesNotMatch(css, /body\.sadim-image \.sadim-sheet-customise \{/);
+  const { light, dark } = SHEET;
+  for (const [name, theme] of [["light", light], ["dark", dark]]) {
+    assert.ok(contrast(theme.text, theme.fill) >= 4.5, `the bar's ink on its fill, ${name}`);
+    assert.ok(contrast(theme.secondary, theme.fill) >= 4.5, `the credit's grey on the bar's fill, ${name}`);
   }
 });
