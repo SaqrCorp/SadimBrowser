@@ -2681,6 +2681,16 @@ code {
   display: inline-flex;
 }
 
+/* What the recording shows, under the window (owner, 2026-12-20): one line,
+   no duration, so it survives the clip being re-cut. */
+.stage-line {
+  max-width: 1000px;
+  margin: calc(var(--space) * 2) auto 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
 /* The waitlist's paid features read as a list of what is coming, not as a
    settings screen (owner, 2026-12-20): the checkboxes are gone, and the page
    has one form, so the way to join is the loudest thing on it. */
