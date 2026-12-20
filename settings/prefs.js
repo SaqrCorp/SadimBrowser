@@ -143,7 +143,9 @@ pref("app.releaseNotesURL.aboutDialog", "https://sadim.saqrcorp.tech/update-log/
 // the list while the last deploy has no page for it (site/assets/route.js).
 pref("app.releaseNotesURL", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%");
 pref("app.releaseNotesURL.prompt", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%");
-pref("app.feedback.baseURL", "https://github.com/SaqrCorp/SadimBrowser/issues");
+// Send feedback goes to the product site, not to the repository: the repository is public but nothing of ours links
+// to it, and no page of ours calls the project open source until the release actually is (owner, 2026-12-20).
+pref("app.feedback.baseURL", "https://sadim.saqrcorp.tech/en/");
 // Help links (Settings' "Sadim support", every "Learn more", the Help menu) go to
 // Saqr Tech's Community, not Mozilla's Firefox help: Sadim has no help pages yet.
 // Firefox adds the topic to this address. English here; SadimHelp.sys.mjs
@@ -653,7 +655,7 @@ pref("sadim.regional.ramadan.enabled", false);
 // contact goes in the User-Agent Wikimedia asks for [CONFIRM] a public address
 // of Saqr Tech's.
 pref("sadim.home.news.endpoint", "https://search.nourengine.workers.dev/api/v1/search");
-pref("sadim.home.contact", "https://github.com/SaqrCorp/SadimBrowser");
+pref("sadim.home.contact", "https://sadim.saqrcorp.tech");
 
 // International (international/, internal international notes). The same
 // defaults for everyone, except regional features: they turn on and show only
