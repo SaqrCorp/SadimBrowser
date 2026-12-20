@@ -2,7 +2,9 @@
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
   "source_branch": "dev1",
-  "attempt": 5,
-  "prefs": { "sadim.focus.enabled": false },
-  "asked_for": "the dev1 build with only sadim.focus.enabled back at false: does the spaces group pass when focus mode is off, and does the focus group pass too"
+  "attempt": 6,
+  "prefs": {
+    "sadim.focus.enabled": false
+  },
+  "asked_for": "dev1 build, focus mode locked off by autoconfig so the comparison is real: do the spaces checks pass when focus mode is off"
 }
