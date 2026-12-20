@@ -20,7 +20,8 @@
  * and 4 px move, and closes at once; instant with reduced motion.
  */
 
-import { LAYOUTS, PRAYER_METHODS, keepFocus, layoutOf, methodFor, resumeRows, resumeWhen, toFahrenheit } from "./SadimHomeRules.mjs";
+import { LAYOUTS, PRAYER_METHODS, keepFocus, layoutOf, methodFor, resumeRows, resumeWhen, searchQuery, toFahrenheit } from "./SadimHomeRules.mjs";
+import { SPONSOR_LABEL, sponsorsToDraw } from "./SadimHomeSponsors.mjs";
 import {
   PRAYERS,
   formatGregorian,
@@ -124,11 +125,45 @@ const customise = el("button", {
   "aria-expanded": "false",
   onclick: () => openPanel(),
 });
+// The search box (owner, 2026-12-20: "a real search box on the new tab"). Firefox's own box on this page is a button
+// that hands the query to the address field; this one takes the query and searches, so the page has a box that works
+// on its own. It searches with the default engine (Nour, unless the user chose another) in this tab.
+const searchInput = el("input", {
+  type: "search",
+  class: "sadim-search-input",
+  id: "sadim-search-input",
+  autocomplete: "off",
+  spellcheck: "false",
+  enterkeyhint: "search",
+});
+const searchGo = el("button", { type: "submit", class: "sadim-search-go" });
+const search = el(
+  "form",
+  {
+    class: "sadim-search",
+    role: "search",
+    onsubmit: event => {
+      event.preventDefault();
+      const query = searchQuery(searchInput.value);
+      if (!query) {
+        return;
+      }
+      send({ kind: "search", query });
+      searchInput.value = "";
+    },
+  },
+  searchInput,
+  searchGo
+);
 const cards = el("div", { class: "sadim-cards" });
+// The sponsors strip (owner, dev2, 2026-12-20): drawn only from a document whose signature checks out, and hidden
+// entirely when there is none, when it is stale, or when it does not check out. Never a placeholder.
+const sponsorStrip = el("div", { class: "sadim-sponsors", hidden: true });
 const sheet = el(
   "section",
   { class: "sadim-sheet" },
   el("header", { class: "sadim-sheet-head" }, brandMark, brandName, el("span", { class: "sadim-sheet-spring" }), credit, customise),
+  sponsorStrip,
   cards
 );
 const panel = el("dialog", { class: "sadim-panel" });
@@ -451,6 +486,41 @@ function resumeCard() {
   );
 }
 
+/**
+ * The sponsors strip: at most three live campaigns, each with its name and the word "Sponsored" under it in plain
+ * muted text, and nothing at all when the document does not verify. The check runs here, in the page, so a document
+ * that fails never becomes a row.
+ */
+async function renderSponsors() {
+  sponsorStrip.replaceChildren();
+  sponsorStrip.hidden = true;
+  const document = state.sponsors;
+  if (!document?.payload || !document.key) {
+    return;
+  }
+  let campaigns = [];
+  try {
+    campaigns = await sponsorsToDraw(document.payload, document.signature, document.key);
+  } catch {
+    campaigns = [];
+  }
+  if (!campaigns.length) {
+    return;
+  }
+  const label = SPONSOR_LABEL[locale.startsWith("ar") ? "ar" : "en"];
+  sponsorStrip.replaceChildren(
+    ...campaigns.map(campaign =>
+      el(
+        "div",
+        { class: "sadim-sponsor" },
+        el("a", { class: "sadim-sponsor-link", href: campaign.url, target: "_blank", rel: "noopener noreferrer", text: campaign.title }),
+        el("span", { class: "sadim-sponsor-label", text: label })
+      )
+    )
+  );
+  sponsorStrip.hidden = false;
+}
+
 function renderCards() {
   const s = state.settings;
   // In B's order (docs/design/redesign-2026-12/mockups/mockup.js bHomeSheet): what the reader came back for first
@@ -478,6 +548,14 @@ function place() {
   }
   const box = content.querySelector(":scope > .search-wrapper, :scope > div:has(.search-handoff-button, .search-inner-wrapper)");
   const anchor = content.querySelector(":scope > .top-sites, :scope > section.top-sites, :scope > div:has(> .top-sites)");
+  // The search box stands in the middle, above the shortcuts, where Firefox's own hidden box sits.
+  if (search.parentNode !== content) {
+    if (anchor) {
+      anchor.before(search);
+    } else {
+      content.prepend(search);
+    }
+  }
   const after = anchor ?? (box ?? content.lastElementChild);
   if (after !== sheet && after?.nextElementSibling !== sheet) {
     if (after) {
@@ -800,6 +878,7 @@ function render() {
   sheet.hidden = false;
   renderBackground();
   renderCards();
+  renderSponsors();
   place();
 }
 
@@ -809,6 +888,9 @@ async function start() {
   const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
   strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
   brandName.textContent = t("sadim-home-name");
+  searchInput.placeholder = t("sadim-home-search-placeholder");
+  searchInput.setAttribute("aria-label", t("sadim-home-search-label"));
+  searchGo.textContent = t("sadim-home-search-go");
   customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
   panel.setAttribute("aria-labelledby", "sadim-panel-title");
   sheet.hidden = true;
@@ -876,6 +958,9 @@ async function start() {
 const STRING_IDS = [
   "sadim-home-name",
   "sadim-home-customise",
+  "sadim-home-search-placeholder",
+  "sadim-home-search-label",
+  "sadim-home-search-go",
   "sadim-home-cards-label",
   "sadim-home-today-title",
   "sadim-home-credit-by",

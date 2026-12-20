@@ -143,7 +143,9 @@ pref("app.releaseNotesURL.aboutDialog", "https://sadim.saqrcorp.tech/update-log/
 // the list while the last deploy has no page for it (site/assets/route.js).
 pref("app.releaseNotesURL", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%");
 pref("app.releaseNotesURL.prompt", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%");
-pref("app.feedback.baseURL", "https://github.com/SaqrCorp/SadimBrowser/issues");
+// Send feedback goes to the product site, not to the repository: the repository is public but nothing of ours links
+// to it, and no page of ours calls the project open source until the release actually is (owner, 2026-12-20).
+pref("app.feedback.baseURL", "https://sadim.saqrcorp.tech/en/");
 // Help links (Settings' "Sadim support", every "Learn more", the Help menu) go to
 // Saqr Tech's Community, not Mozilla's Firefox help: Sadim has no help pages yet.
 // Firefox adds the topic to this address. English here; SadimHelp.sys.mjs
@@ -183,6 +185,13 @@ pref("media.autoplay.default", 5);
 // person can turn it on.
 pref("dom.webserial.enabled", false);
 pref("dom.webserial.gated", true);
+// WebGPU off (the owner's list, docs/improvements-inventory-2026-12-20.md row 34): it is a new device API with its
+// own fingerprinting surface, and a page that wants it falls back to canvas or WebGL. Nothing in Sadim uses it.
+pref("dom.webgpu.enabled", false);
+// PDF scripting off (row 36): a PDF is a document, and a script inside one runs with the browser's own privileges.
+// The cost is stated where the decision is recorded: a scripted PDF form stops working, and a form that needs a
+// script has to be filled in another reader.
+pref("pdfjs.enableScripting", false);
 // A page cannot hand the referrer to another site's origin with the whole
 // address on it: cross-origin requests send the origin only, same-origin
 // requests keep the full path. The path is often the thing that names the
@@ -231,6 +240,23 @@ pref("security.tls.version.enable-deprecated", false);
 pref("security.enterprise_roots.enabled", false);
 pref("security.certerrors.mitm.auto_enable_enterprise_roots", false);
 
+// Stricter certificate checks, approved on 2026-12-20 for dev2 with their cost known and written here.
+// The cost, once, for all of them: a corporate proxy or an antivirus that reads TLS by re-signing it fails these
+// checks, and the page shows a certificate error until that root is trusted by hand - security.enterprise_roots
+// above stays false, so nothing trusts it automatically. That is the trade the owner chose.
+// CRLite asks Mozilla's own revocation data first (mode 2: enforced, not merely reported); OCSP is the fallback for a
+// certificate CRLite has no answer for, and it is required rather than advisory, so an unreachable responder is a
+// refused certificate and not a quiet pass.
+pref("security.pki.crlite_mode", 2);
+pref("security.OCSP.enabled", 1);
+pref("security.OCSP.require", true);
+// Pinning is enforced: a certificate that is valid but not the one the site pinned is refused, and so is a chain that
+// fails to build. This is the setting that breaks a TLS-intercepting middlebox hardest, because the interception
+// presents a different certificate, not a bad one.
+pref("security.cert_pinning.enforcement_level", 2);
+// A server that cannot negotiate safely is refused instead of being allowed to fall back to an unsafe renegotiation.
+pref("security.ssl.require_safe_negotiation", true);
+
 // ---- The feel of scrolling ----
 // Zen's own set (zen-browser/desktop, prefs/fastfox/
 // smoothscroll.yaml at 74e8945), applied in dev1 on 2026-12-20. Zen sets these
@@ -238,8 +264,12 @@ pref("security.certerrors.mitm.auto_enable_enterprise_roots", false);
 // has no per-platform branch, so they apply on every platform here and macOS
 // gets them too, which is the one place this differs from Zen.
 pref("general.smoothScroll.msdPhysics.enabled", true);
-pref("general.smoothScroll.currentVelocityWeighting", 0.15);
-pref("general.smoothScroll.stopDecelerationWeighting", 0.6);
+// These two are declared as strings on purpose. Firefox's prefs file parser has no float type: an unquoted 0.15 is
+// "pref parse error: unexpected character" and the line is dropped, so the preference never applied at all - which is
+// what the build log said twice on every launch until 2026-12-20. Mozilla's own all.js declares them the same way, as
+// strings, and the code that reads them asks for a float and converts.
+pref("general.smoothScroll.currentVelocityWeighting", "0.15");
+pref("general.smoothScroll.stopDecelerationWeighting", "0.6");
 pref("general.smoothScroll.mouseWheel.durationMinMS", 80);
 pref("general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS", 12);
 pref("general.smoothScroll.msdPhysics.motionBeginSpringConstant", 600);
@@ -261,6 +291,12 @@ pref("toolkit.telemetry.shutdownPingSender.enabled", false);
 pref("toolkit.telemetry.firstShutdownPing.enabled", false);
 pref("toolkit.telemetry.updatePing.enabled", false);
 pref("toolkit.telemetry.bhrPing.enabled", false);
+// A fixed client id, as Tor's pref layer sets it: with telemetry off this is
+// never sent anywhere, but Firefox derives and keeps a per-profile identifier
+// under this name, and it is the one value that would follow a person across
+// sessions if anything ever did read it. Fixed here, so there is nothing
+// unique to follow.
+pref("toolkit.telemetry.cachedClientID", "c0ffeec0-ffee-c0ff-eec0-ffeec0ffeec0");
 pref("toolkit.coverage.opt-out", true);
 
 // Studies, experiments and recommendations.
@@ -368,9 +404,10 @@ pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 // Mozilla accounts and Sync: off (internal architecture notes section 3).
 pref("identity.fxaccounts.enabled", false);
 
-// Safe Browsing: off until the owner decides. It needs Sadim's own Google key,
-// and this build has none (internal architecture notes section 3). Mozilla's own
-// blocked-URI list stays on.
+// Safe Browsing: off, and not offered. It needs Google's key and an agreement,
+// and the owner decided on 2026-12-20 not to pursue either: SShield's own lists
+// do this job (patches/0174 hides every Safe Browsing row in Settings, so nothing
+// on screen says protection is off). Mozilla's own blocked-URI list stays on.
 pref("browser.safebrowsing.malware.enabled", false);
 pref("browser.safebrowsing.phishing.enabled", false);
 pref("browser.safebrowsing.downloads.enabled", false);
@@ -609,6 +646,15 @@ pref("sadim.home.city", "");
 pref("sadim.home.here.endpoint", "https://search.nourengine.workers.dev/api/v1/here");
 pref("sadim.home.here.cache", "");
 pref("sadim.home.here.testFile", "");
+// The sponsors strip (owner, dev2, 2026-12-20): a dashboard publishes a signed document and the page draws at most
+// three live campaigns from it, labelled "Sponsored" / «إعلان» in plain muted text. Empty by default, so nothing is
+// fetched and nothing is drawn until the owner publishes. The key is the PUBLIC half of the signing key, as a JWK;
+// the private half is a secret on the Worker and never appears in any tree. A document that is missing, stale, badly
+// shaped or badly signed draws nothing at all and leaves the page's static look in place.
+// (docs/research/2026-12-20-home-sponsors-endpoint.md)
+pref("sadim.home.sponsors.endpoint", "");
+pref("sadim.home.sponsors.cache", "");
+pref("sadim.home.sponsors.key", "");
 // Regional blocks, in the sadim.regional. branch that Settings, Regional uses
 // (international/.../regional.mjs): shown only in MENA, and off there until
 // the user turns them on, but for the Hijri date. Digits follow the
@@ -627,7 +673,7 @@ pref("sadim.regional.ramadan.enabled", false);
 // contact goes in the User-Agent Wikimedia asks for [CONFIRM] a public address
 // of Saqr Tech's.
 pref("sadim.home.news.endpoint", "https://search.nourengine.workers.dev/api/v1/search");
-pref("sadim.home.contact", "https://github.com/SaqrCorp/SadimBrowser");
+pref("sadim.home.contact", "https://sadim.saqrcorp.tech");
 
 // International (international/, internal international notes). The same
 // defaults for everyone, except regional features: they turn on and show only

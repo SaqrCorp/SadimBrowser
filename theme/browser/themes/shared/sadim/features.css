@@ -220,3 +220,58 @@
     --sadim-menu-icon: url("chrome://browser/skin/sadim/icons/bookmark-plus.svg");
   }
 }
+
+/*
+ * The QR button in the address bar, beside SShield's (SadimQrButton.sys.mjs; owner, 2026-12-20): Saqr Icons' scan mark
+ * at the field's own icon size, and a panel that is white in both themes, because a code read off a dark background
+ * fails on most cameras. The canvas is drawn at 240 device pixels and shown at 240 CSS pixels, so a module stays whole.
+ */
+#sadim-qr-button {
+  list-style-image: url(chrome://browser/skin/sadim/icons/scan.svg);
+  -moz-context-properties: fill;
+  fill: currentColor;
+  width: 24px;
+  height: 24px;
+  margin-inline: 2px;
+  border-radius: var(--urlbar-inner-border-radius);
+  cursor: pointer;
+}
+
+#sadim-qr-button:is(:hover, :focus-visible) {
+  background-color: var(--sadim-hover);
+}
+
+#sadim-qr-button:focus-visible {
+  outline: 2px solid var(--sadim-focus);
+  outline-offset: 1px;
+}
+
+#sadim-qr-panel {
+  --panel-background: #ffffff;
+  --panel-color: #14151b;
+}
+
+.sadim-qr-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding: 16px;
+  background: #ffffff;
+  color: #14151b;
+  border-radius: 12px;
+}
+
+.sadim-qr-canvas {
+  width: 240px;
+  height: 240px;
+  image-rendering: pixelated;
+}
+
+.sadim-qr-hint {
+  margin: 0;
+  max-width: 240px;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}

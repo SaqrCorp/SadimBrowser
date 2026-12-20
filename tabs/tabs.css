@@ -77,10 +77,12 @@
      sidebar's own row. The + goes only while that row is drawn, which is while the sidebar is expanded (the rule
      above), so a sidebar collapsed to its launcher keeps a new tab button in the toolbar. Keying the two rules on the
      same state is the point: keyed on the sidebar being shown alone, a collapsed sidebar hid the toolbar's + and drew
-     no row, and the window had no new tab button at all. The + also stays while the toolbar is customised, so it can
-     be moved (SadimBrowser #128's one button). */
-  :root:not([customizing]):has(#sidebar-container:not([hidden])):has(#tabbrowser-tabs[orient="vertical"][expanded])
-    #nav-bar #new-tab-button {
+     no row, and the window had no new tab button at all. The state is sidebar-launcher-expanded, the same one the
+     sidebar layout above is keyed on and the one that means the sidebar's own row is drawn: collapsed to its
+     launcher the container is still shown, so keying on :not([hidden]) alone left the window with no + at all.
+     The + also stays while the toolbar is customised, so it can be moved (SadimBrowser #128's one button). */
+  :root:not([customizing]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden]))
+    :has(#tabbrowser-tabs[orient="vertical"][expanded]) #nav-bar #new-tab-button {
     display: none;
   }
 }
@@ -1085,4 +1087,63 @@
   margin-inline-end: 6px;
   border-radius: 50%;
   background-color: var(--sadim-tab-color);
+}
+
+/* The chip's panel: the spaces as a rail of cards (owner, 2026-12-20, "مش روش": an object, not a list of rows). One
+   surface on the panel's own background, each card the space's icon in its colour and its name, the window's one
+   marked; the rail runs from the window's start in both directions, so Arabic mirrors it without a rule of its own. */
+#sadim-space-panel {
+  padding: 10px;
+}
+
+#sadim-space-rail {
+  gap: 8px;
+}
+
+.sadim-space-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  inline-size: 84px;
+  padding: 12px 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sadim-space-card:hover {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.sadim-space-card[selected] {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.sadim-space-card:focus-visible {
+  outline: 2px solid var(--sadim-focus);
+  outline-offset: 1px;
+}
+
+.sadim-space-card-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+.sadim-space-card-name {
+  max-inline-size: 68px;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sadim-space-card-new .sadim-space-card-icon {
+  opacity: 0.7;
 }

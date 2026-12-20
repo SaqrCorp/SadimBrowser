@@ -11,7 +11,7 @@ community-2 = { -brand-short-name } is made by { -vendor-short-name } from Mozil
 
 # No link to the Mozilla Foundation's donation page or Firefox's contribute page: a message without the two
 # named labels drops them from the dialog (owner, 2026-12-12; internal redesign notes, round 2).
-helpus = { -brand-short-name } is open source, under the Mozilla Public License 2.0, the same license as Firefox.
+helpus = { -brand-short-name } is under the Mozilla Public License 2.0, the same license as Firefox.
 
 # patches/0040-about-dialog-links.patch drops Mozilla's terms of use link and points this one at Sadim's own
 # privacy settings.

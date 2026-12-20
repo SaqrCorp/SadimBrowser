@@ -178,9 +178,11 @@ class FreshProfile(unittest.TestCase):
         # Zen's own set (zen-browser/desktop, prefs/fastfox/smoothscroll.yaml at 74e8945), applied in dev1 on
         # 2026-12-20. Zen sets them only off macOS; this file has no per-platform branch, so they are on everywhere.
         self.assertIs(self.prefs["general.smoothScroll.msdPhysics.enabled"], True)
+        # The two weightings are strings in the file: Firefox's prefs parser has no float literal, so an unquoted
+        # 0.15 is a parse error and the line is dropped (baf3281; Mozilla declares them the same way in all.js).
         for name, value in {
-            "general.smoothScroll.currentVelocityWeighting": 0.15,
-            "general.smoothScroll.stopDecelerationWeighting": 0.6,
+            "general.smoothScroll.currentVelocityWeighting": "0.15",
+            "general.smoothScroll.stopDecelerationWeighting": "0.6",
             "general.smoothScroll.mouseWheel.durationMinMS": 80,
             "general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS": 12,
             "general.smoothScroll.msdPhysics.motionBeginSpringConstant": 600,
@@ -340,3 +342,9 @@ class FirstRunWelcome(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_device_and_document_apis_are_off(self):
+        # Rows 34 and 36 of docs/improvements-inventory-2026-12-20.md, both buildable now: a new device API with its
+        # own fingerprinting surface, and script inside a PDF.
+        self.assertIs(self.prefs["dom.webgpu.enabled"], False)
+        self.assertIs(self.prefs["pdfjs.enableScripting"], False)

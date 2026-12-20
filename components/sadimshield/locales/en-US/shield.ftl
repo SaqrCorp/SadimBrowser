@@ -206,3 +206,12 @@ sadim-shield-fingerprinting-site =
 sadim-shield-fingerprinting-site-off =
     .label = Fingerprinting protection on this site
     .description = Off on this site until you turn it back on.
+
+## The Tor window resists fingerprinting itself, so the protection never applies
+## there (SadimShieldFingerprinting.sys.mjs, TOR_PREF): the site panel says that
+## instead of claiming the site is covered or offering a switch that would
+## change nothing.
+
+sadim-shield-fingerprinting-tor =
+    .label = Fingerprinting protection in Tor windows
+    .description = Off here: the Tor window already makes every window look the same to the sites you visit, so this switch does not apply in it.

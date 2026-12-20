@@ -387,3 +387,15 @@ sadim-saqrid-sign-out =
 sadim-saqrid-web-sign-out =
     .label = تسجيل الخروج من موقع Saqr ID أيضًا
     .description = سجّل { -brand-short-name } الخروج. وهذا ينهي جلستك على موقع Saqr ID أيضًا، فلا تُدخلك مواقع صقر تك تلقائيًا بعد ذلك.
+
+## إعدادات سديم بباب خاص بها (SadimSettingsDoor.sys.mjs): زر واحد في أسفل الشريط الجانبي،
+## بجانب زر التخصيص في فايرفوكس، يفتح الإعدادات على قسم سديم.
+sadim-settings-door =
+    .tooltiptext = إعدادات سديم
+
+## رمز QR لعنوان الصفحة (SadimQrButton.sys.mjs، SadimQr.sys.mjs): الزر بجانب زر SShield في شريط العنوان،
+## واللوحة التي يفتحها.
+sadim-qr-button =
+    .tooltiptext = أظهر رمز QR لهذه الصفحة
+sadim-qr-panel-title = رمز QR لهذه الصفحة
+sadim-qr-panel-hint = وجّه كاميرا هاتفك إلى الرمز لتفتح هذه الصفحة هناك.
