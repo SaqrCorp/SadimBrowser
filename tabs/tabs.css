@@ -1088,3 +1088,62 @@
   border-radius: 50%;
   background-color: var(--sadim-tab-color);
 }
+
+/* The chip's panel: the spaces as a rail of cards (owner, 2026-12-20, "مش روش": an object, not a list of rows). One
+   surface on the panel's own background, each card the space's icon in its colour and its name, the window's one
+   marked; the rail runs from the window's start in both directions, so Arabic mirrors it without a rule of its own. */
+#sadim-space-panel {
+  padding: 10px;
+}
+
+#sadim-space-rail {
+  gap: 8px;
+}
+
+.sadim-space-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  inline-size: 84px;
+  padding: 12px 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sadim-space-card:hover {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.sadim-space-card[selected] {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.sadim-space-card:focus-visible {
+  outline: 2px solid var(--sadim-focus);
+  outline-offset: 1px;
+}
+
+.sadim-space-card-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+.sadim-space-card-name {
+  max-inline-size: 68px;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sadim-space-card-new .sadim-space-card-icon {
+  opacity: 0.7;
+}
