@@ -1,7 +1,13 @@
 # Screenshots of Sadim for the website
 
 Every picture of the browser on the website is a screenshot of a built Sadim, except the home page's three feature
-scenes, which are drawn in the page to explain how a feature works (`site/scenes/`, `docs/design/MOTION-GRAPHICS.md`).
+scenes, which are drawn in the page on purpose (owner, 2026-12-20): a drawing that animates shows how a feature
+works, where a still only shows what the product looks like (`site/scenes/`, `docs/design/MOTION-GRAPHICS.md`).
+
+The tabs row left the home page on the same day (owner, 2026-12-20), and that is a separate decision from the
+drawing: vertical tabs, spaces and folders are what Brave, Vivaldi, Zen, Firefox and Dia already ship, so it is not
+a reason to switch. The capability stays in `everything`, which is what `/features/` renders.
+
 The screenshots were taken on 2026-12-17 from the beta `153.9.0.1b2` (Linux x64) under Xvfb at twice the pixel
 density, with a fresh profile per language and scheme, then cropped to the one thing the page's words describe and
 saved as WebP. The pages opened in them are a local test site (`news.example`, served over HTTPS on the capture
