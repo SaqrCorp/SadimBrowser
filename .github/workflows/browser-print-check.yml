@@ -92,9 +92,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p results/print
+          echo "{\"started\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" > results/print/progress.json
           python3 ci/print_check.py
 
-      - name: Commit the PDFs, the page images and the manifest
+      - name: Commit whatever was produced, even when the step above failed
+        if: always()
         working-directory: harness
         run: |
           set -euo pipefail
