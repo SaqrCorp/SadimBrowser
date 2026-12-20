@@ -108,7 +108,7 @@ export const COPY = {
     // heroLine, channel and shareBy) and its description for screen
     // readers, in og:image:alt and twitter:image:alt.
     shareBy: "من صقر تك",
-    shareAlt: "شعار سديم واسمه، وعبارة «متصفح ويب يحظر الإعلانات والمتتبعات.» وتحتها: نسخة تجريبية لويندوز ولينكس. من صقر تك.",
+    shareAlt: "شعار سديم واسمه، وعبارة «متصفح ويب يحظر الإعلانات والمتتبعات.» من صقر تك.",
     // The card with both names, for the addresses that pick a language.
     shareAltBoth: "شعار سديم، والاسمان Sadim وسديم، والعبارتان A web browser that blocks ads and trackers. و«متصفح ويب يحظر الإعلانات والمتتبعات.» من صقر تك.",
     skip: "انتقل إلى المحتوى",
@@ -577,7 +577,7 @@ export const COPY = {
     logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and the security fixes it includes. Each version has a page of its own.",
     waitlistDescription: "Sadim 1.0 opens soon. Join the waitlist for one email when it opens, and say which paid features you want to hear about.",
     shareBy: "by Saqr Tech",
-    shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. Below it: Beta for Windows and Linux. By Saqr Tech.",
+    shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. By Saqr Tech.",
     shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and trackers. and متصفح ويب يحظر الإعلانات والمتتبعات. By Saqr Tech.",
     skip: "Skip to content",
     navFeatures: "Features",
