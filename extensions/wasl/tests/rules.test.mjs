@@ -53,7 +53,9 @@ test('the manifest opens no channel from a page', () => {
   assert.equal(manifest.browser_specific_settings.gecko.id, 'wasl@sadim');
   assert.equal(manifest.version, '2.0.0');
   assert.equal(manifest.background.type, 'module');
-  assert.equal(manifest.sidebar_action.default_panel, 'panel/panel.html');
+  // The panel is the add-on's popup now (owner, 2026-12-21): the sidebar_action is gone with the sidebar.
+  assert.equal(manifest.sidebar_action, undefined);
+  assert.equal(manifest.browser_action.default_popup, 'panel/panel.html');
 });
 
 test('the one shortcut opens the panel, on a key Sadim leaves free', () => {

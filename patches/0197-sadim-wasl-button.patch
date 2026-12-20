@@ -8,30 +8,16 @@
  
    <title data-l10n-id="browser-main-window-default-title"></title>
  
---- a/browser/base/content/navigator-toolbox.inc.xhtml
-+++ b/browser/base/content/navigator-toolbox.inc.xhtml
-@@ -531,6 +531,12 @@
-       </box>
-     </toolbarbutton>
- 
-+    <toolbarbutton id="wasl-button"
-+                   class="toolbarbutton-1 chromeclass-toolbar-additional"
-+                   removable="false"
-+                   data-l10n-id="sadim-wasl-button"
-+                   oncommand="SidebarController.show('wasl_sadim-sidebar-action')"/>
-+
-     <toolbaritem id="PanelUI-button"
-                  removable="false">
-       <toolbarbutton id="PanelUI-menu-button"
 --- a/browser/components/customizableui/CustomizableUI.sys.mjs
 +++ b/browser/components/customizableui/CustomizableUI.sys.mjs
-@@ -367,6 +367,9 @@
+@@ -367,6 +367,10 @@
        "downloads-button",
        AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
        lazy.ippEnabled ? "ipprotection-button" : null,
 +      // Sadim: Wasl's own button beside the menu, so the panel it opens is a click away and the tabs strip keeps
-+      // only its tools (owner, 2026-12-20).
-+      "wasl-button",
++      // only its tools (owner, 2026-12-20). It is the add-on's browser_action now, whose popup is the panel
++      // (owner, 2026-12-21: the sidebar goes, Wasl keeps its button).
++      "wasl_sadim-browser-action",
        "fxa-toolbar-menu-button",
        lazy.resetPBMToolbarButtonEnabled ? "reset-pbm-toolbar-button" : null,
      ].filter(name => name);

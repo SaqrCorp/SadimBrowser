@@ -206,6 +206,3 @@ sadim-split-close =
     .title = Close this side
     .aria-label = Close this side
 
-# Wasl's own button in the toolbar, beside the menu (patches/0197)
-sadim-wasl-button =
-    .tooltiptext = Wasl

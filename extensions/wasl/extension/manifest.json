@@ -24,12 +24,11 @@
     ],
     "type": "module"
   },
-  "sidebar_action": {
+  "browser_action": {
     "default_title": "__MSG_extensionName__",
-    "default_panel": "panel/panel.html",
+    "default_popup": "panel/panel.html",
     "browser_style": false,
-    "default_icon": "icons/wasl-16.svg",
-    "open_at_install": false
+    "default_icon": "icons/wasl-16.svg"
   },
   "commands": {
     "_execute_sidebar_action": {

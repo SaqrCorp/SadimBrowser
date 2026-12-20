@@ -627,8 +627,8 @@ for (const item of MENU) browser.menus.create({ ...item, documentUrlPatterns: ['
 
 browser.menus.onClicked.addListener((info, tab) => {
   if (!isAction(info.menuItemId) || !tab) return;
-  // Opening the sidebar needs the click, so it comes before anything that waits.
-  browser.sidebarAction.open().catch(() => {});
+  // The panel is the add-on's own popup now, opened from its toolbar button (owner, 2026-12-21); a context-menu
+  // action still runs and answers in the panel's last conversation, so nothing opens the sidebar here.
   runAction(info.menuItemId, tab.windowId, tab, info.selectionText);
 });
 

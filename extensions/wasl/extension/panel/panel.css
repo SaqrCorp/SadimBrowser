@@ -24,6 +24,15 @@
  * PostScript names: bundled fonts are always visible, so the add-on ships no second copy. The faces keep 500 on Bold.
  */
 
+/* The popup's box (owner, 2026-12-21: the sidebar goes and Wasl opens from its own button). Firefox sizes a
+ * browser_action popup to the document, so the page states its box here instead of filling a sidebar's column: wide
+ * enough for the composer and a message at the reading size, tall enough for a conversation before it scrolls. */
+html,
+body {
+  width: 380px;
+  height: 560px;
+}
+
 @font-face {
   font-family: "IBM Plex Sans Arabic";
   font-weight: 400;
