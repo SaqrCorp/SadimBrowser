@@ -2,7 +2,7 @@
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
   "source_branch": "dev1",
-  "attempt": 8,
+  "attempt": 9,
   "prefs": {},
-  "asked_for": "dev1 build at 09d15c3 again, with the harness fixes and the focus section normalising the pref itself: no pref forced from outside"
+  "asked_for": "dev1 build at 09d15c3, Linux, on a display with a window manager so the screenshots are real"
 }
