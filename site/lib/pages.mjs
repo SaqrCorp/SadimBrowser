@@ -924,7 +924,6 @@ export function homePage(lang, { platforms, log = [], assets }) {
 </video>
 </div>
 </figure>
-<div class="a-ghost" aria-hidden="true"><div class="wrap-wide"><span class="a-ghost-line">${accented(a.sentence, a.accent)}</span></div></div>
 </div>
 ${a.chapters
   .map(

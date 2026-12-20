@@ -617,9 +617,11 @@ test("assets are named by their hash and every reference resolves", () => {
   assert.ok(css);
   const styles = site.read(css);
   for (const [, url] of styles.matchAll(/url\("([^"]+)"\)/g)) assert.ok(site.list.includes(url.slice(1)), url);
-  // Ten faces, not nine (owner, 2026-12-20): Alexandria joins the six Sora
-  // faces and the three whole IBM Plex Sans Arabic faces.
-  assert.equal([...styles.matchAll(/@font-face \{/g)].length, 10);
+  // Eleven faces, not ten (owner via main, 2026-12-20, 23:59): IBM Plex Mono
+  // joins for the Latin label system. The Arabic labels stay on IBM Plex Sans
+  // Arabic with no tracking, because tracking breaks Arabic letter joining.
+  assert.equal([...styles.matchAll(/@font-face \{/g)].length, 11);
+  assert.match(styles, /IBM Plex Mono[^}]*font-display: swap/);
   assert.match(styles, /IBM Plex Sans Arabic[^}]*size-adjust: 130%/);
   for (const path of site.list.filter((p) => p.endsWith(".html"))) {
     for (const [, url] of site.read(path).matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
@@ -1079,12 +1081,17 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     assert.doesNotMatch(home, /shots\/homephone-/, `${lang}: the phone gets the window, not a crop`);
     assert.doesNotMatch(home, /<picture[^>]*data-hero/, `${lang}: the hero is one clip, not a picture with sources`);
     // No caption under the slice (owner, 2026-12-20, 23:51: "take the note
-    // under the picture, the grey one"), and the crossing is built instead:
-    // the sentence is set twice, once on the ink and once clipped to the
-    // slice, where it inverts to the product's ink.
+    // under the picture, the grey one").
     assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
     assert.match(home, /<div class="a-stage">/, lang);
-    assert.equal([...home.matchAll(/class="a-ghost"/g)].length, 1, `${lang}: one inverted copy`);
+    // The crossing is gone, by decision: the sentence sits above the slice with
+    // a gap. The inverted copy was built and measured (owner via main,
+    // 2026-12-20, 23:56: "if the line still lands on any of the window's own
+    // text or icons, we drop the crossing and take the gap"). At 1280 the last
+    // line spans x 56-710 and the window's toolbar carries its navigation
+    // icons at x 20-140 and the address text from x 270, so every placement of
+    // the slice's top edge put the inverted line on the window's own controls.
+    assert.equal([...home.matchAll(/class="a-ghost"/g)].length, 0, `${lang}: no inverted copy`);
     // The claims in order, each with its label and its words. English has three
     // and Arabic four: the Arabic page keeps the claim that Arabic is the
     // language the browser was built in, with its figures and the line saying
