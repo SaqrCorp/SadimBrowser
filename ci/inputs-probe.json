@@ -1,6 +1,6 @@
 {
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.win64.installer.exe",
-  "attempt": 5,
-  "asked_for": "what the SFX payload contains, and what -y, -y with a directory and the extracted MSI through msiexec each leave behind: ARP entry, Start menu shortcut, uninstaller"
+  "attempt": 6,
+  "asked_for": "run the inner setup.exe /S the way Mozilla's installer expects, then report the ARP entry, the Start menu shortcut and whether the uninstaller works"
 }
