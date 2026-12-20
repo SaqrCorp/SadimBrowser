@@ -56,7 +56,11 @@
 // whether an address was already on the list. No IP address, user agent or
 // anything else is stored. The daily Cron Trigger (prune) deletes a row
 // still unconfirmed 7 days after its confirm email (never one whose confirm
-// email has not gone out) and a notified row 12 months after its email.
+// email has not gone out) and a notified row 12 months after its email. A row
+// still unconfirmed whose confirm email went out over ten minutes ago gets one
+// more when the address joins again, so a lost or filtered email can be asked
+// for; the ask is remembered in waitlist_again, because a job id alone would
+// look to Wasl like the email already sent.
 //
 // A sign-up's channel is counted, never stored on the row (schema.sql
 // waitlist_sources): the link's ?from= tag is one of SOURCES, or site.
@@ -88,7 +92,8 @@ export const MAX_BODY = 4096;
 // over many of them gets more; UNIQUE(email, feature) keeps a repeat from
 // adding rows either way.
 export const JOINS_PER_HOUR = 5;
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 // A bound on the memory the counts take; past it they start over.
 const MAX_TRACKED = 10_000;
@@ -124,9 +129,11 @@ ON CONFLICT (day) DO UPDATE SET joins = joins + 1 WHERE joins < ${DAY_JOINS}`;
 // notified row is kept.
 export const UNCONFIRMED_DAYS = 7;
 export const KEEP_NOTIFIED_MONTHS = 12;
-// A second confirm email for the same row only after a day, so the form
-// cannot be used to fill someone's inbox.
-const CONFIRM_AGAIN_MS = DAY;
+// A second confirm email for the same row only after ten minutes: short
+// enough that a lost or filtered email can be asked for again, long enough
+// that a double click sends one email and not two, so the form still cannot be
+// used to fill someone's inbox.
+const CONFIRM_AGAIN_MS = 10 * MINUTE;
 
 // The channels a link can name with ?from= (site/lib/pages.mjs bakes a tag into
 // the pages it builds; a post elsewhere carries its own). Anything else counts
@@ -176,11 +183,23 @@ const json = (value, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 // Joining again changes nothing, except that a row still unconfirmed whose
-// confirm email went out over a day ago gets one more.
+// confirm email went out over ten minutes ago gets one more.
 const INSERT = `INSERT INTO waitlist_entries (email, feature, lang, state, token, created_at)
 VALUES (?1, ?2, ?3, 'unconfirmed', ?4, ?5)
 ON CONFLICT (email, feature) DO UPDATE SET confirm_mailed_at = NULL
 WHERE state = 'unconfirmed' AND confirm_mailed_at IS NOT NULL AND confirm_mailed_at < ?6`;
+
+// A second ask is a job Wasl has not sent, and Wasl remembers what it sent by
+// the job id and the time the row became due (Wasl packages/core waitlists.ts,
+// WaitlistJobSchema dueAt). Clearing confirm_mailed_at alone leaves the job
+// looking like the one already sent, so the row and the time of this ask are
+// written here and the job carries it. A row that existed before this ask is
+// one whose created_at is older than the window; a row inserted just now is
+// not, so a first sign-up records nothing and its due time stays created_at.
+const AGAIN = `INSERT INTO waitlist_again (id, at)
+SELECT id, ?3 FROM waitlist_entries
+WHERE email = ?1 AND feature = ?2 AND confirm_mailed_at IS NULL AND created_at < ?4
+ON CONFLICT (id) DO UPDATE SET at = excluded.at`;
 
 // Trimmed and lowercased, or null when it is not the shape of an address.
 export function cleanEmail(value) {
@@ -245,12 +264,14 @@ async function join(request, env, now) {
   try {
     const claimed = await env.CRASHES.prepare(CLAIM_JOIN).bind(at.slice(0, 10)).run();
     if (!claimed?.meta?.changes) return seeOther(lang, "retry");
-    const kept = await env.CRASHES.batch(
-      features.map((feature) => env.CRASHES.prepare(INSERT).bind(email, feature, lang, newToken(), at, again)),
-    );
+    const kept = await env.CRASHES.batch([
+      ...features.map((feature) => env.CRASHES.prepare(INSERT).bind(email, feature, lang, newToken(), at, again)),
+      ...features.map((feature) => env.CRASHES.prepare(AGAIN).bind(email, feature, at, again)),
+    ]);
     // The channel is counted only when a row was kept, so joining again for a
-    // feature already on the list adds nothing to it.
-    if (kept.some((r) => r?.meta?.changes)) await countSource(env, at.slice(0, 10), source);
+    // feature already on the list adds nothing to it. The rows come first in
+    // the batch, so only they are read here.
+    if (kept.slice(0, features.length).some((r) => r?.meta?.changes)) await countSource(env, at.slice(0, 10), source);
   } catch (error) {
     console.error(`waitlist: join not stored: ${error?.name ?? "Error"}`);
     return seeOther(lang, "retry");
@@ -323,7 +344,12 @@ async function leave(request, env) {
     return tokenPage(env, request, row.lang, "leave", token);
   }
   // Every feature's row for the address goes, not only this one's.
-  if (row) await env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE email = ?1").bind(row.email).run();
+  if (row) {
+    await env.CRASHES.batch([
+      env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE email = ?1").bind(row.email),
+      env.CRASHES.prepare("DELETE FROM waitlist_again WHERE id NOT IN (SELECT id FROM waitlist_entries)"),
+    ]);
+  }
   // The one-click body is a few bytes; a larger one is not it.
   const bytes = await readCapped(request, MAX_BODY).catch(() => null);
   const body = bytes ? new TextDecoder().decode(bytes) : "";
@@ -427,11 +453,17 @@ export const SENT_MAX = 500;
 const openFeatures = () => LISTS.filter((f) => f.open).map((f) => f.id);
 const featureOf = (id) => LISTS.find((f) => f.id === id);
 
-const PENDING = `SELECT 'confirm' AS kind, id, email, feature, lang, token, created_at FROM waitlist_entries
-WHERE state = 'unconfirmed' AND confirm_mailed_at IS NULL
+// due_at is when the row last became due a confirm email: its join, or the
+// second ask recorded in waitlist_again. Wasl sends a job again when that time
+// changes, so the job carries it.
+const PENDING = `SELECT 'confirm' AS kind, e.id, e.email, e.feature, e.lang, e.token, e.created_at,
+  COALESCE(g.at, e.created_at) AS due_at
+FROM waitlist_entries e LEFT JOIN waitlist_again g ON g.id = e.id
+WHERE e.state = 'unconfirmed' AND e.confirm_mailed_at IS NULL
 UNION ALL
-SELECT 'open' AS kind, id, email, feature, lang, token, created_at FROM waitlist_entries
-WHERE state = 'confirmed' AND feature IN (SELECT value FROM json_each(?1))
+SELECT 'open' AS kind, e.id, e.email, e.feature, e.lang, e.token, e.created_at, e.created_at
+FROM waitlist_entries e
+WHERE e.state = 'confirmed' AND e.feature IN (SELECT value FROM json_each(?1))
 ORDER BY created_at, id
 LIMIT ?2`;
 
@@ -446,6 +478,7 @@ async function pending(request, env) {
     return {
       id: `${row.kind}:${row.id}`,
       kind: row.kind,
+      dueAt: row.due_at,
       email: row.email,
       lang,
       feature: row.feature,
@@ -542,6 +575,7 @@ export async function prune(env, now = new Date()) {
     env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE state = 'unconfirmed' AND confirm_mailed_at < ?1").bind(mailed),
     env.CRASHES.prepare("DELETE FROM waitlist_entries WHERE state = 'notified' AND notified_at < ?1").bind(kept.toISOString()),
     env.CRASHES.prepare("DELETE FROM waitlist_seen WHERE seen_at < ?1").bind(seen),
+    env.CRASHES.prepare("DELETE FROM waitlist_again WHERE id NOT IN (SELECT id FROM waitlist_entries)"),
   ]);
   const counts = { unconfirmed: a.meta.changes, notified: b.meta.changes, seen: c.meta.changes };
   console.log(`waitlist: pruned ${JSON.stringify(counts)}`);
