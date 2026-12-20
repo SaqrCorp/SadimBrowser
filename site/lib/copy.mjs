@@ -129,7 +129,7 @@ export const COPY = {
     // The headline never lists products and never changes (owner,
     // 2026-12-16, docs/DESIGN.md "Website words"). heroLine, what Sadim is,
     // is the title's, the description's and the share card's line.
-    channel: "نسخة تجريبية لويندوز ولينكس",
+    channel: "إصدار أولي لويندوز ولينكس",
     heroLine: "متصفح ويب يحظر الإعلانات والمتتبعات.",
     heroTitle: "الويب دون إعلانات ولا متتبعات.",
     heroAccent: "دون",
@@ -588,7 +588,7 @@ export const COPY = {
     langName: "English",
     themeDark: "Dark theme",
 
-    channel: "Beta for Windows and Linux",
+    channel: "Pre-release for Windows and Linux",
     heroLine: "A web browser that blocks ads and trackers.",
     heroTitle: "The web without ads or trackers.",
     heroAccent: "without",

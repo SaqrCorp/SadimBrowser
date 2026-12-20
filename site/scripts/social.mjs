@@ -70,9 +70,9 @@ const svgUrl = (name) => dataUrl(join(REPO, "brand/sadim", name), "image/svg+xml
 const FACES = `
 @font-face { font-family: "Sora"; font-weight: 400; src: url("${dataUrl(join(FONTS, "sora-latin-400-normal.woff2"), "font/woff2")}"); }
 @font-face { font-family: "Sora"; font-weight: 600; src: url("${dataUrl(join(FONTS, "sora-latin-600-normal.woff2"), "font/woff2")}"); }
-@font-face { font-family: "Plex Arabic"; font-weight: 400; src: url("${dataUrl(join(FONTS, "ibm-plex-sans-arabic-arabic-400-normal.woff2"), "font/woff2")}");
+@font-face { font-family: "Plex Arabic"; font-weight: 400; src: url("${dataUrl(join(FONTS, "ibm-plex-sans-arabic-400.woff2"), "font/woff2")}");
   unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC; size-adjust: 130%; ascent-override: 75%; descent-override: 22%; line-gap-override: 0%; }
-@font-face { font-family: "Plex Arabic"; font-weight: 600; src: url("${dataUrl(join(FONTS, "ibm-plex-sans-arabic-arabic-600-normal.woff2"), "font/woff2")}");
+@font-face { font-family: "Plex Arabic"; font-weight: 600; src: url("${dataUrl(join(FONTS, "ibm-plex-sans-arabic-600.woff2"), "font/woff2")}");
   unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFC; size-adjust: 130%; ascent-override: 75%; descent-override: 22%; line-gap-override: 0%; }
 `;
 
