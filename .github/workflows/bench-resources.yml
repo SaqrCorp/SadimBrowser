@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       sadim_asset_url:
-        description: Full URL of the Sadim Linux x86_64 tar.xz to measure. Defaults to the draft release's asset for the
-          dev2.5 build of af2ddc5, which is why the default is an api.github.com URL and not a tag: a draft asset is not
-          downloadable by tag URL, not even signed in, only through the API with a token.
+        description: "Full URL of the Sadim Linux x86_64 tar.xz to measure. The default is the draft release's asset for
+          the dev2.5 build of af2ddc5, which is why it is an api.github.com URL and not a tag - a draft asset is not
+          downloadable by tag URL, not even signed in, only through the API with a token."
         default: https://api.github.com/repos/SaqrCorp/SadimBrowser/releases/assets/911635964
       sadim_tag:
         description: Sadim prerelease tag with the Linux x86_64 tar.xz asset, used only when sadim_asset_url is empty
@@ -43,9 +43,8 @@ on:
       - "settings/prefs.js"
       - ".github/workflows/bench-resources.yml"
 
-permissions:
-  contents: read
-  pull-requests: write
+# Nothing by default; the jobs ask for what they need (docs/SECURITY.md, CI).
+permissions: {}
 
 concurrency:
   group: resource-bench-${{ github.ref }}
@@ -64,8 +63,13 @@ jobs:
     name: bench.py, doc method
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    # Read only, and only what a token needs to fetch the draft release asset: no write anywhere in this workflow.
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Packages
         run: |
@@ -187,27 +191,24 @@ jobs:
 
       - name: Upload
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: resource-bench
           path: |
             results
             table.md
 
-      - name: Comment on the pull request
-        if: always() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh pr comment "${{ github.event.pull_request.number }}" \
-            --body-file table.md --edit-last --create-if-none
-
   writes:
     name: writes, fresh profile against the same profile again
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    # Read only, and only what a token needs to fetch the draft release asset: no write anywhere in this workflow.
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Packages
         run: |
@@ -274,7 +275,7 @@ jobs:
 
       - name: Upload
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: resource-writes
           path: |
