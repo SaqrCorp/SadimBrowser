@@ -231,6 +231,23 @@ pref("security.tls.version.enable-deprecated", false);
 pref("security.enterprise_roots.enabled", false);
 pref("security.certerrors.mitm.auto_enable_enterprise_roots", false);
 
+// Stricter certificate checks, approved on 2026-12-20 for dev2 with their cost known and written here.
+// The cost, once, for all of them: a corporate proxy or an antivirus that reads TLS by re-signing it fails these
+// checks, and the page shows a certificate error until that root is trusted by hand - security.enterprise_roots
+// above stays false, so nothing trusts it automatically. That is the trade the owner chose.
+// CRLite asks Mozilla's own revocation data first (mode 2: enforced, not merely reported); OCSP is the fallback for a
+// certificate CRLite has no answer for, and it is required rather than advisory, so an unreachable responder is a
+// refused certificate and not a quiet pass.
+pref("security.pki.crlite_mode", 2);
+pref("security.OCSP.enabled", 1);
+pref("security.OCSP.require", true);
+// Pinning is enforced: a certificate that is valid but not the one the site pinned is refused, and so is a chain that
+// fails to build. This is the setting that breaks a TLS-intercepting middlebox hardest, because the interception
+// presents a different certificate, not a bad one.
+pref("security.cert_pinning.enforcement_level", 2);
+// A server that cannot negotiate safely is refused instead of being allowed to fall back to an unsafe renegotiation.
+pref("security.ssl.require_safe_negotiation", true);
+
 // ---- The feel of scrolling ----
 // Zen's own set (zen-browser/desktop, prefs/fastfox/
 // smoothscroll.yaml at 74e8945), applied in dev1 on 2026-12-20. Zen sets these
