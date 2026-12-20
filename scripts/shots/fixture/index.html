@@ -16,11 +16,16 @@
   header { display: flex; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 1px solid #e3e3e3; }
   header b { font-size: 20px; letter-spacing: -0.2px; }
   nav { margin-inline-start: auto; display: flex; gap: 18px; font-size: 14px; color: #555; }
-  main { max-width: 720px; margin: 0 auto; padding: 36px 28px 60px; }
+  /* The article sits on the side away from the shield panel (2026-12-20 23:0x): the panel opens under the shield
+     button, right in a left-to-right window and left in a right-to-left one, and a centred column would be cut in
+     half by it - which in a marketing clip reads as a rendering fault. ?side=right is what record.py asks for when
+     it records the Arabic window. */
+  main { max-width: 520px; margin-inline-start: 56px; padding: 36px 28px 60px; }
+  html.side-right main { margin-inline-start: auto; margin-inline-end: 56px; }
   h1 { font-size: 34px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.4px; }
   p.byline { color: #666; font-size: 14px; margin: 0 0 26px; }
   figure { margin: 0 0 26px; }
-  figure div { height: 220px; border-radius: 8px; background: linear-gradient(135deg, #dfe7ef, #c6d3e2); }
+  figure svg { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 8px; }
   figcaption { color: #666; font-size: 13px; margin-top: 8px; }
   p { margin: 0 0 18px; }
 </style>
@@ -30,11 +35,37 @@
 <main>
   <h1>Coastal towns turn to tidal power as costs fall</h1>
   <p class="byline">By the news.example staff</p>
-  <figure><div></div><figcaption>Turbines off the north coast, photographed this week.</figcaption></figure>
+  <figure>
+    <!-- Drawn here rather than photographed: the fixture is served in the site's marketing clips, and a stock
+         photograph would be someone else's picture in our hero. -->
+    <svg viewBox="0 0 320 150" role="img" aria-label="Tidal turbines standing in a channel at dusk">
+      <rect width="320" height="150" fill="#eef2f6"/>
+      <circle cx="252" cy="44" r="18" fill="#f3d9c3"/>
+      <path d="M0 104h320v46H0z" fill="#c9d6e2"/>
+      <path d="M0 104c26-6 46 6 72 2s44-10 70-6 46 10 72 6 44-8 70-4 30 6 36 6v-6H0z" fill="#b7c8d8"/>
+      <g stroke="#4a6b86" stroke-width="4" fill="none" stroke-linecap="round">
+        <path d="M78 104V64M162 104V58M246 104V70"/>
+      </g>
+      <g fill="#4a6b86">
+        <circle cx="78" cy="64" r="5"/><circle cx="162" cy="58" r="5"/><circle cx="246" cy="70" r="5"/>
+      </g>
+      <g stroke="#4a6b86" stroke-width="4" stroke-linecap="round">
+        <path d="M78 64l-20-14M78 64l22-10M162 58l-22-12M162 58l20-16M246 70l-20-14M246 70l22-8"/>
+      </g>
+    </svg>
+    <figcaption>A tidal array in the channel, drawn for this page.</figcaption>
+  </figure>
   <p>Three coastal towns have signed the first contracts for tidal arrays since the price of underwater turbines fell by a third over two years.</p>
   <p>The schemes are small, a few megawatts each, but engineers say they are the first to run without a subsidy. The tide, unlike the wind, can be predicted years ahead.</p>
   <p>Local councils expect the arrays to be running by the end of next year.</p>
 </main>
+<script>
+  // The article keeps clear of the shield panel: the panel opens under the shield button, which is on the right in a
+  // left-to-right window and on the left in a right-to-left one, and the window's direction is the browser's
+  // language. Read from navigator.language rather than a query string, so nothing like "?side=right" shows in the
+  // address bar of a clip that is meant to look like an ordinary news page.
+  if ((navigator.language || "").toLowerCase().startsWith("ar")) document.documentElement.classList.add("side-right");
+</script>
 <!-- One ad (EasyList), one tracker (EasyPrivacy): 2 blocked on this page. -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
 <script async src="https://www.google-analytics.com/analytics.js"></script>
