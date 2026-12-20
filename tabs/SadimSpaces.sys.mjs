@@ -806,6 +806,9 @@ export const SadimSpaces = {
     // A fragment can be normalised away on the way in: a tab on about:blank#one arrives as about:blank, and the
     // person who moved it loses the part of the address they were on. When the new tab is on the same page but
     // without its fragment, it is pointed at the full address it was moved from.
+    // This does not reload the page: the guard only fires when the page part is identical and the fragment is the
+    // only difference, which Gecko navigates in the same document - the fragment is applied, no request is made and
+    // nothing is re-rendered. A page that differs is left alone, so a moved tab never loads twice.
     if (loaded && url.includes("#")) {
       const arrived = moved.linkedBrowser?.currentURI?.spec ?? "";
       if (arrived !== url && arrived.split("#")[0] === url.split("#")[0]) {
