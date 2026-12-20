@@ -765,7 +765,7 @@ test("the count page says how many registered, per list, language and day, and h
   assert.match(html, /1 confirmed, 1 waiting for a confirm click/);
   assert.match(html, /Sadim 1\.0 \/ سديم ١٫٠/);
   assert.match(html, /Sadim sync \//);
-  assert.match(html, /<td>ar<\/td>/);
+  assert.match(html, /<span class="k">ar<\/span><span class="v">1 address<\/span>/);
   assert.doesNotMatch(html, /one@example\.org|two@example\.org/);
   assert.doesNotMatch(html, /<script|<img|<link/i);
 });
