@@ -113,7 +113,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libx11-xcb1 \
             libxtst6 libxrandr2 libgbm1 libpango-1.0-0 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 \
-            libdrm2 libxcomposite1 libxdamage1 libxfixes3 fonts-dejavu-core python3-pip
+            libdrm2 libxcomposite1 libxdamage1 libxfixes3 fonts-dejavu-core python3-pip openbox x11-utils
           pip install --break-system-packages -q selenium
           python3 -c "import selenium; print('selenium', selenium.__version__)"
 
@@ -130,6 +130,17 @@ jobs:
           sudo tar -xzf /tmp/geckodriver.tar.gz -C /usr/local/bin
           geckodriver --version | head -1
 
+      - name: A display with a window manager, so a screenshot shows the window
+        # Ten byte-identical PNGs came out of xvfb-run: with no window manager nothing is mapped, so every capture is
+        # the same empty root window. Xvfb plus openbox keeps the display up for both suites below.
+        run: |
+          set -euo pipefail
+          Xvfb :99 -screen 0 1440x900x24 &
+          sleep 2
+          DISPLAY=:99 openbox &
+          sleep 2
+          DISPLAY=:99 xdpyinfo | head -3 || true
+
       - name: The checks the review asked for
         continue-on-error: true
         # In harness, so ../src is the worktree the step above made and ci/browser_checks.py is this branch's copy.
@@ -137,6 +148,7 @@ jobs:
         working-directory: harness
         run: |
           set -uo pipefail
+          export DISPLAY=:99
           mkdir -p "$RESULTS"
           {
             echo "== build"
@@ -148,10 +160,10 @@ jobs:
             echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo
             echo "== tabs/tests/check_browser.py"
-            xvfb-run -a python3 ../src/tabs/tests/check_browser.py --binary "$SADIM_BIN" --geckodriver "$(command -v geckodriver)" 2>&1 || echo "check_browser.py exit $?"
+            python3 ../src/tabs/tests/check_browser.py --binary "$SADIM_BIN" --geckodriver "$(command -v geckodriver)" 2>&1 || echo "check_browser.py exit $?"
             echo
             echo "== ci/browser_checks.py (the four checks only a build can settle)"
-            RESULTS="$RESULTS" xvfb-run -a python3 ci/browser_checks2.py --binary "$SADIM_BIN" --geckodriver "$(command -v geckodriver)" 2>&1 || echo "browser_checks.py exit $?"
+            RESULTS="$RESULTS" python3 ci/browser_checks2.py --binary "$SADIM_BIN" --geckodriver "$(command -v geckodriver)" 2>&1 || echo "browser_checks.py exit $?"
           } | tee "$RESULTS/log.txt"
           ls -l "$RESULTS"
 
