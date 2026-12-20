@@ -76,6 +76,13 @@ class Publish(unittest.TestCase):
         # saying yes to the signature is the whole human decision.
         self.assertNotIn("environment:", job_block("publish"))
 
+    def test_the_copy_gate_is_pin_only(self):
+        # The copy must match the commit the pin names. It must not also require
+        # that commit to be upstream's newest: a gate someone else's push can
+        # block is a gate that gets switched off, and then the drift is back.
+        check = job_block("check")
+        self.assertIn("node scripts/sync-sshield.mjs --check --pin-only", check)
+
     def test_the_copy_is_checked_before_anything_is_built(self):
         # A release cut from a tree whose SShield copy is out of step ships a
         # product whose parts disagree - row 47's failure, at release scale.

@@ -418,6 +418,17 @@ class Workflows(unittest.TestCase):
         for path in ("components/sadimshield/**", "shield/**", "extensions/wasl/**"):
             self.assertIn(f"      - {path}", triggers)
 
+    def test_the_pin_drift_report_cannot_fail_a_run(self):
+        # Reporting that the pin is behind upstream is useful; making it a gate
+        # means someone else's commit can block this repository's work, and the
+        # check gets removed the first time that happens.
+        text = (REPO / ".github" / "workflows" / "shield-tests.yml").read_text(encoding="utf-8")
+        drift = text.split("\n  drift:\n", 1)[1]
+        self.assertRegex(drift, r"(?m)^    if: github\.event_name == 'push'$")
+        self.assertIn("continue-on-error: true", drift)
+        self.assertIn("::warning::", drift)
+        self.assertNotIn(": write", drift.split("steps:", 1)[0])
+
     def test_top_level_permissions_are_empty(self):
         for wf in self.files:
             self.assertRegex(wf.read_text(encoding="utf-8"), r"(?m)^permissions: \{\}$", f"{wf.name}: set permissions: {{}} at the top")

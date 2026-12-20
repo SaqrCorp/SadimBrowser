@@ -267,6 +267,13 @@ function owned(map = mapping(null)) {
 
 function main(args) {
   const check = args.includes("--check");
+  // --check --pin-only compares the copy with the commit the pin names, and
+  // does not ask what upstream's main is now. A release gate uses it: a
+  // release must not wait on an unrelated commit landing upstream, and a check
+  // that can be blocked by someone else's Tuesday gets switched off. The
+  // question "is the pin behind main?" is a separate, non-blocking report.
+  const pinOnly = args.includes("--pin-only");
+  if (pinOnly && !check) throw new Error("--pin-only goes with --check");
   const pin = JSON.parse(readFileSync(join(ROOT, PIN), "utf8"));
   const commit = args.find(a => !a.startsWith("--"));
   if (commit && check) throw new Error("--check takes no commit");
@@ -282,8 +289,8 @@ function main(args) {
   }
   // --check asks what upstream's main holds now. Without git there is nothing
   // to ask, so it says so and checks the pin alone.
-  const head = check ? headCommit(pin.repository) : null;
-  if (check && !head) {
+  const head = check && !pinOnly ? headCommit(pin.repository) : null;
+  if (check && !head && !pinOnly) {
     console.error(`Could not ask ${pin.repository} for its main commit (git ls-remote failed); checking the pinned ${pin.commit} alone.`);
   }
   const at = head ?? pin.commit;

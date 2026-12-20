@@ -121,10 +121,13 @@ jobs:
 
       # The build carries a copy of SShield-Extended pinned by commit, and a
       # release cut from a tree whose copy is out of step ships a product whose
-      # parts disagree. This is the same check the SShield tests run, moved in
-      # front of the build so it stops a release instead of reporting on one.
+      # parts disagree. --pin-only: the copy must match the commit the pin
+      # names, and nothing here waits on a commit landing upstream - a gate
+      # that someone else's push can block is a gate that gets turned off.
+      # Whether the pin itself has fallen behind is reported by shield-tests on
+      # every push, without failing anything.
       - name: SShield copy matches its pin
-        run: node scripts/sync-sshield.mjs --check
+        run: node scripts/sync-sshield.mjs --check --pin-only
 
       - name: Plan
         id: plan
