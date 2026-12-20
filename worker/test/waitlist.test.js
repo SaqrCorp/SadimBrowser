@@ -14,6 +14,7 @@ import LIST from "../../waitlist/features.json" with { type: "json" };
 import worker from "../src/index.js";
 import {
   cleanEmail,
+  LISTS,
   DAY_JOINS,
   FEATURES,
   forgetKey,
@@ -607,8 +608,13 @@ test("entries gives counts per feature and state, the features, and the rows wit
   assert.equal(res.headers.get("cache-control"), "no-store");
   const data = await res.json();
   assert.equal(data.app, "sadim");
-  assert.deepEqual(data.features.map((f) => f.id), FEATURES);
-  assert.deepEqual(data.counts, { sync: { unconfirmed: 1, confirmed: 1, notified: 0 }, vpn: { unconfirmed: 1, confirmed: 0, notified: 0 } });
+  // Wasl sees every list this Worker keeps, the launch list included.
+  assert.deepEqual(data.features.map((f) => f.id), LISTS.map((f) => f.id));
+  assert.deepEqual(data.counts, {
+    launch: { unconfirmed: 0, confirmed: 0, notified: 0 },
+    sync: { unconfirmed: 1, confirmed: 1, notified: 0 },
+    vpn: { unconfirmed: 1, confirmed: 0, notified: 0 },
+  });
   assert.equal(data.rows.length, 3);
   assert.deepEqual(Object.keys(data.rows[0]).sort(), ["confirm_mailed_at", "created_at", "email", "feature", "notified_at", "state"]);
   assert.doesNotMatch(JSON.stringify(data), new RegExp(aSync.token));
@@ -630,11 +636,13 @@ test("revenue tells Wasl the sponsored shortcut is off and sync and the VPN are 
     plans: [],
     keys: [],
   });
-  // Every planned stream is a waitlist feature, and the answer holds while the browser's pref is empty.
+  // Every planned stream is a paid waitlist feature, the launch list is not one,
+  // and the answer holds while the browser's pref is empty.
   assert.deepEqual(
     REVENUE.streams.filter((s) => s.state === "planned").map((s) => s.id),
-    FEATURES,
+    LIST.features.map((f) => f.id),
   );
+  assert.ok(!REVENUE.streams.some((s) => s.id === "launch"));
   const prefs = readFileSync(new URL("../../settings/prefs.js", import.meta.url), "utf8");
   assert.match(prefs, /^pref\("browser\.sadim\.sponsored\.listURL", ""\);$/m);
 });
@@ -695,11 +703,21 @@ test("schema.sql is safe to apply on every deploy: CREATE ... IF NOT EXISTS only
 
 // --- Shared --------------------------------------------------------------
 
-test("the waitlist's features are the ones the site offers, each open or not", async () => {
+test("the paid features are the ones the site offers, each open or not", async () => {
   const { COPY } = await import("../../site/lib/copy.mjs");
-  for (const lang of ["ar", "en"]) assert.deepEqual(COPY[lang].waitlistFeatures.map(([id]) => id), FEATURES);
+  for (const lang of ["ar", "en"]) assert.deepEqual(COPY[lang].waitlistFeatures.map(([id]) => id), LIST.features.map((f) => f.id));
   const committed = JSON.parse(readFileSync(new URL("../../waitlist/features.json", import.meta.url), "utf8"));
   assert.ok(committed.features.every((f) => typeof f.open === "boolean"));
+});
+
+test("the launch list is the browser, closed until 1.0 opens, and named in both languages", async () => {
+  assert.equal(LIST.launch.id, "launch");
+  assert.equal(LIST.launch.open, false);
+  assert.ok(LIST.launch.name.en && LIST.launch.name.ar);
+  assert.equal(LISTS[0].id, "launch");
+  // It is not one of the paid features the site's waitlist page offers.
+  const { COPY } = await import("../../site/lib/copy.mjs");
+  for (const lang of ["ar", "en"]) assert.ok(!COPY[lang].waitlistFeatures.some(([id]) => id === "launch"));
 });
 
 test("other paths still reach the site, and the old owner's read is gone", async () => {
@@ -709,4 +727,93 @@ test("other paths still reach the site, and the old owner's read is gone", async
     assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
   }
   assert.equal(waitlist(new Request(`${HOST}/en/waitlist/`), env()), null);
+});
+
+// --- The owner's count page and the channel tag ---------------------------
+
+const TOKEN = "c".repeat(40);
+const counted = () => ({ ...env(), WAITLIST_COUNT_TOKEN: TOKEN });
+const countAt = (environment, query = `t=${TOKEN}`) => worker.fetch(new Request(`${HOST}/waitlist/count?${query}`), environment);
+
+test("the count page answers with its token only: none, a wrong one, or no secret set is a 404", async () => {
+  const e = counted();
+  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/count`), e)).status, 404);
+  assert.equal((await countAt(e, "t=nope")).status, 404);
+  assert.equal((await countAt(env())).status, 404, "no secret set, no page");
+  assert.equal((await countAt({ ...env(), WAITLIST_COUNT_TOKEN: "short" })).status, 404, "a short secret is refused");
+  const res = await countAt(e);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
+  assert.equal(res.headers.get("x-robots-tag"), "noindex");
+  assert.equal(res.headers.get("cache-control"), "no-store");
+});
+
+test("the count page says how many registered, per list, language and day, and holds no address", async () => {
+  const e = counted();
+  await join(e, { email: "one@example.org", feature: "launch", lang: "ar" });
+  forgetTries();
+  await join(e, { email: "two@example.org", feature: ["launch", "sync"], lang: "en" });
+  const [first] = e.CRASHES.rows();
+  await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${first.token}`, { method: "POST" }), e);
+  const html = await (await countAt(e)).text();
+  assert.match(html, /2 <span>addresses on the list<\/span>/);
+  assert.match(html, /1 with a confirmed row, 1 unconfirmed only/);
+  assert.match(html, /Sadim 1\.0 \/ سديم ١٫٠/);
+  assert.match(html, /Sadim sync \//);
+  assert.match(html, /<td>ar<\/td>/);
+  assert.doesNotMatch(html, /one@example\.org|two@example\.org/);
+  assert.doesNotMatch(html, /<script|<img|<link/i);
+});
+
+test("a kept sign-up counts its channel a day; joining again adds nothing, and the row holds no tag", async () => {
+  const e = env();
+  const post = (from, email) =>
+    worker.fetch(
+      new Request(`${HOST}/waitlist/join${from ? `?from=${from}` : ""}`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": "203.0.113.9" },
+        body: new URLSearchParams({ email, feature: "launch", lang: "en" }).toString(),
+      }),
+      e,
+    );
+  assert.equal((await post("campus", "a@example.org")).status, 303);
+  forgetTries();
+  assert.equal((await post("campus", "b@example.org")).status, 303);
+  forgetTries();
+  // The same address on the same list keeps the first row, so nothing new is kept.
+  assert.equal((await post("campus", "a@example.org")).status, 303);
+  forgetTries();
+  assert.equal((await post("made-up", "c@example.org")).status, 303);
+  const sources = e.CRASHES.db.prepare("SELECT day, source, joins FROM waitlist_sources ORDER BY source").all();
+  assert.deepEqual(sources.map((r) => [r.source, Number(r.joins)]), [["campus", 2], ["site", 1]]);
+  assert.ok(e.CRASHES.rows().every((r) => !JSON.stringify(r).includes("campus") && !JSON.stringify(r).includes("made-up")));
+});
+
+test("a link that names a channel puts it in the page's form; an unknown tag, or another page, changes nothing", async () => {
+  const html = `<html><form method="post" action="/waitlist/join"><input type="hidden" name="lang" value="en"></form></html>`;
+  const e = { ...env(), ASSETS: { fetch: async () => new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }) } };
+  const at = (path) => worker.fetch(new Request(`${HOST}${path}`), e);
+  assert.match(await (await at("/en/waitlist/?from=campus")).text(), /action="\/waitlist\/join\?from=campus"/);
+  assert.match(await (await at("/en/download/?from=reddit")).text(), /action="\/waitlist\/join\?from=reddit"/);
+  assert.match(await (await at("/en/waitlist/")).text(), /action="\/waitlist\/join"/);
+  assert.doesNotMatch(await (await at("/en/waitlist/?from=evil")).text(), /evil/);
+  assert.doesNotMatch(await (await at("/en/features/?from=campus")).text(), /from=campus/);
+});
+
+test("the launch list, once open, lists one open email for each confirmed row on it", async () => {
+  const e = env();
+  await join(e, { email: "launch@example.org", feature: "launch", lang: "ar" });
+  const [row] = e.CRASHES.rows();
+  await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${row.token}`, { method: "POST" }), e);
+  assert.equal((await pending(e)).length, 0, "closed: nothing to send");
+  LIST.launch.open = true;
+  try {
+    const jobs = await pending(e);
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].kind, "open");
+    assert.equal(jobs[0].feature, "launch");
+    assert.equal(jobs[0].featureName, "سديم ١٫٠");
+  } finally {
+    LIST.launch.open = false;
+  }
 });
