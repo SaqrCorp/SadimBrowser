@@ -68,7 +68,13 @@ pref("browser.preonboarding.enabled", false);
 // Tab groups and split view are on in Firefox already and stay on. Smart tab
 // groups are off: their model downloads from Mozilla's model hub.
 pref("sidebar.revamp", true);
-pref("sidebar.main.tools", "aichat,history,bookmarks");
+// The sidebar's tools strip: empty, because the panel it opens is being removed
+// (owner, 2026-12-21: "the Firefox sidebar is a Firefox idea and it should go at
+// the root"). Empty is the interim: with no entries the strip draws nothing and
+// no panel opens from it, while #sidebar-container stays because the vertical tab
+// strip lives in it. Wasl's own button is the route to Wasl once Wasl has a
+// surface that is not the sidebar.
+pref("sidebar.main.tools", "");
 // No Mozilla card with its fox mascot over the pinned tabs.
 pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
 pref("browser.tabs.groups.enabled", true);

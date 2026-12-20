@@ -248,14 +248,12 @@ const WASL_SIDEBAR = "wasl_sadim-sidebar-action";
 
 Preferences.addSetting({
   id: "sadimOverviewWasl",
-  visible: () => !!browserWindow()?.SidebarController?.sidebars?.has(WASL_SIDEBAR),
+  // Hidden while Wasl has no surface of its own: the tile opened the sidebar panel, and the panel is being removed
+  // (owner, 2026-12-21). It comes back when Wasl's popup lands and this tile opens that instead.
+  visible: () => false,
   getControlConfig(config) {
     showKeys(config, "ext-key-id-" + WASL_SIDEBAR);
     return config;
-  },
-  onUserClick(e) {
-    e?.preventDefault();
-    browserWindow()?.SidebarController.show(WASL_SIDEBAR);
   },
 });
 
