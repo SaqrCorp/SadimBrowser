@@ -72,22 +72,26 @@ def shot(d, name):
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + ".png")
     written = False
-    try:
-        data = chrome(
-            d,
-            """let w = window; let c = w.document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
-               let width = w.innerWidth, height = w.innerHeight;
-               c.width = width; c.height = height;
-               let ctx = c.getContext('2d');
-               w.windowUtils.drawWindow(w, 0, 0, width, height, 'rgb(255,255,255)', ctx, width, height);
-               return c.toDataURL('image/png');""",
-        )
-        if isinstance(data, str) and data.startswith("data:image/png;base64,"):
-            with open(path, "wb") as fh:
-                fh.write(base64.b64decode(data.split(",", 1)[1]))
-            written = True
-    except Exception as error:  # a screenshot is evidence, never a failure of the check
-        print(f"SHOT drawWindow failed for {name}: {error}", flush=True)
+    # drawWindow is gone from this Gecko ("windowUtils.drawWindow is not a function"), so the browser's own drawing is
+    # out. With a window manager the window is really on the X display, so the display itself is the honest source:
+    # ImageMagick's import takes the root window, and the fallback to selenium stays only for when there is no display.
+    if os.environ.get("DISPLAY"):
+        try:
+            import subprocess
+
+            done = subprocess.run(
+                ["import", "-window", "root", path], capture_output=True, timeout=30
+            )
+            if done.returncode == 0 and os.path.exists(path) and os.path.getsize(path) > 20000:
+                written = True
+            else:
+                print(
+                    f"SHOT import gave nothing for {name}: exit {done.returncode} "
+                    f"{done.stderr.decode('utf-8', 'replace').strip()[:200]}",
+                    flush=True,
+                )
+        except Exception as error:  # a screenshot is evidence, never a failure of the check
+            print(f"SHOT import failed for {name}: {error}", flush=True)
     if not written:
         try:
             d.switch_to.window(d.current_window_handle)
