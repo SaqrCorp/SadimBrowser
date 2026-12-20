@@ -321,13 +321,23 @@ class Critique(unittest.TestCase):
         self.assertIn('pref("browser.preferences.aiControls", false);', prefs)
 
     def test_one_wasl_entry_with_the_wasl_mark(self):
-        # Round 2: the chatbot entry and its icon patch are gone; the Wasl panel's button is the Wasl mark, at 20 px.
+        # Round 2: the chatbot entry and its icon patch are gone. Round 3 (2026-12-21): the sidebar's Wasl button went
+        # with the sidebar, so the 20 px shadow-root rule (patches/0155) is gone too, and the one Wasl entry left is the
+        # toolbar button beside the menu, drawing the same Wasl mark in the toolbar's ink (patches/0197,
+        # theme/browser/themes/shared/sadim/browser.css). The guard follows the entry rather than the file it used to
+        # live in, so a later change that puts a second Wasl entry back still fails here.
         self.assertFalse((REPO / "patches/0003-wasl-provider.patch").exists())
         manifest = (REPO / "extensions/wasl/extension/manifest.json").read_text(encoding="utf-8")
         self.assertRegex(manifest, r'"default_icon": "icons/wasl-16\.svg"')
-        patch = (REPO / "patches/0155-sadim-sidebar-wasl-icon.patch").read_text(encoding="utf-8")
-        self.assertIn('moz-button[view="wasl_sadim-sidebar-action"]', patch)
-        self.assertIn("--icon-size: 20px;", patch)
+        self.assertFalse((REPO / "patches/0155-sadim-sidebar-wasl-icon.patch").exists())
+        css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
+        self.assertRegex(
+            css,
+            r'#wasl-button \{\s*list-style-image: url\("chrome://browser/skin/sadim/wasl\.svg"\);',
+        )
+        for path in sorted(REPO.glob("patches/*.patch")):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn('view="wasl_sadim-sidebar-action"]', text, f"{path.name} still dresses a sidebar Wasl button")
 
     def test_wasl_mark_in_sadims_colours(self):
         # Owner, 2026-12-13: the Wasl mark follows Sadim's icon colours, never Wasl's gold. Recoloured, never redrawn:

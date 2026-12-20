@@ -328,12 +328,44 @@ class BuildInputs(unittest.TestCase):
                     for flag in ("--require-hashes", "--no-deps", "--only-binary=:all:"):
                         self.assertIn(flag, line, f"{wf.name}: {line.strip()}")
 
-    def test_user_agent_matches_firefox(self):
-        # M8: a Sadim/<version> user agent singles out Sadim's users and
-        # hides the install button on addons.mozilla.org.
+    def test_user_agent_keeps_firefox_compat_token(self):
+        # M8: the user agent has to keep Firefox's token, because sites that look
+        # for Firefox - addons.mozilla.org among them - otherwise treat Sadim as an
+        # unknown browser and hide the install button. It asserts containment and
+        # Gecko's shape, not equality: on 2026-12-21 the owner chose to add a
+        # trailing Sadim/<version> token, knowing that a token of our own does
+        # identify Sadim's users. What M8 protects is the install button, and a
+        # trailing token does not take it away; Firefox's token stays, and stays
+        # first, because that is what the site reads.
         # Configure takes MOZ_APP_UA_NAME only from the project, so a patch sets it.
         patch = (REPO / "patches/0010-ua-name.patch").read_text(encoding="utf-8")
-        self.assertIn('+imply_option("MOZ_APP_UA_NAME", "Firefox")', patch)
+        self.assertIn('+imply_option("MOZ_APP_UA_NAME", "Sadim")', patch)
+        prefs = (REPO / "settings/prefs.js").read_text(encoding="utf-8")
+        self.assertIn('pref("general.useragent.compatMode.firefox", true);', prefs)
+
+        # The UA those two produce, as documented beside the pref, so the shape is
+        # checked and not just the mechanism. version.txt is the one place the
+        # major comes from.
+        lines = prefs.splitlines()
+        start = next(i for i, line in enumerate(lines) if "Mozilla/5.0" in line)
+        block = []
+        for line in lines[start:]:
+            if not line.lstrip().startswith("//"):
+                break
+            block.append(line.lstrip()[2:].strip())
+        documented = " ".join(block)
+        quoted = re.search(r'"([^"]*Mozilla/5\.0[^"]*)"', documented)
+        self.assertIsNotNone(quoted, "settings/prefs.js no longer documents the UA it builds")
+        ua = quoted.group(1)
+        major = (REPO / "version.txt").read_text(encoding="utf-8").strip().split(".")[0]
+        self.assertRegex(ua, r"^Mozilla/5\.0 \([^)]*rv:\d+\.\d+\) Gecko/\d{8} ")
+        self.assertIn(f"Firefox/{major}", ua)
+        self.assertIn(f"Sadim/{major}", ua)
+        self.assertLess(
+            ua.index(f"Firefox/{major}"),
+            ua.index(f"Sadim/{major}"),
+            "Firefox's token has to come before Sadim's: the site reads the first one",
+        )
 
     def test_source_and_tool_pins(self):
         fetch = (REPO / "scripts/fetch-source.sh").read_text(encoding="utf-8")
