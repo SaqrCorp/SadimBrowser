@@ -46,10 +46,18 @@ const FACES = [
   ...[400, 500, 600].flatMap((w) => [
     { family: "Sora", weight: w === 600 ? "600 700" : w, file: `sora-latin-${w}-normal.woff2`, range: LATIN },
     { family: "Sora", weight: w === 600 ? "600 700" : w, file: `sora-latin-ext-${w}-normal.woff2`, range: LATIN_EXT },
-    { family: "IBM Plex Sans Arabic", weight: w === 600 ? "600 700" : w, file: `ibm-plex-sans-arabic-arabic-${w}-normal.woff2`, range: ARABIC, extra: ARABIC_METRICS },
+    // IBM Plex Sans Arabic as IBM publishes it: the whole face, not a
+    // subset. Its licence reserves the name "Plex", and subsetting is a
+    // modification that the reserved name does not allow (OFL FAQ 2.6,
+    // checked 2026-12-20). ARABIC_METRICS still evens its x-height to Sora's.
+    { family: "IBM Plex Sans Arabic", weight: w === 600 ? "600 700" : w, file: `ibm-plex-sans-arabic-${w}.woff2`, extra: ARABIC_METRICS },
   ]),
+  // Alexandria, the Arabic display face (owner, 2026-12-20), self-hosted and
+  // whole: the variable file as Google Fonts publishes it, no subsetting and
+  // no metric overrides, so headings are the drawn face.
+  { family: "Alexandria", weight: "100 900", file: "alexandria-arabic-var.woff2" },
 ];
-const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt"];
+const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "Alexandria-OFL.txt"];
 
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
@@ -63,7 +71,7 @@ const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
@@ -118,7 +126,8 @@ function buildAssets(out) {
   const faces = FACES.map((face) => {
     const url = (urls[face.file] = asset(out, `fonts/${face.file}`, readFileSync(join(FONTS, face.file))));
     const extra = face.extra ? `\n  ${face.extra}` : "";
-    return `@font-face {\n  font-family: "${face.family}";\n  font-weight: ${face.weight};\n  font-display: swap;\n  src: url("${url}") format("woff2");\n  unicode-range: ${face.range};${extra}\n}`;
+    const range = face.range ? `\n  unicode-range: ${face.range};` : "";
+    return `@font-face {\n  font-family: "${face.family}";\n  font-weight: ${face.weight};\n  font-display: swap;\n  src: url("${url}") format("woff2");${range}${extra}\n}`;
   });
   for (const licence of LICENCES) write(out, `assets/fonts/${licence}`, readFileSync(join(FONTS, licence)));
   let css = readFileSync(join(SITE_DIR, "assets/site.css"), "utf8");
@@ -146,6 +155,10 @@ function buildAssets(out) {
       maskable: social(out, "icon-maskable-512.png"),
       apple: social(out, "apple-touch-icon.png"),
     },
+    media: {
+      hero: asset(out, "media/hero-run.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-run.mp4"))),
+      heroPoster: asset(out, "media/hero-poster.png", readFileSync(join(SITE_DIR, "assets/media/hero-poster.png"))),
+    },
     shots: Object.fromEntries(
       readdirSync(SHOTS_DIR)
         .filter((name) => name.endsWith(".webp"))
@@ -154,7 +167,7 @@ function buildAssets(out) {
     // The home page's heading wraps differently in a fallback face, so its
     // faces are fetched with the styles, not after them.
     headingFonts: {
-      ar: [urls["ibm-plex-sans-arabic-arabic-600-normal.woff2"], urls["sora-latin-600-normal.woff2"]],
+      ar: [urls["alexandria-arabic-var.woff2"], urls["ibm-plex-sans-arabic-600.woff2"], urls["sora-latin-600-normal.woff2"]],
       en: [urls["sora-latin-600-normal.woff2"]],
     },
   };

@@ -165,3 +165,31 @@ const Motion = (() => {
     },
   };
 })();
+
+/* The hero's recording. It plays by itself on a desktop, silent and looping,
+   and never on a phone, over a metered connection, or under
+   prefers-reduced-motion: there the poster stays and the button starts it.
+   The element carries preload="none", so nothing about it delays the page. */
+(function () {
+  var video = document.querySelector("[data-hero-video]");
+  if (!video) return;
+  var frame = video.closest(".stage-window");
+  var button = document.querySelector("[data-hero-play]");
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var conn = navigator.connection || {};
+  var metered = conn.saveData === true || /(^|-)2g$|(^|-)3g$/.test(conn.effectiveType || "");
+  var wide = matchMedia("(min-width: 760px)").matches;
+  function askFirst() {
+    video.removeAttribute("autoplay");
+    video.pause();
+    if (frame) frame.classList.add("needs-tap");
+  }
+  if (reduce || metered || !wide) askFirst();
+  if (button) {
+    button.addEventListener("click", function () {
+      if (frame) frame.classList.remove("needs-tap");
+      var playing = video.play();
+      if (playing && playing.catch) playing.catch(function () {});
+    });
+  }
+})();
