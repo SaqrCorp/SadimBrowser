@@ -37,6 +37,8 @@ test("a path the assets lack gets the 404 page with status 404 and the page head
   assert.equal(res.headers.get("vary"), "Accept-Language");
   assert.equal(res.headers.get("x-content-type-options"), "nosniff");
   assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
+  // SAD-8: the page loads no script, and its policy says so rather than leaving it to default-src.
+  assert.match(res.headers.get("content-security-policy"), /script-src 'none'/);
   assert.match(res.headers.get("cache-control"), /max-age=3600/);
 });
 
