@@ -6,8 +6,8 @@ hunks to paste. Nothing here is a guess about a path, with one exception, marked
 **GUESS** at the end.
 
 Read with: `docs/SYNC-TOKEN.md` in `SaqrCorp/SadimBrowser`
-(`worker/sync/docs/SYNC-TOKEN.md` once that lands), and the receiving end,
-`worker/sync/src/revoke.js`, whose tests use the same signature function.
+(`sync/docs/SYNC-TOKEN.md`), and the receiving end, `sync/src/revoke.js`, whose
+tests use the same signature function.
 
 ---
 
@@ -170,6 +170,68 @@ so it is answered before anything that could shadow it):
 
 ---
 
+## 3a. Let the public origin reach it
+
+The route in section 3 is in the gateway, and `id.saqrcorp.tech` is not the
+gateway. The id Worker (`id/src/worker.ts`) answers the pages itself and passes
+on exactly two things:
+
+```ts
+/** The paths the gateway answers; every other path that reaches this code is Workers Assets'. */
+function forwarded(pathname: string): boolean {
+  return pathname.startsWith('/api/') || pathname === '/connect';
+}
+```
+
+Everything else goes to Workers Assets, and `id/wrangler.toml` sets
+`not_found_handling = "single-page-application"`, so a path the build does not
+have comes back as the app's page: **200, `text/html`**. Measured on
+2026-12-20: `curl -sI https://id.saqrcorp.tech/.well-known/jwks.json` answered
+`200` `text/html` with the shell's ETag. Without the line below, section 3's
+route is never reached, and the sync server would be configured with a key set
+nobody can fetch - the failure this patch exists to avoid, wearing a healthy
+answer.
+
+**`id/src/worker.ts`**
+
+```diff
+ /** The paths the gateway answers; every other path that reaches this code is Workers Assets'. */
+ function forwarded(pathname: string): boolean {
+-  return pathname.startsWith('/api/') || pathname === '/connect';
++  return pathname.startsWith('/api/') || pathname === '/connect' || pathname.startsWith('/.well-known/');
+ }
+```
+
+An unknown path under `/.well-known/` then answers the gateway's
+`app.notFound((c) => c.json({ error: 'not_found' }, 404))`: JSON, not the app's
+page. A typo in the sync server's `SAQR_ID_JWKS` source is then a 404 you can
+see rather than a page that looks fine.
+
+**`id/test/worker.test.ts`** - the test that keeps it (the file's `bindings()`
+helper answers every path with the app's page unless it starts with `/assets/`,
+so this fails without the change):
+
+```ts
+  it('passes /.well-known/* to the gateway, never the single-page fallback', async () => {
+    const { env, seen, assets } = bindings(() =>
+      Response.json({ keys: [] }, { headers: { 'content-type': 'application/json' } }),
+    );
+    const res = await worker.fetch(new Request(`${ID}/.well-known/jwks.json`), env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/json');
+    expect(seen.map((request) => new URL(request.url).pathname)).toEqual(['/.well-known/jwks.json']);
+    expect(assets).toEqual([]);
+  });
+```
+
+`/.well-known/security.txt` has the same fallback problem for a different
+reason: RFC 9116 wants `text/plain` at that path, and it answers the shell
+today. It is not part of this patch - a file at
+`id/web/public/.well-known/security.txt` is served from the build and fixes it
+without touching this Worker.
+
+---
+
 ## 4. Mint the assertion where a site client trades its code
 
 **`server/src/routes/connect.ts`**
@@ -236,13 +298,16 @@ call with `'access_removed'`:
 
 ## 6. What to check afterwards
 
-1. `curl https://id.saqrcorp.tech/.well-known/jwks.json` returns one key with
+1. `curl -sI https://id.saqrcorp.tech/.well-known/jwks.json` answers
+   `content-type: application/json`, not `text/html` (section 3a: without the
+   forwarding line it is the app's page).
+2. `curl https://id.saqrcorp.tech/.well-known/jwks.json` returns one key with
    `kid`, `kty: EC`, `crv: P-256`, `x`, `y`, and no `d`.
-2. A sync trade with the `sadim-sync` client and a wrong `X-Connect-Secret`
+3. A sync trade with the `sadim-sync` client and a wrong `X-Connect-Secret`
    answers `401 invalid_client`; with the right one it answers the shape above.
-3. Paste the JWKS into `SAQR_ID_JWKS` on the sync Worker and a trade's assertion
+4. Paste the JWKS into `SAQR_ID_JWKS` on the sync Worker and a trade's assertion
    is accepted there; change one character of the assertion and it is refused.
-4. Delete a test account and watch the sync Worker's `/__revoke` answer 204, then
+5. Delete a test account and watch the sync Worker's `/__revoke` answer 204, then
    that account's next sync answer 401 `account revoked`.
 
 ## What I verified, and the one guess
@@ -253,8 +318,11 @@ neighbours), `server/src/routes/connect.ts` (the site branch and its exact
 response), `server/src/routes/account.ts` (the delete route and the
 `syncRevoke(...)` line above the insertion point), `server/src/env.ts` (the
 `Settings` interface, `MIN_CONNECT_SECRET_CHARS`, `CONNECT_SECRET_ENV`,
-`loadConnectSecrets`), `server/src/saqrId/app.ts` (the route registrations and
-that `settings` is in scope), and `docs/SAQR_ID.md`.
+`loadConnectSecrets`), `server/src/saqrId/app.ts` (the route registrations, that
+`settings` is in scope, and its `app.notFound` JSON 404), `docs/SAQR_ID.md`,
+`id/src/worker.ts` (the `forwarded()` list and the ASSETS fallback),
+`id/wrangler.toml` (`not_found_handling`, `run_worker_first`), and
+`id/test/worker.test.ts` (its `bindings()` helper and the test style).
 
 Two things I did not read and therefore did not write as if I had:
 `httpsOrigin`'s exact signature in `env.ts`, and the handler in
