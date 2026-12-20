@@ -255,8 +255,12 @@ pref("security.ssl.require_safe_negotiation", true);
 // has no per-platform branch, so they apply on every platform here and macOS
 // gets them too, which is the one place this differs from Zen.
 pref("general.smoothScroll.msdPhysics.enabled", true);
-pref("general.smoothScroll.currentVelocityWeighting", 0.15);
-pref("general.smoothScroll.stopDecelerationWeighting", 0.6);
+// These two are declared as strings on purpose. Firefox's prefs file parser has no float type: an unquoted 0.15 is
+// "pref parse error: unexpected character" and the line is dropped, so the preference never applied at all - which is
+// what the build log said twice on every launch until 2026-12-20. Mozilla's own all.js declares them the same way, as
+// strings, and the code that reads them asks for a float and converts.
+pref("general.smoothScroll.currentVelocityWeighting", "0.15");
+pref("general.smoothScroll.stopDecelerationWeighting", "0.6");
 pref("general.smoothScroll.mouseWheel.durationMinMS", 80);
 pref("general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS", 12);
 pref("general.smoothScroll.msdPhysics.motionBeginSpringConstant", 600);
