@@ -32,6 +32,31 @@ const kSpacesPref = "sadim.spaces.enabled";
 const kVerticalTabsPref = "sidebar.verticalTabs";
 
 /**
+ * The principal a saved URL opens under: its own, in the space's container, so
+ * a page imported from Arc gets the same permissions as one the person typed.
+ * null for anything that is not http or https, and for a URL that will not
+ * parse.
+ *
+ * @param {string} url
+ * @param {number} userContextId
+ * @returns {nsIPrincipal|null}
+ */
+function principalFor(url, userContextId) {
+  let uri;
+  try {
+    uri = Services.io.newURI(url);
+  } catch (e) {
+    return null;
+  }
+  if (uri.scheme !== "http" && uri.scheme !== "https") {
+    return null;
+  }
+  return Services.scriptSecurityManager.createContentPrincipal(uri, {
+    userContextId,
+  });
+}
+
+/**
  * The container for a space: an existing container with the same name, else a
  * new one. A second import reuses the first one's containers, and a space
  * called Work or Personal uses Firefox's own container of that name, as it
@@ -79,14 +104,13 @@ function containerFor(workspace) {
  * @param {Window} win A browser window, not private.
  * @param {object[]} workspaces From SadimArcMapping.planWorkspaces.
  * @returns {{containers: number, reusedContainers: number, pinnedTabs: number,
- *   groups: number, tabs: number, alreadyOpen: number}} What was created:
- *   new and reused containers, pinned tabs, tab groups and the tabs in them,
- *   and the tabs skipped because an earlier import left them open.
+ *   groups: number, tabs: number, alreadyOpen: number, refused: number}} What
+ *   was created: new and reused containers, pinned tabs, tab groups and the
+ *   tabs in them, the tabs skipped because an earlier import left them open,
+ *   and the saved URLs refused because they are not http or https.
  */
 export function openWorkspaces(win, workspaces) {
   const gBrowser = win.gBrowser;
-  const triggeringPrincipal =
-    Services.scriptSecurityManager.getSystemPrincipal();
   const result = {
     containers: 0,
     reusedContainers: 0,
@@ -94,6 +118,7 @@ export function openWorkspaces(win, workspaces) {
     groups: 0,
     tabs: 0,
     alreadyOpen: 0,
+    refused: 0,
   };
   const open = new Set(
     gBrowser.tabs.map(tab =>
@@ -111,14 +136,23 @@ export function openWorkspaces(win, workspaces) {
   // tab state without `pinned` (tabbrowser.js, addTab, SessionStore.setTabState),
   // which unpins the tab again and moves it to the start of the tab strip.
   // pinTab after addTab keeps the tab lazy and pinned, in order.
+  // A saved URL opens as a normal page load, under the page's own principal
+  // (audit S15): it is a page the person visited in Arc, not something Sadim
+  // vouches for, so the system principal has no business here. Anything that
+  // is not http or https is refused rather than opened.
   const addTab = (tab, userContextId, key) => {
+    const principal = principalFor(tab.url, userContextId);
+    if (!principal) {
+      result.refused++;
+      return null;
+    }
     const added = gBrowser.addTab(tab.url, {
       createLazyBrowser: true,
       lazyTabTitle: tab.title || tab.url,
       inBackground: true,
       skipAnimation: true,
       userContextId,
-      triggeringPrincipal,
+      triggeringPrincipal: principal,
     });
     lazy.SessionStore.setCustomTabValue(added, kImportedKey, key);
     return added;
@@ -131,15 +165,19 @@ export function openWorkspaces(win, workspaces) {
     for (const tab of workspace.pinned) {
       const key = JSON.stringify([workspace.id, null, tab.url]);
       if (!isOpen(key)) {
-        gBrowser.pinTab(addTab(tab, userContextId, key));
-        result.pinnedTabs++;
+        const added = addTab(tab, userContextId, key);
+        if (added) {
+          gBrowser.pinTab(added);
+          result.pinnedTabs++;
+        }
       }
     }
     for (const group of workspace.groups) {
       const tabs = group.tabs
         .map(tab => [tab, JSON.stringify([workspace.id, group.label, tab.url])])
         .filter(([, key]) => !isOpen(key))
-        .map(([tab, key]) => addTab(tab, userContextId, key));
+        .map(([tab, key]) => addTab(tab, userContextId, key))
+        .filter(Boolean);
       if (!tabs.length) {
         continue;
       }

@@ -15,7 +15,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
 });
 
-const kImportableProtocols = new Set(["http:", "https:", "file:", "ftp:"]);
+// http and https only: a saved workspace opens pages, and a tab restored from
+// file: or ftp: is either a local file or a plain-text fetch (audit S15).
+const kImportableProtocols = new Set(["http:", "https:"]);
 
 const kMaxTreeDepth = 32;
 
