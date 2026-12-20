@@ -21,6 +21,7 @@
  */
 
 import { LAYOUTS, PRAYER_METHODS, keepFocus, layoutOf, methodFor, resumeRows, resumeWhen, searchQuery, toFahrenheit } from "./SadimHomeRules.mjs";
+import { SPONSOR_LABEL, sponsorsToDraw } from "./SadimHomeSponsors.mjs";
 import {
   PRAYERS,
   formatGregorian,
@@ -155,10 +156,14 @@ const search = el(
   searchGo
 );
 const cards = el("div", { class: "sadim-cards" });
+// The sponsors strip (owner, dev2, 2026-12-20): drawn only from a document whose signature checks out, and hidden
+// entirely when there is none, when it is stale, or when it does not check out. Never a placeholder.
+const sponsorStrip = el("div", { class: "sadim-sponsors", hidden: true });
 const sheet = el(
   "section",
   { class: "sadim-sheet" },
   el("header", { class: "sadim-sheet-head" }, brandMark, brandName, el("span", { class: "sadim-sheet-spring" }), credit, customise),
+  sponsorStrip,
   cards
 );
 const panel = el("dialog", { class: "sadim-panel" });
@@ -479,6 +484,41 @@ function resumeCard() {
       )
     )
   );
+}
+
+/**
+ * The sponsors strip: at most three live campaigns, each with its name and the word "Sponsored" under it in plain
+ * muted text, and nothing at all when the document does not verify. The check runs here, in the page, so a document
+ * that fails never becomes a row.
+ */
+async function renderSponsors() {
+  sponsorStrip.replaceChildren();
+  sponsorStrip.hidden = true;
+  const document = state.sponsors;
+  if (!document?.payload || !document.key) {
+    return;
+  }
+  let campaigns = [];
+  try {
+    campaigns = await sponsorsToDraw(document.payload, document.signature, document.key);
+  } catch {
+    campaigns = [];
+  }
+  if (!campaigns.length) {
+    return;
+  }
+  const label = SPONSOR_LABEL[locale.startsWith("ar") ? "ar" : "en"];
+  sponsorStrip.replaceChildren(
+    ...campaigns.map(campaign =>
+      el(
+        "div",
+        { class: "sadim-sponsor" },
+        el("a", { class: "sadim-sponsor-link", href: campaign.url, target: "_blank", rel: "noopener noreferrer", text: campaign.title }),
+        el("span", { class: "sadim-sponsor-label", text: label })
+      )
+    )
+  );
+  sponsorStrip.hidden = false;
 }
 
 function renderCards() {
@@ -838,6 +878,7 @@ function render() {
   sheet.hidden = false;
   renderBackground();
   renderCards();
+  renderSponsors();
   place();
 }
 
