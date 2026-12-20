@@ -112,6 +112,9 @@ jobs:
 
       - name: The checks the review asked for
         continue-on-error: true
+        # In harness, so ../src is the worktree the step above made and ci/browser_checks.py is this branch's copy.
+        # Run from the workspace root, both paths miss (attempt 2's log shows exactly that).
+        working-directory: harness
         run: |
           set -uo pipefail
           mkdir -p "$RESULTS"
