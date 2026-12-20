@@ -567,14 +567,17 @@ export function loadFraction(previous, current, total) {
 }
 
 /* ---------------------------------------------------------------------------
- * The toolbar's order (owner, 2026-12-13): Back, Forward and Reload stand
- * alone. Before the address bar only the sidebar button, those three and
- * Firefox's spacers may stand; every other button goes after the address bar,
- * beside the main menu, in the order it had.
+ * The toolbar's order (owner, 2026-12-13, and 2026-12-20 for the sidebar
+ * button): Back, Forward and Reload stand alone. Before the address bar only
+ * those three and Firefox's spacers may stand; every other button goes after
+ * the address bar, in the order it had, and the sidebar button last of all,
+ * beside the main menu, because the sidebar it opens is at the window's end
+ * too ("the button is on the left and the sidebar opens on the right, which is
+ * an interface disaster", 2026-12-20).
  * ------------------------------------------------------------------------ */
 
 /** The only widgets the toolbar may hold before the address bar. */
-export const NAVBAR_START = Object.freeze(["sidebar-button", "back-button", "forward-button", "stop-reload-button"]);
+export const NAVBAR_START = Object.freeze(["back-button", "forward-button", "stop-reload-button"]);
 
 const isSpacer = id => /^customizableui-special-(spring|spacer|separator)\d*$/.test(id) || id == "vertical-spacer";
 
@@ -600,7 +603,12 @@ export function tidyNavbar(placements) {
   const kept = before.filter(id => !moved.includes(id));
   const after = placements.slice(urlbar + 1);
   const spring = after.length && isSpacer(after[0]) ? 1 : 0;
-  return [...kept, "urlbar-container", ...after.slice(0, spring), ...moved, ...after.slice(spring)];
+  const ordered = [...kept, "urlbar-container", ...after.slice(0, spring), ...moved, ...after.slice(spring)];
+  // The sidebar opens at the window's end, so its button stands there as well:
+  // last in the toolbar, beside the main menu (owner, 2026-12-20).
+  return ordered.includes("sidebar-button")
+    ? [...ordered.filter(id => id != "sidebar-button"), "sidebar-button"]
+    : ordered;
 }
 
 /* ---------------------------------------------------------------------------
