@@ -2740,6 +2740,48 @@ body.home-a { background: light-dark(#fbfaf8, #08080b); }
 .home-a .a-clip { border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; overflow: hidden; background: light-dark(#f4f1ec, #1b1a22); }
 .home-a .a-clip-video { display: block; width: 100%; height: auto; vertical-align: top; }
 .home-a .a-plate figcaption { margin-top: 12px; font-size: .82rem; color: light-dark(#6b655c, #9b98a8); max-width: 62ch; }
+
+/* The room (owner, 2026-12-20: "a room instead of a rectangle"). The home
+   page's first screen is one surface from the top edge down - the header, the
+   sentence, and the recording of the browser - on the new tab's own ground:
+   the owner's drawn artwork, concentric rings around a still centre
+   (brand/sadim/backgrounds/sadim-bg-2-orbits.svg, 1920x1080, drawn rather
+   than rendered, 1.9 KB). It is the product's ground rather than the reader's
+   theme, so its header, its mark and its type are the dark ones in either
+   theme, and the paper starts again below it on a clean line. The bar is part
+   of the room and scrolls with it: a dark bar floating over the paper would
+   be a third surface nothing asked for. */
+body.home-a {
+  background-color: #0c0d12;
+  background-image: url("sadim-bg-2-orbits.svg");
+  background-position: 50% 0;
+  background-size: auto 1060px;
+  background-repeat: no-repeat;
+}
+.home-a .bar { position: static; background: transparent; }
+.home-a .bar .brand,
+.home-a .bar .brand:hover { color: #f6f5fa; }
+/* The lifted mark, whatever the theme: the room is dark even on a light page. */
+.home-a .bar .mark { background-image: url("sadim-mark-dark.svg"); }
+.home-a .bar-nav a { color: #b9b7cd; }
+.home-a .bar-nav a:hover { background: rgb(255 255 255 / 0.08); color: #f6f5fa; }
+.home-a .bar .tool { color: #b9b7cd; }
+.home-a .bar .nav-cta { background: #f1f0f7; color: #14151b; }
+.home-a .bar .nav-cta:hover { background: #ffffff; color: #14151b; }
+.home-a .a-hero { color: #f6f5fa; padding-block: clamp(56px, 8vw, 112px) clamp(24px, 3.5vw, 40px); }
+.home-a .a-hero h1 { font-size: clamp(44px, 8.1vw, 128px); line-height: 0.96; letter-spacing: -0.035em; max-width: 24ch; }
+.home-a .a-hero h1:lang(ar) { line-height: 1.2; letter-spacing: 0; max-width: 20ch; }
+.home-a .a-hero .button { background: #f1f0f7; color: #14151b; }
+.home-a .a-hero .button:hover { background: #ffffff; }
+.home-a .a-plate { color: #f6f5fa; padding-block: 0 clamp(40px, 6vw, 72px); }
+.home-a .a-clip { border-color: rgb(255 255 255 / 0.12); }
+.home-a .a-plate figcaption { color: #a9a7bd; }
+/* Below the room the page is its paper again, in either theme. */
+.home-a .a-ch,
+.home-a .a-close { background: light-dark(#fbfaf8, #08080b); }
+@media (max-width: 720px) {
+  body.home-a { background-size: auto 760px; }
+}
 .home-a .a-ch { padding-block: clamp(36px, 5vw, 72px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
 .home-a .a-ch-grid { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
 .home-a .a-label { margin: 0; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: light-dark(#6b655c, #9b98a8); position: sticky; top: 88px; align-self: start; }
