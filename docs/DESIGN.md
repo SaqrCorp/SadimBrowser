@@ -578,7 +578,9 @@ need a reader's judgement ("key", "rich", "safe", «قوي», «رائد»).
 
 ## Checklist for a screen
 
-1. Both languages, light and dark, at 320 px and 1366 px: nothing cut, no sideways scroll.
+1. Both languages, light and dark, at 320 px, 360 px, 609 px and 1366 px: nothing cut, no sideways scroll. On the new
+   tab also: no picture, no weather, no headlines, the credit on, and the Focused layout, where the bar is not drawn at
+   all.
 2. Every control at least 24 px (44 px on touch), with a visible focus line.
 3. Text contrast 4.5:1, control edges and focus lines 3:1.
 4. Arabic: right to left throughout, imperative buttons, Arabic punctuation, 13 px smallest step, no italics.
