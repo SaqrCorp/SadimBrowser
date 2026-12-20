@@ -1,0 +1,68 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * The glass option: Settings, Appearance, Look and feel (sadim.appearance.glass, off by default), read with
+ * -moz-pref() like the rest of appearance.css and imported after it by both token roots
+ * (patches/0187-sadim-appearance.patch), so the frame changes at once with no restart.
+ *
+ * WHAT THIS IS, AND WHAT IT IS NOT. It is depth, not blur. The frame's ground takes a soft sheen of the accent
+ * through its middle and the panes on it (the tabs, the toolbar's groups, the address field, the tabs sidebar) turn
+ * partly transparent over that sheen, so the ground reads through them. There is no backdrop-filter anywhere in this
+ * file, and that is a decision, not an omission: Gecko cannot blur the page under the chrome on Sadim's base
+ * (Mozilla bug 1799334, fixed only in Firefox 161, bug 2079476), and where it can blur, it costs a whole frame every
+ * time anything under the glass moves: measured 60 to 30 frames a second on a machine with no GPU for a strip 17.6%
+ * of the window (docs/research/2026-12-20-glass.md, section 2). A still backdrop costs nothing (16.7 ms a frame with
+ * the glass, 16.7 ms without), which is why the sheen is drawn by the chrome and never sampled from the page.
+ *
+ * NO COLOUR IS WRITTEN HERE. Every value is a mix of tokens.css and appearance.css (--sadim-accent, --sadim-room-*,
+ * --sadim-on-room), so a new palette, or the coming rebrand's new colours, changes this file not at all: the scrim and
+ * the veil below are the only numbers in it, and they are shares, not colours. tests/appearance/glass.test.mjs proves
+ * that, and proves the floor: the room's text and muted text keep 4.5:1 on the veiled ground and on every pane over
+ * it, and the focus line 3:1, in every theme, both modes, every space tint and every accent.
+ *
+ * THE ONE GRADIENT. docs/DESIGN.md allows no gradients but the Sadim mark's, and this sheet's sheen is one. It is
+ * here because a sheen is the whole of what glass can be in this chrome once the blur is gone, and because the switch
+ * is off: nothing changes for anyone who does not turn it on. If the owner would rather keep the rule absolute,
+ * --sadim-glass-veil: 0% leaves the sheet with the translucent panes only and no gradient at all.
+ *
+ * The light edge the option adds to the page card and the side panel is in browser.css, not here: that sheet sets both
+ * cards' outline, so a rule from this one would lose the cascade and the edge would silently not appear. browser.css
+ * carries it inside this same switch.
+ *
+ * Off, and where it gives way. The block sits inside the same guard as the rest of Sadim's look, so a user theme
+ * (:root[lwtheme]), forced colours and high contrast keep Firefox's own colours, and the stronger contrast setting
+ * turns the glass off as well: a sheen behind the text is the one thing that setting exists to remove.
+ */
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  @media -moz-pref("sadim.appearance.glass") {
+    @media not -moz-pref("sadim.appearance.contrast") {
+      :root:not([lwtheme]),
+      :host(.anonymous-content-host) {
+        /* How much of a pane's own tone stays: the rest is the ground showing through. */
+        --sadim-glass-scrim: 78%;
+        /* The accent's share in the ground's sheen, at its middle. */
+        --sadim-glass-veil: 26%;
+        /* The sheen: the room's own ground at both ends, so it meets the solid room above and below without a seam. */
+        --sadim-glass-veil-tone: color-mix(in srgb, var(--sadim-accent) var(--sadim-glass-veil), var(--sadim-room));
+        --sadim-glass-ground: linear-gradient(
+          180deg,
+          var(--sadim-room) 0%,
+          var(--sadim-glass-veil-tone) 50%,
+          var(--sadim-room) 100%
+        );
+        /* The panes, the same tones as the room's islands and hover tone with the scrim's share of them */
+        --sadim-room-island: color-mix(in srgb, var(--sadim-room-island-ground) var(--sadim-glass-scrim), transparent);
+        --sadim-room-hover: color-mix(in srgb, var(--sadim-room-hover-ground) var(--sadim-glass-scrim), transparent);
+      }
+
+      /* The frame's ground: the tabs' strip and the toolbar's row, and the room under the cards. Both boxes carry the
+         same sheen, which starts and ends on the room's ground, so the frame and the room meet with no line. */
+      :root:not([lwtheme]) :is(#navigator-toolbox, #browser) {
+        background-image: var(--sadim-glass-ground);
+      }
+    }
+  }
+}

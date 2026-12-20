@@ -35,12 +35,17 @@ People open Sadim to get to a page, not to read about Sadim. The main task is th
 - Any icon that is not Saqr Icons (outline, 24 grid, 1.75 stroke, square caps), and emoji used as icons
   (`tests/identity/test_emoji.py`). Icons mirror right to left only when they point a direction
   (`docs/ICON-LICENSES.md`).
-- Gradients (the Sadim mark excepted), gradient text, glows, halos, pulsing or glowing dots, shadows on cards.
+- Gradients (the Sadim mark excepted, and the glass option's sheen: `glass.css`, behind a switch that is off, one
+  gradient in the whole frame, removed by setting `--sadim-glass-veil` to 0%), gradient text, glows, halos, pulsing or
+  glowing dots, shadows on cards.
 - Glass by default (Rooms, 2026-12-19; `docs/design/redesign-2026-12/README.md`, Decision). The room is solid ink in
   both layouts and in focus mode, and the new tab's sheet is opaque, so their text keeps its contrast over any page or
   picture. This replaces the glass of 2026-12-16 (owner) in the sidebar layout's frame and on the new tab, and
   SadimBrowser #129's glass in focus mode; #129's curved edges stay. Karim asked the same day for a glass option: it
-  is its own pull request, a switch the person turns on, with the solid room as its default and its fallback.
+  is its own pull request, a switch the person turns on, with the solid room as its default and its fallback. That
+  option is `sadim.appearance.glass` (`glass.css`, off), and it is depth, not blur: Gecko on Sadim's base cannot blur
+  the page under the chrome (bug 1799334, fixed only in 161), and where it can blur it costs a frame whenever the page
+  moves (`docs/research/2026-12-20-glass.md`).
 - Badges and chips that repeat what the screen already says.
 - Uppercase eyebrows, sparkles as decoration, dashed borders.
 - Saqr Tech's colours (gold `#DAA842`, ink `#14171D`) anywhere but the Wasl panel's own interface

@@ -882,4 +882,8 @@ pref("sadim.appearance.frame", "tinted");
 pref("sadim.appearance.textSize", "standard");
 pref("sadim.appearance.contrast", false);
 pref("sadim.appearance.spaceTint", true);
+// The glass option, off: the frame's panes go translucent over a soft sheen of the accent (glass.css). It is depth,
+// not blur: no backdrop-filter, because Gecko cannot blur the page under the chrome on this base and where it can it
+// costs a frame whenever the page moves (docs/research/2026-12-20-glass.md).
+pref("sadim.appearance.glass", false);
 // --- end of Appearance ---------------------------------------------------------
