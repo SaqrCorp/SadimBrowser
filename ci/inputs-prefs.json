@@ -2,7 +2,7 @@
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
   "source_branch": "dev1",
-  "attempt": 15,
+  "attempt": 16,
   "prefs": {},
-  "asked_for": "dev1 build on Linux: the state change is measured three times in one job and all three gaps are reported"
+  "asked_for": "the move checks now move a real page with a fragment, so the fragment question is answered on a real URL"
 }
