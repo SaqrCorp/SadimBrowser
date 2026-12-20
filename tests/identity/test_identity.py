@@ -466,6 +466,19 @@ class SettingsPages(unittest.TestCase):
                 for ink in ("--sadim-text", "--sadim-text-muted"):
                     self.assertGreaterEqual(contrast(token(ink)[scheme], back), 4.5, (name, ink, scheme))
 
+    def test_the_rail_scrolls_beside_its_rows_not_over_them(self):
+        """Owner, 2026-12-20: the rail's scrollbar covered its own nav buttons. The track keeps a reserved gutter, the
+        rows are not moved to make room for it, and the bar is invisible until the pointer is over the rail."""
+        css = (REPO / self.SETTINGS).read_text(encoding="utf-8")
+        rail = css[css.index("#categories {") :]
+        rail = rail[: rail.index("}")]
+        self.assertIn("scrollbar-gutter: stable;", rail)
+        self.assertIn("scrollbar-width: thin;", rail)
+        self.assertIn("scrollbar-color: transparent transparent;", rail)
+        self.assertIn("padding-block: 8px;", rail)
+        hover = css[css.index("#categories:is(:hover, :focus-within)") :]
+        self.assertIn("scrollbar-color:", hover[: hover.index("}")])
+
     def test_tones_step_apart(self):
         canvas, card, row = (pair(self.SETTINGS, f"--sadim-settings-{n}") for n in ("canvas", "card", "row"))
         for scheme in (0, 1):
