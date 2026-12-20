@@ -100,10 +100,14 @@ jobs:
       - name: geckodriver
         run: |
           set -euo pipefail
-          url=$(curl -sSL https://api.github.com/repos/mozilla/geckodriver/releases/latest \
-            | python3 -c "import json,sys; print([a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].endswith('linux64.tar.gz')][0])")
+          # gh, not curl: an unauthenticated api.github.com call from a runner's shared address is rate limited, and
+          # the reply has no assets in it (the first run of this job died exactly there)
+          url=$(gh api /repos/mozilla/geckodriver/releases/latest \
+            --jq '[.assets[].browser_download_url | select(endswith("linux64.tar.gz"))][0]' || true)
+          test -n "$url" || url=https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-linux64.tar.gz
           echo "geckodriver: $url"
-          curl -sSL "$url" | sudo tar -xz -C /usr/local/bin
+          curl -sSL "$url" -o /tmp/geckodriver.tar.gz
+          sudo tar -xzf /tmp/geckodriver.tar.gz -C /usr/local/bin
           geckodriver --version | head -1
 
       - name: The checks the review asked for
