@@ -2,6 +2,6 @@
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.win64.zip",
   "source_branch": "dev1",
-  "attempt": 7,
-  "asked_for": "Windows evidence from the ZIP build: the log should now name its own harness revision"
+  "attempt": 8,
+  "asked_for": "the zip build on Windows with the same harness: the deck should skip with a reason and the move should say what the space holds"
 }
