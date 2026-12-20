@@ -67,9 +67,8 @@
         display: none;
       }
 
-      @media not (prefers-reduced-transparency: reduce) {
-        :root[sadim-frame-picture]:not([lwtheme], [customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"])
-          #sadim-frame-picture {
+      :root[sadim-frame-picture]:not([lwtheme], [customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"])
+        #sadim-frame-picture {
           display: block;
           position: absolute;
           /* Past the window's edges, so the blur has no faded rim; the body clips it (contain: paint) */
@@ -121,9 +120,20 @@
           inset-inline-end: calc(-1 * var(--sadim-inset, 0px) - 1px - 2 * var(--sadim-glass-blur));
         }
 
-        /* No picture: the sheen stands in, so the option still reads on a plain new tab. */
-        :root:not([lwtheme], [sadim-frame-picture]) :is(#navigator-toolbox, #browser) {
-          background-image: var(--sadim-glass-ground);
+      /* No picture: the sheen stands in, so the option still reads on a plain new tab. */
+      :root:not([lwtheme], [sadim-frame-picture]) :is(#navigator-toolbox, #browser) {
+        background-image: var(--sadim-glass-ground);
+      }
+
+      /* A person who asked their system for less transparency keeps the flat frame, and a positive query, so a browser
+         without the feature (ESR 153 does not answer it) still gets the glass rather than silently losing it. The layer
+         stays, flat and unblurred: the frame's own surfaces are transparent over it (browser.css), so hiding it would
+         show the window's canvas through the tabs. Flat means the room's tone, no picture, no blur. */
+      @media (prefers-reduced-transparency: reduce) {
+        #sadim-frame-picture {
+          filter: none;
+          background-image: none;
+          background-color: var(--sadim-room);
         }
       }
     }
