@@ -287,26 +287,28 @@ test("the chip's list of spaces opens with its Fluent names already read", () =>
   assert.ok(start > 0 && named > start && named < spaces.indexOf('const cards = this.list()', start));
   assert.ok(named < spaces.indexOf('panel.openPopup(chip,', start));
   assert.doesNotMatch(spaces, /createXULElement\("(button|image|label|hbox)"\)/);
-  assert.match(spaces, /this\.openChipMenu\(win, chip\)\.catch\(console\.error\)/);
+  assert.match(spaces, /this\.run\(win, "Spaces", \(\) => this\.openChipMenu\(win, chip\)\)/);
 });
 
-test("New space adopts the container the dialog made, and still makes one without a dialog", () => {
+test("New space makes the space itself, and a failed command is said out loud", () => {
   const spaces = read('tabs/SadimSpaces.sys.mjs');
   const start = spaces.indexOf('async addSpace(win) {');
   const end = spaces.indexOf('/** Edit space:', start);
   assert.ok(start > 0 && end > start);
-  // Comments say why the old watch is gone; the code is what the assertions read.
+  // Comments say why the dialog is no longer the maker; the code is what the assertions read.
   const add = spaces.slice(start, end).replace(/\/\/[^\n]*/g, "");
-  // A subdialog is a browser of its own, so its top is never this window: watching "subdialog-loaded" and comparing
-  // the dialog's top to the window returned at once, and every New space made a container and adopted nothing
-  // (source audit, 2026-12-21: both menu items closed the menu and created nothing).
-  assert.doesNotMatch(add, /subdialog-loaded/);
-  assert.doesNotMatch(add, /\.top != win/);
-  // What appeared across the dialog is this dialog's container, and it becomes the space
-  assert.match(add, /const before = ids\(\);/);
-  assert.match(add, /\.find\(identity => !before\.has\(identity\.userContextId\)\)/);
-  assert.match(add, /this\.adopt\(created\.userContextId\);/);
-  assert.match(add, /this\.switchTo\(win, created\.userContextId\);/);
-  // A build with no window-modal dialog makes the space itself rather than leaving the item inert
-  assert.match(add, /this\.switchTo\(win, this\.add\(\{ name \}\)\);/);
+  // The dialog's open drew no frame in the build under audit, and it swallows what its own step throws, so the item
+  // looked dead while nothing was made (source audit, 2026-12-21: fourteen frames, only the menu changed). The space
+  // is made here and shown, then the dialog names it.
+  assert.doesNotMatch(add, /gDialogBox/);
+  assert.match(add, /const userContextId = this\.add\(\{ name \}\);/);
+  assert.match(add, /this\.switchTo\(win, userContextId\);/);
+  assert.match(add, /this\.editSpace\(win, userContextId\);/);
+  // No spaces command may die without a word: each goes through run(), which names it in the console and shows a bar.
+  assert.equal(spaces.split('this.run(win, "New space"').length - 1, 3, "the panel's card and both menu items");
+  assert.match(spaces, /async run\(win, what, task\) \{/);
+  assert.match(spaces, /console\.error\(`Sadim spaces: \$\{what\} failed`, error\)/);
+  assert.match(spaces, /appendNotification\(value, \{ label, priority: box\.PRIORITY_WARNING_HIGH \}, \[\]\)/);
+  assert.match(read('tabs/locales/en-US/tabs.ftl'), /^sadim-spaces-failed = /m);
+  assert.match(read('tabs/locales/ar/tabs.ftl'), /^sadim-spaces-failed = /m);
 });

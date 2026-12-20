@@ -629,7 +629,7 @@ export const SadimSpaces = {
       dots.className = "sadim-space-chip-dots";
       dots.setAttribute("aria-hidden", "true");
       chip.append(icon, mainName, name, dots);
-      chip.addEventListener("click", () => this.openChipMenu(win, chip).catch(console.error));
+      chip.addEventListener("click", () => this.run(win, "Spaces", () => this.openChipMenu(win, chip)));
       chip.addEventListener("contextmenu", event => {
         // Not the tab strip's own menu
         event.preventDefault();
@@ -668,7 +668,7 @@ export const SadimSpaces = {
         }
         panel.hidePopup();
         if (card.id == "sadim-space-panel-new") {
-          this.addSpace(win).catch(console.error);
+          this.run(win, "New space", () => this.addSpace(win));
         } else if (card.dataset.userContextId) {
           this.switchTo(win, Number(card.dataset.userContextId));
         }
@@ -764,7 +764,7 @@ export const SadimSpaces = {
     const item = doc.createXULElement("menuitem");
     item.id = "toolbar-context-sadimNewSpace";
     doc.l10n.setAttributes(item, "sadim-spaces-new");
-    item.addEventListener("command", () => this.addSpace(win).catch(console.error));
+    item.addEventListener("command", () => this.run(win, "New space", () => this.addSpace(win)));
     const anchor = doc.getElementById("toolbar-context-openANewTab");
     if (anchor) {
       anchor.after(item);
@@ -836,7 +836,7 @@ export const SadimSpaces = {
             const selected = win.gBrowser.selectedTabs;
             const moving = selected.includes(target) ? [...selected] : [target];
             for (const tab of moving) {
-              this.moveToSpace(win, tab, space.userContextId).catch(console.error);
+              this.run(win, "Move to Space", () => this.moveToSpace(win, tab, space.userContextId));
             }
           });
           return choice;
@@ -984,43 +984,23 @@ export const SadimSpaces = {
   },
 
   /**
-   * New space: the container dialog for a new container, filled in with the next space's name and a free colour.
-   * Firefox makes the container only when the dialog is saved; it then becomes a space and shows. Cancel leaves no
-   * container and no space.
+   * New space: a new container, made here and shown at once, then Firefox's container dialog on it to name it.
+   *
+   * The space is made by this file and not by the dialog. In the build under audit the dialog's open never drew a
+   * frame: fourteen frames 120 ms apart after the click showed only the menu going, and no container was made. The
+   * open swallows what its own step throws (browser.js, gDialogBox.open's try/catch logs it and carries on), so the
+   * item looked dead and said nothing. Making the space first also means the item can no longer do nothing.
+   *
+   * Cancel in the dialog now leaves the space, named "Space N", which Edit space renames; before, Cancel left
+   * nothing because the dialog was the thing that made the container.
    */
   async addSpace(win) {
-    const service = lazy.ContextualIdentityService;
     const [name] = await win.document.l10n.formatValues([
       { id: "sadim-space-new-name", args: { number: readIds().length + 1 } },
     ]);
-    // The dialog makes the container itself on Save and says nothing about what it made, so the containers are
-    // compared across the dialog's lifetime: what appeared is this dialog's. The window it loads in was watched for
-    // "subdialog-loaded" before, and that could never match: a subdialog is a browser of its own, so its top is
-    // never this window, the guard returned at once and `saved` stayed null. Every New space then left the container
-    // the dialog made unadopted, and the window showed one space with no error anywhere (source audit of 2026-12-21:
-    // both menu items closed their menu and created nothing).
-    const ids = () =>
-      new Set(service.getPublicIdentities().map(identity => identity.userContextId));
-    const before = ids();
-    let opened = true;
-    try {
-      await win.gDialogBox.open(CONTAINER_DIALOG, {
-        identity: { name, icon: NEW_SPACE_ICON, color: this.freeColor() },
-      });
-    } catch (error) {
-      // No window-modal dialog in this build: the space is made here instead, so the item always makes one.
-      opened = false;
-      console.error(error);
-    }
-    const created = service
-      .getPublicIdentities()
-      .find(identity => !before.has(identity.userContextId));
-    if (created) {
-      this.adopt(created.userContextId);
-      this.switchTo(win, created.userContextId);
-    } else if (!opened) {
-      this.switchTo(win, this.add({ name }));
-    }
+    const userContextId = this.add({ name });
+    this.switchTo(win, userContextId);
+    this.editSpace(win, userContextId);
   }
 
   /** Edit space: the container dialog on the space's own container. */
@@ -1030,12 +1010,41 @@ export const SadimSpaces = {
     if (!identity) {
       return;
     }
-    win.gDialogBox
-      .open(CONTAINER_DIALOG, {
+    this.run(win, "Edit space", () =>
+      win.gDialogBox.open(CONTAINER_DIALOG, {
         userContextId,
         identity: { ...identity, name: service.getUserContextLabel(userContextId) },
       })
-      .catch(console.error);
+    );
+  },
+
+  /**
+   * Runs one of the spaces' commands and, when it fails, says which one in the browser console and in a bar under the
+   * address bar. A menu item that dies without a word is how New space went through a night of testing unnoticed
+   * (source audit, 2026-12-21): both its items ended in `.catch(console.error)`, which a person never sees.
+   */
+  async run(win, what, task) {
+    try {
+      await task();
+    } catch (error) {
+      console.error(`Sadim spaces: ${what} failed`, error);
+      await this.showFailure(win);
+    }
+  },
+
+  /** The bar that says a spaces command failed, on the page it was asked for. */
+  async showFailure(win) {
+    const browser = win.gBrowser?.selectedBrowser;
+    const box = browser && win.gBrowser.getNotificationBox(browser);
+    if (!box) {
+      return;
+    }
+    const value = "sadim-spaces-failed";
+    if (box.getNotificationWithValue(value)) {
+      return;
+    }
+    const label = await win.document.l10n.formatValue(value);
+    box.appendNotification(value, { label, priority: box.PRIORITY_WARNING_HIGH }, []);
   },
 
   /** The switcher's menu: Edit space and Remove space on a space of the user's, and New space. */
@@ -1064,7 +1073,7 @@ export const SadimSpaces = {
         } else if (target.id == "sadim-space-menu-remove") {
           this.remove(id);
         } else if (target.id == "sadim-space-menu-new") {
-          this.addSpace(win).catch(console.error);
+          this.run(win, "New space", () => this.addSpace(win));
         }
       });
       doc.getElementById("mainPopupSet").append(menu);
