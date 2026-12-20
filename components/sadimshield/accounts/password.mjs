@@ -25,7 +25,7 @@ export const PASSWORD_RULES = Object.freeze({
   max: 128,
 });
 
-/** Code points, as NIST counts them: "😀" is one character, not two. */
+/** Code points, as NIST counts them: a grinning face (U+1F600) is one character, not two. */
 export function passwordLength(password) {
   let n = 0;
   for (const _ of password) n++;
