@@ -409,3 +409,8 @@ sadim-saqrid-sign-out =
 sadim-saqrid-web-sign-out =
     .label = Also sign out on the Saqr ID site
     .description = { -brand-short-name } is signed out. This ends your Saqr ID session on the web too, so Saqr Tech's sites no longer sign you in on their own.
+
+## Sadim's settings, with a door of their own (SadimSettingsDoor.sys.mjs): one button in the sidebar's
+## bottom row, beside Firefox's own customiser gear, which opens Settings at Sadim's own section.
+sadim-settings-door =
+    .tooltiptext = Sadim settings
