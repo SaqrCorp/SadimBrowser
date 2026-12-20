@@ -1,0 +1,77 @@
+--- a/browser/components/urlbar/content/UrlbarInput.mjs
++++ b/browser/components/urlbar/content/UrlbarInput.mjs
+@@ -255,6 +255,10 @@
+   #compositionClosedPopup = false;
+   #compositionHadText = false;
+ 
++  // Sadim: the host the field is showing while it is at rest, or null when it
++  // is showing the address itself (patches/0169).
++  #hostOnlyValueShown = null;
++
+   valueIsTyped = false;
+ 
+   // Properties accessed in tests.
+@@ -3478,7 +3482,7 @@
+ 
+     this.valueIsTyped = valueIsTyped;
+     this._resultForCurrentValue = null;
+-    this.inputField.value = val;
++    this.inputField.value = this.#valueAtRest(val);
+     this.formatValue();
+ 
+     if (actionType !== undefined) {
+@@ -4044,6 +4048,40 @@
+       this.#lazy.valueFormatter.willShowFormattedMixedContentProtocol(val)
+       ? val
+       : trimmedValue;
++  }
++
++  /**
++   * The value the field shows while it is at rest: a web address shows as its
++   * host alone, so the toolbar reads as a name and not as a path (design, "the
++   * host only at rest"; patches/README.md, 0169). Anything else shows as given,
++   * and so does everything while the field has focus or the user is typing: the
++   * full address comes back on focus, so editing never hides what is edited.
++   *
++   * @param {string} val
++   *   The value being set.
++   * @returns {string}
++   *   The host alone for a web address at rest, otherwise the value.
++   */
++  #valueAtRest(val) {
++    this.#hostOnlyValueShown = null;
++    if (!this.#isAddressbar || this.focused || this.valueIsTyped) {
++      return val;
++    }
++    let uri;
++    try {
++      uri = URL.parse(val);
++    } catch (ex) {
++      return val;
++    }
++    if (!uri || !(uri.schemeIs("http") || uri.schemeIs("https"))) {
++      return val;
++    }
++    let host = uri.displayHost;
++    if (!host || host == val) {
++      return val;
++    }
++    this.#hostOnlyValueShown = host;
++    return host;
+   }
+ 
+   /**
+@@ -5414,6 +5452,13 @@
+       }
+     }
+ 
++    // Sadim: the field showed the host alone at rest (#valueAtRest); give the
++    // whole address back now that it has focus, before anything selects or
++    // edits it (patches/README.md, 0169).
++    if (this.#hostOnlyValueShown && this.value == this.#hostOnlyValueShown) {
++      this._setValue(this._untrimmedValue);
++    }
++
+     if (this.focusedViaMousedown) {
+       this.view.autoOpen({ event });
+     } else {

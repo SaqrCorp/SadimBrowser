@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- The capture fixture's front page, served as https://news.example/ (scripts/shots/serve.py).
+
+     Its whole point is what it loads: one ad and one tracker, both named by the lists SShield compiles, so the
+     site panel reads "Blocked on this page: 2" (1 ad, 1 tracker) on this page and the new tab's "2 this week" is
+     true of the same install. Nothing else in the page goes off-origin, so the panel lists exactly two hosts.
+
+     Do not add a third blocked request here: scripts/shots/README.md says what the count is for, and
+     scripts/shots/capture.py --verify uses fixture/three/ for the frame check. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>news.example — Today</title>
+<style>
+  body { margin: 0; font: 17px/1.5 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 1px solid #e3e3e3; }
+  header b { font-size: 20px; letter-spacing: -0.2px; }
+  nav { margin-inline-start: auto; display: flex; gap: 18px; font-size: 14px; color: #555; }
+  main { max-width: 720px; margin: 0 auto; padding: 36px 28px 60px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.4px; }
+  p.byline { color: #666; font-size: 14px; margin: 0 0 26px; }
+  figure { margin: 0 0 26px; }
+  figure div { height: 220px; border-radius: 8px; background: linear-gradient(135deg, #dfe7ef, #c6d3e2); }
+  figcaption { color: #666; font-size: 13px; margin-top: 8px; }
+  p { margin: 0 0 18px; }
+</style>
+</head>
+<body>
+<header><b>news.example</b><nav><span>World</span><span>Business</span><span>Science</span><span>Opinion</span></nav></header>
+<main>
+  <h1>Coastal towns turn to tidal power as costs fall</h1>
+  <p class="byline">By the news.example staff · 20 December</p>
+  <figure><div></div><figcaption>Turbines off the north coast, photographed this week.</figcaption></figure>
+  <p>Three coastal towns have signed the first contracts for tidal arrays since the price of underwater turbines fell by a third over two years.</p>
+  <p>The schemes are small, a few megawatts each, but engineers say they are the first to run without a subsidy. The tide, unlike the wind, can be predicted years ahead.</p>
+  <p>Local councils expect the arrays to be running by the end of next year.</p>
+</main>
+<!-- One ad (EasyList), one tracker (EasyPrivacy): 2 blocked on this page. -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+<script async src="https://www.google-analytics.com/analytics.js"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handle } from "../src/index.mjs";
+import { REPORT_URL } from "../../lib/hosts.mjs";
 import { PRIORITY, REPORTS } from "../src/limits.mjs";
 import { makeHostPolicy } from "../src/network.mjs";
 import { limitKey, reportHost } from "../src/report.mjs";
@@ -199,7 +200,17 @@ test("the report page's own form posts with Origin: null (no-referrer) and Sec-F
     assert.equal((await send(db, body, { headers: { "sec-fetch-site": site } })).status, 403, site);
   }
   const page = await handle(new Request(`${ORIGIN}/report`), env(db), { now: NOW });
-  assert.equal(page.headers.get("referrer-policy"), "no-referrer", "the reason the Origin is null");
+  // The workers.dev host moves the page to the canonical address, and the
+  // promise has to survive the move: a redirect's Referrer-Policy governs the
+  // request that follows it.
+  const canonical = new URL(REPORT_URL).origin;
+  assert.equal(page.status, 301, "the page moved to its canonical address");
+  assert.equal(page.headers.get("location"), `${canonical}/report`);
+  assert.equal(page.headers.get("referrer-policy"), "no-referrer", "the reason the Origin is null, and it rides on the 301");
+  // The page a person actually lands on says the same.
+  const landed = await handle(new Request(`${canonical}/report`), env(db), { now: NOW });
+  assert.equal(landed.status, 200);
+  assert.equal(landed.headers.get("referrer-policy"), "no-referrer", "the page the form is on");
 });
 
 test("old report counters are deleted by the daily clean-up", async () => {

@@ -177,7 +177,7 @@ test("each language comes back to its own pages, and an unknown language to Engl
   }
 });
 
-test("joining again keeps the first row and gets the same answer; a second confirm email only after a day", async () => {
+test("joining again keeps the first row and gets the same answer; a second confirm email only after ten minutes", async () => {
   const e = env();
   const first = await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
   const [row] = e.CRASHES.rows();
@@ -185,17 +185,25 @@ test("joining again keeps the first row and gets the same answer; a second confi
   assert.deepEqual(e.CRASHES.rows(), [row]);
   assert.equal(first.status, again.status);
   assert.equal(again.headers.get("location"), "/ar/waitlist/joined/");
-  // Mailed an hour ago: joining again does not ask for another.
-  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
-  e.CRASHES.db.prepare("UPDATE waitlist_entries SET confirm_mailed_at = ?").run(hourAgo);
+  // Mailed five minutes ago: joining again does not ask for another.
+  const fiveAgo = new Date(Date.now() - 5 * 60_000).toISOString();
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET confirm_mailed_at = ?").run(fiveAgo);
   forgetTries();
   await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
-  assert.equal(e.CRASHES.rows()[0].confirm_mailed_at, hourAgo);
-  // Mailed two days ago and still unconfirmed: one more.
-  e.CRASHES.db.prepare("UPDATE waitlist_entries SET confirm_mailed_at = ?").run(new Date(Date.now() - 2 * 86400_000).toISOString());
+  assert.equal(e.CRASHES.rows()[0].confirm_mailed_at, fiveAgo);
+  // Joined two hours ago, mailed an hour ago and still unconfirmed: one more,
+  // and the ask is kept so the job Wasl is handed is not the one it sent.
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET created_at = ?, confirm_mailed_at = ?").run(
+    new Date(Date.now() - 2 * 3600_000).toISOString(),
+    new Date(Date.now() - 3600_000).toISOString(),
+  );
   await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
   assert.equal(e.CRASHES.rows()[0].confirm_mailed_at, null);
   assert.equal(e.CRASHES.rows()[0].token, row.token);
+  const asked = e.CRASHES.db.prepare("SELECT id, at FROM waitlist_again").all();
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].id, row.id);
+  assert.match(asked[0].at, /^\d{4}-/);
   // A confirmed row is never asked again.
   e.CRASHES.db.prepare("UPDATE waitlist_entries SET state = 'confirmed', confirm_mailed_at = '2020-01-01T00:00:00.000Z'").run();
   await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
@@ -535,6 +543,7 @@ test("pending lists confirm jobs oldest first with links in the row's language, 
   assert.deepEqual(first, {
     id: `confirm:${rowB.id}`,
     kind: "confirm",
+    dueAt: rowB.created_at,
     email: "b@example.org",
     lang: "en",
     feature: "vpn",
@@ -554,6 +563,36 @@ test("pending lists confirm jobs oldest first with links in the row's language, 
   assert.match(e.CRASHES.rows().find((r) => r.id === rowB.id).confirm_mailed_at, /^\d{4}-/);
   // Marking twice changes nothing.
   assert.deepEqual(await (await markSent(e, [first.id])).json(), { updated: 0 });
+});
+
+test("a row asked for again lists a job with a new due time, so Wasl sends it again; a join inside the window lists nothing", async () => {
+  const e = env();
+  await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
+  const [row] = e.CRASHES.rows();
+  const [first] = await pending(e);
+  assert.equal(first.id, `confirm:${row.id}`);
+  assert.equal(first.dueAt, row.created_at);
+  await markSent(e, [first.id]);
+  assert.deepEqual(await pending(e), []);
+  // Joined two hours ago, mailed an hour ago, still unconfirmed: the address
+  // asks again.
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET created_at = ?, confirm_mailed_at = ?").run(
+    new Date(Date.now() - 2 * 3600_000).toISOString(),
+    new Date(Date.now() - 3600_000).toISOString(),
+  );
+  forgetTries();
+  await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
+  const [second] = await pending(e);
+  assert.equal(second.id, first.id);
+  assert.notEqual(second.dueAt, first.dueAt);
+  assert.equal(second.dueAt, e.CRASHES.db.prepare("SELECT at FROM waitlist_again").get().at);
+  // Asked again a minute after that email: nothing is listed and nothing is kept.
+  await markSent(e, [second.id]);
+  e.CRASHES.db.prepare("UPDATE waitlist_entries SET confirm_mailed_at = ?").run(new Date(Date.now() - 60_000).toISOString());
+  forgetTries();
+  await join(e, { email: "a@example.org", feature: "vpn", lang: "en" });
+  assert.deepEqual(await pending(e), []);
+  assert.equal(e.CRASHES.db.prepare("SELECT count(*) AS n FROM waitlist_again").get().n, 1);
 });
 
 test("a feature set open in features.json lists one open job per confirmed row, never an unconfirmed or notified one", async () => {

@@ -77,6 +77,18 @@ CREATE TABLE IF NOT EXISTS waitlist_days (
   joins INTEGER NOT NULL
 );
 
+-- A row whose confirm email went out over ten minutes ago and is still
+-- unconfirmed gets one more when the address joins again (src/waitlist.js
+-- AGAIN). The row id and the time of that ask, so the job Wasl is handed
+-- carries a due time that is not the one it already sent: Wasl remembers what
+-- it sent by the job id and that time (packages/core waitlists.ts). No address
+-- here; the daily Cron Trigger and the leave link delete an entry whose row is
+-- gone.
+CREATE TABLE IF NOT EXISTS waitlist_again (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL
+);
+
 -- Signatures of Wasl's requests to /waitlist/api/ seen in the last minutes,
 -- so a request sent again is refused (src/waitlist.js verifySigned). seen_at
 -- is the request's unix seconds; the daily Cron Trigger deletes old ones.

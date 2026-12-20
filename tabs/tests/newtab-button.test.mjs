@@ -13,9 +13,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(new URL('../tabs.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+// Whitespace is flattened first: a selector spans lines in tabs.css, and a marker has to find it either way.
+const css = readFileSync(new URL('../tabs.css', import.meta.url), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ');
 const EXPANDED = '#tabbrowser-tabs[orient="vertical"][expanded]';
 const SIDEBAR_SHOWN = ':has(#sidebar-container:not([hidden]))';
+// The state the row and the toolbar's + are both keyed on (tabs.css, 1ed3875): the sidebar is shown and expanded.
+// Keyed on SIDEBAR_SHOWN alone the + was hidden while a collapsed sidebar drew no row.
+const SIDEBAR_OPEN = ':has(#sidebar-container[sidebar-launcher-expanded]:not([hidden]))';
 
 /** The text from `marker` to the first `{` after it: one rule's selector. */
 function selectorAfter(text, marker) {
@@ -35,11 +41,11 @@ test('the sidebar row and the toolbar + are keyed on the same state', () => {
   const row = selectorAfter(css, `${EXPANDED} :is(#vertical-tabs-newtab-button`);
   assert.ok(row, 'the sidebar draws its own "+ New Tab" row while the tabs list is expanded');
 
-  const hide = selectorAfter(css, `${SIDEBAR_SHOWN}:has(${EXPANDED})`);
+  const hide = selectorAfter(css, `${SIDEBAR_OPEN} :has(${EXPANDED})`);
   assert.ok(hide, "the toolbar's + is hidden by one rule keyed on the sidebar being shown and expanded");
   assert.ok(hide.includes('#nav-bar #new-tab-button'), "the rule hides the toolbar's +");
 
-  const shownOnly = selectorAfter(css, `${SIDEBAR_SHOWN}\n    #nav-bar #new-tab-button`);
+  const shownOnly = selectorAfter(css, `${SIDEBAR_SHOWN} #nav-bar #new-tab-button`);
   assert.equal(
     shownOnly,
     null,

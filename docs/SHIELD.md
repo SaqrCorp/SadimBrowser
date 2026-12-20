@@ -35,7 +35,7 @@ environment, this repository's `shield-publish.yml` and crawler workflows keep p
 | Hiding | Content process, every frame | Hides ad slots with a user style sheet and procedural rules (`:has-text()`, `:upward()`) |
 | Scriptlets | Content process, the page's own world | Runs the lists' small fix-up scripts (for example, stopping an anti-ad-blocker check) |
 | Updates | Parent process | Downloads a signed bundle every 6 hours and signed emergency rules every 30 minutes, checks them, compiles a new engine off the main thread and swaps it in |
-| Fingerprinting protection | Gecko's own fingerprinting protection, in every page | Off by default. On, sites read made-up values for the graphics card's model, the window's frame and place, the colour depth and media errors, beside the keyed tag Firefox already adds to canvas copies; never whether the device is a phone or a computer, its language, time zone or region (section 13) |
+| Fingerprinting protection | Gecko's own fingerprinting protection, in every page | Two different things, kept apart. Sadim's own switch (`sadim.shield.fingerprinting`) is on by default: sites read made-up values for the graphics card's model, the window's frame and place, the colour depth and media errors, beside the keyed tag Firefox already adds to canvas copies; never whether the device is a phone or a computer, its language, time zone or region (section 13). Firefox's `privacy.resistFingerprinting` is off and stays off: it normalises the user agent, the language and the time zone for every user, which would take away the one thing that makes an Arabic-first browser observably Arabic |
 | Site panel | Firefox's trust panel, from the SShield or the site information button | One protection area: what was stopped on the page, by category and host, the switch for the site, fingerprinting protection's switch for the site while it is on, and tracking protection as a row under them |
 | Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", "Warn me about look-alike sign-in pages", "Fingerprinting protection", list status, "Check now", the sites where SShield is off |
 
@@ -785,12 +785,22 @@ back" and "I trust this site". Nothing is sent, nothing is logged, and no list h
 
 ## 13. Fingerprinting protection
 
-"Fingerprinting protection" («تمويه البصمة الرقمية») is a switch under SShield's in Settings, on by default
-(`sadim.shield.fingerprinting`, the owner's word on 2026-12-20; it shipped off from 2026-12-18). The owner's rule: on, it must not change how anyone browses. It
-gives sites, and trackers no list has caught yet, made-up details about the device, so they cannot tell who it is or
-follow it across the web, while what sites need in order to work (whether the device is a phone or a computer, the
-region, the country) stays real. It adds to Gecko's own fingerprinting protection and never uses
-`privacy.resistFingerprinting`, which changes the language, the time zone, the user agent and the window size. It adds
+Two different things carry this name. This document keeps them apart, and so should every string and comment that
+uses it.
+
+**Sadim's fingerprinting protection** («تمويه البصمة الرقمية»), the switch under SShield in Settings, is on by default
+(`sadim.shield.fingerprinting`, the owner's word on 2026-12-20; it shipped off from 2026-12-18). The owner's rule: on,
+it must not change how anyone browses. It gives sites, and trackers no list has caught yet, made-up details about the
+device, so they cannot tell who it is or follow it across the web, while what sites need in order to work (whether the
+device is a phone or a computer, the region, the country) stays real. This is the switch the shield panel's "This site
+gets made-up details about your device." describes.
+
+**Firefox's `privacy.resistFingerprinting`** is not that, and is off, and stays off: it normalises the user agent, the
+language and the time zone for every user, which would take away the one thing that makes an Arabic-first browser
+observably Arabic. Sadim never sets it (13.3). The Tor window is the one place it is on, because that window is Tor
+Browser's profile and Gecko applies it there before anything of ours runs (13.5).
+
+Sadim's switch adds to Gecko's own fingerprinting protection and adds
 no connection (`docs/NETWORK.md` is unchanged), no C++, no Rust and no window actor. Every Gecko target, with why it is
 on, added or left out, and what other browsers do, is in `docs/research/2026-12-18-fingerprinting-protection.md`.
 
@@ -948,7 +958,7 @@ other rows ran when the targets were user values; Gecko reads the same text from
 
 | Check | Result |
 | --- | --- |
-| New profile | Strict, Gecko's fingerprinting protection on, `overrides` empty, switch off |
+| New profile | Strict, Gecko's fingerprinting protection on, `overrides` empty, switch off (measured 2026-12-18, before the default changed on 2026-12-20; a new profile now has it on) |
 | Switch on | The Strict preference read `+WebGLRendererConstant,+WindowOuterSize,+WindowScreenXY,+WindowInnerScreenXY,+MouseEventScreenPoint,+ScreenPixelDepth,+MediaError`; the Standard one `+CanvasRandomization,+FontVisibilityLangPack,+JSMathFdlibm,+NavigatorHWConcurrencyTiered` and the same seven; pages read the values in 13.2 and the rest unchanged (13.3) |
 | Standard | With tracking protection set to Standard (Gecko's baseline mode), a page read the same seven values as under Strict with the switch on, and the real ones with it off |
 | Off for one test site | That site read exactly what it read with the switch off; the other test site stayed protected |

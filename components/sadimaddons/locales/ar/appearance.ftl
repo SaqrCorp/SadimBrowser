@@ -98,6 +98,10 @@ sadim-appearance-reduce-motion =
     .label = قلّل الحركة دائمًا
     .description = تُفتح اللوحات والتبويبات بلا حركة، أيًّا كان إعداد النظام.
 
+sadim-appearance-glass =
+    .label = زجاج
+    .description = لوحات شبه شفافة على لمعة خفيفة من لون السمة، للعمق. بلا ضبابية، فلا شيء يبطؤ.
+
 sadim-appearance-space-tint =
     .label = لوّن الشريط الجانبي بلون المساحة
     .description = عند تشغيل التبويبات العمودية والمساحات.

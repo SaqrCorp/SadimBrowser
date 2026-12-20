@@ -133,9 +133,11 @@ export const COPY = {
     heroLine: "متصفح ويب يحظر الإعلانات والمتتبعات.",
     heroTitle: "الويب دون إعلانات ولا متتبعات.",
     heroAccent: "دون",
-    heroSub: "سديم متصفح ويب من صقر تك، لويندوز ولينكس. عربي من الأساس، لا ترجمة.",
+    heroSub: "سديم متصفح ويب من صقر تك.",
+    heroPlatforms: "لويندوز ولينكس",
     playRecording: "شغّل التسجيل",
-    heroVideoAlt: "التسجيل: مقال ويكيبيديا عن جبل فوجي، ثم تبويب جديد، وبحث بنور ونتائجه، والشريط الجانبي بسجل ما كان مفتوحا.",
+    heroVideoAlt: "التسجيل: مقال ويكيبيديا عن جبل فوجي، ثم تبويب جديد، وبحث ونتائجه، والشريط الجانبي بسجل ما كان مفتوحا.",
+    heroVideoLine: "سديم وهو يعمل: صفحة، تبويب جديد، بحث، وسجل التصفّح.",
     heroJoin: "انضم إلى قائمة الانتظار",
     heroPromise: "نرسل إليك رسالة للتأكيد، ثم رسالة واحدة عند فتح ١٫٠. في كل رسالة رابط لمغادرة القائمة.",
     heroEmailHint: "name@example.com",
@@ -146,10 +148,9 @@ export const COPY = {
     proofFacts: [
       ["٤٩", "ملفا عربيا مقابل ٤٦ إنجليزيا"],
       ["١٠", "رقع خاصة بالعربية"],
-      ["١", "قاعدة: الخصائص المنطقية في كل موضع"],
     ],
     dlSoonLead: "لا توجد ملفات للتنزيل بعد. اترك بريدك ونكتب إليك مرة واحدة عند الفتح.",
-    dlSoonDescription: "سديم ١٫٠ لم يتوفر بعد. انضم إلى قائمة الانتظار لتصلك رسالة واحدة عند فتحه، على ويندوز ولينكس.",
+    dlSoonDescription: "سديم ١٫٠ لم يتوفر بعد. انضم إلى قائمة الانتظار لتصلك رسالة واحدة عند فتحه.",
     heroAlt: "التبويب الجديد في سديم وفوقه تبويبان: خانة البحث، وبطاقة اليوم بالساعة والطقس، وبطاقة تعدّ الإعلانات والمتتبعات المحظورة هذا الأسبوع، وبطاقة للأخبار.",
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
     ctaWindowsRelease: "نزّل سديم لويندوز",
@@ -174,11 +175,6 @@ export const COPY = {
         id: "blocked",
         title: "اعرف ما حاول كل موقع تحميله",
         body: "انقر الدرع بجانب العنوان لترى الإعلانات والمتتبعات التي أوقفها سديم في الموقع، وأوقف الحظر في موقع تثق به.",
-      },
-      {
-        id: "tabs",
-        title: "اختر مكان التبويبات",
-        body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
       },
       {
         id: "tor",
@@ -236,13 +232,13 @@ export const COPY = {
         body: `انقر الصفحة بالزر الأيمن واختر وصل ليلخّصها أو لتسأله عنها. لا يقرأ وصل صفحة إلا حين تطلب، وتدخل إليه بحساب ${iso("Saqr ID")}.`,
         alt: "قائمة الصفحة مفتوحة على خبر، وفيها قائمة وصل: «لخّص هذه الصفحة» و«اسأل عن هذه الصفحة».",
       },
-      {
-        id: "tabs",
-        shot: "tabs",
-        title: "اختر مكان التبويبات",
-        body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
-        alt: "التبويبات في شريط جانبي بجانب التبويب الجديد: «سديم - ويكيبيديا»، و«تبويب جديد»، وصفحة سديم على GitHub.",
-      },
+      // The tabs row is out until its picture can be retaken (2026-12-20): the capture it used shows a repository's
+      // name in the tab strip, and a repository name on our own site is the claim we removed from the words. It
+      // comes back with the 2.5 capture; these are its words, kept so they need not be written again.
+      //   id: "tabs", shot: "tabs",
+      //   title: "اختر مكان التبويبات",
+      //   body: "فوق شريط العنوان، أو في شريط جانبي فيه المساحات والمجلدات. مفتاح واحد ينقلها ويعيدها.",
+      //   alt: "التبويبات في شريط جانبي بجانب التبويب الجديد: «سديم - ويكيبيديا»، و«تبويب جديد»، وصفحة أخرى.",
       {
         id: "split",
         shot: "split",
@@ -516,8 +512,12 @@ export const COPY = {
     waitlistPromise: "نرسل إليك رسالة واحدة للتأكيد، ثم رسالة واحدة عند توفر الميزة. في كل رسالة رابط لمغادرة القائمة.",
     waitlistKept: "تحفظ القائمة عنوانك، والميزات التي اخترتها، ولغة الصفحة، وتواريخ انضمامك والرسالتين.",
     waitlistLeave: "يحذف العنوان إذا لم تؤكده خلال ٧ أيام من رسالة التأكيد، وبعد ١٢ شهرا من رسالة توفر الميزة.",
+    waitlistArcTitle: "يؤسفنا أن نسمع بخبر إغلاق Arc",
+    waitlistArcBody: "يتوقف Arc عن العمل في ٢٢ ديسمبر. لم يصدر سديم ١٫٠ بعد، فانضم إلى القائمة أدناه لتعرف عند صدوره، واحتفظ بـ Arc مثبتا حتى تثبت سديم: يقرأ الاستيراد مساحاتك وتبويباتك المثبتة ومجلداتك من ملفك الشخصي على حاسبك.",
+    waitlistArcTitleAfter: "يؤسفنا أن Arc لم يعد يعمل",
+    waitlistArcBodyAfter: "توقف Arc عن العمل في ٢٢ ديسمبر. لم يصدر سديم ١٫٠ بعد، فانضم إلى القائمة أدناه لتعرف عند صدوره، واحتفظ بـ Arc مثبتا حتى تثبت سديم: يقرأ الاستيراد مساحاتك وتبويباتك المثبتة ومجلداتك من ملفك الشخصي على حاسبك.",
     waitlistJoinedTitle: "أكد عنوانك",
-    waitlistJoinedBody: "سنرسل إليك رسالة فيها رابط للتأكيد. لن نرسل إليك شيئا آخر قبل أن تؤكد.",
+    waitlistJoinedBody: "سنرسل إليك رسالة فيها رابط للتأكيد، ولن نرسل إليك شيئا آخر قبل أن تؤكد. إن لم تصل خلال بضع دقائق، فتحقق من مجلد البريد المزعج، ثم أدخل عنوانك مرة أخرى لتصلك رسالة ثانية.",
     waitlistRetryTitle: "لم يضف العنوان",
     waitlistRetryBody: "تحقق من العنوان واختر ميزة واحدة على الأقل. إذا أرسلت النموذج عدة مرات، فأعد المحاولة بعد ساعة.",
     waitlistBack: "العودة إلى قائمة الانتظار",
@@ -592,23 +592,26 @@ export const COPY = {
     heroLine: "A web browser that blocks ads and trackers.",
     heroTitle: "The web without ads or trackers.",
     heroAccent: "without",
-    heroSub: "Sadim is a web browser from Saqr Tech, for Windows and Linux.",
+    heroSub: "Sadim is a web browser from Saqr Tech.",
+    // The systems, said at the button (competitor comparison, 2026-12-20):
+    // every browser site names them beside the call to action, not in a paragraph.
+    heroPlatforms: "Windows and Linux",
     playRecording: "Play the recording",
-    heroVideoAlt: "The recording: a Wikipedia article on Mount Fuji, then a new tab, a search in Nour with its results, and the sidebar with the history of what was open.",
+    heroVideoAlt: "The recording: a Wikipedia article on Mount Fuji, then a new tab, a search with its results, and the sidebar with the history of what was open.",
+    heroVideoLine: "Sadim at work: a page, a new tab, a search, the history panel.",
     heroJoin: "Join the waitlist",
     heroPromise: "We send one email to confirm, then one when 1.0 opens. Every email has a link to leave.",
     heroEmailHint: "name@example.com",
     dlSoonTitle: "Sadim 1.0 opens soon",
     dlSoonPageTitle: "1.0 opens soon",
-    proofTitle: "Stopped before the page loads.",
+    proofTitle: "Stopped before the page loads. A new rule reaches every browser in 30 minutes.",
     proofLead: "The shield runs in the network path, not over the page, so most ads and trackers never reach the browser at all.",
     proofFacts: [
       ["Network path", "blocking happens before the page, not over it"],
       ["SHA-256", "every filter file is named by its own hash"],
-      ["30 min", "how fast an emergency rule reaches a browser"],
     ],
     dlSoonLead: "There are no files to download yet. Leave an email and we write once, when it opens.",
-    dlSoonDescription: "Sadim 1.0 is not available yet. Join the waitlist to hear once, when it opens, for Windows and Linux.",
+    dlSoonDescription: "Sadim 1.0 is not available yet. Join the waitlist to hear once, when it opens.",
     heroAlt: "Sadim's new tab with two tabs open: the search box, the Today card with the time and the weather, a card counting the ads and trackers blocked this week, and a news card.",
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
@@ -624,11 +627,6 @@ export const COPY = {
         id: "blocked",
         title: "See what each site tried to load",
         body: "Click the shield beside the address to see the ads and trackers Sadim stopped on that site, and turn blocking off on a site you trust.",
-      },
-      {
-        id: "tabs",
-        title: "Choose where your tabs sit",
-        body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
       },
       {
         id: "tor",
@@ -679,13 +677,13 @@ export const COPY = {
         body: "Right-click a page and choose Wasl to summarise it or ask about it. Wasl reads a page only when you ask, and you sign in with your Saqr ID.",
         alt: "The page menu open on a news story, with Wasl's submenu: Summarise this page, Ask about this page.",
       },
-      {
-        id: "tabs",
-        shot: "tabs",
-        title: "Choose where your tabs sit",
-        body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
-        alt: "Tabs in a sidebar beside the new tab: Nebula on Wikipedia, New tab, and Sadim on GitHub.",
-      },
+      // The tabs row is out until its picture can be retaken (2026-12-20): the capture it used shows a repository's
+      // name in the tab strip, and a repository name on our own site is the claim we removed from the words. It
+      // comes back with the 2.5 capture; these are its words, kept so they need not be written again.
+      //   id: "tabs", shot: "tabs",
+      //   title: "Choose where your tabs sit",
+      //   body: "Above the address bar, or in a sidebar with spaces and folders. One switch moves them, and back.",
+      //   alt: "Tabs in a sidebar beside the new tab: Nebula on Wikipedia, New tab, and another page.",
       {
         id: "split",
         shot: "split",
@@ -935,8 +933,12 @@ export const COPY = {
     waitlistPromise: "We send you one email to confirm, then one when it opens. Every email has a link to leave.",
     waitlistKept: "The list keeps your address, the features you picked, the page's language, and the dates you joined and were emailed.",
     waitlistLeave: "Your address is deleted if you do not confirm it within 7 days of the confirm email, and 12 months after the email that a feature is open.",
+    waitlistArcTitle: "We are sorry to hear Arc is closing",
+    waitlistArcBody: "Arc stops working on 22 December. Sadim 1.0 is not out yet, so join the list below to hear when it opens, and keep Arc installed until you install Sadim: the import reads your spaces, pinned tabs and folders from the profile on your PC.",
+    waitlistArcTitleAfter: "We are sorry Arc has closed",
+    waitlistArcBodyAfter: "Arc stopped working on 22 December. Sadim 1.0 is not out yet, so join the list below to hear when it opens, and keep Arc installed until you install Sadim: the import reads your spaces, pinned tabs and folders from the profile on your PC.",
     waitlistJoinedTitle: "Confirm your address",
-    waitlistJoinedBody: "We will send you an email with a link to confirm. Nothing else is sent to you until you confirm.",
+    waitlistJoinedBody: "We will send you an email with a link to confirm, and nothing else until you confirm. If it has not arrived in a few minutes, check your spam folder, then enter your address again to have another sent.",
     waitlistRetryTitle: "The address was not added",
     waitlistRetryBody: "Check the address and pick at least one feature. If you sent the form several times, try again in an hour.",
     waitlistBack: "Back to the waitlist",
@@ -983,5 +985,4 @@ export const COPY = {
     footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim is released under the Mozilla Public License 2.0.",
   },
 };
-
 

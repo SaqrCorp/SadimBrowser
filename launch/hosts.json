@@ -6,8 +6,9 @@
     "nour": "search.nourengine.workers.dev",
     "wasl": "wasl.saqrcorp.tech",
     "saqrId": "id.saqrcorp.tech",
-    "shield": "sadim-shield.sqr.workers.dev",
-    "shieldReport": "sadim-shield-crawler.sqr.workers.dev",
+    "sync": "sync.saqrcorp.tech",
+    "shield": "shield.saqrcorp.tech",
+    "shieldReport": "shield-report.saqrcorp.tech",
     "icons": "icons.saqrcorp.tech"
   },
   "family": {
@@ -33,7 +34,9 @@
     { "file": "extensions/wasl/NOTICE", "text": "Copyright 2026 {en}" }
   ],
   "watch": ["workers.dev", "gmail.com", "saqrcorp.tech"],
-  "allowed": ["sqr.workers.dev", "saqrtech.sqr.workers.dev", "secure.sshield.workers.dev", "community.sqr.workers.dev", "sadimbrowser.sqr.workers.dev", "wasl.sqr.workers.dev", "id.sqr.workers.dev", "icons.sqr.workers.dev", "saqrcorp@gmail.com", "saqrcorp.tech", "nour.saqrcorp.tech", "sshield.saqrcorp.tech", "community.saqrcorp.tech", "security@saqrcorp.tech", "sadim-shield-crawler.sshield.workers.dev", "sadim-shield.sshield.workers.dev", "sshield.workers.dev"],
+  "allowed": ["sqr.workers.dev", "saqrtech.sqr.workers.dev", "secure.sshield.workers.dev", "community.sqr.workers.dev", "sadimbrowser.sqr.workers.dev", "wasl.sqr.workers.dev", "id.sqr.workers.dev", "icons.sqr.workers.dev", "saqrcorp@gmail.com", "saqrcorp.tech", "nour.saqrcorp.tech", "sshield.saqrcorp.tech", "community.saqrcorp.tech", "security@saqrcorp.tech", "sadim-shield-crawler.sshield.workers.dev",
+    "sadim-shield.sqr.workers.dev",
+    "sadim-shield-crawler.sqr.workers.dev", "sadim-shield.sshield.workers.dev", "sshield.workers.dev"],
   "skip": {
     "samples": [
       "worker/test/*",

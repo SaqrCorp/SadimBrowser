@@ -6,6 +6,11 @@
 name: Unit tests
 
 on:
+  push:
+    # Same reason as security.yml: dev2 takes main's history by merge, and a
+    # merge is not a pull request. A minute of tests on every push is the price
+    # of the release branch never being unchecked.
+    branches: [dev2, main]
   pull_request:
     paths:
       - vpn/**

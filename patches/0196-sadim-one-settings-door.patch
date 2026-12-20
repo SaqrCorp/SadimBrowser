@@ -1,0 +1,19 @@
+--- a/browser/components/sidebar/sidebar-customize.mjs
++++ b/browser/components/sidebar/sidebar-customize.mjs
+@@ -306,16 +306,6 @@
+               </div>`
+           )}
+         </div>
+-        <div id="manage-settings">
+-          <img src="chrome://browser/skin/preferences/category-general.svg" class="icon" role="presentation" />
+-          <a
+-            href="about:preferences"
+-            @click=${this.openFirefoxSettings}
+-            @keydown=${this.openFirefoxSettings}
+-            data-l10n-id="sidebar-customize-firefox-settings"
+-          >
+-          </a>
+-        </div>
+       </div>
+     `;
+   }

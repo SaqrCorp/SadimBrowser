@@ -28,6 +28,7 @@ import {
   isCity,
   isValidFirefoxSetting,
   isValidSetting,
+  deadline,
   parseHere,
   parsePotd,
   placeName,
@@ -38,6 +39,7 @@ import {
   potdWidth,
   potdQueryURL,
   searchCities,
+  searchQuery,
   weatherPlan,
 } from "resource://newtab/data/sadim/SadimHomeRules.mjs";
 
@@ -75,6 +77,12 @@ const CHECKED_PREF = "sadim.home.daily.checked";
 // until Nour's /api/v1/here is deployed (SaqrCorp/NourSearch #49).
 const HERE_PREF = "sadim.home.here.endpoint";
 const HERE_CACHE_PREF = "sadim.home.here.cache";
+// The sponsors document: a signed envelope published by a dashboard (docs/research/2026-12-20-home-sponsors-endpoint.md).
+// The public key ships in the build; the private half is a secret on the Worker and never appears in any tree.
+const SPONSORS_PREF = "sadim.home.sponsors.endpoint";
+const SPONSORS_CACHE_PREF = "sadim.home.sponsors.cache";
+const SPONSORS_KEY_PREF = "sadim.home.sponsors.key";
+const SPONSORS_CACHE_MS = 30 * 60000;
 const HERE_FIXTURE_PREF = "sadim.home.here.testFile";
 // Test hooks that replace a network answer with a local file work only on the test update channel (pull request and
 // hand builds); dev, beta and release ignore them.
@@ -88,6 +96,8 @@ const OBSERVED = [...new Set([...Object.values(SETTINGS).map(rule => rule.pref),
 // the module, so the count never starts again while pages are open.
 let stateCount = 0;
 const NEWS_MIN_INTERVAL = 30 * 60000;
+// A failed picture of the day is not the day's answer: Commons is asked again after this long, not tomorrow.
+const IMAGE_RETRY_MS = 30 * 60000;
 // After the browser starts, wait before the first daily fetch, so it never competes with the first window.
 const STARTUP_DELAY = 15000;
 const WALLPAPER_PREFIX = "sadim-daily-";
@@ -252,6 +262,43 @@ export class SadimHomeFeed {
     });
   }
 
+  /**
+   * The sponsors document, cached in the profile for SPONSORS_CACHE_MS. The feed only carries it: the page verifies
+   * the signature (homepage/lib/SadimHomeSponsors.mjs) before a single campaign is drawn, so a document that does not
+   * check out never reaches the sheet. Nothing identifying is sent, as with every other request here.
+   */
+  async sponsors() {
+    const endpoint = Services.prefs.getStringPref(SPONSORS_PREF, "");
+    const key = Services.prefs.getStringPref(SPONSORS_KEY_PREF, "");
+    if (!endpoint || !key) {
+      return null;
+    }
+    let cached = null;
+    try {
+      cached = JSON.parse(Services.prefs.getStringPref(SPONSORS_CACHE_PREF, "") || "null");
+    } catch {
+      cached = null;
+    }
+    if (cached && cached.endpoint === endpoint && Date.now() - cached.at < SPONSORS_CACHE_MS) {
+      return { payload: cached.payload, signature: cached.signature, key };
+    }
+    try {
+      const response = await this.fetch(endpoint);
+      const envelope = JSON.parse(await response.text());
+      if (typeof envelope?.payload !== "string" || typeof envelope?.signature !== "string") {
+        return null;
+      }
+      Services.prefs.setStringPref(
+        SPONSORS_CACHE_PREF,
+        JSON.stringify({ at: Date.now(), endpoint, payload: envelope.payload, signature: envelope.signature })
+      );
+      return { payload: envelope.payload, signature: envelope.signature, key };
+    } catch (e) {
+      console.error("Sadim home: sponsors", e);
+      return null;
+    }
+  }
+
   async state(browser = null) {
     const seq = ++stateCount;
     const s = this.settings();
@@ -286,6 +333,7 @@ export class SadimHomeFeed {
         here: null,
         news: null,
         resume: null,
+        sponsors: null,
       };
     }
     const as = name => `browser.newtabpage.activity-stream.${name}`;
@@ -309,7 +357,9 @@ export class SadimHomeFeed {
       here: null,
       news: null,
       resume: null,
+      sponsors: null,
     };
+    out.sponsors = await this.sponsors();
     if (s.background === "daily") {
       out.image = this.image;
     }
@@ -371,18 +421,20 @@ export class SadimHomeFeed {
   async refreshImage(browser) {
     const today = new Date().toISOString().slice(0, 10);
     const checked = Services.prefs.getStringPref(CHECKED_PREF, "");
-    if (checked === today || this.imageInFlight) {
+    if (checked === today || this.imageInFlight || Date.now() < (this.imageRetryAt ?? 0)) {
       return false;
     }
     this.imageInFlight = true;
+    // Whether Commons answered: a picture, or none that fits. A throw is not an answer, so the day stays open.
+    let answered = false;
     try {
-      // Mark the day as checked first: whatever happens, Commons is asked at most once a day.
-      Services.prefs.setStringPref(CHECKED_PREF, today);
       for (const date of potdDates(Date.now())) {
         if (this.image?.date === date) {
+          answered = true;
           return false;
         }
         const response = await this.fetch(potdQueryURL(date, potdWidth(screenPixels(browser))));
+        answered = true;
         const { image } = parsePotd(await response.json());
         if (image) {
           await this.saveImage({ ...image, date });
@@ -390,9 +442,15 @@ export class SadimHomeFeed {
         }
       }
     } catch (e) {
+      answered = false;
+      this.imageRetryAt = Date.now() + IMAGE_RETRY_MS;
       console.error("Sadim home: picture of the day", e);
     } finally {
       this.imageInFlight = false;
+      // Marked only once Commons has answered: the day is done, and a failure can still be tried again.
+      if (answered) {
+        Services.prefs.setStringPref(CHECKED_PREF, today);
+      }
     }
     return false;
   }
@@ -603,12 +661,24 @@ export class SadimHomeFeed {
    * @returns {Promise<Response>} The answer, already read, so its size is known.
    */
   async fetch(url) {
+    // The deadline comes from deadline() in SadimHomeRules.mjs: AbortSignal.timeout() needs a window to own its timer
+    // and this module runs in the parent process, which has none, so it threw before the request was made and every
+    // fetch here failed (the picture of the day, the weather, the headlines).
+    const { signal, clear } = deadline(FETCH_TIMEOUT_MS, { schedule: lazy.setTimeout, cancel: lazy.clearTimeout });
+    try {
+      return await this.fetchWithin(url, signal);
+    } finally {
+      clear();
+    }
+  }
+
+  async fetchWithin(url, signal) {
     const response = await fetch(url, {
       credentials: "omit",
       referrerPolicy: "no-referrer",
       cache: "no-store",
       redirect: "follow",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal,
       headers: { "User-Agent": this.userAgent, "Api-User-Agent": this.userAgent },
     });
     if (!response.ok) {
@@ -713,6 +783,20 @@ export class SadimHomeFeed {
       case "resume":
         this.openResume(action.data.id, action._target);
         break;
+      case "search": {
+        // The new tab's search box (owner, 2026-12-20): the default engine's own submission URL, opened in this tab.
+        // The engine is Nour unless the user chose another in Settings, Search, and the query is the page's, cleaned
+        // here rather than trusted: one line, at most 200 characters.
+        const query = searchQuery(action.data.query);
+        const win = action._target?.window;
+        if (!query || !win) {
+          break;
+        }
+        const engine = await Services.search.getDefault();
+        const { uri } = engine.getSubmission(query, null);
+        win.openTrustedLinkIn(uri.spec, "current");
+        break;
+      }
     }
   }
 }

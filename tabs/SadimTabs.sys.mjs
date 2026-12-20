@@ -32,6 +32,7 @@ import {
   PREFS,
   TABS_FTL,
   focusHost,
+  framePictureOf,
   tidyNavbar,
 } from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
 import { FOCUS_KEY_ID, SadimFocus } from "moz-src:///browser/components/sadimtabs/SadimFocus.sys.mjs";
@@ -39,13 +40,23 @@ import { SadimPanels } from "moz-src:///browser/components/sadimtabs/SadimPanels
 import { SadimSpaces } from "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs";
 import { SadimTabGroups } from "moz-src:///browser/components/sadimtabs/SadimTabGroups.sys.mjs";
 import { SadimTabMarks } from "moz-src:///browser/components/sadimtabs/SadimTabMarks.sys.mjs";
+import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
 export { TABS_FTL };
 
-/** Set once the toolbar has been put in Sadim's order (tidyToolbar). */
-const TOOLBAR_TIDIED = "sadim.toolbar.tidied";
+/**
+ * Which tidy of the toolbar a profile has had (tidyToolbar). A number, not a
+ * once-only flag: the owner's order is a moving target, and a profile that had
+ * tidy 1 keeps its old row for ever under a flag (owner, 2026-12-20, third time
+ * of asking for the sidebar button on the right: the model had the new order and
+ * his window still showed the old one, because sadim.toolbar.tidied was already
+ * true from the first tidy). Raise TIDY_VERSION whenever the order changes.
+ */
+const TOOLBAR_TIDY_VERSION = "sadim.toolbar.tidyVersion";
+/** The current tidy: 2 is the sidebar button at the row's end, ahead of the menu (owner, 2026-12-20). */
+export const TIDY_VERSION = 2;
 
 export const SadimTabs = {
   init(win) {
@@ -61,6 +72,7 @@ export const SadimTabs = {
     this.addContextMenuItem(win);
     SadimTabMarks.init(win);
     SadimFocus.init(win);
+    this.initFramePicture(win);
     this.initHostAtRest(win);
     SadimSpaces.initWindow(win);
     SadimPanels.initWindow(win);
@@ -74,6 +86,46 @@ export const SadimTabs = {
    * typing, selection, screen readers and every Firefox feature of the field still see the field's own value. The host
    * is focus mode's (focusHost), with www. dropped; a page that is not on the web keeps the field as Firefox draws it.
    */
+  /**
+   * The glass option's picture (theme/toolkit/themes/shared/sadim/glass.css, sadim.appearance.glass): the new tab's
+   * picture behind the frame, blurred once, in a layer at the back of the window (#sadim-frame-picture). The root
+   * carries the URL as --sadim-frame-picture and the attribute [sadim-frame-picture] while there is one, which is what
+   * turns the glass on; with none, the frame falls back to the sheen. Never in a private window.
+   */
+  initFramePicture(win) {
+    const doc = win.document;
+    if (PrivateBrowsingUtils.isWindowPrivate(win) || !doc.body) {
+      return;
+    }
+    const root = doc.documentElement;
+    const layer = doc.createXULElement("box");
+    layer.id = "sadim-frame-picture";
+    doc.body.prepend(layer);
+    const update = () => {
+      const url = framePictureOf({
+        background: Services.prefs.getCharPref(PREFS.homeBackground, "daily"),
+        image: Services.prefs.getStringPref(PREFS.dailyImage, ""),
+      });
+      // On the root, so focus mode's floating sidebar draws the same picture (glass.css)
+      root.style.setProperty("--sadim-frame-picture", url ? `url("${url}")` : "none");
+      root.toggleAttribute("sadim-frame-picture", !!url);
+    };
+    const prefs = [PREFS.homeBackground, PREFS.dailyImage];
+    for (const pref of prefs) {
+      Services.prefs.addObserver(pref, update);
+    }
+    win.addEventListener(
+      "unload",
+      () => {
+        for (const pref of prefs) {
+          Services.prefs.removeObserver(pref, update);
+        }
+      },
+      { once: true }
+    );
+    update();
+  },
+
   initHostAtRest(win) {
     const doc = win.document;
     const { gBrowser } = win;
@@ -125,15 +177,17 @@ export const SadimTabs = {
   },
 
   /**
-   * Once per profile, Back, Forward and Reload are left standing alone: any
-   * other button before the address bar moves after it (tidyNavbar). A layout
-   * the user makes afterwards is theirs.
+   * Once per profile and tidy version, Back, Forward and Reload are left
+   * standing alone: any other button before the address bar moves after it and
+   * the sidebar button goes last (tidyNavbar). A layout the user makes
+   * afterwards is theirs until the next tidy version, which is how a change of
+   * order reaches a profile that already had an older one.
    */
   tidyToolbar(win) {
-    if (Services.prefs.getBoolPref(TOOLBAR_TIDIED, false)) {
+    if (Services.prefs.getIntPref(TOOLBAR_TIDY_VERSION, 0) >= TIDY_VERSION) {
       return;
     }
-    Services.prefs.setBoolPref(TOOLBAR_TIDIED, true);
+    Services.prefs.setIntPref(TOOLBAR_TIDY_VERSION, TIDY_VERSION);
     const { CustomizableUI } = win;
     const area = CustomizableUI.AREA_NAVBAR;
     const placements = CustomizableUI.getWidgetIdsInArea(area);

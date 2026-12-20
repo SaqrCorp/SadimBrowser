@@ -135,10 +135,17 @@ test("the crawl workflow stays the by-hand tool, and the tests workflow runs the
 
 test("the warning page's report link is the Worker's page, and the Worker's host is never blocked whole", () => {
   const prefs = read("settings/prefs.js");
-  assert.match(prefs, /pref\("sadim\.shield\.dangerous\.reportURL", "https:\/\/sadim-shield-crawler\.sqr\.workers\.dev\/report\?site="\);/);
+  // The address comes from launch/hosts.json, so a cutover changes one file and
+  // this reads it instead of keeping a second copy that goes stale silently.
+  const report = json("launch/hosts.json").hosts.shieldReport;
+  assert.match(prefs, new RegExp(`pref\\("sadim\\.shield\\.dangerous\\.reportURL", "https://${report.replace(/\./g, "\\.")}/report\\?site="\\);`));
   assert.match(read("patches/0163-sadim-dangerous-page.patch"), /report \+ encodeURIComponent\(host\)/);
   const allow = json("shield/crawler/data/allowlist.json").domains;
   assert.ok(allow.includes("sqr.workers.dev"));
+  // The host builds call now must not be blocked whole either, or the page the
+  // warning links to is the page SShield refuses to open.
+  const zone = report.split(".").slice(-2).join(".");
+  assert.ok(allow.includes(zone), `${zone} is not in the crawler allowlist`);
 });
 
 test("a list source can name a bearer token in the environment, and never writes it anywhere", async () => {

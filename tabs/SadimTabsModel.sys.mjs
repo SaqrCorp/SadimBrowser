@@ -38,7 +38,35 @@ export const PREFS = Object.freeze({
   spacesEnabled: "sadim.spaces.enabled",
   spaceIds: "sadim.spaces.ids",
   spacesMotion: "sadim.spaces.motion",
+  // The new tab's background and its saved picture of the day, for the glass option's frame picture.
+  homeBackground: "sadim.home.background",
+  dailyImage: "sadim.home.daily.image",
 });
+
+/** Sadim's own picture, the new tab's fallback until the day's picture is saved (homepage/lib/wallpaper.svg). */
+export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/wallpaper.svg";
+
+/**
+ * The picture the glass option puts behind the frame, the same one the new tab shows: the saved picture of the day,
+ * Sadim's own picture until it is saved, or none when the new tab is plain. Only a picture the feed saved in the
+ * profile (moz-newtab-wallpaper://) or the built-in one is ever returned, so the frame loads nothing from the network.
+ *
+ * @param {{background: string, image: string}} prefs sadim.home.background and sadim.home.daily.image (JSON).
+ * @returns {string} A URL, or "" for no picture.
+ */
+export function framePictureOf({ background, image }) {
+  if (background === "sadim") {
+    return BUILT_IN_PICTURE;
+  }
+  if (background !== "daily") {
+    return "";
+  }
+  let url = null;
+  try {
+    url = JSON.parse(image || "null")?.url;
+  } catch {}
+  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : BUILT_IN_PICTURE;
+}
 
 /** The main space: tabs in no space's container. */
 export const MAIN_SPACE = 0;
@@ -100,8 +128,12 @@ export const SPACE_COLOR_VALUES = Object.freeze({
 /** Colours a new space takes in turn. */
 export const SPACE_COLORS = Object.freeze(Object.keys(SPACE_COLOR_VALUES));
 
-/** The Firefox container icon a new space starts with. */
-export const NEW_SPACE_ICON = "circle";
+/**
+ * The Firefox container icon a new space starts with: a drawn glyph, not the bare outline circle it used to be, which
+ * read as a placeholder that had not loaded (visual audit of dev2, 2026-12-20). "tree" maps to the Saqr Icon "trees"
+ * through SPACE_ICONS, so a space created and not yet named already has a picture of its own.
+ */
+export const NEW_SPACE_ICON = "tree";
 
 /**
  * @param {string} containerIcon A Firefox container icon name.
@@ -563,14 +595,17 @@ export function loadFraction(previous, current, total) {
 }
 
 /* ---------------------------------------------------------------------------
- * The toolbar's order (owner, 2026-12-13): Back, Forward and Reload stand
- * alone. Before the address bar only the sidebar button, those three and
- * Firefox's spacers may stand; every other button goes after the address bar,
- * beside the main menu, in the order it had.
+ * The toolbar's order (owner, 2026-12-13, and 2026-12-20 for the sidebar
+ * button): Back, Forward and Reload stand alone. Before the address bar only
+ * those three and Firefox's spacers may stand; every other button goes after
+ * the address bar, in the order it had, and the sidebar button first in that
+ * row, before the main menu, because the sidebar it opens is at the window's
+ * end too ("the button is on the left and the sidebar opens on the right,
+ * which is an interface disaster", 2026-12-20).
  * ------------------------------------------------------------------------ */
 
 /** The only widgets the toolbar may hold before the address bar. */
-export const NAVBAR_START = Object.freeze(["sidebar-button", "back-button", "forward-button", "stop-reload-button"]);
+export const NAVBAR_START = Object.freeze(["back-button", "forward-button", "stop-reload-button"]);
 
 const isSpacer = id => /^customizableui-special-(spring|spacer|separator)\d*$/.test(id) || id == "vertical-spacer";
 
@@ -588,15 +623,30 @@ export function tidyNavbar(placements) {
   if (urlbar < 0) {
     return placements;
   }
-  const before = placements.slice(0, urlbar);
+  // The sidebar button is placed here too, and it is not an ordinary widget: the
+  // sidebar opens at the window's end, so its button stands first in the row
+  // after the address bar, before the main menu (owner, 2026-12-20: "move it to
+  // the right, first in the row").
+  const hasSidebar = placements.includes("sidebar-button");
+  const without = hasSidebar ? placements.filter(id => id != "sidebar-button") : placements;
+  const at = without.indexOf("urlbar-container");
+  const before = without.slice(0, at);
   const moved = before.filter(id => !NAVBAR_START.includes(id) && !isSpacer(id));
-  if (!moved.length) {
-    return placements;
-  }
-  const kept = before.filter(id => !moved.includes(id));
-  const after = placements.slice(urlbar + 1);
+  const after = without.slice(at + 1);
   const spring = after.length && isSpacer(after[0]) ? 1 : 0;
-  return [...kept, "urlbar-container", ...after.slice(0, spring), ...moved, ...after.slice(spring)];
+  return [
+    ...before.filter(id => !moved.includes(id)),
+    "urlbar-container",
+    ...after.slice(0, spring),
+    ...moved,
+    ...after.slice(spring),
+    // Last in the row, so nothing stands between it and the main menu: the owner
+    // asked for it at the window's end, first of the buttons there and ahead of
+    // the menu button itself (2026-12-20, third time of asking). It was moved to
+    // the row's end once already and still landed ahead of the other buttons,
+    // which is what he kept seeing.
+    ...(hasSidebar ? ["sidebar-button"] : []),
+  ];
 }
 
 /* ---------------------------------------------------------------------------
@@ -770,4 +820,33 @@ export function splitKeyAction(selected) {
  */
 export function closeGroupAction({ privateWindow, saveable }) {
   return !privateWindow && saveable ? "save" : "close";
+}
+
+/**
+ * Where a key moves the focus in the space rail, or null for a key the rail does not use.
+ *
+ * @param {string} key - the KeyboardEvent key
+ * @param {number} index - the focused card
+ * @param {number} count - how many cards the rail holds
+ * @param {boolean} rtl - whether the rail runs from the right
+ * @returns {number|null}
+ */
+export function railTarget(key, index, count, rtl) {
+  if (count < 1) {
+    return null;
+  }
+  const back = rtl ? 1 : -1;
+  const forward = rtl ? -1 : 1;
+  switch (key) {
+    case "ArrowRight":
+      return (index + forward + count) % count;
+    case "ArrowLeft":
+      return (index + back + count) % count;
+    case "Home":
+      return rtl ? count - 1 : 0;
+    case "End":
+      return rtl ? 0 : count - 1;
+    default:
+      return null;
+  }
 }

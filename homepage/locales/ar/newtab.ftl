@@ -6,13 +6,16 @@
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = خصّص التبويب الجديد
 sadim-home-cards-label = بطاقاتك
+# مربع البحث في التبويب الجديد (المالك، 2026-12-20: "مربع بحث حقيقي في التبويب الجديد")
+sadim-home-search-placeholder = ابحث مع { -brand-short-name }
+sadim-home-search-label = ابحث في الويب
+sadim-home-search-go = ابحث
 sadim-home-today-title = اليوم
 # $author (String) - المصوّر أو الفنان كما تسمّيه ويكيميديا كومنز
 sadim-home-credit-by = تصوير { $author }
 sadim-home-credit-separator = {"، "}
 sadim-home-credit-unknown = مصوّر لم يُذكر اسمه
 sadim-home-credit-source = ويكيميديا كومنز
-sadim-home-credit-sadim = صورة سديم الخاصة، رُسمت له. تحلّ محلها صورة اليوم حين تُحمَّل.
 # $time (String) - وقت من اليوم، مثل 5:42 م
 sadim-home-iftar = الإفطار { $time }
 sadim-home-suhoor = ينتهي السحور { $time }
@@ -46,7 +49,6 @@ sadim-home-prayer-isha = العشاء
 # $degrees (String) - زاوية من الشمال الجغرافي
 sadim-home-qibla = القبلة { $degrees }° من الشمال
 sadim-home-news-title = عناوين من نور
-sadim-home-news-empty = لا عناوين من نور بعد.
 sadim-home-news-offer = أخبار اليوم بلغتك.
 sadim-home-news-show = اعرض العناوين
 sadim-home-news-hide = أخفِ هذه البطاقة

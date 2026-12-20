@@ -6,13 +6,16 @@
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = Customize new tab
 sadim-home-cards-label = Your cards
+# The search box on the new tab (owner, 2026-12-20: "a real search box on the new tab")
+sadim-home-search-placeholder = Search with { -brand-short-name }
+sadim-home-search-label = Search the web
+sadim-home-search-go = Search
 sadim-home-today-title = Today
 # $author (String) - the photographer or artist, as Wikimedia Commons names them
 sadim-home-credit-by = by { $author }
 sadim-home-credit-separator = {", "}
 sadim-home-credit-unknown = an unnamed author
 sadim-home-credit-source = Wikimedia Commons
-sadim-home-credit-sadim = Sadim's own picture, drawn for Sadim. The picture of the day replaces it once it has loaded.
 # $time (String) - a time of day, for example 5:42 PM
 sadim-home-iftar = Iftar { $time }
 sadim-home-suhoor = Suhoor ends { $time }
@@ -46,7 +49,6 @@ sadim-home-prayer-isha = Isha
 # $degrees (String) - a bearing from true north
 sadim-home-qibla = Qibla { $degrees }° from north
 sadim-home-news-title = Headlines from Nour
-sadim-home-news-empty = No headlines from Nour yet.
 # One short line under the title while the headlines are off: what Sadim sends Nour
 sadim-home-news-offer = Today’s news in your language.
 sadim-home-news-show = Show headlines

@@ -44,6 +44,11 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
 JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
+    "accounts/attempts.mjs",
+    "accounts/breach.mjs",
+    "accounts/index.mjs",
+    "accounts/password.mjs",
+    "accounts/signals.mjs",
     "SadimShield.sys.mjs",
     "SadimShieldBrands.sys.mjs",
     "SadimShieldBundle.sys.mjs",

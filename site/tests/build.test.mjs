@@ -908,6 +908,22 @@ function matrix(transform = "") {
 // every part must end where the scene's markup draws it, so a reader without
 // script, with reduced motion or in a hidden tab sees the last frame a
 // watching reader sees.
+test("each scene is small, and its timeline is in the motion script (kept from the scene suite)", () => {
+  // The drawings are markup in the page and their timelines are joined into
+  // motion.js at build time: both cost bytes on the first load, so both have a
+  // budget, and a scene whose timeline is missing would be a still that never
+  // plays.
+  const site = build("scenes-budget");
+  const motion = site.list.filter((p) => /^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)).map((p) => site.read(p)).join("\n");
+  for (const name of ["sshield", "tabs", "tor"]) {
+    const svg = readFileSync(join(SITE, "scenes", `${name}.svg`), "utf8").replace(/<!--[\s\S]*?-->\s*/g, "").trim();
+    const js = readFileSync(join(SITE, "scenes", `${name}.js`), "utf8");
+    assert.ok(Buffer.byteLength(svg) + Buffer.byteLength(js) <= 20_000, `${name}: ${Buffer.byteLength(svg) + Buffer.byteLength(js)} bytes`);
+    assert.ok(motion.includes(js.split("\n").filter((l) => l.startsWith("Motion.add"))[0]), `${name}: its timeline is in motion.js`);
+    assert.doesNotMatch(svg, /<(?:style|script|text|image|foreignObject|a)\b|href="(?!#)|url\((?!#)/, name);
+  }
+});
+
 test("the home page draws his three scenes, in order, and no page carries a video (owner, 2026-12-20)", () => {
   // He asked for the three drawings back because he loves them: the shield, the
   // tabs and the Tor window are the figures of the first three claims, in that
@@ -925,9 +941,12 @@ test("the home page draws his three scenes, in order, and no page carries a vide
     const html = site.read(path);
     assert.doesNotMatch(html, /<video|<source[^>]*type="video|assets\/media\//, path);
   }
-  // The features page keeps the real capture of each of the three.
+  // The features page keeps the real capture of the shield and the Tor window.
+  // Not the tabs: its capture carried a repository's name, so the row is out
+  // until it can be retaken (main, 2026-12-20). The home page still draws it.
   const features = site.read("en/features/index.html");
-  for (const name of ["shield", "tabs", "tor"]) assert.match(features, new RegExp(`shots/${name}-en-`), name);
+  for (const name of ["shield", "tor"]) assert.match(features, new RegExp(`shots/${name}-en-`), name);
+  assert.doesNotMatch(features, /shots\/tabs-en-/, "the tabs capture is out until it is retaken");
 });
 
 test("on touch every header control is at least 44 px", () => {

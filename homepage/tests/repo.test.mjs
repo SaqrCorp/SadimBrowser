@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CARD, SHEET, SETTINGS, contrast } from "../lib/SadimHomeRules.mjs";
+import { CARD, SHEET, SETTINGS, contrast, over } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].map(m => m[1]));
@@ -134,21 +134,22 @@ test("every block is a column of the one sheet at the page's bottom, which never
   assert.match(css, /@media \(max-width: 667px\) \{\s*body\.activity-stream #root \.nova-enabled \.top-sites-list \{\s*grid-template-columns: repeat\(3, auto\);/);
 });
 
-test("no search box and no mark in the middle: the address field is the search, and the sheet's first line names Sadim", () => {
+test("the card: the blocks first, one Customise control above them, the picture's credit as the last line, no letterhead", () => {
   // Hidden from the first paint, with the bar Firefox draws across the top for its search box once the page scrolls
   assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\s*display: none;/);
   assert.match(css, /body\.activity-stream #root \.nova-outer-wrapper\.stuck-search::before \{\s*content: none;/);
-  // The plain mark and Sadim's name, the picture's credit, then Customise at the line's end
+  // No letterhead: the wordmark, the name and the sentence about the picture are out of the card (owner, 2026-12-20,
+  // "the whole bottom card is bad, not like the old build b3"), so the blocks come first and Customise is the only
+  // control above them
   assert.match(
     page,
-    /el\("header", \{ class: "sadim-sheet-head" \}, brandMark, brandName, el\("span", \{ class: "sadim-sheet-spring" \}\), credit, customise\)/
+    /el\("header", \{ class: "sadim-sheet-head" \}, el\("span", \{ class: "sadim-sheet-spring" \}\), customise\)/
   );
-  assert.match(css, /\.sadim-sheet-mark \{[^}]*background: url\("chrome:\/\/global\/skin\/sadim\/sadim-mark-auto\.svg"\) center \/ contain no-repeat;/);
-  for (const locale of ["en-US", "ar"]) {
-    assert.match(read(`homepage/locales/${locale}/newtab.ftl`), /^sadim-home-name = \{ -brand-short-name \}$/m, locale);
-  }
-  // The mark and the name follow the customise panel's mark switch (Firefox's hideLogo)
-  assert.match(page, /brandMark\.hidden = brandName\.hidden = state\.firefox\?\.mark === false;/);
+  assert.doesNotMatch(css, /\.sadim-sheet-mark \{/);
+  assert.doesNotMatch(css, /\.sadim-sheet-name \{/);
+  assert.doesNotMatch(page, /brandMark|brandName/);
+  // The credit is the card's last line, under the blocks
+  assert.match(page, /\n  cards,\n  credit\n\);/);
   // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
   assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
   assert.match(page, /credit\.title = credit\.textContent;/);
@@ -157,7 +158,7 @@ test("no search box and no mark in the middle: the address field is the search, 
   assert.match(page, /customise\.hidden = !!state\.private;/);
 });
 
-test("the sheet: the values the contrast test checks, opaque with no line, the blocks in columns with no fill of their own", () => {
+test("the tiles: the values the contrast test checks, each block opaque with no line and its own corners, the row with no surface", () => {
   const hex = c => `#${c.map(v => v.toString(16).padStart(2, "0")).join("")}`;
   const { light, dark } = SHEET;
   for (const [suffix, key] of [["", "fill"], ["-plain", "plain"], ["-text", "text"], ["-secondary", "secondary"]]) {
@@ -167,11 +168,17 @@ test("the sheet: the values the contrast test checks, opaque with no line, the b
   // Opaque: no glass, no blur, no line round it, so its text keeps its contrast on any picture (Rooms, 2026-12-19)
   assert.doesNotMatch(css, /backdrop-filter|--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
   const ruleOf = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
+  // The row has no surface: the blocks are the tiles (owner, 2026-12-20, b3's card)
   const sheet = ruleOf(".sadim-sheet");
-  assert.match(sheet, /background: var\(--sadim-sheet-fill\);/);
-  assert.match(sheet, /border-radius: var\(--sadim-radius-sheet\);/);
+  assert.doesNotMatch(sheet, /background:|border-radius:/);
   assert.doesNotMatch(sheet, /border:/);
-  assert.match(css, /--sadim-radius-sheet: 16px;/);
+  // Each block is its own tile: the sheet's opaque fill, its own corners and padding, so its text keeps its contrast
+  // on any picture without the row painting anything
+  const tile = ruleOf(".sadim-card");
+  assert.match(tile, /background: var\(--sadim-sheet-fill\);/);
+  assert.match(tile, /border-radius: var\(--sadim-radius\);/);
+  assert.match(tile, /padding: var\(--sadim-space-4\) var\(--sadim-space-6\);/);
+  assert.doesNotMatch(tile, /border:/);
   assert.match(css, /body\.activity-stream:not\(\.sadim-image\) \.sadim-sheet \{\s*--sadim-sheet-fill: var\(--sadim-home-sheet-plain\);/);
   // The sheet's text at the frame's 13 px, 15 px in Arabic
   assert.match(css, /--sadim-type-card: 13px;/);
@@ -179,7 +186,7 @@ test("the sheet: the values the contrast test checks, opaque with no line, the b
   // Columns with no fill, line, radius or fixed height: each as high as the tallest one's content (review of 8826661)
   const column = ruleOf(".sadim-card");
   assert.match(column, /flex: 1 1 0;\s*min-inline-size: 176px;/);
-  assert.doesNotMatch(column, /background:|\bborder[a-z-]*:|block-size:/);
+  assert.doesNotMatch(column, /\bborder(?!-radius)[a-z-]*:|block-size:/);
   assert.doesNotMatch(css, /--sadim-card-block|--sadim-card-fill|\.sadim-card-news \{|\.sadim-card-offer/);
   // One top edge and one bottom edge: the columns stretch to the sheet, the Headlines switch on its column's bottom edge
   assert.match(css, /\.sadim-cards \{[^}]*align-items: stretch;/);
@@ -402,7 +409,18 @@ test("every request the feed makes has a deadline, a size ceiling and stays on h
   const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
   assert.match(feed, /const FETCH_TIMEOUT_MS = 15 \* 1000;/);
   assert.match(feed, /const FETCH_MAX_BYTES = 4 \* 1024 \* 1024;/);
-  assert.match(feed, /signal: AbortSignal\.timeout\(FETCH_TIMEOUT_MS\)/);
+  // The deadline must not need a window: AbortSignal.timeout() does, and the feed runs in the parent process, so it
+  // threw "Could not find window" before the request was made. This test used to assert that exact call and was green
+  // while the picture of the day, the weather and the headlines were dead in every build (owner, 2026-12-20).
+  const feedCode = feed.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(feedCode, /AbortSignal\.timeout/, "a deadline must not need a window");
+  assert.match(
+    feed,
+    /const \{ signal, clear \} = deadline\(FETCH_TIMEOUT_MS, \{ schedule: lazy\.setTimeout, cancel: lazy\.clearTimeout \}\);/,
+    "the request takes its deadline, on the parent process's own timers"
+  );
+  assert.match(feed, /signal,/, "the request carries the signal");
+  assert.match(feed, /finally \{\n\s+clear\(\);/, "the timer is cleared whichever way the request ended");
   assert.match(feed, /if \(Number\(response\.headers\.get\("content-length"\)\) > FETCH_MAX_BYTES\)/);
   assert.match(feed, /if \(total > FETCH_MAX_BYTES\)/);
   assert.match(feed, /if \(landed\.protocol !== "https:"\)/);
@@ -410,6 +428,26 @@ test("every request the feed makes has a deadline, a size ceiling and stays on h
   // which is a resource: URL on the device, not a request.
   const direct = [...feed.matchAll(/[^.\w]fetch\((?!url|CITIES_URL)/g)];
   assert.deepEqual(direct.map(m => m[0]), [], "the feed reaches the network only through its own fetch()");
+});
+
+test("a request deadline works where there is no window, and still aborts", async () => {
+  // The behaviour the shape above protects: in the parent process AbortSignal.timeout() throws, so a deadline built
+  // on it never reaches the network. deadline() must work with that call made to fail, and must abort a request that
+  // never answers.
+  const { deadline } = await import("../lib/SadimHomeRules.mjs");
+  const real = AbortSignal.timeout;
+  AbortSignal.timeout = () => {
+    throw new Error("Could not find window");
+  };
+  try {
+    const { signal, clear } = deadline(20);
+    assert.equal(signal.aborted, false, "not aborted before the deadline");
+    await new Promise(resolve => setTimeout(resolve, 60));
+    assert.equal(signal.aborted, true, "the deadline aborts the request");
+    clear();
+  } finally {
+    AbortSignal.timeout = real;
+  }
 });
 
 test("a hidden new tab draws no minute tick, and coming back draws at once", () => {
@@ -431,4 +469,83 @@ test("a failed refresh is a log line, never an unhandled rejection", () => {
   assert.match(refresh, /try \{/, "refresh() does not catch");
   assert.match(refresh, /catch \(e\) \{\n\s+console\.error\("Sadim home: refresh", e\);\n\s+return false;/, "refresh() returns false when it fails");
   assert.match(feed, /async broadcast\(\) \{\n\s+try \{/, "broadcast() does not catch");
+});
+
+test("the new tab has a search box of its own, and the design says so", () => {
+  // Owner, 2026-12-20: "a real search box on the new tab". The page draws it, the feed searches with the default
+  // engine, and DESIGN.md describes it: a document that said the page has no box would contradict the page.
+  assert.match(page, /class: "sadim-search",\n\s+role: "search"/, "the page draws a search form");
+  assert.match(page, /send\(\{ kind: "search", query \}\)/, "the box sends the query to the feed");
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  const search = feed.slice(feed.indexOf('case "search":'), feed.indexOf('case "search":') + 1000);
+  assert.match(search, /searchQuery\(action\.data\.query\)/, "the feed cleans the query");
+  assert.match(search, /Services\.search\.getDefault\(\)/, "the feed asks for the default engine");
+  assert.match(search, /getSubmission\(query, null\)/, "the engine builds the URL");
+  assert.match(search, /openTrustedLinkIn\(uri\.spec, "current"\)/, "the search opens in this tab");
+  const design = read("docs/DESIGN.md");
+  const row = design.slice(design.indexOf("| Search |"), design.indexOf("\n", design.indexOf("| Search |")));
+  assert.match(row, /search box, in the middle/, "DESIGN.md's Search row describes the page's box");
+  assert.doesNotMatch(design, /the middle has no search box/, "DESIGN.md no longer says the page has none");
+  // The box is drawn from the first paint's style sheet, not by Firefox's handoff button, which stays hidden.
+  assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\n\s+display: none;/, "Firefox's handoff box stays hidden");
+  assert.match(css, /\.sadim-search \{/, "the box has its own styles");
+});
+
+test("the cards are one strip that scrolls, never a second row that pushes the sheet up", () => {
+  // Owner, 2026-12-20: the widget strip "must scroll". A wrapped row moved the sheet and cut a column in half.
+  const strip = css.slice(css.indexOf(".sadim-cards {"), css.indexOf(".sadim-cards {") + 700);
+  assert.match(strip, /flex-wrap: nowrap;/, "one row");
+  assert.match(strip, /overflow-x: auto;/, "the strip scrolls");
+  assert.match(strip, /scroll-snap-type: x proximity;/, "cards settle one at a time");
+  assert.match(strip, /scrollbar-color: transparent transparent;/, "no bar at rest");
+  assert.match(css, /\.sadim-cards:is\(:hover, :focus-within\) \{\n\s+scrollbar-color:/, "the bar comes with the pointer");
+  assert.match(css, /\.sadim-card \{[\s\S]{0,120}?scroll-snap-align: start;/, "a card is a snap point");
+});
+
+test("the sponsors strip draws nothing until a signed document checks out", () => {
+  // Owner, dev2, 2026-12-20: a dashboard publishes, the page verifies. Off by default, and never a placeholder.
+  const prefs = read("settings/prefs.js");
+  for (const pref of ["sadim.home.sponsors.endpoint", "sadim.home.sponsors.cache", "sadim.home.sponsors.key"]) {
+    assert.match(prefs, new RegExp(`^pref\\("${pref.replaceAll(".", "\\.")}", ""\\);$`, "m"), `${pref} is empty by default`);
+  }
+  assert.match(page, /import \{ SPONSOR_LABEL, sponsorsToDraw \} from "\.\/SadimHomeSponsors\.mjs";/);
+  const render = page.slice(page.indexOf("async function renderSponsors()"), page.indexOf("function renderCards()"));
+  assert.match(render, /sponsorStrip\.hidden = true;[\s\S]*?if \(!document\?\.payload \|\| !document\.key\) \{\s*return;/, "hidden before anything is checked");
+  assert.match(render, /await sponsorsToDraw\(document\.payload, document\.signature, document\.key\)/, "verified in the page");
+  assert.match(render, /if \(!campaigns\.length\) \{\s*return;/, "an empty or unverified list draws nothing");
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  assert.match(feed, /const SPONSORS_CACHE_MS = 30 \* 60000;/, "cached for 30 minutes");
+  assert.match(feed, /out\.sponsors = await this\.sponsors\(\);/, "the feed carries the document to the page");
+  assert.match(feed, /const response = await this\.fetch\(endpoint\);/, "it goes through the bounded fetch, like the weather");
+  assert.match(feed, /sponsors: null,/, "a private window gets none");
+});
+
+test("every var(--sadim-space-N) the page uses is a step the scale defines", () => {
+  // An undefined custom property in a shorthand makes the whole declaration invalid at computed-value time, so it is
+  // dropped rather than falling back: .sadim-card's padding named --sadim-space-5, the scale has no step 5, and the
+  // tiles shipped with no padding at all (measured in the 2026-12-20 16:41 build: the text sat 2 px from the tile's
+  // left edge). Assert the steps, not the declarations.
+  const scale = new Set([...css.matchAll(/--sadim-space-(\d+):/g)].map(m => m[1]));
+  assert.ok(scale.size >= 8, "the scale");
+  const used = [...new Set([...css.matchAll(/var\(--sadim-space-(\d+)/g)].map(m => m[1]))];
+  assert.deepEqual(used.filter(n => !scale.has(n)), [], "steps the scale does not define");
+});
+
+test("the credit and Customise hold 4.5:1 on a black and a white picture, on the shortcuts' tint", () => {
+  // They stand on the picture, not on a tile, so the sheet's ink is the wrong ink for them: on a dark picture the
+  // shipped build measured 1.05:1 for Customise and 2.57:1 for the credit. A bare colour cannot hold on both a dark
+  // and a white picture, so they take the page's own answer for text on the picture, the shortcuts' tint under white.
+  assert.match(css, /--sadim-card-tint: rgb\(10 11 14 \/ 0\.7\);/);
+  const start = css.indexOf("body.sadim-image .sadim-sheet-customise,");
+  const end = css.indexOf("}", css.indexOf("body.sadim-image .sadim-sheet-credit {", start));
+  assert.ok(start > 0 && end > start, "the rule over the picture");
+  const tinted = css.slice(start, end);
+  assert.match(tinted, /background: var\(--sadim-card-tint\);/);
+  assert.match(tinted, /color: #ffffff;/);
+  assert.doesNotMatch(tinted, /--sadim-sheet-ink/, "the sheet's ink is right only on the sheet's fill");
+  const white = [255, 255, 255];
+  for (const picture of [[0, 0, 0], white]) {
+    const ground = over(CARD.color, CARD.alpha, picture);
+    assert.ok(contrast(white, ground) >= 4.5, `white on the tint over ${picture.join(",")}`);
+  }
 });

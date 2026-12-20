@@ -178,9 +178,11 @@ class FreshProfile(unittest.TestCase):
         # Zen's own set (zen-browser/desktop, prefs/fastfox/smoothscroll.yaml at 74e8945), applied in dev1 on
         # 2026-12-20. Zen sets them only off macOS; this file has no per-platform branch, so they are on everywhere.
         self.assertIs(self.prefs["general.smoothScroll.msdPhysics.enabled"], True)
+        # The two weightings are strings in the file: Firefox's prefs parser has no float literal, so an unquoted
+        # 0.15 is a parse error and the line is dropped (baf3281; Mozilla declares them the same way in all.js).
         for name, value in {
-            "general.smoothScroll.currentVelocityWeighting": 0.15,
-            "general.smoothScroll.stopDecelerationWeighting": 0.6,
+            "general.smoothScroll.currentVelocityWeighting": "0.15",
+            "general.smoothScroll.stopDecelerationWeighting": "0.6",
             "general.smoothScroll.mouseWheel.durationMinMS": 80,
             "general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS": 12,
             "general.smoothScroll.msdPhysics.motionBeginSpringConstant": 600,
@@ -264,9 +266,22 @@ class FirstRunWelcome(unittest.TestCase):
     def test_every_step_can_be_skipped(self):
         for screen in self.screens[:-1]:
             content = screen["content"]
-            self.assertIs(content["secondary_button"]["action"].get("navigate"), True, screen["id"])
             self.assertIs(content["secondary_button_top"]["action"].get("dismiss"), True, screen["id"])
             self.assertEqual(content["secondary_button_top"]["label"]["string_id"], "sadim-firstrun-skip-setup")
+
+    def test_a_step_asks_to_skip_once(self):
+        # 2026-12-20: every screen carried two skips, "Skip" under Continue and "Skip setup" inside the card, so one
+        # screen asked the same question twice. The one under Continue is gone; this fails if a second one comes back,
+        # whichever key it is put under.
+        for screen in self.screens:
+            labels = [
+                control.get("label", {}).get("string_id")
+                for key, control in screen["content"].items()
+                if key.endswith("button") and isinstance(control, dict)
+            ]
+            skips = [label for label in labels if label in ("sadim-firstrun-skip", "sadim-firstrun-skip-setup")]
+            self.assertEqual(len(skips), len(set(skips)), f"{screen['id']} asks to skip twice: {skips}")
+            self.assertNotIn("sadim-firstrun-skip", skips, f"{screen['id']} still carries the removed second skip")
 
     def test_nothing_ticked_for_the_user(self):
         # Single choices start on the setting a fresh profile already has; no checkbox or multi-select tile.
@@ -311,7 +326,8 @@ class FirstRunWelcome(unittest.TestCase):
         self.assertEqual(pref, {"name": "messaging-system-action.sadim.saqrid.signIn", "value": True})
         module = (REPO / "features/SadimSaqrId.sys.mjs").read_text(encoding="utf-8")
         self.assertIn(f'export const FIRST_RUN_PREF = "{pref["name"]}";', module)
-        self.assertEqual(content["secondary_button"]["label"]["string_id"], "sadim-firstrun-skip")
+        self.assertEqual(content["secondary_button_top"]["label"]["string_id"], "sadim-firstrun-skip-setup")
+        self.assertNotIn("secondary_button", content, "the sign-in screen offers one skip, not two")
         ids = [s["id"] for s in self.screens]
         self.assertEqual(ids.index("SADIM_FIRSTRUN_SAQR_ID"), len(ids) - 2, "just before the last screen")
 
@@ -340,3 +356,9 @@ class FirstRunWelcome(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_device_and_document_apis_are_off(self):
+        # Rows 34 and 36 of docs/improvements-inventory-2026-12-20.md, both buildable now: a new device API with its
+        # own fingerprinting surface, and script inside a PDF.
+        self.assertIs(self.prefs["dom.webgpu.enabled"], False)
+        self.assertIs(self.prefs["pdfjs.enableScripting"], False)

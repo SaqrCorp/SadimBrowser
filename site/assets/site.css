@@ -153,6 +153,25 @@ body:lang(ar) {
   max-width: var(--wide);
 }
 
+/* The band at the top of the waitlist page about a browser closing: a wash
+   of the accent, one paragraph, and it comes down on its own
+   (lib/arc-banner.mjs, ARC_BANNER). No shadow and no gradient, as the rest
+   of the site. */
+.arc-band {
+  background: var(--tint);
+  padding-block: calc(var(--space) * 5);
+  margin-block-end: calc(var(--space) * 5);
+}
+
+.arc-band h2 {
+  margin: 0;
+}
+
+.arc-band p {
+  margin-block: calc(var(--space) * 2) 0;
+  max-width: 62ch;
+}
+
 a {
   color: var(--accent);
   text-underline-offset: 0.2em;
@@ -680,6 +699,16 @@ button:disabled {
 
 .cta .cta-row {
   align-items: flex-start;
+}
+
+/* The systems, at the button itself (competitor comparison, 2026-12-20):
+   every browser site names them beside the call to action, not in a paragraph
+   three lines up. Muted like the note under it, and closer to the button. */
+.cta-platforms {
+  margin-block-start: 10px;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 /* The unsigned installer, said under the button it belongs to: a fact a
@@ -2650,6 +2679,16 @@ code {
 
 .stage-window.needs-tap .stage-play {
   display: inline-flex;
+}
+
+/* What the recording shows, under the window (owner, 2026-12-20): one line,
+   no duration, so it survives the clip being re-cut. */
+.stage-line {
+  max-width: 1000px;
+  margin: calc(var(--space) * 2) auto 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.9375rem;
+  text-align: center;
 }
 
 /* The waitlist's paid features read as a list of what is coming, not as a

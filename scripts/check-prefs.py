@@ -25,6 +25,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+# What a prefs file can hold: a quoted string, true, false, or a whole number. Not a decimal - Firefox's prefs parser
+# has no float type and drops the line with "pref parse error: unexpected character", which is how two smooth-scroll
+# preferences shipped broken and nobody noticed until a build log was read (2026-12-20). A float belongs in a string,
+# read with GetFloatPref.
+VALUE = re.compile(r'^("(?:[^"\\]|\\.)*"|true|false|-?\d+)$')
 PREF = re.compile(r'^\s*pref\(\s*"([^"]+)"\s*,\s*(.+?)\s*(?:,\s*(locked|sticky)\s*)?\)\s*;\s*$')
 # Branches whose prefs Firefox reads by their short name.
 BRANCHES = ("browser.newtabpage.activity-stream.", "browser.urlbar.", "browser.tabs.crashReporting.")
@@ -48,6 +53,11 @@ def read_prefs(path):
         m = PREF.match(line)
         if not m:
             sys.exit(f"error: {path}:{n}: cannot parse: {line.strip()}")
+        if not VALUE.match(m.group(2)):
+            sys.exit(
+                f"error: {path}:{n}: a prefs file cannot hold {m.group(2)}: it takes a quoted string, true, false or "
+                f"a whole number, never a decimal (declare a float as a string and read it as one): {line.strip()}"
+            )
         found.append((m.group(1), m.group(2), m.group(3), n))
     return found
 

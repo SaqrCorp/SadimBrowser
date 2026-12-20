@@ -94,7 +94,7 @@ export const SHOTS = {
   home: { widths: [1160, 1400], height: 787 },
   homephone: { widths: [440, 880], height: 427 },
   shield: { widths: [407, 814], height: 816 },
-  tabs: { widths: [400, 800], height: 671 },
+  // No `tabs` entry: the row is out until its picture can be retaken without a repository's name in it (main, 2026-12-20)
   tor: { widths: [712, 1424], height: 866 },
   count: { widths: [460, 920], height: 820 },
   wasl: { widths: [460, 920], height: 1010 },

@@ -20,7 +20,8 @@
  * and 4 px move, and closes at once; instant with reduced motion.
  */
 
-import { LAYOUTS, PRAYER_METHODS, keepFocus, layoutOf, methodFor, resumeRows, resumeWhen, toFahrenheit } from "./SadimHomeRules.mjs";
+import { LAYOUTS, PRAYER_METHODS, keepFocus, layoutOf, methodFor, resumeRows, resumeWhen, searchQuery, toFahrenheit } from "./SadimHomeRules.mjs";
+import { SPONSOR_LABEL, sponsorsToDraw } from "./SadimHomeSponsors.mjs";
 import {
   PRAYERS,
   formatGregorian,
@@ -36,7 +37,12 @@ import {
 const TO_MAIN = "ActivityStream:ContentToMain";
 const FROM_MAIN = "ActivityStream:MainToContent";
 const ICONS = "chrome://newtab/content/sadim/icons/";
-const BUILT_IN = "chrome://newtab/content/sadim/wallpaper.svg";
+// The ground: the picture of the day when there is one, and this file when there is not - offline, in the seconds
+// before the day's picture arrives, after a failed fetch, or with the picture switched off. It is content, not
+// decoration: one file at one path (homepage/lib/ground.avif, packaged as chrome://newtab/content/sadim/ground.avif),
+// and replacing that file replaces the ground with no code change. What is in it now is a flat #191929, a placeholder
+// standing where the owner's own artwork goes (owner, 2026-12-20: he will draw it).
+const GROUND = "chrome://newtab/content/sadim/ground.avif";
 
 const state = {
   settings: null,
@@ -114,8 +120,6 @@ function cityName(city) {
 
 const root = el("div", { id: "sadim-home" });
 const background = el("div", { class: "sadim-background", "aria-hidden": "true" });
-const brandMark = el("span", { class: "sadim-sheet-mark", "aria-hidden": "true" });
-const brandName = el("span", { class: "sadim-sheet-name" });
 const credit = el("span", { class: "sadim-sheet-credit" });
 const customise = el("button", {
   class: "sadim-sheet-customise",
@@ -124,12 +128,51 @@ const customise = el("button", {
   "aria-expanded": "false",
   onclick: () => openPanel(),
 });
+// The search box (owner, 2026-12-20: "a real search box on the new tab"). Firefox's own box on this page is a button
+// that hands the query to the address field; this one takes the query and searches, so the page has a box that works
+// on its own. It searches with the default engine (Nour, unless the user chose another) in this tab.
+const searchInput = el("input", {
+  type: "search",
+  class: "sadim-search-input",
+  id: "sadim-search-input",
+  autocomplete: "off",
+  spellcheck: "false",
+  enterkeyhint: "search",
+});
+const searchGo = el("button", { type: "submit", class: "sadim-search-go" });
+const search = el(
+  "form",
+  {
+    class: "sadim-search",
+    role: "search",
+    onsubmit: event => {
+      event.preventDefault();
+      const query = searchQuery(searchInput.value);
+      if (!query) {
+        return;
+      }
+      send({ kind: "search", query });
+      searchInput.value = "";
+    },
+  },
+  searchInput,
+  searchGo
+);
 const cards = el("div", { class: "sadim-cards" });
+// The sponsors strip (owner, dev2, 2026-12-20): drawn only from a document whose signature checks out, and hidden
+// entirely when there is none, when it is stale, or when it does not check out. Never a placeholder.
+const sponsorStrip = el("div", { class: "sadim-sponsors", hidden: true });
+// The card is the row of blocks, as in b3 (owner, 2026-12-20: "the whole bottom card is bad, not like the old build b3"):
+// the blocks first, one quiet Customise control on the row above them, and the picture's credit as the last small line.
+// The wordmark, the name and the sentence about the picture stood here as a letterhead and made the card read as a
+// dashboard; he crossed all three out of his own screenshot.
 const sheet = el(
   "section",
   { class: "sadim-sheet" },
-  el("header", { class: "sadim-sheet-head" }, brandMark, brandName, el("span", { class: "sadim-sheet-spring" }), credit, customise),
-  cards
+  el("header", { class: "sadim-sheet-head" }, el("span", { class: "sadim-sheet-spring" }), customise),
+  sponsorStrip,
+  cards,
+  credit
 );
 const panel = el("dialog", { class: "sadim-panel" });
 
@@ -139,9 +182,9 @@ function renderBackground() {
   const s = state.settings;
   let url = null;
   if (s.background === "daily") {
-    url = state.image?.url ?? BUILT_IN;
+    url = state.image?.url ?? GROUND;
   } else if (s.background === "sadim") {
-    url = BUILT_IN;
+    url = GROUND;
   }
   document.body.classList.toggle("sadim-image", !!url);
   background.style.backgroundImage = url ? `url("${url}")` : "";
@@ -162,9 +205,9 @@ function renderBackground() {
       comma,
       t("sadim-home-credit-source")
     );
-  } else if (url === BUILT_IN) {
-    // Sadim's own picture has a credit too, so the sheet always answers "where is this from?"
-    credit.append(t("sadim-home-credit-sadim"));
+  } else if (url === GROUND) {
+    // Sadim's own picture carries no credit line: it is ours, and a sentence explaining that the picture of the day
+    // replaces it was a note to ourselves standing where the product copy goes (owner, 2026-12-20).
   }
   credit.hidden = !credit.childNodes.length;
   // The sheet's line cuts a long credit short; the tooltip has all of it
@@ -339,32 +382,34 @@ function prayerCard() {
 }
 
 /**
- * Headlines from Nour. On: its first two stories, each on at most two lines with its site, or a line saying Nour has
- * none yet. Off: one short line and its own switch (owner, 2026-12-17), with a button that hides the offer; never in a
- * private or Tor window or the Focused layout.
+ * Headlines from Nour. On: its first two stories, each on at most two lines with its site. Off: one short line and
+ * its own switch (owner, 2026-12-17), with a button that hides the offer; never in a private or Tor window or the
+ * Focused layout. On with nothing to show, the card is not drawn at all: a card reading "No headlines from Nour yet"
+ * announced its own failure in the middle of a new tab (owner, 2026-12-20), and the switch in Customize still turns it off.
  */
 function newsCard() {
   const s = state.settings;
   const title = t("sadim-home-news-title");
   if (s.news) {
     const stories = (state.news ?? []).slice(0, 2);
+    if (!stories.length) {
+      return null;
+    }
     return card(
       "news",
       title,
-      stories.length
-        ? el(
-            "ul",
-            { class: "sadim-headlines" },
-            stories.map(story =>
-              el(
-                "li",
-                {},
-                el("a", { href: story.url, rel: "noreferrer", text: story.title }),
-                el("span", { class: "sadim-note", text: story.site })
-              )
-            )
+      el(
+        "ul",
+        { class: "sadim-headlines" },
+        stories.map(story =>
+          el(
+            "li",
+            {},
+            el("a", { href: story.url, rel: "noreferrer", text: story.title }),
+            el("span", { class: "sadim-note", text: story.site })
           )
-        : el("p", { class: "sadim-note", text: t("sadim-home-news-empty") })
+        )
+      )
     );
   }
   if (!s.newsOffer || state.private || layoutOf(s) === "focused") {
@@ -451,6 +496,41 @@ function resumeCard() {
   );
 }
 
+/**
+ * The sponsors strip: at most three live campaigns, each with its name and the word "Sponsored" under it in plain
+ * muted text, and nothing at all when the document does not verify. The check runs here, in the page, so a document
+ * that fails never becomes a row.
+ */
+async function renderSponsors() {
+  sponsorStrip.replaceChildren();
+  sponsorStrip.hidden = true;
+  const document = state.sponsors;
+  if (!document?.payload || !document.key) {
+    return;
+  }
+  let campaigns = [];
+  try {
+    campaigns = await sponsorsToDraw(document.payload, document.signature, document.key);
+  } catch {
+    campaigns = [];
+  }
+  if (!campaigns.length) {
+    return;
+  }
+  const label = SPONSOR_LABEL[locale.startsWith("ar") ? "ar" : "en"];
+  sponsorStrip.replaceChildren(
+    ...campaigns.map(campaign =>
+      el(
+        "div",
+        { class: "sadim-sponsor" },
+        el("a", { class: "sadim-sponsor-link", href: campaign.url, target: "_blank", rel: "noopener noreferrer", text: campaign.title }),
+        el("span", { class: "sadim-sponsor-label", text: label })
+      )
+    )
+  );
+  sponsorStrip.hidden = false;
+}
+
 function renderCards() {
   const s = state.settings;
   // In B's order (docs/design/redesign-2026-12/mockups/mockup.js bHomeSheet): what the reader came back for first
@@ -478,6 +558,14 @@ function place() {
   }
   const box = content.querySelector(":scope > .search-wrapper, :scope > div:has(.search-handoff-button, .search-inner-wrapper)");
   const anchor = content.querySelector(":scope > .top-sites, :scope > section.top-sites, :scope > div:has(> .top-sites)");
+  // The search box stands in the middle, above the shortcuts, where Firefox's own hidden box sits.
+  if (search.parentNode !== content) {
+    if (anchor) {
+      anchor.before(search);
+    } else {
+      content.prepend(search);
+    }
+  }
   const after = anchor ?? (box ?? content.lastElementChild);
   if (after !== sheet && after?.nextElementSibling !== sheet) {
     if (after) {
@@ -796,10 +884,10 @@ function render() {
   document.body.classList.toggle("sadim-private", !!state.private);
   customise.hidden = !!state.private;
   // The mark and the name follow the customise panel's "Sadim mark" switch (Firefox's hideLogo)
-  brandMark.hidden = brandName.hidden = state.firefox?.mark === false;
   sheet.hidden = false;
   renderBackground();
   renderCards();
+  renderSponsors();
   place();
 }
 
@@ -808,7 +896,9 @@ async function start() {
   locale = document.documentElement.lang || "en-US";
   const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
   strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
-  brandName.textContent = t("sadim-home-name");
+  searchInput.placeholder = t("sadim-home-search-placeholder");
+  searchInput.setAttribute("aria-label", t("sadim-home-search-label"));
+  searchGo.textContent = t("sadim-home-search-go");
   customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
   panel.setAttribute("aria-labelledby", "sadim-panel-title");
   sheet.hidden = true;
@@ -876,6 +966,9 @@ async function start() {
 const STRING_IDS = [
   "sadim-home-name",
   "sadim-home-customise",
+  "sadim-home-search-placeholder",
+  "sadim-home-search-label",
+  "sadim-home-search-go",
   "sadim-home-cards-label",
   "sadim-home-today-title",
   "sadim-home-credit-by",
@@ -904,13 +997,11 @@ const STRING_IDS = [
   "sadim-home-weather-thunder",
   "sadim-home-weather-line",
   "sadim-home-weather-line-noplace",
-  "sadim-home-credit-sadim",
   "sadim-home-choose-city",
   "sadim-home-prayer-title",
   ...PRAYERS.map(p => `sadim-home-prayer-${p}`),
   "sadim-home-qibla",
   "sadim-home-news-title",
-  "sadim-home-news-empty",
   "sadim-home-news-offer",
   "sadim-home-news-show",
   "sadim-home-news-hide",

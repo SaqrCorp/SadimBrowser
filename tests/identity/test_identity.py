@@ -132,6 +132,21 @@ class Faces(unittest.TestCase):
             self.assertTrue((self.FONTS / name).is_file(), name)
             self.assertIn(f"skin/classic/global/sadim/fonts/{name} ", registered)
 
+    def test_plex_is_whole_not_subset(self):
+        # The owner wants Plex whole, not subset: the Arabic page went from 130 KB
+        # to 270 KB and he accepted that cost out loud. A subset name - an infix
+        # like "-arabic-" before the weight - is the design he rejected, so it
+        # fails here on the reason rather than as a missing file later (#192
+        # named three that were never committed, and dev2 went red on the
+        # existence check instead of on the decision).
+        css = self.TOKENS.read_text(encoding="utf-8")
+        names = [u.rsplit("/", 1)[1] for u in re.findall(r'src: url\("([^"]+)"\)', css)]
+        plex = [n for n in names if n.startswith("ibm-plex")]
+        self.assertTrue(plex, "no Plex face in tokens.css")
+        for name in plex:
+            self.assertRegex(name, r"^ibm-plex-sans-arabic-(400|500|600)\.woff2$",
+                             f"{name}: Plex is whole, not subset (owner's instruction)")
+
     def test_no_font_from_the_network(self):
         css = self.TOKENS.read_text(encoding="utf-8")
         self.assertNotRegex(css, r"url\(\"?https?:")
@@ -356,6 +371,35 @@ class Critique(unittest.TestCase):
         self.assertRegex(css, r'\.urlbarView-title-separator::before \{\s*content: "\\00B7";')
 
 
+class NewTabSearch(unittest.TestCase):
+    """Owner, 2026-12-20: "where is the main search, apart from the address bar" - and when three things were
+    offered, "not three, one thing: the search bar". One field, the page's own, centred above the shortcuts, working
+    without the address bar. The address field on a new tab is not it, and Firefox's box on that page is hidden."""
+
+    CSS = "homepage/lib/home.css"
+    MODULE = "homepage/lib/SadimHome.mjs"
+
+    def test_one_centred_field_of_its_own(self):
+        css = (REPO / self.CSS).read_text(encoding="utf-8")
+        box = css[css.index(".sadim-search {") :]
+        box = box[: box.index("}")]
+        self.assertIn("margin: 0 auto", box, "centred")
+        self.assertIn("inline-size: min(", box, "a field with a width, not a stretch to the window")
+        module = (REPO / self.MODULE).read_text(encoding="utf-8")
+        self.assertIn('class: "sadim-search-input"', module)
+        self.assertIn('type: "search"', module)
+        # It searches: the form hands the query to searchQuery and opens the result, rather than moving the text
+        # into the address field for the person to press Enter again.
+        self.assertIn("searchQuery(searchInput.value)", module)
+
+    def test_firefoxs_own_box_on_that_page_is_hidden(self):
+        # Firefox's box on the new tab is a button that hands the query to the address field, and its mark is a second
+        # logo beside the sheet's: both hidden from the first paint, so the page has one search and one mark.
+        css = (REPO / self.CSS).read_text(encoding="utf-8")
+        block = css[css.index("body.activity-stream #root :is(.search-wrapper, .logo-and-wordmark-wrapper)") :]
+        self.assertIn("display: none", block[: block.index("}")])
+
+
 class SteelPrimary(unittest.TestCase):
     """Primary buttons are steel everywhere Sadim styles one (owner, 2026-12-13); the Wasl panel keeps Wasl's."""
 
@@ -465,6 +509,19 @@ class SettingsPages(unittest.TestCase):
             for scheme, back in enumerate(ground):
                 for ink in ("--sadim-text", "--sadim-text-muted"):
                     self.assertGreaterEqual(contrast(token(ink)[scheme], back), 4.5, (name, ink, scheme))
+
+    def test_the_rail_scrolls_beside_its_rows_not_over_them(self):
+        """Owner, 2026-12-20: the rail's scrollbar covered its own nav buttons. The track keeps a reserved gutter, the
+        rows are not moved to make room for it, and the bar is invisible until the pointer is over the rail."""
+        css = (REPO / self.SETTINGS).read_text(encoding="utf-8")
+        rail = css[css.index("#categories {") :]
+        rail = rail[: rail.index("}")]
+        self.assertIn("scrollbar-gutter: stable;", rail)
+        self.assertIn("scrollbar-width: thin;", rail)
+        self.assertIn("scrollbar-color: transparent transparent;", rail)
+        self.assertIn("padding-block: 8px;", rail)
+        hover = css[css.index("#categories:is(:hover, :focus-within)") :]
+        self.assertIn("scrollbar-color:", hover[: hover.index("}")])
 
     def test_tones_step_apart(self):
         canvas, card, row = (pair(self.SETTINGS, f"--sadim-settings-{n}") for n in ("canvas", "card", "row"))
@@ -623,3 +680,67 @@ class TorWindowPage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FocusedAddressPanel(unittest.TestCase):
+    """Owner, 2026-12-20: the focused address bar looked trash and unprofessional; Zen's focus mode is the reference.
+    The bar at rest is untouched, the focused field becomes a panel over the page on a soft shadow, it fades in over
+    150 ms instead of scaling, and the 1 px steel line stays (his 2026-12-16 decision)."""
+
+    URLBAR = "theme/browser/themes/shared/sadim/urlbar.css"
+
+    def test_the_panel_lifts_off_the_page(self):
+        css = (REPO / self.URLBAR).read_text(encoding="utf-8")
+        panel = css[css.index("#urlbar[breakout-extend] > .urlbar-background {") :]
+        panel = panel[: panel.index("}")]
+        self.assertIn("box-shadow:", panel)
+        self.assertIn("border-radius: var(--urlbar-background-border-radius, 12px);", panel)
+        self.assertIn("animation: none !important;", panel, "no scale from 98%")
+
+    def test_it_fades_rather_than_moving(self):
+        css = (REPO / self.URLBAR).read_text(encoding="utf-8")
+        self.assertIn("@media (prefers-reduced-motion: no-preference)", css)
+        self.assertIn("animation: sadim-urlbar-panel-in 150ms ease-out;", css)
+        fade = css[css.index("@keyframes sadim-urlbar-panel-in") :]
+        fade = fade[: fade.index("}")]
+        self.assertIn("opacity:", fade)
+        self.assertNotIn("scale", fade)
+        self.assertNotIn("translate", fade)
+
+    def test_the_line_is_still_one_pixel(self):
+        browser = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
+        self.assertIn("--urlbar-background-border: 1px solid transparent;", browser)
+        self.assertIn("--urlbar-background-outline-focused: none;", browser)
+
+
+class OneSettingsDoor(unittest.TestCase):
+    """One settings door in the sidebar's footer, and it is Sadim's own (owner, 2026-12-20: "ماشي شيل بتاع فايرفوكس الي بيلغبط ده").
+
+    Firefox's Customize sidebar panel ends with a link labelled "Manage { -brand-short-name } settings" - with our
+    brand name on it, "Manage Sadim settings" - and it opens about:preferences, the browser's settings. He read it as
+    Sadim's settings and got Firefox's, so two doors in one footer, one of them wearing our name, is what confused him.
+    The panel's block goes; SadimSettingsDoor, our own door beside Firefox's customiser gear, stays. The test holds
+    the removal and the reason: a patch that only removes it once would be undone by the next merge that touches the
+    panel, so every other patch is checked for putting the block or the string back.
+    """
+
+    def test_firefoxs_settings_link_is_out_of_the_panel(self):
+        patch = (REPO / "patches/0196-sadim-one-settings-door.patch").read_text(encoding="utf-8")
+        removed = [line[1:] for line in patch.splitlines() if line.startswith("-") and not line.startswith("---")]
+        joined = "\n".join(removed)
+        self.assertIn('id="manage-settings"', joined, "the panel's manage-settings block is what goes")
+        self.assertIn('href="about:preferences"', joined, "the link that opens the browser's settings goes with it")
+        self.assertIn("sidebar-customize-firefox-settings", joined, "and its label, which reads as ours")
+
+    def test_no_other_patch_puts_it_back(self):
+        for other in sorted((REPO / "patches").glob("*.patch")):
+            if other.name.startswith("0196-"):
+                continue
+            added = "\n".join(added_lines(other))
+            self.assertNotIn('id="manage-settings"', added, other.name)
+            self.assertNotIn("sidebar-customize-firefox-settings", added, other.name)
+
+    def test_sadims_own_door_stays(self):
+        door = (REPO / "features/SadimSettingsDoor.sys.mjs").read_text(encoding="utf-8")
+        self.assertIn('DOOR_ID = "sadim-settings-door"', door)
+        self.assertIn('DOOR_PANE = "sync"', door)

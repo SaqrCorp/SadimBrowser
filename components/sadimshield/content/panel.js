@@ -357,6 +357,16 @@ var gSadimShieldPanel = {
   _showFingerprinting(browser) {
     let toggle = this._el("sadim-shield-fingerprinting-site");
     let principal = browser.contentPrincipal;
+    // The Tor window resists fingerprinting itself, so the protection never
+    // applies there (SadimShieldFingerprinting.sys.mjs, TOR_PREF). Say so and
+    // leave the switch out: it would change nothing in this window.
+    if (Services.prefs.getBoolPref("sadim.tor.window.instance", false)) {
+      toggle.hidden = false;
+      toggle.disabled = true;
+      toggle.pressed = false;
+      document.l10n.setAttributes(toggle, "sadim-shield-fingerprinting-tor");
+      return;
+    }
     toggle.hidden = !this.fingerprinting.canChange(principal);
     if (toggle.hidden) {
       return;
