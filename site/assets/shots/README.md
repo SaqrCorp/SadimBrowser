@@ -6,23 +6,27 @@ works, where a still only shows what the product looks like (`site/scenes/`, `do
 
 The tabs row left the home page on the same day (owner, 2026-12-20), and that is a separate decision from the
 drawing: vertical tabs, spaces and folders are what Brave, Vivaldi, Zen, Firefox and Dia already ship, so it is not
-a reason to switch. The capability stays in `everything`, which is what `/features/` renders.
+a reason to switch. It then left `everything` too, and with it `/features/`, until its picture can be retaken
+without a repository's name in the tab strip (owner, 2026-12-20). The capability is still in the browser; only the
+row is out, and its words wait in a comment in `site/lib/copy.mjs`.
 
 The screenshots were taken on 2026-12-17 from the beta `153.9.0.1b2` (Linux x64) under Xvfb at twice the pixel
 density, with a fresh profile per language and scheme, then cropped to the one thing the page's words describe and
 saved as WebP. The pages opened in them are a local test site (`news.example`, served over HTTPS on the capture
 machine) and Wikipedia's article Nebula (Arabic: «سديم»), so no real person's data is pictured.
 
-`home`, `homephone` and `tabs` were retaken the same day from a test build of `153.9.0.1` with the new tab and
-sidebar look that is in review for the next beta (the cards on the browser's own card colour, no lines), at
-2732x1536, with Arabic-Indic digits on the Arabic pages (`sadim.regional.arabicIndicDigits`).
+`home` and `homephone` were retaken the same day from a test build of `153.9.0.1` with the new tab and sidebar
+look that is in review for the next beta (the cards on the browser's own card colour, no lines), at 2732x1536, with
+Arabic-Indic digits on the Arabic pages (`sadim.regional.arabicIndicDigits`). `tabs` was retaken with them and has
+since been deleted from this directory (owner, 2026-12-20): the capture pictures a repository's name in the tab
+strip, and a repository name in a served asset is still a repository name, so the files are gone rather than merely
+unlinked. It comes back as four new files with the 2.5 capture.
 
 | Name | What it shows |
 | --- | --- |
 | `home` | The whole window on the new tab, with Nebula on Wikipedia in the other tab: the picture of the day, the mark, the search box, the Today card (time, date, weather), the blocking card (42 this week) and the news card. The hero, at 1000 px |
 | `homephone` | The same new tab cut to its cards, for the hero on a phone |
 | `shield` | The site panel on `news.example`, cut to the panel: blocked on this page, ads and trackers, the servers, the switch for this site |
-| `tabs` | Vertical tabs beside the new tab (Nebula on Wikipedia, New tab, Sadim on GitHub), cut to the sidebar and the edge of the page beside it |
 | `tor` | A Private window with Tor on `about:sadim-tor` once connected, the whole window at 712 px with its tab strip and toolbar, cut under the connected card (English is padded with the page's own colour to the Arabic height; captured on the beta, 2026-12-17) |
 | `count` | The site panel on `news.example/live/` once all 12 test trackers and ads are blocked |
 | `wasl` | The page's context menu on a news story with Wasl's submenu open |
