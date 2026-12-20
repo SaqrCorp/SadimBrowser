@@ -472,6 +472,50 @@ a.menu-item:hover,
   padding-inline: 12px;
 }
 
+/* On a phone the menu is the screen, not a card laid on top of it (owner via main, 2026-12-21). It used to be a
+   panel about half the viewport wide, lying across the headline and the waitlist button with the page at full
+   contrast behind it, and a check mark at the row's far end that read as belonging to the icon beside it. The
+   first screen is one sentence, so there is nothing behind the menu worth keeping half-visible: the sheet covers
+   everything below the bar, one item per row at its full width, and the row carries its own state. Above 720 px
+   the small panel stays, because the headline is nowhere near it there. */
+@media (max-width: 720px) {
+  .nav-menu[open] .nav-menu-list {
+    position: fixed;
+    inset-block: 64px 0;
+    inset-inline: 0;
+    min-width: 0;
+    padding: 8px 0 24px;
+    border-radius: 0;
+    background: var(--page);
+    overflow-y: auto;
+  }
+
+  .nav-menu[open] .nav-menu-list a,
+  .nav-menu[open] .nav-menu-list .menu-extra {
+    min-height: 56px;
+    padding-inline: 20px;
+    border-radius: 0;
+    border-block-end: 1px solid light-dark(#e6e2dc, #232230);
+    font-size: 1.0625rem;
+  }
+
+  .nav-menu[open] .nav-menu-list .menu-extra {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .nav-menu[open] .nav-menu-list .menu-extra .i-on {
+    margin-inline-start: auto;
+  }
+
+  /* The bar over the sheet is the sheet's own top row, not a strip of the hero showing through. */
+  .home-a .bar:has(.nav-menu[open]) { background: var(--page); }
+  .home-a .bar:has(.nav-menu[open]) .brand,
+  .home-a .bar:has(.nav-menu[open]) .brand:hover,
+  .home-a .bar:has(.nav-menu[open]) .tool { color: var(--text); }
+}
+
 /* The phone's menu button shows only where the header's links do not fit. */
 .nav-menu {
   display: none;
