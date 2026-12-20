@@ -1,7 +1,7 @@
 {
   "release": "Test build: dev1",
-  "asset": "sadim-153.9.0.1a0.en-US.win64.installer.exe",
+  "asset": "sadim-153.9.0.1a0.en-US.win64.zip",
   "source_branch": "dev1",
-  "attempt": 3,
-  "asked_for": "dev1 build at 09d15c3 on Windows, third attempt: the installer gets a ten minute limit, and the suite carries the fixed harness and the normalised focus section"
+  "attempt": 4,
+  "asked_for": "Windows evidence from the ZIP build, not the installer: the installer does not complete silently and that is being investigated separately"
 }
