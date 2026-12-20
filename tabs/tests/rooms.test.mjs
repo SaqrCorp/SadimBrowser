@@ -290,54 +290,23 @@ test("the chip's list of spaces opens with its Fluent names already read", () =>
   assert.match(spaces, /this\.run\(win, "Spaces", \(\) => this\.openChipMenu\(win, chip\)\)/);
 });
 
-test("New space makes the space itself, and a failed command is said out loud", () => {
+
+
+test("a spaces command that fails says which one, where a person can see it", () => {
   const spaces = read('tabs/SadimSpaces.sys.mjs');
-  const start = spaces.indexOf('async addSpace(win) {');
-  const end = spaces.indexOf('/** Edit space:', start);
-  assert.ok(start > 0 && end > start);
-  // Comments say why the dialog is no longer the maker; the code is what the assertions read.
-  const add = spaces.slice(start, end).replace(/\/\/[^\n]*/g, "");
-  // The dialog's open drew no frame in the build under audit, and it swallows what its own step throws, so the item
-  // looked dead while nothing was made (source audit, 2026-12-21: fourteen frames, only the menu changed). The space
-  // is made here and shown, then the dialog names it.
-  assert.doesNotMatch(add, /gDialogBox/);
-  assert.match(add, /const userContextId = this\.add\(\{ name \}\);/);
-  assert.match(add, /this\.switchTo\(win, userContextId\);/);
-  assert.match(add, /this\.editSpace\(win, userContextId\);/);
-  // No spaces command may die without a word: each goes through run(), which names it in the console and shows a bar.
+  // Both New space items ended in `.catch(console.error)`, which a person never sees: a night of testing read that as
+  // an item that does nothing (source audit, 2026-12-21). The reporting is the part worth keeping; the dialog route
+  // is the one the audit saw work on a0, so addSpace keeps it.
   assert.equal(spaces.split('this.run(win, "New space"').length - 1, 3, "the panel's card and both menu items");
-  // A dismissal is not a failure: the dialog drawing and closing is the person's answer, and only a dialog that
-  // never drew is reported (the silence the audit's menu hid).
-  assert.match(spaces, /async openContainerDialog\(win, args\) \{/);
-  assert.match(spaces, /dialog\?\.addEventListener\("dialogopen", onOpen\);/);
-  assert.match(spaces, /if \(!drew\) \{/);
-  assert.match(spaces, /this\.openContainerDialog\(win, \{/);
-  const editStart = spaces.indexOf("  editSpace(win, userContextId) {");
-  const editBody = spaces.slice(editStart, spaces.indexOf("  async openContainerDialog(", editStart));
-  assert.doesNotMatch(editBody, /this\.run\(win/, "the dialog is not wrapped in run: a dismissal is not a failure");
   assert.match(spaces, /async run\(win, what, task\) \{/);
   assert.match(spaces, /console\.error\(`Sadim spaces: \$\{what\} failed`, error\)/);
   assert.match(spaces, /appendNotification\(value, \{ label, priority: box\.PRIORITY_WARNING_HIGH \}, \[\]\)/);
   assert.match(read('tabs/locales/en-US/tabs.ftl'), /^sadim-spaces-failed = /m);
   assert.match(read('tabs/locales/ar/tabs.ftl'), /^sadim-spaces-failed = /m);
-});
-
-test("a spaces menu item acts on the press, not only on its command", () => {
-  const spaces = read('tabs/SadimSpaces.sys.mjs');
-  // A XUL item fires its command on the release: a popup that goes away on the press takes the item with it and
-  // nothing runs, which is what the audit measured on a0 while the button was still held (2026-12-21).
-  const start = spaces.indexOf('  onPress(win, menu, item, activate) {');
-  const end = spaces.indexOf("  /** The switcher's menu:", start);
-  assert.ok(start > 0 && end > start);
-  const press = spaces.slice(start, end);
-  assert.match(press, /item\.addEventListener\("command", once\);/);
-  assert.match(press, /item\.addEventListener\("mousedown", event => \{/);
-  assert.match(press, /event\.preventDefault\(\);/);
-  assert.match(press, /menu\.hidePopup\(\);/);
-  // One press, one space: the flag is reset when the menu opens and the command that follows is ignored
-  assert.match(press, /menu\.addEventListener\("popupshowing", event => \{/);
-  assert.match(press, /if \(done\) \{\s*return;/);
-  // Both New space items and the chip's menu go through it
-  assert.equal(spaces.split("this.onPress(win, menu,").length - 1, 4);
-  assert.doesNotMatch(spaces, /item\.addEventListener\("command", \(\) => this\.run\(win, "New space"/);
+  // The dialog makes the container, and a dismissal is not a failure
+  const start = spaces.indexOf('async addSpace(win) {');
+  const add = spaces.slice(start, spaces.indexOf('/** Edit space:', start));
+  assert.match(add, /await win\.gDialogBox\.open\(CONTAINER_DIALOG/);
+  assert.doesNotMatch(spaces, /this\.onPress\(/);
+  assert.doesNotMatch(spaces, /addEventListener\("mousedown"/);
 });

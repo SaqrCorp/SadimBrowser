@@ -764,7 +764,7 @@ export const SadimSpaces = {
     const item = doc.createXULElement("menuitem");
     item.id = "toolbar-context-sadimNewSpace";
     doc.l10n.setAttributes(item, "sadim-spaces-new");
-    this.onPress(win, menu, item, () => this.run(win, "New space", () => this.addSpace(win)));
+    item.addEventListener("command", () => this.run(win, "New space", () => this.addSpace(win)));
     const anchor = doc.getElementById("toolbar-context-openANewTab");
     if (anchor) {
       anchor.after(item);
@@ -984,24 +984,56 @@ export const SadimSpaces = {
   },
 
   /**
-   * New space: a new container, made here and shown at once, then Firefox's container dialog on it to name it.
+   * New space: the container dialog for a new container, filled in with the next space's name and a free colour.
+   * Firefox makes the container only when the dialog is saved; it then becomes a space and shows. Cancel leaves no
+   * container and no space.
    *
-   * The space is made by this file and not by the dialog. In the build under audit the dialog's open never drew a
-   * frame: fourteen frames 120 ms apart after the click showed only the menu going, and no container was made. The
-   * open swallows what its own step throws (browser.js, gDialogBox.open's try/catch logs it and carries on), so the
-   * item looked dead and said nothing. Making the space first also means the item can no longer do nothing.
-   *
-   * Cancel in the dialog now leaves the space, named "Space N", which Edit space renames; before, Cancel left
-   * nothing because the dialog was the thing that made the container.
+   * This is the route the audit saw work on a0 (2026-12-21): the dialog opens prefilled, Done makes the container,
+   * the space is adopted and the window takes it. It was rewritten twice tonight to chase a click that never arrived,
+   * and both rewrites are gone: the click was the audit's own harness, not this code.
    */
   async addSpace(win) {
+    const service = lazy.ContextualIdentityService;
     const [name] = await win.document.l10n.formatValues([
       { id: "sadim-space-new-name", args: { number: readIds().length + 1 } },
     ]);
-    const userContextId = this.add({ name });
-    this.switchTo(win, userContextId);
-    this.editSpace(win, userContextId);
-  }
+    const ids = () => new Set(service.getPublicIdentities().map(identity => identity.userContextId));
+    // The dialog does not say how it closed or what it made. Its Save makes the container synchronously inside this
+    // dialog's own dialogaccept, so the container that appears between the event's capture and bubble on this
+    // dialog's window is this dialog's, whatever another window saves meanwhile.
+    let saved = null;
+    let watching = true;
+    const onLoaded = dialogWin => {
+      if (
+        dialogWin.location.href != CONTAINER_DIALOG ||
+        dialogWin.top != win ||
+        dialogWin.arguments?.[0]?.userContextId
+      ) {
+        return;
+      }
+      Services.obs.removeObserver(onLoaded, "subdialog-loaded");
+      watching = false;
+      let before;
+      dialogWin.addEventListener("dialogaccept", () => (before = ids()), true);
+      dialogWin.addEventListener("dialogaccept", () => {
+        saved = service.getPublicIdentities().find(identity => !before.has(identity.userContextId)) ?? null;
+      });
+    };
+    Services.obs.addObserver(onLoaded, "subdialog-loaded");
+    try {
+      await win.gDialogBox.open(CONTAINER_DIALOG, {
+        identity: { name, icon: NEW_SPACE_ICON, color: this.freeColor() },
+      });
+    } finally {
+      if (watching) {
+        Services.obs.removeObserver(onLoaded, "subdialog-loaded");
+      }
+    }
+    if (saved) {
+      this.adopt(saved.userContextId);
+      this.switchTo(win, saved.userContextId);
+    }
+  },
 
   /** Edit space: the container dialog on the space's own container. */
   editSpace(win, userContextId) {
@@ -1010,36 +1042,13 @@ export const SadimSpaces = {
     if (!identity) {
       return;
     }
-    this.openContainerDialog(win, {
-      userContextId,
-      identity: { ...identity, name: service.getUserContextLabel(userContextId) },
-    });
-  },
-
-  /**
-   * The container dialog, with a dismissal told apart from a failure. Drawing the dialog and closing it again is the
-   * person's answer, Save or Cancel, and neither is reported: Cancel keeps the space it was naming. A dialog that
-   * never drew is the failure, and that event is the only sign of it left, because gDialogBox.open swallows what its
-   * own open step throws (browser.js, console only), which is why New space went silent for a night of testing.
-   */
-  async openContainerDialog(win, args) {
-    const dialog = win.document.getElementById("window-modal-dialog");
-    let drew = false;
-    const onOpen = () => (drew = true);
-    dialog?.addEventListener("dialogopen", onOpen);
-    try {
-      await win.gDialogBox.open(CONTAINER_DIALOG, args);
-    } catch (error) {
-      console.error("Sadim spaces: the container dialog failed to open", error);
-      await this.showFailure(win);
-      return;
-    } finally {
-      dialog?.removeEventListener("dialogopen", onOpen);
-    }
-    if (!drew) {
-      console.error("Sadim spaces: the container dialog did not open");
-      await this.showFailure(win);
-    }
+    // A rejection is reported; Cancel and Save both resolve, and neither is a failure.
+    this.run(win, "Edit space", () =>
+      win.gDialogBox.open(CONTAINER_DIALOG, {
+        userContextId,
+        identity: { ...identity, name: service.getUserContextLabel(userContextId) },
+      })
+    );
   },
 
   /**
@@ -1071,40 +1080,6 @@ export const SadimSpaces = {
     box.appendNotification(value, { label, priority: box.PRIORITY_WARNING_HIGH }, []);
   },
 
-  /**
-   * Runs a menu item on the press as well as on its command.
-   *
-   * A XUL item fires its command on the release, so a popup that goes away on the press takes the item with it and
-   * nothing runs: that is what the audit measured on a0, where the item was inside its own rect when the press began
-   * and the popup was closed while the button was still held, and addSpace was never entered (2026-12-21). Acting on
-   * the press means the person's answer is taken either way. One press acts once: the flag is reset each time the
-   * menu opens, and the command that may follow is ignored.
-   */
-  onPress(win, menu, item, activate) {
-    let done = false;
-    menu.addEventListener("popupshowing", event => {
-      if (event.target == menu) {
-        done = false;
-      }
-    });
-    const once = () => {
-      if (done) {
-        return;
-      }
-      done = true;
-      activate();
-    };
-    item.addEventListener("command", once);
-    item.addEventListener("mousedown", event => {
-      if (event.button != 0) {
-        return;
-      }
-      event.preventDefault();
-      once();
-      menu.hidePopup();
-    });
-  },
-
   /** The switcher's menu: Edit space and Remove space on a space of the user's, and New space. */
   openSpaceMenu(win, button, event) {
     const doc = win.document;
@@ -1124,13 +1099,16 @@ export const SadimSpaces = {
       add.id = "sadim-space-menu-new";
       doc.l10n.setAttributes(add, "sadim-spaces-new");
       menu.append(edit, remove, separator, add);
-      this.onPress(win, menu, edit, () =>
-        this.run(win, "Edit space", () => this.editSpace(win, Number(menu.dataset.userContextId)))
-      );
-      this.onPress(win, menu, remove, () =>
-        this.run(win, "Remove space", () => this.remove(Number(menu.dataset.userContextId)))
-      );
-      this.onPress(win, menu, add, () => this.run(win, "New space", () => this.addSpace(win)));
+      menu.addEventListener("command", ({ target }) => {
+        const id = Number(menu.dataset.userContextId);
+        if (target.id == "sadim-space-menu-edit") {
+          this.run(win, "Edit space", () => this.editSpace(win, id));
+        } else if (target.id == "sadim-space-menu-remove") {
+          this.run(win, "Remove space", () => this.remove(id));
+        } else if (target.id == "sadim-space-menu-new") {
+          this.run(win, "New space", () => this.addSpace(win));
+        }
+      });
       doc.getElementById("mainPopupSet").append(menu);
     }
     const id = button ? Number(button.dataset.userContextId) : MAIN_SPACE;

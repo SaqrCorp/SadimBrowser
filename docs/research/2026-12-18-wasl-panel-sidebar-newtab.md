@@ -83,7 +83,7 @@ the shortcut, and Firefox already keeps it in view when the list overflows (`#ve
 toolbar's + is hidden while the sidebar shows, so the window has one new tab button. Making a space has no + of its
 own: "New space" is in the menu a right-click below the tabs opens, after New Tab, and in the switcher's menu; the
 switcher shows from the second space on. A new space opens Firefox's container dialog inside the window to name it;
-the space is made at once and the dialog only names it, so Cancel leaves the space under its default name (changed 2026-12-21: the dialog's open drew no frame in the build under audit, so making the container depend on it left New space doing nothing). Not taken: a + that opens a menu (one
+the space is made only when the dialog is saved, so Cancel leaves none behind. Not taken: a + that opens a menu (one
 more step for the commonest action), and a written shortcut on the row (Firefox shows it in the tooltip).
 
 ## 4. The assistant panel
