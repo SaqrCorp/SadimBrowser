@@ -1,0 +1,249 @@
+# Resource bench: Sadim against Brave on a GitHub-hosted runner, with tests/bench/bench.py's
+# own method (2 cores, a 4 GB memory scope without swap, medians with IQR). Nothing here
+# publishes, tags, or changes a default: it writes a table as an artifact and, on a pull
+# request, as a comment.
+#
+# Why a runner and not a laptop: the claim that goes to the owner has to be reproducible by
+# anyone. A hosted runner is the only machine both of us can name.
+name: Resource bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      sadim_tag:
+        description: Sadim prerelease tag with the Linux x86_64 tar.xz asset
+        default: v153.9.0.1b3
+      brave_version:
+        description: Brave version, kept equal to the one docs/PERFORMANCE.md names
+        default: "1.101.63"
+      rounds:
+        description: rounds for the start medians
+        default: "10"
+      idle_minutes:
+        description: minutes per idle window
+        default: "10"
+  pull_request:
+    paths:
+      - "components/sadimperformance/**"
+      - "tests/bench/**"
+      - "settings/prefs.js"
+      - ".github/workflows/bench-resources.yml"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: resource-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SADIM_TAG: ${{ inputs.sadim_tag || 'v153.9.0.1b3' }}
+  BRAVE_VERSION: ${{ inputs.brave_version || '1.101.63' }}
+  ROUNDS: ${{ inputs.rounds || '10' }}
+  IDLE_MINUTES: ${{ inputs.idle_minutes || '10' }}
+  DISPLAY_NUM: ":77"
+
+jobs:
+  bench:
+    name: bench.py, doc method
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xdotool inotify-tools python3-venv python3-pip jq unzip
+
+      - name: Sadim from the prerelease asset
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sadim"
+          asset="sadim-${SADIM_TAG#v}.en-US.linux-x86_64.tar.xz"
+          curl -fsSL -o "$RUNNER_TEMP/sadim.tar.xz" \
+            "https://github.com/SaqrCorp/SadimBrowser/releases/download/${SADIM_TAG}/${asset}"
+          tar -xJf "$RUNNER_TEMP/sadim.tar.xz" -C "$RUNNER_TEMP/sadim"
+          binary="$(find "$RUNNER_TEMP/sadim" -maxdepth 2 -type f -name sadim -perm -u+x | head -1)"
+          test -n "$binary"
+          "$binary" --version
+          echo "SADIM=$binary" >> "$GITHUB_ENV"
+
+      - name: Brave, the version the document names
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/brave.deb" \
+            "https://github.com/brave/brave-browser/releases/download/v${BRAVE_VERSION}/brave-browser_${BRAVE_VERSION}_amd64.deb"
+          dpkg-deb -x "$RUNNER_TEMP/brave.deb" "$RUNNER_TEMP/brave"
+          brave="$RUNNER_TEMP/brave/opt/brave.com/brave/brave"
+          "$brave" --version
+          echo "BRAVE=$brave" >> "$GITHUB_ENV"
+
+      - name: Drivers
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/drivers"
+          # geckodriver: bump when docs/DEPENDENCIES.md moves.
+          curl -fsSL -o "$RUNNER_TEMP/gecko.tgz" \
+            https://github.com/mozilla/geckodriver/releases/download/v0.36.0/geckodriver-v0.36.0-linux64.tar.gz
+          tar -xzf "$RUNNER_TEMP/gecko.tgz" -C "$RUNNER_TEMP/drivers"
+          # chromedriver: the build whose Chromium major matches Brave's.
+          major="$("$BRAVE" --version | sed -E 's/^[^0-9]*([0-9]+).*/\1/')"
+          url="$(curl -fsSL https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json \
+            | jq -r --arg m "$major" '[.versions[] | select(.version | startswith($m + "."))] | last
+                | .downloads.chromedriver[] | select(.platform == "linux64") | .url')"
+          test -n "$url"
+          curl -fsSL -o "$RUNNER_TEMP/chrome.zip" "$url"
+          unzip -q "$RUNNER_TEMP/chrome.zip" -d "$RUNNER_TEMP/chromedriver"
+          chrome="$(find "$RUNNER_TEMP/chromedriver" -name chromedriver -type f | head -1)"
+          chmod +x "$chrome"
+          echo "GECKO=$RUNNER_TEMP/drivers/geckodriver" >> "$GITHUB_ENV"
+          echo "CHROME=$chrome" >> "$GITHUB_ENV"
+
+      - name: Bench environment
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q -r tests/bench/requirements.txt
+
+      - name: Display
+        run: |
+          Xvfb "$DISPLAY_NUM" -screen 0 1280x720x24 &
+          sleep 2
+          xdpyinfo -display "$DISPLAY_NUM" > /dev/null
+          echo "Xvfb up on $DISPLAY_NUM"
+
+      - name: Baseline, both browsers, every measure
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          sudo systemd-run --scope -p MemoryMax=4G -p MemorySwapMax=0 -- \
+            runuser -u "$USER" -- .venv/bin/python tests/bench/bench.py \
+              --display "$DISPLAY_NUM" --cpus 0-1 \
+              --starts "$ROUNDS" --memory 3 --tabs 3 --idle 1 --idle-minutes "$IDLE_MINUTES" \
+              --newtab 5 --speedometer 7 --pageload 10 \
+              --only start,warm,memory,tabs,idle,newtab,speedometer,pageload,smoke,console \
+              --geckodriver "$GECKO" --chromedriver "$CHROME" \
+              --out results/baseline.json \
+              sadim="$SADIM" brave="chromium:$BRAVE"
+
+      - name: Lever 1, preallocated content processes 3 against 1
+        run: |
+          set -euo pipefail
+          sudo systemd-run --scope -p MemoryMax=4G -p MemorySwapMax=0 -- \
+            runuser -u "$USER" -- .venv/bin/python tests/bench/bench.py \
+              --display "$DISPLAY_NUM" --cpus 0-1 \
+              --starts "$ROUNDS" --memory 3 --tabs 1 --idle 1 --idle-minutes "$IDLE_MINUTES" \
+              --only start,warm,memory,tabs,idle \
+              --geckodriver "$GECKO" --chromedriver "$CHROME" \
+              --set prealloc1:dom.ipc.processPrelaunch.fission.number=1 \
+              --set prealloc0:dom.ipc.processPrelaunch.fission.number=0 \
+              --out results/prealloc.json \
+              sadim="$SADIM" prealloc1="$SADIM" prealloc0="$SADIM"
+
+      - name: Lever 2, newtab preload on against off
+        run: |
+          set -euo pipefail
+          sudo systemd-run --scope -p MemoryMax=4G -p MemorySwapMax=0 -- \
+            runuser -u "$USER" -- .venv/bin/python tests/bench/bench.py \
+              --display "$DISPLAY_NUM" --cpus 0-1 \
+              --starts "$ROUNDS" --memory 3 --tabs 1 --idle 1 --idle-minutes "$IDLE_MINUTES" \
+              --only start,warm,memory,tabs,idle \
+              --geckodriver "$GECKO" --chromedriver "$CHROME" \
+              --set nopreload:browser.newtab.preload=false \
+              --out results/preload.json \
+              sadim="$SADIM" nopreload="$SADIM"
+
+      - name: Table
+        if: always()
+        run: |
+          .venv/bin/python tests/bench/ci/table.py --results results --out table.md
+          cat table.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resource-bench
+          path: |
+            results
+            table.md
+
+      - name: Comment on the pull request
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --body-file table.md --edit-last --create-if-none
+
+  writes:
+    name: writes, fresh profile against the same profile again
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xdotool inotify-tools python3-venv
+
+      - name: Sadim
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sadim"
+          asset="sadim-${SADIM_TAG#v}.en-US.linux-x86_64.tar.xz"
+          curl -fsSL -o "$RUNNER_TEMP/sadim.tar.xz" \
+            "https://github.com/SaqrCorp/SadimBrowser/releases/download/${SADIM_TAG}/${asset}"
+          tar -xJf "$RUNNER_TEMP/sadim.tar.xz" -C "$RUNNER_TEMP/sadim"
+          binary="$(find "$RUNNER_TEMP/sadim" -maxdepth 2 -type f -name sadim -perm -u+x | head -1)"
+          echo "SADIM=$binary" >> "$GITHUB_ENV"
+
+      - name: Brave
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/brave.deb" \
+            "https://github.com/brave/brave-browser/releases/download/v${BRAVE_VERSION}/brave-browser_${BRAVE_VERSION}_amd64.deb"
+          dpkg-deb -x "$RUNNER_TEMP/brave.deb" "$RUNNER_TEMP/brave"
+          echo "BRAVE=$RUNNER_TEMP/brave/opt/brave.com/brave/brave" >> "$GITHUB_ENV"
+
+      - name: Display
+        run: |
+          Xvfb "$DISPLAY_NUM" -screen 0 1280x720x24 &
+          sleep 2
+          xdpyinfo -display "$DISPLAY_NUM" > /dev/null
+
+      - name: Two windows per browser, same profile
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          for browser in sadim brave; do
+            case "$browser" in
+              sadim) bin="$SADIM"; kind=gecko ;;
+              brave) bin="$BRAVE"; kind=chromium ;;
+            esac
+            sudo systemd-run --scope -p MemoryMax=4G -p MemorySwapMax=0 -- \
+              runuser -u "$USER" -- .venv/bin/python tests/bench/ci/writes.py \
+                --kind "$kind" --binary "$bin" --profile "$RUNNER_TEMP/profile-$browser" \
+                --display "$DISPLAY_NUM" --minutes 20 --tabs 10 \
+                --out "results/writes-$browser.json"
+          done
+
+      - name: Table
+        if: always()
+        run: |
+          .venv/bin/python -m venv .venv 2>/dev/null || true
+          .venv/bin/pip install -q -r tests/bench/requirements.txt 2>/dev/null || true
+          .venv/bin/python tests/bench/ci/table.py --results results --out table.md
+          cat table.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resource-writes
+          path: |
+            results
+            table.md
