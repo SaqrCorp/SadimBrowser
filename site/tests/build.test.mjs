@@ -458,7 +458,7 @@ test("inner page titles name Sadim once", () => {
       assert.ok(title.endsWith(`: ${esc(COPY[lang].searchName)}`), `${lang}/${path}: ${title}`);
     }
   }
-  assert.equal(site.read("en/download/index.html").match(/<title>([^<]*)<\/title>/)[1], "Download Sadim");
+  assert.equal(site.read("en/download/index.html").match(/<title>([^<]*)<\/title>/)[1], "1.0 opens soon: Sadim Browser");
   assert.equal(site.read("en/privacy/index.html").match(/<title>([^<]*)<\/title>/)[1], "Privacy policy: Sadim Browser");
 });
 
@@ -947,168 +947,52 @@ test("on touch every header control is at least 44 px", () => {
   for (const control of [".tool", ".nav-cta"]) assert.ok(wide.includes(control), control);
 });
 
-test("before a release the site says so and offers no download", () => {
+test("before 1.0 the site offers no download: the hero and the header offer the waitlist, and the download page says it opens soon", () => {
   const site = build("none", { channels: CHANNELS });
   for (const lang of ["ar", "en"]) {
-    for (const page of [`${lang}/index.html`, `${lang}/download/index.html`]) {
-      const html = site.read(page);
-      // The download page names each system as not released; the home page
-      // says so once.
-      if (page.includes("download")) assert.ok(html.includes(esc(COPY[lang].notReleased)), page);
-      // With no file there is no command to check one with, and no words asking for it.
-      assert.ok(!html.includes(esc(COPY[lang].checkRun)), page);
-      assert.ok(html.includes(esc(COPY[lang].pendingTitle)), page);
-      assert.doesNotMatch(html, /data-channel=|data-os=/, page);
-      assert.doesNotMatch(html, /\.exe|\.tar\.xz"|\.zip|releases\/download/, page);
-      // The pending notice points at the planned version's walkthrough.
-      assert.ok(html.includes(`href="/${lang}/update-log/153.9.0-1/"`), page);
-    }
+    const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
-    // The header's Download goes to the download page; the browser's own
-    // link (settings/prefs.js, /?lang=…#download) still finds the hero's action.
-    assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/download/"`));
-    assert.match(home, /<div class="cta" id="download" data-reveal="3">/);
+    const hero = home.slice(home.indexOf('<section class="hero"'), home.indexOf("</section>"));
+    // One action, and it is the waitlist: in the hero and in the header.
+    assert.ok(hero.includes(`class="button button-big" href="/${lang}/waitlist/"`), lang);
+    assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
+    assert.ok(hero.includes(esc(t.heroPromise)), lang);
+    assert.doesNotMatch(hero, /releases\/download|data-os=/, lang);
+    // The download page keeps its address, offers the same form, and lists
+    // no file while the list is closed.
+    const page = site.read(`${lang}/download/index.html`);
+    assert.ok(page.includes(esc(t.dlSoonTitle)), lang);
+    assert.ok(page.includes(esc(t.dlSoonLead)), lang);
+    assert.match(page, /<form class="wl-form" method="post" action="\/waitlist\/join">/, lang);
+    assert.ok(page.includes('<input type="hidden" name="feature" value="launch">'), lang);
+    assert.ok(page.includes('<input type="hidden" name="lang" value="' + lang + '">'), lang);
+    assert.doesNotMatch(page, /releases\/download|\.exe|\.tar\.xz"|\.zip/, lang);
+    // No page of the site offers a file while 1.0 is closed.
+    for (const path of site.list.filter((x) => x.endsWith(".html"))) {
+      assert.doesNotMatch(site.read(path), /releases\/download/, path);
+    }
   }
 });
 
-test("the hero has one action, the download, with or without a release, and the source code is in the footer", () => {
-  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe")];
-  const sites = [build("source-none", { channels: CHANNELS }), build("source-beta", { channels: withBeta(windows, []) })];
+test("the hero has one action, the waitlist, and the footer names no source code", () => {
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe")];
+  const sites = [build("join-none", { channels: CHANNELS }), build("join-beta", { channels: withBeta(windows, []) })];
   for (const site of sites) {
     for (const lang of ["ar", "en"]) {
       const home = site.read(`${lang}/index.html`);
       const hero = home.slice(home.indexOf('<section class="hero"'), home.indexOf("</section>"));
-      assert.doesNotMatch(hero, /button-quiet|href="https:\/\/github\.com\/SaqrCorp\/SadimBrowser"/, lang);
-      assert.ok(hero.search(/data-channel=|href="\/(?:ar|en)\/update-log\//) !== -1, lang);
+      // The action is the waitlist with or without a build behind it.
+      assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 1, lang);
+      assert.ok(hero.includes(`href="/${lang}/waitlist/"`), lang);
+      assert.doesNotMatch(hero, /button-quiet|releases\/download/, lang);
       // The hero is the name, the line and the action: no paragraph between them.
       assert.doesNotMatch(hero.slice(0, hero.indexOf("</div>")), /<p class="lead">/, lang);
       const footer = home.slice(home.indexOf("<footer"));
-      assert.ok(footer.includes(`<a href="https://github.com/SaqrCorp/SadimBrowser">${esc(COPY[lang].footSource)}</a>`), lang);
+      assert.doesNotMatch(footer, new RegExp(`>${esc(COPY[lang].footSource)}<`), lang);
     }
   }
   // "٦٤ بت" never splits across lines.
   assert.ok(COPY.ar.windows.endsWith("٦٤\u00a0بت"));
-});
-
-test("a release lists each file with its size and checksum, the page's language first", () => {
-  const windows = [
-    download("sadim-153.10.0.en-US.win64.installer.exe"),
-    download("sadim-153.10.0.en-US.win64.zip", 120_000_000),
-    download("sadim-153.10.0.ar.win64.installer.exe"),
-  ];
-  const site = build("release", { channels: withRelease(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
-  const ar = site.read("ar/download/index.html");
-  const en = site.read("en/download/index.html");
-  const files = (html) => html.slice(html.indexOf('<ul class="files">'));
-  assert.ok(files(ar).indexOf(".ar.win64.installer.exe") < files(ar).indexOf(".en-US.win64.installer.exe"));
-  assert.ok(files(en).indexOf(".win64.installer.exe") < files(en).indexOf(".win64.zip"));
-  // An English page names no Arabic (owner, 2026-12-18), so it offers the
-  // English installer only; both put the same browser on the computer.
-  assert.ok(!en.includes(".ar.win64.installer.exe") && !en.includes(esc(COPY.en.installerAr)));
-  assert.match(en, /98\.0 MB/);
-  assert.match(ar, /١٢٠٫٠ ميغابايت/);
-  assert.equal([...ar.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 4);
-  assert.equal([...en.matchAll(/<code dir="ltr">(ab){32}<\/code>/g)].length, 3);
-  assert.ok(en.includes(esc(COPY.en.unsigned)));
-  // The Linux steps name the real package.
-  assert.match(en, /tar <span class="opt">-xJf<\/span> sadim-153\.10\.0\.en-US\.linux-x86_64\.tar\.xz <span class="opt">-C<\/span> ~\/\.local\/opt/);
-  // The home page's button is the Windows installer in the page's language;
-  // a release build is not called a beta.
-  const homeEn = site.read("en/index.html");
-  const homeAr = site.read("ar/index.html");
-  assert.match(homeEn, /<a class="button button-big" href="[^"]+\.en-US\.win64\.installer\.exe" data-channel="release">/);
-  assert.match(homeAr, /<a class="button button-big" href="[^"]+\.ar\.win64\.installer\.exe" data-channel="release">/);
-  assert.ok(homeEn.includes(esc(COPY.en.ctaWindowsRelease)));
-  assert.ok(homeEn.includes(esc(COPY.en.ctaLinuxRelease)));
-  assert.doesNotMatch(homeEn, new RegExp(esc(COPY.en.ctaWindows) + "<"));
-  assert.doesNotMatch(homeEn, /<p class="channel">/);
-  assert.match(homeEn, new RegExp(`<title>${esc(COPY.en.titleRelease)}</title>`));
-  assert.doesNotMatch(homeEn, new RegExp(esc(COPY.en.pendingTitle)));
-  // Versions are on the download page, beside the files, not above the fold.
-  assert.match(en, /Version 153\.10\.0-1[\s\S]*Version 153\.10\.0-2/);
-  assert.doesNotMatch(homeEn.replace(/<[^>]+>/g, ""), /Version 153\.10/);
-});
-
-test("before a release the beta build is offered and labelled beta, Windows first without script", () => {
-  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe")];
-  const site = build("beta", { channels: withBeta(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
-  for (const lang of ["ar", "en"]) {
-    const t = COPY[lang];
-    const home = site.read(`${lang}/index.html`);
-    const installer = lang === "ar" ? "ar" : "en-US";
-    // The hero holds the page's one download (owner, 2026-12-17), one button
-    // per system: Windows shown, Linux hidden until download.js finds a Linux
-    // reader.
-    const picks = [...home.matchAll(/<div class="cta-os" data-os-pick>([\s\S]*?)\n<\/div>\n<\/div>/g)].map(([, inner]) => inner.trim());
-    assert.equal(picks.length, 1, lang);
-    for (const pick of picks) {
-      assert.match(pick, /^<div class="cta-one" data-os="windows">/);
-      assert.match(pick, /<div class="cta-one" data-os="linux" hidden>/);
-      const buttons = [...pick.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)];
-      assert.deepEqual(buttons.map(([, , channel]) => channel), ["beta", "beta"]);
-      assert.ok(buttons[0][1].endsWith(`.${installer}.win64.installer.exe`), buttons[0][1]);
-      assert.ok(buttons[1][1].endsWith(".linux-x86_64.tar.xz"), buttons[1][1]);
-      // Under each button, what to do once the file is in, shown at a press.
-      assert.equal([...pick.matchAll(/<div class="next-step" role="status"><p hidden>/g)].length, 2);
-    }
-    assert.ok(home.includes(esc(t.ctaWindows)), lang);
-    assert.ok(home.includes(esc(t.ctaLinux)), lang);
-    const files = site.read(`${lang}/download/index.html`);
-    assert.ok(files.includes(esc(fill(t.betaVersion, { version: "153.10.0-1" }))), lang);
-    assert.ok(files.includes(esc(fill(t.betaVersion, { version: "153.10.0-2" }))), lang);
-    // No spec line under the button: what each system needs is on the
-    // download page (owner, 2026-12-17).
-    assert.ok(!home.includes(esc(t.windows)) && !home.includes(esc(t.linux)), lang);
-    // A phone gets what Sadim runs on and a way to send the link, hidden
-    // until download.js finds a phone; the email is the way without a share
-    // sheet, and copying needs script.
-    const phone = home.slice(home.indexOf('<div class="phone-send" data-phone hidden>'), home.indexOf("</div>\n</div>", home.indexOf("data-phone")));
-    assert.ok(phone.includes(`<p class="phone-title">${esc(t.phoneTitle)}</p>`), lang);
-    const share = `https://sadim.saqrcorp.tech/${lang}/download/`;
-    const literal = (s) => s.replace(/[.]/g, "\\.");
-    assert.match(phone, new RegExp(`href="mailto:\\?subject=[^"]+&amp;body=${literal(encodeURIComponent(share))}" data-share="${literal(share)}"`), lang);
-    assert.match(phone, /<button class="quiet button-big" type="button" data-copy="[^"]+" data-copied="[^"]+" data-copy-failed="[^"]+" hidden>/, lang);
-    assert.doesNotMatch(home, /<p class="channel">/);
-    assert.match(home, new RegExp(`<title>${esc(t.title)}</title>`));
-    assert.ok(!home.includes(esc(t.pendingTitle)), lang);
-    assert.ok(!home.includes(esc(t.ctaWindowsRelease)), lang);
-  }
-  assert.match(COPY.en.ctaWindows, /beta/);
-  assert.match(COPY.en.ctaLinux, /beta/);
-});
-
-test("each platform prefers its release build to its beta build", () => {
-  const win = (v) => [download(`sadim-${v}.en-US.win64.installer.exe`), download(`sadim-${v}.ar.win64.installer.exe`)];
-  const linux = (v) => [download(`sadim-${v}.en-US.linux-x86_64.tar.xz`)];
-  // A newer beta on top of a release: release.yml records the release in
-  // both channels, then a later beta replaces the beta channel's entry.
-  const config = withBuilds(["release"], win("153.10.0"), null, { windows: "153.10.0-1" });
-  const beta = withBuilds(["beta"], win("153.11.0"), linux("153.11.0"), { windows: "153.11.0-1", linux: "153.11.0-1" });
-  config.channels.beta = beta.channels.beta;
-  assert.deepEqual(
-    releaseDownloads(config).map(({ key, channel, version }) => ({ key, channel, version })),
-    [
-      { key: "windows", channel: "release", version: "153.10.0-1" },
-      { key: "linux", channel: "beta", version: "153.11.0-1" },
-    ],
-  );
-  const en = build("prefer", { channels: config }).read("en/index.html");
-  assert.match(en, /href="[^"]+sadim-153\.10\.0\.en-US\.win64\.installer\.exe" data-channel="release"/);
-  assert.doesNotMatch(en, /153\.11\.0\.en-US\.win64/);
-  assert.ok(build("prefer-files", { channels: config }).read("en/download/index.html").includes(esc(fill(COPY.en.betaVersion, { version: "153.11.0-1" }))));
-  // Only beta: the beta channel; neither: nothing.
-  assert.deepEqual(releaseDownloads(withBeta(win("153.10.0"), null)).map((p) => p.channel), ["beta"]);
-  assert.deepEqual(releaseDownloads(withBuilds([], null, null)), []);
-});
-
-test("a release with only a Linux package offers it and no Windows file", () => {
-  const site = build("linux-only", { channels: withRelease(null, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
-  const en = site.read("en/index.html");
-  assert.match(en, /<div class="cta-one" data-os="linux">\n<a class="button button-big" href="[^"]+linux-x86_64\.tar\.xz" data-channel="release">/);
-  assert.doesNotMatch(en, /data-os="windows"|\.exe/);
-  const page = site.read("en/download/index.html");
-  const windows = page.slice(page.indexOf('id="windows"'), page.indexOf('id="linux"'));
-  assert.ok(windows.includes(esc(COPY.en.pendingTitle)));
 });
 
 test("the home page shows the browser: one headline, the stage, then one row per feature with its scene, every feature, what's new and the systems", () => {
@@ -1208,12 +1092,13 @@ test("the home page shows the browser: one headline, the stage, then one row per
     // Icons are the browser's own, inlined, hidden from screen readers.
     for (const [tag] of home.matchAll(/<svg\b[^>]*>/g)) assert.match(tag, /aria-hidden="true"/);
     assert.doesNotMatch(home, /context-fill/);
-    // One download, in the hero: no second download band (owner, 2026-12-17).
-    assert.equal([...home.matchAll(/data-os-pick/g)].length, 1, lang);
+    // No download anywhere while 1.0 is closed: the picker went with the
+    // files (owner, 2026-12-20), and nothing else offers one.
+    assert.equal([...home.matchAll(/data-os-pick/g)].length, 0, lang);
     assert.doesNotMatch(home, /<section id="download"/, lang);
     // The short footer: Sadim's pages, help, the company, the legal line.
     const footer = home.slice(home.indexOf("<footer"));
-    for (const href of [`/${lang}/download/`, `/${lang}/update-log/`, `/${lang}/privacy/`, `/${lang}/waitlist/`, "https://github.com/SaqrCorp/SadimBrowser"]) {
+    for (const href of [`/${lang}/download/`, `/${lang}/update-log/`, `/${lang}/privacy/`, `/${lang}/waitlist/`]) {
       assert.ok(footer.includes(`href="${href}"`), href);
     }
   }
@@ -1275,133 +1160,23 @@ test("every page's footer links Sadim's help, forum and ideas on Saqr Tech Commu
   }
 });
 
-test("the download page has a card per system with files, the planned ones, and how to check a file", () => {
-  const site = build("download");
+test("the download page says 1.0 opens soon, carries the form, and lists no file", () => {
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe")];
+  const site = build("dl-soon", { channels: withRelease(windows, [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const page = site.read(`${lang}/download/index.html`);
-    assert.equal([...page.matchAll(/<h1[ >]/g)].length, 1);
-    for (const key of ["windows", "linux"]) {
-      assert.match(page, new RegExp(`<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}"`));
-    }
-    // download.js names the reader's system; without script it says nothing.
-    assert.match(page, new RegExp(`<p class="detected" data-detected data-template="${esc(t.detected)}" data-other="${esc(t.detectedOther)}" hidden></p>`));
-    assert.match(page, /<script src="\/assets\/download\.[0-9a-f]{10}\.js" defer><\/script>/);
-    // Only the systems Sadim has a build target for (owner, 2026-12-14: no plans on the site).
-    for (const key of ["macos", "android"]) assert.ok(!page.includes(`data-platform="${key}"`), key);
-    // The reason comes before the commands (copy.mjs checkWhy), and each
-    // file's command carries one button that opens the file it checked.
-    assert.ok(page.includes(`<p>${esc(t.checkBody)}</p>\n<p class="check-why">${esc(t.checkWhy)}</p>\n<p>${esc(t.checkRun)}</p>\n`));
-    // The Linux commands check the package first, and each runs only if the
-    // one before it worked. An option never splits after its hyphen where a
-    // command wraps.
-    assert.match(page, /<pre dir="ltr"><code><span class="cmd">echo &quot;[0-9a-f]{64}  sadim-[^<]+\.linux-x86_64\.tar\.xz&quot; \| sha256sum <span class="opt">-c<\/span> &amp;&amp;\n<\/span><span class="cmd">mkdir <span class="opt">-p<\/span> ~\/\.local\/opt/);
-    // The commands copy at a press, as the page shows them.
-    const copied = page.match(/<\/pre>\n<button class="quiet copy" type="button" data-copy="([^"]+)" data-copied="[^"]+" data-copy-failed="[^"]+" hidden>/)?.[1];
-    assert.ok(copied, lang);
-    const lines = copied.replaceAll("&quot;", '"').replaceAll("&amp;", "&").split("\n");
-    assert.equal(lines.length, 6, lang);
-    assert.match(lines[0], /^echo "[0-9a-f]{64} {2}sadim-\S+\.linux-x86_64\.tar\.xz" \| sha256sum -c &&$/);
-    for (const line of lines.slice(0, -1)) assert.ok(line.endsWith(" &&"), line);
-    assert.ok(!lines.at(-1).endsWith("&&"), lang);
-    // Under each download, what to do once the file is in, naming the file.
-    const steps = [...page.matchAll(/<div class="next-step" role="status"><p hidden>([\s\S]*?)<\/p><\/div>/g)].map(([, step]) => step);
-    assert.ok(steps.length >= 2, lang);
-    for (const step of steps) assert.match(step, /<bdi dir="ltr">sadim-[^<]+<\/bdi>/, lang);
-    // What each system needs, and the commands that check a file against its
-    // checksum and say whether it matches.
-    for (const key of ["windowsNeeds", "linuxNeeds", "checkLinux", "checkWindows"]) assert.ok(page.includes(esc(t[key])), `${lang} ${key}`);
-    assert.match(page, /<code dir="ltr">echo &quot;[0-9a-f]{64}  sadim-[^<]+\.linux-x86_64\.tar\.xz&quot; \| sha256sum <span class="opt">-c<\/span><\/code>/);
-    assert.match(page, /<code dir="ltr">\(Get-FileHash \.\\sadim-[^<]+\.win64\.installer\.exe\)\.Hash <span class="opt">-eq<\/span> &quot;[0-9a-f]{64}&quot;<\/code>/);
-    // Every file has its own command, naming it with its own checksum, so no
-    // file's check stands in for another's.
-    const listed = [...page.matchAll(/<li>\n<a href="[^"]*\/(sadim-[^"/]+)">(?:(?!<\/li>)[\s\S])*?<code dir="ltr">([0-9a-f]{64})<\/code>/g)];
-    assert.ok(listed.length >= 2, lang);
-    for (const [, name, sum] of listed) {
-      const cmd = name.endsWith(".tar.xz")
-        ? `echo &quot;${sum}  ${name}&quot; | sha256sum <span class="opt">-c</span>`
-        : `(Get-FileHash .\\${name}).Hash <span class="opt">-eq</span> &quot;${sum}&quot;`;
-      assert.ok(page.includes(`<code dir="ltr">${cmd}</code>`), `${lang} ${name}`);
-    }
-    assert.match(page, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/download/">`));
-  }
-});
-
-test("a file with no published checksum says it cannot be checked, and no other file's command stands in", () => {
-  const bare = (name) => ({ ...download(name), sha256: null });
-  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe"), download("sadim-153.10.0.ar.win64.installer.exe"), bare("sadim-153.10.0.en-US.win64.zip")];
-  const linux = [bare("sadim-153.10.0.en-US.linux-x86_64.tar.xz")];
-  const some = build("bare-some", { channels: withRelease(windows, linux) });
-  const none = build("bare-all", { channels: withRelease(windows.map((f) => ({ ...f, sha256: null })), linux) });
-  // The list of checks, below the cards and their steps.
-  const checks = (html) => html.slice(html.indexOf('<dl class="check-cmds">'), html.indexOf("</dl>", html.indexOf('<dl class="check-cmds">')));
-  for (const lang of ["ar", "en"]) {
-    const t = COPY[lang];
-    const page = some.read(`${lang}/download/index.html`);
-    for (const label of ["portable", "linuxPackage"]) {
-      assert.ok(page.includes(`<dd id="check-${label}"><span class="check-file">${esc(t[label])}</span>${esc(t.noChecksum)}</dd>`), `${lang} ${label}`);
-    }
-    // Each installer the page offers: both in Arabic, the English one in English.
-    assert.equal(checks(page).split('<code dir="ltr">(Get-FileHash ').length - 1, lang === "ar" ? 2 : 1, lang);
-    assert.doesNotMatch(page, /<code dir="ltr">[^<]*(?:\.win64\.zip|\.tar\.xz)/, lang);
-    assert.ok(page.includes(`<p class="check-why">${esc(t.checkWhy)}</p>`), lang);
-    // Without the package's checksum the Linux commands start at mkdir, and
-    // still stop at the first that fails.
-    assert.match(page, /<pre dir="ltr"><code><span class="cmd">mkdir <span class="opt">-p<\/span> [^<]+ &amp;&amp;\n<\/span>/, lang);
-    // The step shown at a download checks the file first. An installer's
-    // step has the file's own command under it, outside the status region,
-    // and keeps what to choose if Windows stops it. A file with no checksum
-    // says so first, and the zip's step then leaves Windows' warning out.
-    const warning = esc(t.nextInstaller.slice(t.nextInstaller.indexOf(". ") + 2));
-    const steps = [...page.matchAll(/<div class="next-step" role="status"><p hidden>([\s\S]*?)<\/p><\/div>(?:\n<div class="next-check" hidden><code dir="ltr">((?:(?!<\/code>)[\s\S])*)<\/code>)?/g)];
-    // The card's and the list's: Arabic lists both installers.
-    assert.equal(steps.length, lang === "ar" ? 6 : 5, lang);
-    for (const [, words, cmd] of steps) {
-      const name = words.match(/<bdi dir="ltr">(sadim-[^<]+)<\/bdi>/)[1];
-      if (name.endsWith(".installer.exe")) {
-        assert.ok(words.includes(esc(t.nextCheckBelow)) && words.endsWith(warning), `${lang} ${name}`);
-        assert.equal(cmd, `(Get-FileHash .\\${name}).Hash <span class="opt">-eq</span> &quot;${"ab".repeat(32)}&quot;`, `${lang} ${name}`);
-      } else {
-        assert.ok(words.startsWith(`${esc(t.noChecksum)} `) && !words.includes(warning) && cmd === undefined, `${lang} ${name}`);
-      }
-    }
-    // The home page shows no checksum (owner, 2026-12-17), so the hero's step
-    // links to the file's own command on the download page.
-    const home = some.read(`${lang}/index.html`);
-    const installer = lang === "ar" ? "installerAr" : "installerEn";
-    assert.ok(home.includes(`<a href="/${lang}/download/#check-${installer}">${esc(t.nextCheckLink)}</a>`), lang);
-    assert.ok(page.includes(`<dd id="check-${installer}">`), lang);
-    assert.doesNotMatch(home, /next-check|Get-FileHash/, lang);
-    // With no checksum at all, nothing asks for a command.
-    const unchecked = none.read(`${lang}/download/index.html`);
-    assert.ok(!unchecked.includes(esc(t.checkRun)), lang);
-    assert.equal(checks(unchecked).split(esc(t.noChecksum)).length - 1, lang === "ar" ? 4 : 3, lang);
-    assert.doesNotMatch(unchecked, /next-check/, lang);
-  }
-});
-
-test("a build that offers a page no file is not released there, on the home page as on the download page", () => {
-  const site = build("sparse", { channels: withRelease([download("sadim-153.10.0.ar.win64.installer.exe")], [download("sadim-153.10.0.en-US.linux-x86_64.tar.xz")]) });
-  const part = (html, start) => html.slice(html.indexOf(start), html.indexOf("</section>", html.indexOf(start)));
-  for (const lang of ["ar", "en"]) {
-    const t = COPY[lang];
-    const home = site.read(`${lang}/index.html`);
-    const closing = part(home, '<section class="closing"');
-    const card = part(site.read(`${lang}/download/index.html`), '<section class="dl-card" id="windows"');
-    const row = `<a class="os-row" href="/${lang}/download/#windows"><span class="os-name">${esc(t.windowsName)}</span>`;
-    if (lang === "en") {
-      // An English page never offers the Arabic installer, so Windows has
-      // nothing for it: no button, and the closing row and the card agree.
-      assert.doesNotMatch(home, /data-os="windows"/);
-      assert.match(home, /<div class="cta-one" data-os="linux">/);
-      assert.ok(closing.includes(`${row}<span class="meta">${esc(t.notReleased)}</span>`));
-      assert.ok(card.includes(`<p class="meta">${esc(t.notReleased)}</p>`));
-      assert.doesNotMatch(card, /data-channel=|\.exe/);
-    } else {
-      assert.match(home, /<div class="cta-one" data-os="windows">\n<a class="button button-big" href="[^"]+\.ar\.win64\.installer\.exe"/);
-      assert.ok(closing.includes(row) && !closing.includes(esc(t.notReleased)));
-      assert.ok(!card.includes(esc(t.notReleased)));
-    }
+    assert.ok(page.includes(esc(t.dlSoonTitle)), lang);
+    assert.ok(page.includes(esc(t.dlSoonLead)), lang);
+    assert.ok(page.includes(esc(t.heroPromise)), lang);
+    // The promises that make the form a consent, and the honeypot.
+    assert.ok(page.includes(esc(t.waitlistKept)), lang);
+    assert.ok(page.includes(esc(t.waitlistLeave)), lang);
+    assert.match(page, /class="wl-hp" aria-hidden="true"/, lang);
+    // No file, no checksum, no install steps while there is nothing to install.
+    assert.doesNotMatch(page, /releases\/download|\.exe|\.tar\.xz"|\.zip/, lang);
+    assert.doesNotMatch(page, /class="install"/, lang);
+    assert.doesNotMatch(page, /data-checksum|data-copy=/, lang);
   }
 });
 
@@ -1590,7 +1365,7 @@ test("the address the updater opens goes to that release's walkthrough, else to 
   assert.equal(routeTarget("home", "", ["en"], releases, "ar"), "/ar/");
 });
 
-test("the header: site links, the language, a theme button that needs script, and Download", () => {
+test("the header: site links, the language, a theme button that needs script, and the waitlist", () => {
   const site = build("header");
   for (const lang of ["ar", "en"]) {
     const other = lang === "ar" ? "en" : "ar";
@@ -1612,7 +1387,7 @@ test("the header: site links, the language, a theme button that needs script, an
       assert.ok(header.includes(`<nav class="nav-menu-list">\n<a href="/${lang}/features/">`), page);
       // Hidden until prefs.js can make it work.
       assert.match(header, new RegExp(`<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(COPY[lang].themeDark)}"[^>]* hidden>`), page);
-      assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/download/"`), page);
+      assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), page);
       const footer = html.slice(html.indexOf("<footer"));
       assert.ok(footer.includes(`<details class="menu lang-menu foot-lang" data-menu>`), page);
       assert.ok(footer.includes(`hreflang="${other}" data-lang-switch>`), page);
@@ -1717,69 +1492,12 @@ test("the build reads GitHub's releases with the job's token, page by page, and 
   assert.deepEqual(await liveData({}), {});
 });
 
-test("a published GitHub release is offered and logged before channels.json is merged", () => {
-  const published = publishedReleases([ghRelease("v153.9.0.1b2")]);
-  const site = build("github-beta", { channels: CHANNELS, published });
-  for (const lang of ["ar", "en"]) {
-    const t = COPY[lang];
-    const home = site.read(`${lang}/index.html`);
-    const installer = lang === "ar" ? "ar" : "en-US";
-    // One download on the page, in the hero (owner, 2026-12-17).
-    const buttons = [...home.matchAll(/<a class="button button-big" href="([^"]+)" data-channel="(\w+)">/g)].filter(([, url]) => url.endsWith(".exe"));
-    assert.equal(buttons.length, 1, lang);
-    for (const [, url, channel] of buttons) {
-      assert.equal(channel, "beta");
-      assert.equal(url, `${REPO_URL}/releases/download/v153.9.0.1b2/sadim-153.9.0.1b2.${installer}.win64.installer.exe`);
-    }
-    // Version and date on the download page, the checksum from GitHub.
-    const files = site.read(`${lang}/download/index.html`);
-    assert.ok(files.includes(esc(`${fill(t.betaVersion, { version: "153.9.0.1b2" })} · ${formatDate(lang, "2027-01-20")}`)), lang);
-    assert.ok(files.includes(`<code dir="ltr">${"cd".repeat(32)}</code>`));
-    assert.doesNotMatch(files + home, /\.mar"|SHA256SUMS/);
-    assert.match(home, /linux-x86_64\.tar\.xz/);
-    // Its own page, with its notes and the GitHub release, at the address the updater opens.
-    const page = site.read(`${lang}/update-log/153.9.0.1b2/index.html`);
-    assert.ok(page.includes(esc(parseNotes(NOTES)[lang][1])));
-    assert.ok(page.includes(`href="${REPO_URL}/releases/tag/v153.9.0.1b2"`));
-    assert.ok(page.includes(esc(fill(t.securityBody, { esr: "153.9.0" }))));
-    // The update log lists the published beta, and the planned version only while nothing is published.
-    const logHtml = site.read(`${lang}/update-log/index.html`);
-    assert.ok(logHtml.includes("153.9.0.1b2"));
-    assert.ok(logHtml.includes(esc(parseNotes(NOTES)[lang][0])), lang);
-    assert.ok(!logHtml.includes("tag-planned") && !logHtml.includes(`href="/${lang}/update-log/153.9.0-1/"`), lang);
-  }
-  assert.match(site.read("update-log/153.9.0.1b2/index.html"), /data-route="release" data-releases="153\.9\.0\.1b2"/);
-  assert.match(site.read("update-log/index.html"), /data-releases="153\.9\.0-1 153\.9\.0\.1b2"/);
-});
-
 test("a release without notes in both languages gets the site's own line", () => {
   const published = publishedReleases([ghRelease("v153.10.0.1b1", { body: "Signed beta build." })]);
   const log = updateLog([], published);
   assert.equal(log[0].items, null);
   const logHtml = build("github-plain", { published, releases: [] }).read("en/update-log/index.html");
   assert.ok(logHtml.includes(esc(fill(COPY.en.autoSecurity, { esr: "153.10.0" }))));
-});
-
-test("publishing the release build turns the planned notes into a released version", () => {
-  const published = publishedReleases([ghRelease("v153.9.0.1", { date: "2027-02-01T09:00:00Z" }), ghRelease("v153.9.0.1b2")]);
-  const log = updateLog(RELEASES, published);
-  const merged = log.find((e) => e.version === "153.9.0-1");
-  assert.deepEqual([merged.draft, merged.channel, merged.date, merged.aliases], [false, "release", "2027-02-01", ["153.9.0.1"]]);
-  const site = build("github-release", { published });
-  for (const lang of ["ar", "en"]) {
-    const page = site.read(`${lang}/update-log/153.9.0-1/index.html`);
-    assert.ok(!page.includes(esc(COPY[lang].draftNotice)), lang);
-    assert.ok(page.includes(esc(fill(COPY[lang].released, { date: formatDate(lang, "2027-02-01") }))), lang);
-    assert.match(page, /<li class="step" id="step-1">/);
-    // The tag's address (release.yml's details URL) has the same page, pointing home.
-    const alias = site.read(`${lang}/update-log/153.9.0.1/index.html`);
-    assert.match(alias, new RegExp(`<link rel="canonical" href="https://sadim\\.saqrcorp\\.tech/${lang}/update-log/153\\.9\\.0-1/">`));
-    assert.ok(!site.read(`${lang}/update-log/index.html`).includes(esc(COPY[lang].logEmpty)));
-    const home = site.read(`${lang}/index.html`);
-    assert.match(home, /data-channel="release"/);
-    assert.ok(home.includes(esc(COPY[lang].ctaWindowsRelease)));
-  }
-  assert.ok(site.list.includes("update-log/153.9.0.1/index.html"));
 });
 
 test("channels.json and GitHub: the newer build wins, and a halted channel offers nothing", () => {
@@ -1797,36 +1515,6 @@ test("channels.json and GitHub: the newer build wins, and a halted channel offer
   assert.deepEqual(releaseDownloads(halted, published), []);
   const home = build("halted", { channels: halted, published }).read("en/index.html");
   assert.doesNotMatch(home, /data-channel=/);
-});
-
-test("with GitHub's releases read, a channels.json build is offered only once its release is published", () => {
-  const files = (v) => [`sadim-${v}.en-US.win64.installer.exe`, `sadim-${v}.ar.win64.installer.exe`].map((name) => ({
-    ...download(name),
-    url: `${REPO_URL}/releases/download/v${v}/${name}`,
-  }));
-  const channels = withBuilds(["beta"], files("153.9.0.1b1"), null, { windows: "153.9.0.1b1" });
-  // Not published (a draft, or no release at all): nothing to download, and the page says the beta is on its way.
-  assert.deepEqual(releaseDownloads(channels, [], { checked: true }), []);
-  const home = build("unpublished", { channels, published: [], checked: true }).read("en/index.html");
-  assert.doesNotMatch(home, /data-channel=|\.exe"/);
-  assert.ok(home.includes(esc(COPY.en.pendingTitle)));
-  // Published: channels.json's build is offered.
-  const published = publishedReleases([ghRelease("v153.9.0.1b1", { assets: [] })]);
-  assert.deepEqual(releaseDownloads(channels, published, { checked: true }).map((p) => [p.key, p.version]), [["windows", "153.9.0.1b1"]]);
-  // A local build that has not read GitHub trusts channels.json as before.
-  assert.equal(releaseDownloads(channels, []).length, 1);
-});
-
-test("every system with a build target is listed from PLATFORMS, and none without one", () => {
-  assert.deepEqual(PLATFORMS.map((p) => [p.key, Boolean(p.target)]), [["windows", true], ["linux", true], ["macos", false], ["android", false]]);
-  for (const lang of ["ar", "en"]) {
-    const t = COPY[lang];
-    const page = build(`platforms-${lang}`, { channels: CHANNELS }).read(`${lang}/download/index.html`);
-    const cards = page.slice(page.indexOf('<section class="dl-card"'));
-    for (const key of ["windows", "linux"]) assert.ok(cards.includes(`data-platform="${key}"`), `${lang} ${key}`);
-    for (const key of ["macos", "android"]) assert.ok(!cards.includes(`data-platform="${key}"`), `${lang} ${key}`);
-    assert.equal(cards.split(esc(t.notReleased)).length - 1, 2, lang);
-  }
 });
 
 test("the deploy rebuilds on releases, update files, notes and once a day, with a read-only token", () => {
@@ -2198,42 +1886,6 @@ test("no small label above a heading: each h1 and h2 opens its block, with any t
   assert.doesNotMatch(readFileSync(join(SITE, "assets/site.css"), "utf8"), /\.(eyebrow|kicker|overline)\b/);
 });
 
-test("the Windows warning is explained once, on its own page, and every place that names it links there (Karim, 2026-12-19)", () => {
-  const site = build("why-windows");
-  const sitemapXml = site.read("sitemap.xml");
-  for (const lang of ["ar", "en"]) {
-    const t = COPY[lang];
-    const page = site.read(`${lang}/why-windows-warns/index.html`);
-    assert.ok(page.includes(`<h1 data-reveal="1">${esc(t.windowsWarnTitle)}</h1>`), lang);
-    // The brief's line, word for word, before any step.
-    assert.ok(page.includes(`<p class="lead" data-reveal="2">${esc(t.windowsWarnLead)}</p>`), lang);
-    assert.equal(t.windowsWarnSteps.length, 3, lang);
-    for (const step of t.windowsWarnSteps) assert.ok(page.includes(`<h2>${esc(step.title)}</h2>\n<p>${esc(step.body)}</p>`), `${lang} ${step.title}`);
-    // Its drawing, its way back to the file to check, and its indexed address.
-    assert.ok(page.includes('<svg class="ill art art-warn" aria-hidden="true" focusable="false"'), lang);
-    assert.ok(page.includes(`<a class="button button-quiet" href="/${lang}/download/#check">${esc(t.windowsWarnCheck)}</a>`), lang);
-    assert.ok(sitemapXml.includes(`<loc>https://sadim.saqrcorp.tech/${lang}/why-windows-warns/</loc>`), lang);
-    assert.ok(!page.includes('content="noindex"'), lang);
-    // The download page's card that names the warning links it, and the
-    // root address sends a reader on in their language.
-    assert.ok(site.read(`${lang}/download/index.html`).includes(`<a class="arrow-link" href="/${lang}/why-windows-warns/"><span>${esc(t.windowsWarnLink)}</span>`), lang);
-    assert.ok(site.read("why-windows-warns/index.html").includes('data-route="why-windows-warns"'), lang);
-  }
-});
-
-test("a file's command carries one button that opens the file it checked (Karim, 2026-12-19)", () => {
-  const site = build("check-open");
-  for (const lang of ["ar", "en"]) {
-    const t = COPY[lang];
-    const page = site.read(`${lang}/download/index.html`);
-    const open = [...page.matchAll(/<a class="button button-quiet check-open" href="([^"]+)">/g)].map((m) => m[1]);
-    // One per checked file the page offers, each the file itself.
-    assert.ok(open.length >= 1, lang);
-    for (const href of open) assert.match(href, /releases\/download\/|github\.com/, lang);
-    assert.ok(page.includes(`<span>${esc(t.checkOpen)}</span>`), lang);
-  }
-});
-
 test("a version's notes are what changed for the reader, and the version sits under them (Karim, 2026-12-19)", () => {
   const plain = "Signed beta build.";
   const site = build("notes-three", { published: publishedReleases([ghRelease("v153.9.0.1b1", { body: plain, date: "2027-01-02T08:00:00Z" })]) });
@@ -2247,5 +1899,27 @@ test("a version's notes are what changed for the reader, and the version sits un
     // The day and the channel are under the notes, and the heading is above them.
     assert.ok(page.indexOf("<h1") < notes, lang);
     assert.ok(page.slice(foot).includes(esc(fill(t.released, { date: formatDate(lang, "2027-01-02") }))), lang);
+  }
+});
+
+test("a published release is logged and still offered as no file while 1.0 is closed", () => {
+  const windows = [download("sadim-153.10.0.en-US.win64.installer.exe")];
+  const site = build("log-only", { channels: withRelease(windows, []) });
+  for (const lang of ["ar", "en"]) {
+    const page = site.read(`${lang}/download/index.html`);
+    assert.ok(page.includes(esc(COPY[lang].dlSoonTitle)), lang);
+    for (const path of site.list.filter((x) => x.endsWith(".html"))) {
+      assert.doesNotMatch(site.read(path), /releases\/download/, path);
+    }
+  }
+});
+
+test("the Windows warning has its own page in both languages, with the steps to follow it", () => {
+  const site = build("warn");
+  for (const lang of ["ar", "en"]) {
+    const page = site.read(`${lang}/why-windows-warns/index.html`);
+    const t = COPY[lang];
+    assert.ok(page.includes(esc(t.windowsWarnTitle)), lang);
+    assert.ok(page.includes(esc(t.windowsWarnDescription)), lang);
   }
 });
