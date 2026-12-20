@@ -463,7 +463,7 @@ jobs:
           # xvfb-run sets DISPLAY for the command it starts, so the display is
           # read inside it.
           export RUNNER_TEMP
-          # shellcheck disable=SC2016  the variables are meant to expand inside
+          # shellcheck disable=SC2016
           # sh -c: xvfb-run sets DISPLAY for the command it starts, so reading
           # it out here would read an empty string.
           xvfb-run -a --server-args="-screen 0 1920x1080x24" sh -c \
