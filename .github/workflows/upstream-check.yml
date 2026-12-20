@@ -12,6 +12,12 @@ name: Upstream check
 # run checks the pinned version in about a minute, before the 25 to 50 minute
 # builds say the same, and every patch must have its reason in patches/README.md.
 on:
+  push:
+    # dev2 ships the release, and a merge is not a pull request. This is the one
+    # check that proves the patches still apply to Mozilla's source, so it runs
+    # on every push to the release branch - on the pinned version, like a pull
+    # request, so a push never proposes a rebase.
+    branches: [dev2]
   schedule:
     # Daily at 18:30 UTC (owner's decision, 2026-12-10). Mozilla's planned
     # releases come on Tuesdays (internal firefox-engineering notes
@@ -97,7 +103,7 @@ jobs:
           current = open("upstream.txt").read().strip()
           major = parts(current)[0]
           target, next_major = current, ""
-          if os.environ["EVENT"] == "pull_request":
+          if os.environ["EVENT"] in ("pull_request", "push"):
               pass  # check the pinned version
           elif os.environ["INPUT_VERSION"].strip():
               target = os.environ["INPUT_VERSION"].strip()
