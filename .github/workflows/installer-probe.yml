@@ -62,9 +62,12 @@ jobs:
         run: |
           set -uo pipefail
           EXE="/tmp/$ASSET"
+          # PowerShell read /tmp/... as D:\tmp\... in run 50593828734, so it gets a Windows path.
+          EXE_WIN=$(cygpath -w "$EXE")
+          echo "windows path: $EXE_WIN"
           echo "== version resources"
-          powershell -NoProfile -Command "\$v = (Get-Item '$EXE').VersionInfo; 'CompanyName: ' + \$v.CompanyName; 'FileDescription: ' + \$v.FileDescription; 'ProductName: ' + \$v.ProductName; 'FileVersion: ' + \$v.FileVersion; 'OriginalFilename: ' + \$v.OriginalFilename" || true
-          powershell -NoProfile -Command "'Signature: ' + (Get-AuthenticodeSignature '$EXE').Status" || true
+          powershell -NoProfile -Command "\$v = (Get-Item '$EXE_WIN').VersionInfo; 'CompanyName: ' + \$v.CompanyName; 'FileDescription: ' + \$v.FileDescription; 'ProductName: ' + \$v.ProductName; 'FileVersion: ' + \$v.FileVersion; 'OriginalFilename: ' + \$v.OriginalFilename" || true
+          powershell -NoProfile -Command "'Signature: ' + (Get-AuthenticodeSignature '$EXE_WIN').Status" || true
           echo "== installer markers in the binary"
           for m in Nullsoft NSIS "Inno Setup" Squirrel WiX MSIX InstallShield; do
             if grep -a -q -m1 "$m" "$EXE"; then echo "found: $m"; fi
@@ -77,35 +80,44 @@ jobs:
           fi
 
       - name: Try the silent switches, each with its own limit
+        # The binary carries WiX and MSIX markers and no NSIS marker, so /S was never this installer's switch. The list
+        # below covers the WiX burn bundle switches and the MSI ones, and every attempt is wrapped so the step always
+        # reports and never dies on a timeout.
         shell: bash
         run: |
           set -uo pipefail
           mkdir -p "$RESULTS"
+          EXE="/tmp/$ASSET"
+          EXE_WIN=$(cygpath -w "$EXE")
           {
             echo "== asset: $ASSET"
+            echo "== who the runner is"
+            whoami
+            net session >/dev/null 2>&1 && echo "elevated shell" || echo "not elevated"
             run_try() {
               label="$1"; shift
               echo
               echo "== $label: $*"
               start=$(date +%s)
-              timeout 300 "$@" >/dev/null 2>&1
-              echo "   exit $? after $(( $(date +%s) - start )) s"
+              timeout 240 "$@" >/dev/null 2>&1
+              code=$?
+              echo "   exit $code after $(( $(date +%s) - start )) s"
               echo "   still running:"
-              tasklist | grep -i -E "sadim|installer|setup|helper" || echo "   nothing that looks like it"
+              tasklist 2>/dev/null | grep -i -E "sadim|installer|setup|msiexec" || echo "   nothing that looks like it"
               echo "   sadim.exe on disk:"
               find "/c/Program Files" "/c/Program Files (x86)" "$LOCALAPPDATA" -maxdepth 4 -type f -name 'sadim.exe' 2>/dev/null | head -3 || true
             }
-            run_try "NSIS /S" "/tmp/$ASSET" /S
-            run_try "NSIS /S with /D last" "/tmp/$ASSET" /S /D=C:\\Sadim
-            run_try "MSI-style /quiet" "/tmp/$ASSET" /quiet
-            run_try "Inno /SILENT" "/tmp/$ASSET" /SILENT
-            run_try "long form --silent" "/tmp/$ASSET" --silent
+            run_try "WiX bundle /quiet" "$EXE" /quiet
+            run_try "WiX bundle /quiet /norestart" "$EXE" /quiet /norestart
+            run_try "WiX bundle /passive" "$EXE" /passive
+            run_try "WiX bundle /install /quiet" "$EXE" /install /quiet
+            run_try "MSI through msiexec /qn" msiexec /i "$EXE_WIN" /qn /norestart
+            run_try "NSIS /S, for the record" "$EXE" /S
             echo
-            echo "== who the runner is"
-            whoami
-            net session >/dev/null 2>&1 && echo "elevated shell" || echo "not elevated"
+            echo "== done"
           } 2>&1 | tee "$RESULTS/probe.txt"
-          ls -l "$RESULTS"
+          ls -l "$RESULTS" || true
+          exit 0
 
       - name: Commit what it found
         if: always()
