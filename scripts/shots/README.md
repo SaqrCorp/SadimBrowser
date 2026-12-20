@@ -63,6 +63,14 @@ against an existing one is a claim, not a screenshot.
   taken on a page with fewer hosts can catch the divider above "This site" at its very bottom edge. That is the
   crop doing its job, not a defect in the panel.
 
+## The frame's height is per language from b3 on
+
+`shield` is not one size for both languages. On `153.9.0.1b3` the Arabic SShield area lays out 38.8 CSS px taller
+than the English one for identical content (476.9 against 438.1 to the settings row), and it is layout, not type:
+both builds load Sora and IBM Plex Sans Arabic at 13px with the same leading. A 408-tall Arabic frame therefore
+cuts the "إعدادات SShield" row. Give `shield-ar-*` its own height (about 452 CSS) in `site/lib/pages.mjs` when the
+frames are retaken on b3 or later, and do not crop the Arabic panel to fit 408.
+
 ## Builds
 
 The frames must come from the build the site ships. A panel captured from an older beta is a small dishonesty that

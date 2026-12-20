@@ -110,6 +110,7 @@ return SadimShield.active;
 """
 
 # Clears Marionette's remote-control stripes, then waits `n` frames so the capture is the window as painted.
+# Timers, not requestAnimationFrame: an open panel can leave the window unpainted and rAF never fires.
 SETTLE = """
 let n = arguments[0] || 20;
 const clear = () => {
@@ -117,8 +118,10 @@ const clear = () => {
     win.document.documentElement.removeAttribute("remotecontrol");
   }
 };
-const tick = () => { clear(); if (--n <= 0) resolve(true); else window.requestAnimationFrame(tick); };
+const tick = () => { clear(); if (--n <= 0) resolve(true); else setTimeout(tick, 40); };
 tick();
+// A window that is not painting never fires requestAnimationFrame; this timer is the way out.
+setTimeout(() => resolve(true), 5000);
 """
 
 # What SShield stopped on the page, and where the panel sits, for the record beside the frames.
@@ -282,12 +285,17 @@ def capture(args, display, fixture, lang, theme, url):
         print(f"{lang} {theme}: {url}", flush=True)
         mn.command("WebDriver:Navigate", {"url": url})
         time.sleep(4)
-        mn.run("if (window.windowState !== window.STATE_MAXIMIZED) { window.maximize(); } return true;")
-        time.sleep(2)
-        print(f"{lang} {theme}: panel open, cropping", flush=True)
+        # Maximise, then read the shield button's place on the screen, in one call: the panel hangs from that
+        # button, and a second round trip after the layout settles is where this used to stall.
         where = mn.run("""
-const r = document.getElementById("sadim-shield-button").getBoundingClientRect();
-return [window.mozInnerScreenX + r.x + r.width / 2, window.mozInnerScreenY + r.y + r.height / 2, window.devicePixelRatio];
+if (window.windowState !== window.STATE_MAXIMIZED) {
+  window.maximize();
+}
+setTimeout(() => {
+  const r = document.getElementById("sadim-shield-button").getBoundingClientRect();
+  resolve([window.mozInnerScreenX + r.x + r.width / 2, window.mozInnerScreenY + r.y + r.height / 2,
+           window.devicePixelRatio]);
+}, 2000);
 """)
         display.xdotool("mousemove", str(int(where[0] * where[2])), str(int(where[1] * where[2])), "click", "1")
         panel = None
