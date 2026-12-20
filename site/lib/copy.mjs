@@ -100,7 +100,7 @@ export const COPY = {
     // The home page's opens with what Sadim is and who makes it, the sentence
     // search snippets and AI answers quote (owner, 2026-12-18).
     description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR. يحظر فيه SShield الإعلانات والمتتبعات قبل تحميل الصفحة، وفيه مساعد وصل ومحرك بحث نور.",
-    downloadDescription: "نزّل سديم لويندوز 10 و11 أو للينكس، ٦٤ بت. بجانب كل ملف حجمه وبصمة SHA-256، مع خطوات التثبيت لكل نظام.",
+
     privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
     logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان التي يتضمنها. ولكل إصدار صفحته.",
     waitlistDescription: "سديم ١٫٠ يفتح قريبا. انضم إلى قائمة الانتظار لتصلك رسالة واحدة عند فتحه، وأخبرنا أي الميزات المدفوعة تهمك.",
@@ -135,9 +135,9 @@ export const COPY = {
     heroAccent: "دون",
     heroSub: "سديم متصفح ويب من صقر تك.",
     heroPlatforms: "لويندوز ولينكس",
-    playRecording: "شغّل التسجيل",
-    heroVideoAlt: "التسجيل: مقال ويكيبيديا عن جبل فوجي، ثم تبويب جديد، وبحث ونتائجه، والشريط الجانبي بسجل ما كان مفتوحا.",
-    heroVideoLine: "سديم وهو يعمل: صفحة، تبويب جديد، بحث، وسجل التصفّح.",
+
+
+
     heroJoin: "انضم إلى قائمة الانتظار",
     heroPromise: "نرسل إليك رسالة للتأكيد، ثم رسالة واحدة عند فتح ١٫٠. في كل رسالة رابط لمغادرة القائمة.",
     heroEmailHint: "name@example.com",
@@ -151,7 +151,7 @@ export const COPY = {
     ],
     dlSoonLead: "لا توجد ملفات للتنزيل بعد. اترك بريدك ونكتب إليك مرة واحدة عند الفتح.",
     dlSoonDescription: "سديم ١٫٠ لم يتوفر بعد. انضم إلى قائمة الانتظار لتصلك رسالة واحدة عند فتحه.",
-    heroAlt: "التبويب الجديد في سديم وفوقه تبويبان: خانة البحث، وبطاقة اليوم بالساعة والطقس، وبطاقة تعدّ الإعلانات والمتتبعات المحظورة هذا الأسبوع، وبطاقة للأخبار.",
+
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
     ctaWindowsRelease: "نزّل سديم لويندوز",
     ctaLinux: "نزّل النسخة التجريبية للينكس",
@@ -195,7 +195,7 @@ export const COPY = {
     // The name of the list of the features' headings under the lead.
     jumpLabel: "الميزات في هذه الصفحة",
     everythingDescription: "ميزات سديم كلها، ولكل منها صورة من المتصفح: الحظر، ولوحة الموقع، والتبويب الجديد، والبحث، ووصل، والتبويبات، ونافذة تور، والشبكة الخاصة، والتوفير، والتحديثات.",
-    proofLink: "كيف قيس ذلك",
+
     everything: [
       {
         id: "sshield",
@@ -299,8 +299,8 @@ export const COPY = {
     ],
 
     privacyNot: "لا يرسل سديم بيانات الاستخدام، ولا طلبات إعلانات، ولا اقتراحات بحث قبل أن تكتب.",
-    privacyMore: "القائمة الكاملة كما قيست، مع اسم كل خادم",
-    privacyPageLink: "سياسة الخصوصية كاملة",
+
+
 
     // The privacy page (site/lib/pages.mjs privacyPage), from docs/PRIVACY.md
     // and docs/NETWORK.md. Each connection: who receives it, when, what it
@@ -340,18 +340,18 @@ export const COPY = {
     privacyContactTitle: "للتواصل",
     privacyContact: "تنشر صقر تك سديم وهذه السياسة، فراسلها بأي سؤال عنها.",
     privacyContactCompany: "التواصل مع صقر تك",
-    privacySecurity: "كيف تبلغ عن مشكلة أمنية",
-    privacyIssues: "الإبلاغ عن خلل على GitHub",
+
+
 
     channelBeta: "تجريبي",
     channelRelease: "إصدار",
     autoSecurity: "أحدث إصلاحات الأمان في المحرك \u2066{esr}\u2069.",
 
     // The download page.
-    downloadPageTitle: "نزّل سديم",
-    downloadPageLead: "اختر نظامك. بجانب كل ملف حجمه وبصمة SHA-256.",
+
+
     detected: "تستخدم {os}.",
-    detectedOther: "لا توجد ملفات لنظامك. هذه الأنظمة لها ملفات:",
+
     notReleased: "لم تصدر بعد",
     version: "الإصدار \u2066{version}\u2069",
     betaVersion: "نسخة تجريبية، الإصدار \u2066{version}\u2069",
@@ -366,21 +366,14 @@ export const COPY = {
     size: "{size} ميغابايت",
     checksum: "بصمة SHA-256",
     allFiles: "كل الملفات والبصمات",
-    filesTitle: "الملفات",
-    installTitle: "التثبيت",
-    installSteps: [
-      "نزّل المثبت بلغتك.",
-      "شغّله. يثبت سديم لحسابك دون صلاحيات المسؤول.",
-      "بعد ذلك يحدّث سديم نفسه ويخبرك بما تغير.",
-    ],
-    linuxSteps: [
-      "نزّل هذه الحزمة، ثم افتح الطرفية في مجلدها، وشغّل هذه الأوامر لتثبيتها لحسابك، ولا يعمل كل أمر إلا إذا نجح الذي قبله:",
-      "يجب أن يكون \u2066~/.local/bin\u2069 ضمن \u2066PATH\u2069، وهو كذلك في أغلب أسطح المكتب.",
-    ],
+
+
+
+
     unsigned: `الملفات غير موقعة بعد. إذا أوقف ويندوز المثبت بنافذة «قام ${iso("Windows")} بحماية جهاز الكمبيوتر الخاص بك»، فاختر «مزيد من المعلومات»، ثم «تشغيل على أي حال».`,
     // The page that explains the warning once, linked wherever the warning is
     // mentioned (/<lang>/why-windows-warns/, pages.mjs whyWindowsPage).
-    windowsWarnLink: "لماذا يحذّر ويندوز من الملف",
+
     windowsWarnTitle: "لماذا يحذّر ويندوز من سديم",
     windowsWarnDescription: "سديم غير موقّع بعد، فيتوقف ويندوز عند ملفه مرة واحدة. هذه الصفحة تشرح التحذير، والخطوات الثلاث التي تتجاوزه.",
     windowsWarnLead: "ويندوز لا يعرف هذا الملف بعد، لأنه غير موقّع. هذا ليس إنذاراً بخطر، بل إنذار بعدم المعرفة.",
@@ -426,9 +419,9 @@ export const COPY = {
     copyCommand: "انسخ الأمر",
     copied: "نُسخ",
     copyFailed: "تعذّر النسخ. حدد النص وانسخه.",
-    needsTitle: "ما يحتاج إليه",
-    windowsNeeds: "نحو ٤٠٠ ميغابايت من مساحة القرص.",
-    linuxNeeds: "لينكس \u2066x86-64\u2069 مع \u2066GTK 3\u2069، و\u2066glibc 2.18\u2069 أو أحدث، ومكتبة \u2066C++\u2069 من \u2066GCC 9\u2069 أو أحدث (وكلاهما في \u2066Ubuntu 20.04\u2069 و\u2066Debian 11\u2069)، ونحو ٤٠٠ ميغابايت من مساحة القرص.",
+
+
+
     noFiles: "لا توجد ملفات لهذا الجهاز. يعمل سديم على أجهزة الكمبيوتر بنظام ويندوز أو لينكس.",
     // A phone, in place of the home page's download button (pages.mjs
     // phoneSend): what Sadim runs on, and a way to get the link to a computer.
@@ -440,23 +433,23 @@ export const COPY = {
     phoneCopyFailed: "تعذّر النسخ. حاول مرة أخرى، أو أرسل الرابط بالبريد.",
     phoneShareFailed: "تعذّرت المشاركة. انقر مرة أخرى لإرساله بالبريد.",
     phoneMailSubject: "رابط تنزيل سديم",
-    checkTitle: "تحقق من الملف",
-    checkBody: "كل ملف من صفحة إصدار سديم على GitHub.",
-    checkRun: `قبل أن تفتح الملف، شغّل أمره في مجلده، فيطبع ${iso("OK")} أو ${iso("True")} إذا طابق الملف بصمة SHA\u2011256 المنشورة له.`,
+
+
+
     noChecksum: "لم تُنشر بصمة لهذا الملف، فلا يمكن التحقق منه.",
     // Why the command is there, before it is given (Karim, 2026-12-19: the
     // brand brief, «التنزيل: التحقق قبل الثقة»). The reason first, then one
     // copy button, then one button that opens the file it checked.
-    checkWhy: "الملف غير موقّع بعد. هذا الأمر يثبت أن الملف الذي وصل إليك هو نفسه الذي أصدرناه، قبل أن تفتحه.",
-    checkOpen: "تحققتُ، افتح الملف",
-    checkLinux: "لينكس، في الطرفية",
-    checkWindows: `ويندوز، في ${iso("PowerShell")}`,
+
+
+
+
     releasesLink: "كل الإصدارات وملفاتها على GitHub",
-    notesTitle: "ملاحظات الإصدار",
-    notesBody: "ما يضيفه كل إصدار، وإصلاحات الأمان فيه، في سجل التحديثات.",
+
+
     // The update files are signed with Sadim's key and the updater refuses
     // one that does not verify (docs/RELEASING-UPDATES.md).
-    techTitle: "التحديثات",
+
     techRows: [
       "كل تحديث موقع بمفتاح سديم، ولا يثبت سديم تحديثا لا يطابق التوقيع.",
     ],
@@ -471,7 +464,7 @@ export const COPY = {
     footSadim: "سديم",
     footSource: "الشيفرة المصدرية",
     footLanguage: "اللغة",
-    footLicence: "الرخصة",
+
     footWaitlist: "قائمة الانتظار",
     // Saqr Tech Community's pages for Sadim in every footer (site/lib/pages.mjs HELP).
     footHelp: "المساعدة",
@@ -506,9 +499,9 @@ export const COPY = {
     ],
     waitlistFormTitle: "انضم إلى قائمة الانتظار",
     waitlistEmail: "البريد الإلكتروني",
-    waitlistPick: "الميزات",
+
     waitlistHoneypot: "اترك هذا الحقل فارغا",
-    waitlistButton: "انضم إلى قائمة الانتظار",
+
     waitlistPromise: "نرسل إليك رسالة واحدة للتأكيد، ثم رسالة واحدة عند توفر الميزة. في كل رسالة رابط لمغادرة القائمة.",
     waitlistKept: "تحفظ القائمة عنوانك، والميزات التي اخترتها، ولغة الصفحة، وتواريخ انضمامك والرسالتين.",
     waitlistLeave: "يحذف العنوان إذا لم تؤكده خلال ٧ أيام من رسالة التأكيد، وبعد ١٢ شهرا من رسالة توفر الميزة.",
@@ -572,7 +565,7 @@ export const COPY = {
     title: "Sadim Browser by Saqr Tech, blocks ads and trackers",
     titleRelease: "Sadim Browser from Saqr Tech, which blocks ads and trackers",
     description: "Sadim is a web browser from Saqr Tech for Windows and Linux, built on Firefox ESR. SShield blocks ads and trackers, and Wasl AI and Nour search are built in.",
-    downloadDescription: "Download Sadim for Windows 10 and 11 or Linux, 64-bit. Every file is listed with its size and SHA-256 checksum, with install steps for each system.",
+
     privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
     logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and the security fixes it includes. Each version has a page of its own.",
     waitlistDescription: "Sadim 1.0 opens soon. Join the waitlist for one email when it opens, and say which paid features you want to hear about.",
@@ -596,9 +589,9 @@ export const COPY = {
     // The systems, said at the button (competitor comparison, 2026-12-20):
     // every browser site names them beside the call to action, not in a paragraph.
     heroPlatforms: "Windows and Linux",
-    playRecording: "Play the recording",
-    heroVideoAlt: "The recording: a Wikipedia article on Mount Fuji, then a new tab, a search with its results, and the sidebar with the history of what was open.",
-    heroVideoLine: "Sadim at work: a page, a new tab, a search, the history panel.",
+
+
+
     heroJoin: "Join the waitlist",
     heroPromise: "We send one email to confirm, then one when 1.0 opens. Every email has a link to leave.",
     heroEmailHint: "name@example.com",
@@ -612,7 +605,7 @@ export const COPY = {
     ],
     dlSoonLead: "There are no files to download yet. Leave an email and we write once, when it opens.",
     dlSoonDescription: "Sadim 1.0 is not available yet. Join the waitlist to hear once, when it opens.",
-    heroAlt: "Sadim's new tab with two tabs open: the search box, the Today card with the time and the weather, a card counting the ads and trackers blocked this week, and a news card.",
+
     ctaWindows: "Download the beta for Windows",
     ctaWindowsRelease: "Download Sadim for Windows",
     ctaLinux: "Download the beta for Linux",
@@ -640,7 +633,7 @@ export const COPY = {
     everythingLead: "What Sadim does, each with a screenshot from the browser itself.",
     jumpLabel: "Features on this page",
     everythingDescription: "Every Sadim feature, each with a screenshot from the browser: blocking, the site panel, the new tab, search, Wasl, tabs, the Tor window, your own VPN, the savers and updates.",
-    proofLink: "How it was measured",
+
     everything: [
       {
         id: "sshield",
@@ -744,8 +737,8 @@ export const COPY = {
     ],
 
     privacyNot: "Sadim does not send usage data, ad requests, or search suggestions before you type.",
-    privacyMore: "The full list as measured, with every server name",
-    privacyPageLink: "The full privacy policy",
+
+
 
     privacyPageTitle: "Privacy policy",
     privacyPageLead: "What Sadim keeps on your device, what it sends and to whom, and the setting that turns each connection off.",
@@ -782,17 +775,17 @@ export const COPY = {
     privacyContactTitle: "Contact",
     privacyContact: "Saqr Tech publishes Sadim and this policy. Write to Saqr Tech with any question about it.",
     privacyContactCompany: "Contact Saqr Tech",
-    privacySecurity: "How to report a security problem",
-    privacyIssues: "Report a bug on GitHub",
+
+
 
     channelBeta: "Beta",
     channelRelease: "Release",
     autoSecurity: "The latest security fixes for the engine ({esr}).",
 
-    downloadPageTitle: "Download Sadim",
-    downloadPageLead: "Choose your system. Every file is listed with its size and SHA-256 checksum.",
+
+
     detected: "You use {os}.",
-    detectedOther: "There are no files for your system. These systems have files:",
+
     notReleased: "Not released yet",
     version: "Version {version}",
     betaVersion: "Beta, version {version}",
@@ -810,19 +803,12 @@ export const COPY = {
     size: "{size} MB",
     checksum: "SHA-256 checksum",
     allFiles: "All files and checksums",
-    filesTitle: "Files",
-    installTitle: "Installing",
-    installSteps: [
-      "Download the installer.",
-      "Run it. Sadim installs for your account, with no administrator rights.",
-      "After that, Sadim updates itself and tells you what changed.",
-    ],
-    linuxSteps: [
-      "Download this package, open a terminal in its folder, and run these commands to install it for your account. Each runs only if the one before it worked:",
-      "~/.local/bin must be on your PATH, as it is on most desktops.",
-    ],
+
+
+
+
     unsigned: "The files are not signed yet. If Windows stops the installer with a Windows protected your PC window, choose More info, then Run anyway.",
-    windowsWarnLink: "Why Windows warns about the file",
+
     windowsWarnTitle: "Why Windows warns about Sadim",
     windowsWarnDescription: "Sadim isn't signed yet, so Windows stops at its file once. This page explains the warning, and the three steps past it.",
     windowsWarnLead: "Windows hasn't seen this file before, because it isn't signed yet. That isn't a warning of danger; it's a warning of not knowing.",
@@ -864,9 +850,9 @@ export const COPY = {
     // newest glibc and libstdc++ symbols the Linux build's binaries ask for,
     // and the space the extracted files take, about 370 MB on Linux and 411 MB
     // on Windows for 153.9.0.1b1.
-    needsTitle: "What it needs",
-    windowsNeeds: "About 400 MB of disk space.",
-    linuxNeeds: "An x86-64 Linux with GTK 3, glibc 2.18 or newer and the C++ library of GCC 9 or newer (Ubuntu 20.04 and Debian 11 have both), and about 400 MB of disk space.",
+
+
+
     // A computer with no file (a Mac): shown by download.js under the home
     // page's button. A phone gets phoneTitle and the way to send the link.
     noFiles: "There are no files for this device. Sadim runs on Windows and Linux computers.",
@@ -878,18 +864,18 @@ export const COPY = {
     phoneCopyFailed: "Couldn't copy. Try again, or send it by email.",
     phoneShareFailed: "Couldn't share. Tap again to send it by email.",
     phoneMailSubject: "Sadim download link",
-    checkTitle: "Check your file",
-    checkBody: "Every file comes from Sadim's release page on GitHub.",
-    checkRun: "Before you open a file, run its command in its folder: it prints OK or True when the file matches its published SHA\u2011256 checksum.",
+
+
+
     noChecksum: "No checksum was published for this file, so it cannot be checked.",
-    checkWhy: "This file isn't signed yet. This command proves the file you received is the one we published, before you open it.",
-    checkOpen: "I checked it, open the file",
-    checkLinux: "Linux, in a terminal",
-    checkWindows: "Windows, in PowerShell",
+
+
+
+
     releasesLink: "Every release and its files on GitHub",
-    notesTitle: "Release notes",
-    notesBody: "What each version adds, and its security fixes, are in the update log.",
-    techTitle: "Updates",
+
+
+
     techRows: [
       "Every update is signed with Sadim's key, and Sadim installs none that fails the check.",
     ],
@@ -899,7 +885,7 @@ export const COPY = {
     footSadim: "Sadim",
     footSource: "Source code",
     footLanguage: "Language",
-    footLicence: "Licence",
+
     footWaitlist: "Waitlist",
     footHelp: "Help",
     helpCentre: "Help centre",
@@ -927,9 +913,9 @@ export const COPY = {
     ],
     waitlistFormTitle: "Join the waitlist",
     waitlistEmail: "Email address",
-    waitlistPick: "Features",
+
     waitlistHoneypot: "Leave this field empty",
-    waitlistButton: "Join the waitlist",
+
     waitlistPromise: "We send you one email to confirm, then one when it opens. Every email has a link to leave.",
     waitlistKept: "The list keeps your address, the features you picked, the page's language, and the dates you joined and were emailed.",
     waitlistLeave: "Your address is deleted if you do not confirm it within 7 days of the confirm email, and 12 months after the email that a feature is open.",
