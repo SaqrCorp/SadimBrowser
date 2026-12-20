@@ -2,15 +2,93 @@
 release: Test build: dev1
 asset: sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz
 binary: /tmp/build/sadim/sadim
-[2668] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+[3153] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
 SaqrTech Sadim 153.9.0.1a0esr
-source branch: dev1 at 
-run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50575018186
+source branch: dev1 at 91e3711111878890742386d2d04e53770eb88390
+run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50576064517
 
 == tabs/tests/check_browser.py
-python3: can't open file '/home/runner/work/SadimBrowser/SadimBrowser/../src/tabs/tests/check_browser.py': [Errno 2] No such file or directory
-check_browser.py exit 2
+PASS horizontal by default
+PASS the tab list is in the tab strip, with new tab beside it
+PASS the page is a card in the room
+PASS menu offers turning vertical tabs on
+PASS menu turns vertical tabs on
+PASS menu offers turning them off
+PASS the tabs sidebar is a card on the room
+PASS address field at the top, above the sidebar
+PASS page starts under the toolbar
+PASS only the sidebar button, Back, Forward and Reload before the address field
+PASS sidebar on the inline-start side
+PASS spaces switcher hidden with one space
+PASS one new tab button: the toolbar's + hidden while the sidebar's New Tab row shows
+FAIL collapsed: the toolbar's + comes back when the sidebar's New Tab row goes
+PASS switching selects the space
+FAIL other spaces' tabs hidden: {'active': 6, 'buttons': 2, 'mainHidden': False, 'pinShown': True, 'sel': 0, 'shown': True, 'visible': 2}
+PASS main pinned tabs stay
+FAIL an empty space opens a tab in its container: {'active': 6, 'buttons': 2, 'mainHidden': False, 'pinShown': True, 'sel': 0, 'shown': True, 'visible': 2}
+PASS one button per space, shown from the second space
+FAIL a new tab opens in the space: [0, 2]
+FAIL switching back to main: {'active': 0, 'hidden': 1}
+PASS switching is instant (under 200 ms round trip)
+PASS Ctrl+Alt+PageDown's step goes to the next space
+PASS removing a space shows its tabs in main
+PASS the window still shows a tab of its own space
+PASS the moved tab is hidden as a space's tab
+PASS the moved tab keeps its place in the row
+PASS moving a tab is not a close to undo
+PASS New space opens the dialog for a new container
+PASS Cancel leaves no space and no container
+PASS Save makes the space and shows it
+PASS focus: the button is in the toolbar and its tooltip names the key
+FAIL focus: the button turns it on
+FAIL focus: sidebar out of the window: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
+FAIL focus: page fills the window: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
+FAIL focus: the line is about 24 px: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
+FAIL focus: the chip and leave button show, the focus button gives way
+FAIL focus: the window's edge brings the sidebar over the page
+PASS focus: the sidebar lies on the page's top and bottom edges
+PASS focus: moving off sends the sidebar away
+FAIL focus: the top of the window brings the full line
+PASS focus: Escape sends it away at once
+PASS focus: the address field stays and does not grow the frame
+FAIL focus: focus in the sidebar brings it in
+PASS focus: focus back on the page hides it
+PASS focus off: every attribute cleared and the page its own size again
+FAIL focus off: the page moves from where it was drawn, in one piece: {'first': '', 'reduced': False, 'was': 60} now 60
+PASS back to horizontal
+PASS toolbar spans the window again
+check_browser.py exit 14
 
 == ci/browser_checks.py (the four checks only a build can settle)
-python3: can't open file '/home/runner/work/SadimBrowser/SadimBrowser/ci/browser_checks.py': [Errno 2] No such file or directory
-browser_checks.py exit 2
+Traceback (most recent call last):
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 438, in <module>
+    main()
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 430, in main
+    failures_count = run(d)
+                     ^^^^^^
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 402, in run
+    space = spaces_setup(d)
+            ^^^^^^^^^^^^^^^
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 124, in spaces_setup
+    info = chrome(
+           ^^^^^^^
+  File "/home/runner/work/SadimBrowser/SadimBrowser/harness/ci/browser_checks.py", line 51, in chrome
+    return d.execute_script(script, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/.local/lib/python3.12/site-packages/selenium/webdriver/remote/webdriver.py", line 680, in execute_script
+    return self.execute(command, {"script": script, "args": converted_args})["value"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/.local/lib/python3.12/site-packages/selenium/webdriver/remote/webdriver.py", line 569, in execute
+    self.error_handler.check_response(response)
+  File "/home/runner/.local/lib/python3.12/site-packages/selenium/webdriver/remote/errorhandler.py", line 234, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.JavascriptException: Message: ReferenceError: SadimSpaces is not defined
+Stacktrace:
+@[System Principal]:2:18
+@[System Principal]:7:8
+evaluate.sandbox/promise<@chrome://remote/content/marionette/evaluate.sys.mjs:127:10
+evaluate.sandbox@chrome://remote/content/marionette/evaluate.sys.mjs:103:17
+executeScript@chrome://remote/content/marionette/actors/MarionetteCommandsChild.sys.mjs:354:26
+receiveMessage@chrome://remote/content/marionette/actors/MarionetteCommandsChild.sys.mjs:210:31
+
+browser_checks.py exit 1
