@@ -829,8 +829,11 @@ function openPanel(section) {
     requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add("sadim-open")));
   }
   const target = section === "city" ? panel.querySelector("#sadim-city-search") : panel.querySelector("moz-radio-group");
-  target?.scrollIntoView({ block: "nearest" });
-  target?.focus();
+  // Focus without letting the browser scroll the panel: at a short window height the focus's own scroll-into-view
+  // pushed the panel's head, title and close button past its top edge, which is the clipped panel the owner
+  // photographed (2026-12-20). The panel opens at its top; the target is still the focused control, so Tab goes from it.
+  target?.focus({ preventScroll: true });
+  panel.scrollTop = 0;
 }
 
 function closePanel() {
