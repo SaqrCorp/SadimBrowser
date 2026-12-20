@@ -68,8 +68,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Copy matches SShield-Extended
-        # shield/upstream.json pins the commit; change SShield there, then sync.
+      - name: Copy matches the pinned SShield commit
+        # shield/upstream.json pins the commit; change SShield there, then sync. This compares the copy with the pin
+        # and nothing else: whether the pin is behind upstream's main is the drift job's question, and it is asked
+        # there because a commit landing in SShield-Extended must not turn this suite red (2026-12-20).
         run: node scripts/sync-sshield.mjs --check
       - name: Bundle rules, tools, strings and preferences
         run: node --test tests/shield/*.test.mjs
@@ -123,11 +125,13 @@ jobs:
         run: |
           set -o pipefail
           pinned="$(grep -o '"[0-9a-f]\{40\}"' shield/upstream.json | head -1 | tr -d '"')"
-          if node scripts/sync-sshield.mjs --check > "$RUNNER_TEMP/pin.txt" 2>&1; then
+          node scripts/sync-sshield.mjs --upstream > "$RUNNER_TEMP/pin.txt" 2>&1
+          cat "$RUNNER_TEMP/pin.txt"
+          if grep -q "nothing to re-pin" "$RUNNER_TEMP/pin.txt"; then
             {
               echo "### SShield pin"
               echo
-              echo "The copy matches SShield-Extended's main at \`${pinned:0:12}\`."
+              echo "Upstream's main is the pin, \`${pinned:0:12}\`."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             {
