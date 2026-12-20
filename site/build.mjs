@@ -191,7 +191,11 @@ export function buildSite({
     if (path.endsWith("/index.html")) pages.push([path.slice(0, -"index.html".length), html, updated]);
   };
   const platforms = releaseDownloads(channels, published, { checked });
-  const log = updateLog(releases, published);
+  // The log carries nothing until 1.0 (owner, 2026-12-20, confirmed twice): no
+  // beta and no planned entry. A draft is a version that does not exist yet, so
+  // it has no row and no page of its own; the first row is 1.0, on the day it
+  // ships. The page says it lists nothing, and lists nothing.
+  const log = updateLog(releases, published).filter((entry) => !entry.draft);
   const updated = (kind, entry) => pageUpdated(kind, { log, platforms, entry });
   for (const lang of LANGS) {
     page(`${lang}/index.html`, homePage(lang, { platforms, log, assets }), updated("home"));

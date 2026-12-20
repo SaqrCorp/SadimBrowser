@@ -105,7 +105,7 @@ test("both languages have the same strings", () => {
 test("every page exists in Arabic and English with its language and direction", () => {
   const site = build("pages");
   for (const lang of ["ar", "en"]) {
-    for (const page of [`${lang}/index.html`, `${lang}/features/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`, `${lang}/update-log/153.9.0-1/index.html`]) {
+    for (const page of [`${lang}/index.html`, `${lang}/features/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`]) {
       const html = site.read(page);
       assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), page);
       assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadim\.saqrcorp\.tech\/ar\//, page);
@@ -348,9 +348,12 @@ test("every page a reader can share has a preview card in its language, and inde
       assert.equal(app.aggregateRating, undefined, path);
     } else assert.equal(nodes.SoftwareApplication, undefined, path);
   }
-  // A release page sits under the update log.
-  const crumbs = ldJson(site.read("en/update-log/153.9.0-1/index.html"))["@graph"].find((n) => n["@type"] === "BreadcrumbList").itemListElement;
-  assert.deepEqual(crumbs.map((c) => c.name), ["Home", "Update log", `What's new in Sadim ${showVersion("153.9.0-1")}`]);
+  // A version's page sits under the update log. This build publishes no
+  // release, and a draft has no page at all (owner, 2026-12-20), so the page
+  // under the log is the log itself.
+  const crumbs = ldJson(site.read("en/update-log/index.html"))["@graph"].find((n) => n["@type"] === "BreadcrumbList").itemListElement;
+  assert.deepEqual(crumbs.map((c) => c.name), ["Home", "Update log"]);
+  assert.ok(!site.list.includes("en/update-log/153.9.0-1/index.html"), "a draft has no page");
   // Titles and descriptions differ from page to page in each language.
   for (const lang of ["ar", "en"]) {
     // Indexed pages at their own address (an alias names its version's page).
@@ -427,7 +430,7 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
   const xml = site.read("sitemap.xml");
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
   for (const lang of ["ar", "en"]) {
-    for (const rest of ["/", "/features/", "/download/", "/update-log/", "/waitlist/", "/privacy/", "/update-log/153.9.0-1/"]) assert.ok(locs.includes(`${HOST}/${lang}${rest}`), `${lang}${rest}`);
+    for (const rest of ["/", "/features/", "/download/", "/update-log/", "/waitlist/", "/privacy/"]) assert.ok(locs.includes(`${HOST}/${lang}${rest}`), `${lang}${rest}`);
   }
   // Pages kept out of search results are not listed.
   assert.ok(!locs.some((loc) => /\/waitlist\/(?:joined|retry|confirmed|left|expired|leave|confirm)\/|404/.test(loc)), locs.join());
@@ -451,7 +454,7 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
 test("inner page titles name Sadim once", () => {
   const site = build("titles");
   for (const lang of ["ar", "en"]) {
-    for (const path of ["download/", "privacy/", "waitlist/", "update-log/", "update-log/153.9.0-1/"]) {
+    for (const path of ["download/", "privacy/", "waitlist/", "update-log/"]) {
       const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
       assert.equal(title.split(COPY[lang].name).length - 1, 1, `${lang}/${path}: ${title}`);
     }
@@ -1226,12 +1229,18 @@ test("the update log lists releases newest first and each walkthrough pages its 
   assert.match(page, /<script src="\/assets\/walkthrough\.[0-9a-f]{10}\.js" defer><\/script>/);
 });
 
-test("a planned release says it is not released and has no security section", () => {
+test("a planned release has no row and no page, and the log says it lists nothing (owner, 2026-12-20)", () => {
+  // He emptied the log until 1.0, confirmed twice: a planned entry is still an
+  // entry, so the draft that used to have a page under the log now has neither
+  // a row nor a page. The empty state is the whole page.
   const site = build("draft");
-  const page = site.read("en/update-log/153.9.0-1/index.html");
-  assert.ok(page.includes(esc(COPY.en.draftNotice)));
-  assert.doesNotMatch(page, /id="security"/);
-  assert.ok(site.read("en/update-log/index.html").includes(esc(COPY.en.logEmpty)));
+  for (const lang of ["ar", "en"]) {
+    assert.ok(!site.list.includes(`${lang}/update-log/153.9.0-1/index.html`), `${lang}: a draft has no page`);
+    const page = site.read(`${lang}/update-log/index.html`);
+    assert.equal([...page.matchAll(/class="log-row"/g)].length, 0, `${lang}: no rows`);
+    assert.ok(page.includes(esc(COPY[lang].logEmpty)), `${lang}: the page says it lists nothing`);
+    assert.doesNotMatch(page, /id="security"/, lang);
+  }
 });
 
 test("release notes are checked before anything is built", () => {
@@ -1274,7 +1283,8 @@ test("the bare site and the post-update address are static pages that route in t
   const root = site.read("index.html");
   const log = site.read("update-log/index.html");
   assert.match(root, /<html lang="ar" dir="rtl" data-route="home">/);
-  assert.match(log, /<html lang="ar" dir="rtl" data-route="update-log" data-releases="153\.9\.0-1">/);
+  // No release is published and a draft has no page, so the list is empty.
+  assert.match(log, /<html lang="ar" dir="rtl" data-route="update-log" data-releases="">/);
   for (const html of [root, log]) {
     assert.match(html, /<script type="module" src="\/assets\/route\.[0-9a-f]{10}\.js"><\/script>/);
     assert.match(html, /<meta name="robots" content="noindex">/);
@@ -1803,7 +1813,7 @@ test("sitemap.xml gives each page the day it last changed, from the build's data
     assert.equal(days[`/${lang}/waitlist/`], PAGE_UPDATED.waitlist, lang);
     assert.equal(days[`/${lang}/update-log/`], PAGE_UPDATED["update-log"], lang);
     // A planned version has no date of its own yet.
-    assert.equal(days[`/${lang}/update-log/153.9.0-1/`], PAGE_UPDATED["update-log"], lang);
+    assert.equal(days[`/${lang}/update-log/153.9.0-1/`], undefined, `${lang}: a draft is not in the sitemap`);
   }
   // A published beta moves the pages that show it to its day, and only those.
   const published = publishedReleases([ghRelease("v153.9.0.1b2", { date: "2027-01-20T10:00:00Z" })]);
@@ -1852,10 +1862,9 @@ test("a published version's page is an Article by Saqr Tech on its release day, 
       descriptions.push(description);
     }
     assert.notEqual(descriptions[0], descriptions[1], lang);
-    // A planned version has no release day, so it is no Article.
-    const draft = ldJson(site.read(`${lang}/update-log/153.9.0-1/index.html`))["@graph"];
-    assert.equal(draft.find((n) => n["@type"] === "Article"), undefined, lang);
-    assert.ok(draft.find((n) => n["@type"] === "BreadcrumbList"), lang);
+    // A planned version has no page at all now (owner, 2026-12-20), so it can
+    // be no Article: there is nothing under the log to carry one.
+    assert.ok(!site.list.includes(`${lang}/update-log/153.9.0-1/index.html`), lang);
   }
   // A release, not a beta, says so.
   const releasePage = build("article-release", { published: publishedReleases([ghRelease("v153.10.0.1", { body: plain, date: "2027-03-01T08:00:00Z" })]) }).read("en/update-log/153.10.0.1/index.html");
@@ -1863,7 +1872,9 @@ test("a published version's page is an Article by Saqr Tech on its release day, 
 });
 
 test("no small label above a heading: each h1 and h2 opens its block, with any tag, date or notice under it (owner, 2026-12-16)", () => {
-  const site = build("no-labels");
+  // A version's page is where a tag and a date sit under a heading, and this
+  // build publishes no release, so the check runs on a build that does.
+  const site = build("no-labels", { published: publishedReleases([ghRelease("v153.10.0.1", { body: "Release.", date: "2027-03-01T08:00:00Z" })]) });
   const pages = site.list.filter((f) => f.endsWith(".html"));
   assert.ok(pages.some((f) => f.includes("update-log/") && site.read(f).includes('class="news-meta"')));
   for (const path of pages) {
