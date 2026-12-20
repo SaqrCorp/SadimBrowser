@@ -335,6 +335,10 @@
    * light system. Their surface is painted on ::part(content) below instead, which is the same part popup.css paints.
    */
   @media not (-moz-platform: macos) {
+   /* Dark systems only. Scoping is not timidity: with the surface forced in a light system the rows' own text keeps
+      the light theme's dark colour on the room's dark island, and the whole app menu came out unreadable - I have the
+      capture. Firefox's default is readable on a light desktop; the defect he photographed is the ink one. */
+   @media (prefers-color-scheme: dark) {
     :root:not([lwtheme]) panel[type="arrow"]::part(content) {
       background: var(--sadim-room-island);
       color: var(--sadim-on-room);
@@ -350,6 +354,7 @@
       --menuitem-margin: 0 4px;
       --menuitem-padding: 6px 12px;
     }
+   }
     /* Arabic rows: the 24 px line box (above) and 4 px above and below, a 32 px row */
     :root:not([lwtheme]):-moz-locale-dir(rtl) :is(menupopup, panel):where(:not([type="arrow"])) {
       --menuitem-padding: 4px 12px;
