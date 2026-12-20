@@ -174,8 +174,16 @@ test("the panels are frosted by a blurred picture, by filter only, and never by 
   const blurs = [...GLASS.matchAll(/filter: blur\(var\(--sadim-glass-blur\)\)/g)];
   assert.equal(blurs.length, 2, "the frame picture and focus mode's copy");
   assert.match(GLASS, /--sadim-glass-blur: \d+px;/);
-  // Reduced transparency, forced colours and high contrast all keep the flat frame
-  assert.match(GLASS, /@media not \(prefers-reduced-transparency: reduce\) \{/);
+  // Reduced transparency keeps the flat frame, in a positive query: a browser without the feature (ESR 153 does not
+  // answer it) must still get the glass rather than silently losing it, which is what a real build showed. The layer
+  // stays and goes flat, because the frame's surfaces are transparent over it: hidden, the window's canvas would show
+  // through the tabs.
+  assert.match(
+    GLASS,
+    /@media \(prefers-reduced-transparency: reduce\) \{\s*#sadim-frame-picture \{\s*filter: none;\s*background-image: none;\s*background-color: var\(--sadim-room\);/
+  );
+  assert.doesNotMatch(GLASS, /@media not \(prefers-reduced-transparency/);
+  assert.doesNotMatch(GLASS, /#sadim-frame-picture \{\s*display: none;\s*\}\s*\}\s*\}/);
   assert.match(GLASS, /@media not \(\(forced-colors\) or \(prefers-contrast\)\) \{/);
   // No picture, no glass: the sheen stands in
   assert.match(GLASS, /:root:not\(\[lwtheme\], \[sadim-frame-picture\]\) :is\(#navigator-toolbox, #browser\) \{/);
@@ -307,4 +315,24 @@ test("the chosen tab stays opaque: the one light shape is not a pane", () => {
   assert.doesNotMatch(GLASS, /--sadim-room-selected:/);
   assert.doesNotMatch(GLASS, /--sadim-page:/);
   assert.doesNotMatch(GLASS, /--sadim-on-room:/);
+});
+
+test("the frame's surfaces go transparent from inside the room block, where the window's root is `&`", () => {
+  // The rule sits inside :root:not([lwtheme], [inFullscreen], [inDOMFullscreen]) { … }, and a nested selector is a
+  // descendant of that :root: writing :root[sadim-frame-picture] there asks for a :root inside a :root, which never
+  // matches: the first real build lost the whole frame to it and frosted the toolbar alone. So the root is `&`, and
+  // the surfaces are the tab strip, the toolbar, the room and the tabs sidebar, with the page card left alone.
+  const browser = strip(read("theme/browser/themes/shared/sadim/browser.css"));
+  assert.doesNotMatch(browser, /:root\[sadim-frame-picture\]/, "a :root inside the room block never matches");
+  const glass = browser.slice(browser.indexOf('@media -moz-pref("sadim.appearance.glass")'));
+  assert.match(
+    glass,
+    /&\[sadim-frame-picture\]:not\(\[customizing\]\) :is\(#navigator-toolbox, #nav-bar, #browser, sidebar-main\) \{\s*background-color: transparent;/
+  );
+  assert.match(
+    glass,
+    /&\[sadim-frame-picture\]:not\(\[customizing\], \[sadim-focus\]\) #sidebar-container \{\s*background-color: transparent;/
+  );
+  // The page card keeps its tone: the glass is the frame's, never the page's
+  assert.doesNotMatch(glass, /#tabbrowser-tabbox \{\s*background-color: transparent/);
 });
