@@ -119,6 +119,22 @@ def serve():
     return server, server.server_address[1]
 
 
+SPACES_MODULE = "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs"
+
+
+def import_modules(d):
+    """The window has no SadimSpaces until a script imports it, as tabs/tests/check_browser.py does first.
+
+    Attempt 3 of this job died on exactly that: ReferenceError: SadimSpaces is not defined.
+    """
+    chrome(
+        d,
+        """window.SadimSpaces = ChromeUtils.importESModule(arguments[0]).SadimSpaces;
+           return typeof SadimSpaces.list == 'function';""",
+        SPACES_MODULE,
+    )
+
+
 def spaces_setup(d):
     """Spaces on, one space to move tabs into, and the window back in main."""
     info = chrome(
@@ -399,6 +415,7 @@ def check_deck(d, space):
 
 
 def run(d):
+    import_modules(d)
     space = spaces_setup(d)
     check("a second space exists to move tabs into", space not in (0, None), str(space))
     check_multi_select_move(d, space)
