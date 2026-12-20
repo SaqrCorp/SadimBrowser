@@ -79,40 +79,67 @@ jobs:
             echo "no 7-Zip on the runner"
           fi
 
-      - name: Try the silent switches, each with its own limit
-        # The binary carries WiX and MSIX markers and no NSIS marker, so /S was never this installer's switch. The list
-        # below covers the WiX burn bundle switches and the MSI ones, and every attempt is wrapped so the step always
-        # reports and never dies on a timeout.
+      - name: What the payload is, and what each switch leaves behind
+        # The stub is 7zSD.sfx (7-Zip SFX, unsigned) around a WiX/MSIX payload. So: list and extract the archive,
+        # then try the SFX's own switch (-y) and the extracted MSI, and after each one record what a person would find
+        # afterwards: an entry in Add or Remove Programs, a Start menu shortcut, an uninstaller.
         shell: bash
         run: |
           set -uo pipefail
           mkdir -p "$RESULTS"
           EXE="/tmp/$ASSET"
           EXE_WIN=$(cygpath -w "$EXE")
+          SEVENZ="/c/Program Files/7-Zip/7z.exe"
           {
             echo "== asset: $ASSET"
-            echo "== who the runner is"
             whoami
             net session >/dev/null 2>&1 && echo "elevated shell" || echo "not elevated"
+
+            echo
+            echo "== what is inside the self-extractor"
+            "$SEVENZ" l "$EXE" 2>&1 | tail -40
+
+            echo
+            echo "== extract it, to see the payload"
+            rm -rf /c/sfx && mkdir -p /c/sfx
+            "$SEVENZ" x -y -o"C:\\sfx" "$EXE" >/dev/null 2>&1 || echo "extract failed"
+            find /c/sfx -maxdepth 2 | head -40
+            MSI=$(find /c/sfx -type f -iname '*.msi' | head -1)
+            echo "msi: ${MSI:-none}"
+            APPX=$(find /c/sfx -type f -iname '*.msix' -o -type f -iname '*.appx' | head -1)
+            echo "msix/appx: ${APPX:-none}"
+
+            report_state() {
+              echo "   sadim.exe:"
+              find "/c/Program Files" "/c/Program Files (x86)" "$LOCALAPPDATA" -maxdepth 4 -type f -name 'sadim.exe' 2>/dev/null | head -3 || true
+              echo "   Add or Remove Programs (Sadim):"
+              reg query "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall" /s /f "Sadim" 2>/dev/null | grep -iE "Sadim|DisplayVersion|UninstallString|InstallLocation" | head -10 || echo "   nothing under HKLM"
+              reg query "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall" /s /f "Sadim" 2>/dev/null | grep -iE "Sadim|DisplayVersion|UninstallString" | head -10 || echo "   nothing under WOW6432Node"
+              reg query "HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall" /s /f "Sadim" 2>/dev/null | grep -iE "Sadim|DisplayVersion|UninstallString" | head -10 || echo "   nothing under HKCU"
+              echo "   Start menu shortcuts:"
+              find "/c/ProgramData/Microsoft/Windows/Start Menu" "$APPDATA/Microsoft/Windows/Start Menu" -iname '*sadim*' 2>/dev/null | head -5 || true
+              echo "   uninstaller:"
+              find "/c/Program Files" "/c/Program Files (x86)" "$LOCALAPPDATA" -maxdepth 4 -type f \( -iname 'uninstall*.exe' -o -iname 'helper.exe' \) -path '*adim*' 2>/dev/null | head -5 || true
+            }
+
             run_try() {
               label="$1"; shift
               echo
               echo "== $label: $*"
               start=$(date +%s)
               timeout 240 "$@" >/dev/null 2>&1
-              code=$?
-              echo "   exit $code after $(( $(date +%s) - start )) s"
-              echo "   still running:"
-              tasklist 2>/dev/null | grep -i -E "sadim|installer|setup|msiexec" || echo "   nothing that looks like it"
-              echo "   sadim.exe on disk:"
-              find "/c/Program Files" "/c/Program Files (x86)" "$LOCALAPPDATA" -maxdepth 4 -type f -name 'sadim.exe' 2>/dev/null | head -3 || true
+              echo "   exit $? after $(( $(date +%s) - start )) s"
+              tasklist 2>/dev/null | grep -i -E "sadim|installer|setup|msiexec" || echo "   nothing left running"
+              report_state
             }
-            run_try "WiX bundle /quiet" "$EXE" /quiet
-            run_try "WiX bundle /quiet /norestart" "$EXE" /quiet /norestart
-            run_try "WiX bundle /passive" "$EXE" /passive
-            run_try "WiX bundle /install /quiet" "$EXE" /install /quiet
-            run_try "MSI through msiexec /qn" msiexec /i "$EXE_WIN" /qn /norestart
-            run_try "NSIS /S, for the record" "$EXE" /S
+
+            run_try "7-Zip SFX -y" "$EXE" -y
+            run_try "7-Zip SFX -y into a directory" "$EXE" -y -o"C:\\Sadim"
+            if [ -n "$MSI" ]; then
+              run_try "extracted MSI through msiexec /qn" msiexec /i "$(cygpath -w "$MSI")" /qn /norestart
+            else
+              echo "== no MSI inside, so the msiexec route does not apply"
+            fi
             echo
             echo "== done"
           } 2>&1 | tee "$RESULTS/probe.txt"
