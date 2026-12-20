@@ -25,8 +25,12 @@ tarball="firefox-${version}.source.tar.xz"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# https only, on the first request and after any redirect, and TLS 1.2 or
+# newer: a source tarball and Mozilla's signature on it are not worth fetching
+# over anything else (audit B5).
 fetch() {
-  curl --fail --location --silent --show-error --retry 3 --output "$2" "$1"
+  curl --fail --location --silent --show-error --retry 3 \
+    --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$2" "$1"
 }
 
 echo "Fetching Firefox ${version} source"
