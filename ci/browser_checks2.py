@@ -290,7 +290,7 @@ def check_tab_in_group(d, space, port):
            let moved = gBrowser.tabs.find(t => t.userContextId == arguments[0] && spec(t) == arguments[1])
                     || gBrowser.tabs.find(t => t.userContextId == arguments[0] && spec(t).split('#')[0] == arguments[1].split('#')[0]);
            let stayed = gBrowser.tabs.filter(t => t.userContextId == 0 && t.group &&
-                     /blank#group-/.test((t.linkedBrowser && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec) || ''));
+                     /#group-/.test((t.linkedBrowser && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec) || ''));
            return {moved: window.__moved, found: !!moved, group: moved && moved.group ? (moved.group.label || 'group') : null,
                    stayed: stayed.length};""",
         space, urls[0],
