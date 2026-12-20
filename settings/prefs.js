@@ -26,7 +26,7 @@ pref("intl.locale.requested", "");
 // update". Firefox fills %VERSION% and %LOCALE%, Sadim fills %OLD_VERSION%
 // with the version the profile ran before. The site's /update-log/ sends ?to=
 // to that version's page, or to the list while its last deploy has no page
-// for the version, where /update-log/ / would be a 404
+// for the version, where /update-log/<version>/ would be a 404
 // (site/assets/route.js). Empty opens nothing.
 pref("startup.homepage_override_url", "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%&from=%OLD_VERSION%");
 pref("startup.homepage_welcome_url", "about:welcome");
@@ -204,7 +204,7 @@ pref("network.http.referer.XOriginTrimmingPolicy", 2);
 // typed: the handshake waited for the click instead of racing it
 // (browser.urlbar.speculativeConnect is already off in this file).
 pref("network.http.speculative-parallel-limit", 0);
-// No, rel="next" or rel="dns-prefetch": a page could
+// No <link rel="prefetch">, rel="next" or rel="dns-prefetch": a page could
 // otherwise make the browser fetch pages the person never opens.
 pref("network.prefetch-next", false);
 pref("network.dns.disablePrefetch", true);
@@ -284,12 +284,13 @@ pref("toolkit.telemetry.shutdownPingSender.enabled", false);
 pref("toolkit.telemetry.firstShutdownPing.enabled", false);
 pref("toolkit.telemetry.updatePing.enabled", false);
 pref("toolkit.telemetry.bhrPing.enabled", false);
-pref("toolkit.coverage.opt-out", true);
-
-// A fixed client id, as Tor's pref layer sets it: with telemetry off this is never sent anywhere, but Firefox derives
-// and keeps a per-profile identifier under this name, and it is the one value that would follow a person across
-// sessions if anything ever did read it. Fixed here, so there is nothing unique to follow.
+// A fixed client id, as Tor's pref layer sets it: with telemetry off this is
+// never sent anywhere, but Firefox derives and keeps a per-profile identifier
+// under this name, and it is the one value that would follow a person across
+// sessions if anything ever did read it. Fixed here, so there is nothing
+// unique to follow.
 pref("toolkit.telemetry.cachedClientID", "c0ffeec0-ffee-c0ff-eec0-ffeec0ffeec0");
+pref("toolkit.coverage.opt-out", true);
 
 // Studies, experiments and recommendations.
 pref("app.shield.optoutstudies.enabled", false);
@@ -716,7 +717,7 @@ pref("font.name-list.monospace.ar", "Courier New, IBM Plex Sans Arabic, monospac
 
 // --- Arc import (arcimport/, internal arc-import notes) -------------------
 // List Arc in the import wizard when Arc's data is found (MigratorBase reads
-// browser.migrate..enabled; Firefox ESR 153 has no Arc migrator, so the
+// browser.migrate.<key>.enabled; Firefox ESR 153 has no Arc migrator, so the
 // name is Sadim's).
 pref("browser.migrate.arc.enabled", true);
 // A folder that stands in for Arc's own (StorableSidebar.json and "User Data"),
@@ -781,4 +782,88 @@ pref("browser.toolbars.bookmarks.visibility", "never");
 // top of the window brings the full toolbar (revealOnLine) and at the window's
 // edge the sidebar (revealOnEdge), each after revealDelay ms (0 to 500); the
 // frame goes hideDelay ms (150 to 1000) after the pointer moves off it. The
-// edge on by default and the two delays are SadimBrows
+// edge on by default and the two delays are SadimBrowser #129's answer to the
+// owner's ask of 2026-12-18, "make easy gestures like in zen on compact mode"
+// (docs/research/2026-12-18-focus-mode-motion.md). hintShown records the
+// one-time hint. On by default from 2026-12-20 (the owner's word, dev1): off,
+// the one behaviour that makes Sadim feel unlike Firefox is invisible in a
+// fresh profile. A first run shows the hint once (sadim.focus.hintShown).
+pref("sadim.focus.enabled", true);
+pref("sadim.focus.revealDelay", 50);
+pref("sadim.focus.hideDelay", 150);
+pref("sadim.focus.revealOnLine", true);
+pref("sadim.focus.revealOnEdge", true);
+pref("sadim.focus.hintShown", false);
+pref("sadim.spaces.enabled", true);
+// Firefox's sidebar expands on hover over 400 ms (firefox.js:2206,
+// browser-sidebar.js:1259-1263); the internal design-system notes cap an opening at
+// 250 ms and gives the sidebar 200, the same as its open and close
+// (sidebar.animation.duration-ms). Reduced motion still skips it.
+pref("sidebar.animation.expand-on-hover.duration-ms", 200);
+// The containers that are spaces, in order (tabs/SadimSpaces.sys.mjs).
+pref("sadim.spaces.ids", "");
+// A space switch moves the page: the tabs change at once and the page of the
+// space just shown arrives from the side it came from, on the panels' micro
+// spring (tabs/SadimSpaces.sys.mjs arrive; Karim, 2026-12-20, dev1: the switch
+// was an instant hide and show, and the owner's review of dev1 removed the
+// leaving half so a switch is applied when it returns). Reduced motion still
+// makes it instant.
+pref("sadim.spaces.motion", true);
+// The error pages show Sadim's illustrations (docs/design/ILLUSTRATIONS.md):
+// branding/firefox-art.tsv draws them over Firefox's fox, and
+// theme/toolkit/themes/shared/sadim/content.css puts them above the words on
+// the page's one card. Off, Firefox shows no picture at all.
+pref("browser.netError.illustration.enabled", true);
+
+// --- Form controls and DevTools (internal form-controls notes, internal devtools notes) ---
+// The accent of an unstyled checkbox, radio, range, progress bar and focus
+// ring, on web pages and Sadim's own pages: Sadim's violet (tokens.css), the
+// lifted violet in a dark scheme, with the words or check mark on it in white
+// or ink (6.54:1 and 6.46:1). Firefox reads these before the system's accent
+// (nsXPLookAndFeel GetColorFromPref, ".dark" for a dark scheme). A page's own
+// accent-color still wins, and resist fingerprinting keeps Firefox's blue.
+pref("ui.accentcolor", "#6c4f98");
+pref("ui.accentcolortext", "#ffffff");
+pref("ui.accentcolor.dark", "#a795c1");
+pref("ui.accentcolortext.dark", "#14151b");
+// Windows draws web pages' controls in Firefox's fixed blue unless this is on;
+// with it on, every platform takes the accent above. It is already on for
+// Linux and macOS in Firefox.
+pref("widget.non-native-theme.use-theme-accent", true);
+// Scrollbars on pages that do not colour their own: the thumb 3:1 or more on
+// its track, darker under the pointer, the accent while it is dragged. Only
+// the paint: scrollbar sizes stay the platform's. A page's scrollbar-color
+// still wins.
+pref("ui.themedScrollbar", "#f4f3f8");
+pref("ui.themedScrollbarThumb", "#858497");
+pref("ui.themedScrollbarThumbHover", "#6f6e82");
+pref("ui.themedScrollbarThumbActive", "#6c4f98");
+pref("ui.themedScrollbar.dark", "#1e1e2a");
+pref("ui.themedScrollbarThumb.dark", "#76758a");
+pref("ui.themedScrollbarThumbHover.dark", "#8f8ea2");
+pref("ui.themedScrollbarThumbActive.dark", "#a795c1");
+// The chosen row of a list box or tree that does not have focus: Sadim's
+// selected tint with ink text (15.3:1 light, 9.7:1 dark), where Firefox
+// draws the system's grey, black in a dark scheme. A focused list box keeps
+// the system's selection colour.
+pref("ui.-moz-cellhighlight", "#edeaf3");
+pref("ui.-moz_cellhighlighttext", "#14151b");
+pref("ui.-moz-cellhighlight.dark", "#3a3843");
+pref("ui.-moz_cellhighlighttext.dark", "#ececee");
+// DevTools opens on the four panels people use most, in that order:
+// Inspector, Console, Network, Debugger (Firefox puts the Debugger before
+// Network). Dragging a tab still changes it.
+pref("devtools.toolbox.tabsOrder", "inspector,webconsole,netmonitor,jsdebugger,styleeditor,performance,memory,storage,accessibility,application");
+// --- end of form controls and DevTools ---
+
+// --- Appearance (components/sadimaddons, patches/0187) ---------------------
+// Settings, Appearance: the accent follows the theme, the tabs and toolbar
+// take the theme's tint, the one UI size, no extra contrast, and with vertical
+// tabs and spaces the strip takes a little of the chosen space's colour.
+// theme/toolkit/themes/shared/sadim/appearance.css reads each with -moz-pref().
+pref("sadim.appearance.accent", "theme");
+pref("sadim.appearance.frame", "tinted");
+pref("sadim.appearance.textSize", "standard");
+pref("sadim.appearance.contrast", false);
+pref("sadim.appearance.spaceTint", true);
+// --- end of Appearance ---------------------------------------------------------
