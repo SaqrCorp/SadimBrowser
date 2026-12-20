@@ -11,41 +11,69 @@
 # Fails on a rejected hunk or a fuzz match (context that does not really match); reports an offset (the context
 # matched, at a different line) as a warning, because it applies today and breaks on the next rebase. --strict makes an
 # offset a failure too.
-set -u
+#
+# `patch` is expected to fail here: that is one of its two answers, and this script's job is to report it. So every call
+# to it is wrapped and its status read at the call site, rather than left to `set -e` to end the script silently
+# (owner, 2026-12-20).
+set -euo pipefail
+
 usage() {
   echo "usage: $0 [--strict] PATCH SOURCE_DIR" >&2
   exit 2
 }
+
 strict=0
-if [ "${1:-}" = "--strict" ]; then strict=1; shift; fi
-[ $# -eq 2 ] || usage
+if [ "${1:-}" = "--strict" ]; then
+  strict=1
+  shift
+fi
+if [ "$#" -ne 2 ]; then
+  usage
+fi
+
 patch_file=$1
 source_dir=$2
-[ -f "$patch_file" ] || { echo "no such patch: $patch_file" >&2; exit 2; }
+if [ ! -f "$patch_file" ]; then
+  echo "no such patch: $patch_file" >&2
+  exit 2
+fi
+if [ ! -d "$source_dir" ]; then
+  echo "no such source directory: $source_dir" >&2
+  exit 2
+fi
 # Absolute before the copy below changes directory
 patch_file=$(cd "$(dirname "$patch_file")" && pwd)/$(basename "$patch_file")
 source_dir=$(cd "$source_dir" && pwd)
-[ -d "$source_dir" ] || { echo "no such source directory: $source_dir" >&2; exit 2; }
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 # patch writes nothing under --dry-run, but a copy keeps a stray .rej or a retried run out of the real source
-cp -a "$source_dir/." "$work/" || exit 2
+if ! cp -a "$source_dir/." "$work/"; then
+  echo "could not copy $source_dir to a working directory" >&2
+  exit 2
+fi
 
-output=$(cd "$work" && patch -p1 --dry-run --force --fuzz=0 < "$patch_file" 2>&1)
-status=$?
+# The one call whose failure is a result, not an accident
+status=0
+output=$(cd "$work" && patch -p1 --dry-run --force --batch < "$patch_file" 2>&1) || status=$?
 
-offsets=$(printf '%s\n' "$output" | grep -E "with (offset|fuzz)" || true)
+fuzzed=$(printf '%s\n' "$output" | grep -E "with fuzz" || true)
+offsets=$(printf '%s\n' "$output" | grep -E "with offset" || true)
 rejected=$(printf '%s\n' "$output" | grep -E "FAILED|can't find file|malformed patch" || true)
 
-if [ $status -ne 0 ] || [ -n "$rejected" ]; then
+if [ "$status" -ne 0 ] || [ -n "$rejected" ]; then
   printf '%s\n' "$output" >&2
   echo "FAIL: $patch_file does not apply to $source_dir" >&2
   exit 1
 fi
+if [ -n "$fuzzed" ]; then
+  printf '%s\n' "$fuzzed" >&2
+  echo "FAIL: $patch_file applies with fuzz - its context does not really match $source_dir" >&2
+  exit 1
+fi
 if [ -n "$offsets" ]; then
   printf '%s\n' "$offsets" >&2
-  if [ "$strict" = 1 ]; then
+  if [ "$strict" -eq 1 ]; then
     echo "FAIL: $patch_file applies with an offset or fuzz" >&2
     exit 1
   fi
