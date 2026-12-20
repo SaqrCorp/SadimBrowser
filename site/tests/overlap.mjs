@@ -120,10 +120,12 @@ function measure() {
     }
     if (lines.length < 2) continue;
     lines.sort((a, b) => a.mid - b.mid);
-    // A block whose centre is painted over by something else is not showing
-    // its own text to anyone: the Arabic 404 page at 390 puts the waitlist
-    // link under the illustration. Measuring those pixels measures the thing
-    // on top, so the block is skipped rather than blamed.
+    // A block nobody can see is not measured: a closed menu still lays its
+    // links out, and the header's waitlist link inside one has a box at 390
+    // while checkVisibility() is false. A block whose centre is painted over
+    // by something else is skipped for the same reason: its pixels are not its
+    // own.
+    if (box.checkVisibility && !box.checkVisibility()) continue;
     const area = box.getBoundingClientRect();
     const over = document.elementFromPoint(area.left + area.width / 2, area.top + area.height / 2);
     if (over && over !== box && !box.contains(over)) continue;
