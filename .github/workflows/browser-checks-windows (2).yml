@@ -1,0 +1,168 @@
+name: Browser checks (Windows)
+
+# The same checks on the Windows build, because Karim installs on Windows: the Linux
+# pass is evidence, not proof of what he will see.
+#
+# Like the Linux job it lives on the scratch branch ci/dev1-checks, is started by
+# writing ci/inputs-windows.json, commits its log and screenshots under results/windows,
+# is never merged and publishes nothing. It installs the build the way a person would
+# and then finds sadim.exe.
+
+on:
+  push:
+    branches: [ci/dev1-checks]
+    paths:
+      - ci/inputs-windows.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  checks:
+    name: Checks on the Windows build
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          fetch-depth: 0
+
+      - name: What to test, from ci/inputs-windows.json
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat ci/inputs-windows.json
+          {
+            echo "RELEASE=$(jq -r .release ci/inputs-windows.json)"
+            echo "ASSET=$(jq -r .asset ci/inputs-windows.json)"
+            echo "SOURCE_BRANCH=$(jq -r .source_branch ci/inputs-windows.json)"
+            echo "RESULTS=$(cygpath -w "$GITHUB_WORKSPACE/harness/results/windows")"
+          } >> "$GITHUB_ENV"
+
+      - name: The branch under test, for its tests only
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin "$SOURCE_BRANCH"
+          git worktree add ../src "origin/$SOURCE_BRANCH"
+          git -C ../src log --oneline -1
+
+      - name: Download the build from the draft release
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MSYS_NO_PATHCONV=1
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.name == \"$RELEASE\") | .id" | head -1)
+          test -n "$release_id" || { echo "no release named $RELEASE"; exit 1; }
+          asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq ".[] | select(.name == \"$ASSET\") | .id" | head -1)
+          test -n "$asset_id" || { echo "no asset named $ASSET on $RELEASE"; exit 1; }
+          gh api -H "Accept: application/octet-stream" \
+            "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
+          ls -l "/tmp/$ASSET"
+          sha256sum "/tmp/$ASSET"
+          echo "the release's own digest:"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq ".[] | select(.name == \"$ASSET\") | .digest" | head -1
+
+      - name: Install it, the way a person would
+        # Two runs have now sat here: /S never returns on a windows-2022 runner, and the second run was cut at ten
+        # minutes with no sadim.exe in the usual places. So this step says what the installer actually did - how long
+        # it ran, what it left running, where it put things - instead of only that it failed.
+        shell: bash
+        run: |
+          set -uo pipefail
+          case "$ASSET" in
+            *.exe)
+              echo "running the installer silently, ten minute limit"
+              start=$(date +%s)
+              timeout 600 "/tmp/$ASSET" /S || echo "installer did not exit within the limit (or exited non-zero)"
+              echo "installer step took $(( $(date +%s) - start )) s"
+              echo "== what is still running"
+              tasklist | grep -i -E "sadim|installer|setup" || echo "nothing that looks like the installer or the browser"
+              ;;
+            # The runner has no unzip (run 50593391427: "unzip: command not found"). 7-Zip is installed on the image;
+            # Expand-Archive is the fallback.
+            *.zip)
+              mkdir -p /c/sadim
+              if [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
+                "/c/Program Files/7-Zip/7z.exe" x -y -o"C:\\sadim" "/tmp/$ASSET" >/dev/null
+              else
+                powershell -NoProfile -Command "Expand-Archive -Force -Path '$(cygpath -w "/tmp/$ASSET")' -DestinationPath 'C:\sadim'"
+              fi
+              echo "unpacked; the top of it:"
+              ls /c/sadim | head -10
+              ;;
+            *) echo "unknown Windows asset type"; exit 1 ;;
+          esac
+          sleep 15
+          echo "== what it left on disk"
+          ls -d "/c/Program Files"/*adim* "/c/Program Files (x86)"/*adim* 2>/dev/null || true
+          ls -d "$LOCALAPPDATA"/*adim* 2>/dev/null || true
+          ls "/c/Program Files" | head -30
+          BIN=$(find "/c/Program Files" "/c/Program Files (x86)" /c/sadim "$LOCALAPPDATA" -maxdepth 4 -type f -name 'sadim.exe' 2>/dev/null | head -1)
+          test -n "$BIN" || { echo "sadim.exe was not installed"; exit 1; }
+          echo "SADIM_BIN=$BIN" >> "$GITHUB_ENV"
+          "$BIN" --version || true
+
+      - name: selenium and geckodriver
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -q --upgrade pip selenium
+          python -c "import selenium; print('selenium', selenium.__version__)"
+          # gh, not curl: an unauthenticated api.github.com call from a runner's shared address is rate limited
+          url=$(MSYS_NO_PATHCONV=1 gh api repos/mozilla/geckodriver/releases/latest \
+            --jq '[.assets[].browser_download_url | select(endswith("win64.zip"))][0]' || true)
+          test -n "$url" || url=https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-win64.zip
+          echo "geckodriver: $url"
+          curl -sSL -o /tmp/geckodriver.zip "$url"
+          mkdir -p /c/tools && unzip -q -o /tmp/geckodriver.zip -d /c/tools
+          echo "C:\\tools" >> "$GITHUB_PATH"
+
+      - name: The checks the review asked for
+        continue-on-error: true
+        shell: bash
+        # In harness, so ../src is the worktree the step above made and ci/browser_checks.py is this branch's copy
+        working-directory: harness
+        run: |
+          set -uo pipefail
+          mkdir -p "$RESULTS"
+          {
+            echo "== build"
+            echo "release: $RELEASE"
+            echo "asset: $ASSET"
+            echo "binary: $SADIM_BIN"
+            "$SADIM_BIN" --version 2>&1 | head -3 || true
+            echo "source branch: $SOURCE_BRANCH at $(git -C ../src rev-parse HEAD)"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "== tabs/tests/check_browser.py"
+            python ../src/tabs/tests/check_browser.py --binary "$SADIM_BIN" --geckodriver 'C:\tools\geckodriver.exe' 2>&1 || echo "check_browser.py exit $?"
+            echo
+            echo "== ci/browser_checks.py (the four checks only a build can settle)"
+            RESULTS="$RESULTS" python ci/browser_checks.py --binary "$SADIM_BIN" --geckodriver 'C:\tools\geckodriver.exe' 2>&1 || echo "browser_checks.py exit $?"
+          } | tee "$RESULTS/log.txt"
+          ls -l "$RESULTS"
+
+      - name: Commit the log and the screenshots to this branch
+        if: always()
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results/windows
+          [ -f results/windows/log.txt ] || echo "the checks did not run" > results/windows/log.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A results
+          git commit -m "browser checks (windows): $ASSET on $SOURCE_BRANCH (run $GITHUB_RUN_ID)" || echo "nothing new to commit"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
