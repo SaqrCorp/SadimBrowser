@@ -1,0 +1,105 @@
+name: Print check (Arabic to PDF, Linux)
+
+# Prints Arabic with the built browser and brings the PDFs back.
+#
+# This workflow lives on a scratch branch (ci/dev1-checks) and nothing here touches
+# main or the branch under test: the job downloads a build from the draft release with
+# its own token, unpacks it, prints two Arabic documents through Gecko's print path
+# with --headless --print-to-pdf, renders every page to PNG, and commits the PDFs, the
+# PNGs and a manifest back to this branch so they can be read without an account.
+#
+# It runs when ci/inputs-print.json changes, because a workflow that exists only on a
+# branch cannot be started by hand: GitHub only offers "Run workflow" for a workflow
+# file on the default branch. Writing that file is how a run is asked for. The results
+# commit is under results/, which this trigger does not watch, so it starts nothing.
+#
+# It is never merged and publishes nothing.
+
+on:
+  push:
+    branches: [ci/dev1-checks]
+    paths:
+      - ci/inputs-print.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  print:
+    name: Print Arabic to PDF
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          fetch-depth: 0
+
+      - name: What to print, from ci/inputs-print.json
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          jq . ci/inputs-print.json
+          {
+            echo "RELEASE=$(jq -r .release ci/inputs-print.json)"
+            echo "ASSET=$(jq -r .asset ci/inputs-print.json)"
+            echo "RESULTS=$GITHUB_WORKSPACE/harness/results/print"
+          } >> "$GITHUB_ENV"
+
+      - name: Download the build from the draft release
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          release_id=$(gh api "/repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.name == \"$RELEASE\") | .id" | head -1)
+          test -n "$release_id" || { echo "no release named $RELEASE"; exit 1; }
+          asset_id=$(gh api "/repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq ".[] | select(.name == \"$ASSET\") | .id" | head -1)
+          test -n "$asset_id" || { echo "no asset named $ASSET on $RELEASE"; exit 1; }
+          gh api -H "Accept: application/octet-stream" \
+            "/repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
+          ls -l "/tmp/$ASSET"
+          sha256sum "/tmp/$ASSET"
+
+      - name: Unpack it
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/build
+          tar -xJf "/tmp/$ASSET" -C /tmp/build
+          BIN=$(find /tmp/build -maxdepth 3 -type f -name sadim -perm -u+x | head -1)
+          test -n "$BIN" || { echo "no sadim binary in the tarball"; find /tmp/build -maxdepth 3 | head -40; exit 1; }
+          echo "SADIM_BIN=$BIN" >> "$GITHUB_ENV"
+          echo "binary: $BIN"
+
+      - name: What a Mozilla build needs to run, and what reads the PDFs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libx11-xcb1 \
+            libxtst6 libxrandr2 libgbm1 libpango-1.0-0 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 \
+            libdrm2 libxcomposite1 libxdamage1 libxfixes3 fonts-dejavu-core poppler-utils imagemagick
+          pdffonts -v 2>&1 | head -2 || true
+
+      - name: Print both documents
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          mkdir -p results/print
+          python3 ci/print_check.py
+
+      - name: Commit the PDFs, the page images and the manifest
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          git config user.name "sadim-print-check"
+          git config user.email "print-check@users.noreply.github.com"
+          git add -f results/print
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "print check: Arabic to PDF, $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git pull --rebase --autostash origin ci/dev1-checks
+            git push origin HEAD:ci/dev1-checks
+          fi
