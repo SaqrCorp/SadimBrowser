@@ -2821,7 +2821,7 @@ body.home-a {
    main, 2026-12-21: "صحح واعمل زيهم"). The capture is cut to the one thing the
    words describe, drawn at its own size, never stretched. */
 .home-a .a-fig { margin: 0; }
-.home-a .a-fig img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+.home-a .a-fig .shot { max-width: 100%; }
 .home-a .a-figcap { margin-top: 10px; font-size: .85rem; color: light-dark(#6b655c, #9b98a8); }
 .home-a .a-ch-grid { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
 .home-a .a-label { margin: 0; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: light-dark(#6b655c, #9b98a8); position: sticky; top: 88px; align-self: start; }
