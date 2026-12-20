@@ -187,32 +187,37 @@ Everything else goes to Workers Assets, and `id/wrangler.toml` sets
 `not_found_handling = "single-page-application"`, so a path the build does not
 have comes back as the app's page: **200, `text/html`**. Measured on
 2026-12-20: `curl -sI https://id.saqrcorp.tech/.well-known/jwks.json` answered
-`200` `text/html` with the shell's ETag. Without the line below, section 3's
-route is never reached, and the sync server would be configured with a key set
-nobody can fetch - the failure this patch exists to avoid, wearing a healthy
-answer.
+`200` `text/html` with the shell's ETag, and so does every other path on that
+origin that is not `/api/*`, `/connect` or a built file. Without the line below,
+section 3's route is never reached, and the sync server would be configured with
+a key set nobody can fetch - the failure this patch exists to avoid, wearing a
+healthy answer.
+
+The same paths work on the other origin, which is what makes this a routing
+fault rather than a missing feature: `wasl.saqrcorp.tech/.well-known/saqr-waitlist-key`
+answers `200 text/plain` from `server/src/routes/waitlistKey.ts`, and
+`wasl.saqrcorp.tech/.well-known/security.txt` answers `200 text/plain` from the
+build. On `id.saqrcorp.tech` both answer `200 text/html`.
 
 **`id/src/worker.ts`**
 
 ```diff
  /** The paths the gateway answers; every other path that reaches this code is Workers Assets'. */
++const GATEWAY_WELL_KNOWN = ['/.well-known/jwks.json'];
++
  function forwarded(pathname: string): boolean {
 -  return pathname.startsWith('/api/') || pathname === '/connect';
-+  return pathname.startsWith('/api/') || pathname === '/connect' || pathname.startsWith('/.well-known/');
++  return pathname.startsWith('/api/') || pathname === '/connect' || GATEWAY_WELL_KNOWN.includes(pathname);
  }
 ```
 
-An unknown path under `/.well-known/` then answers the gateway's
-`app.notFound((c) => c.json({ error: 'not_found' }, 404))`: JSON, not the app's
-page. A typo in the sync server's `SAQR_ID_JWKS` source is then a 404 you can
-see rather than a page that looks fine.
-
 **`id/test/worker.test.ts`** - the test that keeps it (the file's `bindings()`
 helper answers every path with the app's page unless it starts with `/assets/`,
-so this fails without the change):
+so this fails without the change, and the test at line 147 does not cover
+`jwks.json`, so nothing there changes):
 
 ```ts
-  it('passes /.well-known/* to the gateway, never the single-page fallback', async () => {
+  it('passes /.well-known/jwks.json to the gateway, never the single-page fallback', async () => {
     const { env, seen, assets } = bindings(() =>
       Response.json({ keys: [] }, { headers: { 'content-type': 'application/json' } }),
     );
@@ -224,11 +229,21 @@ so this fails without the change):
   });
 ```
 
-`/.well-known/security.txt` has the same fallback problem for a different
-reason: RFC 9116 wants `text/plain` at that path, and it answers the shell
-today. It is not part of this patch - a file at
-`id/web/public/.well-known/security.txt` is served from the build and fixes it
-without touching this Worker.
+Two things this deliberately does not do, both the owner's call:
+
+- **The rest of `/.well-known/` still answers the shell.** `security.txt`,
+  `openid-configuration`, `webauthn`, `apple-app-site-association`,
+  `assetlinks.json`, `change-password` and `saqr-waitlist-key` all answer
+  `200 text/html` on `id.saqrcorp.tech` today. The honest fix is a 404 guard for
+  the prefix in the Worker's assets branch, beside `STATIC_PREFIXES`, so a path
+  that is not a file and not a gateway route answers JSON 404 instead of a page.
+  It changes `id/test/worker.test.ts`'s "keeps the API, /.well-known and the
+  files on the old address", which pins today's behaviour. Sync does not need it.
+- **Forwarding the whole prefix** (`pathname.startsWith('/.well-known/')`)
+  instead of one path would route every well-known path through the gateway,
+  where the answer is the gateway's JSON 404 - but it would also shadow a static
+  `.well-known` file in the id build, so a future `security.txt` there could
+  never be served. One path now, and the prefix later if the guard above lands.
 
 ---
 
