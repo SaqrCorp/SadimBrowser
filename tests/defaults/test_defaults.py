@@ -342,3 +342,9 @@ class FirstRunWelcome(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_device_and_document_apis_are_off(self):
+        # Rows 34 and 36 of docs/improvements-inventory-2026-12-20.md, both buildable now: a new device API with its
+        # own fingerprinting surface, and script inside a PDF.
+        self.assertIs(self.prefs["dom.webgpu.enabled"], False)
+        self.assertIs(self.prefs["pdfjs.enableScripting"], False)
