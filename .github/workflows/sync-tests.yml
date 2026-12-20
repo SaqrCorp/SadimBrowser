@@ -19,8 +19,10 @@ on:
     paths:
       - sync/**
       - .github/workflows/sync-tests.yml
+  # dev2 is where this repository develops, so a sync change has to be tested there and not only in the pull request
+  # that brought it in: before this line, a merge to dev2 ran nothing and the only evidence was the pull request's run.
   push:
-    branches: [main]
+    branches: [main, dev2]
     paths:
       - sync/**
       - .github/workflows/sync-tests.yml
