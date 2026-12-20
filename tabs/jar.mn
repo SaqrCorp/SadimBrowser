@@ -23,6 +23,9 @@ browser.jar:
   content/browser/sadim/tabs/icons/loader-circle.svg          (../../themes/shared/sadim/tabs/loader-circle.svg)
   content/browser/sadim/tabs/icons/paw-print.svg              (../../themes/shared/sadim/tabs/paw-print.svg)
   content/browser/sadim/tabs/icons/plane.svg                  (../../themes/shared/sadim/tabs/plane.svg)
+  # The spaces panel's New space card (tabs/SadimSpaces.sys.mjs): the same Saqr Icon the feature set carries,
+  # registered here because the panel asks for it by the tabs' own path.
+  content/browser/sadim/tabs/icons/plus.svg                   (../../themes/shared/sadim/icons/plus.svg)
   content/browser/sadim/tabs/icons/shopping-cart.svg          (../../themes/shared/sadim/tabs/shopping-cart.svg)
   content/browser/sadim/tabs/icons/sofa.svg                   (../../themes/shared/sadim/tabs/sofa.svg)
   content/browser/sadim/tabs/icons/trees.svg                  (../../themes/shared/sadim/tabs/trees.svg)

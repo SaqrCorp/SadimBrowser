@@ -654,7 +654,10 @@ export const SadimSpaces = {
       panel = doc.createXULElement("panel");
       panel.id = "sadim-space-panel";
       panel.setAttribute("type", "arrow");
-      const rail = doc.createXULElement("hbox");
+      // HTML, not XUL: tabs.css lays the rail out as a flex row with a gap and each card as a flex column, and a
+      // XUL box ignores the gap and draws a XUL label from its value, not from its text (source audit, 2026-12-21:
+      // the cards sat flush and the New space card showed neither icon nor name).
+      const rail = doc.createElement("div");
       rail.id = "sadim-space-rail";
       rail.setAttribute("role", "listbox");
       panel.append(rail);
@@ -681,8 +684,13 @@ export const SadimSpaces = {
     }
     const active = this.activeSpace(win);
     const rail = panel.querySelector("#sadim-space-rail");
+    const [mainName, newName] = await doc.l10n.formatValues([
+      { id: "sadim-space-main-name" },
+      { id: "sadim-spaces-new-name" },
+    ]);
     const cards = this.list().map(space => {
-      const card = doc.createXULElement("button");
+      const card = doc.createElement("button");
+      card.type = "button";
       card.className = "sadim-space-card";
       card.setAttribute("role", "option");
       card.dataset.userContextId = String(space.userContextId);
@@ -690,31 +698,29 @@ export const SadimSpaces = {
         card.setAttribute("selected", "true");
         card.setAttribute("aria-selected", "true");
       }
-      const icon = doc.createXULElement("image");
+      const icon = doc.createElement("img");
       icon.className = "sadim-space-card-icon";
       icon.setAttribute("src", ICON_URL(space.icon));
-      const name = doc.createXULElement("label");
+      icon.setAttribute("alt", "");
+      const name = doc.createElement("span");
       name.className = "sadim-space-card-name";
-      if (space.name === null) {
-        doc.l10n.setAttributes(name, "sadim-space-menu-main");
-      } else {
-        name.setAttribute("value", space.name);
-      }
+      name.textContent = space.name ?? mainName;
       card.append(icon, name);
       return card;
     });
-    const add = doc.createXULElement("button");
+    const add = doc.createElement("button");
+    add.type = "button";
     add.id = "sadim-space-panel-new";
     add.className = "sadim-space-card sadim-space-card-new";
-    const addIcon = doc.createXULElement("image");
+    const addIcon = doc.createElement("img");
     addIcon.className = "sadim-space-card-icon";
     addIcon.setAttribute("src", ICON_URL("plus"));
-    const addName = doc.createXULElement("label");
+    addIcon.setAttribute("alt", "");
+    const addName = doc.createElement("span");
     addName.className = "sadim-space-card-name";
-    doc.l10n.setAttributes(addName, "sadim-spaces-new");
+    addName.textContent = newName;
     add.append(addIcon, addName);
     rail.replaceChildren(...cards, add);
-    await doc.l10n.translateElements([...rail.querySelectorAll("[data-l10n-id]")]);
     const first = rail.querySelector(".sadim-space-card[selected]") || rail.firstElementChild;
     panel.addEventListener("popupshown", () => first?.focus(), { once: true });
     chip.setAttribute("open", "true");

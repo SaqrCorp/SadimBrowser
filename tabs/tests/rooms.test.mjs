@@ -277,10 +277,15 @@ test("the space's chip, switcher and container label are in the room's text, nev
   assert.match(spaces, /doc\.documentElement\.setAttribute\("sadim-space-color", space\.color\)/);
 });
 
-test("the chip's list of spaces opens with its Fluent names already translated", () => {
+test("the chip's list of spaces opens with its Fluent names already read", () => {
   const spaces = read('tabs/SadimSpaces.sys.mjs');
   const start = spaces.indexOf('async openChipMenu(win, chip) {');
-  const translated = spaces.indexOf('await doc.l10n.translateElements([...rail.querySelectorAll("[data-l10n-id]")]);', start);
-  assert.ok(start > 0 && translated > start && translated < spaces.indexOf('panel.openPopup(chip,', start));
+  // The cards are HTML and their names are text, so the names are read before the cards are built and the panel
+  // opens with them (source audit, 2026-12-21: a XUL label drew its value, not the Fluent label, so the card had no
+  // name at all).
+  const named = spaces.indexOf('await doc.l10n.formatValues([', start);
+  assert.ok(start > 0 && named > start && named < spaces.indexOf('const cards = this.list()', start));
+  assert.ok(named < spaces.indexOf('panel.openPopup(chip,', start));
+  assert.doesNotMatch(spaces, /createXULElement\("(button|image|label|hbox)"\)/);
   assert.match(spaces, /this\.openChipMenu\(win, chip\)\.catch\(console\.error\)/);
 });

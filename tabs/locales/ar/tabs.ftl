@@ -111,6 +111,7 @@ sadim-space-button =
 sadim-spaces-new =
     .label = مساحة جديدة
     .accesskey = { "" }
+sadim-spaces-new-name = مساحة جديدة
 sadim-tabs-move-to-space =
     .label = نقل إلى مساحة
     .accesskey = { "" }

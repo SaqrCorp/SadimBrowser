@@ -109,6 +109,8 @@ sadim-space-button =
 sadim-spaces-new =
     .label = New space
     .accesskey = N
+# The same words on the New space card in the chip's panel, which shows text and not a menu label.
+sadim-spaces-new-name = New space
 # In the menu a tab opens on a right-click: the spaces the tab is not in, to move it to one of them.
 sadim-tabs-move-to-space =
     .label = Move to Space
