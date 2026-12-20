@@ -4,7 +4,7 @@ asset: sadim-153.9.0.1a0.en-US.win64.zip
 binary: /c/sadim/sadim/sadim.exe
 SaqrTech Sadim 153.9.0.1a0esr
 source branch: dev1 at 4fb5287cd87e006de6e44abd7752f887c3ef1d63
-run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50597826793
+run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50608758376
 
 == tabs/tests/check_browser.py
 PASS horizontal by default
@@ -64,7 +64,7 @@ PASS a second space exists to move tabs into
 CHECK moving several selected tabs at once asserts: with three tabs selected at once, the tab menu's Move to space item moves all three into the target space, in their original order, and leaves none of them behind in the space they came from
 PASS three tabs are selected at once
 PASS the tab menu offers a space to move to
-FAIL all three tabs arrive in the space: {'here': ['about:blank#one', 'about:blank#two', 'about:blank'], 'left': 0}
+FAIL all three tabs arrive in the space: {'here': ['about:blank#one', 'about:blank', 'about:blank'], 'left': 0}
 PASS none of the three stays behind
 SHOT D:\a\SadimBrowser\SadimBrowser\harness\results\windows\1-multi-select-move.png
 CHECK a tab that sits in a tab group asserts: a tab that sits in a tab group keeps that group, by its label, when it moves to another space, and the group's other tabs stay in the space it left
@@ -84,12 +84,12 @@ FAIL clearing the mark brings the page's current favicon back: {'iconURL': '', '
 PASS and the mark's own attribute is gone
 SHOT D:\a\SadimBrowser\SadimBrowser\harness\results\windows\3-mark-cleared.png
 CHECK the deck animation at real frame rates asserts: switching space changes the tabs in the same call (the state is applied, not deferred to an animation), then animates the arrival of the new page on the micro spring: one animation on the tab deck, starting within a frame of the state change, ending at rest with no offset left and cancelled at the end; the same holds when the main thread stalls 120 ms in the middle of it
-TIMELINE switch to space: {'swap': 2, 'leave': None, 'frames': 42}
+TIMELINE switch to space: {'swap': 2, 'leave': None, 'frames': 50}
 FAIL the tabs change at once, not when an animation ends: swap at None, switch at None
 FAIL the deck animates the arrival: None
 PASS the deck ends at rest
 SHOT D:\a\SadimBrowser\SadimBrowser\harness\results\windows\4-deck-after-switch.png
-TIMELINE switch with a 120 ms stall: {'swap': 0, 'leave': None, 'frames': 64}
+TIMELINE switch with a 120 ms stall: {'swap': 2, 'leave': None, 'frames': 74}
 FAIL with the main thread stalled, the tabs still change at once: None
 SHOT D:\a\SadimBrowser\SadimBrowser\harness\results\windows\4-deck-after-stalled-switch.png
 CHECK moving the last tab out of a space the window is not showing asserts: moving the last tab of a space the window is not showing leaves the window where it was: the window still shows a tab of its own space, the moved tab is in the other space, and the window's space is unchanged
