@@ -25,6 +25,7 @@ import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
 import { art, icon, scene } from "./icons.mjs";
 import { HOME_A } from "./home-a.mjs";
+import { allStamps } from "./shots.mjs";
 
 export const SITE = "https://sadim.saqrcorp.tech";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -94,7 +95,7 @@ export const SHOTS = {
   // No `home` entry: the hero recording replaced the whole-window still, and the eight files went with it
   // (main, 2026-12-21). The two the repository's own README shows live in docs/images, outside the site.
   homephone: { widths: [440, 880], height: 427 },
-  shield: { widths: [407, 814], height: 816 },
+  shield: { widths: [407, 814], height: 904 },
   // No `tabs` entry: the row is out until its picture can be retaken without a repository's name in it (main, 2026-12-20)
   tor: { widths: [712, 1424], height: 866 },
   count: { widths: [460, 920], height: 820 },
@@ -746,6 +747,10 @@ ${still}
 </section>`;
 }
 
+// A capture stands on the page only when the manifest says which build and commit it came from: an unstamped
+// file is a picture nobody can check, and the page keeps its drawing until the capture is retaken (2026-12-21).
+const STAMPED = new Set(allStamps().filter((s) => s.commit).map((s) => s.name));
+
 // The scene each of the home page's features plays (site/scenes,
 // docs/design/MOTION-GRAPHICS.md).
 const SCENE = { blocked: "sshield", tabs: "tabs", tor: "tor" };
@@ -956,7 +961,7 @@ ${a.chapters
 ${c.title ? `<h2 id="c${i + 1}-title">${esc(c.title)}</h2>` : ""}
 ${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
 </div>
-${c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
+${c.fig && STAMPED.has(c.fig.shot) ? `<figure class="a-fig a-fig-${c.fig.shot}" data-reveal="2">\n${shot(c.fig.shot, lang, c.fig.alt, assets, { sizes: `(min-width: ${SHOTS[c.fig.shot].widths[0] + 64}px) ${SHOTS[c.fig.shot].widths[0]}px, calc(100vw - 48px)` })}${c.fig.caption ? `\n<figcaption class="a-figcap">${esc(c.fig.caption)}</figcaption>` : ""}\n</figure>` : c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
 ${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
 ${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
 </div>

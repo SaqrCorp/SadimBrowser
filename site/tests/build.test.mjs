@@ -594,7 +594,13 @@ test("every capture of the browser carries the build it came from, and a caption
   // refuses them all: that is the gate working, and re-capturing is what opens
   // it. A page that tried to caption one of these today would fail the build.
   const unstamped = stamps.filter((s) => !s.build || !s.commit);
-  assert.equal(unstamped.length, stamps.length, "a capture is stamped; move it into the gate case below");
+  // Eight captures are stamped: the shield, retaken on 153.9.0.1b3 on 2026-12-21 (owner via main). The rest
+  // predate the stamp and stay in the gate case below until they are retaken on the build the site ships.
+  assert.equal(stamps.length - unstamped.length, 8, "eight captures carry a build and a commit");
+  for (const s of stamps.filter((x) => x.commit)) {
+    const said = shotCaption(s.name, s.lang, s.scheme, s.width, (st) => `${st.build} ${st.commit} ${st.capturedAt}`);
+    assert.match(said, /^153\.9\.0\.1b3 f358a20 2026-12-21$/, s.file);
+  }
   for (const s of unstamped.slice(0, 4)) {
     assert.throws(() => shotCaption(s.name, s.lang, s.scheme, s.width, () => "x"), /has no build and commit stamped/);
   }
@@ -891,7 +897,10 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
     // 2026-12-20). There is no stage and no recording.
     assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
     assert.match(home, /<figure class="a-plate" data-reveal="2">/);
-    assert.equal([...home.matchAll(/data-story/g)].length, 3, `${lang}: three scenes, one story each`);
+    // A chapter shows its capture once the manifest says which build it came from. The shield was retaken on
+    // 153.9.0.1b3 and stamped (owner via main, 2026-12-21), so it is a capture; the other two keep their drawings
+    // until theirs are retaken on that build, because an unstamped picture is one nobody can check.
+    assert.equal([...home.matchAll(/data-story/g)].length, 2, `${lang}: the captures not yet retaken keep their drawings`);
     // The hero is a recording now (owner, 2026-12-20 22:46): one clip per language, and the one place on the site
     // that loops. It is silent, has no controls, is never fetched before it is wanted, and a reader who asked for
     // reduced motion never loads it at all: the poster is the picture for them.
@@ -972,18 +981,18 @@ test("each scene is small, and its timeline is in the motion script (kept from t
   }
 });
 
-test("the home page draws his three scenes, in order, and its one video is the hero clip (owner, 2026-12-20, revised 23:0x)", () => {
-  // He asked for the three drawings back because he loves them: the shield, the
-  // tabs and the Tor window are the figures of the first three claims, in that
-  // order, and each carries its own timeline. The real captures of the same
-  // screens stay on the features page, and the hero is the recording (owner,
-  // 2026-12-20 22:46). The clip is the only video on the site: every other page
-  // is stills and drawings.
+test("the home page's three claims carry the browser itself, in order, and its one video is the hero clip (owner via main, 2026-12-21)", () => {
+  // The captures were already in the page's own data and were not rendered: the
+  // chapters drew wireframes instead. He read that page and said correct it and
+  // do like them (owner via main, 2026-12-21), so the real product is the figure
+  // of each claim, in order: the shield, the split view, the Tor window. From
+  // 2026-12-20 until then the three drawings were the figures, because he asked
+  // for them back.
   const site = build("scenes-home");
   for (const lang of ["en", "ar"]) {
     const home = site.read(`${lang}/index.html`);
-    assert.deepEqual([...home.matchAll(/<figure class="scene scene-([a-z]+)"/g)].map(([, name]) => name), ["sshield", "tabs", "tor"], lang);
-    for (const name of ["sshield", "tabs", "tor"]) assert.ok(home.includes(`data-scene="${name}"`), `${lang} ${name}`);
+    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield"], lang);
+    assert.match(home, new RegExp(`shots/shield-${lang}-`), `${lang}: the shield is the capture`);
     // The hero is the clip recorded from the running build (owner, 2026-12-20 22:46), not a still of it.
     assert.match(home, new RegExp(`/assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4`), `${lang}: the hero is the recording`);
     assert.match(home, new RegExp(`/assets/media/hero-${lang}-poster\\.[0-9a-f]{10}\\.webp`), `${lang}: with its poster`);

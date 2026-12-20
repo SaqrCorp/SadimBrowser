@@ -2809,9 +2809,20 @@ body.home-a {
    viewport: the address bar and the panel are what a phone needs to see, and
    a 16:9 strip would show neither. */
 @media (max-width: 720px) {
-  .home-a .a-clip-video { height: 62vh; object-position: 77% 0; }
+  /* Nothing is severed at either edge (owner via main, 2026-12-21): a 390-wide
+     box cannot hold the window's width, and every horizontal crop of a page of
+     text cuts a word at one edge or the other. On a phone the whole window is
+     shown instead, 16:9, in the clip's own colour. */
+  .home-a .a-clip { background: #191929; }
+  .home-a .a-clip-video { height: auto; max-height: none; object-fit: contain; }
 }
 .home-a .a-ch { padding-block: clamp(36px, 5vw, 72px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+/* The chapter's picture is the product itself, not a drawing of it (owner via
+   main, 2026-12-21: "صحح واعمل زيهم"). The capture is cut to the one thing the
+   words describe, drawn at its own size, never stretched. */
+.home-a .a-fig { margin: 0; }
+.home-a .a-fig img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+.home-a .a-figcap { margin-top: 10px; font-size: .85rem; color: light-dark(#6b655c, #9b98a8); }
 .home-a .a-ch-grid { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
 .home-a .a-label { margin: 0; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: light-dark(#6b655c, #9b98a8); position: sticky; top: 88px; align-self: start; }
 .home-a .a-label:lang(ar) { letter-spacing: 0; text-transform: none; }

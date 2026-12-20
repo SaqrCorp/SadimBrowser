@@ -622,10 +622,10 @@
       "lang": "ar",
       "scheme": "dark",
       "width": 407,
-      "build": "153.9.0.1b2",
-      "commit": null,
-      "capturedAt": "2026-12-17",
-      "legacy": true
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "legacy": false
     },
     {
       "file": "shield-ar-dark-814.webp",
@@ -633,10 +633,10 @@
       "lang": "ar",
       "scheme": "dark",
       "width": 814,
-      "build": "153.9.0.1b2",
-      "commit": null,
-      "capturedAt": "2026-12-17",
-      "legacy": true
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "legacy": false
     },
     {
       "file": "shield-ar-light-407.webp",
@@ -644,10 +644,10 @@
       "lang": "ar",
       "scheme": "light",
       "width": 407,
-      "build": "153.9.0.1b2",
-      "commit": null,
-      "capturedAt": "2026-12-17",
-      "legacy": true
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "legacy": false
     },
     {
       "file": "shield-ar-light-814.webp",
@@ -655,10 +655,10 @@
       "lang": "ar",
       "scheme": "light",
       "width": 814,
-      "build": "153.9.0.1b2",
-      "commit": null,
-      "capturedAt": "2026-12-17",
-      "legacy": true
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "legacy": false
     },
     {
       "file": "shield-en-dark-407.webp",
@@ -666,10 +666,10 @@
       "lang": "en",
       "scheme": "dark",
       "width": 407,
-      "build": "153.9.0.1b2",
-      "commit": null,
-      "capturedAt": "2026-12-17",
-      "legacy": true
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "legacy": false
     },
     {
       "file": "shield-en-dark-814.webp",
@@ -677,10 +677,10 @@
       "lang": "en",
       "scheme": "dark",
       "width": 814,
-      "build": "153.9.0.1b2",
-      "commit": null,
-      "capturedAt": "2026-12-17",
-      "legacy": true
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "legacy": false
     },
     {
       "file": "shield-en-light-407.webp",
@@ -688,10 +688,10 @@
       "lang": "en",
       "scheme": "light",
       "width": 407,
-      "build": "153.9.0.1b2",
-      "commit": null,
-      "capturedAt": "2026-12-17",
-      "legacy": true
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "legacy": false
     },
     {
       "file": "shield-en-light-814.webp",
@@ -699,10 +699,10 @@
       "lang": "en",
       "scheme": "light",
       "width": 814,
-      "build": "153.9.0.1b2",
-      "commit": null,
-      "capturedAt": "2026-12-17",
-      "legacy": true
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "legacy": false
     },
     {
       "file": "split-ar-dark-1800.webp",
