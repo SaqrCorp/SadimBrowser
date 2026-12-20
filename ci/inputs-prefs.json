@@ -2,6 +2,7 @@
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz",
   "source_branch": "dev1",
-  "attempt": 7,
-  "asked_for": "the arrival-only dev1 build (09d15c3, Build Linux run 50579643705) with the current script: the whole suite, the deck check asserting the arrival, and the last tab out of a space"
+  "attempt": 8,
+  "prefs": {},
+  "asked_for": "dev1 build at 09d15c3 again, with the harness fixes and the focus section normalising the pref itself: no pref forced from outside"
 }
