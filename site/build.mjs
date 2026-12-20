@@ -157,7 +157,7 @@ function buildAssets(out) {
     },
     media: {
       hero: asset(out, "media/hero-run.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-run.mp4"))),
-      heroPoster: asset(out, "media/hero-poster.png", readFileSync(join(SITE_DIR, "assets/media/hero-poster.png"))),
+      heroPoster: asset(out, "media/hero-poster.jpg", readFileSync(join(SITE_DIR, "assets/media/hero-poster.jpg"))),
     },
     shots: Object.fromEntries(
       readdirSync(SHOTS_DIR)
