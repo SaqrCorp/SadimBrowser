@@ -1010,12 +1010,36 @@ export const SadimSpaces = {
     if (!identity) {
       return;
     }
-    this.run(win, "Edit space", () =>
-      win.gDialogBox.open(CONTAINER_DIALOG, {
-        userContextId,
-        identity: { ...identity, name: service.getUserContextLabel(userContextId) },
-      })
-    );
+    this.openContainerDialog(win, {
+      userContextId,
+      identity: { ...identity, name: service.getUserContextLabel(userContextId) },
+    });
+  },
+
+  /**
+   * The container dialog, with a dismissal told apart from a failure. Drawing the dialog and closing it again is the
+   * person's answer, Save or Cancel, and neither is reported: Cancel keeps the space it was naming. A dialog that
+   * never drew is the failure, and that event is the only sign of it left, because gDialogBox.open swallows what its
+   * own open step throws (browser.js, console only), which is why New space went silent for a night of testing.
+   */
+  async openContainerDialog(win, args) {
+    const dialog = win.document.getElementById("window-modal-dialog");
+    let drew = false;
+    const onOpen = () => (drew = true);
+    dialog?.addEventListener("dialogopen", onOpen);
+    try {
+      await win.gDialogBox.open(CONTAINER_DIALOG, args);
+    } catch (error) {
+      console.error("Sadim spaces: the container dialog failed to open", error);
+      await this.showFailure(win);
+      return;
+    } finally {
+      dialog?.removeEventListener("dialogopen", onOpen);
+    }
+    if (!drew) {
+      console.error("Sadim spaces: the container dialog did not open");
+      await this.showFailure(win);
+    }
   },
 
   /**

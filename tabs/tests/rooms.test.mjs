@@ -306,6 +306,13 @@ test("New space makes the space itself, and a failed command is said out loud", 
   assert.match(add, /this\.editSpace\(win, userContextId\);/);
   // No spaces command may die without a word: each goes through run(), which names it in the console and shows a bar.
   assert.equal(spaces.split('this.run(win, "New space"').length - 1, 3, "the panel's card and both menu items");
+  // A dismissal is not a failure: the dialog drawing and closing is the person's answer, and only a dialog that
+  // never drew is reported (the silence the audit's menu hid).
+  assert.match(spaces, /async openContainerDialog\(win, args\) \{/);
+  assert.match(spaces, /dialog\?\.addEventListener\("dialogopen", onOpen\);/);
+  assert.match(spaces, /if \(!drew\) \{/);
+  assert.match(spaces, /this\.openContainerDialog\(win, \{/);
+  assert.doesNotMatch(spaces, /this\.run\(win, "Edit space"/);
   assert.match(spaces, /async run\(win, what, task\) \{/);
   assert.match(spaces, /console\.error\(`Sadim spaces: \$\{what\} failed`, error\)/);
   assert.match(spaces, /appendNotification\(value, \{ label, priority: box\.PRIORITY_WARNING_HIGH \}, \[\]\)/);

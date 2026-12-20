@@ -112,7 +112,7 @@ sadim-spaces-new =
 # The same words on the New space card in the chip's panel, which shows text and not a menu label.
 sadim-spaces-new-name = New space
 # Under the address bar when one of the spaces' commands fails.
-sadim-spaces-failed = Sadim could not make a new space. Try again, or name one from the containers in Settings.
+sadim-spaces-failed = Sadim could not do that. Try again, or set the spaces up from the containers in Settings.
 # In the menu a tab opens on a right-click: the spaces the tab is not in, to move it to one of them.
 sadim-tabs-move-to-space =
     .label = Move to Space
