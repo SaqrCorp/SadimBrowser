@@ -158,22 +158,16 @@ const search = el(
   searchInput,
   searchGo
 );
-const cards = el("div", { class: "sadim-cards" });
 // The sponsors strip (owner, dev2, 2026-12-20): drawn only from a document whose signature checks out, and hidden
 // entirely when there is none, when it is stale, or when it does not check out. Never a placeholder.
 const sponsorStrip = el("div", { class: "sadim-sponsors", hidden: true });
-// The card is the row of blocks, as in b3 (owner, 2026-12-20: "the whole bottom card is bad, not like the old build b3"):
-// the blocks first, one quiet Customise control on the row above them, and the picture's credit as the last small line.
-// The wordmark, the name and the sentence about the picture stood here as a letterhead and made the card read as a
-// dashboard; he crossed all three out of his own screenshot.
-const sheet = el(
-  "section",
-  { class: "sadim-sheet" },
-  el("header", { class: "sadim-sheet-head" }, el("span", { class: "sadim-sheet-spring" }), customise),
-  sponsorStrip,
-  cards,
-  credit
-);
+// The bar (shape 1, owner 2026-12-20): one surface at the page's bottom holding the row of slots and the credit. It
+// replaces the row of tiles: no card has a fill, a border or a radius of its own any more.
+const barRow = el("div", { class: "sadim-bar-row" });
+const sheet = el("section", { class: "sadim-sheet sadim-bar" }, sponsorStrip, barRow, credit);
+// The bar's narrow breakpoint, the same one home.css uses (609 px): the date loses its weekday there.
+const NARROW = window.matchMedia("(max-width: 609px)");
+
 const panel = el("dialog", { class: "sadim-panel" });
 
 // The background: the picture of the day, Sadim's own picture, or the page's plain surface.
@@ -216,117 +210,23 @@ function renderBackground() {
 
 // The sheet's columns, each with its heading.
 
-function card(kind, title, ...body) {
-  return el("article", { class: `sadim-card sadim-card-${kind}`, "aria-label": title }, el("h2", { text: title }), ...body);
+/**
+ * The bar (shape 1, owner 2026-12-20): one surface across the page's bottom, four slots and no cards. A slot is a
+ * label and one line, or a figure; the slots are separated by a 1 px rule and by nothing else, so the bar reads as one
+ * surface rather than four tiles. The Customise control is always the last thing in the row, and the picture's credit
+ * is the bar's own second line.
+ */
+function slot(kind, label, ...body) {
+  return el(
+    "div",
+    { class: `sadim-slot sadim-slot-${kind}`, "aria-label": label ?? null },
+    label ? el("span", { class: "k", text: label }) : null,
+    ...body
+  );
 }
 
 function prayerSettings() {
   return { method: state.settings.method, madhab: state.settings.madhab };
-}
-
-/**
- * Today: the time large, the dates under it, the weather ("17°C Partly cloudy, Cairo") and Ramadan's times, each
- * isolated so its digits keep their order. The weather is drawn only with a reading; a failed call, a null weather,
- * the Weather switch off or a private or Tor window leaves the card without it, and the card goes when it is empty.
- */
-function todayCard() {
-  const s = state.settings;
-  const now = new Date();
-  const city = s.city || null;
-  const parts = [];
-  const day = [];
-  if (s.clock) {
-    // The figures left to right, isolated, then the day period at the heading's size («9:41 ص», "9:41 AM")
-    const { time, period } = formatTimeParts(now, locale, digits());
-    parts.push(
-      el(
-        "time",
-        { class: "sadim-figure sadim-time", datetime: now.toISOString() },
-        el("bdi", { dir: "ltr", text: time }),
-        period ? el("span", { class: "sadim-ampm", text: period }) : null
-      )
-    );
-    day.push(el("bdi", { text: formatGregorian(now, locale, digits()) }));
-  }
-  if (s.hijri) {
-    day.push(el("bdi", { class: "sadim-hijri", text: formatHijri(now, locale, digits()) }));
-  }
-  if (day.length) {
-    parts.push(el("p", { class: "sadim-dates" }, day.flatMap((d, i) => (i ? [" · ", d] : [d]))));
-  }
-  const w = s.weather && !state.private ? state.weather : null;
-  if (w) {
-    const place = state.here?.name ?? "";
-    parts.push(
-      el(
-        "p",
-        { class: "sadim-weather", "aria-label": t("sadim-home-weather-title") },
-        icon(CONDITION_ICON[w.condition][w.night ? 1 : 0]),
-        el("bdi", {
-          text: t(place ? "sadim-home-weather-line" : "sadim-home-weather-line-noplace", {
-            temp: temperature(w.temp),
-            condition: t(`sadim-home-weather-${w.condition}`),
-            place,
-          }),
-        })
-      )
-    );
-  }
-  if (s.ramadan && isRamadan(now, city?.tz)) {
-    const ramadan = el("p", { class: "sadim-ramadan" });
-    if (city) {
-      const today = prayerTimes(city, prayerSettings(), now);
-      const tomorrow = prayerTimes(city, prayerSettings(), new Date(now.getTime() + 86400000));
-      const iftar = today.maghrib > now ? today.maghrib : tomorrow.maghrib;
-      const suhoor = today.fajr > now ? today.fajr : tomorrow.fajr;
-      ramadan.append(
-        el("span", { text: t("sadim-home-iftar", { time: formatTime(iftar, locale, digits(), city.tz) }) }),
-        el("span", { text: t("sadim-home-suhoor", { time: formatTime(suhoor, locale, digits(), city.tz) }) })
-      );
-    } else {
-      ramadan.append(
-        el("button", { class: "sadim-link", type: "button", text: t("sadim-home-ramadan-city"), onclick: () => openPanel("city") })
-      );
-    }
-    parts.push(ramadan);
-  }
-  return parts.length ? card("today", t("sadim-home-today-title"), ...parts) : null;
-}
-
-/**
- * SShield (owner, 2026-12-17): what SShield blocked this week or, by the customise panel's choice, in total, counted
- * on the device by SShield itself
- * (components/sadimshield/SadimShieldCount.sys.mjs). The number of ads and trackers large, a plain line under it, the
- * dangerous pages it stopped when there were any, and a link to SShield's settings. No zero: with nothing blocked this
- * week the feed sends null and the card does not show. Never in a private or Tor window.
- */
-function shieldCard() {
-  const week = state.shield;
-  if (!week || state.private || !(week.blocked > 0 || week.harmful > 0)) {
-    return null;
-  }
-  const figure = n => formatNumber(n, locale, digits());
-  return card(
-    "shield",
-    t("sadim-home-shield-title"),
-    week.blocked > 0 ? el("p", { class: "sadim-figure" }, el("bdi", { text: figure(week.blocked) })) : null,
-    week.blocked > 0
-      ? el("p", { class: "sadim-note", text: t(week.period === "all" ? "sadim-home-shield-blocked-total" : "sadim-home-shield-blocked") })
-      : null,
-    week.harmful > 0
-      ? el("p", { class: "sadim-note" }, el("bdi", { text: t("sadim-home-shield-harmful", { figure: figure(week.harmful) }) }))
-      : null,
-    el(
-      "p",
-      { class: "sadim-foot" },
-      el("button", {
-        class: "sadim-link",
-        type: "button",
-        text: t("sadim-home-shield-open"),
-        onclick: () => send({ kind: "shield" }),
-      })
-    )
-  );
 }
 
 const CONDITION_ICON = {
@@ -350,92 +250,134 @@ function chooseCity() {
   return el("button", { class: "sadim-link", type: "button", text: t("sadim-home-choose-city"), onclick: () => openPanel("city") });
 }
 
-function prayerCard() {
+/** Slot 1, today: the time large and the date under it. No label, no card chrome; nothing when both are off. */
+function todaySlot() {
   const s = state.settings;
-  if (!s.city) {
-    return card("prayer", t("sadim-home-prayer-title"), chooseCity());
-  }
   const now = new Date();
-  const times = prayerTimes(s.city, prayerSettings(), now);
-  const rows = PRAYERS.map(name =>
-    el(
-      "li",
-      { class: name === times.next ? "sadim-next" : null, "aria-current": name === times.next ? "time" : null },
-      el("span", { text: t(`sadim-home-prayer-${name}`) }),
-      el("time", { text: formatTime(times[name], locale, digits(), s.city.tz) })
-    )
-  );
-  const bearing = qibla(s.city);
-  return card(
-    "prayer",
-    t("sadim-home-prayer-title"),
-    el("p", { class: "sadim-note", text: cityName(s.city) }),
-    el("ol", { class: "sadim-prayers" }, rows),
+  const parts = [];
+  if (s.clock) {
+    const { time, period } = formatTimeParts(now, locale, digits());
+    parts.push(
+      el(
+        "time",
+        { class: "sadim-figure sadim-time", datetime: now.toISOString() },
+        el("bdi", { dir: "ltr", text: time }),
+        period ? el("span", { class: "sadim-ampm", text: period }) : null
+      )
+    );
+  }
+  const day = [];
+  day.push(el("bdi", { text: formatGregorian(now, locale, digits(), NARROW.matches ? "short" : "long") }));
+  if (s.hijri) {
+    day.push(el("bdi", { class: "sadim-hijri", text: formatHijri(now, locale, digits()) }));
+  }
+  if (day.length) {
+    parts.push(el("p", { class: "sadim-dates" }, day.flatMap((d, i) => (i ? [" · ", d] : [d]))));
+  }
+  return parts.length ? slot("today", null, ...parts) : null;
+}
+
+/** Slot 2, weather: the icon and the shipped line, or nothing at all. No skeleton, no dash: the row keeps the height. */
+function weatherSlot() {
+  const s = state.settings;
+  const w = s.weather && !state.private ? state.weather : null;
+  if (!w) {
+    return null;
+  }
+  const place = state.here?.name ?? "";
+  return slot(
+    "weather",
+    null,
     el(
       "p",
-      { class: "sadim-qibla" },
-      el("span", { class: "sadim-icon sadim-needle", "aria-hidden": "true", style: `--icon: url("${ICONS}navigation-2.svg"); rotate: ${bearing}deg` }),
-      el("span", { text: t("sadim-home-qibla", { degrees: formatNumber(bearing, locale, digits()) }) })
-    ),
-    el("p", { class: "sadim-note", text: t(`sadim-home-method-${methodFor(s.method, s.city.cc)}`) })
+      { class: "sadim-weather", "aria-label": t("sadim-home-weather-title") },
+      icon(CONDITION_ICON[w.condition][w.night ? 1 : 0]),
+      el("bdi", {
+        class: "sadim-weather-line",
+        text: t(place ? "sadim-home-weather-line" : "sadim-home-weather-line-noplace", {
+          temp: temperature(w.temp),
+          condition: t(`sadim-home-weather-${w.condition}`),
+          place,
+        }),
+      })
+    )
   );
 }
 
-/**
- * Headlines from Nour. On: its first two stories, each on at most two lines with its site. Off: one short line and
- * its own switch (owner, 2026-12-17), with a button that hides the offer; never in a private or Tor window or the
- * Focused layout. On with nothing to show, the card is not drawn at all: a card reading "No headlines from Nour yet"
- * announced its own failure in the middle of a new tab (owner, 2026-12-20), and the switch in Customize still turns it off.
- */
-function newsCard() {
+/** Ramadan's line for the content slot, while it is Ramadan and the Regional switch is on. */
+function ramadanLine() {
   const s = state.settings;
-  const title = t("sadim-home-news-title");
+  const now = new Date();
+  const city = s.city || null;
+  if (!s.ramadan || !isRamadan(now, city?.tz)) {
+    return null;
+  }
+  if (!city) {
+    return { label: t("sadim-home-slot-ramadan"), body: [chooseCity()] };
+  }
+  const today = prayerTimes(city, prayerSettings(), now);
+  const tomorrow = prayerTimes(city, prayerSettings(), new Date(now.getTime() + 86400000));
+  const iftar = today.maghrib > now ? today.maghrib : tomorrow.maghrib;
+  const suhoor = today.fajr > now ? today.fajr : tomorrow.fajr;
+  return {
+    label: t("sadim-home-slot-ramadan"),
+    body: [
+      el(
+        "p",
+        { class: "sadim-ramadan" },
+        el("span", { text: t("sadim-home-iftar", { time: formatTime(iftar, locale, digits(), city.tz) }) }),
+        el("span", { text: t("sadim-home-suhoor", { time: formatTime(suhoor, locale, digits(), city.tz) }) })
+      ),
+    ],
+  };
+}
+
+/** Headlines' line: the first story and its site, or the offer with its switch while the reader has not turned it on. */
+function headlinesLine() {
+  const s = state.settings;
+  const stories = (state.news ?? []).slice(0, 1);
   if (s.news) {
-    const stories = (state.news ?? []).slice(0, 2);
     if (!stories.length) {
       return null;
     }
-    return card(
-      "news",
-      title,
-      el(
-        "ul",
-        { class: "sadim-headlines" },
-        stories.map(story =>
-          el(
-            "li",
-            {},
-            el("a", { href: story.url, rel: "noreferrer", text: story.title }),
-            el("span", { class: "sadim-note", text: story.site })
-          )
-        )
-      )
-    );
+    const story = stories[0];
+    return {
+      label: t("sadim-home-news-title"),
+      body: [
+        el(
+          "p",
+          { class: "sadim-line" },
+          el("a", { href: story.url, rel: "noreferrer", text: story.title }),
+          el("span", { class: "sadim-note", text: story.site })
+        ),
+      ],
+    };
   }
   if (!s.newsOffer || state.private || layoutOf(s) === "focused") {
     return null;
   }
-  const offer = card(
-    "news",
-    title,
-    el("p", { class: "sadim-note", text: t("sadim-home-news-offer") }),
+  const offer = slot(
+    "content",
+    t("sadim-home-news-title"),
     el(
-      "button",
-      {
-        class: "sadim-card-switch",
-        type: "button",
-        role: "switch",
-        "aria-checked": "false",
-        onclick: e => {
-          e.currentTarget.setAttribute("aria-checked", "true");
-          set("news", true);
+      "p",
+      { class: "sadim-line" },
+      el(
+        "button",
+        {
+          class: "sadim-card-switch",
+          type: "button",
+          role: "switch",
+          "aria-checked": "false",
+          onclick: e => {
+            e.currentTarget.setAttribute("aria-checked", "true");
+            set("news", true);
+          },
         },
-      },
-      el("span", { class: "sadim-card-switch-label", text: t("sadim-home-news-show") }),
-      el("span", { class: "sadim-card-switch-track", "aria-hidden": "true" })
-    )
-  );
-  offer.querySelector("h2").append(
+        el("span", { class: "sadim-card-switch-label", text: t("sadim-home-news-show") }),
+        el("span", { class: "sadim-card-switch-track", "aria-hidden": "true" })
+      )
+    ),
     el(
       "button",
       {
@@ -448,52 +390,96 @@ function newsCard() {
       icon("x")
     )
   );
-  return offer;
+  return { node: offer };
 }
 
-/** Where you left off's group heading: this hour, today, yesterday, n days ago (resumeWhen), in the page's language. */
-function when(at) {
-  const format = new Intl.RelativeTimeFormat(`${locale}-u-nu-${digits()}`, { numeric: "auto" });
-  return format.format(...resumeWhen(at));
-}
-
-/**
- * Where you left off: the newest pages saved for Read later and tabs closed in normal windows, then the week's
- * visited pages no tab has open, three rows. Each row is the page's icon and its title across the row's width; when it
- * was, or "Read later", is a line before the rows it heads, shown only where it changes (resumeRows). A click asks the
- * feed to open the item it listed (a saved page in reader view, a closed tab where it was, a visited page in this tab).
- * Nothing to list, a private or Tor window, or the Focused layout: no card.
- */
-function resumeCard() {
+/** Where you left off's line: the newest item's title and its site, with the shipped click. */
+function resumeLine() {
   const items = state.resume ?? [];
   if (!items.length || state.private) {
     return null;
   }
-  return card(
-    "resume",
-    t("sadim-home-resume-title"),
-    el(
-      "ul",
-      { class: "sadim-resume" },
-      resumeRows(items, item => (item.kind === "later" ? t("sadim-home-resume-later") : when(item.at))).flatMap(
-        ({ item, label }) => [
-          label && el("li", { class: "sadim-resume-when sadim-note", text: label }),
-          el(
-            "li",
-            {},
-            el(
-              "button",
-              { type: "button", title: item.host, onclick: () => send({ kind: "resume", id: item.id }) },
-              item.icon
-                ? el("img", { class: "sadim-resume-icon", src: item.icon, alt: "" })
-                : icon("globe", "sadim-resume-icon"),
-              el("span", { class: "sadim-resume-title", dir: "auto", text: item.title })
-            )
-          ),
-        ].filter(Boolean)
-      )
-    )
-  );
+  const item = items[0];
+  return {
+    label: t("sadim-home-resume-title"),
+    body: [
+      el(
+        "p",
+        { class: "sadim-line" },
+        el(
+          "button",
+          { type: "button", title: item.host, onclick: () => send({ kind: "resume", id: item.id }) },
+          el("span", { class: "sadim-resume-title", dir: "auto", text: item.title })
+        ),
+        el("span", { class: "sadim-note", text: item.kind === "later" ? t("sadim-home-resume-later") : when(item.at) })
+      ),
+    ],
+  };
+}
+
+/** Prayer's line: the next prayer only, or the offer of a city when Regional is on and none is set. */
+function prayerLine() {
+  const s = state.settings;
+  if (!s.prayer) {
+    return null;
+  }
+  if (!s.city) {
+    return { label: t("sadim-home-slot-prayer"), body: [chooseCity()] };
+  }
+  const times = prayerTimes(s.city, prayerSettings(), new Date());
+  const name = times.next;
+  return {
+    label: t("sadim-home-slot-prayer"),
+    body: [
+      el(
+        "p",
+        { class: "sadim-line" },
+        el("span", { text: t(`sadim-home-prayer-${name}`) }),
+        el("time", { class: "sadim-note", text: formatTime(times[name], locale, digits(), s.city.tz) })
+      ),
+    ],
+  };
+}
+
+/** SShield's line: the week's count, or nothing when it counted nothing. Never in a private or Tor window. */
+function shieldLine() {
+  const week = state.shield;
+  if (!week || state.private || !(week.blocked > 0 || week.harmful > 0)) {
+    return null;
+  }
+  const figure = formatNumber(week.blocked, locale, digits());
+  return {
+    label: t("sadim-home-slot-shield"),
+    body: [
+      el(
+        "p",
+        { class: "sadim-line" },
+        el("bdi", { text: figure }),
+        el("span", {
+          class: "sadim-note",
+          text: t(week.period === "all" ? "sadim-home-shield-blocked-total" : "sadim-home-shield-blocked"),
+        })
+      ),
+    ],
+  };
+}
+
+/**
+ * Slot 3, the content slot: one block at a time, in the owner's order of what is worth a glance - a fasting deadline,
+ * then a headline, then where you left off, then the next prayer, then SShield's count, then the Headlines offer.
+ * One line each, so the bar never grows; a block with nothing to say falls through to the next.
+ */
+function contentSlot() {
+  for (const build of [ramadanLine, headlinesLine, resumeLine, prayerLine, shieldLine]) {
+    const made = build();
+    if (made?.node) {
+      return made.node;
+    }
+    if (made) {
+      return slot("content", made.label, ...made.body);
+    }
+  }
+  return null;
 }
 
 /**
@@ -531,15 +517,21 @@ async function renderSponsors() {
   sponsorStrip.hidden = false;
 }
 
-function renderCards() {
-  const s = state.settings;
-  // In B's order (docs/design/redesign-2026-12/mockups/mockup.js bHomeSheet): what the reader came back for first
-  const list = [todayCard(), s.resume && resumeCard(), s.shield && shieldCard(), s.prayer && prayerCard(), newsCard()].filter(
-    Boolean
-  );
-  cards.replaceChildren(...list);
-  cards.hidden = !list.length;
-  // A fixed sheet can keep its box when a column comes or goes, so its observer does not fire; measure it here
+/** Draw the bar: the slots that have something to say, a rule between each pair, Customise last. */
+function renderBar() {
+  const slots = [todaySlot(), weatherSlot(), contentSlot()].filter(Boolean);
+  barRow.replaceChildren();
+  slots.forEach((node, index) => {
+    if (index) {
+      barRow.append(el("span", { class: "sadim-rule", "aria-hidden": "true" }));
+    }
+    barRow.append(node);
+  });
+  barRow.append(customise);
+  // Focused is the page with nothing on it but the search box and the shortcuts (owner, 2026-12-20): with every block
+  // off the bar is not drawn at all, and Settings > Home is where the switches come back.
+  sheet.hidden = !slots.length && layoutOf(state.settings) === "focused";
+  // A fixed bar can keep its box when a slot comes or goes, so its observer does not fire; measure it here
   measureSheet();
 }
 
@@ -886,7 +878,7 @@ function render() {
   // The mark and the name follow the customise panel's "Sadim mark" switch (Firefox's hideLogo)
   sheet.hidden = false;
   renderBackground();
-  renderCards();
+  renderBar();
   renderSponsors();
   place();
 }
@@ -902,7 +894,6 @@ async function start() {
   customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
   panel.setAttribute("aria-labelledby", "sadim-panel-title");
   sheet.hidden = true;
-  cards.hidden = true;
   sheet.setAttribute("aria-label", t("sadim-home-cards-label"));
   root.append(background, panel);
   document.body.append(root);
@@ -937,13 +928,16 @@ async function start() {
     subtree: true,
   });
   window.addEventListener("resize", measureSheet);
+  // The date loses its weekday under 609 px, and the bar drops the content slot: both are drawn, not styled, so the
+  // page is redrawn when the window crosses the breakpoint rather than on every resize event.
+  NARROW.addEventListener("change", renderBar);
   // The clock moves on the minute; the dates and prayer times follow. A hidden
   // tab draws none of it (S-H1): nobody sees it, and a minute timer in every
   // background new tab is work for nothing. Coming back draws at once, so the
   // clock is never a minute behind.
   const draw = () =>
-    keepFocus(document, [cards], () => {
-      renderCards();
+    keepFocus(document, [barRow], () => {
+      renderBar();
       place();
     });
   const tick = () => {
