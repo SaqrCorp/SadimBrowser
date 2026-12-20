@@ -1,0 +1,176 @@
+name: Icon probe
+
+# Which icon the shipped installer actually carries, size by size. The owner saw Firefox's icon on the file he
+# downloaded, so this takes the real asset from the draft, dumps every RT_ICON entry, renders it, and compares the
+# bytes against branding/sadim/firefox.ico. It publishes nothing and changes nothing.
+
+on:
+  push:
+    branches: [ci/dev1-checks]
+    paths:
+      - ci/inputs-icon.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  icons:
+    name: The installer's icon resources
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          fetch-depth: 0
+
+      - name: What to look at
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat ci/inputs-icon.json
+          {
+            echo "RELEASE=$(jq -r .release ci/inputs-icon.json)"
+            echo "ASSET=$(jq -r .asset ci/inputs-icon.json)"
+            echo "RESULTS=$GITHUB_WORKSPACE/harness/results/icons"
+          } >> "$GITHUB_ENV"
+
+      - name: The asset, and the branding icon to compare it with
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.name == \"$RELEASE\") | .id" | head -1)
+          test -n "$release_id" || { echo "no release named $RELEASE"; exit 1; }
+          asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq ".[] | select(.name == \"$ASSET\") | .id" | head -1)
+          test -n "$asset_id" || { echo "no asset named $ASSET"; exit 1; }
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
+          ls -l "/tmp/$ASSET"
+          sha256sum "/tmp/$ASSET"
+          ls -l branding/sadim/firefox.ico
+
+      - name: Dump every icon resource
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+          mkdir -p "$RESULTS/icons"
+          python3 - "$GITHUB_WORKSPACE/harness" "$RESULTS" <<'PY'
+          import hashlib, struct, sys, pathlib
+          harness, results = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          exe = sorted(pathlib.Path("/tmp").glob("sadim-*.installer.exe"))[0]
+          data = exe.read_bytes()
+
+          def u16(o): return struct.unpack_from("<H", data, o)[0]
+          def u32(o): return struct.unpack_from("<I", data, o)[0]
+          pe = u32(0x3C)
+          assert data[pe:pe+4] == b"PE\0\0"
+          coff = pe + 4
+          nsec, = struct.unpack_from("<H", data, coff + 2)
+          optsize, = struct.unpack_from("<H", data, coff + 16)
+          opt = coff + 20
+          magic, = struct.unpack_from("<H", data, opt)
+          ddir = opt + (112 if magic == 0x20B else 96)
+          rsrc_rva, rsrc_size = struct.unpack_from("<II", data, ddir + 16)
+          sec = opt + optsize
+          sections = []
+          for i in range(nsec):
+            s = sec + 40 * i
+            vsize, vaddr, rawsize, rawptr = struct.unpack_from("<IIII", data, s + 8)
+            sections.append((vaddr, max(vsize, rawsize), rawptr))
+          def off(rva):
+            for vaddr, size, rawptr in sections:
+              if vaddr <= rva < vaddr + size:
+                return rawptr + (rva - vaddr)
+            raise SystemExit("rva %#x is in no section" % rva)
+          base = off(rsrc_rva)
+
+          def entries(dir_off):
+            named, ids = struct.unpack_from("<HH", data, base + dir_off + 12)
+            out = []
+            for i in range(named + ids):
+              name, target = struct.unpack_from("<II", data, base + dir_off + 16 + 8 * i)
+              out.append((name, target))
+            return out
+
+          def walk(dir_off, path):
+            for name, target in entries(dir_off):
+              ident = name & 0x7FFFFFFF
+              if target & 0x80000000:
+                for item in walk(target & 0x7FFFFFFF, path + [ident]):
+                  yield item
+              else:
+                rva, size, cp, _ = struct.unpack_from("<IIII", data, base + target)
+                yield path + [ident], rva, size
+
+          ico_images = {}
+          ico = (harness / "branding/sadim/firefox.ico").read_bytes()
+          _, kind, count = struct.unpack_from("<HHH", ico, 0)
+          for i in range(count):
+            w, h, colors, _, planes, bits, size, offset = struct.unpack_from("<BBBBHHII", ico, 6 + 16 * i)
+            blob = ico[offset:offset + size]
+            ico_images[hashlib.sha256(blob).hexdigest()] = "%dx%d %dbpp" % (w or 256, h or 256, bits)
+
+          print("== the installer:", exe.name, len(data), "bytes")
+          print("== branding/sadim/firefox.ico:", count, "images")
+          for digest, label in ico_images.items():
+            print("   ", label, digest[:16])
+          print("== icon groups in the installer")
+          for path, rva, size in walk(0, []):
+            if path[0] != 14:
+              continue
+            blob = data[off(rva):off(rva) + size]
+            _, gtype, gcount = struct.unpack_from("<HHH", blob, 0)
+            print("   group", path[1], "holds", gcount, "entries")
+            for i in range(gcount):
+              w, h, colors, _, planes, bits, isize, ident = struct.unpack_from("<BBBBHHIH", blob, 6 + 14 * i)
+              print("     id", ident, "%dx%d %dbpp" % (w or 256, h or 256, bits), isize, "bytes")
+          print("== every RT_ICON, as bytes")
+          for path, rva, size in walk(0, []):
+            if path[0] != 3:
+              continue
+            blob = data[off(rva):off(rva) + size]
+            digest = hashlib.sha256(blob).hexdigest()
+            print("   RT_ICON id", path[1], "lang", path[2], size, "bytes sha256", digest[:16],
+                  "->", ico_images.get(digest, "not in firefox.ico"))
+            (results / "icons" / ("rt_icon_%s.bin" % path[1])).write_bytes(blob)
+          print("== done")
+          PY
+          echo "== rendering"
+          for f in "$RESULTS"/icons/rt_icon_*.bin; do
+            id=$(basename "$f" .bin)
+            if python3 -c "import sys; sys.exit(0 if open('$f','rb').read(4)==b'\x89PNG' else 1)"; then
+              cp "$f" "$RESULTS/icons/$id.png"
+            else
+              python3 - "$f" "$RESULTS/icons/$id.bmp" <<'PY'
+          import struct, sys
+          blob = open(sys.argv[1], "rb").read()
+          hs, w, h, planes, bits = struct.unpack_from("<IiiHH", blob, 0)
+          palette = (1 << bits) * 4 if bits <= 8 else 0
+          offset = 14 + hs + palette
+          open(sys.argv[2], "wb").write(b"BM" + struct.pack("<IHHI", 14 + len(blob), 0, 0, offset) + blob)
+          PY
+              convert "$RESULTS/icons/$id.bmp" "$RESULTS/icons/$id.png" 2>/dev/null || echo "convert failed for $id"
+            fi
+            identify "$RESULTS/icons/$id.png" 2>/dev/null || true
+          done
+          ls -l "$RESULTS/icons"
+
+      - name: Commit what it found
+        if: always()
+        working-directory: harness
+        shell: bash
+        run: |
+          set -uo pipefail
+          git config user.name "checks"
+          git config user.email "checks@localhost"
+          git add -A results/icons || true
+          git commit -m "icon probe: $ASSET" || echo "nothing new to commit"
+          git pull --rebase --autostash || true
+          git push || echo "push failed"
