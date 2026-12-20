@@ -6,10 +6,15 @@ name = "sadim-shield-crawler"
 main = "src/index.mjs"
 compatibility_date = "2026-12-01"
 # Stays true after the move to Saqr Tech's own domain: installed Sadim builds
-# open the report form on this host. The domain's route for server.json's
-# canonical.reportURL goes right after workers_dev then
-# (docs/LAUNCH-RUNBOOK.md).
+# open the report form on this host, and the feed and publish jobs read the
+# verdicts here with their bearer token. The canonical address is an addition,
+# routed below (docs/LAUNCH-RUNBOOK.md).
 workers_dev = true
+
+# The report page on Saqr Tech's own domain (server.json canonical.reportURL).
+# A GET /report on any other host answers 301 to it (src/index.mjs), while
+# posts and the token endpoints keep answering on this host.
+routes = [{ pattern = "shield-report.saqrcorp.tech", custom_domain = true }]
 
 # One Cron Trigger: the account's free plan allows five, and the account's
 # other Workers use some of them. Every 2 hours, twelve runs a day.
