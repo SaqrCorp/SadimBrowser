@@ -77,6 +77,15 @@ firefox-engineering.md 7.3, so no patch to `firefox.js` is needed.
 The versions come from `version.txt` through `scripts/sadim-version.py` (`docs/RELEASE_ENGINEERING.md` section 2). A
 build on `beta` has not been made yet (`docs/RELEASE_ENGINEERING.md` section 3, UNVERIFIED).
 
+**A dev build updates only from a `release.yml` run with channel `dev`** (owner's row 24, 2026-12-20): that run writes
+the `dev-<target>.xml` files and replaces the rolling prerelease, so there is no lighter path to a dev update today -
+`publish-updates.yml` alone cannot move a dev install. `dev` is deliberately absent from `updates/channels.json`, and
+adding it there as an empty channel would break dev updates rather than enable them: `scripts/make-update-xml.py`
+writes a `<channel>-<target>.xml` for every channel in the file and an empty one for a channel with no current
+release, and `publish-updates.yml` uploads what it writes with `--clobber`, so every dev install would be told there
+is nothing to update. Serving dev from the channel file needs the dev build's MAR recorded there first, and that is
+its own row.
+
 `mozconfigs/common` reads `SADIM_UPDATE_CHANNEL` (default `test`) and sets `--enable-update-channel`,
 `MAR_CHANNEL_ID` and `ACCEPTED_MAR_CHANNEL_IDS` from it, so a release build never applies a dev or beta MAR. Mozilla's
 convention follows: a build's internal name carries its channel (`sadim-dev`, the Linux window class and the remote
