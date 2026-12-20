@@ -20,9 +20,9 @@
  * A window shows only its space's tabs (and the main space's pinned tabs): the
  * others are hidden with gBrowser.hideTab, which also keeps them out of
  * Ctrl+Tab, Ctrl+1 to 8 and the tab strip, and they stay loaded or unloaded as
- * they were. The tabs are hidden and shown in one pass; the page moves through
- * that pass on a spring (morph, below) while sadim.spaces.motion is on, and the
- * pass alone is what changes. Spaces apply in both layouts while
+ * they were. The tabs are hidden and shown in one pass, at once; the page of the
+ * space just shown arrives on a spring (arrive, below) while sadim.spaces.motion
+ * is on, and the pass alone is what changes. Spaces apply in both layouts while
  * sadim.spaces.enabled is on; off, every tab shows and the chip goes.
  *
  * Other code uses the profile-wide functions; the Arc importer
@@ -82,8 +82,6 @@ const gWindows = new Map();
 
 /** The switch's motion, on the panels' micro spring: the one an exit takes (tabs/SadimPanels.sys.mjs). */
 const MICRO = springCurve(PANEL_SPRINGS.MICRO);
-/** How much of the move the page takes to leave, before the tabs swap: the rest is the new page arriving. */
-const LEAVE_SHARE = 0.35;
 
 function readIds() {
   const service = lazy.ContextualIdentityService;
@@ -219,33 +217,38 @@ export const SadimSpaces = {
     // new one there, and a direction taken from a space that was never displayed is the wrong direction.
     const from = gWindows.get(win)?.shown ?? this.activeSpace(win);
     lazy.SessionStore.setCustomWindowValue(win, WINDOW_SPACE_KEY, String(target));
-    if (!this.morph(win, from, target)) {
-      this.apply(win);
-    }
+    // The tabs change now, and only the page's arrival animates. The leaving half was removed on 2026-12-20: it
+    // deferred apply() to an animation's finished promise, so for the whole leave (129 ms) activeSpace already
+    // reported the target while the tabs were untouched, and anything reading the window in that span saw a switch
+    // that had not happened. A caller that switches and then reads gets the state on screen.
+    this.apply(win);
+    this.arrive(win, from, target);
   },
 
   /**
-   * The switch's motion (sadim.spaces.motion, on by default): the page leaves towards the space being opened and the
-   * new one arrives from the other side, and the tabs swap between the two, so neither page is seen half drawn. The
-   * element that moves is #tabbrowser-tabpanels, the tabbox's child that holds the page, not the tabbox itself: the
-   * side panels move the tabbox (tabs/SadimPanels.sys.mjs), and two animations on one element replace each other,
+   * The switch's arrival motion (sadim.spaces.motion, on by default): the page of the space just shown comes in from
+   * 24 px on the side it came from, on the micro spring, and the switch is over when it settles.
+   *
+   * There is no leaving half any more (owner's review of dev1, 2026-12-20). The outgoing page used to slide out first
+   * and the tabs swapped on its finished promise, which made the switch asynchronous: the window's space was written
+   * before the tabs changed, so for 129 ms the window reported a space it was not showing. The page is now replaced
+   * at once and only the new one eases in; the cost, accepted, is that the old page no longer slides away.
+   *
+   * The element that moves is #tabbrowser-tabpanels, the tabbox's child that holds the page, not the tabbox itself:
+   * the side panels move the tabbox (tabs/SadimPanels.sys.mjs), and two animations on one element replace each other,
    * which would make a switch during a panel move snap the page and undo the panel's clip. The card's own
    * overflow: clip and radius cut the page while it moves, so no clip is animated here.
    *
-   * The leave is a plain ease-in over the first third of the spring's length and only the arrival is the micro spring,
-   * so the move is one motion and not two springs. The swap is driven by the leaving animation's finished promise,
-   * never by a timer, so a stalled main thread cannot swap the tabs at the wrong point in the move. A switch asked
-   * for while the page is still moving starts from where it is drawn, so it turns instead of jumping back.
-   *
-   * With reduced motion (the system's, or the window's gReduceMotion, which the energy saver turns on) the switch is
-   * instant, as it was before this.
+   * A switch asked for while the page is still arriving starts from where it is drawn, so it turns instead of jumping
+   * back. With reduced motion (the system's, or the window's gReduceMotion, which the energy saver turns on) nothing
+   * animates: the page is simply there.
    *
    * @param {Window} win
-   * @param {number} from The space the window shows now.
-   * @param {number} target The space it is going to.
-   * @returns {boolean} Whether this took the switch over. False means the caller applies it at once.
+   * @param {number} from The space the window showed before the switch.
+   * @param {number} target The space it shows now.
+   * @returns {boolean} Whether this animated. False means there is nothing to animate.
    */
-  morph(win, from, target) {
+  arrive(win, from, target) {
     const state = gWindows.get(win);
     const panels = win.document.getElementById("tabbrowser-tabpanels");
     if (!state || from === target || !panels?.animate) {
@@ -257,60 +260,43 @@ export const SadimSpaces = {
     const reduced =
       win.gReduceMotion ||
       win.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const slide = reduced
-      ? null
-      : spaceSlide({
-          from,
-          to: target,
-          ids: readIds(),
-          rtl: win.getComputedStyle(panels).direction === "rtl",
-        });
+    if (reduced) {
+      return false;
+    }
+    const slide = spaceSlide({
+      from,
+      to: target,
+      ids: readIds(),
+      rtl: win.getComputedStyle(panels).direction === "rtl",
+    });
+    // A direction is always there today; if it ever is not, the switch is simply already done rather than animated
+    // from nowhere.
+    if (!slide) {
+      return false;
+    }
     for (const animation of state.moving) {
       animation.cancel();
     }
     state.moving = [];
-    if (!slide) {
-      this.apply(win);
-      return true;
-    }
-    const leave = Math.round(MICRO.duration * LEAVE_SHARE);
-    const arrive = MICRO.duration - leave;
-    // A switch asked for while the page is still moving starts from where it is drawn, so it turns instead of
+    // A switch asked for while the page is still arriving starts from where it is drawn, so it turns instead of
     // jumping back to the start
     const drawn = win.getComputedStyle(panels).translate;
     const startX = drawn && drawn !== "none" ? parseFloat(drawn) || 0 : 0;
-    const leaving = panels.animate(
-      [{ translate: `${startX}px 0` }, { translate: `${slide.out}px 0` }],
-      { duration: leave, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "both" }
+    const arriving = panels.animate(
+      [{ translate: `${startX || slide.in}px 0` }, { translate: "0 0" }],
+      { duration: MICRO.duration, easing: MICRO.easing, fill: "both" }
     );
-    state.moving = [leaving];
-    leaving.finished
+    state.moving = [arriving];
+    arriving.finished
       .catch(() => {})
       .then(() => {
-        // A newer switch, or the window closing, owns the page now
-        if (state.moving[0] !== leaving) {
+        if (!state.moving.includes(arriving)) {
           return;
         }
-        this.apply(win);
-        const arriving = panels.animate(
-          [{ translate: `${slide.in}px 0` }, { translate: "0 0" }],
-          { duration: arrive, easing: MICRO.easing, fill: "both" }
-        );
-        // Both stay in the list: the leave still fills at its end value, and leaving it there would hold the deck
-        // 24 px off for good after the first switch
-        state.moving = [leaving, arriving];
-        arriving.finished
-          .catch(() => {})
-          .then(() => {
-            if (!state.moving.includes(arriving)) {
-              return;
-            }
-            for (const animation of state.moving) {
-              animation.cancel();
-            }
-            state.moving = [];
-          })
-          .catch(() => {});
+        for (const animation of state.moving) {
+          animation.cancel();
+        }
+        state.moving = [];
       })
       .catch(() => {});
     return true;
@@ -825,6 +811,13 @@ export const SadimSpaces = {
       moved.toggleMuteAudio(tab.muteReason);
     }
     lazy.SessionStore.setCustomTabValue(moved, TAB_SPACE_KEY, String(userContextId));
+    // removeTab selects the nearest tab, and the nearest is the tab just inserted at the same index. If that tab does
+    // not show in the window's space, selecting it makes onTabSelect switch the window into the space it was moved
+    // to. Hiding it first, under the same HIDDEN_BY the rest of the switch uses, keeps removeTab from choosing it;
+    // apply() below then sorts out what the window shows. (Owner's review of dev1, 2026-12-20.)
+    if (userContextId !== this.activeSpace(win)) {
+      gBrowser.hideTab(moved, HIDDEN_BY);
+    }
     gBrowser.removeTab(tab, { animate: false, skipSessionStore: true });
     this.apply(win);
   },
