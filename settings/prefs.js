@@ -396,9 +396,10 @@ pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 // Mozilla accounts and Sync: off (internal architecture notes section 3).
 pref("identity.fxaccounts.enabled", false);
 
-// Safe Browsing: off until the owner decides. It needs Sadim's own Google key,
-// and this build has none (internal architecture notes section 3). Mozilla's own
-// blocked-URI list stays on.
+// Safe Browsing: off, and not offered. It needs Google's key and an agreement,
+// and the owner decided on 2026-12-20 not to pursue either: SShield's own lists
+// do this job (patches/0171 hides every Safe Browsing row in Settings, so nothing
+// on screen says protection is off). Mozilla's own blocked-URI list stays on.
 pref("browser.safebrowsing.malware.enabled", false);
 pref("browser.safebrowsing.phishing.enabled", false);
 pref("browser.safebrowsing.downloads.enabled", false);
