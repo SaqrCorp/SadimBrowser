@@ -922,15 +922,18 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <source src="${assets.media.hero[lang]}" type="video/mp4">
 </video>
 </div>
+<div class="wrap-wide"><p class="a-cap">${esc(a.plateCaption)}</p></div>
 </figure>
 ${a.chapters
   .map(
-    (c, i) => `<section class="a-ch" id="c${i + 1}" aria-labelledby="c${i + 1}-title">
+    (c, i) => `<section class="a-ch${i === 2 ? " a-ch-aside" : ""}" id="c${i + 1}"${c.title ? ` aria-labelledby="c${i + 1}-title"` : ` aria-label="${esc(c.label.split(" / ")[1])}"`} data-chapter>
 <div class="wrap-wide a-ch-grid">
-<p class="a-label">${esc(c.label)}</p>
+<p class="a-label"><span class="a-num">${esc(c.label.split(" / ")[0])}</span> <span class="a-name">${esc(c.label.split(" / ")[1])}</span></p>
 <div class="a-ch-body">
-<h2 id="c${i + 1}-title">${esc(c.title)}</h2>
+<div class="a-ch-text">
+${c.title ? `<h2 id="c${i + 1}-title">${esc(c.title)}</h2>` : ""}
 ${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
+</div>
 ${c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
 ${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
 ${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
@@ -941,7 +944,7 @@ ${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
   .join("\n")}
 <section class="a-close">
 <div class="wrap-wide">
-<h2>${esc(a.close.title)}</h2>
+${a.close.title ? `<h2>${esc(a.close.title)}</h2>` : ""}
 <p>${esc(a.close.body)}</p>
 <div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a></div>
 <p class="a-promise">${esc(a.close.promise)}</p>

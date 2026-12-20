@@ -2778,7 +2778,8 @@ body.home-a {
 .home-a .a-hero h1:lang(ar) { line-height: 1.2; letter-spacing: 0; max-width: 20ch; }
 .home-a .a-accent { color: #a795c1; }
 /* The slice starts under the last line's middle: its top edge cuts the words. */
-.home-a .a-plate { margin: calc(var(--hero-size) * -0.28) 0 0; padding: 0; }
+.home-a .a-plate { margin: calc(var(--hero-size) * -0.13) 0 0; padding: 0 0 clamp(18px, 2.5vw, 28px); }
+.home-a .a-cap { margin: 12px 0 0; color: #a9a7bd; font-size: 0.82rem; line-height: 1.55; max-width: 62ch; }
 .home-a .a-clip { border: 0; border-radius: 0; background: #191929; }
 .home-a .a-clip-video { display: block; width: 100%; height: auto; max-height: 84vh; object-fit: cover; object-position: 50% 0; }
 /* Below the slice the page is its paper again, in either theme. */
@@ -2795,6 +2796,26 @@ body.home-a {
 .home-a .a-label { margin: 0; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: light-dark(#6b655c, #9b98a8); position: sticky; top: 88px; align-self: start; }
 .home-a .a-label:lang(ar) { letter-spacing: 0; text-transform: none; }
 .home-a .a-ch-body { max-width: 46rem; }
+/* The three moves below are the owner's (via main, 2026-12-20): the page was
+   one repeated rhythm - label, heading, two paragraphs, one picture - three
+   times over, and a magazine changes shape between spreads. */
+/* 1. The rail has a job: the number set apart from the name, and the claim you
+   are passing takes full contrast while the others stay back. */
+.home-a .a-label { display: flex; gap: 10px; align-items: baseline; transition: color 150ms ease-out; }
+.home-a .a-num { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; color: light-dark(#8b8598, #7e7a90); transition: color 150ms ease-out; }
+.home-a .a-ch[data-active] .a-num { color: light-dark(#6c4f98, #a795c1); }
+.home-a .a-ch[data-active] .a-name { color: var(--text); }
+/* 2. One claim is a boxed aside on its own ground: the privacy one, where the
+   argument is substance rather than a picture. */
+.home-a .a-ch-aside { padding-block: clamp(28px, 4vw, 56px); }
+.home-a .a-ch-aside .a-ch-grid { border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; background: light-dark(#ffffff, #14151b); padding: clamp(20px, 3vw, 44px); }
+/* 3. One claim sets its words and its drawing side by side in unequal
+   columns, so the eye crosses the page instead of running down one column. */
+.home-a .a-ch-split .a-ch-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); gap: clamp(24px, 4vw, 56px); align-items: start; max-width: none; }
+.home-a .a-ch-split .a-ch-text { max-width: 34rem; }
+.home-a .a-ch-split .scene { margin-top: 0; min-width: 0; width: auto; max-width: 100%; }
+.home-a .a-ch-split .a-ch-body > * { min-width: 0; }
+.home-a .a-ch-split .scene svg { display: block; width: 100%; height: auto; }
 .home-a .a-ch-body h2 { font-size: clamp(26px, 3vw, 42px); line-height: 1.1; margin: 0; letter-spacing: -.02em; max-width: 22ch; }
 .home-a .a-ch-body h2:lang(ar) { line-height: 1.35; letter-spacing: 0; }
 .home-a .a-ch-body p { margin: 18px 0 0; font-size: 1.06rem; line-height: 1.65; color: light-dark(#2b2620, #c9c6d4); }

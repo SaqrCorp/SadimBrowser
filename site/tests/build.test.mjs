@@ -1078,21 +1078,25 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     // (owner, 2026-12-20). The window at 390 is small and unmistakable.
     assert.doesNotMatch(home, /shots\/homephone-/, `${lang}: the phone gets the window, not a crop`);
     assert.doesNotMatch(home, /<picture[^>]*data-hero/, `${lang}: the hero is one clip, not a picture with sources`);
-    // The slice has no caption (owner via main, 2026-12-20, 23:39): a caption
-    // under an object that runs off both edges hangs from an edge that is not
-    // there, and the first claim below already explains the shield with its
-    // own drawing.
-    assert.doesNotMatch(home, /<figcaption>/, `${lang}: no caption under the slice`);
+    // One muted line under the slice, on the ink band (owner via main,
+    // 2026-12-20, 23:44): with the address bar as the evidence and a 104 px
+    // sentence above it, the line is what makes the picture legible. It is a
+    // <p>, not a figcaption: it hangs from the band under the slice, not from
+    // an edge the slice no longer has.
+    assert.match(home, /<p class="a-cap">[^<]{40,}<\/p>/, `${lang}: the line under the slice`);
     // The claims in order, each with its label and its words. English has three
     // and Arabic four: the Arabic page keeps the claim that Arabic is the
     // language the browser was built in, with its figures and the line saying
     // where they were counted, and the English page does not carry it at all
     // (owner, 2026-12-20, 22:41).
     const ids = a.chapters.map((_, i) => `c${i + 1}`);
-    assert.deepEqual([...home.matchAll(/<section class="a-ch" id="(c\d)"/g)].map(([, id]) => id), ids, lang);
+    assert.deepEqual([...home.matchAll(/<section class="a-ch[^"]*" id="(c\d)"/g)].map(([, id]) => id), ids, lang);
     a.chapters.forEach((c, i) => {
       assert.ok(home.includes(`>${esc(c.title)}</h2>`), `${lang} c${i + 1} title`);
-      assert.ok(home.includes(`>${esc(c.label)}</p>`), `${lang} c${i + 1} label`);
+      // The rail sets the number apart from the name (owner via main,
+      // 2026-12-20), so each is its own element.
+      assert.ok(home.includes(`<span class="a-num">${esc(c.label.split(" / ")[0])}</span>`), `${lang} c${i + 1} number`);
+      assert.ok(home.includes(`<span class="a-name">${esc(c.label.split(" / ")[1])}</span>`), `${lang} c${i + 1} label`);
       for (const para of c.body) assert.ok(home.includes(esc(para)), `${lang} c${i + 1} body`);
       if (c.source) assert.ok(home.includes(esc(c.source)), `${lang} c${i + 1}: the figures say where they were counted`);
       if (c.stats) assert.match(home, /<dl class="a-stats">/, lang);
