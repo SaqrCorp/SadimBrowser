@@ -38,6 +38,7 @@ import {
   potdWidth,
   potdQueryURL,
   searchCities,
+  searchQuery,
   weatherPlan,
 } from "resource://newtab/data/sadim/SadimHomeRules.mjs";
 
@@ -713,6 +714,20 @@ export class SadimHomeFeed {
       case "resume":
         this.openResume(action.data.id, action._target);
         break;
+      case "search": {
+        // The new tab's search box (owner, 2026-12-20): the default engine's own submission URL, opened in this tab.
+        // The engine is Nour unless the user chose another in Settings, Search, and the query is the page's, cleaned
+        // here rather than trusted: one line, at most 200 characters.
+        const query = searchQuery(action.data.query);
+        const win = action._target?.window;
+        if (!query || !win) {
+          break;
+        }
+        const engine = await Services.search.getDefault();
+        const { uri } = engine.getSubmission(query, null);
+        win.openTrustedLinkIn(uri.spec, "current");
+        break;
+      }
     }
   }
 }
