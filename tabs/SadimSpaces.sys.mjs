@@ -764,7 +764,7 @@ export const SadimSpaces = {
     const item = doc.createXULElement("menuitem");
     item.id = "toolbar-context-sadimNewSpace";
     doc.l10n.setAttributes(item, "sadim-spaces-new");
-    item.addEventListener("command", () => this.run(win, "New space", () => this.addSpace(win)));
+    this.onPress(win, menu, item, () => this.run(win, "New space", () => this.addSpace(win)));
     const anchor = doc.getElementById("toolbar-context-openANewTab");
     if (anchor) {
       anchor.after(item);
@@ -1071,6 +1071,40 @@ export const SadimSpaces = {
     box.appendNotification(value, { label, priority: box.PRIORITY_WARNING_HIGH }, []);
   },
 
+  /**
+   * Runs a menu item on the press as well as on its command.
+   *
+   * A XUL item fires its command on the release, so a popup that goes away on the press takes the item with it and
+   * nothing runs: that is what the audit measured on a0, where the item was inside its own rect when the press began
+   * and the popup was closed while the button was still held, and addSpace was never entered (2026-12-21). Acting on
+   * the press means the person's answer is taken either way. One press acts once: the flag is reset each time the
+   * menu opens, and the command that may follow is ignored.
+   */
+  onPress(win, menu, item, activate) {
+    let done = false;
+    menu.addEventListener("popupshowing", event => {
+      if (event.target == menu) {
+        done = false;
+      }
+    });
+    const once = () => {
+      if (done) {
+        return;
+      }
+      done = true;
+      activate();
+    };
+    item.addEventListener("command", once);
+    item.addEventListener("mousedown", event => {
+      if (event.button != 0) {
+        return;
+      }
+      event.preventDefault();
+      once();
+      menu.hidePopup();
+    });
+  },
+
   /** The switcher's menu: Edit space and Remove space on a space of the user's, and New space. */
   openSpaceMenu(win, button, event) {
     const doc = win.document;
@@ -1090,16 +1124,13 @@ export const SadimSpaces = {
       add.id = "sadim-space-menu-new";
       doc.l10n.setAttributes(add, "sadim-spaces-new");
       menu.append(edit, remove, separator, add);
-      menu.addEventListener("command", ({ target }) => {
-        const id = Number(menu.dataset.userContextId);
-        if (target.id == "sadim-space-menu-edit") {
-          this.editSpace(win, id);
-        } else if (target.id == "sadim-space-menu-remove") {
-          this.remove(id);
-        } else if (target.id == "sadim-space-menu-new") {
-          this.run(win, "New space", () => this.addSpace(win));
-        }
-      });
+      this.onPress(win, menu, edit, () =>
+        this.run(win, "Edit space", () => this.editSpace(win, Number(menu.dataset.userContextId)))
+      );
+      this.onPress(win, menu, remove, () =>
+        this.run(win, "Remove space", () => this.remove(Number(menu.dataset.userContextId)))
+      );
+      this.onPress(win, menu, add, () => this.run(win, "New space", () => this.addSpace(win)));
       doc.getElementById("mainPopupSet").append(menu);
     }
     const id = button ? Number(button.dataset.userContextId) : MAIN_SPACE;

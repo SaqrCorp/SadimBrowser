@@ -312,10 +312,32 @@ test("New space makes the space itself, and a failed command is said out loud", 
   assert.match(spaces, /dialog\?\.addEventListener\("dialogopen", onOpen\);/);
   assert.match(spaces, /if \(!drew\) \{/);
   assert.match(spaces, /this\.openContainerDialog\(win, \{/);
-  assert.doesNotMatch(spaces, /this\.run\(win, "Edit space"/);
+  const editStart = spaces.indexOf("  editSpace(win, userContextId) {");
+  const editBody = spaces.slice(editStart, spaces.indexOf("  async openContainerDialog(", editStart));
+  assert.doesNotMatch(editBody, /this\.run\(win/, "the dialog is not wrapped in run: a dismissal is not a failure");
   assert.match(spaces, /async run\(win, what, task\) \{/);
   assert.match(spaces, /console\.error\(`Sadim spaces: \$\{what\} failed`, error\)/);
   assert.match(spaces, /appendNotification\(value, \{ label, priority: box\.PRIORITY_WARNING_HIGH \}, \[\]\)/);
   assert.match(read('tabs/locales/en-US/tabs.ftl'), /^sadim-spaces-failed = /m);
   assert.match(read('tabs/locales/ar/tabs.ftl'), /^sadim-spaces-failed = /m);
+});
+
+test("a spaces menu item acts on the press, not only on its command", () => {
+  const spaces = read('tabs/SadimSpaces.sys.mjs');
+  // A XUL item fires its command on the release: a popup that goes away on the press takes the item with it and
+  // nothing runs, which is what the audit measured on a0 while the button was still held (2026-12-21).
+  const start = spaces.indexOf('  onPress(win, menu, item, activate) {');
+  const end = spaces.indexOf("  /** The switcher's menu:", start);
+  assert.ok(start > 0 && end > start);
+  const press = spaces.slice(start, end);
+  assert.match(press, /item\.addEventListener\("command", once\);/);
+  assert.match(press, /item\.addEventListener\("mousedown", event => \{/);
+  assert.match(press, /event\.preventDefault\(\);/);
+  assert.match(press, /menu\.hidePopup\(\);/);
+  // One press, one space: the flag is reset when the menu opens and the command that follows is ignored
+  assert.match(press, /menu\.addEventListener\("popupshowing", event => \{/);
+  assert.match(press, /if \(done\) \{\s*return;/);
+  // Both New space items and the chip's menu go through it
+  assert.equal(spaces.split("this.onPress(win, menu,").length - 1, 4);
+  assert.doesNotMatch(spaces, /item\.addEventListener\("command", \(\) => this\.run\(win, "New space"/);
 });
