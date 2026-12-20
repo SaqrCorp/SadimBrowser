@@ -235,7 +235,8 @@ function shareTags(lang, { title, description, url, assets }) {
     ["og:description", description],
     ["og:url", url],
     ["og:locale", locale],
-    ["og:locale:alternate", alternate],
+    // The English pages declare no other locale (owner, 2026-12-21, 00:03).
+    ...(lang === "en" ? [] : [["og:locale:alternate", alternate]]),
     ["og:image", image],
     ["og:image:type", "image/png"],
     ["og:image:width", CARD.width],
@@ -275,6 +276,9 @@ function systems(platforms) {
 function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
   const t = COPY[lang];
   const home = `${SITE}/${lang}/`;
+  // The English pages name Sadim in Latin letters only and declare one
+  // language (owner, 2026-12-21, 00:03); the Arabic pages are untouched.
+  const names = (exclude) => SADIM_NAMES.filter((n) => n !== exclude && (lang !== "en" || /^[\x20-\x7E]+$/.test(n)));
   // The WebSite keeps one name in both languages, so search engines read one
   // site name for the host; the browser takes the page's language's.
   const graph = [
@@ -283,7 +287,7 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
       "@id": `${home}#website`,
       url: home,
       name: COPY.en.name,
-      alternateName: SADIM_NAMES.filter((n) => n !== COPY.en.name),
+      alternateName: names(COPY.en.name),
       description: t.description,
       inLanguage: lang,
       publisher: ORGANIZATION_REF,
@@ -295,14 +299,14 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
       "@type": "SoftwareApplication",
       "@id": `${home}#browser`,
       name: t.name,
-      alternateName: SADIM_NAMES.filter((n) => n !== t.name),
+      alternateName: names(t.name),
       description: t.description,
       url: home,
-      sameAs: ["en", "ar"].map(COMPANY_PRODUCT),
+      sameAs: (lang === "en" ? ["en"] : ["en", "ar"]).map(COMPANY_PRODUCT),
       image: `${SITE}${assets.social.card[lang]}`,
       applicationCategory: "BrowserApplication",
       operatingSystem: systems(software),
-      inLanguage: ["ar", "en"],
+      inLanguage: lang === "en" ? lang : ["ar", "en"],
       publisher: ORGANIZATION_REF,
       ...(software.length ? { downloadUrl: `${home}download/` } : {}),
     });
@@ -343,6 +347,11 @@ const navLinks = (lang, t) => [
 // Escape. The other language's entry is a plain link to this page in it.
 // `href` is this page in the other language; the missing page has none.
 function langMenu(lang, href, cls) {
+  // The English pages carry no language menu and no way to the Arabic site
+  // (owner, 2026-12-21, 00:03): "the browser is the subject; a visitor reading
+  // the English page should never learn that an Arabic version exists." The
+  // Arabic pages keep theirs, untouched.
+  if (lang === "en") return "";
   const t = COPY[lang];
   const other = otherLang(lang);
   const items = ["ar", "en"]
@@ -369,7 +378,7 @@ function header(lang, { switchTo = null } = {}) {
   const t = COPY[lang];
   const links = navLinks(lang, t);
   const other = otherLang(lang);
-  const menuLang = switchTo
+  const menuLang = switchTo && lang !== "en"
     ? `<a class="menu-extra" href="${switchTo}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("globe")}<span>${esc(COPY[other].langName)}</span></a>\n`
     : "";
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
@@ -436,8 +445,7 @@ ${links.map(link).join("\n")}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="canonical" href="${url}">
-<link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">
-<link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
+${lang === "ar" ? `<link rel="alternate" hreflang="ar" href="${SITE}${alt("ar", canonical)}">\n` : ""}<link rel="alternate" hreflang="en" href="${SITE}${alt("en", canonical)}">
 <link rel="alternate" hreflang="x-default" href="${SITE}${alt("en", canonical)}">
 ${shareTags(lang, { title, description, url, assets })}${iconLinks(assets)}<link rel="manifest" href="/${lang}/manifest.webmanifest">
 ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n`).join("") : ""}<script src="${assets.prefs}"></script>

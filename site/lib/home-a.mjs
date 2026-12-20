@@ -76,7 +76,7 @@ export const HOME_A = {
    ],
     "close": {
       "title": "The first group opens with 1.0.",
-      "body": "Sadim is not on a download page yet. The waitlist is the only door, and it is the same door in both languages.",
+      "body": "Sadim is not on a download page yet. The waitlist is the only door.",
       "button": "Join the waitlist",
       "promise": "Two emails: one to confirm, one when 1.0 opens."
     }
