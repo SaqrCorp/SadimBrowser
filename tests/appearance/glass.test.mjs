@@ -162,12 +162,62 @@ test("glass.css writes no colour: every value is a token or a mix of tokens", ()
   assert.match(GLASS, /--sadim-room-hover: color-mix\(in srgb, var\(--sadim-room-hover-ground\) var\(--sadim-glass-scrim\), transparent\);/);
 });
 
-test("glass.css has no blur and no window transparency, and says why", () => {
+test("the panels are frosted by a blurred picture, by filter only, and never by backdrop-filter", () => {
+  // Gecko cannot blur the page under the chrome on this base (bug 1799334, fixed in 161), and a live backdrop-filter
+  // over moving content costs a frame; the picture is blurred once instead, and focus mode's sidebar draws a copy.
   assert.doesNotMatch(GLASS, /backdrop-filter/);
-  assert.doesNotMatch(GLASS, /-moz-window|window-opacity|@media\s*\(\s*transparency/);
-  // The note in the file is what keeps the next reader from adding one back
+  assert.doesNotMatch(GLASS, /-moz-window|window-opacity/);
   assert.match(GLASS_RAW, /1799334/);
   assert.match(GLASS_RAW, /2079476/);
+  // The layer, hidden until the window has a picture, and the same blur on it and on focus mode's copy
+  assert.match(GLASS, /#sadim-frame-picture \{\s*display: none;\s*\}/);
+  const blurs = [...GLASS.matchAll(/filter: blur\(var\(--sadim-glass-blur\)\)/g)];
+  assert.equal(blurs.length, 2, "the frame picture and focus mode's copy");
+  assert.match(GLASS, /--sadim-glass-blur: \d+px;/);
+  // Reduced transparency keeps the flat frame, in a positive query: a browser without the feature (ESR 153 does not
+  // answer it) must still get the glass rather than silently losing it, which is what a real build showed. The layer
+  // stays and goes flat, because the frame's surfaces are transparent over it: hidden, the window's canvas would show
+  // through the tabs.
+  assert.match(
+    GLASS,
+    /@media \(prefers-reduced-transparency: reduce\) \{\s*#sadim-frame-picture \{\s*filter: none;\s*background-image: none;\s*background-color: var\(--sadim-room\);/
+  );
+  assert.doesNotMatch(GLASS, /@media not \(prefers-reduced-transparency/);
+  assert.doesNotMatch(GLASS, /#sadim-frame-picture \{\s*display: none;\s*\}\s*\}\s*\}/);
+  assert.match(GLASS, /@media not \(\(forced-colors\) or \(prefers-contrast\)\) \{/);
+  // No picture, no glass: the sheen stands in
+  assert.match(GLASS, /:root:not\(\[lwtheme\], \[sadim-frame-picture\]\) :is\(#navigator-toolbox, #browser\) \{/);
+});
+
+test("text on the frosted picture keeps 4.5:1 over a black and a white picture, every room and mode", () => {
+  const picture = share("picture");
+  const scrim = share("scrim");
+  assert.ok(picture > 0.8 && picture < 1, "the room's share over the picture");
+  const failures = [];
+  const need = (label, what, fg, bg, min) => {
+    const ratio = contrast(fg, bg);
+    if (ratio < min) {
+      failures.push(`${label}: ${what} ${ratio.toFixed(2)}:1 < ${min}:1`);
+    }
+  };
+  let count = 0;
+  for (const [label, s] of rooms()) {
+    for (const pictureTone of [hex("#000000"), hex("#ffffff")]) {
+      count++;
+      const where = `${label} over a ${pictureTone[0] ? "white" : "black"} picture`;
+      // The glass: the room's tone at its share over the picture, which is what the layer draws and blurs
+      const glass = mix(s.room, picture, pictureTone);
+      const pane = mix(s.island, scrim, glass);
+      need(where, "text on the glass", s.on, glass, 4.5);
+      const muted = mix(s.on, 0.88, s.room);
+      need(where, "muted text on the glass", muted, glass, 4.5);
+      need(where, "text on a pane", s.on, pane, 4.5);
+      need(where, "muted text on a pane", muted, pane, 4.5);
+      need(where, "the focus line on a pane", s.focus, pane, 3);
+    }
+  }
+  assert.ok(count >= (2 + THEMES.length) * 2 * 2, "every room, mode and picture extreme");
+  assert.deepEqual(failures, []);
 });
 
 test("the glass is off by default, off in high contrast, and off under stronger contrast", () => {
@@ -236,7 +286,8 @@ test("the floor holds: text, muted text and the focus line keep their ratios ove
       need(where, "text on the sheen", s.on, sheen, 4.5);
       need(where, "text on a pane", s.on, pane, 4.5);
       need(where, "text on a hovered pane", s.on, hover, 4.5);
-      need(where, "muted text on a pane", s.muted, pane, 4.5);
+      const mutedSheen = mix(s.on, 0.88, s.room);
+      need(where, "muted text on a pane", mutedSheen, pane, 4.5);
       need(where, "the focus line on the sheen", s.focus, sheen, 3);
       need(where, "the focus line on a pane", s.focus, pane, 3);
     }
@@ -264,4 +315,24 @@ test("the chosen tab stays opaque: the one light shape is not a pane", () => {
   assert.doesNotMatch(GLASS, /--sadim-room-selected:/);
   assert.doesNotMatch(GLASS, /--sadim-page:/);
   assert.doesNotMatch(GLASS, /--sadim-on-room:/);
+});
+
+test("the frame's surfaces go transparent from inside the room block, where the window's root is `&`", () => {
+  // The rule sits inside :root:not([lwtheme], [inFullscreen], [inDOMFullscreen]) { … }, and a nested selector is a
+  // descendant of that :root: writing :root[sadim-frame-picture] there asks for a :root inside a :root, which never
+  // matches: the first real build lost the whole frame to it and frosted the toolbar alone. So the root is `&`, and
+  // the surfaces are the tab strip, the toolbar, the room and the tabs sidebar, with the page card left alone.
+  const browser = strip(read("theme/browser/themes/shared/sadim/browser.css"));
+  assert.doesNotMatch(browser, /:root\[sadim-frame-picture\]/, "a :root inside the room block never matches");
+  const glass = browser.slice(browser.indexOf('@media -moz-pref("sadim.appearance.glass")'));
+  assert.match(
+    glass,
+    /&\[sadim-frame-picture\]:not\(\[customizing\]\) :is\(#navigator-toolbox, #nav-bar, #browser, sidebar-main\) \{\s*background-color: transparent;/
+  );
+  assert.match(
+    glass,
+    /&\[sadim-frame-picture\]:not\(\[customizing\], \[sadim-focus\]\) #sidebar-container \{\s*background-color: transparent;/
+  );
+  // The page card keeps its tone: the glass is the frame's, never the page's
+  assert.doesNotMatch(glass, /#tabbrowser-tabbox \{\s*background-color: transparent/);
 });

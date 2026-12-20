@@ -32,6 +32,7 @@ import {
   PREFS,
   TABS_FTL,
   focusHost,
+  framePictureOf,
   tidyNavbar,
 } from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
 import { FOCUS_KEY_ID, SadimFocus } from "moz-src:///browser/components/sadimtabs/SadimFocus.sys.mjs";
@@ -39,6 +40,7 @@ import { SadimPanels } from "moz-src:///browser/components/sadimtabs/SadimPanels
 import { SadimSpaces } from "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs";
 import { SadimTabGroups } from "moz-src:///browser/components/sadimtabs/SadimTabGroups.sys.mjs";
 import { SadimTabMarks } from "moz-src:///browser/components/sadimtabs/SadimTabMarks.sys.mjs";
+import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
@@ -70,6 +72,7 @@ export const SadimTabs = {
     this.addContextMenuItem(win);
     SadimTabMarks.init(win);
     SadimFocus.init(win);
+    this.initFramePicture(win);
     this.initHostAtRest(win);
     SadimSpaces.initWindow(win);
     SadimPanels.initWindow(win);
@@ -83,6 +86,46 @@ export const SadimTabs = {
    * typing, selection, screen readers and every Firefox feature of the field still see the field's own value. The host
    * is focus mode's (focusHost), with www. dropped; a page that is not on the web keeps the field as Firefox draws it.
    */
+  /**
+   * The glass option's picture (theme/toolkit/themes/shared/sadim/glass.css, sadim.appearance.glass): the new tab's
+   * picture behind the frame, blurred once, in a layer at the back of the window (#sadim-frame-picture). The root
+   * carries the URL as --sadim-frame-picture and the attribute [sadim-frame-picture] while there is one, which is what
+   * turns the glass on; with none, the frame falls back to the sheen. Never in a private window.
+   */
+  initFramePicture(win) {
+    const doc = win.document;
+    if (PrivateBrowsingUtils.isWindowPrivate(win) || !doc.body) {
+      return;
+    }
+    const root = doc.documentElement;
+    const layer = doc.createXULElement("box");
+    layer.id = "sadim-frame-picture";
+    doc.body.prepend(layer);
+    const update = () => {
+      const url = framePictureOf({
+        background: Services.prefs.getCharPref(PREFS.homeBackground, "daily"),
+        image: Services.prefs.getStringPref(PREFS.dailyImage, ""),
+      });
+      // On the root, so focus mode's floating sidebar draws the same picture (glass.css)
+      root.style.setProperty("--sadim-frame-picture", url ? `url("${url}")` : "none");
+      root.toggleAttribute("sadim-frame-picture", !!url);
+    };
+    const prefs = [PREFS.homeBackground, PREFS.dailyImage];
+    for (const pref of prefs) {
+      Services.prefs.addObserver(pref, update);
+    }
+    win.addEventListener(
+      "unload",
+      () => {
+        for (const pref of prefs) {
+          Services.prefs.removeObserver(pref, update);
+        }
+      },
+      { once: true }
+    );
+    update();
+  },
+
   initHostAtRest(win) {
     const doc = win.document;
     const { gBrowser } = win;

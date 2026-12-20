@@ -279,6 +279,18 @@
       :is(#tabbrowser-tabbox, #sidebar-box) {
         outline-color: color-mix(in srgb, var(--sadim-on-room) 16%, transparent);
       }
+
+      /* The picture glass (glass.css): with a picture behind the window, the frame's own surfaces go transparent over
+         the blurred layer, so the tabs, the toolbar and the room read as panes on a frosted picture. The page card
+         keeps its own tone and is never blurred. These sit inside the room block, so the window's own root is `&`:
+         a nested selector is a descendant of the block's :root, and a :root inside a :root never matches. */
+      &[sadim-frame-picture]:not([customizing]) :is(#navigator-toolbox, #nav-bar, #browser, sidebar-main) {
+        background-color: transparent;
+      }
+
+      &[sadim-frame-picture]:not([customizing], [sadim-focus]) #sidebar-container {
+        background-color: transparent;
+      }
     }
   }
 
