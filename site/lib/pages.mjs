@@ -1295,6 +1295,21 @@ export function waitlistLeavePage(lang, { assets }) {
   return layout(lang, { title: titled(t, t.waitlistLeaveTitle), description: t.waitlistLeaveBody, path: "/waitlist/leave/", body, assets, noindex: true });
 }
 
+// /<lang>/waitlist/confirm/: what the email's confirm link opens. As with the
+// leave link, the GET only shows the page: the button posts the token, so a
+// mail provider's link scanner that opens the link confirms no one (audit
+// SAD-9).
+export function waitlistConfirmPage(lang, { assets }) {
+  const t = COPY[lang];
+  const body = `<h1>${esc(t.waitlistConfirmTitle)}</h1>
+<p class="lead">${esc(t.waitlistConfirmBody)}</p>
+<form class="wl-form" method="post" action="/waitlist/confirm?t=__WAITLIST_TOKEN__">
+<button class="button-big" type="submit">${esc(t.waitlistConfirmButton)}</button>
+</form>
+<p><a href="/${lang}/">${esc(t.home)}</a></p>`;
+  return layout(lang, { title: titled(t, t.waitlistConfirmTitle), description: t.waitlistConfirmBody, path: "/waitlist/confirm/", body, assets, noindex: true });
+}
+
 // The day the privacy page's text last changed; change it with the text.
 export const PRIVACY_UPDATED = "2026-12-16";
 
