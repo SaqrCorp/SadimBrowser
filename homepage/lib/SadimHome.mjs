@@ -115,8 +115,6 @@ function cityName(city) {
 
 const root = el("div", { id: "sadim-home" });
 const background = el("div", { class: "sadim-background", "aria-hidden": "true" });
-const brandMark = el("span", { class: "sadim-sheet-mark", "aria-hidden": "true" });
-const brandName = el("span", { class: "sadim-sheet-name" });
 const credit = el("span", { class: "sadim-sheet-credit" });
 const customise = el("button", {
   class: "sadim-sheet-customise",
@@ -159,12 +157,17 @@ const cards = el("div", { class: "sadim-cards" });
 // The sponsors strip (owner, dev2, 2026-12-20): drawn only from a document whose signature checks out, and hidden
 // entirely when there is none, when it is stale, or when it does not check out. Never a placeholder.
 const sponsorStrip = el("div", { class: "sadim-sponsors", hidden: true });
+// The card is the row of blocks, as in b3 (owner, 2026-12-20: "the whole bottom card is bad, not like the old build b3"):
+// the blocks first, one quiet Customise control on the row above them, and the picture's credit as the last small line.
+// The wordmark, the name and the sentence about the picture stood here as a letterhead and made the card read as a
+// dashboard; he crossed all three out of his own screenshot.
 const sheet = el(
   "section",
   { class: "sadim-sheet" },
-  el("header", { class: "sadim-sheet-head" }, brandMark, brandName, el("span", { class: "sadim-sheet-spring" }), credit, customise),
+  el("header", { class: "sadim-sheet-head" }, el("span", { class: "sadim-sheet-spring" }), customise),
   sponsorStrip,
-  cards
+  cards,
+  credit
 );
 const panel = el("dialog", { class: "sadim-panel" });
 
@@ -874,7 +877,6 @@ function render() {
   document.body.classList.toggle("sadim-private", !!state.private);
   customise.hidden = !!state.private;
   // The mark and the name follow the customise panel's "Sadim mark" switch (Firefox's hideLogo)
-  brandMark.hidden = brandName.hidden = state.firefox?.mark === false;
   sheet.hidden = false;
   renderBackground();
   renderCards();
@@ -887,7 +889,6 @@ async function start() {
   locale = document.documentElement.lang || "en-US";
   const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
   strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
-  brandName.textContent = t("sadim-home-name");
   searchInput.placeholder = t("sadim-home-search-placeholder");
   searchInput.setAttribute("aria-label", t("sadim-home-search-label"));
   searchGo.textContent = t("sadim-home-search-go");
