@@ -28,6 +28,7 @@ import {
   isCity,
   isValidFirefoxSetting,
   isValidSetting,
+  deadline,
   parseHere,
   parsePotd,
   placeName,
@@ -95,6 +96,8 @@ const OBSERVED = [...new Set([...Object.values(SETTINGS).map(rule => rule.pref),
 // the module, so the count never starts again while pages are open.
 let stateCount = 0;
 const NEWS_MIN_INTERVAL = 30 * 60000;
+// A failed picture of the day is not the day's answer: Commons is asked again after this long, not tomorrow.
+const IMAGE_RETRY_MS = 30 * 60000;
 // After the browser starts, wait before the first daily fetch, so it never competes with the first window.
 const STARTUP_DELAY = 15000;
 const WALLPAPER_PREFIX = "sadim-daily-";
@@ -418,18 +421,20 @@ export class SadimHomeFeed {
   async refreshImage(browser) {
     const today = new Date().toISOString().slice(0, 10);
     const checked = Services.prefs.getStringPref(CHECKED_PREF, "");
-    if (checked === today || this.imageInFlight) {
+    if (checked === today || this.imageInFlight || Date.now() < (this.imageRetryAt ?? 0)) {
       return false;
     }
     this.imageInFlight = true;
+    // Whether Commons answered: a picture, or none that fits. A throw is not an answer, so the day stays open.
+    let answered = false;
     try {
-      // Mark the day as checked first: whatever happens, Commons is asked at most once a day.
-      Services.prefs.setStringPref(CHECKED_PREF, today);
       for (const date of potdDates(Date.now())) {
         if (this.image?.date === date) {
+          answered = true;
           return false;
         }
         const response = await this.fetch(potdQueryURL(date, potdWidth(screenPixels(browser))));
+        answered = true;
         const { image } = parsePotd(await response.json());
         if (image) {
           await this.saveImage({ ...image, date });
@@ -437,9 +442,15 @@ export class SadimHomeFeed {
         }
       }
     } catch (e) {
+      answered = false;
+      this.imageRetryAt = Date.now() + IMAGE_RETRY_MS;
       console.error("Sadim home: picture of the day", e);
     } finally {
       this.imageInFlight = false;
+      // Marked only once Commons has answered: the day is done, and a failure can still be tried again.
+      if (answered) {
+        Services.prefs.setStringPref(CHECKED_PREF, today);
+      }
     }
     return false;
   }
@@ -650,12 +661,24 @@ export class SadimHomeFeed {
    * @returns {Promise<Response>} The answer, already read, so its size is known.
    */
   async fetch(url) {
+    // The deadline comes from deadline() in SadimHomeRules.mjs: AbortSignal.timeout() needs a window to own its timer
+    // and this module runs in the parent process, which has none, so it threw before the request was made and every
+    // fetch here failed (the picture of the day, the weather, the headlines).
+    const { signal, clear } = deadline(FETCH_TIMEOUT_MS, { schedule: lazy.setTimeout, cancel: lazy.clearTimeout });
+    try {
+      return await this.fetchWithin(url, signal);
+    } finally {
+      clear();
+    }
+  }
+
+  async fetchWithin(url, signal) {
     const response = await fetch(url, {
       credentials: "omit",
       referrerPolicy: "no-referrer",
       cache: "no-store",
       redirect: "follow",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal,
       headers: { "User-Agent": this.userAgent, "Api-User-Agent": this.userAgent },
     });
     if (!response.ok) {

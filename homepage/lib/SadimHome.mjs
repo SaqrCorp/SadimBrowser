@@ -201,8 +201,8 @@ function renderBackground() {
       t("sadim-home-credit-source")
     );
   } else if (url === BUILT_IN) {
-    // Sadim's own picture has a credit too, so the sheet always answers "where is this from?"
-    credit.append(t("sadim-home-credit-sadim"));
+    // Sadim's own picture carries no credit line: it is ours, and a sentence explaining that the picture of the day
+    // replaces it was a note to ourselves standing where the product copy goes (owner, 2026-12-20).
   }
   credit.hidden = !credit.childNodes.length;
   // The sheet's line cuts a long credit short; the tooltip has all of it
@@ -377,32 +377,34 @@ function prayerCard() {
 }
 
 /**
- * Headlines from Nour. On: its first two stories, each on at most two lines with its site, or a line saying Nour has
- * none yet. Off: one short line and its own switch (owner, 2026-12-17), with a button that hides the offer; never in a
- * private or Tor window or the Focused layout.
+ * Headlines from Nour. On: its first two stories, each on at most two lines with its site. Off: one short line and
+ * its own switch (owner, 2026-12-17), with a button that hides the offer; never in a private or Tor window or the
+ * Focused layout. On with nothing to show, the card is not drawn at all: a card reading "No headlines from Nour yet"
+ * announced its own failure in the middle of a new tab (owner, 2026-12-20), and the switch in Customize still turns it off.
  */
 function newsCard() {
   const s = state.settings;
   const title = t("sadim-home-news-title");
   if (s.news) {
     const stories = (state.news ?? []).slice(0, 2);
+    if (!stories.length) {
+      return null;
+    }
     return card(
       "news",
       title,
-      stories.length
-        ? el(
-            "ul",
-            { class: "sadim-headlines" },
-            stories.map(story =>
-              el(
-                "li",
-                {},
-                el("a", { href: story.url, rel: "noreferrer", text: story.title }),
-                el("span", { class: "sadim-note", text: story.site })
-              )
-            )
+      el(
+        "ul",
+        { class: "sadim-headlines" },
+        stories.map(story =>
+          el(
+            "li",
+            {},
+            el("a", { href: story.url, rel: "noreferrer", text: story.title }),
+            el("span", { class: "sadim-note", text: story.site })
           )
-        : el("p", { class: "sadim-note", text: t("sadim-home-news-empty") })
+        )
+      )
     );
   }
   if (!s.newsOffer || state.private || layoutOf(s) === "focused") {
@@ -990,13 +992,11 @@ const STRING_IDS = [
   "sadim-home-weather-thunder",
   "sadim-home-weather-line",
   "sadim-home-weather-line-noplace",
-  "sadim-home-credit-sadim",
   "sadim-home-choose-city",
   "sadim-home-prayer-title",
   ...PRAYERS.map(p => `sadim-home-prayer-${p}`),
   "sadim-home-qibla",
   "sadim-home-news-title",
-  "sadim-home-news-empty",
   "sadim-home-news-offer",
   "sadim-home-news-show",
   "sadim-home-news-hide",

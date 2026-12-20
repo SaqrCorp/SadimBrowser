@@ -409,7 +409,18 @@ test("every request the feed makes has a deadline, a size ceiling and stays on h
   const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
   assert.match(feed, /const FETCH_TIMEOUT_MS = 15 \* 1000;/);
   assert.match(feed, /const FETCH_MAX_BYTES = 4 \* 1024 \* 1024;/);
-  assert.match(feed, /signal: AbortSignal\.timeout\(FETCH_TIMEOUT_MS\)/);
+  // The deadline must not need a window: AbortSignal.timeout() does, and the feed runs in the parent process, so it
+  // threw "Could not find window" before the request was made. This test used to assert that exact call and was green
+  // while the picture of the day, the weather and the headlines were dead in every build (owner, 2026-12-20).
+  const feedCode = feed.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(feedCode, /AbortSignal\.timeout/, "a deadline must not need a window");
+  assert.match(
+    feed,
+    /const \{ signal, clear \} = deadline\(FETCH_TIMEOUT_MS, \{ schedule: lazy\.setTimeout, cancel: lazy\.clearTimeout \}\);/,
+    "the request takes its deadline, on the parent process's own timers"
+  );
+  assert.match(feed, /signal,/, "the request carries the signal");
+  assert.match(feed, /finally \{\n\s+clear\(\);/, "the timer is cleared whichever way the request ended");
   assert.match(feed, /if \(Number\(response\.headers\.get\("content-length"\)\) > FETCH_MAX_BYTES\)/);
   assert.match(feed, /if \(total > FETCH_MAX_BYTES\)/);
   assert.match(feed, /if \(landed\.protocol !== "https:"\)/);
@@ -417,6 +428,26 @@ test("every request the feed makes has a deadline, a size ceiling and stays on h
   // which is a resource: URL on the device, not a request.
   const direct = [...feed.matchAll(/[^.\w]fetch\((?!url|CITIES_URL)/g)];
   assert.deepEqual(direct.map(m => m[0]), [], "the feed reaches the network only through its own fetch()");
+});
+
+test("a request deadline works where there is no window, and still aborts", async () => {
+  // The behaviour the shape above protects: in the parent process AbortSignal.timeout() throws, so a deadline built
+  // on it never reaches the network. deadline() must work with that call made to fail, and must abort a request that
+  // never answers.
+  const { deadline } = await import("../lib/SadimHomeRules.mjs");
+  const real = AbortSignal.timeout;
+  AbortSignal.timeout = () => {
+    throw new Error("Could not find window");
+  };
+  try {
+    const { signal, clear } = deadline(20);
+    assert.equal(signal.aborted, false, "not aborted before the deadline");
+    await new Promise(resolve => setTimeout(resolve, 60));
+    assert.equal(signal.aborted, true, "the deadline aborts the request");
+    clear();
+  } finally {
+    AbortSignal.timeout = real;
+  }
 });
 
 test("a hidden new tab draws no minute tick, and coming back draws at once", () => {
