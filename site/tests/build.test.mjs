@@ -221,6 +221,10 @@ test("a page is never stored between us and a reader, and a hashed file still is
   // (owner via main, 2026-12-20). No page may be kept; a file whose name
   // changes with its bytes may.
   assert.equal(Object.fromEntries(rules["/*"])["cache-control"], "no-store");
+  // A later rule adds to an earlier one instead of replacing it (a live asset
+  // answered "no-store, public, max-age=31536000, immutable" before this), so
+  // the asset rule drops the page rule first.
+  assert.deepEqual(rules["/assets/*"][0], ["!", "cache-control"]);
   assert.equal(Object.fromEntries(rules["/assets/*"])["cache-control"], "public, max-age=31536000, immutable");
 });
 
