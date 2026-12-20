@@ -414,3 +414,10 @@ sadim-saqrid-web-sign-out =
 ## bottom row, beside Firefox's own customiser gear, which opens Settings at Sadim's own section.
 sadim-settings-door =
     .tooltiptext = Sadim settings
+
+## A QR code for the page's address (SadimQrButton.sys.mjs, SadimQr.sys.mjs): the button beside SShield's in the
+## address bar, and the panel it opens.
+sadim-qr-button =
+    .tooltiptext = Show a QR code for this page
+sadim-qr-panel-title = QR code for this page
+sadim-qr-panel-hint = Point your phone's camera at the code to open this page there.
