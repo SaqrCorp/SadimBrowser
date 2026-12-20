@@ -4,6 +4,13 @@
 //
 // The first three claims carry the drawings he asked to keep (owner,
 // 2026-12-20): the scene is the figure, and its timeline is the motion.
+//
+// The English page has three claims and no fourth (owner, 2026-12-20, 22:41):
+// "Arabic is the language it was built in" is out of the English page entirely,
+// heading, figures and all, because the product is going international and an
+// English reader should not be told which language came first. The Arabic page
+// keeps that claim: it belongs to the reader it is written for. Not reworded
+// into a both-languages claim - removed.
 export const HOME_A = {
   "en": {
     "sentence": "Nothing between you and the page.",
@@ -65,31 +72,7 @@ export const HOME_A = {
         "source": null,
         "scene": "tor"
       },
-      {
-        "label": "04 / In Arabic, first",
-        "title": "Arabic is the language it was built in.",
-        "body": [
-          "Not a translation laid over an English interface: 49 Arabic files against 46 English ones, ten patches that exist for Arabic alone, and one rule that holds wherever a direction matters.",
-          "The type is a licensed Arabic face at display size, and Arabic pages set their numbers in Arabic-Indic digits."
-        ],
-        "fig": null,
-        "stats": [
-          [
-            "49",
-            "Arabic files against 46 English"
-          ],
-          [
-            "10",
-            "patches that exist for Arabic alone"
-          ],
-          [
-            "1",
-            "rule: logical properties everywhere"
-          ]
-        ],
-        "source": "49 Arabic files against 46 English, counted in the Firefox source tree on 20 December 2026 (docs/research/2026-12-20-source-audit.md, area 8)."
-      }
-    ],
+   ],
     "close": {
       "title": "The first group opens with 1.0.",
       "body": "Sadim is not on a download page yet. The waitlist is the only door, and it is the same door in both languages.",

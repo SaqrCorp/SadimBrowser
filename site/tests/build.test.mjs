@@ -782,15 +782,11 @@ test("English pages name no Arabic and no regional feature", () => {
       assert.doesNotMatch(heard(site.read(page)), REGIONAL, page);
       continue;
     }
-    // The English home names Arabic in one place and one place only: the
-    // section whose argument is that Arabic is the language it was built in
-    // (owner, 2026-12-20). Everything before and after it is free of it.
+    // The English home names Arabic nowhere (owner, 2026-12-20, 22:41): the
+    // section that argued Arabic was the language it was built in is out of the
+    // English page, so there is no place left where the exception could stand.
     const html = site.read(page);
-    const start = html.indexOf('<section class="a-ch" id="c4"');
-    const end = html.indexOf("</section>", start);
-    assert.ok(start > 0 && end > start, page);
-    assert.doesNotMatch(heard(html.slice(0, start)), REGIONAL, `${page} before c4`);
-    assert.doesNotMatch(heard(html.slice(end)), REGIONAL, `${page} after c4`);
+    assert.doesNotMatch(heard(html), REGIONAL, page);
   }
   assert.match(site.read("en/download/index.html"), /<a class="menu-item" href="\/ar\/download\/" lang="ar" hreflang="ar" data-lang-switch><span class="i"><\/span><span>العربية<\/span><\/a>/);
 });
@@ -1009,7 +1005,7 @@ test("the hero has one action, the waitlist, and the footer names no source code
   assert.ok(COPY.ar.windows.endsWith("٦٤\u00a0بت"));
 });
 
-test("the home page is one sentence, the browser at scale, four claims and one ask (owner, 2026-12-20)", async () => {
+test("the home page is one sentence, the browser at scale, three claims in English and four in Arabic, and one ask (owner, 2026-12-20, revised 22:41)", async () => {
   const { HOME_A } = await import("../lib/home-a.mjs");
   const site = build("home-direction");
   for (const lang of ["ar", "en"]) {
@@ -1031,16 +1027,22 @@ test("the home page is one sentence, the browser at scale, four claims and one a
     // The caption says where the picture came from, and it is the stamped
     // sentence or the honest fallback, never a promise the manifest cannot keep.
     assert.match(home, /<figcaption>[^<]{40,}<\/figcaption>/, lang);
-    // Four claims in order, each with its label and its words; the last
-    // carries the Arabic figures and the line that says where they were counted.
-    assert.deepEqual([...home.matchAll(/<section class="a-ch" id="(c\d)"/g)].map(([, id]) => id), ["c1", "c2", "c3", "c4"], lang);
+    // The claims in order, each with its label and its words. English has three
+    // and Arabic four: the Arabic page keeps the claim that Arabic is the
+    // language the browser was built in, with its figures and the line saying
+    // where they were counted, and the English page does not carry it at all
+    // (owner, 2026-12-20, 22:41).
+    const ids = a.chapters.map((_, i) => `c${i + 1}`);
+    assert.deepEqual([...home.matchAll(/<section class="a-ch" id="(c\d)"/g)].map(([, id]) => id), ids, lang);
     a.chapters.forEach((c, i) => {
       assert.ok(home.includes(`>${esc(c.title)}</h2>`), `${lang} c${i + 1} title`);
       assert.ok(home.includes(`>${esc(c.label)}</p>`), `${lang} c${i + 1} label`);
       for (const para of c.body) assert.ok(home.includes(esc(para)), `${lang} c${i + 1} body`);
+      if (c.source) assert.ok(home.includes(esc(c.source)), `${lang} c${i + 1}: the figures say where they were counted`);
+      if (c.stats) assert.match(home, /<dl class="a-stats">/, lang);
     });
-    assert.ok(home.includes(esc(a.chapters[3].source)), `${lang}: the figures say where they were counted`);
-    assert.match(home, /<dl class="a-stats">/, lang);
+    assert.equal(a.chapters.length, lang === "en" ? 3 : 4, `${lang}: the claims the page makes`);
+    assert.equal([...home.matchAll(/<dl class="a-stats">/g)].length, lang === "en" ? 0 : 1, `${lang}: figures only where the claim has them`);
     // The ask at full weight, and the header's quiet one; nothing else asks.
     assert.equal([...home.matchAll(/class="button button-big"/g)].length, 2, lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
