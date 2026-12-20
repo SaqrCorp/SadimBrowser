@@ -922,7 +922,15 @@ test("each home scene is in both languages, within its bytes, done within five s
     assert.ok(rtl.includes(`<g data-world transform="matrix(-1 0 0 1 ${width} 0)">`), name);
     for (const [, x, rest] of svg.matchAll(/<g data-keep="([\d.]+)"([^>]*)>/g)) assert.ok(rtl.includes(`<g data-keep="${x}" transform="matrix(-1 0 0 1 ${2 * Number(x)} 0)"${rest}>`), `${name} ${x}`);
     for (const [lang, home] of Object.entries(homes)) {
-      const row = home.slice(home.indexOf(`<section class="show" id="${id}"`), home.indexOf("</section>", home.indexOf(`<section class="show" id="${id}"`)));
+      // The tabs row left the home page (owner, 2026-12-20). Its scene is still
+      // built and checked above, and the feature is still in `everything`, which
+      // is what /features/ renders; no other row may go missing.
+      const at = home.indexOf(`<section class="show" id="${id}"`);
+      if (at === -1) {
+        assert.equal(id, "tabs", `${lang}: ${id} row is missing`);
+        continue;
+      }
+      const row = home.slice(at, home.indexOf("</section>", at));
       assert.ok(row.includes(`\n${lang === "ar" ? rtl : scene(name, "ltr")}\n</figure>`), `${lang} ${name}`);
     }
     // Its timeline, as motion.js reads it.
