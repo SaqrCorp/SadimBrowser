@@ -1,6 +1,6 @@
 {
   "release": "Test build: dev1",
   "asset": "sadim-153.9.0.1a0.en-US.win64.installer.exe",
-  "asked_for": "the binary carries WiX and MSIX markers, not NSIS: try the WiX bundle switches and the MSI route",
-  "attempt": 3
+  "attempt": 5,
+  "asked_for": "what the SFX payload contains, and what -y, -y with a directory and the extracted MSI through msiexec each leave behind: ARP entry, Start menu shortcut, uninstaller"
 }
