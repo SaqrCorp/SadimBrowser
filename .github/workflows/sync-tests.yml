@@ -5,9 +5,12 @@
 #
 # Deploying is off until the owner creates the D1 database sync/wrangler.toml
 # names, adds the CLOUDFLARE_API_TOKEN secret and CLOUDFLARE_ACCOUNT_ID
-# variable to the `production` environment, sets the Worker's secrets
-# (SYNC_SECRETS, SYNC_ACTIVE_KID, SYNC_REVOKE_SECRET, SAQR_ID_JWKS), and sets
-# the repository variable SYNC_DEPLOY_ENABLED to true. The custom domain
+# variable to the `production` environment, sets the Worker's three secrets
+# (SYNC_SECRETS, SYNC_ACTIVE_KID, SYNC_REVOKE_SECRET), pastes Saqr ID's JWKS
+# into sync/wrangler.toml, and sets the repository variable
+# SYNC_DEPLOY_ENABLED to true. The deploy refuses to run while any of those is
+# missing: a Worker that is up and refusing every token looks the same in a log
+# as one nobody uses yet. The custom domain
 # sync.saqrcorp.tech is attached on the account, not here.
 name: Sync tests
 
@@ -51,6 +54,12 @@ jobs:
         working-directory: sync
         run: node --test test/*.test.mjs
 
+      # Its own step so the acceptance test is a named check, and so a change
+      # to the glob above cannot quietly drop it.
+      - name: Acceptance test
+        working-directory: sync
+        run: node --test test/e2e.test.mjs
+
   deploy:
     if: vars.SYNC_DEPLOY_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     name: Deploy
@@ -80,6 +89,65 @@ jobs:
             echo "::error title=No sync database::sync/wrangler.toml still has the placeholder D1 id. Create the database and apply sync/schema.sql as sync/README.md describes, then commit its id."
             exit 1
           fi
+
+      - name: Assertion keys
+        # An empty key list is safe in that every assertion is refused, and it
+        # is indistinguishable from a server that is simply broken. A deploy
+        # refuses to ship one.
+        working-directory: sync
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          import { keysFromJwks } from "./src/assertion.js";
+
+          const line = readFileSync("wrangler.toml", "utf8").match(/^SAQR_ID_JWKS = (.*)$/m);
+          if (!line) {
+            console.error("wrangler.toml has no SAQR_ID_JWKS");
+            process.exit(1);
+          }
+          const raw = line[1].trim().replace(/^(['"])([\s\S]*)\1$/, "$2");
+          const keys = keysFromJwks(raw);
+          if (keys.length === 0) {
+            console.error(
+              "SAQR_ID_JWKS holds no usable key, so the deployed server would refuse every assertion. " +
+                "Paste the document Saqr ID serves at /.well-known/jwks.json into sync/wrangler.toml.",
+            );
+            process.exit(1);
+          }
+          console.log(`SAQR_ID_JWKS: ${keys.length} key(s): ${keys.map((k) => k.kid).join(", ")}`);
+          JS
+
+      - name: Worker secrets
+        # A Worker deployed without SYNC_SECRETS signs no token and refuses
+        # every request, and a log cannot tell that apart from a server nobody
+        # has connected to yet. Only the names can be checked here: `wrangler
+        # secret list` never returns a value. A first deploy has no Worker to
+        # list, so it stops here rather than shipping one that is configured
+        # with nothing.
+        working-directory: sync
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -uo pipefail
+          required="SYNC_SECRETS SYNC_ACTIVE_KID SYNC_REVOKE_SECRET"
+          if ! listed=$(npx --yes wrangler@4.173.1 secret list 2>&1); then
+            printf '%s\n' "$listed"
+            echo "::error title=No Worker yet::The Worker sadim-sync does not exist, so its secrets cannot be checked. Create it with 'npx wrangler secret put SYNC_SECRETS' in sync/ (sync/README.md), set the other two, then run this again."
+            exit 1
+          fi
+          missing=""
+          for name in $required; do
+            case "$listed" in
+              *"$name"*) ;;
+              *) missing="$missing $name" ;;
+            esac
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing Worker secrets::sadim-sync has no${missing}. A deploy without them would refuse every token. Set each with 'npx wrangler secret put <NAME>' in sync/."
+            exit 1
+          fi
+          echo "Worker secrets present: $required"
 
       - name: Database tables
         # Every statement is CREATE ... IF NOT EXISTS, so running it on every

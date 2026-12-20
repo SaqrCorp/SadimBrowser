@@ -6,7 +6,7 @@
 // stores records with it. Everything else is the storage server.
 
 import { createHandler } from "./api.js";
-import { createSaqrIdentity } from "./assertion.js";
+import { createSaqrIdentity, keysFromJwks } from "./assertion.js";
 import { Store } from "./store.js";
 import { createRevokeHandler } from "./revoke.js";
 import { createTokenHandler } from "./tokenserver.js";
@@ -15,7 +15,7 @@ import { createTokenHandler } from "./tokenserver.js";
 function wiring(env, origin) {
   const secrets = JSON.parse(env.SYNC_SECRETS ?? "null") ?? { "1": env.SYNC_SHARED_SECRET };
   const activeKid = env.SYNC_ACTIVE_KID ?? "1";
-  const keys = JSON.parse(env.SAQR_ID_JWKS ?? "[]");
+  const keys = keysFromJwks(env.SAQR_ID_JWKS ?? "");
   const store = new Store(env.DB);
 
   const identity = createSaqrIdentity({

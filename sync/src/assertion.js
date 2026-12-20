@@ -20,6 +20,28 @@ function decodeJson(part) {
 }
 
 /**
+ * The keys in a JWKS document, in the shape `verifyAssertion` wants. Accepts
+ * the published document (`{"keys": [...]}`, which is what Saqr ID serves at
+ * /.well-known/jwks.json) and a bare array, because the Worker's variable is
+ * whatever someone pasted into wrangler.toml. A key without a `kid` is dropped
+ * rather than kept: nothing could ever select it.
+ */
+export function keysFromJwks(value) {
+  let document = value;
+  if (typeof value === "string") {
+    try {
+      document = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  const keys = Array.isArray(document) ? document : (document?.keys ?? []);
+  return keys
+    .filter((key) => key && typeof key.kid === "string" && key.kid && key.kty && key.x)
+    .map((key) => ({ kid: key.kid, jwk: key }));
+}
+
+/**
  * `keys` is a JWKS-shaped list: `[{kid, jwk}]`. Returning a specific error
  * code rather than a boolean lets the caller answer 401 with a reason the
  * client's logs can use.

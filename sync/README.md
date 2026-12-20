@@ -72,8 +72,13 @@ npx wrangler secret put SYNC_ACTIVE_KID      # 1
 npx wrangler deploy
 ```
 
-`SAQR_ID_JWKS` in `wrangler.toml` is Saqr ID's published key set. Until it is
-filled in, every assertion is refused, which is the safe default.
+`SAQR_ID_JWKS` in `wrangler.toml` is Saqr ID's published key set, pasted
+verbatim from `https://id.saqrcorp.tech/.well-known/jwks.json` (single quotes,
+so the JSON needs no escaping). Until it is filled in every assertion is
+refused, which is the safe default and also looks exactly like a server that is
+broken, so the deploy workflow refuses to run with an empty one, and refuses to
+run while any of the three Worker secrets above is unset. Both checks read names
+only: `wrangler secret list` never returns a value.
 
 ## Test it
 
@@ -81,7 +86,7 @@ filled in, every assertion is refused, which is the safe default.
 node --test test/*.test.mjs
 ```
 
-50 tests. The ones that matter:
+55 tests. The ones that matter:
 
 - **`test/e2e.test.mjs`** — the acceptance test. An account signs in with a real
   ES256 assertion, a phrase is generated, a bookmark, a password, a history

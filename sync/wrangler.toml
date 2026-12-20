@@ -25,9 +25,13 @@ SYNC_NODE = "https://sync.saqrcorp.tech/1.5"
 SYNC_AUDIENCE = "sadim-sync"
 SAQR_ID_ISSUER = "https://id.saqrcorp.tech"
 
-# Saqr ID's published keys, as JWKS. Cached by the sync server; rotated by
-# publishing the new key here at least a day before it is used.
-SAQR_ID_JWKS = "[]"
+# Saqr ID's published keys: the document served at
+#   https://id.saqrcorp.tech/.well-known/jwks.json
+# pasted here as it is (single quotes, so the JSON needs no escaping). Rotated
+# by publishing the new key here at least a day before it is used. Empty is
+# refused by the deploy workflow: a server with no keys rejects every
+# assertion, and that reads the same as a server with no users.
+SAQR_ID_JWKS = '{"keys":[]}'
 
 # Secrets are not vars. Set them with:
 #   npx wrangler secret put SYNC_SECRETS      # {"1":"...","2":"..."}
