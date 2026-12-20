@@ -37,7 +37,12 @@ import {
 const TO_MAIN = "ActivityStream:ContentToMain";
 const FROM_MAIN = "ActivityStream:MainToContent";
 const ICONS = "chrome://newtab/content/sadim/icons/";
-const BUILT_IN = "chrome://newtab/content/sadim/wallpaper.svg";
+// The ground: the picture of the day when there is one, and this file when there is not - offline, in the seconds
+// before the day's picture arrives, after a failed fetch, or with the picture switched off. It is content, not
+// decoration: one file at one path (homepage/lib/ground.avif, packaged as chrome://newtab/content/sadim/ground.avif),
+// and replacing that file replaces the ground with no code change. What is in it now is a flat #191929, a placeholder
+// standing where the owner's own artwork goes (owner, 2026-12-20: he will draw it).
+const GROUND = "chrome://newtab/content/sadim/ground.avif";
 
 const state = {
   settings: null,
@@ -177,9 +182,9 @@ function renderBackground() {
   const s = state.settings;
   let url = null;
   if (s.background === "daily") {
-    url = state.image?.url ?? BUILT_IN;
+    url = state.image?.url ?? GROUND;
   } else if (s.background === "sadim") {
-    url = BUILT_IN;
+    url = GROUND;
   }
   document.body.classList.toggle("sadim-image", !!url);
   background.style.backgroundImage = url ? `url("${url}")` : "";
@@ -200,7 +205,7 @@ function renderBackground() {
       comma,
       t("sadim-home-credit-source")
     );
-  } else if (url === BUILT_IN) {
+  } else if (url === GROUND) {
     // Sadim's own picture carries no credit line: it is ours, and a sentence explaining that the picture of the day
     // replaces it was a note to ourselves standing where the product copy goes (owner, 2026-12-20).
   }

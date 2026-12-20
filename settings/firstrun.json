@@ -76,14 +76,6 @@
           "navigate": true
         }
       },
-      "secondary_button": {
-        "label": {
-          "string_id": "sadim-firstrun-skip"
-        },
-        "action": {
-          "navigate": true
-        }
-      },
       "secondary_button_top": {
         "label": {
           "string_id": "sadim-firstrun-skip-setup"
@@ -171,14 +163,6 @@
           "navigate": true
         }
       },
-      "secondary_button": {
-        "label": {
-          "string_id": "sadim-firstrun-skip"
-        },
-        "action": {
-          "navigate": true
-        }
-      },
       "secondary_button_top": {
         "label": {
           "string_id": "sadim-firstrun-skip-setup"
@@ -211,14 +195,6 @@
         "action": {}
       },
       "migrate_close": {
-        "action": {
-          "navigate": true
-        }
-      },
-      "secondary_button": {
-        "label": {
-          "string_id": "sadim-firstrun-skip"
-        },
         "action": {
           "navigate": true
         }
@@ -298,14 +274,6 @@
       "primary_button": {
         "label": {
           "string_id": "sadim-firstrun-continue"
-        },
-        "action": {
-          "navigate": true
-        }
-      },
-      "secondary_button": {
-        "label": {
-          "string_id": "sadim-firstrun-skip"
         },
         "action": {
           "navigate": true
@@ -396,14 +364,6 @@
           "navigate": true
         }
       },
-      "secondary_button": {
-        "label": {
-          "string_id": "sadim-firstrun-skip"
-        },
-        "action": {
-          "navigate": true
-        }
-      },
       "secondary_button_top": {
         "label": {
           "string_id": "sadim-firstrun-skip-setup"
@@ -482,14 +442,6 @@
               "value": true
             }
           },
-          "navigate": true
-        }
-      },
-      "secondary_button": {
-        "label": {
-          "string_id": "sadim-firstrun-skip"
-        },
-        "action": {
           "navigate": true
         }
       },
