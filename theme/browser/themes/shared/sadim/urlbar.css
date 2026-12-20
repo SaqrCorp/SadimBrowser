@@ -46,7 +46,31 @@
 /* The field: open in place, without Firefox's 150 ms scale from 98% (people read it as the bar jumping;
    internal urlbar notes, "Mistakes to avoid"). */
 #urlbar[breakout-extend] > .urlbar-background {
+  /* No scale from 98%: people read Firefox's 150 ms growth as the bar jumping (internal urlbar notes, "Mistakes to
+     avoid"). The field opens at its size, on a soft shadow that lifts it off the page, so focus reads as a panel over
+     the page rather than as the bar changing shape. */
   animation: none !important;
+  border-radius: var(--urlbar-background-border-radius, 12px);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.18),
+    0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* What moves instead of the size: the panel fades in, 150 ms, and holds still. Nothing animates under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  #urlbar[breakout-extend] {
+    animation: sadim-urlbar-panel-in 150ms ease-out;
+  }
+}
+
+@keyframes sadim-urlbar-panel-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* The field under the pointer at rest takes the room's hover tone, so it reads as a control before it is clicked. */
