@@ -89,9 +89,9 @@ jobs:
           "$BIN" --version || true
 
       - name: Harness prefs, when the inputs ask for them
-        # A diagnostic: the same build with one default turned back, so a failure can be attributed to that default
-        # rather than to the code. The inputs file's "prefs" object becomes a defaults/pref file in the unpacked build,
-        # which sorts after the build's own and so wins. Nothing in the build's source is touched.
+        # autoconfig, not a loose defaults/pref file: the first attempt wrote defaults/pref/zz-harness.js and the pref
+        # did not change (the focus group failed identically), so this uses the mechanism that runs at startup and
+        # whose lockPref beats the build's own default. Nothing in the build's source is touched.
         working-directory: harness
         run: |
           set -euo pipefail
@@ -99,9 +99,11 @@ jobs:
           if [ "$prefs" != "{}" ]; then
             dir="$(dirname "$SADIM_BIN")"
             mkdir -p "$dir/defaults/pref"
-            echo "$prefs" | jq -r 'to_entries[] | "pref(\"\(.key)\", \(.value|tojson));"' > "$dir/defaults/pref/zz-harness.js"
-            echo "harness prefs written to $dir/defaults/pref/zz-harness.js:"
-            cat "$dir/defaults/pref/zz-harness.js"
+            printf 'pref("general.config.filename", "sadim-harness.cfg");\npref("general.config.obscure_value", 0);\n' \
+              > "$dir/defaults/pref/autoconfig.js"
+            echo "$prefs" | jq -r 'to_entries[] | "lockPref(\"\(.key)\", \(.value|tojson));"' > "$dir/sadim-harness.cfg"
+            echo "autoconfig written to $dir:"
+            cat "$dir/defaults/pref/autoconfig.js" "$dir/sadim-harness.cfg"
           else
             echo "no harness prefs asked for"
           fi
