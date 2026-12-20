@@ -18,7 +18,10 @@ const DEFAULT_LANG = "en";
 // The site's _headers rules cover only responses served straight from the
 // assets, so the Worker sets them on the 404 page it returns.
 const PAGE_HEADERS = {
-  "content-security-policy": "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  // No script at all: the page is markup and styles, and a policy that does not
+  // say so leaves script-src to default-src, which the audit (SAD-8) would not
+  // count as a decision.
+  "content-security-policy": "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   // A missing page stays missing; let browsers and Cloudflare keep the answer.
