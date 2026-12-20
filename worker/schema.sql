@@ -60,6 +60,18 @@ CREATE INDEX IF NOT EXISTS waitlist_entries_state ON waitlist_entries (state, cr
 
 -- The waitlist's daily cap (src/waitlist.js DAY_JOINS): sign-ups kept that
 -- day, for everyone together. A count only; no address or identifier.
+-- The channel a kept sign-up came from (src/waitlist.js COUNT_SOURCE): a
+-- count a day, taken from the tag in the link the reader arrived on (?from= and
+-- the allowlist there). The person's row never records the tag, so the list
+-- holds a number a day, never which link one person used. No address, no
+-- identifier.
+CREATE TABLE IF NOT EXISTS waitlist_sources (
+  day TEXT NOT NULL,
+  source TEXT NOT NULL,
+  joins INTEGER NOT NULL,
+  PRIMARY KEY (day, source)
+);
+
 CREATE TABLE IF NOT EXISTS waitlist_days (
   day TEXT PRIMARY KEY,
   joins INTEGER NOT NULL
