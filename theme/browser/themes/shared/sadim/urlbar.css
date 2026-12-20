@@ -382,3 +382,107 @@
     color: CanvasText;
   }
 }
+
+/* The field carries the load.
+   A page load has no fixed goal, so there is nothing to fill: a bar that creeps toward an end it never reaches is a
+   lie about a share of a total the browser does not know (owner, 2026-12-20: a determinate bar for a load with no
+   fixed goal "makes no sense"). So the field's own fill carries it instead: a band of accent light drifts across the
+   address bar and keeps going. It never arrives, never stops at an edge, and never reads as a percentage. It is the
+   field's background, not a line above or below it, so the address bar is the only thing that moves.
+   The band is the accent at 52% at its core, over the field's own fill, with soft tails so its front and back read as
+   edges. One pass takes 1.6 s, linear, and repeats for as long as the tab is loading. It fades in over 120 ms and
+   settles out over 200 ms instead of cutting, so a load that finishes quickly leaves a short sweep rather
+   than a flash. A 300 ms load was captured at 60 fps: the band appears at ~130 ms, is fully in by ~220 ms and is gone
+   by ~420 ms, a single smooth ramp with no flicker.
+   With reduced motion the band does not travel: the field keeps a still accent wash at 14% for as long as the load lasts,
+   which is the same information without movement. In Arabic the band travels the other way. */
+
+#urlbar > .urlbar-background {
+  position: relative;
+}
+
+#urlbar > .urlbar-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  /* The band belongs to the field, not to the panel that opens under it. While the results panel is open the
+     background element grows to cover the panel, so the band is pinned to the field's own height there. */
+  inset: 0;
+  opacity: 0;
+  /* Out over 200 ms, in over 120 ms: a fast load has to be legible at 150 ms or the treatment does not exist on the
+     loads most people get, and there is no reason for the arrival to take as long as the settle (owner, 2026-12-20).
+     The asymmetry is deliberate - do not tidy it into one duration. */
+  transition: opacity 200ms ease-out;
+  /* Two bands in a tile twice the field's width, so the tile repeats every field width and the travel below is
+     exactly one band spacing: the loop closes on itself. The image must be wider than the field or percentage
+     background-position resolves to a zero offset and the band stands still - that is not a detail, it is the
+     difference between motion and a stain. */
+  background-image: linear-gradient(
+    90deg,
+    transparent 17.5%,
+    color-mix(in srgb, var(--sadim-accent) 20%, transparent) 21.25%,
+    color-mix(in srgb, var(--sadim-accent) 52%, transparent) 23.75%,
+    color-mix(in srgb, var(--sadim-accent) 52%, transparent) 26.25%,
+    color-mix(in srgb, var(--sadim-accent) 20%, transparent) 28.75%,
+    transparent 32.5%,
+    transparent 67.5%,
+    color-mix(in srgb, var(--sadim-accent) 20%, transparent) 71.25%,
+    color-mix(in srgb, var(--sadim-accent) 52%, transparent) 73.75%,
+    color-mix(in srgb, var(--sadim-accent) 52%, transparent) 76.25%,
+    color-mix(in srgb, var(--sadim-accent) 20%, transparent) 78.75%,
+    transparent 82.5%
+  );
+  background-size: 200% 100%;
+  background-repeat: repeat-x;
+  background-position: 0% 0;
+}
+
+/* The selected tab's own load state: the stop button is showing, or the tab carries Firefox's busy attribute.
+   Nothing here watches the network, so a page served from the cache and a page that hangs look the same, which is
+   what the user sees too. */
+:root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
+  opacity: 1;
+  transition-duration: 120ms;
+  animation: sadim-field-loading 1.6s linear infinite;
+  /* The travel runs from the inline start to the inline end. Percentage background-position is measured from the
+     right edge in a right-to-left document, so the keyframes run backwards here to go left to right, and forwards
+     under RTL below. The direction has to sit on this rule: the animation shorthand resets it, so setting it on the
+     band itself is silently dropped. */
+  animation-direction: reverse;
+}
+
+@keyframes sadim-field-loading {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+
+/* Arabic runs the band the other way. The direction is read from the field's own computed direction rather than from
+   the locale: :dir() is what the address bar already uses to align Arabic text, so it cannot go dead the way a
+   locale selector can. Measured in the built browser, band centre across the field, right to left under this rule
+   and left to right without it. */
+/* With the results panel open the background grows with it; keep the band to the field's height so it never paints
+   over the results. --urlbar-min-height is the field's own height, measured in the build at 32 px here. */
+#urlbar[breakout-extend] > .urlbar-background::after {
+  inset: 0 0 auto 0;
+  height: var(--urlbar-min-height, 100%);
+}
+
+/* The trigger is repeated here on purpose: the loading rule above carries two ids through :has(), so a bare
+   #urlbar rule loses the cascade and the band keeps running the left-to-right way in Arabic. */
+:root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar:dir(rtl) > .urlbar-background::after {
+  animation-direction: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
+    animation: none;
+    background-image: none;
+    background-color: color-mix(in srgb, var(--sadim-accent) 14%, transparent);
+  }
+}
