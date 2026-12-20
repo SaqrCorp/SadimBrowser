@@ -76,15 +76,46 @@ export function art(name, cls, { story = false } = {}) {
 // is mirrored back around x so it keeps its side.
 const SCENES = "site/scenes";
 
+// What a scene draws, not the box it was drawn in: the figures are inset in
+// their viewBox by a margin of the panel's own colour, and one of them runs
+// past it. A page that shows a scene wants the drawing, so the viewBox is the
+// drawing's own bounds and the panel takes that ratio (owner, 2026-12-20).
+function sceneBox(svg) {
+  const xs = [];
+  const ys = [];
+  const add = (x, y, w = 0, h = 0) => {
+    xs.push(x, x + w);
+    ys.push(y, y + h);
+  };
+  for (const m of svg.matchAll(/<rect[^>]*\bx="(-?[\d.]+)"[^>]*\by="(-?[\d.]+)"[^>]*\bwidth="(-?[\d.]+)"[^>]*\bheight="(-?[\d.]+)"/g)) add(...m.slice(1).map(Number));
+  for (const m of svg.matchAll(/<circle[^>]*\bcx="(-?[\d.]+)"[^>]*\bcy="(-?[\d.]+)"[^>]*\br="(-?[\d.]+)"/g)) {
+    const [cx, cy, r] = m.slice(1).map(Number);
+    add(cx - r, cy - r, 2 * r, 2 * r);
+  }
+  for (const m of svg.matchAll(/<line[^>]*\bx1="(-?[\d.]+)"[^>]*\by1="(-?[\d.]+)"[^>]*\bx2="(-?[\d.]+)"[^>]*\by2="(-?[\d.]+)"/g)) {
+    const [x1, y1, x2, y2] = m.slice(1).map(Number);
+    xs.push(x1, x2);
+    ys.push(y1, y2);
+  }
+  const pad = 8;
+  const x0 = Math.max(0, Math.floor(Math.min(...xs) - pad));
+  const y0 = Math.max(0, Math.floor(Math.min(...ys) - pad));
+  const x1 = Math.ceil(Math.max(...xs) + pad);
+  const y1 = Math.ceil(Math.max(...ys) + pad);
+  return { x0, y0, w: x1 - x0, h: y1 - y0 };
+}
+
 export function scene(name, dir) {
   const svg = readFileSync(join(REPO, SCENES, `${name}.svg`), "utf8").replace(/<!--[\s\S]*?-->\s*/g, "").trim();
   if (!svg.startsWith("<svg") || !svg.endsWith("</svg>") || /<(?:style|script|text|image|foreignObject|a)\b|href="(?!#)|url\((?!#)/.test(svg) || svg.split("<g data-world>").length !== 2) {
     throw new Error(`site scenes: ${name}.svg is not a plain scene`);
   }
-  const marked = svg.replace("<svg", '<svg class="scene-art" aria-hidden="true" focusable="false"');
+  const box = sceneBox(svg);
+  const framed = svg.replace(/viewBox="[^"]*"/, `viewBox="${box.x0} ${box.y0} ${box.w} ${box.h}"`);
+  const marked = framed.replace("<svg", '<svg class="scene-art" aria-hidden="true" focusable="false"');
   if (dir !== "rtl") return marked;
-  const width = marked.match(/viewBox="0 0 ([\d.]+) [\d.]+"/)[1];
-  return marked.replace("<g data-world>", `<g data-world transform="matrix(-1 0 0 1 ${width} 0)">`).replace(/<g data-keep="([\d.]+)"([^>]*)>/g, (tag, x, rest) => {
+  const mirror = box.x0 + box.w;
+  return marked.replace("<g data-world>", `<g data-world transform="matrix(-1 0 0 1 ${mirror} 0)">`).replace(/<g data-keep="([\d.]+)"([^>]*)>/g, (tag, x, rest) => {
     if (rest.includes("transform=")) throw new Error(`site scenes: ${name}.svg moves a data-keep group`);
     return `<g data-keep="${x}" transform="matrix(-1 0 0 1 ${2 * Number(x)} 0)"${rest}>`;
   });
