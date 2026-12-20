@@ -411,3 +411,24 @@ test("every request the feed makes has a deadline, a size ceiling and stays on h
   const direct = [...feed.matchAll(/[^.\w]fetch\((?!url|CITIES_URL)/g)];
   assert.deepEqual(direct.map(m => m[0]), [], "the feed reaches the network only through its own fetch()");
 });
+
+test("a hidden new tab draws no minute tick, and coming back draws at once", () => {
+  // S-H1: every hidden new tab redrew its clock and prayer cards every minute.
+  const page = read("homepage/lib/SadimHome.mjs");
+  assert.match(page, /if \(state\.settings && document\.visibilityState === "visible"\) \{\n\s+draw\(\);/);
+  const listener = page.slice(page.indexOf('document.addEventListener("visibilitychange"'));
+  assert.match(listener, /hello\(\);/, "coming back still tells the feed the tab is visible");
+  assert.match(listener, /if \(state\.settings\) \{\n\s+draw\(\);/, "coming back draws at once");
+});
+
+test("a failed refresh is a log line, never an unhandled rejection", () => {
+  // S-A1: the startup timer, the page's hello and a pref change all fire
+  // refresh() without awaiting it.
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  assert.match(feed, /this\.refresh\(\)\.catch\(e => console\.error\("Sadim home: refresh", e\)\)/, "the startup timer");
+  assert.match(feed, /\.then\(changed => changed && this\.broadcast\(\)\)\n\s+\.catch\(e => console\.error\("Sadim home: refresh", e\)\)/, "the page's hello");
+  const refresh = feed.slice(feed.indexOf("async refresh("), feed.indexOf("weatherPlan("));
+  assert.match(refresh, /try \{/, "refresh() does not catch");
+  assert.match(refresh, /catch \(e\) \{\n\s+console\.error\("Sadim home: refresh", e\);\n\s+return false;/, "refresh() returns false when it fails");
+  assert.match(feed, /async broadcast\(\) \{\n\s+try \{/, "broadcast() does not catch");
+});
