@@ -57,7 +57,6 @@ export const HELP = [
   ["helpCentre", (lang) => `${COMMUNITY}/${lang}/help/sadim`],
   ["helpCommunity", (lang) => `${COMMUNITY}/${lang}/forum/sadim`],
   ["helpFeedback", (lang) => `${COMMUNITY}/${lang}/forum/sadim?kind=idea`],
-  ["helpSecurity", () => `${SOURCE}/blob/main/.github/SECURITY.md`],
   ["helpEmail", () => `mailto:${HOSTS.contact}`],
 ];
 
@@ -70,7 +69,6 @@ export const COMPANY_PAGES = [["companyAbout", (lang) => `${COMPANY(lang)}compan
 export const LEGAL = [
   ["legalCompanyPrivacy", (lang) => `${COMPANY(lang)}legal/privacy/`],
   ["legalCompanyTerms", (lang) => `${COMPANY(lang)}legal/terms/`],
-  ["footLicence", () => `${SOURCE}/blob/main/LICENSE`],
 ];
 
 // /.well-known/security.txt (RFC 9116): where to report a security problem,
@@ -79,12 +77,10 @@ export const LEGAL = [
 export function securityTxt(now = new Date()) {
   const expires = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 180));
   return [
-    `Contact: ${SOURCE}/security/advisories/new`,
     `Contact: mailto:${HOSTS.securityContact}`,
     `Expires: ${expires.toISOString()}`,
     "Preferred-Languages: en, ar",
     `Canonical: ${SITE}/.well-known/security.txt`,
-    `Policy: ${SOURCE}/blob/main/.github/SECURITY.md`,
     "",
   ].join("\n");
 }
@@ -198,7 +194,6 @@ export const ORGANIZATION = {
   alternateName: [OPERATOR.ar, "SaqrCorp", "Saqr Corp"],
   url: `${COMPANY_ORIGIN}/`,
   logo: { "@type": "ImageObject", url: `${COMPANY_ORIGIN}/brand/icon-512.png`, width: 512, height: 512 },
-  sameAs: [SOURCE.slice(0, SOURCE.lastIndexOf("/"))],
 };
 const ORGANIZATION_REF = { "@id": ORGANIZATION["@id"], name: ORGANIZATION.name, url: ORGANIZATION.url };
 
@@ -295,7 +290,6 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
     ORGANIZATION,
   ];
   if (software) {
-    const versions = [...new Set(software.map((p) => showVersion(p.version)))];
     graph.push({
       "@type": "SoftwareApplication",
       "@id": `${home}#browser`,
@@ -308,9 +302,7 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
       applicationCategory: "BrowserApplication",
       operatingSystem: systems(software),
       inLanguage: ["ar", "en"],
-      license: `${SOURCE}/blob/main/LICENSE`,
       publisher: ORGANIZATION_REF,
-      ...(versions.length === 1 ? { softwareVersion: versions[0] } : {}),
       ...(software.length ? { downloadUrl: `${home}download/` } : {}),
     });
   }
@@ -720,9 +712,6 @@ function releaseMeta(lang, entry) {
   return entry.draft ? "" : fill(COPY[lang].released, { date: formatDate(lang, entry.date) });
 }
 
-// Where a figure on the features page was measured (`proof` in copy.mjs).
-const PROOF = `${SOURCE}/blob/main/docs/PERFORMANCE.md#5-data-saver-2026-12-15`;
-
 // One feature on the features page: its words at the start, its picture at
 // the end on Sadim's violet tint; the same on every row, so the page reads as
 // one surface (owner, 2026-12-17). Each picture is cut to the one thing its
@@ -733,7 +722,9 @@ function featureRow(lang, f, assets, { heading = "h3" } = {}) {
   const w = SHOTS[f.shot].widths[0];
   const sizes = `(min-width: ${w + 64}px) ${w}px, calc(100vw - 64px)`;
   const still = shot(f.shot, lang, f.alt, assets, { sizes });
-  const proof = f.proof ? `<p class="proof">${esc(f.proof)} ${arrowLink(PROOF, t.proofLink)}</p>\n` : "";
+  // The figure stands as a statement, with no link into the repository: the
+  // site links nothing there until the release (owner, 2026-12-20).
+  const proof = f.proof ? `<p class="proof">${esc(f.proof)}</p>\n` : "";
   return `<section class="feature" id="${f.id}" aria-labelledby="${f.id}-title">
 <div class="feature-text" data-reveal="1">
 <${heading} id="${f.id}-title">${esc(f.title)}</${heading}>
@@ -817,7 +808,10 @@ ${PLATFORMS.filter((p) => p.target).map(row).join("\n")}
 function whatsNewSection(lang, log) {
   const t = COPY[lang];
   const entry = log.find((e) => !e.draft) ?? log[0];
-  if (!entry) return "";
+  // Nothing here until a release ships: while only betas exist, a row on the
+  // home page presents a beta as the build people can have, and the page
+  // would be claiming a version nobody can download (owner, 2026-12-20).
+  if (!entry || entry.channel === "beta") return "";
   return `<section class="whats-new" aria-labelledby="whats-new-title">
 <div class="wrap-wide">
 <h2 id="whats-new-title" data-reveal="1">${esc(t.whatsNewTitle)}</h2>
@@ -1352,7 +1346,6 @@ export function privacyPage(lang, { assets }) {
 <ul class="connections">
 ${connections}
 </ul>
-<p>${arrowLink(`${SOURCE}/blob/main/docs/NETWORK.md`, t.privacyMore)}</p>
 </section>
 <section aria-labelledby="never">
 <h2 id="never">${esc(t.privacyNeverTitle)}</h2>
@@ -1379,8 +1372,6 @@ ${connections}
 <p>${esc(t.privacyContact)}</p>
 <ul>
 <li><a href="${companyContact(lang)}">${esc(t.privacyContactCompany)}</a></li>
-<li><a href="${SOURCE}/blob/main/.github/SECURITY.md">${esc(t.privacySecurity)}</a></li>
-<li><a href="${SOURCE}/issues">${esc(t.privacyIssues)}</a></li>
 </ul>
 </section>`;
   return layout(lang, { title: titled(t, t.privacyPageTitle), description: t.privacyDescription, path: "/privacy/", body, assets });

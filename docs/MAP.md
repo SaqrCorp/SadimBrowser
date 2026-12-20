@@ -41,12 +41,14 @@ the files; a dash means the files are picked up by a file Firefox already reads.
 | `packaging/` | The Windows installer window, and the Linux desktop entry | `browser/installer/windows/nsis/sadim/` for Windows; the desktop entry is copied into the Linux archive by `build-linux.yml`, not into the engine tree | `0020`–`0027` |
 | `licenses/` | The notice page Sadim adds to `about:license` | `toolkit/content/sadim-licenses.html` | `0162` |
 | `mozconfigs/` | Build options: `common` plus one file per platform | `mozconfig` and `mozconfig-common` | - |
+| `ci/` | Built-browser checks that need a running build beside `tabs/tests/check_browser.py`: moving several selected tabs, a tab in a group, a favicon swapped by script, the deck animation at real frame rates | not in the browser; run against a build on a draft release | - |
 | `scripts/` | Fetch, apply, check, rebase, sign, package. `apply.sh` is the one that knows the mapping | - | - |
 | `tests/` | Static checks, unit tests and the built-browser checks | - | - |
 | `updates/` | Update channels and the MAR certificates | `toolkit/mozapps/update/updater/` | `0030`–`0032` |
 | `launch/` | `hosts.json`: every public host in one place | - | - |
 | `site/` | The website (`sadim.saqrcorp.tech`), built by `site/build.mjs` | not in the browser | - |
 | `worker/` | The Cloudflare Worker: site, crash intake, waitlist | not in the browser | - |
+| `sync/` | Sadim Sync: Firefox Sync 1.5 on a Worker over D1, with Saqr ID as the identity and a 25-word phrase as the key. The browser's half is in `sync/saqr-id-patch/` | not in the browser | - |
 | `waitlist/` | The paid-features waitlist page | not in the browser | - |
 | `shield/` | A copy of SShield's crawler and lists from `SaqrCorp/SShield-Extended`. **Never edit it here** (`docs/SHIELD.md` section 0) | not in the browser | - |
 | `docs/` | These documents, and the audits | - | - |
@@ -97,7 +99,7 @@ our own (we add targets to Gecko's Fingerprinting Protection instead).
 
 ## 3. The four seams
 
-A quarter of the patches (24 of 100) touch one of four Mozilla files that exist to *register* things: they are the
+A quarter of the patches (24 of 103) touch one of four Mozilla files that exist to *register* things: they are the
 lists that tell Firefox what to build, what to package and what to show. That is not a design flaw, it is how Gecko is
 built. It is also where a rebase breaks first and where a newcomer's change goes to die quietly, because a wrong edit
 to one of these files usually fails silently rather than loudly.
@@ -155,8 +157,8 @@ comment naming the module that registers it and the patch number.
 
 ### The convention that makes the seams readable
 
-71 of the 100 patches mark what they add with a `Sadim:` comment naming the repository folder and, usually, the patch
-number. `rg 'Sadim:' patches/` is therefore a list of every place Sadim hooks into Firefox, 145 lines in all. Keep
+72 of the 103 patches mark what they add with a `Sadim:` comment naming the repository folder and, usually, the patch
+number. `rg 'Sadim:' patches/` is therefore a list of every place Sadim hooks into Firefox, 147 lines in all. Keep
 the convention when you add one; it is what makes a rebase a reading job instead of a guessing job.
 
 Full list of what touches what: [`PATCHES.md`](PATCHES.md), "The four seams".
@@ -173,7 +175,7 @@ decision, not an omission, and knowing which saves a search.
 | Split view | Firefox's own, two panes | we restyle the picker (`patches/0096`) and own the sidebar splitter (`0170`); none of the split itself |
 | Reader extraction | `Readability.js` inside `about:reader` | a 76-line sheet (`theme/toolkit/themes/shared/sadim/reader.css`), reading time and the Hijri date (`patches/0091`), and Read Later (`features/SadimReadLater*.mjs`) |
 | Media controls, picture-in-picture | Firefox's tab controls and the PiP button | nothing of ours: no media module, no playlist, no second copy of media on disk |
-| Sync | nothing: `identity.fxaccounts.enabled` is false in `settings/prefs.js` | Saqr ID, a single sign-on for Saqr Tech's products (`features/SadimSaqrId.sys.mjs`), which is not a sync service and has no record store |
+| Sync | Firefox's is off (`identity.fxaccounts.enabled` is false in `settings/prefs.js`). Ours is `sync/`: a storage server for the Firefox Sync 1.5 protocol, with Saqr ID as the identity and a phrase as the key, and the browser's half in `sync/saqr-id-patch/` | Saqr ID is the sign-on; `features/SadimSaqrId.sys.mjs` is its browser side |
 | Installed web apps (PWA) | nothing | none, as in Zen; Brave inherits Chromium's |
 | An add-on store or a mods API | nothing | `theme/` is a design we own, not a surface others can change |
 | Accessibility of the platform | Firefox's | we write ARIA in our own surfaces (the spaces bar) and have no accessibility test in `tests/` |
