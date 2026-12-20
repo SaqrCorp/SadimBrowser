@@ -887,6 +887,14 @@ function heroSignup(lang) {
 </div>`;
 }
 
+// One word of the sentence carries the mark's violet (owner via main,
+// 2026-12-20). It is named in the copy so moving it is a one-line change.
+function accented(sentence, word) {
+  const at = sentence.indexOf(word);
+  if (at < 0) throw new Error(`the sentence has no "${word}" to colour`);
+  return `${esc(sentence.slice(0, at))}<span class="a-accent">${esc(word)}</span>${esc(sentence.slice(at + word.length))}`;
+}
+
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   const a = HOME_A[lang];
@@ -895,20 +903,24 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // The page as the owner chose it on 2026-12-20: one sentence, the browser at
   // real scale under it, then four claims that each need a picture, and the ask
   // once at full weight. No feature grid, no badge row, no stage.
+  // The hero as one composition (owner via main, 2026-12-20): the sentence,
+  // one word in the mark's violet, and the product as a slice that runs off
+  // both edges of the viewport with no frame around it. The sentence's last
+  // line crosses onto the slice's top edge, so the words sit partly on the ink
+  // and partly on the product: that crossing is the depth, and it is why the
+  // page needs no artwork, no light and no shadow. The hero carries no button
+  // of its own - the header's one action is the same one, and the page asks
+  // again at full weight at its end.
   const body = `<section class="a-hero" aria-labelledby="hero-title">
 <div class="wrap-wide">
-<h1 id="hero-title" data-reveal="1">${esc(a.sentence)}</h1>
-<div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.cta)}</span></a></div>
+<h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 </div>
 </section>
 <figure class="a-plate" data-reveal="2">
-<div class="wrap-wide">
 <div class="a-clip" data-clip>
 <video class="a-clip-video" width="1280" height="720" muted loop playsinline preload="none" poster="${assets.media.heroPoster[lang]}" aria-label="${esc(a.plateAlt)}">
 <source src="${assets.media.hero[lang]}" type="video/mp4">
 </video>
-</div>
-<figcaption>${esc(a.plateCaption)}</figcaption>
 </div>
 </figure>
 ${a.chapters

@@ -1006,8 +1006,11 @@ test("before 1.0 the site offers no download: the hero and the header offer the 
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>"));
-    // One action, and it is the waitlist: in the hero and in the header.
-    assert.ok(hero.includes(`class="button button-big" href="/${lang}/waitlist/"`), lang);
+    // The header's one action is the waitlist, and the hero stopped carrying
+    // a button of its own (owner via main, 2026-12-20, 23:39: the hero is one
+    // composition, the sentence crosses onto the product, and the header's
+    // action is the same one).
+    assert.doesNotMatch(hero, /class="button/, lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
     assert.ok(home.includes(esc(HOME_A[lang].close.promise)), lang);
     assert.doesNotMatch(hero, /releases\/download|data-os=/, lang);
@@ -1034,9 +1037,11 @@ test("the hero has one action, the waitlist, and the footer names no source code
     for (const lang of ["ar", "en"]) {
       const home = site.read(`${lang}/index.html`);
       const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>"));
-      // The action is the waitlist with or without a build behind it.
-      assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 1, lang);
-      assert.ok(hero.includes(`href="/${lang}/waitlist/"`), lang);
+      // The action is the waitlist with or without a build behind it, and it
+      // is the header's: the hero's own button is gone (owner via main,
+      // 2026-12-20, 23:39).
+      assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 0, lang);
+      assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
       assert.doesNotMatch(hero, /button-quiet|releases\/download/, lang);
       // The hero is the name, the line and the action: no paragraph between them.
       assert.doesNotMatch(hero.slice(0, hero.indexOf("</div>")), /<p class="lead">/, lang);
@@ -1056,10 +1061,15 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     const home = site.read(`${lang}/index.html`);
     // One sentence, the page's only h1, and the hero holds nothing else.
     assert.equal([...home.matchAll(/<h1[ >]/g)].length, 1, lang);
-    assert.ok(home.includes(`<h1 id="hero-title" data-reveal="1">${esc(a.sentence)}</h1>`), lang);
+    // The sentence, with one word in the mark's violet (owner via main,
+    // 2026-12-20, 23:39). The word is named in the copy so it can move.
+    const h1 = home.match(/<h1 id="hero-title"[^>]*>([\s\S]*?)<\/h1>/)[1];
+    assert.equal(h1.replace(/<[^>]+>/g, ""), esc(a.sentence), lang);
+    assert.equal([...h1.matchAll(/class="a-accent"/g)].length, 1, `${lang}: one word carries the accent`);
+    assert.ok(h1.includes(`>${esc(a.accent)}<`), `${lang}: ${a.accent}`);
     const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>", home.indexOf('<section class="a-hero"')));
     assert.doesNotMatch(hero, /<p\b/, `${lang}: the hero is the sentence and the action, no subline`);
-    assert.equal([...hero.matchAll(/<a\b/g)].length, 1, `${lang}: one action`);
+    assert.equal([...hero.matchAll(/<a\b/g)].length, 0, `${lang}: the header carries the action`);
     // The browser straight after it: the site's own capture of the window,
     // with the phone crop as a source so a phone sees the window too.
     assert.match(home, new RegExp(`/assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4`), lang);
@@ -1068,9 +1078,11 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     // (owner, 2026-12-20). The window at 390 is small and unmistakable.
     assert.doesNotMatch(home, /shots\/homephone-/, `${lang}: the phone gets the window, not a crop`);
     assert.doesNotMatch(home, /<picture[^>]*data-hero/, `${lang}: the hero is one clip, not a picture with sources`);
-    // The caption says where the picture came from, and it is the stamped
-    // sentence or the honest fallback, never a promise the manifest cannot keep.
-    assert.match(home, /<figcaption>[^<]{40,}<\/figcaption>/, lang);
+    // The slice has no caption (owner via main, 2026-12-20, 23:39): a caption
+    // under an object that runs off both edges hangs from an edge that is not
+    // there, and the first claim below already explains the shield with its
+    // own drawing.
+    assert.doesNotMatch(home, /<figcaption>/, `${lang}: no caption under the slice`);
     // The claims in order, each with its label and its words. English has three
     // and Arabic four: the Arabic page keeps the claim that Arabic is the
     // language the browser was built in, with its figures and the line saying
@@ -1087,8 +1099,9 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     });
     assert.equal(a.chapters.length, lang === "en" ? 3 : 4, `${lang}: the claims the page makes`);
     assert.equal([...home.matchAll(/<dl class="a-stats">/g)].length, lang === "en" ? 0 : 1, `${lang}: figures only where the claim has them`);
-    // The ask at full weight, and the header's quiet one; nothing else asks.
-    assert.equal([...home.matchAll(/class="button button-big"/g)].length, 2, lang);
+    // The ask at full weight, once, and the header's quiet one; nothing else
+    // asks. The hero's own button is gone (owner via main, 2026-12-20, 23:39).
+    assert.equal([...home.matchAll(/class="button button-big"/g)].length, 1, lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
     // No feature grid, no badge row, no stage: the page is not a list.
     assert.doesNotMatch(home, /class="stage"|class="everything"|class="whats-new"|class="proof"/, lang);

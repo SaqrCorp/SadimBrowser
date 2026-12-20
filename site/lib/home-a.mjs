@@ -14,6 +14,7 @@
 export const HOME_A = {
   "en": {
     "sentence": "Nothing between you and the page.",
+    "accent": "Nothing",
     "cta": "Join the waitlist",
     "plateAlt": "The Sadim window on a news page: the shield beside the address counts what it stopped, and the panel lists what and from where",
     "plateCaption": "Sadim on a news page. The shield beside the address counts what the page asked for and did not get, and the panel lists it, site by site.",
@@ -82,6 +83,7 @@ export const HOME_A = {
   },
   "ar": {
     "sentence": "لا شيء بينك وبين الصفحة.",
+    "accent": "لا شيء",
     "cta": "انضم إلى قائمة الانتظار",
     "plateAlt": "نافذة سديم على صفحة أخبار: الدرع بجانب العنوان يعدّ ما أوقفه، واللوحة تسرد ما أوقفه ومن أين",
     "plateCaption": "سديم على صفحة أخبار. الدرع بجانب العنوان يعدّ ما طلبته الصفحة ولم يصلها، واللوحة تسرده موقعا بموقع.",
