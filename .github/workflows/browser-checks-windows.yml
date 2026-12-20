@@ -89,7 +89,18 @@ jobs:
               echo "== what is still running"
               tasklist | grep -i -E "sadim|installer|setup" || echo "nothing that looks like the installer or the browser"
               ;;
-            *.zip) mkdir -p /c/sadim && unzip -q "/tmp/$ASSET" -d /c/sadim ;;
+            # The runner has no unzip (run 50593391427: "unzip: command not found"). 7-Zip is installed on the image;
+            # Expand-Archive is the fallback.
+            *.zip)
+              mkdir -p /c/sadim
+              if [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
+                "/c/Program Files/7-Zip/7z.exe" x -y -o"C:\\sadim" "/tmp/$ASSET" >/dev/null
+              else
+                powershell -NoProfile -Command "Expand-Archive -Force -Path '$(cygpath -w "/tmp/$ASSET")' -DestinationPath 'C:\sadim'"
+              fi
+              echo "unpacked; the top of it:"
+              ls /c/sadim | head -10
+              ;;
             *) echo "unknown Windows asset type"; exit 1 ;;
           esac
           sleep 15
@@ -114,7 +125,14 @@ jobs:
           test -n "$url" || url=https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-win64.zip
           echo "geckodriver: $url"
           curl -sSL -o /tmp/geckodriver.zip "$url"
-          mkdir -p /c/tools && unzip -q -o /tmp/geckodriver.zip -d /c/tools
+          mkdir -p /c/tools
+          # No unzip on this runner (the install step already learned that the hard way).
+          if [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
+            "/c/Program Files/7-Zip/7z.exe" x -y -o"C:\\tools" /tmp/geckodriver.zip >/dev/null
+          else
+            powershell -NoProfile -Command "Expand-Archive -Force -Path '$(cygpath -w /tmp/geckodriver.zip)' -DestinationPath 'C:\tools'"
+          fi
+          ls /c/tools
           echo "C:\\tools" >> "$GITHUB_PATH"
 
       - name: The checks the review asked for
