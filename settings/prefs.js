@@ -155,6 +155,15 @@ pref("app.update.interval", 21600);
 pref("app.update.promptWaitTime", 691200);
 pref("app.update.checkInstallTime.days", 63);
 pref("app.update.badgeWaitTime", 0);
+
+// The User Agent keeps Firefox's token and adds Sadim's after it (owner's audit,
+// 2026-12-21, approved by him the same night): "Mozilla/5.0 (X11; Linux x86_64;
+// rv:153.0) Gecko/20100101 Firefox/153.0 Sadim/153.0". The name comes from
+// MOZ_APP_UA_NAME in branding/sadim/configure.sh; this pref is what keeps the
+// "Firefox/153.0" compat token once the app is no longer named Firefox (all.js
+// sets it false; nsHttpHandler.cpp adds the Firefox token when the app is Firefox
+// or this pref is on, and the app's own token when it is not). Never a replacement
+// for the Firefox token: sites branch on it.
 // Windows installs are per user with no maintenance service, so background
 // updates need this (firefox.js:197; firefox-engineering.md section 4.7).
 pref("app.update.background.allowUpdatesForUnelevatedInstallations", true);
@@ -798,18 +807,24 @@ pref("browser.toolbars.bookmarks.visibility", "never");
 // The sidebar layout, Arc-style, when vertical tabs are on: tabs, pinned tabs
 // and spaces in the sidebar. The address bar stays in the toolbar at the top
 // in both layouts (owner, 2026-12-16).
-// Focus mode (tabs/SadimFocus.sys.mjs; owner, 2026-12-16): off; the focus
-// button at the toolbar's end or Ctrl+Shift+F turns it on. The pointer at the
-// top of the window brings the full toolbar (revealOnLine) and at the window's
-// edge the sidebar (revealOnEdge), each after revealDelay ms (0 to 500); the
-// frame goes hideDelay ms (150 to 1000) after the pointer moves off it. The
-// edge on by default and the two delays are SadimBrowser #129's answer to the
-// owner's ask of 2026-12-18, "make easy gestures like in zen on compact mode"
-// (docs/research/2026-12-18-focus-mode-motion.md). hintShown records the
-// one-time hint. On by default from 2026-12-20 (the owner's word, dev1): off,
-// the one behaviour that makes Sadim feel unlike Firefox is invisible in a
-// fresh profile. A first run shows the hint once (sadim.focus.hintShown).
-pref("sadim.focus.enabled", true);
+// Focus mode (tabs/SadimFocus.sys.mjs; owner, 2026-12-16): off by default. The
+// focus button at the toolbar's end or Ctrl+Shift+F turns it on, and both stay
+// exactly as they are. The pointer at the top of the window brings the full
+// toolbar (revealOnLine) and at the window's edge the sidebar (revealOnEdge),
+// each after revealDelay ms (0 to 500); the frame goes hideDelay ms (150 to
+// 1000) after the pointer moves off it. The edge on by default and the two
+// delays are SadimBrowser #129's answer to the owner's ask of 2026-12-18,
+// "make easy gestures like in zen on compact mode"
+// (docs/research/2026-12-18-focus-mode-motion.md).
+// Off by default is the owner's decision of 2026-12-21, after he saw the first
+// run: with focus mode on, Sadim's own surfaces do not show in images of Sadim
+// (the toolbar and the tabs are hidden), so the product does not look like
+// itself in any screenshot of it. It was on by default from 2026-12-20 for the
+// opposite reason, and that reason is withdrawn with it.
+// hintShown records the one-time hint, which shows when focus mode first turns
+// on (SadimFocus, on the switch to active). A fresh profile that never turns
+// focus mode on never shows it and never sets this pref.
+pref("sadim.focus.enabled", false);
 pref("sadim.focus.revealDelay", 50);
 pref("sadim.focus.hideDelay", 150);
 pref("sadim.focus.revealOnLine", true);

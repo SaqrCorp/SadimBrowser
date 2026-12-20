@@ -7,3 +7,8 @@
 
 sadim-about-wordmark = { -brand-short-name }
 sadim-about-release-esr = إصدار الدعم الممتد
+
+# سطر التحديث حين لا يوجد ما يُفحَص عليه: قناة نسخة الاختبار تحمل ملف تحديث فارغًا
+# (docs/RELEASING-UPDATES.md)، فقول «محدَّث» يدّعي أكثر مما نُعرف
+# (patches/0199-sadim-update-state.patch).
+aboutdialog-update-not-checked = لم يُفحَص: هذه نسخة اختبار، ولا تصلها التحديثات.

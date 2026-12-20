@@ -22,22 +22,36 @@ export function withDigits(locale, digits) {
   return `${locale}-u-nu-${digits === "arab" ? "arab" : "latn"}`;
 }
 
+/**
+ * The hour cycle a locale itself uses, pinned so it is passed rather than left to the pattern: 12-hour where the
+ * locale is 12-hour, 24-hour where it is not. A locale whose pattern and cycle disagree can print a 24-hour hour
+ * beside a day period, which is how the Arabic clock read 19:28 م beside the English 12:28 AM (owner's audit,
+ * 2026-12-21). Passing the cycle makes the two always come from one pattern, and changes no locale's own choice.
+ */
+export function hourCycleOf(locale) {
+  const { hour12 } = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
+  return hour12 === false ? "h23" : "h12";
+}
+
 export function formatTime(date, locale, digits, timeZone) {
   return new Intl.DateTimeFormat(withDigits(locale, digits), {
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: hourCycleOf(withDigits(locale, digits)),
     ...(timeZone ? { timeZone } : {}),
   }).format(date);
 }
 
 /**
  * The time split as Nour's home card draws it: the figures, then the day period ("AM", «ص») in a smaller size, or
- * none in a 24-hour locale.
+ * none in a 24-hour locale. The cycle is pinned by hourCycleOf, so the hour and the period always come from one
+ * pattern.
  */
 export function formatTimeParts(date, locale, digits, timeZone) {
   const parts = new Intl.DateTimeFormat(withDigits(locale, digits), {
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: hourCycleOf(withDigits(locale, digits)),
     ...(timeZone ? { timeZone } : {}),
   }).formatToParts(date);
   const join = list => list.map(p => p.value).join("").trim();
@@ -47,11 +61,9 @@ export function formatTimeParts(date, locale, digits, timeZone) {
   };
 }
 
-export function formatGregorian(date, locale, digits, style = "long") {
-  // "short" drops the weekday: in the bar's slot at 320 px the full line would truncate mid-word, which reads as a bug
-  // (shape 1, section 4). The day and the month fit whole at every width the page supports.
+export function formatGregorian(date, locale, digits) {
   return new Intl.DateTimeFormat(withDigits(locale, digits), {
-    weekday: style === "short" ? undefined : "long",
+    weekday: "long",
     day: "numeric",
     month: "long",
   }).format(date);

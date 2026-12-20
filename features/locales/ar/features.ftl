@@ -399,3 +399,7 @@ sadim-qr-button =
     .tooltiptext = أظهر رمز QR لهذه الصفحة
 sadim-qr-panel-title = رمز QR لهذه الصفحة
 sadim-qr-panel-hint = وجّه كاميرا هاتفك إلى الرمز لتفتح هذه الصفحة هناك.
+
+## إعدادات، حول: الحالة نفسها التي تعرضها نافذة «حول»، حين لا تحمل قناة النسخة ما يُفحَص عليه
+## (patches/0199-sadim-update-state.patch).
+settings-update-not-checked = لم يُفحَص: هذه نسخة اختبار، ولا تصلها التحديثات.

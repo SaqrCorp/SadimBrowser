@@ -99,3 +99,20 @@ test("the clock card splits the day period off the figures, in English and Arabi
   assert.deepEqual(formatTimeParts(at, "ar", "latn", "Asia/Riyadh"), { time: "3:32", period: "ص" });
   assert.deepEqual(formatTimeParts(at, "en-GB", "latn", "Asia/Riyadh"), { time: "3:32", period: "" });
 });
+
+test("one instant, one hour and one half of the day, in every language", () => {
+  // The Arabic clock read 19:28 م beside the English 12:28 AM (owner's audit, 2026-12-21): the hour cycle came from
+  // the locale's pattern, and a pattern and a cycle that disagree can print a 24-hour hour beside a day period.
+  // 2026-12-11T00:32Z is 03:32 in Riyadh: the same figures and the same half of the day in both languages.
+  const at = new Date("2026-12-11T00:32:00Z");
+  const en = formatTimeParts(at, "en-US", "latn", "Asia/Riyadh");
+  const ar = formatTimeParts(at, "ar", "latn", "Asia/Riyadh");
+  assert.equal(en.time, ar.time);
+  assert.equal(en.period, "AM");
+  assert.equal(ar.period, "ص");
+  // A 24-hour locale keeps its own cycle: no day period, and the figures unchanged.
+  assert.equal(formatTimeParts(at, "en-GB", "latn", "Asia/Riyadh").period, "");
+  // The prayer times and Ramadan's two rows go through formatTime, which carries the same choice.
+  assert.equal(formatTime(at, "en-US", "latn", "Asia/Riyadh"), "3:32 AM");
+  assert.equal(formatTime(at, "en-GB", "latn", "Asia/Riyadh"), "3:32");
+});

@@ -421,3 +421,7 @@ sadim-qr-button =
     .tooltiptext = Show a QR code for this page
 sadim-qr-panel-title = QR code for this page
 sadim-qr-panel-hint = Point your phone's camera at the code to open this page there.
+
+## Settings, About: the same state the About window shows, when the build's channel has nothing to check against
+## (patches/0199-sadim-update-state.patch).
+settings-update-not-checked = Not checked: this build does not receive updates.

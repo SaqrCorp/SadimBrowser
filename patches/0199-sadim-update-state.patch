@@ -1,0 +1,45 @@
+--- a/browser/base/content/aboutDialog.xhtml
++++ b/browser/base/content/aboutDialog.xhtml
+@@ -83,6 +83,9 @@
+                 </description>
+                 <description id="policyDisabled" data-l10n-id="update-policy-disabled"/>
+                 <description id="noUpdatesFound" data-l10n-id="update-noUpdatesFound"/>
++                <!-- Sadim: a channel with nothing to check against is not "up to date"
++                     (patches/0199-sadim-update-state.patch). -->
++                <description id="notChecked" data-l10n-id="aboutdialog-update-not-checked"/>
+                 <description id="checkingFailed" data-l10n-id="aboutdialog-update-checking-failed"/>
+                 <description id="otherInstanceHandlingUpdates" data-l10n-id="update-otherInstanceHandlingUpdates"/>
+                 <description id="manualUpdate" data-l10n-id="aboutdialog-update-manual-with-link" data-l10n-args='{"displayUrl":""}'>
+--- a/browser/base/content/aboutDialog-appUpdater.js
++++ b/browser/base/content/aboutDialog-appUpdater.js
+@@ -155,6 +155,16 @@
+         this.selectPanel("checkingFailed");
+         break;
+       case AppUpdater.STATUS.NO_UPDATES_FOUND:
++        // Sadim: the test channel's update file is empty by construction (docs/RELEASING-UPDATES.md, "no file is
++        // written for it"), so a check that found nothing there says nothing about the build being current. Say
++        // what is known instead of the best case (patches/0199-sadim-update-state.patch). The channel is the one
++        // the build was compiled with (mozconfigs/common: --enable-update-channel), read the way UpdateUtils reads
++        // it; this file also runs in Settings' module scope, where the lazy getters above are not in reach.
++        let channel = Services.prefs.getStringPref("app.update.channel", "");
++        if (channel == "test") {
++          this.selectPanel("notChecked");
++          break;
++        }
+         this.checkingForUpdatesDelayPromise.then(() => {
+           if (Services.policies.isAllowed("appUpdate")) {
+             this.selectPanel("noUpdatesFound");
+--- a/browser/components/preferences/widgets/update-state/update-state.mjs
++++ b/browser/components/preferences/widgets/update-state/update-state.mjs
+@@ -61,6 +61,11 @@
+     buttonL10nId: "update-checkForUpdatesButton",
+     buttonDisabled: true,
+   },
++  // Sadim: a channel with nothing to check against, in the About section too
++  // (patches/0199-sadim-update-state.patch).
++  notChecked: {
++    l10nId: "settings-update-not-checked",
++  },
+   noUpdatesFound: {
+     l10nId: "settings-update-no-updates-found",
+     iconSrc: "chrome://global/skin/icons/check-filled.svg",
