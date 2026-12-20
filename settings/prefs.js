@@ -244,17 +244,22 @@ pref("security.certerrors.mitm.auto_enable_enterprise_roots", false);
 // The cost, once, for all of them: a corporate proxy or an antivirus that reads TLS by re-signing it fails these
 // checks, and the page shows a certificate error until that root is trusted by hand - security.enterprise_roots
 // above stays false, so nothing trusts it automatically. That is the trade the owner chose.
-// CRLite asks Mozilla's own revocation data first (mode 2: enforced, not merely reported); OCSP is the fallback for a
-// certificate CRLite has no answer for, and it is required rather than advisory, so an unreachable responder is a
-// refused certificate and not a quiet pass.
+// CRLite asks Mozilla's own revocation data first (mode 2: enforced, not merely reported); OCSP stays on as the fallback
+// for a certificate CRLite has no answer for, but it is advisory, not required. A responder that cannot be reached must
+// not refuse a certificate: a page failing to load for a reason the reader cannot see is the thing the owner ruled out
+// on 2026-12-20 - "شوف ايه الي ينفع يتطبق وميأثرش" (apply what can be applied and does not affect anything). This is
+// the one setting in this group that could break a page without the certificate being wrong, so it is the one that is
+// off. Do not turn it back on with the others: the rest are set together, this one is set apart on purpose.
 pref("security.pki.crlite_mode", 2);
 pref("security.OCSP.enabled", 1);
-pref("security.OCSP.require", true);
+pref("security.OCSP.require", false);
 // Pinning is enforced: a certificate that is valid but not the one the site pinned is refused, and so is a chain that
 // fails to build. This is the setting that breaks a TLS-intercepting middlebox hardest, because the interception
 // presents a different certificate, not a bad one.
 pref("security.cert_pinning.enforcement_level", 2);
 // A server that cannot negotiate safely is refused instead of being allowed to fall back to an unsafe renegotiation.
+// This one stays on under the same owner's rule: it refuses a server that is itself unsafe, not a page whose certificate
+// is fine but whose responder went quiet. The two are deliberately different settings and must not be read as a pair.
 pref("security.ssl.require_safe_negotiation", true);
 
 // ---- The feel of scrolling ----
