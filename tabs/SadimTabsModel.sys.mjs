@@ -570,10 +570,10 @@ export function loadFraction(previous, current, total) {
  * The toolbar's order (owner, 2026-12-13, and 2026-12-20 for the sidebar
  * button): Back, Forward and Reload stand alone. Before the address bar only
  * those three and Firefox's spacers may stand; every other button goes after
- * the address bar, in the order it had, and the sidebar button last of all,
- * beside the main menu, because the sidebar it opens is at the window's end
- * too ("the button is on the left and the sidebar opens on the right, which is
- * an interface disaster", 2026-12-20).
+ * the address bar, in the order it had, and the sidebar button first in that
+ * row, before the main menu, because the sidebar it opens is at the window's
+ * end too ("the button is on the left and the sidebar opens on the right,
+ * which is an interface disaster", 2026-12-20).
  * ------------------------------------------------------------------------ */
 
 /** The only widgets the toolbar may hold before the address bar. */
@@ -595,20 +595,25 @@ export function tidyNavbar(placements) {
   if (urlbar < 0) {
     return placements;
   }
-  const before = placements.slice(0, urlbar);
+  // The sidebar button is placed here too, and it is not an ordinary widget: the
+  // sidebar opens at the window's end, so its button stands first in the row
+  // after the address bar, before the main menu (owner, 2026-12-20: "move it to
+  // the right, first in the row").
+  const hasSidebar = placements.includes("sidebar-button");
+  const without = hasSidebar ? placements.filter(id => id != "sidebar-button") : placements;
+  const at = without.indexOf("urlbar-container");
+  const before = without.slice(0, at);
   const moved = before.filter(id => !NAVBAR_START.includes(id) && !isSpacer(id));
-  if (!moved.length) {
-    return placements;
-  }
-  const kept = before.filter(id => !moved.includes(id));
-  const after = placements.slice(urlbar + 1);
+  const after = without.slice(at + 1);
   const spring = after.length && isSpacer(after[0]) ? 1 : 0;
-  const ordered = [...kept, "urlbar-container", ...after.slice(0, spring), ...moved, ...after.slice(spring)];
-  // The sidebar opens at the window's end, so its button stands there as well:
-  // last in the toolbar, beside the main menu (owner, 2026-12-20).
-  return ordered.includes("sidebar-button")
-    ? [...ordered.filter(id => id != "sidebar-button"), "sidebar-button"]
-    : ordered;
+  return [
+    ...before.filter(id => !moved.includes(id)),
+    "urlbar-container",
+    ...after.slice(0, spring),
+    ...(hasSidebar ? ["sidebar-button"] : []),
+    ...moved,
+    ...after.slice(spring),
+  ];
 }
 
 /* ---------------------------------------------------------------------------
