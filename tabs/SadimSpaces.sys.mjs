@@ -670,6 +670,13 @@ export const SadimSpaces = {
       item.setAttribute("type", "radio");
       item.setAttribute("name", "sadim-space");
       item.dataset.userContextId = String(space.userContextId);
+      // The space's own icon and colour, which the editor collects for every space and the menu used to throw away:
+      // one row of plain text was the whole card (visual audit of dev2, 2026-12-20).
+      item.classList.add("menuitem-iconic", "sadim-space-menu-item");
+      item.setAttribute("image", ICON_URL(space.icon));
+      if (space.color) {
+        item.classList.add(`identity-color-${space.color}`);
+      }
       if (space.name === null) {
         doc.l10n.setAttributes(item, "sadim-space-menu-main");
       } else {
