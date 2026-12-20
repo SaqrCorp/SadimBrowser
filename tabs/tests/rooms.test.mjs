@@ -262,7 +262,7 @@ test("the space's chip, switcher and container label are in the room's text, nev
 test("the chip's list of spaces opens with its Fluent names already translated", () => {
   const spaces = read('tabs/SadimSpaces.sys.mjs');
   const start = spaces.indexOf('async openChipMenu(win, chip) {');
-  const translated = spaces.indexOf('await doc.l10n.translateElements([...menu.querySelectorAll("[data-l10n-id]")]);', start);
-  assert.ok(start > 0 && translated > start && translated < spaces.indexOf('menu.openPopup(chip, "after_start");', start));
+  const translated = spaces.indexOf('await doc.l10n.translateElements([...rail.querySelectorAll("[data-l10n-id]")]);', start);
+  assert.ok(start > 0 && translated > start && translated < spaces.indexOf('panel.openPopup(chip,', start));
   assert.match(spaces, /this\.openChipMenu\(win, chip\)\.catch\(console\.error\)/);
 });
