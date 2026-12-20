@@ -28,7 +28,10 @@ lists all the work a rebase needs:
 6. Mozilla's unofficial branding, the base of Sadim's, still exists; the files
    in it that Sadim does not replace are listed.
 7. scripts/apply.sh itself runs on the tree (the authority; it changes the
-   tree, so it runs last).
+   tree, so it runs last). It leaves a marker, and a second run on the same
+   tree stops before the checks: every patch then reads "already applied",
+   which looks like the patches stopped applying rather than like a tree
+   that has been patched once already.
 8. After it, every file a jar.mn marks preprocessed (*) still has a directive:
    Mozilla's preprocessor fails a file with none, and the build stops with no
    message an hour in (a whole-file copy such as settings/default-bookmarks.html
@@ -36,11 +39,14 @@ lists all the work a rebase needs:
 
 Usage: rebase-check.py <firefox-source> [--report FILE] [--title TEXT]
        [--platform linux-x86_64]
-Exit status: 0 when nothing failed (warnings allowed), 1 otherwise.
+Exit status: 0 when nothing failed (warnings allowed), 1 otherwise,
+2 when the tree has already been patched by an earlier run.
 """
 
 import argparse
+import datetime
 import importlib.util
+import json
 import re
 import shutil
 import subprocess
@@ -49,6 +55,45 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+
+# Written into the tree once scripts/apply.sh has run on it. apply.sh patches in
+# place, so a second check on the same tree would find every patch already
+# there and report it as a failure of the patches. The marker makes that a
+# message about the tree instead.
+MARKER = ".sadim-rebase-check.json"
+
+
+def marker_path(src):
+    return src / MARKER
+
+
+def write_marker(src, state, detail=""):
+    """Record that this tree has been patched. A tree that cannot take the
+    marker (read-only, or a path that is not a directory) still gets its check;
+    the note says what a second run will then report."""
+    data = {
+        "tool": "scripts/rebase-check.py",
+        "written_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "state": state,
+        "detail": detail,
+        "patches": len(sorted((REPO / "patches").glob("*.patch"))),
+    }
+    try:
+        marker_path(src).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    except OSError as e:
+        print(f"note: could not write {MARKER} in {src} ({e}); a second run on this tree will report "
+              f"every patch as already applied. Unpack a fresh tree for the next check.")
+
+
+def earlier_run(src):
+    """What an earlier run left in this tree, or None when it is untouched."""
+    path = marker_path(src)
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return {"state": "unreadable"}
 
 
 def plural(n, word):
@@ -390,6 +435,14 @@ def main():
     ap.add_argument("--platform", default="linux-x86_64")
     a = ap.parse_args()
     src = a.src.resolve()
+    earlier = earlier_run(src)
+    if earlier is not None:
+        print(f"{src} has already been through this check: {MARKER} says {earlier.get('state')} "
+              f"at {earlier.get('written_at')} ({earlier.get('patches', '?')} patches).")
+        print("scripts/apply.sh patches in place, so a second run on this tree finds every patch already "
+              "applied and exits 1, which reads like the patches stopped applying.")
+        print("Unpack a fresh tree and run again. Deleting the marker does not make the tree fresh.")
+        sys.exit(2)
     report = Report()
     check_readme(report)
     with tempfile.TemporaryDirectory() as scratch:
@@ -399,7 +452,10 @@ def main():
         check_l10n(src, report, scratch)
     check_prefs(src, report)
     check_branding(src, report)
-    if run_apply(src, a.platform, report):
+    write_marker(src, "applying")
+    applied = run_apply(src, a.platform, report)
+    write_marker(src, "applied" if applied else "failed", "scripts/apply.sh")
+    if applied:
         check_preprocessed(src, report)
     text = report.markdown(a.title)
     if a.report:

@@ -8,7 +8,10 @@ gone string passes) or too strict (a string Sadim adds fails) shows here,
 not on the next ESR rebase. Run: python3 -m unittest discover -s tests/rebase
 """
 
+import contextlib
 import importlib.util
+import io
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -257,3 +260,55 @@ class ArabicGlossary(unittest.TestCase):
             self.assertEqual(al.arabic_glossary(root), 2)
             self.assertEqual((root / "browser/browser/x.ftl").read_text(encoding="utf-8"), "a = احظر المتتبعات\nb = الحماية من التتبع\n")
             self.assertEqual(al.arabic_glossary(root), 0)
+
+
+class AlreadyPatched(unittest.TestCase):
+    """A tree that has been through apply.sh is not a fresh tree.
+
+    scripts/apply.sh patches in place, so the second run finds every patch
+    already there, reports it and exits 1: the failure of the patches it looks
+    like is really the tree. The marker turns that into a message about the
+    tree, before any check runs.
+    """
+
+    def test_clean_tree_has_no_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(rc.earlier_run(Path(tmp)))
+
+    def test_marker_round_trips(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rc.write_marker(root, "applied")
+            earlier = rc.earlier_run(root)
+            self.assertEqual(earlier["state"], "applied")
+            self.assertIn("written_at", earlier)
+            self.assertGreater(earlier["patches"], 0)
+
+    def test_unreadable_marker_still_stops(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / rc.MARKER).write_text("not json", encoding="utf-8")
+            self.assertEqual(rc.earlier_run(root), {"state": "unreadable"})
+
+    def test_second_run_exits_two_before_any_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rc.write_marker(root, "applied")
+            argv = ["rebase-check.py", str(root)]
+            out = io.StringIO()
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(out):
+                with self.assertRaises(SystemExit) as raised:
+                    rc.main()
+            self.assertEqual(raised.exception.code, 2)
+            self.assertIn("already been through this check", out.getvalue())
+            self.assertIn("fresh tree", out.getvalue())
+
+    def test_a_tree_that_cannot_take_the_marker_still_gets_its_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = io.StringIO()
+            with mock.patch.object(Path, "write_text", side_effect=OSError("read-only")), \
+                 contextlib.redirect_stdout(out):
+                rc.write_marker(root, "applying")
+            self.assertIn("could not write", out.getvalue())
+            self.assertIn("fresh tree", out.getvalue())
