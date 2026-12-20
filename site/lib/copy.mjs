@@ -136,7 +136,8 @@ export const COPY = {
     heroSub: "سديم متصفح ويب من صقر تك.",
     heroPlatforms: "لويندوز ولينكس",
     playRecording: "شغّل التسجيل",
-    heroVideoAlt: "التسجيل: مقال ويكيبيديا عن جبل فوجي، ثم تبويب جديد، وبحث بنور ونتائجه، والشريط الجانبي بسجل ما كان مفتوحا.",
+    heroVideoAlt: "التسجيل: مقال ويكيبيديا عن جبل فوجي، ثم تبويب جديد، وبحث ونتائجه، والشريط الجانبي بسجل ما كان مفتوحا.",
+    heroVideoLine: "سديم وهو يعمل: صفحة، تبويب جديد، بحث، وسجل التصفّح.",
     heroJoin: "انضم إلى قائمة الانتظار",
     heroPromise: "نرسل إليك رسالة للتأكيد، ثم رسالة واحدة عند فتح ١٫٠. في كل رسالة رابط لمغادرة القائمة.",
     heroEmailHint: "name@example.com",
@@ -597,7 +598,8 @@ export const COPY = {
     // every browser site names them beside the call to action, not in a paragraph.
     heroPlatforms: "Windows and Linux",
     playRecording: "Play the recording",
-    heroVideoAlt: "The recording: a Wikipedia article on Mount Fuji, then a new tab, a search in Nour with its results, and the sidebar with the history of what was open.",
+    heroVideoAlt: "The recording: a Wikipedia article on Mount Fuji, then a new tab, a search with its results, and the sidebar with the history of what was open.",
+    heroVideoLine: "Sadim at work: a page, a new tab, a search, the history panel.",
     heroJoin: "Join the waitlist",
     heroPromise: "We send one email to confirm, then one when 1.0 opens. Every email has a link to leave.",
     heroEmailHint: "name@example.com",
@@ -984,5 +986,4 @@ export const COPY = {
     footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim is released under the Mozilla Public License 2.0.",
   },
 };
-
 
