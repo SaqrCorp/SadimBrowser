@@ -697,7 +697,7 @@ ${downloadButtons(lang, list)}
 </div>
 ${phoneSend(lang)}
 <p data-computer>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
-${list.some((b) => b.key === "windows") ? `<p class="cta-note" data-computer>${esc(HERO_UNSIGNED[lang])} ${arrowLink(`/${lang}/download/#windows`, HERO_UNSIGNED_LINK[lang])}</p>` : ""}
+${list.some((b) => b.key === "windows") ? `<p class="cta-note" data-computer>${esc(HERO_UNSIGNED[lang])} ${arrowLink(`/${lang}/why-windows-warns/`, HERO_UNSIGNED_LINK[lang])}</p>` : ""}
 </div>`;
 }
 
