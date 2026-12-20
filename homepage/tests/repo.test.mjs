@@ -432,3 +432,23 @@ test("a failed refresh is a log line, never an unhandled rejection", () => {
   assert.match(refresh, /catch \(e\) \{\n\s+console\.error\("Sadim home: refresh", e\);\n\s+return false;/, "refresh() returns false when it fails");
   assert.match(feed, /async broadcast\(\) \{\n\s+try \{/, "broadcast() does not catch");
 });
+
+test("the new tab has a search box of its own, and the design says so", () => {
+  // Owner, 2026-12-20: "a real search box on the new tab". The page draws it, the feed searches with the default
+  // engine, and DESIGN.md describes it: a document that said the page has no box would contradict the page.
+  assert.match(page, /class: "sadim-search",\n\s+role: "search"/, "the page draws a search form");
+  assert.match(page, /send\(\{ kind: "search", query \}\)/, "the box sends the query to the feed");
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  const search = feed.slice(feed.indexOf('case "search":'), feed.indexOf('case "search":') + 1000);
+  assert.match(search, /searchQuery\(action\.data\.query\)/, "the feed cleans the query");
+  assert.match(search, /Services\.search\.getDefault\(\)/, "the feed asks for the default engine");
+  assert.match(search, /getSubmission\(query, null\)/, "the engine builds the URL");
+  assert.match(search, /openTrustedLinkIn\(uri\.spec, "current"\)/, "the search opens in this tab");
+  const design = read("docs/DESIGN.md");
+  const row = design.slice(design.indexOf("| Search |"), design.indexOf("\n", design.indexOf("| Search |")));
+  assert.match(row, /search box, in the middle/, "DESIGN.md's Search row describes the page's box");
+  assert.doesNotMatch(design, /the middle has no search box/, "DESIGN.md no longer says the page has none");
+  // The box is drawn from the first paint's style sheet, not by Firefox's handoff button, which stays hidden.
+  assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\n\s+display: none;/, "Firefox's handoff box stays hidden");
+  assert.match(css, /\.sadim-search \{/, "the box has its own styles");
+});
