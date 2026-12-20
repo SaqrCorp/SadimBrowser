@@ -43,7 +43,7 @@ function accounts() {
   return loaded;
 }
 
-const GENERATED = "moz-src:///browser/components/sadimshield/SadimShieldGenerated.mjs";
+const GENERATED = "moz-src:///browser/components/sadimshield/accounts/generated.mjs";
 
 let generatedLoaded = null;
 
@@ -135,10 +135,10 @@ export function signInSignals(input = {}) {
  * accept: the password when it is, and null when it is not, so a caller offers
  * nothing rather than something weaker it still calls generated.
  *
- * The rule itself is SadimShieldGenerated.mjs, a plain module so the same
- * function is asserted in Node (tests/shield/generated.test.mjs) over thousands
- * of generated passwords. Only generated passwords come through here; nothing a
- * person typed does.
+ * The rule itself is accounts/generated.mjs, SShield-Extended's like the rest
+ * of accounts/, so the browser runs the same function the upstream suite and
+ * tests/shield/generated.test.mjs assert over thousands of generated passwords.
+ * Only generated passwords come through here; nothing a person typed does.
  */
 export function acceptGenerated(password, { context = [] } = {}) {
   const rules = generated();

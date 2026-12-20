@@ -18,8 +18,8 @@ import { readFileSync } from "node:fs";
 import {
   GENERATED_FLOOR,
   acceptGenerated,
-  refusal,
-} from "../../components/sadimshield/SadimShieldGenerated.mjs";
+  generatedRefusal as refusal,
+} from "../../components/sadimshield/accounts/generated.mjs";
 import { checkPasswordRules } from "../../components/sadimshield/accounts/index.mjs";
 
 // The character classes the browser's generator draws from
@@ -106,5 +106,5 @@ test("the rule the browser calls is the one tested here", () => {
     new URL("../../components/sadimshield/moz.build", import.meta.url),
     "utf8"
   );
-  assert.match(build, /"SadimShieldGenerated\.mjs"/);
+  assert.match(build, /"accounts\/generated\.mjs"/);
 });

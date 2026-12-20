@@ -34,6 +34,43 @@ def write_grants(text):
     return re.findall(r"(?m)^\s+([a-z-]+): write$", re.sub(r"(?m)[ \t]+#.*$", "", text))
 
 
+def job_permissions(text):
+    """{job: {scope: level}} for the jobs block, read from the YAML's own indentation.
+
+    write_grants() answers "how many write grants, in what order", which cannot
+    say which job holds one: a count goes stale the first time a job is added
+    and passes just as happily when the grant moves to the wrong job. This reads
+    each job's own permissions block instead.
+    """
+    jobs = {}
+    current = None
+    in_jobs = in_permissions = False
+    for line in text.splitlines():
+        if re.match(r"^jobs:\s*$", line):
+            in_jobs = True
+            continue
+        if not in_jobs:
+            continue
+        if re.match(r"^\S", line):
+            break
+        job = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if job:
+            current = job.group(1)
+            jobs[current] = {}
+            in_permissions = False
+            continue
+        if current and re.match(r"^    permissions:\s*$", line):
+            in_permissions = True
+            continue
+        if in_permissions:
+            scope = re.match(r"^      ([a-z-]+):\s*(\S+)$", line)
+            if scope:
+                jobs[current][scope.group(1)] = scope.group(2)
+            elif not re.match(r"^      ", line):
+                in_permissions = False
+    return jobs
+
+
 BUILD_GATE = """      (github.event_name != 'pull_request' ||
       (contains(github.event.pull_request.labels.*.name, 'build') &&
       (github.event.action != 'labeled' || github.event.label.name == 'build'))) &&
@@ -400,7 +437,31 @@ class Workflows(unittest.TestCase):
                 self.assertRegex(text, r"(?m)^on:\n  workflow_dispatch:\n")
                 self.assertNotRegex(text, r"(?m)^  (push|pull_request|schedule):")
                 self.assertIn('if [ "$GITHUB_REF" != refs/heads/main ]; then', text)
-                self.assertEqual(writes, ["contents"] * 4, wf.name)
+                # Write access belongs to these jobs and no others, named here
+                # so a new job that asks for it fails until someone says why it
+                # needs it, and so a test job can never hold one.
+                grants = {
+                    job: scopes
+                    for job, scopes in job_permissions(text).items()
+                    if "write" in scopes.values()
+                }
+                self.assertEqual(
+                    grants,
+                    {
+                        # The two builds call publish-draft.yml and
+                        # stage-release.yml, whose own jobs write.
+                        "windows": {"contents": "write", "pull-requests": "read"},
+                        "linux": {"contents": "write", "pull-requests": "read"},
+                        # The call that stages the partial updates.
+                        "stage-partials": {"contents": "write"},
+                        # The signing job, behind the protected environment.
+                        "sign": {"contents": "write"},
+                        # Publishing what was signed: the release, its update
+                        # files, and the pull request that records the channel.
+                        "publish": {"contents": "write", "pull-requests": "write"},
+                    },
+                    wf.name,
+                )
                 self.assertIn("    environment: release\n    permissions:\n      contents: write\n", text)
             elif wf.name == "upstream-check.yml":
                 # The propose job pushes the rebase branch and opens its pull request

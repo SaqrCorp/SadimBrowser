@@ -12,45 +12,72 @@ update tests, and nothing publishes a build the signing job did not sign.
 Run: python3 -m unittest discover -s tests/release
 """
 
+import re
 import unittest
 from pathlib import Path
-
-import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "release.yml"
 
 
+def text():
+    return WORKFLOW.read_text(encoding="utf-8")
+
+
 def jobs():
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    """The job names, in file order, from the jobs block's own indentation."""
+    body = text().split("\njobs:\n", 1)[1]
+    names = []
+    for line in body.splitlines():
+        if re.match(r"^\S", line):
+            break
+        job = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if job:
+            names.append(job.group(1))
+    return names
+
+
+def job_block(name):
+    """The lines of one job, from its key to the next job's."""
+    body = text().split("\njobs:\n", 1)[1]
+    out = []
+    inside = False
+    for line in body.splitlines():
+        if re.match(r"^\S", line):
+            break
+        job = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if job:
+            inside = job.group(1) == name
+        if inside:
+            out.append(line)
+    return "\n".join(out)
 
 
 class Publish(unittest.TestCase):
     def test_publishing_waits_for_both_update_tests(self):
-        publish = jobs()["publish"]
-        self.assertIn("sign", publish["needs"])
-        self.assertIn("update-test-linux", publish["needs"])
-        self.assertIn("update-test-windows", publish["needs"])
+        self.assertIn("publish", jobs())
+        needs = re.search(r"(?m)^    needs: (.+)$", job_block("publish")).group(1)
+        for job in ("sign", "update-test-linux", "update-test-windows"):
+            self.assertIn(job, needs)
 
     def test_nothing_publishes_what_was_not_signed(self):
         # A failed, cancelled or skipped signing job leaves signed != 'true',
         # and the condition is what keeps an unsigned build off the update
         # channel. It also keeps dev out: dev publishes itself in the sign job.
-        condition = jobs()["publish"]["if"]
+        condition = job_block("publish")
         self.assertIn("needs.sign.outputs.signed == 'true'", condition)
         self.assertIn("!cancelled()", condition)
         self.assertIn("!failure()", condition)
         self.assertIn("needs.check.outputs.channel != 'dev'", condition)
 
     def test_the_signing_gate_is_still_a_person(self):
-        sign = jobs()["sign"]
-        self.assertEqual(sign["environment"], "release")
+        self.assertRegex(job_block("sign"), r"(?m)^    environment: release$")
         # Publishing does not get a second approval gate of its own: one person
         # saying yes to the signature is the whole human decision.
-        self.assertNotIn("environment", jobs()["publish"])
+        self.assertNotIn("environment:", job_block("publish"))
 
     def test_publishing_serves_the_files_installed_builds_read(self):
-        steps = [step.get("name", "") for step in jobs()["publish"]["steps"]]
+        steps = re.findall(r"(?m)^      - name: (.+)$", job_block("publish"))
         for name in (
             "Publish the draft",
             "Write the update files from what was published",
