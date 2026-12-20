@@ -356,8 +356,14 @@
     box-shadow: none;
   }
   /* "Skip setup" at the top of each step: quiet text in the corner of the ground, always in the same place */
+  /* "Skip setup": the card's own top-right corner, not the window's. Fixed to the viewport it stood in the page's
+     gutter, outside the card it belongs to, and ran off the window edge once the content column was narrow (owner's
+     screenshot, 2026-12-20). */
+  :root body .onboardingContainer .screen {
+    position: relative;
+  }
   :root body .onboardingContainer .secondary-cta.top {
-    position: fixed;
+    position: absolute;
     inset-block-start: 12px;
     inset-inline-end: 16px;
   }

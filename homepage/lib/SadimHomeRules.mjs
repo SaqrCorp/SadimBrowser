@@ -571,6 +571,19 @@ const FOCUSABLE = "a[href], button, [tabindex]";
  * Runs redraw, then puts focus back on the control at the same place in the part of the page it was in, so the
  * minute's redraw of the clock, the cards and the news never drops a keyboard user to the top of the page.
  */
+/**
+ * A deadline for one request, built without AbortSignal.timeout(): that one needs a window to own its timer, and the
+ * feed runs in the parent process, which has none, so it threw "Could not find window" before the request was made.
+ * A controller and a plain timer do the same job anywhere. The caller passes its own timer functions: the feed has to
+ * use Timer.sys.mjs, because a bare setTimeout is not a global in a parent-process module either. Call clear() when the
+ * request is done, whichever way it ended, so the timer does not outlive it.
+ */
+export function deadline(ms, { schedule = setTimeout, cancel = clearTimeout } = {}) {
+  const controller = new AbortController();
+  const timer = schedule(() => controller.abort(), ms);
+  return { signal: controller.signal, clear: () => cancel(timer) };
+}
+
 export function keepFocus(doc, parts, redraw) {
   const focused = doc.activeElement;
   const part = parts.find(p => p.contains(focused));
