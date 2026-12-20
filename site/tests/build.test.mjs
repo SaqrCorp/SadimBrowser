@@ -1081,7 +1081,13 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     assert.equal([...h1.matchAll(/class="a-accent"/g)].length, 1, `${lang}: one word carries the accent`);
     assert.ok(h1.includes(`>${esc(a.accent)}<`), `${lang}: ${a.accent}`);
     const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>", home.indexOf('<section class="a-hero"')));
-    assert.doesNotMatch(hero, /<p\b/, `${lang}: the hero is the sentence and the action, no subline`);
+    // The first screen is the field's, not ours alone (owner via main, 2026-12-21: "do what the competitor
+    // sites actually do"): the sentence, one line saying what the product is, then the ask, then the product.
+    // Until 2026-12-21 this test held the opposite, that the hero was the sentence and nothing else, with the
+    // header's pill as the only ask above the fold. He read that page and called it generic, so the line is in
+    // and the rule is reversed. The line is the page's own description (`heroLine`), not a new claim.
+    assert.equal([...hero.matchAll(/<p class="a-lead"[^>]*>/g)].length, 1, `${lang}: one line under the sentence`);
+    assert.ok(hero.includes(esc(COPY[lang].heroLine)), `${lang}: the line is heroLine`);
     assert.equal([...hero.matchAll(/<a\b/g)].length, 0, `${lang}: the header carries the action`);
     // The browser straight after it: the site's own capture of the window,
     // with the phone crop as a source so a phone sees the window too.

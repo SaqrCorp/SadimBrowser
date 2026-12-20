@@ -2776,6 +2776,10 @@ body.home-a {
 .home-a .a-hero { position: relative; z-index: 0; color: #f6f5fa; padding-block: clamp(56px, 8vw, 112px) 0; }
 .home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.96; letter-spacing: -0.035em; max-width: 24ch; }
 .home-a .a-hero h1:lang(ar) { line-height: 1.2; letter-spacing: 0; max-width: 20ch; }
+/* One line under the sentence, saying what the product is (owner via main,
+   2026-12-21): the field's first screen is a sentence, a line, then the ask. */
+.home-a .a-lead { margin: clamp(16px, 1.8vw, 24px) 0 0; max-width: 46ch; font-size: clamp(1.02rem, 1.35vw, 1.24rem); line-height: 1.5; color: #c6c4d6; }
+.home-a .a-lead:lang(ar) { line-height: 1.75; max-width: 42ch; }
 .home-a .a-accent { color: #a795c1; }
 /* The slice starts under the last line's middle: its top edge cuts the words. */
 /* The crossing is a plane the words stand on, not a near miss (owner,

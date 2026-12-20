@@ -916,14 +916,16 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // one word in the mark's violet, and the product as a slice that runs off
   // both edges of the viewport with no frame around it. The sentence's last
   // line crosses onto the slice's top edge, so the words sit partly on the ink
-  // and partly on the product: that crossing is the depth, and it is why the
-  // page needs no artwork, no light and no shadow. The hero carries no button
-  // of its own - the header's one action is the same one, and the page asks
-  // again at full weight at its end.
+  // page needs no artwork, no light and no shadow.
+  // The first screen follows what the browser sites in the field do (owner via main, 2026-12-21): the sentence,
+  // one line saying what the product is, then the ask as a real button, then the product. Until 2026-12-21 the
+  // hero carried neither a line nor a button: the header's pill was the only ask above the fold, and the page
+  // asked again at full weight at its end. That read as a page that states and never offers.
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
 <div class="wrap-wide">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
+<p class="a-lead" data-reveal="2">${esc(t.heroLine)}</p>
 </div>
 </section>
 <figure class="a-plate" data-reveal="2">
