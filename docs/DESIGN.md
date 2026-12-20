@@ -92,10 +92,19 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
   to the owner's question of 2026-12-18, "why there is two '+' buttons?".
 - **The space's name opens the tabs** (Karim, 2026-12-19), in both layouts: a chip at the start of the row of tabs,
   or at the top of the sidebar, with the space's icon and name in the room's text and, from the second space on, a
-  dot per space, the window's one stronger. A click lists the spaces and New space; switching is instant. A space's
+  dot per space, the window's one stronger. A click lists the spaces and New space; a switch changes the tabs at once and the
+  page of the space just shown arrives from the side it came from (the panels' micro spring,
+  `sadim.spaces.motion`; there is no leaving half since the owner's review of dev1, 2026-12-20, so the
+  outgoing page is replaced at once rather than sliding away), and the tab's own menu moves a tab to another space. A space's
   own tabs drop Firefox's container line, since the chip and the tint already name the space. In the sidebar layout
   the spaces also show at the bottom from the second space on, and New space is in the menu a right-click below the
   tabs opens too.
+- **A tab can be named** (Karim, dev1, 2026-12-20): the menu a tab opens on a right-click has Tab, with a name to give
+  it, an icon from the tab's own icon set, and a colour from the spaces' nine; when several tabs are selected, the name,
+  the icon and the colour go to all of them. The name stays on the tab when the page
+  changes its title, the icon stands where the favicon was, the colour tints the tab's own background, and all three
+  come back with the session and go with the tab. A row of tabs all called "Inbox" is what this answers
+  (`tabs/SadimTabMarks.sys.mjs`).
 - **The toolbar is two groups round the address field** (Karim, 2026-12-19): back, forward and reload, with the
   sidebar button, before the field, and the tools after it, ending with the main menu. Each group is one island,
   38 px tall, with 12 px corners at its ends; a button that cannot act dims its icon alone, so its group stays one

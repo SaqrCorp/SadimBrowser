@@ -86,6 +86,42 @@ until the user types, and no update check from Mozilla. Sadim's own updater is o
 (internal audit notes S5) and is listed below; it is not in the 60 s log because the first check waits for the
 update timer (S11, row to measure).
 
+### Requests a fresh profile never starts (added 2026-12-20)
+
+Not visible in the log above, which records what was contacted, not what was avoided. Twelve preferences in
+`settings/prefs.js` turn off work Firefox would otherwise do on its own, before the person opens anything, and the
+table above already records one of them: `extensions.getAddons.cache.enabled` false, which is main's S12 fix and
+stops the built-in themes' metadata being fetched at start. Ten of
+them stop a server learning that this address is reading a page, sometimes before a click. One (`network.IDN_show_punycode`)
+changes what the address bar draws, so a look-alike domain cannot hide in a familiar script, and one
+(`network.ssl_tokens_cache_persistence`) stops a profile file being written. Two of the twelve
+(`network.ssl_tokens_cache_persistence` and `security.tls.version.enable-deprecated`) already hold the value below in
+ESR 153.9.0 and are kept as pins, so a later change cannot turn them on; they prevent nothing today.
+
+| Pref | What it prevents |
+| --- | --- |
+| `network.http.speculative-parallel-limit` 0 | a handshake raced against a hovered link or a typed address |
+| `network.prefetch-next` false | `<link rel=prefetch>` and `rel=next`: pages fetched that nobody opened |
+| `network.dns.disablePrefetch`, `.disablePrefetchFromHTTPS` true | DNS lookups for every link on a page |
+| `network.early-hints.preconnect.enabled` false (and `max_connections` 0) | connections opened by a 103 Early Hints answer |
+| `network.IDN_show_punycode` true | a look-alike domain shown in its familiar script instead of punycode |
+| `network.ssl_tokens_cache_persistence` false | TLS session tickets written into the profile (already false in 153.9.0; kept as a pin) |
+| `security.tls.enable_0rtt_data`, `network.http.http3.enable_0rtt` false | a first flight a server cannot tell from a repeat |
+| `security.tls.version.enable-deprecated` false | TLS versions Firefox has retired (already false in 153.9.0; kept as a pin) |
+| `security.enterprise_roots.enabled`, `security.certerrors.mitm.auto_enable_enterprise_roots` false | a root certificate trusted because the machine has it, so TLS interception on the machine cannot read a page silently |
+
+Set the same way in LibreWolf's `librewolf.cfg` for 162.0.1-1, which is where the list came from. Two more, outside
+the twelve, do change what a page can do rather than what it reaches, and both are in: `dom.webserial.enabled` false
+stops a page reaching a serial device, and `media.autoplay.default` 5 stops it starting sound. A third,
+`network.http.referer.XOriginTrimmingPolicy` 2, is also outside the twelve and in: a request that leaves for another
+origin carries the origin only, not the path of the page the reader came from. All three are the owner's decision. The
+ones he keeps on are not here at all: WebGPU, scripting inside PDFs, and EME.
+
+Out of scope for now, and still started by a fresh profile: `network.preconnect` (`<link rel=preconnect>` in a page),
+`network.predictor.enabled` (Firefox's own predictor, which preconnects and prefetches from what it has learned), and
+the captive-portal and connectivity check (`detectportal.firefox.com`, above). None of the three is off in this change,
+so this section is not a claim that a fresh profile starts nothing.
+
 ## Sadim's updates and crash summaries
 
 Not in the measurement above, which ran on a build without the updater. From Firefox ESR 153.9.0's source, not

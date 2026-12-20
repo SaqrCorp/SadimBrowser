@@ -95,14 +95,17 @@ class SummaryTest(unittest.TestCase):
             self.assertEqual(set(r), {"signature", "version", "channel", "os", "count"})
 
     def test_release_tags(self):
-        self.assertEqual(cs.release_tag("dev", "153.9.0.1a1"), "dev")
+        # A dev build is tagged like any other since dev builds are numbered (SadimBrowser #153): its symbols sit on its
+        # own release, v153.9.0.1a1, not on one rolling `dev` prerelease.
+        self.assertEqual(cs.release_tag("dev", "153.9.0.1a1"), "v153.9.0.1a1")
+        self.assertEqual(cs.release_tag("dev", "153.9.0.1a2"), "v153.9.0.1a2")
         self.assertEqual(cs.release_tag("beta", "153.9.0.1b2"), "v153.9.0.1b2")
 
     def test_command_line(self):
         src = self.dir / "counts.json"
         src.write_text(json.dumps(counts([row([xul("0x1025")], 1), row([xul("0x1025")], 1, channel="dev", version="153.9.0.1a1")])))
         tags = subprocess.run([sys.executable, SCRIPT, "tags", "--input", src], capture_output=True, text=True, check=True)
-        self.assertEqual(tags.stdout.split(), ["dev", "v153.9.0.1"])
+        self.assertEqual(tags.stdout.split(), ["v153.9.0.1", "v153.9.0.1a1"])
         out = self.dir / "crashes" / "2026-12-11.json"
         subprocess.run([sys.executable, SCRIPT, "summarise", "--input", src, "--symbols", self.dir, "--output", out],
                        capture_output=True, text=True, check=True)

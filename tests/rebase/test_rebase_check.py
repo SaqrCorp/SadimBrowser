@@ -125,29 +125,60 @@ class Patches(Tree):
 
 
 class Prefs(Tree):
-    def prefs_result(self, *names, own_code=""):
-        prefs = self.l10n / "prefs.js"
-        prefs.write_text("".join(f'pref("{n}", true);\n' for n in names), encoding="utf-8")
-        write(self.scratch, "own/Feature.sys.mjs", own_code)
+    """Every file of Sadim's that sets or locks a preference is checked, and a
+    name nothing reads fails (docs/AUDIT-2026-12.md U7)."""
+
+    def setUp(self):
+        super().setUp()
         write(self.src, "browser/components/migration/MigratorBase.sys.mjs",
               'getBoolPref(`browser.migrate.${key}.enabled`, false);\ngetBoolPref("browser.tabs.x");\n')
+        write(self.scratch, "own/Feature.sys.mjs", 'getBoolPref("sadim.home.clock");\n')
+
+    def result(self, files):
+        paths = []
+        for name, text in files.items():
+            write(self.l10n, name, text)
+            paths.append(self.l10n / name)
         report = rc.Report()
-        rc.check_prefs(self.src, report, prefs=prefs, own=[self.scratch / "own"])
-        return report.rows[0]
+        rc.check_prefs(self.src, report, prefs=paths, own=[self.scratch / "own"])
+        return {check: (status, detail) for check, status, detail in report.rows}, report
 
     def test_read_by_firefox_or_sadim_passes(self):
-        _, status, detail = self.prefs_result("browser.tabs.x", "sadim.home.clock",
-                                              own_code='getBoolPref("sadim.home.clock")')
-        self.assertEqual(status, "pass")
-        self.assertIn("1 read by Firefox, 1 by Sadim's own code", detail)
+        rows, _ = self.result({"prefs.js": 'pref("browser.tabs.x", true);\npref("sadim.home.clock", true);\n'})
+        self.assertEqual(rows["`prefs.js`"][0], "pass")
+        self.assertIn("all 2 names are read", rows["`prefs.js`"][1])
 
     def test_built_name_passes(self):
-        self.assertEqual(self.prefs_result("browser.migrate.arc.enabled")[1], "pass")
+        rows, _ = self.result({"prefs.js": 'pref("browser.migrate.arc.enabled", true);\n'})
+        self.assertEqual(rows["`prefs.js`"][0], "pass")
 
-    def test_read_nowhere_warns(self):
-        _, status, detail = self.prefs_result("browser.tabs.x", "sadim.gone")
-        self.assertEqual(status, "warn")
-        self.assertIn("1 of 2 names read nowhere", detail)
+    def test_read_nowhere_fails(self):
+        # A warning would let a renamed pref, and a lock on it, go quiet.
+        rows, report = self.result({"prefs.js": 'pref("browser.tabs.x", true);\npref("sadim.gone", true);\n'})
+        self.assertEqual(rows["`prefs.js`"][0], "fail")
+        self.assertIn("1 of 2 names read nowhere", rows["`prefs.js`"][1])
+        self.assertIn("sadim.gone", report.notes[0][1])
+
+    def test_a_lock_in_its_own_file_is_checked(self):
+        rows, report = self.result({"prefs.js": 'pref("browser.tabs.x", true);\n',
+                                    "locked-prefs.js": 'pref("sadim.locked.gone", true, locked);\n'})
+        self.assertEqual(rows["`prefs.js`"][0], "pass")
+        self.assertEqual(rows["`locked-prefs.js`"][0], "fail")
+        self.assertIn("sadim.locked.gone", report.notes[0][1])
+
+    def test_the_tor_windows_user_pref_lines_are_checked(self):
+        write(self.src, "browser/components/sadimtor/TorWindow.sys.mjs", 'getIntPref("network.proxy.type");\n')
+        rows, _ = self.result({"tor-window-prefs.js": 'user_pref("network.proxy.type", 1);\n'
+                                                      'user_pref("sadim.tor.window.instance", true);\n'})
+        self.assertEqual(rows["`tor-window-prefs.js`"][0], "fail")
+        self.assertIn("1 of 2 names read nowhere", rows["`tor-window-prefs.js`"][1])
+
+    def test_a_file_that_went_fails(self):
+        rows, _ = self.result({"prefs.js": 'pref("browser.tabs.x", true);\n'})
+        self.assertEqual(rows["`prefs.js`"][0], "pass")
+        report = rc.Report()
+        rc.check_prefs(self.src, report, prefs=[self.l10n / "locked-prefs.js"], own=[self.scratch / "own"])
+        self.assertEqual(report.rows[0][1], "fail")
 
 
 if __name__ == "__main__":

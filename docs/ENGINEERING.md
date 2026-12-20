@@ -9,23 +9,21 @@ a patch. Every patch is work on every rebase, so the set stays small.
 
 ## Repository tour
 
+The full table, directory by directory, with where each one lands in the Firefox tree and which patch registers it:
+[`MAP.md`](MAP.md). The short version:
+
 | Path | What it is |
 | --- | --- |
-| `upstream.txt`, `version.txt` | The Firefox ESR version Sadim is built from, and Sadim's own version (`scripts/sadim-version.py`) |
-| `scripts/` | Fetch and verify the source (`fetch-source.sh`, `fetch-l10n.sh`, `fetch-tor.sh`); apply Sadim's files (`apply.sh`, `apply-l10n.py`, `make-search-config.py`, `plain-mark.py`, `check-prefs.py`); regenerate art and icons (`make-branding-art.py`, `sync-*.mjs`); move to a new ESR (`rebase.sh`, `rebase-check.py`); release and update tools (`sadim-version.py`, `make-update-xml.py`, `sign-mar.sh`, `make-installers.sh`) |
-| `patches/` | Changes to Firefox's source, applied in name order, each with its reason in `patches/README.md` |
-| `branding/sadim/`, `brand/sadim/` | Names, icons and installer art (copied over Mozilla's `unofficial` branding), and the mark they are drawn from |
-| `settings/` | Default preferences (`prefs.js`), locked preferences (`locked-prefs.js`), first-run screens |
-| `theme/` | Saqr Icons over Firefox's icons, and Sadim's own styles in `theme/**/sadim/` |
-| `l10n/`, `international/` | String overlays for Firefox messages Sadim words differently, in English and Arabic; the regional switches |
-| `components/`, `features/`, `tabs/`, `privacy/`, `vpn/`, `homepage/`, `sponsored/`, `arcimport/`, `search/`, `newtab/` | Sadim's own browser code, copied into the tree by `scripts/apply.sh` |
-| `extensions/wasl/` | The Wasl panel, a built-in WebExtension (its own `README.md`) |
-| `shield/` | A copy of SShield's tools, lists and crawler from SaqrCorp/SShield-Extended (`docs/SHIELD.md` section 0); never edit it here |
-| `mozconfigs/` | Build options: `common`, plus one file per platform |
-| `updates/`, `site/`, `worker/` | Update channels and certificates; the website; the Cloudflare Worker that serves it |
-| `launch/` | `hosts.json`, the one place for public hosts, the contact address and the operator's name; `scripts/launch-hosts.py` checks and rewrites their literal uses (`docs/LAUNCH-RUNBOOK.md`) |
-| `tests/` | Static checks, unit tests and the built-browser checks (below) |
-| `.github/workflows/` | CI: builds, tests, release, update files, website deploy, SShield publishing |
+| `upstream.txt`, `version.txt` | The Firefox ESR Sadim is built from, and Sadim's own version |
+| `patches/` | Changes to Firefox's source, applied in name order, each with its reason in `patches/README.md` ([`PATCHES.md`](PATCHES.md)) |
+| `components/`, `features/`, `tabs/`, `privacy/`, `vpn/`, `homepage/`, `sponsored/`, `arcimport/`, `extensions/wasl/` | Sadim's own browser code, copied into the tree by `scripts/apply.sh` |
+| `theme/`, `brand/`, `branding/`, `settings/`, `l10n/`, `international/` | Styles, art, names, preferences and strings |
+| `scripts/`, `mozconfigs/`, `packaging/` | Fetching, applying, checking, rebasing, signing, packaging |
+| `tests/` | Static checks, unit tests and the built-browser checks ([`TESTING.md`](TESTING.md)) |
+| `updates/`, `site/`, `worker/`, `waitlist/`, `shield/`, `launch/` | The surfaces around the browser: update files, the website, the Worker, SShield's lists, the hosts file |
+
+How the three layers fit together, and where a change belongs: [`LAYERS.md`](LAYERS.md). One feature followed end to
+end: [`ADDING-A-FEATURE.md`](ADDING-A-FEATURE.md).
 
 ## How a build works
 
@@ -77,27 +75,10 @@ and misses.
 
 ## Add or refresh a patch
 
-1. Use a patch only when a preference, a policy or Sadim's own component cannot do it. Take the next free number in
-   the area's range (`patches/README.md`).
-2. Make a tree with Sadim's patches applied and committed, so `git diff` shows only your change:
-
-   ```sh
-   scripts/fetch-source.sh engine
-   cd engine
-   git init -q && git add -A && git commit -qm "Firefox $(cat ../upstream.txt)"
-   for p in ../patches/*.patch; do patch -p1 < "$p"; done
-   git add -A && git commit -qm "Sadim patches"
-   # edit, then:
-   git diff > ../patches/0200-what-it-does.patch
-   ```
-
-3. Add a row to `patches/README.md` with one reason, then run `scripts/check-patches.py`.
-
-### Refresh a patch
-
-When the rebase check reports a patch failed or applied with fuzz: in a tree of the new version, apply the patches
-before it, apply it with `patch -p1 --merge < patch` (or fix each `*.rej` by hand), then write it again with
-`git diff`. Keep its name and its reason unless the reason changed.
+[`PATCHES.md`](PATCHES.md) has the decision order, the number ranges, the four registration files most patches
+touch, and the commands for writing and refreshing one. The short version: try a preference, a policy, a built-in
+add-on and a component first; take the next free number in the area; write the row in `patches/README.md` in the same
+pull request; run `scripts/check-patches.py`.
 
 ## Add or change a string, in both languages
 
@@ -120,20 +101,7 @@ Every interface icon is a Saqr Icons icon. Add the Firefox path and the Saqr Ico
 
 ## Tests
 
-| Workflow | What it runs |
-| --- | --- |
-| `security.yml` | `tests/security`, `tests/defaults`, `tests/search`, `tests/identity`, `tests/launch` (Python unittest), `scripts/launch-hosts.py check`, `scripts/check-names.sh`, shellcheck, actionlint |
-| `upstream-check.yml` | `scripts/check-patches.py`, `tests/rebase`, a dry run of every patch and overlay on the pinned source; daily, it proposes a newer ESR |
-| `addon-tests.yml` | `node --test tests/*.test.mjs` in `extensions/wasl/` |
-| `home-tests.yml`, `sponsored-tests.yml` | `node --test homepage/tests/*.test.mjs`; `node --test sponsored/tests/*.test.mjs` and the test list's signature |
-| `shield-tests.yml` | `node scripts/sync-sshield.mjs --check`, `node --test tests/shield/*.test.mjs`, `cargo fmt --check`, `cargo test` and the examples in `components/sadimshield/rust/core` |
-| `shield-crawler-tests.yml` | `npm test` in `shield/crawler/` and `shield/crawler-worker/` |
-| `unit-tests.yml` | `node --test` over `tests/vpn`, `tests/performance`, `tests/warnings`, `features/tests`, `tabs/tests`, `arcimport/tests`, `components/tor/tests`; `node tests/arabizi/run.mjs`; `tests/bench/test_bench.py` |
-| `updates.yml` | Update and version tools (`tests/update`), the Worker (`node --test` in `worker/`), `tests/crash`, `node site/build.mjs` then `node --test site/tests/*.test.mjs` |
-
-By hand, on a built browser: `tests/shield/smoke.py`, `tabs/tests/check_browser.py`,
-`tests/performance/test_performance.py`, `tests/privacy/site_panel.py`, `tests/warnings/settings.py`,
-`tests/update/apply_update.py`.
+Which check covers what, and what to run after which change: [`TESTING.md`](TESTING.md).
 
 ## Debug CI
 

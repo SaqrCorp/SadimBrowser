@@ -20,9 +20,11 @@ lists all the work a rebase needs:
    one Mozilla's Arabic has not translated yet: it is fine when the en-US
    original has it, after Sadim's patches (scripts/apply-l10n.py adds it the
    same way).
-5. Every preference name in settings/prefs.js is still read, by Firefox's
-   source or by Sadim's own code (a warning: a renamed pref silently does
-   nothing).
+5. Every preference name Sadim sets or locks is still read, by Firefox's
+   source or by Sadim's own code: settings/prefs.js, settings/locked-prefs.js
+   and the Tor window's own prefs. A name nothing reads is a failure, not a
+   warning: a renamed pref does nothing, and a lock on a renamed pref protects
+   nothing, both without a word.
 6. Mozilla's unofficial branding, the base of Sadim's, still exists; the files
    in it that Sadim does not replace are listed.
 7. scripts/apply.sh itself runs on the tree (the authority; it changes the
@@ -51,6 +53,15 @@ REPO = Path(__file__).resolve().parent.parent
 
 def plural(n, word):
     return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def shown(path):
+    """A file's path from the repository's root, or its name outside it."""
+    path = Path(path)
+    try:
+        return str(path.resolve().relative_to(REPO))
+    except ValueError:
+        return path.name
 
 
 def load(name):
@@ -232,6 +243,16 @@ def check_l10n(src, report, scratch, base=REPO / "l10n"):
                 report.add("Arabic «تبويب»", "pass", "every form of «لسان» is known")
 
 
+# Every file of Sadim's that sets or locks a preference: the defaults, the locks
+# scripts/apply.sh appends after them, and the Tor window's own profile, which
+# TorWindow.sys.mjs writes as user.js. A file left out of this list loses its
+# check without a word (docs/AUDIT-2026-12.md U7).
+PREF_FILES = ("settings/prefs.js", "settings/locked-prefs.js",
+              "components/tor/profile/tor-window-prefs.js")
+# pref("name", value[, locked]) and user_pref("name", value), the form the Tor
+# window's file uses.
+PREF_LINE = re.compile(r'^\s*(?:user_)?pref\(\s*"([^"]+)"', re.M)
+
 # Sadim's own code, which reads Sadim's prefs. settings/ only sets them.
 OWN_CODE = ("arcimport", "components", "extensions", "features", "homepage", "international", "newtab",
             "packaging", "patches", "privacy", "search", "sponsored", "tabs", "theme", "updates", "vpn")
@@ -254,8 +275,20 @@ def grep_names(names, roots, excludes=()):
     return set(run.stdout.split())
 
 
-def check_prefs(src, report, prefs=REPO / "settings/prefs.js", own=None):
-    names = sorted(set(re.findall(r'^\s*pref\("([^"]+)"', prefs.read_text(encoding="utf-8"), re.M)))
+def check_prefs(src, report, prefs=None, own=None):
+    files = [Path(p) for p in ([prefs] if isinstance(prefs, (str, Path)) else
+                               (prefs if prefs is not None else [REPO / f for f in PREF_FILES]))]
+    by_file = {}
+    for path in files:
+        if not path.is_file():
+            # A file that moved or went is a failure: its names are then
+            # checked by nothing, and every lock in it protects nothing.
+            report.add(f"`{shown(path)}`", "fail", "the file is gone, so nothing checks its preferences")
+            continue
+        by_file[path] = sorted(set(PREF_LINE.findall(path.read_text(encoding="utf-8"))))
+    names = sorted({n for file_names in by_file.values() for n in file_names})
+    if not names:
+        return
     templates = sorted(set(BUILT_NAMES.values()))
     firefox = grep_names(names + templates, [src], ("l10n-base", "obj-sadim", "sadim"))
     for name_re, template in BUILT_NAMES.items():
@@ -266,13 +299,15 @@ def check_prefs(src, report, prefs=REPO / "settings/prefs.js", own=None):
     firefox |= {n for n in names if n.startswith("ui.") and n.endswith(".dark") and n[: -len(".dark")] in firefox}
     rest = [n for n in names if n not in firefox]
     sadim = grep_names(rest, own if own is not None else [REPO / d for d in OWN_CODE])
-    missing = [n for n in rest if n not in sadim]
-    found = f"{len(names) - len(rest)} read by Firefox, {len(rest) - len(missing)} by Sadim's own code"
-    if missing:
-        report.add("`settings/prefs.js`", "warn", f"{len(missing)} of {len(names)} names read nowhere; {found}",
-                   "A pref nothing reads does nothing; check each and remove or rename it:\n" + "\n".join(missing))
-    else:
-        report.add("`settings/prefs.js`", "pass", f"all {len(names)} names are read: {found}")
+    for path, file_names in by_file.items():
+        missing = [n for n in file_names if n not in firefox and n not in sadim]
+        label = f"`{shown(path)}`"
+        if missing:
+            report.add(label, "fail", f"{len(missing)} of {len(file_names)} names read nowhere",
+                       "A pref nothing reads does nothing, and a lock on it protects nothing. Rename it to the "
+                       "name this Firefox source or Sadim's own code reads, or remove it:\n" + "\n".join(missing))
+        else:
+            report.add(label, "pass", f"all {len(file_names)} names are read")
 
 
 def check_branding(src, report):

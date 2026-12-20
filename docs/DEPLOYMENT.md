@@ -114,6 +114,27 @@ until 00:00 UTC. A join writes the day's count and four rows per feature (the ro
 email one update: at most about 10,000 rows a day, beside the crash intake's 30,000, inside D1's 100,000 row writes a
 day. The Cron Trigger is one of the account's five.
 
+## The count page (public; the token adds the owner's detail)
+
+`https://sadim.saqrcorp.tech/waitlist/count` says how many registered and nothing about who: the addresses on
+the list, how many have a confirmed row, and the same per list. It is public because the number is not private:
+no address, no channel, no per-day row, no script and no request of its own, so it is one HTML response.
+`/<lang>/waitlist/count/` serves the same page on a language path.
+
+With the secret set, the same route adds the owner's detail: the per-day rows for the last 14 days, the page
+language split, and the channel each kept sign-up came from.
+
+1. Optional: set the secret on the `kimo` account with `npx wrangler@4.173.1 secret put WAITLIST_COUNT_TOKEN`
+   (32 characters or more; `openssl rand -base64 32` writes one). Without it the public page is served and `?t=`
+   is ignored; with it, `?t=<token>` shows the detail. The comparison is a constant-time compare of SHA-256 digests.
+2. The public page is cached at the edge for a minute (`cache-control: public, max-age=60`); the owner's view is
+   `no-store`.
+3. Cloudflare Access on `/waitlist/count` is the upgrade if the owner's detail ever needs to be behind a login.
+
+A sign-up's channel is counted, not stored: the link's `?from=` tag (`src/waitlist.js` SOURCES) is added to
+the page's form by the Worker (`tagged`), and a kept sign-up adds one to that day's count in
+`waitlist_sources`. A tag outside the allowlist counts as `site`. The person's row never records the tag.
+
 ## Deploy from CI (the normal way)
 
 `.github/workflows/deploy-site.yml` runs on every push to `main` that changes `site/`, `worker/`, `waitlist/`, `updates/`, the

@@ -15,6 +15,7 @@
  * - the keys: Ctrl+Shift+F turns focus mode on and off, Ctrl+Alt+PageDown and
  *   Ctrl+Alt+PageUp go to the next and previous space;
  * - "Turn on vertical tabs" and "Turn off vertical tabs" in the tab context menu;
+ * - a tab's own name, icon and colour (SadimTabMarks.sys.mjs);
  * - spaces and the space chip (SadimSpaces.sys.mjs);
  * - the side panels: resized from the keyboard, and opened and closed with
  *   spring motion (SadimPanels.sys.mjs);
@@ -37,6 +38,7 @@ import { FOCUS_KEY_ID, SadimFocus } from "moz-src:///browser/components/sadimtab
 import { SadimPanels } from "moz-src:///browser/components/sadimtabs/SadimPanels.sys.mjs";
 import { SadimSpaces } from "moz-src:///browser/components/sadimtabs/SadimSpaces.sys.mjs";
 import { SadimTabGroups } from "moz-src:///browser/components/sadimtabs/SadimTabGroups.sys.mjs";
+import { SadimTabMarks } from "moz-src:///browser/components/sadimtabs/SadimTabMarks.sys.mjs";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
@@ -57,6 +59,7 @@ export const SadimTabs = {
     this.trackSizes(win);
     this.addKeys(win);
     this.addContextMenuItem(win);
+    SadimTabMarks.init(win);
     SadimFocus.init(win);
     this.initHostAtRest(win);
     SadimSpaces.initWindow(win);

@@ -169,6 +169,86 @@ pref("extensions.systemAddon.update.url", "");
 // IP or a picked city and never uses geolocation.
 pref("geo.provider.network.url", "");
 
+// ---- What a page can do, not what it can reach (the audit's inventory, dev1, 2026-12-20) ----
+// These three do change what a page can do once it is opened: no sound of its
+// own, no serial device, and no full address of the page it came from handed to
+// another origin. The owner decides each of them, and the ones he keeps on stay
+// in his inventory.
+// No page starts playing sound on its own, muted or not; a site's play button
+// still works, and Settings, Privacy and security keeps Firefox's own switch.
+// 5 is Firefox's "block audio and video" for every site.
+pref("media.autoplay.default", 5);
+// Web Serial is off, and its gate stays on, so a page cannot ask to talk to a
+// device on the machine's serial ports. The setting stays in Settings, where a
+// person can turn it on.
+pref("dom.webserial.enabled", false);
+pref("dom.webserial.gated", true);
+// A page cannot hand the referrer to another site's origin with the whole
+// address on it: cross-origin requests send the origin only, same-origin
+// requests keep the full path. The path is often the thing that names the
+// reader (docs/NETWORK.md).
+pref("network.http.referer.XOriginTrimmingPolicy", 2);
+
+// ---- Requests the browser would otherwise start on its own ----
+// Before the person asks for anything: a DNS lookup, a TCP or TLS handshake, a
+// whole page fetched because a site guessed it comes next. Each one tells
+// another server that this address is reading this page, and some of them tell
+// it before the person has clicked anything. Firefox reads them in Necko
+// (netwerk/base, netwerk/protocol/http) and in the address bar's speculative
+// connect (browser/components/urlbar). Set the same way in LibreWolf's settings
+// file for 162.0.1-1; docs/NETWORK.md records what a fresh profile contacts,
+// and these are the requests it never makes.
+// No parallel speculative connections when a link is hovered or an address is
+// typed: the handshake waited for the click instead of racing it
+// (browser.urlbar.speculativeConnect is already off in this file).
+pref("network.http.speculative-parallel-limit", 0);
+// No <link rel="prefetch">, rel="next" or rel="dns-prefetch": a page could
+// otherwise make the browser fetch pages the person never opens.
+pref("network.prefetch-next", false);
+pref("network.dns.disablePrefetch", true);
+pref("network.dns.disablePrefetchFromHTTPS", true);
+// A 103 Early Hints answer cannot open connections ahead of the response.
+// Early Hints' preconnect has its own switch; max_connections 0 alone only leans on
+// network.http.speculative-parallel-limit being 0 (StaticPrefList.yaml says so), so both are set
+pref("network.early-hints.preconnect.enabled", false);
+pref("network.early-hints.preconnect.max_connections", 0);
+// An address in another script is shown in its punycode form, so a look-alike
+// domain cannot pass for a familiar one in the address bar (network.IDN).
+pref("network.IDN_show_punycode", true);
+// TLS session tickets are kept for this run only, not written to the profile,
+// so a copied profile cannot resume someone else's sessions.
+pref("network.ssl_tokens_cache_persistence", false);
+// No 0-RTT: the first flight of TLS 1.3 and of HTTP/3 is replayable, and the
+// millisecond it saves is not worth a request the server cannot tell from a
+// repeat.
+pref("security.tls.enable_0rtt_data", false);
+pref("network.http.http3.enable_0rtt", false);
+// Deprecated TLS versions stay off, and an operating system's or a security
+// product's root certificate is not trusted because it is installed: Sadim
+// trusts the roots it ships with, so nothing that intercepts TLS on the
+// machine can read a page without the warning Firefox shows for it.
+pref("security.tls.version.enable-deprecated", false);
+pref("security.enterprise_roots.enabled", false);
+pref("security.certerrors.mitm.auto_enable_enterprise_roots", false);
+
+// ---- The feel of scrolling ----
+// Zen's own set (zen-browser/desktop, prefs/fastfox/
+// smoothscroll.yaml at 74e8945), applied in dev1 on 2026-12-20. Zen sets these
+// only off macOS, where the system's own scrolling already does this; this file
+// has no per-platform branch, so they apply on every platform here and macOS
+// gets them too, which is the one place this differs from Zen.
+pref("general.smoothScroll.msdPhysics.enabled", true);
+pref("general.smoothScroll.currentVelocityWeighting", 0.15);
+pref("general.smoothScroll.stopDecelerationWeighting", 0.6);
+pref("general.smoothScroll.mouseWheel.durationMinMS", 80);
+pref("general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS", 12);
+pref("general.smoothScroll.msdPhysics.motionBeginSpringConstant", 600);
+pref("general.smoothScroll.msdPhysics.regularSpringConstant", 650);
+pref("general.smoothScroll.msdPhysics.slowdownMinDeltaMS", 25);
+pref("general.smoothScroll.msdPhysics.slowdownSpringConstant", 250);
+pref("mousewheel.min_line_scroll_amount", 10);
+pref("mousewheel.default.delta_multiplier_y", 200);
+
 // Telemetry and data reporting. Upload is also compiled out: the build sets
 // neither MOZILLA_OFFICIAL nor MOZ_TELEMETRY_REPORTING.
 pref("datareporting.policy.dataSubmissionEnabled", false);
@@ -421,8 +501,9 @@ pref("sadim.shield.dangerous", true);
 // a page that asks for a password or a card number on an address imitating a
 // known brand. It runs on this device and sends nothing (docs/SHIELD.md 12.7).
 pref("sadim.shield.lookalike", true);
-// fingerprinting is Settings' "Fingerprinting protection", off by default
-// (owner, 2026-12-18): on, it adds targets to Firefox's own fingerprinting
+// fingerprinting is Settings' "Fingerprinting protection", on by default
+// (the owner's word, 2026-12-20; it shipped off from 2026-12-18): on, it adds
+// targets to Firefox's own fingerprinting
 // protection, which Strict already turns on, so sites read made-up details
 // about the graphics card, the window, the colour depth and, under Standard,
 // the fonts and the processor; never phone or computer, language, time zone or
@@ -431,7 +512,7 @@ pref("sadim.shield.lookalike", true);
 // none of them here: in memory only, so a build without it starts with
 // Firefox's own values. It makes no connection
 // (SadimShieldFingerprinting.sys.mjs, docs/SHIELD.md 13).
-pref("sadim.shield.fingerprinting", false);
+pref("sadim.shield.fingerprinting", true);
 // The warning page's "This site is safe: report a mistake" link gets the
 // blocked host appended, nothing else (patches/0163); its "About the list"
 // link is the list's source. The form is the crawler Worker's report page
@@ -463,8 +544,9 @@ pref("sadim.energysaver.lowBatteryPercent", 20);
 pref("sadim.datasaver.enabled", false);
 // Preloading that tells a server about a page the user has not chosen: no
 // connection to the address bar's autofill guess while typing, and no DNS
-// lookup of every link's host on an http page. Firefox's preloading a click
-// or a page asks for (mousedown preconnect, rel=prefetch, early hints) stays.
+// lookup of every link's host on an http page. The preloading a click or a
+// page asks for (mousedown preconnect, rel=prefetch, early hints) is off in the
+// network block above.
 pref("browser.urlbar.speculativeConnect.enabled", false);
 pref("dom.prefetch_dns_for_anchor_http_document", false);
 
@@ -673,8 +755,10 @@ pref("browser.toolbars.bookmarks.visibility", "never");
 // edge on by default and the two delays are SadimBrowser #129's answer to the
 // owner's ask of 2026-12-18, "make easy gestures like in zen on compact mode"
 // (docs/research/2026-12-18-focus-mode-motion.md). hintShown records the
-// one-time hint.
-pref("sadim.focus.enabled", false);
+// one-time hint. On by default from 2026-12-20 (the owner's word, dev1): off,
+// the one behaviour that makes Sadim feel unlike Firefox is invisible in a
+// fresh profile. A first run shows the hint once (sadim.focus.hintShown).
+pref("sadim.focus.enabled", true);
 pref("sadim.focus.revealDelay", 50);
 pref("sadim.focus.hideDelay", 150);
 pref("sadim.focus.revealOnLine", true);
@@ -688,6 +772,13 @@ pref("sadim.spaces.enabled", true);
 pref("sidebar.animation.expand-on-hover.duration-ms", 200);
 // The containers that are spaces, in order (tabs/SadimSpaces.sys.mjs).
 pref("sadim.spaces.ids", "");
+// A space switch moves the page: the tabs change at once and the page of the
+// space just shown arrives from the side it came from, on the panels' micro
+// spring (tabs/SadimSpaces.sys.mjs arrive; Karim, 2026-12-20, dev1: the switch
+// was an instant hide and show, and the owner's review of dev1 removed the
+// leaving half so a switch is applied when it returns). Reduced motion still
+// makes it instant.
+pref("sadim.spaces.motion", true);
 // The error pages show Sadim's illustrations (docs/design/ILLUSTRATIONS.md):
 // branding/firefox-art.tsv draws them over Firefox's fox, and
 // theme/toolkit/themes/shared/sadim/content.css puts them above the words on

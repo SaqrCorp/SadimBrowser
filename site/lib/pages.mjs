@@ -388,11 +388,11 @@ ${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 </nav>
 <div class="bar-tools">
 ${switchTo ? `${langMenu(lang, switchTo, "bar-lang")}\n` : ""}<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
-<a class="nav-cta" href="/${lang}/download/">${icon("download")}<span>${esc(t.navDownload)}</span></a>
+<a class="nav-cta" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a>
 <details class="menu nav-menu" data-menu>
 <summary class="tool" aria-label="${esc(t.menu)}">${icon("menu")}</summary>
 <nav class="nav-menu-list">
-${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+${[...links, [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 ${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
 </nav>
 </details>
@@ -466,7 +466,6 @@ ${column("sadim", t.footSadim, [
   [`/${lang}/update-log/`, t.navUpdateLog],
   [`/${lang}/privacy/`, t.privacyPageTitle],
   [`/${lang}/waitlist/`, t.footWaitlist],
-  [SOURCE, t.footSource],
 ])}
 ${column("help", t.footHelp, HELP.map(([key, href]) => [href(lang), t[key]]))}
 ${column("company", t.footCompany, [...COMPANY_PAGES, ...FAMILY].map(([key, href]) => [href(lang), t[key]]))}
@@ -669,6 +668,15 @@ function pending(lang, log) {
 </div>`;
 }
 
+// The Windows installer is unsigned, and Windows warns once before it runs.
+// The reader meets that on the next click, so the hero says it first, beside
+// the button it belongs to, and links to the steps that follow the warning.
+const HERO_UNSIGNED = {
+  en: "The Windows installer isn't signed yet, so Windows warns once before it runs.",
+  ar: "مثبّت ويندوز غير موقّع بعد، فينبّه ويندوز مرة قبل تشغيله.",
+};
+const HERO_UNSIGNED_LINK = { en: "What to do", ar: "ما العمل" };
+
 // One action in the hero, and the page's only download (owner, 2026-12-17):
 // the download for the reader's system, or on a phone the way to send the
 // link to a computer. It keeps the id the browser's own link names
@@ -688,6 +696,7 @@ ${downloadButtons(lang, list)}
 </div>
 ${phoneSend(lang)}
 <p data-computer>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
+${list.some((b) => b.key === "windows") ? `<p class="cta-note" data-computer>${esc(HERO_UNSIGNED[lang])} ${arrowLink(`/${lang}/why-windows-warns/`, HERO_UNSIGNED_LINK[lang])}</p>` : ""}
 </div>`;
 }
 
@@ -851,6 +860,36 @@ function logRow(lang, entry) {
 // its picture. The website's own drawings frame the stage and mark each
 // section (site/drawings, docs/design/ILLUSTRATIONS.md section 10). No panel
 // behind any part but the stage.
+// The hero's one action is the waitlist (owner, 2026-12-20): the download
+// becomes a signup until the release opens. It posts to the Worker's
+// /waitlist/join (worker/src/waitlist.js) with the launch feature hidden, so
+// the confirm, leave and prune machinery is the one already running, and it
+// works with no script. The `website` field is the same honeypot.
+// The first section below the fold: the claim each language can carry, with
+// the audit's numbers beside it (owner, 2026-12-20). Arabic carries the
+// language; English carries the blocking, because an English page names no
+// Arabic at all (site/lib/copy.mjs, regional rule 2026-12-18).
+function proofSection(lang) {
+  const t = COPY[lang];
+  return `<section class="proof" aria-labelledby="proof-title">
+<div class="wrap-wide">
+<h2 id="proof-title" data-reveal="1">${esc(t.proofTitle)}</h2>
+<p class="lead" data-reveal="2">${esc(t.proofLead)}</p>
+<dl class="proof-facts">
+${t.proofFacts.map(([term, text]) => `<div><dt>${esc(term)}</dt><dd>${esc(text)}</dd></div>`).join("\n")}
+</dl>
+</div>
+</section>`;
+}
+
+function heroSignup(lang) {
+  const t = COPY[lang];
+  return `<div class="cta" id="join" data-reveal="3">
+<div class="cta-row"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a></div>
+<p class="cta-note">${esc(t.heroPromise)}</p>
+</div>`;
+}
+
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   // Until a system has a release build, the page is the beta's.
@@ -861,7 +900,7 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <div class="wrap-wide hero-text">
 <h1 id="hero-title" data-reveal="1">${headline}</h1>
 <p class="hero-sub" data-reveal="2">${esc(t.heroSub)}</p>
-${heroAction(lang, platforms, log)}
+${heroSignup(lang)}
 </div>
 </section>
 <figure class="stage">
@@ -878,6 +917,7 @@ ${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { 
 </div>
 </div>
 </figure>
+${proofSection(lang)}
 ${featuresSection(lang)}
 ${whatsNewSection(lang, log)}
 ${closingSection(lang, platforms)}`;
@@ -951,106 +991,27 @@ function linuxCommands(lang, build) {
 // violet tint, and says which it is. The columns arrive after the heading.
 export function downloadPage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
-  const card = (key, i) => {
-    const build = offeredBuild(lang, platforms, key);
-    const head = `<h2 id="${key}-title">${esc(t[key])}</h2>
-<p class="meta">${esc(build ? versionLine(lang, build) : t.notReleased)}</p>`;
-    const files = build
-      ? `${bigButton(t, build)}
-${nextStep(lang, build.file, { named: true })}
-<h3>${esc(t.filesTitle)}</h3>
-${fileList(lang, build.files)}`
-      : `${art("not-yet", "art-empty", STORY)}
-<p class="pending-title">${esc(t.pendingTitle)}</p>
-<p>${esc(t.pendingBody)}</p>
-<p>${arrowLink(plannedHref(lang, log), t.pendingPlanned)}</p>`;
-    const install =
-      key === "windows"
-        ? `<ol class="install">\n${t.installSteps.map((s) => `<li>${esc(s)}</li>`).join("\n")}\n</ol>\n<p>${esc(t.unsigned)}</p>\n<p>${arrowLink(`/${lang}/why-windows-warns/`, t.windowsWarnLink)}</p>`
-        : `<p>${esc(t.linuxSteps[0])}</p>\n${linuxCommands(lang, build)}\n<p class="meta">${esc(t.linuxSteps[1])}</p>`;
-    return `<section class="dl-card" id="${key}" data-platform="${key}" data-name="${esc(t[`${key}Name`])}" aria-labelledby="${key}-title" data-reveal="${Math.min(i + 3, 5)}">
-${head}
-${files}
-<h3 id="${key}-install">${esc(t.installTitle)}</h3>
-${install}
-<h3>${esc(t.needsTitle)}</h3>
-<p>${esc(t[`${key}Needs`])}</p>
-</section>`;
-  };
-  // Every file under its system, in the order of its card, with the command
-  // that checks it and a button that copies it, or, when no checksum was
-  // published for it, a line saying it cannot be checked: no file's check
-  // stands in for another's. The words that ask for a command are there only
-  // with one. Each file's item is the anchor the hero's next step links to.
-  const checks = [
-    ["linux", t.checkLinux],
-    ["windows", t.checkWindows],
-  ].flatMap(([key, where]) => {
-    const files = offered(lang, platforms.find((p) => p.key === key)?.files ?? []);
-    return files.length ? [{ key, where, files }] : [];
-  });
-  const checkItem = (key, file) => {
-    const item = `<dd id="check-${file.label}"><span class="check-file">${esc(t[file.label])}</span>`;
-    if (!file.sha256) return `${item}${esc(t.noChecksum)}</dd>`;
-    const cmd = checkCommand(key, file);
-    // The reason, the command and its copy button, then one button that opens
-    // the file the command just checked (copy.mjs checkWhy, checkOpen).
-    return `${item}<code dir="ltr">${shell(cmd)}</code>\n${copyButton("quiet copy", cmd, t.copyCommand, t.copied, t.copyFailed)}\n<a class="button button-quiet check-open" href="${esc(file.url)}">${icon("download")}<span>${esc(t.checkOpen)}</span></a></dd>`;
-  };
-  const runnable = checks.some(({ files }) => files.some((f) => f.sha256));
-  const checkList = checks.length
-    ? `<dl class="check-cmds">\n${checks.map(({ key, where, files }) => `<dt>${esc(where)}</dt>\n${files.map((f) => checkItem(key, f)).join("\n")}`).join("\n")}\n</dl>\n`
-    : "";
-  const body = `<section class="dl-head">
-<div class="wrap-wide dl-head-inner">
+  const body = `<div class="wrap-wide page-head">
 ${art("download", "art-box", STORY)}
-<h1 data-reveal="1">${esc(t.downloadPageTitle)}</h1>
-<p class="lead" data-reveal="2">${esc(t.downloadPageLead)}</p>
-<p class="detected" data-detected data-template="${esc(t.detected)}" data-other="${esc(t.detectedOther)}" hidden></p>
+<h1 data-reveal="1">${esc(t.dlSoonTitle)}</h1>
+<p class="lead" data-reveal="2">${esc(t.dlSoonLead)}</p>
 </div>
-</section>
-<div class="wrap-wide dl-page">
-<div class="dl-cards">
-${PLATFORMS.filter((p) => p.target).map((p, i) => card(p.key, i)).join("\n")}
-</div>
-<div class="dl-more">
-<section class="dl-block" aria-labelledby="check-title">
-<h2 id="check-title">${icon("keyRound")}<span>${esc(t.checkTitle)}</span></h2>
-<p>${esc(t.checkBody)}</p>
-${runnable ? `<p class="check-why">${esc(t.checkWhy)}</p>\n<p>${esc(t.checkRun)}</p>\n` : ""}${checkList}<p>${arrowLink(`${SOURCE}/releases`, t.releasesLink)}</p>
-</section>
-<section class="dl-block" aria-labelledby="notes-title">
-<h2 id="notes-title">${esc(t.notesTitle)}</h2>
-<p>${esc(t.notesBody)}</p>
-<p>${arrowLink(`/${lang}/update-log/`, t.navUpdateLog)}</p>
-</section>
-<section class="dl-block" aria-labelledby="tech-title">
-<h2 id="tech-title">${esc(t.techTitle)}</h2>
-<ul class="tech">
-${t.techRows.map((row) => `<li>${esc(row)}</li>`).join("\n")}
-</ul>
-</section>
-</div>
+<div class="wrap-wide dl-soon" id="join">
+<form class="wl-form" method="post" action="/waitlist/join">
+<input type="hidden" name="lang" value="${lang}">
+<input type="hidden" name="feature" value="launch">
+<label class="wl-field" for="dl-email">${esc(t.waitlistEmail)}</label>
+<input id="dl-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr" placeholder="${esc(t.heroEmailHint)}">
+<div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="button-big" type="submit">${esc(t.heroJoin)}</button>
+</form>
+<p class="meta">${esc(t.heroPromise)}</p>
+<p class="meta">${esc(t.waitlistKept)}</p>
+<p class="meta">${esc(t.waitlistLeave)}</p>
 </div>`;
-  return layout(lang, {
-    title: titled(t, t.downloadPageTitle),
-    description: t.downloadDescription,
-    path: "/download/",
-    body,
-    assets,
-    scripts: [assets.download],
-    wide: true,
-    software: platforms,
-  });
+  return layout(lang, { title: titled(t, t.dlSoonPageTitle), description: t.dlSoonDescription, path: "/download/", body, assets, wide: true, software: platforms });
 }
 
-// /<lang>/why-windows-warns/: the warning Windows shows before an unsigned
-// installer runs, explained once (Karim, 2026-12-19: the brand brief,
-// «تحذير ويندوز: لا تدافع، اشرح مرة واحدة»). The reason first, then the three
-// steps past it, then why signing alone does not end it. The download page,
-// README.md and docs/INSTALL.md link it wherever the warning is named, and it
-// is indexed: it is the page that answers the reader who would close the red
-// window.
 export function whyWindowsPage(lang, { assets }) {
   const t = COPY[lang];
   const steps = t.windowsWarnSteps
@@ -1230,29 +1191,43 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
   const boxes = t.waitlistFeatures
     .map(([id, , title]) => `<label class="wl-check"><input type="checkbox" name="feature" value="${id}"><span>${esc(title)}</span></label>`)
     .join("\n");
-  const body = `<h1>${esc(t.waitlistTitle)}</h1>
-<p class="lead">${esc(t.waitlistLead)}</p>
+  const body = `<div class="wrap-wide page-head">
+<h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
+<p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
+</div>
+<div class="wrap-wide dl-soon" id="join">
+<form class="wl-form" method="post" action="/waitlist/join">
+<input type="hidden" name="lang" value="${lang}">
+<input type="hidden" name="feature" value="launch">
+<label class="wl-field" for="wl-email">${esc(t.waitlistEmail)}</label>
+<input id="wl-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr" placeholder="${esc(t.heroEmailHint)}">
+<div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="button-big" type="submit">${esc(t.heroJoin)}</button>
+</form>
+<p class="meta">${esc(t.heroPromise)}</p>
+<p class="meta">${esc(t.waitlistKept)}</p>
+<p class="meta">${esc(t.waitlistLeave)}</p>
+</div>
+<section class="wrap-wide wl-paid" aria-labelledby="paid-title">
+<h2 id="paid-title">${esc(t.waitlistPaidTitle)}</h2>
+<p class="lead">${esc(t.waitlistPaidLead)}</p>
 <ul class="wl-features">
 ${features}
 </ul>
-<section class="wl-join" aria-labelledby="join-title">
-<h2 id="join-title">${esc(t.waitlistFormTitle)}</h2>
 <form class="wl-form" method="post" action="/waitlist/join">
 <input type="hidden" name="lang" value="${lang}">
-<label class="wl-field" for="wl-email">${esc(t.waitlistEmail)}</label>
-<input id="wl-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr">
+<label class="wl-field" for="wl-paid-email">${esc(t.waitlistEmail)}</label>
+<input id="wl-paid-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr">
 <fieldset class="wl-pick">
 <legend>${esc(t.waitlistPick)}</legend>
 ${boxes}
 </fieldset>
 <div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-<button class="button-big" type="submit">${esc(t.waitlistButton)}</button>
+<button class="button-big" type="submit">${esc(t.waitlistPaidButton)}</button>
 </form>
 <p class="meta">${esc(t.waitlistPromise)}</p>
-<p class="meta">${esc(t.waitlistKept)}</p>
-<p class="meta">${esc(t.waitlistLeave)}</p>
 </section>`;
-  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets });
+  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, wide: true });
 }
 
 // The pages the Worker sends a reader to (worker/src/waitlist.js), each kept
@@ -1616,7 +1591,6 @@ ${COPY.ar.description}
 - Made by: [${OPERATOR.en} (${OPERATOR.ar})](${ORGANIZATION.url}), also searched as ${ORGANIZATION.alternateName.filter((n) => n !== OPERATOR.ar).join(" and ")}
 - Sadim on ${OPERATOR.en}'s site: ${COMPANY_PRODUCT("en")} and ${COMPANY_PRODUCT("ar")}
 - Website: ${SITE}/en/ and ${SITE}/ar/
-- Source code: ${SOURCE}
 - ${COPY.en.footer}
 - ${COPY.ar.footer}
 
@@ -1625,3 +1599,4 @@ ${section("en")}
 ${section("ar")}
 `;
 }
+
