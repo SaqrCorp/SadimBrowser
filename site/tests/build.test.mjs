@@ -12,6 +12,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants as zlib } from "node:zlib";
 import { buildSite, liveData } from "../build.mjs";
+import { arcBanner } from "../lib/arc-banner.mjs";
 import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
@@ -606,7 +607,12 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /daa842|c0902f|8a6420|14171d|535b68/i, path);
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
     assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless|ultimate)\b/i, path);
-    assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
+    // Arc is named in one place only: the band at the top of the waitlist
+    // page (lib/arc-banner.mjs, chatevent-01MAAAE65C0000000000000000). The rule stands everywhere
+    // else, so the band's own markup is cut out before the name is looked for.
+    const band = body.match(/<section class="arc-band"[\s\S]*?<\/section>/)?.[0] ?? "";
+    assert.equal((body.match(/class="arc-band"/g) ?? []).length, band ? 1 : 0, path);
+    assert.doesNotMatch(body.replace(band, ""), /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
     // Radii from docs/DESIGN.md, Shapes: no pills; 4 px for a tag, 8 px for
@@ -1821,6 +1827,14 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
       assert.doesNotMatch(text, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc|Proton|Nord)\b/, text);
       assert.ok(sentences(text) <= 2, text);
     }
+    // The Arc band says one browser's name, because it is about that browser
+    // closing (chatevent-01MAAAE65C0000000000000000). Every other rule holds for it.
+    for (const text of [t.waitlistArcTitle, t.waitlistArcBody, t.waitlistArcTitleAfter, t.waitlistArcBodyAfter]) {
+      assert.doesNotMatch(text, /\b(ESR|Firefox|Mozilla|first|only|free|independent|exclusive|early access|limited|soon)\b/i, text);
+      assert.doesNotMatch(text, /!|[\u2013\u2014]|مجان|حصري|قريبا/, text);
+      assert.doesNotMatch(text, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Proton|Nord)\b/, text);
+      assert.ok(sentences(text) <= 2, text);
+    }
   }
   // The VPN line says what people can already do in Settings.
   assert.match(COPY.en.waitlistFeatures.find(([id]) => id === "vpn")[4], /your own WireGuard file or proxy/);
@@ -1830,6 +1844,23 @@ test("the waitlist's words are flat statements: no price, no hype, no other name
     for (const key of ["waitlistLead", "waitlistDescription"]) assert.doesNotMatch(COPY[lang][key], /\bplan|تخطط|مخطط/i, `${lang} ${key}`);
   }
   assert.equal(COPY.en.waitlistPromise, "We send you one email to confirm, then one when it opens. Every email has a link to leave.");
+});
+
+test("the Arc band is on the waitlist page only, above the form, and comes down on its date", () => {
+  const site = build("arc-band");
+  const withBand = site.list.filter((p) => p.endsWith(".html") && site.read(p).includes('class="arc-band"'));
+  assert.deepEqual(withBand.sort(), ["ar/waitlist/index.html", "en/waitlist/index.html"]);
+  for (const lang of ["en", "ar"]) {
+    const html = site.read(`${lang}/waitlist/index.html`);
+    assert.ok(html.indexOf('class="arc-band"') < html.indexOf('class="wl-form"'), lang);
+    assert.ok(html.includes(COPY[lang].waitlistArcTitle), lang);
+  }
+  // Before the day Arc stops, the present tense; from the day after, the past.
+  assert.ok(arcBanner("en", new Date("2026-12-20T00:00:00Z")).includes(COPY.en.waitlistArcBody));
+  assert.ok(arcBanner("en", new Date("2026-12-23T00:00:00Z")).includes(COPY.en.waitlistArcBodyAfter));
+  assert.ok(!arcBanner("en", new Date("2026-12-23T00:00:00Z")).includes(COPY.en.waitlistArcBody));
+  // Off, or past its last day, it renders nothing: it comes down without the page changing.
+  assert.equal(arcBanner("en", new Date("2027-02-01T00:00:00Z")), "");
 });
 
 test("waitlist/features.json names each feature on the page in both languages, closed until it ships", async () => {
