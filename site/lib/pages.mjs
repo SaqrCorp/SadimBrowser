@@ -688,6 +688,7 @@ ${downloadButtons(lang, list)}
 </div>
 ${phoneSend(lang)}
 <p data-computer>${arrowLink(`/${lang}/download/`, t.allFiles)}</p>
+${list.some((b) => b.key === "windows") ? `<p class="cta-note" data-computer>${esc(t.heroUnsigned)} ${arrowLink(`/${lang}/download/#windows`, t.heroUnsignedLink)}</p>` : ""}
 </div>`;
 }
 
@@ -1625,3 +1626,4 @@ ${section("en")}
 ${section("ar")}
 `;
 }
+
