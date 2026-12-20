@@ -61,6 +61,27 @@ The suites that live beside their code rather than under `tests/` are the ones w
 `features/tests/`, `arcimport/tests/`, `components/tor/tests/`, `homepage/tests/`, `sponsored/tests/`,
 `extensions/wasl/tests/`, `components/sadimshield/rust/core`.
 
+## Running these locally
+
+Most Python suites run as they are:
+
+```sh
+python3 -m unittest discover -s tests/identity
+```
+
+Three of them need a package installed first. Without it they do not fail a test, they fail to import, and the report
+reads `Ran 1 test ... FAILED (errors=1)` with `ModuleNotFoundError` underneath - which looks like a broken tree and is
+not one:
+
+| Suite | Needs | Then |
+| --- | --- | --- |
+| `tests/bench`, `tests/performance` (the Python half) | `pip install -r tests/bench/requirements.txt` (selenium) | `python -m unittest tests/bench/test_bench.py` |
+| `tests/update` | a venv with `pip install --require-hashes --no-deps --only-binary=:all: -r scripts/requirements-updates.txt` | `python -m unittest discover -s tests/update` |
+
+`scripts/requirements-updates.txt` pins need Python 3.11 or newer: `pycparser==3.12` refuses 3.10, so on an older
+interpreter the two MAR tests (`test_make_update_xml`, `test_sign_mar`) cannot import at all and the rest of the suite
+runs without them (12 tests instead of 45). CI is ubuntu-24.04, whose `python3` is 3.12, so CI runs all 45.
+
 ## The built-browser checks
 
 These need a build and a display. They are the only way to see what a person sees:
