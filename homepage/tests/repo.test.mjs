@@ -134,21 +134,22 @@ test("every block is a column of the one sheet at the page's bottom, which never
   assert.match(css, /@media \(max-width: 667px\) \{\s*body\.activity-stream #root \.nova-enabled \.top-sites-list \{\s*grid-template-columns: repeat\(3, auto\);/);
 });
 
-test("no search box and no mark in the middle: the address field is the search, and the sheet's first line names Sadim", () => {
+test("the card: the blocks first, one Customise control above them, the picture's credit as the last line, no letterhead", () => {
   // Hidden from the first paint, with the bar Firefox draws across the top for its search box once the page scrolls
   assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\s*display: none;/);
   assert.match(css, /body\.activity-stream #root \.nova-outer-wrapper\.stuck-search::before \{\s*content: none;/);
-  // The plain mark and Sadim's name, the picture's credit, then Customise at the line's end
+  // No letterhead: the wordmark, the name and the sentence about the picture are out of the card (owner, 2026-12-20,
+  // "the whole bottom card is bad, not like the old build b3"), so the blocks come first and Customise is the only
+  // control above them
   assert.match(
     page,
-    /el\("header", \{ class: "sadim-sheet-head" \}, brandMark, brandName, el\("span", \{ class: "sadim-sheet-spring" \}\), credit, customise\)/
+    /el\("header", \{ class: "sadim-sheet-head" \}, el\("span", \{ class: "sadim-sheet-spring" \}\), customise\)/
   );
-  assert.match(css, /\.sadim-sheet-mark \{[^}]*background: url\("chrome:\/\/global\/skin\/sadim\/sadim-mark-auto\.svg"\) center \/ contain no-repeat;/);
-  for (const locale of ["en-US", "ar"]) {
-    assert.match(read(`homepage/locales/${locale}/newtab.ftl`), /^sadim-home-name = \{ -brand-short-name \}$/m, locale);
-  }
-  // The mark and the name follow the customise panel's mark switch (Firefox's hideLogo)
-  assert.match(page, /brandMark\.hidden = brandName\.hidden = state\.firefox\?\.mark === false;/);
+  assert.doesNotMatch(css, /\.sadim-sheet-mark \{/);
+  assert.doesNotMatch(css, /\.sadim-sheet-name \{/);
+  assert.doesNotMatch(page, /brandMark|brandName/);
+  // The credit is the card's last line, under the blocks
+  assert.match(page, /\n  cards,\n  credit\n\);/);
   // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
   assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
   assert.match(page, /credit\.title = credit\.textContent;/);
@@ -431,4 +432,53 @@ test("a failed refresh is a log line, never an unhandled rejection", () => {
   assert.match(refresh, /try \{/, "refresh() does not catch");
   assert.match(refresh, /catch \(e\) \{\n\s+console\.error\("Sadim home: refresh", e\);\n\s+return false;/, "refresh() returns false when it fails");
   assert.match(feed, /async broadcast\(\) \{\n\s+try \{/, "broadcast() does not catch");
+});
+
+test("the new tab has a search box of its own, and the design says so", () => {
+  // Owner, 2026-12-20: "a real search box on the new tab". The page draws it, the feed searches with the default
+  // engine, and DESIGN.md describes it: a document that said the page has no box would contradict the page.
+  assert.match(page, /class: "sadim-search",\n\s+role: "search"/, "the page draws a search form");
+  assert.match(page, /send\(\{ kind: "search", query \}\)/, "the box sends the query to the feed");
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  const search = feed.slice(feed.indexOf('case "search":'), feed.indexOf('case "search":') + 1000);
+  assert.match(search, /searchQuery\(action\.data\.query\)/, "the feed cleans the query");
+  assert.match(search, /Services\.search\.getDefault\(\)/, "the feed asks for the default engine");
+  assert.match(search, /getSubmission\(query, null\)/, "the engine builds the URL");
+  assert.match(search, /openTrustedLinkIn\(uri\.spec, "current"\)/, "the search opens in this tab");
+  const design = read("docs/DESIGN.md");
+  const row = design.slice(design.indexOf("| Search |"), design.indexOf("\n", design.indexOf("| Search |")));
+  assert.match(row, /search box, in the middle/, "DESIGN.md's Search row describes the page's box");
+  assert.doesNotMatch(design, /the middle has no search box/, "DESIGN.md no longer says the page has none");
+  // The box is drawn from the first paint's style sheet, not by Firefox's handoff button, which stays hidden.
+  assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\n\s+display: none;/, "Firefox's handoff box stays hidden");
+  assert.match(css, /\.sadim-search \{/, "the box has its own styles");
+});
+
+test("the cards are one strip that scrolls, never a second row that pushes the sheet up", () => {
+  // Owner, 2026-12-20: the widget strip "must scroll". A wrapped row moved the sheet and cut a column in half.
+  const strip = css.slice(css.indexOf(".sadim-cards {"), css.indexOf(".sadim-cards {") + 700);
+  assert.match(strip, /flex-wrap: nowrap;/, "one row");
+  assert.match(strip, /overflow-x: auto;/, "the strip scrolls");
+  assert.match(strip, /scroll-snap-type: x proximity;/, "cards settle one at a time");
+  assert.match(strip, /scrollbar-color: transparent transparent;/, "no bar at rest");
+  assert.match(css, /\.sadim-cards:is\(:hover, :focus-within\) \{\n\s+scrollbar-color:/, "the bar comes with the pointer");
+  assert.match(css, /\.sadim-card \{[\s\S]{0,120}?scroll-snap-align: start;/, "a card is a snap point");
+});
+
+test("the sponsors strip draws nothing until a signed document checks out", () => {
+  // Owner, dev2, 2026-12-20: a dashboard publishes, the page verifies. Off by default, and never a placeholder.
+  const prefs = read("settings/prefs.js");
+  for (const pref of ["sadim.home.sponsors.endpoint", "sadim.home.sponsors.cache", "sadim.home.sponsors.key"]) {
+    assert.match(prefs, new RegExp(`^pref\\("${pref.replaceAll(".", "\\.")}", ""\\);$`, "m"), `${pref} is empty by default`);
+  }
+  assert.match(page, /import \{ SPONSOR_LABEL, sponsorsToDraw \} from "\.\/SadimHomeSponsors\.mjs";/);
+  const render = page.slice(page.indexOf("async function renderSponsors()"), page.indexOf("function renderCards()"));
+  assert.match(render, /sponsorStrip\.hidden = true;[\s\S]*?if \(!document\?\.payload \|\| !document\.key\) \{\s*return;/, "hidden before anything is checked");
+  assert.match(render, /await sponsorsToDraw\(document\.payload, document\.signature, document\.key\)/, "verified in the page");
+  assert.match(render, /if \(!campaigns\.length\) \{\s*return;/, "an empty or unverified list draws nothing");
+  const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
+  assert.match(feed, /const SPONSORS_CACHE_MS = 30 \* 60000;/, "cached for 30 minutes");
+  assert.match(feed, /out\.sponsors = await this\.sponsors\(\);/, "the feed carries the document to the page");
+  assert.match(feed, /const response = await this\.fetch\(endpoint\);/, "it goes through the bounded fetch, like the weather");
+  assert.match(feed, /sponsors: null,/, "a private window gets none");
 });
