@@ -260,7 +260,7 @@ return found.length && db.isCertTrusted(found[0], Ci.nsIX509Cert.CA_CERT, Ci.nsI
 """, fixture.ca_b64)
 
 
-def capture(args, display, fixture, lang, theme, url):
+def capture(args, display, fixture, lang, theme, url, frame_h=None):
     profile = tempfile.mkdtemp(prefix=f"sadim-{lang}-{theme}-")
     port = args.port + hash((lang, theme)) % 40
     user_js(profile, port, lang, theme, fixture.pac)
@@ -314,8 +314,9 @@ setTimeout(() => {
         dpr = panel["dpr"]
         left = round(panel["panel"]["x"] * dpr)
         top = round((panel["panel"]["y"] - CHROME_ABOVE) * dpr)
-        big = image.crop((left, top, left + FRAME_W * 2, top + FRAME_H * 2))
-        if big.size != (FRAME_W * 2, FRAME_H * 2):
+        h = frame_h or FRAME_H
+        big = image.crop((left, top, left + FRAME_W * 2, top + h * 2))
+        if big.size != (FRAME_W * 2, h * 2):
             raise RuntimeError(f"the frame fell outside the screen: {big.size}")
         return big, panel
     finally:
@@ -336,6 +337,8 @@ def main():
     parser.add_argument("--url", default="https://news.example/")
     parser.add_argument("--port", type=int, default=2828)
     parser.add_argument("--display", default=":99")
+    parser.add_argument("--frame-h", type=int, default=FRAME_H,
+                        help="crop height in CSS px (452 from 153.9.0.1b3: the Arabic panel lays out 38.8 px taller)")
     parser.add_argument("--verify", action="store_true",
                         help="rerun the three-blocked page and compare with the committed en-light frame")
     args = parser.parse_args()
@@ -353,10 +356,10 @@ def main():
             return 0 if mean <= MAX_DIFF else 1
         for lang in args.lang.split(","):
             for theme in args.theme.split(","):
-                big, panel = capture(args, display, fixture, lang, theme, args.url)
+                big, panel = capture(args, display, fixture, lang, theme, args.url, args.frame_h)
                 name = f"shield-{lang}-{theme}"
                 big.save(os.path.join(args.out, f"{name}-814.webp"), "WEBP", quality=82, method=6)
-                big.resize((FRAME_W, FRAME_H), Image.LANCZOS).save(
+                big.resize((FRAME_W, args.frame_h), Image.LANCZOS).save(
                     os.path.join(args.out, f"{name}-407.webp"), "WEBP", quality=82, method=6)
                 with open(os.path.join(args.out, f"{name}.json"), "w", encoding="utf-8") as f:
                     json.dump(panel, f, ensure_ascii=False, indent=1)
