@@ -262,29 +262,41 @@ def check_favicon_mark(d, port):
         "brings back the favicon the page has now, not the one it had before the swap",
     )
     chrome(d, "SadimSpaces.switchTo(window, 0); return true")
-    chrome(d, "return gBrowser.selectedTab.linkedBrowser.loadURI(Services.io.newURI(arguments[0]), {triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()})", f"http://127.0.0.1:{port}/page.html")
+    url = f"http://127.0.0.1:{port}/page.html"
+    # A tab of its own, opened the way a person opens one, then wait for the page and for its icon: the first attempt
+    # at this looked for the icon before the page had loaded, and the premise was never set up.
+    chrome(d, "window.__fav = gBrowser.addTrustedTab(arguments[0]); gBrowser.selectedTab = window.__fav; return true", url)
+    loaded = wait(d, "let t=window.__fav; return !!t && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec == arguments[0]", 20, url)
+    check("the page loads", loaded, chrome(d, "return (window.__fav?.linkedBrowser?.currentURI?.spec) || ''"))
     swapped = wait(
         d,
-        "let t = gBrowser.selectedTab; return !!t.linkedBrowser.mIconURL && /icon2\\.png/.test(t.linkedBrowser.mIconURL)",
-        15,
+        "let t = window.__fav; return !!t && !!t.linkedBrowser.mIconURL && /icon2\\.png/.test(t.linkedBrowser.mIconURL)",
+        25,
     )
-    before = chrome(d, "return (gBrowser.selectedTab.iconImage || {}).src || gBrowser.selectedTab.linkedBrowser.mIconURL || ''")
-    check("the page's swapped favicon is the tab's icon", swapped and "icon2.png" in before, str(before))
+    before = chrome(d, "return (window.__fav.iconImage || {}).src || window.__fav.linkedBrowser.mIconURL || ''")
+    icon_url = chrome(d, "return window.__fav.linkedBrowser.mIconURL || ''")
+    check("the page's swapped favicon is the tab's icon", swapped and "icon2.png" in before, f"{before} | iconURL {icon_url}")
     shot(d, "3-favicon-swapped")
     marked = chrome(
         d,
         """let m = ChromeUtils.importESModule('moz-src:///browser/components/sadimtabs/SadimTabMarks.sys.mjs');
-           let tab = gBrowser.selectedTab;
+           let tab = window.__fav;
            m.SadimTabMarks.setIcon(window, tab, 'gift');
            let img = tab.iconImage || tab.querySelector('.tab-icon-image');
-           return {src: img ? img.src.slice(0, 60) : '', mark: tab.hasAttribute('sadim-tab-icon')};""",
+           return {src: img ? img.src : '', mark: tab.hasAttribute('sadim-tab-icon')};""",
     )
-    check("the mark stands where the favicon was", marked["mark"] and marked["src"].startswith("data:"), str(marked))
+    # The mark is the build's own icon, a chrome:// URL under sadim/tabs/icons, not a data: URL: the first attempt
+    # asserted data: and failed a mark that was set correctly.
+    check(
+        "the mark stands where the favicon was",
+        marked["mark"] and "/sadim/tabs/icons/gift" in marked["src"],
+        str(marked),
+    )
     shot(d, "3-mark-set")
     cleared = chrome(
         d,
         """let m = ChromeUtils.importESModule('moz-src:///browser/components/sadimtabs/SadimTabMarks.sys.mjs');
-           let tab = gBrowser.selectedTab;
+           let tab = window.__fav;
            m.SadimTabMarks.setIcon(window, tab, null);
            let img = tab.iconImage || tab.querySelector('.tab-icon-image');
            return {src: img ? img.src : '', mark: tab.hasAttribute('sadim-tab-icon'),
@@ -293,6 +305,7 @@ def check_favicon_mark(d, port):
     check("clearing the mark brings the page's current favicon back", "icon2.png" in cleared["src"], str(cleared))
     check("and the mark's own attribute is gone", not cleared["mark"], str(cleared))
     shot(d, "3-mark-cleared")
+    chrome(d, "gBrowser.removeTab(window.__fav, {animate: false}); return true")
 
 
 DECK_INSTRUMENT = """
@@ -311,6 +324,10 @@ const sample = () => {
     easing: first ? first.effect.getTiming().easing : null,
     currentTime: first ? first.currentTime : null,
     startTime: first ? first.startTime : null,
+    // every animation on the deck, so the arrival can be found rather than guessed
+    anims: animations.map(a => ({duration: a.effect.getTiming().duration,
+                                 easing: a.effect.getTiming().easing,
+                                 startTime: a.startTime, currentTime: a.currentTime})),
     translate: getComputedStyle(panels).translate,
   });
 };
@@ -343,8 +360,8 @@ def analyse(deck, target):
     leave = next((f for f in frames if f["count"] and f["duration"]), None)
     if swap is None or leave is None:
         return {"swap": swap, "leave": leave, "frames": len(frames)}
-    after = [f for f in frames[swap:] if f["count"]]
-    arrival = next((f for f in after if f["startTime"] and leave["startTime"] and f["startTime"] > leave["startTime"] + 1), None)
+    after = [f for f in frames[swap:] if f.get("count")]
+    arrival = next((f for f in after if len(f.get("anims") or []) > 1), None)
     last_before = frames[swap - 1] if swap else None
     return {
         "swap": swap,
@@ -354,7 +371,9 @@ def analyse(deck, target):
         "last_before_swap": {"currentTime": last_before["currentTime"] if last_before else None,
                              "count": last_before["count"] if last_before else None},
         "at_swap": {"t": frames[swap]["t"], "currentTime": frames[swap]["currentTime"], "count": frames[swap]["count"]},
-        "arrival": {"t": arrival["t"], "startTime": arrival["startTime"], "easing": arrival["easing"]} if arrival else None,
+        "arrival": {"t": arrival["t"], "startTime": (arrival.get("anims") or [{}])[1].get("startTime"),
+                    "easing": (arrival.get("anims") or [{}])[1].get("easing"),
+                    "duration": (arrival.get("anims") or [{}])[1].get("duration")} if arrival else None,
         "gap_ms": (arrival["t"] - frames[swap]["t"]) if arrival else None,
         "final_translate": frames[-1]["translate"],
         "switch_at": deck["switchAt"],
