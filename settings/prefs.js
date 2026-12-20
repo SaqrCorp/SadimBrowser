@@ -406,7 +406,7 @@ pref("identity.fxaccounts.enabled", false);
 
 // Safe Browsing: off, and not offered. It needs Google's key and an agreement,
 // and the owner decided on 2026-12-20 not to pursue either: SShield's own lists
-// do this job (patches/0171 hides every Safe Browsing row in Settings, so nothing
+// do this job (patches/0174 hides every Safe Browsing row in Settings, so nothing
 // on screen says protection is off). Mozilla's own blocked-URI list stays on.
 pref("browser.safebrowsing.malware.enabled", false);
 pref("browser.safebrowsing.phishing.enabled", false);
