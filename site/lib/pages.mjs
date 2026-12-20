@@ -961,7 +961,7 @@ ${a.chapters
 ${c.title ? `<h2 id="c${i + 1}-title">${esc(c.title)}</h2>` : ""}
 ${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
 </div>
-${c.fig && STAMPED.has(c.fig.shot) ? `<figure class="a-fig a-fig-${c.fig.shot}" data-reveal="2">\n${shot(c.fig.shot, lang, c.fig.alt, assets, { sizes: `(min-width: ${SHOTS[c.fig.shot].widths[0] + 64}px) ${SHOTS[c.fig.shot].widths[0]}px, calc(100vw - 48px)` })}${c.fig.caption ? `\n<figcaption class="a-figcap">${esc(c.fig.caption)}</figcaption>` : ""}\n</figure>` : c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
+${c.fig && STAMPED.has(c.fig.shot) ? `<figure class="a-fig a-fig-${c.fig.shot}" data-reveal="2">\n${shot(c.fig.shot, lang, c.fig.alt, assets, { sizes: `(min-width: ${SHOTS[c.fig.shot].widths.at(-1) + 66}px) ${SHOTS[c.fig.shot].widths.at(-1)}px, calc(100vw - 48px)` })}${c.fig.caption ? `\n<figcaption class="a-figcap">${esc(c.fig.caption)}</figcaption>` : ""}\n</figure>` : c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
 ${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
 ${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
 </div>

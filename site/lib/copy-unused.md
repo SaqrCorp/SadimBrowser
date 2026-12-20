@@ -39,9 +39,22 @@ on the clip).
 **Leftovers (3).** `footLicence`, `waitlistPick`, `waitlistButton`. The footer's licence line and the waitlist
 button are written from other keys.
 
-## The decision
+## The decision, taken 2026-12-21
 
-Not taken tonight (owner via main, 2026-12-21): 35 strings is a copy decision, and one false negative in the test
-above would take a sentence off a page. The list stays here so the decision is one line: say the word and they go,
-and the test that would notice is `site/tests/build.test.mjs`, which fails on a key a page names and the file does
-not define, not on a key nothing names.
+He said remove them (owner via main, 2026-12-21). 34 of the 35 are gone from both languages; `heroPlatforms` stays,
+because the first screen uses it now (the systems beside the ask) and it is no longer unused. The count is 34 rather
+than 35 for that reason, not because one was missed.
+
+Two guards ran before the deletion, and both are worth keeping for the next time:
+
+1. **Nothing in the tree names them.** All 569 source, test, doc, worker and script files were searched for each key
+   by name; 34 came back clean, and the one hit was `heroPlatforms`, which is why it stayed.
+2. **The download-page group is dead, not merely unreached.** That was the blind spot this note warned about, so it
+   was checked separately rather than assumed: no file names those keys, and `git log -S` over the whole tree finds
+   them only in `copy.mjs`'s own history, never in a page module. The code that rendered the download page's files,
+   install and check sections left when the page became the closed-gate page; there is no branch waiting for a
+   release that would bring those strings back. If such a branch is ever written, the strings are in this file's
+   git history.
+
+The proof the deletion was safe is the output, not the reasoning: the built site is byte-identical before and after,
+all 186 files, and the 70 tests pass.
