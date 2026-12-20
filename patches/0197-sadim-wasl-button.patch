@@ -1,13 +1,21 @@
 --- a/browser/base/content/browser.xhtml
 +++ b/browser/base/content/browser.xhtml
-@@ -6389,6 +6389,12 @@
+@@ -85,6 +85,7 @@
+   <link rel="localization" href="browser/syncedTabs.ftl"/>
+   <link rel="localization" href="browser/profiles.ftl"/>
+   <link rel="localization" href="browser/sadimTor.ftl"/>
++  <link rel="localization" href="browser/sadim/tabs.ftl"/>
+   <!-- Untranslated FTL files -->
+   <link rel="localization" href="preview/credentialChooser.ftl" />
+   <link rel="localization" href="preview/enUS-searchFeatures.ftl" />
+@@ -6389,6 +6390,12 @@
        </box>
      </toolbarbutton>
  
 +    <toolbarbutton id="wasl-button"
 +                   class="toolbarbutton-1 chromeclass-toolbar-additional"
 +                   removable="false"
-+                   tooltiptext="Wasl"
++                   data-l10n-id="sadim-wasl-button"
 +                   oncommand="SidebarController.show('wasl_sadim-sidebar-action')"/>
 +
      <toolbaritem id="PanelUI-button"
