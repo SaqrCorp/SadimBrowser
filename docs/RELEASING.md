@@ -8,6 +8,11 @@ in `docs/RELEASING-UPDATES.md`; the website and its Worker are in `docs/DEPLOYME
 - **Mozilla's security releases ship before feature work.** When Mozilla publishes an ESR point release, the pull
   request that moves Sadim onto it is the next thing merged. Feature pull requests wait, then merge `main`.
 - **Within two days of Mozilla**, from Mozilla's release date to Sadim's.
+- **A run starts from a push, not from a button.** The account's GitHub token can read, push and merge, but it
+  cannot dispatch a workflow (403) and cannot change a pull request's state. So a workflow runs because something was
+  pushed or a pull request was opened: `security.yml` and `unit-tests.yml` run on every push to `dev2` and `main`, and
+  the build workflows run on a pull request with the `build` label or a push to `main`. Anyone planning a release
+  around "then we dispatch the build" is planning something this account cannot do.
 - **Budgets block a release** (below). A measure past its budget stops the release until it is fixed or the owner
   changes the budget in writing.
 - **Sadim's version starts with Firefox's.** Its first three parts are the ESR version, which stays Gecko's own
