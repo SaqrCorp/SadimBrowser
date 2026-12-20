@@ -271,6 +271,18 @@ test("no code or no state is a refusal here, before any request goes out", async
   assert.equal(saqr.calls.length, 0);
 });
 
+test("Cancel on Saqr ID's page comes back as cancelled, not as a missing code", async () => {
+  const db = setup();
+  const saqr = saqrId({ assertion: "unused" });
+  const done = createConnectDoneHandler({ db, secret: SECRET, keys: [], issuer: ISSUER, audience: AUDIENCE, fetchImpl: saqr.fetchImpl });
+  const cancelled = await done(new Request("https://sync.saqrcorp.tech/connect/done?error=access_denied&state=whatever"));
+  assert.equal(cancelled.status, 401);
+  assert.deepEqual(await cancelled.json(), { error: "cancelled" });
+  const failed = await done(new Request("https://sync.saqrcorp.tech/connect/done?error=interaction_required&state=whatever"));
+  assert.deepEqual(await failed.json(), { error: "sign_in_failed" });
+  assert.equal(saqr.calls.length, 0);
+});
+
 test("a spent code and a wrong secret both read as invalid_code, because a code is spent either way", async () => {
   const db = setup();
   const { state } = await startFlow(db);

@@ -95,18 +95,19 @@ export function createConnectStartHandler({
 async function requestFrom(request) {
   if (request.method === "GET") {
     const q = new URL(request.url).searchParams;
-    return { code: q.get("code") ?? "", state: q.get("state") ?? "" };
+    return { code: q.get("code") ?? "", state: q.get("state") ?? "", error: q.get("error") ?? "" };
   }
   const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return { code: "", state: "" };
+  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return { code: "", state: "", error: "" };
   try {
     const body = JSON.parse(text || "{}");
     return {
       code: typeof body?.code === "string" ? body.code : "",
       state: typeof body?.state === "string" ? body.state : "",
+      error: typeof body?.error === "string" ? body.error : "",
     };
   } catch {
-    return { code: "", state: "" };
+    return { code: "", state: "", error: "" };
   }
 }
 
@@ -130,7 +131,10 @@ export function createConnectDoneHandler({
     // sending a request Saqr ID would refuse anyway.
     if (typeof secret !== "string" || secret.length === 0) return json({ error: "connect_unavailable" }, 503);
 
-    const { code, state } = await requestFrom(request);
+    const { code, state, error } = await requestFrom(request);
+    // Cancel on Saqr ID's page is an outcome, not a mistake: it comes back as
+    // ?error=access_denied, and saying "no_code" to it would read like a bug.
+    if (!code && error) return json({ error: error === "access_denied" ? "cancelled" : "sign_in_failed" }, 401);
     if (!code) return json({ error: "no_code" }, 400);
     if (!state) return json({ error: "no_state" }, 400);
 
