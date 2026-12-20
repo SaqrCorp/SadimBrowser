@@ -20,6 +20,7 @@
 // The pictures of the browser are screenshots of a built Sadim
 // (site/assets/shots/README.md), one per language and scheme at two widths.
 import { readFileSync } from "node:fs";
+import { arcBanner } from "./arc-banner.mjs";
 import { COPY } from "./copy.mjs";
 import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
@@ -1186,7 +1187,7 @@ export function waitlistPage(lang, { assets }) {
 ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
     .join("\n");
 
-  const body = `<div class="wrap-wide page-head">
+  const body = `${arcBanner(lang)}<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
 <p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
 </div>

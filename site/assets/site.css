@@ -153,6 +153,25 @@ body:lang(ar) {
   max-width: var(--wide);
 }
 
+/* The band at the top of the waitlist page about a browser closing: a wash
+   of the accent, one paragraph, and it comes down on its own
+   (lib/arc-banner.mjs, ARC_BANNER). No shadow and no gradient, as the rest
+   of the site. */
+.arc-band {
+  background: var(--tint);
+  padding-block: calc(var(--space) * 5);
+  margin-block-end: calc(var(--space) * 5);
+}
+
+.arc-band h2 {
+  margin: 0;
+}
+
+.arc-band p {
+  margin-block: calc(var(--space) * 2) 0;
+  max-width: 62ch;
+}
+
 a {
   color: var(--accent);
   text-underline-offset: 0.2em;
