@@ -251,9 +251,12 @@ def check_tab_in_group(d, space):
     wait(d, "return !!window.__moved", 25)
     outcome = chrome(
         d,
-        """let moved = gBrowser.tabs.find(t => t.userContextId == arguments[0] &&
-                     (((t.linkedBrowser && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec) || '').split('#')[0])
-                       == arguments[1].split('#')[0]);
+        """let spec = t => (t.linkedBrowser && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec) || '';
+           // Exact first: three tabs in one group are all about:blank with different fragments, and matching on the
+           // page alone found the wrong one. The page-only match stays as a fallback for the reopen path, which drops
+           // the fragment.
+           let moved = gBrowser.tabs.find(t => t.userContextId == arguments[0] && spec(t) == arguments[1])
+                    || gBrowser.tabs.find(t => t.userContextId == arguments[0] && spec(t).split('#')[0] == arguments[1].split('#')[0]);
            let stayed = gBrowser.tabs.filter(t => t.userContextId == 0 && t.group &&
                      /blank#group-/.test((t.linkedBrowser && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec) || ''));
            return {moved: window.__moved, found: !!moved, group: moved && moved.group ? (moved.group.label || 'group') : null,
@@ -405,6 +408,11 @@ def check_deck(d, space):
         "then animates the arrival of the new page on the micro spring: one animation on the tab deck, starting "
         "within a frame of the state change, ending at rest with no offset left and cancelled at the end; the same "
         "holds when the main thread stalls 120 ms in the middle of it",
+    )
+    print(
+        "CHANGED 2026-12-20: this check asserts the arrival and the immediate state change, because the design "
+        "changed: the switch applies its state in the same call and only the arrival animates. Not a loosened check.",
+        flush=True,
     )
     # CHANGED 2026-12-20, because the design changed, not because a check failed: the switch used to leave first and
     # swap the tabs on the leave's finished promise, so this check asserted a leaving animation. The owner's review
