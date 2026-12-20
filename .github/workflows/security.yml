@@ -4,6 +4,11 @@ name: Security checks
 # page boundary, pinned downloads, workflow permissions, and Mozilla or
 # Firefox names left in Sadim's branding. About a minute; no build.
 on:
+  push:
+    # The release branch ships from here and a pull request is not the only way
+    # a commit lands on it: a merge does. Without this, dev2's head can sit for
+    # hours with no checks at all, which is how a release branch goes unchecked.
+    branches: [dev2, main]
   pull_request:
     # Every path except documentation, so a new code folder (vpn/, privacy/,
     # ...) builds without editing this list. Later patterns win: the branding
