@@ -142,6 +142,22 @@ jobs:
             cp previous/emergency.json bundle/emergency.carried.json
           fi
 
+      - name: Canaries
+        # The same canaries every browser runs before it installs a bundle
+        # (SShield-Extended's docs/SHIELD.md section 6.4, step 8), run here
+        # first with the same engine and each list's category, so a list that
+        # would block a sign-in page, or let through what it must stop, fails
+        # the publish instead of being refused quietly by every browser. A
+        # failure stops the build job, so nothing is signed and the bundle
+        # being served stays as it is.
+        env:
+          RUST_VERSION: 1.94.1
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          cargo run --manifest-path components/sadimshield/rust/core/Cargo.toml --release --locked \
+            --example canaries -- bundle shield/canaries.json
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shield-bundle
