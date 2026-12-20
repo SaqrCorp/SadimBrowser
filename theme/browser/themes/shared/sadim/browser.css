@@ -331,6 +331,14 @@
     background-color: var(--sadim-room-island);
   }
 
+/* Wasl's own button in the toolbar, beside the menu (patches/0197): the mark the sidebar used to draw, in the toolbar's
+   ink. The button is placed by CustomizableUI, not by where it sits in browser.xhtml. */
+#wasl-button {
+  list-style-image: url("chrome://browser/skin/sadim/wasl.svg");
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+}
+
   /* The toolbar: two groups of buttons, back, forward and reload with the sidebar button before the field and the tools
      after it, each an island 38 px tall: 30 px buttons with 4 px of island round them and 12 px corners at its ends.
      Customising the toolbar and focus mode keep Firefox's flat row, so items can be moved and the line stays thin. */
