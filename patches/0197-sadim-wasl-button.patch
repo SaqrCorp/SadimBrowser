@@ -1,16 +1,17 @@
 --- a/browser/base/content/browser.xhtml
 +++ b/browser/base/content/browser.xhtml
-@@ -89,6 +89,7 @@
-   <link rel="localization" href="browser/sidebar.ftl"/>
-   <link rel="localization" href="browser/syncedTabs.ftl"/>
-   <link rel="localization" href="browser/profiles.ftl"/>
+@@ -97,6 +97,7 @@
+   <link rel="localization" href="preview/smartTabGroups.ftl"/>
+   <link rel="localization" href="preview/genai.ftl"/>
+   <link rel="localization" href="preview/aiWindow.ftl" />
 +  <link rel="localization" href="browser/sadim/tabs.ftl"/>
-   <!-- Untranslated FTL files -->
-   <link rel="localization" href="preview/credentialChooser.ftl" />
-   <link rel="localization" href="preview/enUS-searchFeatures.ftl" />
+ 
+   <title data-l10n-id="browser-main-window-default-title"></title>
+ 
 --- a/browser/base/content/navigator-toolbox.inc.xhtml
 +++ b/browser/base/content/navigator-toolbox.inc.xhtml
-@@ -532,5 +532,11 @@
+@@ -531,6 +531,12 @@
+       </box>
      </toolbarbutton>
  
 +    <toolbarbutton id="wasl-button"
@@ -28,8 +29,8 @@
        "downloads-button",
        AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
        lazy.ippEnabled ? "ipprotection-button" : null,
-+      // Sadim: Wasl's own button beside the menu, so the panel it opens is a click away and the tabs strip keeps only
-+      // its tools (owner, 2026-12-20).
++      // Sadim: Wasl's own button beside the menu, so the panel it opens is a click away and the tabs strip keeps
++      // only its tools (owner, 2026-12-20).
 +      "wasl-button",
        "fxa-toolbar-menu-button",
        lazy.resetPBMToolbarButtonEnabled ? "reset-pbm-toolbar-button" : null,
@@ -53,7 +54,8 @@
                  action => action.view,
                  action => this.entrypointTemplate(action)
                )
-@@ -846,6 +846,10 @@
+@@ -845,7 +853,11 @@
+             )}
              ${when(this.isToolsOverflowing(), () =>
                repeat(
 -                this.getToolsAndExtensions().values(),
