@@ -46,6 +46,7 @@ import {
   nextColor,
   parseSpaceIds,
   planSwitch,
+  railTarget,
   serializeSpaceIds,
   showsIn,
   spaceOf,
@@ -66,6 +67,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const ICON_URL = name => `chrome://browser/content/sadim/tabs/icons/${name}.svg`;
+
+
 /**
  * Firefox's container dialog: a space's name, colour and icon. It opens in the window, as Settings opens it; in a
  * window of its own its setup stops at the title, leaving the name, colours and icons empty.
@@ -638,63 +641,108 @@ export const SadimSpaces = {
   },
 
   /**
-   * The chip's menu: every space, the window's one checked, then New space. Its Fluent names are translated before it
-   * opens, so its first frame has them all and keeps its final width.
+   * The chip's panel: the spaces as a rail of cards, the window's one marked, then New space. A panel rather than a
+   * menu because the owner asked for an object and not a list of rows ("مش روش", 2026-12-20): each card carries the
+   * space's icon, name and colour on the panel's surface, the current one is marked, and the rail runs from the
+   * window's start in both directions. The keyboard is a list's: the arrows move, Home and End go to the ends, Enter
+   * or Space picks, Escape closes.
    */
   async openChipMenu(win, chip) {
     const doc = win.document;
-    let menu = doc.getElementById("sadim-space-chip-menu");
-    if (!menu) {
-      menu = doc.createXULElement("menupopup");
-      menu.id = "sadim-space-chip-menu";
-      menu.addEventListener("command", ({ target }) => {
-        if (target.id == "sadim-space-chip-menu-new") {
+    let panel = doc.getElementById("sadim-space-panel");
+    if (!panel) {
+      panel = doc.createXULElement("panel");
+      panel.id = "sadim-space-panel";
+      panel.setAttribute("type", "arrow");
+      const rail = doc.createXULElement("hbox");
+      rail.id = "sadim-space-rail";
+      rail.setAttribute("role", "listbox");
+      panel.append(rail);
+      rail.addEventListener("click", ({ target }) => {
+        const card = target.closest?.(".sadim-space-card");
+        if (!card) {
+          return;
+        }
+        panel.hidePopup();
+        if (card.id == "sadim-space-panel-new") {
           this.addSpace(win).catch(console.error);
-        } else if (target.dataset.userContextId) {
-          this.switchTo(win, Number(target.dataset.userContextId));
+        } else if (card.dataset.userContextId) {
+          this.switchTo(win, Number(card.dataset.userContextId));
         }
       });
-      menu.addEventListener("popuphidden", event => {
-        if (event.target == menu) {
-          for (const open of doc.querySelectorAll(".sadim-space-chip[open]")) {
-            open.removeAttribute("open");
-            open.setAttribute("aria-expanded", "false");
-          }
+      rail.addEventListener("keydown", event => this._onRailKey(win, panel, event));
+      panel.addEventListener("popuphidden", () => {
+        for (const open of doc.querySelectorAll(".sadim-space-chip[open]")) {
+          open.removeAttribute("open");
+          open.setAttribute("aria-expanded", "false");
         }
       });
-      doc.getElementById("mainPopupSet").append(menu);
+      doc.getElementById("mainPopupSet").append(panel);
     }
     const active = this.activeSpace(win);
-    const items = this.list().map(space => {
-      const item = doc.createXULElement("menuitem");
-      item.setAttribute("type", "radio");
-      item.setAttribute("name", "sadim-space");
-      item.dataset.userContextId = String(space.userContextId);
-      // The space's own icon and colour, which the editor collects for every space and the menu used to throw away:
-      // one row of plain text was the whole card (visual audit of dev2, 2026-12-20).
-      item.classList.add("menuitem-iconic", "sadim-space-menu-item");
-      item.setAttribute("image", ICON_URL(space.icon));
-      if (space.color) {
-        item.classList.add(`identity-color-${space.color}`);
-      }
-      if (space.name === null) {
-        doc.l10n.setAttributes(item, "sadim-space-menu-main");
-      } else {
-        item.setAttribute("label", space.name);
-      }
+    const rail = panel.querySelector("#sadim-space-rail");
+    const cards = this.list().map(space => {
+      const card = doc.createXULElement("button");
+      card.className = "sadim-space-card";
+      card.setAttribute("role", "option");
+      card.dataset.userContextId = String(space.userContextId);
       if (space.userContextId === active) {
-        item.setAttribute("checked", "true");
+        card.setAttribute("selected", "true");
+        card.setAttribute("aria-selected", "true");
       }
-      return item;
+      const icon = doc.createXULElement("image");
+      icon.className = "sadim-space-card-icon";
+      icon.setAttribute("src", ICON_URL(space.icon));
+      const name = doc.createXULElement("label");
+      name.className = "sadim-space-card-name";
+      if (space.name === null) {
+        doc.l10n.setAttributes(name, "sadim-space-menu-main");
+      } else {
+        name.setAttribute("value", space.name);
+      }
+      card.append(icon, name);
+      return card;
     });
-    const add = doc.createXULElement("menuitem");
-    add.id = "sadim-space-chip-menu-new";
-    doc.l10n.setAttributes(add, "sadim-spaces-new");
-    menu.replaceChildren(...items, doc.createXULElement("menuseparator"), add);
-    await doc.l10n.translateElements([...menu.querySelectorAll("[data-l10n-id]")]);
+    const add = doc.createXULElement("button");
+    add.id = "sadim-space-panel-new";
+    add.className = "sadim-space-card sadim-space-card-new";
+    const addIcon = doc.createXULElement("image");
+    addIcon.className = "sadim-space-card-icon";
+    addIcon.setAttribute("src", ICON_URL("plus"));
+    const addName = doc.createXULElement("label");
+    addName.className = "sadim-space-card-name";
+    doc.l10n.setAttributes(addName, "sadim-spaces-new");
+    add.append(addIcon, addName);
+    rail.replaceChildren(...cards, add);
+    await doc.l10n.translateElements([...rail.querySelectorAll("[data-l10n-id]")]);
+    const first = rail.querySelector(".sadim-space-card[selected]") || rail.firstElementChild;
+    panel.addEventListener("popupshown", () => first?.focus(), { once: true });
     chip.setAttribute("open", "true");
     chip.setAttribute("aria-expanded", "true");
-    menu.openPopup(chip, "after_start");
+    // Below the chip in the tab row; beside the sidebar when the chip tops it, where below would cover the tab list
+    // (owner, 2026-12-20).
+    panel.openPopup(chip, chip.closest("#sidebar-container") ? "end_before" : "after_start");
+  },
+
+  /** The rail's keyboard: the arrows, Home, End, Enter and Space. Escape is the panel's own. */
+  _onRailKey(win, panel, event) {
+    const rail = panel.querySelector("#sadim-space-rail");
+    const cards = [...rail.querySelectorAll(".sadim-space-card")];
+    const at = cards.indexOf(win.document.activeElement);
+    if (at < 0) {
+      return;
+    }
+    if (event.key == "Enter" || event.key == " ") {
+      event.preventDefault();
+      cards[at].click();
+      return;
+    }
+    const next = railTarget(event.key, at, cards.length, win.getComputedStyle(rail).direction == "rtl");
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    cards[next].focus();
   },
 
   /**
