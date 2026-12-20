@@ -636,3 +636,34 @@ class TorWindowPage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FocusedAddressPanel(unittest.TestCase):
+    """Owner, 2026-12-20: the focused address bar looked trash and unprofessional; Zen's focus mode is the reference.
+    The bar at rest is untouched, the focused field becomes a panel over the page on a soft shadow, it fades in over
+    150 ms instead of scaling, and the 1 px steel line stays (his 2026-12-16 decision)."""
+
+    URLBAR = "theme/browser/themes/shared/sadim/urlbar.css"
+
+    def test_the_panel_lifts_off_the_page(self):
+        css = (REPO / self.URLBAR).read_text(encoding="utf-8")
+        panel = css[css.index("#urlbar[breakout-extend] > .urlbar-background {") :]
+        panel = panel[: panel.index("}")]
+        self.assertIn("box-shadow:", panel)
+        self.assertIn("border-radius: var(--urlbar-background-border-radius, 12px);", panel)
+        self.assertIn("animation: none !important;", panel, "no scale from 98%")
+
+    def test_it_fades_rather_than_moving(self):
+        css = (REPO / self.URLBAR).read_text(encoding="utf-8")
+        self.assertIn("@media (prefers-reduced-motion: no-preference)", css)
+        self.assertIn("animation: sadim-urlbar-panel-in 150ms ease-out;", css)
+        fade = css[css.index("@keyframes sadim-urlbar-panel-in") :]
+        fade = fade[: fade.index("}")]
+        self.assertIn("opacity:", fade)
+        self.assertNotIn("scale", fade)
+        self.assertNotIn("translate", fade)
+
+    def test_the_line_is_still_one_pixel(self):
+        browser = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
+        self.assertIn("--urlbar-background-border: 1px solid transparent;", browser)
+        self.assertIn("--urlbar-background-outline-focused: none;", browser)
