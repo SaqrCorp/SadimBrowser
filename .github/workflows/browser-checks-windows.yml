@@ -93,8 +93,10 @@ jobs:
           set -euo pipefail
           python -m pip install -q --upgrade pip selenium
           python -c "import selenium; print('selenium', selenium.__version__)"
-          url=$(curl -sSL https://api.github.com/repos/mozilla/geckodriver/releases/latest \
-            | python -c "import json,sys; print([a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].endswith('win64.zip')][0])")
+          # gh, not curl: an unauthenticated api.github.com call from a runner's shared address is rate limited
+          url=$(gh api /repos/mozilla/geckodriver/releases/latest \
+            --jq '[.assets[].browser_download_url | select(endswith("win64.zip"))][0]' || true)
+          test -n "$url" || url=https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-win64.zip
           echo "geckodriver: $url"
           curl -sSL -o /tmp/geckodriver.zip "$url"
           mkdir -p /c/tools && unzip -q -o /tmp/geckodriver.zip -d /c/tools
