@@ -33,6 +33,15 @@ on:
       - "tests/bench/**"
       - "settings/prefs.js"
       - ".github/workflows/bench-resources.yml"
+  # The same paths on a push to main, so the commit that carries the bench can start it without anyone opening a pull
+  # request, and every later change to the bench proves itself the same way. Nothing here publishes.
+  push:
+    branches: [main]
+    paths:
+      - "components/sadimperformance/**"
+      - "tests/bench/**"
+      - "settings/prefs.js"
+      - ".github/workflows/bench-resources.yml"
 
 permissions:
   contents: read
