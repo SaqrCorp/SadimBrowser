@@ -12,6 +12,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("rebase_check", REPO / "scripts/rebase-check.py")
@@ -89,6 +90,38 @@ class L10n(Tree):
         write(self.l10n, f"en-US/{FTL}", "wizard-arc = Arc browser\n")
         rows, _ = self.l10n_result()
         self.assertEqual(rows["`l10n/en-US/`"][0], "fail")
+
+
+class Patches(Tree):
+    """scripts/apply.sh runs patch with --fuzz=0, so a hunk whose context no
+    longer matches fails here too, before a build finds it
+    (docs/AUDIT-2026-12.md U4)."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.src.parent / "repo"
+        (self.repo / "patches").mkdir(parents=True)
+
+    def result(self, patch_text):
+        write(self.src, "a.txt", "one\ntwo\nthree\nfour\nfive\n")
+        write(self.repo, "patches/0001-test.patch", patch_text)
+        report = rc.Report()
+        with mock.patch.object(rc, "REPO", self.repo):
+            rc.check_patches(self.src, report, self.scratch)
+        return report.rows[0]
+
+    def test_exact_patch_passes(self):
+        _, status, detail = self.result(
+            "--- a/a.txt\n+++ b/a.txt\n@@ -1,5 +1,5 @@\n one\n two\n-three\n+THREE\n four\n five\n")
+        self.assertEqual(status, "pass", detail)
+
+    def test_fuzz_is_a_failure(self):
+        # The first context line no longer matches. GNU patch's default fuzz
+        # applies this a line off; scripts/apply.sh would too.
+        _, status, detail = self.result(
+            "--- a/a.txt\n+++ b/a.txt\n@@ -1,5 +1,5 @@\n WRONG\n two\n-three\n+THREE\n four\n five\n")
+        self.assertEqual(status, "fail", detail)
+        self.assertIn("FAILED", detail)
 
 
 class Prefs(Tree):
