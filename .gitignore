@@ -13,7 +13,7 @@ tests/bench/out/
 # Cloudflare Worker tooling for worker/
 worker/.wrangler/
 worker/node_modules/
-site/dist/
+site/dist*/
 
 # Cargo output for SShield's crates (cargo test, the examples)
 components/sadimshield/rust/*/target/
