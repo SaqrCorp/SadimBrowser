@@ -93,6 +93,6 @@ concluded; a finding is fixed only when a later document or the code says so.
 
 - `scripts/check-map.py` does not exist yet: the map is kept true by hand until it does
   ([`MIGRATION.md`](MIGRATION.md), step 2).
-- 118 files cite "internal … notes" (architecture, redesign, identity, monetization, tor-window and others) that are
+- 120 files cite "internal … notes" (architecture, redesign, identity, monetization, tor-window and others) that are
   not in this repository, counted 2026-12-20 and including `.github/`. Each is a dead reference for a reader here; the
   migration replaces them with the public document that now holds the same decision.
