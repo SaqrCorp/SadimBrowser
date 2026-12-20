@@ -15,7 +15,7 @@ browser. Knowing which is which is the difference between a ten-second answer an
 | You changed | Run | It catches |
 | --- | --- | --- |
 | A preference | `scripts/check-prefs.py`, `tests/defaults` | a name this ESR does not read; a default that changed by accident |
-| A patch | `scripts/check-patches.py`, `tests/rebase`, then a `build` run | a missing reason; a patch that no longer applies or applies with fuzz |
+| A patch | `scripts/check-patches.py`, `scripts/check-patch-upstream.sh PATCH <pristine source>`, `tests/rebase`, then a `build` run | a missing reason; a patch that does not apply to Mozilla's source; a patch that no longer applies or applies with fuzz |
 | A string, English or Arabic | `scripts/check-names.sh`, a build with the `build` label | a message id that Firefox renamed; a missing Arabic file |
 | An icon or art | `node scripts/sync-icons.mjs --check`, `scripts/check-package-names.py` | generated output that does not match the script; a leftover Mozilla picture |
 | A path or a name that lands in the tree | `scripts/launch-hosts.py check`, `tests/identity`, `tests/security` | a host or a name in the wrong place |
@@ -41,6 +41,13 @@ These are the checks that fail fastest and say the most, so run them locally bef
 python3 scripts/check-patches.py
 python3 -m unittest discover -s tests/defaults
 ```
+
+A patch you add gets a dry run against pristine source before it enters a series:
+`scripts/check-patch-upstream.sh patches/0197-sadim-wasl-button.patch <pristine 153.9.0esr tree>`. It fails on a rejected
+hunk or a fuzz match and warns on an offset (`--strict` fails on that too). A patch written against our built tree applies
+to our tree and can still have no anchor in Mozilla's: `browser.xhtml` is assembled from `#include`s at build time, so the
+assembled file's line numbers do not exist in the source. That is how 0197 reached a series without ever being applied to
+upstream (owner, 2026-12-20).
 
 ## The workflows
 

@@ -47,9 +47,11 @@ export function formatTimeParts(date, locale, digits, timeZone) {
   };
 }
 
-export function formatGregorian(date, locale, digits) {
+export function formatGregorian(date, locale, digits, style = "long") {
+  // "short" drops the weekday: in the bar's slot at 320 px the full line would truncate mid-word, which reads as a bug
+  // (shape 1, section 4). The day and the month fit whole at every width the page supports.
   return new Intl.DateTimeFormat(withDigits(locale, digits), {
-    weekday: "long",
+    weekday: style === "short" ? undefined : "long",
     day: "numeric",
     month: "long",
   }).format(date);

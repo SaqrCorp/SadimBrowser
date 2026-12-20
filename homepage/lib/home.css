@@ -73,6 +73,10 @@
   --sadim-home-sheet-secondary: light-dark(#535b68, #a8adb6);
   --sadim-home-sheet-well: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
   --sadim-line: light-dark(#e2e2e8, #2e2f35);
+  /* The search field's edge. One colour for both themes: on the plain page it is 3.25:1 against #ebebef and 4.55:1
+     against #18191c, where a line in --sadim-line is 1.06:1 and 1.5:1 - a white field on a white page (owner,
+     2026-12-20). */
+  --sadim-search-edge: #80818b;
   --sadim-surface: light-dark(#ffffff, #1b1c20);
   --sadim-text: var(--newtab-text-primary-color);
   --sadim-text-secondary: var(--newtab-text-secondary-text);
@@ -160,7 +164,7 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   margin: 0 auto var(--sadim-space-6);
   padding-inline: var(--sadim-space-4);
   block-size: 48px;
-  border: 1px solid transparent;
+  border: 1px solid var(--sadim-search-edge);
   border-radius: var(--sadim-radius);
   background: var(--sadim-home-sheet);
   color: var(--sadim-home-sheet-text);
@@ -304,29 +308,30 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
 }
 
 /*
- * The sheet (Rooms, 2026-12-19): one opaque surface at the page's bottom. In a window with room it stays at the
- * bottom and the page scrolls clear of it; in a short one, or one where it would cover the shortcuts (SadimHome.mjs
- * measureSheet, sadim-sheet-flow), it follows the shortcuts in the page.
+ * The bar (shape 1, owner 2026-12-20): one surface across the page's bottom, four slots and no cards. One fill, one
+ * radius, no border, no shadow, no gradient; the slots are separated by a 1 px rule and by nothing else, which is what
+ * makes it a bar and not four tiles. 1060 px at most, the page's width less 48 px, 24 px from the bottom, 16 px of
+ * padding round the row and 16 px corners, one step rounder than the cards were.
  */
 .sadim-sheet {
   --sadim-sheet-fill: var(--sadim-home-sheet);
   --sadim-sheet-ink: var(--sadim-home-sheet-text);
   --sadim-sheet-ink-secondary: var(--sadim-home-sheet-secondary);
   --sadim-sheet-well: var(--sadim-home-sheet-well);
-  /* In the page the sheet takes the window's width, not the shortcuts' column, which Firefox narrows to about 380 px
-     in a window under 1000 px wide */
+  /* In the page the bar takes the window's width, not the shortcuts' column, which Firefox narrows to about 380 px in
+     a window under 1000 px wide */
   --sadim-sheet-width: min(var(--sadim-sheet-inline), calc(100vw - 2 * var(--sadim-space-6)));
   grid-column: 1 / -1;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--sadim-space-4);
+  gap: var(--sadim-space-2);
   inline-size: var(--sadim-sheet-width);
   margin-block-start: var(--sadim-space-12);
   margin-inline: calc((100% - var(--sadim-sheet-width)) / 2);
-  /* No surface of its own: the blocks are the tiles, as in b3 (owner, 2026-12-20: "the whole bottom card is bad,
-     not like the old build b3"). The sheet is the row that holds them, the Customise control above and the credit
-     below; the fill, the padding and the radius moved to .sadim-card. */
+  padding: var(--sadim-space-4) var(--sadim-space-6);
+  border-radius: var(--sadim-radius-sheet);
+  background: var(--sadim-sheet-fill);
   color: var(--sadim-sheet-ink);
   font-size: var(--sadim-type-card);
   line-height: var(--sadim-type-card-line);
@@ -334,11 +339,7 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
 body.activity-stream:not(.sadim-image) .sadim-sheet {
   --sadim-sheet-fill: var(--sadim-home-sheet-plain);
 }
-/* With every block off (the Focused layout) the sheet is its first line, as much space below it as above */
-.sadim-sheet:has(> .sadim-cards[hidden]) {
-  padding-block-end: var(--sadim-space-4);
-}
-/* Firefox makes every child of the content column a size container (nova-enabled); the sheet sizes itself */
+/* Firefox makes every child of the content column a size container (nova-enabled); the bar sizes itself */
 #root main.content > .sadim-sheet {
   container-type: normal;
 }
@@ -356,22 +357,102 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   }
 }
 
-/* The sheet's first line: whose page this is, what the picture is, and the one way to change the page */
-.sadim-sheet-head {
+/* The row: the slots on one line, a rule between each pair, Customise at the end. 60 px is the floor, so the bar's
+   height does not change when a slot comes or goes and the page never jumps under the pointer. */
+.sadim-bar-row {
   display: flex;
   align-items: center;
-  gap: var(--sadim-space-3);
-  min-block-size: var(--sadim-control);
+  gap: var(--sadim-space-6);
+  min-block-size: 60px;
 }
-.sadim-sheet-spring {
-  flex: 1 1 0;
+.sadim-rule {
+  flex: none;
+  inline-size: 1px;
+  block-size: 40px;
+  background: var(--sadim-line);
+}
+
+/* A slot: a quiet label and one line, or a figure. No fill, border or radius of its own - the bar is the surface. */
+.sadim-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sadim-space-1);
   min-inline-size: 0;
+  flex: 0 1 auto;
 }
-/* The picture's credit (title, author, licence and source, as CC BY-SA asks) on one line, cut with an ellipsis; the
-   whole of it in the tooltip and to a screen reader */
+.sadim-slot .k {
+  color: var(--sadim-sheet-ink-secondary);
+  font-size: var(--sadim-type-caption);
+  line-height: var(--sadim-type-caption-line);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* The slot that carries a block's one line takes the room the others do not need */
+.sadim-slot-content {
+  flex: 1 1 auto;
+}
+.sadim-slot .sadim-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sadim-space-2);
+  margin: 0;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sadim-slot .sadim-line > :is(a, button, span, bdi) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sadim-slot .sadim-line a {
+  color: inherit;
+  text-decoration: none;
+}
+.sadim-slot .sadim-line button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+/* Today: the time at the display size and the date under it, both on the bar's fill */
+.sadim-slot-today .sadim-figure {
+  font-size: var(--sadim-type-display);
+  line-height: var(--sadim-type-display-line);
+  font-weight: 600;
+}
+.sadim-slot-today .sadim-ampm {
+  margin-inline-start: var(--sadim-space-1);
+  font-size: var(--sadim-type-cardhead);
+  line-height: var(--sadim-type-caption-line);
+  font-weight: 500;
+}
+.sadim-slot .sadim-dates {
+  margin: 0;
+  max-inline-size: 34ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sadim-sheet-ink-secondary);
+  font-size: var(--sadim-type-caption);
+  line-height: var(--sadim-type-caption-line);
+}
+/* Weather: the icon leads the line, in the secondary ink, then the shipped sentence */
+.sadim-slot-weather .sadim-weather {
+  margin: 0;
+  gap: var(--sadim-space-2);
+  white-space: nowrap;
+}
+.sadim-slot-weather .sadim-icon {
+  inline-size: var(--sadim-space-4);
+  block-size: var(--sadim-space-4);
+  color: var(--sadim-sheet-ink-secondary);
+}
+
+/* The credit: the bar's own second line, small and quiet, cut with an ellipsis; the whole of it in the tooltip */
 .sadim-sheet-credit {
-  /* The card's last line, under the blocks: the picture's credit, small and quiet (it was the letterhead's middle) */
-  margin-block-start: calc(-1 * var(--sadim-space-2));
   flex: 0 1 auto;
   min-inline-size: 0;
   overflow: hidden;
@@ -387,11 +468,13 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 .sadim-sheet-credit > * {
   unicode-bidi: isolate;
 }
+/* Customise: the shipped control, at the end of the row, its optical edge on the bar's */
 .sadim-sheet-customise {
   display: inline-flex;
   align-items: center;
   gap: var(--sadim-space-2);
   flex: none;
+  margin-inline-start: auto;
   block-size: var(--sadim-control);
   margin-inline-end: calc(-1 * var(--sadim-space-2));
   padding: 0 var(--sadim-space-2);
@@ -407,115 +490,51 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   block-size: var(--sadim-space-4);
 }
 
-/* The credit and Customise stand on the picture, not on a tile, so they take the page's own treatment for text on the
-   picture: the shortcuts' tint under white ink (CARD, 7.5:1 over a pure white picture, homepage/tests/rules.test.mjs).
-   The sheet's ink is right only on the sheet's fill: measured in the 2026-12-20 16:41 build, it was 1.05:1 for
-   Customise and 2.57:1 for the credit on a dark picture. A bare colour cannot hold on both a dark and a white picture,
-   which is why this is the tint and not a lighter grey. Forced colours hide the picture and take CanvasText back. */
-@media not (forced-colors) {
-  body.sadim-image .sadim-sheet-customise,
-  body.sadim-image .sadim-sheet-credit {
-    max-inline-size: 100%;
-    padding: var(--sadim-space-1) var(--sadim-space-2);
-    border-radius: var(--sadim-radius-small);
-    background: var(--sadim-card-tint);
-    color: #ffffff;
-  }
-  body.sadim-image .sadim-sheet-customise {
-    margin-inline-end: 0;
-  }
-  body.sadim-image .sadim-sheet-customise:hover {
-    background: color-mix(in srgb, #ffffff 12%, var(--sadim-card-tint));
-  }
-  /* The credit is the sheet's last line: as wide as its text, at the inline start, cut with an ellipsis when it is long */
-  body.sadim-image .sadim-sheet-credit {
-    align-self: start;
-  }
-}
-/* On a narrow page (under 610 px, where Firefox's new tab narrows too) the credit takes a line of its own under the
-   first, and Customise moves to a line of its own, at the end, when it no longer fits beside the name: nothing runs
-   past the sheet at 320 px (docs/DESIGN.md, Checklist for a screen) */
+/*
+ * Narrow windows (609 px and under, the breakpoint the page already uses): the content slot is dropped so the bar
+ * stays one row, the weather keeps the icon and the temperature, and Customise is the icon alone. A two-row bar at
+ * 360 is no longer thin, and a sideways scroll hides a slot with no affordance.
+ */
 @media (max-width: 609px) {
-  .sadim-sheet-head {
-    flex-wrap: wrap;
+  .sadim-sheet {
+    padding: var(--sadim-space-3) var(--sadim-space-4);
+    border-radius: var(--sadim-radius);
   }
-  .sadim-sheet-credit {
-    order: 1;
-    flex-basis: 100%;
+  .sadim-bar-row {
+    gap: var(--sadim-space-3);
+  }
+  .sadim-rule {
+    block-size: 32px;
+  }
+  .sadim-slot-content {
+    display: none;
   }
   .sadim-sheet-customise {
-    margin-inline-start: auto;
+    inline-size: var(--sadim-control);
+    padding: 0;
+    justify-content: center;
+    margin-inline-end: 0;
+  }
+  .sadim-sheet-customise span:not(.sadim-icon) {
+    display: none;
   }
 }
 
-/*
- * The blocks: Today, Where you left off, SShield, prayer times when Regional is on, and Headlines from Nour, in
- * columns with no fill, line or radius of their own, each as high as the tallest one, so a column's last line (a link,
- * the Headlines switch) sits on the sheet's bottom edge. A narrow page wraps them onto a second line.
- */
-/*
- * One strip, scrolled sideways when the columns do not fit (owner, 2026-12-20: the widget strip "must scroll"). A
- * wrapped second row pushed the sheet up and cut a column in half; a strip never does, and it is what Brave's new tab
- * does with its widgets. The cards keep their widths and snap one at a time; the bar is thin and stays invisible until
- * the pointer is over the strip or the reader is in it, as the Settings rail's does.
- */
-.sadim-cards {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: var(--sadim-space-3);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  padding-block-end: 2px;
-}
-.sadim-cards:is(:hover, :focus-within) {
-  scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
-}
-.sadim-card {
-  box-sizing: border-box;
-  display: flex;
-  scroll-snap-align: start;
-  flex-direction: column;
-  gap: var(--sadim-space-2);
-  flex: 1 1 0;
-  min-inline-size: 176px;
-  /* Each block is its own tile on the page, as in b3: its own fill, its own padding, its own corners */
-  padding: var(--sadim-space-4) var(--sadim-space-6);
-  border-radius: var(--sadim-radius);
-  background: var(--sadim-sheet-fill);
-}
-/* Where you left off has the longest lines: about two and a half times a column, as wide as B draws it, so a page's
-   title mostly fits on its one line */
-.sadim-card-resume {
-  flex-grow: 2.4;
-}
-.sadim-card h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--sadim-space-2);
-  margin: 0;
-  color: var(--sadim-sheet-ink-secondary);
-  font-size: var(--sadim-type-cardhead);
-  line-height: var(--sadim-type-cardhead-line);
-  font-weight: 600;
-}
-.sadim-card p {
+/* The blocks' own lines inside the slots: no tile, no fill, one line each, the label above and the line under it */
+.sadim-slot p {
   margin: 0;
 }
-.sadim-card .sadim-icon {
+.sadim-slot .sadim-icon {
   inline-size: var(--sadim-space-4);
   block-size: var(--sadim-space-4);
 }
 /* Secondary text: the sheet's grey, never fainter, at the sheet's text size; a line that wraps wraps to balanced
    lines, never one word alone */
-.sadim-card :is(.sadim-note, .sadim-dates) {
+.sadim-slot :is(.sadim-note, .sadim-dates) {
   color: var(--sadim-sheet-ink-secondary);
   text-wrap: balance;
 }
-.sadim-card .sadim-link {
+.sadim-slot .sadim-link {
   color: inherit;
 }
 .sadim-figure {
@@ -533,8 +552,8 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   font-weight: 500;
 }
 /* Every figure, date and name is isolated, so "3:32 ص" and "17°C" keep their order in Arabic */
-.sadim-card bdi,
-.sadim-card :is(.sadim-time, .sadim-hijri) {
+.sadim-slot bdi,
+.sadim-slot :is(.sadim-time, .sadim-hijri) {
   unicode-bidi: isolate;
 }
 .sadim-weather,

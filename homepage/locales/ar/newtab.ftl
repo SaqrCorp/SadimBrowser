@@ -11,6 +11,11 @@ sadim-home-search-placeholder = ابحث مع { -brand-short-name }
 sadim-home-search-label = ابحث في الويب
 sadim-home-search-go = ابحث
 sadim-home-today-title = اليوم
+# The bar's slot labels (shape 1): the block's name above its one line
+sadim-home-slot-ramadan = رمضان
+sadim-home-slot-prayer = الصلاة
+sadim-home-slot-shield = SShield
+sadim-home-slot-resume = من حيث توقّفت
 # $author (String) - المصوّر أو الفنان كما تسمّيه ويكيميديا كومنز
 sadim-home-credit-by = تصوير { $author }
 sadim-home-credit-separator = {"، "}

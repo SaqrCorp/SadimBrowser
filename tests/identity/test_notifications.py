@@ -133,15 +133,29 @@ class Shapes(unittest.TestCase):
         self.css = without_comments(CSS.read_text(encoding="utf-8"))
 
     def test_bar_surface(self):
+        # The surface is the room's island and it is ungated (owner, 2026-12-20: a white bar in the ink room on a light
+        # desktop): Firefox's own value is light-dark(white, ...) and follows the system, so a bar painted only under
+        # :not([lwtheme]) is white in an ink room
+        ungated = self.css[self.css.index("notification-message {\n    --info-bar-background-color") :]
+        ungated = ungated[: ungated.index("\n  }\n")]
+        for declaration in (
+            "--info-bar-background-color: var(--sadim-room-island);",
+            "--info-bar-text-color: var(--sadim-on-room);",
+            "--message-bar-text-color: var(--sadim-on-room);",
+            "--message-bar-border-color: var(--sadim-room-hover);",
+        ):
+            self.assertIn(declaration, ungated)
+        island, text = token("--sadim-room-island-ground"), token("--sadim-on-room")
+        for scheme in (0, 1):
+            self.assertGreaterEqual(contrast(text[scheme], island[scheme]), 4.5, scheme)
         bar = self.css[self.css.index(":root:not([lwtheme]) notification-message {") :]
         bar = bar[: bar.index("\n  }\n")]
         for declaration in (
-            "--info-bar-background-color: var(--sadim-raised);",
-            "background-color: var(--info-bar-background-color-configurable, var(--sadim-raised));",
+            "background-color: var(--info-bar-background-color-configurable, var(--sadim-room-island));",
             "border: 1px solid var(--sadim-line);",
             "border-radius: 12px;",
             "box-shadow: none;",
-            "--message-bar-border-color: var(--sadim-line);",
+            "color: var(--sadim-on-room);",
             "--icon-color-information: var(--sadim-accent);",
             "--focus-outline: 2px solid var(--sadim-focus);",
         ):

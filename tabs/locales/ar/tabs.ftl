@@ -200,3 +200,7 @@ sadim-tabs-context-group-site =
 sadim-split-close =
     .title = أغلق هذا الجانب
     .aria-label = أغلق هذا الجانب
+
+# Wasl's own button in the toolbar, beside the menu (patches/0197)
+sadim-wasl-button =
+    .tooltiptext = وصل

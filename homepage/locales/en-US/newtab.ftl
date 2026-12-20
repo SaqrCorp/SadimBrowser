@@ -11,6 +11,11 @@ sadim-home-search-placeholder = Search with { -brand-short-name }
 sadim-home-search-label = Search the web
 sadim-home-search-go = Search
 sadim-home-today-title = Today
+# The bar's slot labels (shape 1): the block's name above its one line
+sadim-home-slot-ramadan = Ramadan
+sadim-home-slot-prayer = Prayer
+sadim-home-slot-shield = SShield
+sadim-home-slot-resume = Where you left off
 # $author (String) - the photographer or artist, as Wikimedia Commons names them
 sadim-home-credit-by = by { $author }
 sadim-home-credit-separator = {", "}

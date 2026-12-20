@@ -84,7 +84,10 @@ class Shapes(unittest.TestCase):
         # message missing from the Arabic shows in English.
         problems = []
         for english, arabic in pairs():
-            if english.parts[len(REPO.parts)] == "l10n" and "/sadim/" not in str(english):
+            # By the file's own path, not by the repository's name: Mozilla's l10n/en-US files are excluded here, and
+            # reading the checkout's folder name made this test depend on what the clone is called ("sadim" is the
+            # obvious name for it, and then the exclusion never matched)
+            if english.relative_to(REPO).parts[0] == "l10n" and "sadim" not in english.relative_to(REPO).parts:
                 continue
             missing = sorted(shapes(english).keys() - shapes(arabic).keys())
             if missing:
