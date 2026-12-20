@@ -6,6 +6,10 @@
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = Customize new tab
 sadim-home-cards-label = Your cards
+# The search box on the new tab (owner, 2026-12-20: "a real search box on the new tab")
+sadim-home-search-placeholder = Search with { -brand-short-name }
+sadim-home-search-label = Search the web
+sadim-home-search-go = Search
 sadim-home-today-title = Today
 # $author (String) - the photographer or artist, as Wikimedia Commons names them
 sadim-home-credit-by = by { $author }
