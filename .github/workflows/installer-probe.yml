@@ -1,0 +1,122 @@
+name: Installer probe
+
+# The Windows checks cannot get past `installer.exe /S`: it never returns on a windows-2022 runner. Before anyone calls
+# the installer broken, this finds out what kind of installer it is and tries that installer's own silent switches.
+# It publishes nothing and changes nothing; it only reports.
+
+on:
+  push:
+    branches: [ci/dev1-checks]
+    paths:
+      - ci/inputs-probe.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    name: What kind of installer this is
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          fetch-depth: 0
+
+      - name: What to probe, from ci/inputs-probe.json
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat ci/inputs-probe.json
+          {
+            echo "RELEASE=$(jq -r .release ci/inputs-probe.json)"
+            echo "ASSET=$(jq -r .asset ci/inputs-probe.json)"
+            echo "RESULTS=$(cygpath -w "$GITHUB_WORKSPACE/harness/results/probe")"
+          } >> "$GITHUB_ENV"
+
+      - name: Download it
+        working-directory: harness
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MSYS_NO_PATHCONV=1
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.name == \"$RELEASE\") | .id" | head -1)
+          test -n "$release_id" || { echo "no release named $RELEASE"; exit 1; }
+          asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
+            --jq ".[] | select(.name == \"$ASSET\") | .id" | head -1)
+          test -n "$asset_id" || { echo "no asset named $ASSET"; exit 1; }
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
+          ls -l "/tmp/$ASSET"
+          sha256sum "/tmp/$ASSET"
+
+      - name: What it is made of
+        shell: pwsh
+        run: |
+          $exe = "/tmp/$env:ASSET"
+          $v = (Get-Item $exe).VersionInfo
+          "== version resources"
+          "CompanyName:      $($v.CompanyName)"
+          "FileDescription:  $($v.FileDescription)"
+          "ProductName:      $($v.ProductName)"
+          "FileVersion:      $($v.FileVersion)"
+          "OriginalFilename: $($v.OriginalFilename)"
+          "Signature:        $((Get-AuthenticodeSignature $exe).Status)"
+          $text = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($exe))
+          "== installer markers in the binary"
+          foreach ($marker in @('Nullsoft','NSIS','Inno Setup','Squirrel','WiX','MSIX','InstallShield','7-Zip')) {
+            if ($text -match $marker) { "found: $marker" }
+          }
+          "== what 7-Zip sees inside it (first 30 lines)"
+          if (Test-Path 'C:\Program Files\7-Zip\7z.exe') {
+            & 'C:\Program Files\7-Zip\7z.exe' l $exe 2>&1 | Select-Object -First 30
+          } else { "no 7-Zip on the runner" }
+
+      - name: Try the silent switches, each with its own limit
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p "$RESULTS"
+          {
+            echo "== asset: $ASSET"
+            run_try() {
+              label="$1"; shift
+              echo
+              echo "== $label: $*"
+              start=$(date +%s)
+              timeout 300 "$@" >/dev/null 2>&1
+              echo "   exit $? after $(( $(date +%s) - start )) s"
+              echo "   still running:"
+              tasklist | grep -i -E "sadim|installer|setup|helper" || echo "   nothing that looks like it"
+              echo "   sadim.exe on disk:"
+              find "/c/Program Files" "/c/Program Files (x86)" "$LOCALAPPDATA" -maxdepth 4 -type f -name 'sadim.exe' 2>/dev/null | head -3 || true
+            }
+            run_try "NSIS /S" "/tmp/$ASSET" /S
+            run_try "NSIS /S with /D last" "/tmp/$ASSET" /S /D=C:\\Sadim
+            run_try "MSI-style /quiet" "/tmp/$ASSET" /quiet
+            run_try "Inno /SILENT" "/tmp/$ASSET" /SILENT
+            run_try "long form --silent" "/tmp/$ASSET" --silent
+            echo
+            echo "== who the runner is"
+            whoami
+            net session >/dev/null 2>&1 && echo "elevated shell" || echo "not elevated"
+          } 2>&1 | tee "$RESULTS/probe.txt"
+          ls -l "$RESULTS"
+
+      - name: Commit what it found
+        if: always()
+        working-directory: harness
+        shell: bash
+        run: |
+          set -uo pipefail
+          git config user.name "checks"
+          git config user.email "checks@localhost"
+          git add -A results/probe || true
+          git commit -m "installer probe: $ASSET" || echo "nothing new to commit"
+          git pull --rebase --autostash || true
+          git push || echo "push failed"
