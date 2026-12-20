@@ -393,8 +393,10 @@ pref("extensions.getAddons.showPane", false);
 pref("extensions.getAddons.cache.enabled", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 
-// Mozilla accounts and Sync: off (internal architecture notes section 3).
-pref("identity.fxaccounts.enabled", false);
+// Mozilla accounts and Sync: off (internal architecture notes section 3). On in
+// the probe-fxaccounts-on branch only, a diagnostic build that shows what the
+// client does with accounts enabled; dev2 and every other branch keep it off.
+pref("identity.fxaccounts.enabled", true);
 
 // Safe Browsing: off until the owner decides. It needs Sadim's own Google key,
 // and this build has none (internal architecture notes section 3). Mozilla's own
