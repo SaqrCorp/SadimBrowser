@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Host names: registrable domain, homoglyph skeleton, edit distance and the
-// lookalike score against the protected brands (docs/DETECTION.md
+// lookalike score against the protected brands (SaqrCorp/SShield-Extended's docs/DETECTION.md
 // section 5.1). No packages: the public suffix list is far too big to carry, so
 // this file keeps the multi-label suffixes that matter for Egypt and the Gulf
 // plus the shared hosts where one customer must never speak for the platform.

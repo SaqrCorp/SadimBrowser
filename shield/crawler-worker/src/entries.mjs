@@ -130,7 +130,7 @@ export async function listedEntries(db, now) {
 
 /**
  * Build the two files the publish job reads and store them. A request then
- * reads one row and parses nothing (docs/DETECTION.md section 10.4).
+ * reads one row and parses nothing (SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4).
  */
 export async function rebuildExport(db, now) {
   const entries = await listedEntries(db, now);

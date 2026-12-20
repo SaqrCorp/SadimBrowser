@@ -154,7 +154,7 @@ export function mapFiles(upstream, pin, map = mapping(null)) {
   const out = new Map();
   for (const [path, upText] of upstream) {
     if (NOT_CARRIED.includes(path)) continue;
-    const text = researchLinks(upText, pin);
+    const text = citedDocs(researchLinks(upText, pin), pin);
     for (const [from, to] of map.trees) {
       if (path == from || (from.endsWith("/") && path.startsWith(from))) {
         const here = to + path.slice(from.length);
@@ -181,6 +181,32 @@ const CRAWLER_FILES = ["shield/server.json", "shield/sources.json"];
 // lib/brands.mjs - but lib/lookalike.mjs was the second copy of a module nothing in the tree imported: the browser
 // loads the module, tools/confusables.mjs reads it as a table, and no file asked for shield/lib/lookalike.mjs.
 export const NOT_CARRIED = Object.freeze(["lib/lookalike.mjs"]);
+
+// The copy's READMEs and tools cite SShield's own docs by path ("docs/DETECTION.md section 7") and name the workflows
+// that run the crawler and the audit. Three of those docs are not in this repository at all, and four of the ten
+// workflows are not either: site-audit.yml, shield-live-check.yml, shield-alerts.yml and shield-site-deploy.yml. A
+// citation that names a path this tree does not have is a claim no one can check, so those are pointed at the
+// repository they live in. The docs stay upstream rather than being copied in: they are upstream's prose, and this
+// tree's tests hold what it adds to no em or en dashes, which they carry. The six workflows that are here -
+// shield-tests.yml, shield-publish.yml, shield-crawl.yml, shield-crawler-tests.yml, shield-crawler-deploy.yml,
+// shield-crawler-feed.yml - keep their names as written.
+export const UPSTREAM_DOCS = Object.freeze(["docs/DETECTION.md", "docs/OPERATIONS.md", "docs/SECURITY-BASELINE.md"]);
+export const UPSTREAM_WORKFLOWS = Object.freeze([
+  "site-audit.yml",
+  "shield-live-check.yml",
+  "shield-alerts.yml",
+  "shield-site-deploy.yml",
+]);
+
+const CITED = /(?<![\w/])(docs\/(?:DETECTION|OPERATIONS|SECURITY-BASELINE)\.md)/g;
+const WORKFLOW = /(?:\.github\/workflows\/)?\b(site-audit|shield-live-check|shield-alerts|shield-site-deploy)\.yml\b/g;
+
+/** A citation of a doc or workflow this repository does not have, pointed at the repository that has it. */
+export function citedDocs(text, { repository }) {
+  return text
+    .replace(CITED, (whole, path) => (UPSTREAM_DOCS.includes(path) ? `${repository}'s ${path}` : whole))
+    .replace(WORKFLOW, (whole, name) => `${repository}'s .github/workflows/${name}.yml`);
+}
 const CRAWLER_UP = /\bsadim-shield-crawler\.[a-z0-9-]+\.workers\.dev\b/g;
 export const CRAWLER_HERE = "sadim-shield-crawler.sqr.workers.dev";
 

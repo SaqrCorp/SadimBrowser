@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// One call to Browser Run (docs/DETECTION.md section 10.4). The Worker
+// One call to Browser Run (SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4). The Worker
 // sends the runner's source and the targets to the browser binding's
 // script(), which runs it in an isolated Worker connected to a browser. The
 // pages are opened, read and judged there (crawler/src/runner.mjs);

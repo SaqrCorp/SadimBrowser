@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The detection signals (docs/DETECTION.md section 5). Each takes a
+// The detection signals (SaqrCorp/SShield-Extended's docs/DETECTION.md section 5). Each takes a
 // capture (browser.mjs) and returns null or
 //
 //   { id, strength, score, blocking, evidence: string[] }
@@ -369,7 +369,7 @@ export function cloaking(cap, ctx) {
 // ---- Lures and downloads ---------------------------------------------------
 
 /**
- * ClickFix and its kin (docs/DETECTION.md 5.9). A copied Windows command with
+ * ClickFix and its kin (SaqrCorp/SShield-Extended's docs/DETECTION.md 5.9). A copied Windows command with
  * the lure's words, a file picker opened by script (FileFix) or a decoy
  * comment on its one line is decisive; alone it is strong. A shell command is
  * decisive only with the "verify you are human" dressing or a decoy, since
