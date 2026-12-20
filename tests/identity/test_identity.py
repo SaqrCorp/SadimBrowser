@@ -371,6 +371,35 @@ class Critique(unittest.TestCase):
         self.assertRegex(css, r'\.urlbarView-title-separator::before \{\s*content: "\\00B7";')
 
 
+class NewTabSearch(unittest.TestCase):
+    """Owner, 2026-12-20: "where is the main search, apart from the address bar" - and when three things were
+    offered, "not three, one thing: the search bar". One field, the page's own, centred above the shortcuts, working
+    without the address bar. The address field on a new tab is not it, and Firefox's box on that page is hidden."""
+
+    CSS = "homepage/lib/home.css"
+    MODULE = "homepage/lib/SadimHome.mjs"
+
+    def test_one_centred_field_of_its_own(self):
+        css = (REPO / self.CSS).read_text(encoding="utf-8")
+        box = css[css.index(".sadim-search {") :]
+        box = box[: box.index("}")]
+        self.assertIn("margin: 0 auto", box, "centred")
+        self.assertIn("inline-size: min(", box, "a field with a width, not a stretch to the window")
+        module = (REPO / self.MODULE).read_text(encoding="utf-8")
+        self.assertIn('class: "sadim-search-input"', module)
+        self.assertIn('type: "search"', module)
+        # It searches: the form hands the query to searchQuery and opens the result, rather than moving the text
+        # into the address field for the person to press Enter again.
+        self.assertIn("searchQuery(searchInput.value)", module)
+
+    def test_firefoxs_own_box_on_that_page_is_hidden(self):
+        # Firefox's box on the new tab is a button that hands the query to the address field, and its mark is a second
+        # logo beside the sheet's: both hidden from the first paint, so the page has one search and one mark.
+        css = (REPO / self.CSS).read_text(encoding="utf-8")
+        block = css[css.index("body.activity-stream #root :is(.search-wrapper, .logo-and-wordmark-wrapper)") :]
+        self.assertIn("display: none", block[: block.index("}")])
+
+
 class SteelPrimary(unittest.TestCase):
     """Primary buttons are steel everywhere Sadim styles one (owner, 2026-12-13); the Wasl panel keeps Wasl's."""
 
