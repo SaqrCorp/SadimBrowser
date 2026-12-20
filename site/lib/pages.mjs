@@ -462,10 +462,12 @@ ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 <p class="brand"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</p>
 </div>
 ${column("sadim", t.footSadim, [
-  [`/${lang}/download/`, t.navDownload],
+  // The site's one door is the waitlist (owner, 2026-12-20): the footer's
+  // first link used to be Download, and nothing on the site leads to a
+  // download that does not exist yet.
+  [`/${lang}/waitlist/`, t.footWaitlist],
   [`/${lang}/update-log/`, t.navUpdateLog],
   [`/${lang}/privacy/`, t.privacyPageTitle],
-  [`/${lang}/waitlist/`, t.footWaitlist],
 ])}
 ${column("help", t.footHelp, HELP.map(([key, href]) => [href(lang), t[key]]))}
 ${column("company", t.footCompany, [...COMPANY_PAGES, ...FAMILY].map(([key, href]) => [href(lang), t[key]]))}
@@ -908,7 +910,7 @@ ${heroSignup(lang)}
 <div class="stage-window" data-reveal="4">
 ${art("stack", "art-stack")}
 ${art("mark", "art-mark")}
-<video class="stage-video" data-hero-video muted loop playsinline autoplay preload="none" poster="${assets.media.heroPoster}" aria-label="${esc(t.heroAlt)}"><source src="${assets.media.hero}" type="video/mp4"></video>
+<video class="stage-video" data-hero-video muted loop playsinline autoplay preload="none" poster="${assets.media.heroPoster}" aria-label="${esc(t.heroVideoAlt)}"><source src="${assets.media.hero}" type="video/mp4"></video>
 <button class="stage-play" type="button" data-hero-play>${esc(t.playRecording)}</button>
 </div>
 <div class="piece" data-story data-beat>
@@ -918,8 +920,7 @@ ${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { 
 </figure>
 ${proofSection(lang)}
 ${featuresSection(lang, assets)}
-${whatsNewSection(lang, log)}
-${closingSection(lang, platforms)}`;
+${whatsNewSection(lang, log)}`;
   const title = release ? t.titleRelease : t.title;
   return layout(lang, { title, description: t.description, path: "/", body, assets, scripts: [assets.download, assets.motion], wide: true, software: platforms });
 }
