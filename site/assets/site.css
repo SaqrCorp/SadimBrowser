@@ -2733,6 +2733,12 @@ body.home-a { background: light-dark(#fbfaf8, #08080b); }
 .home-a .a-acts { margin-top: 28px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .home-a .a-plate { margin: 0; padding-block: clamp(16px, 3vw, 36px) clamp(28px, 4vw, 48px); }
 .home-a .a-plate img { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; vertical-align: top; }
+/* The hero clip's container (owner, 2026-12-20 23:0x): the reference is a rounded rectangle holding a recording,
+   with no shadow, no frame and no chrome of its own, the elegance coming from the type and the space around it.
+   So this is a 12 px radius and a hairline, the same two the plate's picture carried, and nothing else: the window
+   inside the clip already has its own edges. */
+.home-a .a-clip { border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; overflow: hidden; background: light-dark(#f4f1ec, #1b1a22); }
+.home-a .a-clip-video { display: block; width: 100%; height: auto; vertical-align: top; }
 .home-a .a-plate figcaption { margin-top: 12px; font-size: .82rem; color: light-dark(#6b655c, #9b98a8); max-width: 62ch; }
 .home-a .a-ch { padding-block: clamp(36px, 5vw, 72px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
 .home-a .a-ch-grid { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }

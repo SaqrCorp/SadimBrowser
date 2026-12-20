@@ -136,6 +136,32 @@
     const leave = new IntersectionObserver((entries) => {
       for (const entry of entries) if (!entry.isIntersecting) entry.target.classList.remove("is-playing");
     });
+    // The hero clip (owner, 2026-12-20 23:0x): silent, looping, and never fetched until it is wanted. The poster is
+    // the picture until the clip is in view, and it stays the picture for a reader who asked for reduced motion -
+    // the clip is not even loaded for them, so nothing moves and nothing is spent.
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    for (const box of document.querySelectorAll("[data-clip]")) {
+      const video = box.querySelector("video");
+      if (!video) continue;
+      const start = () => {
+        if (still.matches) return;
+        box.classList.add("is-playing");
+        video.play().catch(() => {});
+      };
+      const stop = () => {
+        box.classList.remove("is-playing");
+        video.pause();
+      };
+      const near = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) (entry.isIntersecting ? start : stop)();
+        },
+        { rootMargin: "200px 0px", threshold: 0.01 },
+      );
+      near.observe(box);
+      document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+      still.addEventListener("change", () => (still.matches ? stop() : start()));
+    }
     for (const part of document.querySelectorAll("[data-reveal]")) arrive.observe(part);
     for (const story of document.querySelectorAll("[data-story]")) {
       enter.observe(story);

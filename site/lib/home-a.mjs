@@ -15,8 +15,8 @@ export const HOME_A = {
   "en": {
     "sentence": "Nothing between you and the page.",
     "cta": "Join the waitlist",
-    "plateAlt": "The Sadim window: the new tab, the shield in the address bar, the tab strip above it",
-    "plateCaption": "The shipping interface, from a test build of 153.9.0.1, 17 December 2026. The commit is not yet stamped.",
+    "plateAlt": "The Sadim window on a news page: the shield beside the address counts what it stopped, and the panel lists what and from where",
+    "plateCaption": "Sadim on a news page. The shield beside the address counts what the page asked for and did not get, and the panel lists it, site by site.",
     "chapters": [
       {
         "label": "01 / Before the page",
@@ -83,8 +83,8 @@ export const HOME_A = {
   "ar": {
     "sentence": "لا شيء بينك وبين الصفحة.",
     "cta": "انضم إلى قائمة الانتظار",
-    "plateAlt": "نافذة سديم: التبويب الجديد، والدرع في شريط العنوان، وشريط التبويبات فوقه",
-    "plateCaption": "الواجهة التي ستُنشر، من بناء تجريبي 153.9.0.1، ١٧ ديسمبر ٢٠٢٦. البصمة لم تُسجَّل بعد.",
+    "plateAlt": "نافذة سديم على صفحة أخبار: الدرع بجانب العنوان يعدّ ما أوقفه، واللوحة تسرد ما أوقفه ومن أين",
+    "plateCaption": "سديم على صفحة أخبار. الدرع بجانب العنوان يعدّ ما طلبته الصفحة ولم يصلها، واللوحة تسرده موقعا بموقع.",
     "chapters": [
       {
         "label": "٠١ / قبل الصفحة",

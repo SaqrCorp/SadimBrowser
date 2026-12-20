@@ -46,8 +46,9 @@ on:
       - '!LICENSE'
       - '!site/**'
       - '!worker/**'
-      # The capture stamping tool is site tooling: a site change that touches it
-      # must not summon a browser build (the site deploys with deploy-site.yml).
+      # The screenshot tooling is site tooling: the capture and record scripts, their fixture and the stamping
+      # tool. A site change that touches them must not summon a browser build (the site deploys with deploy-site.yml).
+      - '!scripts/shots/**'
       - '!scripts/stamp-shots.mjs'
       - '!updates/channels.json'
       - docs/design/Branding.svg

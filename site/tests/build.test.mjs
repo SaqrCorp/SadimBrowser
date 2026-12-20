@@ -579,6 +579,24 @@ test("every capture of the browser carries the build it came from, and a caption
   // A file with no row at all is not a capture the site knows.
   assert.throws(() => shotCaption("nope", "en", "dark", 1, () => "x"), /no capture of nope/);
 });
+test("the hero clip is light: what it adds to a first visit is small enough to defend", () => {
+  // He has spent days cutting kilobytes off this site, so the one moving picture on it has a budget (owner,
+  // 2026-12-20 22:46): a clip and its poster together stay under a third of a megabyte per language, and a page
+  // only ever carries its own language's clip. The reference for scale: a comparable browser site's hero alone is
+  // 5.2 MB of mp4 and 17.8 MB of webm.
+  const site = build("clip-weight");
+  for (const lang of ["ar", "en"]) {
+    const clip = site.list.find((p) => new RegExp(`^assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4$`).test(p));
+    const poster = site.list.find((p) => new RegExp(`^assets/media/hero-${lang}-poster\\.[0-9a-f]{10}\\.webp$`).test(p));
+    assert.ok(clip && poster, lang);
+    const clipBytes = statSync(join(site.out, clip)).size;
+    const posterBytes = statSync(join(site.out, poster)).size;
+    assert.ok(clipBytes <= 250_000, `${lang}: the clip is ${clipBytes} bytes`);
+    assert.ok(posterBytes <= 60_000, `${lang}: the poster is ${posterBytes} bytes`);
+    assert.ok(clipBytes + posterBytes <= 330_000, `${lang}: ${clipBytes + posterBytes} bytes for the hero`);
+  }
+});
+
 test("assets are named by their hash and every reference resolves", () => {
   const site = build("assets");
   const css = site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p));
@@ -847,7 +865,14 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
     assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
     assert.match(home, /<figure class="a-plate" data-reveal="2">/);
     assert.equal([...home.matchAll(/data-story/g)].length, 3, `${lang}: three scenes, one story each`);
-    assert.doesNotMatch(home, /class="stage|class="stopped|<video/, lang);
+    // The hero is a recording now (owner, 2026-12-20 22:46): one clip per language, and the one place on the site
+    // that loops. It is silent, has no controls, is never fetched before it is wanted, and a reader who asked for
+    // reduced motion never loads it at all: the poster is the picture for them.
+    assert.equal([...home.matchAll(/<video\b/g)].length, 1, `${lang}: one clip, the hero`);
+    assert.match(home, /<video class="a-clip-video" width="1280" height="720" muted loop playsinline preload="none" poster="\/assets\/media\/hero-[a-z]{2}-poster\.[0-9a-f]{10}\.webp"/, lang);
+    assert.doesNotMatch(home, /<video[^>]*\bcontrols\b/, lang);
+    assert.match(home, /<source src="\/assets\/media\/hero-[a-z]{2}\.[0-9a-f]{10}\.mp4" type="video\/mp4">/, lang);
+    assert.doesNotMatch(home, /class="stage|class="stopped/, lang);
     assert.doesNotMatch(home, /data-motion-toggle|data-scene-pause|class="[^"]*\bis-(?:in|playing)\b/, lang);
   }
   // prefs.js, in <head>, marks .js only where IntersectionObserver exists, so
@@ -920,20 +945,24 @@ test("each scene is small, and its timeline is in the motion script (kept from t
   }
 });
 
-test("the home page draws his three scenes, in order, and no page carries a video (owner, 2026-12-20)", () => {
+test("the home page draws his three scenes, in order, and its one video is the hero clip (owner, 2026-12-20, revised 23:0x)", () => {
   // He asked for the three drawings back because he loves them: the shield, the
   // tabs and the Tor window are the figures of the first three claims, in that
   // order, and each carries its own timeline. The real captures of the same
-  // screens stay on the features page and in the hero, so the page still shows
-  // the browser itself. Nothing on the site plays a video.
+  // screens stay on the features page, and the hero is the recording (owner,
+  // 2026-12-20 22:46). The clip is the only video on the site: every other page
+  // is stills and drawings.
   const site = build("scenes-home");
   for (const lang of ["en", "ar"]) {
     const home = site.read(`${lang}/index.html`);
     assert.deepEqual([...home.matchAll(/<figure class="scene scene-([a-z]+)"/g)].map(([, name]) => name), ["sshield", "tabs", "tor"], lang);
     for (const name of ["sshield", "tabs", "tor"]) assert.ok(home.includes(`data-scene="${name}"`), `${lang} ${name}`);
-    assert.match(home, new RegExp(`shots/home-${lang}-`), `${lang}: the hero is still the real window`);
+    // The hero is the clip recorded from the running build (owner, 2026-12-20 22:46), not a still of it.
+    assert.match(home, new RegExp(`/assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4`), `${lang}: the hero is the recording`);
+    assert.match(home, new RegExp(`/assets/media/hero-${lang}-poster\\.[0-9a-f]{10}\\.webp`), `${lang}: with its poster`);
+    assert.doesNotMatch(home, new RegExp(`shots/home-${lang}-`), `${lang}: the still it replaces is gone from the hero`);
   }
-  for (const path of site.list.filter((x) => x.endsWith(".html"))) {
+  for (const path of site.list.filter((x) => x.endsWith(".html") && !/^(ar|en)\/index\.html$/.test(x))) {
     const html = site.read(path);
     assert.doesNotMatch(html, /<video|<source[^>]*type="video|assets\/media\//, path);
   }
@@ -1019,11 +1048,12 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     assert.equal([...hero.matchAll(/<a\b/g)].length, 1, `${lang}: one action`);
     // The browser straight after it: the site's own capture of the window,
     // with the phone crop as a source so a phone sees the window too.
-    assert.match(home, new RegExp(`shots/home-${lang}-`), lang);
+    assert.match(home, new RegExp(`/assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4`), lang);
     // One picture, the whole window, at every width: the phone used to get a
     // crop of the cards, which read as an app screenshot rather than a browser
     // (owner, 2026-12-20). The window at 390 is small and unmistakable.
     assert.doesNotMatch(home, /shots\/homephone-/, `${lang}: the phone gets the window, not a crop`);
+    assert.doesNotMatch(home, /<picture[^>]*data-hero/, `${lang}: the hero is one clip, not a picture with sources`);
     // The caption says where the picture came from, and it is the stamped
     // sentence or the honest fallback, never a promise the manifest cannot keep.
     assert.match(home, /<figcaption>[^<]{40,}<\/figcaption>/, lang);
