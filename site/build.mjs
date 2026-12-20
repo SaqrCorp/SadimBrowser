@@ -14,6 +14,10 @@
 // published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs).
 // A failed releases request stops the build. With the releases
 // read, a channels.json build is offered only once its release is published.
+// So a build without SITE_LIVE_DATA=1 can offer a build the live site does not, and the browser's structured
+// data follows it: `downloadUrl` and `operatingSystem` are written only when a platform has files
+// (pages.mjs structuredData). A sandbox build and the deployed build therefore disagree there while both are
+// correct for their inputs, and the deployed one is the one to trust about what the site says (2026-12-21).
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 // Also sitemap.xml (from the pages as built, each with the day it last
 // changed: pages.mjs pageUpdated), robots.txt, /llms.txt (pages.mjs llmsTxt),
