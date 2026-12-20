@@ -909,6 +909,7 @@ ${art("mark", "art-mark")}
 <video class="stage-video" data-hero-video muted loop playsinline autoplay preload="none" poster="${assets.media.heroPoster}" aria-label="${esc(t.heroVideoAlt)}"><source src="${assets.media.hero}" type="video/mp4"></video>
 <button class="stage-play" type="button" data-hero-play>${esc(t.playRecording)}</button>
 </div>
+<p class="stage-line">${esc(t.heroVideoLine)}</p>
 <div class="piece" data-story data-beat>
 ${shot("shield", lang, t.everything.find((f) => f.id === "site").alt, assets, { sizes: "300px" })}
 </div>
@@ -1584,4 +1585,3 @@ ${section("en")}
 ${section("ar")}
 `;
 }
-
