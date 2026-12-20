@@ -77,6 +77,8 @@ const assets = () => ({
     const path = new URL(request.url).pathname;
     const leave = /^\/(ar|en)\/waitlist\/leave\/$/.exec(path);
     if (leave) return new Response(`<html lang="${leave[1]}"><form method="post" action="/waitlist/leave?t=${TOKEN_SLOT}"><button>Leave</button></form></html>`, { headers: { "content-type": "text/html" } });
+    const confirm = /^\/(ar|en)\/waitlist\/confirm\/$/.exec(path);
+    if (confirm) return new Response(`<html lang="${confirm[1]}"><form method="post" action="/waitlist/confirm?t=${TOKEN_SLOT}"><button>Confirm</button></form></html>`, { headers: { "content-type": "text/html" } });
     if (!/^\/(ar|en)\//.test(path)) return new Response("missing", { status: 404 });
     return new Response("page", { headers: { "content-type": "text/html" } });
   },
@@ -322,11 +324,36 @@ test("tokens are 32 random bytes in base64url", () => {
 
 // --- The email's links ---------------------------------------------------
 
-test("the confirm link confirms only its own row and goes to the row's language", async () => {
+const confirmGet = (e, token, headers = {}) => worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${token}`, { headers }), e);
+const confirmPost = (e, token, headers = {}) => worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${token}`, { method: "POST", headers }), e);
+
+test("the confirm link's GET confirms nothing: it shows the row's language's page with one button that posts the same token", async () => {
+  const e = env();
+  await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "ar" });
+  const [sync] = e.CRASHES.rows();
+  const res = await confirmGet(e, sync.token);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /<html lang="ar">/);
+  assert.ok(html.includes(`<form method="post" action="/waitlist/confirm?t=${sync.token}">`));
+  assert.ok(!html.includes(TOKEN_SLOT));
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(res.headers.get("x-robots-tag"), "noindex");
+  // The page keeps its own policy and gets the rest of the baseline.
+  assert.match(res.headers.get("content-security-policy"), /form-action 'self'/);
+  assert.equal(res.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
+  // Opened any number of times, as a mail provider's link scanner would: no row changes.
+  await confirmGet(e, sync.token);
+  await confirmGet(e, sync.token);
+  assert.deepEqual(e.CRASHES.rows().map((r) => r.state), ["unconfirmed", "unconfirmed"]);
+});
+
+test("the button's POST confirms only its own row and goes to the row's language", async () => {
   const e = env();
   await join(e, { email: "a@example.org", feature: ["sync", "vpn"], lang: "ar" });
   const [sync, vpn] = e.CRASHES.rows();
-  const res = await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${sync.token}`), e);
+  const res = await confirmPost(e, sync.token);
   assert.equal(res.status, 303);
   assert.equal(res.headers.get("location"), "/ar/waitlist/confirmed/");
   assert.equal(res.headers.get("cache-control"), "no-store");
@@ -336,7 +363,7 @@ test("the confirm link confirms only its own row and goes to the row's language"
   assert.deepEqual(e.CRASHES.rows().map((r) => r.state), ["confirmed", "unconfirmed"]);
   // Twice is the same page; a notified row stays notified.
   e.CRASHES.db.prepare("UPDATE waitlist_entries SET state = 'notified' WHERE id = ?").run(sync.id);
-  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${sync.token}`), e)).headers.get("location"), "/ar/waitlist/confirmed/");
+  assert.equal((await confirmPost(e, sync.token)).headers.get("location"), "/ar/waitlist/confirmed/");
   assert.equal(e.CRASHES.rows()[0].state, "notified");
   assert.equal(vpn.state, "unconfirmed");
 });
@@ -345,10 +372,11 @@ test("a confirm link whose row is gone, or a bad one, goes to the expired page i
   const e = env();
   for (const [t, lang, page] of [[newToken(), "ar-EG,ar;q=0.9", "/ar/"], ["short", "en-US", "/en/"], ["", null, "/en/"], ["' OR 1=1 --", "fr", "/en/"]]) {
     const headers = lang ? { "accept-language": lang } : {};
-    const res = await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${encodeURIComponent(t)}`, { headers }), e);
-    assert.equal(res.headers.get("location"), `${page}waitlist/expired/`, t);
+    assert.equal((await confirmGet(e, encodeURIComponent(t), headers)).headers.get("location"), `${page}waitlist/expired/`, t);
+    assert.equal((await confirmPost(e, encodeURIComponent(t), headers)).headers.get("location"), `${page}waitlist/expired/`, t);
   }
-  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=x`, { method: "POST" }), e)).status, 405);
+  // Neither GET nor POST: not a method the link has.
+  assert.equal((await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=x`, { method: "PUT" }), e)).status, 405);
 });
 
 const leaveGet = (e, token, headers = {}) => worker.fetch(new Request(`${HOST}/waitlist/leave?t=${token}`, { headers }), e);
@@ -537,7 +565,8 @@ test("a feature set open in features.json lists one open job per confirmed row, 
   // Every confirm email went out; a and b confirmed sync, a confirmed vpn.
   await markSent(e, (await pending(e)).map((j) => j.id));
   for (const r of e.CRASHES.rows().filter((r) => r.email !== "c@example.org")) {
-    await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${r.token}`), e);
+    // Confirming is the button's POST now (SAD-9); a GET only shows the page.
+    await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${r.token}`, { method: "POST" }), e);
   }
   assert.deepEqual(await pending(e), []);
   setOpen("sync", true);
@@ -573,7 +602,7 @@ test("entries gives counts per feature and state, the features, and the rows wit
   forgetTries();
   await join(e, { email: "b@example.org", feature: "sync", lang: "ar" });
   const [aSync] = e.CRASHES.rows();
-  await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${aSync.token}`), e);
+  await worker.fetch(new Request(`${HOST}/waitlist/confirm?t=${aSync.token}`, { method: "POST" }), e);
   const res = await call(e, "GET", "/waitlist/api/entries");
   assert.equal(res.headers.get("cache-control"), "no-store");
   const data = await res.json();
