@@ -270,6 +270,12 @@ function main(args) {
   const pin = JSON.parse(readFileSync(join(ROOT, PIN), "utf8"));
   const commit = args.find(a => !a.startsWith("--"));
   if (commit && check) throw new Error("--check takes no commit");
+  // Before anything is written: a short sha used to be written to the pin and
+  // only then refused, so a typo left a broken pin in the working tree for the
+  // next person to commit. The check comes first now, and the pin is untouched.
+  if (commit && !/^[0-9a-f]{40}$/.test(commit)) {
+    throw new Error(`pin a full commit, not ${commit}: a pin is the 40 hex characters git prints, and ${commit} is ${commit.length}`);
+  }
   if (commit) {
     pin.commit = commit;
     writeFileSync(join(ROOT, PIN), `${JSON.stringify(pin, null, 2)}\n`);
