@@ -439,15 +439,31 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
  * columns with no fill, line or radius of their own, each as high as the tallest one, so a column's last line (a link,
  * the Headlines switch) sits on the sheet's bottom edge. A narrow page wraps them onto a second line.
  */
+/*
+ * One strip, scrolled sideways when the columns do not fit (owner, 2026-12-20: the widget strip "must scroll"). A
+ * wrapped second row pushed the sheet up and cut a column in half; a strip never does, and it is what Brave's new tab
+ * does with its widgets. The cards keep their widths and snap one at a time; the bar is thin and stays invisible until
+ * the pointer is over the strip or the reader is in it, as the Settings rail's does.
+ */
 .sadim-cards {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: stretch;
   gap: var(--sadim-space-6) var(--sadim-space-8);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  padding-block-end: 2px;
+}
+.sadim-cards:is(:hover, :focus-within) {
+  scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent;
 }
 .sadim-card {
   box-sizing: border-box;
   display: flex;
+  scroll-snap-align: start;
   flex-direction: column;
   gap: var(--sadim-space-2);
   flex: 1 1 0;
