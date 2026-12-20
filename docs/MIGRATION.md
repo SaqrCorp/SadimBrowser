@@ -40,9 +40,10 @@ services/       site/, worker/, waitlist/, shield/  (what is not the browser)
 updates/        update channels and certificates
 launch/         hosts.json
 docs/           this documentation
+.github/        workflows, the contribution rules                  (unchanged)
 ```
 
-Thirty top-level directories become sixteen.
+Thirty-one top-level directories become seventeen.
 
 ### What moves where
 
@@ -106,7 +107,7 @@ Each is one pull request. The order is from least to most entangled; stop wherev
 | --- | --- | --- | --- |
 | 1 | The documents (`docs/README.md`, `MAP.md`, `MAP.ar.md`, `LAYERS.md`, `PATCHES.md`, `ADDING-A-FEATURE.md`, `TESTING.md`, `GLOSSARY.md`), and the pointers in `ENGINEERING.md` | docs only | none |
 | 2 | `scripts/check-map.py`: every top-level directory has a row in `MAP.md`, every patch named exists, every "lands at" path is written by `apply.sh` | one script, one workflow | none |
-| 3 | Replace the 114 "internal … notes" references with the public document that holds the decision, or drop the reference | 114 files, comments only | none to the build; review the wording |
+| 3 | Replace the 118 "internal … notes" references with the public document that holds the decision, or drop the reference | 118 files, comments only | none to the build; review the wording |
 | 4 | `vpn/` → `components/sadimvpn/` | `apply.sh`, 17 files that name it | low |
 | 5 | `features/` → `components/sadimfeatures/` | `apply.sh`, 13 files | low |
 | 6 | `tabs/` → `components/sadimtabs/` | `apply.sh`, 19 files | low |
