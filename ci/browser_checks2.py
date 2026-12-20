@@ -384,58 +384,112 @@ def check_deck(d, space):
     name = "the deck animation at real frame rates"
     asserts(
         name,
-        "switching space animates the tab deck with one leave on a cubic-bezier(0.4, 0, 1, 1) ease-in, the tabs "
-        "swap only once that leave has finished (also when the main thread stalls in the middle of it), the arrival "
-        "starts within one frame of the swap, and the deck ends at rest with no offset left",
+        "switching space changes the tabs in the same call (the state is applied, not deferred to an animation), "
+        "then animates the arrival of the new page on the micro spring: one animation on the tab deck, starting "
+        "within a frame of the state change, ending at rest with no offset left and cancelled at the end; the same "
+        "holds when the main thread stalls 120 ms in the middle of it",
     )
+    # CHANGED 2026-12-20, because the design changed, not because a check failed: the switch used to leave first and
+    # swap the tabs on the leave's finished promise, so this check asserted a leaving animation. The owner's review
+    # made the switch apply at once with an arrival only, so what is asserted here is the arrival and the immediate
+    # state change that replaced the deferred one.
     chrome(d, "Services.prefs.setBoolPref('sadim.spaces.motion', true); window.gReduceMotion = false; return true")
     chrome(d, "SadimSpaces.switchTo(window, 0); return true")
     time.sleep(0.5)
     deck = deck_run(d, space)
     seen = analyse(deck, space)
     print("TIMELINE switch to space: " + str(seen), flush=True)
-    check("the deck is animated, on one leaving animation", bool(seen.get("leave")), str(seen.get("leave")))
-    if seen.get("leave"):
+    check(
+        "the tabs change at once, not when an animation ends",
+        seen.get("swap") is not None and seen.get("at_swap") is not None
+        and (seen["at_swap"]["t"] - seen["switch_at"]) <= 34,
+        f"swap at {seen.get('at_swap')}, switch at {seen.get('switch_at')}",
+    )
+    check("the deck animates the arrival", bool(seen.get("arrival")), str(seen.get("arrival")))
+    if seen.get("arrival"):
         check(
-            "the leave is the ease-in the code names",
-            seen["leave"]["easing"] == "cubic-bezier(0.4, 0, 1, 1)",
-            str(seen["leave"]),
-        )
-        duration = seen["leave"]["duration"]
-        before = seen.get("last_before_swap") or {}
-        at = seen.get("at_swap") or {}
-        check(
-            "the tabs swap when the leave ends, not during it",
-            before.get("currentTime") is not None and at.get("currentTime") is not None
-            and before["currentTime"] < duration <= at["currentTime"] + 1,
-            f"leave {duration} ms, last frame before the swap {before}, at the swap {at}",
+            "the arrival is the micro spring",
+            (seen["arrival"].get("easing") or "").startswith("linear("),
+            str(seen["arrival"].get("easing"))[:60],
         )
         check(
-            "the arrival starts within one frame of the swap",
+            "the arrival starts within one frame of the state change",
             seen.get("gap_ms") is not None and seen["gap_ms"] <= 34,
             str(seen.get("gap_ms")),
         )
-        check("the deck ends at rest", (seen.get("final_translate") or "none") in ("none", "0px"), str(seen.get("final_translate")))
+    check("the deck ends at rest", (seen.get("final_translate") or "none") in ("none", "0px"), str(seen.get("final_translate")))
     shot(d, "4-deck-after-switch")
 
-    # The same switch with the main thread stalled for 120 ms right after it starts: a swap on a timer would fire at
-    # the first frame the thread comes back, whatever the animation was doing; a swap hung off the animation waits.
     chrome(d, "SadimSpaces.switchTo(window, 0); return true")
     time.sleep(0.5)
     stalled = deck_run(d, space, stall_ms=120)
     seen_stalled = analyse(stalled, space)
     print("TIMELINE switch with a 120 ms stall: " + str(seen_stalled), flush=True)
-    if seen_stalled.get("leave") and seen_stalled.get("at_swap"):
-        duration = seen_stalled["leave"]["duration"]
-        at = seen_stalled["at_swap"]
-        check(
-            "with the main thread stalled, the swap still waits for the leave to end",
-            at.get("currentTime") is not None and at["currentTime"] >= duration - 1,
-            f"leave {duration} ms, at the swap {at}",
-        )
-    else:
-        check("with the main thread stalled, the switch still completes", False, str(seen_stalled))
+    check(
+        "with the main thread stalled, the tabs still change at once",
+        seen_stalled.get("at_swap") is not None
+        and (seen_stalled["at_swap"]["t"] - seen_stalled["switch_at"]) <= 34,
+        str(seen_stalled.get("at_swap")),
+    )
     shot(d, "4-deck-after-stalled-switch")
+
+
+def check_last_tab_out_of_space(d, space):
+    name = "moving the last tab out of a space the window is not showing"
+    asserts(
+        name,
+        "moving the last tab of a space the window is not showing leaves the window where it was: the window still "
+        "shows a tab of its own space, the moved tab is in the other space, and the window's space is unchanged",
+    )
+    # The one path where a move can still change the window's space (owner's review, 2026-12-20): the moved tab is
+    # hidden before removeTab, so removeTab has no visible tab of that space to select, and Firefox either opens a
+    # new tab or picks a hidden one. This check records which it does.
+    chrome(d, "SadimSpaces.switchTo(window, 0); return true")
+    time.sleep(0.4)
+    setup = chrome(
+        d,
+        """let other = arguments[0];
+           // A space with exactly one tab of its own, and the window showing main.
+           let tab = gBrowser.addTrustedTab('about:logo');
+           SessionStore.setCustomTabValue(tab, 'sadim-space', String(other));
+           gBrowser.selectedTab = tab;
+           SadimSpaces.switchTo(window, other);
+           return {tab: tab.linkedBrowser.browserId, before: SadimSpaces.activeSpace(window)};""",
+        space,
+    )
+    time.sleep(0.4)
+    started = chrome(
+        d,
+        """let other = arguments[0];
+           let tab = gBrowser.tabs.find(t => t.userContextId == other && !t.hidden);
+           if (!tab) return {error: 'no visible tab in the other space'};
+           // The window goes back to main, then the last tab of the other space moves back to main.
+           SadimSpaces.switchTo(window, 0);
+           let before = SadimSpaces.activeSpace(window);
+           SadimSpaces.moveToSpace(window, tab, 0).then(() => window.__lastMoved = 'done')
+             .catch(e => window.__lastMoved = String(e));
+           return {before};""",
+        space,
+    )
+    wait(d, "return !!window.__lastMoved", 25)
+    outcome = chrome(
+        d,
+        """let other = arguments[0];
+           let active = SadimSpaces.activeSpace(window);
+           let own = gBrowser.selectedTab.userContextId;
+           let inMain = gBrowser.tabs.filter(t => t.userContextId == 0 &&
+                        ((t.linkedBrowser && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec) || '') == 'about:logo').length;
+           let left = gBrowser.tabs.filter(t => t.userContextId == other).length;
+           return {moved: window.__lastMoved, active, own, inMain, left};""",
+        space,
+    )
+    print("LAST TAB OUT: " + str(outcome), flush=True)
+    check("the move completes", outcome.get("moved") == "done", str(outcome))
+    check("the tab arrives in the window's space", outcome.get("inMain") == 1, str(outcome))
+    check("the window did not jump to the space it left", outcome.get("active") == 0, str(outcome))
+    check("the window still shows a tab of its own space", outcome.get("own") == 0, str(outcome))
+    shot(d, "5-last-tab-out-of-space")
+    chrome(d, "for (let t of [...gBrowser.tabs]) { if ((t.linkedBrowser?.currentURI?.spec || '') == 'about:logo') { gBrowser.removeTab(t, {animate: false}); } } return true")
 
 
 def guarded(name, fn, *args):
@@ -459,6 +513,7 @@ def run(d):
     finally:
         server.shutdown()
     guarded("the deck animation at real frame rates", check_deck, d, space)
+    guarded("moving the last tab out of a space", check_last_tab_out_of_space, d, space)
     return len(failures)
 
 
