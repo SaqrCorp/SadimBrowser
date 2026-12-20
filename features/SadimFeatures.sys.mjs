@@ -34,6 +34,7 @@
 
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";
 import { SadimHelp } from "./SadimHelp.sys.mjs";
+import { SadimQrButton } from "./SadimQrButton.sys.mjs";
 import { SadimSettingsDoor } from "./SadimSettingsDoor.sys.mjs";
 
 const lazy = {};
@@ -67,6 +68,7 @@ export const SadimFeatures = {
     // Sadim settings get their own door in the sidebar's bottom row (owner, 2026-12-20): Firefox's gear there is
     // its customiser, and our settings were one link at the foot of someone else's panel.
     SadimSettingsDoor.init(win);
+    SadimQrButton.init(win);
     win.windowUtils.loadSheetUsingURIString(
       "chrome://browser/skin/sadim/features.css",
       Ci.nsIDOMWindowUtils.AUTHOR_SHEET
