@@ -135,6 +135,13 @@ body:lang(ar) {
   line-height: 1.75;
 }
 
+/* Alexandria, the display face (owner, 2026-12-20): headings in Arabic only.
+   Text stays IBM Plex Sans Arabic and a Latin page keeps Sora, so the two
+   scripts keep the faces drawn for them. */
+:is(h1, h2, h3, .hero h1, .dl-head h1, .pending-title, .phone-title):lang(ar) {
+  font-family: "Alexandria", "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
 .wrap,
 .wrap-wide {
   max-width: var(--measure);
@@ -2609,4 +2616,38 @@ code {
    one-line control value the header otherwise keeps (site/tests/overlap.mjs). */
 .nav-menu-list a:lang(ar) {
   line-height: 1.75;
+}
+
+/* The hero's recording, in the window the screenshot used to fill. The frame
+   is the window's, so it keeps the window's corners; the poster is the clip's
+   own first frame, so the picture that shows is the picture that plays. It
+   plays by itself on a desktop and never on a phone, over a metered
+   connection, or under prefers-reduced-motion, where a button starts it
+   (site/assets/motion.js). */
+.stage-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: #2a1d40;
+}
+
+.stage-play {
+  display: none;
+  position: absolute;
+  inset-block-end: 20px;
+  inset-inline-start: 20px;
+  align-items: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  background: #ffffff;
+  color: #2a1d40;
+  font: 500 1rem var(--font);
+  cursor: pointer;
+}
+
+.stage-window.needs-tap .stage-play {
+  display: inline-flex;
 }

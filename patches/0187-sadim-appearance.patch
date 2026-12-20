@@ -45,31 +45,34 @@
 +export { SadimThemeConfig as BuiltInThemeConfig } from "moz-src:///browser/components/sadimaddons/SadimThemeConfig.sys.mjs";
 --- a/toolkit/themes/shared/design-system/dist/tokens-brand.css
 +++ b/toolkit/themes/shared/design-system/dist/tokens-brand.css
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,8 @@
  
  @import url("chrome://global/skin/design-system/tokens-shared.css");
  @import url("chrome://global/skin/sadim/tokens.css");
 +@import url("chrome://global/skin/sadim/appearance.css");
++@import url("chrome://global/skin/sadim/glass.css");
  @import url("chrome://global/skin/sadim/content.css");
  @import url("chrome://global/skin/sadim/sponsored.css");
  @import url("chrome://global/skin/sadim/pages.css");
 --- a/toolkit/themes/shared/design-system/dist/tokens-platform.css
 +++ b/toolkit/themes/shared/design-system/dist/tokens-platform.css
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,8 @@
  
  @import url("chrome://global/skin/design-system/tokens-shared.css");
  @import url("chrome://global/skin/sadim/tokens.css");
 +@import url("chrome://global/skin/sadim/appearance.css");
++@import url("chrome://global/skin/sadim/glass.css");
  @import url("chrome://global/skin/sadim/surfaces.css");
  
  @layer tokens-foundation {
 --- a/toolkit/themes/shared/desktop-jar.inc.mn
 +++ b/toolkit/themes/shared/desktop-jar.inc.mn
-@@ -40,6 +40,7 @@
+@@ -40,6 +40,8 @@
    skin/classic/global/design-system/tokens-platform.css    (../../shared/design-system/dist/tokens-platform.css)
    skin/classic/global/design-system/tokens-shared.css      (../../shared/design-system/dist/tokens-shared.css)
    skin/classic/global/sadim/tokens.css                     (../../shared/sadim/tokens.css)
 +  skin/classic/global/sadim/appearance.css                 (../../shared/sadim/appearance.css)
++  skin/classic/global/sadim/glass.css                      (../../shared/sadim/glass.css)
    skin/classic/global/sadim/sponsored.css                  (../../shared/sadim/sponsored.css)
    skin/classic/global/sadim/content.css                    (../../shared/sadim/content.css)
    skin/classic/global/sadim/pages.css                      (../../shared/sadim/pages.css)

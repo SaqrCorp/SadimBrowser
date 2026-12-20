@@ -241,6 +241,16 @@ test('no glass is left: no blurred picture, no translucent frame, no shadow in t
   for (const [name, css] of [['tokens.css', tokens], ['appearance.css', appearance], ['browser.css', browser], ['tabs.css', tabs], ['home.css', home]]) {
     assert.doesNotMatch(css, /--sadim-glass|sadim-frame-picture|backdrop-filter/, name);
   }
+  // The one glass is the option in glass.css: off by default (sadim.appearance.glass, settings/prefs.js), its own
+  // sheet, and no blur in it. tests/appearance/glass.test.mjs proves the floor and the switch.
+  const glass = strip(read('theme/toolkit/themes/shared/sadim/glass.css'));
+  assert.match(glass, /@media -moz-pref\("sadim\.appearance\.glass"\) \{/);
+  assert.doesNotMatch(glass, /backdrop-filter/);
+  assert.match(read('settings/prefs.js'), /pref\("sadim\.appearance\.glass", false\);/);
+  // The frame's own sheet carries one glass rule and no more: the option's light edge on the two cards, inside the
+  // switch, because that sheet sets their outline (tests/appearance/glass.test.mjs)
+  assert.equal(browser.split('-moz-pref("sadim.appearance.glass")').length - 1, 1, 'one glass rule in browser.css');
+  assert.match(browser, /@media -moz-pref\("sadim\.appearance\.glass"\) \{\s*:is\(#tabbrowser-tabbox, #sidebar-box\) \{\s*outline-color: color-mix\(in srgb, var\(--sadim-on-room\) 16%, transparent\);/);
   assert.doesNotMatch(read('tabs/SadimTabs.sys.mjs'), /framePicture|sadim-frame-picture/);
   assert.doesNotMatch(read('tabs/SadimTabsModel.sys.mjs'), /framePictureOf|BUILT_IN_PICTURE/);
   assert.doesNotMatch(tabs.replace('--tab-box-shadow: none;', ''), /box-shadow|text-shadow|gradient\(|@keyframes/);

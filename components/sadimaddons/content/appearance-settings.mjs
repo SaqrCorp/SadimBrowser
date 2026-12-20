@@ -12,8 +12,8 @@
  * - Mode: ui.systemUsesDarkTheme (cleared to follow the system);
  * - Theme: Sadim's built-in themes, turned on through the add-ons manager, so
  *   Add-ons and themes shows the same choice (extensions.activeThemeID);
- * - Accent colour, Tabs and toolbar, Text size, Stronger contrast and the space
- *   tint: sadim.appearance.*;
+ * - Accent colour, Tabs and toolbar, Glass, Text size, Stronger contrast and the
+ *   space tint: sadim.appearance.*;
  * - Density: Firefox's browser.uidensity; Always reduce motion: Firefox's
  *   ui.prefersReducedMotion (cleared to follow the system).
  */
@@ -60,6 +60,7 @@ Preferences.addAll([
   { id: "browser.uidensity", type: "int" },
   { id: "sadim.appearance.textSize", type: "string" },
   { id: "sadim.appearance.contrast", type: "bool" },
+  { id: "sadim.appearance.glass", type: "bool" },
   { id: "ui.prefersReducedMotion", type: "int" },
   { id: "sadim.appearance.spaceTint", type: "bool" },
   // Firefox's own panes may add one of these; adding one twice throws.
@@ -102,6 +103,10 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "sadimAppearanceContrast",
   pref: "sadim.appearance.contrast",
+});
+Preferences.addSetting({
+  id: "sadimAppearanceGlass",
+  pref: "sadim.appearance.glass",
 });
 Preferences.addSetting({
   id: "sadimAppearanceReduceMotion",
@@ -159,6 +164,10 @@ SettingGroupManager.registerGroups({
           value: frame,
           l10nId: `sadim-appearance-frame-${frame}`,
         })),
+      },
+      {
+        id: "sadimAppearanceGlass",
+        l10nId: "sadim-appearance-glass",
       },
       {
         id: "sadimAppearanceDensity",
