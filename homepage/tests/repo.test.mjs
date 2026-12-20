@@ -158,7 +158,7 @@ test("the card: the blocks first, one Customise control above them, the picture'
   assert.match(page, /customise\.hidden = !!state\.private;/);
 });
 
-test("the sheet: the values the contrast test checks, opaque with no line, the blocks in columns with no fill of their own", () => {
+test("the tiles: the values the contrast test checks, each block opaque with no line and its own corners, the row with no surface", () => {
   const hex = c => `#${c.map(v => v.toString(16).padStart(2, "0")).join("")}`;
   const { light, dark } = SHEET;
   for (const [suffix, key] of [["", "fill"], ["-plain", "plain"], ["-text", "text"], ["-secondary", "secondary"]]) {
@@ -168,11 +168,17 @@ test("the sheet: the values the contrast test checks, opaque with no line, the b
   // Opaque: no glass, no blur, no line round it, so its text keeps its contrast on any picture (Rooms, 2026-12-19)
   assert.doesNotMatch(css, /backdrop-filter|--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
   const ruleOf = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
+  // The row has no surface: the blocks are the tiles (owner, 2026-12-20, b3's card)
   const sheet = ruleOf(".sadim-sheet");
-  assert.match(sheet, /background: var\(--sadim-sheet-fill\);/);
-  assert.match(sheet, /border-radius: var\(--sadim-radius-sheet\);/);
+  assert.doesNotMatch(sheet, /background:|border-radius:/);
   assert.doesNotMatch(sheet, /border:/);
-  assert.match(css, /--sadim-radius-sheet: 16px;/);
+  // Each block is its own tile: the sheet's opaque fill, its own corners and padding, so its text keeps its contrast
+  // on any picture without the row painting anything
+  const tile = ruleOf(".sadim-card");
+  assert.match(tile, /background: var\(--sadim-sheet-fill\);/);
+  assert.match(tile, /border-radius: var\(--sadim-radius\);/);
+  assert.match(tile, /padding: var\(--sadim-space-4\) var\(--sadim-space-5\);/);
+  assert.doesNotMatch(tile, /border:/);
   assert.match(css, /body\.activity-stream:not\(\.sadim-image\) \.sadim-sheet \{\s*--sadim-sheet-fill: var\(--sadim-home-sheet-plain\);/);
   // The sheet's text at the frame's 13 px, 15 px in Arabic
   assert.match(css, /--sadim-type-card: 13px;/);
@@ -180,7 +186,7 @@ test("the sheet: the values the contrast test checks, opaque with no line, the b
   // Columns with no fill, line, radius or fixed height: each as high as the tallest one's content (review of 8826661)
   const column = ruleOf(".sadim-card");
   assert.match(column, /flex: 1 1 0;\s*min-inline-size: 176px;/);
-  assert.doesNotMatch(column, /background:|\bborder[a-z-]*:|block-size:/);
+  assert.doesNotMatch(column, /\bborder(?!-radius)[a-z-]*:|block-size:/);
   assert.doesNotMatch(css, /--sadim-card-block|--sadim-card-fill|\.sadim-card-news \{|\.sadim-card-offer/);
   // One top edge and one bottom edge: the columns stretch to the sheet, the Headlines switch on its column's bottom edge
   assert.match(css, /\.sadim-cards \{[^}]*align-items: stretch;/);
