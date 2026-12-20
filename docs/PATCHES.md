@@ -1,0 +1,126 @@
+# Patches
+
+A patch here is a diff against the Firefox ESR named in `upstream.txt`, applied with `patch -p1` in name order. It is
+the last resort: it costs work at every Firefox release, so the set stays small (100 patches, 1,821 lines added and
+643 removed on `main` at 9a871e8, 2026-12-20) and every one of them says why it exists.
+
+**The layer is thin; the conflict risk is concentrated.** Nine patches insert into
+`toolkit/themes/shared/desktop-jar.inc.mn`, nine into `browser/components/moz.build`, seven into
+`browser/components/preferences/preferences.js`, five into `browser/themes/shared/jar.inc.mn`. Adding a file means
+editing a manifest patch, and a build-file mistake stops the build rather than a feature. That is the sentence that
+costs a newcomer a day and the one a rebase breaks first; everything below it is detail.
+
+The rest of the shape, measured at the same commit: 152 distinct upstream files touched, about 1.5 per patch; 61
+patches touch upstream JavaScript, 15 upstream CSS, 23 a manifest (`jar.mn`, `moz.build`, `package-manifest.in`, and 33
+if the two `jar.inc.mn` includes counted in the seams below are included too); 14
+are installer, uninstaller, update or crash-reporter work (`0020`–`0027`, `0030`–`0032`, `0035`–`0037`), which no
+layering can deliver and which earn their place permanently.
+
+Two numbers in older documents differ from these, and both are right at their commit: the source audit measured
+1,806 added lines at `bb4803e` (patch `0071` grew by 15 lines before `9a871e8`), and its "101 patches" is the
+`patches/` directory listing, which includes `README.md`. There are 100 patch files.
+
+`patches/README.md` is the register: one row per patch, one reason. `scripts/check-patches.py` fails a pull request
+that adds a patch without a row, or names a patch that is not in `patches/`.
+
+## Reading a patch in 60 seconds
+
+```diff
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -20,6 +20,7 @@ DIRS += [
+     "sadimfeatures",
++    "sadimtabs",
+```
+
+The file name says what it is for, the two header lines say which Mozilla files it touches, and the reason in
+`patches/README.md` says what it buys. Nothing else is needed to review a patch of this size, and most are this size:
+the median is 12 changed lines. The largest, `0190-sadim-form-controls.patch`, is 182 lines in one file.
+
+No patch creates or deletes a file. Everything Sadim adds comes from the overlay (`docs/LAYERS.md`), so a patch is
+only ever *lines* in Mozilla's files.
+
+## The numbering: first two digits are the area
+
+| Range | Area | Patches |
+| --- | --- | --- |
+| `0000`–`0009` | Identity: vendor, theme registration, l10n, names in programs, user agent | 5 |
+| `0020`–`0029` | Windows installer and first run | 8 |
+| `0030`–`0039` | Updates and crash reports | 6 |
+| `0040`–`0049` | About, Settings basics, search configuration, new tab basics | 10 |
+| `0060`–`0069` | The Private window with Tor | 4 |
+| `0070`–`0079` | The VPN | 3 |
+| `0080`–`0089` | The site panel | 1 |
+| `0090`–`0099` | Features: reader, dates, regional Settings, actions, split view, read later | 8 |
+| `0100`–`0109` | Performance: memory and energy savers | 1 |
+| `0110`–`0119` | The sponsored shortcut | 4 |
+| `0120`–`0129` | The home feed | 4 |
+| `0130`–`0139` | Languages, region, Arabic digits and typography | 9 |
+| `0140`–`0149` | The Arc importer | 7 |
+| `0150`–`0159` | Tabs, fonts, new tab chrome | 8 |
+| `0160`–`0169` | SShield, warnings, the address bar, suggestions | 9 |
+| `0170`–`0179` | Sidebar and the about: pages | 4 |
+| `0185`–`0189` | Settings pages, surfaces, appearance | 4 |
+| `0190`–`0199` | Form controls, date pickers, devtools, right-to-left details | 6 |
+
+A new patch takes the next free number in its area. A new area takes the next free ten-block; write the area into this
+table in the same pull request.
+
+## The four seams
+
+Patches concentrate on the files that register things, because that is where a fork has to tell Firefox "build this",
+"package this", "show this". 24 of the 100 patches touch one of these four: nine `browser/components/moz.build`, nine
+`toolkit/themes/shared/desktop-jar.inc.mn`, seven `browser/components/preferences/preferences.js`, five
+`browser/themes/shared/jar.inc.mn`.
+
+That is the shape of Gecko, not a mistake in the set: one line in a list is the cheapest way to make Firefox include
+something, and a fork with 12 components and 40 stylesheets will touch those lists often. What it means in practice:
+
+- **On a rebase, read those four files first.** A moved or reordered list is the most common reason a patch stops
+  applying.
+- **When you add a component or a stylesheet, expect to edit one of them.** That is the whole patch.
+- **Do not merge those patches into one.** One registration per patch keeps the reason next to the line, and a
+  revert of one feature does not take another feature's registration with it.
+
+Full list of what touches what: `docs/MAP.md` section 3.
+
+## Before you write a patch
+
+Try these first, in this order, and stop at the first that works (`docs/LAYERS.md` section 2):
+
+1. A preference in `settings/prefs.js`. `scripts/check-prefs.py` proves the name exists in this ESR.
+2. A lock in `settings/locked-prefs.js`, only for what protects the user.
+3. A policy: Sadim ships none, because any active policy makes Settings say the browser is managed by an organisation.
+4. A built-in add-on in `extensions/`.
+5. Sadim's own component, with a one-line registration patch.
+
+If none of them reaches, the patch is justified. Write the reason in the row as what it buys, not what it changes:
+"the vendor names the profile folder, so Sadim never shares Mozilla's" beats "change MOZ_APP_VENDOR".
+
+## Writing one
+
+Make a tree with Sadim's patches applied and committed, so `git diff` shows only your change:
+
+```sh
+scripts/fetch-source.sh engine
+cd engine
+git init -q && git add -A && git commit -qm "Firefox $(cat ../upstream.txt)"
+for p in ../patches/*.patch; do patch -p1 < "$p"; done
+git add -A && git commit -qm "Sadim patches"
+# edit Mozilla's files, then:
+git diff > ../patches/0200-what-it-does.patch
+```
+
+Then add the row to `patches/README.md`, run `scripts/check-patches.py`, and put the `build` label on the pull
+request: a patch that applies is not the same as a patch that compiles.
+
+Rules the checks enforce: the name is `NNNN-lowercase-words.patch`; the diff is in `a/` `b/` form; the number is
+unique; the row exists and is not empty.
+
+## Refreshing one
+
+When the rebase check reports a patch failed, or applied with fuzz (`scripts/apply.sh` runs with `--fuzz=0`, so fuzz
+is a failure): in a tree of the new version, apply the patches before it, apply it with `patch -p1 --merge < patch`
+(or fix each `*.rej` by hand), then write it again with `git diff`. Keep the name and the reason unless the reason
+changed. If the patch is no longer needed because the new ESR does it, delete the patch and its row in the same pull
+request, and say so in the message.

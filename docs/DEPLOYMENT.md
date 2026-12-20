@@ -114,6 +114,25 @@ until 00:00 UTC. A join writes the day's count and four rows per feature (the ro
 email one update: at most about 10,000 rows a day, beside the crash intake's 30,000, inside D1's 100,000 row writes a
 day. The Cron Trigger is one of the account's five.
 
+## The count page (owner, once)
+
+`https://sadim.saqrcorp.tech/waitlist/count?t=<token>` says how many registered and nothing about who:
+addresses on the list, how many with a confirmed row, the same per list, per page language, per day for the
+last 14 days, and the channel each kept sign-up came from. It shows no address, runs no script and makes no
+request of its own, so a leaked link shows numbers only.
+
+1. Set the secret once, on the `kimo` account: `npx wrangler@4.173.1 secret put WAITLIST_COUNT_TOKEN`
+   (32 characters or more; `openssl rand -base64 32` writes one). `wrangler deploy` keeps secrets, and
+   `keep_vars = true` in `wrangler.toml` keeps the plain variables; neither clears it.
+2. With no secret set, or a secret shorter than 32 characters, the route answers 404 like the signed API,
+   so it cannot be open by accident. The comparison is a constant-time compare of SHA-256 digests.
+3. Cloudflare Access on `/waitlist/count` is the upgrade if the link ever needs to be shared; the token is
+   the zero-configuration version, and `redact_query_string` already keeps it out of the Worker's logs.
+
+A sign-up's channel is counted, not stored: the link's `?from=` tag (`src/waitlist.js` SOURCES) is added to
+the page's form by the Worker (`tagged`), and a kept sign-up adds one to that day's count in
+`waitlist_sources`. A tag outside the allowlist counts as `site`. The person's row never records the tag.
+
 ## Deploy from CI (the normal way)
 
 `.github/workflows/deploy-site.yml` runs on every push to `main` that changes `site/`, `worker/`, `waitlist/`, `updates/`, the

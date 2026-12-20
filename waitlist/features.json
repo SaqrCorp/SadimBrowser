@@ -1,5 +1,11 @@
 {
   "app": "sadim",
+  "launch": {
+    "id": "launch",
+    "name": { "en": "Sadim 1.0", "ar": "سديم ١٫٠" },
+    "link": "https://sadim.saqrcorp.tech/",
+    "open": false
+  },
   "features": [
     {
       "id": "sync",
