@@ -919,8 +919,11 @@ jobs:
             echo "channels.json on main already says this; nothing to record." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git config user.name "Sadim release"
-          git config user.email "release@saqrcorp.tech"
+          # The identity the rest of this repository's automation commits as.
+          # Not a saqrcorp address: launch/hosts.json declares every one of
+          # those, and a mailbox nobody reads is not a host the browser contacts.
+          git config user.name "Instinct Agent"
+          git config user.email "agent@instinct.com"
           git checkout -b "$branch"
           git add updates/channels.json
           git commit -m "Updates: record $TAG on the $CHANNEL channel"
