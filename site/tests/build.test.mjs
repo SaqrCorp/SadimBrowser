@@ -427,7 +427,7 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
     for (const rest of ["/", "/features/", "/download/", "/update-log/", "/waitlist/", "/privacy/", "/update-log/153.9.0-1/"]) assert.ok(locs.includes(`${HOST}/${lang}${rest}`), `${lang}${rest}`);
   }
   // Pages kept out of search results are not listed.
-  assert.ok(!locs.some((loc) => /\/waitlist\/(?:joined|retry|confirmed|left|expired|leave)\/|404/.test(loc)), locs.join());
+  assert.ok(!locs.some((loc) => /\/waitlist\/(?:joined|retry|confirmed|left|expired|leave|confirm)\/|404/.test(loc)), locs.join());
   assert.ok(!locs.includes(`${HOST}/`));
   // Every listed page is indexed and canonical, and names both languages.
   for (const loc of locs) {
@@ -1976,6 +1976,13 @@ test("the waitlist page names each planned paid feature, says none is on sale, a
     const leaveForms = [...leave.matchAll(/<form[^>]*>/g)].map(([f]) => f);
     assert.deepEqual(leaveForms, [`<form class="wl-form" method="post" action="/waitlist/leave?t=${TOKEN_SLOT}">`]);
     assert.ok(leave.includes(`<button class="button-big" type="submit">${esc(t.waitlistLeaveButton)}</button>`), lang);
+    // The confirm link's page: the same shape, so a scanner's GET confirms no one (SAD-9).
+    const confirm = site.read(`${lang}/waitlist/confirm/index.html`);
+    assert.ok(confirm.includes(`<h1>${esc(t.waitlistConfirmTitle)}</h1>`), lang);
+    assert.match(confirm, /<meta name="robots" content="noindex">/);
+    const confirmForms = [...confirm.matchAll(/<form[^>]*>/g)].map(([f]) => f);
+    assert.deepEqual(confirmForms, [`<form class="wl-form" method="post" action="/waitlist/confirm?t=${TOKEN_SLOT}">`]);
+    assert.ok(confirm.includes(`<button class="button-big" type="submit">${esc(t.waitlistConfirmButton)}</button>`), lang);
     for (const page of ["retry", "expired"]) assert.match(site.read(`${lang}/waitlist/${page}/index.html`), new RegExp(`href="/${lang}/waitlist/#join-title"`));
     // Linked from every page's footer; the home page's download band offers
     // only what can be downloaded today.
