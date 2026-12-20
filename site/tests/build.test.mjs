@@ -1019,11 +1019,11 @@ test("before 1.0 the site offers no download: the hero and the header offer the 
     const t = COPY[lang];
     const home = site.read(`${lang}/index.html`);
     const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>"));
-    // The header's one action is the waitlist, and the hero stopped carrying
-    // a button of its own (owner via main, 2026-12-20, 23:39: the hero is one
-    // composition, the sentence crosses onto the product, and the header's
-    // action is the same one).
-    assert.doesNotMatch(hero, /class="button/, lang);
+    // The header's action is the waitlist, and so is the hero's (owner via main, 2026-12-21: the first screen
+    // asks, as every browser site in the field does). From 2026-12-20 23:39 until then this line held the
+    // opposite, that the hero carried no button at all.
+    assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 1, lang);
+    assert.match(hero, new RegExp(`href="/${lang}/waitlist/"`), lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
     assert.ok(home.includes(esc(HOME_A[lang].close.promise)), lang);
     assert.doesNotMatch(hero, /releases\/download|data-os=/, lang);
@@ -1050,10 +1050,10 @@ test("the hero has one action, the waitlist, and the footer names no source code
     for (const lang of ["ar", "en"]) {
       const home = site.read(`${lang}/index.html`);
       const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>"));
-      // The action is the waitlist with or without a build behind it, and it
-      // is the header's: the hero's own button is gone (owner via main,
-      // 2026-12-20, 23:39).
-      assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 0, lang);
+      // The action is the waitlist with or without a build behind it, in the
+      // hero and in the header (owner via main, 2026-12-21). From 2026-12-20
+      // 23:39 until then the hero had no button and this line held that.
+      assert.equal([...hero.matchAll(/class="button button-big"/g)].length, 1, lang);
       assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
       assert.doesNotMatch(hero, /button-quiet|releases\/download/, lang);
       // The hero is the name, the line and the action: no paragraph between them.
@@ -1081,8 +1081,20 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     assert.equal([...h1.matchAll(/class="a-accent"/g)].length, 1, `${lang}: one word carries the accent`);
     assert.ok(h1.includes(`>${esc(a.accent)}<`), `${lang}: ${a.accent}`);
     const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>", home.indexOf('<section class="a-hero"')));
-    assert.doesNotMatch(hero, /<p\b/, `${lang}: the hero is the sentence and the action, no subline`);
-    assert.equal([...hero.matchAll(/<a\b/g)].length, 0, `${lang}: the header carries the action`);
+    // The first screen is the field's, not ours alone (owner via main, 2026-12-21: "do what the competitor
+    // sites actually do"): the sentence, one line saying what the product is, then the ask, then the product.
+    // Until 2026-12-21 this test held the opposite, that the hero was the sentence and nothing else, with the
+    // header's pill as the only ask above the fold. He read that page and called it generic, so the line is in
+    // and the rule is reversed. The line is the page's own description (`heroLine`), not a new claim.
+    assert.equal([...hero.matchAll(/<p class="a-lead"[^>]*>/g)].length, 1, `${lang}: one line under the sentence`);
+    assert.ok(hero.includes(esc(COPY[lang].heroLine)), `${lang}: the line is heroLine`);
+    // The ask is in the first screen (owner via main, 2026-12-21). Until then this line held the opposite, that
+    // the header's pill was the only action above the fold; he called that page generic, so the hero asks now,
+    // with the page's real action: the waitlist while 1.0 is closed, the download once a file exists.
+    assert.equal([...hero.matchAll(/<a\b/g)].length, 1, `${lang}: the hero carries the one action`);
+    assert.match(hero, new RegExp(`<a class="button button-big" href="/${lang}/waitlist/">`), lang);
+    assert.ok(hero.includes(esc(COPY[lang].heroPlatforms)), `${lang}: the systems, beside the button`);
+    assert.ok(hero.includes(esc(a.close.promise)), `${lang}: what the ask costs, under it`);
     // The browser straight after it: the site's own capture of the window,
     // with the phone crop as a source so a phone sees the window too.
     assert.match(home, new RegExp(`/assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4`), lang);
@@ -1122,9 +1134,10 @@ test("the home page is one sentence, the browser at scale, three claims in Engli
     });
     assert.equal(a.chapters.length, lang === "en" ? 3 : 4, `${lang}: the claims the page makes`);
     assert.equal([...home.matchAll(/<dl class="a-stats">/g)].length, lang === "en" ? 0 : 1, `${lang}: figures only where the claim has them`);
-    // The ask at full weight, once, and the header's quiet one; nothing else
-    // asks. The hero's own button is gone (owner via main, 2026-12-20, 23:39).
-    assert.equal([...home.matchAll(/class="button button-big"/g)].length, 1, lang);
+    // Two asks: the first screen's, and the one at full weight at the end
+    // (owner via main, 2026-12-21). From 2026-12-20 23:39 until then the hero
+    // had no button and this line held that the page asked once.
+    assert.equal([...home.matchAll(/class="button button-big"/g)].length, 2, lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
     // No feature grid, no badge row, no stage: the page is not a list.
     assert.doesNotMatch(home, /class="stage"|class="everything"|class="whats-new"|class="proof"/, lang);
