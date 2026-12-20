@@ -75,7 +75,10 @@ emails due, sends each from saqrcorp@gmail.com, tells it which went out, and sho
 
 1. A sign-up stores one row per feature as `unconfirmed`, with a random 32-byte token for its links.
 2. Wasl sends the confirm email ("confirm you want one email when <feature> opens") with the confirm and leave links.
-   Only a confirmed row is emailed again. Joining again asks for a second confirm email only a day after the first.
+   Only a confirmed row is emailed again. Joining again asks for a second confirm email once the first went out more
+   than ten minutes ago: short enough that a lost or filtered email can be asked for again, long enough that a double
+   click sends one email and not two. The ask is written to `waitlist_again`, and the job Wasl is handed carries its
+   time as `dueAt`, because a job id alone would look to Wasl like the email it already sent.
 3. When a feature ships, its pull request sets `open: true` in `waitlist/features.json`; once deployed, Wasl sends
    every confirmed row on that feature one "it is open" email and the row becomes `notified`.
 4. The leave link's `GET` shows `/<lang>/waitlist/leave/` with one "Leave the waitlist" button and deletes nothing, so
