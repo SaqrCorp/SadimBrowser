@@ -100,8 +100,12 @@ export const SPACE_COLOR_VALUES = Object.freeze({
 /** Colours a new space takes in turn. */
 export const SPACE_COLORS = Object.freeze(Object.keys(SPACE_COLOR_VALUES));
 
-/** The Firefox container icon a new space starts with. */
-export const NEW_SPACE_ICON = "circle";
+/**
+ * The Firefox container icon a new space starts with: a drawn glyph, not the bare outline circle it used to be, which
+ * read as a placeholder that had not loaded (visual audit of dev2, 2026-12-20). "tree" maps to the Saqr Icon "trees"
+ * through SPACE_ICONS, so a space created and not yet named already has a picture of its own.
+ */
+export const NEW_SPACE_ICON = "tree";
 
 /**
  * @param {string} containerIcon A Firefox container icon name.
