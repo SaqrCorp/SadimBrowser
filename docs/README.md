@@ -76,7 +76,8 @@ concluded; a finding is fixed only when a later document or the code says so.
 | --- | --- | --- |
 | [`AUDIT-STABILITY-2026-12.md`](AUDIT-STABILITY-2026-12.md) | 2026-12-18 | Fifteen areas of the browser: every finding with an ID, a priority and its state |
 | [`AUDIT-RELEASE-2026-12.md`](AUDIT-RELEASE-2026-12.md) | 2026-12-19 | What stands between `main` and the first stable release |
-| [`research/`](research/) | 2026-12-15 to 19 | The website, the first run, the competitors, the settings, the motion, fingerprinting |
+| [`research/2026-12-20-source-audit.md`](research/2026-12-20-source-audit.md) | 2026-12-20 | Fifteen areas of the source measured against Brave, Zen and Tor Browser: what each does, what ours costs, where ours is better. With Tor's column and the corrections recorded in place |
+| [`research/`](research/) | 2026-12-15 to 20 | The website, the first run, the competitors, the settings, the motion, fingerprinting |
 | [`design/`](design/) | 2026-12 | The interface, the illustrations, the motion samples, the 2026-12 redesign sheets |
 
 ## How these documents are written
