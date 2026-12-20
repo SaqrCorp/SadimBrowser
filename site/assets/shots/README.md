@@ -15,7 +15,7 @@ density, with a fresh profile per language and scheme, then cropped to the one t
 saved as WebP. The pages opened in them are a local test site (`news.example`, served over HTTPS on the capture
 machine) and Wikipedia's article Nebula (Arabic: «سديم»), so no real person's data is pictured.
 
-`home` and `homephone` were retaken the same day from a test build of `153.9.0.1` with the new tab and sidebar
+`homephone` was retaken the same day from a test build of `153.9.0.1` with the new tab and sidebar
 look that is in review for the next beta (the cards on the browser's own card colour, no lines), at 2732x1536, with
 Arabic-Indic digits on the Arabic pages (`sadim.regional.arabicIndicDigits`). `tabs` was retaken with them and has
 since been deleted from this directory (owner, 2026-12-20): the capture pictures a repository's name in the tab
@@ -24,7 +24,6 @@ unlinked. It comes back as four new files with the 2.5 capture.
 
 | Name | What it shows |
 | --- | --- |
-| `home` | The whole window on the new tab, with Nebula on Wikipedia in the other tab: the picture of the day, the mark, the search box, the Today card (time, date, weather), the blocking card (42 this week) and the news card. The hero, at 1000 px |
 | `homephone` | The same new tab cut to its cards, for the hero on a phone |
 | `shield` | The site panel on `news.example`, cut to the panel: blocked on this page, ads and trackers, the servers, the switch for this site |
 | `tor` | A Private window with Tor on `about:sadim-tor` once connected, the whole window at 712 px with its tab strip and toolbar, cut under the connected card (English is padded with the page's own colour to the Arabic height; captured on the beta, 2026-12-17) |
@@ -40,8 +39,12 @@ unlinked. It comes back as four new files with the 2.5 capture.
 | `updates` | The About Sadim window saying Sadim is up to date |
 
 Each name exists as `<name>-<lang>-<scheme>-<width>.webp` for `ar` and `en`, `light` and `dark`, at two widths: the
-size the page draws it at and twice that (`home` at 1160 and 1400). The home page uses `home`, `homephone` and
-`shield` on its stage; the features page (`/<lang>/features/`) uses `shield`, `homephone` and the rest.
+size the page draws it at and twice that. The home page uses `homephone` on its stage, beside the hero recording;
+the features page (`/<lang>/features/`) uses the rest.
+
+`home` is gone as of 2026-12-21 (owner via main): the hero recording replaced the whole-window still on the home
+page, so nothing served the eight files. The two the repository's own `README.md` shows as its banner moved to
+`docs/images/`, outside the site, and are not captures of the site: the site ships none of them.
 `site/lib/pages.mjs` (`SHOTS`) lists the widths and heights, and `site/tests/build.test.mjs` caps each file's size
 and each page's total.
 

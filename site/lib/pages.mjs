@@ -89,9 +89,10 @@ export function securityTxt(now = new Date()) {
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one. Each is cut to the one thing its words
 // describe (owner, 2026-12-17), at the width the page draws it and twice that;
-// the hero's is the whole window, and `homephone` is its phone crop.
+// `homephone` is the phone crop.
 export const SHOTS = {
-  home: { widths: [1160, 1400], height: 787 },
+  // No `home` entry: the hero recording replaced the whole-window still, and the eight files went with it
+  // (main, 2026-12-21). The two the repository's own README shows live in docs/images, outside the site.
   homephone: { widths: [440, 880], height: 427 },
   shield: { widths: [407, 814], height: 816 },
   // No `tabs` entry: the row is out until its picture can be retaken without a repository's name in it (main, 2026-12-20)
