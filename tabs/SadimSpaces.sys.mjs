@@ -803,6 +803,15 @@ export const SadimSpaces = {
       skipAnimation: true,
       triggeringPrincipal: principal,
     });
+    // A fragment can be normalised away on the way in: a tab on about:blank#one arrives as about:blank, and the
+    // person who moved it loses the part of the address they were on. When the new tab is on the same page but
+    // without its fragment, it is pointed at the full address it was moved from.
+    if (loaded && url.includes("#")) {
+      const arrived = moved.linkedBrowser?.currentURI?.spec ?? "";
+      if (arrived !== url && arrived.split("#")[0] === url.split("#")[0]) {
+        moved.linkedBrowser.fixupAndLoadURIString(url, { triggeringPrincipal: principal });
+      }
+    }
     if (group) {
       group.addTabs([moved]);
     }
