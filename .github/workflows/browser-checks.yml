@@ -1,58 +1,54 @@
-name: Browser checks
+name: Browser checks (Linux)
 
-# Runs the tab checks against a build that already exists on a draft release.
+# Runs the tab checks against a Linux build that already exists on a draft release.
 #
-# This workflow lives on a scratch branch (ci/dev1-checks) and nothing here
-# touches main or the branch under test: the job downloads the build from the
-# draft release with its own token, unpacks it, checks out the branch under
-# test only to get its tests, runs them under Xvfb, and commits the log and the
-# screenshots back to this branch so they can be read without an account.
+# This workflow lives on a scratch branch (ci/dev1-checks) and nothing here touches
+# main or the branch under test: the job downloads the build from the draft release
+# with its own token, unpacks it, checks out the branch under test only to get its
+# tests, runs them under Xvfb, and commits the log and the screenshots back to this
+# branch so they can be read without an account.
 #
-# It is started by hand, never merged, and publishes nothing.
+# It runs when ci/inputs-linux.json changes, because a workflow that exists only on a
+# branch cannot be started by hand: GitHub only offers "Run workflow" for a workflow
+# file on the default branch. Writing that file is how a run is asked for. The results
+# commit is under results/, which this trigger does not watch, so it starts nothing.
+#
+# It is never merged and publishes nothing.
 
 on:
+  push:
+    branches: [ci/dev1-checks]
+    paths:
+      - ci/inputs-linux.json
   workflow_dispatch:
-    inputs:
-      release:
-        description: "The draft release's title, as on the Releases page"
-        type: string
-        default: "Test build: dev1"
-      asset:
-        description: "The asset to test, by file name"
-        type: string
-        default: "sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz"
-      source_branch:
-        description: "The branch whose tabs/tests/ the checks run (its tree is not changed)"
-        type: string
-        default: "dev1"
-      platform:
-        description: "Which build to test"
-        type: choice
-        options: ["linux", "windows"]
-        default: "linux"
 
 permissions:
   contents: write
 
-env:
-  RELEASE: ${{ inputs.release }}
-  ASSET: ${{ inputs.asset }}
-  SOURCE_BRANCH: ${{ inputs.source_branch }}
-
 jobs:
-  linux:
+  checks:
     name: Checks on the Linux build
-    if: inputs.platform == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
-      RESULTS: ${{ github.workspace }}/harness/results/linux
     steps:
       - uses: actions/checkout@v4
         with:
           path: harness
           fetch-depth: 0
+
+      - name: What to test, from ci/inputs-linux.json
+        working-directory: harness
+        run: |
+          set -euo pipefail
+          jq . ci/inputs-linux.json
+          {
+            echo "RELEASE=$(jq -r .release ci/inputs-linux.json)"
+            echo "ASSET=$(jq -r .asset ci/inputs-linux.json)"
+            echo "SOURCE_BRANCH=$(jq -r .source_branch ci/inputs-linux.json)"
+            echo "RESULTS=$GITHUB_WORKSPACE/harness/results/linux"
+          } >> "$GITHUB_ENV"
 
       - name: The branch under test, for its tests only
         working-directory: harness
@@ -76,6 +72,7 @@ jobs:
             "/repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
           ls -l "/tmp/$ASSET"
           sha256sum "/tmp/$ASSET"
+          echo "the release's own digest:"
           gh api "/repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
             --jq ".[] | select(.name == \"$ASSET\") | .digest" | head -1
 
@@ -121,6 +118,7 @@ jobs:
             echo "binary: $SADIM_BIN"
             "$SADIM_BIN" --version 2>&1 | head -3 || true
             echo "source branch: $SOURCE_BRANCH at $(git -C ../src rev-parse HEAD)"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo
             echo "== tabs/tests/check_browser.py"
             xvfb-run -a python3 ../src/tabs/tests/check_browser.py --binary "$SADIM_BIN" --geckodriver "$(command -v geckodriver)" 2>&1 || echo "check_browser.py exit $?"
@@ -141,108 +139,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A results
           git commit -m "browser checks: $ASSET on $SOURCE_BRANCH (run $GITHUB_RUN_ID)" || echo "nothing new to commit"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-
-  windows:
-    name: Checks on the Windows build
-    if: inputs.platform == 'windows'
-    runs-on: windows-2022
-    timeout-minutes: 90
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RESULTS: ${{ github.workspace }}\harness\results\windows
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: harness
-          fetch-depth: 0
-
-      - name: The branch under test, for its tests only
-        working-directory: harness
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch --depth=1 origin "$SOURCE_BRANCH"
-          git worktree add ../src "origin/$SOURCE_BRANCH"
-          git -C ../src log --oneline -1
-
-      - name: Download the build from the draft release
-        working-directory: harness
-        shell: bash
-        run: |
-          set -euo pipefail
-          release_id=$(gh api "/repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq ".[] | select(.name == \"$RELEASE\") | .id" | head -1)
-          test -n "$release_id" || { echo "no release named $RELEASE"; exit 1; }
-          asset_id=$(gh api "/repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
-            --jq ".[] | select(.name == \"$ASSET\") | .id" | head -1)
-          test -n "$asset_id" || { echo "no asset named $ASSET on $RELEASE"; exit 1; }
-          gh api -H "Accept: application/octet-stream" \
-            "/repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "/tmp/$ASSET"
-          ls -l "/tmp/$ASSET"
-          sha256sum "/tmp/$ASSET"
-
-      - name: Install it, the way a person would
-        shell: bash
-        run: |
-          set -euo pipefail
-          installer="/tmp/$ASSET"
-          case "$ASSET" in
-            *.exe) echo "running the installer silently"; "$installer" /S || true ;;
-            *.zip) mkdir -p /c/sadim && unzip -q "$installer" -d /c/sadim ;;
-            *) echo "unknown Windows asset type"; exit 1 ;;
-          esac
-          sleep 10
-          BIN=$(find "/c/Program Files" "/c/Program Files (x86)" /c/sadim -maxdepth 4 -type f -name 'sadim.exe' 2>/dev/null | head -1)
-          test -n "$BIN" || { echo "sadim.exe was not installed"; ls "/c/Program Files" | head -30; exit 1; }
-          echo "SADIM_BIN=$BIN" >> "$GITHUB_ENV"
-          "$BIN" --version || true
-
-      - name: selenium and geckodriver
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m pip install -q --upgrade pip selenium
-          python -c "import selenium; print('selenium', selenium.__version__)"
-          url=$(curl -sSL https://api.github.com/repos/mozilla/geckodriver/releases/latest \
-            | python -c "import json,sys; print([a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].endswith('win64.zip')][0])")
-          echo "geckodriver: $url"
-          curl -sSL -o /tmp/geckodriver.zip "$url"
-          unzip -q -o /tmp/geckodriver.zip -d /c/tools
-          echo "C:\\tools" >> "$GITHUB_PATH"
-
-      - name: The checks the review asked for
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -uo pipefail
-          mkdir -p "$RESULTS"
-          {
-            echo "== build"
-            echo "release: $RELEASE"
-            echo "asset: $ASSET"
-            echo "binary: $SADIM_BIN"
-            "$SADIM_BIN" --version 2>&1 | head -3 || true
-            echo "source branch: $SOURCE_BRANCH at $(git -C ../src rev-parse HEAD)"
-            echo
-            echo "== tabs/tests/check_browser.py"
-            python ../src/tabs/tests/check_browser.py --binary "$SADIM_BIN" --geckodriver "C:\\tools\\geckodriver.exe" 2>&1 || echo "check_browser.py exit $?"
-            echo
-            echo "== ci/browser_checks.py (the four checks only a build can settle)"
-            RESULTS="$RESULTS" python ci/browser_checks.py --binary "$SADIM_BIN" --geckodriver "C:\\tools\\geckodriver.exe" 2>&1 || echo "browser_checks.py exit $?"
-          } | tee "$RESULTS/log.txt"
-          ls -l "$RESULTS"
-
-      - name: Commit the log and the screenshots to this branch
-        if: always()
-        working-directory: harness
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p results/windows
-          [ -f results/windows/log.txt ] || echo "the checks did not run" > results/windows/log.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A results
-          git commit -m "browser checks (windows): $ASSET on $SOURCE_BRANCH (run $GITHUB_RUN_ID)" || echo "nothing new to commit"
           git push origin "HEAD:${GITHUB_REF_NAME}"
