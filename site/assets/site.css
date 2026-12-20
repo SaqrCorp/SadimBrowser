@@ -2604,3 +2604,9 @@ code {
     display: none;
   }
 }
+
+/* A menu label that wraps in Arabic needs the Arabic leading, not the
+   one-line control value the header otherwise keeps (site/tests/overlap.mjs). */
+.nav-menu-list a:lang(ar) {
+  line-height: 1.75;
+}

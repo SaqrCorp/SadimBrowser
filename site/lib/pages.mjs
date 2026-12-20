@@ -384,7 +384,7 @@ function header(lang, { switchTo = null } = {}) {
 <div class="wrap-wide bar-inner">
 <a class="brand" href="/${lang}/"><span class="mark" aria-hidden="true"></span>${esc(t.name)}</a>
 <nav class="bar-nav">
-${[...links, [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 </nav>
 <div class="bar-tools">
 ${switchTo ? `${langMenu(lang, switchTo, "bar-lang")}\n` : ""}<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
@@ -392,7 +392,7 @@ ${switchTo ? `${langMenu(lang, switchTo, "bar-lang")}\n` : ""}<button class="too
 <details class="menu nav-menu" data-menu>
 <summary class="tool" aria-label="${esc(t.menu)}">${icon("menu")}</summary>
 <nav class="nav-menu-list">
-${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+${[...links, [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 ${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
 </nav>
 </details>
@@ -1003,7 +1003,7 @@ ${art("download", "art-box", STORY)}
 <label class="wl-field" for="dl-email">${esc(t.waitlistEmail)}</label>
 <input id="dl-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr" placeholder="${esc(t.heroEmailHint)}">
 <div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-<button class="button button-big" type="submit">${esc(t.heroJoin)}</button>
+<button class="button-big" type="submit">${esc(t.heroJoin)}</button>
 </form>
 <p class="meta">${esc(t.heroPromise)}</p>
 <p class="meta">${esc(t.waitlistKept)}</p>
@@ -1191,30 +1191,43 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
   const boxes = t.waitlistFeatures
     .map(([id, , title]) => `<label class="wl-check"><input type="checkbox" name="feature" value="${id}"><span>${esc(title)}</span></label>`)
     .join("\n");
-  const body = `<h1>${esc(t.waitlistTitle)}</h1>
-<p class="lead">${esc(t.waitlistLead)}</p>
-<ul class="wl-features">
-${features}
-</ul>
-<section class="wl-join" aria-labelledby="join-title">
-<h2 id="join-title">${esc(t.waitlistFormTitle)}</h2>
+  const body = `<div class="wrap-wide page-head">
+<h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
+<p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
+</div>
+<div class="wrap-wide dl-soon" id="join">
 <form class="wl-form" method="post" action="/waitlist/join">
 <input type="hidden" name="lang" value="${lang}">
 <input type="hidden" name="feature" value="launch">
 <label class="wl-field" for="wl-email">${esc(t.waitlistEmail)}</label>
-<input id="wl-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr">
+<input id="wl-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr" placeholder="${esc(t.heroEmailHint)}">
+<div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="button-big" type="submit">${esc(t.heroJoin)}</button>
+</form>
+<p class="meta">${esc(t.heroPromise)}</p>
+<p class="meta">${esc(t.waitlistKept)}</p>
+<p class="meta">${esc(t.waitlistLeave)}</p>
+</div>
+<section class="wrap-wide wl-paid" aria-labelledby="paid-title">
+<h2 id="paid-title">${esc(t.waitlistPaidTitle)}</h2>
+<p class="lead">${esc(t.waitlistPaidLead)}</p>
+<ul class="wl-features">
+${features}
+</ul>
+<form class="wl-form" method="post" action="/waitlist/join">
+<input type="hidden" name="lang" value="${lang}">
+<label class="wl-field" for="wl-paid-email">${esc(t.waitlistEmail)}</label>
+<input id="wl-paid-email" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" spellcheck="false" dir="ltr">
 <fieldset class="wl-pick">
 <legend>${esc(t.waitlistPick)}</legend>
 ${boxes}
 </fieldset>
 <div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-<button class="button-big" type="submit">${esc(t.waitlistButton)}</button>
+<button class="button-big" type="submit">${esc(t.waitlistPaidButton)}</button>
 </form>
 <p class="meta">${esc(t.waitlistPromise)}</p>
-<p class="meta">${esc(t.waitlistKept)}</p>
-<p class="meta">${esc(t.waitlistLeave)}</p>
 </section>`;
-  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets });
+  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, wide: true });
 }
 
 // The pages the Worker sends a reader to (worker/src/waitlist.js), each kept
