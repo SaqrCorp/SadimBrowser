@@ -74,25 +74,31 @@ jobs:
             --jq ".[] | select(.name == \"$ASSET\") | .digest" | head -1
 
       - name: Install it, the way a person would
+        # Two runs have now sat here: /S never returns on a windows-2022 runner, and the second run was cut at ten
+        # minutes with no sadim.exe in the usual places. So this step says what the installer actually did - how long
+        # it ran, what it left running, where it put things - instead of only that it failed.
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
           case "$ASSET" in
-            # Run 50586716252 sat in this step for half an hour: the silent install never returned, and with no timeout
-            # it could only be ended by the job's own limit. Ten minutes is enough for a silent install; if it has not
-            # finished by then the run says so instead of hanging.
             *.exe)
               echo "running the installer silently, ten minute limit"
               start=$(date +%s)
               timeout 600 "/tmp/$ASSET" /S || echo "installer did not exit within the limit (or exited non-zero)"
               echo "installer step took $(( $(date +%s) - start )) s"
+              echo "== what is still running"
+              tasklist | grep -i -E "sadim|installer|setup" || echo "nothing that looks like the installer or the browser"
               ;;
             *.zip) mkdir -p /c/sadim && unzip -q "/tmp/$ASSET" -d /c/sadim ;;
             *) echo "unknown Windows asset type"; exit 1 ;;
           esac
           sleep 15
-          BIN=$(find "/c/Program Files" "/c/Program Files (x86)" /c/sadim -maxdepth 4 -type f -name 'sadim.exe' 2>/dev/null | head -1)
-          test -n "$BIN" || { echo "sadim.exe was not installed"; ls "/c/Program Files" | head -30; exit 1; }
+          echo "== what it left on disk"
+          ls -d "/c/Program Files"/*adim* "/c/Program Files (x86)"/*adim* 2>/dev/null || true
+          ls -d "$LOCALAPPDATA"/*adim* 2>/dev/null || true
+          ls "/c/Program Files" | head -30
+          BIN=$(find "/c/Program Files" "/c/Program Files (x86)" /c/sadim "$LOCALAPPDATA" -maxdepth 4 -type f -name 'sadim.exe' 2>/dev/null | head -1)
+          test -n "$BIN" || { echo "sadim.exe was not installed"; exit 1; }
           echo "SADIM_BIN=$BIN" >> "$GITHUB_ENV"
           "$BIN" --version || true
 
