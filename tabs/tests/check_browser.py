@@ -113,8 +113,15 @@ def run(d, spaces_module=SPACES_MODULE):
                      .filter(id=>!/^customizableui-special-|^vertical-spacer$/.test(id));""",
     )
     check(
-        "only the sidebar button, Back, Forward and Reload before the address field",
-        start == ["sidebar-button", "back-button", "forward-button", "stop-reload-button"],
+        "Back, Forward and Reload alone before the address field, the sidebar button at the row's end",
+        start == ["back-button", "forward-button", "stop-reload-button"]
+        and chrome(
+            d,
+            """let ids=CustomizableUI.getWidgetIdsInArea('nav-bar')
+                 .filter(id=>!/^customizableui-special-|^vertical-spacer$/.test(id));
+               return ids[ids.length-1];""",
+        )
+        == "sidebar-button",
         str(start),
     )
     side_ok = s[0] > t[0] if rects["rtl"] else s[1] <= t[0] + 8
