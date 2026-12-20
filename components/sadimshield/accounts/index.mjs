@@ -9,6 +9,7 @@
 // Types are in index.d.mts. How to use it: docs/ACCOUNTS.md.
 
 export { PASSWORD_RULES, checkPasswordRules, minimumLength, passwordLength } from "./password.mjs";
+export { GENERATED_FLOOR, acceptGenerated, generatedRefusal } from "./generated.mjs";
 export { PWNED_RANGE_URL, PWNED_TIMEOUT_MS, checkBreached, rangeCount, sha1Hex } from "./breach.mjs";
 export {
   ACCOUNT_BACKOFF,

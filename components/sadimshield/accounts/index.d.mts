@@ -22,6 +22,15 @@ export type PasswordVerdict =
   | { ok: false; reason: 'too_long'; max: number }
   | { ok: false; reason: 'predictable' | 'context' };
 export declare function passwordLength(password: string): number;
+export declare const GENERATED_FLOOR: number;
+export declare function acceptGenerated(
+  password: unknown,
+  options?: { context?: readonly string[]; secondFactor?: boolean },
+): string | null;
+export declare function generatedRefusal(
+  password: unknown,
+  options?: { context?: readonly string[]; secondFactor?: boolean },
+): string | null;
 export declare function minimumLength(options?: { secondFactor?: boolean; min?: number }): number;
 export declare function checkPasswordRules(password: string, options?: PasswordOptions): PasswordVerdict;
 
