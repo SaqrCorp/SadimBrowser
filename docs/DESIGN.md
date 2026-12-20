@@ -87,8 +87,10 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
   island, 34 px tall and at most 196 px wide, 6 px apart, and new tab is an island of its own beside them; Firefox's
   launcher, its few tools, sits on the room at the window's end beside the side panel. In the sidebar layout the tabs
   sit on a card of the island tone at the window's start. In the sidebar, new tab is one written row at the end of
-  the list, "+ New Tab" in the room's muted text, and the window's only new tab button: the toolbar's + is hidden
-  while the sidebar shows. This is SadimBrowser #128's answer (`docs/research/2026-12-18-wasl-panel-sidebar-newtab.md`)
+  the list, "+ New Tab" in the room's muted text, and while that row is drawn it is the window's only new tab
+  button: the toolbar's + is hidden while the sidebar is shown and its list is expanded. Collapsed to its launcher
+  the sidebar draws no row, so the + stays and the window always has one. This is SadimBrowser #128's answer
+  (`docs/research/2026-12-18-wasl-panel-sidebar-newtab.md`)
   to the owner's question of 2026-12-18, "why there is two '+' buttons?".
 - **The space's name opens the tabs** (Karim, 2026-12-19), in both layouts: a chip at the start of the row of tabs,
   or at the top of the sidebar, with the space's icon and name in the room's text and, from the second space on, a
