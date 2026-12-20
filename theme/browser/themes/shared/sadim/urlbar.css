@@ -364,6 +364,9 @@
   direction: ltr;
   unicode-bidi: isolate;
   min-inline-size: 20px;
+  /* Never shrinks: the row is wider than the popup in a narrow window, and a key that shrinks keeps painting its
+     nowrap text at full width over the label beside it. The label is the part that gives way (322). */
+  flex: none;
   padding: 1px 6px;
   border: 1px solid var(--sadim-line-strong, currentColor);
   border-radius: 8px;
