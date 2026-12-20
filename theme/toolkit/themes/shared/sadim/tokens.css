@@ -356,9 +356,12 @@
     :root:not([lwtheme]):-moz-locale-dir(rtl) :is(menupopup, panel):where(:not([type="arrow"])) {
       --menuitem-padding: 4px 12px;
     }
+    /* A highlighted row: the room's own text on the next step of the island. Not --sadim-text on --sadim-hover: those
+       are the page's tones, and in a light system --sadim-text is ink, which on the plum island is unreadable - the
+       same fault the surface had before 707f056, one rule further in. */
     :root:not([lwtheme]) :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
-      color: var(--sadim-text);
-      background-color: var(--sadim-hover);
+      color: var(--sadim-on-room);
+      background-color: var(--sadim-room-hover);
     }
 
     /*
@@ -370,12 +373,12 @@
     :root:not([lwtheme]) menupopup:where(:not([type="arrow"])) {
       --panel-padding: 4px;
       --menuitem-margin: 0;
-      --panel-separator-color: var(--sadim-line);
+      --panel-separator-color: var(--sadim-room-hover);
       --menu-arrow-size: 16px;
       --menu-arrow-opacity: 1;
       /* A disabled row: the muted text a step toward the surface, 3.38:1 light and 4.18:1 dark, so it still reads
          but is plainly not the 18.2:1 (13.3:1 dark) of a row that acts */
-      --sadim-menu-disabled: color-mix(in srgb, var(--sadim-text-muted) 70%, var(--sadim-raised));
+      --sadim-menu-disabled: color-mix(in srgb, var(--sadim-on-room-muted) 70%, var(--sadim-room-island));
       /* A badge beside an item on the muted tone, no line: Firefox draws "New" in its green. "New" takes the accent,
          5.81:1 light and 5.19:1 dark; other badges the muted text, 6.08:1 and 6.27:1 */
       --badge-background-color: var(--sadim-muted);
@@ -387,7 +390,7 @@
     }
     /* Pressed: one step deeper than the hover tone */
     :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]):hover:active {
-      background-color: var(--sadim-active);
+      background-color: var(--sadim-room-ground);
     }
     /*
      * The row the keyboard is on: the hover tone and a 2 px line in --sadim-focus (owner, 2026-12-15), as the address bar's focus (row
@@ -396,7 +399,7 @@
      * submenu is open hands the line to it.
      */
     :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive]:not(:hover, [open]) {
-      outline: 2px solid var(--sadim-focus);
+      outline: 2px solid var(--sadim-room-focus);
       outline-offset: -2px;
     }
     :root:not([lwtheme]) menupopup :is(menu, menuitem)[disabled] {
@@ -405,9 +408,13 @@
     :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive][disabled] {
       background-color: transparent;
     }
-    /* Shortcuts beside an item in the muted text, 6.85:1 light and 6.96:1 dark; Firefox draws them disabled */
+    /* Shortcuts beside an item in the room's muted text, 5.65:1 on the island; on a highlighted row they take the
+       row's own tone (8.26:1), because the muted tone on the next step of the island is 4.47:1 */
     :root:not([lwtheme]) menupopup :is(menu, menuitem):not([disabled]) > .menu-accel {
-      color: var(--sadim-text-muted);
+      color: var(--sadim-on-room-muted);
+    }
+    :root:not([lwtheme]) menupopup :is(menu, menuitem)[_moz-menuactive]:not([disabled]) > .menu-accel {
+      color: var(--sadim-on-room);
     }
     /* Separators: a hairline in --sadim-line with 4 px above and below and 8 px in from the rows' edge */
     :root:not([lwtheme]) menupopup > menuseparator {
@@ -422,7 +429,7 @@
       appearance: none;
       visibility: hidden;
       -moz-context-properties: fill, fill-opacity;
-      fill: var(--sadim-accent);
+      fill: var(--sadim-room-selected);
     }
     :root:not([lwtheme]) menupopup menuitem[checked]:not([type="radio"]) > .menu-icon {
       visibility: inherit;
@@ -438,7 +445,10 @@
     /* A submenu's arrow: the Saqr Icons chevron in the muted text, mirrored right to left, since it points */
     :root:not([lwtheme]) menupopup > menu::after {
       background-image: url("chrome://browser/skin/sadim/icons/chevron-right.svg");
-      fill: var(--sadim-text-muted);
+      fill: var(--sadim-on-room-muted);
+    }
+    :root:not([lwtheme]) menupopup > menu[_moz-menuactive]::after {
+      fill: var(--sadim-on-room);
     }
     :root:not([lwtheme]) menupopup > menu:-moz-locale-dir(rtl)::after {
       background-image: url("chrome://browser/skin/sadim/icons/chevron-right.svg");

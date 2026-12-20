@@ -742,9 +742,10 @@
       }
     }
   }
-  /* A bookmarked page: the star filled in the accent, as the address bar's */
+  /* A bookmarked page: the star filled, as the address bar's; the room's light shape, not the accent, which on the
+     plum island is 1.84:1 in a light system */
   :root:not([lwtheme]) #context-bookmarkpage[starred]:not([disabled]) {
-    --menuitem-icon-fill: var(--sadim-accent);
+    --menuitem-icon-fill: var(--sadim-room-selected);
   }
 
   /* Wasl's submenu: the 16 px Wasl mark in the text colour, as the sidebar draws it, beside icons in the same
@@ -790,7 +791,7 @@
  */
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]) :is(#contentAreaContextMenu, #tabContextMenu, #toolbar-context-menu) > :is(menu, menuitem) {
-    --menuitem-icon-fill: var(--sadim-text-muted);
+    --menuitem-icon-fill: var(--sadim-on-room-muted);
 
     &[disabled] {
       --menuitem-icon-fill: currentColor;
