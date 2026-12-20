@@ -89,8 +89,15 @@ export function mapping(contract) {
   if (!contract) return { trees: TREES, modules: MODULES, owned: OWNED };
   const trees = contract.trees.map(tree => [tree.from, tree.to]);
   const modules = contract.modules ?? MODULES;
-  // Every place a tree lands is owned: a file upstream no longer has is removed there.
-  return { trees, modules, owned: [...new Set(trees.map(([, to]) => to))] };
+  // What the browser owns wholesale: the directories it copies into, and a new
+  // destination adds its own directory and nothing above it. A contract cannot
+  // make the sync delete a file the browser keeps for itself, so a tree that
+  // lands inside a directory the browser also writes to is not owned whole.
+  const owned = [...new Set([
+    ...OWNED.filter(dir => trees.some(([, to]) => to.startsWith(dir))),
+    ...trees.map(([, to]) => to).filter(to => to.endsWith("/") && !OWNED.some(dir => to.startsWith(dir))),
+  ])];
+  return { trees, modules, owned };
 }
 
 /**
@@ -231,13 +238,28 @@ function* walk(dir) {
   }
 }
 
+/**
+ * The files this script owns, as the repository holds them.
+ *
+ * It used to walk the working tree, which made the check cry wolf: a build
+ * artifact git ignores (shield/crawler-worker/src/generated/runner-source.mjs,
+ * written by `npm test` in that folder) was reported as "not upstream" on a
+ * tree that was exactly right, and the first CI run after a build would have
+ * failed for nothing. Git decides what the repository holds; the walk stays as
+ * the fallback for a checkout with no git to ask.
+ */
 function owned(map = mapping(null)) {
+  const keep = rel => rel && rel != PIN && !rel.startsWith("components/sadimshield/rust/core/target/");
+  const listed = spawnSync("git", ["-C", ROOT, "ls-files", "-z", "--", ...map.owned], { encoding: "utf8" });
+  if (listed.status == 0 && typeof listed.stdout == "string") {
+    return listed.stdout.split("\0").filter(keep);
+  }
   const paths = [];
   for (const dir of map.owned) {
     if (!existsSync(join(ROOT, dir))) continue;
     for (const path of walk(join(ROOT, dir))) {
       const rel = relative(ROOT, path).split("\\").join("/");
-      if (rel != PIN && !rel.startsWith("components/sadimshield/rust/core/target/")) paths.push(rel);
+      if (keep(rel)) paths.push(rel);
     }
   }
   return paths;
