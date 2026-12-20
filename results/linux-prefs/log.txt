@@ -2,10 +2,10 @@
 release: Test build: dev1
 asset: sadim-153.9.0.1a0.en-US.linux-x86_64.tar.xz
 binary: /tmp/build/sadim/sadim
-[2819] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
+[2850] Sandbox: CanCreateUserNamespace() unshare(CLONE_NEWPID): EPERM
 SaqrTech Sadim 153.9.0.1a0esr
-source branch: dev1 at 09d15c3cf71b50a3c4762ac4857d7d9446c045d9
-run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50585717327
+source branch: dev1 at 4fb5287cd87e006de6e44abd7752f887c3ef1d63
+run: https://github.com/SaqrCorp/SadimBrowser/actions/runs/50586497898
 
 == tabs/tests/check_browser.py
 PASS horizontal by default
@@ -39,65 +39,69 @@ PASS moving a tab is not a close to undo
 PASS New space opens the dialog for a new container
 PASS Cancel leaves no space and no container
 PASS Save makes the space and shows it
+PASS focus: the section starts from focus mode off, whatever the default is
 PASS focus: the button is in the toolbar and its tooltip names the key
-FAIL focus: the button turns it on
-FAIL focus: sidebar out of the window: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
-FAIL focus: page fills the window: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
-FAIL focus: the line is about 24 px: {'inset': 10, 'line': 50, 's': [10, 256.5], 't': [266.5, 1430], 'w': 1440}
-FAIL focus: the chip and leave button show, the focus button gives way
-FAIL focus: the window's edge brings the sidebar over the page
+PASS focus: the button turns it on
+PASS focus: sidebar out of the window
+PASS focus: page fills the window
+PASS focus: the line is about 24 px
+PASS focus: the chip and leave button show, the focus button gives way
+PASS focus: the window's edge brings the sidebar over the page
 PASS focus: the sidebar lies on the page's top and bottom edges
 PASS focus: moving off sends the sidebar away
-FAIL focus: the top of the window brings the full line
+PASS focus: the top of the window brings the full line
 PASS focus: Escape sends it away at once
 PASS focus: the address field stays and does not grow the frame
-FAIL focus: focus in the sidebar brings it in
+PASS focus: focus in the sidebar brings it in
 PASS focus: focus back on the page hides it
 PASS focus off: every attribute cleared and the page its own size again
-FAIL focus off: the page moves from where it was drawn, in one piece: {'first': '', 'reduced': False, 'was': 60} now 60
+PASS focus off: the page moves from where it was drawn, in one piece
+PASS focus: the browser opens with focus mode on
 PASS back to horizontal
 PASS toolbar spans the window again
-check_browser.py exit 10
+check_browser.py exit 1
 
 == ci/browser_checks.py (the four checks only a build can settle)
 PASS a second space exists to move tabs into
 CHECK moving several selected tabs at once asserts: with three tabs selected at once, the tab menu's Move to space item moves all three into the target space, in their original order, and leaves none of them behind in the space they came from
 PASS three tabs are selected at once
 PASS the tab menu offers a space to move to
-FAIL all three tabs arrive in the space: {'here': ['about:blank#one', 'about:blank', 'about:blank#three'], 'left': 0}
+PASS all three tabs arrive in the space, in order
 PASS none of the three stays behind
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/1-multi-select-move.png
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/1-multi-select-move.png md5=17925cdc20dd5a95a327c14d40bd8670
 CHECK a tab that sits in a tab group asserts: a tab that sits in a tab group keeps that group, by its label, when it moves to another space, and the group's other tabs stay in the space it left
 PASS a group of three tabs exists
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/2-tab-group-before.png
-FAIL the tab arrives in the other space: {'found': False, 'group': None, 'moved': 'done', 'stayed': 2}
-FAIL it is still in its tab group, under the same label: {'found': False, 'group': None, 'moved': 'done', 'stayed': 2}
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/2-tab-group-before.png md5=17925cdc20dd5a95a327c14d40bd8670
+PASS the tab arrives in the other space
+FAIL it is still in its tab group, under the same label: {'found': True, 'group': None, 'moved': 'done', 'stayed': 2}
 PASS the group's other two tabs stay where they were
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/2-tab-group-after.png
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/2-tab-group-after.png md5=17925cdc20dd5a95a327c14d40bd8670
 CHECK a page that swaps its favicon by script, then has its mark cleared asserts: after a page swaps its favicon by script, a tab mark stands where the favicon was, and clearing the mark brings back the favicon the page has now, not the one it had before the swap
 PASS the page loads
 FAIL the page's swapped favicon is the tab's icon:  | iconURL 
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-favicon-swapped.png
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-favicon-swapped.png md5=17925cdc20dd5a95a327c14d40bd8670
 PASS the mark stands where the favicon was
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-mark-set.png
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-mark-set.png md5=17925cdc20dd5a95a327c14d40bd8670
 FAIL clearing the mark brings the page's current favicon back: {'iconURL': '', 'mark': False, 'src': 'chrome://browser/content/browser.xhtml'}
 PASS and the mark's own attribute is gone
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-mark-cleared.png
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/3-mark-cleared.png md5=17925cdc20dd5a95a327c14d40bd8670
 CHECK the deck animation at real frame rates asserts: switching space changes the tabs in the same call (the state is applied, not deferred to an animation), then animates the arrival of the new page on the micro spring: one animation on the tab deck, starting within a frame of the state change, ending at rest with no offset left and cancelled at the end; the same holds when the main thread stalls 120 ms in the middle of it
-TIMELINE switch to space: {'swap': 2, 'frames': 48, 'leave': {'duration': 368, 'easing': 'linear(0 0%, 0.0152 2%, 0.0537 4%, 0.1074 6%, 0.17 8%, 0.2369 10%, 0.3049 12%, 0.3717 14%, 0.4358 16%, 0.4962 18%, 0.5524 20%, 0.6039 22%, 0.6509 24%, 0.6933 26%, 0.7313 28%, 0.7653 30%, 0.7955 32%, 0.8222 34%, 0.8458 36%, 0.8665 38%, 0.8846 40%, 0.9005 42%, 0.9143 44%, 0.9263 46%, 0.9367 48%, 0.9458 50%, 0.9536 52%, 0.9603 54%, 0.9662 56%, 0.9712 58%, 0.9755 60%, 0.9792 62%, 0.9824 64%, 0.9851 66%, 0.9874 68%, 0.9894 70%, 0.9912 72%, 0.9926 74%, 0.9939 76%, 0.9949 78%, 0.9958 80%, 0.9966 82%, 0.9973 84%, 0.9978 86%, 0.9983 88%, 0.9987 90%, 0.9991 92%, 0.9994 94%, 0.9996 96%, 0.9998 98%, 1 100%)'}, 'leave_start': None, 'last_before_swap': {'currentTime': None, 'count': 0}, 'at_swap': {'t': 34976.569081, 'currentTime': 0, 'count': 1}, 'arrival': None, 'gap_ms': None, 'final_translate': 'none', 'switch_at': 34951.352683000005}
+TIMELINE switch to space: {'swap': 2, 'frames': 46, 'leave': {'duration': 368, 'easing': 'linear(0 0%, 0.0152 2%, 0.0537 4%, 0.1074 6%, 0.17 8%, 0.2369 10%, 0.3049 12%, 0.3717 14%, 0.4358 16%, 0.4962 18%, 0.5524 20%, 0.6039 22%, 0.6509 24%, 0.6933 26%, 0.7313 28%, 0.7653 30%, 0.7955 32%, 0.8222 34%, 0.8458 36%, 0.8665 38%, 0.8846 40%, 0.9005 42%, 0.9143 44%, 0.9263 46%, 0.9367 48%, 0.9458 50%, 0.9536 52%, 0.9603 54%, 0.9662 56%, 0.9712 58%, 0.9755 60%, 0.9792 62%, 0.9824 64%, 0.9851 66%, 0.9874 68%, 0.9894 70%, 0.9912 72%, 0.9926 74%, 0.9939 76%, 0.9949 78%, 0.9958 80%, 0.9966 82%, 0.9973 84%, 0.9978 86%, 0.9983 88%, 0.9987 90%, 0.9991 92%, 0.9994 94%, 0.9996 96%, 0.9998 98%, 1 100%)'}, 'leave_start': None, 'last_before_swap': {'currentTime': None, 'count': 0}, 'at_swap': {'t': 34862.358554, 'currentTime': 0, 'count': 1}, 'arrival': {'t': 34862.358554, 'startTime': None, 'easing': 'linear(0 0%, 0.0152 2%, 0.0537 4%, 0.1074 6%, 0.17 8%, 0.2369 10%, 0.3049 12%, 0.3717 14%, 0.4358 16%, 0.4962 18%, 0.5524 20%, 0.6039 22%, 0.6509 24%, 0.6933 26%, 0.7313 28%, 0.7653 30%, 0.7955 32%, 0.8222 34%, 0.8458 36%, 0.8665 38%, 0.8846 40%, 0.9005 42%, 0.9143 44%, 0.9263 46%, 0.9367 48%, 0.9458 50%, 0.9536 52%, 0.9603 54%, 0.9662 56%, 0.9712 58%, 0.9755 60%, 0.9792 62%, 0.9824 64%, 0.9851 66%, 0.9874 68%, 0.9894 70%, 0.9912 72%, 0.9926 74%, 0.9939 76%, 0.9949 78%, 0.9958 80%, 0.9966 82%, 0.9973 84%, 0.9978 86%, 0.9983 88%, 0.9987 90%, 0.9991 92%, 0.9994 94%, 0.9996 96%, 0.9998 98%, 1 100%)', 'duration': 368}, 'gap_ms': 0.0, 'final_translate': 'none', 'switch_at': 34842.618792}
 PASS the tabs change at once, not when an animation ends
-FAIL the deck animates the arrival: None
+PASS the deck animates the arrival
+PASS the arrival is the micro spring
+PASS the arrival starts within one frame of the state change
 PASS the deck ends at rest
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/4-deck-after-switch.png
-TIMELINE switch with a 120 ms stall: {'swap': 0, 'frames': 72, 'leave': {'duration': 368, 'easing': 'linear(0 0%, 0.0152 2%, 0.0537 4%, 0.1074 6%, 0.17 8%, 0.2369 10%, 0.3049 12%, 0.3717 14%, 0.4358 16%, 0.4962 18%, 0.5524 20%, 0.6039 22%, 0.6509 24%, 0.6933 26%, 0.7313 28%, 0.7653 30%, 0.7955 32%, 0.8222 34%, 0.8458 36%, 0.8665 38%, 0.8846 40%, 0.9005 42%, 0.9143 44%, 0.9263 46%, 0.9367 48%, 0.9458 50%, 0.9536 52%, 0.9603 54%, 0.9662 56%, 0.9712 58%, 0.9755 60%, 0.9792 62%, 0.9824 64%, 0.9851 66%, 0.9874 68%, 0.9894 70%, 0.9912 72%, 0.9926 74%, 0.9939 76%, 0.9949 78%, 0.9958 80%, 0.9966 82%, 0.9973 84%, 0.9978 86%, 0.9983 88%, 0.9987 90%, 0.9991 92%, 0.9994 94%, 0.9996 96%, 0.9998 98%, 1 100%)'}, 'leave_start': None, 'last_before_swap': {'currentTime': None, 'count': None}, 'at_swap': {'t': 36456.488511, 'currentTime': 0, 'count': 1}, 'arrival': None, 'gap_ms': None, 'final_translate': 'none', 'switch_at': 36315.824311}
-FAIL with the main thread stalled, the tabs still change at once: {'t': 36456.488511, 'currentTime': 0, 'count': 1}
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/4-deck-after-stalled-switch.png
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/4-deck-after-switch.png md5=17925cdc20dd5a95a327c14d40bd8670
+TIMELINE switch with a 120 ms stall: {'swap': 0, 'frames': 70, 'leave': {'duration': 368, 'easing': 'linear(0 0%, 0.0152 2%, 0.0537 4%, 0.1074 6%, 0.17 8%, 0.2369 10%, 0.3049 12%, 0.3717 14%, 0.4358 16%, 0.4962 18%, 0.5524 20%, 0.6039 22%, 0.6509 24%, 0.6933 26%, 0.7313 28%, 0.7653 30%, 0.7955 32%, 0.8222 34%, 0.8458 36%, 0.8665 38%, 0.8846 40%, 0.9005 42%, 0.9143 44%, 0.9263 46%, 0.9367 48%, 0.9458 50%, 0.9536 52%, 0.9603 54%, 0.9662 56%, 0.9712 58%, 0.9755 60%, 0.9792 62%, 0.9824 64%, 0.9851 66%, 0.9874 68%, 0.9894 70%, 0.9912 72%, 0.9926 74%, 0.9939 76%, 0.9949 78%, 0.9958 80%, 0.9966 82%, 0.9973 84%, 0.9978 86%, 0.9983 88%, 0.9987 90%, 0.9991 92%, 0.9994 94%, 0.9996 96%, 0.9998 98%, 1 100%)'}, 'leave_start': None, 'last_before_swap': {'currentTime': None, 'count': None}, 'at_swap': {'t': 36322.704762999994, 'currentTime': 0, 'count': 1}, 'arrival': {'t': 36322.704762999994, 'startTime': None, 'easing': 'linear(0 0%, 0.0152 2%, 0.0537 4%, 0.1074 6%, 0.17 8%, 0.2369 10%, 0.3049 12%, 0.3717 14%, 0.4358 16%, 0.4962 18%, 0.5524 20%, 0.6039 22%, 0.6509 24%, 0.6933 26%, 0.7313 28%, 0.7653 30%, 0.7955 32%, 0.8222 34%, 0.8458 36%, 0.8665 38%, 0.8846 40%, 0.9005 42%, 0.9143 44%, 0.9263 46%, 0.9367 48%, 0.9458 50%, 0.9536 52%, 0.9603 54%, 0.9662 56%, 0.9712 58%, 0.9755 60%, 0.9792 62%, 0.9824 64%, 0.9851 66%, 0.9874 68%, 0.9894 70%, 0.9912 72%, 0.9926 74%, 0.9939 76%, 0.9949 78%, 0.9958 80%, 0.9966 82%, 0.9973 84%, 0.9978 86%, 0.9983 88%, 0.9987 90%, 0.9991 92%, 0.9994 94%, 0.9996 96%, 0.9998 98%, 1 100%)', 'duration': 368}, 'gap_ms': 0.0, 'final_translate': 'none', 'switch_at': 36185.479909}
+PASS with the main thread stalled, the switch is already applied when it returns
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/4-deck-after-stalled-switch.png md5=17925cdc20dd5a95a327c14d40bd8670
 CHECK moving the last tab out of a space the window is not showing asserts: moving the last tab of a space the window is not showing leaves the window where it was: the window still shows a tab of its own space, the moved tab is in the other space, and the window's space is unchanged
 LAST TAB OUT: {'active': 0, 'inMain': 1, 'left': 4, 'moved': 'done', 'own': 0}
 PASS the move completes
 PASS the tab arrives in the window's space
 PASS the window did not jump to the space it left
 PASS the window still shows a tab of its own space
-SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/5-last-tab-out-of-space.png
-RESULT 7 failing check(s)
-browser_checks.py exit 7
+SHOT /home/runner/work/SadimBrowser/SadimBrowser/harness/results/linux-prefs/5-last-tab-out-of-space.png md5=17925cdc20dd5a95a327c14d40bd8670
+RESULT 3 failing check(s)
+browser_checks.py exit 3
