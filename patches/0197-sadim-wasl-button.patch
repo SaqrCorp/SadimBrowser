@@ -35,7 +35,7 @@
      ].filter(name => name);
 --- a/browser/components/sidebar/sidebar-main.mjs
 +++ b/browser/components/sidebar/sidebar-main.mjs
-@@ -831,7 +831,13 @@
+@@ -831,7 +831,15 @@
            >
              ${when(!this.isToolsOverflowing(), () =>
                repeat(
@@ -44,8 +44,22 @@
 +                // vertical tabs the strip lists tools only, and Wasl has its own button in the toolbar (owner,
 +                // 2026-12-20: the second bar "is a catastrophe"). The tools row and the panel row are ONE group that
 +                // wraps into two rows at this width, so this filters rather than hides: hiding it takes the tools too.
++                // A tool or extension entry carries the add-on's id as `extensionId`; `action.extension` matched
++                // nothing, which is how Wasl survived the first cut of this filter.
 +                [...this.getToolsAndExtensions().values()].filter(
-+                  action => !(window.SidebarController.sidebarVerticalTabsEnabled && action.extension)
++                  action => !(window.SidebarController.sidebarVerticalTabsEnabled && action.extensionId == "wasl@sadim")
++                ),
+                 action => action.view,
+                 action => this.entrypointTemplate(action)
+               )
+@@ -846,6 +846,10 @@
+             ${when(this.isToolsOverflowing(), () =>
+               repeat(
+-                this.getToolsAndExtensions().values(),
++                // The same filter again: when the tools overflow this branch draws the list a second time, and
++                // without it Wasl came back as a fourth icon in the strip's footer (owner, 2026-12-20).
++                [...this.getToolsAndExtensions().values()].filter(
++                  action => !(window.SidebarController.sidebarVerticalTabsEnabled && action.extensionId == "wasl@sadim")
 +                ),
                  action => action.view,
                  action => this.entrypointTemplate(action)
