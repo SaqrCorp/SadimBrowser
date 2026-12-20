@@ -2775,11 +2775,11 @@ body.home-a {
 .home-a .bar .nav-cta:hover { background: #ffffff; color: #14151b; }
 .home-a .a-hero { position: relative; z-index: 0; color: #f6f5fa; padding-block: clamp(56px, 8vw, 112px) 0; }
 .home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.96; letter-spacing: -0.035em; max-width: 24ch; }
-.home-a .a-hero h1:lang(ar) { line-height: 1.2; letter-spacing: 0; max-width: 20ch; }
+.home-a .a-hero h1:lang(ar) { line-height: 1.45; letter-spacing: 0; max-width: 20ch; }
 /* One line under the sentence, saying what the product is (owner via main,
    2026-12-21): the field's first screen is a sentence, a line, then the ask. */
 .home-a .a-lead { margin: clamp(16px, 1.8vw, 24px) 0 0; max-width: 46ch; font-size: clamp(1.02rem, 1.35vw, 1.24rem); line-height: 1.5; color: #c6c4d6; }
-.home-a .a-lead:lang(ar) { line-height: 1.75; max-width: 42ch; }
+.home-a .a-lead:lang(ar) { line-height: 1.85; max-width: 42ch; }
 /* The ask in the first screen, with the systems beside it and the promise
    under it (owner via main, 2026-12-21): the field's first screen asks. */
 .home-a .a-hero-acts { margin-top: clamp(20px, 2.4vw, 30px); align-items: center; }
@@ -2817,6 +2817,11 @@ body.home-a {
   .home-a .a-clip-video { height: auto; max-height: none; object-fit: contain; }
 }
 .home-a .a-ch { padding-block: clamp(36px, 5vw, 72px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+/* Arabic leading is its own value, not the Latin one (owner via main, 2026-12-21): Arabic carries taller
+   ascenders, deeper descenders and marks above the line, so a ratio that is comfortable in English closes up
+   here. Measured at 360: the headline sat at 1.2 and the two lines nearly touched. */
+.home-a .a-ch-text h2:lang(ar) { line-height: 1.55; }
+.home-a .a-close h2:lang(ar) { line-height: 1.5; }
 /* The chapter's picture is the product itself, not a drawing of it (owner via
    main, 2026-12-21: "صحح واعمل زيهم"). The capture is cut to the one thing the
    words describe, drawn at its own size, never stretched. */
