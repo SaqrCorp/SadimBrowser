@@ -73,6 +73,26 @@ jobs:
         # and nothing else: whether the pin is behind upstream's main is the drift job's question, and it is asked
         # there because a commit landing in SShield-Extended must not turn this suite red (2026-12-20).
         run: node scripts/sync-sshield.mjs --check
+      - name: The check fails when the copy is wrong
+        # The negative control. A check that cannot fail is a formality, and this one has now been trusted twice in one
+        # night; so every run diverges one owned file by a byte and requires the check to refuse it and name it. The
+        # tree is restored before anything else runs.
+        run: |
+          set -euo pipefail
+          keep="$RUNNER_TEMP/allowlist.txt"
+          cp shield/allowlist.txt "$keep"
+          printf '\n# the negative control\n' >> shield/allowlist.txt
+          if node scripts/sync-sshield.mjs --check > "$RUNNER_TEMP/negative.txt" 2>&1; then
+            echo "::error::--check passed on a copy that differs from the pin"
+            exit 1
+          fi
+          if ! grep -q "shield/allowlist.txt" "$RUNNER_TEMP/negative.txt"; then
+            echo "::error::--check failed without naming the file that differs"
+            cat "$RUNNER_TEMP/negative.txt"
+            exit 1
+          fi
+          cp "$keep" shield/allowlist.txt
+          node scripts/sync-sshield.mjs --check
       - name: Bundle rules, tools, strings and preferences
         run: node --test tests/shield/*.test.mjs
       - name: Rust
