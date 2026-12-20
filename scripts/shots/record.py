@@ -56,7 +56,9 @@ return { x: Math.round(win.mozInnerScreenX * dpr), y: Math.round(win.mozInnerScr
 # Each clip: what the page's section says the product does, in the browser's own actions.
 def warm_hero(mn, display, lang):
     """The page is loaded and quiet before the recording starts: the clip opens on the product, not on a blank tab."""
-    mn.command("WebDriver:Navigate", {"url": "https://news.example/"})
+    # The Arabic clip reads an Arabic page: a clip of the Arabic browser on an English news page undercuts the one
+    # thing the page claims (owner via main, 2026-12-21). The fixture serves both, same two blocked requests.
+    mn.command("WebDriver:Navigate", {"url": "https://news.example/ar/" if lang == "ar" else "https://news.example/"})
     time.sleep(5.0)
 
 

@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- The fixture's front page in Arabic, served as https://news.example/ar/ (scripts/shots/serve.py).
+
+     The Arabic hero recording needs a page in Arabic: a clip of the Arabic browser reading an English news page
+     undercuts the one thing the page claims, and it was the most visible fault in the 2026-12-20 recording
+     (owner via main, 2026-12-21). Same two requests as the English page, so the panel still reads "المحظور في هذه
+     الصفحة: ٢": one ad, one tracker, nothing else off-origin. Do not add a third. -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>news.example — اليوم</title>
+<style>
+  body { margin: 0; font: 17px/1.6 system-ui, sans-serif; background: #fff; color: #1a1a1a; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 1px solid #e3e3e3; }
+  header b { font-size: 20px; letter-spacing: -0.2px; direction: ltr; }
+  nav { margin-inline-start: auto; display: flex; gap: 18px; font-size: 14px; color: #555; }
+  /* The panel opens under the shield button, which is on the left in a right-to-left window, so the article sits
+     on the right: the default margin-inline-start is the right edge here. */
+  main { max-width: 520px; margin-inline-start: 56px; padding: 36px 28px 60px; }
+  html.side-left main { margin-inline-start: auto; margin-inline-end: 56px; }
+  h1 { font-size: 34px; line-height: 1.35; margin: 0 0 10px; letter-spacing: 0; }
+  p.byline { color: #666; font-size: 14px; margin: 0 0 26px; }
+  figure { margin: 0 0 26px; }
+  figure svg { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 8px; }
+  figcaption { color: #666; font-size: 13px; margin-top: 8px; }
+  p { margin: 0 0 18px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #14141c; color: #ecebf3; }
+    header { border-bottom-color: #2a2a38; }
+    nav { color: #a9a8bb; }
+    p.byline, figcaption { color: #a3a2b4; }
+    figure svg rect:first-of-type { fill: #1d2230; }
+  }
+</style>
+</head>
+<body>
+<header><b>news.example</b><nav><span>العالم</span><span>الاقتصاد</span><span>علوم</span><span>رأي</span></nav></header>
+<main>
+  <h1>بلدات ساحلية تتحول إلى طاقة المد والجزر مع انخفاض الكلفة</h1>
+  <p class="byline">بقلم هيئة تحرير news.example</p>
+  <figure>
+    <!-- Drawn here rather than photographed: the fixture is served in the site's marketing clips, and a stock
+         photograph would be someone else's picture in our hero. -->
+    <svg viewBox="0 0 320 150" role="img" aria-label="عنفات مد وجزر في قناة عند الغروب">
+      <rect width="320" height="150" fill="#eef2f6"/>
+      <circle cx="252" cy="44" r="18" fill="#f3d9c3"/>
+      <path d="M0 104h320v46H0z" fill="#c9d6e2"/>
+      <path d="M0 104c26-6 46 6 72 2s44-10 70-6 46 10 72 6 44-8 70-4 30 6 36 6v-6H0z" fill="#b7c8d8"/>
+      <g stroke="#4a6b86" stroke-width="4" fill="none" stroke-linecap="round">
+        <path d="M78 104V64M162 104V58M246 104V70"/>
+      </g>
+      <g fill="#4a6b86">
+        <circle cx="78" cy="64" r="5"/><circle cx="162" cy="58" r="5"/><circle cx="246" cy="70" r="5"/>
+      </g>
+      <g stroke="#4a6b86" stroke-width="4" stroke-linecap="round">
+        <path d="M78 64l-20-14M78 64l22-10M162 58l-22-12M162 58l20-16M246 70l-20-14M246 70l22-8"/>
+      </g>
+    </svg>
+    <figcaption>مجموعة عنفات مد في القناة، مرسومة لهذه الصفحة.</figcaption>
+  </figure>
+  <p>وقّعت ثلاث بلدات ساحلية أول عقود لمجموعات المد والجزر بعد أن انخفض سعر العنفات الغارقة بالثلث خلال عامين.</p>
+  <p>المشروعات صغيرة، بضعة ميغاوات لكل منها، لكن المهندسين يقولون إنها الأولى التي تعمل دون دعم. والمد، خلافا للريح، يمكن توقعه قبل سنوات.</p>
+  <p>وتتوقع المجالس المحلية أن تعمل المجموعات قبل نهاية العام المقبل.</p>
+</main>
+<!-- One ad (EasyList), one tracker (EasyPrivacy): 2 blocked on this page. -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+<script async src="https://www.google-analytics.com/analytics.js"></script>
+</body>
+</html>
