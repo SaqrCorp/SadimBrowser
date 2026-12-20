@@ -117,6 +117,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # A marker so a log says which version of this file ran: run 50597270684 failed here with "unzip: command not
+          # found" at line 10 while the branch's file at that commit had no unzip call at all.
+          echo "harness revision: 7zip-geckodriver (no unzip anywhere)"
           python -m pip install -q --upgrade pip selenium
           python -c "import selenium; print('selenium', selenium.__version__)"
           # gh, not curl: an unauthenticated api.github.com call from a runner's shared address is rate limited
