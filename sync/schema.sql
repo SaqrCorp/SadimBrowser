@@ -33,3 +33,14 @@ CREATE TABLE IF NOT EXISTS revoked_accounts (
   uid        TEXT PRIMARY KEY,
   revoked_at REAL NOT NULL
 );
+
+-- Sign-ins that have been started but not finished. One row per /connect/start:
+-- the state Saqr ID will hand back, and the PKCE verifier that state's
+-- challenge was made from. The verifier is here rather than in a cookie so a
+-- sign-in that starts on a phone can finish on a desktop. A row is deleted
+-- when it is used, and again if it is older than ten minutes.
+CREATE TABLE IF NOT EXISTS connect_verifiers (
+  state      TEXT PRIMARY KEY,
+  verifier   TEXT NOT NULL,
+  created_at REAL NOT NULL
+);

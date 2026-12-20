@@ -97,7 +97,36 @@ Removing a key is the only operation with an ordering rule: publish, wait,
 use, wait, remove. Both waits are longer than the lifetime of what the key
 signed.
 
-## 7. Versioning
+## 7. The handoff, and why the secret is here and not in the app
+
+Saqr ID registers `sadim-sync` as a site client and sends the browser back to
+`https://sync.saqrcorp.tech/connect/done?code=...`. The code is traded **by this
+Worker**, never by the app:
+
+```
+GET  /connect/done?code=<code>      the page Saqr ID returns to
+POST /connect/done  {"code":"..."}  the same trade, for an app that asks itself
+->   {"account":{"id":"..."},"assertion":"<JWT>"}
+```
+
+The trade is a server-to-server POST to Saqr ID's `/api/auth/connect/token`
+with `X-Connect-Client: sadim-sync` and `X-Connect-Secret:
+SYNC_CONNECT_SECRET`. A secret that a browser holds is a secret everyone
+holds, so the app is given the result and never the credential. Before the
+answer is handed on, the assertion is verified here against the same JWKS and
+the same three rules as §2 (signature and `kid`, `iss`/`aud`, `exp`), and `sub`
+must equal the account id that came with it: an answer pairing one person's id
+with another person's assertion is not a trade.
+
+A refusal is `401 invalid_code` for anything the code could have caused (a wrong
+secret, a spent code, an expired one - a code is spent by the attempt either
+way), `401 assertion_rejected` with a `code` naming the reason when the
+assertion does not hold, `503 connect_unavailable` when this deployment has no
+secret, and `502` when Saqr ID could not be reached. The response is
+`cache-control: no-store`, and the assertion is short-lived by §1, so nothing
+here is worth caching.
+
+## 8. Versioning
 
 `aud` carries the version. If the shape ever changes, the new one is
 `sync.saqrcorp.tech.v2` and both are accepted while devices in the field catch

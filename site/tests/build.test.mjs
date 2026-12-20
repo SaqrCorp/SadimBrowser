@@ -269,7 +269,8 @@ const COMPANY_NODE = {
   alternateName: ["صقر تك", "SaqrCorp", "Saqr Corp"],
   url: "https://saqrcorp.tech/",
   logo: { "@type": "ImageObject", url: "https://saqrcorp.tech/brand/icon-512.png", width: 512, height: 512 },
-  sameAs: ["https://github.com/SaqrCorp"],
+  // No sameAs to the GitHub organisation: the site names no repository while
+  // 1.0 is closed (owner, 2026-12-20), and a link in structured data is a link.
 };
 // How every other node names it as publisher: the @id with its name and address (owner, 2026-12-18).
 const PUBLISHER = { "@id": "https://saqrcorp.tech/#organization", name: "Saqr Tech", url: "https://saqrcorp.tech/" };
@@ -352,7 +353,13 @@ test("every page a reader can share has a preview card in its language, and inde
       assert.deepEqual(app.sameAs, ["https://saqrcorp.tech/en/products/sadim/", "https://saqrcorp.tech/ar/products/sadim/"], path);
       assert.equal(app.applicationCategory, "BrowserApplication", path);
       assert.equal(app.operatingSystem, "Windows, Linux", path);
-      assert.equal(app.softwareVersion, "153.10.0.1b1", path);
+      // No version claim at all (owner, 2026-12-20): softwareVersion is the
+      // claim a search engine repeats, and while only betas exist it names a
+      // build nobody can download. It comes back when 1.0 ships.
+      assert.equal(app.softwareVersion, undefined, path);
+      // The licence URL was a repository link; the licence is named in words in
+      // the footer instead (owner, 2026-12-20).
+      assert.equal(app.license, undefined, path);
       // No Offer with a price of 0: the site does not sell Sadim by its price (owner, 2026-12-16).
       assert.equal(app.offers, undefined, path);
       assert.equal(app.downloadUrl, `${HOST}/${lang}/download/`, path);
@@ -543,13 +550,14 @@ test("security.txt says where to report a security problem and expires 180 days 
   const site = build("security-txt", { now: new Date("2026-12-15T16:00:00Z") });
   assert.equal(
     site.read(".well-known/security.txt"),
+    // One Contact, the security mailbox: the repository's advisories form and
+    // its SECURITY.md were repository links, and the site links nothing into
+    // the repository while 1.0 is closed (owner, 2026-12-20).
     [
-      `Contact: ${REPO_URL}/security/advisories/new`,
       `Contact: mailto:${contact}`,
       "Expires: 2027-06-13T00:00:00.000Z",
       "Preferred-Languages: en, ar",
       `Canonical: ${HOST}/.well-known/security.txt`,
-      `Policy: ${REPO_URL}/blob/main/.github/SECURITY.md`,
       "",
     ].join("\n"),
   );
@@ -1151,7 +1159,10 @@ test("the features page shows every feature with its screenshot, and a figure me
       assert.ok(row.includes(`<h2 id="${f.id}-title">${esc(f.title)}</h2>`), f.id);
       assert.ok(row.includes(esc(f.body)) && row.includes(`alt="${esc(f.alt)}"`), f.id);
       assert.match(row, new RegExp(`shots/${f.shot}-${lang}-`));
-      if (f.proof) assert.ok(row.includes(`<p class="proof">${esc(f.proof)} <a class="arrow-link" href="https://github.com/SaqrCorp/SadimBrowser/blob/main/docs/PERFORMANCE.md#5-data-saver-2026-12-15">`), f.id);
+      // The figure is a statement, with no link into the repository (owner,
+      // 2026-12-20): the measurement is still in docs/PERFORMANCE.md, and the
+      // site stops pointing at it until the release.
+      if (f.proof) assert.ok(row.includes(`<p class="proof">${esc(f.proof)}</p>`), f.id);
     }
     // Scenes play on the home page only.
     assert.doesNotMatch(page, /<video|data-scene|motion\./, lang);
@@ -1180,10 +1191,41 @@ test("every page's footer links Sadim's help, forum and ideas on Saqr Tech Commu
       for (const [path, key] of [["help/sadim", "helpCentre"], ["forum/sadim", "helpCommunity"], ["forum/sadim?kind=idea", "helpFeedback"]]) {
         assert.ok(footer.includes(`<a href="https://${host}/${lang}/${path}">${esc(t[key])}</a>`), `${page} ${key}`);
       }
-      // How to report a security problem, and the contact address.
-      assert.ok(footer.includes(`<a href="${REPO_URL}/blob/main/.github/SECURITY.md">${esc(t.helpSecurity)}</a>`), page);
+      // The contact address, and no repository link beside it (owner,
+      // 2026-12-20): the security policy is still in the repository, and the
+      // footer no longer points there.
       assert.ok(footer.includes(`<a href="mailto:${contact}">${esc(t.helpEmail)}</a>`), page);
+      assert.ok(!footer.includes(t.helpSecurity), page);
     }
+  }
+});
+
+test("no page links the repository, and no page claims a version (owner, 2026-12-20)", () => {
+  // He asked for the repository links to come off the site until the release,
+  // and for the site to stop naming a beta as the current build. The update
+  // log's own version pages are the exception: they are the history, and
+  // emptying that list is a separate decision (owner, 2026-12-20).
+  const site = build("no-repo");
+  for (const path of site.list.filter((p) => p.endsWith(".html"))) {
+    const html = site.read(path);
+    assert.doesNotMatch(html, /github\.com/i, path);
+    assert.doesNotMatch(html, /advisories\/new/, path);
+  }
+  // The machine-readable files too: a search engine reads them, and nobody
+  // sees the claim to correct it.
+  assert.doesNotMatch(site.read(".well-known/security.txt"), /github\.com/i);
+  // No version claim on the home, download, features or privacy pages, in
+  // either language. The update log keeps its rows.
+  for (const lang of ["ar", "en"]) {
+    for (const rest of ["/", "/download/", "/features/", "/privacy/", "/waitlist/"]) {
+      const html = site.read(`${lang}${rest}index.html`);
+      assert.doesNotMatch(html, /softwareVersion/, `${lang}${rest}`);
+    }
+  }
+  // The licence is still named, in words, with no address after it.
+  for (const lang of ["ar", "en"]) {
+    const footer = site.read(`${lang}/index.html`).slice(site.read(`${lang}/index.html`).indexOf("<footer"));
+    assert.match(footer, /Mozilla Public License 2\.0|رخصة Mozilla العامة 2\.0/, lang);
   }
 });
 
@@ -1632,10 +1674,14 @@ test("versions show without esr and the primary buttons are steel (owner, 2026-1
   assert.equal(showVersion("153.10.0.1"), "153.10.0.1");
   const windows = [download("sadim-153.10.0.1b1.en-US.win64.installer.exe")];
   const site = build("steel", { channels: withBuilds(["beta"], windows, null, { windows: "153.10.0.1b1esr" }) });
+  // "esr" never reaches a reader, on any page, and the home page carries no
+  // version at all now that only betas exist (owner, 2026-12-20). The update
+  // log keeps its rows, and the stripping is checked above on showVersion.
+  for (const path of site.list.filter((p) => p.endsWith(".html"))) {
+    assert.doesNotMatch(site.read(path), /\desr\b/i, path);
+  }
   for (const lang of ["ar", "en"]) {
-    const home = site.read(`${lang}/index.html`);
-    assert.ok(home.includes("153.10.0.1b1"), lang);
-    assert.doesNotMatch(home, /\desr\b/i, lang);
+    assert.doesNotMatch(site.read(`${lang}/index.html`), /153\.10\.0\.1b1/, lang);
   }
   const css = site.read(site.list.find((p) => /^assets\/site\.[0-9a-f]{10}\.css$/.test(p)));
   assert.match(css, /--primary: light-dark\(#3a5a7a, #899caf\);/);
@@ -1815,8 +1861,10 @@ test("the privacy page lists every connection with when, what it receives and ho
     for (const key of ["privacyLocal", "privacyNot", "privacyNever", "privacyCrash", "privacyCrashKept", "privacyOthers", "privacySite", "privacyWaitlist"]) {
       assert.ok(main.includes(esc(t[key])), `${lang} ${key}`);
     }
-    assert.ok(main.includes('href="https://github.com/SaqrCorp/SadimBrowser/blob/main/docs/NETWORK.md"'), lang);
-    assert.ok(main.includes('href="https://github.com/SaqrCorp/SadimBrowser/blob/main/.github/SECURITY.md"'), lang);
+    // The page names no repository while 1.0 is closed (owner, 2026-12-20):
+    // the network document, the security policy and the issue tracker were
+    // repository links, and what they said is stated on the page itself.
+    assert.doesNotMatch(main, /github\.com/, lang);
     // Linked from every page's footer and the header.
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/update-log/index.html`, `${lang}/privacy/index.html`]) {
       const footer = site.read(page).slice(site.read(page).indexOf("<footer"));

@@ -34,16 +34,16 @@ l10n/           overlays on Firefox's own strings                  (unchanged)
 international/  regional code and strings, at their engine paths   (unchanged)
 search/         Nour, the default engine                           (unchanged)
 patches/        the differences to Firefox                         (unchanged)
-build/          scripts/, mozconfigs/, packaging/
+build/          scripts/, mozconfigs/, packaging/, ci/
 tests/          every check                                        (unchanged)
-services/       site/, worker/, waitlist/, shield/  (what is not the browser)
+services/       site/, worker/, waitlist/, shield/, sync/  (what is not the browser)
 updates/        update channels and certificates
 launch/         hosts.json
 docs/           this documentation
 .github/        workflows, the contribution rules                  (unchanged)
 ```
 
-Thirty-one top-level directories become seventeen.
+Thirty-three top-level directories become seventeen.
 
 ### What moves where
 
@@ -107,7 +107,7 @@ Each is one pull request. The order is from least to most entangled; stop wherev
 | --- | --- | --- | --- |
 | 1 | The documents (`docs/README.md`, `MAP.md`, `MAP.ar.md`, `LAYERS.md`, `PATCHES.md`, `ADDING-A-FEATURE.md`, `TESTING.md`, `GLOSSARY.md`), and the pointers in `ENGINEERING.md` | docs only | none |
 | 2 | `scripts/check-map.py`: every top-level directory has a row in `MAP.md`, every patch named exists, every "lands at" path is written by `apply.sh` | one script, one workflow | none |
-| 3 | Replace the 118 "internal … notes" references with the public document that holds the decision, or drop the reference | 118 files, comments only | none to the build; review the wording |
+| 3 | Replace the 120 "internal … notes" references with the public document that holds the decision, or drop the reference | 120 files, comments only | none to the build; review the wording |
 | 4 | `vpn/` → `components/sadimvpn/` | `apply.sh`, 17 files that name it | low |
 | 5 | `features/` → `components/sadimfeatures/` | `apply.sh`, 13 files | low |
 | 6 | `tabs/` → `components/sadimtabs/` | `apply.sh`, 19 files | low |
@@ -115,8 +115,8 @@ Each is one pull request. The order is from least to most entangled; stop wherev
 | 8 | `arcimport/` → `components/sadimmigration/`, with a `README.md` naming Arc on its first line | `apply.sh`, 6 files | low |
 | 9 | `components/tor/` → `components/sadimtor/` | `apply.sh`, `fetch-tor.sh`, `check-tor.sh`, docs | low |
 | 10 | `homepage/`, `sponsored/`, `newtab/tippytop/` → `extensions/newtab/` | `apply.sh`, 20 files | medium: three blocks become one, and the string merge changes a loop |
-| 11 | `scripts/`, `mozconfigs/`, `packaging/` → `build/` | every workflow, every script that calls another script, 101 files | medium: paths in CI are the ones that break quietly |
-| 12 | `site/`, `worker/`, `waitlist/`, `shield/` → `services/` | workflows, `wrangler.toml` paths, `DEPLOYMENT.md` | medium: Cloudflare's build paths are set in the repository |
+| 11 | `scripts/`, `mozconfigs/`, `packaging/`, `ci/` → `build/` | every workflow, every script that calls another script, 101 files | medium: paths in CI are the ones that break quietly |
+| 12 | `site/`, `worker/`, `waitlist/`, `shield/`, `sync/` → `services/` | workflows, `wrangler.toml` paths, `DEPLOYMENT.md` | medium: Cloudflare's build paths are set in the repository |
 | 13 | `settings/prefs.js` split into layers (content, not paths) | one file becomes three, `apply.sh` concatenates them in today's order | low, and the fingerprint proves it |
 | 14 | `apply.sh` reads a mapping table instead of 15 copy blocks | `scripts/apply.sh`, `scripts/overlay.map` | medium: do it last, when the paths have stopped moving |
 
@@ -150,7 +150,7 @@ tree is identical" with the fingerprint check as the evidence.
 
 ## 5. The prefs split
 
-`settings/prefs.js` is 748 lines and 230 preferences at `main` 9a871e8 (2026-12-20), and it mixes three kinds of
+`settings/prefs.js` is 894 lines and 271 preferences at `main` 24c8d2b (2026-12-20), and it mixes three kinds of
 decision. Tor Browser splits the same material into layers, and the split is the model here: their
 `browser/app/profile/000-tor-browser.js` is 165 lines and 68 prefs and begins with `#include 001-base-profile.js`,
 whose 1,180 lines and 568 prefs are the hardening layer above upstream's 3,632-line `firefox.js`. Nearly every line of
