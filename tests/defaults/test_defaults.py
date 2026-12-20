@@ -169,9 +169,9 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["browser.region.update.enabled"], False)
 
     def test_space_switch_moves_the_page(self):
-        # A space switch moves the page on the panels' micro spring (tabs/SadimSpaces.sys.mjs morph, dev1 2026-12-20);
-        # off, it is the instant hide and show it was. The read falls back to true, so the pref must exist or turning
-        # it off would stop working without anything failing.
+        # A space switch arrives on the panels' micro spring (tabs/SadimSpaces.sys.mjs arrive, dev1 2026-12-20; the
+        # leaving half went in the owner's review the same day); off, it is the instant hide and show it was. The read
+        # falls back to true, so the pref must exist or turning it off would stop working without anything failing.
         self.assertIs(self.prefs["sadim.spaces.motion"], True)
 
     def test_scrolling_feels_like_zen(self):
