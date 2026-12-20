@@ -150,8 +150,12 @@ tree is identical" with the fingerprint check as the evidence.
 
 ## 5. The prefs split
 
-`settings/prefs.js` is 748 lines and 230 preferences, and it mixes three kinds of decision. Tor Browser splits the
-same material into layers, and the split is the model here:
+`settings/prefs.js` is 748 lines and 230 preferences at `main` 9a871e8 (2026-12-20), and it mixes three kinds of
+decision. Tor Browser splits the same material into layers, and the split is the model here: their
+`browser/app/profile/000-tor-browser.js` is 165 lines and 68 prefs and begins with `#include 001-base-profile.js`,
+whose 1,180 lines and 568 prefs are the hardening layer above upstream's 3,632-line `firefox.js`. Nearly every line of
+theirs carries the issue id that argued for it, and the prefs that must not be overridden are `locked` where they are
+declared, so the lock is visible where the value is. We take the boundary and the comment discipline, not the volume.
 
 | File | What it holds | Test |
 | --- | --- | --- |
@@ -184,3 +188,8 @@ Sadim's first stable release is planned for 22 December 2026. Do not start the m
   developer should be able to work in `browser/components/sadimtabs` without learning anything new.
 - It does not fix the documentation's other weakness: some documents are audits that will age. That is why
   `docs/README.md` separates "understand" from "audits" and dates every audit.
+- It does not touch the patch surface. The source audit's ordered list for that is separate work, after the release,
+  in its own order: one patch per manifest instead of nine and nine (`patches/README.md`), a CI drift report that
+  applies the set to a new ESR and names the patches and hunks that moved, and one `preferences.js` patch that loads a
+  single module registering every Settings section instead of seven. All three reduce the patch surface; none of them
+  is a move, and mixing them into this plan would put a build-file change in the same pull request as a `git mv`.
