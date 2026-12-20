@@ -153,6 +153,7 @@ const VECTORS_HERE = `    serde_json::from_str(include_str!(
 export function mapFiles(upstream, pin, map = mapping(null)) {
   const out = new Map();
   for (const [path, upText] of upstream) {
+    if (NOT_CARRIED.includes(path)) continue;
     const text = researchLinks(upText, pin);
     for (const [from, to] of map.trees) {
       if (path == from || (from.endsWith("/") && path.startsWith(from))) {
@@ -173,6 +174,13 @@ export function mapFiles(upstream, pin, map = mapping(null)) {
 // token in its own shield environment. Upstream's server.json and sources.json
 // name SShield-Extended's account, whose Worker answers 401 to that token.
 const CRAWLER_FILES = ["shield/server.json", "shield/sources.json"];
+
+// Upstream's lib/ tree is copied whole, and four of its files also travel as browser modules, so each of those lands
+// twice: shield/lib/<name>.mjs and components/sadimshield/SadimShield<Name>.sys.mjs. Both copies are live for three of
+// them - shield/tools imports lib/rules.mjs, lib/rules.mjs imports ./procedural.mjs, tools/brands.mjs writes
+// lib/brands.mjs - but lib/lookalike.mjs was the second copy of a module nothing in the tree imported: the browser
+// loads the module, tools/confusables.mjs reads it as a table, and no file asked for shield/lib/lookalike.mjs.
+export const NOT_CARRIED = Object.freeze(["lib/lookalike.mjs"]);
 const CRAWLER_UP = /\bsadim-shield-crawler\.[a-z0-9-]+\.workers\.dev\b/g;
 export const CRAWLER_HERE = "sadim-shield-crawler.sqr.workers.dev";
 
