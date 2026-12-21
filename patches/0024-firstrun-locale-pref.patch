@@ -1,6 +1,6 @@
 --- a/toolkit/components/messaging-system/lib/SpecialMessageActions.sys.mjs
 +++ b/toolkit/components/messaging-system/lib/SpecialMessageActions.sys.mjs
-@@ -367,6 +367,14 @@
+@@ -367,6 +367,15 @@
        "datareporting.policy.dataSubmissionPolicyAcceptedVersion",
        "datareporting.policy.dataSubmissionPolicyNotifiedTime",
        "datareporting.policy.minimumPolicyVersion",
