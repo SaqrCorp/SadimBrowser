@@ -939,8 +939,8 @@ function heroFirst(lang, a, assets) {
   };
   return `<figure class="a-first" data-reveal="2">
 <picture>
-<source srcset="${url(1229)} 1229w, ${url(2458)} 2458w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
-<img class="a-first-img" src="${url(1229)}" width="1229" height="691" alt="${esc(a.firstAlt)}" decoding="async">
+<source srcset="${url(615)} 615w, ${url(1229)} 1229w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
+<img class="a-first-img" src="${url(1229)}" width="1229" height="778" alt="${esc(a.firstAlt)}" decoding="async">
 </picture>
 </figure>`;
 }

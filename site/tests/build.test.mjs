@@ -596,12 +596,17 @@ test("every capture of the browser carries the build it came from, and a caption
   const unstamped = stamps.filter((s) => !s.build || !s.commit);
   // Eight captures are stamped: the shield, retaken on 153.9.0.1b3 on 2026-12-21 (owner via main). The rest
   // predate the stamp and stay in the gate case below until they are retaken on the build the site ships.
-  // Fourteen: the shield, retaken on 153.9.0.1b3, and the whole-window still the hero's first screen carries,
+  // Twelve: the shield, retaken on 153.9.0.1b3, and the whole-window still the hero's first screen carries,
   // captured from the same binary on 2026-12-21 and stamped with its own source stamp (owner via main).
-  assert.equal(stamps.length - unstamped.length, 14, "fourteen captures carry a build and a commit");
+  // Twelve, not fourteen, and that is a decision with a date (owner via main, 2026-12-21): the 2458-wide pair was
+  // dropped on purpose, because one picture may not exceed the 120 KB budget and 2458 cannot fit under it. The
+  // count is what moves when a width is dropped; the manifest and the files agree, one row per file.
+  assert.equal(stamps.length - unstamped.length, 12, "twelve captures carry a build and a commit");
+  // Each caption reads that capture's own row, never one fixed build: the shield was retaken on b3 (f358a20) and the
+  // hero's still on a0 (527fffa), both on 2026-12-21 (owner via main, 2026-12-21).
   for (const s of stamps.filter((x) => x.commit)) {
     const said = shotCaption(s.name, s.lang, s.scheme, s.width, (st) => `${st.build} ${st.commit} ${st.capturedAt}`);
-    assert.match(said, /^153\.9\.0\.1b3 f358a20 2026-12-21$/, s.file);
+    assert.equal(said, `${s.build} ${s.commit.slice(0, 7)} ${s.capturedAt}`, s.file);
   }
   for (const s of unstamped.slice(0, 4)) {
     assert.throws(() => shotCaption(s.name, s.lang, s.scheme, s.width, () => "x"), /has no build and commit stamped/);
