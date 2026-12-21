@@ -45,8 +45,9 @@ class FreshProfile(unittest.TestCase):
         # Focus mode replaced compact mode (the internal focus-mode decision), off by default, with the spec's delays.
         # Off, because with it on a fresh profile draws the toolbar as one 24 px line and hides the tab strip
         # (tabs/tabs.css, "Focus mode"), so the browser does not open looking like itself. The default was true from
-        # 2026-12-20; his 2026-12-21 00:30:03 message «متخليش وضع التشغيل شغال by default» is what moved it, and
-        # whether «وضع التشغيل» names focus mode is still being confirmed with him. The comment on the pref in settings/prefs.js says both.
+        # 2026-12-20; his 2026-12-21 00:30:03 message «متخليش وضع التشغيل شغال by default» is what moved it, and he
+        # answered the question it raised: he meant turn it off, do not have it on by default. The comment on the pref in
+        # settings/prefs.js says the same.
         self.assertNotIn("sadim.tabs.compact", self.prefs)
         self.assertIs(self.prefs["sadim.focus.enabled"], False)
         self.assertEqual(self.prefs["sadim.focus.revealDelay"], 50)
