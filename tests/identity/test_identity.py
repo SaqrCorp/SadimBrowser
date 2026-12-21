@@ -521,13 +521,16 @@ class SettingsPages(unittest.TestCase):
                     self.assertGreaterEqual(contrast(token(ink)[scheme], back), 4.5, (name, ink, scheme))
 
     def test_the_rail_scrolls_beside_its_rows_not_over_them(self):
-        """Owner, 2026-12-20: the rail's scrollbar covered its own nav buttons. The track keeps a reserved gutter, the
-        rows are not moved to make room for it, and the bar is invisible until the pointer is over the rail."""
+        """Owner, 2026-12-20: the rail's scrollbar covered its own nav buttons. The bar is invisible until the pointer
+        is over the rail, and the colour is the whole of what this rule can do: #categories is moz-page-nav and the
+        box that scrolls is the nav inside its shadow root, which already reserves the gutter and draws a thin bar.
+        scrollbar-gutter and scrollbar-width do not inherit, so declaring them here changed nothing - measured in a
+        build (2026-12-21). Asserting them was the guard holding a rule that was not doing the work."""
         css = (REPO / self.SETTINGS).read_text(encoding="utf-8")
         rail = css[css.index("#categories {") :]
         rail = rail[: rail.index("}")]
-        self.assertIn("scrollbar-gutter: stable;", rail)
-        self.assertIn("scrollbar-width: thin;", rail)
+        self.assertNotIn("scrollbar-gutter:", rail)
+        self.assertNotIn("scrollbar-width:", rail)
         self.assertIn("scrollbar-color: transparent transparent;", rail)
         self.assertIn("padding-block: 8px;", rail)
         hover = css[css.index("#categories:is(:hover, :focus-within)") :]
