@@ -132,12 +132,10 @@
   }
 
   /* The page takes the window (owner, 2026-12-21: "a focus mode that reserves a strip is a slightly shorter normal
-     window"). The room's top inset goes with the strip, so the page's card reaches the window's edge, and the line is
-     laid over the page instead of above it (the toolbox rule below). Sadim's line and not Zen's floating pill: full
-     width, the room's tone, the host alone at rest. */
-  #browser {
-    padding-block-start: 0;
-  }
+     window"). The room gives up its top inset in theme/browser/themes/shared/sadim/browser.css, where the room's
+     padding is set, so the page's card reaches the window's edge; the line is laid over the page instead of above it
+     (the toolbox rule below). Sadim's line and not Zen's floating pill: full width, the room's tone, the host alone at
+     rest. */
 
   #sadim-focus-tabs,
   #sadim-focus-leave {

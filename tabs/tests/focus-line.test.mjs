@@ -145,7 +145,11 @@ test('the page takes the window: the line floats over it, and the line at rest i
     /#navigator-toolbox \{\s*position: absolute;\s*inset-block-start: 0;\s*[\s\S]*?inset-inline: var\(--sadim-inset, 0px\);[\s\S]*?border-start-start-radius: var\(--sadim-panel-radius, 0px\);\s*border-start-end-radius: var\(--sadim-panel-radius, 0px\);\s*z-index: 5;/,
     'the line is laid over the page instead of holding a strip of the window'
   );
-  assert.match(section, /#browser \{\s*padding-block-start: 0;\s*\}/, "the room's top inset goes with the strip");
+  assert.match(
+    read('theme/browser/themes/shared/sadim/browser.css'),
+    /&\[sadim-focus\] #browser \{\s*padding-block-start: 0;\s*\}/,
+    "the room's top inset goes with the strip, in the file that sets the room's padding"
+  );
   assert.match(
     section,
     /#sadim-focus-tabs,\s*#sadim-focus-leave,\s*#PanelUI-button \{\s*display: none;\s*\}/,
