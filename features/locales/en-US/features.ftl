@@ -425,3 +425,11 @@ sadim-qr-panel-hint = Point your phone's camera at the code to open this page th
 ## Settings, About: the same state the About window shows, when the build's channel has nothing to check against
 ## (patches/0199-sadim-update-state.patch).
 settings-update-not-checked = Not checked: this build does not receive updates.
+
+## Wasl's docked panel (features/SadimWaslPanel.sys.mjs; owner, 2026-12-21). The add-on's own name, which it carries in
+## its own locales, is "Wasl"; the box names it here because the page inside it draws no title row.
+sadim-wasl-panel-title = Wasl
+sadim-wasl-panel-close =
+    .aria-label = Close Wasl
+sadim-wasl-splitter =
+    .aria-label = Resize Wasl

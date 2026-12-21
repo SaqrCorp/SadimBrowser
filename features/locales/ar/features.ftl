@@ -403,3 +403,10 @@ sadim-qr-panel-hint = وجّه كاميرا هاتفك إلى الرمز لتف�
 ## إعدادات، حول: الحالة نفسها التي تعرضها نافذة «حول»، حين لا تحمل قناة النسخة ما يُفحَص عليه
 ## (patches/0199-sadim-update-state.patch).
 settings-update-not-checked = لم يُفحَص: هذه نسخة اختبار، ولا تصلها التحديثات.
+
+## Wasl's docked panel (features/SadimWaslPanel.sys.mjs; owner, 2026-12-21).
+sadim-wasl-panel-title = وصل
+sadim-wasl-panel-close =
+    .aria-label = إغلاق وصل
+sadim-wasl-splitter =
+    .aria-label = تغيير حجم وصل

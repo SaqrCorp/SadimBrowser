@@ -284,7 +284,8 @@ echo "Features: features/ to browser/components/sadimfeatures"
 target="$src/browser/components/sadimfeatures"
 [ ! -e "$target" ] || { echo "error: browser/components/sadimfeatures already exists in Firefox" >&2; exit 1; }
 mkdir -p "$target"
-cp "$repo"/features/moz.build "$repo"/features/jar.mn "$repo"/features/*.mjs "$target/"
+cp "$repo"/features/moz.build "$repo"/features/jar.mn "$repo"/features/*.mjs \
+   "$repo"/features/*.css "$repo"/features/*.html "$target/"
 for dir in "$repo"/features/locales/*/; do
   locale="$(basename "$dir")"
   if [ "$locale" = en-US ]; then

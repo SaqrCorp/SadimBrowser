@@ -645,6 +645,11 @@ pref("browser.sadim.kids.enabled", false);
 // shortcuts and the news are off, each one switch in the customise panel
 // behind the page's one gear button, and stay as the user leaves them. The
 // regional blocks and their switches show only in MENA (owner, 2026-12-18).
+// Wasl's docked panel (features/SadimWaslPanel.sys.mjs; owner, 2026-12-21). On by default: the pref exists so
+// the panel can be turned off with a config change if a build shows something wrong, not so it ships invisible.
+pref("sadim.wasl.panel", true);
+// The width the person left it at, in px (320 at the narrowest, 75vw at the widest).
+pref("sadim.wasl.panel.width", 380);
 pref("sadim.home.background", "daily");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);

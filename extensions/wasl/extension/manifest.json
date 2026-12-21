@@ -26,7 +26,6 @@
   },
   "browser_action": {
     "default_title": "__MSG_extensionName__",
-    "default_popup": "panel/panel.html",
     "browser_style": false,
     "default_icon": "icons/wasl-16.svg",
     "default_area": "navbar"

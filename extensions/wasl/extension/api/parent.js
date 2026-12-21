@@ -31,6 +31,8 @@ const ACTIONS = new Set(['summarise', 'translate', 'explain-selection', 'ask-pag
 const QUICK_ACTIONS = 'moz-src:///browser/components/sadimfeatures/SadimQuickActions.sys.mjs';
 /** Saqr ID for the whole browser (features/SadimSaqrId.sys.mjs), when the build has it. */
 const SAQR_ID = 'moz-src:///browser/components/sadimfeatures/SadimSaqrId.sys.mjs';
+/** Wasl's docked panel, the box the frame owns (features/SadimWaslPanel.sys.mjs). */
+const PANEL = 'moz-src:///browser/components/sadimfeatures/SadimWaslPanel.sys.mjs';
 const ACCOUNT_REQUESTS = new Set(['signIn', 'signOut', 'openSignOutPage']);
 
 /** The background's onAction listeners: one per running add-on. */
@@ -38,6 +40,13 @@ const listeners = new Set();
 /** The background's onAccountRequest listeners. */
 const accountListeners = new Set();
 let sidebarId = null;
+
+/** The frame's docked panel module, imported once (features/SadimWaslPanel.sys.mjs). */
+let panelModule = null;
+function panel() {
+  panelModule ??= ChromeUtils.importESModule(PANEL).SadimWaslPanel;
+  return panelModule;
+}
 
 function install(win) {
   // The add-on does not run in private windows (manifest.json, "incognito": "not_allowed"), so the Tor window
@@ -47,7 +56,8 @@ function install(win) {
   win.SadimWasl = Object.freeze({
     run(action, target = win) {
       if (target !== win || !ACTIONS.has(action) || !listeners.size) return false;
-      win.SidebarController?.show(sidebarId);
+      // The panel is Sadim's own box now (owner, 2026-12-21): an action opens it rather than Firefox's sidebar.
+      panel().open(win);
       const windowId = lazy.windowTracker.getId(win);
       for (const fire of listeners) fire.async({ action, windowId });
       return true;
@@ -132,6 +142,18 @@ this.sadimWasl = class extends ExtensionAPI {
         // The schema lets through a name and an email and nothing else.
         setAccount(account) {
           saqrId()?.setAccount(account ?? null);
+        },
+        // Wasl's button: the frame opens or closes the docked panel in that window.
+        togglePanel(details) {
+          const id = details?.windowId;
+          let win = null;
+          try {
+            win = id ? lazy.windowTracker.getWindow(id, context) : lazy.windowTracker.activeWindow;
+          } catch (e) {
+            win = null;
+          }
+          const target = win ?? Services.wm.getMostRecentBrowserWindow();
+          if (target) panel().toggle(target);
         },
       },
     };

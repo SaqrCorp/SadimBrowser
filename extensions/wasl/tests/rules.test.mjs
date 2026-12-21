@@ -53,9 +53,14 @@ test('the manifest opens no channel from a page', () => {
   assert.equal(manifest.browser_specific_settings.gecko.id, 'wasl@sadim');
   assert.equal(manifest.version, '2.0.0');
   assert.equal(manifest.background.type, 'module');
-  // The panel is the add-on's popup now (owner, 2026-12-21): the sidebar_action is gone with the sidebar.
+  // The panel is docked in Sadim's own sidebar (owner, 2026-12-21): no sidebar_action, and no popup either. The
+  // button asks the frame to toggle the box, and the box loads panel/panel.html itself.
   assert.equal(manifest.sidebar_action, undefined);
-  assert.equal(manifest.browser_action.default_popup, 'panel/panel.html');
+  assert.equal(manifest.browser_action.default_popup, undefined);
+  assert.match(
+    readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8'),
+    /browserAction\.onClicked\.addListener\([^)]*=>[\s\S]*?sadimWasl\.togglePanel\(\{ windowId: tab\?\.windowId \}\)/
+  );
 });
 
 test('the manifest asks for the toolbar, because that is what places the button', () => {
@@ -234,7 +239,8 @@ test('the frame hook lives on browser windows only and returns nothing to its ca
   assert.deepEqual(schema.map((ns) => ns.namespace), ['sadimWasl']);
   assert.deepEqual(schema[0].events.map((e) => e.name), ['onAction', 'onAccountRequest']);
   // The one call into the frame tells it a Saqr ID's name and email, or null; no other field passes the schema.
-  assert.deepEqual(schema[0].functions.map((f) => f.name), ['setAccount']);
+  // Two calls: the Saqr ID the frame shows, and the panel the button toggles.
+  assert.deepEqual(schema[0].functions.map((f) => f.name), ['setAccount', 'togglePanel']);
   const [account] = schema[0].functions[0].parameters;
   assert.deepEqual(account.choices.map((c) => c.type), ['object', 'null']);
   assert.deepEqual(Object.keys(account.choices[0].properties).sort(), ['email', 'name']);

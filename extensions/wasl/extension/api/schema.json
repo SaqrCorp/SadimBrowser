@@ -14,12 +14,38 @@
               {
                 "type": "object",
                 "properties": {
-                  "email": { "type": "string", "maxLength": 320 },
-                  "name": { "type": "string", "maxLength": 200 }
+                  "email": {
+                    "type": "string",
+                    "maxLength": 320
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
                 }
               },
-              { "type": "null" }
+              {
+                "type": "null"
+              }
             ]
+          }
+        ]
+      },
+      {
+        "name": "togglePanel",
+        "type": "function",
+        "description": "Opens or closes Wasl's docked panel in a window (owner, 2026-12-21). The frame owns the box; the add-on owns the page inside it.",
+        "parameters": [
+          {
+            "name": "details",
+            "type": "object",
+            "properties": {
+              "windowId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The window whose panel to toggle; the last active one when absent."
+              }
+            }
           }
         ]
       }
@@ -34,8 +60,18 @@
             "name": "request",
             "type": "object",
             "properties": {
-              "action": { "type": "string", "enum": ["summarise", "translate", "explain-selection", "ask-page"] },
-              "windowId": { "type": "integer" }
+              "action": {
+                "type": "string",
+                "enum": [
+                  "summarise",
+                  "translate",
+                  "explain-selection",
+                  "ask-page"
+                ]
+              },
+              "windowId": {
+                "type": "integer"
+              }
             }
           }
         ]
@@ -49,8 +85,18 @@
             "name": "request",
             "type": "object",
             "properties": {
-              "request": { "type": "string", "enum": ["signIn", "signOut", "openSignOutPage"] },
-              "windowId": { "type": "integer", "optional": true }
+              "request": {
+                "type": "string",
+                "enum": [
+                  "signIn",
+                  "signOut",
+                  "openSignOutPage"
+                ]
+              },
+              "windowId": {
+                "type": "integer",
+                "optional": true
+              }
             }
           }
         ]

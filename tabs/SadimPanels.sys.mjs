@@ -38,7 +38,15 @@ const STEP = 16;
 const BIG_STEP = 64;
 
 /** What moves, in Firefox's order: the launcher and its splitter, the panel and its splitter, the page. */
-const PARTS = ["sidebar-container", "sidebar-launcher-splitter", "sidebar-box", "sidebar-splitter", "tabbrowser-tabbox"];
+const PARTS = [
+  "sidebar-container",
+  "sidebar-launcher-splitter",
+  "sidebar-box",
+  "sidebar-splitter",
+  "sadim-wasl-panel",
+  "sadim-wasl-splitter",
+  "tabbrowser-tabbox",
+];
 
 /** Shows the launcher's tools while a move runs, from inside the launcher's own tree (markMoving). */
 const TOOLS_WHILE_MOVING = ":host([sadim-panels-moving]) moz-button[view] { visibility: visible !important; }";
@@ -139,6 +147,7 @@ export const SadimPanels = {
     const splitters = [
       ["sidebar-splitter", "sidebar-box", "sadim-panel-splitter"],
       ["sidebar-launcher-splitter", "sidebar-container", "sadim-sidebar-splitter"],
+      ["sadim-wasl-splitter", "sadim-wasl-panel", "sadim-wasl-splitter"],
     ];
     for (const [id, targetId, l10nId] of splitters) {
       const splitter = doc.getElementById(id);

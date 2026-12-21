@@ -103,6 +103,8 @@ globalThis.browser = {
     create: (item) => menus.push(item),
     onClicked: { addListener: (listener) => (onMenuClicked = listener) },
   },
+  // Wasl's button asks the frame to toggle the docked panel (owner, 2026-12-21).
+  browserAction: { onClicked: { addListener: () => {} } },
   sadimWasl: {
     onAction: { addListener: (listener) => (onAction = listener) },
     onAccountRequest: { addListener: (listener) => (onAccountRequest = listener) },

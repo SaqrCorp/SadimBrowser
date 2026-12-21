@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0
+   - The docked panel's page until the add-on's own panel is wired to it (features/SadimWaslPanel.sys.mjs, owner
+   - 2026-12-21). It exists so the docking, the splitter and the motion can be seen and judged before any extension is
+   - involved; the next step points the browser element at the add-on's panel/panel.html instead. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+    <meta name="color-scheme" content="light dark" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        block-size: 100%;
+        font: 13px/20px system-ui, sans-serif;
+        color: light-dark(#14151b, #ececee);
+        background: light-dark(#ebebef, #222328);
+      }
+      p {
+        margin: 0;
+        padding: 16px;
+      }
+      .muted {
+        color: light-dark(#535b68, #a8adb6);
+      }
+    </style>
+  </head>
+  <body>
+    <p>Wasl's panel will stand here.</p>
+    <p class="muted">This page is the docked box on its own: the panel that replaces it is Wasl's own.</p>
+  </body>
+</html>

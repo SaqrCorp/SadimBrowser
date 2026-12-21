@@ -197,6 +197,14 @@ async function accountRequest(request, windowId) {
   }
 }
 
+/**
+ * The button (owner, 2026-12-21): the panel is docked in Sadim's own sidebar, so the click asks the frame to open or
+ * close it in that window rather than opening a popup. The frame owns the box; the add-on owns the page in it.
+ */
+browser.browserAction.onClicked.addListener(tab => {
+  browser.sadimWasl.togglePanel({ windowId: tab?.windowId }).catch(() => {});
+});
+
 /* Requests from the panel */
 
 async function handle(request, port, ctx) {

@@ -1,0 +1,62 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Wasl's docked panel (features/SadimWaslPanel.sys.mjs, owner 2026-12-21): the box, its header and the page inside it.
+ * It stands in #browser beside the tabs sidebar and the page card, on the room's tone, and its motion, splitter and
+ * width belong to tabs/SadimPanels.sys.mjs. No colour is written here: the tones are tokens.css's, so a palette change
+ * needs nothing in this file.
+ */
+
+#sadim-wasl-panel {
+  box-sizing: border-box;
+  flex: none;
+  /* Narrow enough for a message at the reading size; SadimPanels caps the wide side at 75vw */
+  min-inline-size: 320px;
+  max-inline-size: 75vw;
+  background: var(--sadim-deck, var(--sadim-raised));
+  color: var(--sadim-text);
+  font-family: var(--sadim-font);
+  border-radius: var(--sadim-radius-card, 14px);
+  overflow: clip;
+  contain: paint;
+}
+
+#sadim-wasl-panel[hidden],
+#sadim-wasl-splitter[hidden] {
+  display: none;
+}
+
+#sadim-wasl-splitter {
+  flex: none;
+  /* The same target size as the tabs sidebar's splitter, so the pointer finds it */
+  inline-size: 6px;
+  cursor: ew-resize;
+}
+
+#sadim-wasl-header {
+  gap: 8px;
+  min-block-size: 40px;
+  padding-inline: 12px;
+}
+
+#sadim-wasl-mark {
+  inline-size: 16px;
+  block-size: 16px;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+#sadim-wasl-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The page inside fills what is left, and never pushes the header out of the box. */
+#sadim-wasl-browser {
+  min-block-size: 0;
+  border: 0;
+}

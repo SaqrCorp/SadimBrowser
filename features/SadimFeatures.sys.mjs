@@ -36,6 +36,7 @@ import { FEATURES_FTL } from "./SadimDates.sys.mjs";
 import { SadimHelp } from "./SadimHelp.sys.mjs";
 import { SadimQrButton } from "./SadimQrButton.sys.mjs";
 import { SadimSettingsDoor } from "./SadimSettingsDoor.sys.mjs";
+import { SadimWaslPanel } from "./SadimWaslPanel.sys.mjs";
 
 const lazy = {};
 
@@ -69,6 +70,8 @@ export const SadimFeatures = {
     // its customiser, and our settings were one link at the foot of someone else's panel.
     SadimSettingsDoor.init(win);
     SadimQrButton.init(win);
+    // Wasl's docked panel (owner, 2026-12-21): the box exists, closed, and its button opens it.
+    SadimWaslPanel.initWindow(win);
     win.windowUtils.loadSheetUsingURIString(
       "chrome://browser/skin/sadim/features.css",
       Ci.nsIDOMWindowUtils.AUTHOR_SHEET
