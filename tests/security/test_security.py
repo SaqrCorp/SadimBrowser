@@ -540,6 +540,22 @@ class Workflows(unittest.TestCase):
                 self.assertIn("git push --quiet origin crash-data", text)
                 self.assertEqual(text.count("git push"), 1)
                 self.assertEqual(writes, ["contents"], wf.name)
+            elif wf.name == "bench-esr.yml":
+                # The bench reads the branch's draft release, and a draft is
+                # invisible to a read-only token: with contents: read the
+                # release list came back without the draft that was there and
+                # the first step failed on it (run 50762175827, 2026-12-21).
+                # The job holds the smallest token that can see a draft, and it
+                # is by hand only, so no pull request's code ever runs with it.
+                # It writes nothing: no release, no push, no artifact beyond
+                # the run's own upload.
+                self.assertRegex(text, r"(?m)^on:\n  workflow_dispatch:\n")
+                self.assertNotRegex(text, r"(?m)^  (push|pull_request|schedule):")
+                self.assertEqual(writes, ["contents"], wf.name)
+                self.assertNotIn("git push", text, wf.name)
+                self.assertNotIn("gh release create", text, wf.name)
+                self.assertNotIn("gh release upload", text, wf.name)
+                self.assertNotIn("gh release edit", text, wf.name)
             elif wf.name == "deploy-site.yml":
                 # The relay job only starts this workflow on main for a published
                 # release; the deploy job keeps a read-only token.
