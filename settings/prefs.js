@@ -358,11 +358,13 @@ pref("browser.newtabpage.activity-stream.widgets.weather.enabled", false);
 pref("browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts", false);
 pref("browser.topsites.useRemoteSetting", false);
 // No default shortcuts and no pinned ones (owner, 2026-12-11): no news site,
-// no Wasl tile. The shortcuts are off by default (sadim.home block below);
-// turned on, they show the user's own sites from history, and "Add Shortcut"
-// stays. tests/defaults/test_defaults.py fails if a default or pinned tile
-// comes back. sadim.newtab.siteLabels (read by patches/0047) names a default
-// shortcut in the interface language; with none, it is empty.
+// no Wasl tile. The block itself is on (owner, 2026-12-21: "خلي ال shortcuts
+// في ال new tab شغالة by default"), so it shows the user's own sites from
+// history, and "Add Shortcut" stays; a profile with no history yet shows the
+// add tile rather than a list of ours. tests/defaults/test_defaults.py fails
+// if a default or pinned tile comes back. sadim.newtab.siteLabels (read by
+// patches/0047) names a default shortcut in the interface language; with
+// none, it is empty.
 pref("browser.newtabpage.activity-stream.default.sites", "");
 pref("sadim.newtab.siteLabels", "{}");
 // No Firefox wallpapers: the picture behind the new tab is Sadim's (the
@@ -656,7 +658,7 @@ pref("sadim.wasl.panel.floatWidth", 360);
 
 pref("sadim.home.background", "daily");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
-pref("browser.newtabpage.activity-stream.feeds.topsites", false);
+pref("browser.newtabpage.activity-stream.feeds.topsites", true);
 pref("sadim.home.clock", true);
 pref("sadim.home.shield", true);
 // The SShield card counts this week ("week") or all time ("all"); the customise panel and Settings, Home choose.

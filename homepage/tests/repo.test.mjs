@@ -64,7 +64,8 @@ test("settings/prefs.js sets every home pref to the rules' default", () => {
   }
   // Sadim's own new tab: the plain mark heads the sheet (Rooms, 2026-12-19); the shortcuts are one switch away.
   assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.hideLogo", false\);$/m);
-  assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.feeds\.topsites", false\);$/m);
+  // On by default (owner, 2026-12-21): the block is shown, the sites in it are the reader's own
+  assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.feeds\.topsites", true\);$/m);
 });
 
 test("every icon the page names is a generated Saqr Icon", () => {
