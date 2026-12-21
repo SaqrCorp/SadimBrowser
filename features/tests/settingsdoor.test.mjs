@@ -53,6 +53,16 @@ test("the door is one button in the sidebar's bottom row, named by its tooltip",
   assert.equal(button.listeners.click instanceof Function, true);
 });
 
+test("the door carries a glyph of its own, and it is not the browser's settings gear", () => {
+  const { window, created } = fakeWindow();
+  addDoor(window);
+  const icon = created[0].attributes.iconsrc;
+  assert.equal(icon, "chrome://browser/skin/sadim/icons/sliders-horizontal.svg", "the door names its glyph on moz-button's iconSrc");
+  assert.doesNotMatch(icon, /\/settings\.svg$/, "the gear beside it is Firefox's customiser, so ours is not a gear");
+  const file = `../../theme/browser/themes/shared/sadim/icons/${icon.split("/").pop()}`;
+  assert.ok(readFileSync(new URL(file, import.meta.url)).length > 0, "the glyph it names is in the tree");
+});
+
 test("clicking it opens the pane, and a second add is a no-op", () => {
   const { window, rowNode, created, opened } = fakeWindow();
   addDoor(window);
