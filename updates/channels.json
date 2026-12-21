@@ -1,6 +1,11 @@
 {
   "product": "Sadim",
   "channels": {
+    "dev": {
+      "written_by": "release.yml",
+      "halt": false,
+      "targets": {}
+    },
     "beta": {
       "halt": false,
       "targets": {

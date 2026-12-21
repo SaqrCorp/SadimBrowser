@@ -356,8 +356,11 @@ def validate_channels(config):
     for name, channel in channels.items():
         if not re.fullmatch(r"[a-z]+", name):
             raise ValueError(f"channels.json: channel name {name!r} must be lowercase letters")
-        if set(channel) - {"halt", "targets"}:
-            raise ValueError(f"channels.json: {name} has keys other than halt and targets")
+        if set(channel) - {"halt", "targets", "written_by"}:
+            raise ValueError(f"channels.json: {name} has keys other than halt, targets and written_by")
+        if "written_by" in channel and channel["written_by"] != "release.yml":
+            raise ValueError(f"channels.json: {name}.written_by is the one workflow that writes the channel's files, "
+                             "and only release.yml does that for dev")
         if not isinstance(channel.get("halt"), bool):
             raise ValueError(f"channels.json: {name}.halt must be true or false")
         targets = channel.get("targets")
@@ -502,7 +505,13 @@ def manifests(config, halted=()):
 
     A halted channel offers nothing, not even an older release: the switch for
     a release that must not spread further. A channel named in `halted` but not
-    in channels.json (dev) gets empty files too, and so does the test channel.
+    in channels.json gets empty files too, and so does the test channel.
+
+    A channel with `written_by` is declared here for its stop switch but its
+    files are written by that workflow (dev's are release.yml's, from the build
+    itself), so this one writes nothing for it: a file written from an empty
+    channels.json entry would clobber the channel it does not own. Halting it
+    still writes the empty files, which is how it is stopped.
     """
     validate_channels(config)
     names = list(config["channels"])
@@ -510,6 +519,8 @@ def manifests(config, halted=()):
     files = {}
     for name in names:
         channel = config["channels"].get(name, {"halt": True, "targets": {}})
+        if channel.get("written_by") and name not in halted and name not in ALWAYS_EMPTY:
+            continue
         stop = channel["halt"] or name in halted or name in ALWAYS_EMPTY
         for target in TARGETS:
             current = channel["targets"].get(target, {}).get("current")
