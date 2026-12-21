@@ -46,7 +46,7 @@ the files; a dash means the files are picked up by a file Firefox already reads.
 | `tests/` | Static checks, unit tests and the built-browser checks | - | - |
 | `updates/` | Update channels and the MAR certificates | `toolkit/mozapps/update/updater/` | `0030`–`0032` |
 | `launch/` | `hosts.json`: every public host in one place | - | - |
-| `site/` | The website (`sadim.saqrcorp.tech`), built by `site/build.mjs` | not in the browser | - |
+| `site/` | The website (`sadim.saqrcorp.tech`), built by `site/build.mjs`; its output goes to `site/dist/`, which is not committed, so nothing in this tree is a copy of a page that once shipped | not in the browser | - |
 | `worker/` | The Cloudflare Worker: site, crash intake, waitlist | not in the browser | - |
 | `sync/` | Sadim Sync: Firefox Sync 1.5 on a Worker over D1, with Saqr ID as the identity and a 25-word phrase as the key. The browser's half is in `sync/saqr-id-patch/` | not in the browser | - |
 | `waitlist/` | The paid-features waitlist page | not in the browser | - |
