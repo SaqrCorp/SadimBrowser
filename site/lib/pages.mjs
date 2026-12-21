@@ -1494,7 +1494,7 @@ ${connections}
 // in the browser (routePage). Kept out of search results, but a shared link
 // to it still gets a preview in both languages: `description` names each
 // language's line and `path` is its address.
-function bilingualPage({ title, description, path, block, assets, head = "", attrs = "" }) {
+function bilingualPage({ title, description, path, block, assets, head = "", attrs = "", canonical = "" }) {
   const both = (pick) => `${pick("ar")} | ${pick("en")}`;
   return `<!doctype html>
 <html lang="ar" dir="rtl"${attrs}>
@@ -1503,7 +1503,7 @@ function bilingualPage({ title, description, path, block, assets, head = "", att
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
-<title>${esc(both(title))}</title>
+${canonical ? `<link rel="canonical" href="${SITE}/en${canonical}">\n` : ""}<title>${esc(both(title))}</title>
 <meta name="description" content="${esc(both(description))}">
 ${shareTags(null, { title: both(title), description: both(description), url: `${SITE}${path}`, assets })}${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
@@ -1578,6 +1578,7 @@ export function routePage(kind, { versions = [], version = null, assets }) {
       title: (lang) => COPY[lang][title],
       description: (lang) => COPY[lang][lead],
       path: `/${kind}/`,
+      canonical: `/${kind}/`,
       block: (lang, t) => `<h1>${esc(t[title])}</h1>
 <p><a href="/${lang}/${kind}/">${esc(t[link])}</a></p>`,
     });
@@ -1592,6 +1593,7 @@ export function routePage(kind, { versions = [], version = null, assets }) {
     title: (lang) => (log ? COPY[lang].logTitle : COPY[lang].name),
     description: (lang) => (log ? COPY[lang].logIntro : COPY[lang].description),
     path: `/${target}`,
+    canonical: `/${target}`,
     block: (lang, t) => `<h1>${esc(log ? t.logTitle : t.name)}</h1>
 <p><a href="/${lang}/${target}">${esc(log ? t.logTitle : t.home)}</a></p>`,
   });
