@@ -134,6 +134,7 @@ function asset(out, name, bytes) {
 // gradient, the deeper one on a light page and the lifted one on a dark page.
 const CSS_IMAGES = {
   "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
+  "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
 };
 
 // Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.
