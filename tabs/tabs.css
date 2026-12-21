@@ -131,6 +131,23 @@
     padding-block: 1px;
   }
 
+  /* The page takes the window (owner, 2026-12-21: "a focus mode that reserves a strip is a slightly shorter normal
+     window"). The line stops holding a strip of the window and the room's top inset goes with it, so the page's card
+     reaches the window's edge and the line floats over the page instead of pushing it down. Sadim's line and not
+     Zen's floating pill: full width, the room's tone, the host alone at rest. */
+  #navigator-toolbox {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 5;
+    background-color: transparent;
+    border-block-end: 0;
+  }
+
+  #browser {
+    padding-block-start: 0;
+  }
+
   #sadim-focus-tabs,
   #sadim-focus-leave {
     display: flex;
@@ -160,6 +177,14 @@
 
     /* Downloads only while one runs or has just finished */
     #downloads-button:not([progress], [attention]) {
+      display: none;
+    }
+
+    /* At rest the line is the host alone: the tab count, the leave button and the menu come in with the line, where
+       the pointer at the top of the window brings it */
+    #sadim-focus-tabs,
+    #sadim-focus-leave,
+    #PanelUI-button {
       display: none;
     }
 

@@ -136,3 +136,19 @@ test('the shield sits in the host group, beside the host whatever the title, and
   assert.match(focus, /words\.append\(site, title\);/);
   assert.match(css, /&\[sadim-focus-title\] \{[^}]*\.sadim-focus-title \{\s*opacity: 1;\s*\}\s*\.sadim-focus-site \{\s*opacity: 0;/);
 });
+
+test('the page takes the window: the line floats over it, and the line at rest is the host alone', () => {
+  // Owner, 2026-12-21: a focus mode that reserves a strip is a slightly shorter normal window. The page's card reaches
+  // the window's edge, the room gives up its top inset, and the line is laid over the page rather than above it.
+  assert.match(
+    section,
+    /#navigator-toolbox \{\s*position: absolute;\s*inset-block-start: 0;\s*inset-inline: 0;\s*z-index: 5;/,
+    'the line is laid over the page instead of holding a strip of the window'
+  );
+  assert.match(section, /#browser \{\s*padding-block-start: 0;\s*\}/, "the room's top inset goes with the strip");
+  assert.match(
+    section,
+    /#sadim-focus-tabs,\s*#sadim-focus-leave,\s*#PanelUI-button \{\s*display: none;\s*\}/,
+    'at rest the line carries the host and nothing else; the buttons come in with the line'
+  );
+});
