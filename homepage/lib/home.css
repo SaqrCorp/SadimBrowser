@@ -68,9 +68,12 @@
      a card over it is a dark card with light ink in both. The light theme's white card on his artwork read as a panel
      dropped onto a picture (dev2.5 row ج3). */
   & body.sadim-image {
-    /* 0.62 rather than 0.7: the blur does part of the work, and 0.62 is the lightest the plate goes while the light
-       ink still holds 4.5:1 on a pure white picture behind it (homepage/tests/rules.test.mjs). */
-    --sadim-card-tint: rgb(10 11 14 / 0.62);
+    /* 0.86, not 0.62: at 0.62 the stones of the picture were countable through the plates and the page read as a
+       photograph with glass on it, which is the cheapness the owner named (2026-12-21). At 0.86 a plate is a surface
+       with text on it, and the blur still reads because the shapes move behind it. Over a pure white picture the light
+       ink is 11.6:1 and the secondary ink 6.1:1; at 0.62 they were 4.7:1 and 2.5:1, so the credit's grey was under
+       4.5:1 on the brightest picture it can land on (homepage/tests/rules.test.mjs). */
+    --sadim-card-tint: rgb(10 11 14 / 0.86);
     /* The focus ring and a link follow the ground as well (state check, 2026-12-21): in a light window the ring was
        #3a5a7a and a link #6c4f98 over a drawing that is dark in both, so a keyboard user got a ring nobody can see and
        the panel's links sat at about 2.5:1. On the drawing they take the dark scheme's two colours. */

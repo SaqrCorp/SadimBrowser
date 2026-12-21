@@ -168,6 +168,11 @@ test("the shortcuts' tint on the picture is the page's ground in both schemes, a
   for (const scheme of ["light", "dark"]) {
     assert.ok(contrast(CARD[scheme].text, fill(scheme)) >= 4.5, scheme);
   }
+  // The plate the picture actually gets (home.css, body.sadim-image): 0.86, not the token's 0.7. The secondary ink is
+  // held to 4.5:1 too, because the credit's grey sits on the same plate; at 0.62 it was 2.5:1 over a white picture.
+  const plate = over([10, 11, 14], 0.86, white);
+  assert.equal(contrast(CARD.dark.text, plate).toFixed(1), "11.6");
+  assert.equal(contrast(SHEET.dark.secondary, plate).toFixed(1), "6.1");
 });
 
 const potd = (info, title = "File:Example.jpg") => ({ query: { pages: [{ title, imageinfo: [info] }] } });
