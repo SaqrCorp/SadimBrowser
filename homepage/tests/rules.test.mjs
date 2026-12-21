@@ -154,11 +154,14 @@ test("the sheet is opaque: text 4.5:1 and its focus line 3:1 on the picture's fi
   assert.equal(contrast(SHEET.light.secondary, SHEET.light.plain).toFixed(1), "5.8");
 });
 
-test("the shortcuts' tint on the picture keeps white names 4.5:1 on a pure white picture, with no tint over the picture", () => {
+test("the shortcuts' tint on the picture is the page's ground in both schemes, and the names keep 4.5:1 on a pure white picture", () => {
   const white = [255, 255, 255];
-  const card = over(CARD.color, CARD.alpha, white);
-  assert.equal(contrast(white, card).toFixed(1), "7.5");
-  assert.ok(contrast(white, card) >= 4.5);
+  const fill = scheme => over(CARD[scheme].color, CARD[scheme].alpha, white);
+  assert.equal(contrast(CARD.light.text, fill("light")).toFixed(1), "18.2");
+  assert.equal(contrast(CARD.dark.text, fill("dark")).toFixed(1), "6.4");
+  for (const scheme of ["light", "dark"]) {
+    assert.ok(contrast(CARD[scheme].text, fill(scheme)) >= 4.5, scheme);
+  }
 });
 
 const potd = (info, title = "File:Example.jpg") => ({ query: { pages: [{ title, imageinfo: [info] }] } });

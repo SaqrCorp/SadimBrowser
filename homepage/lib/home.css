@@ -57,10 +57,11 @@
   /* The sheet: as wide as B's (docs/design/redesign-2026-12/mockups/b.css), narrower in a narrow page */
   --sadim-sheet-inline: 1060px;
   /*
-   * The tint of Firefox's shortcuts on the picture: over a pure white picture white text is 7.5:1 (SadimHomeRules.mjs
-   * CARD).
+   * The tint of Firefox's shortcuts on the picture: the page's own ground laid over the drawing, so the shortcuts read
+   * as a card on the picture in both schemes and not as a dark slab on a light page (2026-12-21). Over a pure white
+   * picture the names are 18.2:1 in light and 6.4:1 in dark (SadimHomeRules.mjs CARD).
    */
-  --sadim-card-tint: rgb(10 11 14 / 0.7);
+  --sadim-card-tint: light-dark(rgb(255 255 255 / 0.7), rgb(10 11 14 / 0.7));
   /*
    * The sheet (SadimHomeRules.mjs SHEET): opaque, white in light and Sadim's raised grey in dark on the picture, a
    * step of tone off the page on the plain page. Text 4.5:1 or more on each (homepage/tests/rules.test.mjs).
@@ -217,12 +218,13 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   outline-offset: 2px;
 }
 
-/* On the picture Firefox's shortcut names are white, on the card tint. */
+/* On the picture Firefox's shortcut names take the sheet's ink, because the card tint is the page's ground in both
+   schemes: dark ink on the light tint, the light ink on the dark one. */
 body.sadim-image #root .top-site-outer .title,
 body.sadim-image #root .top-site-outer .title .title-label,
 body.sadim-image #root .top-site-outer .sponsored-label,
 body.sadim-image #root .top-site-outer.add-button .title {
-  color: #ffffff;
+  color: var(--sadim-home-sheet-text);
 }
 /* Firefox's newer new tab (nova-enabled) gives the shortcuts' section display: contents, which draws no box, so the
    tint goes on the list inside it; the names stood on the bare picture (2026-12-18) */
@@ -262,7 +264,7 @@ body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper 
   }
 }
 body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hover, :focus-within, .active) {
-  background: rgb(255 255 255 / 0.12);
+  background: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.12));
 }
 
 /*

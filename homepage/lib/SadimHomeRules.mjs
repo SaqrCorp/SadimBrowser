@@ -488,10 +488,15 @@ export function over(top, alpha, bottom) {
 }
 
 /**
- * The dark tint under Firefox's shortcuts on the picture (home.css --sadim-card-tint), after Nour's home cards at
- * SaqrCorp/NourSearch f594907, under white text: over a pure white picture 7.5:1 (homepage/tests/rules.test.mjs).
+ * The tint under Firefox's shortcuts on the picture (home.css --sadim-card-tint), after Nour's home cards at
+ * SaqrCorp/NourSearch f594907: the page's ground laid over the drawing, dark in the dark scheme and light in the light
+ * one, with the sheet's ink on it. Over a pure white picture the names are 18.2:1 in light and 6.4:1 in dark
+ * (homepage/tests/rules.test.mjs).
  */
-export const CARD = { color: [10, 11, 14], alpha: 0.7 };
+export const CARD = {
+  light: { color: [255, 255, 255], alpha: 0.7, text: [20, 21, 27] },
+  dark: { color: [10, 11, 14], alpha: 0.7, text: [236, 236, 238] },
+};
 
 /**
  * The new tab's sheet (home.css --sadim-home-sheet, Rooms 2026-12-19), per colour scheme: opaque, so what is behind it
