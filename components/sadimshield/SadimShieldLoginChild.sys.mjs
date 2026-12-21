@@ -15,9 +15,15 @@
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  checkPasswordRules: "moz-src:///browser/components/sadimshield/accounts/password.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
+
+// A form that asks for a new password: two password fields, or one that says so.
+// A sign-in form with one password field is left alone - a person who already
+// has an account cannot act on "that password is weak" while signing in.
+const NEW_PASSWORD = 'input[type="password" i][autocomplete~="new-password" i]';
 
 const WATCH_MS = 20000;
 const DEBOUNCE_MS = 400;
@@ -55,10 +61,43 @@ export class SadimShieldLoginChild extends JSWindowActorChild {
   #debounce = null;
   #stop = null;
 
+  #submit = null;
+
   handleEvent(event) {
     if (event.type == "DOMContentLoaded" && event.target == this.document) {
       this.#start();
+      this.#watchSubmits();
     }
+  }
+
+  /**
+   * A weak password on a sign-up form is worth one bar. The rules run here, in
+   * the page's own process, and only the reason crosses: the password does not
+   * leave this process at all (accounts/password.mjs).
+   */
+  #watchSubmits() {
+    const doc = this.document;
+    this.#submit = event => {
+      let form = event.target;
+      if (!form?.querySelectorAll) {
+        return;
+      }
+      const fields = [...form.querySelectorAll('input[type="password" i]')];
+      const asksForNew = fields.length > 1 || !!form.querySelector(NEW_PASSWORD);
+      if (!asksForNew) {
+        return;
+      }
+      const value = fields.find(f => f.value)?.value;
+      if (!value) {
+        return;
+      }
+      const host = this.document.documentURIObject?.host ?? "";
+      const verdict = lazy.checkPasswordRules(value, { context: [host] });
+      if (!verdict.ok) {
+        this.sendAsyncMessage("Password", { reason: verdict.reason });
+      }
+    };
+    doc.addEventListener("submit", this.#submit, true);
   }
 
   #start() {
@@ -102,5 +141,9 @@ export class SadimShieldLoginChild extends JSWindowActorChild {
 
   didDestroy() {
     this.#end();
+    if (this.#submit) {
+      this.document?.removeEventListener("submit", this.#submit, true);
+      this.#submit = null;
+    }
   }
 }

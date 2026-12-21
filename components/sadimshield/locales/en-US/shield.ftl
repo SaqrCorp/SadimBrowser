@@ -65,6 +65,14 @@ sadim-shield-keep-off =
 sadim-shield-filter-anyway =
     .label = Filter this site anyway
 sadim-shield-filtered-here = Filtered here on purpose: you refused the exception for this site.
+# A weak password on a sign-up form (content/panel.js is not involved: the
+# login actors show these). One per reason accounts/password.mjs gives.
+sadim-shield-password-too_short = This password is too short. A longer one is much harder to guess.
+sadim-shield-password-too_long = This password is too long for some sites and will be cut short. Use a shorter one.
+sadim-shield-password-predictable = This password follows a pattern that guessing tools try first. Choose a different one.
+sadim-shield-password-context = This password is built from the site's own name or address, which guessing tools try first. Choose a different one.
+sadim-shield-password-ok =
+    .label = OK
 # Brings back the elements the person hid on this site with "Hide this element".
 # Variables:
 #   $count (string) - How many, already in the reader's digits (content/panel.js)

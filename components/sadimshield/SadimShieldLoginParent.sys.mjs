@@ -15,6 +15,14 @@ import { ALLOWED, BRANDS } from "moz-src:///browser/components/sadimshield/Sadim
 import { makeMatcher } from "moz-src:///browser/components/sadimshield/SadimShieldLookalike.sys.mjs";
 
 const BAR = "sadim-shield-lookalike";
+const BAR_PASSWORD = "sadim-shield-password";
+// The reasons accounts/password.mjs gives, each with the string the bar shows.
+const WEAK_BARS = new Map([
+  ["too_short", "sadim-shield-password-too_short"],
+  ["too_long", "sadim-shield-password-too_long"],
+  ["predictable", "sadim-shield-password-predictable"],
+  ["context", "sadim-shield-password-context"],
+]);
 
 const lazy = {};
 ChromeUtils.defineLazyGetter(lazy, "matcher", () =>
@@ -26,11 +34,47 @@ ChromeUtils.defineLazyGetter(lazy, "matcher", () =>
 );
 
 export class SadimShieldLoginParent extends JSWindowActorParent {
-  receiveMessage({ name }) {
+  receiveMessage({ name, data }) {
     if (name == "Lookalike") {
       return this.#lookalike().catch(e => console.warn("SShield: look-alike check failed:", e.message));
     }
+    if (name == "Password") {
+      return this.#weakPassword(data).catch(e => console.warn("SShield: password check failed:", e.message));
+    }
     return null;
+  }
+
+  /**
+   * A weak password on a sign-up form: one bar, in the page's own words. The
+   * password never reaches this process - the child ran the rules and sent the
+   * reason (SadimShieldLoginChild, accounts/password.mjs).
+   */
+  async #weakPassword({ reason } = {}) {
+    const global = this.manager;
+    const context = global.browsingContext;
+    const l10nId = WEAK_BARS.get(reason);
+    if (context.parent || !l10nId) {
+      return;
+    }
+    const browser = context.embedderElement;
+    const win = browser?.documentGlobal;
+    if (!win?.gBrowser) {
+      return;
+    }
+    const box = win.gBrowser.getNotificationBox(browser);
+    if (box.getNotificationWithValue(BAR_PASSWORD)) {
+      return;
+    }
+    win.MozXULElement.insertFTLIfNeeded("browser/sadim/shield.ftl");
+    const label = await win.document.l10n.formatValue(l10nId);
+    if (context.currentWindowGlobal?.innerWindowId != global.innerWindowId || box.getNotificationWithValue(BAR_PASSWORD)) {
+      return;
+    }
+    box.appendNotification(
+      BAR_PASSWORD,
+      { label, priority: box.PRIORITY_WARNING_MEDIUM },
+      [{ "l10n-id": "sadim-shield-password-ok", callback: () => false }]
+    );
   }
 
   async #lookalike() {
