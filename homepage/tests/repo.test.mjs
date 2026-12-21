@@ -136,6 +136,7 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   assert.doesNotMatch(page, /measureSheet|middleBottom|--sadim-sheet-block|--sadim-middle-lift|sadim-sheet-flow/);
   // In the page the sheet takes the window's width up to B's 1060 px, not Firefox's narrow shortcuts column
   assert.match(css, /--sadim-sheet-width: min\(var\(--sadim-sheet-inline\), calc\(100vw - 2 \* var\(--sadim-space-6\)\)\);/);
+
   assert.match(css, /--sadim-sheet-inline: 1060px;/);
   // Firefox's row for the hidden mark goes, so two rows of shortcuts clear the sheet at 1366 by 768
   assert.match(css, /body\.activity-stream #root \.nova-enabled\.logo-in-content \.content \{\s*grid-row: 2 \/ span 2;/);
@@ -179,7 +180,8 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
   }
   assert.match(css, new RegExp(`--sadim-focus: light-dark\\(${hex(light.focus)}, ${hex(dark.focus)}\\);`));
   assert.doesNotMatch(css, /backdrop-filter|--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
-  const ruleOf = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
+  // Anchored on a newline, so ".sadim-sheet {" is the sheet's own rule and not the tail of ".sadim-page > .sadim-sheet {"
+  const ruleOf = selector => css.slice(css.indexOf(`\n${selector} {`), css.indexOf("}", css.indexOf(`\n${selector} {`)));
   // The bar is the surface: one fill, one radius, one padding, and no line round it
   const bar = ruleOf(".sadim-sheet");
   assert.match(bar, /background: var\(--sadim-sheet-fill\);/);
