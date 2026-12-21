@@ -1280,20 +1280,6 @@ function releaseArticle(lang, { entry, heading, description, assets }) {
 // (worker/src/waitlist.js), which answers with one of the two pages below;
 // no script is needed. The `website` field is a honeypot: hidden from people
 // and from screen readers, so only a bot fills it.
-// The page for people arriving from Arc (owner, app chat 2026-12-21 10:45 EET: the waitlist page stays the
-// page for everyone, and the Arc message gets its own address). It is a section, not a card: a heading, three
-// lines, and the one action the page already has, with no control drawn inside a picture and no second button
-// inside a block. The import is described as it is - built, and not yet tried on a real Arc export.
-export function arcPage(lang, { assets }) {
-  const t = COPY[lang];
-  const body = `<div class="wrap-wide page-head">
-<h1 data-reveal="1">${esc(t.arcTitle)}</h1>
-${t.arcBody.map((line) => `<p class="lead" data-reveal="2">${esc(line)}</p>`).join("\n")}
-<p class="wl-next"><a class="button-big" href="/${lang}/waitlist/">${esc(t.arcCta)}</a></p>
-</div>`;
-  return layout(lang, { title: titled(t, t.arcTitle), description: t.arcDescription, path: "/from-arc/", body, assets, wide: true });
-}
-
 export function waitlistPage(lang, { assets }) {
   const t = COPY[lang];
   const features = t.waitlistFeatures
@@ -1307,6 +1293,10 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
 <p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
 </div>
+<section class="wrap-wide arc-note" data-arc-note aria-labelledby="arc-note-title" hidden>
+<h2 id="arc-note-title">${esc(t.arcTitle)}</h2>
+${t.arcBody.map((line) => `<p>${esc(line)}</p>`).join("\n")}
+</section>
 <div class="wrap-wide dl-soon" id="join">
 <form class="wl-form" method="post" action="/waitlist/join">
 <input type="hidden" name="lang" value="${lang}">
@@ -1329,7 +1319,7 @@ ${features}
 <p class="wl-next"><a class="button-big" href="#join">${esc(t.waitlistPaidButton)}</a></p>
 <p class="meta">${esc(t.waitlistPromise)}</p>
 </section>`;
-  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, wide: true });
+  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, scripts: [assets.arc], wide: true });
 }
 
 // The pages the Worker sends a reader to (worker/src/waitlist.js), each kept

@@ -502,7 +502,7 @@ export const COPY = {
     waitlistPaidButton: "أبلغني عند توفرها",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
-      ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `لتستخدم الآن ملف ${iso("WireGuard")} أو خادمًا وسيطًا تملكه، أضفه من الإعدادات.`],
+      ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "ستمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات عند صدورها.", `لتستخدم الآن ملف ${iso("WireGuard")} أو خادمًا وسيطًا تملكه، أضفه من الإعدادات.`],
     ],
     waitlistFormTitle: "انضم إلى قائمة الانتظار",
     waitlistEmail: "البريد الإلكتروني",
@@ -923,7 +923,7 @@ export const COPY = {
     waitlistPaidButton: "Tell me when these open",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],
-      ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "To use your own WireGuard file or proxy now, add it in Settings."],
+      ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic will go through servers that Saqr Tech runs. It is turned on in Settings when it ships.", "Today you can use your own WireGuard file or proxy: add it in Settings."],
     ],
     waitlistFormTitle: "Join the waitlist",
     waitlistEmail: "Email address",

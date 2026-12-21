@@ -33,7 +33,7 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
-import { arcPage, downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistConfirmPage, waitlistDonePage, waitlistLeavePage, waitlistPage, whyWindowsPage } from "./lib/pages.mjs";
+import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistConfirmPage, waitlistDonePage, waitlistLeavePage, waitlistPage, whyWindowsPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 
 const SITE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -181,6 +181,7 @@ function buildAssets(out) {
     download: asset(out, "download.js", readFileSync(join(SITE_DIR, "assets/download.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
+    arc: asset(out, "arc.js", readFileSync(join(SITE_DIR, "assets/arc.js"))),
     motion: asset(out, "motion.js", motionJs()),
     social: {
       card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png"), both: social(out, "card-both.png") },
@@ -251,7 +252,6 @@ export function buildSite({
     page(`${lang}/update-log/index.html`, logPage(lang, { log, assets }), updated("update-log"));
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
     page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }), updated("waitlist"));
-    page(`${lang}/from-arc/index.html`, arcPage(lang, { assets }), updated("waitlist"));
     for (const done of WAITLIST_DONE) page(`${lang}/waitlist/${done}/index.html`, waitlistDonePage(lang, { page: done, assets }));
 
   // Two drafts of a different home page, behind a path that cannot be mistaken for the site (owner via main,
