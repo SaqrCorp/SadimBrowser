@@ -2861,9 +2861,7 @@ body.home-a {
 .home-a .a-hero-grid { display: grid; gap: clamp(22px, 3vw, 44px); align-items: end; }
 .home-a .a-hero-text { min-width: 0; }
 .home-a .a-first { margin: 0; min-width: 0; }
-/* One flat image, no frame (owner via main, 2026-12-21: the pattern the four sites keep is no frame, no shadow, no
-   tilt; the radius is the window's own corner, as zen's hero has it). */
-.home-a .a-first picture { display: block; border-radius: 12px; overflow: hidden; }
+.home-a .a-first picture { display: block; border-radius: 12px; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.10); }
 .home-a .a-first-img { display: block; width: 100%; height: auto; }
 .home-a .a-first-cap { margin: 10px 0 0; font-size: 12px; letter-spacing: 0.01em; color: #9b98a8; }
 @media (min-width: 1024px) {
@@ -2989,6 +2987,19 @@ body.home-a {
 .home-a .a-close h2:lang(ar) { line-height: 1.3; letter-spacing: 0; }
 .home-a .a-close p { max-width: 48ch; margin: 16px 0 0; }
 .home-a .a-promise { font-size: .85rem; color: light-dark(#6b655c, #9b98a8); margin-top: 14px; }
+/* A browser closing is a real thing that happened to the people reading this,
+   so the band the Worker adds for a campaign link is a section of its own, not
+   a card of prose in the ask (owner, 2026-12-21: ن7, and his second reading of
+   it: a caption with a button in the picture). A heading, three lines, no
+   button, no colour, no other browser's mark: the words are the whole band.
+   It is injected server-side by worker/src/waitlist.js, only for a link that
+   carries that channel, so this markup is in no built page. */
+.a-arc { padding-block: clamp(40px, 6vw, 80px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.a-arc h1, .a-arc h2 { font-size: clamp(28px, 3.6vw, 46px); line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+.a-arc h1:lang(ar), .a-arc h2:lang(ar) { line-height: 1.4; letter-spacing: 0; }
+.a-arc p { margin: 14px 0 0; max-width: 62ch; font-size: 1rem; line-height: 1.7; color: light-dark(#2b2620, #c9c6d4); }
+.a-arc p:lang(ar) { line-height: 1.9; }
+.a-arc .a-arc-state { font-size: .86rem; color: light-dark(#6b655c, #9b98a8); }
 /* On a phone the recording is cropped by its box, not scaled down to a strip
    nobody can read: the box shows the half of the frame the reader starts from,
    at 0.56 of the recording's own pixels, so the address bar, the shield and the
