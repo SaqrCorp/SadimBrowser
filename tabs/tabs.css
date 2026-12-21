@@ -817,6 +817,14 @@
   .tab-close-button {
     margin-inline-start: var(--space-xsmall);
   }
+
+  /* A row's name is cut by its container, never by its own box: the label measured wider than the container and
+     starting outside it (243 px inside 186 px at x=-5, releases agent, 2026-12-21), which clips the first letters of a
+     long Arabic title in the strip. Keeping the label inside the container leaves the ellipsis and the mask to do the
+     cutting. */
+  .tab-label {
+    max-inline-size: 100%;
+  }
 }
 
 /* A split view, both layouts: two tiles side by side in the room's island tone, as every tab, where Firefox draws one
@@ -881,6 +889,10 @@
  * Firefox's rule, later. */
 .tab-icon-image[pending] {
   transition: none;
+  /* Firefox's fade leaves the icon at half opacity with a greyscale filter; killing the transition kept the half, so an
+     unloaded tab's icon read as gone rather than grey (owner, 2026-12-21: "sometimes the icons disappear"). The intent
+     of this rule is a grey icon at once, so it is grey and whole. */
+  opacity: 1;
 }
 
 /* The same loader and Saqr Icons' speaker in the list of all tabs */
@@ -1031,6 +1043,30 @@
    marked; the rail runs from the window's start in both directions, so Arabic mirrors it without a rule of its own. */
 #sadim-space-panel {
   padding: 10px;
+}
+
+/* The rail arrives rather than appears: 4 px down and out of nothing, over 200 ms on focus mode's own curve, so the
+   panel reads as one object settling instead of a box switching on (owner, 2026-12-20: "still just a generic dropdown,
+   I want something with a design of its own, with motion and organic"). The cards take the same shape language as the
+   rest of the window: their hover and selected fills fade in over 150 ms instead of switching. Transitions and
+   @starting-style only, like every other motion in this file: no keyframes here. */
+@media (prefers-reduced-motion: no-preference) {
+  #sadim-space-rail {
+    transition:
+      opacity 200ms cubic-bezier(0, 0, 0.58, 1),
+      transform 200ms cubic-bezier(0, 0, 0.58, 1);
+  }
+
+  @starting-style {
+    #sadim-space-panel[state="open"] #sadim-space-rail {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  .sadim-space-card {
+    transition: background-color 150ms cubic-bezier(0, 0, 0.58, 1);
+  }
 }
 
 #sadim-space-rail {

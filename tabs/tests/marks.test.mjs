@@ -107,3 +107,13 @@ test('a tab is never given an empty icon or an empty name when it has neither ye
   assert.doesNotMatch(src, /tab\.label = browser\?\.contentTitle \|\| browser\?\.currentURI\?\.displaySpec \|\| "";/);
   assert.match(src, /tab\.label = browser\?\.contentTitle \|\| tab\.label \|\| browser\?\.currentURI\?\.displaySpec \|\| "";/);
 });
+
+test('an unloaded tab is grey, not gone, and a name is cut by its container', () => {
+  const css = read('tabs/tabs.css');
+  // Firefox's fade leaves a pending tab's icon at half opacity with a greyscale filter; Sadim kills the transition, so
+  // the half stayed and the icon read as missing (owner, 2026-12-21: "sometimes the icons disappear").
+  assert.match(css, /\.tab-icon-image\[pending\] \{\s*transition: none;\s*\/\*[^]*?\*\/\s*opacity: 1;\s*\}/);
+  // The label measured wider than its container and started outside it (243 px in 186 px, x=-5): keep it inside, so
+  // the container's overflow and the ellipsis do the cutting instead of the row's edge.
+  assert.match(css, /#tabbrowser-tabs\[orient="vertical"\][^]*?\.tab-label \{\s*max-inline-size: 100%;\s*\}/);
+});
