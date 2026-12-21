@@ -11,6 +11,7 @@ import { test } from "node:test";
 import {
   CHANNELS,
   OVERRIDE,
+  WHATS_NEW_ENABLED,
   isAfterUpdate,
   postUpdatePage,
 } from "../../components/sadimupdate/SadimPostUpdateRules.sys.mjs";
@@ -176,6 +177,22 @@ test("settings/prefs.js points the update log at Sadim's site", () => {
   assert.equal(match[1], "https://sadim.saqrcorp.tech/update-log/?lang=%LOCALE%&to=%VERSION%&from=%OLD_VERSION%");
   // The menu badge shows as soon as an update is ready.
   assert.match(prefs, /^pref\("app\.update\.badgeWaitTime", 0\);$/m);
+});
+
+test("the person's switch turns the update log off, and Firefox's page does not open in its place", () => {
+  // Zen ships the same switch for its own post-update notice (prefs/zen/updates.yaml, zen.updates.show-update-notification).
+  assert.equal(WHATS_NEW_ENABLED, "sadim.updates.whatsnew.enabled");
+  assert.equal(page({ enabled: false }), "");
+  assert.equal(page({ enabled: false, channel: "release" }), "");
+  assert.equal(page({ enabled: false, override: OVERRIDE.NEW_MSTONE }), "");
+  // A start that is not after an update is untouched by the switch.
+  assert.equal(page({ enabled: false, override: OVERRIDE.NONE, firefoxPage: "about:newtab" }), "about:newtab");
+  // On unless turned off: a call that does not pass it opens the log.
+  assert.notEqual(page({}), "");
+  // A user pref, not a default: settings/prefs.js naming it would fail scripts/check-prefs.py, which refuses a name
+  // Firefox never reads there.
+  const prefs = readFileSync(new URL("settings/prefs.js", repo), "utf8");
+  assert.doesNotMatch(prefs, /whatsnew/);
 });
 
 test("patches/0032 asks SadimPostUpdate after Firefox has chosen its page", () => {

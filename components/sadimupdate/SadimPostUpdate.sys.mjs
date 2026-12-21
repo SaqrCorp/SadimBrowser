@@ -11,6 +11,7 @@
  */
 
 import {
+  WHATS_NEW_ENABLED,
   isAfterUpdate,
   isFirstRun,
   postUpdatePage,
@@ -59,6 +60,9 @@ export const SadimPostUpdate = {
       url: Services.prefs.getStringPref("startup.homepage_override_url", ""),
       compare: (a, b) => Services.vc.compare(a, b),
       format: u => Services.urlFormatter.formatURL(u),
+      // The person's switch, read with its default here rather than declared in settings/prefs.js: a name Firefox
+      // never reads in that file fails scripts/check-prefs.py, as with sadim.firstrun.welcomeShown.
+      enabled: Services.prefs.getBoolPref(WHATS_NEW_ENABLED, true),
     });
     const restoreSession =
       firefoxRestoreSession ||

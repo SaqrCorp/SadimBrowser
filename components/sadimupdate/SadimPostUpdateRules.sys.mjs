@@ -20,6 +20,14 @@ export const OVERRIDE = Object.freeze({ NONE: 0, NEW_PROFILE: 1, NEW_MSTONE: 2, 
 export const CHANNELS = Object.freeze(["beta", "release"]);
 
 /**
+ * The person's switch for the update log after an update, read with its default true. It is a user pref, so it is not
+ * declared in settings/prefs.js: a default there would be a name Firefox never reads, which scripts/check-prefs.py
+ * refuses. Zen ships the same switch for its own post-update notice (prefs/zen/updates.yaml,
+ * zen.updates.show-update-notification).
+ */
+export const WHATS_NEW_ENABLED = "sadim.updates.whatsnew.enabled";
+
+/**
  * Whether Sadim decides the first page of this start instead of Firefox: after any update, whether Firefox saw a
  * new Gecko version or only a new build ID. A new profile is not an update: its first page is SadimFirstRunRules.
  *
@@ -57,11 +65,16 @@ export function isFirstRun(override) {
  * @param {(url: string) => string} p.format - Firefox's URL formatter (Services.urlFormatter.formatURL). It runs
  *   last, only for a page that opens, and never sees %OLD_VERSION%: it logs an error for every key it does not know,
  *   and patches/0032 asks on every start.
+ * @param {boolean} [p.enabled] - the person's switch (sadim.updates.whatsnew.enabled, true unless turned off): off
+ *   opens nothing at all, not Firefox's page either, which is Mozilla's and not ours to show.
  * @returns {string}
  */
-export function postUpdatePage({ override, firefoxPage, channel, version, lastVersion, url, compare, format }) {
+export function postUpdatePage({ override, firefoxPage, channel, version, lastVersion, url, compare, format, enabled = true }) {
   if (!isAfterUpdate(override)) {
     return firefoxPage;
+  }
+  if (!enabled) {
+    return "";
   }
   if (!CHANNELS.includes(channel) || !url || url === "about:blank") {
     return "";
