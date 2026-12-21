@@ -289,16 +289,6 @@ body.activity-stream #root .top-site-outer .tile .rich-icon {
   border-radius: 50%;
 }
 
-/*
- * With no shortcuts yet there is nothing to add to: the empty add tile was the first thing a fresh profile showed, a
- * box with a cut label standing in the middle of the picture (owner, 2026-12-21: shortcuts appear once there are
- * shortcuts). As soon as one exists the tile comes back, at the end of the row where it belongs.
- */
-body.activity-stream #root .top-sites-list:not(:has(.top-site-outer:not(.add-button))),
-body.activity-stream #root:not(:has(.top-site-outer:not(.add-button))) .top-site-outer.add-button {
-  display: none;
-}
-
 /* The pin and the menu button appear at once on hover or focus; Firefox fades them in after 50 ms */
 body.activity-stream #root .top-site-outer .icon-pin-small,
 body.activity-stream #root .top-site-outer .context-menu-button {
