@@ -55,8 +55,12 @@ export { TABS_FTL };
  * true from the first tidy). Raise TIDY_VERSION whenever the order changes.
  */
 const TOOLBAR_TIDY_VERSION = "sadim.toolbar.tidyVersion";
-/** The current tidy: 2 is the sidebar button at the row's end, ahead of the menu (owner, 2026-12-20). */
-export const TIDY_VERSION = 2;
+/** The current tidy: 3 is the sidebar button at the row's start, ahead of Back, where browser.uiCustomization.state
+ * lists it (owner, 2026-12-21: "رجع زرار ال sidebar مكانه القديم", "رجعه لمكانه الاصلي الي علي الشمال"). 2 was the
+ * button at the row's end, ahead of the menu (owner, 2026-12-20), and the return to the start changed tidyNavbar
+ * without raising this number, so a profile that had tidied at 2 - his, after the 2026-12-20 build - kept the row of
+ * 2 and would have shown the button in the wrong place again. */
+export const TIDY_VERSION = 3;
 
 export const SadimTabs = {
   init(win) {
@@ -179,7 +183,7 @@ export const SadimTabs = {
   /**
    * Once per profile and tidy version, Back, Forward and Reload are left
    * standing alone: any other button before the address bar moves after it and
-   * the sidebar button goes last (tidyNavbar). A layout the user makes
+   * the sidebar button goes first (tidyNavbar). A layout the user makes
    * afterwards is theirs until the next tidy version, which is how a change of
    * order reaches a profile that already had an older one.
    */
