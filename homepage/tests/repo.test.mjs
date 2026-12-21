@@ -7,6 +7,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { CARD, SHEET, SADIM_BACKGROUNDS, SETTINGS, contrast, over } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -554,11 +556,20 @@ test("Sadim's own three backgrounds ship with the page, each one a full-frame dr
   // The page points at chrome://newtab/content/sadim/<name>, which is homepage/lib/<name> copied in by
   // scripts/apply.sh: a file that is renamed or not copied is a new tab with no ground at all.
   assert.equal(SADIM_BACKGROUNDS.length, 3);
-  for (const name of SADIM_BACKGROUNDS) {
+  for (const drawing of SADIM_BACKGROUNDS) {
+   for (const name of [`${drawing}-light.svg`, `${drawing}-dark.svg`]) {
     const svg = read(`homepage/lib/${name}`);
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1920 1080"/, name);
     assert.doesNotMatch(svg, /href="http|<image/, `${name} fetches nothing`);
+   }
   }
+  // And they are the generator's output, not six files coloured by hand: a colour typed into one of them is a
+  // ground that has stopped following tokens.css, which is the whole reason the generator exists.
+  const check = spawnSync(process.execPath, ["scripts/make-home-backgrounds.mjs", "--check"], {
+    cwd: fileURLToPath(new URL("../../", import.meta.url)),
+    encoding: "utf8",
+  });
+  assert.equal(check.status, 0, `the backgrounds differ from the generator's output:\n${check.stderr || check.stdout}`);
   // The page draws them, and the flat placeholder is no longer what it falls back to
   assert.match(page, /import \{[^}]*sadimBackgroundFor/);
   assert.match(page, /url = state\.image\?\.url \?\? sadimGround\(\);/);

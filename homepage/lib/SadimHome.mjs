@@ -42,7 +42,9 @@ const ICONS = "chrome://newtab/content/sadim/icons/";
 // in the build (homepage/lib/backgrounds) and take turns by the day, the way the picture of the day does, so the
 // ground is never a flat colour (owner, 2026-12-20: "خلفيات سديم نفسه الي محطوطين لوكال").
 const SADIM_CONTENT = "chrome://newtab/content/sadim/";
-const sadimGround = () => SADIM_CONTENT + sadimBackgroundFor(Date.now());
+// The drawing carries the theme's palette, so the file follows the window's scheme; a scheme change redraws it below.
+const DARK = window.matchMedia("(prefers-color-scheme: dark)");
+const sadimGround = () => SADIM_CONTENT + sadimBackgroundFor(Date.now(), DARK.matches ? "dark" : "light");
 
 const state = {
   settings: null,
@@ -895,6 +897,12 @@ async function start() {
   // The date loses its weekday under 609 px, and the bar drops the content slot: both are drawn, not styled, so the
   // page is redrawn when the window crosses the breakpoint rather than on every resize event.
   NARROW.addEventListener("change", renderBar);
+  // The backgrounds come in a light and a dark set, so a scheme change is a new picture, not a new style
+  DARK.addEventListener("change", () => {
+    if (state.settings) {
+      renderBackground();
+    }
+  });
   // The clock moves on the minute; the dates and prayer times follow. A hidden
   // tab draws none of it (S-H1): nobody sees it, and a minute timer in every
   // background new tab is work for nothing. Coming back draws at once, so the

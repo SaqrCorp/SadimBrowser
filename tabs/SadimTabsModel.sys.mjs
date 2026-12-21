@@ -52,16 +52,17 @@ export const PREFS = Object.freeze({
  * where the picture is described.
  */
 export const BUILT_IN_PICTURES = [
-  "chrome://newtab/content/sadim/backgrounds/sadim-bg-1-windows.svg",
-  "chrome://newtab/content/sadim/backgrounds/sadim-bg-2-orbits.svg",
-  "chrome://newtab/content/sadim/backgrounds/sadim-bg-3-network.svg",
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-1-windows",
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-2-orbits",
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-3-network",
 ];
 
-/** The one the new tab is showing at `now`: the reader's own calendar day, as SadimHomeRules picks it. */
-export function builtInPicture(now) {
+/** The one the new tab is showing at `now`: the reader's own calendar day, and the window's scheme, as the page picks it. */
+export function builtInPicture(now, scheme = "light") {
   const local = new Date(now);
   const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
-  return BUILT_IN_PICTURES[((day % BUILT_IN_PICTURES.length) + BUILT_IN_PICTURES.length) % BUILT_IN_PICTURES.length];
+  const turn = ((day % BUILT_IN_PICTURES.length) + BUILT_IN_PICTURES.length) % BUILT_IN_PICTURES.length;
+  return `${BUILT_IN_PICTURES[turn]}-${scheme === "dark" ? "dark" : "light"}.svg`;
 }
 
 /**
@@ -72,9 +73,9 @@ export function builtInPicture(now) {
  * @param {{background: string, image: string}} prefs sadim.home.background and sadim.home.daily.image (JSON).
  * @returns {string} A URL, or "" for no picture.
  */
-export function framePictureOf({ background, image, now = Date.now() }) {
+export function framePictureOf({ background, image, now = Date.now(), scheme = "light" }) {
   if (background === "sadim") {
-    return builtInPicture(now);
+    return builtInPicture(now, scheme);
   }
   if (background !== "daily") {
     return "";
@@ -83,7 +84,7 @@ export function framePictureOf({ background, image, now = Date.now() }) {
   try {
     url = JSON.parse(image || "null")?.url;
   } catch {}
-  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : builtInPicture(now);
+  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : builtInPicture(now, scheme);
 }
 
 /** The main space: tabs in no space's container. */
