@@ -33,7 +33,7 @@ tide, unlike the wind, can be predicted years ahead.</p>
 <p>The cloud is mostly hydrogen, lit from inside by a young star, and it is the first of its kind caught in the
 visible spectrum from the ground.</p>
 <p>Observers needed three clear nights and a moonless week.</p>`,
-    trackers: ["securepubads.g.doubleclick.net/tag/js/gpt.js", "www.googletagmanager.com/gtag/js"],
+    trackers: ["securepubads.g.doubleclick.net/tag/js/gpt.js", "www.googletagmanager.com/gtag/js", "connect.facebook.net/en_US/fbevents.js"],
   },
   privacy: {
     title: "Sadim — Privacy",
@@ -43,7 +43,7 @@ visible spectrum from the ground.</p>
 <p class="by">The short version</p>
 <p>Nour, for search: the words you typed and your connection's address, only while you search.</p>
 <p>Nothing else leaves the browser unless you ask it to.</p>`,
-    trackers: ["stats.wp.com/w.js", "cdn.segment.com/analytics.js"],
+    trackers: ["stats.wp.com/w.js"],
   },
 };
 
