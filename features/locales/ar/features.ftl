@@ -388,6 +388,18 @@ sadim-saqrid-web-sign-out =
     .label = تسجيل الخروج من موقع Saqr ID أيضًا
     .description = سجّل { -brand-short-name } الخروج. وهذا ينهي جلستك على موقع Saqr ID أيضًا، فلا تُدخلك مواقع صقر تك تلقائيًا بعد ذلك.
 
+## بطاقة الاختصارات، المجموعة التالية لـ«مدمج في سديم» في عام (features/sadim-shortcuts.mjs):
+## صفّان، كل واحد يفتح الصفحة التي فيها الشيء نفسه.
+sadim-shortcuts-group =
+    .label = اختصارات
+    .description = الصفحات التي تستخدمها أكثر، على بعد نقرة واحدة.
+sadim-shortcuts-sitedata =
+    .label = الكوكيز والكاش
+    .description = اعرف ما يحتفظ به كل موقع، وامسحه.
+sadim-shortcuts-passwords =
+    .label = كلمات السر
+    .description = المواقع التي حفظت لها كلمة سر.
+
 ## إعدادات سديم بباب خاص بها (SadimSettingsDoor.sys.mjs): زر واحد في أسفل الشريط الجانبي،
 ## بجانب زر التخصيص في فايرفوكس، يفتح الإعدادات على قسم سديم.
 sadim-settings-door =

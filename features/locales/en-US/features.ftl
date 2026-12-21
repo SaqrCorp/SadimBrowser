@@ -410,6 +410,18 @@ sadim-saqrid-web-sign-out =
     .label = Also sign out on the Saqr ID site
     .description = { -brand-short-name } is signed out. This ends your Saqr ID session on the web too, so Saqr Tech's sites no longer sign you in on their own.
 
+## The shortcuts card, General's group after Built into Sadim (features/sadim-shortcuts.mjs): two rows,
+## each opening the page that holds the thing.
+sadim-shortcuts-group =
+    .label = Shortcuts
+    .description = The pages you use most, one click from here.
+sadim-shortcuts-sitedata =
+    .label = Cookies and cache
+    .description = See what each site keeps, and clear it.
+sadim-shortcuts-passwords =
+    .label = Passwords
+    .description = The sites you have saved a password for.
+
 ## Sadim's settings, with a door of their own (SadimSettingsDoor.sys.mjs): one button in the sidebar's
 ## bottom row, beside Firefox's own customiser gear, which opens Settings at Sadim's own section.
 sadim-settings-door =
