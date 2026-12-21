@@ -388,16 +388,15 @@ test("a real payload becomes stories, and anything that is not a story is droppe
   assert.equal(parseNews(json, 1).length, 1);
 });
 
-test("Sadim's own pictures take turns by the day, in one order, and start again after the third", () => {
-  const DAY = 86400000;
-  const first = sadimBackgroundFor(0);
-  assert.deepEqual(SADIM_BACKGROUNDS, [first, sadimBackgroundFor(DAY), sadimBackgroundFor(2 * DAY)]);
+test("Sadim's own pictures take turns by the local day, in one order, and start again after the third", () => {
+  const at = (day, hour = 9) => new Date(2026, 11, day, hour).getTime();
+  assert.deepEqual(SADIM_BACKGROUNDS, [sadimBackgroundFor(at(21)), sadimBackgroundFor(at(22)), sadimBackgroundFor(at(23))]);
   assert.equal(new Set(SADIM_BACKGROUNDS).size, 3, "three different pictures");
-  // The same day gives the same picture at any hour of it, and the day after gives the next one
-  assert.equal(sadimBackgroundFor(DAY + 1), sadimBackgroundFor(DAY));
-  assert.equal(sadimBackgroundFor(DAY - 1), sadimBackgroundFor(DAY + 2 * DAY));
-  assert.equal(sadimBackgroundFor(3 * DAY), first, "back to the first after the third");
-  // A real day, so the turn is the one the page draws today and not an artefact of the epoch
-  const today = Date.UTC(2026, 11, 21, 9, 0, 0);
-  assert.equal(sadimBackgroundFor(today), SADIM_BACKGROUNDS[Math.floor(today / DAY) % 3]);
+  // The same local day gives the same picture at any hour of it, including either side of a daylight-saving step
+  assert.equal(sadimBackgroundFor(at(21, 0)), sadimBackgroundFor(at(21, 23)));
+  assert.equal(sadimBackgroundFor(at(22)), sadimBackgroundFor(at(22, 1)));
+  assert.equal(sadimBackgroundFor(at(24)), sadimBackgroundFor(at(21)), "back to the first after the third");
+  // And the turn is the local date, not a UTC one: 00:30 local is a new day even where UTC is still the day before
+  assert.equal(sadimBackgroundFor(at(22, 0)), sadimBackgroundFor(at(22, 0) + 1800000));
+  assert.notEqual(sadimBackgroundFor(at(21, 23) - 1800000), sadimBackgroundFor(at(21, 23) + 3600000));
 });

@@ -57,9 +57,11 @@ export const BUILT_IN_PICTURES = [
   "chrome://newtab/content/sadim/backgrounds/sadim-bg-3-network.svg",
 ];
 
-/** The one the new tab is showing at `now`: the same day boundary the picture of the day keeps. */
+/** The one the new tab is showing at `now`: the reader's own calendar day, as SadimHomeRules picks it. */
 export function builtInPicture(now) {
-  return BUILT_IN_PICTURES[Math.floor(now / 86400000) % BUILT_IN_PICTURES.length];
+  const local = new Date(now);
+  const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
+  return BUILT_IN_PICTURES[((day % BUILT_IN_PICTURES.length) + BUILT_IN_PICTURES.length) % BUILT_IN_PICTURES.length];
 }
 
 /**
