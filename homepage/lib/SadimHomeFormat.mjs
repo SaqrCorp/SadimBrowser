@@ -78,6 +78,15 @@ export function formatHijri(date, locale, digits) {
   }).format(date);
 }
 
+/**
+ * A name in one direction inside a sentence in the other, isolated with a first-strong isolate. Without it the bidi
+ * algorithm resolves the punctuation beside the name against the name's direction: the Arabic weather line rendered
+ * "19°C غائم جزئيا ,Cairo" with the comma moved to the Latin side (seen 2026-12-21).
+ */
+export function isolate(text) {
+  return text ? `\u2068${text}\u2069` : text;
+}
+
 /** The Hijri month by the Umm al-Qura calendar, 1 to 12, in a time zone (the city's, or the system's). */
 export function hijriMonth(date, timeZone) {
   const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", {

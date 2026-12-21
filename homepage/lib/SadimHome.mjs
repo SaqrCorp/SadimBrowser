@@ -26,6 +26,7 @@ import {
   PRAYERS,
   formatGregorian,
   formatHijri,
+  isolate,
   formatNumber,
   formatTime,
   formatTimeParts,
@@ -295,12 +296,15 @@ function weatherSlot() {
       "p",
       { class: "sadim-weather", "aria-label": t("sadim-home-weather-title") },
       icon(CONDITION_ICON[w.condition][w.night ? 1 : 0]),
-      el("bdi", {
+      // A span, not a bdi: the line inherits the page's direction. As a bdi it took its direction from the first
+      // strong character, which is the C of "19°C", so the whole sentence laid out left to right and the place came
+      // out at the start of it. The Latin pieces inside are isolated one by one instead.
+      el("span", {
         class: "sadim-weather-line",
         text: t(place ? "sadim-home-weather-line" : "sadim-home-weather-line-noplace", {
-          temp: temperature(w.temp),
+          temp: isolate(temperature(w.temp)),
           condition: t(`sadim-home-weather-${w.condition}`),
-          place,
+          place: isolate(place),
         }),
       })
     )

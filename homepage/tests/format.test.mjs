@@ -14,6 +14,7 @@ import {
   formatNumber,
   formatTime,
   formatTimeParts,
+  isolate,
   isRamadan,
   prayerTimes,
   qibla,
@@ -115,4 +116,16 @@ test("one instant, one hour and one half of the day, in every language", () => {
   // The prayer times and Ramadan's two rows go through formatTime, which carries the same choice.
   assert.equal(formatTime(at, "en-US", "latn", "Asia/Riyadh"), "3:32 AM");
   assert.equal(formatTime(at, "en-GB", "latn", "Asia/Riyadh"), "3:32");
+});
+
+test("a name in the other direction is isolated, so the comma beside it stays in the sentence", () => {
+  // The Arabic weather line is «{ $temp } { $condition }، { $place }». With a Latin place the bidi algorithm resolved
+  // the comma against the place and the line read "19°C غائم جزئيا ,Cairo" (2026-12-21). First-strong isolate.
+  assert.equal(isolate("Boardman"), "\u2068Boardman\u2069");
+  assert.equal(isolate("القاهرة"), "\u2068القاهرة\u2069");
+  assert.equal(isolate(""), "");
+  assert.equal(isolate(undefined), undefined);
+  // And the weather line is where it is used
+  const page = readFileSync(new URL("../lib/SadimHome.mjs", import.meta.url), "utf8");
+  assert.match(page, /place: isolate\(place\)/);
 });
