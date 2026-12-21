@@ -181,11 +181,6 @@
     // A click outside every open menu closes them; a link inside one closes
     // it too, so an in-page link (#download) does not leave it open.
     if (!target?.closest("details[data-menu]") || target.closest("details[data-menu] a")) closeMenus();
-    // The language link keeps the reader's place. It remembers nothing: the address decides the language
-    // (owner, 2026-12-21 13:17 EET), so there is no choice to store.
-    const link = target?.closest("a[data-lang-switch]");
-    if (!link) return;
-    if (location.hash) link.hash = location.hash;
   });
 })();
 

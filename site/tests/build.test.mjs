@@ -1528,23 +1528,15 @@ test("the address the updater opens goes to that release's walkthrough, else to 
 test("the header: site links, the language, a theme button that needs script, and the waitlist", () => {
   const site = build("header");
   for (const lang of ["ar", "en"]) {
-    const other = lang === "ar" ? "en" : "ar";
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/update-log/index.html`]) {
       const html = site.read(page);
       // The stored theme is set before the first paint: a blocking script, ahead of the styles.
       assert.match(html, /<script src="\/assets\/prefs\.[0-9a-f]{10}\.js"><\/script>\n<link rel="stylesheet"/, page);
       const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-      // The language menu (owner, 2026-12-16) is on the Arabic pages only:
-      // the English pages carry no way to the Arabic site (owner, 2026-12-21,
-      // 00:03).
-      if (lang === "ar") {
-        assert.ok(header.includes(`<details class="menu lang-menu bar-lang" data-menu>`), page);
-        assert.ok(header.includes(`<span class="lang-name">${esc(COPY[lang].langName)}</span></summary>`), page);
-        assert.ok(header.includes(`hreflang="${other}" data-lang-switch>`), page);
-        assert.ok(header.includes(`<span>${esc(COPY[other].langName)}</span></a>`), page);
-      } else {
-        assert.doesNotMatch(header, /lang-menu|data-lang-switch|العربية/, page);
-      }
+      // No language menu on either side (owner, 2026-12-21, 00:03 and 13:22 EET): the English pages carry no way
+      // to the Arabic site, and neither do the Arabic pages carry a way back, so the two are symmetric and each
+      // page is for its own reader.
+      assert.doesNotMatch(header, /lang-menu|data-lang-switch/, page);
       assert.doesNotMatch(header, /文A|languages\.svg/, page);
       // On a phone the site's links are in the menu button's list.
       assert.ok(header.includes(`<summary class="tool" aria-label="${esc(COPY[lang].menu)}">`), page);
@@ -1553,12 +1545,7 @@ test("the header: site links, the language, a theme button that needs script, an
       assert.match(header, new RegExp(`<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(COPY[lang].themeDark)}"[^>]* hidden>`), page);
       assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), page);
       const footer = html.slice(html.indexOf("<footer"));
-      if (lang === "ar") {
-        assert.ok(footer.includes(`<details class="menu lang-menu foot-lang" data-menu>`), page);
-        assert.ok(footer.includes(`hreflang="${other}" data-lang-switch>`), page);
-      } else {
-        assert.doesNotMatch(footer, /lang-menu|data-lang-switch|العربية/, page);
-      }
+      assert.doesNotMatch(footer, /lang-menu|data-lang-switch/, page);
     }
   }
   // The bare pages honour the stored theme too.

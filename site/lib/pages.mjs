@@ -347,43 +347,14 @@ const navLinks = (lang, t) => [
 // a globe and this page's language by its own name, which opens a small menu
 // of both languages, as large sites' language pickers do. A <details>, so it
 // opens without script; prefs.js only closes it on a click outside or
-// Escape. The other language's entry is a plain link to this page in it.
-// `href` is this page in the other language; the missing page has none.
-function langMenu(lang, href, cls) {
-  // The English pages carry no language menu and no way to the Arabic site
-  // (owner, 2026-12-21, 00:03): "the browser is the subject; a visitor reading
-  // the English page should never learn that an Arabic version exists." The
-  // Arabic pages keep theirs, untouched.
-  if (lang === "en") return "";
-  const t = COPY[lang];
-  const other = otherLang(lang);
-  const items = ["ar", "en"]
-    .map((l) =>
-      l === lang
-        ? `<li><span class="menu-item" aria-current="true" lang="${l}">${icon("check")}<span>${esc(COPY[l].langName)}</span></span></li>`
-        : `<li><a class="menu-item" href="${href}" lang="${other}" hreflang="${other}" data-lang-switch><span class="i"></span><span>${esc(COPY[l].langName)}</span></a></li>`,
-    )
-    .join("\n");
-  return `<details class="menu lang-menu ${cls}" data-menu>
-<summary class="tool" aria-label="${esc(t.footLanguage)}: ${esc(t.langName)}">${icon("globe")}<span class="lang-name">${esc(t.langName)}</span></summary>
-<ul class="menu-list">
-${items}
-</ul>
-</details>`;
-}
-
 // The header on every page: the name, the site's links, then the language,
 // the theme and Download. Under 960 px the header is the name, Download and
 // the menu button (owner, 2026-12-17): the links, the other language and the
 // theme move into the menu's list. `switchTo` is this page in the other
 // language; the missing page has none, since it has no address of its own.
-function header(lang, { switchTo = null } = {}) {
+function header(lang) {
   const t = COPY[lang];
   const links = navLinks(lang, t);
-  const other = otherLang(lang);
-  const menuLang = switchTo && lang !== "en"
-    ? `<a class="menu-extra" href="${switchTo}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("globe")}<span>${esc(COPY[other].langName)}</span></a>\n`
-    : "";
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="bar">
 <div class="wrap-wide bar-inner">
@@ -392,13 +363,13 @@ function header(lang, { switchTo = null } = {}) {
 ${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 </nav>
 <div class="bar-tools">
-${switchTo ? `${langMenu(lang, switchTo, "bar-lang")}\n` : ""}<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
+<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
 <a class="nav-cta" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a>
 <details class="menu nav-menu" data-menu>
 <summary class="tool" aria-label="${esc(t.menu)}">${icon("menu", "i-open")}${icon("close", "i-close")}</summary>
 <nav class="nav-menu-list">
 ${[...links, [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
-${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
+<button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
 </nav>
 </details>
 </div>
@@ -455,7 +426,7 @@ ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${hr
 <link rel="stylesheet" href="${assets.css}">
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets, nodes })}</head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
-${header(lang, { switchTo: alt(other) })}
+${header(lang)}
 <main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
@@ -482,7 +453,6 @@ ${column("company", t.footCompany, [...COMPANY_PAGES, ...FAMILY].map(([key, href
 <ul class="foot-legal">
 ${LEGAL.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 </ul>
-${langMenu(lang, alt(other), "foot-lang")}
 </div>
 <p>${esc(t.footer)}</p>
 </div>
