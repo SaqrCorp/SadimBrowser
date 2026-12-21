@@ -43,6 +43,19 @@
   }
 }
 
+/* One shield, and it is SShield's: the button at the field's end. Firefox draws its own here beside the site button
+   on every http and https page (browser-siteProtections.js, _trackingProtectionIconContainer is hidden only where
+   ContentBlockingAllowList.canHandle is false), so two shields stood a few pixels apart, and both are Saqr's shield
+   (the identity block's art is Saqr Icons' "shield", theme/browser/themes/shared/identity-block/tracking-protection.svg).
+   The owner photographed the pair twice on 2026-12-21 ("ليه shield متكرر هنا في اتنين", "بص الshield بتاع brave مش
+   متكرر ازاي ومتنظم إزاي"); Brave keeps one shield, and the site button beside it is the page's information and not its
+   protection (community.brave.app/t/feature-request-move-the-brave-shields-icon-inside-the-page-info-panel/654014).
+   Nothing is lost with it: Firefox's content blocking keeps its switch, its count and its "See all" list in the site
+   panel, and the site button keeps the connection and the open lock on a page that is not secure. */
+#tracking-protection-icon-container {
+  display: none;
+}
+
 /*
  * The focused field is a panel over the page (owner, 2026-12-20: the focused look was "trash, not chic, not
  * professional" and Zen's focus mode is the reference; at rest he said to leave the bar exactly as it is). It keeps

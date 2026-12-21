@@ -34,6 +34,16 @@
   fill: var(--sadim-shield-color);
 }
 
+/* No shield and no headline in the site panel: the shield is SShield's, in the button at the field's end and in the
+   panel that button opens, and Firefox's card at the top of the site panel draws a second one and says again what that
+   panel says (owner, 2026-12-21: the shield is "متكرر" in the site information too, and Brave's site panel carries the
+   page's information and not its protection). The card goes, not its section: Firefox's tracker count and the "See
+   all" list that opens the tracker list live in the same section (#trustpanel-blocker-section, trustPanel.inc.xhtml),
+   and the site panel is where they stay (docs/SHIELD.md section 7). */
+:root #trustpanel-graphic-section > .trustpanel-card-main {
+  display: none;
+}
+
 /* No card: no fill, border, radius or inset box, in every theme. The shield and the words carry the state. */
 :root #trustpanel-graphic-section {
   background: none;

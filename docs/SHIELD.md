@@ -383,8 +383,10 @@ Arabic-Indic in Arabic.
 
 **Site panel.** Firefox's trust panel, opened from the site information button: the connection, the cookies and site
 data, the site's settings, Firefox's tracking protection as a quiet row, and Sadim's "This site" controls
-(`privacy/chrome/sitePanel.js`). Firefox's headline ("Sadim is protecting you" and its shield) stays hidden on web
-pages, since the shield panel says what protection did. Firefox's tracking protection row and its tracker count stay
+(`privacy/chrome/sitePanel.js`). Firefox's card at the top of it ("Sadim is protecting you" and its shield) is not
+drawn on web pages, since the shield panel says what protection did; the rest of that section, Firefox's tracker count
+and its "See all" list, stays. Firefox's own shield in the address bar, beside the site button, is not drawn either:
+the button at the field's end is the shield. Firefox's tracking protection row and its tracker count stay
 where Firefox put them: Firefox fills both when that panel opens and there is no way to ask it to refresh them in
 another panel, so moving them into the shield panel would have shown stale state there.
 
