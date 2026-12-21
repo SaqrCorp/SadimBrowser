@@ -416,6 +416,31 @@ jobs:
           FILE: ${{ steps.package.outputs.file }}
         run: python3 scripts/check-source-stamp.py --expect "$GITHUB_SHA" "out/$FILE"
 
+      - name: MSIX repackage available
+        # The Microsoft Store needs MSIX, and the NSIS installer wrapped in a
+        # 7-Zip self-extractor (scripts/sadim-sfx.py) is not one: a store
+        # submission needs MSIX or another approved format. Whether the engine
+        # can make one is a fact about the tree, not a plan, so it is asked
+        # here on every Windows build: usage means the row is an identity and a
+        # wiring job, an error means it is a port. It never fails the build.
+        working-directory: engine
+        run: |
+          status=0
+          output="$(./mach repackage msix --help 2>&1)" || status=$?
+          {
+            echo "### MSIX repackage"
+            echo
+            if [ "$status" = 0 ]; then
+              echo "\`mach repackage msix --help\` printed usage: the engine can build an MSIX."
+            else
+              echo "\`mach repackage msix --help\` failed with status $status: the engine cannot build an MSIX as it stands."
+            fi
+            echo
+            echo '```'
+            echo "$output" | head -40
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Update file
         # A complete MAR of the package for Firefox's updater, stamped with this
         # build's MAR channel ID. Builds never hold the signing key: release.yml
