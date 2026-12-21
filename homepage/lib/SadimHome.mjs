@@ -708,7 +708,6 @@ function renderPanel() {
       s.background,
       [
         ["daily", t("sadim-home-background-daily"), t("sadim-home-background-daily-description")],
-        ["plain", t("sadim-home-background-plain")],
         ["sadim", t("sadim-home-background-sadim")],
       ],
       value => set("background", value)
