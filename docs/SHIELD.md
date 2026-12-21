@@ -944,10 +944,12 @@ count and the audio read the same as with it off.
 
 ### 13.6 Verified
 
-On 2026-12-18, on a Linux x64 beta build, 153.9.0.1b3 (BuildID 20261218033745, built from commit `f358a201`, which is
-not on this repository's `main`), with this change's two modules, the panel and Settings scripts, both `shield.ftl`
-files and the new default preference copied into its two `omni.ja` files, driven over Marionette and by hand. The
-change has no C++ or Rust, but the build's compiled code is from that other commit, not from this branch. The rules'
+On 2026-12-18, on a Linux x64 beta build, 153.9.0.1b3 (BuildID 20261218033745), with this change's two modules, the
+panel and Settings scripts, both `shield.ftl` files and the new default preference copied into its two `omni.ja`
+files, driven over Marionette and by hand. The change has no C++ or Rust, but the build's compiled code is not from
+this branch. That build's `SourceStamp` reads `f358a201`, which is not a Sadim commit: until `3d877b3` no build set
+`MOZ_SOURCE_CHANGESET`, so every package carried the upstream source tree's value instead of the commit it was built
+from, and no build before that commit can be traced to a source. The rules'
 last change (`CanvasRandomization` added in Standard, `NetworkConnection` moved to `NEVER`) was copied in and run
 again for the "Switch on" and "Standard" rows; the captures predate it and show nothing it changes.
 
