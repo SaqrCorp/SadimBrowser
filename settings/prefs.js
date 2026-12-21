@@ -18,6 +18,12 @@ pref("intl.locale.requested", "");
 // own first-run screens (language, tab position, default browser), which
 // scripts/apply.sh adds from settings/firstrun.json as
 // browser.aboutwelcome.screens; none of Mozilla's onboarding screens show.
+// That start opens them once and never again: the start page below is the last
+// session, and a profile that has never started has none, so the first window
+// would land on a new tab instead of the welcome. components/sadimupdate
+// answers for the page itself on a first start and records
+// sadim.firstrun.welcomeShown, so the screens appear exactly once (patches/0032,
+// N1).
 // After an update to a higher Sadim version on the beta or release channel,
 // the first start opens Sadim's update log for that version once, as the
 // selected tab beside the tabs the start opens anyway (components/sadimupdate,

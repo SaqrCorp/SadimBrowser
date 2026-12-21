@@ -27,6 +27,7 @@ browser. Knowing which is which is the difference between a ten-second answer an
 | The website | `node site/build.mjs` then `node --test site/tests/*.test.mjs` | a broken page, a broken link |
 | The Worker | `node --test` in `worker/` | the crash intake, the waitlist |
 | Update files or versioning | `tests/update` | a channel that points at the wrong build |
+| The first run's welcome | `node --test tests/update/firstrun.test.mjs`, then a build on an empty profile | a first start that opens a new tab instead of the welcome, or a welcome that opens twice |
 
 ## The static checks
 
@@ -101,6 +102,7 @@ These need a build and a display. They are the only way to see what a person see
 | `tests/privacy/site_panel.py` | the site panel's controls |
 | `tests/warnings/settings.py` | Settings warns only when the warning is true |
 | `tests/update/apply_update.py` | an update applies and the update log opens |
+| a build on an empty profile (`sadim --profile <new folder>`) | the first start opens the welcome, and the second start of the same profile does not |
 
 The benchmark (`tests/bench/bench.py`) compares a Sadim build with stock Firefox ESR of the same version on one
 machine, interleaved; `docs/PERFORMANCE.md` holds the numbers and `docs/ENGINEERING.md` the command.

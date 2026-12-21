@@ -1,6 +1,7 @@
 # Update tests
 
-Tests for Sadim's updater, its signing, its version numbers and its update files. The procedure they protect is
+Tests for Sadim's updater, its signing, its version numbers, its update files, and the two pages a start opens by
+itself (the first run's welcome and the update log after an update). The procedure they protect is
 `docs/RELEASING-UPDATES.md`; section 8 there says which run where.
 
 | File | What it does |
@@ -12,6 +13,7 @@ Tests for Sadim's updater, its signing, its version numbers and its update files
 | `respin.py` | Copies a MAR with a newer build ID (unsigned), the N+1 for an update test. The ID changes in `application.ini`, `platform.ini` and the binaries that compile it in |
 | `serve.mjs` | A stand-in for the GitHub releases on 127.0.0.1: the update files and MARs from one folder; `--delay-ms` holds each check |
 | `apply_update.py` | A real N to N+1 update over Marionette: checks, downloads, stages, restarts, and checks the new build ID and the same profile. With `--partial` the update file offers that partial first, and the test fails if the complete MAR is downloaded; with `--fallback` too, one file the partial patches is changed first, and the complete MAR must take over |
+| `firstrun.test.mjs` | The first run's welcome (`components/sadimupdate`): that a profile's first start opens `startup.homepage_welcome_url`, that the flag it writes keeps every later start of that profile off it, and that `patches/0032` lets Sadim answer the page and the session together. `node --test tests/update/firstrun.test.mjs` |
 | `postupdate.test.mjs` | The update log after an update (`components/sadimupdate`): which start opens it, on which channel, the address and its `%OLD_VERSION%`, the pref and `patches/0032`'s hook. `node --test tests/update/postupdate.test.mjs` |
 
 Run the unit tests (Python 3.12 and the pinned packages):

@@ -21,12 +21,21 @@ export const CHANNELS = Object.freeze(["beta", "release"]);
 
 /**
  * Whether Sadim decides the first page of this start instead of Firefox: after any update, whether Firefox saw a
- * new Gecko version or only a new build ID. A new profile keeps Firefox's first-run page.
+ * new Gecko version or only a new build ID. A new profile is not an update: its first page is SadimFirstRunRules.
  *
  * @param {number} override - needHomepageOverride()'s answer
  */
 export function isAfterUpdate(override) {
   return override === OVERRIDE.NEW_MSTONE || override === OVERRIDE.NEW_BUILD_ID;
+}
+
+/**
+ * Whether this start is the first of a profile, which is when the welcome opens once (SadimFirstRunRules.sys.mjs).
+ *
+ * @param {number} override - needHomepageOverride()'s answer
+ */
+export function isFirstRun(override) {
+  return override === OVERRIDE.NEW_PROFILE;
 }
 
 /**

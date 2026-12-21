@@ -78,6 +78,7 @@ see where a change of a given kind goes.
 | Memory and energy savers | `components/sadimperformance/` | `components/sadimperformance/locales/` | `sadim.performance.*` | `0100` | `tests/performance/` |
 | Themes and Appearance | `components/sadimaddons/`, `theme/` | `components/sadimaddons/locales/` | `sadim.theme.*` | `0187` | `tests/appearance/` |
 | Update log after an update | `components/sadimupdate/` | `components/sadimupdate/locales/` | `startup.homepage_override_url` | `0032` | `tests/update/` |
+| The first run's welcome, once per profile | `components/sadimupdate/` | - | `startup.homepage_welcome_url`, `sadim.firstrun.welcomeShown` | `0032` | `tests/update/` |
 
 ### SShield: read the right layer, or lose a day
 

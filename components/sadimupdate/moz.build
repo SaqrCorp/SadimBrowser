@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# The update log once after each update of Sadim. scripts/apply.sh copies this
+# The first run's welcome and the update log once after each update of Sadim. scripts/apply.sh copies this
 # folder to browser/components/sadimupdate, and patches/0032 lists it in
 # browser/components/moz.build and calls it from BrowserContentHandler.sys.mjs.
 
@@ -10,6 +10,7 @@ with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Application Update")
 
 MOZ_SRC_FILES += [
+    "SadimFirstRunRules.sys.mjs",
     "SadimPostUpdate.sys.mjs",
     "SadimPostUpdateRules.sys.mjs",
 ]
