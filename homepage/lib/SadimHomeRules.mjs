@@ -180,22 +180,26 @@ so the 1366 px screen of many older laptops gets 1280 px: 2.25 times fewer pixel
  * means (owner, 2026-12-20: "خلفيات سديم نفسه الي محطوطين لوكال").
  */
 export const SADIM_BACKGROUNDS = [
-  "backgrounds/sadim-bg-1-windows.svg",
-  "backgrounds/sadim-bg-2-orbits.svg",
-  "backgrounds/sadim-bg-3-network.svg",
+  "backgrounds/sadim-bg-1-windows",
+  "backgrounds/sadim-bg-2-orbits",
+  "backgrounds/sadim-bg-3-network",
 ];
 
 /**
  * Which of Sadim's own pictures a new tab shows at `now`: one for the whole day, the next one the next day, and the
  * first again after the third. The turn the picture of the day takes, without the request, but on the reader's own
  * calendar day: the artwork changes at their midnight, not at a UTC one (owner, 2026-12-21).
+ *
+ * Each drawing comes in the theme's two schemes (scripts/make-home-backgrounds.mjs writes them from the drawing and
+ * tokens.css), so the file named here is the one that matches the window.
  */
-export function sadimBackgroundFor(now) {
+export function sadimBackgroundFor(now, scheme = "light") {
   const local = new Date(now);
   // The local date as a day number: the UTC date of the local year, month and day, so a daylight-saving step or a
   // timezone with a half-hour offset cannot make two reads of the same local day land on different pictures.
   const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
-  return SADIM_BACKGROUNDS[((day % SADIM_BACKGROUNDS.length) + SADIM_BACKGROUNDS.length) % SADIM_BACKGROUNDS.length];
+  const turn = ((day % SADIM_BACKGROUNDS.length) + SADIM_BACKGROUNDS.length) % SADIM_BACKGROUNDS.length;
+  return `${SADIM_BACKGROUNDS[turn]}-${scheme === "dark" ? "dark" : "light"}.svg`;
 }
 
 export const POTD_WIDTHS = [1280, 1920];
