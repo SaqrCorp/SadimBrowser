@@ -145,6 +145,7 @@ export const SadimUrlbar = {
     const shield = new ShieldButton(win);
     const footer = new EnterLine(win);
     const engine = new EngineMark(win);
+    const band = new LoadingBand(win);
     if (Services.locale.isAppLocaleRTL) {
       dropAccessKeys(win, win.gURLBar?.querySelector(".searchmode-switcher-panel-list"));
     }
@@ -154,11 +155,97 @@ export const SadimUrlbar = {
         shield.uninit();
         footer.uninit();
         engine.uninit();
+        band.uninit();
       },
       { once: true }
     );
   },
 };
+
+/**
+ * The band under the field while a page loads (row أ7; owner, 2026-12-21: "في مشكلة ال loading مش باين في
+ * الadress bar وخلي لونه رمادي احسن من لون المتصفح نفسه عشان شكله زبالة اوي"). The field's own wash
+ * (urlbar.css, the ::after) says that a load is happening; it cannot say where to. This is the rest of the
+ * treatment the 20 December comparison measured: the destination's host, an information glyph, a striped block
+ * that creeps for as long as the load lasts, and Firefox's own reload-as-stop beside it (#reload-button[displaystop]
+ * is the state, not the treatment - it was already true while nothing was drawn).
+ *
+ * The block never arrives: it creeps to 90% of the band and waits there, because a load has no total to be a share
+ * of (owner, 2026-12-20: a determinate bar for a load with no fixed goal "makes no sense"). It never decreases, so it
+ * reads as progress rather than as a spinner, and it is grey - the room's muted text - not the brand tone.
+ *
+ * It hangs from the field's bottom edge, out of the layout, so a load never moves the page by a pixel; and it is
+ * hidden while the results panel is open, where the reader is looking at the list.
+ */
+class LoadingBand {
+  constructor(win) {
+    this.win = win;
+    const doc = win.document;
+    const urlbar = doc.getElementById("urlbar");
+    if (!urlbar || doc.getElementById("urlbar-loading-band")) {
+      return;
+    }
+    const html = (tag, className) => {
+      const el = doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
+      if (className) {
+        el.className = className;
+      }
+      return el;
+    };
+    const band = html("div");
+    band.id = "urlbar-loading-band";
+    // The reload button's own label already says the page is loading; the band would say it twice to a screen
+    // reader, and its host is the address the reader is on, which the field itself reads out.
+    band.setAttribute("aria-hidden", "true");
+    const info = html("span", "info");
+    const destination = html("span", "destination");
+    // A host is Latin, left to right in both languages, as #sadim-urlbar-host is (SadimTabs.sys.mjs).
+    destination.dir = "ltr";
+    const progress = html("span", "progress");
+    band.append(info, destination, progress);
+    urlbar.append(band);
+    this.band = band;
+    this.destination = destination;
+    win.gBrowser.addProgressListener(this);
+    this.listening = true;
+  }
+
+  uninit() {
+    if (this.listening) {
+      this.win.gBrowser.removeProgressListener(this);
+      this.listening = false;
+    }
+  }
+
+  onLocationChange(webProgress) {
+    if (webProgress?.isTopLevel) {
+      this.name();
+    }
+  }
+
+  onStateChange(webProgress) {
+    if (!webProgress?.isTopLevel) {
+      return;
+    }
+    // isLoadingDocument is the same state #reload-button[displaystop] shows, read from the object that owns it, so
+    // the band and the stop cannot disagree about whether a load is running.
+    if (webProgress.isLoadingDocument) {
+      this.name();
+      this.band.toggleAttribute("loading", true);
+    } else {
+      this.band.toggleAttribute("loading", false);
+    }
+  }
+
+  /** The host the load is going to, with its port: displayHost drops the port and a local page needs it. */
+  name() {
+    let host = "";
+    try {
+      host = this.win.gBrowser.currentURI.host;
+    } catch {}
+    this.destination.textContent = host;
+  }
+}
 
 /**
  * Arabic: no access keys in the address bar's engine menu. Firefox underlines

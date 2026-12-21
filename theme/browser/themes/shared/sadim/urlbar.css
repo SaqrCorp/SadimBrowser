@@ -508,3 +508,93 @@
     background-color: color-mix(in srgb, var(--sadim-on-room-muted) 14%, transparent);
   }
 }
+
+/* The band under the field while a page loads (row أ7; owner, 2026-12-21: "في مشكلة ال loading مش باين في الadress
+   bar وخلي لونه رمادي احسن من لون المتصفح نفسه عشان شكله زبالة اوي"). The field's own wash above says a load is
+   happening and cannot say where to; this says both: the host the load is going to, an information glyph, and a
+   striped block that creeps while the load lasts. Built by features/SadimUrlbar.sys.mjs (LoadingBand), which owns the
+   two states this reads: [loading] while webProgress.isLoadingDocument, and the destination's text.
+
+   It hangs from the field's bottom edge, out of the layout: a load never moves the page by a pixel, and the field
+   keeps its own height. Grey, the room's muted text, not the brand tone, and the same grey the field's wash uses.
+   Hidden while the results panel is open - the reader is looking at the list then, and a band over its first row
+   would cover the thing being chosen. */
+#urlbar-loading-band {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 2px);
+  z-index: 1;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  block-size: 22px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  background-color: var(--sadim-room-island);
+  color: var(--sadim-on-room);
+  font-size: 12px;
+  line-height: 22px;
+  pointer-events: none;
+}
+
+#urlbar-loading-band[loading] {
+  display: flex;
+}
+
+#urlbar[breakout-extend] > #urlbar-loading-band {
+  display: none;
+}
+
+/* Saqr Icons' "info", drawn the way the tree draws every icon: the file is unchanged (it paints with context-fill,
+   SShield's and the shield button's pattern) and takes the band's own text colour in either scheme. */
+#urlbar-loading-band > .info {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  background-image: url("chrome://browser/skin/sadim/icons/info.svg");
+  background-position: center;
+  background-size: 14px 14px;
+  background-repeat: no-repeat;
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+}
+
+/* The destination gives way first: a long host is cut with an ellipsis, which is the indication that there is more,
+   and it never pushes the block out of the band. */
+#urlbar-loading-band > .destination {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sadim-on-room);
+}
+
+/* The striped block: grey at 52% with 26% between the stripes, the two tones the field's wash already uses. It grows
+   from nothing to 90% of the band over 3 s and waits there - it never arrives, because a load has no total to be a
+   share of (owner, 2026-12-20) - and it never shrinks, so it reads as progress rather than as a spinner. */
+#urlbar-loading-band > .progress {
+  flex: none;
+  inline-size: 0;
+  block-size: 6px;
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--sadim-on-room-muted) 26%, transparent);
+  background-image: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+  animation: sadim-band-progress 3s linear forwards;
+}
+
+@keyframes sadim-band-progress {
+  from {
+    inline-size: 0;
+  }
+  to {
+    inline-size: 90%;
+  }
+}
+
+/* Reduced motion keeps the information and drops the movement: the block still creeps - the creep is the information
+   - and there is no stripe travel to drop, because the stripes never move. Nothing else in the band moves. */
