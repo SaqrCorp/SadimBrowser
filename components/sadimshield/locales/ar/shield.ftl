@@ -64,6 +64,11 @@ sadim-shield-hosts =
 
 sadim-shield-keep-off =
     .label = أبقِ { -sshield-brand } متوقفًا في هذا الموقع
+# الحالة الثالثة لكل موقع: يُرفض الاستثناء المسجّل لهذا الموقع، فتعود القوائم
+# تحكم فيه. تظهر فقط حين يكون الموقع متوقفًا فيه.
+sadim-shield-filter-anyway =
+    .label = احظر هذا الموقع رغم الاستثناء
+sadim-shield-filtered-here = محظور هنا عن قصد: رفضتَ الاستثناء لهذا الموقع.
 # Brings back the elements the person hid on this site with "Hide this element".
 # Variables:
 #   $count (string) - How many, already in the reader's digits (content/panel.js)

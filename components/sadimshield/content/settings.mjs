@@ -14,7 +14,7 @@
 
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 
-const { SadimShield, SITE_PERMISSION } = ChromeUtils.importESModule(
+const { SadimShield, SITE_PERMISSION, SITE_STATES } = ChromeUtils.importESModule(
   "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs"
 );
 
@@ -153,9 +153,12 @@ Preferences.addSetting({
 });
 
 function offSiteCount() {
+  // Only `allow` is an exception; a `noop` site is filtered on purpose and is
+  // not one. The count follows the table rather than repeating a capability, so
+  // a state that changes its capability moves the count with it.
   return Services.perms
     .getAllByTypes([SITE_PERMISSION])
-    .filter(p => p.capability == Ci.nsIPermissionManager.DENY_ACTION).length;
+    .filter(p => p.capability == SITE_STATES.allow).length;
 }
 
 Preferences.addSetting({
@@ -184,7 +187,7 @@ Preferences.addSetting({
         hideStatusColumn: true,
         prefilledHost: "",
         permissionType: SITE_PERMISSION,
-        capabilityFilter: Ci.nsIPermissionManager.DENY_ACTION,
+        capabilityFilter: SITE_STATES.allow,
       }
     );
   },

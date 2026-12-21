@@ -190,7 +190,7 @@ var gSadimShieldPanel = {
     }
     this._el("sadim-shield-site").addEventListener("toggle", this);
     this._el("sadim-shield-fingerprinting-site").addEventListener("toggle", this);
-    for (let id of ["sadim-shield-keep-off", "sadim-shield-show-hidden", "sadim-shield-settings"]) {
+    for (let id of ["sadim-shield-keep-off", "sadim-shield-filter-anyway", "sadim-shield-show-hidden", "sadim-shield-settings"]) {
       this._el(id).addEventListener("command", this);
     }
     this._built = true;
@@ -228,6 +228,8 @@ var gSadimShieldPanel = {
                 <vbox id="sadim-shield-actions">
                   <toolbarbutton id="sadim-shield-keep-off" class="subviewbutton"
                                  data-l10n-id="sadim-shield-keep-off" hidden="true"/>
+                  <toolbarbutton id="sadim-shield-filter-anyway" class="subviewbutton"
+                                 data-l10n-id="sadim-shield-filter-anyway" hidden="true"/>
                   <toolbarbutton id="sadim-shield-show-hidden" class="subviewbutton"
                                  data-l10n-id="sadim-shield-show-hidden" hidden="true"/>
                   <toolbarbutton id="sadim-shield-settings" class="subviewbutton"
@@ -326,7 +328,9 @@ var gSadimShieldPanel = {
     }
     let toggle = this._el("sadim-shield-site");
     let keepOff = this._el("sadim-shield-keep-off");
+    let filterAnyway = this._el("sadim-shield-filter-anyway");
     keepOff.hidden = true;
+    filterAnyway.hidden = true;
     this._showCounts(null);
     this._showHidden(browser);
     this._showFingerprinting(browser);
@@ -344,8 +348,11 @@ var gSadimShieldPanel = {
       return;
     }
     toggle.disabled = false;
-    let { off, until } = this.shield.siteState(browser.contentPrincipal);
+    let { state, off, until } = this.shield.siteState(browser.contentPrincipal);
     toggle.pressed = !off;
+    // Only a site with an exception can have it refused: that is the third
+    // state, and it is offered where the exception is.
+    filterAnyway.hidden = state != "allow";
     if (off) {
       document.l10n.setAttributes(toggle, "sadim-shield-site-off");
       if (until) {
@@ -360,6 +367,10 @@ var gSadimShieldPanel = {
       toggle,
       this.shield.level == "strict" ? "sadim-shield-site-on-strict" : "sadim-shield-site-on"
     );
+    if (state == "noop") {
+      // Filtered here, and recorded: the exception was refused for this site.
+      this._note("sadim-shield-filtered-here");
+    }
     this._showCounts(this.shield.record(browser));
   },
 
@@ -565,6 +576,17 @@ var gSadimShieldPanel = {
         return;
       }
       this.update();
+    } else if (id == "sadim-shield-filter-anyway") {
+      try {
+        this.shield.setSiteState(browser.contentPrincipal, "noop");
+      } catch (e) {
+        console.error("SShield: could not change the site setting", e);
+        this._note("sadim-shield-save-error");
+        return;
+      }
+      this.shield.forgetTab(browser);
+      this._hidePanel();
+      this._reload(browser);
     } else if (id == "sadim-shield-show-hidden") {
       this._hidePanel();
       this.shield

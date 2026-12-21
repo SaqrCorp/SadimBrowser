@@ -60,6 +60,11 @@ sadim-shield-hosts =
 
 sadim-shield-keep-off =
     .label = Keep { -sshield-brand } off on this site
+# The third per-site state: the exception this site has is refused, and the
+# lists decide here again. Shown only while the site is off.
+sadim-shield-filter-anyway =
+    .label = Filter this site anyway
+sadim-shield-filtered-here = Filtered here on purpose: you refused the exception for this site.
 # Brings back the elements the person hid on this site with "Hide this element".
 # Variables:
 #   $count (string) - How many, already in the reader's digits (content/panel.js)
