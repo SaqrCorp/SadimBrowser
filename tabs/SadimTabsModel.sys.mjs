@@ -43,8 +43,14 @@ export const PREFS = Object.freeze({
   dailyImage: "sadim.home.daily.image",
 });
 
-/** Sadim's own picture, the new tab's fallback until the day's picture is saved (homepage/lib/wallpaper.svg). */
-export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/wallpaper.svg";
+/**
+ * Sadim's own picture, the new tab's fallback until the day's picture is saved: the same file SadimHome.mjs uses as
+ * GROUND (homepage/lib/ground.avif, packaged at chrome://newtab/content/sadim/ground.avif). It is a flat colour, so
+ * the frame reads as the page's own surface until the day's picture arrives. The string is repeated rather than
+ * imported because this module stays free of Firefox and of the page's modules for Node's tests; the two must move
+ * together, and docs/SHIELD.md section 7 is where the picture is described.
+ */
+export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/ground.avif";
 
 /**
  * The picture the glass option puts behind the frame, the same one the new tab shows: the saved picture of the day,
