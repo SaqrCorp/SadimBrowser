@@ -84,9 +84,17 @@
     --urlbar-background-background-color-focused: var(--sadim-room-island);
     --toolbar-field-text-color: var(--sadim-on-room);
     /* Focused, Firefox swaps to its own text token as it swaps the surface's (urlbar-searchbar.css, the focused rule
-       on .urlbar takes --toolbar-field-text-color-focus), and ours was unset: the field and its rows came out
-       Firefox's near-black on the room's island, 1.51:1. The input and the rows inherit this. */
+       on .urlbar takes --toolbar-field-text-color-focus), and ours was unset: the field came out Firefox's near-black
+       on the room's island, 1.51:1. The input takes it through its own rule there (line 379) and the rows inherit it
+       through .urlbarView; the chosen row is the exception, below. */
     --toolbar-field-text-color-focus: var(--sadim-on-room);
+    /* The chosen row keeps its own colour: .urlbarView-row[selected] takes --urlbarview-text-color-selected
+       (browser/themes/shared/urlbar/view-nova.css and view-proton.css), Firefox's light-dark(#14151b, #ececee), which
+       our theme never set. The first row is the chosen one before the pointer moves, so the panel's first word was
+       near-black on the room's island every time. Its background stays Firefox's
+       --urlbarview-background-color-selected, which we do not set: if that pair ever fails, the two are chosen
+       together and it is the owner's call. */
+    --urlbarview-text-color-selected: var(--sadim-on-room);
     /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
        the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
     --urlbar-background-outline-focused: none;

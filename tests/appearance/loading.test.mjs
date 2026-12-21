@@ -118,3 +118,15 @@ test("the field's words are ours focused too, and the rows inherit them", () => 
   assert.match(block, /--toolbar-field-text-color: var\(--sadim-on-room\);/);
   assert.match(block, /--toolbar-field-text-color-focus: var\(--sadim-on-room\);/);
 });
+
+test("the chosen row's word is ours, not Firefox's near-black", () => {
+  // .urlbarView-row[selected] takes --urlbarview-text-color-selected (browser/themes/shared/urlbar/view-nova.css:148,
+  // view-proton.css), and the first row is chosen before the pointer moves, so an unset token put near-black on the
+  // room's island on every panel. Measured on 2026-12-21: #urlbar and .urlbarView at rgb(241,237,248), the row at
+  // rgb(20,21,27). The rows that are not chosen take no colour of their own and inherit from .urlbarView, which is read
+  // from the source rather than measured - the profile had no history, so the only row was the chosen one.
+  const browser = readFileSync(join(REPO, "theme/browser/themes/shared/sadim/browser.css"), "utf8");
+  const rule = browser.slice(browser.indexOf(":root:not([lwtheme]) #urlbar {"));
+  const block = rule.slice(0, rule.indexOf("}"));
+  assert.match(block, /--urlbarview-text-color-selected: var\(--sadim-on-room\);/);
+});
