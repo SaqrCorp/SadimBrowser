@@ -30,6 +30,16 @@ first change.
   card shipped with `padding: var(--sadim-space-4) var(--sadim-space-5)`, the
   scale had no step 5, and the whole declaration was dropped with every test
   green, because the test asserted the declaration's text.
+- **A change that a profile has already passed reaches it only if its gate
+  moves.** `settings/prefs.js` defaults do reach an existing profile, so a
+  change made there is safe. A change gated by a hand-bumped constant in code
+  is the one that never arrives. `sadim.toolbar.tidyVersion` taught us: the
+  sidebar button's order changed twice in `tidyNavbar` while `TIDY_VERSION`
+  stayed at 2, so a profile that had tidied at 2 kept the old row, and the
+  owner reported the same button again while the tree was right
+  (`tabs/SadimTabs.sys.mjs`). No new one-time gate without a version that
+  moves with the change, and a check that fails on a profile that has already
+  run the old one.
 
 ## When two sources disagree
 
