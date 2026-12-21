@@ -1,0 +1,15 @@
+--- a/browser/components/sidebar/SidebarState.sys.mjs
++++ b/browser/components/sidebar/SidebarState.sys.mjs
+@@ -59,7 +59,11 @@
+  */
+ 
+ const LAUNCHER_MINIMUM_WIDTH = 100;
+-const SIDEBAR_MAXIMUM_WIDTH = "75vw";
++// Sadim: 55, not 75 (owner, 2026-12-20: the panel took 65% of a 500 px window and left the page 85 px).
++// This is the declaration that actually caps the panel: it is written as an inline max-width on the panel and
++// the launcher, so no stylesheet rule can beat it - Sadim's own 55vw in the sadim sheet and in sidebar.css both
++// lost to it, measured in a repack at 470, 500, 900 and 1152 (patches/0205-sadim-sidebar-maximum.patch).
++const SIDEBAR_MAXIMUM_WIDTH = "55vw";
+ 
+ const LEGACY_USED_PREF = "sidebar.old-sidebar.has-used";
+ const REVAMP_USED_PREF = "sidebar.new-sidebar.has-used";
