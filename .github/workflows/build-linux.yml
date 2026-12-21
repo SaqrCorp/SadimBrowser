@@ -31,6 +31,11 @@ on:
       # The website, the crash report Worker and the update data are not in
       # the browser: they deploy with deploy-site.yml and publish-updates.yml
       # and test in updates.yml.
+      # The SShield crawler and its data are a Worker and a feed, not browser
+      # code: nothing under shield/ is compiled or packaged, so a shield change
+      # does not buy two browser builds (found 2026-12-21, when a crawler-only
+      # push started a Linux and a Windows build that could not test it).
+      - '!shield/**'
       - '!site/**'
       - '!worker/**'
       - '!updates/channels.json'
@@ -45,6 +50,11 @@ on:
       - '!brand/**'
       - '!.agents/**'
       - '!LICENSE'
+      # The SShield crawler and its data are a Worker and a feed, not browser
+      # code: nothing under shield/ is compiled or packaged, so a shield change
+      # does not buy two browser builds (found 2026-12-21, when a crawler-only
+      # push started a Linux and a Windows build that could not test it).
+      - '!shield/**'
       - '!site/**'
       - '!worker/**'
       # The screenshot tooling is site tooling: the capture and record scripts, their fixture and the stamping
