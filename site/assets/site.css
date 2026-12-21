@@ -2880,7 +2880,12 @@ body.home-a {
   .home-a .a-moves-band { grid-template-columns: 1fr; gap: 34px; }
   .home-a .a-move, .home-a .a-move-2, .home-a .a-move-3 { grid-column: 1 / -1; margin-block-start: 0; }
 }
+/* Every content section paints its own paper, because the home page's body is the
+   hero's dark field. The drawings band was the one section without one, so in the
+   light theme it kept the dark body while its ink flipped to the light theme's
+   near-black: 1.07:1, unreadable (owner via main, 2026-12-21). */
 .home-a .a-shield,
+.home-a .a-moves,
 .home-a .a-arabic,
 .home-a .a-close { background: light-dark(#fbfaf8, #08080b); }
 /* The caption under the recording is the site's own voice, not a note pinned to
