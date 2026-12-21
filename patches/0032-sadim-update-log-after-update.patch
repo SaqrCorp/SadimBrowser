@@ -18,7 +18,7 @@
    SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
    SessionStartup: "resource:///modules/sessionstore/SessionStartup.sys.mjs",
    ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
-@@ -1030,6 +1032,17 @@
+@@ -1030,6 +1032,19 @@
        }
      } catch (ex) {}
  

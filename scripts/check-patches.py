@@ -24,6 +24,45 @@ PATCHES = Path(__file__).resolve().parent.parent / "patches"
 NAME = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.patch$")
 ROW = re.compile(r"^\|\s*`([^`]+\.patch)`\s*\|(.*)\|\s*$")
 HEADER = re.compile(r"^(---|\+\+\+) (\S+)")
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def hunk_problems(text):
+    """Every hunk whose header disagrees with the lines it carries.
+
+    scripts/apply.sh applies with --fuzz=0, so a hunk header off by a line is not a warning: the patch does not apply
+    and the build stops. It is easy to get wrong by hand, because adding a line to a patch's own added block moves the
+    count and not the header, and this catches it in a second rather than after a Firefox source checkout.
+    """
+    found = []
+    lines = text.splitlines()
+    index = 0
+    while index < len(lines):
+        match = HUNK.match(lines[index])
+        if not match:
+            index += 1
+            continue
+        old_start, old_count, new_start, new_count = match.groups()
+        old_count = int(old_count) if old_count is not None else 1
+        new_count = int(new_count) if new_count is not None else 1
+        index += 1
+        old_seen = new_seen = 0
+        while index < len(lines) and not lines[index].startswith(("@@", "--- ", "diff --git")):
+            line = lines[index]
+            if line.startswith("+"):
+                new_seen += 1
+            elif line.startswith("-"):
+                old_seen += 1
+            elif line.startswith(" ") or line == "":
+                old_seen += 1
+                new_seen += 1
+            index += 1
+        if (old_seen, new_seen) != (old_count, new_count):
+            found.append(
+                f"hunk at -{old_start} +{new_start} says {old_count}/{new_count} lines and carries "
+                f"{old_seen}/{new_seen}"
+            )
+    return found
 
 
 def problems():
@@ -55,6 +94,8 @@ def problems():
         for path in paths:
             if path != "/dev/null" and not path.startswith(("a/", "b/")):
                 found.append(f"patches/{name}: '{path}' is not a/ or b/ (scripts/apply.sh uses -p1)")
+        for problem in hunk_problems(text):
+            found.append(f"patches/{name}: {problem}; scripts/apply.sh applies with --fuzz=0")
     for number, names in sorted(numbers.items()):
         if len(names) > 1:
             found.append(f"patches/: {', '.join(names)} share the number {number}")
