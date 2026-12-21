@@ -291,6 +291,25 @@ jobs:
       - name: Apply Sadim's files
         run: scripts/apply.sh engine linux-x86_64
 
+      - name: Source stamp
+        # What the artifact says it was built from. application.ini and
+        # platform.ini carry SourceStamp, and the packager fills it from
+        # MOZ_SOURCE_CHANGESET (build/moz.build). Unset, configure keeps
+        # whatever the upstream source tree shipped, and then every build of
+        # every commit claims the same source: on 2026-12-21 the builds of
+        # fb92f5f and of an earlier commit both said f358a201, which is no
+        # commit of this repository at all. sourcestamp.txt is written too, so
+        # the value is there whichever way configure looks for it.
+        run: |
+          echo "MOZ_SOURCE_CHANGESET=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "MOZ_SOURCE_REPO=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" >> "$GITHUB_ENV"
+          # Mozilla's own shape for the file (make-sourcestamp-file), in case
+          # configure reads it instead of the variable.
+          {
+            echo "URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+            echo "CHANGESET=$GITHUB_SHA"
+          } > engine/sourcestamp.txt
+
       - name: Build ID
         # One build ID for the whole job. Without it, packaging regenerates
         # application.ini and platform.ini with a later ID than the one
@@ -403,6 +422,14 @@ jobs:
           read -ra files <<<"$FILES"
           "$RUNNER_TEMP/names-venv/bin/python" -B scripts/check-package-names.py --summary "$GITHUB_STEP_SUMMARY" \
             "${files[@]/#/out/}"
+
+      - name: Source stamp in the package
+        # The stamp the build wrote is the one the package carries: a package
+        # that names another commit fails here rather than reaching a draft
+        # release (scripts/check-source-stamp.py).
+        env:
+          FILE: ${{ steps.package.outputs.file }}
+        run: python3 scripts/check-source-stamp.py --expect "$GITHUB_SHA" "out/$FILE"
 
       - name: Update file
         # A complete MAR of the package for Firefox's updater, stamped with this
