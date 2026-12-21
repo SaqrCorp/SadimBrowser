@@ -2866,9 +2866,10 @@ body.home-a {
   .home-a .a-os { text-align: center; }
 }
 .home-a .a-accent { color: #a795c1; }
-/* The coloured phrase is one run: at 1280, 1024 and 768 the line used to break inside it and leave «أن يخرج.»
-   alone on its own line (owner via main, 2026-12-21). */
-.home-a .a-hero h1 .a-accent { white-space: nowrap; }
+/* At 1280, 1024 and 768 the line used to break inside the coloured phrase and leave «أن يخرج.» alone on its own
+   line. Balancing the two lines is what puts the break before the phrase; holding the phrase unbreakable instead
+   overflowed the column at 1440, where it is wider than the text (owner via main, 2026-12-21). */
+.home-a .a-hero h1 { text-wrap: balance; }
 /* The slice starts under the last line's middle: its top edge cuts the words. */
 /* The crossing is a plane the words stand on, not a near miss (owner,
    2026-12-20, 23:51): the slice's top edge passes through the middle of the
