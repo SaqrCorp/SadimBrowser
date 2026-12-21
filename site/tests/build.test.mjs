@@ -184,7 +184,10 @@ test("the website's drawings are plain line drawings, each where its page needs 
 
 test("the site loads nothing from another origin and has no inline script or style", () => {
   const site = build("origin");
-  for (const path of site.list.filter((p) => p.endsWith(".html"))) {
+  // The drafts under /labs/ are not the site (owner via main, 2026-12-21): they are behind a path that says so,
+  // they carry noindex, and one of them asks other origins for images on purpose, because the browser refusing
+  // those requests is the thing it demonstrates. The site's own pages are held to the rule below.
+  for (const path of site.list.filter((p) => p.endsWith(".html") && !p.startsWith("labs/"))) {
     const html = site.read(path);
     // The one inline script is schema.org data, which browsers never run.
     assert.doesNotMatch(html, /<script(?![^>]*\ssrc="\/assets\/)(?! type="application\/ld\+json">)/, path);
@@ -663,7 +666,7 @@ function without(css, opener) {
 
 test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
   const site = build("words");
-  const served = site.list.filter((p) => /\.(html|css|js|webmanifest|xml|txt)$/.test(p) && !p.startsWith("assets/fonts/")).map((p) => [p, site.read(p)]);
+  const served = site.list.filter((p) => /\.(html|css|js|webmanifest|xml|txt)$/.test(p) && !p.startsWith("assets/fonts/") && !p.startsWith("labs/")).map((p) => [p, site.read(p)]);
   for (const [path, body] of served) {
     assert.doesNotMatch(body, /daa842|c0902f|8a6420|14171d|535b68/i, path);
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
