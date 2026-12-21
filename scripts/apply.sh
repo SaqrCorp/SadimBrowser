@@ -27,7 +27,7 @@ echo "Patches"
 for p in "$repo"/patches/*.patch; do
   [ -e "$p" ] || continue
   echo "  $(basename "$p")"
-  patch --directory="$src" --strip=1 --forward --fuzz=0 --silent < "$p"
+  patch --directory="$src" --strip=1 --forward --fuzz=0 --silent --no-backup-if-mismatch < "$p"
 done
 
 echo "Private window with Tor: components/tor"
