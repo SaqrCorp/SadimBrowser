@@ -1537,13 +1537,11 @@ test("the header: site links, the language, a theme button that needs script, an
       // Hidden until prefs.js can make it work.
       assert.match(header, new RegExp(`<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(COPY[lang].themeDark)}"[^>]* hidden>`), page);
       assert.match(header, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), page);
+      // The footer carries no language switch (owner, 2026-12-21: the switch is in Settings, so why
+      // duplicate it outside; every page with a footer has the header, so the footer's was the only
+      // control nowhere). The header's is asserted above, in both languages.
       const footer = html.slice(html.indexOf("<footer"));
-      if (lang === "ar") {
-        assert.ok(footer.includes(`<details class="menu lang-menu foot-lang" data-menu>`), page);
-        assert.ok(footer.includes(`hreflang="${other}" data-lang-switch>`), page);
-      } else {
-        assert.doesNotMatch(footer, /lang-menu|data-lang-switch|العربية/, page);
-      }
+      assert.doesNotMatch(footer, /lang-menu|data-lang-switch|العربية/, page);
     }
   }
   // The bare pages honour the stored theme too.

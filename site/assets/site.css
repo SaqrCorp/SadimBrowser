@@ -431,15 +431,6 @@ main:focus,
   transform-origin: 0 0;
 }
 
-.foot-lang .menu-list {
-  inset-block: auto calc(100% + 4px);
-  transform-origin: 100% 100%;
-}
-
-.foot-lang .menu-list:dir(rtl) {
-  transform-origin: 0 100%;
-}
-
 .menu-item,
 .nav-menu-list a {
   display: flex;
@@ -2254,15 +2245,6 @@ code {
 
 .foot-legal a {
   color: var(--text-muted);
-}
-
-.foot-lang {
-  margin-inline-start: auto;
-}
-
-.foot-lang .tool {
-  min-height: 32px;
-  font-size: 0.8125rem;
 }
 
 /* The trademark notice. */

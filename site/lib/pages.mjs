@@ -342,11 +342,14 @@ const navLinks = (lang, t) => [
   [`/${lang}/update-log/`, t.navUpdateLog],
 ];
 
-// The language menu, in the header's end and the footer (owner, 2026-12-16):
-// a globe and this page's language by its own name, which opens a small menu
-// of both languages, as large sites' language pickers do. A <details>, so it
-// opens without script; prefs.js only closes it on a click outside or
-// Escape. The other language's entry is a plain link to this page in it.
+// The language menu, in the header's end (owner, 2026-12-16): a globe and this
+// page's language by its own name, which opens a small menu of both languages,
+// as large sites' language pickers do. A <details>, so it opens without
+// script; prefs.js only closes it on a click outside or Escape. The other
+// language's entry is a plain link to this page in it. It was in the footer
+// too until 2026-12-21 (owner: the switch is in Settings, so why duplicate it
+// outside); every page that has the footer has the header, so the footer's was
+// the only control nowhere and it went.
 // `href` is this page in the other language; the missing page has none.
 function langMenu(lang, href, cls) {
   // The English pages carry no language menu and no way to the Arabic site
@@ -481,7 +484,7 @@ ${column("company", t.footCompany, [...COMPANY_PAGES, ...FAMILY].map(([key, href
 <ul class="foot-legal">
 ${LEGAL.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 </ul>
-${langMenu(lang, alt(other), "foot-lang")}
+
 </div>
 <p>${esc(t.footer)}</p>
 </div>
