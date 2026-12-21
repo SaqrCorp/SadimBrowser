@@ -67,6 +67,7 @@
 
 import LIST from "../../waitlist/features.json" with { type: "json" };
 import { readCapped, senderBucket } from "./limit.js";
+import { site } from "./site.js";
 
 export const APP = LIST.app;
 // The launch list is the browser itself: one row in features.json beside the
@@ -592,13 +593,15 @@ export async function prune(env, now = new Date()) {
 // --- The count page ---------------------------------------------------------
 //
 // GET /waitlist/count, and /<lang>/waitlist/count/: how many registered, and
-// nothing about who. Counts only, so the page can be public: no address, no
-// channel, no per-day detail. A Worker secret (WAITLIST_COUNT_TOKEN) in ?t=
-// adds the owner's detail on the same page: the per-day rows, the language
-// split and the channel each kept sign-up arrived from. The token is compared
-// in constant time; with no secret set, ?t= is ignored and the public page is
-// served. No script, no picture, no font: reading the page makes no other
-// request, and nothing on it is stored.
+// nothing about who. The number is the owner's (owner via main, 2026-12-21:
+// it is his to see, not the world's), so the page is closed. The Worker secret
+// WAITLIST_COUNT_TOKEN goes in ?t= and is compared in constant time before
+// anything is read; without it the route answers as a page that does not
+// exist, with the site's own 404 and its status, so a probe learns nothing
+// from the answer itself: not a 403, not an "unauthorised" page. With no
+// secret set the page has no reader at all. The token stays in the URL the
+// owner keeps, never a cookie or a login. No script, no picture, no font:
+// reading the page makes no other request, and nothing on it is stored.
 //
 // No word for the `open` flag appears here. It means "the thing this list
 // waits for exists, so Wasl sends the one email", and every list takes
@@ -618,10 +621,6 @@ const COUNT_PAGE_HEADERS = {
   "x-robots-tag": "noindex",
   "cache-control": "no-store",
 };
-
-// The public page is the same for everyone, so it may sit at the edge for a
-// minute: the number stays close without every reader reaching the database.
-const PUBLIC_COUNT_HEADERS = { ...COUNT_PAGE_HEADERS, "cache-control": "public, max-age=60" };
 
 const esc = (value) =>
   String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -655,7 +654,11 @@ async function countPage(request, env, now) {
   if (request.method !== "GET") {
     return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET" } });
   }
+  // Before the method check and before any read: a request without the token
+  // gets the site's missing-page answer, the same bytes and the same 404 a
+  // path nobody registered gets.
   const owner = await countTokenOk(request, env);
+  if (!owner) return site(request, env);
   const all = (sql, ...args) => (args.length ? env.CRASHES.prepare(sql).bind(...args) : env.CRASHES.prepare(sql)).all();
   const [total, confirmed, states, byList] = await Promise.all([
     all("SELECT count(DISTINCT email) AS addresses FROM waitlist_entries"),
@@ -739,7 +742,7 @@ ${body}
 </body>
 </html>
 `;
-  return new Response(html, { headers: owner ? COUNT_PAGE_HEADERS : PUBLIC_COUNT_HEADERS });
+  return new Response(html, { headers: COUNT_PAGE_HEADERS });
 }
 
 // A page whose link names a channel: the form it holds posts to the join with
