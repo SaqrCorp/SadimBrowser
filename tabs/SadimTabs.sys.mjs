@@ -41,6 +41,9 @@ import { SadimSpaces } from "moz-src:///browser/components/sadimtabs/SadimSpaces
 import { SadimTabGroups } from "moz-src:///browser/components/sadimtabs/SadimTabGroups.sys.mjs";
 import { SadimTabMarks } from "moz-src:///browser/components/sadimtabs/SadimTabMarks.sys.mjs";
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
+// Wasl's docked panel (features/SadimWaslPanel.sys.mjs). Reached as a module rather than through the window: this build
+// sets no window global for it (measured: window.gSadimWaslPanel is undefined in the artifact).
+import { SadimWaslPanel } from "moz-src:///browser/components/sadimfeatures/SadimWaslPanel.sys.mjs";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
@@ -107,8 +110,7 @@ export const SadimTabs = {
       key.id = "key_sadimWaslPanel";
       key.setAttribute("key", "W");
       key.setAttribute("modifiers", "accel,alt");
-      // Wasl's panel is features/SadimWaslPanel.sys.mjs, which the window already carries
-      key.addEventListener("command", () => win.gSadimWaslPanel?.toggle());
+      key.addEventListener("command", () => SadimWaslPanel.toggle(win));
       doc.getElementById("mainKeyset")?.append(key);
     }
   },
