@@ -89,6 +89,24 @@ jobs:
               -f tag_name="$tag" -f target_commitish="$SHA" -f name="$name" \
               -f body="$notes" -F draft=true -F prerelease=true --jq .id)"
           else
+            # One commit per draft. The draft is keyed by branch, not by commit, so a
+            # second build of the same branch would otherwise leave the first
+            # commit's packages beside the second's under one version, with the
+            # notes naming only the last publisher. Read the draft's commit before
+            # the PATCH below overwrites it, and stop rather than clean up:
+            # deleting a release's files is the owner's decision, not a workflow's.
+            current="$(gh api "repos/$GH_REPO/releases/$id" --jq '.target_commitish')"
+            case "$SHA" in
+              "$current" | "$current"*) ;;
+              *)
+                echo "error: draft '$name' holds another commit's assets: it was built from $current, this run built $SHA." >&2
+                case "$current" in
+                  *[!0-9a-f]*) echo "error: '$current' is not a commit id, so that draft predates this check; delete it and let the next build make one." >&2 ;;
+                  *) echo "error: one version would carry two commits; nothing was uploaded and nothing was deleted." >&2 ;;
+                esac
+                exit 1
+                ;;
+            esac
             gh api "repos/$GH_REPO/releases/$id" -X PATCH -f target_commitish="$SHA" -f body="$notes" >/dev/null
           fi
           {
