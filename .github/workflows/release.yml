@@ -129,6 +129,21 @@ jobs:
       - name: SShield copy matches its pin
         run: node scripts/sync-sshield.mjs --check --pin-only
 
+      # The channel this build ships on has to carry a build, or the update it
+      # publishes can never reach anyone: on 2026-12-21 `release` was
+      # `"targets": {}` and nothing noticed, because beta worked
+      # (scripts/check-updates.mjs). Both platforms are asked because one run
+      # publishes for both. It reads the dispatch's channel input, not the plan's output: it ran above the plan
+      # once and passed an empty string, which the script refuses (run 50782053666, 2026-12-21).
+      - name: The channel carries a build
+        env:
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          for platform in WINNT_x86_64-msvc-x64 Linux_x86_64-gcc3; do
+            node scripts/check-updates.mjs --channel "$CHANNEL" --platform "$platform"
+          done
+
       - name: Plan
         id: plan
         env:
@@ -148,18 +163,6 @@ jobs:
             echo "commit=$GITHUB_SHA"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-
-      # The channel this build ships on has to carry a build, or the update it
-      # publishes can never reach anyone: on 2026-12-21 `release` was
-      # `"targets": {}` and nothing noticed, because beta worked
-      # (scripts/check-updates.mjs). Both platforms are asked because one run
-      # publishes for both.
-      - name: The channel carries a build
-        run: |
-          set -euo pipefail
-          for platform in WINNT_x86_64-msvc-x64 Linux_x86_64-gcc3; do
-            node scripts/check-updates.mjs --channel "${{ steps.plan.outputs.channel }}" --platform "$platform"
-          done
 
   windows:
     needs: check
