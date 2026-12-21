@@ -99,7 +99,7 @@ our own (we add targets to Gecko's Fingerprinting Protection instead).
 
 ## 3. The four seams
 
-A quarter of the patches (24 of 103) touch one of four Mozilla files that exist to *register* things: they are the
+A quarter of the patches (24 of 104) touch one of four Mozilla files that exist to *register* things: they are the
 lists that tell Firefox what to build, what to package and what to show. That is not a design flaw, it is how Gecko is
 built. It is also where a rebase breaks first and where a newcomer's change goes to die quietly, because a wrong edit
 to one of these files usually fails silently rather than loudly.
@@ -157,8 +157,8 @@ comment naming the module that registers it and the patch number.
 
 ### The convention that makes the seams readable
 
-72 of the 103 patches mark what they add with a `Sadim:` comment naming the repository folder and, usually, the patch
-number. `rg 'Sadim:' patches/` is therefore a list of every place Sadim hooks into Firefox, 147 lines in all. Keep
+73 of the 104 patches mark what they add with a `Sadim:` comment naming the repository folder and, usually, the patch
+number. `rg 'Sadim:' patches/` is therefore a list of every place Sadim hooks into Firefox, 149 lines in all. Keep
 the convention when you add one; it is what makes a rebase a reading job instead of a guessing job.
 
 Full list of what touches what: [`PATCHES.md`](PATCHES.md), "The four seams".
