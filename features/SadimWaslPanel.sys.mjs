@@ -79,8 +79,13 @@ export const SadimWaslPanel = {
       return;
     }
     win.windowUtils.loadSheetUsingURIString(STYLE, Ci.nsIDOMWindowUtils.AUTHOR_SHEET);
+    // Through the window, not the bare name: MozXULElement is a window global, and a module has no window globals, so
+    // `MozXULElement` here threw ReferenceError and took the rest of SadimFeatures.init with it - the shield button,
+    // F2, read later, Retype and the context menus all sat after this call in that function (2026-12-21, the audit of
+    // 89c2fe3). CustomizeMode.sys.mjs reaches it the same way (this.#window.MozXULElement.parseXULToFragment), as
+    // does SadimUrlbar.sys.mjs in this tree (win.MozXULElement.insertFTLIfNeeded).
     page.before(
-      MozXULElement.parseXULToFragment(`
+      win.MozXULElement.parseXULToFragment(`
         <splitter id="${SPLITTER_ID}" hidden="true"/>
         <vbox id="${PANEL_ID}" hidden="true">
           <hbox id="sadim-wasl-header" align="center">
