@@ -12,8 +12,9 @@
 #sadim-wasl-panel {
   box-sizing: border-box;
   flex: none;
-  /* Narrow enough for a message at the reading size; SadimPanels caps the wide side at 75vw */
-  min-inline-size: 320px;
+  /* Our side panel is 360 px (docs/DESIGN.md, Rooms), which is also Chromium's own floor for one; SadimPanels caps
+     the wide side at 75vw */
+  min-inline-size: 360px;
   max-inline-size: 75vw;
   background: var(--sadim-deck, var(--sadim-raised));
   color: var(--sadim-text);
@@ -73,10 +74,12 @@
 
 #sadim-wasl-panel[sadim-wasl-floating] {
   position: absolute;
+  /* 10 px is ours: the room's own gap between its cards (docs/DESIGN.md, Rooms), so a floating panel stands where a
+     card stands. */
   inset-block: 10px;
   inset-inline-end: 10px;
   z-index: 5;
-  max-inline-size: min(75vw, 420px);
+  max-inline-size: min(75vw, 480px);
   /* A panel over the page needs an edge of its own; the docked one sits in the room and takes none. */
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 }

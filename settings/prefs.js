@@ -649,10 +649,10 @@ pref("browser.sadim.kids.enabled", false);
 // the panel can be turned off with a config change if a build shows something wrong, not so it ships invisible.
 pref("sadim.wasl.panel", true);
 // The width the person left it at, in px (320 at the narrowest, 75vw at the widest).
-pref("sadim.wasl.panel.width", 380);
+pref("sadim.wasl.panel.width", 360);
 // The width it keeps while it floats over the page (features/SadimWaslPanel.sys.mjs, NARROW_AT): a floating panel
 // has its own width, since it is not sharing the row with the page.
-pref("sadim.wasl.panel.floatWidth", 380);
+pref("sadim.wasl.panel.floatWidth", 360);
 
 pref("sadim.home.background", "daily");
 pref("browser.newtabpage.activity-stream.hideLogo", false);

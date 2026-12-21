@@ -40,9 +40,15 @@ const ADDON = "wasl@sadim";
 const STYLE = "chrome://browser/content/sadimfeatures/wasl-panel.css";
 const PREF = "sadim.wasl.panel";
 const WIDTH_PREF = "sadim.wasl.panel.width";
-/** Narrow enough for the composer and a message at the reading size; the wide limit is SadimPanels' 75vw. */
-const MIN_WIDTH = 320;
-const DEFAULT_WIDTH = 380;
+/**
+ * Our own number, from our own design file: "Every side panel, Wasl's and Firefox's own, is a card 10 px from the page,
+ * with 14 px corners and no shadow, 360 px ..." (docs/DESIGN.md, Rooms, line 247). It also sits on Chromium's floor -
+ * kSidePanelDefaultContentWidth is 360, the minimum below which the platform's own side panel is not meant to be used -
+ * which is a constraint we inherit and not the reason for the value. Brave raises the same constant for their own
+ * product, and that number is their proportion, not ours to take (owner, 2026-12-21: mechanisms, not appearances).
+ */
+const MIN_WIDTH = 360;
+const DEFAULT_WIDTH = 360;
 /**
  * Two modes, as Floorp's panel sidebar has (browser-features/chrome/common/panel-sidebar, components/floating and
  * overlay-hover; https://docs.floorp.app/docs/features/panel-sidebar/): docked beside the page while the window has
@@ -52,9 +58,13 @@ const DEFAULT_WIDTH = 380;
  * https://github.com/Floorp-Projects/Floorp/pull/3237). Under this width a 320 px panel and a readable page cannot
  * both have their room.
  */
-const NARROW_AT = 800;
-/** A floating panel never covers the page card whole. */
-const FLOAT_MAX = 420;
+/** OUR JUDGEMENT, not a source: no browser publishes the window width at which its panel stops docking. Floorp ships a
+ * floating mode (browser-features/chrome/common/panel-sidebar/components/floating.ts) but its trigger is not something I
+ * could read from here. The number is the panel's 360 px plus the 480 px a page card needs to stay readable. */
+const NARROW_AT = 840;
+/** OUR JUDGEMENT: a floating panel never covers the page card whole. A floating one may take more than the docked card
+ * and never covers the page card whole. */
+const FLOAT_MAX = 480;
 const FLOAT_WIDTH_PREF = "sadim.wasl.panel.floatWidth";
 
 export const SadimWaslPanel = {
