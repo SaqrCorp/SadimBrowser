@@ -7,10 +7,12 @@ name: Bench against ESR
 # It does not build. It downloads the package the build workflow already put on
 # the branch's draft release, so what is measured is the artifact, and the
 # draft's own notes name the commit it came from.
+# By hand only. A push trigger was here while the workflow was new, because a
+# workflow that exists only on a branch cannot be started by name until the
+# default branch carries it; it fired on the push that added this file and
+# failed on "no draft release", which is a red run that says nothing about the
+# bench. It is registered now, so the trigger is gone (2026-12-21).
 on:
-  push:
-    paths:
-      - '.github/workflows/bench-esr.yml'
   workflow_dispatch:
     inputs:
       starts:
