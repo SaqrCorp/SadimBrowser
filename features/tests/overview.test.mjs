@@ -248,8 +248,12 @@ test("the rail's scrollbar keeps its own gutter, so it cannot sit over the rail'
     "one rule for the rail: two halves of a merge is how the wrong scrollbar came back before"
   );
   const rail = rule(selector);
-  assert.match(rail, /scrollbar-gutter: stable;/, "the track's width is reserved inside the rail");
-  assert.match(rail, /scrollbar-width: thin;/, "the track is thin");
+  // The gutter and the thin bar belong to the scrolling box, the `nav` inside #categories' shadow root, and
+  // moz-page-nav.css already sets them there. Neither property is inherited, so declaring them on #categories
+  // changes nothing (measured in a build: the inner nav keeps its own values either way). Only the colour
+  // crosses the shadow boundary.
+  assert.doesNotMatch(rail, /scrollbar-gutter:/, "the gutter is the inner nav's, set by moz-page-nav.css");
+  assert.doesNotMatch(rail, /scrollbar-width:/, "the thin bar is the inner nav's, set by moz-page-nav.css");
   assert.match(rail, /scrollbar-color: transparent transparent;/, "the track is invisible until the pointer is over it");
   assert.match(rail, /padding-block: 8px;/, "the last row is held clear of the track's ends");
   const hover = rule(`${selector}:is(:hover, :focus-within)`);
