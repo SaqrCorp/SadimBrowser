@@ -425,7 +425,7 @@ function layout(lang, { title, description, path, canonical = path, body, assets
   const alt = (l, p = path) => `/${l}${p}`;
   const url = `${SITE}${alt(lang, canonical)}`;
   const steps = canonical === "/" ? [] : (crumbs ?? [[title.endsWith(titleEnd(t)) ? title.slice(0, -titleEnd(t).length) : title, canonical]]);
-  const link = ([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`;
+  const link = ([href, text, cls]) => `<li><a href="${href}"${cls ? ` class="${cls}"` : ""}>${esc(text)}</a></li>`;
   // The copyright line names the operator from launch/hosts.json, in the
   // page's digits. Once Saqr Tech is registered, its registered legal name,
   // registered address and registration number go on this line (as Proton AG
@@ -909,6 +909,19 @@ function accented(sentence, word) {
   return `${esc(sentence.slice(0, at))}<span class="a-accent">${esc(word)}</span>${esc(sentence.slice(at + word.length))}`;
 }
 
+// The first screen carries the browser itself: a stranger judging a browser has to see one, and the recording
+// that follows starts below the fold on a laptop, where only its tab strip shows (owner via main, 2026-12-21). This
+// is a capture of the whole window from a named build, stamped in site/assets/shots/manifest.json like every other
+// picture the page shows, and its caption says so.
+// A caption that names the build, with the Latin token isolated so an Arabic sentence does not reorder it
+// (owner via main, 2026-12-21: the number and the token ran into the Arabic around them).
+function withBuild(template, build) {
+  const [before, after] = String(template).split("{build}");
+  if (after === undefined) throw new Error("a caption that names the build must have {build} in it");
+  return `${esc(before)}<bdi dir="ltr">${esc(build)}</bdi>${esc(after)}`;
+}
+
+
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   const a = HOME_A[lang];
@@ -924,24 +937,18 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // each one is the figure of the feature it describes.
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
-<div class="wrap-wide">
+<div class="wrap-wide a-hero-text">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
-<p class="a-lead" data-reveal="2">${esc(a.lead)}</p>
 <div class="a-acts a-hero-acts" data-reveal="3">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
-<p class="a-os">${esc(t.heroPlatforms)}</p>
 </div>
+<p class="a-os" data-reveal="3">${esc(t.heroPlatforms)}</p>
 <p class="a-promise a-hero-promise" data-reveal="3">${esc(a.close.promise)}</p>
 </div>
-</section>
-<figure class="a-plate" data-reveal="2">
-<div class="a-clip" data-clip>
-<video class="a-clip-video" width="1280" height="720" muted loop playsinline preload="none" poster="${assets.media.heroPoster[lang]}" aria-label="${esc(a.plateAlt)}">
-<source src="${assets.media.hero[lang]}" type="video/mp4">
-</video>
 </div>
-<figcaption class="a-clipcap">${esc(a.plateCaption)}</figcaption>
-</figure>
+</section>
+
+
 </div>
 <section class="a-shield" aria-labelledby="shield-title">
 <div class="wrap-wide a-shield-grid">
@@ -955,6 +962,34 @@ ${shot("shield", lang, a.shield.alt, assets, { sizes: "(min-width: 960px) 34rem,
 </figure>
 </div>
 </section>
+<section class="a-savers a-shield" aria-labelledby="savers-title">
+<div class="wrap-wide a-shield-grid">
+<div class="a-shield-text">
+<h2 id="savers-title" data-reveal="1">${esc(a.savers.title)}</h2>
+<p data-reveal="2">${esc(a.savers.body)}</p>
+</div>
+<figure class="a-fig a-fig-savers" data-reveal="2">
+${shot("savers", lang, a.savers.caption, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
+<figcaption class="a-figcap">${esc(a.savers.caption)}</figcaption>
+</figure>
+</div>
+</section>
+${["tor", "reader"]
+  .map((id) => {
+    const f = t.everything.find((x) => x.id === id);
+    return `<section class="a-shield a-${id}" aria-labelledby="${id}-title">
+<div class="wrap-wide a-shield-grid">
+<div class="a-shield-text">
+<h2 id="${id}-title" data-reveal="1">${esc(f.title)}</h2>
+<p data-reveal="2">${esc(f.body)}</p>
+</div>
+<figure class="a-fig a-fig-${id}" data-reveal="2">
+${shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
+</figure>
+</div>
+</section>`;
+  })
+  .join("\n")}
 <section class="a-moves" aria-labelledby="moves-title">
 <div class="wrap-wide">
 <h2 id="moves-title" data-reveal="1">${esc(a.moves.title)}</h2>
@@ -1449,7 +1484,7 @@ ${connections}
 // in the browser (routePage). Kept out of search results, but a shared link
 // to it still gets a preview in both languages: `description` names each
 // language's line and `path` is its address.
-function bilingualPage({ title, description, path, block, assets, head = "", attrs = "" }) {
+function bilingualPage({ title, description, path, block, assets, head = "", attrs = "", canonical = "" }) {
   const both = (pick) => `${pick("ar")} | ${pick("en")}`;
   return `<!doctype html>
 <html lang="ar" dir="rtl"${attrs}>
@@ -1458,7 +1493,7 @@ function bilingualPage({ title, description, path, block, assets, head = "", att
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
-<title>${esc(both(title))}</title>
+${canonical ? `<link rel="canonical" href="${SITE}/en${canonical}">\n` : ""}<title>${esc(both(title))}</title>
 <meta name="description" content="${esc(both(description))}">
 ${shareTags(null, { title: both(title), description: both(description), url: `${SITE}${path}`, assets })}${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
@@ -1533,6 +1568,7 @@ export function routePage(kind, { versions = [], version = null, assets }) {
       title: (lang) => COPY[lang][title],
       description: (lang) => COPY[lang][lead],
       path: `/${kind}/`,
+      canonical: `/${kind}/`,
       block: (lang, t) => `<h1>${esc(t[title])}</h1>
 <p><a href="/${lang}/${kind}/">${esc(t[link])}</a></p>`,
     });
@@ -1547,6 +1583,7 @@ export function routePage(kind, { versions = [], version = null, assets }) {
     title: (lang) => (log ? COPY[lang].logTitle : COPY[lang].name),
     description: (lang) => (log ? COPY[lang].logIntro : COPY[lang].description),
     path: `/${target}`,
+    canonical: `/${target}`,
     block: (lang, t) => `<h1>${esc(log ? t.logTitle : t.name)}</h1>
 <p><a href="/${lang}/${target}">${esc(log ? t.logTitle : t.home)}</a></p>`,
   });

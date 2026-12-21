@@ -1143,6 +1143,50 @@
       "commit": null,
       "capturedAt": "2026-12-17",
       "legacy": true
+    },
+    {
+      "file": "home-ar-light-1229.webp",
+      "name": "home",
+      "lang": "ar",
+      "scheme": "light",
+      "width": 1229,
+      "build": "153.9.0.1a0",
+      "commit": "527fffac2857484bb195e021131fa23fe275f6e5",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261221081953"
+    },
+    {
+      "file": "home-ar-light-615.webp",
+      "name": "home",
+      "lang": "ar",
+      "scheme": "light",
+      "width": 615,
+      "build": "153.9.0.1a0",
+      "commit": "527fffac2857484bb195e021131fa23fe275f6e5",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261221081953"
+    },
+    {
+      "file": "home-en-light-1229.webp",
+      "name": "home",
+      "lang": "en",
+      "scheme": "light",
+      "width": 1229,
+      "build": "153.9.0.1a0",
+      "commit": "527fffac2857484bb195e021131fa23fe275f6e5",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261221081953"
+    },
+    {
+      "file": "home-en-light-615.webp",
+      "name": "home",
+      "lang": "en",
+      "scheme": "light",
+      "width": 615,
+      "build": "153.9.0.1a0",
+      "commit": "527fffac2857484bb195e021131fa23fe275f6e5",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261221081953"
     }
   ],
   "note": "Written by scripts/stamp-shots.mjs. One row per file: the build and commit it was captured from. A caption reads the build from here, never from a sentence someone wrote."
