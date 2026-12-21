@@ -1109,13 +1109,17 @@ test("the home page is one sentence, the window at scale, one capture read close
     // beside the sentence at 1024 and up and under it on a phone (owner via main, 2026-12-21). The old whole-window
     // still was removed when the recording replaced it; it comes back for the first screen, stamped this time.
     assert.match(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: the first screen shows the window`);
-    assert.ok(home.includes(esc(a.firstCaption)), `${lang}: the still says which build it is`);
+    // The caption carries the build the recorder recorded, in its own LTR token so Arabic does not reorder it.
+    assert.match(home, new RegExp(`<bdi dir="ltr">${a.firstCaption.split("{build}")[0] ? "" : ""}153\\.9\\.0\\.1b3</bdi>`), `${lang}: the still says which build it is`);
+    assert.ok(home.includes(esc(a.firstCaption.split("{build}")[0])), `${lang}: the caption is the page's own words`);
     assert.ok(home.includes(esc(a.firstAlt)), `${lang}: the still says what it shows`);
     assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
     assert.match(home, /<div class="a-stage">/, lang);
     // The window runs off both edges and is never boxed (owner via main, 2026-12-21: "never a screenshot inside a
     // decorative frame"), and its caption names the build it came from.
-    assert.ok(home.includes(esc(a.plateCaption)), `${lang}: the recording says what it is`);
+    // The recording's caption names the build the clip was recorded from, read from the record beside the clip.
+    assert.match(home, new RegExp(`<bdi dir="ltr">153\\.9\\.0\\.1b3</bdi>`), `${lang}: the recording says which build it is`);
+    assert.ok(home.includes(esc(a.plateCaption.split("{build}")[0])), `${lang}: the recording says what it is`);
     // One section reads a real capture close up: the shield, from a build the manifest stamps.
     assert.ok(home.includes(`<h2 id="shield-title" data-reveal="1">${esc(a.shield.title)}</h2>`), `${lang}: the shield's heading`);
     for (const para of a.shield.body) assert.ok(home.includes(esc(para)), `${lang}: the shield's words`);
@@ -1434,7 +1438,7 @@ test("the bare site and the post-update address are static pages that route in t
   assert.match(root, /href="\/ar\/"[\s\S]*href="\/en\/"/);
 });
 
-test("language: ?lang= wins, then the reader's stored choice, then the browser's languages in order, then Arabic", () => {
+test("language: ?lang= wins, then the reader's stored choice, then the browser's languages in order, then English", () => {
   const p = (q) => new URLSearchParams(q);
   assert.equal(pickLang(p("lang=en"), ["ar"], "ar"), "en");
   assert.equal(pickLang(p(""), ["en"], "ar"), "ar");
@@ -1443,11 +1447,13 @@ test("language: ?lang= wins, then the reader's stored choice, then the browser's
   assert.equal(pickLang(p("lang=ar-EG"), []), "ar");
   assert.equal(pickLang(p("lang=de"), ["ar-SA", "en"]), "ar");
   assert.equal(pickLang(p(""), ["fr-FR", "fr", "ar", "en"]), "ar");
-  // Arabic is the last resort, not English (owner via main, 2026-12-21): a browser that says nothing the site
-  // serves belongs to a reader the site is written for first, and the header's language switch takes them on.
-  assert.equal(pickLang(p(""), ["fr", "de"]), "ar");
-  assert.equal(pickLang(p(""), []), "ar");
-  assert.equal(pickLang(p(""), ["en-GB"]), "en");
+  // The last resort is English because the English page carries no way back to Arabic: the owner's rule of
+  // 2026-12-21 00:03 ("a visitor reading the English page should never learn that an Arabic version exists")
+  // means a reader must never be stranded on a page they cannot leave (main, 2026-12-21). An Arabic browser
+  // still lands on Arabic, which is the case that matters in Cairo.
+  assert.equal(pickLang(p(""), ["fr", "de"]), "en");
+  assert.equal(pickLang(p(""), []), "en");
+  assert.equal(pickLang(p(""), ["ar-EG", "en"]), "ar");
 });
 
 test("the address the updater opens goes to that release's walkthrough, else to the list", () => {

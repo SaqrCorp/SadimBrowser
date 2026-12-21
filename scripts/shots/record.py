@@ -21,6 +21,7 @@ Needs Xvfb, xfwm4, xdotool, scrot, openssl, Pillow and ffmpeg.
 
 import argparse
 import json
+import re
 import os
 import subprocess
 import sys
@@ -91,6 +92,20 @@ return [window.mozInnerScreenX + r.x + r.width / 2, window.mozInnerScreenY + r.y
 
 WARMUPS = {"hero": warm_hero, "shield": None}
 CLIPS = {"hero": (play_hero, 8.0), "shield": (play_shield, 10.0)}
+
+
+def binary_stamp(binary):
+    """The build the clip is of, read from the binary itself: the version it reports and the commit it was built
+    from. A clip that names its build is evidence; one that does not is a plausible video (2026-12-21)."""
+    ini_path = os.path.join(os.path.dirname(os.path.abspath(binary)), "application.ini")
+    ini = open(ini_path, encoding="utf-8").read()
+    def pick(key):
+        m = re.search(rf"^{key}=(.*)$", ini, re.M)
+        return m.group(1).strip() if m else None
+    version, commit, build_id = pick("Version"), pick("SourceStamp"), pick("BuildID")
+    if not version or not commit:
+        raise RuntimeError(f"{ini_path} has no Version or SourceStamp: the clip could not name its build")
+    return {"build": version, "commit": commit, "buildId": build_id}
 
 
 def record(args, display, fixture, lang):
@@ -180,6 +195,7 @@ def main():
             if not args.keep_raw:
                 os.remove(raw)
             info = {"clip": args.clip, "lang": lang, "theme": args.theme, "rect": rect, "panel": panel,
+                    **binary_stamp(args.binary),
                     "mp4_bytes": os.path.getsize(mp4), "poster_bytes": os.path.getsize(poster)}
             with open(os.path.join(args.out, f"{args.clip}-{lang}.json"), "w", encoding="utf-8") as f:
                 json.dump(info, f, ensure_ascii=False, indent=1)

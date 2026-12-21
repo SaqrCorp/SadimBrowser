@@ -1,0 +1,18 @@
+{
+ "clip": "hero",
+ "lang": "en",
+ "theme": "light",
+ "rect": {
+  "x": 0,
+  "y": 0,
+  "width": 2458,
+  "height": 1382,
+  "dpr": 2
+ },
+ "panel": null,
+ "build": "153.9.0.1b3",
+ "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+ "buildId": "20261218033745",
+ "mp4_bytes": 199852,
+ "poster_bytes": 34786
+}

@@ -913,6 +913,24 @@ function accented(sentence, word) {
 // that follows starts below the fold on a laptop, where only its tab strip shows (owner via main, 2026-12-21). This
 // is a capture of the whole window from a named build, stamped in site/assets/shots/manifest.json like every other
 // picture the page shows, and its caption says so.
+// A caption that names the build, with the Latin token isolated so an Arabic sentence does not reorder it
+// (owner via main, 2026-12-21: the number and the token ran into the Arabic around them).
+function withBuild(template, build) {
+  const [before, after] = String(template).split("{build}");
+  if (after === undefined) throw new Error("a caption that names the build must have {build} in it");
+  return `${esc(before)}<bdi dir="ltr">${esc(build)}</bdi>${esc(after)}`;
+}
+
+// The recording's build, read from the record the recorder wrote beside the clip, so the page cannot name a build
+// the clip does not have. record.py writes it from the binary's own application.ini.
+const CLIPS = Object.fromEntries(
+  ["ar", "en"].map((lang) => {
+    const info = JSON.parse(readFileSync(new URL(`../assets/media/hero-${lang}.json`, import.meta.url), "utf8"));
+    if (!info.build || !info.commit) throw new Error(`site/assets/media/hero-${lang}.json names no build`);
+    return [lang, info];
+  }),
+);
+
 function heroFirst(lang, a, assets) {
   const url = (width) => {
     const href = assets.shots[`home-${lang}-light-${width}.webp`];
@@ -924,7 +942,7 @@ function heroFirst(lang, a, assets) {
 <source srcset="${url(1229)} 1229w, ${url(2458)} 2458w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
 <img class="a-first-img" src="${url(1229)}" width="1229" height="691" alt="${esc(a.firstAlt)}" decoding="async">
 </picture>
-<figcaption class="a-first-cap">${esc(a.firstCaption)}</figcaption>
+<figcaption class="a-first-cap">${withBuild(a.firstCaption, CLIPS[lang].build)}</figcaption>
 </figure>`;
 }
 
@@ -949,8 +967,8 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <p class="a-lead" data-reveal="2">${esc(a.lead)}</p>
 <div class="a-acts a-hero-acts" data-reveal="3">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
-<p class="a-os">${esc(t.heroPlatforms)}</p>
 </div>
+<p class="a-os" data-reveal="3">${esc(t.heroPlatforms)}</p>
 <p class="a-promise a-hero-promise" data-reveal="3">${esc(a.close.promise)}</p>
 </div>
 ${heroFirst(lang, a, assets)}
@@ -962,7 +980,7 @@ ${heroFirst(lang, a, assets)}
 <source src="${assets.media.hero[lang]}" type="video/mp4">
 </video>
 </div>
-<figcaption class="a-clipcap">${esc(a.plateCaption)}</figcaption>
+<figcaption class="a-clipcap">${withBuild(a.plateCaption, CLIPS[lang].build)}</figcaption>
 </figure>
 </div>
 <section class="a-shield" aria-labelledby="shield-title">

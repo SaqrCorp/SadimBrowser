@@ -22,9 +22,9 @@ export const HOME_A = {
     "lead": "The block happens where the traffic is routed, not inside the page: the request never arrives, so the ad never comes back.",
     "cta": "Join the waitlist",
     "plateAlt": "A recording of Sadim on a news page: the shield beside the address bar counts what it stopped",
-    "plateCaption": "Sadim on news.example, recorded from the running build.",
+    "plateCaption": "Sadim on news.example, recorded from the running build {build}.",
     "firstAlt": "The Sadim window on news.example: the tab strip, the shield beside the address bar counting what it stopped, and the news page in the window.",
-    "firstCaption": "The Sadim window, build 153.9.0.1b3, on news.example.",
+    "firstCaption": "The Sadim window, build {build}, on news.example.",
     "moves": {
       "title": "Three things an ordinary window does not do.",
       "items": [
@@ -56,9 +56,9 @@ export const HOME_A = {
     "lead": "الحجب يقع حيث يمرّ الاتصال، لا داخل الصفحة: الطلب لا يصل، والإعلان لا يعود.",
     "cta": "انضم إلى قائمة الانتظار",
     "plateAlt": "تسجيل من سديم على صفحة أخبار عربية: الدرع بجانب شريط العنوان يعدّ ما أوقفه",
-    "plateCaption": "سديم على news.example، مسجَّل من البناء الذي يعمل.",
+    "plateCaption": "سديم على news.example، مسجَّل من البناء {build}.",
     "firstAlt": "نافذة سديم على news.example: شريط التبويبات، والدرع بجانب شريط العنوان يعدّ ما أوقفه، والصفحة بالعربية.",
-    "firstCaption": "نافذة سديم، البناء 153.9.0.1b3، على news.example.",
+    "firstCaption": "نافذة سديم، البناء {build}، على news.example.",
     "moves": {
       "title": "ثلاثة أشياء لا تفعلها نافذة عادية.",
       "items": [

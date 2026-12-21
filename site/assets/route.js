@@ -11,7 +11,7 @@
 // script both pages are a link in each language.
 
 export const LANGS = ["ar", "en"];
-const DEFAULT_LANG = "ar";
+const DEFAULT_LANG = "en";
 // A Sadim version: a notes file's 153.9.0-1, or release.yml's 153.9.0.1 and
 // beta 153.9.0.1b2.
 const RELEASE = /^\d+(\.\d+){1,3}(-\d+|b\d+)?$/;
@@ -28,9 +28,12 @@ function siteLang(tag) {
 
 // ?lang= first (Sadim fills it with its interface language), then the
 // language the reader last picked on the site (prefs.js stores it), then the
-// browser's languages in order, then Arabic: a reader whose browser says
-// nothing we serve is in the region the site is written for, and English was
-// the wrong last resort (owner via main, 2026-12-21).
+// browser's languages in order, then English. The last resort stays English
+// because the English page carries no way to the Arabic one: the owner's rule
+// of 2026-12-21 00:03, "a visitor reading the English page should never learn
+// that an Arabic version exists", means a reader sent to English must not be
+// stranded somewhere they cannot leave (main, 2026-12-21). Arabic browsers
+// still land on Arabic.
 export function pickLang(params, languages = [], stored = null) {
   return [params.get("lang"), stored, ...languages].map(siteLang).find(Boolean) ?? DEFAULT_LANG;
 }

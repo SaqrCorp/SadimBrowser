@@ -2861,7 +2861,9 @@ body.home-a {
 /* The ask in the first screen, with the systems beside it and the promise
    under it (owner via main, 2026-12-21): the field's first screen asks. */
 .home-a .a-hero-acts { margin-top: clamp(20px, 2.4vw, 30px); align-items: center; }
-.home-a .a-os { margin: 0; font-size: .95rem; color: #a9a7bd; }
+/* Under the button, not beside it: grey text in the row where a second button would sit reads as a disabled
+   button (owner via main, 2026-12-21). */
+.home-a .a-os { margin: 10px 0 0; font-size: .875rem; letter-spacing: 0.01em; color: #a9a7bd; }
 .home-a .a-hero-promise { margin-top: 12px; color: #a9a7bd; }
 @media (max-width: 720px) {
   .home-a .a-hero-acts { flex-direction: column; align-items: stretch; gap: 14px; }
