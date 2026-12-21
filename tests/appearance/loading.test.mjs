@@ -1,0 +1,90 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// The address bar's loading treatment (theme/browser/themes/shared/sadim/urlbar.css), without a browser: it must be
+// indeterminate, driven by the field's own background, tied to the tab's load state, and still without movement when
+// the system asks for reduced motion.
+//   node --test tests/appearance/*.test.mjs
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const CSS = readFileSync(join(REPO, "theme/browser/themes/shared/sadim/urlbar.css"), "utf8");
+
+// the rule block whose selector ends with the given text, up to its closing brace
+function block(selector) {
+  const at = CSS.indexOf(selector);
+  assert.notEqual(at, -1, `urlbar.css has no rule for ${selector}`);
+  return CSS.slice(at, CSS.indexOf("}", CSS.indexOf("{", at)) + 1);
+}
+
+test("the field carries the load, on its own background", () => {
+  const rule = block("#urlbar > .urlbar-background::after {");
+  assert.match(rule, /position:\s*absolute/);
+  assert.match(rule, /inset:\s*0/);
+  assert.match(rule, /background-image:\s*linear-gradient\(/);
+  assert.match(rule, /opacity:\s*0/, "the band waits invisible");
+});
+
+test("the band never claims a share of a total", () => {
+  const rule = block("#urlbar > .urlbar-background::after {");
+  // travel comes from the background's position, never from the band's size: a growing width is a progress bar
+  assert.doesNotMatch(rule, /(^|\n)\s*width:/, "no width on the band");
+  const frames = block("@keyframes sadim-field-loading {");
+  assert.match(frames, /background-position/, "the pass is a background-position travel");
+  assert.doesNotMatch(frames, /\bwidth\b/, "the pass never grows a width");
+});
+
+test("the tile is wider than the field, or the travel is zero", () => {
+  const rule = block("#urlbar > .urlbar-background::after {");
+  const m = rule.match(/background-size:\s*([\d.]+)%/);
+  assert.ok(m, "background-size is a percentage");
+  assert.ok(Number(m[1]) > 100, `background-size ${m[1]}% leaves no room to travel: percentage background-position ` +
+    "resolves against the field minus the image, so at 100% every position is the same place");
+  assert.match(rule, /background-repeat:\s*repeat-x/, "the tile repeats so the travel loops without a seam");
+});
+
+test("it follows the tab's load state, not the network", () => {
+  const rule = block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
+  assert.match(rule, /opacity:\s*1/);
+  assert.match(rule, /animation:\s*sadim-field-loading\s+1\.6s\s+linear\s+infinite/);
+});
+
+test("the arrival is faster than the settle, deliberately", () => {
+  const idle = block("#urlbar > .urlbar-background::after {");
+  assert.match(idle, /transition:\s*opacity\s+200ms/, "out over 200 ms");
+  const loading = block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
+  assert.match(loading, /transition-duration:\s*120ms/, "in over 120 ms: a 300 ms load must show a legible band");
+});
+
+test("nothing in the block can drive a share of a total", () => {
+  const all = block("#urlbar > .urlbar-background::after {") +
+    block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
+  assert.doesNotMatch(all, /(^|[^-])width:/, "no width");
+  assert.doesNotMatch(all, /scaleX/, "no scaleX");
+  assert.doesNotMatch(all, /--progress/, "no progress variable");
+});
+
+test("it travels inline start to inline end, and Arabic the other way", () => {
+  // percentage background-position is measured from the right edge in RTL, so the base rule runs the keyframes
+  // backwards to travel left to right, and RTL runs them forwards to travel right to left
+  // it must sit on the rule that sets the animation shorthand, which resets the direction
+  assert.match(block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {"), /animation-direction:\s*reverse/);
+  // the two must differ, and the RTL one must key off the field's own direction rather than the locale, because a
+  // locale selector can silently match nothing. Presence is not behaviour: this suite has no browser, so the
+  // direction itself was verified in the built browser by measuring the band's centre across the field.
+  const rtl = block("#urlbar:dir(rtl) > .urlbar-background::after {");
+  assert.match(rtl, /animation-direction:\s*normal/);
+  assert.match(block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {"), /animation-direction:\s*reverse/);
+});
+
+test("reduced motion keeps the information and drops the movement", () => {
+  const rule = block("@media (prefers-reduced-motion: reduce)");
+  assert.match(rule, /animation:\s*none/);
+  assert.match(rule, /background-color:/, "a still wash instead of travel");
+});
