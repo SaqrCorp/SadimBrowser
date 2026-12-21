@@ -158,3 +158,11 @@ test("the band's trigger is a state that actually changes", () => {
   assert.doesNotMatch(css, /^:root:has\(#stop-button/m, "the stop button never carries [hidden], so it cannot be the trigger");
   assert.match(css, /:root:has\(#reload-button\[displaystop\]/, "the reload button's displaystop is the loading state");
 });
+
+test("the band is grey, from the room's own palette", () => {
+  // The owner asked for grey rather than the brand tone on 2026-12-21. The neutral this theme already draws on the room
+  // is --sadim-on-room-muted; the accent is the brand tone he turned down.
+  const rule = block("#urlbar > .urlbar-background::after {");
+  assert.match(rule, /var\(--sadim-on-room-muted\)/);
+  assert.doesNotMatch(rule, /var\(--sadim-accent\)/);
+});
