@@ -177,6 +177,16 @@ test("repeated browser failures back the crawler off", async () => {
   assert.equal(next.outcome, "backoff");
   assert.equal(broken.calls.length, RUN.failuresBeforeBackoff);
   assert.equal(JSON.parse(db.one("SELECT value FROM meta WHERE key = 'last_run'").value).outcome, "backoff", "/status shows why nothing ran");
+
+  // The reason survives the backoff runs that follow it, which is the whole
+  // point: on 2026-12-21 the browser stage failed and the only record of why
+  // was overwritten before anyone looked.
+  const failure = JSON.parse(db.one("SELECT value FROM meta WHERE key = 'last_failure'").value);
+  assert.equal(failure.outcome, "browser-failed");
+  assert.equal(failure.status, 500);
+  assert.match(failure.message, /boom/);
+  assert.match(failure.runId, /^r\d$/);
+  assert.ok(Date.parse(failure.at) > 0);
 });
 
 test("a host that keeps failing in the browser leaves the queue after its last try", async () => {

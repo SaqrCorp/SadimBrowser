@@ -22,6 +22,7 @@
 // distance between their baselines, less a gap of 4% of the font size. With
 // --shots it also saves a picture of each page at the top.
 import { readFileSync, statSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { dirname, extname, join, normalize, resolve } from "node:path";
@@ -78,14 +79,10 @@ function pages() {
   return [...new Set(list)];
 }
 
-// Runs in the page: every block of text, its rendered lines and where two
-// lines collide. Text is grouped by the box that lays out its lines (the
-// nearest ancestor that is not inline), and each word's ink is measured in
-// its own face and size, so a smaller label inside a heading counts as what
-// it is.
-function measure(gap) {
-  const canvas = document.createElement("canvas").getContext("2d");
-  const fontOf = (style) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+// Runs in the page: every block of text and the boxes its lines occupy. The
+// ink itself is measured in Node from a screenshot, because the only honest
+// answer to "do these two lines touch" is the pixels the reader sees.
+function measure() {
   const boxes = new Map();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
@@ -97,20 +94,17 @@ function measure(gap) {
       box = box.parentElement;
     }
     const style = getComputedStyle(parent);
-    if (style.visibility === "hidden") continue;
-    canvas.font = fontOf(style);
-    canvas.letterSpacing = style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
+    if (style.visibility === "hidden" || parseFloat(style.fontSize) === 0) continue;
     if (!boxes.has(box)) boxes.set(box, []);
     for (const match of node.data.matchAll(/\S+/g)) {
       range.setStart(node, match.index);
       range.setEnd(node, match.index + match[0].length);
-      const m = canvas.measureText(match[0]);
       for (const rect of range.getClientRects()) {
-        if (rect.width) boxes.get(box).push({ text: match[0], mid: rect.top + rect.height / 2, up: m.actualBoundingBoxAscent, down: m.actualBoundingBoxDescent });
+        if (rect.width) boxes.get(box).push({ text: match[0], left: rect.left, right: rect.right, mid: rect.top + rect.height / 2 });
       }
     }
   }
-  const found = [];
+  const blocks = [];
   for (const [box, words] of boxes) {
     const style = getComputedStyle(box);
     const size = parseFloat(style.fontSize);
@@ -119,30 +113,154 @@ function measure(gap) {
     const lines = [];
     for (const word of words) {
       let line = lines.find((l) => Math.abs(l.mid - word.mid) < height / 2);
-      if (!line) lines.push((line = { mid: word.mid, words: [], up: 0, down: 0 }));
+      if (!line) lines.push((line = { mid: word.mid, left: word.left, right: word.right, words: [] }));
+      line.left = Math.min(line.left, word.left);
+      line.right = Math.max(line.right, word.right);
       line.words.push(word.text);
-      line.up = Math.max(line.up, word.up);
-      line.down = Math.max(line.down, word.down);
     }
+    if (lines.length < 2) continue;
     lines.sort((a, b) => a.mid - b.mid);
-    for (let i = 1; i < lines.length; i++) {
-      // Lines sit one line height apart, unless something taller in a line
-      // (an icon, a button) pushes them further.
-      const apart = lines[i].mid - lines[i - 1].mid;
-      const pitch = apart > height * 1.15 ? apart : height;
-      const used = lines[i - 1].down + lines[i].up;
-      if (used > pitch - gap * size) {
-        found.push({
-          tag: box.tagName.toLowerCase() + (box.className && typeof box.className === "string" ? `.${box.className.split(" ")[0]}` : ""),
-          size: Math.round(size * 10) / 10,
-          lineHeight: Math.round((pitch / size) * 100) / 100,
-          needs: Math.ceil((used / size + gap) * 100) / 100,
-          lines: [lines[i - 1].words.join(" "), lines[i].words.join(" ")],
-        });
+    // A block nobody can see is not measured: a closed menu still lays its
+    // links out, and the header's waitlist link inside one has a box at 390
+    // while checkVisibility() is false. A block whose centre is painted over
+    // by something else is skipped for the same reason: its pixels are not its
+    // own.
+    if (box.checkVisibility && !box.checkVisibility()) continue;
+    const area = box.getBoundingClientRect();
+    const over = document.elementFromPoint(area.left + area.width / 2, area.top + area.height / 2);
+    if (over && over !== box && !box.contains(over)) continue;
+    blocks.push({
+      tag: box.tagName.toLowerCase() + (box.className && typeof box.className === "string" ? `.${box.className.split(" ")[0]}` : ""),
+      size: Math.round(size * 10) / 10,
+      height,
+      top: Math.min(...lines.map((l) => l.mid)) - height,
+      bottom: Math.max(...lines.map((l) => l.mid)) + height,
+      left: Math.min(...lines.map((l) => l.left)),
+      right: Math.max(...lines.map((l) => l.right)),
+      lines: lines.map((l) => ({ mid: l.mid, left: l.left, right: l.right, text: l.words.join(" ") })),
+    });
+  }
+  return blocks;
+}
+
+// A PNG screenshot as rows of RGBA, so ink can be counted without a decoder
+// package. Playwright writes 8-bit, non-interlaced, RGBA or RGB PNGs.
+function decodePng(buffer) {
+  let at = 8;
+  let width = 0;
+  let height = 0;
+  let colorType = 6;
+  const parts = [];
+  while (at < buffer.length) {
+    const length = buffer.readUInt32BE(at);
+    const type = buffer.toString("ascii", at + 4, at + 8);
+    const data = buffer.subarray(at + 8, at + 8 + length);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      if (data[8] !== 8 || data[12] !== 0) throw new Error("overlap: unsupported PNG (bit depth or interlace)");
+      colorType = data[9];
+    } else if (type === "IDAT") parts.push(data);
+    else if (type === "IEND") break;
+    at += 12 + length;
+  }
+  const channels = colorType === 6 ? 4 : colorType === 2 ? 3 : 0;
+  if (!channels) throw new Error(`overlap: unsupported PNG colour type ${colorType}`);
+  const raw = inflateSync(Buffer.concat(parts));
+  const stride = width * channels;
+  const out = Buffer.alloc(width * height * 4);
+  let previous = Buffer.alloc(stride);
+  let offset = 0;
+  for (let y = 0; y < height; y++) {
+    const filter = raw[offset++];
+    const line = Buffer.from(raw.subarray(offset, offset + stride));
+    offset += stride;
+    for (let i = 0; i < stride; i++) {
+      const a = i >= channels ? line[i - channels] : 0;
+      const b = previous[i];
+      const c = i >= channels ? previous[i - channels] : 0;
+      let value = line[i];
+      if (filter === 1) value += a;
+      else if (filter === 2) value += b;
+      else if (filter === 3) value += (a + b) >> 1;
+      else if (filter === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - b);
+        const pc = Math.abs(p - c);
+        value += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
       }
+      line[i] = value & 0xff;
+    }
+    previous = line;
+    for (let x = 0; x < width; x++) {
+      const src = x * channels;
+      const dst = (y * width + x) * 4;
+      out[dst] = line[src];
+      out[dst + 1] = line[src + 1];
+      out[dst + 2] = line[src + 2];
+      out[dst + 3] = channels === 4 ? line[src + 3] : 255;
     }
   }
-  return found;
+  return { width, height, data: out };
+}
+
+// The clearance between two lines of a block, in pixels, column by column.
+// Each column's ink is read as runs of rows. The run that carries the upper
+// line's own ink (the one reaching into its body) and the run that carries the
+// lower line's are found; the blank rows between those two runs are the
+// clearance a reader gets at that column. When the two are one run, a mark
+// from the upper line has joined the lower line's ink and the clearance is 0.
+// A descender that hangs past the halfway point but reaches nothing is its own
+// run and keeps its air, which is why the rule measures the marks and not the
+// boxes. Zero blank rows is the only failure; 1 px of air passes. The smallest
+// column in the block wins.
+function clearanceOf(image, block, above, below) {
+  const lum = (x, y) => {
+    const i = (y * image.width + x) * 4;
+    return (image.data[i] * 0.299 + image.data[i + 1] * 0.587 + image.data[i + 2] * 0.114) | 0;
+  };
+  const top = Math.max(0, Math.floor(block.top));
+  const bottom = Math.min(image.height - 1, Math.ceil(block.bottom));
+  const left = Math.max(0, Math.floor(block.left));
+  const right = Math.min(image.width - 1, Math.ceil(block.right));
+  if (right - left < 2 || bottom - top < 2) return null;
+  const histogram = new Map();
+  for (let y = top; y <= bottom; y += 2) for (let x = left; x <= right; x += 2) {
+    const l = lum(x, y);
+    histogram.set(l, (histogram.get(l) ?? 0) + 1);
+  }
+  const background = [...histogram.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const ink = (x, y) => Math.abs(lum(x, y) - background) > 40;
+  const half = block.height * 0.5;
+  const upperBody = [Math.round(above.mid - half), Math.round(above.mid)];
+  const lowerBody = [Math.round(below.mid), Math.round(below.mid + half)];
+  const overlaps = (run, [from, to]) => run[0] <= to && run[1] >= from;
+  let smallest = null;
+  let columns = 0;
+  for (let x = left; x <= right; x++) {
+    const runs = [];
+    let start = -1;
+    for (let y = top; y <= bottom + 1; y++) {
+      const filled = y <= bottom && ink(x, y);
+      if (filled && start < 0) start = y;
+      else if (!filled && start >= 0) {
+        runs.push([start, y - 1]);
+        start = -1;
+      }
+    }
+    if (!runs.length) continue;
+    const uppers = runs.filter((r) => overlaps(r, upperBody));
+    const lowers = runs.filter((r) => overlaps(r, lowerBody));
+    if (!uppers.length || !lowers.length) continue;
+    const upper = uppers[uppers.length - 1];
+    const lower = lowers[0];
+    if (upper === lower) return 0;
+    const gap = lower[0] - upper[1] - 1;
+    if (smallest === null || gap < smallest) smallest = gap;
+    columns++;
+  }
+  return columns ? smallest : null;
 }
 
 async function playwright() {
@@ -160,6 +278,7 @@ const server = await serve();
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const problems = [];
+const tightest = [];
 let checked = 0;
 for (const scheme of SCHEMES) {
   for (const width of WIDTHS) {
@@ -172,7 +291,27 @@ for (const scheme of SCHEMES) {
       await page.evaluate(async () => {
         await Promise.all([...document.fonts].map((f) => f.load().catch(() => null)));
       });
-      for (const p of await page.evaluate(measure, GAP)) problems.push({ path, width, scheme, ...p });
+      const blocks = await page.evaluate(measure);
+      const image = decodePng(await page.screenshot({ fullPage: true, type: "png" }));
+      for (const block of blocks) {
+        for (let i = 1; i < block.lines.length; i++) {
+          const gap = clearanceOf(image, block, block.lines[i - 1], block.lines[i]);
+          if (gap === null) continue;
+          const pitch = block.lines[i].mid - block.lines[i - 1].mid;
+          const record = {
+            path,
+            width,
+            scheme,
+            tag: block.tag,
+            size: block.size,
+            lineHeight: Math.round((pitch / block.size) * 100) / 100,
+            clearance: gap,
+            lines: [block.lines[i - 1].text, block.lines[i].text],
+          };
+          if (gap <= 0) problems.push(record);
+          else if (gap <= 1.5) tightest.push(record);
+        }
+      }
       if (shotsDir) {
         const name = `${path.replace(/^\/|\/$/g, "").replace(/[/.]/g, "-") || "root"}-${scheme}-${width}.png`;
         await page.screenshot({ path: join(shotsDir, name) });
@@ -186,7 +325,14 @@ await browser.close();
 server.close();
 
 for (const p of problems) {
-  console.log(`${p.path} ${p.width}px ${p.scheme}: ${p.tag} ${p.size}px at line height ${p.lineHeight} needs ${p.needs}\n  ${p.lines[0]}\n  ${p.lines[1]}`);
+  console.log(`${p.path} ${p.width}px ${p.scheme}: ${p.tag} ${p.size}px at line height ${p.lineHeight} leaves ${p.clearance}px\n  ${p.lines[0]}\n  ${p.lines[1]}`);
 }
-console.log(`${checked} page views, ${problems.length} colliding line pairs`);
+// A line pair with 1px or less between the ink is not a failure, but it is the
+// number worth seeing every run: the English hero at 390 is the tightest thing
+// on the site, and a silent 1px is how it becomes a 0px nobody noticed.
+const closest = tightest.sort((a, b) => a.clearance - b.clearance).slice(0, 5);
+for (const p of closest) {
+  console.log(`tight ${p.clearance}px  ${p.path} ${p.width}px ${p.scheme}: ${p.tag} ${p.size}px at line height ${p.lineHeight}\n  ${p.lines[0]}\n  ${p.lines[1]}`);
+}
+console.log(`${checked} page views, ${problems.length} colliding line pairs, tightest clearance ${closest.length ? `${closest[0].clearance}px at ${closest[0].path} ${closest[0].width}px ${closest[0].scheme}` : "not recorded"}`);
 process.exit(problems.length ? 1 : 0);

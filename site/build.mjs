@@ -14,6 +14,10 @@
 // published GitHub releases (GITHUB_REPOSITORY, GITHUB_TOKEN; lib/github.mjs).
 // A failed releases request stops the build. With the releases
 // read, a channels.json build is offered only once its release is published.
+// So a build without SITE_LIVE_DATA=1 can offer a build the live site does not, and the browser's structured
+// data follows it: `downloadUrl` and `operatingSystem` are written only when a platform has files
+// (pages.mjs structuredData). A sandbox build and the deployed build therefore disagree there while both are
+// correct for their inputs, and the deployed one is the one to trust about what the site says (2026-12-21).
 // Asset names carry a hash of their bytes, so they can be cached for a year.
 // Also sitemap.xml (from the pages as built, each with the day it last
 // changed: pages.mjs pageUpdated), robots.txt, /llms.txt (pages.mjs llmsTxt),
@@ -83,6 +87,12 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "IBMPlexMono-OFL.
 // Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
 // fonts and pictures, but not on the link preview cards and icons in
 // /assets/social/, which other sites' link previews may load.
+// If a path ever needs a policy of its own, it has to REPLACE the site-wide one, not add to it.
+// Cloudflare's _headers merges blocks, so a second `Content-Security-Policy` line becomes a second
+// header, and a browser enforces every policy it is given: the intersection of the two. A draft that
+// fetched its own documents under a block that added a policy was refused by the site-wide
+// `default-src 'none'` and painted nothing; the `!` line that drops the inherited header fixed it.
+// Any new block with its own policy needs that first line, and `connect-src` if it fetches anything.
 const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -233,6 +243,9 @@ export function buildSite({
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
     page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }), updated("waitlist"));
     for (const done of WAITLIST_DONE) page(`${lang}/waitlist/${done}/index.html`, waitlistDonePage(lang, { page: done, assets }));
+
+  // Two drafts of a different home page, behind a path that cannot be mistaken for the site (owner via main,
+  // 2026-12-21). Not in the sitemap, noindex in the head, nothing on the site links here.
     page(`${lang}/waitlist/leave/index.html`, waitlistLeavePage(lang, { assets }));
     page(`${lang}/waitlist/confirm/index.html`, waitlistConfirmPage(lang, { assets }));
     for (const entry of log) {

@@ -472,6 +472,56 @@ a.menu-item:hover,
   padding-inline: 12px;
 }
 
+/* On a phone the menu is the screen, not a card laid on top of it (owner via main, 2026-12-21). It used to be a
+   panel about half the viewport wide, lying across the headline and the waitlist button with the page at full
+   contrast behind it, and a check mark at the row's far end that read as belonging to the icon beside it. The
+   first screen is one sentence, so there is nothing behind the menu worth keeping half-visible: the sheet covers
+   everything below the bar, one item per row at its full width, and the row carries its own state. Above 720 px
+   the small panel stays, because the headline is nowhere near it there. */
+@media (max-width: 720px) {
+  .nav-menu[open] .nav-menu-list {
+    position: fixed;
+    inset-block: 64px 0;
+    inset-inline: 0;
+    min-width: 0;
+    padding: 8px 0 24px;
+    border-radius: 0;
+    background: var(--page);
+    overflow-y: auto;
+  }
+
+  .nav-menu[open] .nav-menu-list a,
+  .nav-menu[open] .nav-menu-list .menu-extra {
+    min-height: 56px;
+    padding-inline: 20px;
+    border-radius: 0;
+    border-block-end: 1px solid light-dark(#e6e2dc, #232230);
+    font-size: 1.0625rem;
+  }
+
+  .nav-menu[open] .nav-menu-list .menu-extra {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .nav-menu[open] .nav-menu-list .menu-extra .i-on {
+    margin-inline-start: auto;
+  }
+
+  /* A surface that covers the screen says how to leave it (owner via main, 2026-12-21): the hamburger becomes a
+     close mark while the sheet is open, so the way out is visible instead of guessed. */
+  .nav-menu .i-close { display: none; }
+  .nav-menu[open] .i-open { display: none; }
+  .nav-menu[open] .i-close { display: block; }
+
+  /* The bar over the sheet is the sheet's own top row, not a strip of the hero showing through. */
+  .home-a .bar:has(.nav-menu[open]) { background: var(--page); }
+  .home-a .bar:has(.nav-menu[open]) .brand,
+  .home-a .bar:has(.nav-menu[open]) .brand:hover,
+  .home-a .bar:has(.nav-menu[open]) .tool { color: var(--text); }
+}
+
 /* The phone's menu button shows only where the header's links do not fit. */
 .nav-menu {
   display: none;
@@ -889,14 +939,22 @@ button:disabled {
    frame; motion.js moves its parts. In one column a scene is at most as
    wide as on a desktop. */
 .scene {
-  --strip: light-dark(#e3e2ec, #0d0d16);
-  --deck: light-dark(#f4f3f8, #1e1e2a);
-  --muted: light-dark(#f1f1f5, #2a2b30);
   grid-area: scene;
   overflow: hidden;
   margin: 0;
   border-radius: 24px;
   background: var(--tint);
+}
+
+/* The palette sits on the drawing, not on a wrapper: the home page puts the <svg>
+   straight into its figure, and a fill: var(--strip) with no value resolves to
+   black - invisible on the dark field, a black slab on the light one (owner via
+   main, 2026-12-21). */
+.scene,
+.scene-art {
+  --strip: light-dark(#e3e2ec, #0d0d16);
+  --deck: light-dark(#f4f3f8, #1e1e2a);
+  --muted: light-dark(#f1f1f5, #2a2b30);
 }
 
 .scene-art {
@@ -2775,7 +2833,21 @@ body.home-a {
 .home-a .bar .nav-cta:hover { background: #ffffff; color: #14151b; }
 .home-a .a-hero { position: relative; z-index: 0; color: #f6f5fa; padding-block: clamp(56px, 8vw, 112px) 0; }
 .home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.96; letter-spacing: -0.035em; max-width: 24ch; }
-.home-a .a-hero h1:lang(ar) { line-height: 1.2; letter-spacing: 0; max-width: 20ch; }
+.home-a .a-hero h1:lang(ar) { line-height: 1.45; letter-spacing: 0; max-width: 20ch; }
+/* One line under the sentence, saying what the product is (owner via main,
+   2026-12-21): the field's first screen is a sentence, a line, then the ask. */
+.home-a .a-lead { margin: clamp(16px, 1.8vw, 24px) 0 0; max-width: 46ch; font-size: clamp(1.02rem, 1.35vw, 1.24rem); line-height: 1.5; color: #c6c4d6; }
+.home-a .a-lead:lang(ar) { line-height: 1.85; max-width: 42ch; }
+/* The ask in the first screen, with the systems beside it and the promise
+   under it (owner via main, 2026-12-21): the field's first screen asks. */
+.home-a .a-hero-acts { margin-top: clamp(20px, 2.4vw, 30px); align-items: center; }
+.home-a .a-os { margin: 0; font-size: .95rem; color: #a9a7bd; }
+.home-a .a-hero-promise { margin-top: 12px; color: #a9a7bd; }
+@media (max-width: 720px) {
+  .home-a .a-hero-acts { flex-direction: column; align-items: stretch; gap: 14px; }
+  .home-a .a-hero-acts .button { justify-content: center; }
+  .home-a .a-os { text-align: center; }
+}
 .home-a .a-accent { color: #a795c1; }
 /* The slice starts under the last line's middle: its top edge cuts the words. */
 /* The crossing is a plane the words stand on, not a near miss (owner,
@@ -2789,102 +2861,89 @@ body.home-a {
 .home-a .a-clip { border: 0; border-radius: 0; background: #191929; }
 .home-a .a-clip-video { display: block; width: 100%; height: auto; max-height: 84vh; object-fit: cover; object-position: 50% 0; }
 /* Below the slice the page is its paper again, in either theme. */
-.home-a .a-ch,
-.home-a .a-close { background: light-dark(#fbfaf8, #08080b); }
-/* On a phone the same recording is cropped by the element instead of by the
-   viewport: the address bar and the panel are what a phone needs to see, and
-   a 16:9 strip would show neither. */
-@media (max-width: 720px) {
-  .home-a .a-clip-video { height: 62vh; object-position: 77% 0; }
+/* The three drawings he loves are back (owner via main, 2026-12-21: "رجع رسومات
+   تاني التلاتة الي بحبهم"), and they are the point of their section rather than
+   the illustration of a paragraph: no headings, no boxes, three sizes, staggered
+   across one band so the eye crosses the page instead of running down a column
+   of identical rows. Each keeps its own timeline. */
+.home-a .a-moves { padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-moves h2 { font-size: clamp(24px, 3vw, 42px); line-height: 1.06; letter-spacing: -.025em; max-width: 26ch; margin: 0 0 clamp(28px, 4vw, 60px); }
+.home-a .a-moves h2:lang(ar) { line-height: 1.45; letter-spacing: 0; }
+.home-a .a-moves-band { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); align-items: start; }
+.home-a .a-move { margin: 0; grid-column: 1 / span 7; }
+.home-a .a-move-2 { grid-column: 9 / span 4; margin-block-start: clamp(28px, 6vw, 92px); }
+.home-a .a-move-3 { grid-column: 3 / span 9; margin-block-start: clamp(4px, 1.5vw, 20px); }
+.home-a .a-move .scene { margin: 0; width: 100%; max-width: none; }
+/* The drawing sits at the inline-end of its frame in both directions: the scene
+   is mirrored for Arabic, and the crop carries the drawing to that side. So the
+   caption is aligned to the same edge. Left at the inline-start it floated in
+   the empty half of the frame in Arabic, and nothing connected the words to the
+   picture they name (owner, 2026-12-21). One rule, both directions. */
+.home-a .a-move figcaption { display: block; margin-block-start: 14px; text-align: end; }
+.home-a .a-move-num { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; font-size: 10px; letter-spacing: .18em; color: light-dark(#8b8598, #7e7a90); margin-inline-end: 10px; }
+.home-a .a-move-name { font-weight: 600; font-size: .98rem; }
+.home-a .a-move-line { display: block; margin-block-start: 6px; margin-inline-start: auto; font-size: .95rem; line-height: 1.65; color: light-dark(#4a443c, #b9b6c6); max-width: 36ch; }
+.home-a .a-move-line:lang(ar) { line-height: 1.85; }
+@media (max-width: 820px) {
+  .home-a .a-moves-band { grid-template-columns: 1fr; gap: 34px; }
+  .home-a .a-move, .home-a .a-move-2, .home-a .a-move-3 { grid-column: 1 / -1; margin-block-start: 0; }
 }
-.home-a .a-ch { padding-block: clamp(36px, 5vw, 72px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
-.home-a .a-ch-grid { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
-.home-a .a-label { margin: 0; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: light-dark(#6b655c, #9b98a8); position: sticky; top: 88px; align-self: start; }
-.home-a .a-label:lang(ar) { letter-spacing: 0; text-transform: none; }
-/* The content column is unequal on purpose (owner via main, 2026-12-20): the
-   words keep a measured column and the drawing takes the column's full width,
-   so the right edge of every scene sits on the grid line instead of stopping
-   20 px short of it. Before this the scene was sized from the viewport
-   (100vw - padding, capped at 56rem) and landed at 1227, 1224 and 1243 on a
-   grid that ends at 1248. */
-.home-a .a-ch-body { max-width: none; }
-.home-a .a-ch-text { max-width: 46rem; }
-/* The three moves below are the owner's (via main, 2026-12-20): the page was
-   one repeated rhythm - label, heading, two paragraphs, one picture - three
-   times over, and a magazine changes shape between spreads. */
-/* 1. The rail has a job: the number set apart from the name, and the claim you
-   are passing takes full contrast while the others stay back. */
-/* The kicker (owner via main, 2026-12-20, from his own page's label system):
-   10 px, uppercase, 0.18em tracking, the number set apart, and one hairline
-   running out of the line. Ours was 12.5 px and read as small print. */
-.home-a .a-label { display: flex; gap: 10px; align-items: baseline; margin-block-start: 32px; font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; transition: color 150ms ease-out; }
-.home-a .a-label:lang(ar) { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; font-weight: 500; letter-spacing: 0; }
-.home-a .a-name { white-space: nowrap; }
-.home-a .a-label:lang(ar) .a-num { letter-spacing: 0; }
-.home-a .a-label::after { content: ""; flex: 1; min-width: 8px; height: 1px; margin-inline-start: 6px; background: currentColor; opacity: 0.28; align-self: center; }
-/* The viewfinder mark on every section intro: four corners of a frame, two
-   lines each, drawn with borders rather than the reference's eight gradients
-   (site/tests/build.test.mjs forbids a gradient in the page's own files). */
-.home-a .a-ch-grid { position: relative; }
-.home-a .a-mark { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 26px; height: 26px; color: inherit; opacity: 0.5; }
-.home-a .a-mark::before,
-.home-a .a-mark::after { content: ""; position: absolute; width: 8px; height: 8px; border: 0 solid currentColor; }
-.home-a .a-mark::before { inset-block-start: 0; inset-inline-start: 0; border-block-start-width: 1px; border-inline-start-width: 1px; }
-.home-a .a-mark::after { inset-block-end: 0; inset-inline-end: 0; border-block-end-width: 1px; border-inline-end-width: 1px; }
-.home-a .a-num { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; color: light-dark(#8b8598, #7e7a90); transition: color 150ms ease-out; }
-.home-a .a-ch .a-label { opacity: 0.5; }
-.home-a .a-ch[data-active] .a-label { opacity: 1; }
-.home-a .a-ch[data-active] .a-num { color: light-dark(#6c4f98, #a795c1); }
-.home-a .a-ch[data-active] .a-name { color: var(--text); }
-/* 2. One claim is a boxed aside on its own ground: the privacy one, where the
-   argument is substance rather than a picture. */
-.home-a .a-ch-aside { padding-block: clamp(28px, 4vw, 56px); }
-.home-a .a-ch-aside .a-ch-grid { border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; background: light-dark(#ffffff, #14151b); padding: clamp(20px, 3vw, 44px); }
-/* 3. One claim sets its words and its drawing side by side in unequal
-   columns, so the eye crosses the page instead of running down one column.
-   The heading runs across both columns and the drawing gets the wider one
-   (5 : 7), which is the opposite of what the flex pair did: the words had 469
-   and the drawing 373, so the picture was the smaller half. */
-.home-a .a-ch-split .a-ch-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(24px, 4vw, 64px); align-items: start; }
-.home-a .a-ch-split .a-ch-text { display: contents; max-width: none; }
-.home-a .a-ch-split .a-ch-text > h2 { grid-column: 1 / -1; margin-block-end: clamp(18px, 2vw, 28px); }
-.home-a .a-ch-split .a-ch-text > p { grid-column: 1; }
-.home-a .a-ch-split .a-ch-body > .a-stats,
-.home-a .a-ch-split .a-ch-body > .a-src { grid-column: 1 / -1; }
-.home-a .a-ch-split .a-ch-body > .scene { grid-column: 2; grid-row: 2 / span 20; margin-top: 0; }
-.home-a .a-ch-split .scene svg { display: block; width: 100%; height: auto; }
-/* 56 px at 1280, not 42: with the sentence at 104 and the body at 17, a 42 px
-   heading was only 2.7x from the hero and too close to the text under it. At
-   56 the page steps 6.1 / 3.3 / 1 (owner via main, 2026-12-20). */
-.home-a .a-ch-body h2 { font-size: clamp(28px, 4.4vw, 56px); line-height: 1.08; margin: 0; letter-spacing: -.025em; max-width: 22ch; }
-.home-a .a-ch-body h2:lang(ar) { line-height: 1.35; letter-spacing: 0; }
-.home-a .a-ch-body p { margin: 18px 0 0; font-size: 1.06rem; line-height: 1.65; color: light-dark(#2b2620, #c9c6d4); }
-.home-a .a-fig { margin: 30px 0 0; }
-.home-a .a-fig img { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 8px; vertical-align: top; }
+/* Every content section paints its own paper, because the home page's body is the
+   hero's dark field. The drawings band was the one section without one, so in the
+   light theme it kept the dark body while its ink flipped to the light theme's
+   near-black: 1.07:1, unreadable (owner via main, 2026-12-21). */
+.home-a .a-shield,
+.home-a .a-moves,
+.home-a .a-arabic,
+.home-a .a-close { background: light-dark(#fbfaf8, #08080b); }
+/* The caption under the recording is the site's own voice, not a note pinned to
+   a picture: small, quiet, and it names the build the recording came from. */
+.home-a .a-clipcap { margin: 12px 0 0; padding-inline: clamp(16px, 3vw, 28px); font-size: .8rem; color: light-dark(#6b655c, #9b98a8); max-width: 62ch; }
+/* One section reads a real capture close up (owner via main, 2026-12-21): the
+   words keep a measured column, the capture takes the larger one, and on a
+   phone they stack with the capture at full width, where it is still legible
+   because the panel was captured at 407 CSS px and a 360 phone shows it at 328. */
+.home-a .a-shield { padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-shield-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: clamp(24px, 5vw, 72px); align-items: center; }
+.home-a .a-shield-text h2 { font-size: clamp(26px, 3.4vw, 46px); line-height: 1.06; letter-spacing: -.025em; margin: 0; max-width: 22ch; }
+.home-a .a-shield-text h2:lang(ar) { line-height: 1.5; letter-spacing: 0; }
+.home-a .a-shield-text p { margin: 18px 0 0; font-size: 1.04rem; line-height: 1.7; color: light-dark(#2b2620, #c9c6d4); max-width: 44ch; }
+.home-a .a-shield-text p:lang(ar) { line-height: 1.9; }
+.home-a .a-fig { margin: 0; }
+/* The capture keeps its own scheme switch: setting `display` here would beat
+   .shot-dark's `display: none` on specificity and show both frames at once,
+   which is what happened on the first build of this page. */
+.home-a .a-fig .shot { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 8px; vertical-align: top; }
+/* One accent, not two (owner via main, 2026-12-21: the bar is zen and dia, and
+   each of them spends its colour once). The violet is the sentence's; the action
+   is ink, so the eye has one place to go and one thing to do. */
+.home-a .button-big { background: light-dark(#14151b, #f1f0f7); border-color: transparent; color: light-dark(#fbfaf8, #14151b); }
+.home-a .button-big:hover { background: light-dark(#000000, #ffffff); color: light-dark(#fbfaf8, #14151b); }
 .home-a .a-fig figcaption { margin-top: 10px; font-size: .8rem; color: light-dark(#6b655c, #9b98a8); }
-.home-a .a-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 28px 0 0; border-top: 1px solid light-dark(#e6e2dc, #232230); }
-.home-a .a-stats > div { padding: 16px 18px 0; border-inline-start: 1px solid light-dark(#e6e2dc, #232230); }
-.home-a .a-stats > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
-.home-a .a-stats dt { font-size: 1.7rem; font-weight: 600; }
-.home-a .a-stats dd { margin: 6px 0 0; font-size: .82rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.4; }
-.home-a .a-src { margin: 12px 0 0; font-size: .78rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.5; }
+/* The Arabic claim is one paragraph set large, with its numbers inside the
+   sentence, not a row of figures in three boxes: a row of numbers is the shape
+   every page in this field already has, and the claim is a sentence. */
+.home-a .a-arabic { padding-block: clamp(40px, 6vw, 88px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-arabic h2 { font-size: clamp(20px, 1.5vw, 24px); font-weight: 500; letter-spacing: 0; margin: 0; color: light-dark(#6b655c, #9b98a8); }
+.home-a .a-arabic-body { margin: 16px 0 0; font-size: clamp(1.22rem, 2.5vw, 2rem); line-height: 1.62; max-width: 32ch; }
+.home-a .a-src { margin: 18px 0 0; font-size: .78rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.6; }
 .home-a .a-close { padding-block: clamp(48px, 7vw, 96px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
 .home-a .a-close h2 { font-size: clamp(28px, 4vw, 54px); line-height: 1.06; margin: 0; max-width: 22ch; letter-spacing: -.02em; }
 .home-a .a-close h2:lang(ar) { line-height: 1.3; letter-spacing: 0; }
 .home-a .a-close p { max-width: 48ch; margin: 16px 0 0; }
 .home-a .a-promise { font-size: .85rem; color: light-dark(#6b655c, #9b98a8); margin-top: 14px; }
-@media (max-width: 820px) {
-  .home-a .a-ch-grid { grid-template-columns: 1fr; gap: 10px; }
-  .home-a .a-ch-split .a-ch-body { display: block; }
-  .home-a .a-ch-split .a-ch-text { display: block; }
-  .home-a .a-ch-split .a-ch-body > .scene { margin-top: 24px; }
-  .home-a .a-label { position: static; }
-  .home-a .a-stats { grid-template-columns: 1fr; border-top: 0; }
-  .home-a .a-stats > div { border-inline-start: 0; border-top: 1px solid light-dark(#e6e2dc, #232230); padding: 14px 0 0; }
+/* On a phone the recording is cropped by its box, not scaled down to a strip
+   nobody can read: the box shows the half of the frame the reader starts from,
+   at 0.56 of the recording's own pixels, so the address bar, the shield and the
+   headline are legible. Direction-aware: the reading start is the right half in
+   Arabic and the left half in English. */
+@media (max-width: 720px) {
+  /* The recording is cut by its box to the top of the window, chrome first: at
+     200% width the video element painted nothing on a phone, so the crop stays
+     at the window's own width and the box keeps the chrome and the headline's
+     first line. The readable close-up on a phone is the shield capture below. */
+  .home-a .a-clip { height: clamp(200px, 56vw, 270px); }
+  .home-a .a-clip-video { width: 100%; height: auto; max-height: none; }
+  .home-a .a-shield-grid { grid-template-columns: 1fr; gap: 24px; }
+  .home-a .a-shield-text p { max-width: 40ch; }
 }
-
-/* The three claims keep the drawings he loves (owner, 2026-12-20): the scene
-   is the figure in the chapter, and its own timeline plays as it comes into
-   view. The real captures of the same screens stay on the features page and
-   in the hero, so the page still shows the browser itself. */
-.home-a .a-ch-body .scene { margin: 30px 0 0; width: 100%; max-width: none; }

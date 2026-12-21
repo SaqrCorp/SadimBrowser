@@ -153,7 +153,17 @@ export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch
       // A host that has now failed RUN.attemptsMax runs leaves the queue, so one bad site cannot block it.
       await db.batch(batch.map(b => failedStatement(db, b, now)));
       const failures = (Number(await getMeta(db, "failures")) || 0) + 1;
-      const next = [setMetaStatement(db, "failures", failures)];
+      // The reason, kept beside the run: last_run is overwritten by the backoff
+      // runs that follow, so on 2026-12-21 the only record of why the browser
+      // stage failed was gone by the time anyone looked (docs/OPERATIONS.md).
+      const failure = {
+        at: new Date(now).toISOString(),
+        runId,
+        outcome: answer.dayLimit ? "day-limit" : "browser-failed",
+        status: answer.status,
+        message: answer.message,
+      };
+      const next = [setMetaStatement(db, "failures", failures), setMetaStatement(db, "last_failure", JSON.stringify(failure))];
       if (failures >= RUN.failuresBeforeBackoff) {
         next.push(setMetaStatement(db, "backoff_until", now + Math.min(DAY, 2 * HOUR * 2 ** (failures - RUN.failuresBeforeBackoff))));
       }

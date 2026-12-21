@@ -25,6 +25,7 @@ const FILES = {
   moon: "homepage/lib/icons/moon.svg",
   download: `${SADIM}/download.svg`,
   menu: "theme/browser/themes/shared/icons/menu.svg",
+  close: "theme/toolkit/themes/shared/icons/close.svg",
   // The download page and links.
   keyRound: `${SADIM}/key-round.svg`,
   chevron: `${SADIM}/chevron-right.svg`,

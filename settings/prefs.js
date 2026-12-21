@@ -667,6 +667,17 @@ pref("sadim.home.city", "");
 // in a private or Tor window; the switch stays on whatever the search engine.
 // sadim.home.here.testFile, a local JSON answer, replaces the request in
 // tests and captures until #49 is deployed.
+//
+// THIS ENDPOINT STAYS ON THE ORIGIN UNTIL THE CANONICAL HOST CAN GIVE IT THE
+// READER'S PLACE. nour.saqrcorp.tech is a forwarder, so a request that reaches
+// the Worker there arrives from the forwarder's address, and with no
+// coordinates the Worker answers with that address's city: a datacenter in
+// Washington state, shown to a reader in Cairo. Move this pref only when, for a
+// request with no coordinates, the canonical host and this origin answer the
+// same city and it is the reader's. Measured 2026-12-21 01:52: the origin
+// answered Boardman (the reader's own edge), nour.saqrcorp.tech answered West
+// Pasco (the forwarder's). Coordinates and a picked city already work on both
+// hosts. docs/LAUNCH-RUNBOOK.md, "Status, 2026-12-20".
 pref("sadim.home.here.endpoint", "https://search.nourengine.workers.dev/api/v1/here");
 pref("sadim.home.here.cache", "");
 pref("sadim.home.here.testFile", "");
@@ -696,6 +707,8 @@ pref("sadim.regional.ramadan.enabled", false);
 // section 7): Nour's search API, until Nour has a news address [CONFIRM]. The
 // contact goes in the User-Agent Wikimedia asks for [CONFIRM] a public address
 // of Saqr Tech's.
+// Nour's too, and it answers 401 without a key: it does not move for the
+// weather endpoint's reason above, and not until Nour issues one.
 pref("sadim.home.news.endpoint", "https://search.nourengine.workers.dev/api/v1/search");
 pref("sadim.home.contact", "https://sadim.saqrcorp.tech");
 

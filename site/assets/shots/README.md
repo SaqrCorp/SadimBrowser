@@ -15,7 +15,7 @@ density, with a fresh profile per language and scheme, then cropped to the one t
 saved as WebP. The pages opened in them are a local test site (`news.example`, served over HTTPS on the capture
 machine) and Wikipedia's article Nebula (Arabic: «سديم»), so no real person's data is pictured.
 
-`home` and `homephone` were retaken the same day from a test build of `153.9.0.1` with the new tab and sidebar
+`homephone` was retaken the same day from a test build of `153.9.0.1` with the new tab and sidebar
 look that is in review for the next beta (the cards on the browser's own card colour, no lines), at 2732x1536, with
 Arabic-Indic digits on the Arabic pages (`sadim.regional.arabicIndicDigits`). `tabs` was retaken with them and has
 since been deleted from this directory (owner, 2026-12-20): the capture pictures a repository's name in the tab
@@ -24,7 +24,6 @@ unlinked. It comes back as four new files with the 2.5 capture.
 
 | Name | What it shows |
 | --- | --- |
-| `home` | The whole window on the new tab, with Nebula on Wikipedia in the other tab: the picture of the day, the mark, the search box, the Today card (time, date, weather), the blocking card (42 this week) and the news card. The hero, at 1000 px |
 | `homephone` | The same new tab cut to its cards, for the hero on a phone |
 | `shield` | The site panel on `news.example`, cut to the panel: blocked on this page, ads and trackers, the servers, the switch for this site |
 | `tor` | A Private window with Tor on `about:sadim-tor` once connected, the whole window at 712 px with its tab strip and toolbar, cut under the connected card (English is padded with the page's own colour to the Arabic height; captured on the beta, 2026-12-17) |
@@ -40,8 +39,12 @@ unlinked. It comes back as four new files with the 2.5 capture.
 | `updates` | The About Sadim window saying Sadim is up to date |
 
 Each name exists as `<name>-<lang>-<scheme>-<width>.webp` for `ar` and `en`, `light` and `dark`, at two widths: the
-size the page draws it at and twice that (`home` at 1160 and 1400). The home page uses `home`, `homephone` and
-`shield` on its stage; the features page (`/<lang>/features/`) uses `shield`, `homephone` and the rest.
+size the page draws it at and twice that. The home page uses `homephone` on its stage, beside the hero recording;
+the features page (`/<lang>/features/`) uses the rest.
+
+`home` is gone as of 2026-12-21 (owner via main): the hero recording replaced the whole-window still on the home
+page, so nothing served the eight files. The two the repository's own `README.md` shows as its banner moved to
+`docs/images/`, outside the site, and are not captures of the site: the site ships none of them.
 `site/lib/pages.mjs` (`SHOTS`) lists the widths and heights, and `site/tests/build.test.mjs` caps each file's size
 and each page's total.
 
@@ -49,6 +52,27 @@ Retake them when a pictured screen changes: the same window size, a fresh profil
 pages that are public or local. Commit all four of a name's variants together.
 
 ## Which build each picture came from
+
+**In one look: the set on disk is older than the build, on purpose.** All 104 files were captured 2026-12-17 —
+96 from `153.9.0.1b2`, the 8 `homephone-*` from `153.9.0.1` — while `version.txt` already reads `153.9.0.1` and the
+build that ships is dev2.5. They are retaken once, in a single pass, from the release build (owner via main,
+2026-12-21), because a set retaken from the build before the release would be stale again within hours. To check
+whether the set matches what the site ships, compare the two:
+
+    jq -r '.captures[].build' site/assets/shots/manifest.json | sort -u   # what the pictures are
+    cat version.txt                                                      # what the build is
+
+The hero recording is scheme-independent on purpose (owner via main, 2026-12-21): one clip per language, none per
+theme, so in the dark theme it shows a dark window reading a light page. That is what the browser looks like in use,
+because most of the web is light, and a dark clip would be a picture of a product nobody is using. Do not "fix" it
+by recording a dark one; the fault it is not the same as the English page in the Arabic clip was, which was a lie
+about the product's own language.
+
+The `shield-*` files are the first stamped ones: retaken 2026-12-21 from `153.9.0.1b3` (commit `f358a20`) on the
+fixture's front page, so the panel reads **Blocked on this page: 2**, the number the hero recording shows in its own
+frame, and the crop is 452 CSS tall in both languages so no row is cut in either. It is the only name the home page
+shows as a capture; the other two claims keep their drawings until their captures are retaken on that build, and
+the rule is the manifest: a chapter shows its picture only when the picture says which build and commit it came from.
 
 `manifest.json` in this directory is the record: one row per file with the build it was captured from, the commit that
 built it, and the day. `scripts/stamp-shots.mjs` is its only writer, and it refuses a capture with no build or no

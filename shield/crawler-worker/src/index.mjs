@@ -64,8 +64,15 @@ export async function handle(request, env, { now = Date.now(), fetchImpl = fetch
     return res;
   }
   if (path == "/status" && method == "GET") {
-    const [budget, queued, last] = await Promise.all([remaining(env.DB, now), queueSize(env.DB), env.DB.prepare("SELECT value FROM meta WHERE key = 'last_run'").first()]);
-    return json({ budget, queued, lastRun: safeJson(last?.value, null) });
+    const [budget, queued, last, failure] = await Promise.all([
+      remaining(env.DB, now),
+      queueSize(env.DB),
+      env.DB.prepare("SELECT value FROM meta WHERE key = 'last_run'").first(),
+      env.DB.prepare("SELECT value FROM meta WHERE key = 'last_failure'").first(),
+    ]);
+    // lastFailure is kept after a later run succeeds: it is the record of what
+    // went wrong last, which a backoff run's summary would otherwise replace.
+    return json({ budget, queued, lastRun: safeJson(last?.value, null), lastFailure: safeJson(failure?.value, null) });
   }
 
   const guarded = ["/verdicts.txt", "/verdicts.json", "/reviews.json", "/candidates", "/state"];

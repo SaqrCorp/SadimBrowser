@@ -1,8 +1,8 @@
 # Patches
 
 A patch here is a diff against the Firefox ESR named in `upstream.txt`, applied with `patch -p1` in name order. It is
-the last resort: it costs work at every Firefox release, so the set stays small (103 patches, 1,880 lines added and
-657 removed on `main` at 24c8d2b, 2026-12-20) and every one of them says why it exists.
+the last resort: it costs work at every Firefox release, so the set stays small (104 patches, 1,904 lines added and
+659 removed on `main` at ee5e9d1b, 2026-12-21) and every one of them says why it exists.
 
 **The layer is thin; the conflict risk is concentrated.** Nine patches insert into
 `toolkit/themes/shared/desktop-jar.inc.mn`, nine into `browser/components/moz.build`, seven into
@@ -10,16 +10,16 @@ the last resort: it costs work at every Firefox release, so the set stays small 
 editing a manifest patch, and a build-file mistake stops the build rather than a feature. That is the sentence that
 costs a newcomer a day and the one a rebase breaks first; everything below it is detail.
 
-The rest of the shape, measured at the same commit: 154 distinct upstream files touched, about 1.5 per patch; 64
+The rest of the shape, measured at the same commit: 157 distinct upstream files touched, about 1.5 per patch; 65
 patches touch upstream JavaScript, 15 upstream CSS, 23 a manifest (`jar.mn`, `moz.build`, `package-manifest.in`, and 33
 if the two `jar.inc.mn` includes counted in the seams below are included too); 14
 are installer, uninstaller, update or crash-reporter work (`0020`–`0027`, `0030`–`0032`, `0035`–`0037`), which no
 layering can deliver and which earn their place permanently.
 
 Older numbers are right at their commit and differ because the tree moved: the source audit measured 1,806 added
-lines at `bb4803e`, then patch `0071` grew by 15 lines (1,821 at `9a871e8`), then three patches were added
-(1,880 at `24c8d2b`). The audit's "101 patches" is the `patches/` directory listing, which includes
-`README.md`; there are 103 patch files.
+lines at `bb4803e`, then patch `0071` grew by 15 lines (1,821 at `9a871e8`), then three patches (1,880 at
+`24c8d2b`), then `0197` (1,904 at `ee5e9d1b`). The audit's "101 patches" is the `patches/` directory listing, which includes
+`README.md`; there are 104 patch files.
 
 `patches/README.md` is the register: one row per patch, one reason. `scripts/check-patches.py` fails a pull request
 that adds a patch without a row, or names a patch that is not in `patches/`.
@@ -62,7 +62,7 @@ only ever *lines* in Mozilla's files.
 | `0160`–`0169` | SShield, warnings, the address bar, suggestions | 10 |
 | `0170`–`0179` | Sidebar and the about: pages | 5 |
 | `0185`–`0189` | Settings pages, surfaces, appearance | 4 |
-| `0190`–`0199` | Form controls, date pickers, devtools, right-to-left details | 7 |
+| `0190`–`0199` | Form controls, date pickers, devtools, right-to-left details | 8 |
 
 A new patch takes the next free number in its area. A new area takes the next free ten-block; write the area into this
 table in the same pull request.
@@ -70,7 +70,7 @@ table in the same pull request.
 ## The four seams
 
 Patches concentrate on the files that register things, because that is where a fork has to tell Firefox "build this",
-"package this", "show this". 24 of the 103 patches touch one of these four: nine `browser/components/moz.build`, nine
+"package this", "show this". 24 of the 104 patches touch one of these four: nine `browser/components/moz.build`, nine
 `toolkit/themes/shared/desktop-jar.inc.mn`, seven `browser/components/preferences/preferences.js`, five
 `browser/themes/shared/jar.inc.mn`.
 

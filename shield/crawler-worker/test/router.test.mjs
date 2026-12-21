@@ -31,6 +31,20 @@ test("the token endpoints refuse everything without the exact token, and an unse
   assert.equal(await authorized(new Request(ORIGIN, { headers: { authorization: `Basic ${TOKEN}` } }), TOKEN), false);
 });
 
+test("/status carries the last failure beside the last run", async () => {
+  const db = makeDb();
+  db.sqlite.prepare("INSERT INTO meta (key, value) VALUES ('last_run', ?)").run(JSON.stringify({ runId: "r9", at: new Date(NOW).toISOString(), outcome: "backoff", until: new Date(NOW + HOUR).toISOString() }));
+  db.sqlite.prepare("INSERT INTO meta (key, value) VALUES ('last_failure', ?)").run(JSON.stringify({ at: new Date(NOW - HOUR).toISOString(), runId: "r8", outcome: "browser-failed", status: 500, message: "boom" }));
+  const body = await (await handle(req("/status", { token: null }), { DB: db }, { now: NOW })).json();
+  assert.equal(body.lastRun.outcome, "backoff");
+  assert.equal(body.lastFailure.outcome, "browser-failed");
+  assert.equal(body.lastFailure.status, 500);
+  assert.equal(body.lastFailure.message, "boom");
+  // Before anything has failed there is nothing to show, and /status still answers.
+  const empty = await (await handle(req("/status", { token: null }), { DB: makeDb() }, { now: NOW })).json();
+  assert.equal(empty.lastFailure, null);
+});
+
 test("the verdict export has only confirmed, unexpired, unguarded hosts", async () => {
   const db = makeDb();
   confirmed(db, "listed-scam.example", NOW + 10 * DAY);

@@ -25,6 +25,7 @@ import { PLATFORMS } from "./downloads.mjs";
 import { dirOf, esc, fill, formatDate, formatNumber, otherLang, showVersion } from "./html.mjs";
 import { art, icon, scene } from "./icons.mjs";
 import { HOME_A } from "./home-a.mjs";
+import { allStamps } from "./shots.mjs";
 
 export const SITE = "https://sadim.saqrcorp.tech";
 export const SOURCE = "https://github.com/SaqrCorp/SadimBrowser";
@@ -89,11 +90,12 @@ export function securityTxt(now = new Date()) {
 // Each screenshot's widths (site/assets/shots/<name>-<lang>-<scheme>-<w>.webp)
 // and its height at the largest one. Each is cut to the one thing its words
 // describe (owner, 2026-12-17), at the width the page draws it and twice that;
-// the hero's is the whole window, and `homephone` is its phone crop.
+// `homephone` is the phone crop.
 export const SHOTS = {
-  home: { widths: [1160, 1400], height: 787 },
+  // No `home` entry: the hero recording replaced the whole-window still, and the eight files went with it
+  // (main, 2026-12-21). The two the repository's own README shows live in docs/images, outside the site.
   homephone: { widths: [440, 880], height: 427 },
-  shield: { widths: [407, 814], height: 816 },
+  shield: { widths: [407, 814], height: 904 },
   // No `tabs` entry: the row is out until its picture can be retaken without a repository's name in it (main, 2026-12-20)
   tor: { widths: [712, 1424], height: 866 },
   count: { widths: [460, 920], height: 820 },
@@ -392,7 +394,7 @@ ${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 ${switchTo ? `${langMenu(lang, switchTo, "bar-lang")}\n` : ""}<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
 <a class="nav-cta" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a>
 <details class="menu nav-menu" data-menu>
-<summary class="tool" aria-label="${esc(t.menu)}">${icon("menu")}</summary>
+<summary class="tool" aria-label="${esc(t.menu)}">${icon("menu", "i-open")}${icon("close", "i-close")}</summary>
 <nav class="nav-menu-list">
 ${[...links, [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 ${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
@@ -745,6 +747,10 @@ ${still}
 </section>`;
 }
 
+// A capture stands on the page only when the manifest says which build and commit it came from: an unstamped
+// file is a picture nobody can check, and the page keeps its drawing until the capture is retaken (2026-12-21).
+const STAMPED = new Set(allStamps().filter((s) => s.commit).map((s) => s.name));
+
 // The scene each of the home page's features plays (site/scenes,
 // docs/design/MOTION-GRAPHICS.md).
 const SCENE = { blocked: "sshield", tabs: "tabs", tor: "tor" };
@@ -908,21 +914,24 @@ export function homePage(lang, { platforms, log = [], assets }) {
   const a = HOME_A[lang];
   // Until a system has a release build, the page is the beta's.
   const release = isRelease(buttons(lang, platforms)[0]);
-  // The page as the owner chose it on 2026-12-20: one sentence, the browser at
-  // real scale under it, then four claims that each need a picture, and the ask
-  // once at full weight. No feature grid, no badge row, no stage.
-  // The hero as one composition (owner via main, 2026-12-20): the sentence,
-  // one word in the mark's violet, and the product as a slice that runs off
-  // both edges of the viewport with no frame around it. The sentence's last
-  // line crosses onto the slice's top edge, so the words sit partly on the ink
-  // and partly on the product: that crossing is the depth, and it is why the
-  // page needs no artwork, no light and no shadow. The hero carries no button
-  // of its own - the header's one action is the same one, and the page asks
-  // again at full weight at its end.
+  // The page as the owner set it on 2026-12-21, after reading the last one and
+  // saying it was still static and still generic, and naming the bar: zen and
+  // dia. One sentence saying what the browser does, set as the loudest thing on
+  // the page; one line under it; one action; the window itself at real scale,
+  // running off both edges with no frame around it; then one section that reads
+  // a real capture close up, and the Arabic claim on the Arabic page only. No
+  // feature grid, no cards, no drawings: the drawings are on /features/, where
+  // each one is the figure of the feature it describes.
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
 <div class="wrap-wide">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
+<p class="a-lead" data-reveal="2">${esc(a.lead)}</p>
+<div class="a-acts a-hero-acts" data-reveal="3">
+<a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
+<p class="a-os">${esc(t.heroPlatforms)}</p>
+</div>
+<p class="a-promise a-hero-promise" data-reveal="3">${esc(a.close.promise)}</p>
 </div>
 </section>
 <figure class="a-plate" data-reveal="2">
@@ -931,31 +940,42 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <source src="${assets.media.hero[lang]}" type="video/mp4">
 </video>
 </div>
+<figcaption class="a-clipcap">${esc(a.plateCaption)}</figcaption>
 </figure>
 </div>
-${a.chapters
+<section class="a-shield" aria-labelledby="shield-title">
+<div class="wrap-wide a-shield-grid">
+<div class="a-shield-text">
+<h2 id="shield-title" data-reveal="1">${esc(a.shield.title)}</h2>
+${a.shield.body.map((para) => `<p data-reveal="2">${esc(para)}</p>`).join("\n")}
+</div>
+<figure class="a-fig a-fig-shield" data-reveal="2">
+${shot("shield", lang, a.shield.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
+<figcaption class="a-figcap">${esc(a.shield.caption)}</figcaption>
+</figure>
+</div>
+</section>
+<section class="a-moves" aria-labelledby="moves-title">
+<div class="wrap-wide">
+<h2 id="moves-title" data-reveal="1">${esc(a.moves.title)}</h2>
+<div class="a-moves-band">
+${a.moves.items
   .map(
-    (c, i) => `<section class="a-ch${i === 2 ? " a-ch-aside" : ""}${i === 1 ? " a-ch-split" : ""}" id="c${i + 1}"${c.title ? ` aria-labelledby="c${i + 1}-title"` : ` aria-label="${esc(c.label.split(" / ")[1])}"`} data-chapter>
-<div class="wrap-wide a-ch-grid">
-<span class="a-mark" aria-hidden="true"></span>
-<p class="a-label"><span class="a-num">${esc(c.label.split(" / ")[0])}</span> <span class="a-name">${esc(c.label.split(" / ")[1])}</span></p>
-<div class="a-ch-body">
-<div class="a-ch-text">
-${c.title ? `<h2 id="c${i + 1}-title">${esc(c.title)}</h2>` : ""}
-${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
-</div>
-${c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
-${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
-${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
-</div>
-</div>
-</section>`,
+    (m, i) => `<figure class="a-move a-move-${i + 1}" data-reveal="2" data-story>
+${scene(["sshield", "tabs", "tor"][i], dirOf(lang))}
+<figcaption><span class="a-move-num">${esc(m.num)}</span><span class="a-move-name">${esc(m.name)}</span><span class="a-move-line">${esc(m.line)}</span></figcaption>
+</figure>`,
   )
   .join("\n")}
+</div>
+</div>
+</section>
 <section class="a-close">
 <div class="wrap-wide">
 ${a.close.title ? `<h2>${esc(a.close.title)}</h2>` : ""}
 <p>${esc(a.close.body)}</p>
+${a.arabic ? `<p class="a-arabic-body" data-reveal="2">${esc(a.arabic.body)}</p>
+<p class="a-src">${esc(a.arabic.source)}</p>` : ""}
 <div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a></div>
 <p class="a-promise">${esc(a.close.promise)}</p>
 </div>

@@ -260,7 +260,7 @@ return found.length && db.isCertTrusted(found[0], Ci.nsIX509Cert.CA_CERT, Ci.nsI
 """, fixture.ca_b64)
 
 
-def capture(args, display, fixture, lang, theme, url):
+def capture(args, display, fixture, lang, theme, url, frame_h=None):
     profile = tempfile.mkdtemp(prefix=f"sadim-{lang}-{theme}-")
     port = args.port + hash((lang, theme)) % 40
     user_js(profile, port, lang, theme, fixture.pac)
@@ -314,10 +314,70 @@ setTimeout(() => {
         dpr = panel["dpr"]
         left = round(panel["panel"]["x"] * dpr)
         top = round((panel["panel"]["y"] - CHROME_ABOVE) * dpr)
-        big = image.crop((left, top, left + FRAME_W * 2, top + FRAME_H * 2))
-        if big.size != (FRAME_W * 2, FRAME_H * 2):
+        h = frame_h or FRAME_H
+        big = image.crop((left, top, left + FRAME_W * 2, top + h * 2))
+        if big.size != (FRAME_W * 2, h * 2):
             raise RuntimeError(f"the frame fell outside the screen: {big.size}")
         return big, panel
+    finally:
+        try:
+            mn.close()
+        except Exception:
+            pass
+        time.sleep(1)
+        proc.kill()
+
+
+# States other than the site panel: a chrome window or dialog opened by the product's own command, cropped to its
+# own rect. Each entry is (open the state, read its rect in CSS px). The rect is the picture's frame, so a state
+# cannot be cropped to something the product does not draw.
+STATES = {
+    "about": (
+        "openAboutDialog(); setTimeout(() => resolve(true), 2500);",
+        """
+const { Services } = ChromeUtils.importESModule("resource://gre/modules/Services.sys.mjs");
+const wins = [...Services.wm.getEnumerator(null)];
+const w = wins.reverse().find(x => /about/i.test((x.document && x.document.documentURI) || ""));
+if (!w) return null;
+return {x: w.mozInnerScreenX, y: w.mozInnerScreenY, width: w.innerWidth, height: w.innerHeight, uri: w.document.documentURI};
+""",
+    ),
+}
+
+
+def capture_state(args, display, fixture, lang, theme, state, url):
+    """Opens one state in a fresh profile and returns the cropped image at 2x."""
+    profile = tempfile.mkdtemp(prefix=f"sadim-{lang}-{theme}-")
+    port = args.port + hash((lang, theme, state)) % 40
+    user_js(profile, port, lang, theme, fixture.pac)
+    env = display.env(MOZ_CRASHREPORTER_DISABLE="1", LANG="ar_EG.UTF-8" if lang == "ar" else "en_US.UTF-8",
+                      LC_ALL="ar_EG.UTF-8" if lang == "ar" else "en_US.UTF-8",
+                      LANGUAGE="ar" if lang == "ar" else "en_US")
+    proc = subprocess.Popen([args.binary, "--profile", profile, "--marionette", "-remote-allow-system-access",
+                             "--no-remote"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    mn = Marionette(port)
+    try:
+        trust(fixture, mn)
+        mn.command("Marionette:SetContext", {"value": "content"})
+        mn.context = "content"
+        mn.command("WebDriver:Navigate", {"url": url})
+        time.sleep(3)
+        mn.run("window.maximize(); setTimeout(() => resolve(true), 1500);")
+        opener, rect_js = STATES[state]
+        mn.run(opener)
+        time.sleep(1.5)
+        mn.run(SETTLE)
+        rect = mn.run(rect_js)
+        if not rect:
+            raise RuntimeError(f"{state}: the state did not open")
+        raw = os.path.join(args.out, f"{state}-{lang}-{theme}.window.png")
+        display.grab(raw)
+        image = Image.open(raw)
+        dpr = 2
+        left = round(rect["x"] * dpr)
+        top = round(rect["y"] * dpr)
+        big = image.crop((left, top, left + round(rect["width"] * dpr), top + round(rect["height"] * dpr)))
+        return big, rect
     finally:
         try:
             mn.close()
@@ -336,6 +396,9 @@ def main():
     parser.add_argument("--url", default="https://news.example/")
     parser.add_argument("--port", type=int, default=2828)
     parser.add_argument("--display", default=":99")
+    parser.add_argument("--state", default=None, help="capture a state other than the site panel: " + ", ".join(STATES))
+    parser.add_argument("--frame-h", type=int, default=FRAME_H,
+                        help="crop height in CSS px (452 from 153.9.0.1b3: the Arabic panel lays out 38.8 px taller)")
     parser.add_argument("--verify", action="store_true",
                         help="rerun the three-blocked page and compare with the committed en-light frame")
     args = parser.parse_args()
@@ -343,6 +406,16 @@ def main():
     display = Display(args.display)
     fixture = Fixture(display)
     try:
+        if args.state:
+            for lang in args.lang.split(","):
+                for theme in args.theme.split(","):
+                    big, rect = capture_state(args, display, fixture, lang, theme, args.state, args.url)
+                    name = f"{args.state}-{lang}-{theme}"
+                    big.save(os.path.join(args.out, f"{name}-{big.width}.webp"), "WEBP", quality=82, method=6)
+                    big.resize((round(big.width / 2), round(big.height / 2)), Image.LANCZOS).save(
+                        os.path.join(args.out, f"{name}-{round(big.width / 2)}.webp"), "WEBP", quality=82, method=6)
+                    print(name, json.dumps(rect, ensure_ascii=False), flush=True)
+            return 0
         if args.verify:
             big, panel = capture(args, display, fixture, "en", "light", "https://news.example/three/")
             big.save(os.path.join(args.out, "verify.png"))
@@ -353,10 +426,10 @@ def main():
             return 0 if mean <= MAX_DIFF else 1
         for lang in args.lang.split(","):
             for theme in args.theme.split(","):
-                big, panel = capture(args, display, fixture, lang, theme, args.url)
+                big, panel = capture(args, display, fixture, lang, theme, args.url, args.frame_h)
                 name = f"shield-{lang}-{theme}"
                 big.save(os.path.join(args.out, f"{name}-814.webp"), "WEBP", quality=82, method=6)
-                big.resize((FRAME_W, FRAME_H), Image.LANCZOS).save(
+                big.resize((FRAME_W, args.frame_h), Image.LANCZOS).save(
                     os.path.join(args.out, f"{name}-407.webp"), "WEBP", quality=82, method=6)
                 with open(os.path.join(args.out, f"{name}.json"), "w", encoding="utf-8") as f:
                     json.dump(panel, f, ensure_ascii=False, indent=1)
