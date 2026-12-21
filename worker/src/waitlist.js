@@ -767,7 +767,9 @@ export async function tagged(request, response, env = {}) {
 // there is no page of their own: the section exists only on this link.
 export const ARC_SOURCE = "arc-users";
 const ARC_LINK = /^\/(ar|en)\/waitlist\/$/;
-const ARC_BEFORE = '<section class="wrap-wide wl-paid"';
+// Above the form, not below it (owner, 2026-12-21): a reader who came from
+// that campaign link meets the section before the ask.
+const ARC_BEFORE = '<div class="wrap-wide dl-soon" id="join">';
 
 const ARC = {
   en: {
