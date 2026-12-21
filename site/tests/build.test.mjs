@@ -396,20 +396,31 @@ test("before a release the browser is described with no offer, and its systems a
   assert.equal(app.downloadUrl, undefined);
 });
 
-test("the addresses that pick a language share a card with both languages", () => {
+test("the addresses that hold no language are English in full, card and all", () => {
+  // The bare domain and the folders that route in the browser are the English site (owner, app chat
+  // 2026-12-21 13:17 EET). Their link card is the English one: one language on the page, one on its preview.
   const site = build("share-route");
-  for (const [path, url] of [["index.html", `${HOST}/`], ["waitlist/index.html", `${HOST}/waitlist/`], ["update-log/index.html", `${HOST}/update-log/`]]) {
+  const cases = [
+    ["index.html", `${HOST}/`, "name", "description"],
+    ["waitlist/index.html", `${HOST}/waitlist/`, "waitlistTitle", "waitlistLead"],
+    ["update-log/index.html", `${HOST}/update-log/`, "logTitle", "logIntro"],
+  ];
+  for (const [path, url, titleKey, leadKey] of cases) {
     const html = site.read(path);
+    assert.match(html, /^<!doctype html>\n<html lang="en" dir="ltr"/, path);
     assert.equal(tag(html, "property", "og:url"), url, path);
-    assert.match(tag(html, "property", "og:image"), new RegExp(`^${HOST}/assets/social/card-both\\.[0-9a-f]{10}\\.png$`), path);
+    assert.match(tag(html, "property", "og:image"), new RegExp(`^${HOST}/assets/social/card-en\\.[0-9a-f]{10}\\.png$`), path);
     assert.equal(tag(html, "property", "og:title"), html.match(/<title>([^<]*)<\/title>/)[1], path);
-    const description = tag(html, "property", "og:description");
-    assert.match(description, /[\u0600-\u06ff]/, path);
-    assert.match(description, /[a-z]/, path);
+    assert.equal(tag(html, "property", "og:description"), esc(COPY.en[leadKey]), path);
+    assert.equal(tag(html, "property", "og:image:alt"), esc(COPY.en.shareAlt), path);
+    assert.equal(tag(html, "property", "og:locale"), "en_GB", path);
+    assert.doesNotMatch(html, /og:locale:alternate/, path);
+    assert.doesNotMatch(tag(html, "property", "og:description"), /[\u0600-\u06ff]/, path);
     assert.match(html, /<meta name="robots" content="noindex">/, path);
   }
-  assert.equal(tag(site.read("index.html"), "property", "og:description"), esc(`${COPY.ar.description} | ${COPY.en.description}`));
-  assert.equal(tag(site.read("index.html"), "property", "og:image:alt"), esc(`${COPY.ar.shareAltBoth} ${COPY.en.shareAltBoth}`));
+  // Not one Arabic letter on any of them, and no way from them to the Arabic site (owner, app chat
+  // 2026-12-21 13:22 EET: nothing about Arabic appears in the English version).
+  for (const [path] of cases) assert.doesNotMatch(site.read(path), /[\u0600-\u06ff]/, path);
 });
 
 test("cards and icons: PNG at their sizes, small, the cards opaque, and the ones browsers ask for by name at the root", () => {
@@ -419,7 +430,7 @@ test("cards and icons: PNG at their sizes, small, the cards opaque, and the ones
     assert.ok(path, String(pattern));
     return readFileSync(join(site.out, path));
   };
-  for (const name of ["card-ar", "card-en", "card-both"]) {
+  for (const name of ["card-ar", "card-en"]) {
     const bytes = file(new RegExp(`^assets/social/${name}\\.[0-9a-f]{10}\\.png$`));
     assert.deepEqual(png(bytes), { width: 1200, height: 630, alpha: false }, name);
     assert.ok(bytes.length <= 300_000, `${name}: ${bytes.length} bytes`);
@@ -1227,9 +1238,9 @@ test("the features page shows every feature with its screenshot, and a figure me
   assert.deepEqual(COPY.ar.everything.filter((f) => f.proof).map((f) => f.id), []);
   assert.match(readFileSync(join(REPO, "docs/PERFORMANCE.md"), "utf8"), /## 5\. Data saver \(2026-12-15\)[\s\S]*8,920,391[\s\S]*113,841/);
   // The bare address picks a language like / does.
-  assert.match(site.read("features/index.html"), /<html lang="ar" dir="rtl" data-route="features">/);
-  assert.equal(routeTarget("features", "?lang=ar", ["en"], []), "/ar/features/");
-  assert.equal(routeTarget("features", "", ["en-GB"], []), "/en/features/");
+  assert.match(site.read("features/index.html"), /<html lang="en" dir="ltr" data-route="features">/);
+  assert.equal(routeTarget("features", "?lang=ar", []), "/ar/features/");
+  assert.equal(routeTarget("features", "", []), "/en/features/");
 });
 
 test("every page's footer links Sadim's help, forum and ideas on Saqr Tech Community", () => {
@@ -1456,34 +1467,32 @@ test("the bare site and the post-update address are static pages that route in t
   const site = build("route");
   const root = site.read("index.html");
   const log = site.read("update-log/index.html");
-  assert.match(root, /<html lang="ar" dir="rtl" data-route="home">/);
+  // English, and only English (owner, app chat 2026-12-21 13:17 EET: the bare domain and /en are English in full,
+  // /ar is Arabic in full, nothing bilingual anywhere). These addresses used to be a chooser that printed both.
+  assert.match(root, /<html lang="en" dir="ltr" data-route="home">/);
   // No release is published and a draft has no page, so the list is empty.
-  assert.match(log, /<html lang="ar" dir="rtl" data-route="update-log" data-releases="">/);
+  assert.match(log, /<html lang="en" dir="ltr" data-route="update-log" data-releases="">/);
   for (const html of [root, log]) {
     assert.match(html, /<script type="module" src="\/assets\/route\.[0-9a-f]{10}\.js"><\/script>/);
     assert.match(html, /<meta name="robots" content="noindex">/);
   }
-  // Without script, one link per language.
-  assert.match(log, /href="\/ar\/update-log\/"[\s\S]*href="\/en\/update-log\/"/);
-  assert.match(root, /href="\/ar\/"[\s\S]*href="\/en\/"/);
+  // Without script, the English page and nothing else: no Arabic word, no way to the Arabic site (owner, app chat
+  // 2026-12-21 13:22 EET).
+  assert.match(log, /<section lang="en" dir="ltr">[\s\S]*href="\/en\/update-log\/"/);
+  assert.match(root, /<section lang="en" dir="ltr">[\s\S]*href="\/en\/"/);
+  for (const html of [root, log]) assert.doesNotMatch(html, /[\u0600-\u06ff]/);
 });
 
-test("language: ?lang= wins, then the reader's stored choice, then the browser's languages in order, then English", () => {
+test("language: the address decides, and an address that names no language is English", () => {
+  // Owner, app chat 2026-12-21 13:17 EET: one language per page, decided by the URL. No browser-language
+  // negotiation and no remembered choice - an Arabic browser asking for the bare domain gets English, with the
+  // switch in the bar. This replaces the rule of 00:03 that sent Arabic browsers to Arabic.
   const p = (q) => new URLSearchParams(q);
-  assert.equal(pickLang(p("lang=en"), ["ar"], "ar"), "en");
-  assert.equal(pickLang(p(""), ["en"], "ar"), "ar");
-  assert.equal(pickLang(p(""), ["ar"], "fr"), "ar");
-  assert.equal(pickLang(p("lang=ar"), ["en"]), "ar");
-  assert.equal(pickLang(p("lang=ar-EG"), []), "ar");
-  assert.equal(pickLang(p("lang=de"), ["ar-SA", "en"]), "ar");
-  assert.equal(pickLang(p(""), ["fr-FR", "fr", "ar", "en"]), "ar");
-  // The last resort is English because the English page carries no way back to Arabic: the owner's rule of
-  // 2026-12-21 00:03 ("a visitor reading the English page should never learn that an Arabic version exists")
-  // means a reader must never be stranded on a page they cannot leave (main, 2026-12-21). An Arabic browser
-  // still lands on Arabic, which is the case that matters in Cairo.
-  assert.equal(pickLang(p(""), ["fr", "de"]), "en");
-  assert.equal(pickLang(p(""), []), "en");
-  assert.equal(pickLang(p(""), ["ar-EG", "en"]), "ar");
+  assert.equal(pickLang(p("lang=en")), "en");
+  assert.equal(pickLang(p("lang=ar")), "ar");
+  assert.equal(pickLang(p("lang=ar-EG")), "ar");
+  assert.equal(pickLang(p("lang=de")), "en");
+  assert.equal(pickLang(p("")), "en");
 });
 
 test("the address the updater opens goes to that release's walkthrough, else to the list", () => {
@@ -1501,17 +1510,19 @@ test("the address the updater opens goes to that release's walkthrough, else to 
     ["?lang=en&from=153.9.0-1&to=153.10.0-1", "/en/update-log/153.10.0-1/"],
     ["?lang=en&from=153.9.0.1b2x&to=153.10.0-1", "/en/update-log/153.10.0-1/"],
   ];
-  for (const [search, target] of cases) assert.equal(routeTarget("update-log", search, ["en"], releases), target, search);
+  for (const [search, target] of cases) assert.equal(routeTarget("update-log", search, releases), target, search);
   // The address Sadim opens once after an update (startup.homepage_override_url, patches/0032): %LOCALE% is en-US or
   // ar, %VERSION% the beta or release now running, %OLD_VERSION% the one before. A version the last deploy did not
   // see goes to the list, never to a 404.
   const betas = ["153.9.0.1b3", "153.9.0.1b2", "153.9.0.1b1"];
-  assert.equal(routeTarget("update-log", "?lang=en-US&to=153.9.0.1b3&from=153.9.0.1b2", ["ar"], betas), "/en/update-log/153.9.0.1b3/?from=153.9.0.1b2");
-  assert.equal(routeTarget("update-log", "?lang=ar&to=153.9.0.1b4&from=153.9.0.1b3", ["en"], betas), "/ar/update-log/?from=153.9.0.1b3");
-  assert.equal(routeTarget("update-log", "?lang=ar&to=153.9.0.1&from=153.9.0.1b3", ["en"], betas), "/ar/update-log/?from=153.9.0.1b3");
-  assert.equal(routeTarget("home", "?lang=ar-EG", ["en"], releases), "/ar/");
-  assert.equal(routeTarget("home", "", ["ar"], releases), "/ar/");
-  assert.equal(routeTarget("home", "", ["en"], releases, "ar"), "/ar/");
+  assert.equal(routeTarget("update-log", "?lang=en-US&to=153.9.0.1b3&from=153.9.0.1b2", betas), "/en/update-log/153.9.0.1b3/?from=153.9.0.1b2");
+  assert.equal(routeTarget("update-log", "?lang=ar&to=153.9.0.1b4&from=153.9.0.1b3", betas), "/ar/update-log/?from=153.9.0.1b3");
+  assert.equal(routeTarget("update-log", "?lang=ar&to=153.9.0.1&from=153.9.0.1b3", betas), "/ar/update-log/?from=153.9.0.1b3");
+  // The address decides (owner, 2026-12-21 13:17 EET): ?lang= hands over Sadim's own language, and without it
+  // the answer is English even for an Arabic browser or a reader who once picked Arabic.
+  assert.equal(routeTarget("home", "?lang=ar-EG", releases), "/ar/");
+  assert.equal(routeTarget("home", "", releases), "/en/");
+  assert.equal(routeTarget("home", "?lang=fr", releases), "/en/");
 });
 
 test("the header: site links, the language, a theme button that needs script, and the waitlist", () => {
@@ -1692,12 +1703,15 @@ test("the deploy rebuilds on releases, update files, notes and once a day, with 
 });
 
 test("the updater's address for a version routes to that version's page", () => {
-  assert.equal(routeTarget("release", "?lang=ar&from=153.9.0", ["en"], ["153.9.0.1b2"]), "/ar/update-log/153.9.0.1b2/?from=153.9.0");
-  assert.equal(routeTarget("release", "?from=%OLD_VERSION%", ["ar-EG"], ["153.9.0.1"]), "/ar/update-log/153.9.0.1/");
-  assert.equal(routeTarget("release", "", ["en"], ["../x"]), "/en/update-log/");
+  assert.equal(routeTarget("release", "?lang=ar&from=153.9.0", ["153.9.0.1b2"]), "/ar/update-log/153.9.0.1b2/?from=153.9.0");
+  // No ?lang= in that address: the address decides, so it is English. Sadim fills ?lang= with its own language
+  // (patches/0032), and that is the only thing that makes the page Arabic.
+  assert.equal(routeTarget("release", "?from=%OLD_VERSION%", ["153.9.0.1"]), "/en/update-log/153.9.0.1/");
+  assert.equal(routeTarget("release", "?lang=ar&from=%OLD_VERSION%", ["153.9.0.1"]), "/ar/update-log/153.9.0.1/");
+  assert.equal(routeTarget("release", "", ["../x"]), "/en/update-log/");
   // A beta's version goes along here too, and ?lang= may be a full tag such as en-US.
-  assert.equal(routeTarget("release", "?lang=en-US&from=153.9.0.1b2", ["ar"], ["153.9.0.1b3"]), "/en/update-log/153.9.0.1b3/?from=153.9.0.1b2");
-  assert.equal(routeTarget("release", "?lang=ar&from=153.9.0.1", ["en"], ["153.9.0.2"]), "/ar/update-log/153.9.0.2/?from=153.9.0.1");
+  assert.equal(routeTarget("release", "?lang=en-US&from=153.9.0.1b2", ["153.9.0.1b3"]), "/en/update-log/153.9.0.1b3/?from=153.9.0.1b2");
+  assert.equal(routeTarget("release", "?lang=ar&from=153.9.0.1", ["153.9.0.2"]), "/ar/update-log/153.9.0.2/?from=153.9.0.1");
 });
 
 // The Arabic page's budget is 500 KB, not 250 KB (owner, 2026-12-20): IBM
@@ -1868,10 +1882,13 @@ test("the waitlist page names each planned paid feature, says none is on sale, a
   assert.match(site.read("_headers"), /form-action 'self';/);
   assert.doesNotMatch(site.read("_headers"), /form-action 'none'/);
   // The bare address picks a language like / does.
-  assert.match(site.read("waitlist/index.html"), /<html lang="ar" dir="rtl" data-route="waitlist">/);
-  assert.match(site.read("waitlist/index.html"), /href="\/ar\/waitlist\/"[\s\S]*href="\/en\/waitlist\/"/);
-  assert.equal(routeTarget("waitlist", "?lang=ar", ["en"], []), "/ar/waitlist/");
-  assert.equal(routeTarget("waitlist", "", ["en-GB"], []), "/en/waitlist/");
+  assert.match(site.read("waitlist/index.html"), /<html lang="en" dir="ltr" data-route="waitlist">/);
+  // English, and nothing Arabic on it (owner, app chat 2026-12-21 13:17 and 13:22 EET): no Arabic word, no link
+  // to the Arabic page, no mention that one exists.
+  assert.match(site.read("waitlist/index.html"), /<section lang="en" dir="ltr">[\s\S]*href="\/en\/waitlist\/"/);
+  assert.doesNotMatch(site.read("waitlist/index.html"), /[\u0600-\u06ff]/);
+  assert.equal(routeTarget("waitlist", "?lang=ar", []), "/ar/waitlist/");
+  assert.equal(routeTarget("waitlist", "", []), "/en/waitlist/");
 });
 
 test("the waitlist's words are flat statements: no price, no hype, no other names", () => {
@@ -1923,7 +1940,7 @@ test("waitlist/features.json names each feature on the page in both languages, c
   }
 });
 
-test("the privacy page lists every connection with when, what it receives and how to turn it off, in both languages", () => {
+test("the privacy page lists every connection with when, what it receives and how to turn it off, in either language", () => {
   const site = build("privacy");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
@@ -1964,10 +1981,12 @@ test("the privacy page lists every connection with when, what it receives and ho
   // Crash summaries are opt-in, and the page says so.
   assert.match(COPY.en.privacyCrash, /starts unticked/);
   // The bare address picks a language like / does.
-  assert.match(site.read("privacy/index.html"), /<html lang="ar" dir="rtl" data-route="privacy">/);
-  assert.match(site.read("privacy/index.html"), /href="\/ar\/privacy\/"[\s\S]*href="\/en\/privacy\/"/);
-  assert.equal(routeTarget("privacy", "?lang=ar", ["en"], []), "/ar/privacy/");
-  assert.equal(routeTarget("privacy", "", ["ar-EG"], []), "/ar/privacy/");
+  assert.match(site.read("privacy/index.html"), /<html lang="en" dir="ltr" data-route="privacy">/);
+  // English, and nothing Arabic on it (owner, app chat 2026-12-21 13:17 and 13:22 EET).
+  assert.match(site.read("privacy/index.html"), /<section lang="en" dir="ltr">[\s\S]*href="\/en\/privacy\/"/);
+  assert.doesNotMatch(site.read("privacy/index.html"), /[\u0600-\u06ff]/);
+  assert.equal(routeTarget("privacy", "?lang=ar", []), "/ar/privacy/");
+  assert.equal(routeTarget("privacy", "", []), "/en/privacy/");
 });
 
 test("the privacy page's words: no hype, no dashes, short answers", () => {

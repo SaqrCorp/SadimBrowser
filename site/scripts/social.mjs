@@ -18,8 +18,6 @@
 // What it writes:
 //   card-ar.png, card-en.png  1200 x 630, og:image and twitter:image, one per
 //                             language. Words from site/lib/copy.mjs.
-//   card-both.png             1200 x 630, both languages, for the addresses
-//                             that pick a language in the browser (/, ...)
 //   icon-32.png, icon-48.png, icon-192.png, icon-512.png
 //                             the gradient mark on a clear square (the app
 //                             icon, branding/sadim/default*.png)
@@ -79,7 +77,7 @@ const FACES = `
 // The card's words, all from copy.mjs: the name, the hero's line ("A web
 // browser that blocks ads and trackers."), the channel line ("Beta for
 // Windows and Linux"; redraw the cards when the first release replaces the
-// beta) and the byline. shareAlt and shareAltBoth say the same for screen
+// beta) and the byline. shareAlt says the same for screen
 // readers.
 export function cardWords(lang) {
   const t = COPY[lang];
@@ -128,46 +126,6 @@ body {
 <p class="by">${w.by}</p>
 </div>
 <img class="mark" src="${svgUrl("sadim-mark-dark.svg")}" alt="">
-</body>
-</html>`;
-}
-
-// Both languages, centred so neither reads as the other's translation: the
-// two names are the headline, then each language's line and the byline.
-function bothHtml() {
-  const [ar, en] = [cardWords("ar"), cardWords("en")];
-  return `<!doctype html>
-<html lang="en" dir="ltr">
-<head>
-<meta charset="utf-8">
-<style>
-${FACES}
-* { box-sizing: border-box; margin: 0; }
-html, body { width: 1200px; height: 630px; }
-body {
-  background: ${SURFACE};
-  color: ${INK};
-  font-family: "Sora", "Plex Arabic", sans-serif;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 64px 96px;
-}
-.mark { height: 168px; width: auto; display: block; margin-bottom: 28px; }
-.name { font-size: 76px; font-weight: 600; line-height: 1.25; margin-bottom: 20px; }
-.line { font-size: 34px; color: ${MUTED}; line-height: 1.5; }
-.line[lang="ar"] { font-size: 30px; line-height: 1.7; }
-.by { font-size: 24px; color: ${STEEL}; margin-top: 24px; }
-</style>
-</head>
-<body>
-<img class="mark" src="${svgUrl("sadim-mark-dark.svg")}" alt="">
-<p class="name">${en.name} · <span lang="ar">${ar.name}</span></p>
-<p class="line">${en.line}</p>
-<p class="line" lang="ar" dir="rtl">${ar.line}</p>
-<p class="by">${en.by} · <span lang="ar">${ar.by}</span></p>
 </body>
 </html>`;
 }
@@ -229,7 +187,6 @@ async function main() {
     console.log(`${name} ${bytes.length} bytes`);
   };
   for (const lang of ["ar", "en"]) save(`card-${lang}.png`, await render(browser, cardHtml(lang), 1200, 630));
-  save("card-both.png", await render(browser, bothHtml(), 1200, 630));
   const clear = (size) => render(browser, iconHtml(size, { share: 0.94 }), size, size, { clear: true });
   for (const size of [32, 48, 192, 512]) save(`icon-${size}.png`, await clear(size));
   // The maskable safe zone is a circle 80% of the side across; the mark's box

@@ -185,7 +185,7 @@ function buildAssets(out) {
     arc: asset(out, "arc.js", readFileSync(join(SITE_DIR, "assets/arc.js"))),
     motion: asset(out, "motion.js", motionJs()),
     social: {
-      card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png"), both: social(out, "card-both.png") },
+      card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png") },
       icon32: social(out, "icon-32.png"),
       icon48: social(out, "icon-48.png"),
       icon192: social(out, "icon-192.png"),

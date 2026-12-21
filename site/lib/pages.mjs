@@ -222,12 +222,13 @@ function iconLinks(assets) {
 }
 
 // Open Graph and X card tags: the same title, description and address as the
-// page, and the card in the page's language (`lang`), or the card with both
-// languages on a page that speaks both (`lang` null: bilingualPage).
+// page, and the card in the page's language (`lang`).
 function shareTags(lang, { title, description, url, assets }) {
-  const [card, siteName, alt, locale, alternate] = lang
-    ? [assets.social.card[lang], COPY[lang].name, COPY[lang].shareAlt, OG_LOCALE[lang], OG_LOCALE[otherLang(lang)]]
-    : [assets.social.card.both, `${COPY.ar.name} | ${COPY.en.name}`, `${COPY.ar.shareAltBoth} ${COPY.en.shareAltBoth}`, OG_LOCALE.ar, OG_LOCALE.en];
+  // One language per page, decided by the address (owner, app chat 2026-12-21 13:17 EET: the bare domain and
+  // /en are English in full, /ar is Arabic in full, and nothing bilingual anywhere). There is no card with both
+  // languages on it any more: the addresses that hold no language are English, so they carry the English card.
+  const one = lang;
+  const [card, siteName, alt, locale, alternate] = [assets.social.card[one], COPY[one].name, COPY[one].shareAlt, OG_LOCALE[one], OG_LOCALE[otherLang(one)]];
   const image = `${SITE}${card}`;
   const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${esc(value)}">\n`;
   return [
@@ -237,8 +238,8 @@ function shareTags(lang, { title, description, url, assets }) {
     ["og:description", description],
     ["og:url", url],
     ["og:locale", locale],
-    // The English pages declare no other locale (owner, 2026-12-21, 00:03).
-    ...(lang === "en" ? [] : [["og:locale:alternate", alternate]]),
+    // An English page declares no other locale (owner, 2026-12-21, 00:03).
+    ...(one === "en" ? [] : [["og:locale:alternate", alternate]]),
     ["og:image", image],
     ["og:image:type", "image/png"],
     ["og:image:width", CARD.width],
@@ -1486,12 +1487,16 @@ ${connections}
 
 // A page with one block per language, for the addresses that pick a language
 // in the browser (routePage). Kept out of search results, but a shared link
-// to it still gets a preview in both languages: `description` names each
-// language's line and `path` is its address.
+// to it still gets a preview: `title` and `description` name each language's
+// line, `path` is its address, and the preview is the English one.
 function bilingualPage({ title, description, path, block, assets, head = "", attrs = "", canonical = "" }) {
-  const both = (pick) => `${pick("ar")} | ${pick("en")}`;
+  // English, and only English (owner, app chat 2026-12-21 13:17 and 13:22 EET). These are the addresses that hold
+  // no language: the bare domain and the folders the Worker sends a reader on from. They used to print both
+  // languages side by side, which is the defect he photographed in the link card. Now they speak English, and
+  // nothing on them is Arabic: no Arabic word, no link to the Arabic page, no mention that one exists.
+  const both = (pick) => pick("en");
   return `<!doctype html>
-<html lang="ar" dir="rtl"${attrs}>
+<html lang="en" dir="ltr"${attrs}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1499,12 +1504,14 @@ function bilingualPage({ title, description, path, block, assets, head = "", att
 <meta name="robots" content="noindex">
 ${canonical ? `<link rel="canonical" href="${SITE}/en${canonical}">\n` : ""}<title>${esc(both(title))}</title>
 <meta name="description" content="${esc(both(description))}">
-${shareTags(null, { title: both(title), description: both(description), url: `${SITE}${path}`, assets })}${iconLinks(assets)}<script src="${assets.prefs}"></script>
+${shareTags("en", { title: both(title), description: both(description), url: `${SITE}${path}`, assets })}${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 ${head}</head>
 <body>
 <main id="main" class="wrap not-found">
-${LANG_ORDER.map((lang) => `<section lang="${lang}" dir="${dirOf(lang)}">\n${block(lang, COPY[lang])}\n</section>`).join("\n")}
+<section lang="en" dir="ltr">
+${block("en", COPY.en)}
+</section>
 </main>
 </body>
 </html>

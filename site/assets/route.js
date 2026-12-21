@@ -26,24 +26,22 @@ function siteLang(tag) {
   return LANGS.includes(primary) ? primary : null;
 }
 
-// ?lang= first (Sadim fills it with its interface language), then the
-// language the reader last picked on the site (prefs.js stores it), then the
-// browser's languages in order, then English. The last resort stays English
-// because the English page carries no way to the Arabic one: the owner's rule
-// of 2026-12-21 00:03, "a visitor reading the English page should never learn
-// that an Arabic version exists", means a reader sent to English must not be
-// stranded somewhere they cannot leave (main, 2026-12-21). Arabic browsers
-// still land on Arabic.
-export function pickLang(params, languages = [], stored = null) {
-  return [params.get("lang"), stored, ...languages].map(siteLang).find(Boolean) ?? DEFAULT_LANG;
+// The address decides the language, and nothing else (owner, app chat 2026-12-21 13:17 EET: the bare domain and
+// /en are English in full, /ar is Arabic in full). ?lang= is how Sadim hands over its own interface language
+// (patches/0032 fills it in the address it opens after an update); without it the answer is English, even for a
+// browser set to Arabic, because the bare domain is the English site. No browser-language negotiation and no
+// remembered choice: a reader who lands on English has one link to the Arabic page, the same one every route
+// page carries.
+export function pickLang(params) {
+  return siteLang(params.get("lang")) ?? DEFAULT_LANG;
 }
 
 // Where /?…, /features/?…, /waitlist/?…, /privacy/?…, /update-log/?… and /update-log/<version>/?… go. `releases`
 // lists the versions that have a page (for "release", the page's own
 // version); an unknown `to` goes to the list of versions.
-export function routeTarget(kind, search, languages, releases, stored = null) {
+export function routeTarget(kind, search, releases) {
   const params = new URLSearchParams(search);
-  const lang = pickLang(params, languages, stored);
+  const lang = pickLang(params);
   if (kind === "features" || kind === "waitlist" || kind === "privacy") return `/${lang}/${kind}/`;
   if (kind !== "update-log" && kind !== "release") return `/${lang}/`;
   const from = params.get("from") ?? "";
@@ -56,12 +54,6 @@ export function routeTarget(kind, search, languages, releases, stored = null) {
 if (typeof document !== "undefined") {
   const root = document.documentElement;
   const releases = (root.dataset.releases ?? "").split(" ").filter(Boolean);
-  let stored = null;
-  try {
-    stored = localStorage.getItem("sadim-lang");
-  } catch {
-    // Storage is off: the browser's languages decide.
-  }
   // The fragment goes along, so the updater's /?lang=…#download lands on the download section.
-  location.replace(routeTarget(root.dataset.route, location.search, navigator.languages ?? [], releases, stored) + location.hash);
+  location.replace(routeTarget(root.dataset.route, location.search, releases) + location.hash);
 }

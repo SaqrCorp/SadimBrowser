@@ -110,7 +110,6 @@ export const COPY = {
     shareBy: "من صقر تك",
     shareAlt: "شعار سديم واسمه، وعبارة «متصفح ويب يحظر الإعلانات ويوفّر البيانات.» من صقر تك.",
     // The card with both names, for the addresses that pick a language.
-    shareAltBoth: "شعار سديم، والاسمان Sadim وسديم، والعبارتان A web browser that blocks ads and saves data. و«متصفح ويب يحظر الإعلانات ويوفّر البيانات.» من صقر تك.",
     skip: "انتقل إلى المحتوى",
     navFeatures: "الميزات",
     navPrivacy: "الخصوصية",
@@ -578,7 +577,6 @@ export const COPY = {
     waitlistDescription: "Sadim 1.0 opens soon. Join the waitlist for one email when it opens, and say which paid features you want to hear about.",
     shareBy: "by Saqr Tech",
     shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and saves data. By Saqr Tech.",
-    shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and saves data. and متصفح ويب يحظر الإعلانات ويوفّر البيانات. By Saqr Tech.",
     skip: "Skip to content",
     navFeatures: "Features",
     navPrivacy: "Privacy",
