@@ -897,9 +897,10 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
     // 2026-12-20). There is no stage and no recording.
     assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
     assert.match(home, /<figure class="a-plate" data-reveal="2">/);
-    // No drawings on the home page (owner via main, 2026-12-21: "the page must show the product, not a drawing of
-    // it"). The three scenes still exist for /features/, where each is the figure of the feature it describes.
-    assert.equal([...home.matchAll(/data-story/g)].length, 0, `${lang}: the home page draws nothing`);
+    // The three drawings are back (owner via main, 2026-12-21: "رجع رسومات تاني التلاتة الي بحبهم"), after he said
+    // so himself and against main's own instruction that the page never draw anything. They live in one section as
+    // the point of it, each with its own timeline, not as the figure of a paragraph.
+    assert.equal([...home.matchAll(/data-story/g)].length, 3, `${lang}: the three drawings`);
     // The hero is a recording now (owner, 2026-12-20 22:46): one clip per language, and the one place on the site
     // that loops. It is silent, has no controls, is never fetched before it is wanted, and a reader who asked for
     // reduced motion never loads it at all: the poster is the picture for them.
@@ -1127,15 +1128,19 @@ test("the home page is one sentence, the window at scale, one capture read close
     // Two asks: the first screen's, and the one at full weight at the end.
     assert.equal([...home.matchAll(/class="button button-big"/g)].length, 2, lang);
     assert.match(home, new RegExp(`class="nav-cta" href="/${lang}/waitlist/"`), lang);
+    // The drawings sit in one band, each the point of its place in it: three sizes, no headings, no boxes.
+    assert.ok(home.includes(`<h2 id="moves-title" data-reveal="1">${esc(a.moves.title)}</h2>`), `${lang}: the band's heading`);
+    for (const m of a.moves.items) assert.ok(home.includes(esc(m.name)) && home.includes(esc(m.line)), `${lang}: ${m.name}`);
+    assert.deepEqual([...home.matchAll(/<figure class="a-move a-move-(\d)"/g)].map(([, n]) => n), ["1", "2", "3"], lang);
     // Not a list: no feature grid, no badge row, no stage.
     assert.doesNotMatch(home, /class="stage"|class="everything"|class="whats-new"|class="proof"/, lang);
   }
   // Fewer sections, each bigger: the home page is the hero, the shield and the ask, plus the Arabic claim on the
   // Arabic page. Every section carries a fact, and the ones that only carried a picture are gone.
   const en = site.read("en/index.html");
-  assert.equal([...en.matchAll(/<section class="a-/g)].length, 3, "en: hero, shield, ask");
+  assert.equal([...en.matchAll(/<section class="a-/g)].length, 4, "en: hero, shield, the three drawings, ask");
   const ar = site.read("ar/index.html");
-  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 4, "ar: hero, shield, Arabic, ask");
+  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 5, "ar: hero, shield, the three drawings, Arabic, ask");
 });
 
 test("the features page shows every feature with its screenshot, and a figure measured on Sadim links how it was measured", () => {

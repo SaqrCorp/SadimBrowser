@@ -955,6 +955,21 @@ ${shot("shield", lang, a.shield.alt, assets, { sizes: "(min-width: 960px) 34rem,
 </figure>
 </div>
 </section>
+<section class="a-moves" aria-labelledby="moves-title">
+<div class="wrap-wide">
+<h2 id="moves-title" data-reveal="1">${esc(a.moves.title)}</h2>
+<div class="a-moves-band">
+${a.moves.items
+  .map(
+    (m, i) => `<figure class="a-move a-move-${i + 1}" data-reveal="2" data-story>
+${scene(["sshield", "tabs", "tor"][i], dirOf(lang))}
+<figcaption><span class="a-move-num">${esc(m.num)}</span><span class="a-move-name">${esc(m.name)}</span><span class="a-move-line">${esc(m.line)}</span></figcaption>
+</figure>`,
+  )
+  .join("\n")}
+</div>
+</div>
+</section>
 ${a.arabic ? `<section class="a-arabic" aria-labelledby="arabic-title">
 <div class="wrap-wide">
 <h2 id="arabic-title" data-reveal="1">${esc(a.arabic.title)}</h2>
