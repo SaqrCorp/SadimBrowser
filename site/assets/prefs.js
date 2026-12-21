@@ -27,7 +27,6 @@
 
 (() => {
   const THEME_KEY = "sadim-theme";
-  const LANG_KEY = "sadim-lang";
   const root = document.documentElement;
 
   // Storage can be off (a private window, a blocked site); the choice then
@@ -182,11 +181,6 @@
     // A click outside every open menu closes them; a link inside one closes
     // it too, so an in-page link (#download) does not leave it open.
     if (!target?.closest("details[data-menu]") || target.closest("details[data-menu] a")) closeMenus();
-    // The language link remembers the choice and keeps the reader's place.
-    const link = target?.closest("a[data-lang-switch]");
-    if (!link) return;
-    save(LANG_KEY, link.hreflang);
-    if (location.hash) link.hash = location.hash;
   });
 })();
 

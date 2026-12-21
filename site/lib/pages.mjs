@@ -222,12 +222,13 @@ function iconLinks(assets) {
 }
 
 // Open Graph and X card tags: the same title, description and address as the
-// page, and the card in the page's language (`lang`), or the card with both
-// languages on a page that speaks both (`lang` null: bilingualPage).
+// page, and the card in the page's language (`lang`).
 function shareTags(lang, { title, description, url, assets }) {
-  const [card, siteName, alt, locale, alternate] = lang
-    ? [assets.social.card[lang], COPY[lang].name, COPY[lang].shareAlt, OG_LOCALE[lang], OG_LOCALE[otherLang(lang)]]
-    : [assets.social.card.both, `${COPY.ar.name} | ${COPY.en.name}`, `${COPY.ar.shareAltBoth} ${COPY.en.shareAltBoth}`, OG_LOCALE.ar, OG_LOCALE.en];
+  // One language per page, decided by the address (owner, app chat 2026-12-21 13:17 EET: the bare domain and
+  // /en are English in full, /ar is Arabic in full, and nothing bilingual anywhere). There is no card with both
+  // languages on it any more: the addresses that hold no language are English, so they carry the English card.
+  const one = lang;
+  const [card, siteName, alt, locale, alternate] = [assets.social.card[one], COPY[one].name, COPY[one].shareAlt, OG_LOCALE[one], OG_LOCALE[otherLang(one)]];
   const image = `${SITE}${card}`;
   const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${esc(value)}">\n`;
   return [
@@ -237,8 +238,8 @@ function shareTags(lang, { title, description, url, assets }) {
     ["og:description", description],
     ["og:url", url],
     ["og:locale", locale],
-    // The English pages declare no other locale (owner, 2026-12-21, 00:03).
-    ...(lang === "en" ? [] : [["og:locale:alternate", alternate]]),
+    // An English page declares no other locale (owner, 2026-12-21, 00:03).
+    ...(one === "en" ? [] : [["og:locale:alternate", alternate]]),
     ["og:image", image],
     ["og:image:type", "image/png"],
     ["og:image:width", CARD.width],
@@ -346,43 +347,14 @@ const navLinks = (lang, t) => [
 // a globe and this page's language by its own name, which opens a small menu
 // of both languages, as large sites' language pickers do. A <details>, so it
 // opens without script; prefs.js only closes it on a click outside or
-// Escape. The other language's entry is a plain link to this page in it.
-// `href` is this page in the other language; the missing page has none.
-function langMenu(lang, href, cls) {
-  // The English pages carry no language menu and no way to the Arabic site
-  // (owner, 2026-12-21, 00:03): "the browser is the subject; a visitor reading
-  // the English page should never learn that an Arabic version exists." The
-  // Arabic pages keep theirs, untouched.
-  if (lang === "en") return "";
-  const t = COPY[lang];
-  const other = otherLang(lang);
-  const items = ["ar", "en"]
-    .map((l) =>
-      l === lang
-        ? `<li><span class="menu-item" aria-current="true" lang="${l}">${icon("check")}<span>${esc(COPY[l].langName)}</span></span></li>`
-        : `<li><a class="menu-item" href="${href}" lang="${other}" hreflang="${other}" data-lang-switch><span class="i"></span><span>${esc(COPY[l].langName)}</span></a></li>`,
-    )
-    .join("\n");
-  return `<details class="menu lang-menu ${cls}" data-menu>
-<summary class="tool" aria-label="${esc(t.footLanguage)}: ${esc(t.langName)}">${icon("globe")}<span class="lang-name">${esc(t.langName)}</span></summary>
-<ul class="menu-list">
-${items}
-</ul>
-</details>`;
-}
-
 // The header on every page: the name, the site's links, then the language,
 // the theme and Download. Under 960 px the header is the name, Download and
 // the menu button (owner, 2026-12-17): the links, the other language and the
 // theme move into the menu's list. `switchTo` is this page in the other
 // language; the missing page has none, since it has no address of its own.
-function header(lang, { switchTo = null } = {}) {
+function header(lang) {
   const t = COPY[lang];
   const links = navLinks(lang, t);
-  const other = otherLang(lang);
-  const menuLang = switchTo && lang !== "en"
-    ? `<a class="menu-extra" href="${switchTo}" lang="${other}" hreflang="${other}" data-lang-switch>${icon("globe")}<span>${esc(COPY[other].langName)}</span></a>\n`
-    : "";
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="bar">
 <div class="wrap-wide bar-inner">
@@ -391,13 +363,13 @@ function header(lang, { switchTo = null } = {}) {
 ${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 </nav>
 <div class="bar-tools">
-${switchTo ? `${langMenu(lang, switchTo, "bar-lang")}\n` : ""}<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
+<button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
 <a class="nav-cta" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a>
 <details class="menu nav-menu" data-menu>
 <summary class="tool" aria-label="${esc(t.menu)}">${icon("menu", "i-open")}${icon("close", "i-close")}</summary>
 <nav class="nav-menu-list">
 ${[...links, [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
-${menuLang}<button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
+<button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
 </nav>
 </details>
 </div>
@@ -454,7 +426,7 @@ ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${hr
 <link rel="stylesheet" href="${assets.css}">
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets, nodes })}</head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
-${header(lang, { switchTo: alt(other) })}
+${header(lang)}
 <main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
@@ -481,7 +453,6 @@ ${column("company", t.footCompany, [...COMPANY_PAGES, ...FAMILY].map(([key, href
 <ul class="foot-legal">
 ${LEGAL.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 </ul>
-${langMenu(lang, alt(other), "foot-lang")}
 </div>
 <p>${esc(t.footer)}</p>
 </div>
@@ -921,29 +892,6 @@ function withBuild(template, build) {
   return `${esc(before)}<bdi dir="ltr">${esc(build)}</bdi>${esc(after)}`;
 }
 
-// The recording's build, read from the record the recorder wrote beside the clip, so the page cannot name a build
-// the clip does not have. record.py writes it from the binary's own application.ini.
-const CLIPS = Object.fromEntries(
-  ["ar", "en"].map((lang) => {
-    const info = JSON.parse(readFileSync(new URL(`../assets/media/hero-${lang}.json`, import.meta.url), "utf8"));
-    if (!info.build || !info.commit) throw new Error(`site/assets/media/hero-${lang}.json names no build`);
-    return [lang, info];
-  }),
-);
-
-function heroFirst(lang, a, assets) {
-  const url = (width) => {
-    const href = assets.shots[`home-${lang}-light-${width}.webp`];
-    if (!href) throw new Error(`site/assets/shots/home-${lang}-light-${width}.webp is missing`);
-    return href;
-  };
-  return `<figure class="a-first" data-reveal="2">
-<picture>
-<source srcset="${url(615)} 615w, ${url(1229)} 1229w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
-<img class="a-first-img" src="${url(1229)}" width="1229" height="778" alt="${esc(a.firstAlt)}" decoding="async">
-</picture>
-</figure>`;
-}
 
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
@@ -960,8 +908,7 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // each one is the figure of the feature it describes.
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
-<div class="wrap-wide a-hero-grid">
-<div class="a-hero-text">
+<div class="wrap-wide a-hero-text">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 <div class="a-acts a-hero-acts" data-reveal="3">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
@@ -969,9 +916,9 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <p class="a-os" data-reveal="3">${esc(t.heroPlatforms)}</p>
 <p class="a-promise a-hero-promise" data-reveal="3">${esc(a.close.promise)}</p>
 </div>
-${heroFirst(lang, a, assets)}
 </div>
 </section>
+
 
 </div>
 <section class="a-shield" aria-labelledby="shield-title">
@@ -991,8 +938,6 @@ ${shot("shield", lang, a.shield.alt, assets, { sizes: "(min-width: 960px) 34rem,
 <div class="a-shield-text">
 <h2 id="savers-title" data-reveal="1">${esc(a.savers.title)}</h2>
 <p data-reveal="2">${esc(a.savers.body)}</p>
-<p class="a-measured" data-reveal="2">${esc(a.savers.measure)}</p>
-<p class="a-src" data-reveal="2">${esc(a.savers.method)}</p>
 </div>
 <figure class="a-fig a-fig-savers" data-reveal="2">
 ${shot("savers", lang, a.savers.caption, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
@@ -1000,6 +945,22 @@ ${shot("savers", lang, a.savers.caption, assets, { sizes: "(min-width: 960px) 34
 </figure>
 </div>
 </section>
+${["tor", "reader"]
+  .map((id) => {
+    const f = t.everything.find((x) => x.id === id);
+    return `<section class="a-shield a-${id}" aria-labelledby="${id}-title">
+<div class="wrap-wide a-shield-grid">
+<div class="a-shield-text">
+<h2 id="${id}-title" data-reveal="1">${esc(f.title)}</h2>
+<p data-reveal="2">${esc(f.body)}</p>
+</div>
+<figure class="a-fig a-fig-${id}" data-reveal="2">
+${shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
+</figure>
+</div>
+</section>`;
+  })
+  .join("\n")}
 <section class="a-moves" aria-labelledby="moves-title">
 <div class="wrap-wide">
 <h2 id="moves-title" data-reveal="1">${esc(a.moves.title)}</h2>
@@ -1301,6 +1262,7 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
 
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
+<section class="arc-note" data-arc-note data-arc-note-src="${assets.arcNote}" hidden></section>
 <p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
 </div>
 <div class="wrap-wide dl-soon" id="join">
@@ -1325,7 +1287,7 @@ ${features}
 <p class="wl-next"><a class="button-big" href="#join">${esc(t.waitlistPaidButton)}</a></p>
 <p class="meta">${esc(t.waitlistPromise)}</p>
 </section>`;
-  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, wide: true });
+  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, scripts: [assets.arc], wide: true });
 }
 
 // The pages the Worker sends a reader to (worker/src/waitlist.js), each kept
@@ -1492,12 +1454,16 @@ ${connections}
 
 // A page with one block per language, for the addresses that pick a language
 // in the browser (routePage). Kept out of search results, but a shared link
-// to it still gets a preview in both languages: `description` names each
-// language's line and `path` is its address.
+// to it still gets a preview: `title` and `description` name each language's
+// line, `path` is its address, and the preview is the English one.
 function bilingualPage({ title, description, path, block, assets, head = "", attrs = "", canonical = "" }) {
-  const both = (pick) => `${pick("ar")} | ${pick("en")}`;
+  // English, and only English (owner, app chat 2026-12-21 13:17 and 13:22 EET). These are the addresses that hold
+  // no language: the bare domain and the folders the Worker sends a reader on from. They used to print both
+  // languages side by side, which is the defect he photographed in the link card. Now they speak English, and
+  // nothing on them is Arabic: no Arabic word, no link to the Arabic page, no mention that one exists.
+  const both = (pick) => pick("en");
   return `<!doctype html>
-<html lang="ar" dir="rtl"${attrs}>
+<html lang="en" dir="ltr"${attrs}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1505,12 +1471,14 @@ function bilingualPage({ title, description, path, block, assets, head = "", att
 <meta name="robots" content="noindex">
 ${canonical ? `<link rel="canonical" href="${SITE}/en${canonical}">\n` : ""}<title>${esc(both(title))}</title>
 <meta name="description" content="${esc(both(description))}">
-${shareTags(null, { title: both(title), description: both(description), url: `${SITE}${path}`, assets })}${iconLinks(assets)}<script src="${assets.prefs}"></script>
+${shareTags("en", { title: both(title), description: both(description), url: `${SITE}${path}`, assets })}${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 ${head}</head>
 <body>
 <main id="main" class="wrap not-found">
-${LANG_ORDER.map((lang) => `<section lang="${lang}" dir="${dirOf(lang)}">\n${block(lang, COPY[lang])}\n</section>`).join("\n")}
+<section lang="en" dir="ltr">
+${block("en", COPY.en)}
+</section>
 </main>
 </body>
 </html>
