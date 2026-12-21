@@ -6,6 +6,12 @@
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = Customize new tab
 # The interface language, picked on the page (dev2.5 row خ1)
+# Which of Sadim's three drawings, when the Sadim background is picked (row ج7)
+sadim-home-picture = Picture
+sadim-home-picture-turn = A different one each day
+sadim-home-picture-1 = Windows
+sadim-home-picture-2 = Orbits
+sadim-home-picture-3 = Network
 sadim-home-language = Language
 sadim-home-language-en = English
 sadim-home-language-ar = العربية

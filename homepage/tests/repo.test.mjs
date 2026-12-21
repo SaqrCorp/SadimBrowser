@@ -158,6 +158,9 @@ test("the tiles clear the frame, Customise sits in the row, and the page can cha
   assert.match(css, /body\.sadim-image #root main\.content section\.top-sites \{\s*margin-block-start: var\(--sadim-space-4\);/);
   // Customise is the row's last item and takes the row's own middle, so it reads with the cards rather than above them
   assert.match(css, /\.sadim-sheet-customise \{[^}]*align-self: center;/);
+  // The focus ring and a link follow the ground too, for the same reason
+  assert.match(css, /& body\.sadim-image \{[^}]*--sadim-focus: #899caf;/);
+  assert.match(css, /& body\.sadim-image \{[^}]*--sadim-accent: #a795c1;/);
   // A tile's hover and focus are the same on the drawing in either window scheme: the tint followed the ground, not the
   // window, because the drawing is dark in both and 6% black on it was no change at all (state check, 2026-12-21)
   assert.match(css, /body\.sadim-image #root \.top-sites-list:not\(\.dnd-active\) \.top-site-outer:is\(:hover, :focus-within, \.active\) \{\s*background: rgb\(255 255 255 \/ 0\.12\);/);
@@ -641,7 +644,7 @@ test("Sadim's own three backgrounds ship with the page, each one a full-frame dr
   assert.equal(check.status, 0, `the backgrounds differ from the generator's output:\n${check.stderr || check.stdout}`);
   // The page draws them, and the flat placeholder is no longer what it falls back to
   assert.match(page, /import \{[^}]*sadimBackgroundFor/);
-  assert.match(page, /url = state\.image\?\.url \?\? sadimGround\(\);/);
-  assert.match(page, /\} else if \(s\.background === "sadim"\) \{\s*url = sadimGround\(\);/);
+  assert.match(page, /url = state\.image\?\.url \?\? sadimGround\(s\.sadimPicture\);/);
+  assert.match(page, /\} else if \(s\.background === "sadim"\) \{\s*url = sadimGround\(s\.sadimPicture\);/);
   assert.doesNotMatch(page, /ground\.avif/);
 });

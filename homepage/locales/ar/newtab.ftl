@@ -6,6 +6,12 @@
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = خصّص التبويب الجديد
 # لغة الواجهة، بتتغير من الصفحة (صف خ1)
+# أنهي رسمة من التلاتة، لما خلفية سديم هي المختارة (صف ج7)
+sadim-home-picture = الرسمة
+sadim-home-picture-turn = واحدة مختلفة كل يوم
+sadim-home-picture-1 = شبابيك
+sadim-home-picture-2 = مدارات
+sadim-home-picture-3 = شبكة
 sadim-home-language = اللغة
 sadim-home-language-en = English
 sadim-home-language-ar = العربية

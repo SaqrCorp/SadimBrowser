@@ -34,6 +34,9 @@ export const PRAYER_METHODS = [
  */
 export const SETTINGS = {
   background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "daily" },
+  // Which of Sadim's three drawings, when the Sadim background is the one picked: empty keeps the day's turn, so a
+  // person who never chooses still sees the artwork change, and one who chooses keeps his pick (row ج7).
+  sadimPicture: { pref: "sadim.home.background.picture", type: "string", oneOf: ["", "1", "2", "3"], default: "" },
   clock: { pref: "sadim.home.clock", type: "boolean", default: true },
   // The SShield card: what SShield blocked, counted on the device (components/sadimshield/SadimShieldCount), for this
   // week (the default) or all time (owner, 2026-12-17).
@@ -193,7 +196,13 @@ export const SADIM_BACKGROUNDS = [
  * The file is the owner's drawing as he made it, in a light window and a dark one (dev2.5 row ف14: the light copy of
  * each drawing kept none of his colours), so the window's scheme does not come into it.
  */
-export function sadimBackgroundFor(now) {
+export function sadimBackgroundFor(now, picture = "") {
+  // A picture the person picked wins over the day's turn (row ج7): the three are his artwork, and choosing one should
+  // keep it. Empty is the turn, so the default stays a picture that changes on its own.
+  const chosen = SADIM_BACKGROUNDS.find(name => name.includes(`-bg-${picture}-`)) ?? null;
+  if (chosen) {
+    return `${chosen}.svg`;
+  }
   const local = new Date(now);
   // The local date as a day number: the UTC date of the local year, month and day, so a daylight-saving step or a
   // timezone with a half-hour offset cannot make two reads of the same local day land on different pictures.

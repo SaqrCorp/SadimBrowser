@@ -677,6 +677,7 @@ pref("sadim.wasl.panel.width", 360);
 pref("sadim.wasl.panel.floatWidth", 360);
 
 pref("sadim.home.background", "daily");
+pref("sadim.home.background.picture", "");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
 pref("browser.newtabpage.activity-stream.feeds.topsites", true);
 pref("sadim.home.clock", true);

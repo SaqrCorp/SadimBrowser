@@ -44,7 +44,7 @@ const ICONS = "chrome://newtab/content/sadim/icons/";
 // ground is never a flat colour (owner, 2026-12-20: "خلفيات سديم نفسه الي محطوطين لوكال").
 const SADIM_CONTENT = "chrome://newtab/content/sadim/";
 // The drawing is the owner's, in his own colours, in either scheme: only the day decides which of the three it is.
-const sadimGround = () => SADIM_CONTENT + sadimBackgroundFor(Date.now());
+const sadimGround = picture => SADIM_CONTENT + sadimBackgroundFor(Date.now(), picture ?? "");
 
 const state = {
   settings: null,
@@ -178,9 +178,9 @@ function renderBackground() {
   const s = state.settings;
   let url = null;
   if (s.background === "daily") {
-    url = state.image?.url ?? sadimGround();
+    url = state.image?.url ?? sadimGround(s.sadimPicture);
   } else if (s.background === "sadim") {
-    url = sadimGround();
+    url = sadimGround(s.sadimPicture);
   }
   document.body.classList.toggle("sadim-image", !!url);
   background.style.backgroundImage = url ? `url("${url}")` : "";
@@ -710,6 +710,21 @@ function renderPanel() {
       ],
       value => set("background", value)
     ),
+    // Which of the three drawings, once the Sadim background is the one picked (row ج7): empty keeps the day's turn.
+    s.background === "sadim"
+      ? select(
+          "sadim-picture",
+          t("sadim-home-picture"),
+          s.sadimPicture,
+          [
+            ["", t("sadim-home-picture-turn")],
+            ["1", t("sadim-home-picture-1")],
+            ["2", t("sadim-home-picture-2")],
+            ["3", t("sadim-home-picture-3")],
+          ],
+          value => set("sadimPicture", value)
+        )
+      : null,
     // The interface language, from the page (dev2.5 row خ1): the page's own select, the same control the rest of the
     // panel uses, and the pref the first run writes (settings/firstrun.json, patches/0024). A language change shows
     // after a restart, so the line under it says so.

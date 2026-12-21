@@ -400,6 +400,17 @@ test("a real payload becomes stories, and anything that is not a story is droppe
   assert.equal(parseNews(json, 1).length, 1);
 });
 
+test("a picture the person picked wins over the day's turn, and empty keeps the turn", () => {
+  const when = new Date(2026, 11, 21, 12).getTime();
+  const turn = sadimBackgroundFor(when);
+  assert.equal(sadimBackgroundFor(when, ""), turn, "empty is the day's turn");
+  for (const [picture, name] of [["1", "sadim-bg-1-windows"], ["2", "sadim-bg-2-orbits"], ["3", "sadim-bg-3-network"]]) {
+    assert.equal(sadimBackgroundFor(when, picture), `backgrounds/${name}.svg`, picture);
+  }
+  // One of the three is the turn's, so a pick that matches the day is the same file and not a second copy
+  assert.ok(["1", "2", "3"].some(picture => sadimBackgroundFor(when, picture) === turn));
+});
+
 test("Sadim's own pictures take turns by the local day, in one order, and start again after the third", () => {
   const at = (day, hour = 9) => new Date(2026, 11, day, hour).getTime();
   const day = when => sadimBackgroundFor(when).replace(/\.svg$/, "");

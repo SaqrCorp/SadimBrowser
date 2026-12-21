@@ -69,6 +69,11 @@
      dropped onto a picture (dev2.5 row ج3). */
   & body.sadim-image {
     --sadim-card-tint: rgb(10 11 14 / 0.7);
+    /* The focus ring and a link follow the ground as well (state check, 2026-12-21): in a light window the ring was
+       #3a5a7a and a link #6c4f98 over a drawing that is dark in both, so a keyboard user got a ring nobody can see and
+       the panel's links sat at about 2.5:1. On the drawing they take the dark scheme's two colours. */
+    --sadim-focus: #899caf;
+    --sadim-accent: #a795c1;
     --sadim-home-sheet: #222328;
     --sadim-home-sheet-text: #ececee;
     --sadim-home-sheet-secondary: #a8adb6;
