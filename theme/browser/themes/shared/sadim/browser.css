@@ -271,14 +271,20 @@
       }
     }
 
-    /* The side panel is a card at the window's end, 360 px wide until the user drags it (Firefox keeps that width), with
-       no shadow; in dark the page card's hairline marks its edge */
+    /* The side panel is a card at the window's end, 360 px wide until the user drags it, with no shadow; in dark the
+       page card's hairline marks its edge. 360 is ours; Firefox's own width is 18em, and its max is 75vw. On a narrow
+       window ours took 65% of 500 px and left the page 85 px, so under the same 950 px breakpoint Firefox's own
+       preferences use, the panel goes back to Firefox's 18em and the page keeps its room. */
     #sidebar-box {
       inline-size: 360px;
       padding-block-end: 0;
       border-radius: var(--sadim-panel-radius);
       overflow: clip;
       outline: 1px solid light-dark(transparent, color-mix(in srgb, var(--sadim-on-room) 14%, transparent));
+
+      @media (max-width: 950px) {
+        inline-size: 18em;
+      }
     }
 
     #sidebar {
