@@ -777,27 +777,38 @@ const TOKEN = "c".repeat(40);
 const counted = () => ({ ...env(), WAITLIST_COUNT_TOKEN: TOKEN });
 const countAt = (environment, query = `t=${TOKEN}`) => worker.fetch(new Request(`${HOST}/waitlist/count?${query}`), environment);
 
-test("the count page is the owner's: no token is the site's own 404, in both languages", async () => {
+test("the count page is public: the counts to anyone, the owner's detail only with the token", async () => {
   const e = counted();
-  // A stranger gets the missing-page answer: the site's 404 page and its
-  // status, with no number in it (owner via main, 2026-12-21).
-  const missing = await worker.fetch(new Request(`${HOST}/no-such-page`), e);
+  // Anyone with the URL gets the counts: no secret, no query, no account.
   const open = await worker.fetch(new Request(`${HOST}/waitlist/count`), e);
-  assert.equal(open.status, 404, "no token is not a page");
-  assert.equal(open.status, missing.status);
+  assert.equal(open.status, 200);
   assert.match(open.headers.get("content-security-policy"), /default-src 'none'/);
-  assert.doesNotMatch(await open.text(), /addresses on the list/);
-  assert.equal((await countAt(e, "t=nope")).status, 404, "a wrong token is not a page either");
-  assert.equal((await countAt(e, "")).status, 404, "no query at all");
-  assert.equal((await countAt(env())).status, 404, "no secret set, no reader");
-  assert.equal((await countAt({ ...env(), WAITLIST_COUNT_TOKEN: "short" })).status, 404, "a short secret is refused");
+  assert.equal(open.headers.get("cache-control"), "public, max-age=60", "the public page may sit at the edge for a minute");
+  assert.equal(open.headers.get("x-robots-tag"), "noindex");
+  assert.match(await open.text(), /addresses on the list/);
+  // Both languages, with and without the trailing slash, answer the same page.
   for (const path of ["/en/waitlist/count", "/en/waitlist/count/", "/ar/waitlist/count/"]) {
-    assert.equal((await worker.fetch(new Request(`${HOST}${path}`), env())).status, 404, path);
+    const res = await worker.fetch(new Request(`${HOST}${path}`), env());
+    assert.equal(res.status, 200, path);
+    assert.match(await res.text(), /addresses on the list/, path);
   }
-  const res = await countAt(e);
-  assert.equal(res.status, 200);
-  assert.equal(res.headers.get("cache-control"), "no-store", "the owner's view is not cached");
-  assert.equal(res.headers.get("x-robots-tag"), "noindex");
+  // A wrong token, a short secret or no secret set is the public page, never
+  // the owner's detail: the token adds the detail, it does not gate the page.
+  for (const environment of [e, env(), { ...env(), WAITLIST_COUNT_TOKEN: "short" }]) {
+    for (const query of ["t=nope", ""]) {
+      const res = await countAt(environment, query);
+      assert.equal(res.status, 200, `${query} is the public page`);
+      const html = await res.text();
+      assert.match(html, /addresses on the list/);
+      assert.doesNotMatch(html, /By language/, `${query} must not show the owner's detail`);
+    }
+  }
+  // The owner's own view: the same page with the detail, and never cached.
+  const owner = await countAt(e);
+  assert.equal(owner.status, 200);
+  assert.equal(owner.headers.get("cache-control"), "no-store", "the owner's view is not cached");
+  assert.equal(owner.headers.get("x-robots-tag"), "noindex");
+  assert.match(await owner.text(), /By language/);
 });
 
 test("the count page says how many registered, per list, language and day, and holds no address", async () => {
@@ -817,14 +828,15 @@ test("the count page says how many registered, per list, language and day, and h
   assert.doesNotMatch(html, /<script|<img|<link/i);
 });
 
-test("a gated count page answers as a missing page even when it holds a number", async () => {
+test("the count page shows a stranger the number and never an address", async () => {
   const e = env();
   await join(e, { email: "one@example.org", feature: "launch", lang: "ar" });
   const res = await worker.fetch(new Request(`${HOST}/waitlist/count`), e);
-  assert.equal(res.status, 404);
+  assert.equal(res.status, 200);
   const html = await res.text();
-  assert.doesNotMatch(html, /addresses on the list|one@example\.org/);
-  assert.doesNotMatch(html, /By language|Sign-ups a day|The channel a kept sign-up came from/);
+  assert.match(html, /1 <span>addresses on the list<\/span>/);
+  assert.doesNotMatch(html, /one@example\.org/, "a stranger never sees an address");
+  assert.doesNotMatch(html, /By language|Sign-ups a day|The channel a kept sign-up came from/, "and never the owner's detail");
 });
 
 test("a kept sign-up counts its channel a day; joining again adds nothing, and the row holds no tag", async () => {
