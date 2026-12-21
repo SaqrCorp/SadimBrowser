@@ -173,6 +173,26 @@ export function methodFor(pref, countryCode) {
  * heavier picture than before. A width may be stretched by up to a tenth, which a photo behind the page does not show,
 so the 1366 px screen of many older laptops gets 1280 px: 2.25 times fewer pixels to download and decode than 1920.
  */
+/**
+ * Sadim's own pictures for the new tab's background, in the order they take turns: the three drawn backgrounds that
+ * ship in the build (homepage/lib/backgrounds, packaged beside the page). No request, no credit line, nothing to
+ * fetch - so they are what the page shows when the picture of the day has not arrived, and what "Sadim" in the panel
+ * means (owner, 2026-12-20: "خلفيات سديم نفسه الي محطوطين لوكال").
+ */
+export const SADIM_BACKGROUNDS = [
+  "backgrounds/sadim-bg-1-windows.svg",
+  "backgrounds/sadim-bg-2-orbits.svg",
+  "backgrounds/sadim-bg-3-network.svg",
+];
+
+/**
+ * Which of Sadim's own pictures a new tab shows at `now`: one for the whole day, the next one the next day, and the
+ * first again after the third. The turn the picture of the day takes, on the same day boundary, without the request.
+ */
+export function sadimBackgroundFor(now) {
+  return SADIM_BACKGROUNDS[Math.floor(now / 86400000) % SADIM_BACKGROUNDS.length];
+}
+
 export const POTD_WIDTHS = [1280, 1920];
 const POTD_STRETCH = 1.1;
 

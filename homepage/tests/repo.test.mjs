@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CARD, SHEET, SETTINGS, contrast, over } from "../lib/SadimHomeRules.mjs";
+import { CARD, SHEET, SADIM_BACKGROUNDS, SETTINGS, contrast, over } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].map(m => m[1]));
@@ -547,4 +547,20 @@ test("the credit and Customise stand on the bar's fill, and hold 4.5:1 in both t
     assert.ok(contrast(theme.text, theme.fill) >= 4.5, `the bar's ink on its fill, ${name}`);
     assert.ok(contrast(theme.secondary, theme.fill) >= 4.5, `the credit's grey on the bar's fill, ${name}`);
   }
+});
+
+test("Sadim's own three backgrounds ship with the page, each one a full-frame drawing", () => {
+  // The page points at chrome://newtab/content/sadim/<name>, which is homepage/lib/<name> copied in by
+  // scripts/apply.sh: a file that is renamed or not copied is a new tab with no ground at all.
+  assert.equal(SADIM_BACKGROUNDS.length, 3);
+  for (const name of SADIM_BACKGROUNDS) {
+    const svg = read(`homepage/lib/${name}`);
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1920 1080"/, name);
+    assert.doesNotMatch(svg, /href="http|<image/, `${name} fetches nothing`);
+  }
+  // The page draws them, and the flat placeholder is no longer what it falls back to
+  assert.match(page, /import \{[^}]*sadimBackgroundFor/);
+  assert.match(page, /url = state\.image\?\.url \?\? sadimGround\(\);/);
+  assert.match(page, /\} else if \(s\.background === "sadim"\) \{\s*url = sadimGround\(\);/);
+  assert.doesNotMatch(page, /ground\.avif/);
 });

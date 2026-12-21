@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import {
   keepFocus,
   LAYOUTS,
+  SADIM_BACKGROUNDS,
+  sadimBackgroundFor,
   RESUME_MAX,
   CARD,
   SHEET,
@@ -384,4 +386,18 @@ test("a real payload becomes stories, and anything that is not a story is droppe
   assert.equal(parseNews({ error: { code: "unauthorized" } }).length, 0);
   assert.equal(parseNews(null).length, 0);
   assert.equal(parseNews(json, 1).length, 1);
+});
+
+test("Sadim's own pictures take turns by the day, in one order, and start again after the third", () => {
+  const DAY = 86400000;
+  const first = sadimBackgroundFor(0);
+  assert.deepEqual(SADIM_BACKGROUNDS, [first, sadimBackgroundFor(DAY), sadimBackgroundFor(2 * DAY)]);
+  assert.equal(new Set(SADIM_BACKGROUNDS).size, 3, "three different pictures");
+  // The same day gives the same picture at any hour of it, and the day after gives the next one
+  assert.equal(sadimBackgroundFor(DAY + 1), sadimBackgroundFor(DAY));
+  assert.equal(sadimBackgroundFor(DAY - 1), sadimBackgroundFor(DAY + 2 * DAY));
+  assert.equal(sadimBackgroundFor(3 * DAY), first, "back to the first after the third");
+  // A real day, so the turn is the one the page draws today and not an artefact of the epoch
+  const today = Date.UTC(2026, 11, 21, 9, 0, 0);
+  assert.equal(sadimBackgroundFor(today), SADIM_BACKGROUNDS[Math.floor(today / DAY) % 3]);
 });
