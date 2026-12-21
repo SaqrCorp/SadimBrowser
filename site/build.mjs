@@ -181,6 +181,7 @@ function buildAssets(out) {
     download: asset(out, "download.js", readFileSync(join(SITE_DIR, "assets/download.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
+    arc: asset(out, "arc.js", readFileSync(join(SITE_DIR, "assets/arc.js"))),
     motion: asset(out, "motion.js", motionJs()),
     social: {
       card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png"), both: social(out, "card-both.png") },

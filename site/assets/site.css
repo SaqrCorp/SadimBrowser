@@ -1296,6 +1296,31 @@ button:disabled {
   color: var(--text-muted);
 }
 
+/* The note that only the parameter shows, set apart from the page's own sentence so the two do not read as one
+   paragraph (main, 2026-12-21). A rule and the block's own room: the page keeps its own sentence and the note is
+   visibly a note, which is what a reader who did not come from the closed browser needs to see. */
+.arc-note {
+  margin-block: calc(var(--space) * 2) calc(var(--space) * 3);
+  padding-block-start: calc(var(--space) * 2);
+  border-top: 1px solid light-dark(#e6e2dc, #232230);
+}
+
+.arc-note h2 {
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  line-height: 1.3;
+  margin-block-end: var(--space);
+}
+
+.arc-note p {
+  max-width: var(--measure);
+  color: var(--text-muted);
+  margin-block: calc(var(--space) * 0.75);
+}
+
+.arc-note + .lead {
+  margin-block-start: calc(var(--space) * 2);
+}
+
 /* The features page's list of every feature, each heading a link to its row,
    in as many columns as fit: links in the accent colour, underlined on hover
    as the arrow links are, no panel. */

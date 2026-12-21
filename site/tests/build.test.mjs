@@ -676,7 +676,11 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /daa842|c0902f|8a6420|14171d|535b68/i, path);
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
     assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless|ultimate)\b/i, path);
-    assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
+    // The waitlist page may name Arc and nothing else may (owner, app chat 2026-12-21 10:57 EET: no page of its own
+    // for Arc, a parameter on the waitlist page). The note is in the HTML and shows when the parameter is present, so
+    // the page has to carry the word; every other browser stays out of every file.
+    const arcNote = /^(ar|en)\/waitlist\/index\.html$/.test(path) || /^assets\/arc\.[0-9a-f]+\.js$/.test(path);
+    assert.doesNotMatch(body, arcNote ? /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari)\b/ : /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
     // Radii from docs/DESIGN.md, Shapes: no pills; 4 px for a tag, 8 px for

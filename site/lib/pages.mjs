@@ -1294,6 +1294,10 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
 
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
+<section class="arc-note" data-arc-note aria-labelledby="arc-note-title" hidden>
+<h2 id="arc-note-title">${esc(t.arcTitle)}</h2>
+${t.arcBody.map((line) => `<p>${esc(line)}</p>`).join("\n")}
+</section>
 <p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
 </div>
 <div class="wrap-wide dl-soon" id="join">
@@ -1318,7 +1322,7 @@ ${features}
 <p class="wl-next"><a class="button-big" href="#join">${esc(t.waitlistPaidButton)}</a></p>
 <p class="meta">${esc(t.waitlistPromise)}</p>
 </section>`;
-  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, wide: true });
+  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, scripts: [assets.arc], wide: true });
 }
 
 // The pages the Worker sends a reader to (worker/src/waitlist.js), each kept
