@@ -15,11 +15,31 @@
 // the product is going international and an English reader should not be told
 // which language came first. The Arabic page keeps it: it belongs to the reader
 // it is written for.
+//
+// 2026-12-21, 10:03, the owner read the first screen and said the browser
+// looked like it was only about privacy: «متخليش ساديم كانه فقط للخصوصية بس
+// لا لكمان السرعة والاداء بتاعه والشغل التقيل والمميزات التانية». So the first
+// screen is the browser doing its work, and blocking is one of the things in it
+// rather than the only thing: the sentence says the browser carries the work,
+// the line under it names the five things that are in the window, and the line
+// after that is the one measured number we can put beside them. Blocking is
+// still in the first screen, third of the five.
+//
+// Every number here is a measurement of a named build, with the build inside
+// the sentence that carries it, the way the captures carry theirs. `measure`
+// is the data saver, re-measured on the build the page shows (owner via main,
+// 2026-12-21: a nine-day-old number should not be the stalest thing on the
+// page): docs/PERFORMANCE.md section 6, 153.9.0.1b3, a test page served from
+// this machine with a video, a prefetch and a preconnect, bytes counted by the
+// server, four runs each way, the same every run (8,286,556 to 113,770). The
+// 2026-12-15 run on 153.9.0.1b1 is section 5 (8,920,391 to 113,841). No speed
+// or memory figure goes on this page: the only ones that exist are from d2236a1
+// on 2026-12-11 and Sadim is behind on all of them (docs/PERFORMANCE.md
+// section 2).
 export const HOME_A = {
   "en": {
-    "sentence": "Sadim stops the request before it leaves.",
-    "accent": "before it leaves",
-    "lead": "The block happens where the traffic is routed, not inside the page: the request never arrives, so the ad never comes back.",
+    "sentence": "A browser that does the heavy lifting.",
+    "accent": "heavy lifting",
     "cta": "Join the waitlist",
     "plateAlt": "A recording of Sadim on a news page: the shield beside the address bar counts what it stopped",
     "plateCaption": "Sadim on news.example, recorded from the running build {build}.",
@@ -32,6 +52,13 @@ export const HOME_A = {
         { "num": "02", "name": "Spaces", "line": "A side strip with spaces and folders, or the strip above the address: one switch moves it, and it stays." },
         { "num": "03", "name": "Tor", "line": "One window leaves through Tor. Your other windows keep their session and their sites." }
       ]
+    },
+    "savers": {
+      "title": "Use less data, and the page says so in bytes.",
+      "body": "With Use less data on, a video waits until you play it, the page's prefetch never runs, and nothing connects ahead of your click.",
+      "measure": "On a test page with a video, the download went from 8.3 MB to 0.11 MB.",
+      "method": "Measured on build 153.9.0.1b3 on 21 December 2026: a page served from one machine with a 7 MB video, an animated picture, a prefetched file and a preconnect, with the bytes counted by the server, four runs each way.",
+      "caption": "Settings, Performance, on build 153.9.0.1b2."
     },
     "shield": {
       "title": "This page asked for an ad and a tracker. Neither left.",
@@ -51,9 +78,8 @@ export const HOME_A = {
     }
   },
   "ar": {
-    "sentence": "سديم يوقف الطلب قبل أن يخرج\u200a.",
-    "accent": "قبل أن يخرج",
-    "lead": "الحجب يقع حيث يمرّ الاتصال، لا داخل الصفحة: الطلب لا يصل، والإعلان لا يعود.",
+    "sentence": "متصفح يعمل العمل الثقيل.",
+    "accent": "العمل الثقيل",
     "cta": "انضم إلى قائمة الانتظار",
     "plateAlt": "تسجيل من سديم على صفحة أخبار: الدرع بجانب شريط العنوان يعدّ ما أوقفه",
     "plateCaption": "سديم على news.example، مسجَّل من البناء {build}.",
@@ -66,6 +92,13 @@ export const HOME_A = {
         { "num": "٠٢", "name": "المساحات", "line": "شريط جانبي فيه المساحات والمجلدات، أو الشريط فوق العنوان: مفتاح واحد ينقلها وتبقى." },
         { "num": "٠٣", "name": "تور", "line": "نافذة واحدة تخرج عبر تور، وبقية نوافذك تحتفظ بجلستها ومواقعها." }
       ]
+    },
+    "savers": {
+      "title": "«استخدم بيانات أقل» يُقرأ في البايتات.",
+      "body": "حين يكون مفعّلا ينتظر الفيديو حتى تشغّله، ولا يجري التحميل المسبق للصفحة، ولا يُفتح اتصال قبل ضغطتك.",
+      "measure": "في صفحة اختبار فيها فيديو، نزلت الصفحة ٠٫١١ ميغابايت بدل ٨٫٣.",
+      "method": "قيس على البناء \u2066153.9.0.1b3\u2069 في ٢١ ديسمبر ٢٠٢٦: صفحة تُقدَّم من جهاز واحد فيها فيديو ٧ ميغابايت وصورة متحركة وملف تحميل مسبق واتصال مسبق، والبايتات يعدّها الخادم، أربع مرات في كل حال.",
+      "caption": "الإعدادات، الأداء، على البناء 153.9.0.1b2."
     },
     "shield": {
       "title": "هذه الصفحة طلبت إعلانا ومتتبِّعا. لم يخرجا.",
