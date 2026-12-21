@@ -422,6 +422,34 @@ sadim-shortcuts-passwords =
     .label = Passwords
     .description = The sites you have saved a password for.
 
+## The sync card, General's last group (features/sadim-sync.mjs): what sync gives this account. The
+## entitlement row names no number until the grant is known; "not known" is its own state.
+sadim-sync-group =
+    .label = Sync
+    .description = Your bookmarks, history, tabs and passwords on every device you sign in on.
+sadim-sync-no-account =
+    .label = Not signed in
+    .description = Sign in with Saqr ID above to sync.
+sadim-sync-account =
+    .label = Signed in as { $name }
+    .description = { $email }
+sadim-sync-account-email =
+    .label = { $email }
+    .description = Signed in with Saqr ID
+sadim-sync-entitlement-no-account =
+    .label = What sync includes
+    .description = Sign in to see what your account includes.
+sadim-sync-entitlement-unknown =
+    .label = What sync includes is not known yet
+    .description = Sync cannot read what this account includes until it signs a device in. Nothing here is a limit you have been given.
+# Variables:
+#   $gigabytes (String): the account's storage in gigabytes, one decimal, in the interface's digits
+#   $records (String): the records the account may hold, in the interface's digits
+#   $devices (String): the devices a sync chain may hold, in the interface's digits
+sadim-sync-entitlement-granted =
+    .label = { $gigabytes } GB, { $records } items, { $devices } devices
+    .description = What Saqr ID says this account includes. The free tier is the floor; the paid tier raises it.
+
 ## Sadim's settings, with a door of their own (SadimSettingsDoor.sys.mjs): one button in the sidebar's
 ## bottom row, beside Firefox's own customiser gear, which opens Settings at Sadim's own section.
 sadim-settings-door =

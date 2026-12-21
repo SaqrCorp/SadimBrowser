@@ -400,6 +400,34 @@ sadim-shortcuts-passwords =
     .label = كلمات السر
     .description = المواقع التي حفظت لها كلمة سر.
 
+## بطاقة المزامنة، آخر مجموعة في عام (features/sadim-sync.mjs): ما تمنحه المزامنة لهذا الحساب.
+## صفّ الاستحقاق لا يذكر رقمًا قبل أن يُعرف المنح، و«غير معروف» حالة قائمة بذاتها.
+sadim-sync-group =
+    .label = المزامنة
+    .description = إشاراتك المرجعية وسجلك وتبويباتك وكلمات سرك على كل جهاز تسجّل الدخول عليه.
+sadim-sync-no-account =
+    .label = لم تسجّل الدخول
+    .description = سجّل الدخول بحساب Saqr ID في الأعلى لتشتغل المزامنة.
+sadim-sync-account =
+    .label = مسجّل الدخول باسم { $name }
+    .description = { $email }
+sadim-sync-account-email =
+    .label = { $email }
+    .description = مسجّل الدخول بحساب Saqr ID
+sadim-sync-entitlement-no-account =
+    .label = ما تشمله المزامنة
+    .description = سجّل الدخول لتعرف ما يشمله حسابك.
+sadim-sync-entitlement-unknown =
+    .label = ما تشمله المزامنة غير معروف بعد
+    .description = لا تستطيع المزامنة قراءة ما يشمله هذا الحساب قبل أن تسجّل جهازًا. وما هنا ليس حدًّا فُرض عليك.
+# المتغيرات:
+#   $gigabytes (String): مساحة الحساب بالجيجابايت، بخانة عشرية واحدة، بأرقام الواجهة
+#   $records (String): عدد العناصر التي يجوز للحساب حفظها، بأرقام الواجهة
+#   $devices (String): عدد الأجهزة التي يجوز لسلسلة المزامنة أن تضمها، بأرقام الواجهة
+sadim-sync-entitlement-granted =
+    .label = { $gigabytes } جيجابايت، { $records } عنصرًا، { $devices } جهازًا
+    .description = ما يقوله Saqr ID عن محتوى هذا الحساب. الطبقة المجانية هي الأرضية، والمدفوعة ترفعها.
+
 ## إعدادات سديم بباب خاص بها (SadimSettingsDoor.sys.mjs): زر واحد في أسفل الشريط الجانبي،
 ## بجانب زر التخصيص في فايرفوكس، يفتح الإعدادات على قسم سديم.
 sadim-settings-door =
