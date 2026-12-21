@@ -425,7 +425,7 @@ function layout(lang, { title, description, path, canonical = path, body, assets
   const alt = (l, p = path) => `/${l}${p}`;
   const url = `${SITE}${alt(lang, canonical)}`;
   const steps = canonical === "/" ? [] : (crumbs ?? [[title.endsWith(titleEnd(t)) ? title.slice(0, -titleEnd(t).length) : title, canonical]]);
-  const link = ([href, text]) => `<li><a href="${href}">${esc(text)}</a></li>`;
+  const link = ([href, text, cls]) => `<li><a href="${href}"${cls ? ` class="${cls}"` : ""}>${esc(text)}</a></li>`;
   // The copyright line names the operator from launch/hosts.json, in the
   // page's digits. Once Saqr Tech is registered, its registered legal name,
   // registered address and registration number go on this line (as Proton AG
@@ -471,6 +471,10 @@ ${column("sadim", t.footSadim, [
   [`/${lang}/waitlist/`, t.footWaitlist],
   [`/${lang}/update-log/`, t.navUpdateLog],
   [`/${lang}/privacy/`, t.privacyPageTitle],
+  // The page for readers arriving from a browser that is closing (owner,
+  // 2026-12-21: ن7). It is here so it is one link from every page, the home
+  // page included, rather than a page nothing points at.
+  [`/${lang}/arc/`, ARC[lang].heading, "arc-link"],
 ])}
 ${column("help", t.footHelp, HELP.map(([key, href]) => [href(lang), t[key]]))}
 ${column("company", t.footCompany, [...COMPANY_PAGES, ...FAMILY].map(([key, href]) => [href(lang), t[key]]))}
@@ -939,8 +943,8 @@ function heroFirst(lang, a, assets) {
   };
   return `<figure class="a-first" data-reveal="2">
 <picture>
-<source srcset="${url(615)} 615w, ${url(1229)} 1229w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
-<img class="a-first-img" src="${url(1229)}" width="1229" height="778" alt="${esc(a.firstAlt)}" decoding="async">
+<source srcset="${url(1229)} 1229w, ${url(2458)} 2458w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
+<img class="a-first-img" src="${url(1229)}" width="1229" height="691" alt="${esc(a.firstAlt)}" decoding="async">
 </picture>
 </figure>`;
 }
@@ -1290,6 +1294,79 @@ function releaseArticle(lang, { entry, heading, description, assets }) {
 // (worker/src/waitlist.js), which answers with one of the two pages below;
 // no script is needed. The `website` field is a honeypot: hidden from people
 // and from screen readers, so only a bot fills it.
+// /<lang>/arc/ (owner, 2026-12-21: ن7): the page a person searching for Arc's
+// closing should land on. Arc closes on 22 December 2026, the date and the
+// instruction to save Spaces and tabs as a list of links come from Arc's own
+// sunset notice, and the import is Sadim's own (arcimport/, patches 0140 to
+// 0146). The same words are served on /<lang>/waitlist/ when a campaign link
+// carries source=arc-users; that variant is built by worker/src/waitlist.js
+// from this page's section, so the words live here and only here.
+export const ARC = {
+  en: {
+    title: "Coming from Arc? Sadim brings your spaces and tabs across",
+    description: "Arc stops working on 22 December 2026. Sadim's import brings your spaces, pinned tabs, bookmarks, passwords and history, and it arrives with the first release.",
+    heading: "Coming from Arc?",
+    line: "We are sorry and sad to hear that Arc is closing. The import from Arc is built: spaces, pinned tabs, bookmarks, passwords and history.",
+    save: "Arc's own notice says it stops working on macOS and Windows on 22 December 2026, and that you can save your Spaces and tabs as a list of links before then. Do that now: the import cannot bring back what Arc deletes.",
+    state: "The import arrives with the first release. We have not run it against a real Arc export yet, and we will before then.",
+    faq: [
+      ["What happens to Arc on 22 December 2026?", "Arc for macOS and Windows stops working, you can no longer sign in to your Arc account, and Arc's services are turned off. Arc's own notice says you will not be able to open Arc to get to your Spaces, tabs or other browsing data."],
+      ["Can I still get my data out of Arc?", "Yes, until 22 December 2026. Arc's own notice says you can save your Spaces and tabs as a list of links before then, and that Arc deletes account data within 30 days of deactivation."],
+      ["What does Sadim bring across from Arc?", "Spaces, pinned tabs, bookmarks, saved passwords and history. The import is built and arrives with the first release."],
+      ["Can I import from Arc today?", "No. Sadim's first release is not out yet, and the import has not been run against a real Arc export. It arrives with the first release, and it will be tested against a real export before then."],
+    ],
+    cta: "Join the waitlist",
+    promise: "Two emails: one to confirm, one when 1.0 opens.",
+  },
+  ar: {
+    title: "قادم من Arc؟ سديم ينقل مساحاتك وتبويباتك",
+    description: "Arc يتوقف في ٢٢ ديسمبر ٢٠٢٦. والاستيراد من Arc في سديم ينقل المساحات والتبويبات المثبتة والمفضلة وكلمات المرور والسجل، ويصل مع الإصدار الأول.",
+    heading: "قادم من Arc؟",
+    line: "نأسف ونحزن لسماع خبر إغلاق متصفح Arc. والاستيراد من Arc مبني في سديم: المساحات، والتبويبات المثبتة، والمفضلة، وكلمات المرور، والسجل.",
+    save: "تقول نشرة Arc نفسها إنه يتوقف على macOS وويندوز في ٢٢ ديسمبر ٢٠٢٦، وإنه يمكنك حفظ مساحاتك وتبويباتك في قائمة روابط قبل ذلك. افعلها الآن: الاستيراد لا يعيد ما حذفه Arc.",
+    state: "يصل الاستيراد مع الإصدار الأول. لم نجرّبه بعد على تصدير حقيقي من Arc، وسنجرّبه قبل ذلك.",
+    faq: [
+      ["ماذا يحدث لـ Arc في ٢٢ ديسمبر ٢٠٢٦؟", "يتوقف Arc على macOS وويندوز، ولا يمكنك تسجيل الدخول إلى حسابك، وتُوقف خدمات Arc. وتقول نشرة Arc نفسها إنك لن تستطيع فتح Arc للوصول إلى مساحاتك وتبويباتك وبيانات التصفح."],
+      ["هل يمكنني إخراج بياناتي من Arc؟", "نعم، حتى ٢٢ ديسمبر ٢٠٢٦. تقول نشرة Arc إنه يمكنك حفظ مساحاتك وتبويباتك في قائمة روابط قبل ذلك، وإن Arc يحذف بيانات الحساب خلال ٣٠ يوما من إيقافه."],
+      ["ما الذي ينقله سديم من Arc؟", "المساحات، والتبويبات المثبتة، والمفضلة، وكلمات المرور المحفوظة، والسجل. الاستيراد مبني ويصل مع الإصدار الأول."],
+      ["هل أستطيع الاستيراد من Arc اليوم؟", "لا. الإصدار الأول من سديم لم يصدر بعد، والاستيراد لم يجرَّب على تصدير حقيقي من Arc. يصل مع الإصدار الأول، وسنجرّبه على تصدير حقيقي قبل ذلك."],
+    ],
+    cta: "انضم إلى قائمة الانتظار",
+    promise: "رسالتان: واحدة للتأكيد، وواحدة عند فتح ١٫٠.",
+  },
+};
+
+export function arcPage(lang, { assets }) {
+  const a = ARC[lang];
+  const body = `<section class="a-arc">
+<div class="wrap-wide">
+<h1>${esc(a.heading)}</h1>
+<p>${esc(a.line)}</p>
+<p>${esc(a.save)}</p>
+<p class="a-arc-state">${esc(a.state)}</p>
+</div>
+</section>
+<div class="wrap-wide dl-soon">
+<p><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.cta)}</span></a></p>
+<p class="meta">${esc(a.promise)}</p>
+</div>`;
+  // Structured data the page can stand behind: the questions it answers, with
+  // the answers it gives, and the product the page is about. No rating, no
+  // review count, no date we have not verified (owner via main, 2026-12-21).
+  const nodes = [
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE}/${lang}/arc/#faq`,
+      mainEntity: a.faq.map(([q, answer]) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: { "@type": "Answer", text: answer },
+      })),
+    },
+  ];
+  return layout(lang, { title: a.title, description: a.description, path: "/arc/", crumbs: [[a.heading, "/arc/"]], body, assets, wide: true, nodes });
+}
+
 export function waitlistPage(lang, { assets }) {
   const t = COPY[lang];
   const features = t.waitlistFeatures
@@ -1398,6 +1475,7 @@ export const PAGE_UPDATED = {
   waitlist: "2026-12-18",
   "update-log": "2026-12-18",
   "why-windows-warns": "2026-12-19",
+  arc: "2026-12-21",
 };
 
 const newest = (dates) => dates.filter(Boolean).sort().at(-1);
