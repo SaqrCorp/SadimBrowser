@@ -422,3 +422,13 @@ sadim-wasl-panel-close =
     .aria-label = إغلاق وصل
 sadim-wasl-splitter =
     .aria-label = تغيير حجم وصل
+
+sadim-shortcuts-group =
+    .label = اختصارات
+    .description = صفحات فايرفوكس نفسها، على بعد نقرة من هنا.
+sadim-shortcuts-sitedata =
+    .label = الكاش وبيانات المواقع
+    .description = ما خزّنته المواقع على هذا الجهاز، وما يمكن مسحه.
+sadim-shortcuts-passwords =
+    .label = كلمات المرور
+    .description = بيانات الدخول المحفوظة على هذا الجهاز.

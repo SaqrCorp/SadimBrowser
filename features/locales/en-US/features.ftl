@@ -445,3 +445,13 @@ sadim-wasl-panel-close =
     .aria-label = Close Wasl
 sadim-wasl-splitter =
     .aria-label = Resize Wasl
+
+sadim-shortcuts-group =
+    .label = Shortcuts
+    .description = The browser's own pages, one click from here.
+sadim-shortcuts-sitedata =
+    .label = Cache and site data
+    .description = What sites stored on this device, and what to clear.
+sadim-shortcuts-passwords =
+    .label = Passwords
+    .description = The logins saved on this device.

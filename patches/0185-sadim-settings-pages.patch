@@ -1,13 +1,11 @@
 --- a/browser/components/preferences/config/account-sync.mjs
 +++ b/browser/components/preferences/config/account-sync.mjs
-@@ -18,6 +18,10 @@
+@@ -18,6 +18,8 @@
  
  import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
  import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 +// Sadim: Built into Sadim, the first group of General (patches/0185-sadim-settings-pages.patch).
 +import "chrome://browser/content/preferences/config/sadim-overview.mjs";
-+// Sadim: the shortcuts card, General's group after the tiles (config/sadim-shortcuts.mjs).
-+import "chrome://browser/content/preferences/config/sadim-shortcuts.mjs";
  
  const { SCOPE_APP_SYNC } = ChromeUtils.importESModule(
    "resource://gre/modules/FxAccountsCommon.sys.mjs"
@@ -65,8 +63,8 @@
 +      // (browser/components/preferences/config/sadim-overview.mjs, imported
 +      // by account-sync.mjs; patches/0185-sadim-settings-pages.patch).
 +      "sadimOverview",
-+      // Sadim: the shortcuts card, after the tiles
-+      // (config/sadim-shortcuts.mjs, imported by sadim-overview.mjs).
++      // Sadim: Shortcuts, the Firefox pages General has no door to
++      // (config/sadim-overview.mjs, the sadimShortcuts group; row ز3).
 +      "sadimShortcuts",
        "defaultBrowserSync",
        "accountDisabled",

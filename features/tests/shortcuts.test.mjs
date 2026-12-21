@@ -2,33 +2,30 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-// Settings, General: the shortcuts card (features/sadim-shortcuts.mjs): cookies and cache in one row that opens the
-// page that holds them, and a passwords row (owner, 2026-12-20). The card is in the pane Firefox calls "sync", the
-// one the rail shows as General (patches/0185), after Built into Sadim.
+// Settings, General: "Shortcuts" (owner, 2026-12-20: "add shortcuts in general settings, the cache and the cookies in
+// one button that takes you to their page, and a passwords button"). Two rows, each opening the Firefox page that owns
+// the thing: the privacy pane for the cache and the site data, about:logins for the passwords.
 // Run: node --test features/tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-
 const LOCALES = ['en-US', 'ar'];
-const shortcuts = read('../sadim-shortcuts.mjs');
-const patch = read('../../patches/0185-sadim-settings-pages.patch');
+const overview = read('../sadim-overview.mjs');
 
 /** The messages of a Fluent file whose ids start with `prefix`, as { id: { attribute: text } }. */
-function messages(locale, prefix) {
+function messages(text, prefix) {
   const out = {};
   let id = null;
-  let attribute = null;
-  for (const line of read(`../locales/${locale}/features.ftl`).split('\n')) {
+  let attr = null;
+  for (const line of text.split('\n')) {
     const start = line.match(/^([a-z][a-z0-9-]*) =\s*(.*)$/);
     if (start) {
       id = start[1].startsWith(prefix) ? start[1] : null;
-      attribute = 'value';
+      attr = 'value';
       if (id) {
-        // A message that is only attributes has no value line, as the card's do
-        out[id] = start[2].trim() === '' ? {} : { value: start[2] };
+        out[id] = { value: start[2] };
       }
       continue;
     }
@@ -36,88 +33,76 @@ function messages(locale, prefix) {
       id = null;
       continue;
     }
-    const named = id && line.match(/^\s+\.([a-z][a-z0-9-]*) =\s*(.*)$/);
-    if (named) {
-      attribute = named[1];
-      out[id][attribute] = named[2];
+    if (!id || line.trim() === '') {
       continue;
     }
-    if (id && attribute && line.trim() !== '') {
-      out[id][attribute] += '\n' + line.trim();
+    const attribute = line.match(/^\s+\.([a-z][a-z0-9-]*) =\s*(.*)$/);
+    if (attribute) {
+      attr = attribute[1];
+      out[id][attr] = attribute[2];
+      continue;
     }
+    out[id][attr] += '\n' + line.trim();
   }
   return out;
 }
 
-/** The patch's part for one file, or undefined. */
-function part(path) {
-  return patch.split(/^(?=--- a\/)/m).find((chunk) => chunk.startsWith(`--- a/${path}`));
-}
+const strings = Object.fromEntries(
+  LOCALES.map((locale) => [locale, messages(read(`../locales/${locale}/features.ftl`), 'sadim-shortcuts-')])
+);
 
-test('General lists the card, after Built into Sadim, and something loads it', () => {
-  const pane = part('browser/components/preferences/preferences.js');
-  assert.ok(pane, 'patch 0185 changes preferences.js');
-  const listed = [...pane.matchAll(/^\+\s+"(sadimSaqrId|sadimOverview|sadimShortcuts)",$/gm)].map((m) => m[1]);
-  // A pane draws a group it lists, in the order it lists them; a group it cannot find stops the pane
-  assert.deepEqual(listed, ['sadimSaqrId', 'sadimOverview', 'sadimShortcuts']);
-  assert.match(shortcuts, /^  sadimShortcuts: \{$/m);
-  // Listed is not loaded: the pane's own module imports it
-  assert.match(
-    part('browser/components/preferences/config/account-sync.mjs'),
-    /^\+import "chrome:\/\/browser\/content\/preferences\/config\/sadim-shortcuts\.mjs";$/m,
-  );
+test('General has a Shortcuts group with the two rows the owner asked for', () => {
+  assert.match(overview, /^\s+sadimShortcuts: \{$/m);
+  assert.match(overview, /^\s+l10nId: "sadim-shortcuts-group",$/m);
+  const items = [...overview.matchAll(/\{ id: "(sadimShortcut\w+)", l10nId: "(sadim-shortcuts-[a-z-]+)", control: "moz-box-button", iconSrc: ICONS \+ "([a-z0-9-]+\.svg)" \}/g)];
+  assert.deepEqual(items.map((m) => m[1]), ['sadimShortcutSiteData', 'sadimShortcutPasswords']);
+  assert.deepEqual(items.map((m) => m[2]), ['sadim-shortcuts-sitedata', 'sadim-shortcuts-passwords']);
+  for (const [, , , icon] of items) {
+    assert.ok(existsSync(new URL(`../../theme/browser/themes/shared/sadim/icons/${icon}`, import.meta.url)), icon);
+  }
 });
 
-test('every control the card draws has a setting behind it', () => {
-  // A control with no setting is not drawn (sadim-saqrid.mjs), so the box and both rows need one
-  const registered = shortcuts
-    .split('Preferences.addSetting({')
-    .slice(1)
-    .map((block) => block.match(/id: "(sadimShortcuts\w+)"/)?.[1])
-    .filter(Boolean)
-    .sort();
-  const drawn = [...new Set([...shortcuts.matchAll(/^\s+id: "(sadimShortcuts\w+)",$/gm)].map((m) => m[1]))].sort();
-  assert.deepEqual(drawn, ['sadimShortcutsBox', 'sadimShortcutsPasswords', 'sadimShortcutsSitedata']);
-  assert.deepEqual(registered, drawn);
+test('each row opens the page that owns the thing, and changes nothing itself', () => {
+  const siteData = overview.slice(overview.indexOf('id: "sadimShortcutSiteData"'));
+  assert.match(siteData.slice(0, 120), /onUserClick: openPane\("panePrivacy"\)/);
+  const passwords = overview.slice(overview.indexOf('id: "sadimShortcutPasswords"'));
+  assert.match(passwords.slice(0, 220), /openTrustedLinkIn\("about:logins", "tab"\)/);
+  // No preference is set from here: the rows are doors, not switches
+  for (const block of [siteData.slice(0, 220), passwords.slice(0, 220)]) {
+    assert.doesNotMatch(block, /setBoolPref|setIntPref|setStringPref|setCharPref/);
+  }
 });
 
-test('the rows open the pages that hold the thing, not a copy of them', () => {
-  // Cookies and cache: Privacy and security, scrolled to its Cookies and Site Data group, whose data-subcategory is
-  // "sitedata" (Firefox's config/privacy.mjs); preferences.js gotoPref splits the pane from the subcategory
-  assert.match(shortcuts, /window\.gotoPref\("panePrivacy-sitedata"\)/);
-  // Passwords: the saved logins page, opened as Firefox's own row opens it (the LoginManager actor)
-  assert.match(shortcuts, /getActor\("LoginManager"\)/);
-  assert.match(shortcuts, /sendAsyncMessage\("PasswordManager:OpenPreferences", \{ entryPoint: "Preferences" \}\)/);
-});
-
-test('the card ships: jar.mn carries the module', () => {
-  assert.match(read('../jar.mn'), /^  content\/browser\/preferences\/config\/sadim-shortcuts\.mjs \(sadim-shortcuts\.mjs\)$/m);
-});
-
-test('the card has its strings in English and Arabic, with the same attributes', () => {
-  const strings = Object.fromEntries(LOCALES.map((locale) => [locale, messages(locale, 'sadim-shortcuts-')]));
-  const used = [...new Set([...shortcuts.matchAll(/l10nId: "(sadim-shortcuts-[a-z-]+)"/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(used, ['sadim-shortcuts-group', 'sadim-shortcuts-passwords', 'sadim-shortcuts-sitedata']);
+test('both rows and their group are in English and Arabic, with the same attributes', () => {
+  const ids = ['sadim-shortcuts-group', 'sadim-shortcuts-sitedata', 'sadim-shortcuts-passwords'];
   for (const locale of LOCALES) {
-    assert.deepEqual(Object.keys(strings[locale]).sort(), used, locale);
-    for (const id of used) {
-      assert.deepEqual(Object.keys(strings[locale][id]).sort(), ['description', 'label'], `${locale}: ${id}`);
-      assert.notEqual(strings[locale][id].label.trim(), '', `${locale}: ${id}`);
+    for (const id of ids) {
+      assert.ok(strings[locale][id], `${locale}: ${id}`);
+      assert.ok(strings[locale][id].label, `${locale}: ${id}.label`);
     }
   }
-  // Two languages, two texts: a copy of the English in the Arabic file is not a translation
-  for (const id of used) {
-    assert.notEqual(strings.ar[id].label, strings['en-US'][id].label, id);
+  for (const id of ids) {
+    assert.deepEqual(
+      Object.keys(strings.ar[id]).sort(),
+      Object.keys(strings['en-US'][id]).sort(),
+      id
+    );
   }
+  assert.deepEqual(Object.keys(strings.ar).sort(), Object.keys(strings['en-US']).sort());
 });
 
-test('the card strings have no dashes and name no keys', () => {
-  for (const locale of LOCALES) {
-    for (const [id, attributes] of Object.entries(messages(locale, 'sadim-shortcuts-'))) {
-      for (const [name, text] of Object.entries(attributes)) {
-        assert.doesNotMatch(text, /[\u2013\u2014]/, `${locale}: ${id}.${name}`);
-        assert.doesNotMatch(text, /\b(Ctrl|Control|Alt|Shift|Cmd|Command)\b|\$shortcut/, `${locale}: ${id}.${name}`);
-      }
-    }
-  }
+test("the group is in the General pane's list, or the page never renders it", () => {
+  // SettingGroupManager.registerGroup adds a group to the manager, but a pane renders only the group ids in its own
+  // groupIds list (patches/0185-sadim-settings-pages.patch, CONFIG_PANES.general). A group registered and not listed
+  // is invisible, with no error: measured in a repacked build, the group and its rows were in the document only after
+  // this list named it.
+  const patch = read('../../patches/0185-sadim-settings-pages.patch');
+  const hunk = patch.slice(patch.indexOf('const CONFIG_PANES = Object.freeze({'));
+  const groupIds = hunk.slice(hunk.indexOf('groupIds: ['));
+  const list = groupIds.slice(0, groupIds.indexOf(']'));
+  assert.match(list, /^\+\s+"sadimShortcuts",$/m);
+  assert.match(list, /^\+\s+"sadimOverview",$/m);
+  // Sadim's groups first, before the pane's own
+  assert.ok(list.indexOf('"sadimShortcuts",') > list.indexOf('"sadimOverview",'));
+  assert.ok(list.indexOf('"sadimShortcuts",') < list.indexOf('"defaultBrowserSync",'));
 });

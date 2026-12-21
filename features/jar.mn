@@ -8,4 +8,3 @@ browser.jar:
   content/browser/preferences/config/sadim-regional.mjs  (sadim-regional.mjs)
   content/browser/preferences/config/sadim-overview.mjs  (sadim-overview.mjs)
   content/browser/preferences/config/sadim-saqrid.mjs    (sadim-saqrid.mjs)
-  content/browser/preferences/config/sadim-shortcuts.mjs (sadim-shortcuts.mjs)

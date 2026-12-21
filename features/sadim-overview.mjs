@@ -24,6 +24,9 @@
  *
  * Imported by Firefox's account-sync.mjs, the General pane's module, and
  * listed first in that pane's groups (patches/0185-sadim-settings-pages.patch).
+ * Below it, "Shortcuts" opens the two Firefox pages General has no door to: the cache and the site data, and the
+ * saved passwords (owner, 2026-12-20).
+ *
  * The tiles' look is theme/browser/themes/shared/sadim/settings.css.
  */
 
@@ -327,6 +330,24 @@ Preferences.addSetting({
   onUserClick: openPane("paneTabsBrowsing-sadimSavers"),
 });
 
+/**
+ * Firefox's own pages that General has no door to (owner, 2026-12-20: "add shortcuts in general settings, the cache
+ * and the cookies in one button that takes you to their page, and a passwords button"). Neither changes anything here:
+ * the cache and the site data open the privacy pane that owns them, and the passwords open Firefox's own list.
+ */
+Preferences.addSetting({
+  id: "sadimShortcutSiteData",
+  onUserClick: openPane("panePrivacy"),
+});
+
+Preferences.addSetting({
+  id: "sadimShortcutPasswords",
+  onUserClick(e) {
+    e?.preventDefault();
+    browserWindow()?.openTrustedLinkIn("about:logins", "tab");
+  },
+});
+
 /** The address bar's list of actions, opened as F2 opens it (features/SadimFeatures.sys.mjs). */
 Preferences.addSetting({
   id: "sadimOverviewActions",
@@ -357,6 +378,14 @@ SettingGroupManager.registerGroups({
       { id: "sadimOverviewTabs", l10nId: "sadim-overview-tabs", control: "moz-box-button", iconSrc: ICONS + "panel-top.svg" },
       { id: "sadimOverviewSavers", l10nId: "sadim-overview-savers", control: "moz-box-button", iconSrc: ICONS + "gauge.svg" },
       { id: "sadimOverviewActions", l10nId: "sadim-overview-actions", control: "moz-box-button", iconSrc: ICONS + "command.svg" },
+    ],
+  },
+  sadimShortcuts: {
+    l10nId: "sadim-shortcuts-group",
+    headingLevel: 2,
+    items: [
+      { id: "sadimShortcutSiteData", l10nId: "sadim-shortcuts-sitedata", control: "moz-box-button", iconSrc: ICONS + "trash.svg" },
+      { id: "sadimShortcutPasswords", l10nId: "sadim-shortcuts-passwords", control: "moz-box-button", iconSrc: ICONS + "key-round.svg" },
     ],
   },
 });
