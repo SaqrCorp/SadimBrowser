@@ -265,6 +265,72 @@
       "legacy": true
     },
     {
+      "file": "home-ar-light-1229.webp",
+      "name": "home",
+      "lang": "ar",
+      "scheme": "light",
+      "width": 1229,
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261218033745"
+    },
+    {
+      "file": "home-ar-light-2458.webp",
+      "name": "home",
+      "lang": "ar",
+      "scheme": "light",
+      "width": 2458,
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261218033745"
+    },
+    {
+      "file": "home-ar-light-615.webp",
+      "name": "home",
+      "lang": "ar",
+      "scheme": "light",
+      "width": 615,
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261218033745"
+    },
+    {
+      "file": "home-en-light-1229.webp",
+      "name": "home",
+      "lang": "en",
+      "scheme": "light",
+      "width": 1229,
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261218033745"
+    },
+    {
+      "file": "home-en-light-2458.webp",
+      "name": "home",
+      "lang": "en",
+      "scheme": "light",
+      "width": 2458,
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261218033745"
+    },
+    {
+      "file": "home-en-light-615.webp",
+      "name": "home",
+      "lang": "en",
+      "scheme": "light",
+      "width": 615,
+      "build": "153.9.0.1b3",
+      "commit": "f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2",
+      "capturedAt": "2026-12-21",
+      "buildId": "20261218033745"
+    },
+    {
       "file": "homephone-ar-dark-440.webp",
       "name": "homephone",
       "lang": "ar",

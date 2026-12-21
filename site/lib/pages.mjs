@@ -909,6 +909,25 @@ function accented(sentence, word) {
   return `${esc(sentence.slice(0, at))}<span class="a-accent">${esc(word)}</span>${esc(sentence.slice(at + word.length))}`;
 }
 
+// The first screen carries the browser itself: a stranger judging a browser has to see one, and the recording
+// that follows starts below the fold on a laptop, where only its tab strip shows (owner via main, 2026-12-21). This
+// is a capture of the whole window from a named build, stamped in site/assets/shots/manifest.json like every other
+// picture the page shows, and its caption says so.
+function heroFirst(lang, a, assets) {
+  const url = (width) => {
+    const href = assets.shots[`home-${lang}-light-${width}.webp`];
+    if (!href) throw new Error(`site/assets/shots/home-${lang}-light-${width}.webp is missing`);
+    return href;
+  };
+  return `<figure class="a-first" data-reveal="2">
+<picture>
+<source srcset="${url(1229)} 1229w, ${url(2458)} 2458w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
+<img class="a-first-img" src="${url(1229)}" width="1229" height="691" alt="${esc(a.firstAlt)}" decoding="async">
+</picture>
+<figcaption class="a-first-cap">${esc(a.firstCaption)}</figcaption>
+</figure>`;
+}
+
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
   const a = HOME_A[lang];
@@ -924,7 +943,8 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // each one is the figure of the feature it describes.
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
-<div class="wrap-wide">
+<div class="wrap-wide a-hero-grid">
+<div class="a-hero-text">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 <p class="a-lead" data-reveal="2">${esc(a.lead)}</p>
 <div class="a-acts a-hero-acts" data-reveal="3">
@@ -932,6 +952,8 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <p class="a-os">${esc(t.heroPlatforms)}</p>
 </div>
 <p class="a-promise a-hero-promise" data-reveal="3">${esc(a.close.promise)}</p>
+</div>
+${heroFirst(lang, a, assets)}
 </div>
 </section>
 <figure class="a-plate" data-reveal="2">

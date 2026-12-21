@@ -2324,10 +2324,15 @@ code {
 
 @media (max-width: 960px) {
   .bar-nav,
-  .bar-lang,
   .bar-tools > .theme-toggle {
     display: none;
   }
+
+  /* The way to the other language stays in the bar (owner via main, 2026-12-21): buried in the menu it was not
+     findable, and the root now sends a browser that says nothing we serve to Arabic, so the switch is how an
+     English reader gets English. The globe carries it; the name is in the menu. */
+  .bar-lang { display: block; }
+  .bar-lang .lang-name { display: none; }
 
   .nav-menu {
     display: block;
@@ -2831,7 +2836,19 @@ body.home-a {
 .home-a .bar .tool { color: #b9b7cd; }
 .home-a .bar .nav-cta { background: #f1f0f7; color: #14151b; }
 .home-a .bar .nav-cta:hover { background: #ffffff; color: #14151b; }
+/* The first screen carries the window, not just words (owner via main, 2026-12-21): the sentence, the lead and
+   the button in one column, a capture of the whole window beside them at 1024 and up, and the same capture under
+   the sentence on a phone, where it still lands inside the first screen. */
 .home-a .a-hero { position: relative; z-index: 0; color: #f6f5fa; padding-block: clamp(56px, 8vw, 112px) 0; }
+.home-a .a-hero-grid { display: grid; gap: clamp(22px, 3vw, 44px); align-items: end; }
+.home-a .a-hero-text { min-width: 0; }
+.home-a .a-first { margin: 0; min-width: 0; }
+.home-a .a-first picture { display: block; border-radius: 12px; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.10); }
+.home-a .a-first-img { display: block; width: 100%; height: auto; }
+.home-a .a-first-cap { margin: 10px 0 0; font-size: 12px; letter-spacing: 0.01em; color: #9b98a8; }
+@media (min-width: 1024px) {
+  .home-a .a-hero-grid { grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; }
+}
 .home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.96; letter-spacing: -0.035em; max-width: 24ch; }
 .home-a .a-hero h1:lang(ar) { line-height: 1.45; letter-spacing: 0; max-width: 20ch; }
 /* One line under the sentence, saying what the product is (owner via main,
@@ -2849,6 +2866,9 @@ body.home-a {
   .home-a .a-os { text-align: center; }
 }
 .home-a .a-accent { color: #a795c1; }
+/* The coloured phrase is one run: at 1280, 1024 and 768 the line used to break inside it and leave «أن يخرج.»
+   alone on its own line (owner via main, 2026-12-21). */
+.home-a .a-hero h1 .a-accent { white-space: nowrap; }
 /* The slice starts under the last line's middle: its top edge cuts the words. */
 /* The crossing is a plane the words stand on, not a near miss (owner,
    2026-12-20, 23:51): the slice's top edge passes through the middle of the

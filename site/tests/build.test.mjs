@@ -596,7 +596,9 @@ test("every capture of the browser carries the build it came from, and a caption
   const unstamped = stamps.filter((s) => !s.build || !s.commit);
   // Eight captures are stamped: the shield, retaken on 153.9.0.1b3 on 2026-12-21 (owner via main). The rest
   // predate the stamp and stay in the gate case below until they are retaken on the build the site ships.
-  assert.equal(stamps.length - unstamped.length, 8, "eight captures carry a build and a commit");
+  // Fourteen: the shield, retaken on 153.9.0.1b3, and the whole-window still the hero's first screen carries,
+  // captured from the same binary on 2026-12-21 and stamped with its own source stamp (owner via main).
+  assert.equal(stamps.length - unstamped.length, 14, "fourteen captures carry a build and a commit");
   for (const s of stamps.filter((x) => x.commit)) {
     const said = shotCaption(s.name, s.lang, s.scheme, s.width, (st) => `${st.build} ${st.commit} ${st.capturedAt}`);
     assert.match(said, /^153\.9\.0\.1b3 f358a20 2026-12-21$/, s.file);
@@ -996,7 +998,9 @@ test("the home page's three claims carry the browser itself, in order, and its o
     // The hero is the clip recorded from the running build (owner, 2026-12-20 22:46), not a still of it.
     assert.match(home, new RegExp(`/assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4`), `${lang}: the hero is the recording`);
     assert.match(home, new RegExp(`/assets/media/hero-${lang}-poster\\.[0-9a-f]{10}\\.webp`), `${lang}: with its poster`);
-    assert.doesNotMatch(home, new RegExp(`shots/home-${lang}-`), `${lang}: the still it replaces is gone from the hero`);
+    // The whole-window still comes back for the first screen, from a build the manifest stamps (owner via main,
+    // 2026-12-21): the recording is still the hero's picture, and it starts below the fold on a laptop.
+    assert.match(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: the first screen carries the window`);
   }
   for (const path of site.list.filter((x) => x.endsWith(".html") && !/^(ar|en)\/index\.html$/.test(x))) {
     const html = site.read(path);
@@ -1101,7 +1105,12 @@ test("the home page is one sentence, the window at scale, one capture read close
     // The browser straight after it: the recording from the running build, with its poster.
     assert.match(home, new RegExp(`/assets/media/hero-${lang}\.[0-9a-f]{10}\.mp4`), lang);
     assert.match(home, new RegExp(`/assets/media/hero-${lang}-poster\.[0-9a-f]{10}\.webp`), lang);
-    assert.doesNotMatch(home, /<picture[^>]*data-hero/, `${lang}: the hero is one clip, not a picture with sources`);
+    // The first screen carries the window itself: a capture of the whole window from a build the manifest stamps,
+    // beside the sentence at 1024 and up and under it on a phone (owner via main, 2026-12-21). The old whole-window
+    // still was removed when the recording replaced it; it comes back for the first screen, stamped this time.
+    assert.match(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: the first screen shows the window`);
+    assert.ok(home.includes(esc(a.firstCaption)), `${lang}: the still says which build it is`);
+    assert.ok(home.includes(esc(a.firstAlt)), `${lang}: the still says what it shows`);
     assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
     assert.match(home, /<div class="a-stage">/, lang);
     // The window runs off both edges and is never boxed (owner via main, 2026-12-21: "never a screenshot inside a
@@ -1425,7 +1434,7 @@ test("the bare site and the post-update address are static pages that route in t
   assert.match(root, /href="\/ar\/"[\s\S]*href="\/en\/"/);
 });
 
-test("language: ?lang= wins, then the reader's stored choice, then the browser's languages in order, then English", () => {
+test("language: ?lang= wins, then the reader's stored choice, then the browser's languages in order, then Arabic", () => {
   const p = (q) => new URLSearchParams(q);
   assert.equal(pickLang(p("lang=en"), ["ar"], "ar"), "en");
   assert.equal(pickLang(p(""), ["en"], "ar"), "ar");
@@ -1434,8 +1443,11 @@ test("language: ?lang= wins, then the reader's stored choice, then the browser's
   assert.equal(pickLang(p("lang=ar-EG"), []), "ar");
   assert.equal(pickLang(p("lang=de"), ["ar-SA", "en"]), "ar");
   assert.equal(pickLang(p(""), ["fr-FR", "fr", "ar", "en"]), "ar");
-  assert.equal(pickLang(p(""), ["fr", "de"]), "en");
-  assert.equal(pickLang(p(""), []), "en");
+  // Arabic is the last resort, not English (owner via main, 2026-12-21): a browser that says nothing the site
+  // serves belongs to a reader the site is written for first, and the header's language switch takes them on.
+  assert.equal(pickLang(p(""), ["fr", "de"]), "ar");
+  assert.equal(pickLang(p(""), []), "ar");
+  assert.equal(pickLang(p(""), ["en-GB"]), "en");
 });
 
 test("the address the updater opens goes to that release's walkthrough, else to the list", () => {
