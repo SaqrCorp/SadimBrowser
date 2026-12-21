@@ -93,7 +93,7 @@ class Surface(unittest.TestCase):
         # painted on ::part(content), the part popup.css paints
         self.assertRegex(
             css,
-            r'panel\[type="arrow"\]::part\(content\) \{\s*background: var\(--sadim-room-island\);',
+            r'panel\[type="arrow"\]::part\(content\) \{\s*background: var\(--sadim-panel-surface\);',
         )
         rows = css[css.index(":root:not([lwtheme]) menupopup:where(:not([type=\"arrow\"])) {") :]
         rows = rows[: rows.index("}")]

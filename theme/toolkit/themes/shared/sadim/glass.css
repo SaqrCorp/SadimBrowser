@@ -57,17 +57,15 @@
         /* The panes, the room's island and hover tones with the scrim's share of them */
         --sadim-room-island: color-mix(in srgb, var(--sadim-room-island-ground) var(--sadim-glass-scrim), transparent);
         --sadim-room-hover: color-mix(in srgb, var(--sadim-room-hover-ground) var(--sadim-glass-scrim), transparent);
+        /* An arrow panel opens over the page, where nothing is frosted behind it: the picture layer lies behind the
+           frame, not behind a popup, so the scrim would be the page's own text reading through the panel's words
+           (owner, 2026-12-21, the site panel over egyptindependent.com). It keeps the tone it has with the glass off,
+           at full strength. This is the one control for that surface: tokens.css paints the panel's ::part(content)
+           with var(--sadim-panel-surface) and this is where the glass decides what that is. */
+        --sadim-panel-surface: var(--sadim-room-island-ground);
         /* The muted text a step toward the room's text, as a space's tint already does, so it holds 4.5:1 on a glass lit
            by a white picture (tests/appearance/glass.test.mjs) */
         --sadim-on-room-muted: color-mix(in srgb, var(--sadim-on-room) 88%, var(--sadim-room));
-      }
-
-      /* A popup opens over the page, where nothing is frosted behind it: the picture layer lies behind the frame, not
-         behind a panel, so 22% transparency is the page's own text reading through the panel's words (owner,
-         2026-12-21, the site panel over egyptindependent.com). A popup keeps the tone it has with the glass off, at
-         full strength; the glass stays on the frame's bars, the room and its islands. */
-      :root:not([lwtheme]) :is(panel, menupopup) {
-        --panel-background-color: var(--n-ground);
       }
 
       /* The picture layer: nothing until the window has a picture (tabs/SadimTabs.sys.mjs sets the attribute). */
