@@ -262,11 +262,18 @@ body.sadim-image #root main.content section.top-sites:not(:has(.top-site-outer:n
    "Youtube", "Wikipedi...", "Facebook", "sadim.saq...", "Add Short..." - four of five names cut (row ف5 fixed the add
    tile alone; the rule was the site's, not that tile's). The name takes two lines now, centred, and only a name too
    long for two lines is cut, at the second line. */
-body.sadim-image #root .top-site-outer .title {
+body.sadim-image #root .top-site-outer .title,
+body.sadim-image #root .top-site-outer .title .title-label {
+  /* Firefox sizes a shortcut's name to the column: `.nova-enabled .top-site-outer .title .title-label` sets
+     width: var(--col-width), so a name longer than the column is cut no matter what the tile does. The name's own
+     box takes its content's width here, which is what lets the tile grow to the longest label the region module
+     writes ("What's new in Sadim") rather than to the longest one a profile happens to show. */
   inline-size: max-content;
+  width: max-content;
   max-inline-size: none;
   overflow: visible;
   text-overflow: clip;
+  white-space: nowrap;
 }
 /* One line, and the whole name on it: the tile is as wide as its name (never narrower than the disc), so a name is
    not cut - the arrangement in his Brave stills, and it does not fight Firefox's row height. */
@@ -287,9 +294,6 @@ body.sadim-image #root .top-sites-list {
   grid-auto-columns: max-content;
 }
 body.sadim-image #root .top-site-outer .title .title-label {
-  white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
   /* Readable over any photograph: the page's own card tint behind the name, the same treatment the credit line takes,
      rather than a shadow the design system does not have. */
   padding-inline: var(--sadim-space-2);
