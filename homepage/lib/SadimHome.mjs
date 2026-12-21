@@ -338,7 +338,25 @@ function headlinesLine() {
   const stories = (state.news ?? []).slice(0, 1);
   if (s.news) {
     if (!stories.length) {
-      return null;
+      // Nothing to show, because the feed has not answered or answered with nothing: one quiet line and a retry that
+      // refires the request, in the card's own one-line shape, so the row does not jump when stories arrive
+      // (owner, 2026-12-21; Brave's own empty feed says so in a line and suggests coming back, rather than a spinner).
+      return {
+        label: t("sadim-home-news-title"),
+        body: [
+          el(
+            "p",
+            { class: "sadim-line" },
+            el("span", { class: "sadim-note", text: t("sadim-home-news-empty") }),
+            el("button", {
+              class: "sadim-link",
+              type: "button",
+              text: t("sadim-home-news-retry"),
+              onclick: () => send({ kind: "news-retry" }),
+            })
+          ),
+        ],
+      };
     }
     const story = stories[0];
     return {
@@ -1029,6 +1047,8 @@ const STRING_IDS = [
   "sadim-home-news-offer",
   "sadim-home-news-show",
   "sadim-home-news-hide",
+  "sadim-home-news-empty",
+  "sadim-home-news-retry",
   "sadim-home-city-label",
   "sadim-home-city-placeholder",
   "sadim-home-city-results",

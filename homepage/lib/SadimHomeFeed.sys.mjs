@@ -761,6 +761,13 @@ export class SadimHomeFeed {
         }
         break;
       }
+      case "news-retry":
+        // The card's retry (owner, 2026-12-21): ask again now instead of waiting out the 30-minute window, and send
+        // what comes back so the card fills where it stands. The request is still newsQueryURL's, in SadimHomeRules.
+        this.newsFetchedAt = 0;
+        await this.refresh();
+        await this.broadcast();
+        break;
       case "cities":
         if (target) {
           const results = await this.searchCities(action.data.query);

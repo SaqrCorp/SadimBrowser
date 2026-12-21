@@ -58,6 +58,10 @@ sadim-home-news-title = Headlines from Nour
 sadim-home-news-offer = Today’s news in your language.
 sadim-home-news-show = Show headlines
 sadim-home-news-hide = Hide this card
+# The card with nothing in it (owner, 2026-12-21): one line, and a retry that asks Nour again now. Never a spinner and
+# never an empty card.
+sadim-home-news-empty = Nothing to show right now.
+sadim-home-news-retry = Try again
 sadim-home-city-label = City
 sadim-home-city-placeholder = Search for a city
 sadim-home-city-results = Cities

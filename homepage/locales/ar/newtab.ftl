@@ -57,6 +57,9 @@ sadim-home-news-title = عناوين من نور
 sadim-home-news-offer = أخبار اليوم بلغتك.
 sadim-home-news-show = اعرض العناوين
 sadim-home-news-hide = أخفِ هذه البطاقة
+# The card with nothing in it (owner, 2026-12-21): one line, and a retry that asks Nour again now.
+sadim-home-news-empty = لا يوجد ما يُعرض الآن.
+sadim-home-news-retry = حاول مرة أخرى
 sadim-home-city-label = المدينة
 sadim-home-city-placeholder = ابحث عن مدينة
 sadim-home-city-results = المدن
