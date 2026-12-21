@@ -42,10 +42,13 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["sidebar.verticalTabs"], False)
         # The address bar stays in the toolbar at the top (owner, 2026-12-16): no setting moves it into the sidebar.
         self.assertNotIn("sadim.tabs.addressInSidebar", self.prefs)
-        # Focus mode replaced compact mode (the internal focus-mode decision): on from 2026-12-20 (the owner's word,
-        # dev1), with the spec's delays.
+        # Focus mode replaced compact mode (the internal focus-mode decision), off by default, with the spec's delays.
+        # Off, because with it on a fresh profile draws the toolbar as one 24 px line and hides the tab strip
+        # (tabs/tabs.css, "Focus mode"), so the browser does not open looking like itself. The default was true from
+        # 2026-12-20; his 2026-12-21 00:30:03 message «متخليش وضع التشغيل شغال by default» is what moved it, and
+        # whether «وضع التشغيل» names focus mode is still being confirmed with him. The comment on the pref in settings/prefs.js says both.
         self.assertNotIn("sadim.tabs.compact", self.prefs)
-        self.assertIs(self.prefs["sadim.focus.enabled"], True)
+        self.assertIs(self.prefs["sadim.focus.enabled"], False)
         self.assertEqual(self.prefs["sadim.focus.revealDelay"], 50)
         self.assertEqual(self.prefs["sadim.focus.hideDelay"], 150)
         self.assertIs(self.prefs["sadim.focus.revealOnLine"], True)
