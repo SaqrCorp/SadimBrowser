@@ -411,7 +411,8 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 .sadim-slot-today .sadim-ampm {
   margin-inline-start: var(--sadim-space-1);
   font-size: var(--sadim-type-cardhead);
-  line-height: var(--sadim-type-caption-line);
+  /* The digits' own line height, so the period's box is the digits' line box and its baseline is theirs (defect 2) */
+  line-height: inherit;
   font-weight: 500;
 }
 .sadim-slot .sadim-dates {
@@ -539,6 +540,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 .sadim-ampm {
   font-size: var(--sadim-type-body);
+  line-height: inherit;
   font-weight: 500;
 }
 /* Every figure, date and name is isolated, so "3:32 ص" and "17°C" keep their order in Arabic */

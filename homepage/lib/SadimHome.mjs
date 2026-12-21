@@ -263,8 +263,15 @@ function todaySlot() {
       el(
         "time",
         { class: "sadim-figure sadim-time", datetime: now.toISOString() },
-        el("bdi", { dir: "ltr", text: time }),
-        period ? el("span", { class: "sadim-ampm", text: period }) : null
+        // The digits and the period in one line box: the small text then sits on the digits' baseline, which a flex
+        // item of its own does not do (defect 2, 2026-12-21). The inner bdi keeps the digits left to right while the
+        // outer one takes the page's direction, so «١١:٤٦ ص» keeps the period where Arabic puts it.
+        el(
+          "bdi",
+          {},
+          el("bdi", { dir: "ltr", text: time }),
+          period ? el("span", { class: "sadim-ampm", text: period }) : null
+        )
       )
     );
   }
