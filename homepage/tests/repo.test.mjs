@@ -563,6 +563,20 @@ test("each of Sadim's drawings ships as the owner drew it", () => {
   }
 });
 
+test("a Latin run inside an Arabic sentence is isolated (row ف3)", () => {
+  // FSI ... PDI round the Latin piece, so the sentence keeps its own direction and the name keeps its own. Without it
+  // an engine's name and "SShield" jump to the wrong end of the line and a Latin place pulls the sentence apart
+  // (owner, 2026-12-21: «Boardman ضباب م°C»). The weather line isolates its own two Latin pieces where it is built.
+  const arText = read("homepage/locales/ar/newtab.ftl");
+  const value = id => arText.match(new RegExp(`^${id} = (.*)$`, "m"))?.[1] ?? "";
+  for (const id of ["sadim-home-search-placeholder", "sadim-home-search-placeholder-brand", "sadim-home-credit-by"]) {
+    assert.match(value(id), /\u2068[\s\S]*\u2069/, `${id} carries a Latin run without an isolate`);
+  }
+  assert.match(value("sadim-home-shield-open"), /\u2068SShield\u2069/, "SShield in an Arabic sentence is not isolated");
+  assert.match(page, /place: isolate\(place\)/, "the weather line's place is not isolated");
+  assert.match(page, /temp: isolate\(temperature\(w\.temp\)\)/, "the weather line's temperature is not isolated");
+});
+
 test("Sadim's own three backgrounds ship with the page, each one a full-frame drawing", () => {
   // The page points at chrome://newtab/content/sadim/<name>, which is homepage/lib/<name> copied in by
   // scripts/apply.sh: a file that is renamed or not copied is a new tab with no ground at all.
