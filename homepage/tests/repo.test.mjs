@@ -563,6 +563,15 @@ test("each of Sadim's drawings ships as the owner drew it", () => {
   }
 });
 
+test("the dates wrap instead of being cut mid-word (row ف4)", () => {
+  // The Arabic date is longer than the English one and the sheet has room for it: 34ch cut «الاثنين، ٢١ ديسمبر ٢٠٢٦»
+  // to «الاثنين، ٢١ دير…». Each date wraps now, and the column keeps a ceiling but a wider one.
+  const block = css.match(/\.sadim-slot \.sadim-dates > bdi \{([^}]*)\}/)[1];
+  assert.doesNotMatch(block, /text-overflow: ellipsis/);
+  assert.doesNotMatch(block, /white-space: nowrap/);
+  assert.match(css, /\.sadim-slot \.sadim-dates \{[^}]*max-inline-size: 40ch;/);
+});
+
 test("a Latin run inside an Arabic sentence is isolated (row ف3)", () => {
   // FSI ... PDI round the Latin piece, so the sentence keeps its own direction and the name keeps its own. Without it
   // an engine's name and "SShield" jump to the wrong end of the line and a Latin place pulls the sentence apart

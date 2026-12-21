@@ -434,16 +434,17 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   display: flex;
   flex-direction: column;
   margin: 0;
-  max-inline-size: 34ch;
+  max-inline-size: 40ch;
   color: var(--sadim-sheet-ink-secondary);
   font-size: var(--sadim-type-caption);
   line-height: var(--sadim-type-caption-line);
 }
-/* Each date is its own line, and each line is cut with an ellipsis on its own: one line for both cut the Hijri year */
+/* Each date is its own line, and a line that does not fit wraps rather than being cut: the Arabic date is longer than
+   the English one, and 34ch cut it mid-word («الاثنين، ٢١ دير…») with room to spare in the card (dev2.5 row ف4). */
 .sadim-slot .sadim-dates > bdi {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
 }
 /* Weather: the icon leads the line, in the secondary ink, then the shipped sentence */
 .sadim-slot-weather .sadim-weather {
