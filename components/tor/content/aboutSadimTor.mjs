@@ -258,9 +258,26 @@ async function initMainInstance() {
       polling = false;
     }
   };
-  poll();
-  let timer = setInterval(poll, 2000);
-  window.addEventListener("unload", () => clearInterval(timer));
+  // Ask only while the tab is on screen; a hidden tab stays quiet until shown again.
+  let timer = 0;
+  let watch = () => {
+    if (document.hidden) {
+      clearInterval(timer);
+      timer = 0;
+      return;
+    }
+    if (timer) {
+      return;
+    }
+    poll();
+    timer = setInterval(poll, 2000);
+  };
+  document.addEventListener("visibilitychange", watch);
+  window.addEventListener("unload", () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", watch);
+  });
+  watch();
 }
 
 async function initSettings(torInstance) {

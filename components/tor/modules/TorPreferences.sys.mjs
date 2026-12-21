@@ -75,6 +75,9 @@ export const TorPreferences = {
         let poll = () => {
           if (bundled && !timer) {
             timer = window.setInterval(async () => {
+              if (window.document.hidden) {
+                return;
+              }
               if (asking) {
                 return;
               }

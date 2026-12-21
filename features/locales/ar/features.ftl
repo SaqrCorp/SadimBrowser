@@ -401,5 +401,7 @@ sadim-settings-door =
 ## واللوحة التي يفتحها.
 sadim-qr-button =
     .tooltiptext = أظهر رمز QR لهذه الصفحة
-sadim-qr-panel-title = رمز QR لهذه الصفحة
+    .aria-label = أظهر رمز QR لهذه الصفحة
+sadim-qr-panel-title =
+    .aria-label = رمز QR لهذه الصفحة
 sadim-qr-panel-hint = وجّه كاميرا هاتفك إلى الرمز لتفتح هذه الصفحة هناك.

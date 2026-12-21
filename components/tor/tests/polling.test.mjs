@@ -29,6 +29,14 @@ test("the Tor status pollers take one request at a time and catch a rejection", 
   }
 });
 
+test("the Tor status pollers stay quiet while their page is hidden", async () => {
+  const about = await read("components/tor/content/aboutSadimTor.mjs");
+  assert.match(about, /if \(document\.hidden\) \{\n\s+clearInterval\(timer\);/, "about:sadim-tor keeps polling a hidden tab");
+  assert.match(about, /document\.addEventListener\("visibilitychange", watch\);/, "about:sadim-tor does not resume when shown");
+  const settings = await read("components/tor/modules/TorPreferences.sys.mjs");
+  assert.match(settings, /if \(window\.document\.hidden\) \{\n\s+return;\n\s+\}/, "Settings keeps polling a hidden window");
+});
+
 test("the indicator's panel redraws once per refresh, so two refreshes cannot double the rows", async () => {
   const indicator = await read("components/tor/modules/TorIndicator.sys.mjs");
   assert.match(indicator, /let token = \(this\._fillToken = \(this\._fillToken \?\? 0\) \+ 1\);/, "no refresh token");

@@ -60,10 +60,29 @@ export const SadimSettingsDoor = {
     if (!window?.document) {
       return;
     }
+    const doc = window.document;
+    let sidebar = null;
+    let shadow = null;
+    // The bottom row lives in <sidebar-main>'s shadow root, which the document observer cannot see. A Lit re-render
+    // replaces the row inside that root, so the root is watched too.
+    let observer = null;
+    const watchSidebar = () => {
+      sidebar = doc.querySelector("sidebar-main");
+      const root = sidebar?.shadowRoot;
+      if (root && root !== shadow) {
+        shadow = root;
+        observer.observe(root, { childList: true, subtree: true });
+      }
+    };
+    observer = new window.MutationObserver(() => {
+      if (!sidebar?.isConnected) {
+        watchSidebar();
+      }
+      addDoor(window);
+    });
+    observer.observe(doc.documentElement, { childList: true, subtree: true });
+    watchSidebar();
     addDoor(window);
-    // The sidebar is rebuilt when vertical tabs are turned on or off and when its tools change; the button goes back
-    // in when the row it was in is a new row.
-    const observer = new window.MutationObserver(() => addDoor(window));
-    observer.observe(window.document.documentElement, { childList: true, subtree: true });
+    window.addEventListener?.("unload", () => observer.disconnect(), { once: true });
   },
 };
