@@ -187,10 +187,15 @@ export const SADIM_BACKGROUNDS = [
 
 /**
  * Which of Sadim's own pictures a new tab shows at `now`: one for the whole day, the next one the next day, and the
- * first again after the third. The turn the picture of the day takes, on the same day boundary, without the request.
+ * first again after the third. The turn the picture of the day takes, without the request, but on the reader's own
+ * calendar day: the artwork changes at their midnight, not at a UTC one (owner, 2026-12-21).
  */
 export function sadimBackgroundFor(now) {
-  return SADIM_BACKGROUNDS[Math.floor(now / 86400000) % SADIM_BACKGROUNDS.length];
+  const local = new Date(now);
+  // The local date as a day number: the UTC date of the local year, month and day, so a daylight-saving step or a
+  // timezone with a half-hour offset cannot make two reads of the same local day land on different pictures.
+  const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
+  return SADIM_BACKGROUNDS[((day % SADIM_BACKGROUNDS.length) + SADIM_BACKGROUNDS.length) % SADIM_BACKGROUNDS.length];
 }
 
 export const POTD_WIDTHS = [1280, 1920];
