@@ -16,7 +16,8 @@
  *
  * beforeUIStartup (browser-before-ui-startup, patches/0090) sets MENA_PREF on
  * the default branch before the first window, and again when the choice in
- * Settings changes. Firefox reads the system's regional format once a session,
+ * Settings changes. The new tab's default shortcuts are set there too, from the same country
+ * (features/SadimDefaultSites.mjs). Firefox reads the system's regional format once a session,
  * so a change there applies from the next start. Each regional feature is on
  * only while its own preference and MENA_PREF are both true, and Settings and
  * the new tab show the regional rows only while MENA_PREF is true. In MENA,
@@ -30,6 +31,8 @@
  * Nothing is read from Firefox when the module loads, so Node can test it
  * (features/tests/region.test.mjs).
  */
+
+import { DEFAULT_SITES_PREF, SITE_LABELS_PREF, defaultSites } from "./SadimDefaultSites.mjs";
 
 /** The country picked in Settings, Region, as an ISO 3166-1 code; "" follows the system. */
 export const REGION_PREF = "sadim.region.choice";
@@ -169,5 +172,10 @@ export const SadimRegion = {
     for (let [name, value] of Object.entries(MENA_DEFAULTS)) {
       defaults.setBoolPref(name, mena && value);
     }
+    // The new tab's default shortcuts follow the same country (row ص5, features/SadimDefaultSites.mjs): a profile
+    // with no history shows its country's list, and the sites the person visits most take the slots from them.
+    let sites = defaultSites(this.region);
+    defaults.setStringPref(DEFAULT_SITES_PREF, sites.list);
+    defaults.setStringPref(SITE_LABELS_PREF, JSON.stringify(sites.labels));
   },
 };

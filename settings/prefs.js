@@ -363,14 +363,16 @@ pref("browser.newtabpage.activity-stream.showWeather", false);
 pref("browser.newtabpage.activity-stream.widgets.weather.enabled", false);
 pref("browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts", false);
 pref("browser.topsites.useRemoteSetting", false);
-// No default shortcuts and no pinned ones (owner, 2026-12-11): no news site,
-// no Wasl tile. The block itself is on (owner, 2026-12-21: "خلي ال shortcuts
-// في ال new tab شغالة by default"), so it shows the user's own sites from
-// history, and "Add Shortcut" stays; a profile with no history yet shows the
-// add tile rather than a list of ours. tests/defaults/test_defaults.py fails
-// if a default or pinned tile comes back. sadim.newtab.siteLabels (read by
-// patches/0047) names a default shortcut in the interface language; with
-// none, it is empty.
+// No pinned shortcuts, and the default ones follow the person's country
+// (owner, 2026-12-21, row ص5: default sites that are not the same for every
+// user but follow where the person is): features/SadimDefaultSites.mjs writes
+// default.sites and sadim.newtab.siteLabels on the default branch at each
+// start, from features/SadimRegion.sys.mjs, and Firefox's own top sites let the
+// sites the person visits most take the slots from them. Both are empty here,
+// so a build that never ran that step shows the add tile rather than a list
+// from the wrong place. The block itself is on (owner, 2026-12-21: "خلي ال
+// shortcuts في ال new tab شغالة by default"), so it shows the user's own sites
+// from history, and "Add Shortcut" stays.
 pref("browser.newtabpage.activity-stream.default.sites", "");
 pref("sadim.newtab.siteLabels", "{}");
 // No Firefox wallpapers: the picture behind the new tab is Sadim's (the

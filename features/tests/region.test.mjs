@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { defaultPrefs, observers, osPrefs, prefs } from './shim.mjs';
+import { DEFAULT_SITES_PREF, SITE_LABELS_PREF } from '../SadimDefaultSites.mjs';
 
 const {
   COUNTRIES,
@@ -31,7 +32,7 @@ function fresh(osLocales) {
   for (const name of [REGION_PREF, HIJRI, FRANCO]) {
     prefs.delete(name);
   }
-  for (const name of [MENA_PREF, HIJRI, FRANCO]) {
+  for (const name of [MENA_PREF, HIJRI, FRANCO, DEFAULT_SITES_PREF, SITE_LABELS_PREF]) {
     defaultPrefs.delete(name);
   }
   osPrefs.regionalPrefsLocales = osLocales;
@@ -141,4 +142,22 @@ test('Palestine is named as Nour names it, and the list is in name order', () =>
     const names = options.map(o => o.label);
     assert.deepEqual([...names].sort(new Intl.Collator(locale).compare), names, locale);
   }
+});
+
+test('the new tab default shortcuts are written on the default branch, from the same country', () => {
+  fresh(['fr-FR']);
+  SadimRegion.beforeUIStartup();
+  // Outside the Arabic-speaking countries the Wikipedia tile is the portal.
+  assert.match(defaultPrefs.get(DEFAULT_SITES_PREF), /,https:\/\/www\.wikipedia\.org\//);
+  // A country chosen in Settings changes the list at once, the way the regional switches change.
+  prefs.set(REGION_PREF, 'EG');
+  observers.find(o => o.topic === REGION_PREF).fn();
+  assert.match(defaultPrefs.get(DEFAULT_SITES_PREF), /,https:\/\/ar\.wikipedia\.org\//);
+  assert.deepEqual(
+    Object.keys(JSON.parse(defaultPrefs.get(SITE_LABELS_PREF))),
+    defaultPrefs.get(DEFAULT_SITES_PREF).split(',')
+  );
+  // Never into the profile: the person's own value wins, which is why these are default-branch writes.
+  assert.equal(prefs.get(DEFAULT_SITES_PREF), undefined);
+  assert.equal(prefs.get(SITE_LABELS_PREF), undefined);
 });

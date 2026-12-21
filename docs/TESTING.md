@@ -23,6 +23,7 @@ browser. Knowing which is which is the difference between a ten-second answer an
 | The VPN | `tests/vpn`, `node --test` | a config that loses a rule, a retry that overwrites one |
 | The Wasl add-on | `node --test tests/*.test.mjs` in `extensions/wasl/` | a rule that stops matching, a message that leaks the page |
 | The home feed | `node --test homepage/tests/*.test.mjs` | a card that renders the wrong thing |
+| The new tab's default shortcuts | `node --test features/tests/defaultsites.test.mjs` | a list from the wrong country, a shortcut that shows its host name instead of its name |
 | The new tab's sponsored shortcut | `node --test sponsored/tests/*.test.mjs`, the signature list | a shortcut shown on a sensitive page |
 | The website | `node site/build.mjs` then `node --test site/tests/*.test.mjs` | a broken page, a broken link |
 | The Worker | `node --test` in `worker/` | the crash intake, the waitlist |

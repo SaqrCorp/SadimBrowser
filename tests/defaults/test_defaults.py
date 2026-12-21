@@ -124,7 +124,11 @@ class FreshProfile(unittest.TestCase):
     def test_no_empty_bookmarks_toolbar(self):
         self.assertEqual(self.prefs["browser.toolbars.bookmarks.visibility"], "never")
 
-    def test_no_default_or_pinned_tiles(self):
+    def test_no_static_default_or_pinned_tiles(self):
+        # The default shortcuts are not a fixed list in this file: features/SadimDefaultSites.mjs writes them on the
+        # default branch at each start, from the person's country (owner, 2026-12-21, row ص5), and its own test
+        # (features/tests/defaultsites.test.mjs) holds the list. What this file must not do is ship a list of its own,
+        # or a pinned tile, which would be ours in the person's list for good.
         self.assertEqual(self.prefs["browser.newtabpage.activity-stream.default.sites"], "")
         self.assertNotIn("browser.newtabpage.pinned", self.prefs)
         self.assertEqual(json.loads(self.prefs["sadim.newtab.siteLabels"]), {})

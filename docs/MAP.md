@@ -70,6 +70,7 @@ see where a change of a given kind goes.
 | VPN | `vpn/` | `vpn/locales/` | `sadim.vpn.*` | `0070`–`0072` | `tests/vpn/`, `unit-tests.yml` |
 | Tabs, spaces, focus mode | `tabs/` | `tabs/locales/` | `sadim.tabs.*`, `sadim.focus.*` | `0150`, `0151`, `0195` | `tabs/tests/`, `unit-tests.yml` |
 | New tab feed | `homepage/lib/` | `homepage/locales/` | `sadim.home.*` | `0120`–`0122` | `homepage/tests/`, `home-tests.yml` |
+| The new tab's default shortcuts, by region | `features/SadimDefaultSites.mjs` | - | `browser.newtabpage.activity-stream.default.sites`, `sadim.newtab.siteLabels` | `0047` | `features/tests/` |
 | Sponsored shortcut | `sponsored/` | `sponsored/locales/` | `sadim.sponsored.*` | `0110`–`0113` | `sponsored/tests/` |
 | Arc import | `arcimport/` | `arcimport/locales/` | - | `0140`–`0146` | `arcimport/tests/` |
 | Dates, Hijri, region | `features/SadimDates.sys.mjs`, `features/SadimRegion.sys.mjs` | `features/locales/` | `sadim.regional.*` | `0092`, `0131`, `0132` | `tests/international/` |
