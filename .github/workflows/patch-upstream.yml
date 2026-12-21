@@ -35,19 +35,29 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Cache scope
+        # The cache holds the source this check runs against, so it is scoped to
+        # the branch like every other cache here (docs/SECURITY.md R6.6): a
+        # cache any branch can write would let a pull request substitute the
+        # tree the check proves our patches against, and the check would pass
+        # against source we invented. A fixed-length hash, so no branch name is
+        # a prefix of another.
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: echo "CACHE_SCOPE=$(printf '%s' "$BRANCH" | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
       - name: The source tarball for the version in upstream.txt
         id: source
         run: |
           version="$(cat upstream.txt)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "url=https://archive.mozilla.org/pub/firefox/releases/$version/source/firefox-$version.source.tar.xz" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/source
-          key: firefox-source-${{ steps.source.outputs.version }}
+          key: firefox-source-${{ env.CACHE_SCOPE }}-${{ steps.source.outputs.version }}
       - name: Fetch Mozilla's source once
         run: |
           mkdir -p "$RUNNER_TEMP/source"
