@@ -301,17 +301,28 @@ test("a tab's counts go when the tab closes, and private ones with the private s
   assert.match(shield, /record\.private = !!top\.usePrivateBrowsing/);
 });
 
-test("the site panel: one protection area led by SShield, its counts in the reader's digits, no contradicting count", () => {
+test("the shield panel: one question, its counts in the reader's digits, no contradicting count", () => {
   const panel = read("components/sadimshield/content/panel.js");
   const css = read("components/sadimshield/content/panel.css");
-  // The area shows whichever button opens the panel (owner, 2026-12-15: keep it; remove the repeated status)
+  // The shield has its own panel, and the site panel keeps the connection, the cookies and the site's settings
+  // (owner, 2026-12-21, his item 6). The area is built into the shield panel, not into Firefox's trust panel.
   assert.doesNotMatch(panel, /_fromButton|sadim-shield-button/);
+  assert.match(panel, /PANEL_ID: "sadim-shield-popup",/);
+  assert.match(panel, /popupSet\.append\(/);
+  assert.match(panel, /<panel id="sadim-shield-popup"/);
+  // Nothing of Firefox's is moved: it refreshes its own rows when its own panel opens, and cannot be asked to do it
+  // in ours, so its tracking protection row and tracker count stay where Firefox put them.
+  assert.doesNotMatch(panel, /anchor\.before\(/);
+  assert.doesNotMatch(panel, /trustpanel-blocker-section/);
+  assert.doesNotMatch(panel, /section\.append\(anchor\);/);
   assert.match(panel, /let applies = this\._applies\(browser\);/);
-  // Firefox's headline ("Sadim is protecting you") goes; its tracking protection section and tracker count move in
+  // Firefox's headline ("Sadim is protecting you") still goes from the site panel, which says nothing about protection
   assert.match(panel, /toggleAttribute\("sadim-shield-area", applies\)/);
   assert.match(css, /#trustpanel-popup\[sadim-shield-area\] #trustpanel-graphic-section \{[^}]*> \.trustpanel-card-main \{\s*display: none;/);
-  assert.match(panel, /section\.append\(anchor\);/);
-  assert.match(panel, /this\._el\("sadim-shield-hosts"\)\.after\(blocker\);/);
+  // What Brave keeps behind "Advanced options": the counts, the hosts, the fingerprinting switch
+  assert.match(panel, /sadim-shield-advanced-box/);
+  assert.match(panel, /_toggleAdvanced\(\)/);
+  assert.match(css, /#sadim-shield-advanced-box\[hidden\] \{\s*display: none;/);
   // Tracking protection is a quiet row: not a heading
   assert.match(css, /> #trustpanel-etp-label \{\s*font-weight: normal;/);
   // One status line: the total, in the reader's digits, or nothing blocked

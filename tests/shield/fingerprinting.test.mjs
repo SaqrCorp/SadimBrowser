@@ -402,7 +402,15 @@ test("on by default, no connection, never resist fingerprinting, not in the Tor 
  */
 function sitePanel(stored) {
   const elements = {};
-  const el = id => (elements[id] ??= { id, hidden: false, disabled: false, pressed: false });
+  // The shield panel is the one open: the site panel is the other, and _hidePanel closes whichever is.
+  const el = id =>
+    (elements[id] ??= {
+      id,
+      hidden: false,
+      disabled: false,
+      pressed: false,
+      state: id == "sadim-shield-popup" ? "open" : "closed",
+    });
   const run = { calls: [], reloads: 0, closed: 0, pending: null };
   const browser = { contentPrincipal: {}, reloadWithFlags: () => run.reloads++ };
   const fingerprinting = {

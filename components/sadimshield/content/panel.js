@@ -3,20 +3,26 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The site panel's one protection area (Firefox's trust panel), led by
- * SShield: one status line (what SShield blocked on this page, or that it
- * blocked nothing), the counts by category and the hosts, the switch for this
- * site, Firefox's tracking protection as a quiet row under it, Firefox's hint
- * for a broken site said once, and SShield's settings. Loaded into every
- * browser window by browser-main.js (patches/0160-sadim-shield.patch), after
- * privacy/chrome/sitePanel.js; strings in browser/sadim/shield.ftl.
- * docs/SHIELD.md section 7.
+ * SShield's own panel, and one question: is the shield up for this site, and what did it stop?
+ * The site panel (Firefox's trust panel) answers the other one: the connection, the cookies, the site's
+ * permissions and its settings.
  *
- * The panel shows the area whichever button opens it. Firefox's own
- * protection headline ("Sadim is protecting you") is hidden and its tracking
- * protection section and tracker count are moved into the area, so the panel
- * states protection once (owner, 2026-12-15). Firefox still fills those
- * elements by id (browser-trustPanel.js), so moving them keeps them working.
+ * The split is the owner's, 2026-12-21, with Brave's two controls as the reference: a shield on the right of the
+ * address field with a panel of its own, and the site information on the left with its own panel. Two controls that
+ * open one panel that mixes a block count, per-site switches, the tracker list and the site's settings is the defect
+ * he photographed over egyptindependent.com (his item 6).
+ *
+ * What the shield panel holds, in this order: the site's name, the switch for this site (Brave's "Shields up for
+ * this site"), one status line (what SShield stopped on the page, or that it stopped nothing), "Advanced options"
+ * with the counts by category, the hosts, the addresses cleaned of tracking parameters and the fingerprinting
+ * switch, the actions (keep it off, show the elements the person hid, SShield's settings), and the line that says
+ * what to do when a site breaks.
+ *
+ * Firefox's own protection headline ("Sadim is protecting you") stays hidden in the site panel, which no longer
+ * says anything about protection; its tracking protection row and its tracker count stay where Firefox put them, in
+ * the site panel, because Firefox refreshes those two when that panel opens and cannot be asked to refresh them in
+ * ours. Loaded into every browser window by browser-main.js (patches/0160-sadim-shield.patch), after
+ * privacy/chrome/sitePanel.js; strings in browser/sadim/shield.ftl. docs/SHIELD.md section 7.
  *
  * Under the counts, how many addresses SShield cleaned of tracking parameters
  * on the page; cleaning is no block, so it is not in the status line's count.
@@ -49,6 +55,7 @@ var gSadimShieldPanel = {
   MODULE: "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs",
   FINGERPRINTING: "moz-src:///browser/components/sadimshield/SadimShieldFingerprinting.sys.mjs",
   STYLE: "chrome://browser/content/sadimshield/panel.css",
+  PANEL_ID: "sadim-shield-popup",
   CATEGORIES: ["ads", "trackers", "harmful", "annoyances", "fixes", "dangerous"],
   HOSTS_SHOWN: 8,
 
@@ -119,10 +126,10 @@ var gSadimShieldPanel = {
   observe(subject, topic, data) {
     // Keep an open panel's counts current, and its state once SShield's lists
     // are installed (that notification names no browser).
-    let panel = this._el("trustpanel-popup");
+    let open = [this.PANEL_ID, "trustpanel-popup"].some(id => this._el(id)?.state == "open");
     if (
       this._built &&
-      panel?.state == "open" &&
+      open &&
       (topic == "sadim-shield-installed" || data == String(gBrowser.selectedBrowser.browserId))
     ) {
       this.update();
@@ -130,9 +137,17 @@ var gSadimShieldPanel = {
   },
 
   handleEvent(event) {
-    if (event.type == "popupshowing" && event.target.id == "trustpanel-popup") {
+    if (event.type == "popupshowing" && event.target.id == this.PANEL_ID) {
       this._build();
+      this._fillHost();
       this.update();
+    } else if (event.type == "popupshowing" && event.target.id == "trustpanel-popup") {
+      // The site panel no longer carries the shield's area; it only has to hide Firefox's protection headline there.
+      this._el("trustpanel-popup")?.toggleAttribute("sadim-shield-area", this._applies(gBrowser.selectedBrowser));
+    } else if (event.type == "command" && event.currentTarget.id == "sadim-shield-advanced") {
+      this._toggleAdvanced();
+    } else if (event.type == "command" && event.currentTarget.id == "sadim-shield-popup-close") {
+      this._hidePanel();
     } else if (event.type == "toggle" && event.currentTarget.id == "sadim-shield-fingerprinting-site") {
       this._onFingerprintingToggle(event.currentTarget);
     } else if (event.type == "toggle") {
@@ -150,55 +165,26 @@ var gSadimShieldPanel = {
     if (this._built) {
       return;
     }
-    let anchor = this._el("trustpanel-toggle-section");
-    if (!anchor) {
-      return;
-    }
     MozXULElement.insertFTLIfNeeded("browser/sadim/shield.ftl");
+    this._buildPanel();
     let rows = this.CATEGORIES.map(
       c => `<html:div class="sadim-shield-count" data-category="${c}" hidden="true">
               <html:span class="sadim-shield-count-label" data-l10n-id="sadim-shield-category-${c}"/>
               <html:span class="sadim-shield-count-value"/>
             </html:div>`
     ).join("");
-    // In the tracking protection section's place, after the header's line
-    // (privacy/chrome/sitePanel.js) and before the "This site" section.
-    anchor.before(
+    // The advanced box holds what Brave keeps behind "Advanced options": the counts by category, the addresses cleaned
+    // of tracking parameters, the hosts (the only place the product says what SShield actually stopped) and the
+    // fingerprinting switch. The site's switch and the one status line stay above it, which is the whole panel's
+    // answer to "is the shield up here, and how much did it stop" (owner, 2026-12-21).
+    this._el("sadim-shield-advanced-box").append(
       MozXULElement.parseXULToFragment(`
-        <vbox id="sadim-shield-section" role="group" aria-labelledby="sadim-shield-header">
-          <hbox id="sadim-shield-heading" align="center">
-            <image id="sadim-shield-mark" role="presentation"
-                   src="chrome://browser/content/sadimshield/sshield-icon.svg"/>
-            <label id="sadim-shield-header" class="trustpanel-header" role="heading" aria-level="2"
-                   data-l10n-id="sadim-shield-header"/>
-          </hbox>
-          <html:p id="sadim-shield-note" class="sadim-shield-note"/>
-          <html:div id="sadim-shield-counts" role="list">${rows}</html:div>
-          <html:p id="sadim-shield-cleaned" class="sadim-shield-note" hidden="true"/>
-          <html:ul id="sadim-shield-hosts" data-l10n-id="sadim-shield-hosts" data-l10n-attrs="aria-label"/>
-          <html:moz-toggle id="sadim-shield-site" data-l10n-id="sadim-shield-site-on"
-                           data-l10n-attrs="label, description"/>
-          <html:moz-toggle id="sadim-shield-fingerprinting-site" data-l10n-id="sadim-shield-fingerprinting-site"
-                           data-l10n-attrs="label, description" hidden="true"/>
-        </vbox>
-        <vbox id="sadim-shield-actions">
-          <toolbarbutton id="sadim-shield-keep-off" class="subviewbutton"
-                         data-l10n-id="sadim-shield-keep-off" hidden="true"/>
-          <toolbarbutton id="sadim-shield-show-hidden" class="subviewbutton"
-                         data-l10n-id="sadim-shield-show-hidden" hidden="true"/>
-          <toolbarbutton id="sadim-shield-settings" class="subviewbutton"
-                         data-l10n-id="sadim-shield-settings"/>
-        </vbox>`)
+        <html:div id="sadim-shield-counts" role="list">${rows}</html:div>
+        <html:p id="sadim-shield-cleaned" class="sadim-shield-note" hidden="true"/>
+        <html:ul id="sadim-shield-hosts" data-l10n-id="sadim-shield-hosts" data-l10n-attrs="aria-label"/>
+        <html:moz-toggle id="sadim-shield-fingerprinting-site" data-l10n-id="sadim-shield-fingerprinting-site"
+                         data-l10n-attrs="label, description" hidden="true"/>`)
     );
-    // Firefox's tracker count goes under SShield's counts, and its tracking
-    // protection section (switch, then the hint for a broken site) under
-    // SShield's switch: one area, one hint.
-    let section = this._el("sadim-shield-section");
-    let blocker = this._el("trustpanel-blocker-section");
-    if (blocker) {
-      this._el("sadim-shield-hosts").after(blocker);
-    }
-    section.append(anchor);
     for (let row of this._el("sadim-shield-counts").children) {
       row.setAttribute("role", "listitem");
     }
@@ -208,6 +194,91 @@ var gSadimShieldPanel = {
       this._el(id).addEventListener("command", this);
     }
     this._built = true;
+  },
+
+  /** The panel itself: once per window, in the popup set, closed and reused as Firefox's own panels are. */
+  _buildPanel() {
+    if (this._el(this.PANEL_ID)) {
+      return;
+    }
+    let popupSet = this._el("mainPopupSet") ?? document.documentElement;
+    popupSet.append(
+      MozXULElement.parseXULToFragment(`
+        <panel id="sadim-shield-popup" class="panel-no-padding" type="arrow" role="alertdialog"
+               noautofocus="true" orient="vertical" position="bottomright topright">
+          <panelmultiview id="sadim-shield-popup-multiView" mainViewId="sadim-shield-popup-mainView">
+            <panelview id="sadim-shield-popup-mainView" class="PanelUI-subView" role="document">
+              <vbox id="sadim-shield-popup-box">
+                <hbox id="sadim-shield-popup-head" align="center">
+                  <image id="sadim-shield-mark" role="presentation"
+                         src="chrome://browser/content/sadimshield/sshield-icon.svg"/>
+                  <label id="sadim-shield-header" data-l10n-id="sadim-shield-header"/>
+                  <label id="sadim-shield-popup-host" crop="end" flex="1"/>
+                  <toolbarbutton id="sadim-shield-popup-close" class="close-icon"
+                                 data-l10n-id="sadim-shield-popup-close"/>
+                </hbox>
+                <vbox id="sadim-shield-section" role="group" aria-labelledby="sadim-shield-popup-host">
+                  <html:moz-toggle id="sadim-shield-site" data-l10n-id="sadim-shield-site-on"
+                                   data-l10n-attrs="label, description"/>
+                  <html:p id="sadim-shield-note" class="sadim-shield-note"/>
+                  <toolbarbutton id="sadim-shield-advanced" class="sadim-shield-advanced subviewbutton subviewbutton-nav"
+                                 data-l10n-id="sadim-shield-advanced" aria-expanded="false"/>
+                  <vbox id="sadim-shield-advanced-box" hidden="true"/>
+                </vbox>
+                <vbox id="sadim-shield-actions">
+                  <toolbarbutton id="sadim-shield-keep-off" class="subviewbutton"
+                                 data-l10n-id="sadim-shield-keep-off" hidden="true"/>
+                  <toolbarbutton id="sadim-shield-show-hidden" class="subviewbutton"
+                                 data-l10n-id="sadim-shield-show-hidden" hidden="true"/>
+                  <toolbarbutton id="sadim-shield-settings" class="subviewbutton"
+                                 data-l10n-id="sadim-shield-settings"/>
+                </vbox>
+                <html:p id="sadim-shield-popup-hint" class="sadim-shield-note"
+                        data-l10n-id="sadim-shield-broken-hint"/>
+              </vbox>
+            </panelview>
+          </panelmultiview>
+        </panel>`)
+    );
+    for (let id of ["sadim-shield-advanced", "sadim-shield-popup-close"]) {
+      this._el(id).addEventListener("command", this);
+    }
+  },
+
+  /** Opens the shield panel under its button in the address field. */
+  open(anchor, event) {
+    this._build();
+    this._fillHost();
+    this.update();
+    let panel = this._el(this.PANEL_ID);
+    if (!panel || panel.state == "open") {
+      return;
+    }
+    panel.openPopup(anchor, "bottomright topright", 0, 4, false, false, event);
+  },
+
+  /** The site's name at the top of the panel: what the answer below is about. */
+  _fillHost() {
+    let label = this._el("sadim-shield-popup-host");
+    if (!label) {
+      return;
+    }
+    let uri = gBrowser.selectedBrowser.currentURI;
+    label.textContent = uri?.displayHost || uri?.spec || "";
+    label.setAttribute("tooltiptext", uri?.spec || "");
+  },
+
+  /** "Advanced options": the counts, the hosts and the rest, one click down (owner, 2026-12-21). */
+  _toggleAdvanced() {
+    let button = this._el("sadim-shield-advanced");
+    let box = this._el("sadim-shield-advanced-box");
+    if (!button || !box) {
+      return;
+    }
+    let open = box.hidden;
+    box.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    this._el(this.PANEL_ID).closest("panel")?.adjustArrowPosition?.();
   },
 
   _applies(browser) {
@@ -381,8 +452,14 @@ var gSadimShieldPanel = {
     );
   },
 
+  /** Closes whichever of the two panels is open: the shield's own, or the site panel it left (2026-12-21). */
   _hidePanel() {
-    PanelMultiView.hidePopup(this._el("trustpanel-popup"));
+    for (let id of [this.PANEL_ID, "trustpanel-popup"]) {
+      let panel = this._el(id);
+      if (panel?.state == "open") {
+        PanelMultiView.hidePopup(panel);
+      }
+    }
   },
 
   _onToggle(toggle) {

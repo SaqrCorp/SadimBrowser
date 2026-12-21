@@ -36,7 +36,8 @@ environment, this repository's `shield-publish.yml` and crawler workflows keep p
 | Scriptlets | Content process, the page's own world | Runs the lists' small fix-up scripts (for example, stopping an anti-ad-blocker check) |
 | Updates | Parent process | Downloads a signed bundle every 6 hours and signed emergency rules every 30 minutes, checks them, compiles a new engine off the main thread and swaps it in |
 | Fingerprinting protection | Gecko's own fingerprinting protection, in every page | Two different things, kept apart. Sadim's own switch (`sadim.shield.fingerprinting`) is on by default: sites read made-up values for the graphics card's model, the window's frame and place, the colour depth and media errors, beside the keyed tag Firefox already adds to canvas copies; never whether the device is a phone or a computer, its language, time zone or region (section 13). Firefox's `privacy.resistFingerprinting` is off and stays off: it normalises the user agent, the language and the time zone for every user, which would take away the one thing that makes an Arabic-first browser observably Arabic |
-| Site panel | Firefox's trust panel, from the SShield or the site information button | One protection area: what was stopped on the page, by category and host, the switch for the site, fingerprinting protection's switch for the site while it is on, and tracking protection as a row under them |
+| Shield panel | SShield's own panel, from its button in the address bar | One question: the site, the switch for it, what was stopped on the page, and "Advanced options" with the categories, the hosts and fingerprinting protection's switch for the site while it is on (section 7) |
+| Site panel | Firefox's trust panel, from the site information button | The connection, the cookies and site data, the site's settings, Firefox's tracking protection and Sadim's "This site" controls |
 | Settings | Privacy and Security | On or off, Standard or Strict, "Warn me about dangerous sites", "Warn me about look-alike sign-in pages", "Fingerprinting protection", list status, "Check now", the sites where SShield is off |
 
 ## 2. Why built in
@@ -368,27 +369,31 @@ whose hash does not match; in each case the lists in use stay (verified).
 
 ## 7. Interface
 
-**Site panel.** Firefox's trust panel, opened from the SShield button in the address bar (`features/SadimUrlbar.sys.mjs`,
-`patches/0165`) or the site information button, has one protection area, led by SShield (owner, 2026-12-15:
-protection is stated once). Firefox's headline ("Sadim is protecting you" and its shield) is hidden on web pages, and
-its tracking protection section and tracker count move into the area (`content/panel.js`, `content/panel.css`;
-Firefox still fills them by id). The area, top to bottom: SShield's mark and name; one status line ("Blocked on this
-page: 12", "Nothing blocked on this page.", or why SShield is not blocking: off in Settings, off here, paused until a
-time, no lists yet); the categories with counts for this page (Ads, Trackers, Harmful sites, Annoyances, Site fixes;
-rows with 0 are hidden) and the hosts stopped; the `moz-toggle` "SShield on this site"; tracking protection as a quiet
-row (its switch, then "Tracking protection" in the body weight, not a heading); Firefox's hint "If something looks
-broken on this site, try turning off protections.", said once; and "SShield settings". Every figure is in the reader's
-digits, Arabic-Indic in Arabic. While SShield blocks on the page, Firefox's own "trackers blocked" count is hidden: it
-counts only what Firefox's tracking protection stopped and would contradict SShield's count; it shows, without
-Firefox's slogan, only while SShield is off or paused on the site. Turning the switch off pauses SShield on the site
-for an hour and reloads; a notification bar then asks "Is the site working now?". "No, turn SShield back on" turns it
-on and reloads, since SShield was not the cause; the bar stays through the reload. While paused, the panel says until
-when and offers "Keep SShield off on this site". Under the counts, "Addresses cleaned of tracking: 3" when SShield
-cleaned any on the page (section 5.2). When the person hid elements on the site (section 5.4), "Show hidden elements
-(2)" above "SShield settings" brings them all back and reloads. While fingerprinting protection is on (section 13), a
-second `moz-toggle` under "SShield on this site", "Fingerprinting protection on this site" with "This site gets
-made-up details about your device.", turns it off for the site, or back on, closes the panel and reloads once Gecko
-has the change. The two switches are apart: pausing SShield on a site leaves fingerprinting protection on there.
+**Shield panel.** SShield has a panel of its own, opened from the SShield button in the address bar
+(`features/SadimUrlbar.sys.mjs`, `patches/0165`): one question, is the shield up for this site and what did it stop
+(owner, 2026-12-21, with Brave's Shields as the reference). Top to bottom: SShield's mark and name, then the site; the
+`moz-toggle` "SShield on this site"; one status line ("Blocked on this page: 12", "Nothing blocked on this page.", or
+why SShield is not blocking: off in Settings, off here, paused until a time, no lists yet); "Advanced options",
+closed by default, holding the categories with counts for this page (Ads, Trackers, Harmful sites, Annoyances, Site
+fixes; rows with 0 are hidden), the hosts stopped, "Addresses cleaned of tracking: 3" when SShield cleaned any
+(section 5.2) and the fingerprinting switch (section 13); then "Keep SShield off on this site" while paused, "Show
+hidden elements (2)" when the person hid any (section 5.4), "SShield settings"; and last the line "If this site seems
+broken, turn SShield off for it. Ads and trackers on it will load." Every figure is in the reader's digits,
+Arabic-Indic in Arabic.
+
+**Site panel.** Firefox's trust panel, opened from the site information button: the connection, the cookies and site
+data, the site's settings, Firefox's tracking protection as a quiet row, and Sadim's "This site" controls
+(`privacy/chrome/sitePanel.js`). Firefox's headline ("Sadim is protecting you" and its shield) stays hidden on web
+pages, since the shield panel says what protection did. Firefox's tracking protection row and its tracker count stay
+where Firefox put them: Firefox fills both when that panel opens and there is no way to ask it to refresh them in
+another panel, so moving them into the shield panel would have shown stale state there.
+
+Turning the switch off pauses SShield on the site for an hour and reloads; a notification bar then asks "Is the site
+working now?". "No, turn SShield back on" turns it on and reloads, since SShield was not the cause; the bar stays
+through the reload. While paused, the panel says until when and offers "Keep SShield off on this site". While
+fingerprinting protection is on, its `moz-toggle` in the advanced box turns it off for the site, or back on, closes
+the panel and reloads once Gecko has the change. The two switches are apart: pausing SShield on a site leaves
+fingerprinting protection on there.
 
 **Settings**, its own section "SShield" (second group of the rail, round 3; `patches/0185`): the on and off checkbox, Standard or Strict, "Warn me about dangerous sites" (section 12), "Warn me about look-alike sign-in pages" (section 12.7), "Fingerprinting protection" (on by default, section 13; greyed out while SShield is off), a status row ("Lists
 from <date>", with "The last check failed" or "These lists are old" when so), "Check now", and "Sites where SShield is

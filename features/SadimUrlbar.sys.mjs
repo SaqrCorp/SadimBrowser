@@ -300,7 +300,14 @@ class ShieldButton {
           return;
         }
         event.stopPropagation();
-        this.win.gTrustPanelHandler.showPopup({ event, reason: "sadimShieldButton", anchor: this.box });
+        // The shield's own panel (owner, 2026-12-21): the site panel keeps the connection, the cookies and the
+        // site's settings, and the shield answers what it stopped. The site panel is the fallback only if SShield's
+        // panel is not loaded, so the button always opens something.
+        if (this.win.gSadimShieldPanel) {
+          this.win.gSadimShieldPanel.open(this.box, event);
+        } else {
+          this.win.gTrustPanelHandler.showPopup({ event, reason: "sadimShieldButton", anchor: this.box });
+        }
         break;
     }
   }
