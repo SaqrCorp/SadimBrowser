@@ -216,13 +216,12 @@ test("on the hover tone the room's text takes the muted text's place, and presse
   // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row, the app menu's shortcut hints
   // (which take it through --text-color-deemphasized on the popup, never on a hover tone), the context menus' row
   // icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone), the address bar's
-  // results: the host line and the group label, which are on the panel's island, and the loading band's own gradient
-  // (nine uses: the band, its second tile and the reduced-motion wash), which is a wash rather than text and paints
-  // over the field's island at rest and its hover tone under the pointer (urlbar.css, 2026-12-21: the owner asked
-  // for grey rather than the brand tone). The striped progress block that briefly added two more is gone - the band
-  // says where the load is going and no longer draws a bar - so the census is back to what it was before it.
+  // results: the host line and the group label, which are on the panel's island, and the field's own loading tint
+  // (one use), which is a shade of the field's background rather than text and never sits on the hover tone, because
+  // it mixes into the island (urlbar.css, 2026-12-21: the owner asked for grey rather than the brand tone, and for the
+  // loading to stay in the field)
   const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
-  assert.equal(uses.length, 16, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.equal(uses.length, 8, 'a new use of the muted text: keep it off the hover tone and list it here');
   assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
   assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
   assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);
