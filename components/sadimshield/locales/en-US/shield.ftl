@@ -71,6 +71,7 @@ sadim-shield-password-too_short = This password is too short. A longer one is mu
 sadim-shield-password-too_long = This password is too long for some sites and will be cut short. Use a shorter one.
 sadim-shield-password-predictable = This password follows a pattern that guessing tools try first. Choose a different one.
 sadim-shield-password-context = This password is built from the site's own name or address, which guessing tools try first. Choose a different one.
+sadim-shield-password-reused = This password is already saved for another site. If one site leaks it, every account that shares it is exposed.
 sadim-shield-password-ok =
     .label = OK
 # Brings back the elements the person hid on this site with "Hide this element".

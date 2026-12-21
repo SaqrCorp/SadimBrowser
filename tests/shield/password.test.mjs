@@ -61,3 +61,23 @@ test("the rules themselves are the shipped ones: length and patterns, no forced 
   // The module's own tests hold the composition-rule absence
   // (tests/shield/accounts.test.mjs); this file holds the wiring.
 });
+
+test("reuse is judged on a hash, never the password, and only against other sites", () => {
+  // The child sends a SHA-256 when the rules pass; the parent hashes each
+  // saved login the same way. The password itself never leaves the page's
+  // process, and the comparison never sees the saved plaintext leave either.
+  assert.match(child, /crypto\.subtle\s*\.digest\("SHA-256", new TextEncoder\(\)\.encode\(value\)\)/);
+  assert.match(child, /this\.sendAsyncMessage\("Password", \{ hash \}\)/);
+  assert.match(parent, /const REUSED_HASH = \/\^\[0-9a-f\]\{64\}\$\//);
+  assert.match(parent, /if \(!REUSED_HASH\.test\(hash\)\) \{/);
+  // Other sites only: a password reused on the site it belongs to is not news.
+  assert.match(parent, /const others = logins\.filter\(l => l\.host && l\.host != here\)\.slice\(0, REUSED_MAX\)/);
+  assert.match(parent, /const REUSED_MAX = 200;/);
+  // A primary password the person has not entered must not turn into an error.
+  assert.match(parent, /catch \{\s*return; \/\/ A primary password the person has not entered/);
+  // One bar, and it is dismissable like the others.
+  assert.match(parent, /box\.getNotificationWithValue\(BAR_REUSED\)/);
+  for (const locale of ["en-US", "ar"]) {
+    assert.match(read(`components/sadimshield/locales/${locale}/shield.ftl`), /^sadim-shield-password-reused =/m, locale);
+  }
+});

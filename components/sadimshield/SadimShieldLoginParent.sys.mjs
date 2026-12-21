@@ -17,6 +17,17 @@ import { makeMatcher } from "moz-src:///browser/components/sadimshield/SadimShie
 const BAR = "sadim-shield-lookalike";
 const BAR_PASSWORD = "sadim-shield-password";
 // The reasons accounts/password.mjs gives, each with the string the bar shows.
+const BAR_REUSED = "sadim-shield-password-reused";
+// The SHA-256 the child sends, and how many saved logins it is worth hashing
+// before a sign-up: a person with hundreds of logins should not wait.
+const REUSED_HASH = /^[0-9a-f]{64}$/;
+const REUSED_MAX = 200;
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+
 const WEAK_BARS = new Map([
   ["too_short", "sadim-shield-password-too_short"],
   ["too_long", "sadim-shield-password-too_long"],
@@ -49,7 +60,10 @@ export class SadimShieldLoginParent extends JSWindowActorParent {
    * password never reaches this process - the child ran the rules and sent the
    * reason (SadimShieldLoginChild, accounts/password.mjs).
    */
-  async #weakPassword({ reason } = {}) {
+  async #weakPassword({ reason, hash } = {}) {
+    if (hash) {
+      return this.#reusedPassword(hash);
+    }
     const global = this.manager;
     const context = global.browsingContext;
     const l10nId = WEAK_BARS.get(reason);
@@ -72,6 +86,62 @@ export class SadimShieldLoginParent extends JSWindowActorParent {
     }
     box.appendNotification(
       BAR_PASSWORD,
+      { label, priority: box.PRIORITY_WARNING_MEDIUM },
+      [{ "l10n-id": "sadim-shield-password-ok", callback: () => false }]
+    );
+  }
+
+  /**
+   * The same password is already saved for another site: one leak exposes
+   * every account that shares it. The password itself never reaches this
+   * process - the child sends a SHA-256 and this hashes each saved one the
+   * same way (SadimShieldLoginChild).
+   */
+  async #reusedPassword(hash) {
+    if (!REUSED_HASH.test(hash)) {
+      return;
+    }
+    const global = this.manager;
+    const context = global.browsingContext;
+    const here = global.documentURI?.host ?? "";
+    if (context.parent || !here) {
+      return;
+    }
+    let logins;
+    try {
+      logins = Services.logins.getAllLogins() ?? [];
+    } catch {
+      return; // A primary password the person has not entered: judge nothing.
+    }
+    const others = logins.filter(l => l.host && l.host != here).slice(0, REUSED_MAX);
+    for (const login of others) {
+      if ((await sha256Hex(login.password ?? "")) === hash) {
+        await this.#reuseBar();
+        return;
+      }
+    }
+  }
+
+  /** One bar, in the page's own words, when the password is already in use. */
+  async #reuseBar() {
+    const global = this.manager;
+    const context = global.browsingContext;
+    const browser = context.embedderElement;
+    const win = browser?.documentGlobal;
+    if (!win?.gBrowser) {
+      return;
+    }
+    const box = win.gBrowser.getNotificationBox(browser);
+    if (box.getNotificationWithValue(BAR_REUSED)) {
+      return;
+    }
+    win.MozXULElement.insertFTLIfNeeded("browser/sadim/shield.ftl");
+    const label = await win.document.l10n.formatValue("sadim-shield-password-reused");
+    if (context.currentWindowGlobal?.innerWindowId != global.innerWindowId || box.getNotificationWithValue(BAR_REUSED)) {
+      return;
+    }
+    box.appendNotification(
+      BAR_REUSED,
       { label, priority: box.PRIORITY_WARNING_MEDIUM },
       [{ "l10n-id": "sadim-shield-password-ok", callback: () => false }]
     );

@@ -74,6 +74,7 @@ sadim-shield-password-too_short = كلمة المرور قصيرة. الأطول
 sadim-shield-password-too_long = كلمة المرور أطول من أن تقبلها بعض المواقع فتُقصّ. استخدم واحدة أقصر.
 sadim-shield-password-predictable = كلمة المرور تتبع نمطًا تبدأ به أدوات التخمين. اختر غيرها.
 sadim-shield-password-context = كلمة المرور مبنية على اسم الموقع أو عنوانه، وهو ما تبدأ به أدوات التخمين. اختر غيرها.
+sadim-shield-password-reused = كلمة المرور محفوظة بالفعل لموقع آخر. إذا تسرّبت من موقع واحد انكشف كل حساب يشترك فيها.
 sadim-shield-password-ok =
     .label = حسنًا
 # Brings back the elements the person hid on this site with "Hide this element".

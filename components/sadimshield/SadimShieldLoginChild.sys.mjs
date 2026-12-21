@@ -95,7 +95,18 @@ export class SadimShieldLoginChild extends JSWindowActorChild {
       const verdict = lazy.checkPasswordRules(value, { context: [host] });
       if (!verdict.ok) {
         this.sendAsyncMessage("Password", { reason: verdict.reason });
+        return;
       }
+      // Weak it is not, but it may be a password already saved for another
+      // site. The parent holds the saved logins; it gets a SHA-256, never the
+      // password, and compares the same hash of each saved one.
+      crypto.subtle
+        .digest("SHA-256", new TextEncoder().encode(value))
+        .then(digest => {
+          const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+          this.sendAsyncMessage("Password", { hash });
+        })
+        .catch(() => {});
     };
     doc.addEventListener("submit", this.#submit, true);
   }
