@@ -38,8 +38,13 @@ jobs:
     name: Interleaved comparison
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    # Write, not read, and only because of how it reads the package: a draft
+    # release is invisible to a read-only token, so "repos/.../releases" came
+    # back without it and the first step failed with "no draft release" on a
+    # draft that was there (run 50762175827, 2026-12-21). The same lookup works
+    # with a token that has push access. Nothing in this job writes.
     permissions:
-      contents: read
+      contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
