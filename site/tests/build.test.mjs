@@ -598,13 +598,10 @@ test("every capture of the browser carries the build it came from, and a caption
   // predate the stamp and stay in the gate case below until they are retaken on the build the site ships.
   // Fourteen: the shield, retaken on 153.9.0.1b3, and the whole-window still the hero's first screen carries,
   // captured from the same binary on 2026-12-21 and stamped with its own source stamp (owner via main).
-  // Twelve: the shield from 153.9.0.1b3, and the hero's four captures from 153.9.0.1a0 at 527fffa (two widths, two
-  // languages, each language captured in its own UI). The hero ships at 1229 and 615 only: a photograph of the window
-  // at 2458 px cannot meet the 120 KB budget the page's pictures hold to.
-  assert.equal(stamps.length - unstamped.length, 12, "twelve captures carry a build and a commit");
+  assert.equal(stamps.length - unstamped.length, 14, "fourteen captures carry a build and a commit");
   for (const s of stamps.filter((x) => x.commit)) {
     const said = shotCaption(s.name, s.lang, s.scheme, s.width, (st) => `${st.build} ${st.commit} ${st.capturedAt}`);
-    assert.match(said, /^153\.9\.0\.1(?:b3 f358a20|a0 527fffa) 2026-12-21$/, s.file);
+    assert.match(said, /^153\.9\.0\.1b3 f358a20 2026-12-21$/, s.file);
   }
   for (const s of unstamped.slice(0, 4)) {
     assert.throws(() => shotCaption(s.name, s.lang, s.scheme, s.width, () => "x"), /has no build and commit stamped/);
@@ -673,17 +670,7 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /daa842|c0902f|8a6420|14171d|535b68/i, path);
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
     assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless|ultimate)\b/i, path);
-    // One exception, granted by the owner on 2026-12-21 for ن7: the Arc page,
-    // and the Arc section the Worker adds to a campaign link's waitlist page,
-    // name Arc. The rule is about not positioning ourselves against a
-    // competitor, and a browser closing tomorrow is not a comparison. The
-    // section is stripped from every other page, so a competitor's name
-    // anywhere else still fails.
-    if (/^(en|ar)\/arc\/index\.html$/.test(path)) continue;
-    const withoutArc = body
-      .replace(/<section class="a-arc">[\s\S]*?<\/section>/g, "")
-      .replace(/<a href="\/(?:en|ar)\/arc\/" class="arc-link">[^<]*<\/a>/g, "");
-    assert.doesNotMatch(withoutArc, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
+    assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
     // Radii from docs/DESIGN.md, Shapes: no pills; 4 px for a tag, 8 px for
