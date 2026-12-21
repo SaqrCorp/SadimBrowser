@@ -215,13 +215,14 @@ test("on the hover tone the room's text takes the muted text's place, and presse
   // Every use of the muted text, each on the room or an island at rest and in the room's text on the hover tone: the
   // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row, the app menu's shortcut hints
   // (which take it through --text-color-deemphasized on the popup, never on a hover tone), the context menus' row
-  // icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone), the address bar's
+  // icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone), the row that adds a
+  // space under the chip (tabs.css, which gives it the room's text on the hover tone), the address bar's
   // results: the host line and the group label, which are on the panel's island, and the field's own loading tint
   // (one use), which is a shade of the field's background rather than text and never sits on the hover tone, because
   // it mixes into the island (urlbar.css, 2026-12-21: the owner asked for grey rather than the brand tone, and for the
   // loading to stay in the field)
   const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
-  assert.equal(uses.length, 8, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.equal(uses.length, 9, 'a new use of the muted text: keep it off the hover tone and list it here');
   assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
   assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
   assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);
@@ -299,7 +300,11 @@ test("a spaces command that fails says which one, where a person can see it", ()
   // Both New space items ended in `.catch(console.error)`, which a person never sees: a night of testing read that as
   // an item that does nothing (source audit, 2026-12-21). The reporting is the part worth keeping; the dialog route
   // is the one the audit saw work on a0, so addSpace keeps it.
-  assert.equal(spaces.split('this.run(win, "New space"').length - 1, 3, "the panel's card and both menu items");
+  assert.equal(
+    spaces.split('this.run(win, "New space"').length - 1,
+    4,
+    "the panel's card, the row under the chip, and both menu items"
+  );
   assert.match(spaces, /async run\(win, what, task\) \{/);
   assert.match(spaces, /console\.error\(`Sadim spaces: \$\{what\} failed`, error\)/);
   assert.match(spaces, /appendNotification\(value, \{ label, priority: box\.PRIORITY_WARNING_HIGH \}, \[\]\)/);

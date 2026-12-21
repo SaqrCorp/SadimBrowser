@@ -63,7 +63,8 @@
     /* New tab, written out: SadimBrowser #128's answer to the owner's question of 2026-12-18, "why making new tab
        button is not clear? why there is two '+' buttons?", replacing the + alone of 2026-12-16. Firefox's
        "+ New Tab" row at the end of the list, in the secondary text colour so it reads as an action and not as an
-       open tab. Adding a space has no + of its own; it is in the sidebar's menu and the spaces' menu
+       open tab. Adding a space gets the same row under the chip (#sadim-space-new, below), in the same words and
+       tone; the chip's panel and the toolbar's menu keep the command for the layouts the row is not in
        (SadimSpaces.sys.mjs). */
     #tabbrowser-tabs[orient="vertical"][expanded] :is(#vertical-tabs-newtab-button, #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button) {
       color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
@@ -798,6 +799,68 @@
     &:is(:hover, [open]) {
       background-color: var(--sadim-room-hover);
     }
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Adding a space (SadimSpaces.sys.mjs, buildNewSpaceRow): a row under the chip, in the words and the tone of the
+ * "+ New Tab" row the tab list ends in, because the chip did not say it held one (owner, 2026-12-21). It is drawn in
+ * the sidebar alone, where the chip has a column to stand in: the tab row's chip keeps the panel and the toolbar's
+ * menu keeps the command, both calling the same addSpace. A sidebar collapsed to its launcher has no room for the
+ * words and hides it with the chip's name.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+.sadim-space-new {
+  display: none;
+  appearance: none;
+  align-items: center;
+  gap: var(--space-small);
+  flex: none;
+  box-sizing: border-box;
+  block-size: var(--tab-min-height);
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--space-medium);
+  border: none;
+  border-radius: var(--tab-border-radius);
+  background-color: transparent;
+  color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
+  font: inherit;
+  white-space: nowrap;
+  -moz-window-dragging: no-drag;
+  transition: none;
+
+  &:is(:hover, [open]) {
+    background-color: var(--tab-background-color-hover, var(--toolbarbutton-background-color-hover));
+    color: var(--sadim-on-room, currentColor);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline-width, 2px) solid var(--focus-outline-color);
+    outline-offset: -2px;
+  }
+
+  > .sadim-space-new-icon {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+@media -moz-pref("sidebar.verticalTabs") {
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-new:not([hidden]) {
+    display: flex;
+    margin-block: 2px var(--space-small);
+    margin-inline: var(--space-small);
+  }
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) #sidebar-container > #sadim-space-new:not([hidden]):hover {
+    background-color: var(--sadim-room-hover);
+    color: var(--sadim-on-room);
   }
 }
 

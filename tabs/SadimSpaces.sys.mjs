@@ -533,7 +533,34 @@ export const SadimSpaces = {
         this.openSpaceMenu(win, chip, event);
       });
       parent.prepend(chip);
+      if (id == "sadim-space-chip-side") {
+        chip.after(this.buildNewSpaceRow(win));
+      }
     }
+  },
+
+  /**
+   * Adding a space, written out under the chip: the row the tab list ends in ("+ New Tab") speaks for tabs, and the
+   * space above the tabs gets the same row for spaces (owner, 2026-12-21: "مش عارف ازاي اضيف space تاني هناك"). A row
+   * and not only the panel's card because the chip does not say it holds one. The same addSpace the card and the menu
+   * item call; tabs/tabs.css draws it in the sidebar alone, where there is a column to stand in.
+   */
+  buildNewSpaceRow(win) {
+    const doc = win.document;
+    const row = doc.createElement("button");
+    row.type = "button";
+    row.id = "sadim-space-new";
+    row.className = "sadim-space-new";
+    const icon = doc.createElement("img");
+    icon.className = "sadim-space-new-icon";
+    icon.setAttribute("src", ICON_URL("plus"));
+    icon.setAttribute("alt", "");
+    const name = doc.createElement("span");
+    name.className = "sadim-space-new-name";
+    doc.l10n.setAttributes(name, "sadim-spaces-new-name");
+    row.append(icon, name);
+    row.addEventListener("click", () => this.run(win, "New space", () => this.addSpace(win)));
+    return row;
   },
 
   /**
@@ -848,6 +875,10 @@ export const SadimSpaces = {
         return dot;
       }) : [];
       chip.querySelector(".sadim-space-chip-dots").replaceChildren(...dots);
+    }
+    const row = doc.getElementById("sadim-space-new");
+    if (row) {
+      row.hidden = !on;
     }
     for (const tab of win.gBrowser.tabs) {
       markSpaceTab(tab, on ? active : MAIN_SPACE);

@@ -1,0 +1,79 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+// Adding a space from the strip (owner, 2026-12-21: the chip did not say it held one, so adding a space was one guess
+// deep in its panel). The row under the chip speaks in the words and the tone of the "+ New Tab" row the tab list
+// ends in, and it calls the same addSpace the panel's card and the toolbar's menu item call: one command, three ways
+// in, no second implementation.
+// Run: node --test tabs/tests/*.test.mjs
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const module = readFileSync(new URL('../SadimSpaces.sys.mjs', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../tabs.css', import.meta.url), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ');
+
+/** The body of a method: from its name to the next method at the same indent. */
+function method(name) {
+  const at = module.search(new RegExp(`\\n  (?:async )?${name}\\(`));
+  if (at < 0) {
+    return null;
+  }
+  const next = module.indexOf('\n\n  /**', at);
+  return module.slice(at, next < 0 ? undefined : next);
+}
+
+test('the row is built under the sidebar chip, in the words the panel card uses', () => {
+  const row = method('buildNewSpaceRow');
+  assert.ok(row, 'SadimSpaces has the row');
+  assert.match(row, /row\.id = "sadim-space-new"/, 'the row has its own id');
+  assert.match(row, /ICON_URL\("plus"\)/, 'the row carries the plus the panel card carries');
+  assert.match(row, /"sadim-spaces-new-name"/, 'the row says what the panel card says');
+
+  const chips = method('buildChips');
+  assert.ok(chips, 'SadimSpaces builds the chips');
+  assert.match(
+    chips,
+    /id == "sadim-space-chip-side"[\s\S]*chip\.after\(this\.buildNewSpaceRow\(win\)\)/,
+    'the row stands under the sidebar chip and nowhere else'
+  );
+});
+
+test('the row runs the command the card and the menu item run', () => {
+  const row = method('buildNewSpaceRow');
+  assert.match(row, /this\.addSpace\(win\)/, 'the row calls addSpace, not a second way to add a space');
+  const panel = method('openChipMenu');
+  assert.match(panel, /this\.addSpace\(win\)/, "the panel's New space card calls addSpace");
+});
+
+test('the row goes with the spaces', () => {
+  const render = method('render');
+  assert.ok(render, 'SadimSpaces renders the chips');
+  assert.match(
+    render,
+    /getElementById\("sadim-space-new"\)[\s\S]*hidden = !on/,
+    'spaces off hides the row, as it hides the chip'
+  );
+});
+
+test('the row is drawn in the sidebar alone, and not by its launcher', () => {
+  assert.match(
+    css,
+    /\.sadim-space-new \{[^}]*display: none/,
+    'the row is off until a layout with a column turns it on'
+  );
+  assert.match(
+    css,
+    /@media -moz-pref\("sidebar\.verticalTabs"\) \{ #sidebar-container\[sidebar-launcher-expanded\] > #sadim-space-new:not\(\[hidden\]\) \{ display: flex/,
+    'the row is a row only in the expanded sidebar, where the chip has room for its words'
+  );
+  assert.match(
+    css,
+    /\.sadim-space-new \{[^}]*color: var\(--sadim-on-room-muted/,
+    'the row is in the muted tone the "+ New Tab" row speaks in'
+  );
+});
