@@ -263,6 +263,7 @@ body.sadim-image #root main.content section.top-sites:not(:has(.top-site-outer:n
    tile alone; the rule was the site's, not that tile's). The name takes two lines now, centred, and only a name too
    long for two lines is cut, at the second line. */
 body.sadim-image #root .top-site-outer .title {
+  inline-size: max-content;
   max-inline-size: none;
   overflow: visible;
   text-overflow: clip;
@@ -454,7 +455,8 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 /* What is left directly on the sheet, the credit and a sponsor strip, gets the cards' tint so no text stands on the
    bare drawing */
-.sadim-bar > :is(.sadim-sheet-credit, .sadim-sponsor-strip) {
+.sadim-bar > :is(.sadim-sheet-credit, .sadim-sponsor-strip),
+.sadim-sheet-foot > .sadim-sheet-credit {
   box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: 100%;
