@@ -856,7 +856,7 @@ test("a link that names a channel puts it in the page's form; an unknown tag, or
 });
 
 test("a campaign link for readers leaving another browser carries that section; the plain page does not", async () => {
-  const html = `<html><head><link rel="canonical" href="https://sadim.saqrcorp.tech/en/waitlist/"></head><body><form method="post" action="/waitlist/join"></form><section class="wrap-wide wl-paid" aria-labelledby="paid-title"></section></body></html>`;
+  const html = `<html><head><link rel="canonical" href="https://sadim.saqrcorp.tech/en/waitlist/"></head><body><div class="wrap-wide page-head"><h1>Join the waitlist</h1></div><div class="wrap-wide dl-soon" id="join"><form method="post" action="/waitlist/join"></form></div><section class="wrap-wide wl-paid" aria-labelledby="paid-title"></section></body></html>`;
   const e = { ...env(), ASSETS: { fetch: async () => new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }) } };
   const at = (path) => worker.fetch(new Request(`${HOST}${path}`), e);
   const withSection = await (await at("/en/waitlist/?source=arc-users")).text();
@@ -864,7 +864,7 @@ test("a campaign link for readers leaving another browser carries that section; 
   assert.match(withSection, /Coming from Arc\?/);
   assert.match(withSection, /22 December 2026/);
   // The section sits before the paid features, and the page stays the waitlist's own.
-  assert.ok(withSection.indexOf('class="a-arc"') < withSection.indexOf("wl-paid"));
+  assert.ok(withSection.indexOf('class="a-arc"') < withSection.indexOf('id="join"'));
   assert.match(withSection, /rel="canonical" href="https:\/\/sadim.saqrcorp.tech\/en\/waitlist\/"/);
   const arabic = await (await at("/ar/waitlist/?source=arc-users")).text();
   assert.match(arabic, /قادم من Arc؟/);
