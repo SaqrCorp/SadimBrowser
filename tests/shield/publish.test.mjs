@@ -207,6 +207,23 @@ test("the live publish refuses a bundle the engine would refuse, before it is si
   assert.ok(build.indexOf("- name: Canaries") < build.indexOf("upload-artifact"), "and before the bundle is handed on");
 });
 
+test("the publish that actually runs serves the root page and the policy that loads nothing", () => {
+  // This repository's publish is the one that deploys today, and it wrote
+  // neither dist/_headers nor a root page, so the lists went out with no policy
+  // and the host answered 404 at the address a person would type.
+  const workflow = read(".github/workflows/shield-publish.yml");
+  const publish = workflow.slice(workflow.indexOf("  publish:"));
+  assert.match(publish, /> shield\/dist\/_headers/, "the publish job writes the headers file");
+  assert.match(publish, /Content-Security-Policy: default-src 'none'; frame-ancestors 'none'/);
+  assert.match(publish, /^ +cp shield\/tools\/root-page\.html shield\/dist\/index\.html$/m);
+  assert.ok(publish.indexOf("shield/dist/index.html") < publish.indexOf("wrangler@4.173.1 deploy"), "before the deploy");
+  const page = read("shield/tools/root-page.html");
+  assert.doesNotMatch(page, /<script/i);
+  assert.doesNotMatch(page, /\son[a-z]+=/i);
+  assert.doesNotMatch(page, /<link/i);
+  assert.doesNotMatch(page, /<style/i);
+});
+
 test("an old bundle can still be the previous one", async () => {
   // A pause in publishing longer than a bundle's life must not stop the next publish.
   const { fetchImpl } = served({ now: Date.parse("2020-01-01T00:00:00Z") });

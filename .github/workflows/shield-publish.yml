@@ -204,6 +204,19 @@ jobs:
           (umask 077; printf '%s\n' "$KEY" > "$key")
           mkdir -p shield/dist
           cp -r bundle/files shield/dist/files
+          # Workers Static Assets reads this file for the headers of every answer
+          # and does not serve it: every answer here is data, except the one
+          # static page at the root below. Without it this deploy, which is the
+          # one that publishes, would serve the lists with no policy at all.
+          printf '%s\n' '/*' \
+            '  X-Content-Type-Options: nosniff' \
+            "  Content-Security-Policy: default-src 'none'; frame-ancestors 'none'" \
+            '  Referrer-Policy: no-referrer' > shield/dist/_headers
+          # The root of the list host answers with one static page, so a person
+          # who types the name does not meet a 404. It is not part of the bundle:
+          # the browser reads manifest.json, each list's own path and
+          # emergency.json, and never the root (shield/tools/check-live.mjs).
+          cp shield/tools/root-page.html shield/dist/index.html
           node shield/tools/sign.mjs sign "$key" bundle/manifest.payload.json shield/dist/manifest.json
           # emergency.json always exists, so the browser's 30-minute check
           # never meets a 404. A file in force is served unchanged (already
