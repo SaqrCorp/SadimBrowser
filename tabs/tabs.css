@@ -11,8 +11,8 @@
  * address bar at the top"); the sidebar holds tabs, pinned tabs and spaces only. Pinned tabs are a grid of icons, tab
  * groups read as folders, new tab is one written row at the end of the list ("+ New Tab", the window's only new tab
  * button), and the space's name at the top of the sidebar opens the spaces (SadimSpaces.sys.mjs), the window's one
- * switcher. The window is a
- * room in the space's ink and the page a card in it (browser.css, "Rooms"); the sidebar is a card of the room's
+ * switcher. The window is a room in the space's ink and the page a card in it (browser.css, "Rooms"); the sidebar is
+ * a card of the room's
  * lighter island tone beside the page. In focus mode (sadim.focus.enabled, below) the toolbar thins to one line and the sidebar
  * leaves the window, coming back over the page from its edge when the frame grows. The sidebar is on the inline
  * start: left in English, right in Arabic, because Firefox places it with logical order.
@@ -778,6 +778,21 @@
       inline-size: 0;
       block-size: 6px;
       overflow: hidden;
+    }
+  }
+
+  /* Collapsed to its launcher the sidebar has no room for the name, and the window still says which space it is in:
+     the chip keeps its icon, alone and centred (owner, 2026-12-21: "ايقونة ال spaces مش باينة في ال vertical tabs side
+     bar panel وهي compact صلح ده برضوا", "الزرار بتاعها موجود يعم ومكانه موجود بس مختفي ملهوش ايقونة توضحه وبعدين ليه
+     الايقونة مش متسنترة كدا"). The room's own tones come from the rule below, which already names this chip. */
+  #sidebar-container:not([sidebar-launcher-expanded], [hidden]) > #sadim-space-chip-side:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    margin: var(--space-small) var(--space-small) 0;
+    padding-inline: 0;
+
+    > :is(.sadim-space-chip-name, .sadim-space-chip-dots) {
+      display: none;
     }
   }
 }
