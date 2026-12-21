@@ -281,7 +281,12 @@ export const SadimFocus = {
     const sideOut = () => root.hasAttribute(SIDE);
     const out = () => lineOut() || sideOut();
     const hasSidebar = () => !!sidebar && !sidebar.hidden;
-    const sidebarSide = () => ({ rtl: win.RTL_UI, positionEnd: !!sidebar?.hasAttribute("sidebar-positionend") });
+    // The horizontal layout puts the launcher at the window's end (browser.css, Rooms) whatever Firefox's own position
+    // pref says; with vertical tabs Firefox puts the tabs sidebar at the end when sidebar.position_start is false.
+    const sidebarSide = () => ({
+      rtl: win.RTL_UI,
+      positionEnd: !bool(PREFS.verticalTabs, false) || !!sidebar?.hasAttribute("sidebar-positionend"),
+    });
     const inside = node => !!node && frame.some(part => part.contains(node));
     const popupOpen = () =>
       [...doc.querySelectorAll("menupopup, panel")].some(
@@ -601,10 +606,8 @@ export const SadimFocus = {
         // measured: the field leaves its kept height at once, so the page's new place counts the line's new height.
         win.dispatchEvent(new win.CustomEvent("uidensitychanged"));
         if (before) {
-          if (active) {
-            // The buttons that leave the line fade out where they stand while it thins, as when it folds
-            fold();
-          }
+          // Turning on, the line is laid out thin before the move is measured: a "leaving" fold here kept the full
+          // toolbar's buttons in the line's layout for 150 ms and made the line jump after the move began.
           flip(before, active);
         }
         if (active && !bool(PREFS.focusHintShown, false) && win == Services.wm.getMostRecentBrowserWindow()) {
@@ -764,10 +767,13 @@ export const SadimFocus = {
     };
 
     const { STATE_START, STATE_STOP, STATE_IS_NETWORK, LOCATION_CHANGE_SAME_DOCUMENT } = Ci.nsIWebProgressListener;
+    // A remote tab can come without a browsing context, so no context counts as the selected tab's.
+    const isSelected = webProgress =>
+      !webProgress?.browsingContext || webProgress.browsingContext == gBrowser.selectedBrowser?.browsingContext;
     const listener = {
       QueryInterface: ChromeUtils.generateQI(["nsIWebProgressListener", "nsISupportsWeakReference"]),
       onStateChange(webProgress, request, flags) {
-        if (!webProgress?.isTopLevel || !(flags & STATE_IS_NETWORK)) {
+        if (!webProgress?.isTopLevel || !isSelected(webProgress) || !(flags & STATE_IS_NETWORK)) {
           return;
         }
         if (flags & STATE_START) {
@@ -781,13 +787,13 @@ export const SadimFocus = {
       },
       // The selected tab's whole page: for a remote tab Firefox passes no webProgress here (real build, 2026-12-17).
       onProgressChange(webProgress, request, curSelf, maxSelf, curTotal, maxTotal) {
-        if (root.hasAttribute("sadim-focus-loading")) {
+        if (root.hasAttribute("sadim-focus-loading") && isSelected(webProgress)) {
           fraction = loadFraction(fraction, curTotal, maxTotal);
           drawLoad();
         }
       },
       onLocationChange(webProgress, request, location, flags) {
-        if (!webProgress?.isTopLevel) {
+        if (!webProgress?.isTopLevel || !isSelected(webProgress)) {
           return;
         }
         paint();

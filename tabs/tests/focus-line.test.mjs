@@ -49,7 +49,35 @@ test('a load is a 1 px accent line along the bottom edge, in place of reload and
   assert.match(section, /&\[sadim-focus-loading\] #stop-reload-button \{\s*display: none;/);
   assert.match(focus, /root\.style\.setProperty\("--sadim-focus-load", String\(fraction\)\)/);
   // A remote tab's progress comes with no webProgress, so the line must not ask for one
-  assert.match(focus, /onProgressChange\(webProgress, request, curSelf, maxSelf, curTotal, maxTotal\) \{\s*if \(root\.hasAttribute\("sadim-focus-loading"\)\) \{/);
+  assert.match(focus, /onProgressChange\(webProgress, request, curSelf, maxSelf, curTotal, maxTotal\) \{\s*if \(root\.hasAttribute\("sadim-focus-loading"\) && isSelected\(webProgress\)\) \{/);
+});
+
+test('background tabs do not drive the focus line, its title or the field fold', () => {
+  assert.match(
+    focus,
+    /const isSelected = webProgress =>\s*!webProgress\?\.browsingContext \|\| webProgress\.browsingContext == gBrowser\.selectedBrowser\?\.browsingContext;/
+  );
+  assert.match(
+    focus,
+    /onStateChange\(webProgress, request, flags\) \{\s*if \(!webProgress\?\.isTopLevel \|\| !isSelected\(webProgress\) \|\| !\(flags & STATE_IS_NETWORK\)\) \{/
+  );
+  assert.match(
+    focus,
+    /onLocationChange\(webProgress, request, location, flags\) \{\s*if \(!webProgress\?\.isTopLevel \|\| !isSelected\(webProgress\)\) \{/
+  );
+});
+
+test('focus mode reveals the horizontal launcher from the window end where it sits', () => {
+  assert.match(
+    focus,
+    /positionEnd: !bool\(PREFS\.verticalTabs, false\) \|\| !!sidebar\?\.hasAttribute\("sidebar-positionend"\)/
+  );
+  assert.match(
+    section,
+    /@media not -moz-pref\("sidebar\.verticalTabs"\) \{\s*#sidebar-container \{\s*inset-inline-start: auto;\s*inset-inline-end: var\(--sadim-inset, 0px\);/
+  );
+  // Turning focus mode on starts from the thin line, without a leaving fold that keeps the full toolbar in its layout
+  assert.doesNotMatch(focus, /if \(active\) \{\s*\/\/ The buttons that leave the line fade[^}]*fold\(\);/);
 });
 
 test('the field unfolds from the host in 150 ms, by clip only, and not at all under reduced motion', () => {

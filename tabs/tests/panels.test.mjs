@@ -69,6 +69,12 @@ test('only translate and clip move, the page keeps its width until the end, and 
   assert.match(panels, /for \(const animation of state\.running\) \{\s*animation\.cancel\(\);/);
   // Firefox waits for the move before it hides the launcher
   assert.match(panels, /controller\._ongoingAnimations = animations;/);
+  // Cancelling the run before an early return clears the old animations off the controller too
+  assert.match(panels, /if \(controller\?\._ongoingAnimations\) \{\s*controller\._ongoingAnimations = \[\];/);
+});
+
+test("expand on hover keeps Firefox's own launcher move, with no second SadimPanels move on the same parts", () => {
+  assert.match(panels, /if \(win\.document\.documentElement\.hasAttribute\("sidebar-expand-on-hover"\)\) \{\s*return Promise\.resolve\(\);/);
 });
 
 test("the launcher's tools come in with it, where Firefox would hide them until the move ends", () => {

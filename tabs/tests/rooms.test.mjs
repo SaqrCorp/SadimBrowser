@@ -198,6 +198,12 @@ test('the room keeps its text, muted text, focus line, chosen tab and loader apa
   assert.equal(count, (2 + THEMES.length) * 2 * (1 + Object.keys(TINTS).length));
   assert.deepEqual(failures, []);
   assert.match(tabs, /\.tab-throbber\[busy\] \{\s*fill: currentColor;\s*opacity: 0\.7;/);
+  // The loader turns while a page loads, in the tab and in the list of all tabs, and is still with reduced motion
+  assert.match(
+    tabs,
+    /@media \(prefers-reduced-motion: no-preference\) \{\s*#tabbrowser-tabs \.tab-throbber\[busy\],\s*\.tab-throbber-tabslist\[busy\] \{\s*animation: sadim-loader-spin 1s linear infinite;/,
+  );
+  assert.match(tabs, /@keyframes sadim-loader-spin \{\s*from \{\s*rotate: 0deg;\s*\}\s*to \{\s*rotate: 360deg;/);
   // A tab picked with Ctrl or Shift takes the room's focus line, checked above, not the page's
   assert.match(
     tabs,
@@ -261,7 +267,11 @@ test('no glass is left: no blurred picture, no translucent frame, no shadow in t
   assert.match(read('tabs/SadimTabs.sys.mjs'), /initFramePicture\(win\)/);
   assert.match(read('tabs/SadimTabsModel.sys.mjs'), /export function framePictureOf/);
   assert.match(glass, /:root\[sadim-frame-picture\]/);
-  assert.doesNotMatch(tabs.replace('--tab-box-shadow: none;', ''), /box-shadow|text-shadow|gradient\(|@keyframes/);
+  // The loading rotor is the one motion in tabs.css besides focus mode's transitions; reduced motion stops it
+  assert.doesNotMatch(
+    tabs.replace('--tab-box-shadow: none;', '').replace(/@keyframes sadim-loader-spin \{[\s\S]*?\n\}/, ''),
+    /box-shadow|text-shadow|gradient\(|@keyframes/
+  );
   assert.doesNotMatch(tabs, /(margin|padding|border)-(left|right)\b|\b(left|right):/);
 });
 
