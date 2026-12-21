@@ -61,6 +61,14 @@ first change.
   creates, because `buildKeyFromShortcut` sets an id for a sidebar-action key
   only (`modules/ExtensionShortcuts.sys.mjs`).
 
+- **The rules a session keeps live in `docs/AGENT-MEMORY.md`, and a rule goes
+  in with the change that taught it.** The page is the memory, not the history:
+  each rule carries the case that taught it, what it cost and how it is
+  checked, and nothing goes in it that does not change what the next session
+  does. When a change teaches a rule, that change adds it in the same pull
+  request, so the rule and the code that proves it arrive together - and a rule
+  added later, from memory, is the failure the page exists to prevent.
+
 ## When two sources disagree
 
 The owner's ledger beats a memory of what he said. The code beats a document
