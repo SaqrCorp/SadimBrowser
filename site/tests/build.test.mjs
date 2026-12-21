@@ -1098,6 +1098,11 @@ test("the home page is one sentence, the window at scale, one capture read close
     // called that generic, so the line now names the mechanism, and it lives in HOME_A with the sentence.
     assert.equal([...hero.matchAll(/<p class="a-lead"[^>]*>/g)].length, 1, `${lang}: one line under the sentence`);
     assert.ok(hero.includes(esc(a.lead)), `${lang}: the line is the page's own`);
+    // The one number in the first screen, with the build it was measured on inside its sentence (owner via main,
+    // 2026-12-21, 10:03: the first screen read as privacy only, so the browser's own work leads and a measured
+    // figure stands beside it). A figure without its build does not go on this page.
+    assert.ok(hero.includes(esc(a.measure)), `${lang}: the measured line is the page's own`);
+    assert.match(a.measure, /153\.9\.0\.1b1/, `${lang}: the number names the build it was measured on`);
     assert.equal([...hero.matchAll(/<a\b/g)].length, 1, `${lang}: the hero carries the one action`);
     assert.match(hero, new RegExp(`<a class="button button-big" href="/${lang}/waitlist/">`), lang);
     assert.ok(hero.includes(esc(COPY[lang].heroPlatforms)), `${lang}: the systems, beside the button`);

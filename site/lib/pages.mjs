@@ -965,6 +965,7 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <div class="a-hero-text">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 <p class="a-lead" data-reveal="2">${esc(a.lead)}</p>
+<p class="a-measure" data-reveal="2">${esc(a.measure)}</p>
 <div class="a-acts a-hero-acts" data-reveal="3">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
 </div>

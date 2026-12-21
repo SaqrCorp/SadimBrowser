@@ -2858,6 +2858,16 @@ body.home-a {
    2026-12-21): the field's first screen is a sentence, a line, then the ask. */
 .home-a .a-lead { margin: clamp(16px, 1.8vw, 24px) 0 0; max-width: 46ch; font-size: clamp(1.02rem, 1.35vw, 1.24rem); line-height: 1.5; color: #c6c4d6; }
 .home-a .a-lead:lang(ar) { line-height: 1.85; max-width: 42ch; }
+/* The one number in the first screen (owner via main, 2026-12-21, 10:03: the
+   browser was reading as a privacy product only). A measured figure sits beside
+   the things the browser carries, and the build it was measured on is inside
+   the sentence, so the claim and its source travel together and neither can be
+   read without the other. */
+.home-a .a-measure { margin: 14px 0 0; max-width: 46ch; font-size: .9375rem; line-height: 1.55; color: #9b98a8; }
+.home-a .a-measure:lang(ar) { line-height: 1.8; max-width: 42ch; }
+@media (max-width: 720px) {
+  .home-a .a-measure { margin-inline: auto; text-align: center; }
+}
 /* The ask in the first screen, with the systems beside it and the promise
    under it (owner via main, 2026-12-21): the field's first screen asks. */
 .home-a .a-hero-acts { margin-top: clamp(20px, 2.4vw, 30px); align-items: center; }
