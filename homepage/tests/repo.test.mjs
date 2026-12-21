@@ -202,7 +202,7 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
   // The row's floor keeps the bar's height when a slot comes or goes
   assert.match(css, /\.sadim-bar-row \{[^}]*min-block-size: 60px;/);
   // The gutter between the cards, and the row that scrolls rather than wrapping
-  assert.match(css, /\.sadim-bar-row \{[^}]*gap: var\(--sadim-space-3\);/);
+  assert.match(css, /\.sadim-bar-row \{[^}]*gap: var\(--sadim-space-4\);/);
   assert.match(css, /\.sadim-bar-row \{[^}]*overflow-x: auto;/);
   assert.doesNotMatch(css, /\.sadim-rule \{/);
   // The sheet's text at the frame's 13 px, 15 px in Arabic

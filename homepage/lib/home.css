@@ -398,7 +398,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 .sadim-bar-row {
   display: flex;
   align-items: stretch;
-  gap: var(--sadim-space-3);
+  gap: var(--sadim-space-4);
   min-block-size: 60px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -411,7 +411,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   flex-direction: column;
   justify-content: center;
   flex: 0 0 auto;
-  padding: var(--sadim-space-3) var(--sadim-space-4);
+  padding: var(--sadim-space-4) var(--sadim-space-6);
   border-radius: var(--sadim-radius-card);
   background: var(--sadim-card-tint);
   scroll-snap-align: start;
@@ -434,6 +434,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   font-size: var(--sadim-type-caption);
   line-height: var(--sadim-type-caption-line);
   font-weight: 600;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 /* The slot that carries a block's one line takes the room the others do not need */
