@@ -98,6 +98,7 @@ These need a build and a display. They are the only way to see what a person see
 | `tests/shield/smoke.py` | a page loads with SShield on, and the counts are one number per site |
 | `tabs/tests/check_browser.py` | the tab layouts, the space switch, the sidebar |
 | `tests/performance/test_performance.py` | the budgets in `docs/RELEASING.md` |
+| The address bar panel or the loading band | `tests/appearance/test_urlbar_built.py` on a build: a panel that lost its contrast, a band that blinks |
 | `tests/privacy/site_panel.py` | the site panel's controls |
 | `tests/warnings/settings.py` | Settings warns only when the warning is true |
 | `tests/update/apply_update.py` | an update applies and the update log opens |

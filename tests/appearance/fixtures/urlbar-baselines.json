@@ -1,0 +1,77 @@
+{
+ "note": "Baselines for tests/appearance/test_urlbar_built.py. The 'ours' numbers are the 20 December measurement of Sadim with the fix declarations injected into a real window (audit row 60), not a built artifact: a built a0 that lands the same declarations is what makes them the floor. The 'zen' numbers are Zen 1.27.1b measured live the same day, kept for reference only - the thresholds are ours, because a check must fail when we regress, not when someone else's design differs.",
+ "measured": {
+  "sadim": {
+   "source": "audit row 60, injected declarations in a real window, 1440x900 CSS @dpr2",
+   "field": "610 x 97.38 CSS at rgb(59, 48, 87)",
+   "radius": 15,
+   "outline": "1px solid",
+   "shadow": "none",
+   "backdrop": "none",
+   "field_text_contrast": 10.43,
+   "selected_row_contrast": 9.68,
+   "row_tint": "rgb(65, 52, 95)",
+   "secondary_contrast": 5.36,
+   "secondary": "rgb(169, 157, 192)",
+   "text": "rgb(241, 237, 248)",
+   "tokens": {
+    "light": "#3b3057",
+    "dark": "#33284a"
+   }
+  },
+  "zen": {
+   "source": "Zen 1.27.1b, zen.view.window.scheme=0 (dark), 1440x900 CSS @dpr2",
+   "panel": "826.65 x 132.33 CSS",
+   "background": "rgba(26, 26, 26, 0.85)",
+   "shadow": "rgba(0, 0, 0, 0.41) 0 24px 88px",
+   "outline": "1px solid rgba(255, 255, 255, 0.12)",
+   "radius": 15,
+   "backdrop": "blur(40px) behind zen.theme.acrylic-urlbar (true by default in this build)",
+   "field_text_contrast": 16.66,
+   "selected_row_contrast": 9.63,
+   "band": "begins ~170 ms after Enter; present in 14 of 14 frames over 1.7 s of a 2.5 s load; destination URL, info glyph, striped progress block at the left, reload as a stop X"
+  }
+ },
+ "focus": {
+  "height_range": [
+   90,
+   110
+  ],
+  "width_min": 600,
+  "min_alpha": 0.85,
+  "radius": 15,
+  "radius_tolerance": 0.5,
+  "outline_min": 1,
+  "min_contrast_field": 7.0,
+  "min_contrast_row": 4.5,
+  "min_contrast_secondary": 4.5,
+  "shadow_blur_min": 24,
+  "shadow_alpha_min": 0.3,
+  "blur_min": 40
+ },
+ "tokens": {
+  "light": "#3b3057",
+  "dark": "#33284a"
+ },
+ "band": {
+  "samples": 45,
+  "interval_s": 0.1,
+  "height_spread_max": 1.0,
+  "glyph_min_fraction": 0.9,
+  "progress_min_fraction": 0.25,
+  "stop_min_fraction": 0.9,
+  "dismiss_within_s": 0.5,
+  "band_width_ref": 1440.0,
+  "fixture_host": "",
+  "selectors": {
+   "band": "#urlbar-loading-band",
+   "progress": "#urlbar-loading-band .progress",
+   "glyph": "#urlbar-loading-band .info"
+  },
+  "selector_note": "The band does not exist in a build yet: ledger rows \u064110 and the amended \u06237 owe it. Until then 2.1 fails with 'the band is absent in every sample', which is the correct reading and names the row. When the element lands, change these three selectors here and nothing else.",
+  "min_contrast_band": 4.5,
+  "fast_delay_ms": 50,
+  "fast_samples": 10,
+  "fast_max_band_samples": 1
+ }
+}
