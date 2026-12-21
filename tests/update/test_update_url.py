@@ -13,8 +13,11 @@ Run: python3 -m unittest discover -s tests/update -p 'test_*.py'
 """
 
 import re
+import subprocess
 import unittest
 from pathlib import Path
+
+from updatetools import mux
 
 REPO = Path(__file__).resolve().parents[2]
 PATCH = REPO / "patches/0030-sadim-update-host.patch"
@@ -66,3 +69,30 @@ class UpdateAddress(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ChannelsAndFiles(unittest.TestCase):
+    """The channel a build asks with, the id inside its MAR, and the file the update tool writes are one name.
+
+    Row ط1: a channel exists only if the updater will read it. The address ends in %CHANNEL%-%BUILD_TARGET%.xml
+    (patches/0030), %CHANNEL% is the build's update channel, the MAR carries `sadim-<channel>` as its channel id
+    (scripts/sadim-version.py), and scripts/make-update-xml.py writes `<channel>-<target>.xml`. Three files agree here
+    or the channel is a file that parses and nothing reads.
+    """
+
+    def test_the_mar_channel_id_is_the_build_s_channel(self):
+        for channel in ("dev", "beta", "release"):
+            out = subprocess.run(
+                ["python3", str(REPO / "scripts" / "sadim-version.py"), "plan", "--channel", channel],
+                capture_output=True, text=True, check=True,
+            ).stdout
+            facts = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+            self.assertEqual(facts["mar_channel_id"], f"sadim-{channel}",
+                             f"{channel}'s MAR would carry the wrong channel id and every install would refuse it")
+
+    def test_the_file_a_channel_asks_for_is_a_file_the_tool_writes(self):
+        for channel in ("dev", "beta", "release"):
+            config = {"product": "Sadim", "channels": {channel: {"halt": True, "targets": {}}}}
+            files = mux.manifests(config, halted=(channel,))
+            for target in mux.TARGETS:
+                asked = "%CHANNEL%-%BUILD_TARGET%.xml".replace("%CHANNEL%", channel).replace("%BUILD_TARGET%", target)
+                self.assertIn(asked, files, f"a {channel} build asks for {asked} and the tool writes no such file")
