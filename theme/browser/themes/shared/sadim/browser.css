@@ -83,6 +83,10 @@
        rows sat on it. The field keeps the room's island in both states. */
     --urlbar-background-background-color-focused: var(--sadim-room-island);
     --toolbar-field-text-color: var(--sadim-on-room);
+    /* Focused, Firefox swaps to its own text token as it swaps the surface's (urlbar-searchbar.css, the focused rule
+       on .urlbar takes --toolbar-field-text-color-focus), and ours was unset: the field and its rows came out
+       Firefox's near-black on the room's island, 1.51:1. The input and the rows inherit this. */
+    --toolbar-field-text-color-focus: var(--sadim-on-room);
     /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
        the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
     --urlbar-background-outline-focused: none;
