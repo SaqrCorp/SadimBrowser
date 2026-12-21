@@ -373,15 +373,23 @@ function headlinesLine() {
         ],
       };
     }
-    const story = stories[0];
+    // One story to a line, the site under its title: side by side, the site was squeezed to 66 px and wrapped to
+    // «al-» / «monitor...», which reads as broken text rather than as a second thing (owner's report, 2026-12-21).
+    const shown = stories.slice(0, 2);
     return {
       label: t("sadim-home-news-title"),
       body: [
         el(
-          "p",
-          { class: "sadim-line" },
-          el("a", { href: story.url, rel: "noreferrer", text: story.title }),
-          el("span", { class: "sadim-note", text: story.site })
+          "ul",
+          { class: "sadim-headlines" },
+          shown.map((story) =>
+            el(
+              "li",
+              {},
+              el("a", { href: story.url, rel: "noreferrer", text: story.title }),
+              el("span", { class: "sadim-note", text: story.site })
+            )
+          )
         ),
       ],
     };

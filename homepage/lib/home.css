@@ -389,16 +389,20 @@ body.activity-stream #root .nova-enabled.logo-in-content .content {
    the page read as small content floating in the middle of a drawing, and put the eye on the picture before the tiles
    (Brave comparison, 2026-12-21). Nothing moves on load. */
 :root[sadim-home-ready] body.activity-stream #root main.content {
-  padding-block-start: max(var(--sadim-space-12), 10vh);
+  /* 8vh, not 10: at 830 of viewport the band plus the sheet's own height put the document past the window, and the page
+     fits rather than scrolls (owner's rule, 2026-12-21). It is still the closed band the owner approved. */
+  padding-block-start: max(var(--sadim-space-12), 8vh);
 }
 /* On the picture the page is one column as tall as the window: the shortcuts, the search, and then the sheet at the
    bottom, so the picture fills above the sheet instead of the page ending under it. */
 body.sadim-image #root main.content {
   display: flex;
   flex-direction: column;
-  /* The window's height, less the browser's own chrome: the column has no definite height of its own, so a percentage
-     here resolves to the content's height and the sheet stops being anchored to the bottom at all. */
-  min-block-size: calc(100vh - 6rem);
+  /* The window's height, less what Firefox's own new-tab layout puts above the column: the column has no definite
+     height of its own, so a percentage here resolves to the content's height and the sheet stops being anchored to the
+     bottom at all. The 96 px is that layout's own top offset, measured in the frame; 6rem was a guess at it and was
+     6 px short at 830, which is a page that scrolls (owner's rule, 2026-12-21). */
+  min-block-size: calc(100vh - 96px);
   box-sizing: border-box;
 }
 body.sadim-image #root main.content > section.top-sites {
