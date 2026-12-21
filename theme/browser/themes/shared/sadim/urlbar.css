@@ -419,100 +419,25 @@
    With reduced motion the band does not travel: the field keeps a still accent wash at 14% for as long as the load lasts,
    which is the same information without movement. In Arabic the band travels the other way. */
 
-#urlbar > .urlbar-background::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  /* The band belongs to the field, not to the panel that opens under it. While the results panel is open the
-     background element grows to cover the panel, so the band is pinned to the field's own height there. */
-  inset: 0;
-  opacity: 0;
-  /* Out over 200 ms, in over 120 ms: a fast load has to be legible at 150 ms or the treatment does not exist on the
-     loads most people get, and there is no reason for the arrival to take as long as the settle (owner, 2026-12-20).
-     The asymmetry is deliberate - do not tidy it into one duration. */
-  transition: opacity 200ms ease-out;
-  /* Two bands in a tile twice the field's width, so the tile repeats every field width and the travel below is
-     exactly one band spacing: the loop closes on itself. The image must be wider than the field or percentage
-     background-position resolves to a zero offset and the band stands still - that is not a detail, it is the
-     difference between motion and a stain. */
-  background-image: linear-gradient(
-    90deg,
-    transparent 17.5%,
-    color-mix(in srgb, var(--sadim-on-room-muted) 20%, transparent) 21.25%,
-    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 23.75%,
-    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 26.25%,
-    color-mix(in srgb, var(--sadim-on-room-muted) 20%, transparent) 28.75%,
-    transparent 32.5%,
-    transparent 67.5%,
-    color-mix(in srgb, var(--sadim-on-room-muted) 20%, transparent) 71.25%,
-    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 73.75%,
-    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 76.25%,
-    color-mix(in srgb, var(--sadim-on-room-muted) 20%, transparent) 78.75%,
-    transparent 82.5%
-  );
-  background-size: 200% 100%;
-  background-repeat: repeat-x;
-  background-position: 0% 0;
+/* The field's own surface while the selected tab loads: the room's neutral mixed into the island, a shade rather than
+   a travelling pass. Owner, 2026-12-21: the striped pass read as a macOS loading state ("you made it look like it is
+   running the mac OS loading"), and 2026-12-20: the loading belongs to the field and must not drop into the results
+   panel. A tint of the field's own background is both at once: it cannot leave the field, and there is nothing in it
+   to look dated. The band under the field says where the load is going (#urlbar-loading-band, below); this says only
+   that one is running. */
+#urlbar > .urlbar-background {
+  transition: background-color 200ms cubic-bezier(0, 0, 0.58, 1);
 }
 
-/* The selected tab's own load state: the reload button is showing the stop, or the tab carries Firefox's busy
-   attribute. Nothing here watches the network, so a page served from the cache and a page that hangs look the same,
-   which is what the user sees too.
-   Not #stop-button: Firefox hides that button with display: none and never sets the hidden attribute on it, so
-   #stop-button:not([hidden]) is true on every page forever - measured on a loaded page, the attribute is absent and
-   the button is display: none - and the band it guards was painted permanently. The reload button's displaystop
-   attribute is the state that actually flips: measured true during a load and false after it. */
-:root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
-  opacity: 1;
-  transition-duration: 120ms;
-  animation: sadim-field-loading 1.6s linear infinite;
-  /* The travel runs from the inline start to the inline end. Percentage background-position is measured from the
-     right edge in a right-to-left document, so the keyframes run backwards here to go left to right, and forwards
-     under RTL below. The direction has to sit on this rule: the animation shorthand resets it, so setting it on the
-     band itself is silently dropped. */
-  animation-direction: reverse;
-}
-
-@keyframes sadim-field-loading {
-  from {
-    background-position: 0% 0;
-  }
-  to {
-    background-position: 100% 0;
-  }
-}
-
-/* Arabic runs the band the other way. The direction is read from the field's own computed direction rather than from
-   the locale: :dir() is what the address bar already uses to align Arabic text, so it cannot go dead the way a
-   locale selector can. Measured in the built browser, band centre across the field, right to left under this rule
-   and left to right without it. */
-/* With the results panel open the background grows with it; keep the band to the field's height so it never paints
-   over the results. --urlbar-min-height is the field's own height, measured in the build at 32 px here. */
-#urlbar[breakout-extend] > .urlbar-background::after {
-  inset: 0 0 auto 0;
-  height: var(--urlbar-min-height, 100%);
-}
-
-/* The trigger is repeated here on purpose: the loading rule above carries two ids through :has(), so a bare
-   #urlbar rule loses the cascade and the band keeps running the left-to-right way in Arabic. */
-:root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar:dir(rtl) > .urlbar-background::after {
-  animation-direction: normal;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
-    animation: none;
-    background-image: none;
-    background-color: color-mix(in srgb, var(--sadim-on-room-muted) 14%, transparent);
-  }
+:root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background {
+  background-color: color-mix(in srgb, var(--sadim-on-room-muted) 22%, var(--sadim-room-island));
 }
 
 /* The band under the field while a page loads (row أ7; owner, 2026-12-21: "في مشكلة ال loading مش باين في الadress
    bar وخلي لونه رمادي احسن من لون المتصفح نفسه عشان شكله زبالة اوي"). The field's own wash above says a load is
-   happening and cannot say where to; this says both: the host the load is going to, an information glyph, and a
-   striped block that creeps while the load lasts. Built by features/SadimUrlbar.sys.mjs (LoadingBand), which owns the
+   happening and cannot say where to; this says where: the host the load is going to, and an information glyph before
+   it. No stripe, no travel, nothing that claims a share of a total (owner, 2026-12-21, أ2 أ3 أ4). Built by
+   features/SadimUrlbar.sys.mjs (LoadingBand), which owns the
    two states this reads: [loading] while webProgress.isLoadingDocument, and the destination's text.
 
    It hangs from the field's bottom edge, out of the layout: a load never moves the page by a pixel, and the field
