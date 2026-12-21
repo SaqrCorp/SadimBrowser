@@ -152,7 +152,9 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   // The band above the shortcuts is closed (Brave comparison, 2026-12-21): 22vh of empty picture put the eye on the
   // picture before the tiles
   assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 10vh\);/);
-  assert.match(css, /padding-block-end: var\(--sadim-space-16\);/);
+  // The closing space is the smaller of the design's 64 px and 3vh: a fixed 64 px put the document 19 px past an 830
+  // viewport and the page scrolled (owner's rule, 2026-12-21: the page fits, it does not scroll).
+  assert.match(css, /padding-block-end: min\(var\(--sadim-space-16\), 3vh\);/);
   // The shortcuts sit on his drawing with no slab behind them (dev2.5 row ج3)
   assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: none;/);
   // A narrow page never scrolls sideways: Firefox's side columns, empty but for its hidden mark, take no room, then
