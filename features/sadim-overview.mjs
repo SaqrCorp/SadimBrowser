@@ -120,11 +120,11 @@ export function ariaKeysOf(key, mac = Services.appinfo.OS == "Darwin") {
  * The keys of a <key> in the browser window, as its menu writes them ("Ctrl+Alt+W"; "⌥⌘W" on macOS) and as
  * aria-keyshortcuts writes them; null when the window has no such key.
  *
- * @param {string} keyId The id of the <key> element.
+ * @param {string|Element} keyRef The <key> element, or its id.
  * @returns {{ text: string, aria: string } | null}
  */
-function shortcutOf(keyId) {
-  let key = browserWindow()?.document.getElementById(keyId);
+function shortcutOf(keyRef) {
+  let key = typeof keyRef == "string" ? browserWindow()?.document.getElementById(keyRef) : keyRef;
   let text = key && lazy.ShortcutUtils.prettifyShortcut(key);
   return text ? { text, aria: ariaKeysOf(key) } : null;
 }
@@ -142,10 +142,11 @@ const HTML_NS = "http://www.w3.org/1999/xhtml";
  * those of the window's <key>.
  *
  * @param {object} config The tile's control config: its id and l10nId.
- * @param {string} keyId The id of the <key> element in the browser window.
+ * @param {string|Element} keyRef The <key> element in the browser window, or its id. An add-on's key has no id of its
+ *   own (see WASL_KEYSET), so it is passed as the element.
  */
-async function showKeys(config, keyId) {
-  let shortcut = shortcutOf(keyId);
+async function showKeys(config, keyRef) {
+  let shortcut = shortcutOf(keyRef);
   // The tile renders after getControlConfig returns.
   await Promise.resolve();
   let tile = document.getElementById(config.id);
@@ -241,18 +242,33 @@ Preferences.addSetting({
 });
 
 /**
- * The Wasl panel is the built-in add-on's sidebar (patches/0041, 0155). Its keys are the add-on's
- * _execute_sidebar_action command, whose <key> Firefox names after the sidebar (ExtensionShortcuts.sys.mjs).
+ * Wasl's keys are the add-on's own, and the surface they open is ours. Wasl's button is the add-on's browser action
+ * (`commands._execute_browser_action`, Ctrl+Alt+W, extensions/wasl/extension/manifest.json), the background turns a
+ * click on it into `sadimWasl.togglePanel` (extension/background.js), and the API's parent script toggles the docked
+ * panel with it (extension/api/parent.js; the panel is features/SadimWaslPanel.sys.mjs). Firefox builds one <key> per
+ * add-on command into a keyset named after the add-on, and gives an id to a sidebar-action key only
+ * (ExtensionShortcuts.sys.mjs in the build's omni.ja: `ext-keyset-id-${makeWidgetId(id)}` for the keyset, and
+ * `ext-key-id-${makeWidgetId(id)}-sidebar-action` in buildKeyFromShortcut), so this key has no id of its own and is
+ * found in that keyset. Wasl has one command, so the keyset holds one key.
  */
-const WASL_SIDEBAR = "wasl_sadim-sidebar-action";
+const WASL_KEYSET = "ext-keyset-id-wasl_sadim";
+
+/**
+ * Wasl's <key> in the browser window, or null: Firefox registers no keys for the add-on in a private window, where it
+ * is not allowed, and a build without the add-on has no keyset at all.
+ */
+function waslKey() {
+  return browserWindow()?.document.querySelector(`#${WASL_KEYSET} > key`) ?? null;
+}
 
 Preferences.addSetting({
   id: "sadimOverviewWasl",
-  // Hidden while Wasl has no surface of its own: the tile opened the sidebar panel, and the panel is being removed
-  // (owner, 2026-12-21). It comes back when Wasl's popup lands and this tile opens that instead.
+  // Hidden because the tile has no action yet: Wasl has no Settings section, and this tile's click should open the
+  // panel (window.gSadimWaslPanel.toggle, features/SadimWaslPanel.sys.mjs). It comes back with that click, not with a
+  // command: the sidebar command the tile was built on is gone (09cbaa3).
   visible: () => false,
   getControlConfig(config) {
-    showKeys(config, "ext-key-id-" + WASL_SIDEBAR);
+    showKeys(config, waslKey());
     return config;
   },
 });

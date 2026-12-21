@@ -15,10 +15,12 @@
  * mirrors in Arabic; light and dark follow the system through light-dark(). Motion is colour only and short, and
  * none with reduced motion.
  *
- * The manifest's sidebar_action sets browser_style to false. In Manifest V2 it defaults to true, and the sidebar
- * then adds Firefox's chrome://browser/content/extension.css, whose `html, body { font: caption }` puts the system
+ * The sheet sets its own face and alignment because the panel page was a sidebar_action until 09cbaa3, and Firefox
+ * adds chrome://browser/content/extension.css to a sidebar's page: its `html, body { font: caption }` puts the system
  * font (DejaVu Sans here) at line-height normal on the body, so this sheet's Arabic face and line heights never
- * reached the text, and whose `body * { text-align: start }` and `user-select: none` undid centring and selection.
+ * reached the text, and its `body * { text-align: start }` and `user-select: none` undid centring and selection. The
+ * panel is the docked box in features/SadimWaslPanel.sys.mjs now and nothing adds that sheet, but the page keeps its
+ * own face and alignment rather than depending on what the frame does or does not add.
  *
  * The Arabic face is the copy Sadim bundles for web pages (browser/fonts, patches/0136), found by its full and
  * PostScript names: bundled fonts are always visible, so the add-on ships no second copy. The faces keep 500 on Bold.
