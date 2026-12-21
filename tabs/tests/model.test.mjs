@@ -268,3 +268,15 @@ test("a space switch moves the page the way the row of spaces runs, and the arri
   // A jump of two spaces travels as far as one step: the row is not a place the eye follows.
   assert.deepEqual(spaceSlide({ from: MAIN_SPACE, to: 8, ids }), { out: -SPACE_SLIDE, in: SPACE_SLIDE });
 });
+
+test('the spaces rail arrives as one object, and reduced motion gets it still', async () => {
+  // Owner, 2026-12-20: the spaces panel is "still just a generic dropdown", and he wants motion and something organic.
+  // The rail comes in 4 px down over 200 ms on focus mode's curve, and the cards fade their fills over 150 ms.
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../tabs.css', import.meta.url), 'utf8');
+  assert.match(css, /#sadim-space-rail \{\s*transition:\s*opacity 200ms cubic-bezier\(0, 0, 0\.58, 1\),\s*transform 200ms cubic-bezier\(0, 0, 0\.58, 1\);/);
+  assert.match(css, /@starting-style \{\s*#sadim-space-panel\[state="open"\] #sadim-space-rail \{\s*opacity: 0;\s*transform: translateY\(-4px\);/);
+  assert.match(css, /\.sadim-space-card \{\s*transition: background-color 150ms cubic-bezier\(0, 0, 0\.58, 1\);/);
+  // Transitions and @starting-style only: this file carries no keyframes at all (rooms.test.mjs holds that)
+  assert.doesNotMatch(css, /@keyframes/);
+});

@@ -108,6 +108,25 @@ test('a tab is never given an empty icon or an empty name when it has neither ye
   assert.match(src, /tab\.label = browser\?\.contentTitle \|\| tab\.label \|\| browser\?\.currentURI\?\.displaySpec \|\| "";/);
 });
 
+test("Firefox's side panel goes, Ctrl+Alt+W opens Wasl, and the strip's box stays", () => {
+  const src = read('tabs/SadimTabs.sys.mjs');
+  // Owner, 2026-12-21: Firefox's panel goes completely, accepting that Ctrl+H and Ctrl+Shift+B go with it; Ctrl+Alt+W
+  // opens Wasl's panel, the binding he settled on himself, so nothing loses a shortcut.
+  assert.match(src, /removeSidePanel\(win\) \{/);
+  for (const id of ['showAllHistoryKb', 'viewBookmarksSidebarKb', 'menu_bookmarksSidebar']) {
+    assert.match(src, new RegExp(`"${id}"`), id);
+  }
+  assert.match(src, /key\.setAttribute\("key", "W"\);/);
+  assert.match(src, /key\.setAttribute\("modifiers", "accel,alt"\);/);
+  assert.match(src, /key\.addEventListener\("command", \(\) => win\.gSadimWaslPanel\?\.toggle\(\)\);/);
+  // Nothing else gives up its binding: Ctrl+W still closes the tab and Ctrl+Shift+W still closes the window
+  assert.doesNotMatch(src, /key_closeWindow/);
+  // The strip lives in #sidebar-box (55vw ceiling, 18em floor), so the removal must never name it
+  const fn = src.slice(src.indexOf('removeSidePanel(win) {'));
+  const body = fn.slice(0, fn.indexOf('\n  },'));
+  assert.doesNotMatch(body, /sidebar-box|getElementById\("sidebar"\)|viewTabsSidebar/);
+});
+
 test('an unloaded tab is grey, not gone, and a name is cut by its container', () => {
   const css = read('tabs/tabs.css');
   // Firefox's fade leaves a pending tab's icon at half opacity with a greyscale filter; Sadim kills the transition, so

@@ -71,6 +71,7 @@ export const SadimTabs = {
     // Once per window: the focus button, which CustomizableUI may build first, links the same file (SadimFocus).
     win.MozXULElement.insertFTLIfNeeded(TABS_FTL);
     this.tidyToolbar(win);
+    this.removeSidePanel(win);
     this.trackSizes(win);
     this.addKeys(win);
     this.addContextMenuItem(win);
@@ -81,6 +82,35 @@ export const SadimTabs = {
     SadimSpaces.initWindow(win);
     SadimPanels.initWindow(win);
     SadimTabGroups.initWindow(win);
+  },
+
+  /**
+   * Firefox's side panel goes (owner, 2026-12-21: "remove it completely, remove it", and he accepts losing Ctrl+H and
+   * Ctrl+Shift+B with it). The box itself stays, because the vertical tab strip lives in it (#sidebar-box carries the
+   * 55vw ceiling and the 18em floor the strip is laid out in); what goes is every way into it that is not the tabs:
+   * the two keys, and the menu rows that point at those views. Nothing here touches #sidebar-box, #sidebar or the
+   * tabs' own entry, so the strip is unaffected.
+   */
+  removeSidePanel(win) {
+    const doc = win.document;
+    // The keys that opened Firefox's own panel, and the Library row that reaches the same views (owner, 2026-12-21:
+    // "remove it completely", accepting that Ctrl+H and Ctrl+Shift+B go with it). The ids are the ones this build
+    // draws: showAllHistoryKb, viewBookmarksSidebarKb and menu_bookmarksSidebar, measured in the window.
+    for (const id of ["showAllHistoryKb", "viewBookmarksSidebarKb", "menu_bookmarksSidebar"]) {
+      doc.getElementById(id)?.remove();
+    }
+    // Ctrl+Alt+W opens Wasl's panel. The owner settled the binding himself on 2026-12-21 after Ctrl+Shift+W was
+    // offered: nothing loses a shortcut this way, since Ctrl+W still closes the tab and Ctrl+Shift+W still closes the
+    // window. Wasl's button does not move; this only adds the keyboard way to the panel it already opens.
+    if (!doc.getElementById("key_sadimWaslPanel")) {
+      const key = doc.createXULElement("key");
+      key.id = "key_sadimWaslPanel";
+      key.setAttribute("key", "W");
+      key.setAttribute("modifiers", "accel,alt");
+      // Wasl's panel is features/SadimWaslPanel.sys.mjs, which the window already carries
+      key.addEventListener("command", () => win.gSadimWaslPanel?.toggle());
+      doc.getElementById("mainKeyset")?.append(key);
+    }
   },
 
   /**
