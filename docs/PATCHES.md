@@ -134,3 +134,39 @@ request, and say so in the message.
 blob the patch records and the file it names is a patch, not a source file. It is not a conflict and there is nothing
 to resolve: apply it with plain `git apply` on a clean tree, which is the only route that works. Found on 2026-12-21
 with the shortcuts card, which edits `patches/0185-sadim-settings-pages.patch`.
+
+## The series against Mozilla's own source
+
+Measured on 2026-12-21, not against itself: `scripts/fetch-source.sh` fetched and signature-checked
+`firefox-153.9.0esr.source.tar.xz` (sha256 `ddfc6ee6a3c1ee1af70630a09e1273325dfaec3de3ee42dd56e0c5397b04fd56`), and every
+patch was then applied in order to that tree with `patch --strip=1 --forward --fuzz=0`, the flags `scripts/apply.sh`
+uses. Result: **105 applied, 0 failed, 0 rejected, 0 fuzz, 20 with an offset**. An offset means a hunk landed a few
+lines from where its author wrote it, which the apply step allows on purpose; fuzz would mean the context matched
+loosely, which it does not allow.
+
+| Patch | Hunk and offset |
+| --- | --- |
+| `0026-installer-sadim-window.patch` | #1 +2 |
+| `0060-sadim-tor-build.patch` | #1 +2 |
+| `0070-sadim-vpn-component.patch` | #1 +6 |
+| `0072-sadim-vpn-settings.patch` | #1 +3 |
+| `0080-sadim-privacy-panel.patch` | #1 +3 |
+| `0090-sadim-features.patch` | #1 +2 |
+| `0094-sadim-feature-styles.patch` | #1 +5 |
+| `0100-sadim-performance.patch` | #1 +3 |
+| `0110-sadim-sponsored-topsites.patch` | #4 +15, #5 +15 |
+| `0122-sadim-home-settings.patch` | #1 +1, #2 +1, #3 +3, #4 -21 |
+| `0123-sadim-private-clock.patch` | #1 +2 |
+| `0134-sadim-settings-regional.patch` | #1 +2 |
+| `0150-sadim-tabs.patch` | #1 +4, #1 +2 |
+| `0152-sadim-fonts.patch` | #1 +1 |
+| `0160-sadim-shield.patch` | #1 +1 |
+| `0174-sadim-no-safebrowsing-ui.patch` | #1 +3, #2 +6, #3 +6, #4 +6 |
+| `0185-sadim-settings-pages.patch` | #1 +1, #2 +1, #3 +1, #4 +1, #1 +1 |
+| `0187-sadim-appearance.patch` | #1 -1 |
+| `0191-sadim-date-time-pickers.patch` | #1 +3 |
+| `0197-sadim-wasl-button.patch` | #1 +1 |
+
+**What this proves and what it does not.** It proves the series applies to the real upstream tree in order, which is the
+thing a rebase check can only guess at. It does **not** prove the result compiles, and it does **not** prove the rest of that tree is untouched by anything but these patches. "105 applied" is not "the tree is
+sound": the build is what says that.
