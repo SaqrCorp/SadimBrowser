@@ -483,3 +483,9 @@ sadim-shortcuts-sitedata =
 sadim-shortcuts-passwords =
     .label = Passwords
     .description = The logins saved on this device.
+
+sadim-updates-header =
+    .label = Updates
+sadim-updates-whatsnew =
+    .label = What's new after an update
+    .description = A page once after each update, saying what changed in the version you are on. It never opens again for the same version.
