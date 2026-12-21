@@ -939,14 +939,22 @@ button:disabled {
    frame; motion.js moves its parts. In one column a scene is at most as
    wide as on a desktop. */
 .scene {
-  --strip: light-dark(#e3e2ec, #0d0d16);
-  --deck: light-dark(#f4f3f8, #1e1e2a);
-  --muted: light-dark(#f1f1f5, #2a2b30);
   grid-area: scene;
   overflow: hidden;
   margin: 0;
   border-radius: 24px;
   background: var(--tint);
+}
+
+/* The palette sits on the drawing, not on a wrapper: the home page puts the <svg>
+   straight into its figure, and a fill: var(--strip) with no value resolves to
+   black - invisible on the dark field, a black slab on the light one (owner via
+   main, 2026-12-21). */
+.scene,
+.scene-art {
+  --strip: light-dark(#e3e2ec, #0d0d16);
+  --deck: light-dark(#f4f3f8, #1e1e2a);
+  --muted: light-dark(#f1f1f5, #2a2b30);
 }
 
 .scene-art {
