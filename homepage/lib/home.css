@@ -185,10 +185,11 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   align-items: center;
   gap: var(--sadim-space-2);
   box-sizing: border-box;
-  /* Never wider than the column the page is given. It was sized off 100vw, which is the window: with the sidebar
-     expanded the column is hundreds of pixels narrower, and the field ran past its inline end (owner's report on the
-     published build, 2026-12-21). 100% is the column; the window's own inset is the column's problem, not ours. */
-  inline-size: min(480px, calc(100% - 2 * var(--sadim-space-6)));
+  /* Never wider than the column the page is given, and never wider than the window either: at 390 the field ran past
+     the right edge because the column can be wider than the viewport (dev2.5 row ج3), and with the sidebar expanded the
+     column is hundreds of pixels narrower than the window, so a field sized off 100vw runs past the column's inline end
+     (owner's report on the published build, 2026-12-21). Both terms, the smaller one wins. */
+  inline-size: min(480px, calc(100vw - 2 * var(--sadim-space-4)), calc(100% - 2 * var(--sadim-space-6)));
   margin: 0 auto var(--sadim-space-6);
   padding-inline: var(--sadim-space-4);
   block-size: 48px;
@@ -444,9 +445,9 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   --sadim-sheet-well: var(--sadim-home-sheet-well);
   /* In the page the bar takes the window's width, not the shortcuts' column, which Firefox narrows to about 380 px in
      a window under 1000 px wide */
-  /* The column, not the window: with the sidebar expanded the window is several hundred pixels wider than the page,
-     and a sheet sized off 100vw ran past the column's inline end (owner's report, 2026-12-21). */
-  --sadim-sheet-width: min(var(--sadim-sheet-inline), calc(100% - 2 * var(--sadim-space-6)));
+  /* The column and the window, whichever is narrower: the column can be wider than the viewport (dev2.5 row ج3) and
+     the window can be wider than the column once the sidebar is expanded (owner's report, 2026-12-21). */
+  --sadim-sheet-width: min(var(--sadim-sheet-inline), calc(100vw - 2 * var(--sadim-space-6)), calc(100% - 2 * var(--sadim-space-6)));
   grid-column: 1 / -1;
   box-sizing: border-box;
   display: flex;
@@ -951,8 +952,8 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   inset-block: var(--sadim-space-4) auto;
   inset-inline: auto var(--sadim-space-6);
   margin: 0;
-  inline-size: min(384px, calc(100% - 2 * var(--sadim-space-6)));
-  max-block-size: calc(100% - 2 * var(--sadim-space-4));
+  inline-size: min(384px, calc(100vw - 2 * var(--sadim-space-6)), calc(100% - 2 * var(--sadim-space-6)));
+  max-block-size: calc(100vh - 2 * var(--sadim-space-4));
   overflow-y: auto;
   box-sizing: border-box;
   padding: var(--sadim-space-4) var(--sadim-space-6) var(--sadim-space-6);
