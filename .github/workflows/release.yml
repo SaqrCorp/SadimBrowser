@@ -119,6 +119,18 @@ jobs:
           SAFEBROWSING_KEY: ${{ secrets.SADIM_SAFEBROWSING_KEY }}
         run: node scripts/check-protection.mjs
 
+      # The channel this build ships on has to carry a build, or the update it
+      # publishes can never reach anyone: on 2026-12-21 `release` was
+      # `"targets": {}` and nothing noticed, because beta worked
+      # (scripts/check-updates.mjs). Both platforms are asked because one run
+      # publishes for both.
+      - name: The channel carries a build
+        run: |
+          set -euo pipefail
+          for platform in WINNT_x86_64-msvc-x64 Linux_x86_64-gcc3; do
+            node scripts/check-updates.mjs --channel "${{ steps.plan.outputs.channel }}" --platform "$platform"
+          done
+
       # The build carries a copy of SShield-Extended pinned by commit, and a
       # release cut from a tree whose copy is out of step ships a product whose
       # parts disagree. --pin-only: the copy must match the commit the pin
