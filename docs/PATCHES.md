@@ -126,3 +126,11 @@ is a failure): in a tree of the new version, apply the patches before it, apply 
 (or fix each `*.rej` by hand), then write it again with `git diff`. Keep the name and the reason unless the reason
 changed. If the patch is no longer needed because the new ESR does it, delete the patch and its row in the same pull
 request, and say so in the message.
+
+## A patch that edits a patch
+
+`patches/*.patch` files are themselves part of the tree, and a change to one arrives as a diff whose target is a patch.
+`git apply --3way` **fails** on those with `patches/0185-…: does not match index`, because the three-way merge wants the
+blob the patch records and the file it names is a patch, not a source file. It is not a conflict and there is nothing
+to resolve: apply it with plain `git apply` on a clean tree, which is the only route that works. Found on 2026-12-21
+with the shortcuts card, which edits `patches/0185-sadim-settings-pages.patch`.
