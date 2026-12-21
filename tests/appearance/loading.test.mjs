@@ -107,3 +107,14 @@ test("the field's surface is ours focused too, not only at rest", () => {
   assert.match(block, /--urlbar-background-background-color: var\(--sadim-room-island\);/);
   assert.match(block, /--urlbar-background-background-color-focused: var\(--sadim-room-island\);/);
 });
+
+test("the field's words are ours focused too, and the rows inherit them", () => {
+  // Same shape as the surface: Firefox swaps --toolbar-field-text-color for --toolbar-field-text-color-focus on
+  // .urlbar:is([focused], [open]) (browser/themes/shared/urlbar/urlbar-searchbar.css), and the input inherits from
+  // .urlbar, so an unset focused token left near-black text on the room's island: measured 1.51:1 on 2026-12-21.
+  const browser = readFileSync(join(REPO, "theme/browser/themes/shared/sadim/browser.css"), "utf8");
+  const rule = browser.slice(browser.indexOf(":root:not([lwtheme]) #urlbar {"));
+  const block = rule.slice(0, rule.indexOf("}"));
+  assert.match(block, /--toolbar-field-text-color: var\(--sadim-on-room\);/);
+  assert.match(block, /--toolbar-field-text-color-focus: var\(--sadim-on-room\);/);
+});
