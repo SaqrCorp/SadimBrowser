@@ -2870,7 +2870,15 @@ body.home-a {
 .home-a .a-shield-text p { margin: 18px 0 0; font-size: 1.04rem; line-height: 1.7; color: light-dark(#2b2620, #c9c6d4); max-width: 44ch; }
 .home-a .a-shield-text p:lang(ar) { line-height: 1.9; }
 .home-a .a-fig { margin: 0; }
-.home-a .a-fig img { display: block; width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 8px; vertical-align: top; }
+/* The capture keeps its own scheme switch: setting `display` here would beat
+   .shot-dark's `display: none` on specificity and show both frames at once,
+   which is what happened on the first build of this page. */
+.home-a .a-fig .shot { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 8px; vertical-align: top; }
+/* One accent, not two (owner via main, 2026-12-21: the bar is zen and dia, and
+   each of them spends its colour once). The violet is the sentence's; the action
+   is ink, so the eye has one place to go and one thing to do. */
+.home-a .button-big { background: light-dark(#14151b, #f1f0f7); border-color: transparent; color: light-dark(#fbfaf8, #14151b); }
+.home-a .button-big:hover { background: light-dark(#000000, #ffffff); color: light-dark(#fbfaf8, #14151b); }
 .home-a .a-fig figcaption { margin-top: 10px; font-size: .8rem; color: light-dark(#6b655c, #9b98a8); }
 /* The Arabic claim is one paragraph set large, with its numbers inside the
    sentence, not a row of figures in three boxes: a row of numbers is the shape
