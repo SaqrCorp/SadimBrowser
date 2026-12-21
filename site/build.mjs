@@ -33,7 +33,6 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
-import { LAB_A, LAB_CSS, LAB_DOCS, LAB_JS } from "./lib/labs.mjs";
 import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistConfirmPage, waitlistDonePage, waitlistLeavePage, waitlistPage, whyWindowsPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 
@@ -88,6 +87,12 @@ const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "IBMPlexMono-OFL.
 // Cross-Origin-Resource-Policy: same-origin on the pages' own styles, scripts,
 // fonts and pictures, but not on the link preview cards and icons in
 // /assets/social/, which other sites' link previews may load.
+// If a path ever needs a policy of its own, it has to REPLACE the site-wide one, not add to it.
+// Cloudflare's _headers merges blocks, so a second `Content-Security-Policy` line becomes a second
+// header, and a browser enforces every policy it is given: the intersection of the two. A draft that
+// fetched its own documents under a block that added a policy was refused by the site-wide
+// `default-src 'none'` and painted nothing; the `!` line that drops the inherited header fixed it.
+// Any new block with its own policy needs that first line, and `connect-src` if it fetches anything.
 const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -97,11 +102,6 @@ const HEADERS = `/*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
   Cache-Control: no-store
-/labs/*
-  ! Cache-Control
-  Cache-Control: no-store
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 /assets/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
@@ -246,11 +246,6 @@ export function buildSite({
 
   // Two drafts of a different home page, behind a path that cannot be mistaken for the site (owner via main,
   // 2026-12-21). Not in the sitemap, noindex in the head, nothing on the site links here.
-  write(out, "labs/a/index.html", LAB_A);
-  write(out, "labs/a/lab.css", LAB_CSS);
-  write(out, "labs/a/lab.js", LAB_JS);
-  for (const [key, html] of Object.entries(LAB_DOCS)) write(out, `labs/a/docs/${key}.html`, html);
-
     page(`${lang}/waitlist/leave/index.html`, waitlistLeavePage(lang, { assets }));
     page(`${lang}/waitlist/confirm/index.html`, waitlistConfirmPage(lang, { assets }));
     for (const entry of log) {
