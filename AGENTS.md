@@ -47,6 +47,14 @@ first change.
   (`tabs/SadimTabs.sys.mjs`). No new one-time gate without a version that
   moves with the change, and a check that fails on a profile that has already
   run the old one.
+- **A comment that names an API is a claim, and it expires.** Before building
+  on a comment that names a command, pref, id or function, check that it still
+  exists: in the tree, or in the shipped `omni.ja` when the API is Firefox's.
+  On 2026-12-21 a Settings comment named an add-on's `_execute_sidebar_action`
+  and the key id built from it after the panel had stopped being a sidebar
+  action, and the id that replaced it would have been one Firefox never
+  creates, because `buildKeyFromShortcut` sets an id for a sidebar-action key
+  only (`modules/ExtensionShortcuts.sys.mjs`).
 
 ## When two sources disagree
 

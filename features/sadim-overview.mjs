@@ -264,8 +264,13 @@ function waslKey() {
 Preferences.addSetting({
   id: "sadimOverviewWasl",
   // Hidden because the tile has no action yet: Wasl has no Settings section, and this tile's click should open the
-  // panel (window.gSadimWaslPanel.toggle, features/SadimWaslPanel.sys.mjs). It comes back with that click, not with a
-  // command: the sidebar command the tile was built on is gone (09cbaa3).
+  // panel (features/SadimWaslPanel.sys.mjs). It comes back with that click, not with a command: the sidebar command the
+  // tile was built on is gone (09cbaa3). The click is these three lines, left out because a Wasl tile is a surface the
+  // owner has not asked for (2026-12-21):
+  //   onUserClick(e) {
+  //     e?.preventDefault();
+  //     browserWindow()?.gSadimWaslPanel?.toggle();
+  //   },
   visible: () => false,
   getControlConfig(config) {
     showKeys(config, waslKey());
