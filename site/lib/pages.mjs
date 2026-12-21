@@ -1291,12 +1291,12 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
 
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
-<p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
-</div>
-<section class="wrap-wide arc-note" data-arc-note aria-labelledby="arc-note-title" hidden>
+<section class="arc-note" data-arc-note aria-labelledby="arc-note-title" hidden>
 <h2 id="arc-note-title">${esc(t.arcTitle)}</h2>
 ${t.arcBody.map((line) => `<p>${esc(line)}</p>`).join("\n")}
 </section>
+<p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
+</div>
 <div class="wrap-wide dl-soon" id="join">
 <form class="wl-form" method="post" action="/waitlist/join">
 <input type="hidden" name="lang" value="${lang}">
