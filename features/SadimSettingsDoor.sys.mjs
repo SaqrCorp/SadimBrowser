@@ -65,15 +65,24 @@ export function addDoor(window) {
   return true;
 }
 
+/** Set on the document element once the observer is watching it, so a second init adds no second observer. */
+export const DOOR_WATCH = "sadim-settings-door";
+
 export const SadimSettingsDoor = {
   init(window) {
-    if (!window?.document) {
+    const root = window?.document?.documentElement;
+    if (!root) {
       return;
     }
     addDoor(window);
     // The sidebar is rebuilt when vertical tabs are turned on or off and when its tools change; the button goes back
-    // in when the row it was in is a new row.
+    // in when the row it was in is a new row. The observer is the part that would double: two of them do the same
+    // work on every mutation, and a window that initialises twice would keep both for the life of the window.
+    if (root.hasAttribute(DOOR_WATCH)) {
+      return;
+    }
+    root.setAttribute(DOOR_WATCH, "");
     const observer = new window.MutationObserver(() => addDoor(window));
-    observer.observe(window.document.documentElement, { childList: true, subtree: true });
+    observer.observe(root, { childList: true, subtree: true });
   },
 };

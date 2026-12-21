@@ -62,6 +62,24 @@ export const COPY_ADDRESS_KEY = { id: "key_sadimCopyAddress", key: "L", modifier
 // UrlbarShared.RESTRICT_TOKENS.ACTION: the address bar's actions mode.
 const ACTIONS_TOKEN = ">";
 
+/** Set on the address field once the selection hook is on it, so a second init adds no second listener. */
+export const SELECTION_WATCH = "sadim-quick-actions";
+
+/**
+ * The address bar's selection hook, once per window (row: a second init must not duplicate chrome). Everything else
+ * in SadimFeatures.init is already once-only - addKeys, the QR button, the Wasl panel and SadimUrlbar each check for
+ * the element they own, SadimHelp keeps its own flag - so this and SadimSettingsDoor's observer were the two places a
+ * window that initialised twice grew a second copy of something.
+ */
+export function watchSelection(win) {
+  const field = win.gURLBar?.inputField;
+  if (!field || field.hasAttribute(SELECTION_WATCH)) {
+    return;
+  }
+  field.setAttribute(SELECTION_WATCH, "");
+  field.addEventListener("focus", () => lazy.SadimQuickActions.checkSelection(win));
+}
+
 export const SadimFeatures = {
   init(win) {
     SadimHelp.init();
@@ -77,9 +95,7 @@ export const SadimFeatures = {
       Ci.nsIDOMWindowUtils.AUTHOR_SHEET
     );
     this.addKeys(win);
-    win.gURLBar.inputField.addEventListener("focus", () =>
-      lazy.SadimQuickActions.checkSelection(win)
-    );
+    watchSelection(win);
     lazy.SadimLayout.init(win);
     lazy.SadimReadLater.init(win);
     // The list of actions shows whole rows only, in either language.
