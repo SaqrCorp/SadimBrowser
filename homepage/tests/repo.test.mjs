@@ -230,8 +230,8 @@ test("Where you left off: on the device, ids only, never in a private or Tor win
   assert.match(page, /toggle\("sadim-toggle-resume"/);
 });
 
-test("the shortcuts keep the dark tint on the picture; the customise panel is a plain surface with one line, no shadow", () => {
-  assert.match(css, new RegExp(`--sadim-card-tint: rgb\\(${CARD.color.join(" ")} / ${CARD.alpha}\\);`));
+test("the shortcuts keep the tint on the picture, the page's ground in each scheme; the customise panel is a plain surface with one line, no shadow", () => {
+  assert.match(css, new RegExp(`--sadim-card-tint: light-dark\\(rgb\\(${CARD.light.color.join(" ")} / ${CARD.light.alpha}\\), rgb\\(${CARD.dark.color.join(" ")} / ${CARD.dark.alpha}\\)\\);`));
   const start = css.indexOf(".sadim-panel {");
   const panel = css.slice(start, css.indexOf("}", start));
   assert.match(panel, /background: var\(--sadim-surface\);/);
