@@ -149,6 +149,18 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The channel this build ships on has to carry a build, or the update it
+      # publishes can never reach anyone: on 2026-12-21 `release` was
+      # `"targets": {}` and nothing noticed, because beta worked
+      # (scripts/check-updates.mjs). Both platforms are asked because one run
+      # publishes for both.
+      - name: The channel carries a build
+        run: |
+          set -euo pipefail
+          for platform in WINNT_x86_64-msvc-x64 Linux_x86_64-gcc3; do
+            node scripts/check-updates.mjs --channel "${{ steps.plan.outputs.channel }}" --platform "$platform"
+          done
+
   windows:
     needs: check
     uses: ./.github/workflows/build-windows.yml
@@ -208,18 +220,6 @@ jobs:
 
       # The builds' own handoff to their stage jobs, which restore it at the
       # same time; it is minutes old here, so eviction is not a concern.
-      # The channel this build ships on has to carry a build, or the update it
-      # publishes can never reach anyone: on 2026-12-21 `release` was
-      # `"targets": {}` and nothing noticed, because beta worked
-      # (scripts/check-updates.mjs). Both platforms are asked because one run
-      # publishes for both.
-      - name: The channel carries a build
-        run: |
-          set -euo pipefail
-          for platform in WINNT_x86_64-msvc-x64 Linux_x86_64-gcc3; do
-            node scripts/check-updates.mjs --channel "${{ steps.plan.outputs.channel }}" --platform "$platform"
-          done
-
       - name: Restore the Windows build
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
