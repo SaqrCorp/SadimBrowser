@@ -3,15 +3,21 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * The glass option: Settings, Appearance, Look and feel (sadim.appearance.glass, off by default), read with
- * -moz-pref() like the rest of appearance.css and imported after it by both token roots
- * (patches/0187-sadim-appearance.patch), so the frame changes at once with no restart.
+ * The frosted frame, and the glass option on top of it: Settings, Appearance, Look and feel
+ * (sadim.appearance.glass), read with -moz-pref() like the rest of appearance.css and imported after it by both token
+ * roots (patches/0187-sadim-appearance.patch), so the frame changes at once with no restart.
  *
  * THE PANELS ARE FROSTED, AND WHAT FROSTS THEM IS A BLURRED PICTURE. This is the treatment a3 had (owner, 2026-12-16,
  * and his 2026-12-19 ask: "لا ال panels نفسها تبقي blur وكدا زي اصدار a3"). A layer at the back of the window,
  * #sadim-frame-picture, holds the new tab's picture (tabs/SadimTabs.sys.mjs), draws the room's tone over it and blurs
  * both once with `filter: blur(32px)`; the frame's own surfaces go transparent over that layer, so the tabs, the
  * toolbar and the room read as panes over a frosted picture. The page card stays opaque and is never blurred.
+ *
+ * THAT IS THE DEFAULT LOOK, as it was in b3: the layer, its blur and the frame's transparent surfaces are not behind a
+ * switch (owner, 2026-12-21, on the build that lost it: "the blur was working in b3 and it got broken"). The rooms
+ * redesign of 2026-12-19 (306dca6) deleted the layer's rules from tabs/tabs.css, and 9df350f brought them back behind
+ * sadim.appearance.glass, which defaults to false, so every build after b3 drew a flat frame. What the switch turns on
+ * is the panes over the picture - their scrim, the panel's surface and the fallback sheen - not the frost itself.
  *
  * No backdrop-filter anywhere in this file, and that is a decision, not an omission. Gecko cannot blur the page under
  * the chrome on Sadim's base (bug 1799334, fixed only in Firefox 161 by bug 2079476), and a live backdrop-filter over
@@ -33,18 +39,20 @@
  */
 
 @media not ((forced-colors) or (prefers-contrast)) {
-  @media -moz-pref("sadim.appearance.glass") {
-    @media not -moz-pref("sadim.appearance.contrast") {
-      :root:not([lwtheme]),
-      :host(.anonymous-content-host) {
+  @media not -moz-pref("sadim.appearance.contrast") {
+    :root:not([lwtheme]),
+    :host(.anonymous-content-host) {
+      /* How much of the room's tone sits over the blurred picture, at 32 px of blur. 94%, because a white picture
+         behind the dark ink room is what a muted label has to survive: at 82% and 88% a tinted light theme fell to
+         4.19:1. a3's glass was more see-through because its fill was light with dark text, a design call recorded in
+         docs/research/2026-12-20-glass.md. */
+      --sadim-glass-picture: 94%;
+      --sadim-glass-blur: 32px;
+
+      /* The switch's own: the panes over the picture, and the sheen that stands in when there is no picture. */
+      @media -moz-pref("sadim.appearance.glass") {
         /* How much of a pane's own tone stays: the rest is the glass behind it. */
         --sadim-glass-scrim: 78%;
-        /* How much of the room's tone sits over the blurred picture, at 32 px of blur. 94%, because a white picture
-           behind the dark ink room is what a muted label has to survive: at 82% and 88% a tinted light theme fell to
-           4.19:1. a3's glass was more see-through because its fill was light with dark text, a design call recorded in
-           docs/research/2026-12-20-glass.md. */
-        --sadim-glass-picture: 94%;
-        --sadim-glass-blur: 32px;
         /* The accent's share in the fallback sheen, at its middle. */
         --sadim-glass-veil: 26%;
         --sadim-glass-veil-tone: color-mix(in srgb, var(--sadim-accent) var(--sadim-glass-veil), var(--sadim-room));
@@ -63,84 +71,88 @@
            at full strength. This is the one control for that surface: tokens.css paints the panel's ::part(content)
            with var(--sadim-panel-surface) and this is where the glass decides what that is. */
         --sadim-panel-surface: var(--sadim-room-island-ground);
-        /* The muted text a step toward the room's text, as a space's tint already does, so it holds 4.5:1 on a glass lit
-           by a white picture (tests/appearance/glass.test.mjs) */
-        --sadim-on-room-muted: color-mix(in srgb, var(--sadim-on-room) 88%, var(--sadim-room));
       }
 
-      /* The picture layer: nothing until the window has a picture (tabs/SadimTabs.sys.mjs sets the attribute). */
+      /* The muted text a step toward the room's text, as a space's tint already does, so it holds 4.5:1 on a glass lit
+         by a white picture (tests/appearance/glass.test.mjs). The frame's words sit on the blurred picture with the
+         switch off too, so this one is not the switch's. */
+      --sadim-on-room-muted: color-mix(in srgb, var(--sadim-on-room) 88%, var(--sadim-room));
+    }
+
+    /* The picture layer: nothing until the window has a picture (tabs/SadimTabs.sys.mjs sets the attribute). */
+    #sadim-frame-picture {
+      display: none;
+    }
+
+    :root[sadim-frame-picture]:not([lwtheme], [customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"])
       #sadim-frame-picture {
-        display: none;
+        display: block;
+        position: absolute;
+        /* Past the window's edges, so the blur has no faded rim; the body clips it (contain: paint) */
+        inset: calc(-2 * var(--sadim-glass-blur));
+        z-index: -1;
+        /* The room's tone over the picture, in one image, so the tone blurs with the picture and text sits on both */
+        background-image: linear-gradient(
+            color-mix(in srgb, var(--sadim-room) var(--sadim-glass-picture), transparent),
+            color-mix(in srgb, var(--sadim-room) var(--sadim-glass-picture), transparent)
+          ),
+          var(--sadim-frame-picture);
+        background-position: center;
+        background-size: auto, cover;
+        background-repeat: no-repeat;
+        filter: blur(var(--sadim-glass-blur)) saturate(1.15);
+        pointer-events: none;
       }
 
-      :root[sadim-frame-picture]:not([lwtheme], [customizing], [inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"])
-        #sadim-frame-picture {
-          display: block;
-          position: absolute;
-          /* Past the window's edges, so the blur has no faded rim; the body clips it (contain: paint) */
-          inset: calc(-2 * var(--sadim-glass-blur));
-          z-index: -1;
-          /* The room's tone over the picture, in one image, so the tone blurs with the picture and text sits on both */
-          background-image: linear-gradient(
-              color-mix(in srgb, var(--sadim-room) var(--sadim-glass-picture), transparent),
-              color-mix(in srgb, var(--sadim-room) var(--sadim-glass-picture), transparent)
-            ),
-            var(--sadim-frame-picture);
-          background-position: center;
-          background-size: auto, cover;
-          background-repeat: no-repeat;
-          filter: blur(var(--sadim-glass-blur)) saturate(1.15);
-          pointer-events: none;
-        }
+      /* Focus mode's floating sidebar floats over the page, and the page cannot be blurred, so the panel keeps its
+         own opaque fill and draws its own copy of the picture in a ::before, laid where the window's picture lies:
+         the glass runs on from the frame into the panel and the page's text never shows through it. */
+      :root[sadim-frame-picture][sadim-focus]:has(#sidebar-container:not([hidden])):not([lwtheme])
+        #sidebar-container {
+        isolation: isolate;
+      }
+      :root[sadim-frame-picture][sadim-focus]:has(#sidebar-container:not([hidden])):not([lwtheme])
+        #sidebar-container::before {
+        content: "";
+        position: absolute;
+        inset-block-end: calc(-1 * var(--sadim-inset, 0px) - 1px - 2 * var(--sadim-glass-blur));
+        inset-inline-start: calc(-1 * var(--sadim-inset, 0px) - 1px - 2 * var(--sadim-glass-blur));
+        inline-size: calc(100vw + 4 * var(--sadim-glass-blur));
+        block-size: calc(100vh + 4 * var(--sadim-glass-blur));
+        z-index: -1;
+        background-image: linear-gradient(
+            color-mix(in srgb, var(--sadim-room) var(--sadim-glass-picture), transparent),
+            color-mix(in srgb, var(--sadim-room) var(--sadim-glass-picture), transparent)
+          ),
+          var(--sadim-frame-picture);
+        background-position: center;
+        background-size: auto, cover;
+        background-repeat: no-repeat;
+        filter: blur(var(--sadim-glass-blur)) saturate(1.15);
+        pointer-events: none;
+      }
+      :root[sadim-frame-picture][sadim-focus]:has(#sidebar-container[sidebar-positionend]:not([hidden])):not([lwtheme])
+        #sidebar-container::before {
+        inset-inline-start: auto;
+        inset-inline-end: calc(-1 * var(--sadim-inset, 0px) - 1px - 2 * var(--sadim-glass-blur));
+      }
 
-        /* Focus mode's floating sidebar floats over the page, and the page cannot be blurred, so the panel keeps its
-           own opaque fill and draws its own copy of the picture in a ::before, laid where the window's picture lies:
-           the glass runs on from the frame into the panel and the page's text never shows through it. */
-        :root[sadim-frame-picture][sadim-focus]:has(#sidebar-container:not([hidden])):not([lwtheme])
-          #sidebar-container {
-          isolation: isolate;
-        }
-        :root[sadim-frame-picture][sadim-focus]:has(#sidebar-container:not([hidden])):not([lwtheme])
-          #sidebar-container::before {
-          content: "";
-          position: absolute;
-          inset-block-end: calc(-1 * var(--sadim-inset, 0px) - 1px - 2 * var(--sadim-glass-blur));
-          inset-inline-start: calc(-1 * var(--sadim-inset, 0px) - 1px - 2 * var(--sadim-glass-blur));
-          inline-size: calc(100vw + 4 * var(--sadim-glass-blur));
-          block-size: calc(100vh + 4 * var(--sadim-glass-blur));
-          z-index: -1;
-          background-image: linear-gradient(
-              color-mix(in srgb, var(--sadim-room) var(--sadim-glass-picture), transparent),
-              color-mix(in srgb, var(--sadim-room) var(--sadim-glass-picture), transparent)
-            ),
-            var(--sadim-frame-picture);
-          background-position: center;
-          background-size: auto, cover;
-          background-repeat: no-repeat;
-          filter: blur(var(--sadim-glass-blur)) saturate(1.15);
-          pointer-events: none;
-        }
-        :root[sadim-frame-picture][sadim-focus]:has(#sidebar-container[sidebar-positionend]:not([hidden])):not([lwtheme])
-          #sidebar-container::before {
-          inset-inline-start: auto;
-          inset-inline-end: calc(-1 * var(--sadim-inset, 0px) - 1px - 2 * var(--sadim-glass-blur));
-        }
-
-      /* No picture: the sheen stands in, so the option still reads on a plain new tab. */
+    /* No picture: the sheen stands in, so the option still reads on a plain new tab. */
+    @media -moz-pref("sadim.appearance.glass") {
       :root:not([lwtheme], [sadim-frame-picture]) :is(#navigator-toolbox, #browser) {
         background-image: var(--sadim-glass-ground);
       }
+    }
 
-      /* A person who asked their system for less transparency keeps the flat frame, and a positive query, so a browser
-         without the feature (ESR 153 does not answer it) still gets the glass rather than silently losing it. The layer
-         stays, flat and unblurred: the frame's own surfaces are transparent over it (browser.css), so hiding it would
-         show the window's canvas through the tabs. Flat means the room's tone, no picture, no blur. */
-      @media (prefers-reduced-transparency: reduce) {
-        #sadim-frame-picture {
-          filter: none;
-          background-image: none;
-          background-color: var(--sadim-room);
-        }
+    /* A person who asked their system for less transparency keeps the flat frame, and a positive query, so a browser
+       without the feature (ESR 153 does not answer it) still gets the glass rather than silently losing it. The layer
+       stays, flat and unblurred: the frame's own surfaces are transparent over it (browser.css), so hiding it would
+       show the window's canvas through the tabs. Flat means the room's tone, no picture, no blur. */
+    @media (prefers-reduced-transparency: reduce) {
+      #sadim-frame-picture {
+        filter: none;
+        background-image: none;
+        background-color: var(--sadim-room);
       }
     }
   }
