@@ -130,3 +130,15 @@ test("the chosen row's word is ours, not Firefox's near-black", () => {
   const block = rule.slice(0, rule.indexOf("}"));
   assert.match(block, /--urlbarview-text-color-selected: var\(--sadim-on-room\);/);
 });
+
+test("the words on the panel are the room's muted colour, not the light surfaces' one", () => {
+  // --sadim-text-muted is light-dark(#535b68, #a8adb6): a pair for the light surfaces. The panel is the room's island,
+  // dark in both schemes, so in a light scheme its light half measured 1.75:1 on it (2026-12-21). The host line and the
+  // group label - Firefox's own ::before with content: attr(label) - take the room's muted colour instead, which is
+  // light in both schemes: 5.65:1 and 4.74:1.
+  const css = readFileSync(join(REPO, "theme/browser/themes/shared/sadim/urlbar.css"), "utf8");
+  const url = css.slice(css.indexOf(".urlbarView-row:not([selected]) .urlbarView-url {"));
+  assert.match(url.slice(0, url.indexOf("}")), /color: var\(--sadim-on-room-muted\);/);
+  const label = css.slice(css.indexOf(".urlbarView-row[label]::before {"));
+  assert.match(label.slice(0, label.indexOf("}")), /color: var\(--sadim-on-room-muted\);/);
+});

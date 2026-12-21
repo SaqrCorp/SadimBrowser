@@ -261,10 +261,13 @@
     content: var(--sadim-engine-icon, none);
   }
 
-  /* The host in the muted colour, not the link colour: the title is what people read (NN/g; Chrome's URL display
-     guidelines put the site, not the path, first). 6.85:1 on the light list, 7.80:1 on the dark one. */
+  /* The host in the room's muted colour, not the link colour: the title is what people read (NN/g; Chrome's URL display
+     guidelines put the site, not the path, first). Not --sadim-text-muted: that token is a light-dark pair for the
+     light surfaces, and the panel is the room's island, dark in both schemes, so in a light scheme its light half sat
+     at 1.75:1 on it (measured 2026-12-21). The room's muted text is light in both schemes: 5.65:1 and 4.74:1 on the
+     island's two halves. */
   .urlbarView-row:not([selected]) .urlbarView-url {
-    color: var(--sadim-text-muted);
+    color: var(--sadim-on-room-muted);
   }
 
   /* Where a row comes from, as a 12 px glyph before its host: history, bookmark, an open tab. */
@@ -301,10 +304,12 @@
     }
   }
 
-  /* Group labels ("History, bookmarks and tabs", "Actions"): the muted colour at full opacity, 6.85:1 and 7.80:1, not
-     Firefox's text colour at 60%. Vivaldi labels its groups the same way. */
+  /* Group labels ("History, bookmarks and tabs", "Actions"): the room's muted colour at full opacity, 5.65:1 and
+     4.74:1 on the island, not Firefox's text colour at 60%. The label is Firefox's own ::before with
+     content: attr(label) (browser/themes/shared/urlbar/view-nova.css), which is why it has no element of its own in the
+     DOM and why this rule is the one that colours it. Vivaldi labels its groups the same way. */
   .urlbarView-row[label]::before {
-    color: var(--sadim-text-muted);
+    color: var(--sadim-on-room-muted);
     opacity: 1;
     font-weight: var(--sadim-weight-medium);
   }
