@@ -413,10 +413,6 @@
    With reduced motion the band does not travel: the field keeps a still accent wash at 14% for as long as the load lasts,
    which is the same information without movement. In Arabic the band travels the other way. */
 
-#urlbar > .urlbar-background {
-  position: relative;
-}
-
 #urlbar > .urlbar-background::after {
   content: "";
   position: absolute;
