@@ -24,6 +24,11 @@ echo "Patches"
 # --fuzz=0 a patch that no longer fits fails here, and the fix is to refresh
 # it (docs/ENGINEERING.md, "Refresh a patch"). An offset on its own is not
 # fuzz: a hunk that moved still applies.
+# --no-backup-if-mismatch because GNU patch's default is the opposite: a hunk
+# that lands with an offset leaves a .orig beside the file, and the new tab's
+# jar glob packages its whole lib/ directory, so the backup shipped inside
+# browser/omni.ja (2026-12-21: AboutPreferences.sys.mjs.orig and
+# TopSitesFeed.sys.mjs.orig, the two files whose patches apply with an offset).
 for p in "$repo"/patches/*.patch; do
   [ -e "$p" ] || continue
   echo "  $(basename "$p")"
