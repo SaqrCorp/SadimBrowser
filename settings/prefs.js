@@ -848,11 +848,13 @@ pref("browser.toolbars.bookmarks.visibility", "never");
 // delays are SadimBrowser #129's answer to the owner's ask of 2026-12-18,
 // "make easy gestures like in zen on compact mode"
 // (docs/research/2026-12-18-focus-mode-motion.md).
-// Off by default is the owner's decision of 2026-12-21, after he saw the first
-// run: with focus mode on, Sadim's own surfaces do not show in images of Sadim
-// (the toolbar and the tabs are hidden), so the product does not look like
-// itself in any screenshot of it. It was on by default from 2026-12-20 for the
-// opposite reason, and that reason is withdrawn with it.
+// Off by default is not settled by his words. On 2026-12-21 at 00:30:03 he wrote «متخليش وضع التشغيل شغال by default
+// و في مشاكل في صور ساديم نفسها الي هي انت صممتها مش عايزة تظهر»: something running by default, and Sadim's own
+// pictures not showing what he designed. Whether «وضع التشغيل» names focus mode is being confirmed with him, and
+// until it is this line follows the behaviour rather than the reading: with focus mode on, a fresh profile draws the
+// toolbar as one 24 px line and hides the tab strip (tabs/tabs.css, "Focus mode"), so a picture of Sadim does not show
+// the browser's own chrome. It was on by default from
+// 2026-12-20 for the opposite reason. Whoever settles it changes this line and the test in tests/defaults together.
 // hintShown records the one-time hint, which shows when focus mode first turns
 // on (SadimFocus, on the switch to active). A fresh profile that never turns
 // focus mode on never shows it and never sets this pref.
