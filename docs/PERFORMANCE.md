@@ -107,3 +107,29 @@ server. Three runs each, the same every run.
 
 The saving depends on the page: a page without video, prefetch or preconnect saves nothing, and the page itself and
 its pictures load as before. DNS prefetching was not measured: the test had no DNS.
+
+## 6. Data saver, re-measured (2026-12-21)
+
+The website carried two different starting points for this figure - 8.3 MB on one page, 8.9 MB on another - and
+neither had been measured on a current build. Section 5 stands as the record of 2026-12-15. This is a second run, on
+its own page: the two rows are not comparable line for line, because the prefetch fired here in neither state.
+
+Page: a 7,561,815-byte H.264 video with `autoplay muted loop`, a 157,045-byte animated GIF, a `rel=prefetch` file and
+a `rel=preconnect` to a closed port, served from this machine. Sadim 153.9.0.1a0 for Linux, SourceStamp
+`527fffac2857484bb195e021131fa23fe275f6e5`, BuildID 20261221081953, a new profile each run, six seconds on the page,
+bytes counted by the server that served it. Four runs in each state, identical to the byte in all four.
+
+| | Off | On |
+| --- | --- | --- |
+| Bytes served | 7,719,320 | 157,505 |
+| Requests | 3 | 2 |
+| Video | 7,561,815 bytes, requested | never requested |
+| Prefetched file | not requested in either state | not requested |
+| Animated picture | 157,045 bytes | 157,045 bytes |
+
+The gate is `sadim.datasaver.enabled` and it is real in this build: with the pref on the video request never happens,
+so the saving is the whole video rather than a deferred start. What this run does not show is the prefetch saving
+that section 5 measured, because the prefetch never fired on this page in this harness.
+
+Pending: the website's figure waits for a run of this same harness on a build at head, so the number the page carries
+is the number of the build it ships with. Until then the page carries no figure at all.
