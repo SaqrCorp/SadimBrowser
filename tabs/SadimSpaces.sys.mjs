@@ -540,35 +540,40 @@ export const SadimSpaces = {
         event.stopPropagation();
         this.openSpaceMenu(win, chip, event);
       });
-      parent.prepend(chip);
       if (id == "sadim-space-chip-side") {
-        chip.after(this.buildNewSpaceRow(win));
+        // The chip and the button that adds a space share the sidebar's head row: adding a space belongs to the space
+        // switcher, not to the list of tabs (owner, 2026-12-21: "الترتيب الطبيعي يعم").
+        const head = doc.createElement("div");
+        head.id = "sadim-space-head";
+        head.append(chip, this.buildNewSpaceButton(win));
+        parent.prepend(head);
+      } else {
+        parent.prepend(chip);
       }
     }
   },
 
   /**
-   * Adding a space, written out under the chip: the row the tab list ends in ("+ New Tab") speaks for tabs, and the
-   * space above the tabs gets the same row for spaces (owner, 2026-12-21: "مش عارف ازاي اضيف space تاني هناك"). A row
-   * and not only the panel's card because the chip does not say it holds one. The same addSpace the card and the menu
-   * item call; tabs/tabs.css draws it in the sidebar alone, where there is a column to stand in.
+   * Adding a space, beside the chip: the space switcher's own button, in the chip's row, because a control that
+   * changes which space you are in lives with the space and a row that adds a tab lives with the tabs (owner,
+   * 2026-12-21: "الترتيب الطبيعي يعم"). It carries the plus the panel's card carries and its name for a screen
+   * reader; the card and the toolbar's menu item call the same addSpace, so this is one command with three doors.
+   * tabs/tabs.css draws it in the expanded sidebar alone, where there is a row to stand in.
    */
-  buildNewSpaceRow(win) {
+  buildNewSpaceButton(win) {
     const doc = win.document;
-    const row = doc.createElement("button");
-    row.type = "button";
-    row.id = "sadim-space-new";
-    row.className = "sadim-space-new";
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.id = "sadim-space-new";
+    button.className = "sadim-space-new";
+    doc.l10n.setAttributes(button, "sadim-spaces-new-button");
     const icon = doc.createElement("img");
     icon.className = "sadim-space-new-icon";
     icon.setAttribute("src", ICON_URL("plus"));
     icon.setAttribute("alt", "");
-    const name = doc.createElement("span");
-    name.className = "sadim-space-new-name";
-    doc.l10n.setAttributes(name, "sadim-spaces-new-name");
-    row.append(icon, name);
-    row.addEventListener("click", () => this.run(win, "New space", () => this.addSpace(win)));
-    return row;
+    button.append(icon);
+    button.addEventListener("click", () => this.run(win, "New space", () => this.addSpace(win)));
+    return button;
   },
 
   /**

@@ -99,6 +99,9 @@ sadim-spaces-new =
     .accesskey = N
 # The same words on the New space card in the chip's panel, which shows text and not a menu label.
 sadim-spaces-new-name = New space
+# The button beside the chip that adds a space: the plus alone, so its name is for a screen reader.
+sadim-spaces-new-button =
+    .aria-label = New space
 # Under the address bar when one of the spaces' commands fails.
 sadim-spaces-failed = Sadim could not do that. Try again, or set the spaces up from the containers in Settings.
 # In the menu a tab opens on a right-click: the spaces the tab is not in, to move it to one of them.

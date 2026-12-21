@@ -3,9 +3,9 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 // Adding a space from the strip (owner, 2026-12-21: the chip did not say it held one, so adding a space was one guess
-// deep in its panel). The row under the chip speaks in the words and the tone of the "+ New Tab" row the tab list
-// ends in, and it calls the same addSpace the panel's card and the toolbar's menu item call: one command, three ways
-// in, no second implementation.
+// deep in its panel; then "الترتيب الطبيعي يعم": the natural order). The button sits in the chip's own row, beside it,
+// because a control that changes which space you are in lives with the space, and a row that adds a tab lives with the
+// tabs. It calls the same addSpace the panel's card and the toolbar's menu item call: one command, three ways in.
 // Run: node --test tabs/tests/*.test.mjs
 
 import { test } from 'node:test';
@@ -27,30 +27,39 @@ function method(name) {
   return module.slice(at, next < 0 ? undefined : next);
 }
 
-test('the row is built under the sidebar chip, in the words the panel card uses', () => {
-  const row = method('buildNewSpaceRow');
-  assert.ok(row, 'SadimSpaces has the row');
-  assert.match(row, /row\.id = "sadim-space-new"/, 'the row has its own id');
-  assert.match(row, /ICON_URL\("plus"\)/, 'the row carries the plus the panel card carries');
-  assert.match(row, /"sadim-spaces-new-name"/, 'the row says what the panel card says');
+test('the button is built in the chip\'s own row, with the plus the panel card carries', () => {
+  const button = method('buildNewSpaceButton');
+  assert.ok(button, 'SadimSpaces has the button');
+  assert.match(button, /button\.id = "sadim-space-new"/, 'the button has its own id');
+  assert.match(button, /ICON_URL\("plus"\)/, 'the button carries the plus the panel card carries');
+  assert.match(button, /"sadim-spaces-new-button"/, 'the button carries its own name for a screen reader');
 
   const chips = method('buildChips');
   assert.ok(chips, 'SadimSpaces builds the chips');
   assert.match(
     chips,
-    /id == "sadim-space-chip-side"[\s\S]*chip\.after\(this\.buildNewSpaceRow\(win\)\)/,
-    'the row stands under the sidebar chip and nowhere else'
+    /id == "sadim-space-chip-side"[\s\S]*head\.append\(chip, this\.buildNewSpaceButton\(win\)\)[\s\S]*parent\.prepend\(head\)/,
+    'the button stands in the chip\'s row, and the row is what goes at the top of the sidebar'
   );
 });
 
-test('the row runs the command the card and the menu item run', () => {
-  const row = method('buildNewSpaceRow');
-  assert.match(row, /this\.addSpace\(win\)/, 'the row calls addSpace, not a second way to add a space');
+test('the natural order: the switcher and its button above the list, and nothing of the space inside it', () => {
+  const chips = method('buildChips');
+  // The chip and the button are one row at the sidebar's head; the tab list follows it, and the "+ New Tab" row ends
+  // the list. Nothing that changes the space is built into the list.
+  assert.match(chips, /head\.id = "sadim-space-head"/, 'the switcher has a row of its own');
+  assert.doesNotMatch(chips, /chip\.after\(/, 'nothing is inserted into the list beside the chip');
+  assert.doesNotMatch(chips, /parent\.prepend\(this\.buildNewSpaceButton/, 'the button is not a sibling of the list');
+});
+
+test('the button runs the command the card and the menu item run', () => {
+  const row = method('buildNewSpaceButton');
+  assert.match(row, /this\.addSpace\(win\)/, 'the button calls addSpace, not a second way to add a space');
   const panel = method('openChipMenu');
   assert.match(panel, /this\.addSpace\(win\)/, "the panel's New space card calls addSpace");
 });
 
-test('the row goes with the spaces', () => {
+test('the button goes with the spaces', () => {
   const render = method('render');
   assert.ok(render, 'SadimSpaces renders the chips');
   assert.match(
@@ -68,8 +77,13 @@ test('the row is drawn in the sidebar alone, and not by its launcher', () => {
   );
   assert.match(
     css,
-    /@media -moz-pref\("sidebar\.verticalTabs"\) \{ #sidebar-container\[sidebar-launcher-expanded\] > #sadim-space-new:not\(\[hidden\]\) \{ display: flex/,
-    'the row is a row only in the expanded sidebar, where the chip has room for its words'
+    /#sidebar-container\[sidebar-launcher-expanded\] > #sadim-space-head:not\(\[hidden\]\) \{ display: flex/,
+    'the head is a row only in the expanded sidebar'
+  );
+  assert.match(
+    css,
+    /#sidebar-container:not\(\[sidebar-launcher-expanded\], \[hidden\]\) > #sadim-space-head > #sadim-space-new \{ display: none/,
+    'a sidebar collapsed to its launcher has room for the chip and not for a second button'
   );
   assert.match(
     css,

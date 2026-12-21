@@ -63,8 +63,8 @@
     /* New tab, written out: SadimBrowser #128's answer to the owner's question of 2026-12-18, "why making new tab
        button is not clear? why there is two '+' buttons?", replacing the + alone of 2026-12-16. Firefox's
        "+ New Tab" row at the end of the list, in the secondary text colour so it reads as an action and not as an
-       open tab. Adding a space gets the same row under the chip (#sadim-space-new, below), in the same words and
-       tone; the chip's panel and the toolbar's menu keep the command for the layouts the row is not in
+       open tab. Adding a space sits in the chip's own row, with the space switcher (#sadim-space-new, below): a row
+       that adds a tab lives with the tabs, a control that changes which space you are in lives with the space
        (SadimSpaces.sys.mjs). */
     #tabbrowser-tabs[orient="vertical"][expanded] :is(#vertical-tabs-newtab-button, #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button) {
       color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
@@ -770,9 +770,20 @@
     }
   }
 
-  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-chip-side:not([hidden]) {
+  /* The head: the space's chip and, beside it, the button that adds a space. Both belong to the space switcher, not
+     to the list of tabs (owner, 2026-12-21: "الترتيب الطبيعي يعم"): a row that adds a tab lives with the tabs, a
+     control that changes which space you are in lives with the space. */
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head:not([hidden]) {
     display: flex;
+    align-items: center;
+    gap: var(--space-small);
     margin: var(--space-small) var(--space-small) 0;
+  }
+
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head > #sadim-space-chip-side:not([hidden]) {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
     padding-inline: var(--space-medium);
     background-color: transparent;
 
@@ -793,15 +804,25 @@
      the chip keeps its icon, alone and centred (owner, 2026-12-21: "ايقونة ال spaces مش باينة في ال vertical tabs side
      bar panel وهي compact صلح ده برضوا", "الزرار بتاعها موجود يعم ومكانه موجود بس مختفي ملهوش ايقونة توضحه وبعدين ليه
      الايقونة مش متسنترة كدا"). The room's own tones come from the rule below, which already names this chip. */
-  #sidebar-container:not([sidebar-launcher-expanded], [hidden]) > #sadim-space-chip-side:not([hidden]) {
+  #sidebar-container:not([sidebar-launcher-expanded], [hidden]) > #sadim-space-head:not([hidden]) {
     display: flex;
     justify-content: center;
     margin: var(--space-small) var(--space-small) 0;
+  }
+
+  #sidebar-container:not([sidebar-launcher-expanded], [hidden]) > #sadim-space-head > #sadim-space-chip-side:not([hidden]) {
+    display: flex;
+    justify-content: center;
     padding-inline: 0;
 
     > :is(.sadim-space-chip-name, .sadim-space-chip-dots) {
       display: none;
     }
+  }
+
+  /* Collapsed to its launcher there is room for the chip's icon and not for a second button */
+  #sidebar-container:not([sidebar-launcher-expanded], [hidden]) > #sadim-space-head > #sadim-space-new {
+    display: none;
   }
 }
 
@@ -815,7 +836,7 @@
     }
   }
 
-  :root:not([lwtheme]) #sidebar-container > #sadim-space-chip-side {
+  :root:not([lwtheme]) #sadim-space-head > #sadim-space-chip-side {
     background-color: transparent;
 
     &:is(:hover, [open]) {
@@ -825,30 +846,28 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Adding a space (SadimSpaces.sys.mjs, buildNewSpaceRow): a row under the chip, in the words and the tone of the
- * "+ New Tab" row the tab list ends in, because the chip did not say it held one (owner, 2026-12-21). It is drawn in
- * the sidebar alone, where the chip has a column to stand in: the tab row's chip keeps the panel and the toolbar's
- * menu keeps the command, both calling the same addSpace. A sidebar collapsed to its launcher has no room for the
- * words and hides it with the chip's name.
+ * Adding a space (SadimSpaces.sys.mjs, buildNewSpaceButton): a button beside the chip, in the chip's own row, because
+ * adding a space belongs to the space switcher and not to the list of tabs (owner, 2026-12-21: "الترتيب الطبيعي يعم").
+ * It carries the plus the chip's panel card carries, at the chip's height and corner, and its name for a screen
+ * reader; the panel's card and the toolbar's menu keep the same command for the layouts this button is not in.
  * ------------------------------------------------------------------------------------------------------------ */
 
 .sadim-space-new {
   display: none;
   appearance: none;
   align-items: center;
-  gap: var(--space-small);
+  justify-content: center;
   flex: none;
   box-sizing: border-box;
+  inline-size: var(--tab-min-height);
   block-size: var(--tab-min-height);
   margin: 0;
-  padding-block: 0;
-  padding-inline: var(--space-medium);
+  padding: 0;
   border: none;
   border-radius: var(--tab-border-radius);
   background-color: transparent;
   color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
   font: inherit;
-  white-space: nowrap;
   -moz-window-dragging: no-drag;
   transition: none;
 
@@ -872,15 +891,13 @@
 }
 
 @media -moz-pref("sidebar.verticalTabs") {
-  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-new:not([hidden]) {
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head > #sadim-space-new:not([hidden]) {
     display: flex;
-    margin-block: 2px var(--space-small);
-    margin-inline: var(--space-small);
   }
 }
 
 @media not ((forced-colors) or (prefers-contrast)) {
-  :root:not([lwtheme]) #sidebar-container > #sadim-space-new:not([hidden]):hover {
+  :root:not([lwtheme]) #sadim-space-head > #sadim-space-new:not([hidden]):hover {
     background-color: var(--sadim-room-hover);
     color: var(--sadim-on-room);
   }
