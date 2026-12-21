@@ -339,8 +339,9 @@ function headlinesLine() {
   if (s.news) {
     if (!stories.length) {
       // Nothing to show, because the feed has not answered or answered with nothing: one quiet line and a retry that
-      // refires the request, in the card's own one-line shape, so the row does not jump when stories arrive
-      // (owner, 2026-12-21; Brave's own empty feed says so in a line and suggests coming back, rather than a spinner).
+      // refires the request, in the card's own one-line shape, so the row does not jump when stories arrive.
+      // Brave's empty feed is a line that suggests coming back or refreshing; the button is ours, asked for by the
+      // owner on 2026-12-21, and this is the only part of the state that is not Brave's.
       return {
         label: t("sadim-home-news-title"),
         body: [
@@ -394,18 +395,18 @@ function headlinesLine() {
         },
         el("span", { class: "sadim-card-switch-label", text: t("sadim-home-news-show") }),
         el("span", { class: "sadim-card-switch-track", "aria-hidden": "true" })
-      ),
-      el(
-        "button",
-        {
-          class: "sadim-card-hide",
-          type: "button",
-          title: t("sadim-home-news-hide"),
-          "aria-label": t("sadim-home-news-hide"),
-          onclick: () => set("newsOffer", false),
-        },
-        icon("x")
       )
+    ),
+    el(
+      "button",
+      {
+        class: "sadim-card-hide",
+        type: "button",
+        title: t("sadim-home-news-hide"),
+        "aria-label": t("sadim-home-news-hide"),
+        onclick: () => set("newsOffer", false),
+      },
+      icon("x")
     )
   );
   return { node: offer };
