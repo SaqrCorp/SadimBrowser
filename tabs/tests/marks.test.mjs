@@ -118,7 +118,9 @@ test("Firefox's side panel goes, Ctrl+Alt+W opens Wasl, and the strip's box stay
   }
   assert.match(src, /key\.setAttribute\("key", "W"\);/);
   assert.match(src, /key\.setAttribute\("modifiers", "accel,alt"\);/);
-  assert.match(src, /key\.addEventListener\("command", \(\) => win\.gSadimWaslPanel\?\.toggle\(\)\);/);
+  assert.match(src, /key\.addEventListener\("command", \(\) => SadimWaslPanel\.toggle\(win\)\);/);
+  // Reached as a module: this build sets no window global for it (measured: window.gSadimWaslPanel is undefined)
+  assert.match(src, /import \{ SadimWaslPanel \} from "moz-src:\/\/\/browser\/components\/sadimfeatures\/SadimWaslPanel\.sys\.mjs";/);
   // Nothing else gives up its binding: Ctrl+W still closes the tab and Ctrl+Shift+W still closes the window
   assert.doesNotMatch(src, /key_closeWindow/);
   // The strip lives in #sidebar-box (55vw ceiling, 18em floor), so the removal must never name it
