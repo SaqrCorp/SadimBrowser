@@ -23,6 +23,13 @@ first change.
 - **Never claim a thing works that you did not run.** Name the command and its
   result, or the file and line, in the pull request. A merged commit is not
   evidence; a passing test is.
+- **Research the fix before you write it** (owner, 2026-12-21). Read the
+  upstream documentation, bug or MDN page for the exact API, or another
+  browser's implementation of the same thing; for anything a person sees, read
+  how a browser that carries a patch set like ours writes it (brave-core's
+  `patches/`, Floorp, LibreWolf, Waterfox; Vivaldi and Arc for a surface). Put
+  the URL beside each claim it supports. A source tells you what the right fix
+  is; it never proves the fix works - that is still a run you watched.
 - **English and Arabic are equal**, and Arabic is written natively, never
   machine-translated.
 - **A declaration that is invalid does nothing and says nothing.** Prefer a
