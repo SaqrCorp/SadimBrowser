@@ -43,7 +43,7 @@ export const HOME_A = {
     "cta": "Join the waitlist",
     "plateAlt": "A recording of Sadim on a news page: the shield beside the address bar counts what it stopped",
     "plateCaption": "Sadim on news.example, recorded from the running build {build}.",
-    "firstAlt": "The Sadim window on a new tab: the picture of the day, the mark, the search field, and today's weather in Cairo.",
+    "firstAlt": "The Sadim window on news.example: the tab strip, the shield beside the address bar counting what it stopped, and the news page in the window.",
     "firstCaption": "The Sadim window, build {build}, on news.example.",
     "moves": {
       "title": "Three things an ordinary window does not do.",
@@ -58,7 +58,7 @@ export const HOME_A = {
       "body": "With Use less data on, a video waits until you play it, the page's prefetch never runs, and nothing connects ahead of your click.",
       "measure": "On a test page with a video, the download went from 8.3 MB to 0.11 MB.",
       "method": "Measured on build 153.9.0.1b3 on 21 December 2026: a page served from one machine with a 7 MB video, an animated picture, a prefetched file and a preconnect, with the bytes counted by the server, four runs each way.",
-      "caption": "Settings, Performance, from build 153.9.0.1b2. The measurement above is on 153.9.0.1b3."
+      "caption": "Settings, Performance, on build 153.9.0.1b2."
     },
     "shield": {
       "title": "This page asked for an ad and a tracker. Neither left.",
@@ -83,7 +83,7 @@ export const HOME_A = {
     "cta": "انضم إلى قائمة الانتظار",
     "plateAlt": "تسجيل من سديم على صفحة أخبار: الدرع بجانب شريط العنوان يعدّ ما أوقفه",
     "plateCaption": "سديم على news.example، مسجَّل من البناء {build}.",
-    "firstAlt": "نافذة سديم على تبويب جديد: صورة اليوم، والشعار، وحقل البحث، وطقس القاهرة اليوم.",
+    "firstAlt": "نافذة سديم على news.example: شريط التبويبات، والدرع بجانب شريط العنوان يعدّ ما أوقفه.",
     "firstCaption": "نافذة سديم، البناء {build}، على news.example.",
     "moves": {
       "title": "ثلاثة أشياء لا تفعلها نافذة عادية.",
@@ -98,7 +98,7 @@ export const HOME_A = {
       "body": "حين يكون مفعّلا ينتظر الفيديو حتى تشغّله، ولا يجري التحميل المسبق للصفحة، ولا يُفتح اتصال قبل ضغطتك.",
       "measure": "في صفحة اختبار فيها فيديو، نزلت الصفحة ٠٫١١ ميغابايت بدل ٨٫٣.",
       "method": "قيس على البناء \u2066153.9.0.1b3\u2069 في ٢١ ديسمبر ٢٠٢٦: صفحة تُقدَّم من جهاز واحد فيها فيديو ٧ ميغابايت وصورة متحركة وملف تحميل مسبق واتصال مسبق، والبايتات يعدّها الخادم، أربع مرات في كل حال.",
-      "caption": "الإعدادات، الأداء، من البناء \u2066153.9.0.1b2\u2069. والقياس أعلاه على البناء \u2066153.9.0.1b3\u2069."
+      "caption": "الإعدادات، الأداء، على البناء 153.9.0.1b2."
     },
     "shield": {
       "title": "هذه الصفحة طلبت إعلانا ومتتبِّعا. لم يخرجا.",
