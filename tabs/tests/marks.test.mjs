@@ -95,3 +95,15 @@ test('the tab menu has a word in both languages for every icon and colour it off
   assert.deepEqual(onlyEn, []);
   assert.deepEqual(onlyAr, []);
 });
+
+test('a tab is never given an empty icon or an empty name when it has neither yet', () => {
+  const src = read('tabs/SadimTabMarks.sys.mjs');
+  // Owner, 2026-12-21: "sometimes the tab names disappear entirely, and sometimes the icons do". Both came from the
+  // same shape: apply() and setName() wrote an empty value onto a tab whose page had not reported a title or a
+  // favicon yet (a restored tab, a tab still loading), and nothing re-applied them when the page's own arrived.
+  assert.doesNotMatch(src, /image\.src = icon \? ICON_URL\(icon\) : tab\.linkedBrowser\?\.mIconURL \|\| ""/);
+  assert.match(src, /if \(icon\) \{\s*image\.src = ICON_URL\(icon\);\s*\} else if \(tab\.linkedBrowser\?\.mIconURL\) \{\s*image\.src = tab\.linkedBrowser\.mIconURL;\s*\} else \{/);
+  assert.match(src, /image\.removeAttribute\("src"\)/);
+  assert.doesNotMatch(src, /tab\.label = browser\?\.contentTitle \|\| browser\?\.currentURI\?\.displaySpec \|\| "";/);
+  assert.match(src, /tab\.label = browser\?\.contentTitle \|\| tab\.label \|\| browser\?\.currentURI\?\.displaySpec \|\| "";/);
+});
