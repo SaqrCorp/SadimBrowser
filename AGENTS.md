@@ -11,6 +11,11 @@ first change.
    `SaqrCorp/SadimBrowser-internal`. Every item there is his words, what done
    looks like, and where it stands. If you cannot reach that repository, say so
    in your first message instead of guessing what he asked for.
+4. **Firefox's own code, as it ships.** When the question is what Firefox does,
+   read the build's jars and not a comment about them: `unzip -p omni.ja
+   modules/<Name>.sys.mjs` for the modules, `unzip -l browser/omni.ja` for the
+   chrome. That is the version this tree builds against, it cannot disagree
+   with the build, and a comment can.
 
 ## The rules that are not negotiable
 
