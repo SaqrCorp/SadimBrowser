@@ -115,7 +115,7 @@ test("the hello says whether the tab is visible, so a preloaded hidden tab never
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.weather", false\);$/m);
 });
 
-test("every block is a column of the one sheet at the page's bottom, which never covers the shortcuts", () => {
+test("every block is a row of the one sheet under the shortcuts, in the page's flow", () => {
   assert.doesNotMatch(css, /\.sadim-background::(before|after)/);
   assert.doesNotMatch(css + page, /sadim-shade|sadim-widgets|sadim-greeting|greetingOf/);
   // Nothing of Sadim's goes into Firefox's search wrapper; the sheet follows the shortcuts in the content column
@@ -124,24 +124,18 @@ test("every block is a column of the one sheet at the page's bottom, which never
   // In B's order: Today, Where you left off, SShield, prayer times, Headlines
   // The bar's three drawn slots, in the spec's order (shape 1, section 2)
   assert.match(page, /const slots = \[todaySlot\(\), weatherSlot\(\), contentSlot\(\)\]\.filter\(Boolean\);/);
-  // In a window with room the sheet sits at the bottom, and the page keeps its height free so nothing hides under it
-  assert.match(css, /@media \(min-height: 480px\) \{\s*:root\[sadim-home-ready\]:not\(\[sadim-sheet-flow\]\) \.sadim-sheet \{\s*position: fixed;/);
-  // A window too short for the sheet to clear the shortcuts, or a sheet whose columns wrapped higher than the page,
-  // keeps the sheet in the page (a real 1366 by 768 build)
-  assert.match(page, /const tooTall = \(\) => sheet\.getBoundingClientRect\(\)\.top < 24;/);
-  assert.match(page, /if \(fixed && \(overlap\(\) > 0 \|\| tooTall\(\)\)\) \{\s*if \(!tooTall\(\)\) \{\s*html\.style\.setProperty\("--sadim-middle-lift", `\$\{Math\.ceil\(overlap\(\)\)\}px`\);\s*\}\s*if \(tooTall\(\) \|\| overlap\(\) > 0\) \{[\s\S]*?html\.setAttribute\("sadim-sheet-flow", ""\);/);
+  // The sheet is in the page under the shortcuts and the page scrolls to it (owner, 2026-12-20: "تبقي تحت وانزل
+  // اسكرول لها متخلهاش fixed"). Nothing floats over the page any more, so nothing has to be measured to keep the
+  // sheet off the shortcuts: the machinery that did it is gone rather than left running.
+  assert.doesNotMatch(css, /inset-block-end: var\(--sadim-space-6\)/);
+  assert.doesNotMatch(page, /measureSheet|middleBottom|--sadim-sheet-block|--sadim-middle-lift|sadim-sheet-flow/);
   // In the page the sheet takes the window's width up to B's 1060 px, not Firefox's narrow shortcuts column
   assert.match(css, /--sadim-sheet-width: min\(var\(--sadim-sheet-inline\), calc\(100vw - 2 \* var\(--sadim-space-6\)\)\);/);
   assert.match(css, /--sadim-sheet-inline: 1060px;/);
   // Firefox's row for the hidden mark goes, so two rows of shortcuts clear the sheet at 1366 by 768
   assert.match(css, /body\.activity-stream #root \.nova-enabled\.logo-in-content \.content \{\s*grid-row: 2 \/ span 2;/);
-  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), calc\(22vh - var\(--sadim-middle-lift, 0px\)\)\);/);
-  assert.match(css, /padding-block-end: calc\(var\(--sadim-sheet-block\) \+ var\(--sadim-space-16\)\);/);
-  assert.match(page, /setProperty\("--sadim-sheet-block"/);
-  // The middle's lowest edge counts the shortcuts, which Firefox wraps in a box of display: contents: SadimBrowser
-  // #128's answer to the owner's "the shortcuts are being overlapped with the cards" (2026-12-18)
-  assert.match(page, /if \(style\.display === "contents"\) \{\s*walk\(child\);/);
-  assert.match(page, /return bottom \+ 24 - sheet\.getBoundingClientRect\(\)\.top;/);
+  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 22vh\);/);
+  assert.match(css, /padding-block-end: var\(--sadim-space-16\);/);
   // The shortcuts' names sit on the card tint, also when Firefox's section draws no box of its own
   assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: var\(--sadim-card-tint\);/);
   // A narrow page never scrolls sideways: Firefox's side columns, empty but for its hidden mark, take no room, then
@@ -369,12 +363,6 @@ test("the SShield card: SShield's own count, this week or all time, no zero, nev
   assert.match(ar, /^sadim-home-shield-blocked = .*المتتبعات.*المحظورة/m);
   assert.match(ar, /^sadim-home-shield-blocked-total = .*المتتبعات المحظورة حتى الآن$/m);
   assert.match(ar, /^sadim-home-shield-description = ما حظره SShield/m);
-});
-
-test("the sheet is measured again when the page's middle changes size, not only on a resize", () => {
-  const home = read("homepage/lib/SadimHome.mjs");
-  assert.match(home, /const sizes = new ResizeObserver\(measureSheet\);\s*sizes\.observe\(sheet\);/);
-  assert.match(home, /sizes\.observe\(content\);/);
 });
 
 test("Where you left off's time headings start with a capital, as Intl writes them in lower case", () => {

@@ -550,14 +550,12 @@ function renderBar() {
   // Focused is the page with nothing on it but the search box and the shortcuts (owner, 2026-12-20): with every block
   // off the bar is not drawn at all, and Settings > Home is where the switches come back.
   sheet.hidden = !slots.length && layoutOf(state.settings) === "focused";
-  // A fixed bar can keep its box when a slot comes or goes, so its observer does not fire; measure it here
-  measureSheet();
 }
 
 /**
- * Keep the sheet after the shortcuts inside Firefox's content column, whatever React re-renders. In a window with room
- * home.css puts it at the page's bottom; the page then keeps its height free at its end (--sadim-sheet-block), so the
- * shortcuts scroll clear of it.
+ * Keep the sheet after the shortcuts inside Firefox's content column, whatever React re-renders. It is in the page's
+ * flow there, under the shortcuts, and the page scrolls to it (owner, 2026-12-20: "تبقي تحت وانزل اسكرول لها متخلهاش
+ * fixed"), so nothing has to be measured to keep it off the shortcuts.
  */
 function place() {
   const content = document.querySelector("#root main.content");
@@ -585,72 +583,6 @@ function place() {
       content.append(sheet);
     }
   }
-}
-
-/**
- * The lowest edge of the page's middle: the shortcuts, when they are on, as if the page were scrolled to its top.
- * Firefox wraps the shortcuts in a section with display: contents, which has no box of its own, so the walk goes
- * through such wrappers to the blocks inside (the shortcuts were missed and the row of cards covered them at 1366 by
- * 768, which the owner reported on 2026-12-18; SadimBrowser #128). The sheet, the hidden search box and mark, and
- * anything fixed or absolute over the page do not count.
- */
-function middleBottom() {
-  let bottom = 0;
-  const walk = parent => {
-    for (const child of parent.children) {
-      if (child === sheet) {
-        continue;
-      }
-      const style = getComputedStyle(child);
-      if (style.display === "contents") {
-        walk(child);
-      } else if (style.display !== "none" && style.position !== "fixed" && style.position !== "absolute") {
-        const rect = child.getBoundingClientRect();
-        if (rect.height) {
-          bottom = Math.max(bottom, rect.bottom + window.scrollY);
-        }
-      }
-    }
-  };
-  const content = document.querySelector("#root main.content");
-  if (content) {
-    walk(content);
-  }
-  return bottom;
-}
-
-/**
- * The sheet stays at the page's bottom only while it clears the middle by --sadim-space-6. In a shorter window (a 1366
- * by 768 screen leaves about 680 px for the page) the middle first moves up by the overlap (--sadim-middle-lift, never
- * above --sadim-space-12 from the top); if that is not enough the sheet follows the shortcuts instead of covering them.
- */
-function overlap() {
-  const bottom = middleBottom();
-  if (!bottom) {
-    return 0;
-  }
-  return bottom + 24 - sheet.getBoundingClientRect().top;
-}
-
-function measureSheet() {
-  const html = document.documentElement;
-  html.removeAttribute("sadim-sheet-flow");
-  html.style.setProperty("--sadim-middle-lift", "0px");
-  let fixed = !sheet.hidden && getComputedStyle(sheet).position === "fixed";
-  // A sheet whose columns wrapped higher than the page leaves --sadim-space-6 above it, or it follows the page
-  const tooTall = () => sheet.getBoundingClientRect().top < 24;
-  if (fixed && (overlap() > 0 || tooTall())) {
-    if (!tooTall()) {
-      html.style.setProperty("--sadim-middle-lift", `${Math.ceil(overlap())}px`);
-    }
-    if (tooTall() || overlap() > 0) {
-      html.style.setProperty("--sadim-middle-lift", "0px");
-      html.setAttribute("sadim-sheet-flow", "");
-      fixed = false;
-    }
-  }
-  const height = fixed ? Math.ceil(sheet.getBoundingClientRect().height) : 0;
-  html.style.setProperty("--sadim-sheet-block", `${height}px`);
 }
 
 // The customise panel.
@@ -951,24 +883,7 @@ async function start() {
   render();
   openFromAddress();
 
-  // The sheet is measured again when it or the page's middle changes size: the shortcuts can settle after the first
-  // measure, and moved under the row of cards without a resize (first real build, 2026-12-17).
-  const sizes = new ResizeObserver(measureSheet);
-  sizes.observe(sheet);
-  let middle = null;
-  const watchMiddle = () => {
-    const content = document.querySelector("#root main.content");
-    if (content && content !== middle) {
-      if (middle) {
-        sizes.unobserve(middle);
-      }
-      sizes.observe(content);
-      middle = content;
-    }
-  };
-  watchMiddle();
   new MutationObserver(() => {
-    watchMiddle();
     if (state.settings) {
       place();
     }
@@ -976,7 +891,6 @@ async function start() {
     childList: true,
     subtree: true,
   });
-  window.addEventListener("resize", measureSheet);
   // The date loses its weekday under 609 px, and the bar drops the content slot: both are drawn, not styled, so the
   // page is redrawn when the window crosses the breakpoint rather than on every resize event.
   NARROW.addEventListener("change", renderBar);

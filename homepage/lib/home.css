@@ -56,8 +56,6 @@
   --sadim-mark: 24px;
   /* The sheet: as wide as B's (docs/design/redesign-2026-12/mockups/b.css), narrower in a narrow page */
   --sadim-sheet-inline: 1060px;
-  /* The sheet's height while it sits at the page's bottom, written by SadimHome.mjs, so the page scrolls clear */
-  --sadim-sheet-block: 0px;
   /*
    * The tint of Firefox's shortcuts on the picture: over a pure white picture white text is 7.5:1 (SadimHomeRules.mjs
    * CARD).
@@ -277,12 +275,7 @@ body.activity-stream #root .nova-enabled.logo-in-content .content {
 }
 /* The shortcuts, when they are on, sit a little above the window's middle; nothing moves on load. */
 :root[sadim-home-ready] body.activity-stream #root main.content {
-  /* Lifted by SadimHome.mjs measureSheet when the sheet would cover the shortcuts */
-  padding-block-start: max(var(--sadim-space-12), calc(22vh - var(--sadim-middle-lift, 0px)));
-}
-/* A sheet that follows the page starts it near the top, so as much of it as fits shows without scrolling */
-:root[sadim-home-ready][sadim-sheet-flow] body.activity-stream #root main.content {
-  padding-block-start: var(--sadim-space-12);
+  padding-block-start: max(var(--sadim-space-12), 22vh);
 }
 
 /*
@@ -347,16 +340,6 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 .sadim-sheet [hidden] {
   display: none;
 }
-@media (min-height: 480px) {
-  :root[sadim-home-ready]:not([sadim-sheet-flow]) .sadim-sheet {
-    position: fixed;
-    inset-block-end: var(--sadim-space-6);
-    inset-inline: 0;
-    z-index: 3;
-    margin: 0 auto;
-  }
-}
-
 /* The row: the slots on one line, a rule between each pair, Customise at the end. 60 px is the floor, so the bar's
    height does not change when a slot comes or goes and the page never jumps under the pointer. */
 .sadim-bar-row {
@@ -844,9 +827,9 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   border-block-start: 1px solid var(--sadim-line);
 }
 
-/* The page ends with calm space under the last block, and under the sheet while it sits at the bottom. */
+/* The page ends with calm space under the last block, the sheet included. */
 :root[sadim-home-ready] body.activity-stream #root main.content {
-  padding-block-end: calc(var(--sadim-sheet-block) + var(--sadim-space-16));
+  padding-block-end: var(--sadim-space-16);
 }
 
 @media (forced-colors) {
