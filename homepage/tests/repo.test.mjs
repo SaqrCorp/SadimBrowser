@@ -141,8 +141,8 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   assert.match(css, /body\.activity-stream #root \.nova-enabled\.logo-in-content \.content \{\s*grid-row: 2 \/ span 2;/);
   assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 22vh\);/);
   assert.match(css, /padding-block-end: var\(--sadim-space-16\);/);
-  // The shortcuts' names sit on the card tint, also when Firefox's section draws no box of its own
-  assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: var\(--sadim-card-tint\);/);
+  // The shortcuts sit on his drawing with no slab behind them (dev2.5 row ج3)
+  assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: none;/);
   // A narrow page never scrolls sideways: Firefox's side columns, empty but for its hidden mark, take no room, then
   // the shortcuts go three a row
   assert.match(css, /@media \(max-width: 705px\) \{\s*body\.activity-stream #root \.nova-enabled\.container:not\(:has\(> aside > :not\(\.logo-and-wordmark-wrapper\)\)\) \{\s*grid-template-columns: 0 minmax\(0, 1fr\) 0;/);
