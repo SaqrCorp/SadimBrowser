@@ -2898,9 +2898,12 @@ body.home-a {
    headline are legible. Direction-aware: the reading start is the right half in
    Arabic and the left half in English. */
 @media (max-width: 720px) {
-  .home-a .a-clip { height: clamp(210px, 58vw, 280px); }
-  .home-a .a-clip-video { width: 200%; height: auto; max-height: none; }
-  [dir="rtl"] .home-a .a-clip-video { transform: translateX(-50%); }
+  /* The recording is cut by its box to the top of the window, chrome first: at
+     200% width the video element painted nothing on a phone, so the crop stays
+     at the window's own width and the box keeps the chrome and the headline's
+     first line. The readable close-up on a phone is the shield capture below. */
+  .home-a .a-clip { height: clamp(200px, 56vw, 270px); }
+  .home-a .a-clip-video { width: 100%; height: auto; max-height: none; }
   .home-a .a-shield-grid { grid-template-columns: 1fr; gap: 24px; }
   .home-a .a-shield-text p { max-width: 40ch; }
 }
