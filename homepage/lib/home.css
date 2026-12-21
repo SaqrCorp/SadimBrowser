@@ -62,6 +62,15 @@
    * picture the names are 18.2:1 in light and 6.4:1 in dark (SadimHomeRules.mjs CARD).
    */
   --sadim-card-tint: light-dark(rgb(255 255 255 / 0.7), rgb(10 11 14 / 0.7));
+  /* Over his drawing the cards and the ink follow the ground, not the window: the drawing is dark in both schemes, so
+     a card over it is a dark card with light ink in both. The light theme's white card on his artwork read as a panel
+     dropped onto a picture (dev2.5 row ج3). */
+  & body.sadim-image {
+    --sadim-card-tint: rgb(10 11 14 / 0.7);
+    --sadim-home-sheet: #222328;
+    --sadim-home-sheet-text: #ececee;
+    --sadim-home-sheet-secondary: #a8adb6;
+  }
   /*
    * The sheet (SadimHomeRules.mjs SHEET): opaque, white in light and Sadim's raised grey in dark on the picture, a
    * step of tone off the page on the plain page. Text 4.5:1 or more on each (homepage/tests/rules.test.mjs).
@@ -132,6 +141,14 @@
   background: center / cover no-repeat;
   pointer-events: none;
 }
+/* Under 609 px the page is a column and his drawing is 16:9: covering it showed a slice of the artwork, which read as
+   stray rules across the top rather than as his drawing (dev2.5 row ج3). The drawing is not cropped or edited: the
+   whole of it is shown, centred, at that width, and the page's ground carries the rest. */
+@media (max-width: 608px) {
+  .sadim-background {
+    background-size: contain;
+  }
+}
 body.activity-stream.sadim-image {
   background-color: #191929;
 }
@@ -159,7 +176,8 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   align-items: center;
   gap: var(--sadim-space-2);
   box-sizing: border-box;
-  inline-size: min(640px, calc(100% - 2 * var(--sadim-space-6)));
+  /* Never wider than the window, whatever the column does: at 390 the field ran past the right edge (dev2.5 row ج3) */
+  inline-size: min(640px, calc(100vw - 2 * var(--sadim-space-4)), calc(100% - 2 * var(--sadim-space-6)));
   margin: 0 auto var(--sadim-space-6);
   padding-inline: var(--sadim-space-4);
   block-size: 48px;
@@ -241,14 +259,14 @@ body.sadim-image #root .top-site-outer.add-button .title {
   overflow: visible;
   text-overflow: clip;
 }
-/* Firefox's newer new tab (nova-enabled) gives the shortcuts' section display: contents, which draws no box, so the
-   tint goes on the list inside it; the names stood on the bare picture (2026-12-18) */
+/* The shortcuts sit on his drawing and nothing else: no slab behind the row, no fill, no corners of its own (dev2.5
+   row ج3). Each tile is its own rounded square with its name under it, which is the arrangement he pointed at. */
 body.sadim-image #root main.content section.top-sites:not(:has(> .top-sites-list-wrapper)),
 body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
   box-sizing: border-box;
-  padding: var(--sadim-space-4);
-  border-radius: var(--sadim-radius-card);
-  background: var(--sadim-card-tint);
+  padding: 0;
+  border-radius: 0;
+  background: none;
 }
 /* There the row of shortcuts is wider than the column it sits in, so the tint takes the row's own width, centred,
    with the same space on every side */

@@ -39,6 +39,7 @@ import {
   weatherPlan,
   newsQueryURL,
   parseNews,
+  NEWS_CARD_ROOM,
 } from "../lib/SadimHomeRules.mjs";
 
 const defaults = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.default]));
@@ -365,17 +366,20 @@ test("the headlines request is localized and always carries lang, which the serv
   for (const locale of ["ar", "ar-EG", "AR"]) {
     const url = new URL(newsQueryURL(endpoint, locale));
     assert.equal(url.searchParams.get("lang"), "ar", locale);
-    assert.equal(url.searchParams.get("q"), "أخبار", locale);
+    assert.equal(url.searchParams.get("q"), "أخبار العالم", locale);
   }
   for (const locale of ["en-US", "fr", "", null, undefined]) {
     const url = new URL(newsQueryURL(endpoint, locale));
     assert.equal(url.searchParams.get("lang"), "en", String(locale));
-    assert.equal(url.searchParams.get("q"), "news", String(locale));
+    assert.equal(url.searchParams.get("q"), "world news", String(locale));
   }
   const url = new URL(newsQueryURL(endpoint, "ar-EG"));
   assert.equal(url.searchParams.get("type"), "news");
   assert.equal(url.searchParams.get("recent"), "day");
-  assert.equal(url.searchParams.get("limit"), "6");
+  // The card's room, not a count of agencies: the row asks that no source count be capped at a number he did not
+  // choose (owner, 2026-12-21: four or five agencies, mostly Middle East)
+  assert.equal(url.searchParams.get("limit"), String(NEWS_CARD_ROOM));
+  assert.ok(NEWS_CARD_ROOM > 6, "the card is not capped at the old six");
   assert.equal(url.origin + url.pathname, "https://search.nourengine.workers.dev/api/v1/search");
 });
 
