@@ -521,24 +521,30 @@
    would cover the thing being chosen. */
 #urlbar-loading-band {
   position: absolute;
-  inset-inline: 0;
-  inset-block-start: calc(100% + 2px);
+  inset: 0;
   z-index: 1;
   display: none;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  block-size: 22px;
   padding-inline: 10px;
-  border-radius: 8px;
-  background-color: var(--sadim-room-island);
+  pointer-events: none;
   color: var(--sadim-on-room);
   font-size: 12px;
-  line-height: 22px;
-  pointer-events: none;
 }
 
+/* The module owns the two states this reads: [loading] on the band while webProgress.isLoadingDocument, and
+   [sadim-loading] on #urlbar for the same window. The band has no ground, size or motion of its own - it is an
+   absolutely positioned overlay inside the field with two children, and this file owns position, height, colour and
+   padding because the module sets none of them. */
 #urlbar-loading-band[loading] {
   display: flex;
+}
+
+/* The host label and the band want the same place in the field: while a load runs the label stands down, rather than
+   the two drawing on top of each other. */
+#urlbar[sadim-loading] #sadim-urlbar-host {
+  visibility: hidden;
 }
 
 #urlbar[breakout-extend] > #urlbar-loading-band {
@@ -562,7 +568,7 @@
 /* The destination gives way first: a long host is cut with an ellipsis, which is the indication that there is more,
    and it never pushes the block out of the band. */
 #urlbar-loading-band > .destination {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -570,31 +576,3 @@
   color: var(--sadim-on-room);
 }
 
-/* The striped block: grey at 52% with 26% between the stripes, the two tones the field's wash already uses. It grows
-   from nothing to 90% of the band over 3 s and waits there - it never arrives, because a load has no total to be a
-   share of (owner, 2026-12-20) - and it never shrinks, so it reads as progress rather than as a spinner. */
-#urlbar-loading-band > .progress {
-  flex: none;
-  inline-size: 0;
-  block-size: 6px;
-  border-radius: 3px;
-  background-color: color-mix(in srgb, var(--sadim-on-room-muted) 26%, transparent);
-  background-image: repeating-linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 0 6px,
-    transparent 6px 12px
-  );
-  animation: sadim-band-progress 3s linear forwards;
-}
-
-@keyframes sadim-band-progress {
-  from {
-    inline-size: 0;
-  }
-  to {
-    inline-size: 90%;
-  }
-}
-
-/* Reduced motion keeps the information and drops the movement: the block still creeps - the creep is the information
-   - and there is no stripe travel to drop, because the stripes never move. Nothing else in the band moves. */

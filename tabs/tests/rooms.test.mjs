@@ -219,11 +219,10 @@ test("on the hover tone the room's text takes the muted text's place, and presse
   // results: the host line and the group label, which are on the panel's island, and the loading band's own gradient
   // (nine uses: the band, its second tile and the reduced-motion wash), which is a wash rather than text and paints
   // over the field's island at rest and its hover tone under the pointer (urlbar.css, 2026-12-21: the owner asked
-  // for grey rather than the brand tone), and the striped progress block inside that band, which is the same wash in
-  // two tones - 26% behind and 52% for the stripes, both background fills and neither a text colour (row أ7,
-  // 2026-12-21)
+  // for grey rather than the brand tone). The striped progress block that briefly added two more is gone - the band
+  // says where the load is going and no longer draws a bar - so the census is back to what it was before it.
   const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
-  assert.equal(uses.length, 18, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.equal(uses.length, 16, 'a new use of the muted text: keep it off the hover tone and list it here');
   assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
   assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
   assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);
