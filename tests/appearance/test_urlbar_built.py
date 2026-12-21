@@ -510,12 +510,14 @@ def band_verdicts(samples, fx):
             best = max(best, run)
         else:
             run = 0
-    peak = (max(widths) / fx["band"]["band_width_ref"]) if widths else 0.0
+    # The band's own width, not the window's: at 390 CSS a 74 px band can never reach 25% of 1440.
+    band_w = max([x["band"]["w"] for x in window if x.get("band")] or [0])
+    peak = (max(widths) / band_w) if (widths and band_w) else 0.0
     ok = best >= 2 and peak >= fx["band"]["progress_min_fraction"] and widths and widths[0] <= widths[-1]
     out["2.5"] = (
-        (PASS, f"progress advances over {best + 1} samples, peak {peak:.0%} of the band")
+        (PASS, f"progress advances over {best + 1} samples, peak {peak:.0%} of a {band_w:.0f} CSS band")
         if ok
-        else (FAIL, f"progress: {best + 1} advancing samples, peak {peak:.0%} (needs 3 samples and {fx['band']['progress_min_fraction']:.0%})")
+        else (FAIL, f"progress: {best + 1} advancing samples, peak {peak:.0%} of a {band_w:.0f} CSS band (needs 3 samples and {fx['band']['progress_min_fraction']:.0%})")
     )
 
     stops = [x.get("stop") for x in window if x.get("stop") is not None]
@@ -556,16 +558,28 @@ def band_verdicts(samples, fx):
 
 
 def fast_page_verdict(samples, fx):
-    """2.9: the cheap way to pass 2.1 is to show the band always, which is worse than showing it late."""
+    """2.9: the cheap way to pass 2.1 is to show the band always, which is worse than showing it late.
+
+    The stop clause only looks at samples after the load. A reload button legitimately carries displaystop
+    while a page is loading, including the single sample a 50 ms page gives it; that is 2.6's business, and
+    failing a fast page for it would be failing a correct build.
+    """
     shown = sum(1 for x in samples if x.get("band"))
-    stop = any(x.get("stop") for x in samples)
-    if shown > fx["band"]["fast_max_band_samples"] or stop:
+    last_loading = -1
+    for i, x in enumerate(samples):
+        if x.get("loading"):
+            last_loading = i
+    stuck = [i for i, x in enumerate(samples[last_loading + 1 :], start=last_loading + 1) if x.get("stop")]
+    if shown > fx["band"]["fast_max_band_samples"] or stuck:
         return (
             FAIL,
             f"on a {fx['band']['fast_delay_ms']} ms page the band showed in {shown} samples"
-            + (", and reload became a stop" if stop else ""),
+            + (f", and reload was still a stop at sample {stuck[0]} after the load ended" if stuck else ""),
         )
-    return (PASS, f"on a {fx['band']['fast_delay_ms']} ms page the band showed in {shown} sample(s) and reload never became a stop")
+    return (
+        PASS,
+        f"on a {fx['band']['fast_delay_ms']} ms page the band showed in {shown} sample(s) and reload was not a stop after the load",
+    )
 
 
 def run_band(s: Sampler, res: Results, fx, themes, delay_ms):
@@ -574,7 +588,6 @@ def run_band(s: Sampler, res: Results, fx, themes, delay_ms):
     psel = fx["band"]["selectors"].get("progress")
     gsel = fx["band"]["selectors"].get("glyph")
     fx["band"]["fixture_host"] = f"127.0.0.1:{server.server_port}"
-    fx["band"]["band_width_ref"] = fx["band"]["band_width_ref"] or 1440.0
     for theme in themes:
         s.set_dark(theme == "dark")
         s.chrome(
@@ -721,6 +734,28 @@ def selfcheck():
     bright = [dict(sample(i), band=dict(sample(i)["band"], color="rgb(241, 237, 248)", bg="rgb(59, 48, 87)")) for i in range(24)]
     bright.append(sample(24, band=False, glyph=False, stop=False, loading=False))
     expect("2.8 passes legible band text", band_verdicts(bright, fx)["2.8"][0], PASS)
+
+    # 2.5 must not divide by the window: a 74 CSS band at 390, progress reaching 55% of it
+    narrow = []
+    for i in range(24):
+        b = sample(i, prog=10.0 + i * 1.7)
+        b["band"] = dict(b["band"], w=74.0)
+        narrow.append(b)
+    narrow.append(sample(24, band=False, glyph=False, stop=False, loading=False))
+    expect("2.5 measures against the band's own width at 390", band_verdicts(narrow, fx)["2.5"][0], PASS)
+    dead = []
+    for i in range(24):
+        b = sample(i, prog=0.0)
+        b["band"] = dict(b["band"], w=74.0)
+        dead.append(b)
+    dead.append(sample(24, band=False, glyph=False, stop=False, loading=False))
+    expect("2.5 still catches a dead bar at 390", band_verdicts(dead, fx)["2.5"][0], FAIL)
+
+    # 2.9 must not fail a correct build for a stop that is legitimately there during the load
+    legit = [sample(i, loading=(i == 0), band=(i == 0), glyph=False, stop=(i == 0)) for i in range(10)]
+    expect("2.9 allows a stop during the one loading sample", fast_page_verdict(legit, fx)[0], PASS)
+    stuck_after = [sample(i, loading=(i == 0), band=(i == 0), glyph=False, stop=(i >= 0)) for i in range(10)]
+    expect("2.9 catches a stop that stays after the load", fast_page_verdict(stuck_after, fx)[0], FAIL)
 
     always = [sample(i, loading=(i < 5)) for i in range(10)]
     expect("2.9 catches a band that is always shown", fast_page_verdict(always, fx)[0], FAIL)

@@ -61,7 +61,6 @@
   "progress_min_fraction": 0.25,
   "stop_min_fraction": 0.9,
   "dismiss_within_s": 0.5,
-  "band_width_ref": 1440.0,
   "fixture_host": "",
   "selectors": {
    "band": "#urlbar-loading-band",
