@@ -638,10 +638,11 @@ test("assets are named by their hash and every reference resolves", () => {
   assert.ok(css);
   const styles = site.read(css);
   for (const [, url] of styles.matchAll(/url\("([^"]+)"\)/g)) assert.ok(site.list.includes(url.slice(1)), url);
-  // Eleven faces, not ten (owner via main, 2026-12-20, 23:59): IBM Plex Mono
-  // joins for the Latin label system. The Arabic labels stay on IBM Plex Sans
-  // Arabic with no tracking, because tracking breaks Arabic letter joining.
-  assert.equal([...styles.matchAll(/@font-face \{/g)].length, 11);
+  // Thirteen faces, not eleven (owner via main, 2026-12-21): the display pair joins. Instrument Serif draws the Latin
+  // headings and Amiri the Arabic ones, both OFL and self-hosted, both subset to the characters this site actually
+  // sets so the page stays inside its 500 KB transfer. The Arabic labels stay on IBM Plex Sans Arabic with no
+  // tracking, because tracking breaks Arabic letter joining.
+  assert.equal([...styles.matchAll(/@font-face \{/g)].length, 13);
   assert.match(styles, /IBM Plex Mono[^}]*font-display: swap/);
   assert.match(styles, /IBM Plex Sans Arabic[^}]*size-adjust: 130%/);
   for (const path of site.list.filter((p) => p.endsWith(".html"))) {
@@ -675,7 +676,11 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /daa842|c0902f|8a6420|14171d|535b68/i, path);
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
     assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless|ultimate)\b/i, path);
-    assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
+    // The waitlist page may name Arc and nothing else may (owner, app chat 2026-12-21 10:57 EET: no page of its own
+    // for Arc, a parameter on the waitlist page). The note is in the HTML and shows when the parameter is present, so
+    // the page has to carry the word; every other browser stays out of every file.
+    const arcNote = /^(ar|en)\/waitlist\/index\.html$/.test(path) || /^assets\/arc\.[0-9a-f]+\.js$/.test(path);
+    assert.doesNotMatch(body, arcNote ? /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari)\b/ : /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
     // Radii from docs/DESIGN.md, Shapes: no pills; 4 px for a tag, 8 px for
@@ -686,7 +691,14 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     // The rule this test has held since 2026-12-18 was written against
     // decorative gradient backgrounds, not against one layer with no image in
     // it, and the owner should see the exception before it stands.
-    const noGlow = code.replace(/\.home-a \.a-hero::before \{[^}]*\}/g, "");
+    // Two exceptions now, both the owner's through main on 2026-12-21 and both on the first screen: the hero's glow
+    // layer, and the shadow under the browser window that separates it from his drawing ("a shadow that separates the
+    // window from the drawing", the composition of Dia's first screen). Everything else stays flat.
+    const noGlow = code
+      .replace(/\.home-a \.a-hero::before \{[^}]*\}/g, "")
+      .replace(/\.home-a \.a-first picture \{[^}]*\}/g, "")
+      // And the shadow under the window that is now markup rather than a capture (owner, 2026-12-21).
+      .replace(/\.home-a \.a-window \{[^}]*\}/g, "");
     assert.doesNotMatch(noGlow, /gradient|box-shadow/, path);
     for (const [, value] of code.matchAll(/border-radius: ([^;}]+)/g)) {
       for (const part of value.trim().split(/\s+/)) assert.match(part, /^(?:0|(?:4|8|12|24)px|\d*\.?\d+em)$/, `${path}: ${value}`);
@@ -999,13 +1011,18 @@ test("the home page's three claims carry the browser itself, in order, and its o
   const site = build("scenes-home");
   for (const lang of ["en", "ar"]) {
     const home = site.read(`${lang}/index.html`);
-    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield", "savers"], lang);
+    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield", "savers", "tor", "reader"], lang);
     assert.match(home, new RegExp(`shots/shield-${lang}-`), `${lang}: the shield is the capture`);
     // One image: the still of the browser's own surface, and no second window (owner via main, 2026-12-21).
     assert.doesNotMatch(home, /<video/, `${lang}: no clip`);
-    // The whole-window still comes back for the first screen, from a build the manifest stamps (owner via main,
-    // 2026-12-21): the recording is still the hero's picture, and it starts below the fold on a laptop.
-    assert.match(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: the first screen carries the window`);
+    // The first screen is his drawing and the words, and the window under it is markup rather than a picture of a
+    // build (owner, 2026-12-21: "why are you attached to the static image that has no design, it is just a screenshot
+    // of the browser put under the hero header text"). No capture of the browser sits on the home page any more.
+    assert.doesNotMatch(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: no screenshot of the browser in the hero`);
+    // The markup window was deleted on the owner's word, 2026-12-21: a live mockup of the browser is a simulation of
+    // the product's shape, not a statement about it. The hero is the drawing and the sentence; the product is words
+    // on the features page, with captures from a real build where it needs pictures.
+    assert.doesNotMatch(home, /<div class="a-window"/, `${lang}: no simulated browser on the home page`);
   }
   for (const path of site.list.filter((x) => x.endsWith(".html") && !/^(ar|en)\/index\.html$/.test(x))) {
     const html = site.read(path);
@@ -1117,11 +1134,16 @@ test("the home page is one sentence, the window at scale, one capture read close
     // The first screen carries the window itself: a capture of the whole window from a build the manifest stamps,
     // beside the sentence at 1024 and up and under it on a phone (owner via main, 2026-12-21). The old whole-window
     // still was removed when the recording replaced it; it comes back for the first screen, stamped this time.
-    assert.match(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: the first screen shows the window`);
+    // The window on the first screen is HTML, not a picture (owner, 2026-12-21).
+    // The owner killed the HTML window on 2026-12-21: a live mockup of the browser "imitates the shape of the product
+    // instead of saying anything about it". The first screen is his drawing and the sentence, and the product is
+    // explained in words on the features page. This assertion used to require the markup window; the rule changed on
+    // his word, so it changed with it rather than being quietly deleted.
+    assert.doesNotMatch(home, /<div class="a-window"/, `${lang}: no mockup of the browser on the page`);
+    assert.doesNotMatch(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: and not as a screenshot`);
     // The caption carries the build the recorder recorded, in its own LTR token so Arabic does not reorder it.
     // No note under the hero image (owner, row ي4: «شيل ال note الي تحت الصورة الي في ال hero الي لونها رماضي»).
     assert.doesNotMatch(hero, /a-first-cap/, `${lang}: no note under the hero image`);
-    assert.ok(home.includes(esc(a.firstAlt)), `${lang}: the still says what it shows`);
     assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
     assert.match(home, /<div class="a-stage">/, lang);
     // The window runs off both edges and is never boxed (owner via main, 2026-12-21: "never a screenshot inside a
@@ -1129,7 +1151,7 @@ test("the home page is one sentence, the window at scale, one capture read close
     // One section reads a real capture close up: the shield, from a build the manifest stamps.
     assert.ok(home.includes(`<h2 id="shield-title" data-reveal="1">${esc(a.shield.title)}</h2>`), `${lang}: the shield's heading`);
     for (const para of a.shield.body) assert.ok(home.includes(esc(para)), `${lang}: the shield's words`);
-    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield", "savers"], lang);
+    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield", "savers", "tor", "reader"], lang);
     assert.match(home, new RegExp(`shots/shield-${lang}-`), `${lang}: the shield is the capture`);
     assert.ok(home.includes(esc(a.shield.caption)), `${lang}: the capture says which build it is`);
     // The claim about Arabic is gone from both pages (owner via main, 2026-12-21: nothing anywhere mentions
@@ -1152,10 +1174,14 @@ test("the home page is one sentence, the window at scale, one capture read close
   // the ask rather than let one language explain why it is longer. Use less data joined on 2026-12-21 so the page
   // keeps what the first screen promises, and its measured figure lives there with its method rather than under the
   // headline. Every section carries a fact, and the ones that only carried a picture are gone.
+  // The page under the first screen (owner via main, 2026-12-21: "the page stops at the first screen... ours says it
+  // does the heavy lifting and then never says what the heavy thing is"). The shield and Use less data were the only
+  // two sections with substance; the Tor window and the reading view joined them the same day, each a real capture
+  // from a built Sadim rather than a claim. Seven sections in both languages.
   const en = site.read("en/index.html");
-  assert.equal([...en.matchAll(/<section class="a-/g)].length, 5, "en: hero, shield, Use less data, the three drawings, ask");
+  assert.equal([...en.matchAll(/<section class="a-/g)].length, 7, "en: hero, shield, Use less data, Tor, reading view, the three drawings, ask");
   const ar = site.read("ar/index.html");
-  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 5, "ar: hero, shield, Use less data, the three drawings, ask");
+  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 7, "ar: hero, shield, Use less data, Tor, reading view, the three drawings, ask");
   // The claim is gone from the Arabic page too: no body, no source line, no section of its own (owner via
   // main, 2026-12-21). This assertion used to require the body; the rule changed on his word.
   assert.ok(!ar.includes('class="a-arabic-body"'), "ar: the claim is gone, body and all");
@@ -1192,9 +1218,13 @@ test("the features page shows every feature with its screenshot, and a figure me
     assert.doesNotMatch(page, /<video|data-scene|motion\./, lang);
     assert.equal([...page.matchAll(/<img\b/g)].length, 2 * t.everything.length, lang);
   }
-  // The proof is the data saver's measured result (docs/PERFORMANCE.md section 5), once per language.
-  assert.deepEqual(COPY.en.everything.filter((f) => f.proof).map((f) => f.id), ["savers"]);
-  assert.match(COPY.en.everything.find((f) => f.proof).proof, /8\.9 MB to 0\.11 MB/);
+  // The data saver's figure came off both pages on the owner's word, 2026-12-21: the site said 8.3 MB to 0.11 MB in
+  // one place and 8.9 MB to 0.11 MB in another, nobody had measured it on the current build, and "a page that says
+  // nothing about size is better than a page with two different sizes on it". The measurement is owed before any
+  // figure goes back: before and after, on one build, with what it was measured on. Until then no row carries a proof
+  // line, and this assertion fails loudly the moment one does without that measurement beside it.
+  assert.deepEqual(COPY.en.everything.filter((f) => f.proof).map((f) => f.id), []);
+  assert.deepEqual(COPY.ar.everything.filter((f) => f.proof).map((f) => f.id), []);
   assert.match(readFileSync(join(REPO, "docs/PERFORMANCE.md"), "utf8"), /## 5\. Data saver \(2026-12-15\)[\s\S]*8,920,391[\s\S]*113,841/);
   // The bare address picks a language like / does.
   assert.match(site.read("features/index.html"), /<html lang="ar" dir="rtl" data-route="features">/);

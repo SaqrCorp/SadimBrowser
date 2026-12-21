@@ -99,7 +99,7 @@ export const COPY = {
     // search results and link previews (og:description, twitter:description).
     // The home page's opens with what Sadim is and who makes it, the sentence
     // search snippets and AI answers quote (owner, 2026-12-18).
-    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR. فيه حجب الإعلانات وموفّر البيانات والمساحات ونافذة تور ومساعد وصل ومحرك بحث نور.",
+    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR. يضمّ حجب الإعلانات وموفّر البيانات والمساحات ونافذة تور ومساعد وصل ومحرك بحث نور.",
 
     privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
     logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان التي يتضمنها. ولكل إصدار صفحته.",
@@ -131,7 +131,7 @@ export const COPY = {
     // is the title's, the description's and the share card's line.
     channel: "إصدار أولي لويندوز ولينكس",
     heroLine: "متصفح ويب يحظر الإعلانات ويوفّر البيانات.",
-    heroTitle: "الويب دون إعلانات ولا متتبعات.",
+    heroTitle: "الويب دون إعلانات أو متتبعات.",
     heroAccent: "دون",
     heroSub: "سديم متصفح ويب من صقر تك.",
     heroPlatforms: "لويندوز ولينكس",
@@ -149,7 +149,7 @@ export const COPY = {
       ["٤٩", "ملفا عربيا مقابل ٤٦ إنجليزيا"],
       ["١٠", "رقع خاصة بالعربية"],
     ],
-    dlSoonLead: "لا توجد ملفات للتنزيل بعد. اترك بريدك ونكتب إليك مرة واحدة عند الفتح.",
+    dlSoonLead: "لا توجد ملفات للتنزيل بعد. أدخل بريدك لنكتب إليك مرة واحدة عند الفتح.",
     dlSoonDescription: "سديم ١٫٠ لم يتوفر بعد. انضم إلى قائمة الانتظار لتصلك رسالة واحدة عند فتحه.",
 
     ctaWindows: "نزّل النسخة التجريبية لويندوز",
@@ -159,7 +159,7 @@ export const COPY = {
     // Until the beta's release is published, in place of the buttons.
     pendingTitle: "لم تصدر النسخة التجريبية بعد",
     pendingBody: "عند صدورها تظهر هنا أزرار التنزيل لويندوز ولينكس.",
-    pendingPlanned: "ما في النسخة التجريبية",
+    pendingPlanned: "ما يتضمنه الإصدار التجريبي",
 
     // The home page's features (site/lib/pages.mjs featuresSection): each a
     // heading, one or two sentences and a scene of the browser doing what
@@ -174,7 +174,7 @@ export const COPY = {
       {
         id: "blocked",
         title: "اعرف ما حاول كل موقع تحميله",
-        body: "انقر الدرع بجانب العنوان لترى الإعلانات والمتتبعات التي أوقفها سديم في الموقع، وأوقف الحظر في موقع تثق به.",
+        body: "انقر الدرع بجانب شريط العنوان لترى الإعلانات والمتتبعات التي أوقفها سديم في الموقع، وأوقف الحظر في موقع تثق به.",
       },
       {
         id: "tor",
@@ -208,7 +208,7 @@ export const COPY = {
         id: "site",
         shot: "shield",
         title: "ضع قواعد لموقع واحد",
-        body: "انقر الدرع بجانب العنوان لترى ما حاول الموقع تحميله، وأوقف الحظر في موقع تثق به.",
+        body: "انقر الدرع بجانب شريط العنوان لترى ما حاول الموقع تحميله، وأوقف الحظر في موقع تثق به.",
         alt: `لوحة الموقع على ${iso("news.example")}: المحظور في هذه الصفحة ٣، إعلان واحد ومتتبعان، وأسماء الخوادم، ومفتاح الحظر في هذا الموقع.`,
       },
       {
@@ -223,7 +223,7 @@ export const COPY = {
         shot: "nour",
         title: "ابحث بنور من شريط العنوان",
         body: "اكتب في شريط العنوان لتبحث بنور، محرك بحث صقر تك. ولتبحث بمحرك آخر، اختره من الإعدادات.",
-        alt: "شريط العنوان وفيه «قطارات الليل»: «ابحث بـ نور»، ثم صفحة من السجل.",
+        alt: "شريط العنوان وفيه «قطارات الليل»: «ابحث في نور»، ثم صفحة من السجل.",
       },
       {
         id: "wasl",
@@ -279,14 +279,13 @@ export const COPY = {
         shot: "savers",
         title: "استخدم ذاكرة وبطارية وبيانات أقل",
         body: "يفرّغ سديم من الذاكرة التبويبات التي لم تستعملها منذ ساعتين، ويبطّئ المؤقتات في التبويبات الخلفية عندما يصل شحن البطارية إلى ٢٠٪. ومع «استخدم بيانات أقل» لا تبدأ مقاطع الفيديو حتى تشغّلها.",
-        proof: "في صفحة اختبار فيها فيديو، خفّض «استخدم بيانات أقل» ما نزّلته الصفحة من ٨٫٩ ميغابايت إلى ٠٫١١ ميغابايت.",
         alt: "الإعدادات: «فرّغ من الذاكرة التبويبات التي لم تستعملها منذ مدة» بعد ساعتين، و«وفّر الطاقة عند العمل على البطارية»، و«استخدم بيانات أقل» وهو معطّل.",
       },
       {
         id: "import",
         shot: "arc",
         title: "انقل علاماتك ومساحاتك معك",
-        body: "استورد العلامات والسجل وكلمات المرور من متصفح آخر. وتصل المساحات حاويات، مع تبويباتها المثبتة ومجلداتها.",
+        body: "استورد العلامات والسجل وكلمات المرور من متصفح آخر. وتصل المساحات حاوياتٍ، مع تبويباتها المثبتة ومجلداتها.",
         alt: "نافذة «استورد بيانات المتصفح» وقد اختير متصفح آخر: العلامات و٥ مساحات (١٤ تبويبًا مثبتًا، ٧ مجلدات).",
       },
       {
@@ -306,11 +305,11 @@ export const COPY = {
     // and docs/NETWORK.md. Each connection: who receives it, when, what it
     // receives, and how to turn it off.
     privacyPageTitle: "سياسة الخصوصية",
-    privacyPageLead: "ما يحفظه سديم على جهازك، وما يرسله وإلى من، والإعداد الذي يوقف كل اتصال.",
+    privacyPageLead: "ما يحفظه سديم على جهازك، وما يرسله وإلى مَن يرسله، والإعداد الذي يوقف كل اتصال.",
     privacyUpdated: "آخر تحديث: {date}.",
     privacyLocalTitle: "ما يبقى على جهازك",
     privacyLocal: "يبقى على جهازك سجل التصفح والعلامات وكلمات المرور والتبويبات المفتوحة والتنزيلات والإعدادات. لا حساب لسديم نفسه ولا مزامنة، وحين تختار ذلك يسجّل الدخول مرة واحدة بحساب Saqr ID للوحة وصل ومواقع صقر تك.",
-    privacySendsTitle: "ما يرسله سديم وإلى من",
+    privacySendsTitle: "ما يرسله سديم وإلى مَن يرسله",
     privacySendsLead: "هذه كل الاتصالات التي يجريها سديم من تلقاء نفسه.",
     privacyWhen: "متى",
     privacyWhat: "ما يتلقاه",
@@ -338,7 +337,7 @@ export const COPY = {
     privacySite: "تقدم Cloudflare هذا الموقع لصقر تك، ولا يضع الموقع ملفات تعريف الارتباط ولا يحمّل نصوصا برمجية أو خطوطا أو صورا من مواقع أخرى. ويبقى اختيارك للغة وللوضع الفاتح أو الداكن في تخزين متصفحك لهذا الموقع.",
     privacyWaitlist: "تحفظ قائمة انتظار الميزات المدفوعة وقائمة إطلاق سديم ما تذكره صفحتاهما، وهل أكدت اشتراكك، ورمزا عشوائيا للروابط في رسائلهما. ولا تحفظان شيئا غير ذلك. وتعد القناة التي جاء منها كل تسجيل باليوم، ولا تحفظ في صف الشخص.",
     privacyContactTitle: "للتواصل",
-    privacyContact: "تنشر صقر تك سديم وهذه السياسة، فراسلها بأي سؤال عنها.",
+    privacyContact: "تنشر صقر تك سديم وهذه السياسة، فراسلنا بأي سؤال عنها.",
     privacyContactCompany: "التواصل مع صقر تك",
 
 
@@ -376,12 +375,12 @@ export const COPY = {
 
     windowsWarnTitle: "لماذا يحذّر ويندوز من سديم",
     windowsWarnDescription: "سديم غير موقّع بعد، فيتوقف ويندوز عند ملفه مرة واحدة. هذه الصفحة تشرح التحذير، والخطوات الثلاث التي تتجاوزه.",
-    windowsWarnLead: "ويندوز لا يعرف هذا الملف بعد، لأنه غير موقّع. هذا ليس إنذاراً بخطر، بل إنذار بعدم المعرفة.",
+    windowsWarnLead: "ويندوز لا يعرف هذا الملف بعد، لأنه غير موقّع. التحذير يقول إن ويندوز لا يعرف الملف، ولا يقول إنه خطر.",
     windowsWarnBody: "تظهر النافذة حين تشغّل المثبت، وتقول إن ويندوز لا يعرف من أصدر الملف. ثلاث خطوات تتجاوزها، ثم يثبت سديم ويعمل.",
     windowsWarnSteps: [
       {
         title: "اضغط «مزيد من المعلومات»",
-        body: "النافذة تعرض اسم الناشر «ناشر غير معروف»، لأن الملف لم يوقّع بعد. «مزيد من المعلومات» هو الرابط الوحيد فيها الذي يفتح بقية الخيارات.",
+        body: "النافذة تعرض اسم الناشر «ناشر غير معروف»، لأن الملف غير موقّع بعد. «مزيد من المعلومات» هو الرابط الوحيد فيها الذي يفتح بقية الخيارات.",
       },
       {
         title: "اضغط «تشغيل على أي حال»",
@@ -430,7 +429,7 @@ export const COPY = {
     phoneSend: "أرسل لي الرابط",
     phoneCopy: "انسخ الرابط",
     phoneCopied: "نُسخ الرابط",
-    phoneCopyFailed: "تعذّر النسخ. حاول مرة أخرى، أو أرسل الرابط بالبريد.",
+    phoneCopyFailed: "تعذّر النسخ. أعد المحاولة، أو أرسل الرابط بالبريد.",
     phoneShareFailed: "تعذّرت المشاركة. انقر مرة أخرى لإرساله بالبريد.",
     phoneMailSubject: "رابط تنزيل سديم",
 
@@ -488,14 +487,22 @@ export const COPY = {
     // worker/src/waitlist.js, docs/PRIVACY.md). Nothing is on sale and no price is set,
     // so none is shown. Each feature: its id (waitlist.js FEATURES), icon,
     // name, what it does, and a line beside it ("" for none).
+    arcTitle: "الانتقال من Arc إلى سديم",
+    arcBody: [
+      "نأسف لسماع خبر إغلاق Arc.",
+      "الاستيراد من Arc مبني في سديم: المساحات، والتبويبات المثبتة، والمفضلة، وكلمات المرور، والسجل.",
+      "يصل الاستيراد مع الإصدار الأول. لم نجرّبه بعد على تصدير حقيقي من Arc، وسنجرّبه قبل ذلك.",
+    ],
+    arcDescription: "سديم يستورد المساحات والتبويبات المثبتة والمفضلة وكلمات المرور والسجل من Arc. الاستيراد يصل مع الإصدار الأول.",
+    arcCta: "انضم إلى قائمة الانتظار",
     waitlistTitle: "انضم إلى قائمة الانتظار",
-    waitlistLead: "سديم ١٫٠ لم يتوفر بعد. اترك بريدك ونكتب إليك مرة واحدة عند فتحه.",
+    waitlistLead: "سديم ١٫٠ لم يتوفر بعد. أدخل بريدك لنكتب إليك مرة واحدة عند فتحه.",
     waitlistPaidTitle: "ميزات مدفوعة",
     waitlistPaidLead: "هذه الميزات مقابل رسوم. لا تباع بعد، ولم يحدد لها سعر.",
     waitlistPaidButton: "أبلغني عند توفرها",
     waitlistFeatures: [
       ["sync", "bookmark", "المزامنة بين أجهزتك", "العلامات نفسها على كل جهاز تستخدم فيه سديم. تبدأ المزامنة بالعلامات.", ""],
-      ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "تمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات.", `لتستخدم الآن ملف ${iso("WireGuard")} أو خادمًا وسيطًا تملكه، أضفه من الإعدادات.`],
+      ["vpn", "server", `شبكة ${iso("VPN")} تديرها صقر تك`, "ستمر حركة سديم عبر خوادم تديرها صقر تك. تشغلها من الإعدادات عند صدورها.", `لتستخدم الآن ملف ${iso("WireGuard")} أو خادمًا وسيطًا تملكه، أضفه من الإعدادات.`],
     ],
     waitlistFormTitle: "انضم إلى قائمة الانتظار",
     waitlistEmail: "البريد الإلكتروني",
@@ -528,7 +535,7 @@ export const COPY = {
     waitlistConfirmButton: "أكّد العنوان",
 
     logTitle: "سجل التحديثات",
-    logIntro: "كل إصدارات سديم، وما تغير في كل منها.",
+    logIntro: "كل إصدارات سديم، وما تغيّر في كل منها.",
     logEmpty: "لم يصدر أي إصدار بعد. يبدأ السجل مع ١٫٠.",
     planned: "مخطط",
     draftNotice: "لم يصدر هذا الإصدار بعد. تعرض هذه الصفحة ما هو مخطط له.",
@@ -717,7 +724,6 @@ export const COPY = {
         shot: "savers",
         title: "Use less memory, battery and data",
         body: "Sadim unloads tabs you have not used for 2 hours, and slows timers in background tabs when the battery reaches 20%. With Use less data on, videos wait until you play them.",
-        proof: "On a test page with a video, Use less data cut what the page downloaded from 8.9 MB to 0.11 MB.",
         alt: "Settings: Unload tabs you have not used for a while, after 2 hours; Save energy on battery; Use less data, off.",
       },
       {
@@ -902,6 +908,14 @@ export const COPY = {
     legalCompanyPrivacy: "Saqr Tech privacy",
     legalCompanyTerms: "Saqr Tech terms",
 
+    arcTitle: "Moving from Arc",
+    arcBody: [
+      "We are sorry to hear Arc is closing.",
+      "Sadim imports from Arc: spaces, pinned tabs, bookmarks, passwords and history.",
+      "The import arrives with the first release. It has not been tried on a real Arc export yet, and it will be before then.",
+    ],
+    arcDescription: "Sadim imports spaces, pinned tabs, bookmarks, passwords and history from Arc. The import arrives with the first release.",
+    arcCta: "Join the waitlist",
     waitlistTitle: "Join the waitlist",
     waitlistLead: "Sadim 1.0 is not out yet. Leave an email and we write once, when it opens.",
     waitlistPaidTitle: "Paid features",
@@ -909,7 +923,7 @@ export const COPY = {
     waitlistPaidButton: "Tell me when these open",
     waitlistFeatures: [
       ["sync", "bookmark", "Sync between your devices", "The same bookmarks on every computer where you use Sadim. Sync starts with bookmarks.", ""],
-      ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic goes through servers that Saqr Tech runs. You turn it on in Settings.", "To use your own WireGuard file or proxy now, add it in Settings."],
+      ["vpn", "server", "A VPN run by Saqr Tech", "Sadim's traffic will go through servers that Saqr Tech runs. It is turned on in Settings when it ships.", "Today you can use your own WireGuard file or proxy: add it in Settings."],
     ],
     waitlistFormTitle: "Join the waitlist",
     waitlistEmail: "Email address",

@@ -260,10 +260,6 @@ main:focus,
    near-black ground, and a mark that does not read is not a mark. The
    brand's own dark-ground file (sadim-mark-dark.svg) is lifted for the
    browser's chrome, not for this page's ink. */
-/* The mark keeps its gradient in both schemes (owner, 2026-12-21: the logo
-   should sit in the theme, not go flat). Each scheme gets the file the brand
-   exported for that ground, so the paint comes from the drawing itself and
-   the shape is the same tall one in both. */
 .mark {
   width: 16px;
   height: 25px;
@@ -275,10 +271,9 @@ main:focus,
     background: url("sadim-mark-dark.svg") center / contain no-repeat;
   }
 }
-}
 
 :root[data-theme="dark"] .mark {
-  background: currentColor;
+  background: url("sadim-mark-dark.svg") center / contain no-repeat;
 }
 
 .bar-nav {
@@ -1308,6 +1303,31 @@ button:disabled {
   color: var(--text-muted);
 }
 
+/* The note that only the parameter shows, set apart from the page's own sentence so the two do not read as one
+   paragraph (main, 2026-12-21). A rule and the block's own room: the page keeps its own sentence and the note is
+   visibly a note, which is what a reader who did not come from the closed browser needs to see. */
+.arc-note {
+  margin-block: calc(var(--space) * 2) calc(var(--space) * 3);
+  padding-block-start: calc(var(--space) * 2);
+  border-top: 1px solid light-dark(#e6e2dc, #232230);
+}
+
+.arc-note h2 {
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  line-height: 1.3;
+  margin-block-end: var(--space);
+}
+
+.arc-note p {
+  max-width: var(--measure);
+  color: var(--text-muted);
+  margin-block: calc(var(--space) * 0.75);
+}
+
+.arc-note + .lead {
+  margin-block-start: calc(var(--space) * 2);
+}
+
 /* The features page's list of every feature, each heading a link to its row,
    in as many columns as fit: links in the accent colour, underlined on hover
    as the arrow links are, no panel. */
@@ -1322,14 +1342,6 @@ button:disabled {
 .jump li {
   break-inside: avoid;
   padding-block: 2px;
-}
-
-/* Arabic in this list wraps to two lines at phone widths, and 2px of padding
-   let the items run together into one block of text (owner, 2026-12-21: the
-   Arabic set was too tight). The space between items has to beat the leading
-   inside one, so it grows and the lines stay as they are. */
-body:lang(ar) .jump li {
-  padding-block: 7px;
 }
 
 .jump a {
@@ -2812,7 +2824,6 @@ code {
 /* The home page (owner, 2026-12-20): one sentence, the browser at real scale,
    four claims that each need a picture, and the ask once at full weight. */
 body.home-a { background: light-dark(#fbfaf8, #08080b); }
-.home-a .a-hero { padding-block: clamp(48px, 7vw, 96px) clamp(20px, 3vw, 36px); }
 .home-a .a-hero h1 { font-size: clamp(40px, 6.2vw, 88px); line-height: 1.02; letter-spacing: -.03em; max-width: 20ch; margin: 0; }
 .home-a .a-hero h1:lang(ar) { line-height: 1.28; letter-spacing: 0; max-width: 18ch; }
 .home-a .a-acts { margin-top: 28px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
@@ -2870,19 +2881,21 @@ body.home-a {
   .home-a .a-hero::before { inset-block-start: -220px; inset-inline-start: -30%; width: 140%; }
 }
 .home-a .a-hero-grid { display: grid; gap: clamp(22px, 3vw, 44px); align-items: end; }
-.home-a .a-hero-text { min-width: 0; }
-.home-a .a-first { margin: 0; min-width: 0; }
-.home-a .a-first picture { display: block; border-radius: 12px; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.10); }
+/* The words are one block at the page's width and the figure is the page under them (owner via main, 2026-12-21:
+   at 518 px beside a column the browser read as an illustration of a browser). */
+.home-a .a-hero-text { min-width: 0; max-width: 1120px; }
+/* No frame, no radius, no hairline: the figure runs to both edges of the viewport and past the fold, which is
+   what zen, brave and dia all do with theirs. */
 .home-a .a-first-img { display: block; width: 100%; height: auto; }
 .home-a .a-first-cap { margin: 10px 0 0; font-size: 12px; letter-spacing: 0.01em; color: #9b98a8; }
 @media (min-width: 1024px) {
   .home-a .a-hero-grid { grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; }
   /* The sentence now sits in half the page, so its size is the column's, not the viewport's: at the old size one
      word took a line and the sentence ran to five (owner via main, 2026-12-21). */
-  .home-a .a-hero { --hero-size: clamp(42px, 5vw, 78px); }
+  .home-a .a-hero { --hero-size: clamp(52px, 8vw, 128px); }
 }
-.home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.99; letter-spacing: -0.035em; max-width: 24ch; }
-.home-a .a-hero h1:lang(ar) { line-height: 1.45; letter-spacing: 0; max-width: 20ch; }
+.home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.98; letter-spacing: -0.035em; max-width: 16ch; }
+.home-a .a-hero h1:lang(ar) { line-height: 1.2; letter-spacing: 0; max-width: 20ch; }
 /* One line under the sentence, saying what the product is (owner via main,
    2026-12-21): the field's first screen is a sentence, a line, then the ask. */
 /* The one number in the first screen (owner via main, 2026-12-21, 10:03: the
@@ -2930,8 +2943,15 @@ body.home-a {
    the illustration of a paragraph: no headings, no boxes, three sizes, staggered
    across one band so the eye crosses the page instead of running down a column
    of identical rows. Each keeps its own timeline. */
-.home-a .a-moves { padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
-.home-a .a-moves h2 { font-size: clamp(24px, 3vw, 42px); line-height: 1.06; letter-spacing: -.025em; max-width: 26ch; margin: 0 0 clamp(28px, 4vw, 60px); }
+/* A section that changes the ground starts a movement (main, 2026-12-21: the switch between the purple and the near-black
+   "reads as a seam rather than a rhythm"). The hairline stays and the room above it grows, so the change of ground lands
+   after the eye has already left the last section rather than cutting through it. */
+.home-a .a-moves { padding-block: clamp(72px, 10vw, 148px) clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+/* One typeface for headings (main, 2026-12-21): this line was the only heading on the page in the body's sans, so it
+   read as a different site. Weight comes from size, not from switching family. */
+.home-a .a-moves h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(30px, 3.6vw, 54px);
+  line-height: 1.02; letter-spacing: -.015em; max-width: 26ch; margin: 0 0 clamp(28px, 4vw, 60px); }
+.home-a .a-moves h2:lang(ar) { font-family: "Amiri", "Alexandria", serif; font-weight: 700; line-height: 1.2; }
 .home-a .a-moves h2:lang(ar) { line-height: 1.45; letter-spacing: 0; }
 .home-a .a-moves-band { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); align-items: start; }
 .home-a .a-move { margin: 0; grid-column: 1 / span 7; }
@@ -2972,10 +2992,17 @@ body.home-a {
 .home-a .a-savers { padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
 .home-a .a-shield-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: clamp(24px, 5vw, 72px); align-items: center; }
 .home-a .a-shield-text h2 { font-size: clamp(26px, 3.4vw, 46px); line-height: 1.06; letter-spacing: -.025em; margin: 0; max-width: 22ch; }
-.home-a .a-shield-text h2:lang(ar) { line-height: 1.5; letter-spacing: 0; }
+/* A heading is not a paragraph: 1.5 was the body rule applied to a heading, the same mistake the h1 had at 1.45
+   (owner via main, 2026-12-21). */
+.home-a .a-shield-text h2:lang(ar) { line-height: 1.25; letter-spacing: 0; }
 .home-a .a-shield-text p { margin: 18px 0 0; font-size: 1.04rem; line-height: 1.7; color: light-dark(#2b2620, #c9c6d4); max-width: 44ch; }
 .home-a .a-shield-text p:lang(ar) { line-height: 1.9; }
+/* A capture ends where the window ended, which can be mid-row (main, 2026-12-21: "every capture is cut mid-panel...
+   it reads as unfinished"). A gradient fade would break the design's no-gradient rule and the test that holds it, so the
+   edge is a hard one inside the frame's border: the frame is the picture's edge, and the picture ends where the window
+   ended. Re-shooting the captures so they end on a panel edge is the real fix and is owed. */
 .home-a .a-fig { margin: 0; }
+
 /* The capture keeps its own scheme switch: setting `display` here would beat
    .shot-dark's `display: none` on specificity and show both frames at once,
    which is what happened on the first build of this page. */
@@ -2993,7 +3020,7 @@ body.home-a {
 .home-a .a-arabic h2 { font-size: clamp(20px, 1.5vw, 24px); font-weight: 500; letter-spacing: 0; margin: 0; color: light-dark(#6b655c, #9b98a8); }
 .home-a .a-arabic-body { margin: 16px 0 0; font-size: clamp(1.22rem, 2.5vw, 2rem); line-height: 1.62; max-width: 32ch; }
 .home-a .a-src { margin: 18px 0 0; font-size: .78rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.6; }
-.home-a .a-close { padding-block: clamp(48px, 7vw, 96px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-close { padding-block: clamp(72px, 10vw, 132px) clamp(56px, 8vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
 .home-a .a-close h2 { font-size: clamp(28px, 4vw, 54px); line-height: 1.06; margin: 0; max-width: 22ch; letter-spacing: -.02em; }
 .home-a .a-close h2:lang(ar) { line-height: 1.3; letter-spacing: 0; }
 .home-a .a-close p { max-width: 48ch; margin: 16px 0 0; }
@@ -3031,3 +3058,67 @@ body.home-a {
    own, with its build and its method under it, instead of a number under a headline. */
 .home-a .a-measured { font-size: 1.16rem; line-height: 1.5; color: light-dark(#1b1712, #f2f0f7); max-width: 40ch; }
 .home-a .a-measured:lang(ar) { line-height: 1.8; }
+
+/* v3 (owner via main, 2026-12-21): one enormous object fills the first screen and everything else is small around it.
+   His orbits drawing is the ground, at a scale where it leaves the frame; the browser window sits on it, overlapping,
+   with a real shadow. Dark first screen because that is the ground his drawing was drawn on, cream below it, one
+   accent. The drawings are never recoloured (his rule, and a generator already cost one of them 11% of its contrast). */
+.home-a {
+  --ground-cream: #f2ece1;
+  --ground-dark: #292245;
+  --ink: #16130f;
+  --accent: #5b4bb0;
+}
+body.home-a { background: light-dark(var(--ground-cream), var(--ground-dark)); color: light-dark(var(--ink), #f4f1ea); }
+/* The first screen's ground is the one open variable (main, 2026-12-21): --hero-ground is dark until the question of
+   whether his light drawings are his own artwork or a generator's recolour is settled. One value flips it. */
+.home-a { --hero-ground: #292245; }
+/* The first screen is his drawing and the words, and nothing else (owner, 2026-12-21: a live mockup of the browser is
+   the worst thing we could do - it imitates the shape of the product instead of saying anything about it, and every
+   competitor shows their browser because they have nothing else to show). No window, no screenshot, no chrome: the hero
+   is the artwork at full height with the sentence set into it. */
+.home-a .a-hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center;
+  padding-block: clamp(88px, 11vw, 132px) clamp(56px, 8vw, 96px); overflow: hidden;
+  background: var(--hero-ground); }
+/* Full bleed and still (owner via main, 2026-12-21): his drawing covers the first screen, the page's ground is the
+   pane's own colour (#292245, sampled), and nothing is laid over the artwork. No transform, no parallax, no runtime
+   mask: the loop that used to sit here cost about 10 ms a frame at 2x and was motion nobody asked for, and a mask over
+   a 600% SVG is not worth the 8 levels of gradient difference it hid. The SVG stays vector. */
+.home-a .a-hero::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("backgrounds/windows.svg") center center / cover no-repeat;
+  /* The mask stays, and the measurement is why: without it the drawing's own ground runs to #0B0C10 at its edges and
+     meets a #292245 field, so the difference is not the 8 levels it hid at 600% - it is the drawing's dark ground
+     against a lit field, and the pane's edge lands across the headline. It is static, so it costs one composite, not
+     one per frame: the per-frame cost went with the transform. */
+  /* The solid stop moved from 55% to 78% on 2026-12-21: at 55% the pane outlines faded before their lines reached the
+     eye, so the first screen read as a headline on an empty field. The gradient is presentation over his drawing, not a
+     change to it - his fills, geometry and vector form are untouched. */
+  -webkit-mask-image: radial-gradient(closest-side at 44% 44%, #000 78%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 44% 44%, #000 78%, transparent 100%);
+  opacity: 1; z-index: 0; pointer-events: none;
+}
+.home-a .a-hero-text { position: relative; z-index: 2; min-width: 0; }
+.home-a .a-hero h1 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; color: #f6f2ea;
+  font-size: clamp(44px, 8.4vw, 132px); line-height: .96; letter-spacing: -.025em; max-width: 17ch; }
+.home-a .a-hero h1:lang(ar) { font-family: "Amiri", "Alexandria", serif; font-weight: 700; line-height: 1.08;
+  letter-spacing: 0; max-width: 15ch; }
+.home-a .a-accent { color: #b9a8ff; }
+.home-a .a-os, .home-a .a-hero-promise { color: #b7b2c6; }
+/* The window clears the words: the overlap is with the drawing, not with the promise line under the button (seen in
+   the 1440 render, 2026-12-21). */
+
+.home-a section.a-shield, .home-a .a-savers { background: light-dark(var(--ground-cream), #101017); color: light-dark(var(--ink), #f4f1ea);
+  border-top: 1px solid light-dark(rgb(22 19 15 / .12), rgb(255 255 255 / .08)); }
+.home-a .a-shield-text h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400;
+  font-size: clamp(30px, 3.6vw, 54px); line-height: 1.02; letter-spacing: -.015em; }
+.home-a .a-shield-text h2:lang(ar) { font-family: "Amiri", "Alexandria", serif; font-weight: 700; line-height: 1.2; }
+.home-a .a-shield-text p { color: light-dark(#3a352d, #cfcbdd); }
+
+/* Arabic holds the other edge: the artwork anchors right and the mask's centre travels with it, so the headline sits
+   into the drawing the way it does in English (owner via main, 2026-12-21). His fills and geometry are untouched. */
+[dir="rtl"] .home-a .a-hero::before {
+  background-position: right center;
+  -webkit-mask-image: radial-gradient(closest-side at 56% 44%, #000 78%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 56% 44%, #000 78%, transparent 100%);
+}

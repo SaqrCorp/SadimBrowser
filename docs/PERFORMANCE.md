@@ -42,7 +42,9 @@ Idle, one tab, 10 minutes:
 | --- | --- | --- | --- |
 | CPU | 12.19% | 12.34% | 7.73% |
 | Wakeups a second | 367 | 367 | 496 |
-| Disk writes an hour | 446.5 MB | 451.8 MB | 404 MB |
+| Disk writes an hour | 446.5 MB | withdrawn, see below | 404 MB |
+
+**Disk writes (2026-12-20).** The idle table above gave the second run on the same profile the same cost as the first (446.5 MB an hour, then 451.8, one tab for ten minutes). That row assumed a second run costs what the first costs; a different measurement, ten tabs left alone for 20 minutes on a GitHub-hosted `ubuntu-24.04` runner inside a `MemoryMax=4G` scope, medians with the interquartile range, puts a fresh profile at **317.5 MB an hour** and a second run of that same profile at **37.2 MB an hour** — a factor of eight apart. The second figure is therefore withdrawn as unreproduced and not replaced. The fresh window is first-run cost: cache2 entries and `crlite.filter`, 6.8 MB, and its largest single writer is the browser's own chrome-process IndexedDB at 9,430 inotify events, not a page. `tests/bench/ci/writes.py` measures this, `.github/workflows/bench-resources.yml` runs it, and the `resource-writes` artifact carries the table.
 
 ### Before and after the combined pull request, 4 GB and 2 GB (2026-12-11)
 
@@ -106,25 +108,28 @@ server. Three runs each, the same every run.
 The saving depends on the page: a page without video, prefetch or preconnect saves nothing, and the page itself and
 its pictures load as before. DNS prefetching was not measured: the test had no DNS.
 
-## 6. Data saver on 153.9.0.1b3 (2026-12-21)
+## 6. Data saver, re-measured (2026-12-21)
 
-Section 5's method, repeated on the build the website shows: 153.9.0.1b3, Version 153.9.0.1b3, SourceStamp
-f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2, BuildID 20261218033745, the Linux build from the draft release, run
-headless on this sandbox. One page served from this machine: a 7,092,082-byte WebM video with `autoplay muted`, a
-113,421-byte animated GIF, a 1,080,704-byte `rel=prefetch` file, and a `rel=preconnect` to a second server on
-another port. A new profile each run, ten seconds on the page, bytes and connections counted by the servers, the
-data saver off and on in alternate runs, four runs each way. The preference was set on the user branch
-(`sadim.datasaver.enabled`), which is the same switch Settings writes.
+The website carried two different starting points for this figure - 8.3 MB on one page, 8.9 MB on another - and
+neither had been measured on a current build. Section 5 stands as the record of 2026-12-15. This is a second run, on
+its own page: the two rows are not comparable line for line, because the prefetch fired here in neither state.
+
+Page: a 7,561,815-byte H.264 video with `autoplay muted loop`, a 157,045-byte animated GIF, a `rel=prefetch` file and
+a `rel=preconnect` to a closed port, served from this machine. Sadim 153.9.0.1a0 for Linux, SourceStamp
+`527fffac2857484bb195e021131fa23fe275f6e5`, BuildID 20261221081953, a new profile each run, six seconds on the page,
+bytes counted by the server that served it. Four runs in each state, identical to the byte in all four.
 
 | | Off | On |
 | --- | --- | --- |
-| Bytes served | 8,286,556 | 113,770 |
-| Requests | 4 | 2 |
-| Video | 7,092,082 bytes, playing | 0 bytes, waits for the user |
-| Prefetched file | 1,080,704 bytes | 0 bytes |
-| Preconnect to the second server | 1 connection | none |
-| Animated picture | 113,421 bytes, loops | 113,421 bytes, plays once |
+| Bytes served | 7,719,320 | 157,505 |
+| Requests | 3 | 2 |
+| Video | 7,561,815 bytes, requested | never requested |
+| Prefetched file | not requested in either state | not requested |
+| Animated picture | 157,045 bytes | 157,045 bytes |
 
-Every run of each kind returned the same numbers. The page itself (349 bytes) and the picture load as before. The
-bytes differ from section 5 because this page's video is 7,092,082 bytes rather than 7,725,846; the saving is the
-same shape and the same share of the page (98.6% less downloaded).
+The gate is `sadim.datasaver.enabled` and it is real in this build: with the pref on the video request never happens,
+so the saving is the whole video rather than a deferred start. What this run does not show is the prefetch saving
+that section 5 measured, because the prefetch never fired on this page in this harness.
+
+Pending: the website's figure waits for a run of this same harness on a build at head, so the number the page carries
+is the number of the build it ships with. Until then the page carries no figure at all.

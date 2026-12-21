@@ -68,9 +68,15 @@ const FACES = [
   // Alexandria, the Arabic display face (owner, 2026-12-20), self-hosted and
   // whole: the variable file as Google Fonts publishes it, no subsetting and
   // no metric overrides, so headings are the drawn face.
-  { family: "Alexandria", weight: "100 900", file: "alexandria-arabic-var.woff2" },
+  { family: "Alexandria", weight: "100 900", file: "alexandria-arabic-subset.woff2" },
+  // The display pair (owner via main, 2026-12-21, chosen from three specimens rendered at 118 px): Instrument Serif
+  // for the Latin headings and Amiri for the Arabic ones. Amiri is the only Arabic face of the three that keeps its
+  // letterforms separate at that size, and Instrument Serif shares its thick-to-thin axis, so the two read as one
+  // voice in two scripts. Both OFL, self-hosted whole: no subsetting, no metric overrides.
+  { family: "Instrument Serif", weight: 400, file: "instrument-serif-400.woff2" },
+  { family: "Amiri", weight: 700, file: "amiri-700-subset.woff2" },
 ];
-const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "IBMPlexMono-OFL.txt", "Alexandria-OFL.txt"];
+const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "IBMPlexMono-OFL.txt", "Alexandria-OFL.txt", "InstrumentSerif-OFL.txt", "Amiri-OFL.txt"];
 
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
@@ -135,6 +141,9 @@ function asset(out, name, bytes) {
 const CSS_IMAGES = {
   "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
   "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
+  // His three drawings, used as the first screen's ground (owner via main, 2026-12-21). Hashed like every other
+  // asset, so the reference in site.css resolves the same way the mark's does.
+  "backgrounds/windows.svg": "brand/sadim/backgrounds/sadim-bg-1-windows.svg",
 };
 
 // Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.
@@ -173,6 +182,7 @@ function buildAssets(out) {
     download: asset(out, "download.js", readFileSync(join(SITE_DIR, "assets/download.js"))),
     route: asset(out, "route.js", readFileSync(join(SITE_DIR, "assets/route.js"))),
     prefs: asset(out, "prefs.js", readFileSync(join(SITE_DIR, "assets/prefs.js"))),
+    arc: asset(out, "arc.js", readFileSync(join(SITE_DIR, "assets/arc.js"))),
     motion: asset(out, "motion.js", motionJs()),
     social: {
       card: { ar: social(out, "card-ar.png"), en: social(out, "card-en.png"), both: social(out, "card-both.png") },
