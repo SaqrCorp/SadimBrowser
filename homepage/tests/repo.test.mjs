@@ -194,7 +194,9 @@ test("the bar: the slots in one row, a rule between each pair, Customise last, t
   assert.match(page, /sheetFoot\.append\(customise\);/);
   assert.doesNotMatch(page, /sadim-rule/);
   // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
-  assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
+  // A licence credit is never cut: it wraps rather than ending in an ellipsis (owner's report, 2026-12-21)
+  assert.match(css, /\.sadim-sheet-credit \{[^}]*white-space: normal;/);
+  assert.match(css, /\.sadim-sheet-credit \{[^}]*overflow-wrap: anywhere;/);
   assert.match(page, /credit\.title = credit\.textContent;/);
   // One control on first sight: Customise, which opens the panel; none in a private or Tor window
   assert.match(page, /"aria-haspopup": "dialog",\s*"aria-expanded": "false",\s*onclick: \(\) => openPanel\(\),/);
@@ -210,7 +212,11 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
     assert.match(css, new RegExp(`--sadim-home-sheet${suffix}: light-dark\\(${hex(light[key])}, ${hex(dark[key])}\\);`), key);
   }
   assert.match(css, new RegExp(`--sadim-focus: light-dark\\(${hex(light.focus)}, ${hex(dark.focus)}\\);`));
-  assert.doesNotMatch(css, /backdrop-filter|--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
+  // Glass was refused with the rest of Firefox's new-tab styling; the owner asked for it by name on 2026-12-21 ("he
+  // called ours transparent shit and said that is why it looks cheap"): the cards blur the picture behind them now,
+  // and the plate behind the text stays for contrast. Everything else in that list is still refused.
+  assert.match(css, /backdrop-filter: blur\(20px\) saturate\(1\.1\);/);
+  assert.doesNotMatch(css, /--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
   // Anchored on a newline, so ".sadim-sheet {" is the sheet's own rule and not the tail of ".sadim-page > .sadim-sheet {"
   const ruleOf = selector => css.slice(css.indexOf(`\n${selector} {`), css.indexOf("}", css.indexOf(`\n${selector} {`)));
   // The bar is the surface: one fill, one radius, one padding, and no line round it
@@ -234,7 +240,10 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
   assert.match(css, /\.sadim-bar-row \{[^}]*min-block-size: 60px;/);
   // The gutter between the cards, and the row that scrolls rather than wrapping
   assert.match(css, /\.sadim-bar-row \{[^}]*gap: var\(--sadim-space-4\);/);
-  assert.match(css, /\.sadim-bar-row \{[^}]*overflow-x: auto;/);
+  // The row does not scroll: the owner refused it by name on 2026-12-21 (a box round Brave's news card and "no" over
+  // ours). The cards fit the column or take another row.
+  assert.doesNotMatch(css, /\.sadim-bar-row \{[^}]*overflow-x: auto;/);
+  assert.match(css, /\.sadim-bar-row \{[^}]*flex-wrap: wrap;/);
   assert.doesNotMatch(css, /\.sadim-rule \{/);
   // The sheet's text at the frame's 13 px, 15 px in Arabic
   assert.match(css, /--sadim-type-card: 13px;/);

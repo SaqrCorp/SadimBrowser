@@ -68,7 +68,9 @@
      a card over it is a dark card with light ink in both. The light theme's white card on his artwork read as a panel
      dropped onto a picture (dev2.5 row ج3). */
   & body.sadim-image {
-    --sadim-card-tint: rgb(10 11 14 / 0.7);
+    /* 0.62 rather than 0.7: the blur does part of the work, and 0.62 is the lightest the plate goes while the light
+       ink still holds 4.5:1 on a pure white picture behind it (homepage/tests/rules.test.mjs). */
+    --sadim-card-tint: rgb(10 11 14 / 0.62);
     /* The focus ring and a link follow the ground as well (state check, 2026-12-21): in a light window the ring was
        #3a5a7a and a link #6c4f98 over a drawing that is dark in both, so a keyboard user got a ring nobody can see and
        the panel's links sat at about 2.5:1. On the drawing they take the dark scheme's two colours. */
@@ -295,9 +297,15 @@ body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper 
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* The row wraps by construction rather than by a breakpoint: it is a flex row whose items keep their own width, so a
+   column too narrow for five tiles gets two rows instead of a row that scrolls or runs past the edge (owner's report,
+   2026-12-21). A grid with max-content tracks could not do this - auto-fit needs a definite track size - and the
+   container query that would have asked the column never fired. */
 body.sadim-image #root .top-sites-list {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  grid-auto-columns: max-content;
+  gap: var(--sadim-space-2) var(--sadim-space-3);
 }
 body.sadim-image #root .top-site-outer .title .title-label {
   /* Readable over any photograph: the page's own card tint behind the name, the same treatment the credit line takes,
@@ -493,10 +501,9 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   align-items: stretch;
   gap: var(--sadim-space-4);
   min-block-size: 60px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  /* The cards fit the column or take another row. Scrolling is not an option the owner accepts (2026-12-21: he drew
+     a box round Brave's news card and wrote "no" over ours). */
+  flex-wrap: wrap;
 }
 .sadim-card {
   box-sizing: border-box;
@@ -506,7 +513,12 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   flex: 0 0 auto;
   padding: var(--sadim-space-4) var(--sadim-space-6);
   border-radius: var(--sadim-radius-card);
+  /* Glass, not a grey box on a photograph (owner, 2026-12-21: our cards read as a dark plate where Brave's blur the
+     picture behind them). The picture is blurred behind the card and the plate is lighter because the blur carries
+     part of the contrast; the plate stays dark enough for the text's 4.5:1 on a pure white picture, which is the
+     worst case a blurred backdrop can still produce. */
   background: var(--sadim-card-tint);
+  backdrop-filter: blur(20px) saturate(1.1);
   scroll-snap-align: start;
 }
 /* The news takes the room the others do not need, and it is the card that holds a sentence rather than a figure.
@@ -611,16 +623,35 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sadim-space-4);
+  gap: var(--sadim-space-2) var(--sadim-space-4);
   min-inline-size: 0;
+  /* A credit that wraps to two lines in a narrow column takes the line to itself and Customise follows under it,
+     rather than the second line running beneath the control (owner's report, 2026-12-21). */
+  flex-wrap: wrap;
+}
+.sadim-sheet-foot > .sadim-sheet-credit {
+  flex: 1 1 16ch;
+}
+/* In a narrow window the credit takes the line and Customise sits under it, at the sheet's own edge: side by side, a
+   two-line credit ran beneath the control (owner's report, 2026-12-21). */
+@media (max-width: 900px) {
+  .sadim-sheet-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sadim-sheet-foot > .sadim-sheet-customise {
+    align-self: flex-end;
+    margin-inline-start: 0;
+  }
 }
 /* The credit: the bar's own second line, small and quiet, cut with an ellipsis; the whole of it in the tooltip */
 .sadim-sheet-credit {
   flex: 0 1 auto;
   min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* A licence credit is never cut: it wraps to a second line when the column is narrow (owner's report, 2026-12-21 -
+     it read up to "by Ja" and stopped). One line when it fits, two when it must. */
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: var(--sadim-sheet-ink-secondary);
   font-size: var(--sadim-type-caption);
   line-height: var(--sadim-type-caption-line);
