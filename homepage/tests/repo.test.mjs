@@ -552,6 +552,72 @@ test("the credit and Customise stand on the bar's fill, and hold 4.5:1 in both t
   }
 });
 
+test("a hairline weighs the same on both grounds", () => {
+  // The three drawings were drawn once, for the dark ground. The light files keep their geometry and take their
+  // colours from tokens.css, so the weight of a line is the only thing left that could drift: the faintest and the
+  // strongest accent line have to land at the same contrast ratio against each scheme's own frame, or a drawing
+  // that glows on #0d0d16 whispers on #e3e2ec. Measured, not asserted from the alphas: 1.10 / 1.81 in dark.
+  const tokens = read("theme/toolkit/themes/shared/sadim/tokens.css");
+  const pair = name => {
+    const found = tokens.match(new RegExp(`--sadim-${name}:\\s*light-dark\\((#[0-9a-f]{6}),\\s*(#[0-9a-f]{6})\\)`));
+    assert.ok(found, `tokens.css has no light-dark() pair for --sadim-${name}`);
+    return { light: found[1], dark: found[2] };
+  };
+  const accent = pair("accent");
+  const frame = pair("frame");
+  const rgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+  const luminance = colour => {
+    const channel = value => {
+      const v = value / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(colour[0]) + 0.7152 * channel(colour[1]) + 0.0722 * channel(colour[2]);
+  };
+  const contrast = (one, other) => {
+    const [hi, lo] = [luminance(one), luminance(other)].sort((a, b) => b - a);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const over = (ink, ground, alpha) => ink.map((channel, at) => channel * alpha + ground[at] * (1 - alpha));
+  for (const drawing of SADIM_BACKGROUNDS) {
+    const ratios = {};
+    for (const scheme of ["light", "dark"]) {
+      const svg = read(`homepage/lib/${drawing}-${scheme}.svg`);
+      const ink = rgb(accent[scheme]);
+      const ground = rgb(frame[scheme]);
+      // Only the accent carries the drawing's lines: the marks are the text colour and are not weighed here.
+      const alphas = svg
+        .match(/<[^>]+>/g)
+        .filter(tag => tag.toLowerCase().includes(accent[scheme]))
+        .flatMap(tag => [...tag.matchAll(/(?<![-\w])(?:opacity|stop-opacity)="([0-9.]+)"/g)].map(m => Number(m[1])))
+        .filter(alpha => alpha > 0)
+        .sort((a, b) => a - b);
+      assert.ok(alphas.length > 1, `${drawing}-${scheme} has no accent lines to weigh`);
+      const at = alpha => contrast(over(ink, ground, alpha), ground);
+      ratios[scheme] = {
+        faintest: at(alphas[0]),
+        strongest: at(alphas[alphas.length - 1]),
+        alphas: { faintest: alphas[0], strongest: alphas[alphas.length - 1] },
+      };
+    }
+    // The light accent is the weaker of the two on its own ground (5.10:1 at full strength, against 7.10:1 for the
+    // dark one), so a line drawn near the top of the dark range has no light alpha that reaches it. There the file
+    // carries the accent at full strength and that is the ceiling, not a match: the network drawing's node borders
+    // (0.95, 6.50:1 in dark) are the one case, and they are named here rather than quietly clamped.
+    const reach = contrast(rgb(accent.light), rgb(frame.light));
+    for (const end of ["faintest", "strongest"]) {
+      const [light, dark] = [ratios.light[end], ratios.dark[end]];
+      if (dark <= reach) {
+        assert.ok(
+          Math.abs(light - dark) < 0.01,
+          `${drawing}: the ${end} line is ${dark.toFixed(3)}:1 in dark and ${light.toFixed(3)}:1 in light`
+        );
+      } else {
+        assert.equal(ratios.light.alphas[end], 1, `${drawing}: the ${end} line needs more than full accent`);
+      }
+    }
+  }
+});
+
 test("Sadim's own three backgrounds ship with the page, each one a full-frame drawing", () => {
   // The page points at chrome://newtab/content/sadim/<name>, which is homepage/lib/<name> copied in by
   // scripts/apply.sh: a file that is renamed or not copied is a new tab with no ground at all.
