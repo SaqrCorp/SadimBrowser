@@ -436,6 +436,18 @@ pref("extensions.getAddons.cache.enabled", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 
 // Mozilla accounts and Sync: off (internal architecture notes section 3).
+//
+// Sadim's own sync is not Mozilla's: a Saqr ID assertion becomes a sync token at
+// sync.saqrcorp.tech (sync/docs/SYNC-TOKEN.md, the contract; sync/README.md, the
+// server). The token server is named here, and nothing else is, because the rest
+// of the wiring is not a value that can be written down yet: Firefox reaches an
+// identity through an OAuth flow Sadim has no counterpart for, and the assertion
+// that replaces it comes from Wasl's branch sync/assertion (commit 4eb4f2c3),
+// which is not live. Until it is, this pref points at a server the browser never
+// calls, and identity.fxaccounts.enabled stays false below: turning it on before
+// the assertion exists would put a sign-in screen in front of a person that ends
+// at Mozilla's accounts, on a browser that is not Mozilla's.
+pref("identity.sync.tokenserver.uri", "https://sync.saqrcorp.tech/1.0/sync/1.5");
 pref("identity.fxaccounts.enabled", false);
 
 // Safe Browsing: off, and not offered. It needs Google's key and an agreement,
