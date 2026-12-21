@@ -96,3 +96,14 @@ test("the field's background keeps Firefox's own box, so the panel has a surface
   // absolute, so it needs no positioned ancestor of ours.
   assert.doesNotMatch(CSS, /#urlbar\s*>\s*\.urlbar-background\s*\{[^}]*\bposition\s*:/);
 });
+
+test("the field's surface is ours focused too, not only at rest", () => {
+  // Firefox swaps to --urlbar-background-background-color-focused on .urlbar:is([focused], [open]) > .urlbar-background
+  // (browser/themes/shared/urlbar-searchbar.css), so a theme that sets only the at-rest token gets Firefox's white
+  // panel on the room's rows: measured on 2026-12-21, a focused field at rgb(255,255,255) in a dark window.
+  const browser = readFileSync(join(REPO, "theme/browser/themes/shared/sadim/browser.css"), "utf8");
+  const rule = browser.slice(browser.indexOf(":root:not([lwtheme]) #urlbar {"));
+  const block = rule.slice(0, rule.indexOf("}"));
+  assert.match(block, /--urlbar-background-background-color: var\(--sadim-room-island\);/);
+  assert.match(block, /--urlbar-background-background-color-focused: var\(--sadim-room-island\);/);
+});

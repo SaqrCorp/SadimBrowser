@@ -78,6 +78,10 @@
     --urlbar-background-border: 1px solid transparent;
     --urlbar-background-border-radius: 12px;
     --urlbar-background-background-color: var(--sadim-room-island);
+    /* Focused, Firefox swaps to its own token for the same surface (urlbar-searchbar.css, .urlbar:is([focused], [open])
+       > .urlbar-background), which our theme never set: the panel came out Firefox's white in a dark window while the
+       rows sat on it. The field keeps the room's island in both states. */
+    --urlbar-background-background-color-focused: var(--sadim-room-island);
     --toolbar-field-text-color: var(--sadim-on-room);
     /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
        the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
