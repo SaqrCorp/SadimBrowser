@@ -581,21 +581,18 @@ function place() {
   }
   const box = content.querySelector(":scope > .search-wrapper, :scope > div:has(.search-handoff-button, .search-inner-wrapper)");
   const anchor = content.querySelector(":scope > .top-sites, :scope > section.top-sites, :scope > div:has(> .top-sites)");
-  // The search box stands in the middle, above the shortcuts, where Firefox's own hidden box sits.
-  if (search.parentNode !== content) {
-    if (anchor) {
-      anchor.before(search);
+  // The shortcuts are the page's one centred row of tiles, and the search is a pill under them (dev2.5 row ج3, the
+  // arrangement he pointed at): the order down the page is his drawing, the shortcuts, the search, the cards.
+  const after = anchor ?? box ?? content.lastElementChild;
+  if (search.parentNode !== content || (after && after.nextElementSibling !== search)) {
+    if (after) {
+      after.after(search);
     } else {
-      content.prepend(search);
+      content.append(search);
     }
   }
-  const after = anchor ?? (box ?? content.lastElementChild);
-  if (after !== sheet && after?.nextElementSibling !== sheet) {
-    if (after) {
-      after.after(sheet);
-    } else {
-      content.append(sheet);
-    }
+  if (search.nextElementSibling !== sheet) {
+    search.after(sheet);
   }
 }
 

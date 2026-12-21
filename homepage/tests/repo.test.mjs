@@ -123,7 +123,9 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   assert.doesNotMatch(css + page, /sadim-shade|sadim-widgets|sadim-greeting|greetingOf/);
   // Nothing of Sadim's goes into Firefox's search wrapper; the sheet follows the shortcuts in the content column
   assert.doesNotMatch(page, /inner\.before\(/);
-  assert.match(page, /after\.after\(sheet\)/);
+  // The shortcuts, then the search pill, then the sheet (dev2.5 row ج3: the arrangement he pointed at)
+  assert.match(page, /after\.after\(search\)/);
+  assert.match(page, /search\.after\(sheet\)/);
   // In B's order: Today, Where you left off, SShield, prayer times, Headlines
   // The bar's three drawn slots, in the spec's order (shape 1, section 2)
   assert.match(page, /const slots = \[todaySlot\(\), weatherSlot\(\), contentSlot\(\)\]\.filter\(Boolean\);/);
