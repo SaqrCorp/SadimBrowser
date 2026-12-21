@@ -855,6 +855,25 @@ test("a link that names a channel puts it in the page's form; an unknown tag, or
   assert.doesNotMatch(await (await at("/en/features/?from=campus")).text(), /from=campus/);
 });
 
+test("a campaign link for readers leaving another browser carries that section; the plain page does not", async () => {
+  const html = `<html><head><link rel="canonical" href="https://sadim.saqrcorp.tech/en/waitlist/"></head><body><form method="post" action="/waitlist/join"></form><section class="wrap-wide wl-paid" aria-labelledby="paid-title"></section></body></html>`;
+  const e = { ...env(), ASSETS: { fetch: async () => new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }) } };
+  const at = (path) => worker.fetch(new Request(`${HOST}${path}`), e);
+  const withSection = await (await at("/en/waitlist/?source=arc-users")).text();
+  assert.match(withSection, /<section class="a-arc">/);
+  assert.match(withSection, /Coming from Arc\?/);
+  assert.match(withSection, /22 December 2026/);
+  // The section sits before the paid features, and the page stays the waitlist's own.
+  assert.ok(withSection.indexOf('class="a-arc"') < withSection.indexOf("wl-paid"));
+  assert.match(withSection, /rel="canonical" href="https:\/\/sadim.saqrcorp.tech\/en\/waitlist\/"/);
+  const arabic = await (await at("/ar/waitlist/?source=arc-users")).text();
+  assert.match(arabic, /قادم من Arc؟/);
+  assert.match(arabic, /٢٢ ديسمبر ٢٠٢٦/);
+  // Without the parameter there is no section and no trace of one.
+  const plain = await (await at("/en/waitlist/")).text();
+  assert.doesNotMatch(plain, /a-arc|Arc/);
+});
+
 test("the launch list, once open, lists one open email for each confirmed row on it", async () => {
   const e = env();
   await join(e, { email: "launch@example.org", feature: "launch", lang: "ar" });
