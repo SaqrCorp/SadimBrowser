@@ -852,7 +852,7 @@ function loadStrings() {
     locale = document.documentElement.lang || "en-US";
     const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
     strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
-    searchInput.placeholder = t("sadim-home-search-placeholder");
+    setPlaceholder();
     searchInput.setAttribute("aria-label", t("sadim-home-search-label"));
     searchGo.textContent = t("sadim-home-search-go");
     customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
@@ -872,6 +872,25 @@ function loadStrings() {
     );
   });
   return stringsLoad;
+}
+
+/**
+ * The search field says who the search goes to, the way the address bar's own placeholder does: the engine's name,
+ * which the feed sends with the state, and Sadim's name only until that arrives (2026-12-21).
+ */
+function setPlaceholder() {
+  if (state.engine) {
+    document.l10n
+      .formatValue("sadim-home-search-placeholder", { engine: state.engine })
+      .then(text => {
+        searchInput.placeholder = text;
+      })
+      .catch(() => {
+        searchInput.placeholder = t("sadim-home-search-placeholder-brand");
+      });
+    return;
+  }
+  searchInput.placeholder = t("sadim-home-search-placeholder-brand");
 }
 
 async function start() {
@@ -937,6 +956,7 @@ const STRING_IDS = [
   "sadim-home-name",
   "sadim-home-customise",
   "sadim-home-search-placeholder",
+  "sadim-home-search-placeholder-brand",
   "sadim-home-search-label",
   "sadim-home-search-go",
   "sadim-home-cards-label",
@@ -1050,7 +1070,11 @@ RPMAddMessageListener(FROM_MAIN, ({ data: action }) => {
     return;
   }
   const first = !state.settings;
+  const engine = state.engine;
   Object.assign(state, action.data);
+  if (state.engine !== engine) {
+    setPlaceholder();
+  }
   render();
   rerenderPanel();
   if (first) {

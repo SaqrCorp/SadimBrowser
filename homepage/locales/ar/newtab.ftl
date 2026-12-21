@@ -7,7 +7,8 @@ sadim-home-name = { -brand-short-name }
 sadim-home-customise = خصّص التبويب الجديد
 sadim-home-cards-label = بطاقاتك
 # مربع البحث في التبويب الجديد (المالك، 2026-12-20: "مربع بحث حقيقي في التبويب الجديد")
-sadim-home-search-placeholder = ابحث مع { -brand-short-name }
+sadim-home-search-placeholder = ابحث مع { $engine }
+sadim-home-search-placeholder-brand = ابحث مع { -brand-short-name }
 sadim-home-search-label = ابحث في الويب
 sadim-home-search-go = ابحث
 sadim-home-today-title = اليوم

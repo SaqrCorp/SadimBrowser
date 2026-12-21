@@ -338,10 +338,32 @@ export class SadimHomeFeed {
         sponsors: null,
       };
     }
-    const as = name => `browser.newtabpage.activity-stream.${name}`;
+    /**
+ * The name a search goes to, or an empty string when it cannot be read. The address bar keeps the name it shows in
+ * `browser.urlbar.placeholderName`, which is the same word its own placeholder says, so that is read first and the
+ * search service is the fallback for a window where the pref has not been written yet.
+ */
+function engineName() {
+  try {
+    const named = Services.prefs.getStringPref("browser.urlbar.placeholderName", "");
+    if (named) {
+      return named;
+    }
+  } catch {}
+  try {
+    return Services.search.defaultEngine?.name || "";
+  } catch {
+    return "";
+  }
+}
+
+const as = name => `browser.newtabpage.activity-stream.${name}`;
     const out = {
       seq,
       settings: s,
+      // The name the address bar's own placeholder shows for a search, so the new tab's field says the same word it
+      // does: the engine the search goes to, not the browser it is typed in (2026-12-21).
+      engine: engineName(),
       regional,
       firefox: {
         mark: !Services.prefs.getBoolPref(as("hideLogo"), true),
