@@ -76,7 +76,17 @@ export const APP = LIST.app;
 // keeps; FEATURES stays the paid ones the site's waitlist page offers.
 export const LISTS = [LIST.launch, ...LIST.features];
 export const FEATURES = LIST.features.map((f) => f.id);
-const ALL = LISTS.map((f) => f.id);
+// The Arc campaign's own list: the reader who came from Arc can say, in the
+// same form, that they want their Arc data brought across. It is not in
+// features.json, so it never reaches the static page, and waitlist_entries
+// takes any feature id, so recording it needs no migration (owner via main,
+// 2026-12-21: the option lands only if nothing has to be migrated).
+export const ARC_FEATURE = "arcimport";
+const ARC_FEATURE_NAME = { en: "The import from Arc", ar: "الاستيراد من Arc" };
+const ALL = [...LISTS.map((f) => f.id), ARC_FEATURE];
+// The lists the owner's count reports: the ones in features.json, and the Arc
+// import, which is a list a reader can join even though no page offers it.
+const COUNTED = [...LISTS, { id: ARC_FEATURE, name: ARC_FEATURE_NAME }];
 export const LANGS = ["ar", "en"];
 const DEFAULT_LANG = "en";
 // RFC 5321's limits: 254 characters for the address, 64 before the @.
@@ -459,7 +469,10 @@ export const PENDING_MAX = 200;
 export const SENT_MAX = 500;
 
 const openFeatures = () => LISTS.filter((f) => f.open).map((f) => f.id);
-const featureOf = (id) => LISTS.find((f) => f.id === id);
+const featureOf = (id) =>
+  id === ARC_FEATURE
+    ? { id: ARC_FEATURE, name: ARC_FEATURE_NAME, link: "https://sadim.saqrcorp.tech/" }
+    : LISTS.find((f) => f.id === id);
 
 // due_at is when the row last became due a confirm email: its join, or the
 // second ask recorded in waitlist_again. Wasl sends a job again when that time
@@ -672,7 +685,7 @@ async function countPage(request, env, now) {
   const stateRows = Object.fromEntries(rows(states).map((r) => [r.state, Number(r.rows)]));
 
   // One row per list in features.json's order, with a state's count or 0.
-  const listRows = LISTS.map((list) => {
+  const listRows = COUNTED.map((list) => {
     const mine = rows(byList).filter((r) => r.feature === list.id);
     const of = (state) => count(mine.find((r) => r.state === state)?.rows ?? 0);
     const name = `${list.name.en} / ${list.name.ar}`;
@@ -811,7 +824,25 @@ function withArc(html, request) {
   // Nowhere to put it: the generic page is still a page.
   if (at < 0) return html;
   const lang = new URL(request.url).pathname.startsWith("/ar/") ? "ar" : "en";
-  return html.slice(0, at) + arcSection(lang) + html.slice(at);
+  const withSection = html.slice(0, at) + arcSection(lang) + html.slice(at);
+  return withArcOption(withSection, lang);
+}
+
+// The option itself, inside the form: a reader who came from Arc ticks it and
+// their row carries the import beside the launch list. Checked, because the
+// link they arrived on is the reason they are here; unticking it is one click.
+// The Arabic is فصحى, as the rest of the page is (owner via main, 2026-12-21).
+const ARC_OPTION = {
+  en: "Bring my Arc data across when Sadim opens",
+  ar: "انقل بياناتي من Arc عند إصدار سديم",
+};
+
+function withArcOption(html, lang) {
+  const submit = html.indexOf('<button class="button-big" type="submit">');
+  if (submit < 0) return html;
+  const box = `<label class="wl-check"><input type="checkbox" name="feature" value="${ARC_FEATURE}" checked> <span>${escapeHtml(ARC_OPTION[lang] ?? ARC_OPTION.en)}</span></label>
+`;
+  return html.slice(0, submit) + box + html.slice(submit);
 }
 
 // null when the path is not the waitlist's, so the site answers it.
