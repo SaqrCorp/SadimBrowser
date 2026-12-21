@@ -417,18 +417,24 @@ body.sadim-image #root main.content > section.top-sites {
 /* The tint of Firefox's shortcuts on the picture (--sadim-card-tint, :66): the rule that gives it to the tile was
    missing, so a name sat in white directly on his drawing (owner's report on the published build, 2026-12-21). */
 body.activity-stream #root .top-site-outer .tile,
-body.activity-stream #root .top-site-outer:is(:hover, :focus-within, .active) .tile,
-body.activity-stream #root .top-site-outer .tile .icon-wrapper:has(> .rich-icon),
-body.activity-stream #root .top-site-outer .tile .rich-icon {
+body.activity-stream #root .top-site-outer:is(:hover, :focus-within, .active) .tile {
   border-radius: 50%;
   background: var(--sadim-card-tint);
 }
 /* A tile's mark sits on a light disc, the ground Firefox gives a rich icon: a favicon drawn for a light page was dark
    on the dark tint and could not be read (owner's report, 2026-12-21 - the Sadim tile, and the two blank discs beside
    it were the same ground with no icon in it). */
+body.sadim-image #root .top-site-outer .tile,
 body.sadim-image #root .top-site-outer .tile .icon-wrapper,
+body.sadim-image #root .top-site-outer .tile .icon-wrapper:has(> .rich-icon),
 body.sadim-image #root .top-site-outer .tile .rich-icon {
+  /* The disc itself, not the card's tint behind it: a tile whose favicon has no white plate of its own was a dark mark
+     on a dark disc, next to neighbours that were light (owner's report, 2026-12-21). Explicit, so moving the card's
+     tint cannot break it again. */
   background-color: var(--sadim-home-sheet-text);
+  /* The disc stays a disc: the tint rule that carried the 50% radius to the wrapper and the mark no longer sets their
+     ground, and a square favicon in a square white plate read as a card, not a shortcut (2026-12-21). */
+  border-radius: 50%;
 }
 
 /* The pin and the menu button appear at once on hover or focus; Firefox fades them in after 50 ms */
@@ -595,6 +601,11 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
    figure and the date ran under the card beside it (owner's report, 2026-12-21). */
 .sadim-slot-today {
   min-inline-size: max-content;
+}
+/* The clock's date was wider than its card and ran out of it, because the 40ch ceiling above is for the news card's
+   sentences and the card is only as wide as what it holds (owner's report, 2026-12-21). */
+.sadim-slot-today .sadim-dates {
+  max-inline-size: none;
 }
 .sadim-slot-today .sadim-figure {
   font-size: var(--sadim-type-display);
