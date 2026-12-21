@@ -97,6 +97,10 @@ const HEADERS = `/*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin
   Cache-Control: no-store
+/labs/*
+  ! Cache-Control
+  Cache-Control: no-store
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 /assets/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
