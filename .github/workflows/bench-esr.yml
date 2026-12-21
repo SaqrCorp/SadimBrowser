@@ -1,0 +1,138 @@
+name: Bench against ESR
+
+# The release gate's own performance measurement: this branch's build against
+# stock Firefox ESR of the same version, interleaved, on one machine
+# (docs/RELEASING.md, "Budgets"; docs/ENGINEERING.md, "Run the benchmark").
+# Run by hand, on a branch, when a number is wanted. It builds with
+# build-linux.yml, so the binary measured is the one the build workflow makes,
+# and it uploads every raw run so anyone can re-run it and compare.
+# A push that changes this file runs it too: a workflow that exists only on a
+# branch cannot be started by name until the default branch carries it, and the
+# gate is wanted on a branch today (2026-12-21).
+on:
+  push:
+    paths:
+      - '.github/workflows/bench-esr.yml'
+  workflow_dispatch:
+    inputs:
+      starts:
+        description: "Cold start runs per browser (the gate asks for 7)"
+        default: "7"
+      speedometer:
+        description: "Speedometer 3.1 runs per browser"
+        default: "7"
+      newtab:
+        description: "New tab first-paint runs per browser"
+        default: "7"
+      memory:
+        description: "Memory (PSS) runs per browser"
+        default: "3"
+      only:
+        description: "Measures to run (bench.py --only)"
+        default: "start,newtab,memory,speedometer"
+
+permissions: {}
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-linux.yml
+    permissions:
+      contents: write
+    with:
+      channel: test
+      runner: github
+
+  bench:
+    needs: build
+    name: Interleaved comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The build this run made
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: out
+          key: ${{ needs.build.outputs.cache-key }}
+          fail-on-cache-miss: true
+
+      - name: Unpack both browsers
+        run: |
+          set -euo pipefail
+          file="${{ needs.build.outputs.file }}"
+          [ -f "out/$file" ] || { echo "error: no out/$file" >&2; exit 1; }
+          tar -xf "out/$file"
+          ls -d sadim
+          version="$(cat upstream.txt)"
+          curl -fsSL -o esr.tar.xz \
+            "https://archive.mozilla.org/pub/firefox/releases/$version/linux-x86_64/en-US/firefox-$version.tar.xz"
+          tar -xf esr.tar.xz
+          ./sadim/sadim --version
+          ./firefox/firefox --version
+
+      - name: Drivers and an X display
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool
+          curl -fsSL "https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-linux64.tar.gz" \
+            | tar -xz -C tests/bench
+          # tests/bench/requirements.txt pins contourpy==1.4.0, which PyPI does not
+          # serve (checked 2026-12-21), so the bench's own dependency is installed
+          # on its own until that pin is fixed.
+          python3 -m venv .venv
+          .venv/bin/pip -q install --upgrade pip
+          .venv/bin/pip -q install selenium
+          .venv/bin/python -c "import selenium; print('selenium', selenium.__version__)"
+
+      - name: Speedometer, served here
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 -b release/3.1 https://github.com/WebKit/Speedometer.git speedometer
+          (cd speedometer && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          for i in $(seq 1 20); do
+            curl -fsS -o /dev/null "http://127.0.0.1:8765/?startAutomatically=true" && break
+            sleep 1
+          done
+
+      - name: Run the comparison
+        run: |
+          set -euo pipefail
+          Xvfb :77 -screen 0 1920x1080x24 >/dev/null 2>&1 &
+          sleep 2
+          .venv/bin/python tests/bench/bench.py \
+            --display :77 --out results.json --cpus 0-3 \
+            --starts "${{ inputs.starts }}" --speedometer "${{ inputs.speedometer }}" \
+            --newtab "${{ inputs.newtab }}" --memory "${{ inputs.memory }}" \
+            --only "${{ inputs.only }}" \
+            --speedometer-url "http://127.0.0.1:8765/?startAutomatically=true" \
+            --geckodriver tests/bench/geckodriver \
+            "sadim=$PWD/sadim/sadim" "stock=$PWD/firefox/firefox"
+
+      - name: What the machine was
+        if: always()
+        run: |
+          {
+            echo "cpus: $(nproc)"
+            grep -m1 "model name" /proc/cpuinfo || true
+            free -m | head -2
+            uname -a
+            ./sadim/sadim --version || true
+            ./firefox/firefox --version || true
+          } | tee machine.txt
+
+      - name: Keep every run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-results
+          path: |
+            results.json
+            machine.txt
+          if-no-files-found: warn
+          retention-days: 30
