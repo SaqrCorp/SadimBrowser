@@ -226,6 +226,21 @@ body.sadim-image #root .top-site-outer .sponsored-label,
 body.sadim-image #root .top-site-outer.add-button .title {
   color: var(--sadim-home-sheet-text);
 }
+/* A list with no site in it is not a list. On a fresh profile the only tile is Firefox's "add a site" one, and it stood
+   alone in the middle of the drawing: the first thing anyone saw on a new install, and the thing that kept the site
+   from photographing the page (dev2.5 row ف5). The list is drawn only when there is a shortcut in it, so the add tile
+   comes with the shortcuts rather than before them, and hiding the mark leaves nothing behind. */
+body.sadim-image #root main.content section.top-sites:not(:has(.top-site-outer:not(.add-button))) {
+  display: none;
+}
+/* And the add tile's own name is not cut short: Firefox truncates a site's title to the tile's width, which is right
+   for a site and wrong for "Add shortcut" and its Arabic (row ف5, clipped in both languages). The rule stays Firefox's;
+   the title is given the room here. */
+body.sadim-image #root .top-site-outer.add-button .title {
+  max-inline-size: none;
+  overflow: visible;
+  text-overflow: clip;
+}
 /* Firefox's newer new tab (nova-enabled) gives the shortcuts' section display: contents, which draws no box, so the
    tint goes on the list inside it; the names stood on the bare picture (2026-12-18) */
 body.sadim-image #root main.content section.top-sites:not(:has(> .top-sites-list-wrapper)),
