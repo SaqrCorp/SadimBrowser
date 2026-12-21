@@ -634,7 +634,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 /* In a narrow window the credit takes the line and Customise sits under it, at the sheet's own edge: side by side, a
    two-line credit ran beneath the control (owner's report, 2026-12-21). */
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .sadim-sheet-foot {
     flex-direction: column;
     align-items: stretch;
@@ -642,6 +642,11 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   .sadim-sheet-foot > .sadim-sheet-customise {
     align-self: flex-end;
     margin-inline-start: 0;
+  }
+  /* Five tiles never leave one stranded: a single orphan under a full row reads as a mistake, and the orphan would be
+     the add tile (owner's report, 2026-12-21). Capped at three tiles and their gaps, five wrap as three and two. */
+  body.sadim-image #root .top-sites-list {
+    max-inline-size: 430px;
   }
 }
 /* The credit: the bar's own second line, small and quiet, cut with an ellipsis; the whole of it in the tooltip */
