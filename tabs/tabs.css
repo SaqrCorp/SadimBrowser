@@ -88,6 +88,17 @@
   }
 }
 
+/* The side panel button belongs to the vertical tab strip: it opens the sidebar the tabs live in, so in the horizontal
+   layout it has nothing to open and is not drawn (owner, 2026-12-21: "وزرار ال side panel يظهر بس في ال vertical
+   mode"). Firefox's own side panel keeps its panel and its splitter - History, Bookmarks and any add-on with a
+   sidebar_action still draw there, and Ctrl+H and Ctrl+Shift+B still work - but nothing in the window invites a person
+   into it. */
+@media not -moz-pref("sidebar.verticalTabs") {
+  :root:not([customizing]) #sidebar-button {
+    display: none;
+  }
+}
+
 /* ---------------------------------------------------------------------------------------------------------------
  * Focus mode (SadimFocus.sys.mjs, the internal focus-mode decision): the page gets the window. The toolbar thins to one
  * 24 px line; the tab strip or the sidebar hides. At rest the line has no field: the page's host, 12 px and centred,

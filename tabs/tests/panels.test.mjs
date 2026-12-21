@@ -106,3 +106,14 @@ test('patch 0195 hands every panel move to SadimPanels, and unloads a closed pan
   assert.match(read('patches/README.md'), /^\| `0195-sadim-sidebar-motion\.patch` \| /m);
   assert.match(read('tabs/moz.build'), /"SadimPanels\.sys\.mjs"/);
 });
+
+test("the side panel button shows only where the tabs are in the sidebar", () => {
+  // Owner, 2026-12-21: the side panel button appears only in vertical mode. Firefox's panel and its splitter stay in
+  // SadimPanels' parts, so History, Bookmarks and an add-on with a sidebar_action keep somewhere to draw and Ctrl+H
+  // keeps working; what goes is the invitation to open them from the toolbar in the horizontal layout.
+  const css = read('tabs/tabs.css');
+  const at = css.indexOf('@media not -moz-pref("sidebar.verticalTabs") {');
+  const rule = css.slice(at, css.indexOf("}", css.indexOf("#sidebar-button {", at)) + 1);
+  assert.match(rule, /#sidebar-button \{\s*display: none;/);
+  assert.match(panels, /"sidebar-box",\s*"sidebar-splitter"/);
+});

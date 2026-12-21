@@ -215,10 +215,11 @@ test("on the hover tone the room's text takes the muted text's place, and presse
   // Every use of the muted text, each on the room or an island at rest and in the room's text on the hover tone: the
   // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row, the app menu's shortcut hints
   // (which take it through --text-color-deemphasized on the popup, never on a hover tone), the context menus' row
-  // icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone), and the address bar's
-  // results: the host line and the group label, which are on the panel's island (urlbar.css, 2026-12-21)
+  // icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone), the address bar's
+  // results - the host line and the group label, which are on the panel's island - and the loading band, nine mixes of
+  // it in the gradient and the reduced-motion wash (urlbar.css, 2026-12-21)
   const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
-  assert.equal(uses.length, 7, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.equal(uses.length, 16, 'a new use of the muted text: keep it off the hover tone and list it here');
   assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
   assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
   assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);
