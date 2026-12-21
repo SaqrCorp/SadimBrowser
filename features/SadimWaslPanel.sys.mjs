@@ -43,6 +43,19 @@ const WIDTH_PREF = "sadim.wasl.panel.width";
 /** Narrow enough for the composer and a message at the reading size; the wide limit is SadimPanels' 75vw. */
 const MIN_WIDTH = 320;
 const DEFAULT_WIDTH = 380;
+/**
+ * Two modes, as Floorp's panel sidebar has (browser-features/chrome/common/panel-sidebar, components/floating and
+ * overlay-hover; https://docs.floorp.app/docs/features/panel-sidebar/): docked beside the page while the window has
+ * room for both, and floating over the page card when it does not. A floating panel is not the docked one at a
+ * smaller width - it has its own width, its own limits and no splitter, because a splitter that resizes a column the
+ * page is not sharing is a control that lies (Floorp needed a fix of its own for floating resize geometry,
+ * https://github.com/Floorp-Projects/Floorp/pull/3237). Under this width a 320 px panel and a readable page cannot
+ * both have their room.
+ */
+const NARROW_AT = 800;
+/** A floating panel never covers the page card whole. */
+const FLOAT_MAX = 420;
+const FLOAT_WIDTH_PREF = "sadim.wasl.panel.floatWidth";
 
 export const SadimWaslPanel = {
   /** Builds the box in a window, closed. Nothing is loaded until the first open. */
@@ -73,6 +86,14 @@ export const SadimWaslPanel = {
     for (const type of ["command", "mouseup", "keyup"]) {
       splitter.addEventListener(type, () => this.remember(win));
     }
+    // Crossing the threshold changes the mode, and Escape closes a floating panel: it has no splitter to grab and it
+    // covers the page, so the keyboard is the way out that does not need a pointer.
+    win.addEventListener("resize", () => this.layout(win));
+    win.addEventListener("keydown", event => {
+      if (event.key == "Escape" && this.isFloating(win) && this.isOpen(win)) {
+        this.close(win);
+      }
+    });
     // The bridge (the add-on's button, in the next step) and the console use these.
     win.gSadimWaslPanel = {
       open: () => this.open(win),
@@ -133,6 +154,7 @@ export const SadimWaslPanel = {
     panel.style.width = `${width}px`;
     panel.hidden = false;
     splitter.hidden = false;
+    this.layout(win);
     this.focus(win);
     return true;
   },
@@ -152,6 +174,36 @@ export const SadimWaslPanel = {
     return true;
   },
 
+  isFloating(win) {
+    return !!win.document.getElementById(PANEL_ID)?.hasAttribute("sadim-wasl-floating");
+  },
+
+  /**
+   * Docked or floating, and the width that belongs to that mode. Called when the panel opens and when the window
+   * changes size; it does nothing while the panel is closed, and nothing when the mode is already right.
+   */
+  layout(win) {
+    const doc = win.document;
+    const panel = doc.getElementById(PANEL_ID);
+    const splitter = doc.getElementById(SPLITTER_ID);
+    if (!panel || panel.hidden) {
+      return;
+    }
+    const floating = win.innerWidth < NARROW_AT;
+    if (floating == panel.hasAttribute("sadim-wasl-floating")) {
+      return;
+    }
+    panel.toggleAttribute("sadim-wasl-floating", floating);
+    // The box positions against #browser while it floats over the page card, and takes no room in its row.
+    doc.getElementById("browser")?.toggleAttribute("sadim-wasl-floating", floating);
+    // The splitter drags the docked column only: a floating panel has its own width and no column to share.
+    splitter.hidden = floating;
+    const width = floating
+      ? Math.min(FLOAT_MAX, Services.prefs.getIntPref(FLOAT_WIDTH_PREF, DEFAULT_WIDTH))
+      : Math.max(MIN_WIDTH, Services.prefs.getIntPref(WIDTH_PREF, DEFAULT_WIDTH));
+    panel.style.width = `${width}px`;
+  },
+
   /** The panel takes the keyboard when it opens, and gives it back to the page when it closes. */
   focus(win) {
     win.document.getElementById(BROWSER_ID)?.focus();
@@ -161,7 +213,7 @@ export const SadimWaslPanel = {
   remember(win) {
     const width = Math.round(win.document.getElementById(PANEL_ID)?.getBoundingClientRect().width ?? 0);
     if (width >= MIN_WIDTH) {
-      Services.prefs.setIntPref(WIDTH_PREF, width);
+      Services.prefs.setIntPref(this.isFloating(win) ? FLOAT_WIDTH_PREF : WIDTH_PREF, width);
     }
   },
 };
