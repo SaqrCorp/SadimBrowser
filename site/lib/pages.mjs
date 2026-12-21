@@ -1262,10 +1262,7 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
 
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
-<section class="arc-note" data-arc-note aria-labelledby="arc-note-title" hidden>
-<h2 id="arc-note-title">${esc(t.arcTitle)}</h2>
-${t.arcBody.map((line) => `<p>${esc(line)}</p>`).join("\n")}
-</section>
+<section class="arc-note" data-arc-note data-arc-note-src="${assets.arcNote}" hidden></section>
 <p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
 </div>
 <div class="wrap-wide dl-soon" id="join">
