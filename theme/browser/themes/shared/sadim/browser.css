@@ -453,8 +453,12 @@
       position: relative;
     }
 
+    /* Out of sight and out of paint: opacity alone leaves the text in the paint list, and a frame that lands between the
+       label arriving and the input's fade can show both texts at once - the owner saw the address twice in the
+       published build, 2026-12-21. The pair reads one state: this hides the input, the rule below shows the label. */
     .urlbar-input {
       opacity: 0;
+      visibility: hidden;
     }
 
     #sadim-urlbar-host {
