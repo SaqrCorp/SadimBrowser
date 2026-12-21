@@ -62,6 +62,12 @@ whether the set matches what the site ships, compare the two:
     jq -r '.captures[].build' site/assets/shots/manifest.json | sort -u   # what the pictures are
     cat version.txt                                                      # what the build is
 
+The hero recording is scheme-independent on purpose (owner via main, 2026-12-21): one clip per language, none per
+theme, so in the dark theme it shows a dark window reading a light page. That is what the browser looks like in use,
+because most of the web is light, and a dark clip would be a picture of a product nobody is using. Do not "fix" it
+by recording a dark one; the fault it is not the same as the English page in the Arabic clip was, which was a lie
+about the product's own language.
+
 The `shield-*` files are the first stamped ones: retaken 2026-12-21 from `153.9.0.1b3` (commit `f358a20`) on the
 fixture's front page, so the panel reads **Blocked on this page: 2**, the number the hero recording shows in its own
 frame, and the crop is 452 CSS tall in both languages so no row is cut in either. It is the only name the home page

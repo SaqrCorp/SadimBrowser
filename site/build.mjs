@@ -33,6 +33,7 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
+import { LAB_A, LAB_CSS, LAB_DOCS, LAB_JS } from "./lib/labs.mjs";
 import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistConfirmPage, waitlistDonePage, waitlistLeavePage, waitlistPage, whyWindowsPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 
@@ -237,6 +238,14 @@ export function buildSite({
     write(out, `${lang}/404.html`, notFoundPage(lang, { assets }));
     page(`${lang}/waitlist/index.html`, waitlistPage(lang, { assets }), updated("waitlist"));
     for (const done of WAITLIST_DONE) page(`${lang}/waitlist/${done}/index.html`, waitlistDonePage(lang, { page: done, assets }));
+
+  // Two drafts of a different home page, behind a path that cannot be mistaken for the site (owner via main,
+  // 2026-12-21). Not in the sitemap, noindex in the head, nothing on the site links here.
+  write(out, "labs/a/index.html", LAB_A);
+  write(out, "labs/a/lab.css", LAB_CSS);
+  write(out, "labs/a/lab.js", LAB_JS);
+  for (const [key, html] of Object.entries(LAB_DOCS)) write(out, `labs/a/docs/${key}.html`, html);
+
     page(`${lang}/waitlist/leave/index.html`, waitlistLeavePage(lang, { assets }));
     page(`${lang}/waitlist/confirm/index.html`, waitlistConfirmPage(lang, { assets }));
     for (const entry of log) {
