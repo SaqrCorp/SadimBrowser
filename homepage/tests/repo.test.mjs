@@ -180,12 +180,12 @@ test("the bar: the slots in one row, a rule between each pair, Customise last, t
   assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\s*display: none;/);
   assert.match(css, /body\.activity-stream #root \.nova-outer-wrapper\.stuck-search::before \{\s*content: none;/);
   // One surface: the row of slots and the credit, and nothing above them (no letterhead, no head row)
-  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, credit\);/);
+  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, sheetFoot\);/);
   assert.doesNotMatch(page, /sadim-sheet-head|sadim-sheet-spring/);
   assert.doesNotMatch(css, /\.sadim-sheet-mark \{|\.sadim-sheet-name \{/);
   // Each slot is its own card, and Customise is the last thing in the row (dev2.5 row ج3)
   assert.match(page, /for \(const node of slots\) \{\s*barRow\.append\(el\("div", \{ class: "sadim-card" \}, node\)\);\s*\}/);
-  assert.match(page, /barRow\.append\(customise\);/);
+  assert.match(page, /sheetFoot\.append\(customise\);/);
   assert.doesNotMatch(page, /sadim-rule/);
   // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
   assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
@@ -582,7 +582,7 @@ test("every var(--sadim-space-N) the page uses is a step the scale defines", () 
 test("the credit and Customise stand on the bar's fill, and hold 4.5:1 in both themes", () => {
   // Shape 1 moved them inside the bar (owner, 2026-12-20): no text on the bare picture any more, so the bar's own ink is
   // the right ink and the shortcuts' tint under white is no longer needed for them.
-  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, credit\);/);
+  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, sheetFoot\);/);
   assert.doesNotMatch(css, /body\.sadim-image \.sadim-sheet-credit \{/);
   assert.doesNotMatch(css, /body\.sadim-image \.sadim-sheet-customise \{/);
   const { light, dark } = SHEET;

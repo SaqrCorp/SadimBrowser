@@ -258,13 +258,31 @@ body.sadim-image #root .top-site-outer.add-button .title {
 body.sadim-image #root main.content section.top-sites:not(:has(.top-site-outer:not(.add-button))) {
   display: none;
 }
-/* And the add tile's own name is not cut short: Firefox truncates a site's title to the tile's width, which is right
-   for a site and wrong for "Add shortcut" and its Arabic (row ف5, clipped in both languages). The rule stays Firefox's;
-   the title is given the room here. */
-body.sadim-image #root .top-site-outer.add-button .title {
+/* Every tile's name is whole. Firefox truncates a title to the tile's width, so at 1366 five shortcuts read
+   "Youtube", "Wikipedi...", "Facebook", "sadim.saq...", "Add Short..." - four of five names cut (row ف5 fixed the add
+   tile alone; the rule was the site's, not that tile's). The name takes two lines now, centred, and only a name too
+   long for two lines is cut, at the second line. */
+body.sadim-image #root .top-site-outer .title {
   max-inline-size: none;
   overflow: visible;
   text-overflow: clip;
+}
+body.sadim-image #root .top-site-outer .title .title-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* The add tile is the one tile that is not a site, and it announced that by inverting: a dark disc with a white plus
+   among light discs. It is the same disc as its neighbours now, and the plus is the ink the discs are cut out of. */
+body.sadim-image #root .top-site-outer.add-button .tile {
+  background-color: var(--sadim-home-sheet-text);
+}
+body.sadim-image #root .top-site-outer.add-button .tile::before {
+  color: var(--sadim-home-sheet);
 }
 /* The shortcuts sit on his drawing and nothing else: no slab behind the row, no fill, no corners of its own (dev2.5
    row ج3). Each tile is its own rounded square with its name under it, which is the arrangement he pointed at. */
@@ -330,6 +348,23 @@ body.activity-stream #root .nova-enabled.logo-in-content .content {
 :root[sadim-home-ready] body.activity-stream #root main.content {
   padding-block-start: max(var(--sadim-space-12), 10vh);
 }
+/* On the picture the page is one column as tall as the window: the shortcuts, the search, and then the sheet at the
+   bottom, so the picture fills above the sheet instead of the page ending under it. */
+body.sadim-image #root main.content {
+  display: flex;
+  flex-direction: column;
+  /* 6rem is the browser's own chrome above the page in this build: the column is the window less that. */
+  min-block-size: calc(100vh - 6rem);
+  box-sizing: border-box;
+}
+body.sadim-image #root main.content > section.top-sites {
+  align-self: center;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  /* A name that takes two lines makes the row taller than Firefox's own tile height: the row keeps the room, so the
+     second line is not cut by the search box under it. */
+  padding-block-end: var(--sadim-space-4);
+}
 
 /*
  * Shortcuts are round (owner, 2026-12-11). A site's bundled icon fills the 48 px circle; a small favicon keeps the
@@ -373,7 +408,9 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   flex-direction: column;
   gap: var(--sadim-space-2);
   inline-size: var(--sadim-sheet-width);
-  margin-block-start: var(--sadim-space-12);
+  /* The page ends at the window's bottom, not in mid-air: the sheet was in the flow right under the search, leaving
+     215 px of empty picture below it at 1366 by 800 (Brave comparison, 2026-12-21). The picture fills above it. */
+  margin-block-start: auto;
   margin-inline: calc((100% - var(--sadim-sheet-width)) / 2);
   padding: var(--sadim-space-4) var(--sadim-space-6);
   border-radius: var(--sadim-radius-sheet);
@@ -526,6 +563,15 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   color: var(--sadim-sheet-ink-secondary);
 }
 
+/* The sheet's foot: the picture's credit at one end and Customise at the other, on one line, so neither reads as a
+   fourth card or a control that fell out of the row (Brave comparison, 2026-12-21). */
+.sadim-sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sadim-space-4);
+  min-inline-size: 0;
+}
 /* The credit: the bar's own second line, small and quiet, cut with an ellipsis; the whole of it in the tooltip */
 .sadim-sheet-credit {
   flex: 0 1 auto;

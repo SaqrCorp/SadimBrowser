@@ -166,7 +166,8 @@ const sponsorStrip = el("div", { class: "sadim-sponsors", hidden: true });
 // The bar (shape 1, owner 2026-12-20): one surface at the page's bottom holding the row of slots and the credit. It
 // replaces the row of tiles: no card has a fill, a border or a radius of its own any more.
 const barRow = el("div", { class: "sadim-bar-row" });
-const sheet = el("section", { class: "sadim-sheet sadim-bar" }, sponsorStrip, barRow, credit);
+const sheetFoot = el("div", { class: "sadim-sheet-foot" }, credit);
+const sheet = el("section", { class: "sadim-sheet sadim-bar" }, sponsorStrip, barRow, sheetFoot);
 // The bar's narrow breakpoint, the same one home.css uses (609 px): the date loses its weekday there.
 const NARROW = window.matchMedia("(max-width: 609px)");
 
@@ -560,7 +561,7 @@ function renderBar() {
   for (const node of slots) {
     barRow.append(el("div", { class: "sadim-card" }, node));
   }
-  barRow.append(customise);
+  sheetFoot.append(customise);
   // Focused is the page with nothing on it but the search box and the shortcuts (owner, 2026-12-20): with every block
   // off the bar is not drawn at all, and Settings > Home is where the switches come back.
   sheet.hidden = !slots.length && layoutOf(state.settings) === "focused";
