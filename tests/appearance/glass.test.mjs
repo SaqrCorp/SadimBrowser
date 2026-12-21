@@ -325,9 +325,14 @@ test("the frame's surfaces go transparent from inside the room block, where the 
   const browser = strip(read("theme/browser/themes/shared/sadim/browser.css"));
   assert.doesNotMatch(browser, /:root\[sadim-frame-picture\]/, "a :root inside the room block never matches");
   const glass = browser.slice(browser.indexOf('@media -moz-pref("sadim.appearance.glass")'));
+  // 2026-12-21: the toolbox is no longer in this selector, and that is the fix rather than a regression. With the
+  // picture behind the window, the transparency rule left the toolbox's buttons and the address field with nothing
+  // behind them in focus mode, measured at (255,255,255) over YouTube's white page. The toolbox keeps the tone
+  // tabs.css gives it while focus mode is on; the nav-bar, the browser and the launcher keep the frost. So the guard
+  // still pins transparency for those three and no longer names the toolbox.
   assert.match(
     glass,
-    /&\[sadim-frame-picture\]:not\(\[customizing\]\) :is\(#navigator-toolbox, #nav-bar, #browser, sidebar-main\) \{\s*background-color: transparent;/
+    /&\[sadim-frame-picture\]:not\(\[customizing\]\) :is\(#nav-bar, #browser, sidebar-main\) \{\s*background-color: transparent;/
   );
   assert.match(
     glass,
