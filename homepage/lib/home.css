@@ -353,23 +353,54 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 #root main.content > .sadim-sheet {
   container-type: normal;
 }
+/* The row's own surface is the cards' now: the sheet is the wrapper that puts them in the page's column */
+.sadim-sheet.sadim-bar {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+/* What is left directly on the sheet, the credit and a sponsor strip, gets the cards' tint so no text stands on the
+   bare drawing */
+.sadim-bar > :is(.sadim-sheet-credit, .sadim-sponsor-strip) {
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: var(--sadim-space-1) var(--sadim-space-3);
+  border-radius: var(--sadim-radius-small);
+  background: var(--sadim-card-tint);
+}
 .sadim-sheet[hidden],
 .sadim-sheet [hidden] {
   display: none;
 }
-/* The row: the slots on one line, a rule between each pair, Customise at the end. 60 px is the floor, so the bar's
-   height does not change when a slot comes or goes and the page never jumps under the pointer. */
+/* The row: each slot its own card on the ground, a gutter between the cards, and the row scrolls sideways rather than
+   wrapping (dev2.5 row ج3). The cards carry the tint, so the drawing shows behind each one and through the gaps; the
+   sheet itself is no longer a surface. 60 px is the floor, so the row's height does not change when a slot comes or
+   goes and the page never jumps under the pointer. */
 .sadim-bar-row {
   display: flex;
-  align-items: center;
-  gap: var(--sadim-space-6);
+  align-items: stretch;
+  gap: var(--sadim-space-3);
   min-block-size: 60px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
 }
-.sadim-rule {
-  flex: none;
-  inline-size: 1px;
-  block-size: 40px;
-  background: var(--sadim-line);
+.sadim-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: var(--sadim-space-3) var(--sadim-space-4);
+  border-radius: var(--sadim-radius-card);
+  background: var(--sadim-card-tint);
+  scroll-snap-align: start;
+}
+/* The news takes the room the others do not need, and it is the card that holds a sentence rather than a figure */
+.sadim-card:has(> .sadim-slot-content) {
+  flex: 1 1 34ch;
 }
 
 /* A slot: a quiet label and one line, or a figure. No fill, border or radius of its own - the bar is the surface. */
@@ -498,23 +529,16 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 
 /*
- * Narrow windows (609 px and under, the breakpoint the page already uses): the content slot is dropped so the bar
- * stays one row, the weather keeps the icon and the temperature, and Customise is the icon alone. A two-row bar at
- * 360 is no longer thin, and a sideways scroll hides a slot with no affordance.
+ * Narrow windows (609 px and under, the breakpoint the page already uses): the row scrolls sideways, so every card is
+ * still reachable and none is dropped (dev2.5 row ج3); Customise stays the icon alone, because it is the one control
+ * that must be in reach without scrolling.
  */
 @media (max-width: 609px) {
-  .sadim-sheet {
-    padding: var(--sadim-space-3) var(--sadim-space-4);
-    border-radius: var(--sadim-radius);
-  }
   .sadim-bar-row {
-    gap: var(--sadim-space-3);
+    gap: var(--sadim-space-2);
   }
-  .sadim-rule {
-    block-size: 32px;
-  }
-  .sadim-slot-content {
-    display: none;
+  .sadim-card {
+    padding: var(--sadim-space-2) var(--sadim-space-3);
   }
   .sadim-sheet-customise {
     inline-size: var(--sadim-control);
