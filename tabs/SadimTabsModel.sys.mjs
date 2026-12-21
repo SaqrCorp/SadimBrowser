@@ -600,19 +600,6 @@ export function nearLineStart({ x, y }, { left, right, top, bottom }, reach = FO
   return Math.hypot(dx, dy) <= reach;
 }
 
-/**
- * How far the load line is drawn, 0 to 1: the share of the page's bytes Gecko has, never going back, a tenth at the
- * start so the line shows at once, and short of the end until the load stops.
- *
- * @param {number} previous The fraction drawn so far.
- * @param {number} current Bytes so far.
- * @param {number} total Bytes expected, or 0 or less when unknown.
- */
-export function loadFraction(previous, current, total) {
-  const share = total > 0 ? Math.min(current / total, 1) : 0;
-  return Math.min(0.9, Math.max(previous, 0.1, share * 0.9));
-}
-
 /* ---------------------------------------------------------------------------
  * The toolbar's order (owner, 2026-12-13, and 2026-12-20 for the sidebar
  * button): Back, Forward and Reload stand alone. Before the address bar only

@@ -20,8 +20,8 @@
  *   in the accent colour when something was blocked; the tab-count chip at the
  *   line's start and the main menu at its end. Back and reload come in at the
  *   start while the pointer is within 120 px of it or keyboard focus reaches
- *   them ([sadim-focus-near]). A load draws a 1 px line along the bottom edge
- *   in place of reload and stop ([sadim-focus-loading]). The page's title
+ *   them ([sadim-focus-near]). A load tints the line's own surface, in place of
+ *   reload and stop ([sadim-focus-loading]). The page's title
  *   shows for 2 s after a load, then gives way to the host
  *   ([sadim-focus-title]). A click on the host, Ctrl+L, Alt+D, F6 or typing on
  *   the new tab unfolds the field from the host to the line's width in 150 ms
@@ -71,7 +71,6 @@ import {
   focusActive,
   focusHost,
   inSidebarColumn,
-  loadFraction,
   nearLineStart,
 } from "moz-src:///browser/components/sadimtabs/SadimTabsModel.sys.mjs";
 
@@ -678,9 +677,7 @@ export const SadimFocus = {
     title.dir = "auto";
     words.append(site, title);
     host.append(words);
-    const load = doc.createElementNS(HTML, "div");
-    load.id = "sadim-focus-load";
-    navBar.append(host, load);
+    navBar.append(host);
 
     const grown = () => root.hasAttribute("sadim-focus-grown");
     const unfolded = () => root.hasAttribute("sadim-focus-unfolded");
@@ -737,30 +734,12 @@ export const SadimFocus = {
       titleTimer = win.setTimeout(() => root.removeAttribute("sadim-focus-title"), FOCUS_LINE.TITLE);
     };
 
-    // The load line: drawn as far as the load has come, full at its end, then gone
-    let fraction = 0;
-    let loadTimer = null;
-    const drawLoad = () => root.style.setProperty("--sadim-focus-load", String(fraction));
+    // A load tints the line's own surface (tabs.css) while the selected tab is busy; the tab carries the state
     const startLoad = () => {
-      win.clearTimeout(loadTimer);
-      fraction = loadFraction(0, 0, -1);
       root.setAttribute("sadim-focus-loading", "true");
-      drawLoad();
     };
-    const stopLoad = (instant = false) => {
-      win.clearTimeout(loadTimer);
-      const end = () => {
-        root.removeAttribute("sadim-focus-loading");
-        fraction = 0;
-        drawLoad();
-      };
-      if (instant || !root.hasAttribute("sadim-focus-loading")) {
-        end();
-        return;
-      }
-      fraction = 1;
-      drawLoad();
-      loadTimer = win.setTimeout(end, 200);
+    const stopLoad = () => {
+      root.removeAttribute("sadim-focus-loading");
     };
 
     const { STATE_START, STATE_STOP, STATE_IS_NETWORK, LOCATION_CHANGE_SAME_DOCUMENT } = Ci.nsIWebProgressListener;
@@ -777,13 +756,6 @@ export const SadimFocus = {
           stopLoad();
           paint();
           showTitle();
-        }
-      },
-      // The selected tab's whole page: for a remote tab Firefox passes no webProgress here (real build, 2026-12-17).
-      onProgressChange(webProgress, request, curSelf, maxSelf, curTotal, maxTotal) {
-        if (root.hasAttribute("sadim-focus-loading")) {
-          fraction = loadFraction(fraction, curTotal, maxTotal);
-          drawLoad();
         }
       },
       onLocationChange(webProgress, request, location, flags) {
@@ -808,7 +780,7 @@ export const SadimFocus = {
         if (gBrowser.selectedTab.hasAttribute("busy")) {
           startLoad();
         } else {
-          stopLoad(true);
+          stopLoad();
         }
         paint();
       } else if (event.target == gBrowser.selectedTab) {

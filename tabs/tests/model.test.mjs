@@ -227,8 +227,8 @@ test('Back, Forward and Reload stand alone in the toolbar', () => {
   assert.equal(tidyNavbar(none), none);
 });
 
-test("focus mode's compact line: the host only, the reach of back and reload, the load line", async () => {
-  const { FOCUS_LINE, focusHost, nearLineStart, loadFraction } = await import('../SadimTabsModel.sys.mjs');
+test("focus mode's compact line: the host only, the reach of back and reload", async () => {
+  const { FOCUS_LINE, focusHost, nearLineStart } = await import('../SadimTabsModel.sys.mjs');
   assert.deepEqual({ ...FOCUS_LINE }, { HEIGHT: 24, REACH: 120, UNFOLD: 150, TITLE: 2000 });
 
   const web = (spec, host) => ({ spec, scheme: new URL(spec).protocol.slice(0, -1), host });
@@ -248,11 +248,6 @@ test("focus mode's compact line: the host only, the reach of back and reload, th
   assert.equal(nearLineStart({ x: 60, y: 144 }, chip), true);
   assert.equal(nearLineStart({ x: 150, y: 120 }, chip), false);
   assert.equal(FOCUS_LINE.REACH, 120);
-
-  assert.equal(loadFraction(0, 0, -1), 0.1);
-  assert.equal(loadFraction(0.1, 50, 100), 0.45);
-  assert.equal(loadFraction(0.45, 10, 100), 0.45);
-  assert.equal(loadFraction(0.5, 100, 100), 0.9);
 });
 
 test("a space switch moves the page the way the row of spaces runs, and the arriving one comes from the far side", () => {

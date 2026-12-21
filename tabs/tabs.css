@@ -105,8 +105,7 @@
 
 #sadim-focus-tabs,
 #sadim-focus-leave,
-#sadim-focus-host,
-#sadim-focus-load {
+#sadim-focus-host {
   display: none;
 }
 
@@ -388,31 +387,17 @@
     }
   }
 
-  /* The load line: 1 px along the bottom edge in the accent, drawn from the line's start */
-  #sadim-focus-load {
-    display: none;
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-    block-size: 1px;
-    background-color: var(--sadim-accent);
-    transform-origin: left;
-    scale: var(--sadim-focus-load, 0) 1;
-    pointer-events: none;
-
-    &:-moz-locale-dir(rtl) {
-      transform-origin: right;
-    }
-  }
-
-  &[sadim-focus-loading]:not([sadim-focus-grown]) #sadim-focus-load {
-    display: block;
-  }
-
+  /* Loading: the line's own surface tints, the accent mixed into the room. The 1 px bar that used to run along its
+     bottom edge is gone (owner, 2026-12-21: it read as a Chrome loading bar from 2015). Nothing fills and nothing
+     sweeps in the line; the tab carries the rest of the state. */
   @media (prefers-reduced-motion: no-preference) {
-    #sadim-focus-load {
-      transition: scale 200ms cubic-bezier(0, 0, 0.58, 1);
+    #nav-bar {
+      transition: background-color 200ms cubic-bezier(0, 0, 0.58, 1);
     }
+  }
+
+  &[sadim-focus-loading]:not([sadim-focus-grown]) #nav-bar {
+    background-color: color-mix(in srgb, var(--sadim-accent) 26%, transparent);
   }
 
   /* The tab-count chip: the selected tab's icon and the number of tabs, on a soft violet fill */
