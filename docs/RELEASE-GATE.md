@@ -43,7 +43,7 @@ shipped something wrong if nobody had looked:
   beta to release on their own, and the `channel` line and the share cards did
   not, so a stable release's own link preview called it a beta
   (`docs/AUDIT-RELEASE-2026-12.md`, section 3).
-- **4** is the reason this fork stays maintainable: 103 patches, each with a
+- **4** is the reason this fork stays maintainable: 105 patches, each with a
   written reason, and the drift report that checks them.
 - **5, 6 and 8** are the checks that would catch a change that breaks the
   product rather than the page.

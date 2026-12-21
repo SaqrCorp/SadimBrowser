@@ -157,8 +157,8 @@ comment naming the module that registers it and the patch number.
 
 ### The convention that makes the seams readable
 
-73 of the 104 patches mark what they add with a `Sadim:` comment naming the repository folder and, usually, the patch
-number. `rg 'Sadim:' patches/` is therefore a list of every place Sadim hooks into Firefox, 149 lines in all. Keep
+74 of the 105 patches mark what they add with a `Sadim:` comment naming the repository folder and, usually, the patch
+number. `rg 'Sadim:' patches/` is therefore a list of every place Sadim hooks into Firefox, 152 lines in all. Keep
 the convention when you add one; it is what makes a rebase a reading job instead of a guessing job.
 
 Full list of what touches what: [`PATCHES.md`](PATCHES.md), "The four seams".
