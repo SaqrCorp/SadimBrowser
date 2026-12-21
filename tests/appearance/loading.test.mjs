@@ -149,3 +149,11 @@ test("the browser window says which half of every pair it is", () => {
   const tokens = readFileSync(join(REPO, "theme/toolkit/themes/shared/sadim/tokens.css"), "utf8");
   assert.match(tokens, /:root\[windowtype="navigator:browser"\]:not\(\[lwtheme\]\) \{\s*color-scheme: dark;/);
 });
+
+test("the band is grey, from the room's own palette", () => {
+  // The owner asked for grey rather than the brand tone on 2026-12-21. The neutral this theme already draws on the room
+  // is --sadim-on-room-muted; the accent is the brand tone he turned down.
+  const rule = block("#urlbar > .urlbar-background::after {");
+  assert.match(rule, /var\(--sadim-on-room-muted\)/);
+  assert.doesNotMatch(rule, /var\(--sadim-accent\)/);
+});

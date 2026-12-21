@@ -410,8 +410,9 @@
    fixed goal "makes no sense"). So the field's own fill carries it instead: a band of accent light drifts across the
    address bar and keeps going. It never arrives, never stops at an edge, and never reads as a percentage. It is the
    field's background, not a line above or below it, so the address bar is the only thing that moves.
-   The band is the accent at 52% at its core, over the field's own fill, with soft tails so its front and back read as
-   edges. One pass takes 1.6 s, linear, and repeats for as long as the tab is loading. It fades in over 120 ms and
+   The band is the room's muted text at 52% at its core, over the field's own fill, with soft tails so its front and
+   back read as edges. Grey, not the accent: the owner asked for grey on 2026-12-21 ("خلي لونه رمادي احسن من لون
+   المتصفح نفسه"), and the room's muted text is the neutral this theme already draws on the island in both schemes. One pass takes 1.6 s, linear, and repeats for as long as the tab is loading. It fades in over 120 ms and
    settles out over 200 ms instead of cutting, so a load that finishes quickly leaves a short sweep rather
    than a flash. A 300 ms load was captured at 60 fps: the band appears at ~130 ms, is fully in by ~220 ms and is gone
    by ~420 ms, a single smooth ramp with no flicker.
@@ -439,16 +440,16 @@
   background-image: linear-gradient(
     90deg,
     transparent 17.5%,
-    color-mix(in srgb, var(--sadim-accent) 20%, transparent) 21.25%,
-    color-mix(in srgb, var(--sadim-accent) 52%, transparent) 23.75%,
-    color-mix(in srgb, var(--sadim-accent) 52%, transparent) 26.25%,
-    color-mix(in srgb, var(--sadim-accent) 20%, transparent) 28.75%,
+    color-mix(in srgb, var(--sadim-on-room-muted) 20%, transparent) 21.25%,
+    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 23.75%,
+    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 26.25%,
+    color-mix(in srgb, var(--sadim-on-room-muted) 20%, transparent) 28.75%,
     transparent 32.5%,
     transparent 67.5%,
-    color-mix(in srgb, var(--sadim-accent) 20%, transparent) 71.25%,
-    color-mix(in srgb, var(--sadim-accent) 52%, transparent) 73.75%,
-    color-mix(in srgb, var(--sadim-accent) 52%, transparent) 76.25%,
-    color-mix(in srgb, var(--sadim-accent) 20%, transparent) 78.75%,
+    color-mix(in srgb, var(--sadim-on-room-muted) 20%, transparent) 71.25%,
+    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 73.75%,
+    color-mix(in srgb, var(--sadim-on-room-muted) 52%, transparent) 76.25%,
+    color-mix(in srgb, var(--sadim-on-room-muted) 20%, transparent) 78.75%,
     transparent 82.5%
   );
   background-size: 200% 100%;
@@ -500,6 +501,6 @@
   :root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
     animation: none;
     background-image: none;
-    background-color: color-mix(in srgb, var(--sadim-accent) 14%, transparent);
+    background-color: color-mix(in srgb, var(--sadim-on-room-muted) 14%, transparent);
   }
 }
