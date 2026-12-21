@@ -914,27 +914,19 @@ export function homePage(lang, { platforms, log = [], assets }) {
   const a = HOME_A[lang];
   // Until a system has a release build, the page is the beta's.
   const release = isRelease(buttons(lang, platforms)[0]);
-  // The page as the owner chose it on 2026-12-20: one sentence, the browser at
-  // real scale under it, then four claims that each need a picture, and the ask
-  // once at full weight. No feature grid, no badge row, no stage.
-  // The hero as one composition (owner via main, 2026-12-20): the sentence,
-  // one word in the mark's violet, and the product as a slice that runs off
-  // both edges of the viewport with no frame around it. The sentence's last
-  // line crosses onto the slice's top edge, so the words sit partly on the ink
-  // page needs no artwork, no light and no shadow.
-  // The first screen follows what the browser sites in the field do (owner via main, 2026-12-21): the sentence,
-  // one line saying what the product is, then the ask as a real button, then the product. Until 2026-12-21 the
-  // hero carried neither a line nor a button: the header's pill was the only ask above the fold, and the page
-  // asked again at full weight at its end. That read as a page that states and never offers.
-  // The button is the page's real action, not a mock, and while 1.0 is closed that action is the waitlist: the
-  // download page itself is the closed page, so the hero cannot offer a file the site does not offer. The systems
-  // and the two-email promise sit under it, as Zen, Dia, SigmaOS and Vivaldi each put a button and one line under
-  // their sentence.
+  // The page as the owner set it on 2026-12-21, after reading the last one and
+  // saying it was still static and still generic, and naming the bar: zen and
+  // dia. One sentence saying what the browser does, set as the loudest thing on
+  // the page; one line under it; one action; the window itself at real scale,
+  // running off both edges with no frame around it; then one section that reads
+  // a real capture close up, and the Arabic claim on the Arabic page only. No
+  // feature grid, no cards, no drawings: the drawings are on /features/, where
+  // each one is the figure of the feature it describes.
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
 <div class="wrap-wide">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
-<p class="a-lead" data-reveal="2">${esc(t.heroLine)}</p>
+<p class="a-lead" data-reveal="2">${esc(a.lead)}</p>
 <div class="a-acts a-hero-acts" data-reveal="3">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
 <p class="a-os">${esc(t.heroPlatforms)}</p>
@@ -948,27 +940,28 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <source src="${assets.media.hero[lang]}" type="video/mp4">
 </video>
 </div>
+<figcaption class="a-clipcap">${esc(a.plateCaption)}</figcaption>
 </figure>
 </div>
-${a.chapters
-  .map(
-    (c, i) => `<section class="a-ch${i === 2 ? " a-ch-aside" : ""}${i === 1 ? " a-ch-split" : ""}" id="c${i + 1}"${c.title ? ` aria-labelledby="c${i + 1}-title"` : ` aria-label="${esc(c.label.split(" / ")[1])}"`} data-chapter>
-<div class="wrap-wide a-ch-grid">
-<span class="a-mark" aria-hidden="true"></span>
-<p class="a-label"><span class="a-num">${esc(c.label.split(" / ")[0])}</span> <span class="a-name">${esc(c.label.split(" / ")[1])}</span></p>
-<div class="a-ch-body">
-<div class="a-ch-text">
-${c.title ? `<h2 id="c${i + 1}-title">${esc(c.title)}</h2>` : ""}
-${c.body.map((para) => `<p>${esc(para)}</p>`).join("\n")}
+<section class="a-shield" aria-labelledby="shield-title">
+<div class="wrap-wide a-shield-grid">
+<div class="a-shield-text">
+<h2 id="shield-title" data-reveal="1">${esc(a.shield.title)}</h2>
+${a.shield.body.map((para) => `<p data-reveal="2">${esc(para)}</p>`).join("\n")}
 </div>
-${c.fig && STAMPED.has(c.fig.shot) ? `<figure class="a-fig a-fig-${c.fig.shot}" data-reveal="2">\n${shot(c.fig.shot, lang, c.fig.alt, assets, { sizes: `(min-width: ${SHOTS[c.fig.shot].widths.at(-1) + 66}px) ${SHOTS[c.fig.shot].widths.at(-1)}px, calc(100vw - 48px)` })}${c.fig.caption ? `\n<figcaption class="a-figcap">${esc(c.fig.caption)}</figcaption>` : ""}\n</figure>` : c.scene ? `<figure class="scene scene-${c.scene}" data-reveal="2" data-story>\n${scene(c.scene, dirOf(lang))}\n</figure>` : ""}
-${c.stats ? `<dl class="a-stats">${c.stats.map(([n, k]) => `<div><dt>${esc(n)}</dt><dd>${esc(k)}</dd></div>`).join("")}</dl>` : ""}
-${c.source ? `<p class="a-src">${esc(c.source)}</p>` : ""}
+<figure class="a-fig a-fig-shield" data-reveal="2">
+${shot("shield", lang, a.shield.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
+<figcaption class="a-figcap">${esc(a.shield.caption)}</figcaption>
+</figure>
 </div>
+</section>
+${a.arabic ? `<section class="a-arabic" aria-labelledby="arabic-title">
+<div class="wrap-wide">
+<h2 id="arabic-title" data-reveal="1">${esc(a.arabic.title)}</h2>
+<p class="a-arabic-body" data-reveal="2">${esc(a.arabic.body)}</p>
+<p class="a-src">${esc(a.arabic.source)}</p>
 </div>
-</section>`,
-  )
-  .join("\n")}
+</section>` : ""}
 <section class="a-close">
 <div class="wrap-wide">
 ${a.close.title ? `<h2>${esc(a.close.title)}</h2>` : ""}

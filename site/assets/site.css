@@ -2853,118 +2853,46 @@ body.home-a {
 .home-a .a-clip { border: 0; border-radius: 0; background: #191929; }
 .home-a .a-clip-video { display: block; width: 100%; height: auto; max-height: 84vh; object-fit: cover; object-position: 50% 0; }
 /* Below the slice the page is its paper again, in either theme. */
-.home-a .a-ch,
+.home-a .a-shield,
+.home-a .a-arabic,
 .home-a .a-close { background: light-dark(#fbfaf8, #08080b); }
-/* On a phone the same recording is cropped by the element instead of by the
-   viewport: the address bar and the panel are what a phone needs to see, and
-   a 16:9 strip would show neither. */
-@media (max-width: 720px) {
-  /* Nothing is severed at either edge (owner via main, 2026-12-21): a 390-wide
-     box cannot hold the window's width, and every horizontal crop of a page of
-     text cuts a word at one edge or the other. On a phone the whole window is
-     shown instead, 16:9, in the clip's own colour. */
-  .home-a .a-clip { background: #191929; }
-  .home-a .a-clip-video { height: auto; max-height: none; object-fit: contain; }
-}
-.home-a .a-ch { padding-block: clamp(36px, 5vw, 72px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
-/* Arabic leading is its own value, not the Latin one (owner via main, 2026-12-21): Arabic carries taller
-   ascenders, deeper descenders and marks above the line, so a ratio that is comfortable in English closes up
-   here. Measured at 360: the headline sat at 1.2 and the two lines nearly touched. */
-.home-a .a-ch-text h2:lang(ar) { line-height: 1.55; }
-.home-a .a-close h2:lang(ar) { line-height: 1.5; }
-/* The chapter's picture is the product itself, not a drawing of it (owner via
-   main, 2026-12-21: "صحح واعمل زيهم"). The capture is cut to the one thing the
-   words describe, drawn at its own size, never stretched. */
+/* The caption under the recording is the site's own voice, not a note pinned to
+   a picture: small, quiet, and it names the build the recording came from. */
+.home-a .a-clipcap { margin: 12px 0 0; padding-inline: clamp(16px, 3vw, 28px); font-size: .8rem; color: light-dark(#6b655c, #9b98a8); max-width: 62ch; }
+/* One section reads a real capture close up (owner via main, 2026-12-21): the
+   words keep a measured column, the capture takes the larger one, and on a
+   phone they stack with the capture at full width, where it is still legible
+   because the panel was captured at 407 CSS px and a 360 phone shows it at 328. */
+.home-a .a-shield { padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-shield-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: clamp(24px, 5vw, 72px); align-items: center; }
+.home-a .a-shield-text h2 { font-size: clamp(26px, 3.4vw, 46px); line-height: 1.06; letter-spacing: -.025em; margin: 0; max-width: 22ch; }
+.home-a .a-shield-text h2:lang(ar) { line-height: 1.5; letter-spacing: 0; }
+.home-a .a-shield-text p { margin: 18px 0 0; font-size: 1.04rem; line-height: 1.7; color: light-dark(#2b2620, #c9c6d4); max-width: 44ch; }
+.home-a .a-shield-text p:lang(ar) { line-height: 1.9; }
 .home-a .a-fig { margin: 0; }
-.home-a .a-fig .shot { max-width: 100%; }
-.home-a .a-figcap { margin-top: 10px; font-size: .85rem; color: light-dark(#6b655c, #9b98a8); }
-.home-a .a-ch-grid { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
-.home-a .a-label { margin: 0; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: light-dark(#6b655c, #9b98a8); position: sticky; top: 88px; align-self: start; }
-.home-a .a-label:lang(ar) { letter-spacing: 0; text-transform: none; }
-/* The content column is unequal on purpose (owner via main, 2026-12-20): the
-   words keep a measured column and the drawing takes the column's full width,
-   so the right edge of every scene sits on the grid line instead of stopping
-   20 px short of it. Before this the scene was sized from the viewport
-   (100vw - padding, capped at 56rem) and landed at 1227, 1224 and 1243 on a
-   grid that ends at 1248. */
-.home-a .a-ch-body { max-width: none; }
-.home-a .a-ch-text { max-width: 46rem; }
-/* The three moves below are the owner's (via main, 2026-12-20): the page was
-   one repeated rhythm - label, heading, two paragraphs, one picture - three
-   times over, and a magazine changes shape between spreads. */
-/* 1. The rail has a job: the number set apart from the name, and the claim you
-   are passing takes full contrast while the others stay back. */
-/* The kicker (owner via main, 2026-12-20, from his own page's label system):
-   10 px, uppercase, 0.18em tracking, the number set apart, and one hairline
-   running out of the line. Ours was 12.5 px and read as small print. */
-.home-a .a-label { display: flex; gap: 10px; align-items: baseline; margin-block-start: 32px; font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; transition: color 150ms ease-out; }
-.home-a .a-label:lang(ar) { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; font-weight: 500; letter-spacing: 0; }
-.home-a .a-name { white-space: nowrap; }
-.home-a .a-label:lang(ar) .a-num { letter-spacing: 0; }
-.home-a .a-label::after { content: ""; flex: 1; min-width: 8px; height: 1px; margin-inline-start: 6px; background: currentColor; opacity: 0.28; align-self: center; }
-/* The viewfinder mark on every section intro: four corners of a frame, two
-   lines each, drawn with borders rather than the reference's eight gradients
-   (site/tests/build.test.mjs forbids a gradient in the page's own files). */
-.home-a .a-ch-grid { position: relative; }
-.home-a .a-mark { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 26px; height: 26px; color: inherit; opacity: 0.5; }
-.home-a .a-mark::before,
-.home-a .a-mark::after { content: ""; position: absolute; width: 8px; height: 8px; border: 0 solid currentColor; }
-.home-a .a-mark::before { inset-block-start: 0; inset-inline-start: 0; border-block-start-width: 1px; border-inline-start-width: 1px; }
-.home-a .a-mark::after { inset-block-end: 0; inset-inline-end: 0; border-block-end-width: 1px; border-inline-end-width: 1px; }
-.home-a .a-num { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; color: light-dark(#8b8598, #7e7a90); transition: color 150ms ease-out; }
-.home-a .a-ch .a-label { opacity: 0.5; }
-.home-a .a-ch[data-active] .a-label { opacity: 1; }
-.home-a .a-ch[data-active] .a-num { color: light-dark(#6c4f98, #a795c1); }
-.home-a .a-ch[data-active] .a-name { color: var(--text); }
-/* 2. One claim is a boxed aside on its own ground: the privacy one, where the
-   argument is substance rather than a picture. */
-.home-a .a-ch-aside { padding-block: clamp(28px, 4vw, 56px); }
-.home-a .a-ch-aside .a-ch-grid { border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; background: light-dark(#ffffff, #14151b); padding: clamp(20px, 3vw, 44px); }
-/* 3. One claim sets its words and its drawing side by side in unequal
-   columns, so the eye crosses the page instead of running down one column.
-   The heading runs across both columns and the drawing gets the wider one
-   (5 : 7), which is the opposite of what the flex pair did: the words had 469
-   and the drawing 373, so the picture was the smaller half. */
-.home-a .a-ch-split .a-ch-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(24px, 4vw, 64px); align-items: start; }
-.home-a .a-ch-split .a-ch-text { display: contents; max-width: none; }
-.home-a .a-ch-split .a-ch-text > h2 { grid-column: 1 / -1; margin-block-end: clamp(18px, 2vw, 28px); }
-.home-a .a-ch-split .a-ch-text > p { grid-column: 1; }
-.home-a .a-ch-split .a-ch-body > .a-stats,
-.home-a .a-ch-split .a-ch-body > .a-src { grid-column: 1 / -1; }
-.home-a .a-ch-split .a-ch-body > .scene { grid-column: 2; grid-row: 2 / span 20; margin-top: 0; }
-.home-a .a-ch-split .scene svg { display: block; width: 100%; height: auto; }
-/* 56 px at 1280, not 42: with the sentence at 104 and the body at 17, a 42 px
-   heading was only 2.7x from the hero and too close to the text under it. At
-   56 the page steps 6.1 / 3.3 / 1 (owner via main, 2026-12-20). */
-.home-a .a-ch-body h2 { font-size: clamp(28px, 4.4vw, 56px); line-height: 1.08; margin: 0; letter-spacing: -.025em; max-width: 22ch; }
-.home-a .a-ch-body h2:lang(ar) { line-height: 1.35; letter-spacing: 0; }
-.home-a .a-ch-body p { margin: 18px 0 0; font-size: 1.06rem; line-height: 1.65; color: light-dark(#2b2620, #c9c6d4); }
-.home-a .a-fig { margin: 30px 0 0; }
-.home-a .a-fig img { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 8px; vertical-align: top; }
+.home-a .a-fig img { display: block; width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 8px; vertical-align: top; }
 .home-a .a-fig figcaption { margin-top: 10px; font-size: .8rem; color: light-dark(#6b655c, #9b98a8); }
-.home-a .a-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 28px 0 0; border-top: 1px solid light-dark(#e6e2dc, #232230); }
-.home-a .a-stats > div { padding: 16px 18px 0; border-inline-start: 1px solid light-dark(#e6e2dc, #232230); }
-.home-a .a-stats > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
-.home-a .a-stats dt { font-size: 1.7rem; font-weight: 600; }
-.home-a .a-stats dd { margin: 6px 0 0; font-size: .82rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.4; }
-.home-a .a-src { margin: 12px 0 0; font-size: .78rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.5; }
+/* The Arabic claim is one paragraph set large, with its numbers inside the
+   sentence, not a row of figures in three boxes: a row of numbers is the shape
+   every page in this field already has, and the claim is a sentence. */
+.home-a .a-arabic { padding-block: clamp(40px, 6vw, 88px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-arabic h2 { font-size: clamp(20px, 1.5vw, 24px); font-weight: 500; letter-spacing: 0; margin: 0; color: light-dark(#6b655c, #9b98a8); }
+.home-a .a-arabic-body { margin: 16px 0 0; font-size: clamp(1.22rem, 2.5vw, 2rem); line-height: 1.62; max-width: 32ch; }
+.home-a .a-src { margin: 18px 0 0; font-size: .78rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.6; }
 .home-a .a-close { padding-block: clamp(48px, 7vw, 96px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
 .home-a .a-close h2 { font-size: clamp(28px, 4vw, 54px); line-height: 1.06; margin: 0; max-width: 22ch; letter-spacing: -.02em; }
 .home-a .a-close h2:lang(ar) { line-height: 1.3; letter-spacing: 0; }
 .home-a .a-close p { max-width: 48ch; margin: 16px 0 0; }
 .home-a .a-promise { font-size: .85rem; color: light-dark(#6b655c, #9b98a8); margin-top: 14px; }
-@media (max-width: 820px) {
-  .home-a .a-ch-grid { grid-template-columns: 1fr; gap: 10px; }
-  .home-a .a-ch-split .a-ch-body { display: block; }
-  .home-a .a-ch-split .a-ch-text { display: block; }
-  .home-a .a-ch-split .a-ch-body > .scene { margin-top: 24px; }
-  .home-a .a-label { position: static; }
-  .home-a .a-stats { grid-template-columns: 1fr; border-top: 0; }
-  .home-a .a-stats > div { border-inline-start: 0; border-top: 1px solid light-dark(#e6e2dc, #232230); padding: 14px 0 0; }
+/* On a phone the recording is cropped by its box, not scaled down to a strip
+   nobody can read: the box shows the half of the frame the reader starts from,
+   at 0.56 of the recording's own pixels, so the address bar, the shield and the
+   headline are legible. Direction-aware: the reading start is the right half in
+   Arabic and the left half in English. */
+@media (max-width: 720px) {
+  .home-a .a-clip { height: clamp(210px, 58vw, 280px); }
+  .home-a .a-clip-video { width: 200%; height: auto; max-height: none; }
+  [dir="rtl"] .home-a .a-clip-video { transform: translateX(-50%); }
+  .home-a .a-shield-grid { grid-template-columns: 1fr; gap: 24px; }
+  .home-a .a-shield-text p { max-width: 40ch; }
 }
-
-/* The three claims keep the drawings he loves (owner, 2026-12-20): the scene
-   is the figure in the chapter, and its own timeline plays as it comes into
-   view. The real captures of the same screens stay on the features page and
-   in the hero, so the page still shows the browser itself. */
-.home-a .a-ch-body .scene { margin: 30px 0 0; width: 100%; max-width: none; }
