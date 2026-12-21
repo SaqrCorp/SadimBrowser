@@ -25,7 +25,7 @@ async function page(request, env) {
   const asset = await env.ASSETS.fetch(request);
   // A page whose link names a channel carries that tag into its form
   // (src/waitlist.js tagged); every other page is handed on untouched.
-  return asset.status === 404 ? site(request, env) : tagged(request, asset);
+  return asset.status === 404 ? site(request, env) : tagged(request, asset, env);
 }
 
 function route(request, env) {
