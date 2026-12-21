@@ -25,6 +25,7 @@ export const CHANNELS = Object.freeze(["beta", "release"]);
  * refuses. Zen ships the same switch for its own post-update notice (prefs/zen/updates.yaml,
  * zen.updates.show-update-notification).
  */
+// build trigger probe: a real change on a built path, to start the labelled build (removed in the next commit).
 export const WHATS_NEW_ENABLED = "sadim.updates.whatsnew.enabled";
 
 /**
