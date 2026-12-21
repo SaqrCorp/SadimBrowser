@@ -62,6 +62,15 @@
    * picture the names are 18.2:1 in light and 6.4:1 in dark (SadimHomeRules.mjs CARD).
    */
   --sadim-card-tint: light-dark(rgb(255 255 255 / 0.7), rgb(10 11 14 / 0.7));
+  /* Over his drawing the cards and the ink follow the ground, not the window: the drawing is dark in both schemes, so
+     a card over it is a dark card with light ink in both. The light theme's white card on his artwork read as a panel
+     dropped onto a picture (dev2.5 row ج3). */
+  & body.sadim-image {
+    --sadim-card-tint: rgb(10 11 14 / 0.7);
+    --sadim-home-sheet: #222328;
+    --sadim-home-sheet-text: #ececee;
+    --sadim-home-sheet-secondary: #a8adb6;
+  }
   /*
    * The sheet (SadimHomeRules.mjs SHEET): opaque, white in light and Sadim's raised grey in dark on the picture, a
    * step of tone off the page on the plain page. Text 4.5:1 or more on each (homepage/tests/rules.test.mjs).
@@ -132,6 +141,14 @@
   background: center / cover no-repeat;
   pointer-events: none;
 }
+/* Under 609 px the page is a column and his drawing is 16:9: covering it showed a slice of the artwork, which read as
+   stray rules across the top rather than as his drawing (dev2.5 row ج3). The drawing is not cropped or edited: the
+   whole of it is shown, centred, at that width, and the page's ground carries the rest. */
+@media (max-width: 608px) {
+  .sadim-background {
+    background-size: contain;
+  }
+}
 body.activity-stream.sadim-image {
   background-color: #191929;
 }
@@ -159,7 +176,8 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   align-items: center;
   gap: var(--sadim-space-2);
   box-sizing: border-box;
-  inline-size: min(640px, calc(100% - 2 * var(--sadim-space-6)));
+  /* Never wider than the window, whatever the column does: at 390 the field ran past the right edge (dev2.5 row ج3) */
+  inline-size: min(640px, calc(100vw - 2 * var(--sadim-space-4)), calc(100% - 2 * var(--sadim-space-6)));
   margin: 0 auto var(--sadim-space-6);
   padding-inline: var(--sadim-space-4);
   block-size: 48px;
@@ -241,14 +259,14 @@ body.sadim-image #root .top-site-outer.add-button .title {
   overflow: visible;
   text-overflow: clip;
 }
-/* Firefox's newer new tab (nova-enabled) gives the shortcuts' section display: contents, which draws no box, so the
-   tint goes on the list inside it; the names stood on the bare picture (2026-12-18) */
+/* The shortcuts sit on his drawing and nothing else: no slab behind the row, no fill, no corners of its own (dev2.5
+   row ج3). Each tile is its own rounded square with its name under it, which is the arrangement he pointed at. */
 body.sadim-image #root main.content section.top-sites:not(:has(> .top-sites-list-wrapper)),
 body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
   box-sizing: border-box;
-  padding: var(--sadim-space-4);
-  border-radius: var(--sadim-radius-card);
-  background: var(--sadim-card-tint);
+  padding: 0;
+  border-radius: 0;
+  background: none;
 }
 /* There the row of shortcuts is wider than the column it sits in, so the tint takes the row's own width, centred,
    with the same space on every side */
@@ -353,23 +371,54 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 #root main.content > .sadim-sheet {
   container-type: normal;
 }
+/* The row's own surface is the cards' now: the sheet is the wrapper that puts them in the page's column */
+.sadim-sheet.sadim-bar {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+/* What is left directly on the sheet, the credit and a sponsor strip, gets the cards' tint so no text stands on the
+   bare drawing */
+.sadim-bar > :is(.sadim-sheet-credit, .sadim-sponsor-strip) {
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: var(--sadim-space-1) var(--sadim-space-3);
+  border-radius: var(--sadim-radius-small);
+  background: var(--sadim-card-tint);
+}
 .sadim-sheet[hidden],
 .sadim-sheet [hidden] {
   display: none;
 }
-/* The row: the slots on one line, a rule between each pair, Customise at the end. 60 px is the floor, so the bar's
-   height does not change when a slot comes or goes and the page never jumps under the pointer. */
+/* The row: each slot its own card on the ground, a gutter between the cards, and the row scrolls sideways rather than
+   wrapping (dev2.5 row ج3). The cards carry the tint, so the drawing shows behind each one and through the gaps; the
+   sheet itself is no longer a surface. 60 px is the floor, so the row's height does not change when a slot comes or
+   goes and the page never jumps under the pointer. */
 .sadim-bar-row {
   display: flex;
-  align-items: center;
-  gap: var(--sadim-space-6);
+  align-items: stretch;
+  gap: var(--sadim-space-3);
   min-block-size: 60px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
 }
-.sadim-rule {
-  flex: none;
-  inline-size: 1px;
-  block-size: 40px;
-  background: var(--sadim-line);
+.sadim-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: var(--sadim-space-3) var(--sadim-space-4);
+  border-radius: var(--sadim-radius-card);
+  background: var(--sadim-card-tint);
+  scroll-snap-align: start;
+}
+/* The news takes the room the others do not need, and it is the card that holds a sentence rather than a figure */
+.sadim-card:has(> .sadim-slot-content) {
+  flex: 1 1 34ch;
 }
 
 /* A slot: a quiet label and one line, or a figure. No fill, border or radius of its own - the bar is the surface. */
@@ -498,23 +547,16 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 
 /*
- * Narrow windows (609 px and under, the breakpoint the page already uses): the content slot is dropped so the bar
- * stays one row, the weather keeps the icon and the temperature, and Customise is the icon alone. A two-row bar at
- * 360 is no longer thin, and a sideways scroll hides a slot with no affordance.
+ * Narrow windows (609 px and under, the breakpoint the page already uses): the row scrolls sideways, so every card is
+ * still reachable and none is dropped (dev2.5 row ج3); Customise stays the icon alone, because it is the one control
+ * that must be in reach without scrolling.
  */
 @media (max-width: 609px) {
-  .sadim-sheet {
-    padding: var(--sadim-space-3) var(--sadim-space-4);
-    border-radius: var(--sadim-radius);
-  }
   .sadim-bar-row {
-    gap: var(--sadim-space-3);
+    gap: var(--sadim-space-2);
   }
-  .sadim-rule {
-    block-size: 32px;
-  }
-  .sadim-slot-content {
-    display: none;
+  .sadim-card {
+    padding: var(--sadim-space-2) var(--sadim-space-3);
   }
   .sadim-sheet-customise {
     inline-size: var(--sadim-control);

@@ -16,50 +16,10 @@ import {
   Qibla,
 } from "./adhan.mjs";
 import { methodFor } from "./SadimHomeRules.mjs";
+import { formatTime, formatTimeParts, hourCycleOf, withDigits } from "./SadimTimeFormat.mjs";
 
-/** The locale with the user's digits: Western (latn) by default in every language; Arabic-Indic (arab) on request. */
-export function withDigits(locale, digits) {
-  return `${locale}-u-nu-${digits === "arab" ? "arab" : "latn"}`;
-}
-
-/**
- * The hour cycle a locale itself uses, pinned so it is passed rather than left to the pattern: 12-hour where the
- * locale is 12-hour, 24-hour where it is not. A locale whose pattern and cycle disagree can print a 24-hour hour
- * beside a day period, which is how the Arabic clock read 19:28 م beside the English 12:28 AM (owner's audit,
- * 2026-12-21). Passing the cycle makes the two always come from one pattern, and changes no locale's own choice.
- */
-export function hourCycleOf(locale) {
-  const { hour12 } = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
-  return hour12 === false ? "h23" : "h12";
-}
-
-export function formatTime(date, locale, digits, timeZone) {
-  return new Intl.DateTimeFormat(withDigits(locale, digits), {
-    hour: "numeric",
-    minute: "2-digit",
-    hourCycle: hourCycleOf(withDigits(locale, digits)),
-    ...(timeZone ? { timeZone } : {}),
-  }).format(date);
-}
-
-/**
- * The time split as Nour's home card draws it: the figures, then the day period ("AM", «ص») in a smaller size, or
- * none in a 24-hour locale. The cycle is pinned by hourCycleOf, so the hour and the period always come from one
- * pattern.
- */
-export function formatTimeParts(date, locale, digits, timeZone) {
-  const parts = new Intl.DateTimeFormat(withDigits(locale, digits), {
-    hour: "numeric",
-    minute: "2-digit",
-    hourCycle: hourCycleOf(withDigits(locale, digits)),
-    ...(timeZone ? { timeZone } : {}),
-  }).formatToParts(date);
-  const join = list => list.map(p => p.value).join("").trim();
-  return {
-    time: join(parts.filter(p => p.type !== "dayPeriod")),
-    period: join(parts.filter(p => p.type === "dayPeriod")),
-  };
-}
+// The clock's own module, shared with the private window (patches/0123), which loads it without the rest of this file.
+export { formatTime, formatTimeParts, hourCycleOf, withDigits };
 
 export function formatGregorian(date, locale, digits) {
   return new Intl.DateTimeFormat(withDigits(locale, digits), {

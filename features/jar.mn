@@ -6,6 +6,7 @@ browser.jar:
   content/browser/sadimfeatures/wasl-panel.css        (wasl-panel.css)
   content/browser/sadimfeatures/wasl-panel.html       (wasl-panel.html)
   content/browser/preferences/config/sadim-regional.mjs  (sadim-regional.mjs)
+  content/browser/preferences/config/sadim-updates.mjs    (sadim-updates.mjs)
   content/browser/preferences/config/sadim-overview.mjs  (sadim-overview.mjs)
   content/browser/preferences/config/sadim-saqrid.mjs    (sadim-saqrid.mjs)
   content/browser/preferences/config/sadim-sync.mjs      (sadim-sync.mjs)

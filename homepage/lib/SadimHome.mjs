@@ -549,16 +549,17 @@ async function renderSponsors() {
   sponsorStrip.hidden = false;
 }
 
-/** Draw the bar: the slots that have something to say, a rule between each pair, Customise last. */
+/**
+ * Draw the row: each slot that has something to say is its own card, the cards stand apart on the ground with a gutter
+ * between them, and the row scrolls sideways rather than wrapping (dev2.5 row ج3: the arrangement he pointed at, cards
+ * in a row over the picture, not one wide card). Customise is last and is not a card of its own.
+ */
 function renderBar() {
   const slots = [todaySlot(), weatherSlot(), contentSlot()].filter(Boolean);
   barRow.replaceChildren();
-  slots.forEach((node, index) => {
-    if (index) {
-      barRow.append(el("span", { class: "sadim-rule", "aria-hidden": "true" }));
-    }
-    barRow.append(node);
-  });
+  for (const node of slots) {
+    barRow.append(el("div", { class: "sadim-card" }, node));
+  }
   barRow.append(customise);
   // Focused is the page with nothing on it but the search box and the shortcuts (owner, 2026-12-20): with every block
   // off the bar is not drawn at all, and Settings > Home is where the switches come back.
@@ -580,21 +581,18 @@ function place() {
   }
   const box = content.querySelector(":scope > .search-wrapper, :scope > div:has(.search-handoff-button, .search-inner-wrapper)");
   const anchor = content.querySelector(":scope > .top-sites, :scope > section.top-sites, :scope > div:has(> .top-sites)");
-  // The search box stands in the middle, above the shortcuts, where Firefox's own hidden box sits.
-  if (search.parentNode !== content) {
-    if (anchor) {
-      anchor.before(search);
+  // The shortcuts are the page's one centred row of tiles, and the search is a pill under them (dev2.5 row ج3, the
+  // arrangement he pointed at): the order down the page is his drawing, the shortcuts, the search, the cards.
+  const after = anchor ?? box ?? content.lastElementChild;
+  if (search.parentNode !== content || (after && after.nextElementSibling !== search)) {
+    if (after) {
+      after.after(search);
     } else {
-      content.prepend(search);
+      content.append(search);
     }
   }
-  const after = anchor ?? (box ?? content.lastElementChild);
-  if (after !== sheet && after?.nextElementSibling !== sheet) {
-    if (after) {
-      after.after(sheet);
-    } else {
-      content.append(sheet);
-    }
+  if (search.nextElementSibling !== sheet) {
+    search.after(sheet);
   }
 }
 

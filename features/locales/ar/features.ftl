@@ -460,3 +460,9 @@ sadim-shortcuts-sitedata =
 sadim-shortcuts-passwords =
     .label = كلمات المرور
     .description = بيانات الدخول المحفوظة على هذا الجهاز.
+
+sadim-updates-header =
+    .label = التحديثات
+sadim-updates-whatsnew =
+    .label = الجديد بعد التحديث
+    .description = صفحة مرة واحدة بعد كل تحديث، تقول ما تغيّر في النسخة اللي انت عليها. مش بتفتح تاني لنفس النسخة.

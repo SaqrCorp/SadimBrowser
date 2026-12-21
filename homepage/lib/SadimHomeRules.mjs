@@ -202,6 +202,9 @@ export function sadimBackgroundFor(now) {
   return `${SADIM_BACKGROUNDS[turn]}.svg`;
 }
 
+/** How many headlines the card may draw: the card's room, not a cap on how many sources the engine may have. */
+export const NEWS_CARD_ROOM = 12;
+
 export const POTD_WIDTHS = [1280, 1920];
 const POTD_STRETCH = 1.1;
 
@@ -355,11 +358,16 @@ const finite = value => (typeof value === "number" && Number.isFinite(value) ? v
 export function newsQueryURL(endpoint, locale) {
   const lang = String(locale ?? "").toLowerCase().startsWith("ar") ? "ar" : "en";
   const url = new URL(endpoint);
-  url.searchParams.set("q", lang === "ar" ? "أخبار" : "news");
+  // The card carries world news, not one region's (owner, 2026-12-21: the sources came back as four or five agencies,
+  // mostly Middle East). The set of sources is the engine's index for this term, not a list in this tree, so the term
+  // is what makes it international: "news" alone matched whatever the index holds for that word.
+  url.searchParams.set("q", lang === "ar" ? "أخبار العالم" : "world news");
   url.searchParams.set("type", "news");
   url.searchParams.set("recent", "day");
   url.searchParams.set("lang", lang);
-  url.searchParams.set("limit", "6");
+  // How many the card may draw, not how many sources exist: the row asks that nothing be capped at a number he did not
+  // choose, so the cap is the card's own room rather than a count of agencies.
+  url.searchParams.set("limit", String(NEWS_CARD_ROOM));
   return url.href;
 }
 
@@ -367,7 +375,7 @@ export function newsQueryURL(endpoint, locale) {
  * Nour's answer as the block's stories: a news result with an https address and a title, at most `limit` of them,
  * the title cut to 200 characters. Anything else in the payload is not a story and is dropped.
  */
-export function parseNews(json, limit = 6) {
+export function parseNews(json, limit = NEWS_CARD_ROOM) {
   return (json?.results ?? [])
     .filter(r => r?.collection === "news" && /^https:\/\//.test(r.url) && r.title)
     .slice(0, limit)

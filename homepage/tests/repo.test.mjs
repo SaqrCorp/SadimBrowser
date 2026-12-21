@@ -123,7 +123,9 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   assert.doesNotMatch(css + page, /sadim-shade|sadim-widgets|sadim-greeting|greetingOf/);
   // Nothing of Sadim's goes into Firefox's search wrapper; the sheet follows the shortcuts in the content column
   assert.doesNotMatch(page, /inner\.before\(/);
-  assert.match(page, /after\.after\(sheet\)/);
+  // The shortcuts, then the search pill, then the sheet (dev2.5 row ج3: the arrangement he pointed at)
+  assert.match(page, /after\.after\(search\)/);
+  assert.match(page, /search\.after\(sheet\)/);
   // In B's order: Today, Where you left off, SShield, prayer times, Headlines
   // The bar's three drawn slots, in the spec's order (shape 1, section 2)
   assert.match(page, /const slots = \[todaySlot\(\), weatherSlot\(\), contentSlot\(\)\]\.filter\(Boolean\);/);
@@ -134,13 +136,14 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   assert.doesNotMatch(page, /measureSheet|middleBottom|--sadim-sheet-block|--sadim-middle-lift|sadim-sheet-flow/);
   // In the page the sheet takes the window's width up to B's 1060 px, not Firefox's narrow shortcuts column
   assert.match(css, /--sadim-sheet-width: min\(var\(--sadim-sheet-inline\), calc\(100vw - 2 \* var\(--sadim-space-6\)\)\);/);
+
   assert.match(css, /--sadim-sheet-inline: 1060px;/);
   // Firefox's row for the hidden mark goes, so two rows of shortcuts clear the sheet at 1366 by 768
   assert.match(css, /body\.activity-stream #root \.nova-enabled\.logo-in-content \.content \{\s*grid-row: 2 \/ span 2;/);
   assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 22vh\);/);
   assert.match(css, /padding-block-end: var\(--sadim-space-16\);/);
-  // The shortcuts' names sit on the card tint, also when Firefox's section draws no box of its own
-  assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: var\(--sadim-card-tint\);/);
+  // The shortcuts sit on his drawing with no slab behind them (dev2.5 row ج3)
+  assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: none;/);
   // A narrow page never scrolls sideways: Firefox's side columns, empty but for its hidden mark, take no room, then
   // the shortcuts go three a row
   assert.match(css, /@media \(max-width: 705px\) \{\s*body\.activity-stream #root \.nova-enabled\.container:not\(:has\(> aside > :not\(\.logo-and-wordmark-wrapper\)\)\) \{\s*grid-template-columns: 0 minmax\(0, 1fr\) 0;/);
@@ -155,9 +158,10 @@ test("the bar: the slots in one row, a rule between each pair, Customise last, t
   assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, credit\);/);
   assert.doesNotMatch(page, /sadim-sheet-head|sadim-sheet-spring/);
   assert.doesNotMatch(css, /\.sadim-sheet-mark \{|\.sadim-sheet-name \{/);
-  // A rule between each pair of slots and only there; Customise is the last thing in the row
-  assert.match(page, /slots\.forEach\(\(node, index\) => \{\s*if \(index\) \{\s*barRow\.append\(el\("span", \{ class: "sadim-rule", "aria-hidden": "true" \}\)\);\s*\}\s*barRow\.append\(node\);/);
+  // Each slot is its own card, and Customise is the last thing in the row (dev2.5 row ج3)
+  assert.match(page, /for \(const node of slots\) \{\s*barRow\.append\(el\("div", \{ class: "sadim-card" \}, node\)\);\s*\}/);
   assert.match(page, /barRow\.append\(customise\);/);
+  assert.doesNotMatch(page, /sadim-rule/);
   // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
   assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
   assert.match(page, /credit\.title = credit\.textContent;/);
@@ -176,7 +180,8 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
   }
   assert.match(css, new RegExp(`--sadim-focus: light-dark\\(${hex(light.focus)}, ${hex(dark.focus)}\\);`));
   assert.doesNotMatch(css, /backdrop-filter|--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
-  const ruleOf = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
+  // Anchored on a newline, so ".sadim-sheet {" is the sheet's own rule and not the tail of ".sadim-page > .sadim-sheet {"
+  const ruleOf = selector => css.slice(css.indexOf(`\n${selector} {`), css.indexOf("}", css.indexOf(`\n${selector} {`)));
   // The bar is the surface: one fill, one radius, one padding, and no line round it
   const bar = ruleOf(".sadim-sheet");
   assert.match(bar, /background: var\(--sadim-sheet-fill\);/);
@@ -188,11 +193,18 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
   // A slot paints nothing: the bar behind it is the surface (shape 1, section 2)
   const slotRule = ruleOf(".sadim-slot");
   assert.doesNotMatch(slotRule, /background:|border-radius:|\bborder(?!-radius)[a-z-]*:/);
-  assert.doesNotMatch(css, /\.sadim-card \{|\.sadim-cards \{|\.sadim-card-resume \{/);
+  // The cards are the surface now (dev2.5 row ج3): the tint the ground shows through, the card's radius, and the row
+  // scrolls sideways instead of wrapping
+  const card = ruleOf(".sadim-card");
+  assert.match(card, /background: var\(--sadim-card-tint\);/);
+  assert.match(card, /border-radius: var\(--sadim-radius-card\);/);
+  assert.doesNotMatch(css, /\.sadim-card-resume \{/);
   // The row's floor keeps the bar's height when a slot comes or goes
   assert.match(css, /\.sadim-bar-row \{[^}]*min-block-size: 60px;/);
-  // The rule between slots: 1 px wide, 40 px tall, the page's line colour
-  assert.match(css, /\.sadim-rule \{[^}]*inline-size: 1px;[^}]*block-size: 40px;[^}]*background: var\(--sadim-line\);/);
+  // The gutter between the cards, and the row that scrolls rather than wrapping
+  assert.match(css, /\.sadim-bar-row \{[^}]*gap: var\(--sadim-space-3\);/);
+  assert.match(css, /\.sadim-bar-row \{[^}]*overflow-x: auto;/);
+  assert.doesNotMatch(css, /\.sadim-rule \{/);
   // The sheet's text at the frame's 13 px, 15 px in Arabic
   assert.match(css, /--sadim-type-card: 13px;/);
   assert.match(css, /:root:dir\(rtl\) \{[^}]*--sadim-type-card: 15px;/);
@@ -200,7 +212,10 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
   assert.match(css, /\.sadim-slot \.k \{[^}]*color: var\(--sadim-sheet-ink-secondary\);/);
   assert.match(css, /\.sadim-slot \.sadim-line \{[^}]*white-space: nowrap;/);
   // 609 px and under: the content slot goes so the bar stays one row, and Customise is the icon alone
-  assert.match(css, /@media \(max-width: 609px\) \{[\s\S]*?\.sadim-slot-content \{\s*display: none;/);
+  // At 609 px and under the row scrolls rather than dropping a card (dev2.5 row ج3): nothing is hidden, the gutter
+  // narrows and the cards' padding with it
+  assert.doesNotMatch(css, /\.sadim-slot-content \{\s*display: none;/);
+  assert.match(css, /@media \(max-width: 609px\) \{[\s\S]*?\.sadim-card \{\s*padding: var\(--sadim-space-2\) var\(--sadim-space-3\);/);
   assert.match(css, /@media \(max-width: 609px\) \{[\s\S]*?\.sadim-sheet-customise span:not\(\.sadim-icon\) \{\s*display: none;/);
 });
 
