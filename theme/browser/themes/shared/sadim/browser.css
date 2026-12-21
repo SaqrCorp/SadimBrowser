@@ -314,7 +314,13 @@
        behind sadim.appearance.glass; the switch adds the panes' scrim over it (glass.css). They sit inside the room
        block, so the window's own root is `&`: a nested selector is a descendant of the block's :root, and a :root
        inside a :root never matches. */
-    &[sadim-frame-picture]:not([customizing]) :is(#navigator-toolbox, #nav-bar, #browser, sidebar-main) {
+    &[sadim-frame-picture]:not([customizing]) :is(#nav-bar, #browser, sidebar-main) {
+      background-color: transparent;
+    }
+
+    /* Focus mode's line is laid over the page, not over the picture (tabs/tabs.css), so it keeps the tone tabs.css gives
+       it: transparent, the line's buttons and the field had nothing of their own behind them over a white page. */
+    &[sadim-frame-picture]:not([customizing], [sadim-focus]) :is(#navigator-toolbox) {
       background-color: transparent;
     }
 
