@@ -617,7 +617,11 @@ export function updateNotes(manifest, lang, maxSites = 5) {
     if (added && removed) {
       line = t.both(title, format.format(added), format.format(removed));
     } else if (added) {
-      // The count in the reader's digits, as the both branch below and the Arabic already write it: 1,234 new rules.
+      // The count in the reader's digits, as the both branch above and Arabic
+      // already write it: 1,234 new rules, whether or not a rule was also
+      // removed. Two branches wording the same number two ways is the kind of
+      // thing a person reads as a bug in the update log, which is the one place
+      // they check what changed.
       line = t.added(title, added, format.format(added));
     } else {
       line = t.removed(title, removed, format.format(removed));

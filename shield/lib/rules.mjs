@@ -545,8 +545,8 @@ export function siteOf(url) {
 // are formatted for the reader's locale.
 const NOTES = {
   en: {
-    added: (list, n) => `${list}: ${n} new ${n == 1 ? "rule" : "rules"}`,
-    removed: (list, n) => `${list}: ${n} ${n == 1 ? "rule" : "rules"} removed`,
+    added: (list, n, count) => `${list}: ${count} new ${n == 1 ? "rule" : "rules"}`,
+    removed: (list, n, count) => `${list}: ${count} ${n == 1 ? "rule" : "rules"} removed`,
     both: (list, a, r) => `${list}: ${a} new, ${r} removed`,
     sites: sites => `Affects ${sites.join(", ")}`,
     emergency: "Urgent rule",
@@ -617,9 +617,14 @@ export function updateNotes(manifest, lang, maxSites = 5) {
     if (added && removed) {
       line = t.both(title, format.format(added), format.format(removed));
     } else if (added) {
-      line = t.added(title, added);
+      // The count in the reader's digits, as the both branch above and Arabic
+      // already write it: 1,234 new rules, whether or not a rule was also
+      // removed. Two branches wording the same number two ways is the kind of
+      // thing a person reads as a bug in the update log, which is the one place
+      // they check what changed.
+      line = t.added(title, added, format.format(added));
     } else {
-      line = t.removed(title, removed);
+      line = t.removed(title, removed, format.format(removed));
     }
     const sites = (change.domains || []).slice(0, maxSites);
     if (sites.length) {
