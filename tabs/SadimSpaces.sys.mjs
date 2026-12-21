@@ -497,11 +497,19 @@ export const SadimSpaces = {
    */
   buildChips(win) {
     const doc = win.document;
+    // The strip moves into the sidebar with vertical tabs, so the row chip would be a second switcher in the same
+    // panel, drawn away by tabs.css and one CSS change from showing (owner, 2026-12-21: "متكرر له زاريرن لنفس الهدف").
+    // It is not built there at all: one switcher per layout, the sidebar's.
+    const vertical = Services.prefs.getBoolPref("sidebar.verticalTabs", false);
     const places = [
-      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items")],
-      ["sadim-space-chip-side", doc.getElementById("sidebar-container")],
+      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items"), !vertical],
+      ["sadim-space-chip-side", doc.getElementById("sidebar-container"), true],
     ];
-    for (const [id, parent] of places) {
+    for (const [id, parent, wanted] of places) {
+      if (!wanted) {
+        doc.getElementById(id)?.remove();
+        continue;
+      }
       if (!parent || doc.getElementById(id)) {
         continue;
       }

@@ -77,3 +77,14 @@ test('the row is drawn in the sidebar alone, and not by its launcher', () => {
     'the row is in the muted tone the "+ New Tab" row speaks in'
   );
 });
+
+test('one switcher per layout: the row chip is not built while the strip is in the sidebar', () => {
+  const chips = method('buildChips');
+  assert.match(chips, /getBoolPref\("sidebar\.verticalTabs"/, 'the chips are built for the layout');
+  assert.match(
+    chips,
+    /\["sadim-space-chip-row", doc\.querySelector\("#TabsToolbar > \.toolbar-items"\), !vertical\]/,
+    'the row chip is asked for only in the horizontal layout'
+  );
+  assert.match(chips, /doc\.getElementById\(id\)\?\.remove\(\)/, 'a chip the layout no longer wants goes');
+});
