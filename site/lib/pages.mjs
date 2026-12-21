@@ -964,8 +964,6 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <div class="wrap-wide a-hero-grid">
 <div class="a-hero-text">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
-<p class="a-lead" data-reveal="2">${esc(a.lead)}</p>
-<p class="a-measure" data-reveal="2">${esc(a.measure)}</p>
 <div class="a-acts a-hero-acts" data-reveal="3">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
 </div>
@@ -975,14 +973,7 @@ export function homePage(lang, { platforms, log = [], assets }) {
 ${heroFirst(lang, a, assets)}
 </div>
 </section>
-<figure class="a-plate" data-reveal="2">
-<div class="a-clip" data-clip>
-<video class="a-clip-video" width="1280" height="720" muted loop playsinline preload="none" poster="${assets.media.heroPoster[lang]}" aria-label="${esc(a.plateAlt)}">
-<source src="${assets.media.hero[lang]}" type="video/mp4">
-</video>
-</div>
-<figcaption class="a-clipcap">${withBuild(a.plateCaption, CLIPS[lang].build)}</figcaption>
-</figure>
+
 </div>
 <section class="a-shield" aria-labelledby="shield-title">
 <div class="wrap-wide a-shield-grid">
@@ -993,6 +984,20 @@ ${a.shield.body.map((para) => `<p data-reveal="2">${esc(para)}</p>`).join("\n")}
 <figure class="a-fig a-fig-shield" data-reveal="2">
 ${shot("shield", lang, a.shield.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
 <figcaption class="a-figcap">${esc(a.shield.caption)}</figcaption>
+</figure>
+</div>
+</section>
+<section class="a-savers a-shield" aria-labelledby="savers-title">
+<div class="wrap-wide a-shield-grid">
+<div class="a-shield-text">
+<h2 id="savers-title" data-reveal="1">${esc(a.savers.title)}</h2>
+<p data-reveal="2">${esc(a.savers.body)}</p>
+<p class="a-measured" data-reveal="2">${esc(a.savers.measure)}</p>
+<p class="a-src" data-reveal="2">${esc(a.savers.method)}</p>
+</div>
+<figure class="a-fig a-fig-savers" data-reveal="2">
+${shot("savers", lang, a.savers.caption, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
+<figcaption class="a-figcap">${esc(a.savers.caption)}</figcaption>
 </figure>
 </div>
 </section>

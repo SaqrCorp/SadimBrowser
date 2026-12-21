@@ -105,3 +105,26 @@ server. Three runs each, the same every run.
 
 The saving depends on the page: a page without video, prefetch or preconnect saves nothing, and the page itself and
 its pictures load as before. DNS prefetching was not measured: the test had no DNS.
+
+## 6. Data saver on 153.9.0.1b3 (2026-12-21)
+
+Section 5's method, repeated on the build the website shows: 153.9.0.1b3, Version 153.9.0.1b3, SourceStamp
+f358a201fbf6d2eac0fbb60c7b3cc5a44a864fc2, BuildID 20261218033745, the Linux build from the draft release, run
+headless on this sandbox. One page served from this machine: a 7,092,082-byte WebM video with `autoplay muted`, a
+113,421-byte animated GIF, a 1,080,704-byte `rel=prefetch` file, and a `rel=preconnect` to a second server on
+another port. A new profile each run, ten seconds on the page, bytes and connections counted by the servers, the
+data saver off and on in alternate runs, four runs each way. The preference was set on the user branch
+(`sadim.datasaver.enabled`), which is the same switch Settings writes.
+
+| | Off | On |
+| --- | --- | --- |
+| Bytes served | 8,286,556 | 113,770 |
+| Requests | 4 | 2 |
+| Video | 7,092,082 bytes, playing | 0 bytes, waits for the user |
+| Prefetched file | 1,080,704 bytes | 0 bytes |
+| Preconnect to the second server | 1 connection | none |
+| Animated picture | 113,421 bytes, loops | 113,421 bytes, plays once |
+
+Every run of each kind returned the same numbers. The page itself (349 bytes) and the picture load as before. The
+bytes differ from section 5 because this page's video is 7,092,082 bytes rather than 7,725,846; the saving is the
+same shape and the same share of the page (98.6% less downloaded).

@@ -93,13 +93,13 @@ export const COPY = {
     // home page's title and close every inner page's title (pages.mjs
     // titled). Titles stay under about 60 characters.
     searchName: "متصفّح سديم",
-    title: "متصفّح سديم من صقر تك، يحظر الإعلانات والمتتبعات",
-    titleRelease: "متصفّح سديم من صقر تك، يحظر الإعلانات والمتتبعات",
+    title: "متصفّح سديم من صقر تك، يحظر الإعلانات ويوفّر البيانات",
+    titleRelease: "متصفّح سديم من صقر تك، يحظر الإعلانات ويوفّر البيانات",
     // Each indexed page's own description, about 150 to 160 characters, for
     // search results and link previews (og:description, twitter:description).
     // The home page's opens with what Sadim is and who makes it, the sentence
     // search snippets and AI answers quote (owner, 2026-12-18).
-    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR. يحظر فيه SShield الإعلانات والمتتبعات قبل تحميل الصفحة، وفيه مساعد وصل ومحرك بحث نور.",
+    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR. فيه حجب الإعلانات وموفّر البيانات والمساحات ونافذة تور ومساعد وصل ومحرك بحث نور.",
 
     privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
     logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان التي يتضمنها. ولكل إصدار صفحته.",
@@ -108,9 +108,9 @@ export const COPY = {
     // heroLine, channel and shareBy) and its description for screen
     // readers, in og:image:alt and twitter:image:alt.
     shareBy: "من صقر تك",
-    shareAlt: "شعار سديم واسمه، وعبارة «متصفح ويب يحظر الإعلانات والمتتبعات.» من صقر تك.",
+    shareAlt: "شعار سديم واسمه، وعبارة «متصفح ويب يحظر الإعلانات ويوفّر البيانات.» من صقر تك.",
     // The card with both names, for the addresses that pick a language.
-    shareAltBoth: "شعار سديم، والاسمان Sadim وسديم، والعبارتان A web browser that blocks ads and trackers. و«متصفح ويب يحظر الإعلانات والمتتبعات.» من صقر تك.",
+    shareAltBoth: "شعار سديم، والاسمان Sadim وسديم، والعبارتان A web browser that blocks ads and saves data. و«متصفح ويب يحظر الإعلانات ويوفّر البيانات.» من صقر تك.",
     skip: "انتقل إلى المحتوى",
     navFeatures: "الميزات",
     navPrivacy: "الخصوصية",
@@ -130,7 +130,7 @@ export const COPY = {
     // 2026-12-16, docs/DESIGN.md "Website words"). heroLine, what Sadim is,
     // is the title's, the description's and the share card's line.
     channel: "إصدار أولي لويندوز ولينكس",
-    heroLine: "متصفح ويب يحظر الإعلانات والمتتبعات.",
+    heroLine: "متصفح ويب يحظر الإعلانات ويوفّر البيانات.",
     heroTitle: "الويب دون إعلانات ولا متتبعات.",
     heroAccent: "دون",
     heroSub: "سديم متصفح ويب من صقر تك.",
@@ -562,16 +562,16 @@ export const COPY = {
   en: {
     name: "Sadim",
     searchName: "Sadim Browser",
-    title: "Sadim Browser by Saqr Tech, blocks ads and trackers",
+    title: "Sadim Browser by Saqr Tech, ads blocked, data saved",
     titleRelease: "Sadim Browser from Saqr Tech, which blocks ads and trackers",
-    description: "Sadim is a web browser from Saqr Tech for Windows and Linux, built on Firefox ESR. SShield blocks ads and trackers, and Wasl AI and Nour search are built in.",
+    description: "Sadim is a web browser from Saqr Tech for Windows and Linux, built on Firefox ESR. Ad blocking, a data saver, spaces, a Tor window and Wasl are in the browser.",
 
     privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
     logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and the security fixes it includes. Each version has a page of its own.",
     waitlistDescription: "Sadim 1.0 opens soon. Join the waitlist for one email when it opens, and say which paid features you want to hear about.",
     shareBy: "by Saqr Tech",
-    shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and trackers. By Saqr Tech.",
-    shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and trackers. and متصفح ويب يحظر الإعلانات والمتتبعات. By Saqr Tech.",
+    shareAlt: "Sadim's mark and name, with the line A web browser that blocks ads and saves data. By Saqr Tech.",
+    shareAltBoth: "Sadim's mark and its two names, Sadim and سديم, with the lines A web browser that blocks ads and saves data. and متصفح ويب يحظر الإعلانات ويوفّر البيانات. By Saqr Tech.",
     skip: "Skip to content",
     navFeatures: "Features",
     navPrivacy: "Privacy",
@@ -582,7 +582,7 @@ export const COPY = {
     themeDark: "Dark theme",
 
     channel: "Pre-release for Windows and Linux",
-    heroLine: "A web browser that blocks ads and trackers.",
+    heroLine: "A web browser that blocks ads and saves data.",
     heroTitle: "The web without ads or trackers.",
     heroAccent: "without",
     heroSub: "Sadim is a web browser from Saqr Tech.",

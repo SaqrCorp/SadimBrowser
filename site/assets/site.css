@@ -2839,7 +2839,25 @@ body.home-a {
 /* The first screen carries the window, not just words (owner via main, 2026-12-21): the sentence, the lead and
    the button in one column, a capture of the whole window beside them at 1024 and up, and the same capture under
    the sentence on a phone, where it still lands inside the first screen. */
-.home-a .a-hero { position: relative; z-index: 0; color: #f6f5fa; padding-block: clamp(56px, 8vw, 112px) 0; }
+.home-a .a-hero { position: relative; z-index: 0; color: #f6f5fa; padding-block: clamp(64px, 9vw, 124px) 0; }
+/* One glow layer behind the sentence, and nothing else ambient (owner via main, 2026-12-21, naming
+   ladybird.org's hero as the reference: padding, type scale, one radial gradient, in that order). A single
+   ::before, closest-side so it fades to nothing at its own edge, on the reading side and mirrored for Arabic.
+   It is a layer, not an animation: nothing here moves. */
+.home-a .a-hero::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -300px;
+  inset-inline-start: -14%;
+  width: min(820px, 88%);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(167 149 193 / 0.22), transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+@media (max-width: 720px) {
+  .home-a .a-hero::before { inset-block-start: -220px; inset-inline-start: -30%; width: 140%; }
+}
 .home-a .a-hero-grid { display: grid; gap: clamp(22px, 3vw, 44px); align-items: end; }
 .home-a .a-hero-text { min-width: 0; }
 .home-a .a-first { margin: 0; min-width: 0; }
@@ -2850,27 +2868,22 @@ body.home-a {
   .home-a .a-hero-grid { grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; }
   /* The sentence now sits in half the page, so its size is the column's, not the viewport's: at the old size one
      word took a line and the sentence ran to five (owner via main, 2026-12-21). */
-  .home-a .a-hero { --hero-size: clamp(40px, 4.6vw, 72px); }
+  .home-a .a-hero { --hero-size: clamp(42px, 5vw, 78px); }
 }
-.home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.96; letter-spacing: -0.035em; max-width: 24ch; }
+.home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.99; letter-spacing: -0.035em; max-width: 24ch; }
 .home-a .a-hero h1:lang(ar) { line-height: 1.45; letter-spacing: 0; max-width: 20ch; }
 /* One line under the sentence, saying what the product is (owner via main,
    2026-12-21): the field's first screen is a sentence, a line, then the ask. */
-.home-a .a-lead { margin: clamp(16px, 1.8vw, 24px) 0 0; max-width: 46ch; font-size: clamp(1.02rem, 1.35vw, 1.24rem); line-height: 1.5; color: #c6c4d6; }
-.home-a .a-lead:lang(ar) { line-height: 1.85; max-width: 42ch; }
 /* The one number in the first screen (owner via main, 2026-12-21, 10:03: the
    browser was reading as a privacy product only). A measured figure sits beside
    the things the browser carries, and the build it was measured on is inside
    the sentence, so the claim and its source travel together and neither can be
    read without the other. */
-.home-a .a-measure { margin: 14px 0 0; max-width: 46ch; font-size: .9375rem; line-height: 1.55; color: #9b98a8; }
-.home-a .a-measure:lang(ar) { line-height: 1.8; max-width: 42ch; }
 @media (max-width: 720px) {
-  .home-a .a-measure { margin-inline: auto; text-align: center; }
 }
 /* The ask in the first screen, with the systems beside it and the promise
    under it (owner via main, 2026-12-21): the field's first screen asks. */
-.home-a .a-hero-acts { margin-top: clamp(20px, 2.4vw, 30px); align-items: center; }
+.home-a .a-hero-acts { margin-top: clamp(30px, 3.6vw, 46px); align-items: center; }
 /* Under the button, not beside it: grey text in the row where a second button would sit reads as a disabled
    button (owner via main, 2026-12-21). */
 .home-a .a-os { margin: 10px 0 0; font-size: .875rem; letter-spacing: 0.01em; color: #a9a7bd; }
@@ -2933,6 +2946,7 @@ body.home-a {
    light theme it kept the dark body while its ink flipped to the light theme's
    near-black: 1.07:1, unreadable (owner via main, 2026-12-21). */
 .home-a .a-shield,
+.home-a .a-savers,
 .home-a .a-moves,
 .home-a .a-arabic,
 .home-a .a-close { background: light-dark(#fbfaf8, #08080b); }
@@ -2943,7 +2957,8 @@ body.home-a {
    words keep a measured column, the capture takes the larger one, and on a
    phone they stack with the capture at full width, where it is still legible
    because the panel was captured at 407 CSS px and a 360 phone shows it at 328. */
-.home-a .a-shield { padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-shield,
+.home-a .a-savers { padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
 .home-a .a-shield-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: clamp(24px, 5vw, 72px); align-items: center; }
 .home-a .a-shield-text h2 { font-size: clamp(26px, 3.4vw, 46px); line-height: 1.06; letter-spacing: -.025em; margin: 0; max-width: 22ch; }
 .home-a .a-shield-text h2:lang(ar) { line-height: 1.5; letter-spacing: 0; }
@@ -2987,3 +3002,8 @@ body.home-a {
   .home-a .a-shield-grid { grid-template-columns: 1fr; gap: 24px; }
   .home-a .a-shield-text p { max-width: 40ch; }
 }
+
+/* The measured line inside the section that explains it (owner via main, 2026-12-21): the figure is the section's
+   own, with its build and its method under it, instead of a number under a headline. */
+.home-a .a-measured { font-size: 1.16rem; line-height: 1.5; color: light-dark(#1b1712, #f2f0f7); max-width: 40ch; }
+.home-a .a-measured:lang(ar) { line-height: 1.8; }
