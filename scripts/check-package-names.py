@@ -134,7 +134,7 @@ class Allow:
         self.used = set()
 
     def allows(self, kind, where):
-        for i, e in enumerate(self.rules[kind]):
+        for i, e in enumerate(self.rules.get(kind, ())):
             if fnmatch.fnmatchcase(where, e["where"]):
                 self.used.add((kind, i))
                 return True
