@@ -10,13 +10,17 @@ They are the browser's new-tab backgrounds, and ل5 is about the browser, in his
 للخلفية… هعملها وهبعتها خدها وتبقي هي ال default» and «هتخليه svg و dynamic مع ال theme». A default background, an SVG,
 following the theme, is a new-tab setting. The site has no default background to set.
 
-They are also already in the browser tree and in use: the new-tab agent has the page showing drawing 1
-(`sadim-bg-1-windows-light.svg`) as its background, with a day rotation choosing between the three and a light and a
-dark variant of each. Those variants are the product's files and the product owns them.
+They are also already in the browser tree and in use there: the new-tab page is showing drawing 1
+(`sadim-bg-1-windows.svg`) as its background, and the day rotation picks between the three drawings.
 
-So there is nothing to hand over and nothing to bind here. The site does not carry them, `orbits` is not a site
-default because there is no site default, and a second copy of a product asset in this repository would only drift
-from the tree that ships it.
+What the three files contain, checked in the files themselves: three SVGs, one file per drawing, 1920x1080, each on a
+dark ground - radial gradients from #1E1832 to #0B0C10 in drawing 1, #241B3A to #0C0D12 in drawing 2, #1D1730 to
+#0C0D11 in drawing 3 - with the accent #7C6BF0 as fixed hex, no currentColor, no prefers-color-scheme and no
+light-dark() anywhere in any of them. So there are no light and dark variants: there are three drawings, one file
+each, and they are dark.
+
+How the light scheme gets a drawing is an open question, put to the agent that works in that tree. This doc records it
+as open rather than answering it: nothing here says a light variant exists, and nothing says it does not.
 
 ## What this leaves in the site lane
 
