@@ -58,11 +58,19 @@ test('the manifest opens no channel from a page', () => {
   assert.equal(manifest.browser_action.default_popup, 'panel/panel.html');
 });
 
+test('the manifest asks for the toolbar, because that is what places the button', () => {
+  // An add-on's button is placed by its own default_area, not by the browser's defaultPlacements: ExtensionActions
+  // falls back to "menupanel" when the manifest is silent (ExtensionActions.sys.mjs, BrowserActionBase), which put
+  // Wasl's button in the extensions panel on artifact fb92f5f (2026-12-21). Without this line the button is in the
+  // toolbar only for someone who dragged it there, and gone on the next profile.
+  assert.equal(manifest.browser_action.default_area, 'navbar');
+});
+
 test('the one shortcut opens the panel, on a key Sadim leaves free', () => {
   // Ctrl+Alt+X is Firefox's chatbot key (viewGenaiChatSidebarKb in browser.xhtml), kept even with the chatbot off;
   // Ctrl+Alt+C, U, R, N, Z and PageUp/PageDown are taken too (README, "Shortcut").
-  assert.deepEqual(Object.keys(manifest.commands), ['_execute_sidebar_action']);
-  assert.deepEqual(manifest.commands._execute_sidebar_action.suggested_key, { default: 'Ctrl+Alt+W' });
+  assert.deepEqual(Object.keys(manifest.commands), ['_execute_browser_action']);
+  assert.deepEqual(manifest.commands._execute_browser_action.suggested_key, { default: 'Ctrl+Alt+W' });
 });
 
 test('no code listens to other extensions or pages', () => {

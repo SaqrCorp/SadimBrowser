@@ -28,10 +28,11 @@
     "default_title": "__MSG_extensionName__",
     "default_popup": "panel/panel.html",
     "browser_style": false,
-    "default_icon": "icons/wasl-16.svg"
+    "default_icon": "icons/wasl-16.svg",
+    "default_area": "navbar"
   },
   "commands": {
-    "_execute_sidebar_action": {
+    "_execute_browser_action": {
       "suggested_key": {
         "default": "Ctrl+Alt+W"
       },
