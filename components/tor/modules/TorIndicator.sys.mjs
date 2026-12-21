@@ -112,7 +112,7 @@ export const TorIndicator = {
       buttons.hidden = false;
       indicator()?.setAttribute("open", "true");
       indicator()?.setAttribute("aria-expanded", "true");
-      this._fill(win);
+      this._fill(win).catch(e => console.error("Sadim Tor:", e));
     });
     panel.addEventListener("popuphiding", () => {
       indicator()?.removeAttribute("open");

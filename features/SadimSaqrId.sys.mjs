@@ -131,12 +131,20 @@ export const SadimSaqrId = {
     }
     offerWebSignOut = false;
     changed();
-    Promise.resolve(request("openSignOutPage", target)).then(opened => {
-      if (opened === false && !account) {
-        offerWebSignOut = true;
-        changed();
-      }
-    });
+    Promise.resolve(request("openSignOutPage", target))
+      .then(opened => {
+        if (opened === false && !account) {
+          offerWebSignOut = true;
+          changed();
+        }
+      })
+      .catch(e => {
+        console.error("Saqr ID: could not open the sign out page", e);
+        if (!account) {
+          offerWebSignOut = true;
+          changed();
+        }
+      });
     return true;
   },
 

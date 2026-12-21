@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://sadim.saqrcorp.tech/en/"><strong>Website and download</strong></a> ·
-  <a href="https://sadim.saqrcorp.tech/ar/"><strong>الموقع والتنزيل</strong></a> ·
+  <a href="https://sadim.saqrcorp.tech/en/"><strong>Website and waitlist</strong></a> ·
+  <a href="https://sadim.saqrcorp.tech/ar/"><strong>الموقع وقائمة الانتظار</strong></a> ·
   <a href="https://sadim.saqrcorp.tech/en/update-log/">Update log</a> ·
   <a href="LICENSE">MPL-2.0</a>
 </p>
@@ -46,10 +46,11 @@ Sadim is in beta. Builds are not signed yet, so Windows SmartScreen warns once b
 
 ## Download
 
-Get it from the [website](https://sadim.saqrcorp.tech/en/#download): an installer for Windows 10 and 11
-(64-bit, per user, no administrator rights) and an archive for Linux x64. Every file is listed with its size and
-SHA-256. Installing, silent options and uninstalling: [docs/INSTALL.md](docs/INSTALL.md). Sadim updates itself
-from this repository's [releases](https://github.com/SaqrCorp/SadimBrowser/releases).
+The [website](https://sadim.saqrcorp.tech/en/) opens at 1.0 and takes your email for the waitlist; its download
+page offers no files yet. While Sadim is in beta, builds are on this repository's
+[releases](https://github.com/SaqrCorp/SadimBrowser/releases): an installer for Windows 10 and 11 (64-bit, per
+user, no administrator rights) and an archive for Linux x64, each listed with its size and SHA-256. Sadim updates
+itself from the same releases. Installing, silent options and uninstalling: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Build from source
 
@@ -151,9 +152,10 @@ not licensed under the MPL.
 
 ### التنزيل
 
-من [الموقع](https://sadim.saqrcorp.tech/ar/#download): مثبّت لويندوز 10 و11 (64&nbsp;بت، للمستخدم الحالي
-بلا صلاحيات المدير)، وأرشيف للينكس. بجانب كل ملف حجمه وبصمته SHA-256. خطوات التثبيت والإزالة في
-[docs/INSTALL.md](docs/INSTALL.md#تثبيت-سديم). ويحدّث سديم نفسه من [إصدارات هذا المستودع](https://github.com/SaqrCorp/SadimBrowser/releases).
+[الموقع](https://sadim.saqrcorp.tech/ar/) يفتح عند الإصدار 1.0 ويأخذ بريدك في قائمة الانتظار، وصفحة التنزيل فيه
+لا تقدّم ملفات بعد. وسديم في مرحلته التجريبية، فابنياته على [إصدارات هذا المستودع](https://github.com/SaqrCorp/SadimBrowser/releases):
+مثبّت لويندوز 10 و11 (64&nbsp;بت، للمستخدم الحالي بلا صلاحيات المدير)، وأرشيف للينكس، بجانب كل ملف حجمه وبصمته
+SHA-256. ومنها يحدّث سديم نفسه. خطوات التثبيت والإزالة في [docs/INSTALL.md](docs/INSTALL.md#تثبيت-سديم).
 
 ### البناء من المصدر
 

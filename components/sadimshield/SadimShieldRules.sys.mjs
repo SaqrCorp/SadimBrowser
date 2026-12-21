@@ -625,6 +625,45 @@ export function updateNotes(manifest, lang, maxSites = 5) {
   return lines;
 }
 
+/**
+ * Reads a response body, stopping at maxBytes. Returns the bytes, or null
+ * when the body is longer than maxBytes. A body over the limit is cancelled
+ * as soon as it passes the limit, so a server that sends no Content-Length
+ * cannot make the browser hold an unbounded body in memory.
+ *
+ * @param {Response} response
+ * @param {number} maxBytes
+ * @returns {Promise<Uint8Array|null>}
+ */
+export async function readCapped(response, maxBytes) {
+  const reader = response.body?.getReader();
+  if (!reader) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return bytes.length > maxBytes ? null : bytes;
+  }
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return bytes;
+}
+
 /** The update log's lines for an emergency file, in one language. */
 export function emergencyNotes(emergency, lang) {
   const t = NOTES[lang] || NOTES.en;

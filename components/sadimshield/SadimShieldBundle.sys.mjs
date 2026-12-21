@@ -27,6 +27,7 @@ import {
   listsForLevel,
   parseEmergency,
   parseManifest,
+  readCapped,
   sha256Hex,
   shrunkLists,
   updateNotes,
@@ -76,8 +77,8 @@ async function download(url, { etag = "", maxBytes, signal }) {
   if (length > maxBytes) {
     throw new UpdateRefused("too-large", url);
   }
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.length > maxBytes) {
+  const bytes = await readCapped(response, maxBytes);
+  if (!bytes) {
     throw new UpdateRefused("too-large", url);
   }
   return { bytes, etag: response.headers.get("etag") || "" };

@@ -482,8 +482,11 @@ var gSadimShieldPanel = {
     if (toggle.pressed) {
       this._reload(browser);
     } else {
-      // The bar first, so it is there to outlive the reload.
-      this._askWorking(browser, principal).finally(() => this._reload(browser));
+      // The bar first, so it is there to outlive the reload. A failure to
+      // save is a log line, never an unhandled rejection.
+      this._askWorking(browser, principal)
+        .catch(e => console.error("SShield: could not save the site setting", e))
+        .finally(() => this._reload(browser));
     }
   },
 
