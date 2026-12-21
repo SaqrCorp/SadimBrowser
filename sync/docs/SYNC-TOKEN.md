@@ -18,6 +18,7 @@ A signed assertion, JWT, **ES256**, five minutes of life, from
 | `sub` | the account id: opaque, 128 random bits, base64url. Never derived from an email, a name or a number, and never reused |
 | `iat`, `exp` | seconds; `exp` is five minutes after `iat` |
 | `jti` | random, so a replay can be recognised in a log |
+| `ent` | optional: what this account may hold, as `{ maxBytes?, maxRecords?, maxDevices? }`. Absent means the free floor. The sync server raises a number with it and never lowers one, and it holds no tier table and no price (src/limits.js, `limitsFor`). |
 
 The header carries `alg: ES256` and `kid`. The public keys are published as a
 JWKS at `https://id.saqrcorp.tech/.well-known/jwks.json`, cached by the sync
@@ -45,6 +46,11 @@ An email, a phone number, a name, a locale, a plan, a country, an IP, a user
 agent, a device name, or anything else about the person. A storage server needs
 none of it to store a bookmark, and a token that carries an email turns every
 storage log into a directory of users.
+
+`ent` is the one exception, and it is an exception because the server cannot
+enforce a limit it is not told about: the paid tier is a capacity the account
+has, not a fact about who the person is, and it travels as three numbers so
+this server never learns what was bought or what it cost.
 
 If a future feature needs one of those facts, it gets its own endpoint and its
 own consent. It does not become a claim here.

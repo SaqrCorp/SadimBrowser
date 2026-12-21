@@ -35,7 +35,9 @@ export function createTokenHandler({ identify, sharedSecret, secrets, activeKid 
     if (!secret) throw new Error(`no secret for active key id ${kid}`);
 
     const token = await mintToken(
-      { uid: who.uid, node, expires: Math.floor(now() / 1000) + ttlSeconds },
+      // `ent` is the account's grant from Saqr ID, when its assertion carries one; without it the token has
+      // the free floor (limits.js, limitsFor).
+      { uid: who.uid, node, expires: Math.floor(now() / 1000) + ttlSeconds, ...(who.ent ? { ent: who.ent } : {}) },
       secret,
       kid,
     );

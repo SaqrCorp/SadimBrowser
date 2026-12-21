@@ -27,6 +27,26 @@ export const USER_LIMITS = {
   maxDevices: 50,
 };
 
+/**
+ * What one account may hold: the free floor, raised by what its Saqr ID
+ * assertion grants. The grant is the assertion's `ent` claim, an object of the
+ * same three numbers (docs/SYNC-TOKEN.md §1). An assertion that carries no
+ * grant, or a grant this file cannot read, gets the floor: absent is never
+ * entitled, and a grant can only raise a number, never lower it and never
+ * invent one. There is no tier table here and no price, so the numbers stay
+ * Saqr ID's to set.
+ */
+export function limitsFor(claims, floor = USER_LIMITS) {
+  const granted = claims?.ent;
+  if (!granted || typeof granted !== "object") return floor;
+  const limits = { ...floor };
+  for (const name of Object.keys(floor)) {
+    const value = granted[name];
+    if (Number.isSafeInteger(value) && value > floor[name]) limits[name] = value;
+  }
+  return limits;
+}
+
 /** How many ids a listing returns when the client does not say. */
 export const DEFAULT_LIST_LIMIT = 100;
 export const MAX_LIST_LIMIT = 2_500;

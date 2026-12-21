@@ -14,8 +14,11 @@ const encoder = new TextEncoder();
 export const SHARED_SECRET = "test-shared-secret-not-a-real-one";
 export const ORIGIN = "https://sync.test";
 
-export async function tokenFor(uid, { expiresInSeconds = 3600 } = {}) {
-  return mintToken({ uid, node: "sync.test", expires: Math.floor(Date.now() / 1000) + expiresInSeconds }, SHARED_SECRET);
+export async function tokenFor(uid, { expiresInSeconds = 3600, ent } = {}) {
+  const claims = { uid, node: "sync.test", expires: Math.floor(Date.now() / 1000) + expiresInSeconds };
+  // The tokenserver copies the assertion's grant into the token it mints (src/tokenserver.js)
+  if (ent) claims.ent = ent;
+  return mintToken(claims, SHARED_SECRET);
 }
 
 async function hmac(key, text) {
