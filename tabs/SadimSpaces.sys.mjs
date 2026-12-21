@@ -11,9 +11,8 @@
  * The window's space is named before its tabs, in both layouts: a chip at the
  * start of the row of tabs, or at the top of the sidebar with vertical tabs
  * (direction B "Rooms", Karim, 2026-12-19: "the space's name opens the tab
- * row"). A click on it lists the spaces and New space. With vertical tabs a row
- * of buttons at the bottom of the sidebar switches too, from the second space on.
- * The menu a tab opens on a right-click moves that tab to another space (moveToSpace).
+ * row"). A click on it lists the spaces and New space, and that list is the
+ * window's one switcher in both layouts. The menu a tab opens on a right-click moves that tab to another space (moveToSpace).
  * With sadim.appearance.spaceTint the room takes a little of the space's colour
  * ([sadim-space-color] on the window, appearance.css).
  *
@@ -390,7 +389,6 @@ export const SadimSpaces = {
     gWindows.set(win, state);
 
     this.buildChips(win);
-    this.buildSwitcher(win);
     this.addMenuItem(win);
     this.addTabMenuItem(win);
 
@@ -459,7 +457,6 @@ export const SadimSpaces = {
     win.addEventListener("SSWindowRestored", onRestored);
 
     const onChange = () => {
-      this.buildSwitcher(win);
       this.apply(win);
     };
     const prefs = [PREFS.spaceIds, PREFS.spacesEnabled];
@@ -490,107 +487,6 @@ export const SadimSpaces = {
     );
 
     this.apply(win);
-  },
-
-  /**
-   * The switcher: one button per space at the bottom of the sidebar, with the
-   * space's Saqr Icon in the room's text colour (direction B; a container colour
-   * on the room's chosen tone fell under 3:1) and its name as the button's name.
-   * It shows from the second space on: one space is no choice, and its button
-   * beside the new tab button read as a second +, which the owner asked about on
-   * 2026-12-18 ("why there is two '+' buttons?"); hiding it is SadimBrowser #128's
-   * answer. Right-click it for New space, and a space to edit or remove it.
-   */
-  buildSwitcher(win) {
-    const doc = win.document;
-    const container = doc.getElementById("sidebar-container");
-    if (!container) {
-      return;
-    }
-    let bar = doc.getElementById("sadim-spaces");
-    if (!bar) {
-      bar = doc.createElement("div");
-      bar.id = "sadim-spaces";
-      bar.setAttribute("role", "toolbar");
-      doc.l10n.setAttributes(bar, "sadim-spaces-toolbar");
-      bar.addEventListener("click", event => {
-        const button = event.target.closest("button[data-user-context-id]");
-        if (button) {
-          this.switchTo(win, Number(button.dataset.userContextId));
-        }
-      });
-      bar.addEventListener("keydown", event => this.onSwitcherKey(win, event));
-      bar.addEventListener("contextmenu", event => {
-        event.preventDefault();
-        this.openSpaceMenu(win, event.target.closest("button.sadim-space[data-user-context-id]"), event);
-      });
-      container.append(bar);
-    }
-    const spaces = this.list();
-    bar.hidden = !Services.prefs.getBoolPref(PREFS.spacesEnabled, true) || spaces.length < 2;
-    const buttons = spaces.map(space => {
-      const button = doc.createElement("button");
-      button.className = "sadim-space";
-      button.dataset.userContextId = String(space.userContextId);
-      if (space.color) {
-        button.classList.add(`identity-color-${space.color}`);
-      }
-      if (space.name === null) {
-        doc.l10n.setAttributes(button, "sadim-space-main");
-      } else {
-        doc.l10n.setAttributes(button, "sadim-space-button", { name: space.name });
-      }
-      const icon = doc.createElement("img");
-      icon.className = "sadim-space-icon";
-      icon.setAttribute("src", ICON_URL(space.icon));
-      icon.setAttribute("alt", "");
-      button.append(icon);
-      return button;
-    });
-    bar.replaceChildren(...buttons);
-    this.render(win);
-  },
-
-  /**
-   * The arrow keys across the space buttons, which is what role="toolbar" promises and what was missing: focus moves
-   * with Left and Right, Home and End go to the first and the last, and Enter or Space picks, which a button does by
-   * itself. Left and Right follow the reading direction, so in an Arabic window the right arrow moves towards the
-   * previous space, and the keys wrap at both ends rather than stopping dead.
-   */
-  onSwitcherKey(win, event) {
-    const bar = win.document.getElementById("sadim-spaces");
-    const buttons = [...(bar?.querySelectorAll("button[data-user-context-id]") ?? [])].filter(
-      button => !button.hidden
-    );
-    const index = buttons.indexOf(win.document.activeElement);
-    if (index < 0 || !buttons.length) {
-      return;
-    }
-    const rtl = win.getComputedStyle(bar).direction === "rtl";
-    let next;
-    switch (event.key) {
-      case "ArrowRight":
-        next = rtl ? index - 1 : index + 1;
-        break;
-      case "ArrowLeft":
-        next = rtl ? index + 1 : index - 1;
-        break;
-      case "Home":
-        next = 0;
-        break;
-      case "End":
-        next = buttons.length - 1;
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    const target = buttons[(next + buttons.length) % buttons.length];
-    for (const button of buttons) {
-      button.setAttribute("tabindex", button === target ? "0" : "-1");
-    }
-    target.focus();
   },
 
   /**
@@ -926,29 +822,10 @@ export const SadimSpaces = {
     this.apply(win);
   },
 
-  /** Shows the window's space: on the chips, in the switcher and, as a tint, in the room. */
+  /** Shows the window's space: on the chips and, as a tint, in the room. */
   render(win) {
     const doc = win.document;
     const active = this.activeSpace(win);
-    const bar = doc.getElementById("sadim-spaces");
-    const buttons = [...(bar?.querySelectorAll("button[data-user-context-id]") ?? [])];
-    for (const button of buttons) {
-      const selected = Number(button.dataset.userContextId) === active;
-      button.toggleAttribute("selected", selected);
-      button.setAttribute("aria-pressed", String(selected));
-    }
-    // A toolbar is one tab stop, not one per button: whichever button has the focus keeps it, and if none has, the
-    // window's space takes it. Without this, every space was a separate stop between the address bar and the tabs,
-    // which with six spaces is six presses of Tab before the page (source audit, 2026-12-20).
-    if (buttons.length) {
-      const keeper =
-        buttons.find(button => button.getAttribute("tabindex") === "0") ??
-        buttons.find(button => button.hasAttribute("selected")) ??
-        buttons[0];
-      for (const button of buttons) {
-        button.setAttribute("tabindex", button === keeper ? "0" : "-1");
-      }
-    }
     const on = enabled();
     const spaces = this.list();
     const space = spaces.find(item => item.userContextId === active) ?? spaces[0];

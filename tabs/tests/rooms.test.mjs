@@ -213,15 +213,14 @@ test("on the hover tone the room's text takes the muted text's place, and presse
   assert.match(browser, /--urlbar-box-background-color-active: var\(--sadim-room-hover\);/);
   assert.doesNotMatch(browser, /color-mix\(in srgb, var\(--sadim-on-room\) \d+%, var\(--sadim-room-hover\)\)/);
   // Every use of the muted text, each on the room or an island at rest and in the room's text on the hover tone: the
-  // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row, the spaces switcher, the app
-  // menu's shortcut hints (which take it through --text-color-deemphasized on the popup, never on a hover tone), and the
-  // context menus' row icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone)
+  // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row, the app menu's shortcut hints
+  // (which take it through --text-color-deemphasized on the popup, never on a hover tone), and the context menus' row
+  // icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone)
   const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
-  assert.equal(uses.length, 6, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.equal(uses.length, 5, 'a new use of the muted text: keep it off the hover tone and list it here');
   assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
   assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
   assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);
-  assert.match(tabs, /\.sadim-space \{\s*color: var\(--sadim-on-room-muted\);\s*&:is\(:hover, \[selected\]\) \{\s*background-color: var\(--sadim-room-hover\);\s*color: var\(--sadim-on-room\);/);
 });
 
 test('the window is a room and the page a card in it: 10 px apart, 14 px corners, a hairline in dark only', () => {
@@ -265,9 +264,8 @@ test('no glass is left: no blurred picture, no translucent frame, no shadow in t
   assert.doesNotMatch(tabs, /(margin|padding|border)-(left|right)\b|\b(left|right):/);
 });
 
-test("the space's chip, switcher and container label are in the room's text, never a container's colour", () => {
+test("the space's chip and container label are in the room's text, never a container's colour", () => {
   assert.match(tabs, /> \.sadim-space-chip-icon \{[^}]*fill: currentColor;/);
-  assert.match(tabs, /> \.sadim-space-icon \{[^}]*fill: currentColor;/);
   assert.doesNotMatch(tabs, /--identity-icon-color|--identity-tab-color/);
   assert.match(browser, /#userContext-label \{\s*color: inherit;\s*\}\s*#userContext-indicator \{\s*fill: currentColor;/);
   // A space's own tabs drop the container line; other containers' tabs keep it

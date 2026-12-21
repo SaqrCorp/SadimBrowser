@@ -98,16 +98,6 @@ sadim-panel-splitter =
 sadim-sidebar-splitter =
     .aria-label = تغيير حجم الشريط الجانبي
 
-## مبدّل المساحات أسفل الشريط الجانبي
-
-sadim-spaces-toolbar =
-    .aria-label = المساحات
-sadim-space-main =
-    .title = الرئيسية
-    .aria-label = الرئيسية
-sadim-space-button =
-    .title = { $name }
-    .aria-label = { $name }
 sadim-spaces-new =
     .label = مساحة جديدة
     .accesskey = { "" }

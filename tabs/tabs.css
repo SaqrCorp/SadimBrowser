@@ -10,7 +10,8 @@
  * field stays in the toolbar at the top of the window, as in the horizontal layout (owner, 2026-12-16: "Keep the
  * address bar at the top"); the sidebar holds tabs, pinned tabs and spaces only. Pinned tabs are a grid of icons, tab
  * groups read as folders, new tab is one written row at the end of the list ("+ New Tab", the window's only new tab
- * button) and the spaces switcher sits at the bottom once there are two spaces (SadimSpaces.sys.mjs). The window is a
+ * button), and the space's name at the top of the sidebar opens the spaces (SadimSpaces.sys.mjs), the window's one
+ * switcher. The window is a
  * room in the space's ink and the page a card in it (browser.css, "Rooms"); the sidebar is a card of the room's
  * lighter island tone beside the page. In focus mode (sadim.focus.enabled, below) the toolbar thins to one line and the sidebar
  * leaves the window, coming back over the page from its edge when the frame grows. The sidebar is on the inline
@@ -751,6 +752,16 @@
    never narrow the name or widen the sidebar: with many spaces (31 fill 306 px) the dots that fit show, whole, and the
    rest wrap onto a second line that is clipped. */
 @media -moz-pref("sidebar.verticalTabs") {
+  /* The sidebar is a column, so the chip stands above the tabs and they fill what is left of it. */
+  #sidebar-container {
+    flex-direction: column;
+
+    > sidebar-main {
+      flex: 1;
+      min-block-size: 0;
+    }
+  }
+
   #sidebar-container[sidebar-launcher-expanded] > #sadim-space-chip-side:not([hidden]) {
     display: flex;
     margin: var(--space-small) var(--space-small) 0;
@@ -794,80 +805,6 @@
    (SadimSpaces.render sets [sadim-space-tab]). A tab of a container that is not the window's space keeps its line. */
 .tabbrowser-tab[sadim-space-tab] .tab-context-line {
   display: none;
-}
-
-/* ---------------------------------------------------------------------------------------------------------------
- * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
- * each icon in the room's text colour, the chosen one on the hover tone. Shown only with vertical tabs and from the
- * second space on; "New space" is in the chip's menu, the sidebar's menu and the switcher's (SadimBrowser #128).
- * Switching is instant.
- * ------------------------------------------------------------------------------------------------------------ */
-
-#sadim-spaces {
-  display: none;
-}
-
-@media -moz-pref("sidebar.verticalTabs") {
-  #sidebar-container {
-    flex-direction: column;
-
-    > sidebar-main {
-      flex: 1;
-      min-block-size: 0;
-    }
-  }
-
-  #sidebar-container[sidebar-launcher-expanded] > #sadim-spaces:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: var(--space-xsmall);
-    padding: var(--space-small);
-  }
-}
-
-.sadim-space {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: var(--size-item-large, 32px);
-  min-block-size: var(--size-item-large, 32px);
-  padding: 0;
-  margin: 0;
-  border: none;
-  border-radius: var(--border-radius-medium);
-  background-color: transparent;
-  color: var(--toolbox-text-color);
-  transition: none;
-
-  &:is(:hover, [selected]) {
-    background-color: var(--button-background-color-ghost-hover);
-  }
-
-  &:focus-visible {
-    outline: var(--focus-outline-width, 2px) solid var(--focus-outline-color);
-    outline-offset: var(--focus-outline-offset, 2px);
-  }
-
-  > .sadim-space-icon {
-    inline-size: 16px;
-    block-size: 16px;
-    -moz-context-properties: fill;
-    fill: currentColor;
-  }
-}
-
-@media not ((forced-colors) or (prefers-contrast)) {
-  :root:not([lwtheme]) .sadim-space {
-    color: var(--sadim-on-room-muted);
-
-    &:is(:hover, [selected]) {
-      background-color: var(--sadim-room-hover);
-      color: var(--sadim-on-room);
-    }
-  }
 }
 
 /* The close button keeps 4 px from the title, and a hovered or chosen title fades over 2 em, not 1, so a long

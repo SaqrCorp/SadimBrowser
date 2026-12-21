@@ -93,19 +93,7 @@ sadim-panel-splitter =
 sadim-sidebar-splitter =
     .aria-label = Resize sidebar
 
-## The spaces switcher at the bottom of the sidebar
-
-sadim-spaces-toolbar =
-    .aria-label = Spaces
-# The space every tab is in until the user makes other spaces.
-sadim-space-main =
-    .title = Main
-    .aria-label = Main
-# $name (String) - The space's name, which the user chose.
-sadim-space-button =
-    .title = { $name }
-    .aria-label = { $name }
-# In the menu the list of tabs opens on a right-click, after New Tab, and in the switcher's menu.
+# In the menu the list of tabs opens on a right-click, after New Tab, and in the space's own menu.
 sadim-spaces-new =
     .label = New space
     .accesskey = N
