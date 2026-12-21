@@ -142,3 +142,10 @@ test("the words on the panel are the room's muted colour, not the light surfaces
   const label = css.slice(css.indexOf(".urlbarView-row[label]::before {"));
   assert.match(label.slice(0, label.indexOf("}")), /color: var\(--sadim-on-room-muted\);/);
 });
+
+test("the browser window says which half of every pair it is", () => {
+  // The room is dark in both halves, so the window declares color-scheme dark and every light-dark() inside it resolves
+  // to the room's half. Scoped to the browser window: documents in tabs and the picker's own document keep theirs.
+  const tokens = readFileSync(join(REPO, "theme/toolkit/themes/shared/sadim/tokens.css"), "utf8");
+  assert.match(tokens, /:root\[windowtype="navigator:browser"\]:not\(\[lwtheme\]\) \{\s*color-scheme: dark;/);
+});

@@ -158,6 +158,17 @@
   line-height: 24px;
 }
 
+/* The window's room is dark in both halves of every pair below (--sadim-room #2b2242 and #221935, the island #3b3057
+   and #33284a), so the window says which half it is. With color-scheme dark, every light-dark() inside the browser
+   window resolves to the value drawn for the room instead of following the system's scheme - in a light scheme the
+   light half of --sadim-text-muted sat on the island at 1.75:1 (measured 2026-12-21). The window's popups are in the
+   same document (<popupset id="mainPopupSet"> in browser.xhtml), so they inherit it. Scoped to this window on purpose:
+   documents in tabs keep their own scheme, and the date and time picker keeps the one it declares in its own document
+   (pickers.css). A user theme keeps Firefox's. */
+:root[windowtype="navigator:browser"]:not([lwtheme]) {
+  color-scheme: dark;
+}
+
 @media not ((forced-colors) or (prefers-contrast)) {
   :root:not([lwtheme]),
   /* The new tab page sets its own tokens on :root.nova-tokens after this file loads; one more class wins. */
