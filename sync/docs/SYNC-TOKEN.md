@@ -49,8 +49,17 @@ storage log into a directory of users.
 
 `ent` is the one exception, and it is an exception because the server cannot
 enforce a limit it is not told about: the paid tier is a capacity the account
-has, not a fact about who the person is, and it travels as three numbers so
-this server never learns what was bought or what it cost.
+has, not a fact about who the person is. It travels as three numbers, so this
+server learns the capacity and not the price or the product name. The capacity
+does identify the tier - a tier is a triple, and the triple is what the assertion
+carries - so what stays with Saqr ID is the price, the product name, and who
+bought it.
+
+The numbers have no ceiling here, and that is a trust decision rather than an
+omission: this server enforces what the assertion grants it, however large,
+because the issuer's signature is the whole of the authority it has, and a
+maximum of its own would be a second, weaker copy of a decision that belongs to
+Saqr ID.
 
 If a future feature needs one of those facts, it gets its own endpoint and its
 own consent. It does not become a claim here.
