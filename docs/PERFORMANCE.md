@@ -67,6 +67,13 @@ the sum over processes with the `sites.json` pages open. Medians, IQR in bracket
 - Sadim is behind Brave on start, memory, Speedometer and the new tab's first paint at both sizes. It is ahead only on
   the new tab's element count and decoded picture size.
 - The 2 GB run of a5237f7 is not in this table: it had not finished when this was written.
+- **What the memory figures include.** Every figure above was taken with SShield on, and SShield keeps every rule's
+  text: about 4.8 MB of engine and 16 MB of process memory (`docs/SHIELD.md` section 9.1). It is not a diagnostic
+  that could be turned off to lower the number. The core names the list a matched rule came from by hashing the
+  rule's text, and a page load is stopped only when that list is a harmful one, so without the texts a harmful-sites
+  page loads instead of being stopped, with nothing red to say so. A memory figure quoted without this sentence is a
+  figure for a browser that no longer does that job, and stopping the job to win the comparison would be a different
+  product measured against the same name.
 
 ## 3. Pictures and packages
 
