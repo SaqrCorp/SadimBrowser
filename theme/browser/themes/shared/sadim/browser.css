@@ -456,7 +456,13 @@
       inset-inline-start: 50%;
       inset-block-start: 50%;
       translate: -50% -50%;
-      max-inline-size: calc(100% - 12em);
+      /* The 12 em is room for the icons at the field's ends (the site button, SShield, the star, the page actions).
+         On its own it collapses: at a 480 px window the field measured 164 px, 164 - 168 is less than nothing, and the
+         label came out 0 px wide - the address bar said nothing at all, with no ellipsis to say there was more (row
+         ف7; measured in a real engine on this rule, 2026-12-21). A floor of 6 em keeps the host readable on a narrow
+         field, and 100% keeps it inside the field when even that is too much. At a wide field nothing changes: the
+         floor is the smaller of the two only below a 12 em + 6 em field. */
+      max-inline-size: min(100%, max(6em, calc(100% - 12em)));
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
