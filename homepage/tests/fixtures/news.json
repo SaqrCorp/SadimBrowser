@@ -1,0 +1,32 @@
+{
+  "results": [
+    {
+      "collection": "news",
+      "title": "أخبار 24 ساعة..توحيد زيادات مصروفات المدارس الخاصة من 7 لـ 10% العام المقبل",
+      "url": "https://www.youm7.com/story/2026/12/21/7662835",
+      "site": "youm7.com",
+      "date": "2026-12-20"
+    },
+    {
+      "collection": "news",
+      "title": "New Israeli government pushes for mandatory three-year military service amid shortage of soldiers",
+      "url": "https://www.middleeasteye.net/news/israel-pushes-mandatory-three-year-military-service",
+      "site": "middleeasteye.net",
+      "date": "2026-12-20"
+    },
+    {
+      "collection": "web",
+      "title": "Not a story",
+      "url": "https://example.com/page",
+      "site": "example.com",
+      "date": "2026-12-20"
+    },
+    {
+      "collection": "news",
+      "title": "Insecure address",
+      "url": "http://example.com/a",
+      "site": "example.com",
+      "date": "2026-12-20"
+    }
+  ]
+}

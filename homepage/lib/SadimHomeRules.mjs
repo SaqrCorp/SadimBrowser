@@ -313,6 +313,43 @@ const finite = value => (typeof value === "number" && Number.isFinite(value) ? v
  * updatedAt } | null }, or null when the answer is not usable. An unknown condition shows as cloudy; a reading without
  * a temperature is no reading.
  */
+/**
+ * The headlines request, built here so it can be tested without a browser (owner, 2026-12-21, after a morning spent
+ * on a cause that was not the cause): Nour's search API answers 401 to a request with no `lang`, and it matches the
+ * query term against the stories' language, so the term is Arabic in an Arabic interface and English otherwise.
+ * Neither half may be left to a caller.
+ *
+ * @param {string} endpoint sadim.home.news.endpoint
+ * @param {string} locale the interface locale, as Services.locale.appLocaleAsBCP47 gives it
+ * @returns {string} the address to fetch
+ */
+export function newsQueryURL(endpoint, locale) {
+  const lang = String(locale ?? "").toLowerCase().startsWith("ar") ? "ar" : "en";
+  const url = new URL(endpoint);
+  url.searchParams.set("q", lang === "ar" ? "أخبار" : "news");
+  url.searchParams.set("type", "news");
+  url.searchParams.set("recent", "day");
+  url.searchParams.set("lang", lang);
+  url.searchParams.set("limit", "6");
+  return url.href;
+}
+
+/**
+ * Nour's answer as the block's stories: a news result with an https address and a title, at most `limit` of them,
+ * the title cut to 200 characters. Anything else in the payload is not a story and is dropped.
+ */
+export function parseNews(json, limit = 6) {
+  return (json?.results ?? [])
+    .filter(r => r?.collection === "news" && /^https:\/\//.test(r.url) && r.title)
+    .slice(0, limit)
+    .map(r => ({
+      title: String(r.title).slice(0, 200),
+      url: r.url,
+      site: String(r.site ?? ""),
+      date: r.date,
+    }));
+}
+
 export function parseHere(json) {
   if (!json || typeof json !== "object") {
     return null;

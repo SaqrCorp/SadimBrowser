@@ -36,6 +36,8 @@ import {
   RESUME_MAX,
   RESUME_VISITED_DAYS,
   resumeItems,
+  newsQueryURL,
+  parseNews,
   potdWidth,
   potdQueryURL,
   searchCities,
@@ -511,17 +513,9 @@ export class SadimHomeFeed {
     }
     this.newsInFlight = true;
     try {
-      const lang = Services.locale.appLocaleAsBCP47.startsWith("ar") ? "ar" : "en";
-      const url = new URL(endpoint);
-      url.searchParams.set("q", lang === "ar" ? "أخبار" : "news");
-      url.searchParams.set("type", "news");
-      url.searchParams.set("recent", "day");
-      url.searchParams.set("lang", lang);
-      url.searchParams.set("limit", "6");
-      const json = await (await this.fetch(url.href)).json();
-      this.news = (json?.results ?? [])
-        .filter(r => r?.collection === "news" && /^https:\/\//.test(r.url) && r.title)
-        .map(r => ({ title: String(r.title).slice(0, 200), url: r.url, site: String(r.site ?? ""), date: r.date }));
+      // Built and read by SadimHomeRules (newsQueryURL, parseNews), where a test can see both without a browser.
+      const url = newsQueryURL(endpoint, Services.locale.appLocaleAsBCP47);
+      this.news = parseNews(await (await this.fetch(url)).json());
       this.newsFetchedAt = now;
       return true;
     } catch (e) {

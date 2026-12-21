@@ -35,6 +35,8 @@ import {
   potdWidth,
   searchCities,
   weatherPlan,
+  newsQueryURL,
+  parseNews,
 } from "../lib/SadimHomeRules.mjs";
 
 const defaults = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.default]));
@@ -344,4 +346,42 @@ test("the search box sends one clean line, and nothing for a blank box", () => {
   assert.equal(searchQuery("   "), "");
   assert.equal(searchQuery(null), "");
   assert.equal(searchQuery("x".repeat(300)).length, 200);
+});
+
+test("the headlines request is localized and always carries lang, which the server needs", () => {
+  // Nour answers 401 to a request without lang, and matches the query term against the stories' language, so both
+  // halves are the builder's job and neither can be left out by a caller (owner, 2026-12-21).
+  const endpoint = "https://search.nourengine.workers.dev/api/v1/search";
+  for (const locale of ["ar", "ar-EG", "AR"]) {
+    const url = new URL(newsQueryURL(endpoint, locale));
+    assert.equal(url.searchParams.get("lang"), "ar", locale);
+    assert.equal(url.searchParams.get("q"), "أخبار", locale);
+  }
+  for (const locale of ["en-US", "fr", "", null, undefined]) {
+    const url = new URL(newsQueryURL(endpoint, locale));
+    assert.equal(url.searchParams.get("lang"), "en", String(locale));
+    assert.equal(url.searchParams.get("q"), "news", String(locale));
+  }
+  const url = new URL(newsQueryURL(endpoint, "ar-EG"));
+  assert.equal(url.searchParams.get("type"), "news");
+  assert.equal(url.searchParams.get("recent"), "day");
+  assert.equal(url.searchParams.get("limit"), "6");
+  assert.equal(url.origin + url.pathname, "https://search.nourengine.workers.dev/api/v1/search");
+});
+
+test("a real payload becomes stories, and anything that is not a story is dropped", async () => {
+  const { readFileSync } = await import("node:fs");
+  const json = JSON.parse(readFileSync(new URL("./fixtures/news.json", import.meta.url), "utf8"));
+  const stories = parseNews(json);
+  assert.equal(stories.length, 2, "two stories in the fixture");
+  assert.equal(stories[0].site, "youm7.com");
+  assert.match(stories[0].title, /مصروفات المدارس/);
+  assert.equal(stories[1].url.startsWith("https://"), true);
+  for (const story of stories) {
+    assert.equal(story.url.startsWith("https://"), true, story.url);
+    assert.ok(story.title.length > 0);
+  }
+  assert.equal(parseNews({ error: { code: "unauthorized" } }).length, 0);
+  assert.equal(parseNews(null).length, 0);
+  assert.equal(parseNews(json, 1).length, 1);
 });
