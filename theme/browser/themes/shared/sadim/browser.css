@@ -276,7 +276,12 @@
        window ours took 65% of 500 px and left the page 85 px, so under the same 950 px breakpoint Firefox's own
        preferences use, the panel goes back to Firefox's 18em and the page keeps its room. */
     #sidebar-box {
+      /* Three numbers, three jobs, and they compose rather than compete (owner via main, 2026-12-21): 360px is the
+         width the panel opens at, 55vw is the ceiling - a max, not an inline-size, so it also caps the width Firefox
+         writes inline when the splitter is dragged - and 18em under 950px is the narrow-window floor, where Firefox's
+         own 18em keeps the page its room. */
       inline-size: 360px;
+      max-inline-size: 55vw;
       padding-block-end: 0;
       border-radius: var(--sadim-panel-radius);
       overflow: clip;
