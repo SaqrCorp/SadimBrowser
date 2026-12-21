@@ -215,3 +215,11 @@ sadim-shield-fingerprinting-site-off =
 sadim-shield-fingerprinting-tor =
     .label = Fingerprinting protection in Tor windows
     .description = Off here: the Tor window already makes every window look the same to the sites you visit, so this switch does not apply in it.
+
+# The shield panel's own rows (owner, 2026-12-21): the panel answers one question, and this opens the rest.
+sadim-shield-advanced =
+    .label = Advanced options
+# The last line of the shield panel: what to do when a site breaks with the shield up.
+sadim-shield-broken-hint = If this site seems broken, turn { -sshield-brand } off for it. Ads and trackers on it will load.
+sadim-shield-popup-close =
+    .aria-label = Close

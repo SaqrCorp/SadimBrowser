@@ -153,3 +153,79 @@
     text-align: match-parent;
   }
 }
+
+/*
+ * The shield panel (owner, 2026-12-21, his item 6 with Brave's Shields as the reference): the shield's own surface,
+ * separate from the site panel. One question in the top half, the site's name and its switch and one line of what
+ * was stopped; "Advanced options" opens the counts, the hosts and the rest. The page's text never reads through it:
+ * the surface is the panel's own tone at full strength (glass.css, 2026-12-21).
+ */
+#sadim-shield-popup {
+  --panel-padding: 0;
+}
+
+#sadim-shield-popup-box {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+  inline-size: 340px;
+  max-inline-size: min(420px, 90vw);
+  padding: 12px;
+}
+
+#sadim-shield-popup-head {
+  gap: 8px;
+}
+
+/* The mark and SShield's name, then the site the answer is about. */
+#sadim-shield-header {
+  color: var(--text-color-deemphasized);
+}
+
+#sadim-shield-popup-host {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#sadim-shield-popup-close {
+  margin-inline-start: auto;
+}
+
+/* The rows inside the panel are spaced by the box: the site panel's own margins belong there, not here. */
+#sadim-shield-popup :is(#sadim-shield-section, #sadim-shield-actions) {
+  margin: 0;
+  padding-inline: 0;
+  gap: var(--space-small);
+}
+
+/* The disclosure: one line that opens the rest, with the chevron turned down while it is open. */
+#sadim-shield-advanced {
+  justify-content: space-between;
+}
+
+#sadim-shield-advanced[aria-expanded="true"]::after {
+  rotate: 90deg;
+}
+
+/* The chevron points the other way in Arabic, so it turns the other way too. */
+#sadim-shield-advanced[aria-expanded="true"]:dir(rtl)::after {
+  rotate: -90deg;
+}
+
+#sadim-shield-advanced-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+}
+
+#sadim-shield-advanced-box[hidden] {
+  display: none;
+}
+
+/* What to do when a site breaks: the last line, under the actions, apart from the answer above it. */
+#sadim-shield-popup-hint {
+  margin-block-start: var(--space-small);
+}

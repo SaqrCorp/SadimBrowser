@@ -62,6 +62,14 @@
         --sadim-on-room-muted: color-mix(in srgb, var(--sadim-on-room) 88%, var(--sadim-room));
       }
 
+      /* A popup opens over the page, where nothing is frosted behind it: the picture layer lies behind the frame, not
+         behind a panel, so 22% transparency is the page's own text reading through the panel's words (owner,
+         2026-12-21, the site panel over egyptindependent.com). A popup keeps the tone it has with the glass off, at
+         full strength; the glass stays on the frame's bars, the room and its islands. */
+      :root:not([lwtheme]) :is(panel, menupopup) {
+        --panel-background-color: var(--n-ground);
+      }
+
       /* The picture layer: nothing until the window has a picture (tabs/SadimTabs.sys.mjs sets the attribute). */
       #sadim-frame-picture {
         display: none;

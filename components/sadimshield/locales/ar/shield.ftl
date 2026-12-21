@@ -221,3 +221,11 @@ sadim-shield-fingerprinting-site-off =
 sadim-shield-fingerprinting-tor =
     .label = تمويه البصمة الرقمية في نوافذ تور
     .description = متوقف هنا: نافذة تور تجعل كل النوافذ متشابهة أمام المواقع التي تزورها، فلا ينطبق هذا المفتاح فيها.
+
+# The shield panel's own rows (owner, 2026-12-21).
+sadim-shield-advanced =
+    .label = خيارات متقدمة
+# The last line of the shield panel: what to do when a site breaks with the shield up.
+sadim-shield-broken-hint = لو الموقع باين إنه باظ، أوقف { -sshield-brand } عليه. ساعتها الإعلانات والمتتبعات فيه هتتحمّل.
+sadim-shield-popup-close =
+    .aria-label = إغلاق

@@ -224,7 +224,9 @@ end; a scene's world mirrors and its check and pointer keep their side) and need
 - Suggestions keep Firefox's order and rules. The default engine (Nour) changes from the unified search button's
   menu (`patches/0164`) or Settings, Search. No trending searches in an empty address bar.
 - SShield's button sits at the end of the field: its mark and the number of requests stopped on the page (none at
-  0, "99+" above 99, "Off" when SShield is off). It opens the site panel.
+  0, "99+" above 99, "Off" when SShield is off). It opens the shield panel, which answers what SShield stopped
+  on the page; the site information button keeps the connection, the cookies and the site's settings (owner,
+  2026-12-21).
 - A past search or visited page row has an "x" that removes it from history (`patches/0166`).
 
 ## Wasl panel

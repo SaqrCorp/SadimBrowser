@@ -60,6 +60,11 @@ def wait(d, cond, cap=15):
         return False
 
 
+def open_shield(d):
+    chrome(d, "gSadimShieldPanel.open(document.getElementById('sadim-shield-button'), null);")
+    return wait(d, "return document.getElementById('sadim-shield-popup')?.state == 'open';")
+
+
 def open_panel(d):
     if shutil.which("xdotool"):
         subprocess.run(["xdotool", "mousemove", "0", "0"], check=False)
@@ -112,12 +117,35 @@ def english(args, base, other):
         check("toggles start on, on, off", [state["scripts"], state["https"], state["forget"]] == [True, True, False])
         check("Saqr shield instead of the mascot", "sadim/privacy/shield" in state["image"], state["image"])
         check("no \"Sadim is protecting you\" headline", state["headline"] == "none", state["headline"])
-        check("one protection area led by SShield", state["area"] and state["etp"] == "sadim-shield-section",
-              [state["area"], state["etp"]])
+        # The split (owner, 2026-12-21, his item 6): the shield has its own panel, so the site panel no longer carries
+        # SShield's area, and Firefox's tracking protection stays where Firefox put it and refreshes it there.
+        check("the site panel has no shield area",
+              not chrome(d, "return document.getElementById('trustpanel-popup')"
+                            ".contains(document.getElementById('sadim-shield-section'));"))
+        check("tracking protection stays in the site panel",
+              state["etp"] == "trustpanel-popup-mainView", state["etp"])
         check("tracking protection is a quiet row with the hint once",
               state["etpLabel"] == "Tracking protection"
               and state["etpHint"] == "If something looks broken on this site, try turning off protections.",
               [state["etpLabel"], state["etpHint"]])
+
+        # The shield's own panel, opened by the S-pill: the site's name, the switch, one status line, the rest one
+        # disclosure down, and the line about a broken site.
+        check("the shield panel opens from its button", open_shield(d))
+        shield = chrome(d, """const q = id => document.getElementById(id);
+            return {host: q('sadim-shield-popup-host').textContent,
+                    site: !!q('sadim-shield-site') && !q('sadim-shield-site').hidden,
+                    advancedClosed: q('sadim-shield-advanced-box').hidden,
+                    hint: q('sadim-shield-popup-hint').textContent,
+                    inSitePanel: q('trustpanel-popup').contains(q('sadim-shield-section'))};""")
+        check("it names the site", shield["host"] == "example.test", shield["host"])
+        check("the switch for this site is there", shield["site"])
+        check("advanced options start closed", shield["advancedClosed"])
+        check("the shield area is not in the site panel", not shield["inSitePanel"])
+        check("the broken-site line is there", "turn" in shield["hint"], shield["hint"])
+        chrome(d, "document.getElementById('sadim-shield-advanced').click();")
+        check("advanced options open", not chrome(d, "return document.getElementById('sadim-shield-advanced-box').hidden;"))
+        chrome(d, "document.getElementById('sadim-shield-popup-close').click();")
 
         click_toggle(d, "sadim-site-scripts")
         check("scripts off after reload", wait(d, "return gBrowser.selectedBrowser.contentTitle == 'no script ran';"))
