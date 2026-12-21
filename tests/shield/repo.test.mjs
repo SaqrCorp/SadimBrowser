@@ -433,3 +433,21 @@ test("the stand-in redirect sets its flag before the redirect", () => {
   // RedirectTo reads the flag: set after the call, every stand-in was refused
   assert.ok(flag < redirect, "the flag is set before RedirectTo");
 });
+
+// The engine is built with every rule's text, and that is not a debug setting
+// to switch off to save memory. The core names the list a matched rule came
+// from by hashing the rule's text (rust/core/src/lib.rs, `Layer::source`), and
+// a page load is stopped only when that list is a harmful one (the `Document`
+// branch in `lib.rs`). With the texts gone the list is unknown, so harmful
+// pages load instead of being stopped, and nothing goes red to say so.
+//
+// A guard on the source rather than a test of a value, because the flag is
+// read in the browser's process: what is asserted is the property the row
+// above rests on, that the engine is asked for the texts, and the comment that
+// says why, so removing it has to be a decision and not a tidy-up.
+test("the engine is built with rule texts, because a page stop is decided from them", () => {
+  const source = read("components/sadimshield/SadimShield.sys.mjs");
+  assert.match(source, /^\s+debug: true,$/m, "settings() asks the core for the rule texts");
+  assert.doesNotMatch(source, /^\s+debug: false,$/m, "and nothing turns them off");
+  assert.match(source, /not a debug aid to switch off/, "with the reason beside it");
+});

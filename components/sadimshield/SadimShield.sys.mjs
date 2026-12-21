@@ -144,8 +144,15 @@ function prefs() {
       AppConstants.MOZ_UPDATE_CHANNEL == "test" &&
       Services.prefs.getBoolPref(PREFS.testKey, false),
     bucket: bucket(),
-    // Rule texts are kept so the site panel can say which rule acted and
-    // which list it came from (about 5 MB more, docs/SHIELD.md section 9).
+    // Rule texts are kept, and this is not a debug aid to switch off for
+    // memory. The core names the list a matched rule came from by hashing the
+    // rule's text (rust/core/src/lib.rs, Layer::source), and a page load is
+    // stopped only when that list is a harmful one (the Document branch in
+    // lib.rs). Without the texts the list is unknown, so no harmful page is
+    // stopped and the panel cannot say which category acted - silently, with
+    // nothing red. It costs about 4.8 MB of engine and 16 MB of process memory
+    // (docs/SHIELD.md section 9.1); changing that needs a core that reports the
+    // list without the rule's text. R8.5, tests/shield/repo.test.mjs.
     debug: true,
   };
 }

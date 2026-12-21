@@ -477,7 +477,9 @@ not committed):
 | Requests blocked | 104,309 (43%) | same |
 
 Sadim keeps the rule texts so the panel can say which list acted and so a page load is stopped only by a harmful
-list (section 5.3); that costs about 4.8 MB of engine and 16 MB of process memory. In the browser with the real
+list (section 5.3); that costs about 4.8 MB of engine and 16 MB of process memory. It is not a debug switch: the
+core names the list a matched rule came from by hashing the rule's text, so with the texts gone a harmful-sites page
+loads instead of being stopped, and nothing goes red to say so. In the browser with the real
 10-list bundle the engine reported 14,237,093 bytes, 132,989 indexed rules and 180 resources (verified, SShield's status
 read in the benchmark's set-up, section 9.2).
 
