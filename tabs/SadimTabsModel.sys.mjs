@@ -641,17 +641,17 @@ export function tidyNavbar(placements) {
   const moved = before.filter(id => !NAVBAR_START.includes(id) && !isSpacer(id));
   const after = without.slice(at + 1);
   const spring = after.length && isSpacer(after[0]) ? 1 : 0;
-  return [
-    // Back at the row's start, ahead of Back, as browser.uiCustomization.state
-    // lists it (owner, 2026-12-21: the vertical tabs toggle returns to where it
-    // was; the panel it used to sit beside is gone).
-    ...(hasSidebar ? ["sidebar-button"] : []),
+  const ordered = [
     ...before.filter(id => !moved.includes(id)),
     "urlbar-container",
     ...after.slice(0, spring),
     ...moved,
     ...after.slice(spring),
   ];
+  // The sidebar opens at the window's end, so its button stands there too: last in the row, which is immediately before
+  // the main menu, the menu being fixed after the customizable area (owner, 2026-12-20: "the button is on the left and
+  // the sidebar opens on the right, which is an interface disaster"; asked again at 12:50, 16:05 and 18:15).
+  return hasSidebar ? [...ordered.filter(id => id != "sidebar-button"), "sidebar-button"] : ordered;
 }
 
 /* ---------------------------------------------------------------------------
