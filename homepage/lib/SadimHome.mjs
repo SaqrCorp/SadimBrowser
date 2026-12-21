@@ -549,16 +549,17 @@ async function renderSponsors() {
   sponsorStrip.hidden = false;
 }
 
-/** Draw the bar: the slots that have something to say, a rule between each pair, Customise last. */
+/**
+ * Draw the row: each slot that has something to say is its own card, the cards stand apart on the ground with a gutter
+ * between them, and the row scrolls sideways rather than wrapping (dev2.5 row ج3: the arrangement he pointed at, cards
+ * in a row over the picture, not one wide card). Customise is last and is not a card of its own.
+ */
 function renderBar() {
   const slots = [todaySlot(), weatherSlot(), contentSlot()].filter(Boolean);
   barRow.replaceChildren();
-  slots.forEach((node, index) => {
-    if (index) {
-      barRow.append(el("span", { class: "sadim-rule", "aria-hidden": "true" }));
-    }
-    barRow.append(node);
-  });
+  for (const node of slots) {
+    barRow.append(el("div", { class: "sadim-card" }, node));
+  }
   barRow.append(customise);
   // Focused is the page with nothing on it but the search box and the shortcuts (owner, 2026-12-20): with every block
   // off the bar is not drawn at all, and Settings > Home is where the switches come back.
