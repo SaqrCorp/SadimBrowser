@@ -755,7 +755,7 @@ export async function tagged(request, response, env = {}) {
   if (!(response.headers.get("content-type") ?? "").startsWith("text/html")) return response;
   let html = (await response.text()).replace(JOIN_ACTION, `action="/waitlist/join?from=${tag}"`);
   if (tag === ARC_SOURCE && ARC_LINK.test(new URL(request.url).pathname)) {
-    html = await withArc(html, request, env);
+    html = withArc(html, request);
   }
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");
@@ -763,31 +763,50 @@ export async function tagged(request, response, env = {}) {
 }
 
 // The channel whose link also carries the section for readers arriving from a
-// browser that is closing (owner, 2026-12-21: ن7). The words are not kept
-// here: the section is read from the built /<lang>/arc/ page, so the page and
-// the campaign link can never drift apart.
+// browser that is closing (owner, 2026-12-21: ن7). The words live here because
+// there is no page of their own: the section exists only on this link.
 export const ARC_SOURCE = "arc-users";
 const ARC_LINK = /^\/(ar|en)\/waitlist\/$/;
-const ARC_SECTION = /<section class="a-arc">[\s\S]*?<\/section>/;
 const ARC_BEFORE = '<section class="wrap-wide wl-paid"';
-const CANONICAL = /(<link rel="canonical" href="[^"]*)\/(?:en|ar)\/waitlist\/"/;
 
-async function withArc(html, request, env) {
+const ARC = {
+  en: {
+    heading: "Coming from Arc?",
+    line: "We are sorry and sad to hear that Arc is closing. The import from Arc is built: spaces, pinned tabs, bookmarks, passwords and history.",
+    save: "Arc's own notice says it stops working on macOS and Windows on 22 December 2026, and that you can save your Spaces and tabs as a list of links before then. Do that now: the import cannot bring back what Arc deletes.",
+    state: "The import arrives with the first release. We have not run it against a real Arc export yet, and we will before then.",
+  },
+  ar: {
+    heading: "قادم من Arc؟",
+    line: "نأسف ونحزن لسماع خبر إغلاق متصفح Arc. والاستيراد من Arc مبني في سديم: المساحات، والتبويبات المثبتة، والمفضلة، وكلمات المرور، والسجل.",
+    save: "تقول نشرة Arc نفسها إنه يتوقف على macOS وويندوز في ٢٢ ديسمبر ٢٠٢٦، وإنه يمكنك حفظ مساحاتك وتبويباتك في قائمة روابط قبل ذلك. افعلها الآن: الاستيراد لا يعيد ما حذفه Arc.",
+    state: "يصل الاستيراد مع الإصدار الأول. لم نجرّبه بعد على تصدير حقيقي من Arc، وسنجرّبه قبل ذلك.",
+  },
+};
+
+const escapeHtml = (text) =>
+  String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// The waitlist page has one h1 already, so the section's heading is an h2 here.
+function arcSection(lang) {
+  const a = ARC[lang] ?? ARC.en;
+  return `<section class="a-arc">
+<div class="wrap-wide">
+<h2 id="arc-title">${escapeHtml(a.heading)}</h2>
+<p>${escapeHtml(a.line)}</p>
+<p>${escapeHtml(a.save)}</p>
+<p class="a-arc-state">${escapeHtml(a.state)}</p>
+</div>
+</section>
+`;
+}
+
+function withArc(html, request) {
+  const at = html.indexOf(ARC_BEFORE);
+  // Nowhere to put it: the generic page is still a page.
+  if (at < 0) return html;
   const lang = new URL(request.url).pathname.startsWith("/ar/") ? "ar" : "en";
-  try {
-    const page = await env.ASSETS.fetch(new URL(`/${lang}/arc/`, request.url));
-    if (!page.ok) return html;
-    const found = (await page.text()).match(ARC_SECTION);
-    const at = html.indexOf(ARC_BEFORE);
-    // Nothing to add, or nowhere to add it: the generic page is still a page.
-    if (!found || at < 0) return html;
-    // The waitlist page has one h1 already, so the section's heading is an h2 here.
-    const section = found[0].replace("<h1>", '<h2 id="arc-title">').replace("</h1>", "</h2>");
-    // The campaign link is the same content as the page: the page is canonical.
-    return (html.slice(0, at) + section + "\n" + html.slice(at)).replace(CANONICAL, `$1/${lang}/arc/"`);
-  } catch {
-    return html;
-  }
+  return html.slice(0, at) + arcSection(lang) + html.slice(at);
 }
 
 // null when the path is not the waitlist's, so the site answers it.
