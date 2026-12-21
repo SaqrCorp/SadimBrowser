@@ -598,10 +598,15 @@ test("every capture of the browser carries the build it came from, and a caption
   // predate the stamp and stay in the gate case below until they are retaken on the build the site ships.
   // Fourteen: the shield, retaken on 153.9.0.1b3, and the whole-window still the hero's first screen carries,
   // captured from the same binary on 2026-12-21 and stamped with its own source stamp (owner via main).
-  assert.equal(stamps.length - unstamped.length, 14, "fourteen captures carry a build and a commit");
+  // Twelve: the shield from 153.9.0.1b3 and the hero's four captures retaken on 153.9.0.1a0 on 2026-12-21 from
+  // the build the release will ship (owner via main: the pictures were from old builds). The hero ships at 1229 and
+  // 615 only: a photograph of the window at 2458 px cannot meet the 120 KB budget the page's pictures hold to.
+  assert.equal(stamps.length - unstamped.length, 12, "twelve captures carry a build and a commit");
   for (const s of stamps.filter((x) => x.commit)) {
     const said = shotCaption(s.name, s.lang, s.scheme, s.width, (st) => `${st.build} ${st.commit} ${st.capturedAt}`);
-    assert.match(said, /^153\.9\.0\.1b3 f358a20 2026-12-21$/, s.file);
+    // The shield is from b3; the hero's four are from the release build 153.9.0.1a0 at 527fffa, both captured
+    // on 2026-12-21. Anything else stamped on another build fails here.
+    assert.match(said, /^153\.9\.0\.1(?:b3 f358a20|a0 527fffa) 2026-12-21$/, s.file);
   }
   for (const s of unstamped.slice(0, 4)) {
     assert.throws(() => shotCaption(s.name, s.lang, s.scheme, s.width, () => "x"), /has no build and commit stamped/);

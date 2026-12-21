@@ -43,7 +43,7 @@ export const HOME_A = {
     "cta": "Join the waitlist",
     "plateAlt": "A recording of Sadim on a news page: the shield beside the address bar counts what it stopped",
     "plateCaption": "Sadim on news.example, recorded from the running build {build}.",
-    "firstAlt": "The Sadim window on news.example: the tab strip, the shield beside the address bar counting what it stopped, and the news page in the window.",
+    "firstAlt": "The Sadim window on a new tab: the picture of the day, the mark, the search field, and today's weather in Cairo.",
     "firstCaption": "The Sadim window, build {build}, on news.example.",
     "moves": {
       "title": "Three things an ordinary window does not do.",
