@@ -1,0 +1,21 @@
+Sadim: the copy-clean-link button in the address bar (components/sadimcleanlink in
+SadimBrowser, dev2.5 row ذ1). scripts/apply.sh copies the component in; this patch
+lists it in browser/components/moz.build and starts it with the browser window, which
+adds the button to the page-actions row beside the shield.
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -103,4 +103,8 @@
+ # SShield, the content blocker (components/sadimshield in SadimBrowser).
+ DIRS += ["sadimshield"]
+ 
++# Sadim: the copy-clean-link button in the address bar (components/sadimcleanlink
++# in SadimBrowser, dev2.5 row ذ1).
++DIRS += ["sadimcleanlink"]
++
+ XPIDL_SOURCES += [
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -61,2 +61,3 @@
+ category browser-window-delayed-startup moz-src:///browser/components/sadimtabs/SadimTabs.sys.mjs SadimTabs.init
++category browser-window-delayed-startup moz-src:///browser/components/sadimcleanlink/SadimCleanLink.sys.mjs SadimCleanLink.init
+ category browser-window-delayed-startup moz-src:///browser/components/genai/LinkPreview.sys.mjs LinkPreview.init

@@ -57,12 +57,12 @@ export const BUILT_IN_PICTURES = [
   "chrome://newtab/content/sadim/backgrounds/sadim-bg-3-network",
 ];
 
-/** The one the new tab is showing at `now`: the reader's own calendar day, and the window's scheme, as the page picks it. */
-export function builtInPicture(now, scheme = "light") {
+/** The one the new tab is showing at `now`: the reader's own calendar day, as the page picks it. */
+export function builtInPicture(now) {
   const local = new Date(now);
   const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
   const turn = ((day % BUILT_IN_PICTURES.length) + BUILT_IN_PICTURES.length) % BUILT_IN_PICTURES.length;
-  return `${BUILT_IN_PICTURES[turn]}-${scheme === "dark" ? "dark" : "light"}.svg`;
+  return `${BUILT_IN_PICTURES[turn]}.svg`;
 }
 
 /**
@@ -73,9 +73,9 @@ export function builtInPicture(now, scheme = "light") {
  * @param {{background: string, image: string}} prefs sadim.home.background and sadim.home.daily.image (JSON).
  * @returns {string} A URL, or "" for no picture.
  */
-export function framePictureOf({ background, image, now = Date.now(), scheme = "light" }) {
+export function framePictureOf({ background, image, now = Date.now() }) {
   if (background === "sadim") {
-    return builtInPicture(now, scheme);
+    return builtInPicture(now);
   }
   if (background !== "daily") {
     return "";
@@ -84,7 +84,7 @@ export function framePictureOf({ background, image, now = Date.now(), scheme = "
   try {
     url = JSON.parse(image || "null")?.url;
   } catch {}
-  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : builtInPicture(now, scheme);
+  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : builtInPicture(now);
 }
 
 /** The main space: tabs in no space's container. */

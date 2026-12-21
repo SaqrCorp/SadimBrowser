@@ -52,12 +52,17 @@ test("defaults are the same everywhere: the picture, the clock, the weather, SSh
   // On (owner, 2026-12-17), but with nothing blocked yet SShield sends no count, so the card shows no zero
   assert.equal(defaults.shield, true);
   assert.equal("stats" in SETTINGS, false);
-  for (const name of ["news", "hijri", "prayer", "ramadan"]) {
+  // The headlines are on out of the box, as they are in Brave (owner, 2026-12-21: the news display is what he saw
+  // broken, and the card offered a switch instead of the news)
+  assert.equal(defaults.news, true);
+  for (const name of ["hijri", "prayer", "ramadan"]) {
     assert.equal(defaults[name], false, name);
   }
   assert.equal(defaults.digits, false);
   assert.equal(defaults.city, "");
-  assert.equal(layoutOf(defaults), "inspirational");
+  // With the headlines on, the defaults are the informational layout, not the inspirational one: the presets are
+  // distinguished by the news, and the news is on out of the box.
+  assert.equal(layoutOf(defaults), "informational");
 });
 
 test("layouts never turn on a regional block", () => {
@@ -393,12 +398,11 @@ test("a real payload becomes stories, and anything that is not a story is droppe
 
 test("Sadim's own pictures take turns by the local day, in one order, and start again after the third", () => {
   const at = (day, hour = 9) => new Date(2026, 11, day, hour).getTime();
-  const day = when => sadimBackgroundFor(when).replace(/-light\.svg$/, "");
+  const day = when => sadimBackgroundFor(when).replace(/\.svg$/, "");
   assert.deepEqual(SADIM_BACKGROUNDS, [day(at(21)), day(at(22)), day(at(23))]);
-  // Each drawing comes in the window's two schemes, and the file named is the one that matches
-  assert.match(sadimBackgroundFor(at(21)), /-light\.svg$/);
-  assert.match(sadimBackgroundFor(at(21), "dark"), /-dark\.svg$/);
-  assert.equal(sadimBackgroundFor(at(21)).replace("-light", "-dark"), sadimBackgroundFor(at(21), "dark"));
+  // One file per drawing, his own, in either window scheme: the name carries no scheme to pick between
+  assert.match(sadimBackgroundFor(at(21)), /^backgrounds\/sadim-bg-\d-[a-z]+\.svg$/);
+  assert.doesNotMatch(sadimBackgroundFor(at(21)), /-(light|dark)\.svg$/);
   assert.equal(new Set(SADIM_BACKGROUNDS).size, 3, "three different pictures");
   // The same local day gives the same picture at any hour of it, including either side of a daylight-saving step
   assert.equal(sadimBackgroundFor(at(21, 0)), sadimBackgroundFor(at(21, 23)));

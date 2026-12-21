@@ -29,7 +29,7 @@ export const PRAYER_METHODS = [
  * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11 and
  * 2026-12-17): the picture of the day behind the sheet with the Sadim mark, the Today column with the clock and the
  * weather from Nour, SShield's count and Where you left off once they have something, and the Headlines column
- * offering its own switch (newsOffer); the shortcuts, the news and the regional blocks are off. The regional ones
+ * offering its own switch (newsOffer); the news is on, as in Brave; the shortcuts and the regional blocks are off.
  * share the sadim.regional. branch with Settings, Regional, so one switch is one pref wherever it is shown.
  */
 export const SETTINGS = {
@@ -41,7 +41,7 @@ export const SETTINGS = {
   shieldPeriod: { pref: "sadim.home.shield.period", type: "string", oneOf: ["week", "all"], default: "week" },
   weather: { pref: "sadim.home.weather", type: "boolean", default: true },
   units: { pref: "sadim.home.weather.units", type: "string", oneOf: ["c", "f"], default: "c" },
-  news: { pref: "sadim.home.news", type: "boolean", default: false },
+  news: { pref: "sadim.home.news", type: "boolean", default: true },
   // The Headlines card's offer while the news is off; its hide button turns this off for good.
   newsOffer: { pref: "sadim.home.news.offer", type: "boolean", default: true },
   // Where you left off: Read later and recently closed tabs, read on the device; empty, the card does not show.
@@ -190,16 +190,16 @@ export const SADIM_BACKGROUNDS = [
  * first again after the third. The turn the picture of the day takes, without the request, but on the reader's own
  * calendar day: the artwork changes at their midnight, not at a UTC one (owner, 2026-12-21).
  *
- * Each drawing comes in the theme's two schemes (scripts/make-home-backgrounds.mjs writes them from the drawing and
- * tokens.css), so the file named here is the one that matches the window.
+ * The file is the owner's drawing as he made it, in a light window and a dark one (dev2.5 row ف14: the light copy of
+ * each drawing kept none of his colours), so the window's scheme does not come into it.
  */
-export function sadimBackgroundFor(now, scheme = "light") {
+export function sadimBackgroundFor(now) {
   const local = new Date(now);
   // The local date as a day number: the UTC date of the local year, month and day, so a daylight-saving step or a
   // timezone with a half-hour offset cannot make two reads of the same local day land on different pictures.
   const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
   const turn = ((day % SADIM_BACKGROUNDS.length) + SADIM_BACKGROUNDS.length) % SADIM_BACKGROUNDS.length;
-  return `${SADIM_BACKGROUNDS[turn]}-${scheme === "dark" ? "dark" : "light"}.svg`;
+  return `${SADIM_BACKGROUNDS[turn]}.svg`;
 }
 
 export const POTD_WIDTHS = [1280, 1920];

@@ -149,7 +149,7 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["sadim.home.weather"], True)
         # On by default (owner, 2026-12-21: "خلي ال shortcuts في ال new tab شغالة by default")
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.feeds.topsites"], True)
-        self.assertIs(self.prefs["sadim.home.news"], False)
+        self.assertIs(self.prefs["sadim.home.news"], True)
         self.assertIs(self.prefs["sadim.home.news.offer"], True)
         self.assertIs(self.prefs["sadim.home.resume"], True)
         # SShield's card counts this week by default; clearing history clears the count unless unticked

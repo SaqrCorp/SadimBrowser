@@ -673,7 +673,8 @@ pref("sadim.home.shield", true);
 pref("sadim.home.shield.period", "week");
 pref("sadim.home.weather", true);
 pref("sadim.home.weather.units", "c");
-pref("sadim.home.news", false);
+// The headlines are on out of the box, as they are in Brave: the card is the page's news, not an offer to turn it on
+pref("sadim.home.news", true);
 pref("sadim.home.news.offer", true);
 pref("sadim.home.resume", true);
 pref("sadim.home.city", "");
