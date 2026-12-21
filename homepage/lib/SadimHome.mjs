@@ -395,18 +395,18 @@ function headlinesLine() {
         },
         el("span", { class: "sadim-card-switch-label", text: t("sadim-home-news-show") }),
         el("span", { class: "sadim-card-switch-track", "aria-hidden": "true" })
+      ),
+      el(
+        "button",
+        {
+          class: "sadim-card-hide",
+          type: "button",
+          title: t("sadim-home-news-hide"),
+          "aria-label": t("sadim-home-news-hide"),
+          onclick: () => set("newsOffer", false),
+        },
+        icon("x")
       )
-    ),
-    el(
-      "button",
-      {
-        class: "sadim-card-hide",
-        type: "button",
-        title: t("sadim-home-news-hide"),
-        "aria-label": t("sadim-home-news-hide"),
-        onclick: () => set("newsOffer", false),
-      },
-      icon("x")
     )
   );
   return { node: offer };
