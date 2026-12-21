@@ -487,6 +487,14 @@ export const COPY = {
     // worker/src/waitlist.js, docs/PRIVACY.md). Nothing is on sale and no price is set,
     // so none is shown. Each feature: its id (waitlist.js FEATURES), icon,
     // name, what it does, and a line beside it ("" for none).
+    arcTitle: "الانتقال من Arc إلى سديم",
+    arcBody: [
+      "نأسف لسماع خبر إغلاق Arc.",
+      "الاستيراد من Arc مبني في سديم: المساحات، والتبويبات المثبتة، والمفضلة، وكلمات المرور، والسجل.",
+      "يصل الاستيراد مع الإصدار الأول. لم نجرّبه بعد على تصدير حقيقي من Arc، وسنجرّبه قبل ذلك.",
+    ],
+    arcDescription: "سديم يستورد المساحات والتبويبات المثبتة والمفضلة وكلمات المرور والسجل من Arc. الاستيراد يصل مع الإصدار الأول.",
+    arcCta: "انضم إلى قائمة الانتظار",
     waitlistTitle: "انضم إلى قائمة الانتظار",
     waitlistLead: "سديم ١٫٠ لم يتوفر بعد. أدخل بريدك لنكتب إليك مرة واحدة عند فتحه.",
     waitlistPaidTitle: "ميزات مدفوعة",
@@ -900,6 +908,14 @@ export const COPY = {
     legalCompanyPrivacy: "Saqr Tech privacy",
     legalCompanyTerms: "Saqr Tech terms",
 
+    arcTitle: "Moving from Arc",
+    arcBody: [
+      "We are sorry to hear Arc is closing.",
+      "Sadim imports from Arc: spaces, pinned tabs, bookmarks, passwords and history.",
+      "The import arrives with the first release. It has not been tried on a real Arc export yet, and it will be before then.",
+    ],
+    arcDescription: "Sadim imports spaces, pinned tabs, bookmarks, passwords and history from Arc. The import arrives with the first release.",
+    arcCta: "Join the waitlist",
     waitlistTitle: "Join the waitlist",
     waitlistLead: "Sadim 1.0 is not out yet. Leave an email and we write once, when it opens.",
     waitlistPaidTitle: "Paid features",

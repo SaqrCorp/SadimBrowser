@@ -676,7 +676,11 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     assert.doesNotMatch(body, /daa842|c0902f|8a6420|14171d|535b68/i, path);
     assert.doesNotMatch(body, /[\u2013\u2014]/, path);
     assert.doesNotMatch(body, /\b(revolutionary|world-class|next-generation|game-changing|blazing|seamless|ultimate)\b/i, path);
-    assert.doesNotMatch(body, /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
+    // One exception, on the owner's word (app chat 2026-12-21 10:45 EET): the Arc message gets its own page, and a
+    // page written for people leaving Arc has to name Arc. Everywhere else the rule stands - no other browser is
+    // named on the site.
+    const arcPage = /^(ar|en)\/from-arc\//.test(path);
+    assert.doesNotMatch(body, arcPage ? /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari)\b/ : /\b(Chrome|Edge|Brave|Opera|Vivaldi|Safari|Arc)\b/, path);
     assert.doesNotMatch(body, /\b(Zen|Chromium|Firefox Add-ons)\b/, path);
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
     // Radii from docs/DESIGN.md, Shapes: no pills; 4 px for a tag, 8 px for
