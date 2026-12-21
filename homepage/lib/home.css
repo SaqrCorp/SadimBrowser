@@ -306,13 +306,16 @@ body.sadim-image #root .top-sites-list {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--sadim-space-2) var(--sadim-space-3);
+  gap: var(--sadim-space-2) var(--sadim-space-4);
 }
 body.sadim-image #root .top-site-outer .title .title-label {
   /* Readable over any photograph: the page's own card tint behind the name, the same treatment the credit line takes,
      rather than a shadow the design system does not have. */
   padding-inline: var(--sadim-space-2);
   padding-block: 1px;
+  /* One plate per tile with a gap between neighbours: the plates were butted together and read as one bar with two
+     labels in it (owner's report, 2026-12-21). The inset widens the tile, so the gap is the row's own. */
+  margin-inline: var(--sadim-space-1);
   border-radius: var(--sadim-radius-small);
   background: var(--sadim-card-tint);
 }
@@ -420,6 +423,13 @@ body.activity-stream #root .top-site-outer .tile .rich-icon {
   border-radius: 50%;
   background: var(--sadim-card-tint);
 }
+/* A tile's mark sits on a light disc, the ground Firefox gives a rich icon: a favicon drawn for a light page was dark
+   on the dark tint and could not be read (owner's report, 2026-12-21 - the Sadim tile, and the two blank discs beside
+   it were the same ground with no icon in it). */
+body.sadim-image #root .top-site-outer .tile .icon-wrapper,
+body.sadim-image #root .top-site-outer .tile .rich-icon {
+  background-color: var(--sadim-home-sheet-text);
+}
 
 /* The pin and the menu button appear at once on hover or focus; Firefox fades them in after 50 ms */
 body.activity-stream #root .top-site-outer .icon-pin-small,
@@ -511,7 +521,10 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  /* A card is as wide as its own longest line: the clock's date ran past the card and the weather card's plate cut it
+     (owner's report, 2026-12-21). */
   flex: 0 0 auto;
+  min-inline-size: max-content;
   padding: var(--sadim-space-4) var(--sadim-space-6);
   border-radius: var(--sadim-radius-card);
   /* Glass, not a grey box on a photograph (owner, 2026-12-21: our cards read as a dark plate where Brave's blur the
@@ -528,7 +541,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
    width and the row takes the room. */
 .sadim-card:has(> .sadim-slot-content) {
   flex: 1 1 34ch;
-  min-inline-size: 240px;
+  min-inline-size: min(240px, 100%);
 }
 
 /* A slot: a quiet label and one line, or a figure. No fill, border or radius of its own - the bar is the surface. */
@@ -578,6 +591,11 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   cursor: pointer;
 }
 /* Today: the time at the display size and the date under it, both on the bar's fill */
+/* The clock's own column is as wide as its widest line, the date: with min-inline-size 0 the slot shrank to the
+   figure and the date ran under the card beside it (owner's report, 2026-12-21). */
+.sadim-slot-today {
+  min-inline-size: max-content;
+}
 .sadim-slot-today .sadim-figure {
   font-size: var(--sadim-type-display);
   line-height: var(--sadim-type-display-line);
