@@ -18,8 +18,10 @@
 // The payload lives for --hours (default 72, at most 14 days); the next
 // bundle should carry any rule that must stay.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { FORMAT, parseEmergency } from "../lib/rules.mjs";
 import { cleanHost, linkHash, linkKey, normalLink } from "./dangerous.mjs";
 
@@ -39,6 +41,65 @@ export function dangerousLine(entry) {
     throw new Error(`not a host: ${text}`);
   }
   return host;
+}
+
+/**
+ * The emergency file as a folder the engine's canary check can read: its rules
+ * as a list, its dangerous entries as a dangerous list, and a canary on the
+ * first host among them (docs/SHIELD.md section 6.3).
+ *
+ * This is the 30-minute path, the one that must not fail quietly: an urgent
+ * site is worth nothing if it reaches clients as a file the engine does not
+ * stop. The check runs before the file is signed, in the same job.
+ */
+export function emergencyCheck(payload) {
+  const files = new Map();
+  const lists = [];
+  const add = (id, category, text) => {
+    if (!text || !text.trim()) {
+      return;
+    }
+    const hash = createHash("sha256").update(text).digest("hex");
+    files.set(hash, text);
+    lists.push({ id, category, trusted: false, path: `files/${hash}.txt` });
+  };
+  add("emergency", "ads", payload.rules);
+  add("emergency-dangerous", "dangerous", payload.dangerous);
+  const host = firstDangerousHost(payload.dangerous);
+  return {
+    manifest: { lists },
+    files,
+    canaries: {
+      block: host ? [{ list: "emergency-dangerous", url: `https://${host}/`, source: "https://example.com/", type: "document" }] : [],
+      allow: [{ url: "https://example.com/", source: "https://example.com/", type: "document" }],
+    },
+  };
+}
+
+/** The first host among an emergency file's dangerous entries. */
+export function firstDangerousHost(dangerous) {
+  for (const line of String(dangerous ?? "").split("\n")) {
+    const host = line.trim();
+    if (!host || host.startsWith("=") || host.startsWith("#")) {
+      continue;
+    }
+    if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(host)) {
+      return host;
+    }
+  }
+  return null;
+}
+
+/** Write emergencyCheck's folder where the canary example reads it. */
+export function writeEmergencyCheck(dir, payload) {
+  const { manifest, files, canaries } = emergencyCheck(payload);
+  mkdirSync(join(dir, "files"), { recursive: true });
+  for (const list of manifest.lists) {
+    writeFileSync(join(dir, list.path), files.get(list.path.slice("files/".length, -".txt".length)));
+  }
+  writeFileSync(join(dir, "manifest.payload.json"), `${JSON.stringify(manifest, null, 1)}\n`);
+  writeFileSync(join(dir, "canaries.json"), `${JSON.stringify(canaries, null, 1)}\n`);
+  return { lists: manifest.lists.length, canaries: canaries.block.length };
 }
 
 export function buildEmergency(entries, { serial, hours = 72, rollout, now = Date.now() }) {
@@ -74,8 +135,13 @@ export function buildEmergency(entries, { serial, hours = 72, rollout, now = Dat
 
 function main([entriesFile, out, ...rest]) {
   const opts = {};
+  let verify = null;
   for (let i = 0; i < rest.length; i += 2) {
-    opts[rest[i].replace(/^--/, "")] = Number(rest[i + 1]);
+    if (rest[i] == "--verify") {
+      verify = rest[++i];
+    } else {
+      opts[rest[i].replace(/^--/, "")] = Number(rest[i + 1]);
+    }
   }
   if (!entriesFile || !out || !Number.isSafeInteger(opts.serial)) {
     throw new Error("emergency.mjs <entries.json> <out.json> --serial <n> [--hours <n>] [--rollout <percent>]");
@@ -83,6 +149,10 @@ function main([entriesFile, out, ...rest]) {
   const payload = buildEmergency(JSON.parse(readFileSync(entriesFile, "utf8")), opts);
   writeFileSync(out, `${JSON.stringify(payload, null, 1)}\n`);
   console.log(`emergency ${payload.serial}: ${payload.entries.length} rules, expires ${payload.expires}`);
+  if (verify) {
+    const written = writeEmergencyCheck(verify, payload);
+    console.log(`wrote ${written.lists} lists and ${written.canaries} canaries to ${verify} for the engine check`);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

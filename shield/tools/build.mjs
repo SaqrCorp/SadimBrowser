@@ -8,18 +8,22 @@
 //
 //   node tools/build.mjs --lists <dir> --out <dir>
 //       [--sources sources.json] [--canaries canaries.json]
-//       [--previous <dir>] [--resources <file>] [--serial <n>]
-//       [--resources-source <url> --resources-licence <id>
-//        --resources-licence-url <url>]
+//       [--previous <dir>] [--serial <n>]
 //       [--days <n>] [--rollout <percent>] [--allowlist allowlist.txt]
 //
 // <lists>/<id>.txt holds each list of sources.json (tools/fetch.mjs
-// writes them). The output folder gets files/<sha256>.txt for every list, the
-// resources file if given (tools/resources.mjs; its origin and licence go in
-// the manifest beside it), and manifest.payload.json, which
-// tools/sign.mjs signs. --previous is the last published output
+// writes them). The output folder gets files/<sha256>.txt for every list and
+// manifest.payload.json, which tools/sign.mjs signs. --previous is the last
+// published output
 // folder: the change counts and the drop guard compare against it, and the
 // serial goes up by one from it.
+//
+// The bundle carries the blocking lists and nothing else. The stand-ins and
+// scriptlets (tools/resources.mjs) are code that runs in pages, so the update
+// key does not sign them: they travel with the browser build, and a bundle
+// that names a resources file is refused here and by every client
+// (docs/SHIELD.md section 6.7). --resources is still read so that a publish
+// job that passes it fails loudly instead of quietly shipping without it.
 //
 // Sources of category "dangerous" are cleaned first by
 // tools/dangerous.mjs against the allowlist; each such list's entry
@@ -153,14 +157,63 @@ export function diffRules(before, after, maxDomains = 10) {
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 
 /**
+ * The canary that proves the phishing path works: the first host in each
+ * dangerous list, loaded as a page. The canary is what fails when a dangerous
+ * list stops being compiled, or a category mapping drops it, and it is derived
+ * from the list rather than written by hand, so it cannot go stale against a
+ * list that changes every few hours (docs/SHIELD.md section 6.6).
+ *
+ * A links list holds `=sha256` link hashes, which no URL can be derived from,
+ * so it gets no canary of its own; the host list beside it covers the path.
+ */
+export function dangerousCanaries(lists, texts) {
+  const out = [];
+  for (const list of lists) {
+    if (list.category != "dangerous") {
+      continue;
+    }
+    const host = firstHost(texts.get(list.id));
+    if (host) {
+      out.push({ list: list.id, url: `https://${host}/`, source: "https://example.com/", type: "document" });
+    }
+  }
+  return out;
+}
+
+/** The hand-written canaries plus one per dangerous list, without duplicates. */
+function withDangerousCanaries(canaries, lists, textById) {
+  const block = [...(canaries?.block ?? [])];
+  for (const canary of dangerousCanaries(lists, textById)) {
+    if (!block.some(c => c.url === canary.url)) {
+      block.push(canary);
+    }
+  }
+  return { block, allow: [...(canaries?.allow ?? [])] };
+}
+
+/** The first host in a dangerous list's text, skipping its header and links. */
+export function firstHost(text) {
+  for (const line of String(text ?? "").split("\n")) {
+    const host = line.trim();
+    if (!host || host.startsWith("#") || host.startsWith("=") || host.startsWith("!")) {
+      continue;
+    }
+    if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(host)) {
+      return host;
+    }
+  }
+  return null;
+}
+
+/**
  * Make the manifest payload. Pure apart from the inputs given.
  *
  * @param {object} o
  * @param {object[]} o.sources Entries of sources.json.
  * @param {Map<string, string>} o.texts List id to its text.
  * @param {object|null} o.previous {manifest, texts: Map} of the last bundle.
- * @param {string|null} o.resources The resources file's text.
- * @param {object|null} o.resourcesOrigin {source, licence, licenceUrl} of it.
+ * @param {string|null} o.resources Refused: the signed bundle carries lists
+ *   only (docs/SHIELD.md section 6.7). Named here so the refusal is explicit.
  * @param {object} o.canaries {block: [], allow: []}
  * @param {object} o.allowlist parseAllowlist's result, for dangerous sources.
  * @param {number} o.now
@@ -171,7 +224,6 @@ export function buildManifest({
   texts,
   previous = null,
   resources = null,
-  resourcesOrigin = null,
   canaries,
   now = Date.now(),
   serial,
@@ -179,8 +231,14 @@ export function buildManifest({
   rollout,
   allowlist = { whole: new Set(), shared: new Set(), above: new Set() },
 }) {
+  if (resources !== null) {
+    throw new Error(
+      "the signed bundle carries lists only: the stand-ins and scriptlets run in pages, so they travel with the browser build (docs/SHIELD.md section 6.7)"
+    );
+  }
   const files = new Map();
   const lists = [];
+  const textById = new Map();
   const changes = [];
   const cleaned = cleanDangerous(
     sources.filter(s => s.category == "dangerous"),
@@ -209,6 +267,7 @@ export function buildManifest({
       continue;
     }
     files.set(hash, text);
+    textById.set(source.id, text);
     lists.push({
       id: source.id,
       title: source.title,
@@ -238,20 +297,10 @@ export function buildManifest({
     expires: new Date(now + days * DAY).toISOString(),
     lists,
     changes,
-    canaries,
+    canaries: withDangerousCanaries(canaries, lists, textById),
   };
   if (rollout !== undefined) {
     manifest.rollout = rollout;
-  }
-  if (resources !== null) {
-    const hash = sha256(resources);
-    files.set(hash, resources);
-    manifest.resources = {
-      path: `files/${hash}.json`,
-      sha256: hash,
-      bytes: Buffer.byteLength(resources),
-      ...(resourcesOrigin ?? {}),
-    };
   }
   parseManifest(manifest, { now });
   assertFollows(previous?.manifest, manifest);
@@ -273,22 +322,16 @@ function args(argv) {
   return out;
 }
 
-/** --resources-source and its licence, all three or none. */
-export function resourcesOrigin(a) {
-  const origin = { source: a["resources-source"], licence: a["resources-licence"], licenceUrl: a["resources-licence-url"] };
-  const given = Object.values(origin).filter(v => v !== undefined).length;
-  if (!given) {
-    return null;
+/** The flags a bundle may no longer carry, refused together with their reason. */
+const UNSIGNABLE = ["resources", "resources-source", "resources-licence", "resources-licence-url"];
+
+function refuseUnsigned(a) {
+  const given = UNSIGNABLE.filter(flag => a[flag] !== undefined);
+  if (given.length) {
+    throw new Error(
+      `--${given.join(", --")}: the signed bundle carries lists only; the stand-ins and scriptlets travel with the browser build (docs/SHIELD.md section 6.7)`
+    );
   }
-  if (given != 3 || !a.resources) {
-    throw new Error("--resources-source, --resources-licence and --resources-licence-url go together, with --resources");
-  }
-  for (const url of [origin.source, origin.licenceUrl]) {
-    if (!url.startsWith("https://")) {
-      throw new Error(`${url}: the address must be https`);
-    }
-  }
-  return origin;
 }
 
 function readPrevious(dir) {
@@ -305,14 +348,13 @@ function main(argv) {
   if (!a.lists || !a.out) {
     throw new Error("--lists <dir> --out <dir> are required");
   }
+  refuseUnsigned(a);
   const sources = JSON.parse(readFileSync(a.sources ?? "sources.json", "utf8")).lists;
   const texts = new Map(sources.map(s => [s.id, readFileSync(join(a.lists, `${s.id}.txt`), "utf8")]));
   const { manifest, files } = buildManifest({
     sources,
     texts,
     previous: a.previous ? readPrevious(a.previous) : null,
-    resources: a.resources ? readFileSync(a.resources, "utf8") : null,
-    resourcesOrigin: resourcesOrigin(a),
     canaries: JSON.parse(readFileSync(a.canaries ?? "canaries.json", "utf8")),
     serial: a.serial ? Number(a.serial) : undefined,
     days: a.days ? Number(a.days) : DEFAULT_DAYS,
@@ -320,7 +362,7 @@ function main(argv) {
     allowlist: parseAllowlist(readFileSync(a.allowlist ?? "allowlist.txt", "utf8")),
   });
   mkdirSync(join(a.out, "files"), { recursive: true });
-  for (const entry of [...manifest.lists, ...(manifest.resources ? [manifest.resources] : [])]) {
+  for (const entry of manifest.lists) {
     const path = join(a.out, entry.path);
     if (!existsSync(path)) {
       writeFileSync(path, files.get(entry.sha256));

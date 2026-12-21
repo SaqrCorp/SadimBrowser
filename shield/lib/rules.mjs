@@ -326,6 +326,14 @@ export function parseManifest(m, { now = Date.now() } = {}) {
     }
   }
   if (m.resources !== undefined) {
+    // The update key signs the blocking lists and nothing else. A resources
+    // file holds the stand-ins and the scriptlets that run in pages, and no
+    // client reads this field any more: the browser compiles the copy that
+    // travels with its own build (docs/SHIELD.md section 6.7). It is checked
+    // for shape and size and then ignored, so the bundle that is live today is
+    // still accepted while the field rotates out. Refusing it would refuse that
+    // bundle, and a live check that goes red on purpose for a publish interval
+    // teaches everyone to ignore red.
     checkFile(m.resources, "resources", LIMITS.resourcesBytes);
     total += m.resources.bytes;
   }

@@ -28,7 +28,7 @@ import {
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
 import { GENERIC_NAMES, clipNames } from "../../components/sadimshield/SadimShieldGeneric.sys.mjs";
 import { rawPublicKey, signPayload, testPrivateKey, verifyFile } from "../../shield/tools/sign.mjs";
-import { buildManifest, diffRules, refuseListUrl, resourcesOrigin, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
+import { buildManifest, diffRules, refuseListUrl, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
 import { buildEmergency } from "../../shield/tools/emergency.mjs";
 import { buildFeed } from "../../shield/tools/feed.mjs";
 import { fetchList, readLocalList, refusedHost } from "../../shield/tools/fetch.mjs";
@@ -123,24 +123,37 @@ test("signatures fail closed", async () => {
   await assert.rejects(verifyFile(text, { test: false, now: NOW }), /no pinned key/);
 });
 
-test("the resources file ships with where it comes from and its licence", () => {
-  const origin = {
+// The update key signs the blocking lists and nothing else: the stand-ins and
+// scriptlets are code that runs in pages, so they travel with the browser
+// build (components/sadimshield/resources/generated.mjs) and never with a
+// signed bundle (docs/SHIELD.md section 6.7). The property is asserted in both
+// directions, because either half missing is the failure: a tool that can put
+// a resources file in a signed bundle, or a manifest check that refuses the
+// bundle already deployed.
+test("the signed bundle carries lists only, and a bundle that names resources is ignored", () => {
+  assert.throws(() => bundle({ resources: "[]" }), /carries lists only/);
+  assert.throws(
+    () => bundle({ resources: "[]", "resources-licence": "GPL-3.0" }),
+    /carries lists only/
+  );
+  assert.equal(bundle().manifest.resources, undefined, "a built bundle names no resources");
+
+  // What the deployed bundle still says: checked for shape and size, then
+  // ignored. A malformed one is still refused.
+  const carrying = structuredClone(bundle().manifest);
+  carrying.resources = {
+    path: "files/x.json",
+    sha256: "a".repeat(64),
+    bytes: 2,
     source: "https://github.com/gorhill/uBlock/tree/1.77.4",
     licence: "GPL-3.0",
     licenceUrl: "https://github.com/gorhill/uBlock/blob/1.77.4/LICENSE.txt",
   };
-  const { manifest, files } = bundle({ resources: "[]", resourcesOrigin: origin });
-  assert.deepEqual(Object.keys(manifest.resources), ["path", "sha256", "bytes", "source", "licence", "licenceUrl"]);
-  assert.equal(manifest.resources.licence, "GPL-3.0");
-  assert.equal(files.get(manifest.resources.sha256), "[]");
-  assert.equal(parseManifest(manifest, { now: NOW }).resources.bytes, 2);
-
-  const flags = { resources: "r.json", "resources-source": origin.source, "resources-licence": "GPL-3.0", "resources-licence-url": origin.licenceUrl };
-  assert.deepEqual(resourcesOrigin(flags), origin);
-  assert.equal(resourcesOrigin({ resources: "r.json" }), null);
-  assert.throws(() => resourcesOrigin({ ...flags, "resources-licence": undefined }), /go together/);
-  assert.throws(() => resourcesOrigin({ ...flags, resources: undefined }), /go together/);
-  assert.throws(() => resourcesOrigin({ ...flags, "resources-source": "http://x.example/" }), /https/);
+  assert.equal(parseManifest(carrying, { now: NOW }).resources.bytes, 2);
+  assert.throws(
+    () => parseManifest({ ...structuredClone(carrying), resources: { path: "files/x.json", bytes: 2 } }, { now: NOW }),
+    /resources/
+  );
 });
 
 test("the manifest's checks name the first problem", () => {

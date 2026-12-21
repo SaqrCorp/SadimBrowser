@@ -55,6 +55,12 @@ MOZ_SRC_FILES += [
     "accounts/index.mjs",
     "accounts/password.mjs",
     "accounts/signals.mjs",
+    # The stand-ins and scriptlets (uBlock Origin 1.77.4, GPL-3.0), generated
+    # by SShield-Extended's tools/resources.mjs and copied by the contract in
+    # browser.json. They travel with the build, not with the signed bundle:
+    # a key that can put scriptlets into the browser can run code in every
+    # tab (docs/SHIELD.md section 6.7). SadimShieldBundle imports this file.
+    "resources/generated.mjs",
     "SadimShield.sys.mjs",
     # The browser's side of the account protection above: loads the copy and
     # answers the three questions a caller in the browser can ask. The
