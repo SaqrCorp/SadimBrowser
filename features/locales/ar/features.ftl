@@ -453,7 +453,7 @@ sadim-wasl-splitter =
 
 sadim-shortcuts-group =
     .label = اختصارات
-    .description = صفحات فايرفوكس نفسها، على بعد نقرة من هنا.
+    .description = صفحات سديم نفسها، على بعد نقرة من هنا.
 sadim-shortcuts-sitedata =
     .label = الكاش وبيانات المواقع
     .description = ما خزّنته المواقع على هذا الجهاز، وما يمكن مسحه.

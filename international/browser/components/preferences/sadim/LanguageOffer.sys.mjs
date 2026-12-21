@@ -61,7 +61,7 @@ function shouldOffer() {
   if (
     Services.prefs.getCharPref("intl.locale.requested", "") !== "" ||
     !Services.prefs.getBoolPref("intl.multilingual.enabled", false) ||
-    !Services.prefs.getBoolPref("intl.multilingual.downloadEnabled", false) ||
+    !Services.prefs.getBoolPref("intl.multilingual.downloadEnabled", true) ||
     !Services.prefs.getBoolPref("xpinstall.enabled", true)
   ) {
     // The user picked a language, or packs cannot be installed.

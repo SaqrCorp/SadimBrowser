@@ -41,7 +41,7 @@ export const SadimEnergySaver = {
 
   get settings() {
     return {
-      enabled: Services.prefs.getBoolPref("sadim.energysaver.enabled", false),
+      enabled: Services.prefs.getBoolPref("sadim.energysaver.enabled", true),
       mode: Services.prefs.getStringPref("sadim.energysaver.mode", "lowbattery"),
       lowBatteryPercent: Services.prefs.getIntPref("sadim.energysaver.lowBatteryPercent", 20),
     };

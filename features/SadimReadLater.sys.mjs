@@ -102,7 +102,12 @@ export const SadimReadLater = {
   /** Every browser window: the page context menu's item (SadimFeatures.init). */
   init(win) {
     this.register();
-    this._loading ??= this._load().catch(e => console.error("Read later: could not read the list", e));
+    // A list that could not be read is not an empty list: the set stays unknown and the next window tries again,
+    // rather than every saved page reading as unsaved until a restart.
+    this._loading ??= this._load().catch(e => {
+      console.error("Read later: could not read the list, trying again next window", e);
+      this._loading = null;
+    });
     let doc = win.document;
     let popup = doc.getElementById("contentAreaContextMenu");
     if (!popup || doc.getElementById(MENU_ITEM_ID)) {
