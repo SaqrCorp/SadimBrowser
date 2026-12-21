@@ -134,12 +134,13 @@ class FreshProfile(unittest.TestCase):
         # Sadim's own new tab (owner, 2026-12-17; Rooms, 2026-12-19): the picture of the day and one sheet at the bottom,
         # headed by the plain mark (hideLogo false), with Today (the time and the weather), Where you left off once
         # there is something to resume and SShield once it has blocked something this week; the address field is the
-        # search; shortcuts off, news off behind its column's offer.
+        # search; shortcuts on, news off behind its column's offer.
         self.assertEqual(self.prefs["sadim.home.background"], "daily")
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.hideLogo"], False)
         self.assertIs(self.prefs["sadim.home.clock"], True)
         self.assertIs(self.prefs["sadim.home.weather"], True)
-        self.assertIs(self.prefs["browser.newtabpage.activity-stream.feeds.topsites"], False)
+        # On by default (owner, 2026-12-21: "خلي ال shortcuts في ال new tab شغالة by default")
+        self.assertIs(self.prefs["browser.newtabpage.activity-stream.feeds.topsites"], True)
         self.assertIs(self.prefs["sadim.home.news"], False)
         self.assertIs(self.prefs["sadim.home.news.offer"], True)
         self.assertIs(self.prefs["sadim.home.resume"], True)
