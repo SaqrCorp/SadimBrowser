@@ -2848,6 +2848,9 @@ body.home-a {
 .home-a .a-first-cap { margin: 10px 0 0; font-size: 12px; letter-spacing: 0.01em; color: #9b98a8; }
 @media (min-width: 1024px) {
   .home-a .a-hero-grid { grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; }
+  /* The sentence now sits in half the page, so its size is the column's, not the viewport's: at the old size one
+     word took a line and the sentence ran to five (owner via main, 2026-12-21). */
+  .home-a .a-hero { --hero-size: clamp(40px, 4.6vw, 72px); }
 }
 .home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.96; letter-spacing: -0.035em; max-width: 24ch; }
 .home-a .a-hero h1:lang(ar) { line-height: 1.45; letter-spacing: 0; max-width: 20ch; }
