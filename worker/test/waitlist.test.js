@@ -653,6 +653,9 @@ test("entries gives counts per feature and state, the features, and the rows wit
     launch: { unconfirmed: 0, confirmed: 0, notified: 0 },
     sync: { unconfirmed: 1, confirmed: 1, notified: 0 },
     vpn: { unconfirmed: 1, confirmed: 0, notified: 0 },
+    // The Arc import: a list a reader can join from the campaign link, so it
+    // is counted even though no page in features.json offers it.
+    arcimport: { unconfirmed: 0, confirmed: 0, notified: 0 },
   });
   assert.equal(data.rows.length, 3);
   assert.deepEqual(Object.keys(data.rows[0]).sort(), ["confirm_mailed_at", "created_at", "email", "feature", "notified_at", "state"]);
@@ -774,22 +777,27 @@ const TOKEN = "c".repeat(40);
 const counted = () => ({ ...env(), WAITLIST_COUNT_TOKEN: TOKEN });
 const countAt = (environment, query = `t=${TOKEN}`) => worker.fetch(new Request(`${HOST}/waitlist/count?${query}`), environment);
 
-test("the count page is public; the token adds the owner's detail", async () => {
+test("the count page is the owner's: no token is the site's own 404, in both languages", async () => {
   const e = counted();
+  // A stranger gets the missing-page answer: the site's 404 page and its
+  // status, with no number in it (owner via main, 2026-12-21).
+  const missing = await worker.fetch(new Request(`${HOST}/no-such-page`), e);
   const open = await worker.fetch(new Request(`${HOST}/waitlist/count`), e);
-  assert.equal(open.status, 200, "no token, the public page");
+  assert.equal(open.status, 404, "no token is not a page");
+  assert.equal(open.status, missing.status);
   assert.match(open.headers.get("content-security-policy"), /default-src 'none'/);
-  assert.equal(open.headers.get("x-robots-tag"), "noindex");
-  assert.equal(open.headers.get("cache-control"), "public, max-age=60");
-  assert.equal((await countAt(e, "t=nope")).status, 200, "a wrong token gets the public page");
-  assert.equal((await countAt(env())).status, 200, "no secret set, the public page");
-  assert.equal((await countAt({ ...env(), WAITLIST_COUNT_TOKEN: "short" })).status, 200, "a short secret is refused");
+  assert.doesNotMatch(await open.text(), /addresses on the list/);
+  assert.equal((await countAt(e, "t=nope")).status, 404, "a wrong token is not a page either");
+  assert.equal((await countAt(e, "")).status, 404, "no query at all");
+  assert.equal((await countAt(env())).status, 404, "no secret set, no reader");
+  assert.equal((await countAt({ ...env(), WAITLIST_COUNT_TOKEN: "short" })).status, 404, "a short secret is refused");
+  for (const path of ["/en/waitlist/count", "/en/waitlist/count/", "/ar/waitlist/count/"]) {
+    assert.equal((await worker.fetch(new Request(`${HOST}${path}`), env())).status, 404, path);
+  }
   const res = await countAt(e);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), "no-store", "the owner's view is not cached");
-  for (const path of ["/en/waitlist/count", "/en/waitlist/count/", "/ar/waitlist/count/"]) {
-    assert.equal((await worker.fetch(new Request(`${HOST}${path}`), env())).status, 200, path);
-  }
+  assert.equal(res.headers.get("x-robots-tag"), "noindex");
 });
 
 test("the count page says how many registered, per list, language and day, and holds no address", async () => {
@@ -809,15 +817,14 @@ test("the count page says how many registered, per list, language and day, and h
   assert.doesNotMatch(html, /<script|<img|<link/i);
 });
 
-test("the public count page holds the number and the lists, and none of the owner's detail", async () => {
+test("a gated count page answers as a missing page even when it holds a number", async () => {
   const e = env();
   await join(e, { email: "one@example.org", feature: "launch", lang: "ar" });
-  const html = await (await worker.fetch(new Request(`${HOST}/waitlist/count`), e)).text();
-  assert.match(html, /1 <span>addresses on the list<\/span>/);
-  assert.match(html, /Sadim 1\.0 \/ سديم ١٫٠/);
+  const res = await worker.fetch(new Request(`${HOST}/waitlist/count`), e);
+  assert.equal(res.status, 404);
+  const html = await res.text();
+  assert.doesNotMatch(html, /addresses on the list|one@example\.org/);
   assert.doesNotMatch(html, /By language|Sign-ups a day|The channel a kept sign-up came from/);
-  assert.doesNotMatch(html, /one@example\.org/);
-  assert.doesNotMatch(html, /<script|<img|<link/i);
 });
 
 test("a kept sign-up counts its channel a day; joining again adds nothing, and the row holds no tag", async () => {
@@ -853,6 +860,39 @@ test("a link that names a channel puts it in the page's form; an unknown tag, or
   assert.match(await (await at("/en/waitlist/")).text(), /action="\/waitlist\/join"/);
   assert.doesNotMatch(await (await at("/en/waitlist/?from=evil")).text(), /evil/);
   assert.doesNotMatch(await (await at("/en/features/?from=campus")).text(), /from=campus/);
+});
+
+test("a campaign link for readers leaving another browser carries that section; the plain page does not", async () => {
+  const html = `<html><head><link rel="canonical" href="https://sadim.saqrcorp.tech/en/waitlist/"></head><body><div class="wrap-wide page-head"><h1>Join the waitlist</h1></div><div class="wrap-wide dl-soon" id="join"><form method="post" action="/waitlist/join"><button class="button-big" type="submit">Join</button></form></div><section class="wrap-wide wl-paid" aria-labelledby="paid-title"></section></body></html>`;
+  const e = { ...env(), ASSETS: { fetch: async () => new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }) } };
+  const at = (path) => worker.fetch(new Request(`${HOST}${path}`), e);
+  const withSection = await (await at("/en/waitlist/?source=arc-users")).text();
+  assert.match(withSection, /<section class="a-arc">/);
+  assert.match(withSection, /Coming from Arc\?/);
+  assert.match(withSection, /22 December 2026/);
+  // The section sits before the paid features, and the page stays the waitlist's own.
+  assert.ok(withSection.indexOf('class="a-arc"') < withSection.indexOf('id="join"'));
+  assert.match(withSection, /rel="canonical" href="https:\/\/sadim.saqrcorp.tech\/en\/waitlist\/"/);
+  const arabic = await (await at("/ar/waitlist/?source=arc-users")).text();
+  assert.match(arabic, /قادم من Arc؟/);
+  assert.match(arabic, /٢٢ ديسمبر ٢٠٢٦/);
+  // Without the parameter there is no section and no trace of one.
+  // The option that records the import rides in the same form, checked, and
+  // only on this link: the built page never has to name Arc at all.
+  assert.match(withSection, /<input type="checkbox" name="feature" value="arcimport" checked>/);
+  assert.match(withSection, /Bring my Arc data across when Sadim opens/);
+  assert.match(arabic, /انقل بياناتي من Arc عند إصدار سديم/);
+  const plain = await (await at("/en/waitlist/")).text();
+  assert.doesNotMatch(plain, /a-arc|Arc/);
+  assert.doesNotMatch(plain, /arcimport/);
+});
+
+test("a sign-up from the campaign link records the Arc import beside the launch list", async () => {
+  const e = env();
+  forgetTries();
+  await join(e, { email: "arc@example.org", feature: ["launch", "arcimport"], lang: "en" });
+  const rows = e.CRASHES.rows().map((r) => r.feature).sort();
+  assert.deepEqual(rows, ["arcimport", "launch"]);
 });
 
 test("the launch list, once open, lists one open email for each confirmed row on it", async () => {

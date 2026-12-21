@@ -67,6 +67,7 @@
 
 import LIST from "../../waitlist/features.json" with { type: "json" };
 import { readCapped, senderBucket } from "./limit.js";
+import { site } from "./site.js";
 
 export const APP = LIST.app;
 // The launch list is the browser itself: one row in features.json beside the
@@ -75,7 +76,17 @@ export const APP = LIST.app;
 // keeps; FEATURES stays the paid ones the site's waitlist page offers.
 export const LISTS = [LIST.launch, ...LIST.features];
 export const FEATURES = LIST.features.map((f) => f.id);
-const ALL = LISTS.map((f) => f.id);
+// The Arc campaign's own list: the reader who came from Arc can say, in the
+// same form, that they want their Arc data brought across. It is not in
+// features.json, so it never reaches the static page, and waitlist_entries
+// takes any feature id, so recording it needs no migration (owner via main,
+// 2026-12-21: the option lands only if nothing has to be migrated).
+export const ARC_FEATURE = "arcimport";
+const ARC_FEATURE_NAME = { en: "The import from Arc", ar: "الاستيراد من Arc" };
+const ALL = [...LISTS.map((f) => f.id), ARC_FEATURE];
+// The lists the owner's count reports: the ones in features.json, and the Arc
+// import, which is a list a reader can join even though no page offers it.
+const COUNTED = [...LISTS, { id: ARC_FEATURE, name: ARC_FEATURE_NAME }];
 export const LANGS = ["ar", "en"];
 const DEFAULT_LANG = "en";
 // RFC 5321's limits: 254 characters for the address, 64 before the @.
@@ -156,6 +167,10 @@ export const SOURCES = [
   "creator",
   "github",
   "friend",
+  // The campaign link for people arriving from a browser that is closing
+  // (owner, 2026-12-21: ن7). It is also the only tag that puts the page's
+  // section for those readers in the HTML.
+  "arc-users",
 ];
 export const DEFAULT_SOURCE = "site";
 // A count a day and a channel (schema.sql waitlist_sources).
@@ -164,7 +179,10 @@ ON CONFLICT (day, source) DO UPDATE SET joins = joins + 1`;
 
 /** The link's channel tag, or site. */
 export function tagOf(request) {
-  const asked = (new URL(request.url).searchParams.get("from") ?? "").trim().toLowerCase();
+  const params = new URL(request.url).searchParams;
+  // The campaign link the owner distributes names the channel `source`; the
+  // pages the site builds use `from`. Both mean the same thing here.
+  const asked = (params.get("source") ?? params.get("from") ?? "").trim().toLowerCase();
   return SOURCES.includes(asked) ? asked : DEFAULT_SOURCE;
 }
 
@@ -451,7 +469,10 @@ export const PENDING_MAX = 200;
 export const SENT_MAX = 500;
 
 const openFeatures = () => LISTS.filter((f) => f.open).map((f) => f.id);
-const featureOf = (id) => LISTS.find((f) => f.id === id);
+const featureOf = (id) =>
+  id === ARC_FEATURE
+    ? { id: ARC_FEATURE, name: ARC_FEATURE_NAME, link: "https://sadim.saqrcorp.tech/" }
+    : LISTS.find((f) => f.id === id);
 
 // due_at is when the row last became due a confirm email: its join, or the
 // second ask recorded in waitlist_again. Wasl sends a job again when that time
@@ -585,13 +606,15 @@ export async function prune(env, now = new Date()) {
 // --- The count page ---------------------------------------------------------
 //
 // GET /waitlist/count, and /<lang>/waitlist/count/: how many registered, and
-// nothing about who. Counts only, so the page can be public: no address, no
-// channel, no per-day detail. A Worker secret (WAITLIST_COUNT_TOKEN) in ?t=
-// adds the owner's detail on the same page: the per-day rows, the language
-// split and the channel each kept sign-up arrived from. The token is compared
-// in constant time; with no secret set, ?t= is ignored and the public page is
-// served. No script, no picture, no font: reading the page makes no other
-// request, and nothing on it is stored.
+// nothing about who. The number is the owner's (owner via main, 2026-12-21:
+// it is his to see, not the world's), so the page is closed. The Worker secret
+// WAITLIST_COUNT_TOKEN goes in ?t= and is compared in constant time before
+// anything is read; without it the route answers as a page that does not
+// exist, with the site's own 404 and its status, so a probe learns nothing
+// from the answer itself: not a 403, not an "unauthorised" page. With no
+// secret set the page has no reader at all. The token stays in the URL the
+// owner keeps, never a cookie or a login. No script, no picture, no font:
+// reading the page makes no other request, and nothing on it is stored.
 //
 // No word for the `open` flag appears here. It means "the thing this list
 // waits for exists, so Wasl sends the one email", and every list takes
@@ -611,10 +634,6 @@ const COUNT_PAGE_HEADERS = {
   "x-robots-tag": "noindex",
   "cache-control": "no-store",
 };
-
-// The public page is the same for everyone, so it may sit at the edge for a
-// minute: the number stays close without every reader reaching the database.
-const PUBLIC_COUNT_HEADERS = { ...COUNT_PAGE_HEADERS, "cache-control": "public, max-age=60" };
 
 const esc = (value) =>
   String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -648,7 +667,11 @@ async function countPage(request, env, now) {
   if (request.method !== "GET") {
     return new Response("Method not allowed\n", { status: 405, headers: { ...TEXT, allow: "GET" } });
   }
+  // Before the method check and before any read: a request without the token
+  // gets the site's missing-page answer, the same bytes and the same 404 a
+  // path nobody registered gets.
   const owner = await countTokenOk(request, env);
+  if (!owner) return site(request, env);
   const all = (sql, ...args) => (args.length ? env.CRASHES.prepare(sql).bind(...args) : env.CRASHES.prepare(sql)).all();
   const [total, confirmed, states, byList] = await Promise.all([
     all("SELECT count(DISTINCT email) AS addresses FROM waitlist_entries"),
@@ -662,7 +685,7 @@ async function countPage(request, env, now) {
   const stateRows = Object.fromEntries(rows(states).map((r) => [r.state, Number(r.rows)]));
 
   // One row per list in features.json's order, with a state's count or 0.
-  const listRows = LISTS.map((list) => {
+  const listRows = COUNTED.map((list) => {
     const mine = rows(byList).filter((r) => r.feature === list.id);
     const of = (state) => count(mine.find((r) => r.state === state)?.rows ?? 0);
     const name = `${list.name.en} / ${list.name.ar}`;
@@ -732,7 +755,7 @@ ${body}
 </body>
 </html>
 `;
-  return new Response(html, { headers: owner ? COUNT_PAGE_HEADERS : PUBLIC_COUNT_HEADERS });
+  return new Response(html, { headers: COUNT_PAGE_HEADERS });
 }
 
 // A page whose link names a channel: the form it holds posts to the join with
@@ -741,15 +764,85 @@ ${body}
 export const TAGGED_PAGES = /^\/(ar|en)\/(waitlist|download)\/$/;
 const JOIN_ACTION = /action="\/waitlist\/join(\?[^"]*)?"/g;
 
-export async function tagged(request, response) {
+export async function tagged(request, response, env = {}) {
   if (request.method !== "GET" || !TAGGED_PAGES.test(new URL(request.url).pathname)) return response;
   const tag = tagOf(request);
   if (tag === DEFAULT_SOURCE) return response;
   if (!(response.headers.get("content-type") ?? "").startsWith("text/html")) return response;
-  const html = (await response.text()).replace(JOIN_ACTION, `action="/waitlist/join?from=${tag}"`);
+  let html = (await response.text()).replace(JOIN_ACTION, `action="/waitlist/join?from=${tag}"`);
+  if (tag === ARC_SOURCE && ARC_LINK.test(new URL(request.url).pathname)) {
+    html = withArc(html, request);
+  }
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");
   return new Response(html, { status: response.status, headers });
+}
+
+// The channel whose link also carries the section for readers arriving from a
+// browser that is closing (owner, 2026-12-21: ن7). The words live here because
+// there is no page of their own: the section exists only on this link.
+export const ARC_SOURCE = "arc-users";
+const ARC_LINK = /^\/(ar|en)\/waitlist\/$/;
+// Above the form, not below it (owner, 2026-12-21): a reader who came from
+// that campaign link meets the section before the ask.
+const ARC_BEFORE = '<div class="wrap-wide dl-soon" id="join">';
+
+const ARC = {
+  en: {
+    heading: "Coming from Arc?",
+    line: "We are sorry and sad to hear that Arc is closing. The import from Arc is built: spaces, pinned tabs, bookmarks, passwords and history.",
+    save: "Arc's own notice says it stops working on macOS and Windows on 22 December 2026, and that you can save your Spaces and tabs as a list of links before then. Do that now: the import cannot bring back what Arc deletes.",
+    state: "The import arrives with the first release. We have not run it against a real Arc export yet, and we will before then.",
+  },
+  ar: {
+    heading: "قادم من Arc؟",
+    line: "نأسف ونحزن لسماع خبر إغلاق متصفح Arc. والاستيراد من Arc مبني في سديم: المساحات، والتبويبات المثبتة، والمفضلة، وكلمات المرور، والسجل.",
+    save: "تقول نشرة Arc نفسها إنه يتوقف على macOS وويندوز في ٢٢ ديسمبر ٢٠٢٦، وإنه يمكنك حفظ مساحاتك وتبويباتك في قائمة روابط قبل ذلك. افعلها الآن: الاستيراد لا يعيد ما حذفه Arc.",
+    state: "يصل الاستيراد مع الإصدار الأول. لم نجرّبه بعد على تصدير حقيقي من Arc، وسنجرّبه قبل ذلك.",
+  },
+};
+
+const escapeHtml = (text) =>
+  String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// The waitlist page has one h1 already, so the section's heading is an h2 here.
+function arcSection(lang) {
+  const a = ARC[lang] ?? ARC.en;
+  return `<section class="a-arc">
+<div class="wrap-wide">
+<h2 id="arc-title">${escapeHtml(a.heading)}</h2>
+<p>${escapeHtml(a.line)}</p>
+<p>${escapeHtml(a.save)}</p>
+<p class="a-arc-state">${escapeHtml(a.state)}</p>
+</div>
+</section>
+`;
+}
+
+function withArc(html, request) {
+  const at = html.indexOf(ARC_BEFORE);
+  // Nowhere to put it: the generic page is still a page.
+  if (at < 0) return html;
+  const lang = new URL(request.url).pathname.startsWith("/ar/") ? "ar" : "en";
+  const withSection = html.slice(0, at) + arcSection(lang) + html.slice(at);
+  return withArcOption(withSection, lang);
+}
+
+// The option itself, inside the form: a reader who came from Arc ticks it and
+// their row carries the import beside the launch list. Checked, because the
+// link they arrived on is the reason they are here; unticking it is one click.
+// The Arabic is فصحى, as the rest of the page is (owner via main, 2026-12-21).
+const ARC_OPTION = {
+  en: "Bring my Arc data across when Sadim opens",
+  ar: "انقل بياناتي من Arc عند إصدار سديم",
+};
+
+function withArcOption(html, lang) {
+  const submit = html.indexOf('<button class="button-big" type="submit">');
+  if (submit < 0) return html;
+  const box = `<label class="wl-check"><input type="checkbox" name="feature" value="${ARC_FEATURE}" checked> <span>${escapeHtml(ARC_OPTION[lang] ?? ARC_OPTION.en)}</span></label>
+`;
+  return html.slice(0, submit) + box + html.slice(submit);
 }
 
 // null when the path is not the waitlist's, so the site answers it.

@@ -35,7 +35,22 @@ if (!capturedAt || !/^\d{4}-\d{2}-\d{2}$/.test(capturedAt)) {
   process.exit(2);
 }
 let commit = args.commit;
-if (!legacy) {
+// A capture made from a built binary can be stamped with that binary's own source stamp, which is a better
+// identity than the checkout the capture ran in: application.ini records the commit the browser was built from,
+// and a site checkout that has moved on since does not change what the picture is of. `--from-binary` reads it,
+// and only then does the commit not have to be HEAD (2026-12-21).
+let builtAt = null;
+if (typeof args["from-binary"] === "string") {
+  const ini = readFileSync(join(args["from-binary"], "application.ini"), "utf8");
+  const pick = (key) => (new RegExp(`^${key}=(.*)$`, "m").exec(ini) || [])[1]?.trim() ?? null;
+  commit = pick("SourceStamp");
+  builtAt = pick("BuildID");
+  if (!commit || !/^[0-9a-f]{40}$/.test(commit)) {
+    console.error(`--from-binary: ${args["from-binary"]}/application.ini has no SourceStamp`);
+    process.exit(2);
+  }
+}
+if (!legacy && !args["from-binary"]) {
   const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   if (!commit) {
     console.error(`--commit is required (HEAD is ${head.slice(0, 12)}); a capture is only evidence with the commit that built it`);
@@ -70,6 +85,7 @@ for (const file of readdirSync(dir)) {
     build,
     commit: typeof commit === "string" ? commit : null,
     capturedAt,
+    ...(builtAt ? { buildId: builtAt } : {}),
     ...(legacy ? { legacy: true } : {}),
   });
   stamped += 1;

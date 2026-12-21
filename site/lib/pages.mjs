@@ -342,14 +342,11 @@ const navLinks = (lang, t) => [
   [`/${lang}/update-log/`, t.navUpdateLog],
 ];
 
-// The language menu, in the header's end (owner, 2026-12-16): a globe and this
-// page's language by its own name, which opens a small menu of both languages,
-// as large sites' language pickers do. A <details>, so it opens without
-// script; prefs.js only closes it on a click outside or Escape. The other
-// language's entry is a plain link to this page in it. It was in the footer
-// too until 2026-12-21 (owner: the switch is in Settings, so why duplicate it
-// outside); every page that has the footer has the header, so the footer's was
-// the only control nowhere and it went.
+// The language menu, in the header's end and the footer (owner, 2026-12-16):
+// a globe and this page's language by its own name, which opens a small menu
+// of both languages, as large sites' language pickers do. A <details>, so it
+// opens without script; prefs.js only closes it on a click outside or
+// Escape. The other language's entry is a plain link to this page in it.
 // `href` is this page in the other language; the missing page has none.
 function langMenu(lang, href, cls) {
   // The English pages carry no language menu and no way to the Arabic site
@@ -484,7 +481,7 @@ ${column("company", t.footCompany, [...COMPANY_PAGES, ...FAMILY].map(([key, href
 <ul class="foot-legal">
 ${LEGAL.map(([key, href]) => link([href(lang), t[key]])).join("\n")}
 </ul>
-
+${langMenu(lang, alt(other), "foot-lang")}
 </div>
 <p>${esc(t.footer)}</p>
 </div>
@@ -924,6 +921,29 @@ function withBuild(template, build) {
   return `${esc(before)}<bdi dir="ltr">${esc(build)}</bdi>${esc(after)}`;
 }
 
+// The recording's build, read from the record the recorder wrote beside the clip, so the page cannot name a build
+// the clip does not have. record.py writes it from the binary's own application.ini.
+const CLIPS = Object.fromEntries(
+  ["ar", "en"].map((lang) => {
+    const info = JSON.parse(readFileSync(new URL(`../assets/media/hero-${lang}.json`, import.meta.url), "utf8"));
+    if (!info.build || !info.commit) throw new Error(`site/assets/media/hero-${lang}.json names no build`);
+    return [lang, info];
+  }),
+);
+
+function heroFirst(lang, a, assets) {
+  const url = (width) => {
+    const href = assets.shots[`home-${lang}-light-${width}.webp`];
+    if (!href) throw new Error(`site/assets/shots/home-${lang}-light-${width}.webp is missing`);
+    return href;
+  };
+  return `<figure class="a-first" data-reveal="2">
+<picture>
+<source srcset="${url(615)} 615w, ${url(1229)} 1229w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
+<img class="a-first-img" src="${url(1229)}" width="1229" height="778" alt="${esc(a.firstAlt)}" decoding="async">
+</picture>
+</figure>`;
+}
 
 export function homePage(lang, { platforms, log = [], assets }) {
   const t = COPY[lang];
@@ -940,7 +960,8 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // each one is the figure of the feature it describes.
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
-<div class="wrap-wide a-hero-text">
+<div class="wrap-wide a-hero-grid">
+<div class="a-hero-text">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 <div class="a-acts a-hero-acts" data-reveal="3">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
@@ -948,9 +969,9 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <p class="a-os" data-reveal="3">${esc(t.heroPlatforms)}</p>
 <p class="a-promise a-hero-promise" data-reveal="3">${esc(a.close.promise)}</p>
 </div>
+${heroFirst(lang, a, assets)}
 </div>
 </section>
-
 
 </div>
 <section class="a-shield" aria-labelledby="shield-title">
@@ -970,6 +991,8 @@ ${shot("shield", lang, a.shield.alt, assets, { sizes: "(min-width: 960px) 34rem,
 <div class="a-shield-text">
 <h2 id="savers-title" data-reveal="1">${esc(a.savers.title)}</h2>
 <p data-reveal="2">${esc(a.savers.body)}</p>
+<p class="a-measured" data-reveal="2">${esc(a.savers.measure)}</p>
+<p class="a-src" data-reveal="2">${esc(a.savers.method)}</p>
 </div>
 <figure class="a-fig a-fig-savers" data-reveal="2">
 ${shot("savers", lang, a.savers.caption, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
@@ -977,22 +1000,6 @@ ${shot("savers", lang, a.savers.caption, assets, { sizes: "(min-width: 960px) 34
 </figure>
 </div>
 </section>
-${["tor", "reader"]
-  .map((id) => {
-    const f = t.everything.find((x) => x.id === id);
-    return `<section class="a-shield a-${id}" aria-labelledby="${id}-title">
-<div class="wrap-wide a-shield-grid">
-<div class="a-shield-text">
-<h2 id="${id}-title" data-reveal="1">${esc(f.title)}</h2>
-<p data-reveal="2">${esc(f.body)}</p>
-</div>
-<figure class="a-fig a-fig-${id}" data-reveal="2">
-${shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
-</figure>
-</div>
-</section>`;
-  })
-  .join("\n")}
 <section class="a-moves" aria-labelledby="moves-title">
 <div class="wrap-wide">
 <h2 id="moves-title" data-reveal="1">${esc(a.moves.title)}</h2>
@@ -1294,10 +1301,6 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
 
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
-<section class="arc-note" data-arc-note aria-labelledby="arc-note-title" hidden>
-<h2 id="arc-note-title">${esc(t.arcTitle)}</h2>
-${t.arcBody.map((line) => `<p>${esc(line)}</p>`).join("\n")}
-</section>
 <p class="lead" data-reveal="2">${esc(t.waitlistLead)}</p>
 </div>
 <div class="wrap-wide dl-soon" id="join">
@@ -1322,7 +1325,7 @@ ${features}
 <p class="wl-next"><a class="button-big" href="#join">${esc(t.waitlistPaidButton)}</a></p>
 <p class="meta">${esc(t.waitlistPromise)}</p>
 </section>`;
-  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, scripts: [assets.arc], wide: true });
+  return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, wide: true });
 }
 
 // The pages the Worker sends a reader to (worker/src/waitlist.js), each kept

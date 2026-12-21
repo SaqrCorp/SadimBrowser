@@ -43,12 +43,6 @@ export const HOME_A = {
     "cta": "Join the waitlist",
     "plateAlt": "A recording of Sadim on a news page: the shield beside the address bar counts what it stopped",
     "plateCaption": "Sadim on news.example, recorded from the running build {build}.",
-    "product": {
-      "title": "The window is the product, so here it is as markup.",
-      "alt": "A Sadim window built in the page: two tabs, the shield with its count beside the address field, the spaces rail, and the page under it.",
-      "tab": "New Tab", "tab2": "Slow page", "field": "Search with Nour",
-      "pageTitle": "news.example", "pageMeta": "Blocked on this page: 12"
-    },
     "firstAlt": "The Sadim window on a new tab: the picture of the day, the search field, and today's weather in Cairo.",
     "firstCaption": "The Sadim window, build {build}, on news.example.",
     "moves": {
@@ -60,8 +54,10 @@ export const HOME_A = {
       ]
     },
     "savers": {
-      "title": "Use less data, and the video waits for you.",
+      "title": "Use less data, and the page says so in bytes.",
       "body": "With Use less data on, a video waits until you play it, the page's prefetch never runs, and nothing connects ahead of your click.",
+      "measure": "On a test page with a video, the download went from 8.3 MB to 0.11 MB.",
+      "method": "Measured on build 153.9.0.1b3 on 21 December 2026: a page served from one machine with a 7 MB video, an animated picture, a prefetched file and a preconnect, with the bytes counted by the server, four runs each way.",
       "caption": "Settings, Performance, on build 153.9.0.1b2."
     },
     "shield": {
@@ -82,17 +78,11 @@ export const HOME_A = {
     }
   },
   "ar": {
-    "sentence": "متصفح يحمل عنك العمل الشاق.",
-    "accent": "العمل الشاق",
+    "sentence": "متصفح يعمل العمل الثقيل.",
+    "accent": "العمل الثقيل",
     "cta": "انضم إلى قائمة الانتظار",
     "plateAlt": "تسجيل من سديم على صفحة أخبار: الدرع بجانب شريط العنوان يعدّ ما أوقفه",
     "plateCaption": "سديم على news.example، مسجَّل من البناء {build}.",
-        "product": {
-      "title": "النافذة هي المنتج، فها هي مكتوبة في الصفحة.",
-      "alt": "نافذة سديم مبنية داخل الصفحة: تبويبان، والدرع وعدّاده بجانب حقل العنوان، وشريط المساحات، والصفحة تحته.",
-      "tab": "تبويب جديد", "tab2": "صفحة بطيئة", "field": "أبحث مع نور",
-      "pageTitle": "news.example", "pageMeta": "المحظور في هذه الصفحة: ١٢"
-    },
     "firstAlt": "نافذة سديم على تبويب جديد: صورة اليوم، وحقل البحث، وطقس القاهرة اليوم.",
     "firstCaption": "نافذة سديم، البناء {build}، على news.example.",
     "moves": {
@@ -104,8 +94,10 @@ export const HOME_A = {
       ]
     },
     "savers": {
-      "title": "موفّر البيانات يوقف التحميل قبل أن يبدأ.",
+      "title": "«استخدم بيانات أقل» يُقرأ في البايتات.",
       "body": "حين يكون مفعّلا ينتظر الفيديو حتى تشغّله، ولا يجري التحميل المسبق للصفحة، ولا يُفتح اتصال قبل ضغطتك.",
+      "measure": "في صفحة اختبار فيها فيديو، نزلت الصفحة ٠٫١١ ميغابايت بدل ٨٫٣.",
+      "method": "قيس على البناء \u2066153.9.0.1b3\u2069 في ٢١ ديسمبر ٢٠٢٦: صفحة تُقدَّم من جهاز واحد فيها فيديو ٧ ميغابايت وصورة متحركة وملف تحميل مسبق واتصال مسبق، والبايتات يعدّها الخادم، أربع مرات في كل حال.",
       "caption": "الإعدادات، الأداء، على البناء 153.9.0.1b2."
     },
     "shield": {

@@ -328,6 +328,63 @@ setTimeout(() => {
         proc.kill()
 
 
+# The whole window, for the page's first screen: a person judging a browser wants to see the browser, and a crop
+# of one panel is not that. Same machine, same build, same fixture as the panel capture; the window is maximised
+# and the frame runs from the top of the window's chrome to the bottom of the page.
+def capture_whole(args, display, fixture, lang, theme, url):
+    profile = tempfile.mkdtemp(prefix=f"sadim-home-{lang}-{theme}-")
+    port = args.port + hash((lang, theme, "whole")) % 40
+    user_js(profile, port, lang, theme, fixture.pac)
+    env = display.env(MOZ_CRASHREPORTER_DISABLE="1", LANG="ar_EG.UTF-8" if lang == "ar" else "en_US.UTF-8",
+                      LC_ALL="ar_EG.UTF-8" if lang == "ar" else "en_US.UTF-8",
+                      LANGUAGE="ar" if lang == "ar" else "en_US")
+    proc = subprocess.Popen([args.binary, "--profile", profile, "--marionette", "-remote-allow-system-access",
+                             "--no-remote"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    mn = Marionette(port)
+    try:
+        if not trust(fixture, mn):
+            raise RuntimeError("the fixture's CA was not trusted")
+        for _ in range(45):
+            if mn.run(SHIELD_ACTIVE):
+                break
+            print(f"{lang} {theme}: waiting for SShield's lists", flush=True)
+            time.sleep(2)
+        else:
+            raise RuntimeError("SShield never became active: the profile could not fetch its lists")
+        mn.command("Marionette:SetContext", {"value": "content"})
+        mn.context = "content"
+        print(f"{lang} {theme}: {url}", flush=True)
+        mn.command("WebDriver:Navigate", {"url": url})
+        time.sleep(5)
+        where = mn.run("""
+if (window.windowState !== window.STATE_MAXIMIZED) {
+  window.maximize();
+}
+setTimeout(() => resolve([window.mozInnerScreenX, window.mozInnerScreenY,
+                          window.innerWidth, window.innerHeight, window.devicePixelRatio]), 2500);
+""")
+        time.sleep(1.5)
+        mn.run(SETTLE)
+        raw = os.path.join(args.out, f"home-{lang}-{theme}.window.png")
+        display.grab(raw)
+        image = Image.open(raw)
+        dpr = where[4]
+        left, top = round(where[0] * dpr), 0
+        right = min(image.width, round((where[0] + where[2]) * dpr))
+        bottom = min(image.height, round((where[1] + where[3]) * dpr))
+        big = image.crop((left, top, right, bottom))
+        if big.width < 1000:
+            raise RuntimeError(f"the window frame is too small: {big.size}")
+        return big, {"url": url, "rect": {"x": where[0], "y": where[1], "width": where[2], "height": where[3], "dpr": dpr}}
+    finally:
+        try:
+            mn.close()
+        except Exception:
+            pass
+        time.sleep(1)
+        proc.kill()
+
+
 # States other than the site panel: a chrome window or dialog opened by the product's own command, cropped to its
 # own rect. Each entry is (open the state, read its rect in CSS px). The rect is the picture's frame, so a state
 # cannot be cropped to something the product does not draw.
@@ -399,6 +456,8 @@ def main():
     parser.add_argument("--state", default=None, help="capture a state other than the site panel: " + ", ".join(STATES))
     parser.add_argument("--frame-h", type=int, default=FRAME_H,
                         help="crop height in CSS px (452 from 153.9.0.1b3: the Arabic panel lays out 38.8 px taller)")
+    parser.add_argument("--whole", action="store_true",
+                        help="the whole maximised window, chrome and page, at 2x: the page's first-screen still")
     parser.add_argument("--verify", action="store_true",
                         help="rerun the three-blocked page and compare with the committed en-light frame")
     args = parser.parse_args()
@@ -414,6 +473,19 @@ def main():
                     big.save(os.path.join(args.out, f"{name}-{big.width}.webp"), "WEBP", quality=82, method=6)
                     big.resize((round(big.width / 2), round(big.height / 2)), Image.LANCZOS).save(
                         os.path.join(args.out, f"{name}-{round(big.width / 2)}.webp"), "WEBP", quality=82, method=6)
+                    print(name, json.dumps(rect, ensure_ascii=False), flush=True)
+            return 0
+        if args.whole:
+            for lang in args.lang.split(","):
+                for theme in args.theme.split(","):
+                    big, rect = capture_whole(args, display, fixture, lang, theme, args.url)
+                    name = f"home-{lang}-{theme}"
+                    big.save(os.path.join(args.out, f"{name}-{big.width}.webp"), "WEBP", quality=86, method=6)
+                    small = round(big.width / 2)
+                    big.resize((small, round(big.height / 2)), Image.LANCZOS).save(
+                        os.path.join(args.out, f"{name}-{small}.webp"), "WEBP", quality=86, method=6)
+                    with open(os.path.join(args.out, f"{name}.json"), "w", encoding="utf-8") as f:
+                        json.dump(rect, f, ensure_ascii=False, indent=1)
                     print(name, json.dumps(rect, ensure_ascii=False), flush=True)
             return 0
         if args.verify:

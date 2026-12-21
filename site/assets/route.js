@@ -28,7 +28,12 @@ function siteLang(tag) {
 
 // ?lang= first (Sadim fills it with its interface language), then the
 // language the reader last picked on the site (prefs.js stores it), then the
-// browser's languages in order, then English.
+// browser's languages in order, then English. The last resort stays English
+// because the English page carries no way to the Arabic one: the owner's rule
+// of 2026-12-21 00:03, "a visitor reading the English page should never learn
+// that an Arabic version exists", means a reader sent to English must not be
+// stranded somewhere they cannot leave (main, 2026-12-21). Arabic browsers
+// still land on Arabic.
 export function pickLang(params, languages = [], stored = null) {
   return [params.get("lang"), stored, ...languages].map(siteLang).find(Boolean) ?? DEFAULT_LANG;
 }
