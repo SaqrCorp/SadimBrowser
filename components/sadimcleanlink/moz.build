@@ -1,0 +1,16 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# The copy-clean-link button in the address bar (dev2.5 row ذ1). scripts/apply.sh
+# copies this folder to browser/components/sadimcleanlink, and patches/0202 lists
+# it in browser/components/moz.build and starts it with the browser window.
+
+with Files("**"):
+    BUG_COMPONENT = ("Firefox", "Toolbar")
+
+JAR_MANIFESTS += ["jar.mn"]
+
+MOZ_SRC_FILES += [
+    "SadimCleanLink.sys.mjs",
+]

@@ -1,0 +1,15 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The copy-clean-link button in the address bar (SadimCleanLink.sys.mjs),
+ * loaded into every browser window: the page-actions row's own icon size and
+ * its colour, no fill of its own. */
+
+#sadim-clean-link > .urlbar-icon {
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  inline-size: 16px;
+  block-size: 16px;
+  padding: 0;
+}
