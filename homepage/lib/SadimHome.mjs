@@ -272,7 +272,9 @@ function todaySlot() {
     day.push(el("bdi", { class: "sadim-hijri", text: formatHijri(now, locale, digits()) }));
   }
   if (day.length) {
-    parts.push(el("p", { class: "sadim-dates" }, day.flatMap((d, i) => (i ? [" · ", d] : [d]))));
+    // One date to a line: joined on one line the two dates wrapped, and the join was left alone at the start of the
+    // second line; cut to one line instead, the Hijri year went (owner, 2026-12-21: two lines, both readable).
+    parts.push(el("p", { class: "sadim-dates" }, day));
   }
   return parts.length ? slot("today", null, ...parts) : null;
 }

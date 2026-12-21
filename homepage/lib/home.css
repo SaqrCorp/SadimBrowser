@@ -413,14 +413,19 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   font-weight: 500;
 }
 .sadim-slot .sadim-dates {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   max-inline-size: 34ch;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   color: var(--sadim-sheet-ink-secondary);
   font-size: var(--sadim-type-caption);
   line-height: var(--sadim-type-caption-line);
+}
+/* Each date is its own line, and each line is cut with an ellipsis on its own: one line for both cut the Hijri year */
+.sadim-slot .sadim-dates > bdi {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 /* Weather: the icon leads the line, in the secondary ink, then the shipped sentence */
 .sadim-slot-weather .sadim-weather {
@@ -513,7 +518,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 /* Secondary text: the sheet's grey, never fainter, at the sheet's text size; a line that wraps wraps to balanced
    lines, never one word alone */
-.sadim-slot :is(.sadim-note, .sadim-dates) {
+.sadim-slot .sadim-note {
   color: var(--sadim-sheet-ink-secondary);
   text-wrap: balance;
 }
