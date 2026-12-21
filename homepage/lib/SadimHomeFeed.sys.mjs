@@ -328,7 +328,7 @@ export class SadimHomeFeed {
         settings: clockOnly,
         regional,
         private: true,
-        firefox: { mark: false, topsites: false, rows: 1, sponsored: false, sponsoredAvailable: false },
+        firefox: { mark: false, topsites: false, rows: 1, sponsored: false, sponsoredAvailable: false, language: "" },
         image: null,
         shield: null,
         weather: null,
@@ -358,6 +358,10 @@ function engineName() {
 }
 
 const as = name => `browser.newtabpage.activity-stream.${name}`;
+
+/** The pref the interface language is asked for in, and the languages this build has strings for. */
+const LANGUAGE_PREF = "intl.locale.requested";
+const LANGUAGES = ["en-US", "ar"];
     const out = {
       seq,
       settings: s,
@@ -370,6 +374,8 @@ const as = name => `browser.newtabpage.activity-stream.${name}`;
         topsites: Services.prefs.getBoolPref(as("feeds.topsites"), true),
         rows: Services.prefs.getIntPref(as("topSitesRows"), 1),
         sponsored: Services.prefs.getBoolPref(as("showSponsoredTopSites"), false),
+        // The interface language the person picked, empty while it follows the system (row خ1).
+        language: Services.prefs.getCharPref(LANGUAGE_PREF, ""),
         // The sponsored switch shows only when there is a list to show from (PR 24's rule in Settings too).
         sponsoredAvailable:
           !!Services.prefs.getStringPref("browser.sadim.sponsored.listURL", "") ||
@@ -768,6 +774,17 @@ const as = name => `browser.newtabpage.activity-stream.${name}`;
         const { name, value } = action.data;
         if (isValidFirefoxSetting(name, value)) {
           this.store.dispatch(ac.SetPref(name, value));
+          await this.broadcast();
+        }
+        break;
+      }
+      case "language": {
+        // The interface language, written where the first run writes it (settings/firstrun.json, patches/0024) and
+        // read at the next start: only the two languages Sadim ships strings for, so a page cannot set a language the
+        // build has no strings for.
+        const value = String(action.data.value ?? "");
+        if (LANGUAGES.includes(value)) {
+          Services.prefs.setStringPref(LANGUAGE_PREF, value);
           await this.broadcast();
         }
         break;

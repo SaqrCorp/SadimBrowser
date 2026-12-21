@@ -5,6 +5,11 @@
 # The name beside the mark at the start of the new tab's sheet
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = Customize new tab
+# The interface language, picked on the page (dev2.5 row خ1)
+sadim-home-language = Language
+sadim-home-language-en = English
+sadim-home-language-ar = العربية
+sadim-home-language-note = The new language shows the next time Sadim starts.
 sadim-home-cards-label = Your cards
 # The search box on the new tab (owner, 2026-12-20: "a real search box on the new tab")
 sadim-home-search-placeholder = Search with { $engine }

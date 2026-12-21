@@ -270,6 +270,12 @@ body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper 
   border-radius: 0;
   background: none;
 }
+/* The tiles clear the drawing's inner frame (Brave comparison, 2026-12-21): the frame's top line ran behind the first
+   row of tiles, so they read as standing on it rather than on the ground inside it. The frame does not move; the
+   tiles' own offset inside it does, and the row of tiles takes the room from the picture above it. */
+body.sadim-image #root main.content section.top-sites {
+  margin-block-start: var(--sadim-space-4);
+}
 /* There the row of shortcuts is wider than the column it sits in, so the tint takes the row's own width, centred,
    with the same space on every side */
 body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
@@ -298,8 +304,11 @@ body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper 
     grid-template-columns: repeat(3, auto);
   }
 }
+/* A tile's hover and keyboard focus are the same on the drawing in either window scheme: the tint was light-dark, so in a
+   light window it was 6% black over a drawing that is dark in both, which is no change anyone can see (state check,
+   2026-12-21). The tiles sit on the ground, and the ground does not change with the window. */
 body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hover, :focus-within, .active) {
-  background: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.12));
+  background: rgb(255 255 255 / 0.12);
 }
 
 /*
@@ -533,6 +542,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 .sadim-sheet-customise {
   display: inline-flex;
   align-items: center;
+  align-self: center;
   gap: var(--sadim-space-2);
   flex: none;
   margin-inline-start: auto;

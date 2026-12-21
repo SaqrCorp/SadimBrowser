@@ -710,6 +710,20 @@ function renderPanel() {
       ],
       value => set("background", value)
     ),
+    // The interface language, from the page (dev2.5 row خ1): the page's own select, the same control the rest of the
+    // panel uses, and the pref the first run writes (settings/firstrun.json, patches/0024). A language change shows
+    // after a restart, so the line under it says so.
+    select(
+      "sadim-language",
+      t("sadim-home-language"),
+      ff.language || (locale.startsWith("ar") ? "ar" : "en-US"),
+      [
+        ["en-US", t("sadim-home-language-en")],
+        ["ar", t("sadim-home-language-ar")],
+      ],
+      value => send({ kind: "language", value })
+    ),
+    el("p", { class: "sadim-note", text: t("sadim-home-language-note") }),
     el("h3", { text: t("sadim-home-blocks") }),
     toggle("sadim-toggle-mark", t("sadim-home-mark"), ff.mark, v => send({ kind: "firefox", name: "hideLogo", value: !v })),
     toggle("sadim-toggle-shortcuts", t("sadim-home-shortcuts"), ff.topsites, v => send({ kind: "firefox", name: "feeds.topsites", value: v })),

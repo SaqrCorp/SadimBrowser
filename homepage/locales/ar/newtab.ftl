@@ -5,6 +5,11 @@
 # الاسم بجانب الشعار في أول لوح التبويب الجديد
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = خصّص التبويب الجديد
+# لغة الواجهة، بتتغير من الصفحة (صف خ1)
+sadim-home-language = اللغة
+sadim-home-language-en = English
+sadim-home-language-ar = العربية
+sadim-home-language-note = اللغة الجديدة تظهر لما سديم يفتح تاني.
 sadim-home-cards-label = بطاقاتك
 # مربع البحث في التبويب الجديد (المالك، 2026-12-20: "مربع بحث حقيقي في التبويب الجديد")
 sadim-home-search-placeholder = ابحث مع ⁨{ $engine }⁩

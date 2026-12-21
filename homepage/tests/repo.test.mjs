@@ -16,6 +16,7 @@ const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].m
 const en = ids(read("homepage/locales/en-US/newtab.ftl"));
 const ar = ids(read("homepage/locales/ar/newtab.ftl"));
 const page = read("homepage/lib/SadimHome.mjs");
+const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
 // The style sheet without its comments, which name what it leaves out.
 const css = read("homepage/lib/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -150,6 +151,25 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   // the shortcuts go three a row
   assert.match(css, /@media \(max-width: 705px\) \{\s*body\.activity-stream #root \.nova-enabled\.container:not\(:has\(> aside > :not\(\.logo-and-wordmark-wrapper\)\)\) \{\s*grid-template-columns: 0 minmax\(0, 1fr\) 0;/);
   assert.match(css, /@media \(max-width: 667px\) \{\s*body\.activity-stream #root \.nova-enabled \.top-sites-list \{\s*grid-template-columns: repeat\(3, auto\);/);
+});
+
+test("the tiles clear the frame, Customise sits in the row, and the page can change its language", () => {
+  // The drawing's frame does not move; the tiles' offset inside it does (Brave comparison, 2026-12-21)
+  assert.match(css, /body\.sadim-image #root main\.content section\.top-sites \{\s*margin-block-start: var\(--sadim-space-4\);/);
+  // Customise is the row's last item and takes the row's own middle, so it reads with the cards rather than above them
+  assert.match(css, /\.sadim-sheet-customise \{[^}]*align-self: center;/);
+  // A tile's hover and focus are the same on the drawing in either window scheme: the tint followed the ground, not the
+  // window, because the drawing is dark in both and 6% black on it was no change at all (state check, 2026-12-21)
+  assert.match(css, /body\.sadim-image #root \.top-sites-list:not\(\.dnd-active\) \.top-site-outer:is\(:hover, :focus-within, \.active\) \{\s*background: rgb\(255 255 255 \/ 0\.12\);/);
+  // The interface language is the page's own select, offering the two languages the build has strings for, and it
+  // writes the pref the first run writes (dev2.5 row خ1)
+  assert.match(page, /select\(\s*"sadim-language",\s*t\("sadim-home-language"\),/);
+  assert.match(page, /\["en-US", t\("sadim-home-language-en"\)\],\s*\["ar", t\("sadim-home-language-ar"\)\],/);
+  assert.match(page, /value => send\(\{ kind: "language", value \}\)/);
+  assert.match(feed, /const LANGUAGE_PREF = "intl\.locale\.requested";/);
+  assert.match(feed, /const LANGUAGES = \["en-US", "ar"\];/);
+  // A page cannot ask for a language the build has no strings for, and nothing is written when it asks for one
+  assert.match(feed, /if \(LANGUAGES\.includes\(value\)\) \{\s*Services\.prefs\.setStringPref\(LANGUAGE_PREF, value\);/);
 });
 
 test("the bar: the slots in one row, a rule between each pair, Customise last, the credit as its own second line", () => {
