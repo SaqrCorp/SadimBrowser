@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { CARD, SHEET, SADIM_BACKGROUNDS, SETTINGS, contrast, over } from "../lib/SadimHomeRules.mjs";
+import { CARD, SHEET, SADIM_BACKGROUNDS, SETTINGS, contrast } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].map(m => m[1]));
@@ -552,73 +552,14 @@ test("the credit and Customise stand on the bar's fill, and hold 4.5:1 in both t
   }
 });
 
-test("a hairline weighs the same on both grounds", () => {
-  // The three drawings were drawn once, for the dark ground. The light files keep their geometry and take their
-  // colours from tokens.css, so the weight of a line is the only thing left that could drift: the faintest and the
-  // strongest accent line have to land at the same contrast ratio against each scheme's own frame, or a drawing
-  // that glows on #0d0d16 whispers on #e3e2ec. Measured, not asserted from the alphas: 1.10 / 1.81 in dark.
-  const tokens = read("theme/toolkit/themes/shared/sadim/tokens.css");
-  const pair = name => {
-    const found = tokens.match(new RegExp(`--sadim-${name}:\\s*light-dark\\((#[0-9a-f]{6}),\\s*(#[0-9a-f]{6})\\)`));
-    assert.ok(found, `tokens.css has no light-dark() pair for --sadim-${name}`);
-    return { light: found[1], dark: found[2] };
-  };
-  const accent = pair("accent");
-  const frame = pair("frame");
-  const rgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
-  const luminance = colour => {
-    const channel = value => {
-      const v = value / 255;
-      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    };
-    return 0.2126 * channel(colour[0]) + 0.7152 * channel(colour[1]) + 0.0722 * channel(colour[2]);
-  };
-  const contrast = (one, other) => {
-    const [hi, lo] = [luminance(one), luminance(other)].sort((a, b) => b - a);
-    return (hi + 0.05) / (lo + 0.05);
-  };
-  const over = (ink, ground, alpha) => ink.map((channel, at) => channel * alpha + ground[at] * (1 - alpha));
-  // The dark file is the owner's drawing, so its lines are his own violet and glow; the light file's are the light
-  // accent, weighed to the same contrast. The two files are the same drawing, so the n-th painted element of one is
-  // the n-th of the other: the comparison is element by element, each against its own colour and its own frame.
-  const lines = ["#B9A7F5", "#7C6BF0"];
-  const tags = svg => svg.match(/<[^>]+>/g);
-  const colourOf = tag => (tag.match(/#[0-9A-Fa-f]{6}/) || [""])[0].toUpperCase();
-  const alphaOf = tag => {
-    const found = tag.match(/(?<![-\w])(?:opacity|stop-opacity)="([0-9.]+)"/);
-    return found ? Number(found[1]) : null;
-  };
+test("each of Sadim's drawings ships as the owner drew it", () => {
+  // His drawings are the ground in both schemes (dev2.5 row ف14). 7d6257b replaced each one with a light and a dark
+  // copy written from tokens.css, and the light copy kept none of his four colours: a white ground, his windows at
+  // 0.012 opacity, the drawing gone. The shipped file is his file, byte for byte, so this is a comparison and not a
+  // contrast: nothing may rewrite a colour of his, in either scheme.
   for (const drawing of SADIM_BACKGROUNDS) {
-    const darkTags = tags(read(`homepage/lib/${drawing}-dark.svg`));
-    const lightTags = tags(read(`homepage/lib/${drawing}-light.svg`));
-    assert.equal(darkTags.length, lightTags.length, `${drawing}: the two files are not the same drawing`);
-    const reach = contrast(rgb(accent.light), rgb(frame.light));
-    let weighed = 0;
-    for (let at = 0; at < darkTags.length; at++) {
-      if (!lines.includes(colourOf(darkTags[at]))) {
-        continue;
-      }
-      const darkAlpha = alphaOf(darkTags[at]);
-      const lightAlpha = alphaOf(lightTags[at]);
-      if (!darkAlpha) {
-        continue;
-      }
-      const dark = contrast(over(rgb(colourOf(darkTags[at])), rgb(frame.dark), darkAlpha), rgb(frame.dark));
-      if (dark > reach) {
-        // The light accent is the weaker of the two on its own ground (5.10:1 at full strength, against 7.10:1 for
-        // the owner's violet), so a line drawn near the top of the dark range has no light alpha that reaches it.
-        // There the file carries the accent at full strength and that is the ceiling, not a match.
-        assert.equal(lightAlpha, 1, `${drawing}: the line at ${at} needs more than full accent`);
-        continue;
-      }
-      const light = contrast(over(rgb(colourOf(lightTags[at])), rgb(frame.light), lightAlpha), rgb(frame.light));
-      assert.ok(
-        Math.abs(light - dark) < 0.01,
-        `${drawing}: the line at ${at} is ${dark.toFixed(3)}:1 in dark and ${light.toFixed(3)}:1 in light`
-      );
-      weighed++;
-    }
-    assert.ok(weighed > 2, `${drawing}: no lines were weighed`);
+    const name = `${drawing}.svg`;
+    assert.equal(read(`homepage/lib/${name}`), read(`brand/sadim/${name}`), `${name} is not the owner's drawing`);
   }
 });
 
@@ -627,14 +568,12 @@ test("Sadim's own three backgrounds ship with the page, each one a full-frame dr
   // scripts/apply.sh: a file that is renamed or not copied is a new tab with no ground at all.
   assert.equal(SADIM_BACKGROUNDS.length, 3);
   for (const drawing of SADIM_BACKGROUNDS) {
-   for (const name of [`${drawing}-light.svg`, `${drawing}-dark.svg`]) {
+    const name = `${drawing}.svg`;
     const svg = read(`homepage/lib/${name}`);
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1920 1080"/, name);
     assert.doesNotMatch(svg, /href="http|<image/, `${name} fetches nothing`);
-   }
   }
-  // And they are the generator's output, not six files coloured by hand: a colour typed into one of them is a
-  // ground that has stopped following tokens.css, which is the whole reason the generator exists.
+  // And they are the owner's files, not copies someone edited: the script compares them with brand/sadim/backgrounds.
   const check = spawnSync(process.execPath, ["scripts/make-home-backgrounds.mjs", "--check"], {
     cwd: fileURLToPath(new URL("../../", import.meta.url)),
     encoding: "utf8",

@@ -190,16 +190,16 @@ export const SADIM_BACKGROUNDS = [
  * first again after the third. The turn the picture of the day takes, without the request, but on the reader's own
  * calendar day: the artwork changes at their midnight, not at a UTC one (owner, 2026-12-21).
  *
- * Each drawing comes in the theme's two schemes (scripts/make-home-backgrounds.mjs writes them from the drawing and
- * tokens.css), so the file named here is the one that matches the window.
+ * The file is the owner's drawing as he made it, in a light window and a dark one (dev2.5 row ف14: the light copy of
+ * each drawing kept none of his colours), so the window's scheme does not come into it.
  */
-export function sadimBackgroundFor(now, scheme = "light") {
+export function sadimBackgroundFor(now) {
   const local = new Date(now);
   // The local date as a day number: the UTC date of the local year, month and day, so a daylight-saving step or a
   // timezone with a half-hour offset cannot make two reads of the same local day land on different pictures.
   const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
   const turn = ((day % SADIM_BACKGROUNDS.length) + SADIM_BACKGROUNDS.length) % SADIM_BACKGROUNDS.length;
-  return `${SADIM_BACKGROUNDS[turn]}-${scheme === "dark" ? "dark" : "light"}.svg`;
+  return `${SADIM_BACKGROUNDS[turn]}.svg`;
 }
 
 export const POTD_WIDTHS = [1280, 1920];

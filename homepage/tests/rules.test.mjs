@@ -393,12 +393,11 @@ test("a real payload becomes stories, and anything that is not a story is droppe
 
 test("Sadim's own pictures take turns by the local day, in one order, and start again after the third", () => {
   const at = (day, hour = 9) => new Date(2026, 11, day, hour).getTime();
-  const day = when => sadimBackgroundFor(when).replace(/-light\.svg$/, "");
+  const day = when => sadimBackgroundFor(when).replace(/\.svg$/, "");
   assert.deepEqual(SADIM_BACKGROUNDS, [day(at(21)), day(at(22)), day(at(23))]);
-  // Each drawing comes in the window's two schemes, and the file named is the one that matches
-  assert.match(sadimBackgroundFor(at(21)), /-light\.svg$/);
-  assert.match(sadimBackgroundFor(at(21), "dark"), /-dark\.svg$/);
-  assert.equal(sadimBackgroundFor(at(21)).replace("-light", "-dark"), sadimBackgroundFor(at(21), "dark"));
+  // One file per drawing, his own, in either window scheme: the name carries no scheme to pick between
+  assert.match(sadimBackgroundFor(at(21)), /^backgrounds\/sadim-bg-\d-[a-z]+\.svg$/);
+  assert.doesNotMatch(sadimBackgroundFor(at(21)), /-(light|dark)\.svg$/);
   assert.equal(new Set(SADIM_BACKGROUNDS).size, 3, "three different pictures");
   // The same local day gives the same picture at any hour of it, including either side of a daylight-saving step
   assert.equal(sadimBackgroundFor(at(21, 0)), sadimBackgroundFor(at(21, 23)));
