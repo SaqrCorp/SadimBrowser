@@ -81,6 +81,8 @@ export const SadimReadLater = {
   registered: false,
   /** The pages with a bookmark in the folder, by their own address; filled once, then kept by Places events. */
   saved: new Set(),
+  /** Whether the saved list has been read. Until it has, the item says so rather than calling a page unsaved. */
+  loaded: false,
   _loading: null,
 
   register() {
@@ -124,7 +126,10 @@ export const SadimReadLater = {
     // the item shows where that one shows, on a page that can be saved.
     popup.addEventListener("popupshowing", event => {
       if (event.target == popup) {
-        item.hidden = savePage.hidden || !this.canSave(win);
+        let url = this.pageOf(win);
+        doc.l10n.setAttributes(item, this.contextMessageId());
+        item.disabled = !this.loaded;
+        item.hidden = savePage.hidden || !url || (this.loaded && this.saved.has(url));
       }
     });
   },
@@ -139,6 +144,7 @@ export const SadimReadLater = {
         this.saved.add(url);
       }
     }
+    this.loaded = true;
   },
 
   /** The page the window's tab shows, when it can be saved now. */
@@ -151,7 +157,16 @@ export const SadimReadLater = {
 
   canSave(win) {
     let url = this.pageOf(win);
-    return !!url && !this.saved.has(url);
+    return !!url && this.loaded && !this.saved.has(url);
+  },
+
+  /**
+   * The context item's message. Three states, not two: until the list has been read the item says the list has not
+   * loaded, because "not saved" would be a guess, and the one time the guess is wrong is a page saved where the
+   * network failed, saved again, and the first copy lost.
+   */
+  contextMessageId() {
+    return this.loaded ? "sadim-read-later-context" : "sadim-read-later-context-unknown";
   },
 
   isSaved(win) {

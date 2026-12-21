@@ -152,6 +152,9 @@ sadim-layout-retype-english =
 sadim-read-later-context =
     .label = Save page to read later
     .accesskey = L
+sadim-read-later-context-unknown =
+    .label = Read later: the saved list has not loaded
+    .accesskey = L
 sadim-read-later-folder = Read later
 
 ## Reader view: the article's publication date (SadimDates.sys.mjs)

@@ -108,6 +108,7 @@ test('the actions show by whether the page is saved, never in a private window',
   stubs.BrowserWindowTracker = { orderedWindows: [win], getTopWindow: () => win };
   stubs.SadimReadLater = SadimReadLater;
   SadimReadLater.saved.clear();
+  SadimReadLater.loaded = true;
   assert.equal(ACTIONS['sadim-read-later'].isVisible(), true);
   assert.equal(ACTIONS['sadim-read-later-remove'].isVisible(), false);
   SadimReadLater.saved.add(PAGE);
@@ -122,6 +123,27 @@ test('the actions show by whether the page is saved, never in a private window',
   win.gBrowser.selectedBrowser.currentURI.spec = 'about:newtab';
   assert.equal(ACTIONS['sadim-read-later'].isVisible(), false);
   assert.equal(ACTIONS['sadim-read-later-list'].isVisible, undefined, 'the list always shows');
+  SadimReadLater.saved.clear();
+});
+
+test('until the saved list has been read, the item says so rather than calling a page unsaved', () => {
+  const { win } = fakeWindow(PAGE);
+  stubs.BrowserWindowTracker = { orderedWindows: [win], getTopWindow: () => win };
+  stubs.SadimReadLater = SadimReadLater;
+  SadimReadLater.saved.clear();
+  SadimReadLater.loaded = false;
+  // A page saved where the network failed would read as unsaved, and be saved twice.
+  assert.equal(SadimReadLater.contextMessageId(), 'sadim-read-later-context-unknown');
+  assert.equal(SadimReadLater.canSave(win), false, 'nothing is offered as unsaved while the list is unknown');
+  assert.equal(ACTIONS['sadim-read-later'].isVisible(), false);
+  for (const locale of ['en-US', 'ar']) {
+    const ftl = readFileSync(resolve(repo, `features/locales/${locale}/features.ftl`), 'utf8');
+    assert.match(ftl, /^sadim-read-later-context-unknown =\n    \.label = \S/m, `${locale}: the state has its own message`);
+    assert.match(ftl, /^sadim-read-later-context-unknown =\n    \.label = [^\n]+\n    \.accesskey = \S/m, `${locale}: and a key`);
+  }
+  SadimReadLater.loaded = true;
+  assert.equal(SadimReadLater.contextMessageId(), 'sadim-read-later-context');
+  assert.equal(SadimReadLater.canSave(win), true);
   SadimReadLater.saved.clear();
 });
 

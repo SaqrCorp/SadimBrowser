@@ -151,6 +151,9 @@ sadim-layout-retype-english =
 sadim-read-later-context =
     .label = احفظ الصفحة للقراءة لاحقًا
     .accesskey = ق
+sadim-read-later-context-unknown =
+    .label = للقراءة لاحقًا: القائمة لم تُحمَّل بعد
+    .accesskey = ق
 sadim-read-later-folder = للقراءة لاحقًا
 
 ## وضع القراءة: تاريخ نشر المقال

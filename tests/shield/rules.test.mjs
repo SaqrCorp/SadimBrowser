@@ -297,6 +297,45 @@ test("update notes in English and Arabic", () => {
   assert.match(updateNotes(many, "ar")[0], /^Ad list: 1,234 جديدة، وحُذفت 5$/);
 });
 
+test("every rule count gets both languages and the plural form its count asks for", () => {
+  // The update log's lines are generated in the feed tool, not translated in the browser, so nothing else checks
+  // them: a missing Arabic line, an English word inside one, or the wrong plural would ship inside the signed
+  // manifest and only a reader would notice.
+  const base = bundle().manifest;
+  const counts = [1, 2, 3, 10, 11, 100, 1234];
+  // The Arabic noun form each plural category asks for, from Intl.PluralRules: one, two, few, many and other.
+  const arabicForm = { one: "قاعدة جديدة واحدة", two: "قاعدتان جديدتان", few: "قواعد جديدة", many: "قاعدة جديدة", other: "قاعدة جديدة" };
+  for (const n of counts) {
+    const manifest = { ...base, changes: [{ list: "ads", added: n, removed: 0, domains: [] }] };
+    const en = updateNotes(manifest, "en");
+    const ar = updateNotes(manifest, "ar");
+    assert.equal(en.length, 1, String(n));
+    assert.equal(ar.length, 1, String(n));
+    const category = new Intl.PluralRules("ar").select(n);
+    assert.ok(ar[0].includes(arabicForm[category]), `${n} (${category}): ${ar[0]}`);
+    // The list's title comes from the manifest and is not ours to translate; everything after it is.
+    const arBody = ar[0].replace(/^Ad list: /, "");
+    assert.doesNotMatch(arBody, /[A-Za-z]{3,}/, `${n}: an English word in the Arabic line: ${ar[0]}`);
+    assert.doesNotMatch(en[0], /[\u0600-\u06ff]/, `${n}: an Arabic word in the English line: ${en[0]}`);
+    // Arabic writes one and two as words ("قاعدة جديدة واحدة", "قاعدتان جديدتان") and a figure from three up.
+    if (["few", "many", "other"].includes(category)) {
+      assert.ok(ar[0].includes(new Intl.NumberFormat("ar").format(n)), `${n}: the count in the reader's digits: ${ar[0]}`);
+    }
+    assert.ok(en[0].includes(new Intl.NumberFormat("en").format(n)), `${n}: the count in the reader's digits: ${en[0]}`);
+  }
+  // Removals are the other branch, and the one an Arabic plural is easiest to get wrong.
+  for (const n of counts) {
+    const manifest = { ...base, changes: [{ list: "ads", added: 0, removed: n, domains: [] }] };
+    const ar = updateNotes(manifest, "ar");
+    const en = updateNotes(manifest, "en");
+    assert.match(ar[0], /^Ad list: /, String(n));
+    if (!["one", "two"].includes(new Intl.PluralRules("ar").select(n))) {
+      assert.ok(ar[0].includes(new Intl.NumberFormat("ar").format(n)), `${n}: ${ar[0]}`);
+    }
+    assert.ok(en[0].includes(String(new Intl.NumberFormat("en").format(n))), `${n}: ${en[0]}`);
+  }
+});
+
 test("the feed lists updates newest first, in both languages", () => {
   const first = bundle().manifest;
   const reason = { en: "Scam", ar: "احتيال" };
