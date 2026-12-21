@@ -4,7 +4,7 @@ lists it in browser/components/moz.build and starts it with the browser window, 
 adds the button to the page-actions row beside the shield.
 --- a/browser/components/moz.build
 +++ b/browser/components/moz.build
-@@ -103,4 +103,8 @@
+@@ -106,6 +106,10 @@
  # SShield, the content blocker (components/sadimshield in SadimBrowser).
  DIRS += ["sadimshield"]
  
@@ -13,6 +13,8 @@ adds the button to the page-actions row beside the shield.
 +DIRS += ["sadimcleanlink"]
 +
  XPIDL_SOURCES += [
+     "nsIBrowserHandler.idl",
+ ]
 --- a/browser/components/BrowserComponents.manifest
 +++ b/browser/components/BrowserComponents.manifest
 @@ -61,2 +61,3 @@

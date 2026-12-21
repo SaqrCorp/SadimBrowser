@@ -1,0 +1,63 @@
+name: Patches apply to Mozilla's source
+
+# Two patch failures reached builds on 2026-12-21 (0202's moz.build hunk, and an earlier hunk header two lines short).
+# Neither could be seen by scripts/check-patches.py, which reads headers, not context; only applying the series to
+# Mozilla's own source sees it. So this runs on every push and pull request that touches a patch, the script series,
+# or upstream.txt, and fails the check when a hunk is rejected or matches with fuzz.
+on:
+  push:
+    paths:
+      - "patches/**"
+      - "scripts/check-patches-upstream.sh"
+      - "scripts/apply.sh"
+      - "upstream.txt"
+      - ".github/workflows/patch-upstream.yml"
+  pull_request:
+    paths:
+      - "patches/**"
+      - "scripts/check-patches-upstream.sh"
+      - "scripts/apply.sh"
+      - "upstream.txt"
+      - ".github/workflows/patch-upstream.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: patch-upstream-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  series:
+    name: The series applies to the source it targets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The source tarball for the version in upstream.txt
+        id: source
+        run: |
+          version="$(cat upstream.txt)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "url=https://archive.mozilla.org/pub/firefox/releases/$version/source/firefox-$version.source.tar.xz" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/source
+          key: firefox-source-${{ steps.source.outputs.version }}
+      - name: Fetch Mozilla's source once
+        run: |
+          mkdir -p "$RUNNER_TEMP/source"
+          f="$RUNNER_TEMP/source/firefox-${{ steps.source.outputs.version }}.source.tar.xz"
+          [ -s "$f" ] || curl -fsSL -o "$f" "${{ steps.source.outputs.url }}"
+          ls -l "$f"
+      - name: Apply the whole series, in order, to it
+        run: |
+          scripts/check-patches-upstream.sh \
+            "$RUNNER_TEMP/source/firefox-${{ steps.source.outputs.version }}.source.tar.xz" | tee "$RUNNER_TEMP/report.txt"
+      - name: The report
+        if: always()
+        run: cat "$RUNNER_TEMP/report.txt" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
