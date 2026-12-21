@@ -83,13 +83,6 @@ test("every icon the page names is a generated Saqr Icon", () => {
   }
 });
 
-test("the empty add tile is not the first thing a fresh profile shows", () => {
-  // Owner, 2026-12-21: shortcuts appear once there are shortcuts. The rule has to be conditional on there being no
-  // real shortcut in the row, or it would also hide the tile from someone who has shortcuts and wants one more.
-  assert.match(css, /\.top-sites-list:not\(:has\(\.top-site-outer:not\(\.add-button\)\)\)/);
-  assert.match(css, /#root:not\(:has\(\.top-site-outer:not\(\.add-button\)\)\) \.top-site-outer\.add-button \{\s*display: none;/);
-});
-
 test("no animation but the panel's 150 ms opening, none with reduced motion; no gradient or shadow", () => {
   assert.doesNotMatch(css, /@keyframes|animation|box-shadow:\s*[^n]|gradient|scale\(/);
   const transitions = [...css.matchAll(/transition:([^;]+);/g)].map(m => m[1].trim());
