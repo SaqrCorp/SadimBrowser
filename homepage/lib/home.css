@@ -389,9 +389,10 @@ body.activity-stream #root .nova-enabled.logo-in-content .content {
    the page read as small content floating in the middle of a drawing, and put the eye on the picture before the tiles
    (Brave comparison, 2026-12-21). Nothing moves on load. */
 :root[sadim-home-ready] body.activity-stream #root main.content {
-  /* 8vh, not 10: at 830 of viewport the band plus the sheet's own height put the document past the window, and the page
-     fits rather than scrolls (owner's rule, 2026-12-21). It is still the closed band the owner approved. */
-  padding-block-start: max(var(--sadim-space-12), 8vh);
+  /* 7vh, not 10: at 830 of viewport the band plus the sheet's own height put the document past the window, and the page
+     fits rather than scrolls (owner's rule, 2026-12-21). The foot's own inset is paid for out of this band, so the
+     empty picture gives and the thing with a job keeps its room. */
+  padding-block-start: max(var(--sadim-space-12), 7vh);
 }
 /* On the picture the page is one column as tall as the window: the shortcuts, the search, and then the sheet at the
    bottom, so the picture fills above the sheet instead of the page ending under it. */
@@ -655,6 +656,9 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
    fourth card or a control that fell out of the row (Brave comparison, 2026-12-21). */
 .sadim-sheet-foot {
   display: flex;
+  /* A real inset under the credit, not whatever the sheet had left: the second line sat one pixel off the sheet's own
+     edge and read as text about to fall out of the frame (owner's report, 2026-12-21). */
+  padding-block-end: var(--sadim-space-3);
   align-items: center;
   justify-content: space-between;
   gap: var(--sadim-space-2) var(--sadim-space-4);

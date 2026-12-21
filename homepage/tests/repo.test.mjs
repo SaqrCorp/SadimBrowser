@@ -151,7 +151,7 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   assert.match(css, /body\.activity-stream #root \.nova-enabled\.logo-in-content \.content \{\s*grid-row: 2 \/ span 2;/);
   // The band above the shortcuts is closed (Brave comparison, 2026-12-21): 22vh of empty picture put the eye on the
   // picture before the tiles
-  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 8vh\);/);
+  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 7vh\);/);
   // The closing space is the smaller of the design's 64 px and 3vh: a fixed 64 px put the document 19 px past an 830
   // viewport and the page scrolled (owner's rule, 2026-12-21: the page fits, it does not scroll).
   assert.match(css, /padding-block-end: min\(var\(--sadim-space-16\), 3vh\);/);
