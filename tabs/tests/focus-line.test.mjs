@@ -142,7 +142,7 @@ test('the page takes the window: the line floats over it, and the line at rest i
   // the window's edge, the room gives up its top inset, and the line is laid over the page rather than above it.
   assert.match(
     section,
-    /#navigator-toolbox \{\s*position: absolute;\s*inset-block-start: 0;\s*inset-inline: 0;\s*z-index: 5;/,
+    /#navigator-toolbox \{\s*position: absolute;\s*inset-block-start: 0;\s*[\s\S]*?inset-inline: var\(--sadim-inset, 0px\);[\s\S]*?border-start-start-radius: var\(--sadim-panel-radius, 0px\);\s*border-start-end-radius: var\(--sadim-panel-radius, 0px\);\s*z-index: 5;/,
     'the line is laid over the page instead of holding a strip of the window'
   );
   assert.match(section, /#browser \{\s*padding-block-start: 0;\s*\}/, "the room's top inset goes with the strip");

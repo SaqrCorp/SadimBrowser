@@ -132,18 +132,9 @@
   }
 
   /* The page takes the window (owner, 2026-12-21: "a focus mode that reserves a strip is a slightly shorter normal
-     window"). The line stops holding a strip of the window and the room's top inset goes with it, so the page's card
-     reaches the window's edge and the line floats over the page instead of pushing it down. Sadim's line and not
-     Zen's floating pill: full width, the room's tone, the host alone at rest. */
-  #navigator-toolbox {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 0;
-    z-index: 5;
-    background-color: transparent;
-    border-block-end: 0;
-  }
-
+     window"). The room's top inset goes with the strip, so the page's card reaches the window's edge, and the line is
+     laid over the page instead of above it (the toolbox rule below). Sadim's line and not Zen's floating pill: full
+     width, the room's tone, the host alone at rest. */
   #browser {
     padding-block-start: 0;
   }
@@ -475,10 +466,18 @@
     list-style-image: url("chrome://browser/skin/sadim/icons/minimize-2.svg");
   }
 
-  /* Over the page while it grows: the tab strip hangs under the line, and the address bar's results too */
+  /* Over the page while it grows: the tab strip hangs under the line, and the address bar's results too. The line
+     itself is laid over the page rather than in the flow, so the page is never shortened by its 24 px */
   #navigator-toolbox {
-    position: relative;
-    z-index: var(--browser-area-z-index-toolbox-while-animating);
+    position: absolute;
+    inset-block-start: 0;
+    /* Over the page it needs a tone of its own: the strip it used to stand on was the room showing above the card. It
+       takes the card's own inline inset and top corners, so the card keeps its rounded top edge under the line */
+    inset-inline: var(--sadim-inset, 0px);
+    border-start-start-radius: var(--sadim-panel-radius, 0px);
+    border-start-end-radius: var(--sadim-panel-radius, 0px);
+    z-index: 5;
+    background-color: var(--toolbox-background-color);
   }
 }
 
