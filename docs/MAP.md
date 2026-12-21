@@ -10,6 +10,7 @@ table, read the second one.
 
 - How the three layers fit together, and where a change belongs: [`LAYERS.md`](LAYERS.md)
 - How a patch works, the number ranges and the four files most patches touch: [`PATCHES.md`](PATCHES.md)
+- What looks wrong and is Firefox's, and why we leave it: [`STOCK.md`](STOCK.md)
 - One feature, followed end to end: [`ADDING-A-FEATURE.md`](ADDING-A-FEATURE.md)
 - The words Sadim and Gecko use: [`GLOSSARY.md`](GLOSSARY.md)
 
