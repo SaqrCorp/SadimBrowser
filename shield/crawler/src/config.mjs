@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Every number the crawler decides with, in one place (docs/DETECTION.md
+// Every number the crawler decides with, in one place (SaqrCorp/SShield-Extended's docs/DETECTION.md
 // section 9). Nothing here is learned from data: each value is a starting
 // point, chosen so that a bug or a surprise leans towards "clean".
 
@@ -35,7 +35,7 @@ export const LIMITS = Object.freeze({
 
 /**
  * What one visit may use in the Cloudflare Worker's browser (runner.mjs,
- * docs/DETECTION.md section 10.4): the same limits as above, with
+ * SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4): the same limits as above, with
  * shorter times, because a free account has 10 browser minutes a day.
  */
 export const RUNNER = Object.freeze({
@@ -91,7 +91,7 @@ export const OBFUSCATION = Object.freeze({
 
 /** CT discovery (ct.mjs). */
 export const CT = Object.freeze({
-  // Logs answer 32 to 1024 entries per request (docs/DETECTION.md section 6.1).
+  // Logs answer 32 to 1024 entries per request (SaqrCorp/SShield-Extended's docs/DETECTION.md section 6.1).
   entriesPerLog: 2_000,
   logsPerRun: 3,
   requestTimeoutMs: 15_000,

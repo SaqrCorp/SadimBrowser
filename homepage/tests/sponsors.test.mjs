@@ -6,6 +6,7 @@
 // the documented shape reach the page.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   SPONSOR_MAX,
   SPONSOR_TITLE_MAX,
@@ -90,4 +91,25 @@ test("live is live: the ends are inclusive and the clock is the caller's", () =>
   assert.deepEqual(liveSponsors([campaign], 21), []);
   assert.deepEqual(liveSponsors([campaign], 9), []);
   assert.deepEqual(liveSponsors(null, 10), []);
+});
+
+// Row 6: the path, not only the rules. The page has one place that draws the strip, it starts hidden, it asks
+// sponsorsToDraw (verify, then live), and anything else - a document that does not verify, an empty one, a throw -
+// leaves the strip hidden rather than drawing what it could not prove.
+test('row 6: the strip is drawn only from sponsorsToDraw, and starts hidden', async () => {
+  const page = readFileSync(new URL("../lib/SadimHome.mjs", import.meta.url), "utf8");
+  const start = page.indexOf('async function renderSponsors()');
+  assert.ok(start > -1, 'renderSponsors is in the page');
+  const body = page.slice(start, page.indexOf('\n}\n', start));
+  assert.ok(body.indexOf('sponsorStrip.hidden = true') < body.indexOf('sponsorsToDraw('), 'hidden before it asks');
+  assert.match(body, /await sponsorsToDraw\(document\.payload, document\.signature, document\.key\)/);
+  assert.ok(body.lastIndexOf('sponsorStrip.hidden = false') > body.indexOf('if (!campaigns.length)'), 'shown only with campaigns');
+  const strip = page.slice(page.indexOf('const sponsorStrip ='), page.indexOf('\n', page.indexOf('const sponsorStrip =')));
+  assert.match(strip, /hidden: true/, 'the strip is hidden in the markup');
+
+  const { privateKey, jwk } = await pair();
+  const signature = await signed(DOC, privateKey);
+  assert.equal((await sponsorsToDraw(DOC, signature, jwk)).length, 1, 'a live signed campaign draws');
+  assert.equal((await sponsorsToDraw(DOC, await signed(`${DOC} `, privateKey), jwk)).length, 0, 'a changed byte draws nothing');
+  assert.equal((await sponsorsToDraw(DOC, signature, { ...jwk, x: jwk.y })).length, 0, 'another key draws nothing');
 });

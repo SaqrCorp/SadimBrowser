@@ -14,5 +14,5 @@ import { makeGuard } from "../../crawler/src/guard.mjs";
 
 export { allowlist, brands, miners };
 
-/** The same "never list" check the command line uses (docs/DETECTION.md section 8.1). */
+/** The same "never list" check the command line uses (SaqrCorp/SShield-Extended's docs/DETECTION.md section 8.1). */
 export const guard = makeGuard(allowlist, brands);

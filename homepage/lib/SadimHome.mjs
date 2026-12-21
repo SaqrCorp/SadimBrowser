@@ -886,22 +886,49 @@ function render() {
   place();
 }
 
+/** The strings, loaded once; a tab that becomes visible asks again if the first load never finished. */
+let stringsLoad = null;
+function loadStrings() {
+  stringsLoad ??= (async () => {
+    await document.l10n.ready;
+    locale = document.documentElement.lang || "en-US";
+    const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
+    strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
+    searchInput.placeholder = t("sadim-home-search-placeholder");
+    searchInput.setAttribute("aria-label", t("sadim-home-search-label"));
+    searchGo.textContent = t("sadim-home-search-go");
+    customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
+    panel.setAttribute("aria-labelledby", "sadim-panel-title");
+    sheet.hidden = true;
+    sheet.setAttribute("aria-label", t("sadim-home-cards-label"));
+    stringsReady = true;
+  })().catch(e => {
+    // The frame is already in the document, so a failed load leaves a slow-looking page rather than a broken one, and
+    // the next tab switch tries again. Nothing is said in the interface: a failed localization is our bug, not a
+    // state the person can act on, and an error in the first thing they see when they open a tab is worse than the
+    // silence. One console line, naming the failure and the retry, is what a person debugging it needs.
+    stringsLoad = null;
+    console.error(
+      "Sadim home: the strings did not load, so the page is drawn without them; the next tab switch tries again",
+      e
+    );
+  });
+  return stringsLoad;
+}
+
 async function start() {
-  await document.l10n.ready;
-  locale = document.documentElement.lang || "en-US";
-  const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
-  strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
-  searchInput.placeholder = t("sadim-home-search-placeholder");
-  searchInput.setAttribute("aria-label", t("sadim-home-search-label"));
-  searchGo.textContent = t("sadim-home-search-go");
-  customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
-  panel.setAttribute("aria-labelledby", "sadim-panel-title");
-  sheet.hidden = true;
-  sheet.setAttribute("aria-label", t("sadim-home-cards-label"));
+  // The frame goes into the document before the first await, and the tab switch is listened for before it too. A
+  // page whose strings are slow, or never arrive, then still shows its ground and its search box and still answers
+  // a resize or a tab switch. What it must never be is a bare background with nothing listening (2026-12-20).
   root.append(background, panel);
   document.body.append(root);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !stringsReady) {
+      loadStrings().then(() => render());
+    }
+  });
 
-  stringsReady = true;
+  await loadStrings();
   render();
   openFromAddress();
 

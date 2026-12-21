@@ -41,7 +41,7 @@ Two consequences worth internalising:
 ## 2. Where a change belongs
 
 Ask in this order, and stop at the first yes. The order is the project's rule, not a preference
-(`docs/ENGINEERING.md`, `.github/CONTRIBUTING.md`):
+(`docs/ENGINEERING.md`, `CONTRIBUTING.md`):
 
 | # | Layer | Use it when | Cost |
 | --- | --- | --- | --- |
@@ -87,7 +87,8 @@ Firefox's file with Sadim's name on it.
 - **The overlay may not edit Mozilla's files.** It adds, or replaces a named file on a short list (`theme/`,
   `branding/`, `updates/certs/`, the art in `branding/firefox-art.tsv`). Editing a Mozilla file is a patch.
 - **The overlay may not be copied by hand.** Everything that lands in the tree is listed in `scripts/apply.sh`.
-  A file in the repository that no script copies is dead weight; `scripts/check-map.py` is there to catch that.
+  A file in the repository that no script copies is dead weight; `scripts/check-map.py` is meant to catch that, and
+  until it exists (`docs/README.md`) the map is kept true by hand.
 - **`shield/` is never edited here.** It is a copy of another repository, synced by `scripts/sync-sshield.mjs`
   (`docs/SHIELD.md` section 0).
 

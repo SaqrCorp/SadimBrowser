@@ -255,10 +255,14 @@
       }
     }
 
-    /* The side panel is a card at the window's end, 360 px wide until the user drags it (Firefox keeps that width), with
-       no shadow; in dark the page card's hairline marks its edge */
+    /* The side panel is a card at the window's end, 360 px wide until the user drags it (Firefox keeps that width),
+       with no shadow; in dark the page card's hairline marks its edge. In a narrow window 360 px left the page a
+       column one character wide (470 px window: 360 px panel, 9 px splitter, about 90 px of page), so the panel
+       keeps 55% of the width at most. A max, not an inline-size, because it also caps the width Firefox writes
+       inline when the splitter is dragged. */
     #sidebar-box {
       inline-size: 360px;
+      max-inline-size: 55vw;
       padding-block-end: 0;
       border-radius: var(--sadim-panel-radius);
       overflow: clip;

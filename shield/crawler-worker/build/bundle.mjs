@@ -5,7 +5,7 @@
 
 // Joins crawler/src/runner.mjs and every file it imports, with the
 // crawler's data files, into the one function Browser Run's /script runs
-// (docs/DETECTION.md section 10.4). The signals, the verdict rules, the
+// (SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4). The signals, the verdict rules, the
 // allowlist and the brand list are the command line's own files, not copies:
 // this script reads them and writes src/generated/runner-source.mjs, which the
 // Worker sends to the browser.

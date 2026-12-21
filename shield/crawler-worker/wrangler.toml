@@ -1,5 +1,5 @@
 # The SShield crawler Worker on Cloudflare Workers' free plan
-# (docs/DETECTION.md section 10.4). Deployed by
+# (SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4). Deployed by
 # .github/workflows/shield-crawler-deploy.yml; to run it by hand see
 # crawler-worker/README.md.
 name = "sadim-shield-crawler"

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The two things a visit may do besides look (docs/DETECTION.md section
+// The two things a visit may do besides look (SaqrCorp/SShield-Extended's docs/DETECTION.md section
 // 4): click up to two buttons that ask a visitor to prove they are human, and
 // type one marker into one field, never submitted, to see whether a script
 // sends it away. Shared by browser.mjs (the command line) and runner.mjs (the
@@ -12,7 +12,7 @@ import { extractPage } from "./collector.mjs";
 
 const TEST_PAN = "4111111111111111";
 // The page's own words that ask for a click, in English and Arabic; "verify
-// your identity" is the button of the device-code kits (docs/DETECTION.md 5.14).
+// your identity" is the button of the device-code kits (SaqrCorp/SShield-Extended's docs/DETECTION.md 5.14).
 const LURE_ASKS = /not a robot|verify you are human|human verification|captcha|verification steps|verify\s+(?:your\s+)?identity|press\s+(win|windows)|win(?:dows)?\s*\+\s*[rx]\b|ctrl\s*\+\s*v|لست\s+روبوت|(?:أنك|انك)\s+(?:إنسان|انسان)|خطوات\s+التحقق|التحقق\s+البشري/i;
 const CLICKABLE = /verify|human|robot|captcha|continue|fix|i'?m not|i am not|allow|تحقق|التحقق|إنسان|انسان|روبوت|متابعة|استمرار|إصلاح/i;
 

@@ -8,13 +8,17 @@
 // lives"). Node 24 and tar; no packages.
 //
 //   node scripts/sync-sshield.mjs            write the copy
-//   node scripts/sync-sshield.mjs --check    exit 1 if the copy differs from upstream's main
+//   node scripts/sync-sshield.mjs --check    exit 1 if the copy differs from the commit the pin names
+//   node scripts/sync-sshield.mjs --upstream report whether SShield-Extended's main has moved past the pin
 //   node scripts/sync-sshield.mjs <commit>   pin a new commit, then write
 //
-// --check asks SShield-Extended for its main commit (git ls-remote) and
-// compares the copy with that, not only with the recorded pin: a pin that
-// falls behind is exactly the drift this check exists to catch. Node 24, tar
-// and git; no packages.
+// --check compares the copy with the pin, and nothing else. It used to ask
+// SShield-Extended for its main commit and fail when that had moved, which made
+// the suite red whenever upstream took a commit nobody here had decided to take
+// (twice on 2026-12-20). A check somebody else's push can turn red is a check
+// people stop reading, so "is the pin behind main?" is now its own question:
+// --upstream reports it and exits 0 either way. Node 24, tar and git; no
+// packages.
 //
 // It owns every file it writes: shield/ (all but upstream.json), the engine
 // in components/sadimshield/rust/core, the four shared modules
@@ -153,7 +157,8 @@ const VECTORS_HERE = `    serde_json::from_str(include_str!(
 export function mapFiles(upstream, pin, map = mapping(null)) {
   const out = new Map();
   for (const [path, upText] of upstream) {
-    const text = researchLinks(upText, pin);
+    if (NOT_CARRIED.includes(path)) continue;
+    const text = citedDocs(researchLinks(upText, pin), pin);
     for (const [from, to] of map.trees) {
       if (path == from || (from.endsWith("/") && path.startsWith(from))) {
         const here = to + path.slice(from.length);
@@ -173,6 +178,39 @@ export function mapFiles(upstream, pin, map = mapping(null)) {
 // token in its own shield environment. Upstream's server.json and sources.json
 // name SShield-Extended's account, whose Worker answers 401 to that token.
 const CRAWLER_FILES = ["shield/server.json", "shield/sources.json"];
+
+// Upstream's lib/ tree is copied whole, and four of its files also travel as browser modules, so each of those lands
+// twice: shield/lib/<name>.mjs and components/sadimshield/SadimShield<Name>.sys.mjs. Both copies are live for three of
+// them - shield/tools imports lib/rules.mjs, lib/rules.mjs imports ./procedural.mjs, tools/brands.mjs writes
+// lib/brands.mjs - but lib/lookalike.mjs was the second copy of a module nothing in the tree imported: the browser
+// loads the module, tools/confusables.mjs reads it as a table, and no file asked for shield/lib/lookalike.mjs.
+export const NOT_CARRIED = Object.freeze(["lib/lookalike.mjs"]);
+
+// The copy's READMEs and tools cite SShield's own docs by path ("docs/DETECTION.md section 7") and name the workflows
+// that run the crawler and the audit. Three of those docs are not in this repository at all, and four of the ten
+// workflows are not either: site-audit.yml, shield-live-check.yml, shield-alerts.yml and shield-site-deploy.yml. A
+// citation that names a path this tree does not have is a claim no one can check, so those are pointed at the
+// repository they live in. The docs stay upstream rather than being copied in: they are upstream's prose, and this
+// tree's tests hold what it adds to no em or en dashes, which they carry. The six workflows that are here -
+// shield-tests.yml, shield-publish.yml, shield-crawl.yml, shield-crawler-tests.yml, shield-crawler-deploy.yml,
+// shield-crawler-feed.yml - keep their names as written.
+export const UPSTREAM_DOCS = Object.freeze(["docs/DETECTION.md", "docs/OPERATIONS.md", "docs/SECURITY-BASELINE.md"]);
+export const UPSTREAM_WORKFLOWS = Object.freeze([
+  "site-audit.yml",
+  "shield-live-check.yml",
+  "shield-alerts.yml",
+  "shield-site-deploy.yml",
+]);
+
+const CITED = /(?<![\w/])(docs\/(?:DETECTION|OPERATIONS|SECURITY-BASELINE)\.md)/g;
+const WORKFLOW = /(?:\.github\/workflows\/)?\b(site-audit|shield-live-check|shield-alerts|shield-site-deploy)\.yml\b/g;
+
+/** A citation of a doc or workflow this repository does not have, pointed at the repository that has it. */
+export function citedDocs(text, { repository }) {
+  return text
+    .replace(CITED, (whole, path) => (UPSTREAM_DOCS.includes(path) ? `${repository}'s ${path}` : whole))
+    .replace(WORKFLOW, (whole, name) => `${repository}'s .github/workflows/${name}.yml`);
+}
 const CRAWLER_UP = /\bsadim-shield-crawler\.[a-z0-9-]+\.workers\.dev\b/g;
 export const CRAWLER_HERE = "sadim-shield-crawler.sqr.workers.dev";
 
@@ -266,7 +304,13 @@ function owned(map = mapping(null)) {
 }
 
 function main(args) {
-  const check = args.includes("--check");
+  // --check compares the copy with the commit the pin names. It does not ask what upstream's main is now: that
+  // question is --upstream, which reports and never fails. --pin-only is the old name for what --check now does, kept
+  // because release.yml and its test name it.
+  const upstreamDrift = args.includes("--upstream");
+  const check = args.includes("--check") || upstreamDrift;
+  const pinOnly = args.includes("--pin-only") || check;
+  if (pinOnly && !check) throw new Error("--pin-only goes with --check");
   const pin = JSON.parse(readFileSync(join(ROOT, PIN), "utf8"));
   const commit = args.find(a => !a.startsWith("--"));
   if (commit && check) throw new Error("--check takes no commit");
@@ -280,13 +324,13 @@ function main(args) {
     pin.commit = commit;
     writeFileSync(join(ROOT, PIN), `${JSON.stringify(pin, null, 2)}\n`);
   }
-  // --check asks what upstream's main holds now. Without git there is nothing
-  // to ask, so it says so and checks the pin alone.
-  const head = check ? headCommit(pin.repository) : null;
-  if (check && !head) {
-    console.error(`Could not ask ${pin.repository} for its main commit (git ls-remote failed); checking the pinned ${pin.commit} alone.`);
+  // Only --upstream asks what upstream's main holds now. Without git there is nothing to ask, and it says so.
+  const head = upstreamDrift ? headCommit(pin.repository) : null;
+  if (upstreamDrift && !head) {
+    console.error(`Could not ask ${pin.repository} for its main commit (git ls-remote failed); nothing to report.`);
   }
-  const at = head ?? pin.commit;
+  // What is compared and written is always the pin; upstream's main is only a question --upstream asks.
+  const at = pin.commit;
   const upstream = download(pin.repository, at);
   const contract = contractOf(upstream);
   const map = mapping(contract);
@@ -318,12 +362,18 @@ function main(args) {
     if (!check) rmSync(join(ROOT, path));
   }
   if (check && differ.length) {
-    const where = head && head != pin.commit ? `upstream's main; the pin says ${pin.commit}` : `the pinned commit`;
-    console.error(`SShield differs from ${pin.repository} at ${at} (${where}). Change it there if it is wrong, then run node scripts/sync-sshield.mjs ${at} and commit the pin.`);
+    console.error(`SShield differs from ${pin.repository} at the pinned commit ${at}. Change it there if it is wrong, then run node scripts/sync-sshield.mjs ${at} and commit the pin.`);
     for (const line of differ) console.error(`  ${line}`);
     process.exit(1);
   }
   console.log(`${check ? "Matches" : "Synced"} ${pin.repository} at ${at}${differ.length && !check ? ` (${differ.length} files changed)` : ""}.`);
+  if (upstreamDrift && head) {
+    console.log(
+      head == pin.commit
+        ? `Upstream's main is the pin (${pin.commit}); nothing to re-pin.`
+        : `Upstream has moved to ${head}; the pin says ${pin.commit}. Re-pin when you mean to: node scripts/sync-sshield.mjs ${head}`
+    );
+  }
 }
 
 if (process.argv[1] == fileURLToPath(import.meta.url)) main(process.argv.slice(2));

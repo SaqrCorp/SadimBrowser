@@ -3,7 +3,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// SShield's crawler (docs/DETECTION.md). Node 24 and the Chromium that
+// SShield's crawler (SaqrCorp/SShield-Extended's docs/DETECTION.md). Node 24 and the Chromium that
 // Playwright pins; no other package.
 //
 //   node src/cli.mjs run     [--out <dir>] [--limit <n>] [--ct] [--crtsh] [--feeds] [--reports <file>]

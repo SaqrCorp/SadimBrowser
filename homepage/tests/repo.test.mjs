@@ -17,6 +17,24 @@ const page = read("homepage/lib/SadimHome.mjs");
 // The style sheet without its comments, which name what it leaves out.
 const css = read("homepage/lib/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
+test("the new tab's frame is in the document before the first await", () => {
+  // A new tab whose strings are slow, or never arrive, must still paint something and still answer a tab switch.
+  // The page builds its frame in start(), so the frame's append and the switch listener both have to come before
+  // start()'s first await: the failure this guards is a page that is a bare background with nothing listening
+  // (reported on 2026-12-20, and not reproducible on the same build in five configurations - the ordering is
+  // fragile whether or not that report was the display server).
+  const at = page.indexOf("async function start()");
+  assert.ok(at > -1, "start() is not in the page");
+  const body = page.slice(at, page.indexOf("\n}\n", at));
+  const append = body.indexOf("document.body.append(root)");
+  const listen = body.indexOf('addEventListener("visibilitychange"');
+  const firstAwait = body.indexOf("await ");
+  assert.ok(firstAwait > -1, "start() has no await");
+  assert.ok(append > -1, "start() does not put the frame in the document");
+  assert.ok(append < firstAwait, "the frame must be in the document before start()'s first await");
+  assert.ok(listen > -1 && listen < firstAwait, "the tab switch must be listened for before start()'s first await");
+});
+
 test("English and Arabic have the same strings", () => {
   assert.deepEqual([...en].sort(), [...ar].sort());
 });

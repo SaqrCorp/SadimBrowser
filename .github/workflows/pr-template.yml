@@ -1,0 +1,50 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Row 50: the pull request template asks for Size and Risk, and nothing made
+# anyone answer. Six pull requests merged with the template's own unedited lines
+# gone, so the template was a suggestion. This makes the two answers a check:
+# a body with no Size line, or with the template's "S / M / L" left as it came,
+# fails here rather than passing review as prose.
+#
+# The six that merged before this check existed are not rewritten: a body edited
+# after the fact would say the gate held when it did not.
+name: Pull request template
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: pr-template-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  size-and-risk:
+    name: Size and Risk are answered
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Size and Risk are answered
+        env:
+          # The body reaches the shell as an environment value, never as part of
+          # the script: a pull request's text is not a command.
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          status=0
+          # "Size: S", "Size: M - one area" pass; the template's own
+          # "Size: S / M / L -" does not, because it answers nothing.
+          if ! printf '%s\n' "$BODY" | grep -Eq '^Size:[[:space:]]*(S|M|L)([[:space:]]+-.*)?[[:space:]]*$'; then
+            echo "::error title=No Size::The body has no Size line. Write 'Size: S', 'Size: M' or 'Size: L' (see .github/PULL_REQUEST_TEMPLATE.md), and say why an L cannot be split."
+            status=1
+          fi
+          if ! printf '%s\n' "$BODY" | grep -Eq '^Risk:[[:space:]]*(low|medium|high)([[:space:]]+-.*)?[[:space:]]*$'; then
+            echo "::error title=No Risk::The body has no Risk line. Write 'Risk: low', 'Risk: medium' or 'Risk: high', then what breaks if this is wrong, who notices, and how it is undone."
+            status=1
+          fi
+          exit "$status"

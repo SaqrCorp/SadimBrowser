@@ -1,0 +1,65 @@
+name: Work item
+description: A change that comes from the owner's ledger. Open this before the code, not after.
+title: "[work] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One item, one issue. If the pull request does not close an issue, it
+        does not merge (CONTRIBUTING.md, "Every change has an issue").
+
+  - type: input
+    id: row
+    attributes:
+      label: The row in the owner's ledger
+      description: The row number in docs/state/owner-requests.md, or the date and place he said it if it is not in the ledger yet.
+      placeholder: "e.g. 106"
+    validations:
+      required: true
+
+  - type: textarea
+    id: words
+    attributes:
+      label: His words
+      description: Copied, not paraphrased, in the language he said them in. This is the part that gets lost first.
+      placeholder: "في كارثة انت لسه مظبطش الsidebar button الي موجود في اتجاه مختلف يعم انت"
+    validations:
+      required: true
+
+  - type: textarea
+    id: done
+    attributes:
+      label: What done looks like
+      description: One sentence a person could disagree with. "It works" is not one.
+      placeholder: "The sidebar button is the last item in the toolbar row, and it stays last in a right-to-left window."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proof
+    attributes:
+      label: What will prove it
+      description: The command, the test name or the file and line. Say it now, before the code exists, so the pull request cannot choose its own evidence afterwards.
+      placeholder: "tabs/tests/model.test.mjs, the case at line 219: the sidebar button is last after tidyNavbar reorders the row."
+    validations:
+      required: true
+
+  - type: textarea
+    id: not
+    attributes:
+      label: What this is not
+      description: Optional. The nearest thing someone will assume it means, if it is not that.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you start
+      options:
+        - label: I read AGENTS.md and CONTRIBUTING.md.
+          required: true
+        - label: This is one change, and it can be undone on its own.
+          required: true
+        - label: If this needs a build to prove it, the issue says so, and the proof is not a screenshot of a mockup.
+          required: false

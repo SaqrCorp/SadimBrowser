@@ -77,6 +77,15 @@ firefox-engineering.md 7.3, so no patch to `firefox.js` is needed.
 The versions come from `version.txt` through `scripts/sadim-version.py` (`docs/RELEASE_ENGINEERING.md` section 2). A
 build on `beta` has not been made yet (`docs/RELEASE_ENGINEERING.md` section 3, UNVERIFIED).
 
+**A dev build updates only from a `release.yml` run with channel `dev`** (owner's row 24, 2026-12-20): that run writes
+the `dev-<target>.xml` files and replaces the rolling prerelease, so there is no lighter path to a dev update today -
+`publish-updates.yml` alone cannot move a dev install. `dev` is deliberately absent from `updates/channels.json`, and
+adding it there as an empty channel would break dev updates rather than enable them: `scripts/make-update-xml.py`
+writes a `<channel>-<target>.xml` for every channel in the file and an empty one for a channel with no current
+release, and `publish-updates.yml` uploads what it writes with `--clobber`, so every dev install would be told there
+is nothing to update. Serving dev from the channel file needs the dev build's MAR recorded there first, and that is
+its own row.
+
 `mozconfigs/common` reads `SADIM_UPDATE_CHANNEL` (default `test`) and sets `--enable-update-channel`,
 `MAR_CHANNEL_ID` and `ACCEPTED_MAR_CHANNEL_IDS` from it, so a release build never applies a dev or beta MAR. Mozilla's
 convention follows: a build's internal name carries its channel (`sadim-dev`, the Linux window class and the remote
@@ -205,13 +214,18 @@ version comes from `version.txt` (section 2), and GitHub makes the tag when a dr
    prerelease `v153.9.0.1b1` with the installers, signed MARs, symbols, `channels.json` and `SHA256SUMS`.
 5. The update tests run (section 8): Linux and Windows on a beta, each from the release on offer with the partial,
    and on Linux once more with a file changed so the partial fails and the complete MAR must take over.
-6. When they pass, edit the draft's notes: under `## English` and `## العربية`, one line per change users will notice
-   (the draft starts with the security line). Then publish it. The MAR addresses work from this moment, and
+6. When they pass, the run publishes the release itself: it takes the draft public, writes the update files from the
+   `channels.json` it staged, puts them on the `updates` prerelease, and opens the pull request that records that file
+   on main. Nothing to click after the approval at step 4. The MAR addresses work from that moment, and
    `deploy-site.yml` rebuilds the website: the download button, the version, the date and the update log take the
    release and its notes from GitHub (`site/lib/github.mjs`); a notes file of the same number stops being "Planned".
-7. Open a pull request that copies the draft's `channels.json` over `updates/channels.json`. The review is the second
-   sign-off. Merging it runs `publish-updates.yml`, which puts the new `beta-*.xml` files on the `updates` prerelease.
-8. After 48 hours with nothing wrong, run Release with channel `release` and repeat steps 4, 6 and 7. The release is
+   The GitHub release body is the generated security line: what users read on the update log comes from
+   `site/releases/<version>.json` (step 2), which is why that file is written before the release, not after.
+7. That pull request is the record of what is live, not a gate: the update files are already being served, and
+   merging it keeps `updates/channels.json` in step with them. Merging runs `publish-updates.yml`, which writes the
+   same files from the record. A push to main that changes `channels.json` republishes from it, so an unmerged record
+   is corrected by the next release rather than hidden.
+8. After 48 hours with nothing wrong, run Release with channel `release` and repeat steps 4 to 7. The release is
    recorded on both `beta` and `release`, so beta installs move on to it. A release with only Mozilla's fixes skips
    the beta and goes to `release` at once (owner, 2026-12-10), as soon as the pull request moving `upstream.txt`
    passes its builds and checks and the smoke list passes on its build (ten sites, an add-on install, the Wasl panel).
