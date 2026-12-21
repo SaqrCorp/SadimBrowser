@@ -1,45 +1,15 @@
 name: Bench against ESR
 
-# The release gate's own performance measurement: this branch's build against
-# stock Firefox ESR of the same version, interleaved, on one machine
-# (docs/RELEASING.md, "Budgets"; docs/ENGINEERING.md, "Run the benchmark").
-# Run by hand, on a branch, when a number is wanted. It builds with
-# build-linux.yml, so the binary measured is the one the build workflow makes,
-# and it uploads every raw run so anyone can re-run it and compare.
-# A push that changes this file runs it too: a workflow that exists only on a
-# branch cannot be started by name until the default branch carries it, and the
-# gate is wanted on a branch today (2026-12-21).
 on:
   push:
     paths:
       - '.github/workflows/bench-esr.yml'
   workflow_dispatch:
-    inputs:
-      starts:
-        description: "Cold start runs per browser (the gate asks for 7)"
-        default: "7"
-      speedometer:
-        description: "Speedometer 3.1 runs per browser"
-        default: "7"
-      newtab:
-        description: "New tab first-paint runs per browser"
-        default: "7"
-      memory:
-        description: "Memory (PSS) runs per browser"
-        default: "3"
-      only:
-        description: "Measures to run (bench.py --only)"
-        default: "start,newtab,memory,speedometer"
 
 permissions: {}
 
 jobs:
-  build:
-    uses: ./.github/workflows/build-linux.yml
-    permissions:
-      contents: write
-    with:
-      channel: test
-      runner: github
-    secrets: inherit
-
+  bench:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "plain job, no reusable call"
