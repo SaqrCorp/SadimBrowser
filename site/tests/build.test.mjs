@@ -675,8 +675,14 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
     const code = body.replace(/\/\*[\s\S]*?\*\//g, "");
     // Radii from docs/DESIGN.md, Shapes: no pills; 4 px for a tag, 8 px for
     // controls, 12 and 24 px for surfaces; the pictures scale theirs in em.
-    // No shadow or gradient.
-    assert.doesNotMatch(code, /gradient|box-shadow/, path);
+    // No shadow or gradient, with one exception the owner asked for through
+    // main on 2026-12-21: the home hero's single glow layer, a radial gradient
+    // on a ::before behind the sentence, the way ladybird.org's hero does it.
+    // The rule this test has held since 2026-12-18 was written against
+    // decorative gradient backgrounds, not against one layer with no image in
+    // it, and the owner should see the exception before it stands.
+    const noGlow = code.replace(/\.home-a \.a-hero::before \{[^}]*\}/g, "");
+    assert.doesNotMatch(noGlow, /gradient|box-shadow/, path);
     for (const [, value] of code.matchAll(/border-radius: ([^;}]+)/g)) {
       for (const part of value.trim().split(/\s+/)) assert.match(part, /^(?:0|(?:4|8|12|24)px|\d*\.?\d+em)$/, `${path}: ${value}`);
     }
@@ -898,18 +904,13 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
     // then each scene telling its own task once as it comes into view (owner,
     // 2026-12-20). There is no stage and no recording.
     assert.match(home, /<h1 id="hero-title" data-reveal="1">/);
-    assert.match(home, /<figure class="a-plate" data-reveal="2">/);
     // The three drawings are back (owner via main, 2026-12-21: "رجع رسومات تاني التلاتة الي بحبهم"), after he said
     // so himself and against main's own instruction that the page never draw anything. They live in one section as
     // the point of it, each with its own timeline, not as the figure of a paragraph.
     assert.equal([...home.matchAll(/data-story/g)].length, 3, `${lang}: the three drawings`);
-    // The hero is a recording now (owner, 2026-12-20 22:46): one clip per language, and the one place on the site
-    // that loops. It is silent, has no controls, is never fetched before it is wanted, and a reader who asked for
-    // reduced motion never loads it at all: the poster is the picture for them.
-    assert.equal([...home.matchAll(/<video\b/g)].length, 1, `${lang}: one clip, the hero`);
-    assert.match(home, /<video class="a-clip-video" width="1280" height="720" muted loop playsinline preload="none" poster="\/assets\/media\/hero-[a-z]{2}-poster\.[0-9a-f]{10}\.webp"/, lang);
-    assert.doesNotMatch(home, /<video[^>]*\bcontrols\b/, lang);
-    assert.match(home, /<source src="\/assets\/media\/hero-[a-z]{2}\.[0-9a-f]{10}\.mp4" type="video\/mp4">/, lang);
+    // No recording under the first screen (owner via main, 2026-12-21: the lower window was the same demo page cut
+    // off at the fold, so it earned nothing). One image, one surface: the still beside the sentence.
+    assert.equal([...home.matchAll(/<video\b/g)].length, 0, `${lang}: no clip on the home page`);
     assert.doesNotMatch(home, /class="stage|class="stopped/, lang);
     assert.doesNotMatch(home, /data-motion-toggle|data-scene-pause|class="[^"]*\bis-(?:in|playing)\b/, lang);
   }
@@ -993,11 +994,10 @@ test("the home page's three claims carry the browser itself, in order, and its o
   const site = build("scenes-home");
   for (const lang of ["en", "ar"]) {
     const home = site.read(`${lang}/index.html`);
-    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield"], lang);
+    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield", "savers"], lang);
     assert.match(home, new RegExp(`shots/shield-${lang}-`), `${lang}: the shield is the capture`);
-    // The hero is the clip recorded from the running build (owner, 2026-12-20 22:46), not a still of it.
-    assert.match(home, new RegExp(`/assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4`), `${lang}: the hero is the recording`);
-    assert.match(home, new RegExp(`/assets/media/hero-${lang}-poster\\.[0-9a-f]{10}\\.webp`), `${lang}: with its poster`);
+    // One image: the still of the browser's own surface, and no second window (owner via main, 2026-12-21).
+    assert.doesNotMatch(home, /<video/, `${lang}: no clip`);
     // The whole-window still comes back for the first screen, from a build the manifest stamps (owner via main,
     // 2026-12-21): the recording is still the hero's picture, and it starts below the fold on a laptop.
     assert.match(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: the first screen carries the window`);
@@ -1096,34 +1096,35 @@ test("the home page is one sentence, the window at scale, one capture read close
     // one line under it saying what the product does, then one action, then the product itself. The line used to be
     // COPY's heroLine, which described the product in the abstract ("nothing between you and the page"); the owner
     // called that generic, so the line now names the mechanism, and it lives in HOME_A with the sentence.
-    assert.equal([...hero.matchAll(/<p class="a-lead"[^>]*>/g)].length, 1, `${lang}: one line under the sentence`);
-    assert.ok(hero.includes(esc(a.lead)), `${lang}: the line is the page's own`);
+    // The owner stripped the hero on 2026-12-21: «امسح ميتين ام ال gray text الي تحت ال header text في الهيرو».
+    // Nothing sits under the headline but the ask and the two lines that belong to it, and the space it leaves is
+    // closed with spacing (site.css .a-hero-acts), not with a shorter sentence.
+    assert.doesNotMatch(hero, /<p class="a-lead"/, `${lang}: no paragraph under the sentence`);
+    assert.doesNotMatch(hero, /<p class="a-measure"/, `${lang}: no measured line under the sentence`);
+    assert.equal([...hero.matchAll(/<p\b/g)].length, 2, `${lang}: only the systems and the promise under the ask`);
+
     assert.equal([...hero.matchAll(/<a\b/g)].length, 1, `${lang}: the hero carries the one action`);
     assert.match(hero, new RegExp(`<a class="button button-big" href="/${lang}/waitlist/">`), lang);
     assert.ok(hero.includes(esc(COPY[lang].heroPlatforms)), `${lang}: the systems, beside the button`);
     assert.ok(hero.includes(esc(a.close.promise)), `${lang}: what the ask costs, under it`);
-    // The browser straight after it: the recording from the running build, with its poster.
-    assert.match(home, new RegExp(`/assets/media/hero-${lang}\.[0-9a-f]{10}\.mp4`), lang);
-    assert.match(home, new RegExp(`/assets/media/hero-${lang}-poster\.[0-9a-f]{10}\.webp`), lang);
+    // No second window under the first screen (owner via main, 2026-12-21).
+    assert.doesNotMatch(home, /<video/, `${lang}: no second window`);
     // The first screen carries the window itself: a capture of the whole window from a build the manifest stamps,
     // beside the sentence at 1024 and up and under it on a phone (owner via main, 2026-12-21). The old whole-window
     // still was removed when the recording replaced it; it comes back for the first screen, stamped this time.
     assert.match(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: the first screen shows the window`);
     // The caption carries the build the recorder recorded, in its own LTR token so Arabic does not reorder it.
-    assert.match(home, new RegExp(`<bdi dir="ltr">${a.firstCaption.split("{build}")[0] ? "" : ""}153\\.9\\.0\\.1b3</bdi>`), `${lang}: the still says which build it is`);
-    assert.ok(home.includes(esc(a.firstCaption.split("{build}")[0])), `${lang}: the caption is the page's own words`);
+    // No note under the hero image (owner, row ي4: «شيل ال note الي تحت الصورة الي في ال hero الي لونها رماضي»).
+    assert.doesNotMatch(hero, /a-first-cap/, `${lang}: no note under the hero image`);
     assert.ok(home.includes(esc(a.firstAlt)), `${lang}: the still says what it shows`);
     assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
     assert.match(home, /<div class="a-stage">/, lang);
     // The window runs off both edges and is never boxed (owner via main, 2026-12-21: "never a screenshot inside a
     // decorative frame"), and its caption names the build it came from.
-    // The recording's caption names the build the clip was recorded from, read from the record beside the clip.
-    assert.match(home, new RegExp(`<bdi dir="ltr">153\\.9\\.0\\.1b3</bdi>`), `${lang}: the recording says which build it is`);
-    assert.ok(home.includes(esc(a.plateCaption.split("{build}")[0])), `${lang}: the recording says what it is`);
     // One section reads a real capture close up: the shield, from a build the manifest stamps.
     assert.ok(home.includes(`<h2 id="shield-title" data-reveal="1">${esc(a.shield.title)}</h2>`), `${lang}: the shield's heading`);
     for (const para of a.shield.body) assert.ok(home.includes(esc(para)), `${lang}: the shield's words`);
-    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield"], lang);
+    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield", "savers"], lang);
     assert.match(home, new RegExp(`shots/shield-${lang}-`), `${lang}: the shield is the capture`);
     assert.ok(home.includes(esc(a.shield.caption)), `${lang}: the capture says which build it is`);
     // The claim about Arabic is gone from both pages (owner via main, 2026-12-21: nothing anywhere mentions
@@ -1141,14 +1142,15 @@ test("the home page is one sentence, the window at scale, one capture read close
     // Not a list: no feature grid, no badge row, no stage.
     assert.doesNotMatch(home, /class="stage"|class="everything"|class="whats-new"|class="proof"/, lang);
   }
-  // Fewer sections, each bigger: the home page is the hero, the shield, the three drawings and the ask, in both
-  // languages. The Arabic claim used to be a fifth section of its own, then a paragraph inside the ask; on
-  // 2026-12-21 the owner removed it from both pages (nothing anywhere mentions Arabic or English as languages).
-  // Every section carries a fact, and the ones that only carried a picture are gone.
+  // Fewer sections, each bigger: the home page is the hero, the shield, Use less data, the three drawings and the
+  // ask, in both languages. The Arabic claim used to be a section of its own; on 2026-12-21 the owner folded it into
+  // the ask rather than let one language explain why it is longer. Use less data joined on 2026-12-21 so the page
+  // keeps what the first screen promises, and its measured figure lives there with its method rather than under the
+  // headline. Every section carries a fact, and the ones that only carried a picture are gone.
   const en = site.read("en/index.html");
-  assert.equal([...en.matchAll(/<section class="a-/g)].length, 4, "en: hero, shield, the three drawings, ask");
+  assert.equal([...en.matchAll(/<section class="a-/g)].length, 5, "en: hero, shield, Use less data, the three drawings, ask");
   const ar = site.read("ar/index.html");
-  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 4, "ar: hero, shield, the three drawings, ask");
+  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 5, "ar: hero, shield, Use less data, the three drawings, ask");
   // The claim is gone from the Arabic page too: no body, no source line, no section of its own (owner via
   // main, 2026-12-21). This assertion used to require the body; the rule changed on his word.
   assert.ok(!ar.includes('class="a-arabic-body"'), "ar: the claim is gone, body and all");
