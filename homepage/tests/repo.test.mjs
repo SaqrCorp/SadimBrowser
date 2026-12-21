@@ -136,7 +136,13 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   assert.doesNotMatch(css, /inset-block-end: var\(--sadim-space-6\)/);
   assert.doesNotMatch(page, /measureSheet|middleBottom|--sadim-sheet-block|--sadim-middle-lift|sadim-sheet-flow/);
   // In the page the sheet takes the window's width up to B's 1060 px, not Firefox's narrow shortcuts column
-  assert.match(css, /--sadim-sheet-width: min\(var\(--sadim-sheet-inline\), calc\(100vw - 2 \* var\(--sadim-space-6\)\)\);/);
+  // The sheet is sized to the column, never to the window: with the sidebar expanded 100vw is hundreds of pixels wider
+  // than the page, and a sheet sized off it runs past the column's inline end (owner's report, 2026-12-21).
+  assert.match(css, /--sadim-sheet-width: min\(var\(--sadim-sheet-inline\), calc\(100% - 2 \* var\(--sadim-space-6\)\)\);/);
+  // Widths are the column's, never the window's. Heights may stay on the viewport: the column has no definite height,
+  // so a percentage height there resolves to the content and the sheet stops being anchored to the bottom.
+  assert.doesNotMatch(css, /100vw/);
+  assert.doesNotMatch(css, /inline-size: min\([^)]*100vh/);
 
   assert.match(css, /--sadim-sheet-inline: 1060px;/);
   // Firefox's row for the hidden mark goes, so two rows of shortcuts clear the sheet at 1366 by 768

@@ -183,8 +183,10 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   align-items: center;
   gap: var(--sadim-space-2);
   box-sizing: border-box;
-  /* Never wider than the window, whatever the column does: at 390 the field ran past the right edge (dev2.5 row ج3) */
-  inline-size: min(480px, calc(100vw - 2 * var(--sadim-space-4)), calc(100% - 2 * var(--sadim-space-6)));
+  /* Never wider than the column the page is given. It was sized off 100vw, which is the window: with the sidebar
+     expanded the column is hundreds of pixels narrower, and the field ran past its inline end (owner's report on the
+     published build, 2026-12-21). 100% is the column; the window's own inset is the column's problem, not ours. */
+  inline-size: min(480px, calc(100% - 2 * var(--sadim-space-6)));
   margin: 0 auto var(--sadim-space-6);
   padding-inline: var(--sadim-space-4);
   block-size: 48px;
@@ -285,9 +287,13 @@ body.sadim-image #root .top-site-outer {
    width and the row is centred, rather than starting at the column's edge. */
 body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
   /* The section itself is display: contents, so the wrapper is the box the page lays out: it centres in the column
-     with its own margins rather than a parent's alignment. */
+     with its own margins rather than a parent's alignment. It never runs past the column: with the sidebar expanded the
+     column is 566 and five tiles need 570, and the row scrolled the page sideways (owner's report, 2026-12-21). */
   margin-inline: auto;
   inline-size: max-content;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 body.sadim-image #root .top-sites-list {
   justify-content: center;
@@ -378,7 +384,8 @@ body.activity-stream #root .nova-enabled.logo-in-content .content {
 body.sadim-image #root main.content {
   display: flex;
   flex-direction: column;
-  /* 6rem is the browser's own chrome above the page in this build: the column is the window less that. */
+  /* The window's height, less the browser's own chrome: the column has no definite height of its own, so a percentage
+     here resolves to the content's height and the sheet stops being anchored to the bottom at all. */
   min-block-size: calc(100vh - 6rem);
   box-sizing: border-box;
 }
@@ -395,11 +402,14 @@ body.sadim-image #root main.content > section.top-sites {
  * Shortcuts are round (owner, 2026-12-11). A site's bundled icon fills the 48 px circle; a small favicon keeps the
  * theme's 24 px on the flat tone. The hover tint over the whole shortcut keeps an 8 px radius (content.css).
  */
+/* The tint of Firefox's shortcuts on the picture (--sadim-card-tint, :66): the rule that gives it to the tile was
+   missing, so a name sat in white directly on his drawing (owner's report on the published build, 2026-12-21). */
 body.activity-stream #root .top-site-outer .tile,
 body.activity-stream #root .top-site-outer:is(:hover, :focus-within, .active) .tile,
 body.activity-stream #root .top-site-outer .tile .icon-wrapper:has(> .rich-icon),
 body.activity-stream #root .top-site-outer .tile .rich-icon {
   border-radius: 50%;
+  background: var(--sadim-card-tint);
 }
 
 /* The pin and the menu button appear at once on hover or focus; Firefox fades them in after 50 ms */
@@ -426,7 +436,9 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   --sadim-sheet-well: var(--sadim-home-sheet-well);
   /* In the page the bar takes the window's width, not the shortcuts' column, which Firefox narrows to about 380 px in
      a window under 1000 px wide */
-  --sadim-sheet-width: min(var(--sadim-sheet-inline), calc(100vw - 2 * var(--sadim-space-6)));
+  /* The column, not the window: with the sidebar expanded the window is several hundred pixels wider than the page,
+     and a sheet sized off 100vw ran past the column's inline end (owner's report, 2026-12-21). */
+  --sadim-sheet-width: min(var(--sadim-sheet-inline), calc(100% - 2 * var(--sadim-space-6)));
   grid-column: 1 / -1;
   box-sizing: border-box;
   display: flex;
@@ -497,9 +509,13 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   background: var(--sadim-card-tint);
   scroll-snap-align: start;
 }
-/* The news takes the room the others do not need, and it is the card that holds a sentence rather than a figure */
+/* The news takes the room the others do not need, and it is the card that holds a sentence rather than a figure.
+   It never squeezes below a readable width: with the sidebar expanded the column is 566 and the card was pressed to
+   180, where its own "Try again" was cut inside the card. The row scrolls sideways (row ج3), so the card keeps its
+   width and the row takes the room. */
 .sadim-card:has(> .sadim-slot-content) {
   flex: 1 1 34ch;
+  min-inline-size: 240px;
 }
 
 /* A slot: a quiet label and one line, or a figure. No fill, border or radius of its own - the bar is the surface. */
@@ -899,8 +915,8 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   inset-block: var(--sadim-space-4) auto;
   inset-inline: auto var(--sadim-space-6);
   margin: 0;
-  inline-size: min(384px, calc(100vw - 2 * var(--sadim-space-6)));
-  max-block-size: calc(100vh - 2 * var(--sadim-space-4));
+  inline-size: min(384px, calc(100% - 2 * var(--sadim-space-6)));
+  max-block-size: calc(100% - 2 * var(--sadim-space-4));
   overflow-y: auto;
   box-sizing: border-box;
   padding: var(--sadim-space-4) var(--sadim-space-6) var(--sadim-space-6);
