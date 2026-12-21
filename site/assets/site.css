@@ -260,18 +260,21 @@ main:focus,
    near-black ground, and a mark that does not read is not a mark. The
    brand's own dark-ground file (sadim-mark-dark.svg) is lifted for the
    browser's chrome, not for this page's ink. */
+/* The mark keeps its gradient in both schemes (owner, 2026-12-21: the logo
+   should sit in the theme, not go flat). Each scheme gets the file the brand
+   exported for that ground, so the paint comes from the drawing itself and
+   the shape is the same tall one in both. */
 .mark {
   width: 16px;
   height: 25px;
   background: url("sadim-mark.svg") center / contain no-repeat;
-  -webkit-mask: url("sadim-mark.svg") center / contain no-repeat;
-  mask: url("sadim-mark.svg") center / contain no-repeat;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .mark {
-    background: currentColor;
+    background: url("sadim-mark-dark.svg") center / contain no-repeat;
   }
+}
 }
 
 :root[data-theme="dark"] .mark {
@@ -1319,6 +1322,14 @@ button:disabled {
 .jump li {
   break-inside: avoid;
   padding-block: 2px;
+}
+
+/* Arabic in this list wraps to two lines at phone widths, and 2px of padding
+   let the items run together into one block of text (owner, 2026-12-21: the
+   Arabic set was too tight). The space between items has to beat the leading
+   inside one, so it grows and the lines stay as they are. */
+body:lang(ar) .jump li {
+  padding-block: 7px;
 }
 
 .jump a {
@@ -2830,7 +2841,7 @@ body.home-a {
 .home-a .bar { position: static; background: transparent; }
 .home-a .bar .brand,
 .home-a .bar .brand:hover { color: #f6f5fa; }
-.home-a .bar .mark { background: currentColor; }
+.home-a .bar .mark { background: url("sadim-mark-dark.svg") center / contain no-repeat; }
 .home-a .bar-nav a { color: #b9b7cd; }
 .home-a .bar-nav a:hover { background: rgb(255 255 255 / 0.08); color: #f6f5fa; }
 .home-a .bar .tool { color: #b9b7cd; }
