@@ -267,14 +267,34 @@ body.sadim-image #root .top-site-outer .title {
   overflow: visible;
   text-overflow: clip;
 }
+/* One line, and the whole name on it: the tile is as wide as its name (never narrower than the disc), so a name is
+   not cut - the arrangement in his Brave stills, and it does not fight Firefox's row height. */
+body.sadim-image #root .top-site-outer {
+  inline-size: max-content;
+  min-inline-size: 88px;
+}
+/* The row of shortcuts is the page's one centred object (Brave comparison, 2026-12-21): the tracks take their own
+   width and the row is centred, rather than starting at the column's edge. */
+body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
+  /* The section itself is display: contents, so the wrapper is the box the page lays out: it centres in the column
+     with its own margins rather than a parent's alignment. */
+  margin-inline: auto;
+  inline-size: max-content;
+}
+body.sadim-image #root .top-sites-list {
+  justify-content: center;
+  grid-auto-columns: max-content;
+}
 body.sadim-image #root .top-site-outer .title .title-label {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  /* Readable over any photograph: the page's own card tint behind the name, the same treatment the credit line takes,
+     rather than a shadow the design system does not have. */
+  padding-inline: var(--sadim-space-2);
+  padding-block: 1px;
+  border-radius: var(--sadim-radius-small);
+  background: var(--sadim-card-tint);
 }
 /* The add tile is the one tile that is not a site, and it announced that by inverting: a dark disc with a white plus
    among light discs. It is the same disc as its neighbours now, and the plus is the ink the discs are cut out of. */
