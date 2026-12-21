@@ -44,13 +44,23 @@ export const PREFS = Object.freeze({
 });
 
 /**
- * Sadim's own picture, the new tab's fallback until the day's picture is saved: the same file SadimHome.mjs uses as
- * GROUND (homepage/lib/ground.avif, packaged at chrome://newtab/content/sadim/ground.avif). It is a flat colour, so
- * the frame reads as the page's own surface until the day's picture arrives. The string is repeated rather than
- * imported because this module stays free of Firefox and of the page's modules for Node's tests; the two must move
- * together, and docs/SHIELD.md section 7 is where the picture is described.
+ * Sadim's own pictures, the new tab's fallback until the day's picture is saved: the same three SadimHome.mjs draws
+ * (homepage/lib/backgrounds, packaged at chrome://newtab/content/sadim/backgrounds/), taking the same turn by the day
+ * so the frame and the page are never two different grounds. The list and the turn are repeated rather than imported
+ * because this module stays free of Firefox and of the page's modules for Node's tests; the two must move together
+ * with SADIM_BACKGROUNDS and sadimBackgroundFor in homepage/lib/SadimHomeRules.mjs, and docs/SHIELD.md section 7 is
+ * where the picture is described.
  */
-export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/ground.avif";
+export const BUILT_IN_PICTURES = [
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-1-windows.svg",
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-2-orbits.svg",
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-3-network.svg",
+];
+
+/** The one the new tab is showing at `now`: the same day boundary the picture of the day keeps. */
+export function builtInPicture(now) {
+  return BUILT_IN_PICTURES[Math.floor(now / 86400000) % BUILT_IN_PICTURES.length];
+}
 
 /**
  * The picture the glass option puts behind the frame, the same one the new tab shows: the saved picture of the day,
@@ -60,9 +70,9 @@ export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/ground.avif";
  * @param {{background: string, image: string}} prefs sadim.home.background and sadim.home.daily.image (JSON).
  * @returns {string} A URL, or "" for no picture.
  */
-export function framePictureOf({ background, image }) {
+export function framePictureOf({ background, image, now = Date.now() }) {
   if (background === "sadim") {
-    return BUILT_IN_PICTURE;
+    return builtInPicture(now);
   }
   if (background !== "daily") {
     return "";
@@ -71,7 +81,7 @@ export function framePictureOf({ background, image }) {
   try {
     url = JSON.parse(image || "null")?.url;
   } catch {}
-  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : BUILT_IN_PICTURE;
+  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : builtInPicture(now);
 }
 
 /** The main space: tabs in no space's container. */
