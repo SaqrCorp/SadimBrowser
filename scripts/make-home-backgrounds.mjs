@@ -116,11 +116,13 @@ const over = (ink, ground, alpha) => ink.map((channel, at) => channel * alpha + 
  * for the alpha whose contrast against the scheme's frame equals the contrast the original alpha has against the dark
  * frame, so a line reads equally strongly in both schemes instead of equally thinly.
  */
-export function weigh(alpha, scheme, tokens) {
+export function weigh(alpha, scheme, tokens, colour = ROLES.stroke[0]) {
   if (scheme === "dark" || alpha === 0) {
     return alpha;
   }
-  const darkInk = rgb(tokens.accent.dark);
+  // The weight is per colour: the hairlines are the owner's violet and the glow another one, and each is solved
+  // against the contrast it has on the ground it was drawn for.
+  const darkInk = rgb(colour);
   const darkGround = rgb(tokens.frame.dark);
   const target = contrast(over(darkInk, darkGround, alpha), darkGround);
   const ink = rgb(tokens.accent.light);
@@ -140,8 +142,15 @@ export function weigh(alpha, scheme, tokens) {
 
 /** One drawing, in one scheme: the source with its colours rewritten, and the accent's alphas weighed for the ground. */
 export function draw(svg, scheme, tokens) {
+  // The dark scheme is the owner's drawing, byte for byte: it was drawn for the dark ground and approved as it is.
+  // Re-colouring it to the tokens made his own drawing dimmer than he drew it (1.766:1 where his is 1.979:1 on the
+  // hairlines, 2026-12-21), and two tests then pinned the re-colour. Only the light scheme is derived.
+  if (scheme === "dark") {
+    return svg;
+  }
   const accent = new RegExp(`${tokens.accent[scheme]}["']`, "i");
   return svg.replace(/<[^>]+>/g, tag => {
+    const source = (tag.match(/#[0-9A-Fa-f]{6}/) || [])[0];
     const painted = tag.replace(/#[0-9A-Fa-f]{6}/g, colour => replacement(colour, scheme, tokens));
     // Only the accent carries the drawing's lines: the card fills keep the alphas they were drawn with.
     if (!accent.test(painted)) {
@@ -151,7 +160,7 @@ export function draw(svg, scheme, tokens) {
       // The element's own opacity and a gradient stop's: the card's fill-opacity is a window's density, not a line.
       /(?<![-\w])(opacity|stop-opacity)="([0-9.]+)"/g,
       (whole, name, value) => {
-        const weighed = weigh(Number(value), scheme, tokens);
+        const weighed = weigh(Number(value), scheme, tokens, source);
         // An alpha the ground did not ask to change keeps the text it was drawn with.
         return weighed === Number(value) ? whole : `${name}="${weighed}"`;
       }

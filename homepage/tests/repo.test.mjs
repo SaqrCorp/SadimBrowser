@@ -578,43 +578,47 @@ test("a hairline weighs the same on both grounds", () => {
     return (hi + 0.05) / (lo + 0.05);
   };
   const over = (ink, ground, alpha) => ink.map((channel, at) => channel * alpha + ground[at] * (1 - alpha));
+  // The dark file is the owner's drawing, so its lines are his own violet and glow; the light file's are the light
+  // accent, weighed to the same contrast. The two files are the same drawing, so the n-th painted element of one is
+  // the n-th of the other: the comparison is element by element, each against its own colour and its own frame.
+  const lines = ["#B9A7F5", "#7C6BF0"];
+  const tags = svg => svg.match(/<[^>]+>/g);
+  const colourOf = tag => (tag.match(/#[0-9A-Fa-f]{6}/) || [""])[0].toUpperCase();
+  const alphaOf = tag => {
+    const found = tag.match(/(?<![-\w])(?:opacity|stop-opacity)="([0-9.]+)"/);
+    return found ? Number(found[1]) : null;
+  };
   for (const drawing of SADIM_BACKGROUNDS) {
-    const ratios = {};
-    for (const scheme of ["light", "dark"]) {
-      const svg = read(`homepage/lib/${drawing}-${scheme}.svg`);
-      const ink = rgb(accent[scheme]);
-      const ground = rgb(frame[scheme]);
-      // Only the accent carries the drawing's lines: the marks are the text colour and are not weighed here.
-      const alphas = svg
-        .match(/<[^>]+>/g)
-        .filter(tag => tag.toLowerCase().includes(accent[scheme]))
-        .flatMap(tag => [...tag.matchAll(/(?<![-\w])(?:opacity|stop-opacity)="([0-9.]+)"/g)].map(m => Number(m[1])))
-        .filter(alpha => alpha > 0)
-        .sort((a, b) => a - b);
-      assert.ok(alphas.length > 1, `${drawing}-${scheme} has no accent lines to weigh`);
-      const at = alpha => contrast(over(ink, ground, alpha), ground);
-      ratios[scheme] = {
-        faintest: at(alphas[0]),
-        strongest: at(alphas[alphas.length - 1]),
-        alphas: { faintest: alphas[0], strongest: alphas[alphas.length - 1] },
-      };
-    }
-    // The light accent is the weaker of the two on its own ground (5.10:1 at full strength, against 7.10:1 for the
-    // dark one), so a line drawn near the top of the dark range has no light alpha that reaches it. There the file
-    // carries the accent at full strength and that is the ceiling, not a match: the network drawing's node borders
-    // (0.95, 6.50:1 in dark) are the one case, and they are named here rather than quietly clamped.
+    const darkTags = tags(read(`homepage/lib/${drawing}-dark.svg`));
+    const lightTags = tags(read(`homepage/lib/${drawing}-light.svg`));
+    assert.equal(darkTags.length, lightTags.length, `${drawing}: the two files are not the same drawing`);
     const reach = contrast(rgb(accent.light), rgb(frame.light));
-    for (const end of ["faintest", "strongest"]) {
-      const [light, dark] = [ratios.light[end], ratios.dark[end]];
-      if (dark <= reach) {
-        assert.ok(
-          Math.abs(light - dark) < 0.01,
-          `${drawing}: the ${end} line is ${dark.toFixed(3)}:1 in dark and ${light.toFixed(3)}:1 in light`
-        );
-      } else {
-        assert.equal(ratios.light.alphas[end], 1, `${drawing}: the ${end} line needs more than full accent`);
+    let weighed = 0;
+    for (let at = 0; at < darkTags.length; at++) {
+      if (!lines.includes(colourOf(darkTags[at]))) {
+        continue;
       }
+      const darkAlpha = alphaOf(darkTags[at]);
+      const lightAlpha = alphaOf(lightTags[at]);
+      if (!darkAlpha) {
+        continue;
+      }
+      const dark = contrast(over(rgb(colourOf(darkTags[at])), rgb(frame.dark), darkAlpha), rgb(frame.dark));
+      if (dark > reach) {
+        // The light accent is the weaker of the two on its own ground (5.10:1 at full strength, against 7.10:1 for
+        // the owner's violet), so a line drawn near the top of the dark range has no light alpha that reaches it.
+        // There the file carries the accent at full strength and that is the ceiling, not a match.
+        assert.equal(lightAlpha, 1, `${drawing}: the line at ${at} needs more than full accent`);
+        continue;
+      }
+      const light = contrast(over(rgb(colourOf(lightTags[at])), rgb(frame.light), lightAlpha), rgb(frame.light));
+      assert.ok(
+        Math.abs(light - dark) < 0.01,
+        `${drawing}: the line at ${at} is ${dark.toFixed(3)}:1 in dark and ${light.toFixed(3)}:1 in light`
+      );
+      weighed++;
     }
+    assert.ok(weighed > 2, `${drawing}: no lines were weighed`);
   }
 });
 
