@@ -671,9 +671,9 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 
 /*
- * Headlines off: its heading with the hide button, one short line and its own switch on the column's bottom edge.
- * The switch's label wraps to at most two balanced lines; its outline and knob are the secondary text colour, 3:1 or
- * more on the sheet.
+ * Headlines off: its heading, one short line and its own switch, and the hide button at the end of that line. The
+ * switch's label wraps to at most two balanced lines; its outline and knob are the secondary text colour, 3:1 or more
+ * on the sheet.
  */
 .sadim-card-hide {
   display: grid;
@@ -681,9 +681,6 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   flex: none;
   inline-size: var(--sadim-space-6);
   block-size: var(--sadim-space-6);
-  /* Taller than the heading's line by as much above as below, so the heading keeps the other columns' line */
-  margin-block: calc((var(--sadim-type-cardhead-line) - var(--sadim-space-6)) / 2);
-  margin-inline-start: auto;
   padding: 0;
   border: 0;
   border-radius: var(--sadim-radius-small);
@@ -694,7 +691,6 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   display: flex;
   align-items: center;
   gap: var(--sadim-space-2);
-  margin-block-start: auto;
   padding: var(--sadim-space-2) var(--sadim-space-3);
   border: 0;
   border-radius: var(--sadim-radius-small);
