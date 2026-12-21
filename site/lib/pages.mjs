@@ -942,7 +942,6 @@ function heroFirst(lang, a, assets) {
 <source srcset="${url(1229)} 1229w, ${url(2458)} 2458w" sizes="(min-width: 1024px) 46vw, calc(100vw - 40px)">
 <img class="a-first-img" src="${url(1229)}" width="1229" height="691" alt="${esc(a.firstAlt)}" decoding="async">
 </picture>
-<figcaption class="a-first-cap">${withBuild(a.firstCaption, CLIPS[lang].build)}</figcaption>
 </figure>`;
 }
 

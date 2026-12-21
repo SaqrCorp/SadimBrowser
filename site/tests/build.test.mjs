@@ -1114,8 +1114,8 @@ test("the home page is one sentence, the window at scale, one capture read close
     // still was removed when the recording replaced it; it comes back for the first screen, stamped this time.
     assert.match(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: the first screen shows the window`);
     // The caption carries the build the recorder recorded, in its own LTR token so Arabic does not reorder it.
-    assert.match(home, new RegExp(`<bdi dir="ltr">${a.firstCaption.split("{build}")[0] ? "" : ""}153\\.9\\.0\\.1b3</bdi>`), `${lang}: the still says which build it is`);
-    assert.ok(home.includes(esc(a.firstCaption.split("{build}")[0])), `${lang}: the caption is the page's own words`);
+    // No note under the hero image (owner, row ي4: «شيل ال note الي تحت الصورة الي في ال hero الي لونها رماضي»).
+    assert.doesNotMatch(hero, /a-first-cap/, `${lang}: no note under the hero image`);
     assert.ok(home.includes(esc(a.firstAlt)), `${lang}: the still says what it shows`);
     assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
     assert.match(home, /<div class="a-stage">/, lang);
