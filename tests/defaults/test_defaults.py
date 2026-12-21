@@ -308,6 +308,24 @@ class FirstRunWelcome(unittest.TestCase):
                 pref = chosen["action"]["data"]["pref"]
                 self.assertEqual(defaults[pref["name"]], pref["value"], screen["id"])
 
+    def test_the_language_step_sets_the_interface_and_the_page_language(self):
+        # Owner's words were that the switch in Settings makes the first-run one a duplicate; it stays because a
+        # first run has no readable interface yet, but half a switch is a defect (2026-12-21): choosing Arabic set
+        # intl.locale.requested and left intl.accept_languages at the system's, so the interface was Arabic and pages
+        # were asked for in English. Each tile sets both, in that order.
+        languages = [s for s in self.screens if s["id"].startswith("SADIM_FIRSTRUN_LANGUAGE")]
+        self.assertEqual(len(languages), 2)
+        for screen in languages:
+            for tile in screen["content"]["tiles"]:
+                for item in tile["data"]:
+                    action = item["action"]
+                    self.assertEqual(action["type"], "MULTI_ACTION", screen["id"])
+                    self.assertIs(action["data"]["orderedExecution"], True, screen["id"])
+                    prefs = [a["data"]["pref"] for a in action["data"]["actions"] if a["type"] == "SET_PREF"]
+                    self.assertEqual([p["name"] for p in prefs], ["intl.locale.requested", "intl.accept_languages"], item["id"])
+                    self.assertEqual(prefs[0]["value"], item["id"] if item["id"] == "ar" else "en-US", item["id"])
+                    self.assertTrue(prefs[1]["value"].startswith(prefs[0]["value"]), item["id"])
+
     def test_default_browser_asked_once(self):
         asking = [s for s in self.screens if "SET_DEFAULT_BROWSER" in json.dumps(s)]
         self.assertEqual([s["id"] for s in asking], ["SADIM_FIRSTRUN_DEFAULT"])

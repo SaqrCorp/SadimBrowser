@@ -1,11 +1,15 @@
 --- a/toolkit/components/messaging-system/lib/SpecialMessageActions.sys.mjs
 +++ b/toolkit/components/messaging-system/lib/SpecialMessageActions.sys.mjs
-@@ -367,6 +367,11 @@
+@@ -367,6 +367,14 @@
        "datareporting.policy.dataSubmissionPolicyAcceptedVersion",
        "datareporting.policy.dataSubmissionPolicyNotifiedTime",
        "datareporting.policy.minimumPolicyVersion",
 +      // Sadim: the first-run page sets the interface language.
 +      "intl.locale.requested",
++      // Sadim: and the language pages are asked for in, so choosing Arabic in
++      // the first run does not leave pages in English while the interface is
++      // Arabic.
++      "intl.accept_languages",
 +      // Sadim: the first-run page sets SShield's level, Standard or Strict
 +      // (internal redesign notes, round 3).
 +      "sadim.shield.level",
