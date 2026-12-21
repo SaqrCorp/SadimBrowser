@@ -970,17 +970,12 @@ ${scene(["sshield", "tabs", "tor"][i], dirOf(lang))}
 </div>
 </div>
 </section>
-${a.arabic ? `<section class="a-arabic" aria-labelledby="arabic-title">
-<div class="wrap-wide">
-<h2 id="arabic-title" data-reveal="1">${esc(a.arabic.title)}</h2>
-<p class="a-arabic-body" data-reveal="2">${esc(a.arabic.body)}</p>
-<p class="a-src">${esc(a.arabic.source)}</p>
-</div>
-</section>` : ""}
 <section class="a-close">
 <div class="wrap-wide">
 ${a.close.title ? `<h2>${esc(a.close.title)}</h2>` : ""}
 <p>${esc(a.close.body)}</p>
+${a.arabic ? `<p class="a-arabic-body" data-reveal="2">${esc(a.arabic.body)}</p>
+<p class="a-src">${esc(a.arabic.source)}</p>` : ""}
 <div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a></div>
 <p class="a-promise">${esc(a.close.promise)}</p>
 </div>

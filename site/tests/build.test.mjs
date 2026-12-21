@@ -1116,7 +1116,8 @@ test("the home page is one sentence, the window at scale, one capture read close
     // The Arabic claim is on the Arabic page and nowhere near the English one (owner, 2026-12-20, 22:41).
     if (lang === "ar") {
       assert.ok(a.arabic, "the Arabic page keeps the claim");
-      assert.ok(home.includes(`<h2 id="arabic-title" data-reveal="1">${esc(a.arabic.title)}</h2>`), "ar: the claim's heading");
+      // The claim has no heading of its own any more: it is a paragraph inside the ask (owner via main, 2026-12-21).
+      assert.doesNotMatch(home, /id="arabic-title"/, "ar: the claim is not a section with a heading");
       assert.ok(home.includes(esc(a.arabic.body)), "ar: the claim, with its figures inside the sentence");
       assert.ok(home.includes(esc(a.arabic.source)), "ar: the figures say where they were counted");
       // One paragraph, not three boxes: the figures live in the sentence.
@@ -1135,12 +1136,19 @@ test("the home page is one sentence, the window at scale, one capture read close
     // Not a list: no feature grid, no badge row, no stage.
     assert.doesNotMatch(home, /class="stage"|class="everything"|class="whats-new"|class="proof"/, lang);
   }
-  // Fewer sections, each bigger: the home page is the hero, the shield and the ask, plus the Arabic claim on the
-  // Arabic page. Every section carries a fact, and the ones that only carried a picture are gone.
+  // Fewer sections, each bigger: the home page is the hero, the shield, the three drawings and the ask, in both
+  // languages. The Arabic claim used to be a fifth section of its own; on 2026-12-21 the owner folded it into the
+  // ask rather than let one language explain why it is longer. Every section carries a fact, and the ones that
+  // only carried a picture are gone.
   const en = site.read("en/index.html");
   assert.equal([...en.matchAll(/<section class="a-/g)].length, 4, "en: hero, shield, the three drawings, ask");
   const ar = site.read("ar/index.html");
-  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 5, "ar: hero, shield, the three drawings, Arabic, ask");
+  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 4, "ar: hero, shield, the three drawings, ask");
+  // The Arabic claim still carries its sentence and its source, inside the ask.
+  assert.ok(ar.includes('class="a-arabic-body"'), "ar: the claim still says what it says");
+  assert.ok(!ar.includes('<section class="a-arabic"'), "ar: the claim is not a section of its own");
+  // The caption under a drawing is aligned to the drawing's edge in both directions (site.css, 2026-12-21).
+  assert.match(readFileSync(join(SITE, "assets/site.css"), "utf8"), /\.home-a \.a-move figcaption \{[^}]*text-align: end/);
 });
 
 test("the features page shows every feature with its screenshot, and a figure measured on Sadim links how it was measured", () => {
