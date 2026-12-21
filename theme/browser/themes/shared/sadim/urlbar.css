@@ -456,10 +456,14 @@
   background-position: 0% 0;
 }
 
-/* The selected tab's own load state: the stop button is showing, or the tab carries Firefox's busy attribute.
-   Nothing here watches the network, so a page served from the cache and a page that hangs look the same, which is
-   what the user sees too. */
-:root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
+/* The selected tab's own load state: the reload button is showing the stop, or the tab carries Firefox's busy
+   attribute. Nothing here watches the network, so a page served from the cache and a page that hangs look the same,
+   which is what the user sees too.
+   Not #stop-button: Firefox hides that button with display: none and never sets the hidden attribute on it, so
+   #stop-button:not([hidden]) is true on every page forever - measured on a loaded page, the attribute is absent and
+   the button is display: none - and the band it guards was painted permanently. The reload button's displaystop
+   attribute is the state that actually flips: measured true during a load and false after it. */
+:root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
   opacity: 1;
   transition-duration: 120ms;
   animation: sadim-field-loading 1.6s linear infinite;
@@ -492,12 +496,12 @@
 
 /* The trigger is repeated here on purpose: the loading rule above carries two ids through :has(), so a bare
    #urlbar rule loses the cascade and the band keeps running the left-to-right way in Arabic. */
-:root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar:dir(rtl) > .urlbar-background::after {
+:root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar:dir(rtl) > .urlbar-background::after {
   animation-direction: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
+  :root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {
     animation: none;
     background-image: none;
     background-color: color-mix(in srgb, var(--sadim-accent) 14%, transparent);

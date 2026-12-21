@@ -50,7 +50,7 @@ test("the tile is wider than the field, or the travel is zero", () => {
 });
 
 test("it follows the tab's load state, not the network", () => {
-  const rule = block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
+  const rule = block(":root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
   assert.match(rule, /opacity:\s*1/);
   assert.match(rule, /animation:\s*sadim-field-loading\s+1\.6s\s+linear\s+infinite/);
 });
@@ -58,13 +58,13 @@ test("it follows the tab's load state, not the network", () => {
 test("the arrival is faster than the settle, deliberately", () => {
   const idle = block("#urlbar > .urlbar-background::after {");
   assert.match(idle, /transition:\s*opacity\s+200ms/, "out over 200 ms");
-  const loading = block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
+  const loading = block(":root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
   assert.match(loading, /transition-duration:\s*120ms/, "in over 120 ms: a 300 ms load must show a legible band");
 });
 
 test("nothing in the block can drive a share of a total", () => {
   const all = block("#urlbar > .urlbar-background::after {") +
-    block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
+    block(":root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {");
   assert.doesNotMatch(all, /(^|[^-])width:/, "no width");
   assert.doesNotMatch(all, /scaleX/, "no scaleX");
   assert.doesNotMatch(all, /--progress/, "no progress variable");
@@ -74,13 +74,13 @@ test("it travels inline start to inline end, and Arabic the other way", () => {
   // percentage background-position is measured from the right edge in RTL, so the base rule runs the keyframes
   // backwards to travel left to right, and RTL runs them forwards to travel right to left
   // it must sit on the rule that sets the animation shorthand, which resets the direction
-  assert.match(block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {"), /animation-direction:\s*reverse/);
+  assert.match(block(":root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {"), /animation-direction:\s*reverse/);
   // the two must differ, and the RTL one must key off the field's own direction rather than the locale, because a
   // locale selector can silently match nothing. Presence is not behaviour: this suite has no browser, so the
   // direction itself was verified in the built browser by measuring the band's centre across the field.
   const rtl = block("#urlbar:dir(rtl) > .urlbar-background::after {");
   assert.match(rtl, /animation-direction:\s*normal/);
-  assert.match(block(":root:has(#stop-button:not([hidden]), #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {"), /animation-direction:\s*reverse/);
+  assert.match(block(":root:has(#reload-button[displaystop], #tabbrowser-tabs .tabbrowser-tab[selected][busy]) #urlbar > .urlbar-background::after {"), /animation-direction:\s*reverse/);
 });
 
 test("reduced motion keeps the information and drops the movement", () => {
@@ -148,4 +148,13 @@ test("the browser window says which half of every pair it is", () => {
   // to the room's half. Scoped to the browser window: documents in tabs and the picker's own document keep theirs.
   const tokens = readFileSync(join(REPO, "theme/toolkit/themes/shared/sadim/tokens.css"), "utf8");
   assert.match(tokens, /:root\[windowtype="navigator:browser"\]:not\(\[lwtheme\]\) \{\s*color-scheme: dark;/);
+});
+
+// The state that shows the band has to be one that actually flips. #stop-button is hidden with display: none and
+// never carries the hidden attribute (measured on a loaded page in the artifact), so :not([hidden]) on it was true
+// forever and the band was painted on every page; #reload-button[displaystop] is true only while loading.
+test("the band's trigger is a state that actually changes", () => {
+  const css = readFileSync(join(REPO, "theme/browser/themes/shared/sadim/urlbar.css"), "utf8");
+  assert.doesNotMatch(css, /^:root:has\(#stop-button/m, "the stop button never carries [hidden], so it cannot be the trigger");
+  assert.match(css, /:root:has\(#reload-button\[displaystop\]/, "the reload button's displaystop is the loading state");
 });
