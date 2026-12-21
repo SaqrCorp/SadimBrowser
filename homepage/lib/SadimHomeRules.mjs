@@ -29,7 +29,7 @@ export const PRAYER_METHODS = [
  * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11 and
  * 2026-12-17): the picture of the day behind the sheet with the Sadim mark, the Today column with the clock and the
  * weather from Nour, SShield's count and Where you left off once they have something, and the Headlines column
- * offering its own switch (newsOffer); the shortcuts, the news and the regional blocks are off. The regional ones
+ * offering its own switch (newsOffer); the news is on, as in Brave; the shortcuts and the regional blocks are off.
  * share the sadim.regional. branch with Settings, Regional, so one switch is one pref wherever it is shown.
  */
 export const SETTINGS = {
@@ -41,7 +41,7 @@ export const SETTINGS = {
   shieldPeriod: { pref: "sadim.home.shield.period", type: "string", oneOf: ["week", "all"], default: "week" },
   weather: { pref: "sadim.home.weather", type: "boolean", default: true },
   units: { pref: "sadim.home.weather.units", type: "string", oneOf: ["c", "f"], default: "c" },
-  news: { pref: "sadim.home.news", type: "boolean", default: false },
+  news: { pref: "sadim.home.news", type: "boolean", default: true },
   // The Headlines card's offer while the news is off; its hide button turns this off for good.
   newsOffer: { pref: "sadim.home.news.offer", type: "boolean", default: true },
   // Where you left off: Read later and recently closed tabs, read on the device; empty, the card does not show.

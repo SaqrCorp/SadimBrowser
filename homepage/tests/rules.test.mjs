@@ -52,12 +52,17 @@ test("defaults are the same everywhere: the picture, the clock, the weather, SSh
   // On (owner, 2026-12-17), but with nothing blocked yet SShield sends no count, so the card shows no zero
   assert.equal(defaults.shield, true);
   assert.equal("stats" in SETTINGS, false);
-  for (const name of ["news", "hijri", "prayer", "ramadan"]) {
+  // The headlines are on out of the box, as they are in Brave (owner, 2026-12-21: the news display is what he saw
+  // broken, and the card offered a switch instead of the news)
+  assert.equal(defaults.news, true);
+  for (const name of ["hijri", "prayer", "ramadan"]) {
     assert.equal(defaults[name], false, name);
   }
   assert.equal(defaults.digits, false);
   assert.equal(defaults.city, "");
-  assert.equal(layoutOf(defaults), "inspirational");
+  // With the headlines on, the defaults are the informational layout, not the inspirational one: the presets are
+  // distinguished by the news, and the news is on out of the box.
+  assert.equal(layoutOf(defaults), "informational");
 });
 
 test("layouts never turn on a regional block", () => {
