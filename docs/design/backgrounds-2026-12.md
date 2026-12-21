@@ -1,29 +1,26 @@
-# The owner's three backgrounds
+# The owner's three backgrounds are the browser's, not the site's
 
-These are his drawings, sent on 2026-12-20 23:21 and kept here as the site's background artwork. They arrived as
-`sadim-bg-1-windows-<hash>.svg`, `sadim-bg-2-orbits-<hash>.svg` and `sadim-bg-3-network-<hash>.svg`; the hashes are
-dropped in the file names here and nothing else about the files has changed.
+He sent three SVGs on 2026-12-20 23:21: a stack of window outlines, orbit rings round a lit core, and a network of
+window cards. They arrived as `sadim-bg-1-windows-<hash>.svg`, `sadim-bg-2-orbits-<hash>.svg` and
+`sadim-bg-3-network-<hash>.svg`, 1920x1080 each, dark grounds with the accent as fixed hex.
 
-| file | what it draws | ground | accent |
-| --- | --- | --- | --- |
-| `bg-1-windows.svg` | a stack of window outlines, one corner lit | #1E1832 to #0B0C10 | #7C6BF0 |
-| `bg-2-orbits.svg` | concentric orbit rings round a lit core, three small satellites | #241B3A to #0C0D12 | #7C6BF0 |
-| `bg-3-network.svg` | a network of small window cards joined by lines | #1D1730 to #0C0D11 | #7C6BF0 |
+## What they are
 
-All three are 1920x1080.
+They are the browser's new-tab backgrounds, and ل5 is about the browser, in his own words: «لو سديم معرفش يجيب صورة
+للخلفية… هعملها وهبعتها خدها وتبقي هي ال default» and «هتخليه svg و dynamic مع ال theme». A default background, an SVG,
+following the theme, is a new-tab setting. The site has no default background to set.
 
-## What they are for
+They are also already in the browser tree and in use: the new-tab agent has the page showing drawing 1
+(`sadim-bg-1-windows-light.svg`) as its background, with a day rotation choosing between the three and a light and a
+dark variant of each. Those variants are the product's files and the product owns them.
 
-The rule he set, in his own words, is that these three stay drawings and every other graphic on the site becomes a real
-photograph (ل1, asked three times on 2026-12-20). They are the page background (ل5: he would make the background, send
-it, and it becomes the default, as an SVG, dynamic with the theme). So they replace the three drawn scenes that stand
-in the home page's moves band today (`site/scenes/sshield.svg`, `tabs.svg`, `tor.svg`), and those three scenes become
-photographs in the same pass.
+So there is nothing to hand over and nothing to bind here. The site does not carry them, `orbits` is not a site
+default because there is no site default, and a second copy of a product asset in this repository would only drift
+from the tree that ships it.
 
-`orbits` is the default: main's call on 2026-12-21, overrulable by the owner in a word.
+## What this leaves in the site lane
 
-## Still to do, and it is not done yet
-
-The files carry fixed hex, no `currentColor`, so they do not follow the scheme. "Dynamic with the theme" means their
-stops are bound to the site's tokens (or a light variant is drawn from the same file) before the background ships in
-any scheme. Do not ship a background that only works in dark and call the row closed.
+The three drawn scenes in the home page's moves band (`site/scenes/sshield.svg`, `tabs.svg`, `tor.svg`) are not his
+drawings and are not backgrounds: they are mine, and under his rule that his three stay drawings and every other
+graphic becomes a real photograph, they are three of the graphics that become photographs. That happens in the
+recapture pass, off one build from head, with the rest of the figures.
