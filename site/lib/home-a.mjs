@@ -58,7 +58,7 @@ export const HOME_A = {
       "body": "With Use less data on, a video waits until you play it, the page's prefetch never runs, and nothing connects ahead of your click.",
       "measure": "On a test page with a video, the download went from 8.3 MB to 0.11 MB.",
       "method": "Measured on build 153.9.0.1b3 on 21 December 2026: a page served from one machine with a 7 MB video, an animated picture, a prefetched file and a preconnect, with the bytes counted by the server, four runs each way.",
-      "caption": "Settings, Performance, on build 153.9.0.1b2."
+      "caption": "Settings, Performance, from build 153.9.0.1b2. The measurement above is on 153.9.0.1b3."
     },
     "shield": {
       "title": "This page asked for an ad and a tracker. Neither left.",
@@ -98,7 +98,7 @@ export const HOME_A = {
       "body": "حين يكون مفعّلا ينتظر الفيديو حتى تشغّله، ولا يجري التحميل المسبق للصفحة، ولا يُفتح اتصال قبل ضغطتك.",
       "measure": "في صفحة اختبار فيها فيديو، نزلت الصفحة ٠٫١١ ميغابايت بدل ٨٫٣.",
       "method": "قيس على البناء \u2066153.9.0.1b3\u2069 في ٢١ ديسمبر ٢٠٢٦: صفحة تُقدَّم من جهاز واحد فيها فيديو ٧ ميغابايت وصورة متحركة وملف تحميل مسبق واتصال مسبق، والبايتات يعدّها الخادم، أربع مرات في كل حال.",
-      "caption": "الإعدادات، الأداء، على البناء 153.9.0.1b2."
+      "caption": "الإعدادات، الأداء، من البناء \u2066153.9.0.1b2\u2069. والقياس أعلاه على البناء \u2066153.9.0.1b3\u2069."
     },
     "shield": {
       "title": "هذه الصفحة طلبت إعلانا ومتتبِّعا. لم يخرجا.",
