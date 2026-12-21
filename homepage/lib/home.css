@@ -34,7 +34,9 @@
   --sadim-type-cardhead-line: 20px;
   --sadim-type-card: 13px;
   --sadim-type-card-line: 20px;
-  --sadim-type-figure: 40px;
+  /* The clock is a figure, not the page's loudest thing: the shortcuts are what a new tab is for, and at 40 px the
+     clock was louder than all of them together (Brave comparison, 2026-12-21). */
+  --sadim-type-figure: 32px;
   --sadim-type-figure-line: 44px;
   /* The 4 px grid */
   --sadim-space-1: 4px;
@@ -308,9 +310,11 @@ body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hove
 body.activity-stream #root .nova-enabled.logo-in-content .content {
   grid-row: 2 / span 2;
 }
-/* The shortcuts, when they are on, sit a little above the window's middle; nothing moves on load. */
+/* The shortcuts sit a little above the window's middle, and the band above them is closed: 22vh of empty picture made
+   the page read as small content floating in the middle of a drawing, and put the eye on the picture before the tiles
+   (Brave comparison, 2026-12-21). Nothing moves on load. */
 :root[sadim-home-ready] body.activity-stream #root main.content {
-  padding-block-start: max(var(--sadim-space-12), 22vh);
+  padding-block-start: max(var(--sadim-space-12), 10vh);
 }
 
 /*

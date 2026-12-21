@@ -140,7 +140,9 @@ test("every block is a row of the one sheet under the shortcuts, in the page's f
   assert.match(css, /--sadim-sheet-inline: 1060px;/);
   // Firefox's row for the hidden mark goes, so two rows of shortcuts clear the sheet at 1366 by 768
   assert.match(css, /body\.activity-stream #root \.nova-enabled\.logo-in-content \.content \{\s*grid-row: 2 \/ span 2;/);
-  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 22vh\);/);
+  // The band above the shortcuts is closed (Brave comparison, 2026-12-21): 22vh of empty picture put the eye on the
+  // picture before the tiles
+  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 10vh\);/);
   assert.match(css, /padding-block-end: var\(--sadim-space-16\);/);
   // The shortcuts sit on his drawing with no slab behind them (dev2.5 row ج3)
   assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: none;/);
