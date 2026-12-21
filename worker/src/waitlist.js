@@ -156,6 +156,10 @@ export const SOURCES = [
   "creator",
   "github",
   "friend",
+  // The campaign link for people arriving from a browser that is closing
+  // (owner, 2026-12-21: ن7). It is also the only tag that puts the page's
+  // section for those readers in the HTML.
+  "arc-users",
 ];
 export const DEFAULT_SOURCE = "site";
 // A count a day and a channel (schema.sql waitlist_sources).
@@ -164,7 +168,10 @@ ON CONFLICT (day, source) DO UPDATE SET joins = joins + 1`;
 
 /** The link's channel tag, or site. */
 export function tagOf(request) {
-  const asked = (new URL(request.url).searchParams.get("from") ?? "").trim().toLowerCase();
+  const params = new URL(request.url).searchParams;
+  // The campaign link the owner distributes names the channel `source`; the
+  // pages the site builds use `from`. Both mean the same thing here.
+  const asked = (params.get("source") ?? params.get("from") ?? "").trim().toLowerCase();
   return SOURCES.includes(asked) ? asked : DEFAULT_SOURCE;
 }
 
@@ -741,15 +748,46 @@ ${body}
 export const TAGGED_PAGES = /^\/(ar|en)\/(waitlist|download)\/$/;
 const JOIN_ACTION = /action="\/waitlist\/join(\?[^"]*)?"/g;
 
-export async function tagged(request, response) {
+export async function tagged(request, response, env = {}) {
   if (request.method !== "GET" || !TAGGED_PAGES.test(new URL(request.url).pathname)) return response;
   const tag = tagOf(request);
   if (tag === DEFAULT_SOURCE) return response;
   if (!(response.headers.get("content-type") ?? "").startsWith("text/html")) return response;
-  const html = (await response.text()).replace(JOIN_ACTION, `action="/waitlist/join?from=${tag}"`);
+  let html = (await response.text()).replace(JOIN_ACTION, `action="/waitlist/join?from=${tag}"`);
+  if (tag === ARC_SOURCE && ARC_LINK.test(new URL(request.url).pathname)) {
+    html = await withArc(html, request, env);
+  }
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");
   return new Response(html, { status: response.status, headers });
+}
+
+// The channel whose link also carries the section for readers arriving from a
+// browser that is closing (owner, 2026-12-21: ن7). The words are not kept
+// here: the section is read from the built /<lang>/arc/ page, so the page and
+// the campaign link can never drift apart.
+export const ARC_SOURCE = "arc-users";
+const ARC_LINK = /^\/(ar|en)\/waitlist\/$/;
+const ARC_SECTION = /<section class="a-arc">[\s\S]*?<\/section>/;
+const ARC_BEFORE = '<section class="wrap-wide wl-paid"';
+const CANONICAL = /(<link rel="canonical" href="[^"]*)\/(?:en|ar)\/waitlist\/"/;
+
+async function withArc(html, request, env) {
+  const lang = new URL(request.url).pathname.startsWith("/ar/") ? "ar" : "en";
+  try {
+    const page = await env.ASSETS.fetch(new URL(`/${lang}/arc/`, request.url));
+    if (!page.ok) return html;
+    const found = (await page.text()).match(ARC_SECTION);
+    const at = html.indexOf(ARC_BEFORE);
+    // Nothing to add, or nowhere to add it: the generic page is still a page.
+    if (!found || at < 0) return html;
+    // The waitlist page has one h1 already, so the section's heading is an h2 here.
+    const section = found[0].replace("<h1>", '<h2 id="arc-title">').replace("</h1>", "</h2>");
+    // The campaign link is the same content as the page: the page is canonical.
+    return (html.slice(0, at) + section + "\n" + html.slice(at)).replace(CANONICAL, `$1/${lang}/arc/"`);
+  } catch {
+    return html;
+  }
 }
 
 // null when the path is not the waitlist's, so the site answers it.
