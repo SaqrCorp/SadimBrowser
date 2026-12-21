@@ -88,3 +88,11 @@ test("reduced motion keeps the information and drops the movement", () => {
   assert.match(rule, /animation:\s*none/);
   assert.match(rule, /background-color:/, "a still wash instead of travel");
 });
+
+test("the field's background keeps Firefox's own box, so the panel has a surface under the results", () => {
+  // Firefox positions .urlbar-background itself (absolute, inset 0) and grows it with the results panel. A position
+  // here puts it back in flow: on 2026-12-21 the audit measured it 610 by 2 px with "cairo" typed, the list at 51 px
+  // with a transparent background, and the page's own text read through the suggestion rows. The band's ::after is
+  // absolute, so it needs no positioned ancestor of ours.
+  assert.doesNotMatch(CSS, /#urlbar\s*>\s*\.urlbar-background\s*\{[^}]*\bposition\s*:/);
+});
