@@ -2873,6 +2873,10 @@ body.home-a {
    line. Balancing the two lines is what puts the break before the phrase; holding the phrase unbreakable instead
    overflowed the column at 1440, where it is wider than the text (owner via main, 2026-12-21). */
 .home-a .a-hero h1 { text-wrap: balance; }
+/* The coloured phrase is one run, so the line breaks before it and «أن يخرج.» is never left alone. It fits now
+   that the sentence is sized for its column; at the old full-width size it was wider than the column and
+   overflowed (owner via main, 2026-12-21). */
+.home-a .a-hero h1 .a-accent { white-space: nowrap; }
 /* The slice starts under the last line's middle: its top edge cuts the words. */
 /* The crossing is a plane the words stand on, not a near miss (owner,
    2026-12-20, 23:51): the slice's top edge passes through the middle of the
