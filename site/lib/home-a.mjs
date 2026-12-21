@@ -23,6 +23,14 @@ export const HOME_A = {
     "cta": "Join the waitlist",
     "plateAlt": "A recording of Sadim on a news page: the shield beside the address bar counts what it stopped",
     "plateCaption": "Sadim on news.example, recorded from the running build.",
+    "moves": {
+      "title": "Three things an ordinary window does not do.",
+      "items": [
+        { "num": "01", "name": "Blocking", "line": "The request is refused at the route, so nothing is hidden after it arrives." },
+        { "num": "02", "name": "Spaces", "line": "A side strip with spaces and folders, or the strip above the address: one switch moves it, and it stays." },
+        { "num": "03", "name": "Tor", "line": "One window leaves through Tor. Your other windows keep their session and their sites." }
+      ]
+    },
     "shield": {
       "title": "This page asked for an ad and a tracker. Neither left.",
       "body": [
@@ -47,6 +55,14 @@ export const HOME_A = {
     "cta": "انضم إلى قائمة الانتظار",
     "plateAlt": "تسجيل من سديم على صفحة أخبار عربية: الدرع بجانب شريط العنوان يعدّ ما أوقفه",
     "plateCaption": "سديم على news.example، مسجَّل من البناء الذي يعمل.",
+    "moves": {
+      "title": "ثلاثة أشياء لا تفعلها نافذة عادية.",
+      "items": [
+        { "num": "٠١", "name": "الحجب", "line": "الطلب يُرفض عند مسار الاتصال، فلا شيء يُخفى بعد أن يصل." },
+        { "num": "٠٢", "name": "المساحات", "line": "شريط جانبي فيه المساحات والمجلدات، أو الشريط فوق العنوان: مفتاح واحد ينقلها وتبقى." },
+        { "num": "٠٣", "name": "تور", "line": "نافذة واحدة تخرج عبر تور، وبقية نوافذك تحتفظ بجلستها ومواقعها." }
+      ]
+    },
     "shield": {
       "title": "هذه الصفحة طلبت إعلانا ومتتبِّعا. لم يخرجا.",
       "body": [
