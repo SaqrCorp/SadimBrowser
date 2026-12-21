@@ -88,14 +88,82 @@ function replacement(colour, scheme, tokens) {
   throw new Error(`${colour} is not one of the drawing's colours; add it to ROLES rather than letting it through`);
 }
 
-/** One drawing, in one scheme: the source with only its colours rewritten. */
-export function draw(svg, scheme, tokens) {
-  return svg.replace(/#[0-9A-Fa-f]{6}/g, colour => replacement(colour, scheme, tokens));
+/** A colour as [r, g, b] 0-255. */
+const rgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+
+/** WCAG relative luminance. */
+function luminance([r, g, b]) {
+  const channel = value => {
+    const v = value / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
-/** The source with every colour masked: two files with the same mask are the same drawing. */
+/** WCAG contrast between two colours, 1 to 21. */
+export function contrast(one, other) {
+  const [hi, lo] = [luminance(one), luminance(other)].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** What an alpha of `ink` over `ground` looks like: how the browser blends an opacity, in sRGB. */
+const over = (ink, ground, alpha) => ink.map((channel, at) => channel * alpha + ground[at] * (1 - alpha));
+
+/**
+ * The alpha that weighs the same on this scheme's ground as the drawing's own alpha weighs on the ground it was drawn
+ * for. The three drawings were drawn once, for the dark ground, so their alphas are dark alphas: the same number is a
+ * different amount of ink on a light ground, and a hairline that glows on #0d0d16 whispers on #e3e2ec. This solves
+ * for the alpha whose contrast against the scheme's frame equals the contrast the original alpha has against the dark
+ * frame, so a line reads equally strongly in both schemes instead of equally thinly.
+ */
+export function weigh(alpha, scheme, tokens) {
+  if (scheme === "dark" || alpha === 0) {
+    return alpha;
+  }
+  const darkInk = rgb(tokens.accent.dark);
+  const darkGround = rgb(tokens.frame.dark);
+  const target = contrast(over(darkInk, darkGround, alpha), darkGround);
+  const ink = rgb(tokens.accent.light);
+  const ground = rgb(tokens.frame.light);
+  let lo = 0;
+  let hi = 1;
+  for (let step = 0; step < 40; step++) {
+    const mid = (lo + hi) / 2;
+    if (contrast(over(ink, ground, mid), ground) < target) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return Number(((lo + hi) / 2).toFixed(3));
+}
+
+/** One drawing, in one scheme: the source with its colours rewritten, and the accent's alphas weighed for the ground. */
+export function draw(svg, scheme, tokens) {
+  const accent = new RegExp(`${tokens.accent[scheme]}["']`, "i");
+  return svg.replace(/<[^>]+>/g, tag => {
+    const painted = tag.replace(/#[0-9A-Fa-f]{6}/g, colour => replacement(colour, scheme, tokens));
+    // Only the accent carries the drawing's lines: the card fills keep the alphas they were drawn with.
+    if (!accent.test(painted)) {
+      return painted;
+    }
+    return painted.replace(
+      // The element's own opacity and a gradient stop's: the card's fill-opacity is a window's density, not a line.
+      /(?<![-\w])(opacity|stop-opacity)="([0-9.]+)"/g,
+      (whole, name, value) => {
+        const weighed = weigh(Number(value), scheme, tokens);
+        // An alpha the ground did not ask to change keeps the text it was drawn with.
+        return weighed === Number(value) ? whole : `${name}="${weighed}"`;
+      }
+    );
+  });
+}
+
+/** The source with every colour and alpha masked: two files with the same mask are the same drawing. */
 export function geometry(svg) {
-  return svg.replace(/#[0-9A-Fa-f]{6}/g, "#000000");
+  return svg
+    .replace(/#[0-9A-Fa-f]{6}/g, "#000000")
+    .replace(/\b(opacity|fill-opacity|stop-opacity)="[0-9.]+"/g, '$1="0"');
 }
 
 function main() {
@@ -133,4 +201,7 @@ function main() {
   }
 }
 
-main();
+// Run only as a script: the tests import draw() and geometry() from here.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
