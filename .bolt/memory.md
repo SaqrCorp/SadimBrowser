@@ -2,30 +2,32 @@
 
 ## Product intent & audience
 
-- Project is "Sadim Browser" (SaqrCorp): a privacy-focused web browser with its own public repo; companion private repo `SaqrCorp/SadimBrowser-internal` holds additional internal info (handover kit, past internal audits) — not accessible from this environment.
+- Project is "Sadim Browser" (SaqrCorp): a privacy-focused web browser with its own public repo; companion repo `SaqrCorp/SadimBrowser-internal` is now public and accessible — contains a handover kit and two internal audits (61-finding December audit; 15-repo security audit).
 - Positioning targets the level of established privacy browsers (Zen, Brave) for comparison benchmarking.
-- Ecosystem includes: the browser itself, a website, a Cloudflare Worker (crash intake, waitlist), and a sync service.
+- Ecosystem: browser, website, Cloudflare Worker (crash intake, waitlist), sync service (Saqr ID / Wasl), Tor window, VPN bridge, Arc importer, new tab feed.
 
 ## Brand personality & voice
 
-- Audit and technical communication expected to be plain, direct, and actionable (per user's request for a "full audit" of a "messdup state").
+- Audit and technical communication: plain, direct, actionable; findings must have location and definition of "fixed".
 - Internal naming: "SShield" (ad/tracker blocker), "Wasl panel", "Tor window", "VPN bridge", "Arc importer", "new tab feed".
 
 ## Visual design & UX direction
 
-- Not yet inferred; no design decisions observed this turn.
+- Not yet inferred; no design decisions observed.
 
 ## Decisions, constraints & rationale
 
-- Audit approach agreed: re-verify existing open findings (inventory from 20 Dec lists 27 open items) against current code before finding new issues; use the repo's own tooling (security scan, patch checks, name checks) as baseline.
-- Comparison scope: ad-blocking approach (SShield vs Brave's built-in blocker / Zen's approach), Tor integration, sync design, VPN offering, default privacy settings (telemetry, fingerprinting, HTTPS upgrades, tracking-param stripping), and release/signing practices.
-- Cross-check constraint: private repo is unreachable; reconciliation limited to what the public repo claims about it, flagged as verified/outdated/contradicted.
-- Known open gaps identified in prior audits: missing security headers in the error page, unauthenticated confirm-by-link waitlist flow on the Cloudflare Worker.
-- Final deliverable format: single audit report with (1) issues ranked by severity, (2) meaningful gaps vs Zen/Brave, (3) prioritized fix list — each finding with location and definition of "fixed".
-- Open questions posed to user (awaiting answers): access to internal repo or its key files; comparison priority (privacy/security vs features vs release polish); whether audit covers live website/update servers or repo code only.
+- Audit approach: re-verify the 27 open items from the 20 Dec inventory against current code before finding new issues; run repo's own check scripts as baseline.
+- Internal repo's two audits match what the public repo's audit inventory summarizes — the public inventory is faithful, not a distortion.
+- Internal repo front page is stale (claims no release/deployed site) while public repo shows shipped beta and live site; treat public repo as source of truth, flag internal claims as outdated.
+- Internal-only (owner-level) risks to fold into final report: no working Wasl database backup (Saqr ID accounts exist in one place only), single-person account access with one account lacking 2FA, Blacksmith CI bill past its $100 limit (against $0 budget rule), stale Cloudflare tokens, two SShield crawlers on two accounts with repos disagreeing on which is live, no external downtime monitor.
+- Internal security audit confirms no leaked secret values in repo; remaining big risks are owner actions (backup permission, branch protection, secret environments), not code.
+- Comparison scope: ad-blocking (SShield vs Brave/Zen), Tor integration, sync design, VPN, default privacy settings (telemetry, fingerprinting, HTTPS upgrades, tracking-param stripping), release/signing practices; build on internal audit's Zen research (session-loss complaints, fork update lag) rather than repeating it.
+- Report structure: single document — issues ranked by severity, meaningful gaps vs Zen/Brave, ordered fix list separating "code fixes" from "owner-only steps".
+- Known code gaps to re-verify: error-page missing security headers, unauthenticated confirm-by-link waitlist flow, patch fuzz, pref check gap, missing update deadline alarm, Arc importer unsafe URL handling, feed unbounded fetches, load-replay in Tor/VPN bridge, missing user-gesture check, sync phrase-as-key design.
 
 ## Open questions & assumptions
 
-- Assume user wants code-level audit plus competitive comparison, not just a review of existing docs.
-- Assume repo's audit inventory (20 Dec) may be stale; treat as unverified until re-checked.
-- Assume internal repo contains secrets/account/key-storage details relevant to audit — reference only; never store such values in memory if they surface.
+- Awaiting user answers: (1) comparison priority — privacy/security vs features/speed vs release polish; (2) audit live website/update servers too, or repo code only. Question about internal repo access is resolved (now public).
+- Assume the 20 Dec inventory may be stale; treat as unverified until re-checked.
+- Handover kit references accounts, secrets map, and key storage — reference only; never store secret values in memory if they surface.
