@@ -184,7 +184,7 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   gap: var(--sadim-space-2);
   box-sizing: border-box;
   /* Never wider than the window, whatever the column does: at 390 the field ran past the right edge (dev2.5 row ج3) */
-  inline-size: min(640px, calc(100vw - 2 * var(--sadim-space-4)), calc(100% - 2 * var(--sadim-space-6)));
+  inline-size: min(480px, calc(100vw - 2 * var(--sadim-space-4)), calc(100% - 2 * var(--sadim-space-6)));
   margin: 0 auto var(--sadim-space-6);
   padding-inline: var(--sadim-space-4);
   block-size: 48px;
