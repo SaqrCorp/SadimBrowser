@@ -32,7 +32,17 @@ for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeh
 
 // The background answers this port and nothing else answers the panel.
 const port = browser.runtime.connect({ name: 'panel' });
-const windowId = browser.windows.getCurrent().then((win) => win.id);
+/**
+ * The window this panel belongs to. The frame owns the box and knows the window, so it passes the id in the page's
+ * own URL; a page opened on its own (a tab, for a look) falls back to asking. Not browser.windows alone: the box's
+ * browser element is a content browser, so the page gets the content-script API, which has no windows object.
+ */
+const windowId = (async () => {
+  const given = Number(new URLSearchParams(location.search).get('windowId'));
+  if (Number.isSafeInteger(given) && given > 0) return given;
+  const win = await browser.windows.getCurrent();
+  return win.id;
+})();
 const pending = new Map();
 let nextReply = 1;
 function request(type, payload = {}) {

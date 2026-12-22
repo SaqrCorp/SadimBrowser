@@ -94,8 +94,10 @@ export const SadimWaslPanel = {
             <toolbarbutton id="sadim-wasl-close" class="close-icon" data-l10n-id="sadim-wasl-panel-close"/>
           </hbox>
           <!-- remote="true": the add-on's page is web content, and a content browser that is not remote never loads
-               it - the box then sits on about:blank with no error to see (build 153.9.0.1a0, 2026-12-22). -->
-          <browser id="${BROWSER_ID}" type="content" remote="true" flex="1" nodefaultsrc="true"/>
+               it - the box then sits on about:blank with no error to see (build 153.9.0.1a0, 2026-12-22).
+               message and the message manager group are what put the add-on's browser object in the page: without
+               them the page runs with no API at all (same build, same day). -->
+          <browser id="${BROWSER_ID}" type="content" remote="true" message="true" messagemanagergroup="browsers" flex="1" nodefaultsrc="true"/>
         </vbox>`)
     );
     doc.getElementById("sadim-wasl-close").addEventListener("command", () => this.close(win));
@@ -120,11 +122,15 @@ export const SadimWaslPanel = {
   },
 
   /** The add-on's page in the docked box, or the stand-in when the add-on is not installed. */
-  pageURL() {
+  pageURL(win) {
     try {
       const policy = WebExtensionPolicy.getByID(ADDON);
       if (policy?.mozExtensionHostname) {
-        return `moz-extension://${policy.mozExtensionHostname}/panel/panel.html`;
+        // The page is told which window it belongs to: it is a content browser's page, so it has the content-script
+        // API and no browser.windows to ask (build 153.9.0.1a0, 2026-12-22).
+        const id = win?.docShell?.outerWindowID;
+        const query = Number.isSafeInteger(id) && id > 0 ? `?windowId=${id}` : "";
+        return `moz-extension://${policy.mozExtensionHostname}/panel/panel.html${query}`;
       }
     } catch (e) {
       console.error("Sadim Wasl panel: the add-on's page", e);
@@ -185,7 +191,7 @@ export const SadimWaslPanel = {
     if (!browser) {
       return false;
     }
-    const url = this.pageURL();
+    const url = this.pageURL(win);
     if (!browser.getAttribute("src") || browser.currentURI?.spec !== url) {
       browser.setAttribute("src", url);
     }

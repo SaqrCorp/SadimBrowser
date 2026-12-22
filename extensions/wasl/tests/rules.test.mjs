@@ -349,3 +349,14 @@ test('the 16 px Wasl mark is the theme copy, and every panel icon is a generated
     assert.match(read('panel/panel.css'), new RegExp(`\\[data-icon="${name}"\\]`));
   }
 });
+
+test('the panel takes its window from the URL the frame opens it with', () => {
+  // The box's browser element is a content browser, so the page gets the content-script API and has no
+  // browser.windows to ask (build 153.9.0.1a0, 2026-12-22: panel.js threw on browser.windows.getCurrent and the
+  // panel never painted). The frame owns the box and knows the window, so it passes the id in the page's URL.
+  const panel = read('panel/panel.js');
+  assert.match(panel, /new URLSearchParams\(location\.search\)\.get\('windowId'\)/);
+  assert.match(panel, /Number\.isSafeInteger\(given\) && given > 0/);
+  // Asking stays the fallback, for a page opened on its own.
+  assert.match(panel, /await browser\.windows\.getCurrent\(\)/);
+});
