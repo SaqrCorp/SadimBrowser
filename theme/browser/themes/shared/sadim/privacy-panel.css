@@ -68,6 +68,11 @@
 }
 
 #sadim-site-section {
+  /* CSS flexbox, not the XUL box the vbox tag gives it: a XUL box measures a row's height before the row's text
+     wraps, so the Scripts description's second line ran into "Secure connection only" below it and the gap between
+     rows was lost (measured, build 153.9.0.1a0, 2026-12-22). */
+  display: flex;
+  flex-direction: column;
   gap: var(--space-medium);
   margin-block: var(--space-large);
   margin-inline: var(--panel-menuitem-margin-inline);
@@ -79,6 +84,12 @@
 
   > .trustpanel-header {
     margin: 0;
+  }
+
+  /* A row is as tall as its label and its description, wrapped or not. */
+  > moz-toggle {
+    block-size: auto;
+    align-self: stretch;
   }
 }
 

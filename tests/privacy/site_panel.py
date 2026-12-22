@@ -121,6 +121,17 @@ def english(args, base, other):
                     etpHint: q('trustpanel-etp-description').textContent};""")
         check("section header", state["header"] == "This site", state["header"])
         check("toggles start on, on, off", [state["scripts"], state["https"], state["forget"]] == [True, True, False])
+        # A row takes the height of its wrapped description: the Scripts description wraps to two lines and ran into
+        # the "Secure connection only" row below it (measured, build 153.9.0.1a0, 2026-12-22). The number is how far
+        # the description's bottom edge runs past its row's bottom edge; 0 or less means it is inside.
+        rows = chrome(d, """return ['sadim-site-scripts', 'sadim-site-https', 'sadim-site-forget'].map(id => {
+            const row = document.getElementById(id);
+            const desc = row.shadowRoot.querySelector('.description');
+            const box = row.getBoundingClientRect();
+            return [id, Math.round(desc.getBoundingClientRect().bottom - box.bottom),
+                    Math.round(box.height), desc.scrollHeight];
+        });""")
+        check("each site row takes its description's height", all(row[1] <= 0 for row in rows), rows)
         check("Saqr shield instead of the mascot", "sadim/privacy/shield" in state["image"], state["image"])
         check("no \"Sadim is protecting you\" headline", state["headline"] == "none", state["headline"])
         # The split (owner, 2026-12-21, his item 6): the shield has its own panel, so the site panel no longer carries
