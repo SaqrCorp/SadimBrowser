@@ -496,6 +496,22 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 #root main.content > .sadim-sheet {
   container-type: normal;
 }
+/*
+ * A guard, not a fix (2026-12-22). A sheet's child that takes its own max-content width instead of the sheet's runs past
+ * the sheet's inline end and out of the window: the owner's build showed the foot 1408 wide on a 1060 sheet, so
+ * Customise sat 189 px past the sheet at every window width and could not be clicked, and the cards ran past the
+ * window with it. Measured at 0d63212, in this tree, the same geometry lays the foot and the row at the sheet's own
+ * 1060 in both directions, so nothing here is being repaired; what was missing is that the stretch was only the flex
+ * default. Stated here, and capped, a child can no longer be wider than the surface it sits on whatever a rule above
+ * the sheet does in a future tree.
+ */
+.sadim-sheet {
+  align-items: stretch;
+}
+.sadim-sheet > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 /* The row's own surface is the cards' now: the sheet is the wrapper that puts them in the page's column */
 .sadim-sheet.sadim-bar {
   padding: 0;
