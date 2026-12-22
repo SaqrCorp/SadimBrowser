@@ -612,7 +612,7 @@ export const SadimSpaces = {
       const chip = doc.createElement("button");
       chip.id = id;
       chip.className = "sadim-space-chip";
-      chip.setAttribute("aria-haspopup", "menu");
+      chip.setAttribute("aria-haspopup", "listbox");
       chip.setAttribute("aria-expanded", "false");
       const icon = doc.createElement("img");
       icon.className = "sadim-space-chip-icon";
@@ -657,18 +657,18 @@ export const SadimSpaces = {
       const rail = doc.createXULElement("hbox");
       rail.id = "sadim-space-rail";
       rail.setAttribute("role", "listbox");
-      panel.append(rail);
+      doc.l10n.setAttributes(rail, "sadim-space-panel-list");
+      const content = doc.createXULElement("hbox");
+      content.id = "sadim-space-panel-content";
+      content.append(rail);
+      panel.append(content);
       rail.addEventListener("click", ({ target }) => {
         const card = target.closest?.(".sadim-space-card");
-        if (!card) {
+        if (!card?.dataset.userContextId) {
           return;
         }
         panel.hidePopup();
-        if (card.id == "sadim-space-panel-new") {
-          this.addSpace(win).catch(console.error);
-        } else if (card.dataset.userContextId) {
-          this.switchTo(win, Number(card.dataset.userContextId));
-        }
+        this.switchTo(win, Number(card.dataset.userContextId));
       });
       rail.addEventListener("keydown", event => this._onRailKey(win, panel, event));
       panel.addEventListener("popuphidden", () => {
@@ -679,6 +679,25 @@ export const SadimSpaces = {
       });
       doc.getElementById("mainPopupSet").append(panel);
     }
+    const content = panel.querySelector("#sadim-space-panel-content");
+    let add = content.querySelector("#sadim-space-panel-new");
+    if (!add) {
+      add = doc.createXULElement("button");
+      add.id = "sadim-space-panel-new";
+      add.className = "sadim-space-card sadim-space-card-new";
+      add.addEventListener("click", () => {
+        panel.hidePopup();
+        this.addSpace(win).catch(console.error);
+      });
+      const addIcon = doc.createXULElement("image");
+      addIcon.className = "sadim-space-card-icon";
+      addIcon.setAttribute("src", ICON_URL("plus"));
+      const addName = doc.createXULElement("label");
+      addName.className = "sadim-space-card-name";
+      doc.l10n.setAttributes(addName, "sadim-spaces-new");
+      add.append(addIcon, addName);
+      content.append(add);
+    }
     const active = this.activeSpace(win);
     const rail = panel.querySelector("#sadim-space-rail");
     const cards = this.list().map(space => {
@@ -686,9 +705,11 @@ export const SadimSpaces = {
       card.className = "sadim-space-card";
       card.setAttribute("role", "option");
       card.dataset.userContextId = String(space.userContextId);
-      if (space.userContextId === active) {
+      const selected = space.userContextId === active;
+      card.setAttribute("aria-selected", String(selected));
+      card.setAttribute("tabindex", selected ? "0" : "-1");
+      if (selected) {
         card.setAttribute("selected", "true");
-        card.setAttribute("aria-selected", "true");
       }
       const icon = doc.createXULElement("image");
       icon.className = "sadim-space-card-icon";
@@ -703,18 +724,8 @@ export const SadimSpaces = {
       card.append(icon, name);
       return card;
     });
-    const add = doc.createXULElement("button");
-    add.id = "sadim-space-panel-new";
-    add.className = "sadim-space-card sadim-space-card-new";
-    const addIcon = doc.createXULElement("image");
-    addIcon.className = "sadim-space-card-icon";
-    addIcon.setAttribute("src", ICON_URL("plus"));
-    const addName = doc.createXULElement("label");
-    addName.className = "sadim-space-card-name";
-    doc.l10n.setAttributes(addName, "sadim-spaces-new");
-    add.append(addIcon, addName);
-    rail.replaceChildren(...cards, add);
-    await doc.l10n.translateElements([...rail.querySelectorAll("[data-l10n-id]")]);
+    rail.replaceChildren(...cards);
+    await doc.l10n.translateElements([...panel.querySelectorAll("[data-l10n-id]")]);
     const first = rail.querySelector(".sadim-space-card[selected]") || rail.firstElementChild;
     panel.addEventListener("popupshown", () => first?.focus(), { once: true });
     chip.setAttribute("open", "true");
@@ -742,6 +753,9 @@ export const SadimSpaces = {
       return;
     }
     event.preventDefault();
+    for (const card of cards) {
+      card.setAttribute("tabindex", card === cards[next] ? "0" : "-1");
+    }
     cards[next].focus();
   },
 

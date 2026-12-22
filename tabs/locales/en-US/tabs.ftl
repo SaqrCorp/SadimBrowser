@@ -85,6 +85,8 @@ sadim-space-chip-main =
     .aria-label = Space: { sadim-space-main-name }
 sadim-space-menu-main =
     .label = { sadim-space-main-name }
+sadim-space-panel-list =
+    .aria-label = Spaces
 
 ## The side panels' edges, which a pointer drags and the arrow keys move
 

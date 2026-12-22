@@ -7,7 +7,7 @@
 // them. The window half is not tested here; nothing in this file needs a browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import {
@@ -66,6 +66,17 @@ test('every icon a tab can be given is a file the build actually carries', () =>
   assert.equal(tabIconOf(TAB_ICONS[0]), TAB_ICONS[0]);
   assert.equal(tabIconOf('not-an-icon'), null);
   assert.equal(tabIconOf(''), null);
+});
+
+test("the Spaces panel's add button uses a packaged Saqr plus icon", () => {
+  const spaces = read('tabs/SadimSpaces.sys.mjs');
+  const jar = read('tabs/jar.mn');
+  assert.match(spaces, /ICON_URL\("plus"\)/);
+  assert.match(
+    jar,
+    /content\/browser\/sadim\/tabs\/icons\/plus\.svg\s+\(\.\.\/\.\.\/themes\/shared\/sadim\/icons\/plus\.svg\)/
+  );
+  assert.ok(existsSync(join(REPO, 'theme/browser/themes/shared/sadim/icons/plus.svg')));
 });
 
 test('the tab menu has a word in both languages for every icon and colour it offers', () => {

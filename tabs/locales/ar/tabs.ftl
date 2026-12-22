@@ -90,6 +90,8 @@ sadim-space-chip-main =
     .aria-label = المساحة: { sadim-space-main-name }
 sadim-space-menu-main =
     .label = { sadim-space-main-name }
+sadim-space-panel-list =
+    .aria-label = المساحات
 
 ## حافتا اللوحتين الجانبيتين، يسحبهما المؤشر وتحرّكهما مفاتيح الأسهم
 
