@@ -321,7 +321,11 @@ test("the shield panel: one question, its counts in the reader's digits, no cont
   // Nothing of Firefox's is moved: it refreshes its own rows when its own panel opens, and cannot be asked to do it
   // in ours, so its tracking protection row and tracker count stay where Firefox put them.
   assert.doesNotMatch(panel, /anchor\.before\(/);
-  assert.doesNotMatch(panel, /trustpanel-blocker-section/);
+  // The owner's item of 2026-12-22 puts SShield's count where Firefox's tracker count was, so the panel does read
+  // Firefox's blocker section, to put one row in it. That superseded the 2026-12-21 rule this line used to state
+  // (nothing in panel.js may name the section); what still holds is that Firefox's own rows are not moved, which the
+  // assertions above and the section's own CSS rule below check.
+  assert.match(panel, /this\._el\("trustpanel-blocker-section"\)/);
   assert.doesNotMatch(panel, /section\.append\(anchor\);/);
   assert.match(panel, /let applies = this\._applies\(browser\);/);
   // Firefox's headline ("Sadim is protecting you") still goes from the site panel, which says nothing about protection
