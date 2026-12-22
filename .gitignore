@@ -27,3 +27,4 @@ shield/crawler/lists/
 shield/dist/
 shield/.wrangler/
 shield/crawler-worker/src/generated/
+.env
