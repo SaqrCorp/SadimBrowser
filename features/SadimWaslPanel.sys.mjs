@@ -84,6 +84,8 @@ export const SadimWaslPanel = {
     // F2, read later, Retype and the context menus all sat after this call in that function (2026-12-21, the audit of
     // 89c2fe3). CustomizeMode.sys.mjs reaches it the same way (this.#window.MozXULElement.parseXULToFragment), as
     // does SadimUrlbar.sys.mjs in this tree (win.MozXULElement.insertFTLIfNeeded).
+    // The box and its splitter, before the page in the row. Which physical edge they take is decided in
+    // wasl-panel.css and nowhere else (owner, 2026-12-22: the right, in Arabic too, where the inline end is the left).
     page.before(
       win.MozXULElement.parseXULToFragment(`
         <splitter id="${SPLITTER_ID}" hidden="true"/>
@@ -100,6 +102,13 @@ export const SadimWaslPanel = {
           <browser id="${BROWSER_ID}" type="content" remote="true" message="true" messagemanagergroup="browsers" flex="1" nodefaultsrc="true"/>
         </vbox>`)
     );
+    // The physical edge, set here as inline styles because they beat the sheets the window already loads: the right in
+    // both directions (owner, 2026-12-22). The row lays out along the inline direction, so the same edge needs opposite
+    // orders - page, splitter, box in a left-to-right window; box, splitter, page in a right-to-left one.
+    const rightToLeft = win.getComputedStyle(doc.documentElement).direction === "rtl";
+    doc.getElementById("tabbrowser-tabbox").style.order = "0";
+    doc.getElementById(SPLITTER_ID).style.order = rightToLeft ? "-1" : "1";
+    doc.getElementById(PANEL_ID).style.order = rightToLeft ? "-2" : "2";
     doc.getElementById("sadim-wasl-close").addEventListener("command", () => this.close(win));
     const splitter = doc.getElementById(SPLITTER_ID);
     for (const type of ["command", "mouseup", "keyup"]) {
