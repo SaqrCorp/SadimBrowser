@@ -57,6 +57,31 @@ test("every string the page and Settings use exists", () => {
   }
 });
 
+test("every string the page draws is one it asked the localization system for", () => {
+  // t(id) is `strings[id] ?? id`, and `strings` is filled once from STRING_IDS. An id the page draws but never asks
+  // for paints as its own name. The list and the calls that draw from it are written apart, so they are checked apart
+  // here: on the 2026-12-21 build the customise panel showed "sadim-home-language", "sadim-home-language-note" and the
+  // select's "sadim-home-language-ar"/"-en" as those literals in both locales, because the language block drew four
+  // ids the list never named (and the picture block five more, which only draw once the ground is Sadim's own).
+  const at = page.indexOf("const STRING_IDS = [");
+  assert.ok(at > -1, "the page has no STRING_IDS");
+  const list = page.slice(at, page.indexOf("\n];", at));
+  const asked = new Set([...list.matchAll(/"([a-z0-9-]+)"/g)].map(m => m[1]));
+  const prefixes = [...list.matchAll(/`(sadim-home-[a-z-]+)-\$\{/g)].map(m => m[1]);
+  const covered = id => asked.has(id) || prefixes.some(p => id.startsWith(`${p}-`));
+  const drawn = [...page.matchAll(/t\("(sadim-home-[a-z0-9-]+)"/g)].map(m => m[1]).filter(id => id !== "sadim-home-ready");
+  assert.ok(drawn.length > 40, "the page's t() calls were not found");
+  for (const id of drawn) {
+    assert.ok(covered(id), `${id} is drawn but never asked for, so it paints as its own name`);
+  }
+  for (const [, prefix] of page.matchAll(/t\(`(sadim-home-[a-z-]+)-\$\{/g)) {
+    assert.ok(
+      prefixes.includes(prefix) || [...asked].some(id => id.startsWith(`${prefix}-`)),
+      `${prefix}-* is drawn but never asked for`
+    );
+  }
+});
+
 test("settings/prefs.js sets every home pref to the rules' default", () => {
   const prefs = read("settings/prefs.js");
   for (const [name, rule] of Object.entries(SETTINGS)) {
