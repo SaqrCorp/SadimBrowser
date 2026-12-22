@@ -310,6 +310,14 @@ test("the shield panel: one question, its counts in the reader's digits, no cont
   assert.match(panel, /PANEL_ID: "sadim-shield-popup",/);
   assert.match(panel, /popupSet\.append\(/);
   assert.match(panel, /<panel id="sadim-shield-popup"/);
+  // Opened through PanelMultiView, not with panel.openPopup: the panel's content is a <panelview>, and a panelview
+  // that is not [visible] is collapsed (panelUI-shared.css), so a direct openPopup reached state=open at 2x2 px and
+  // painted nothing while the content was correct (measured, build 153.9.0.1a0, 2026-12-22).
+  assert.match(panel, /PanelMultiView\.openPopup\(panel, anchor,/);
+  assert.doesNotMatch(panel, /^\s*panel\.openPopup\(/m);
+  // The site panel's own opening sets both attributes: the headline's, and the one that hides Firefox's tracker
+  // count while SShield is counting (measured, build 153.9.0.1a0, 2026-12-22).
+  assert.match(panel, /popup\?\.toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
   // Nothing of Firefox's is moved: it refreshes its own rows when its own panel opens, and cannot be asked to do it
   // in ours, so its tracking protection row and tracker count stay where Firefox put them.
   assert.doesNotMatch(panel, /anchor\.before\(/);

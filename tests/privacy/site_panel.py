@@ -104,6 +104,12 @@ def english(args, base, other):
         d.get(base)
         check("scripts run by default", d.title == "script ran", d.title)
         check("panel opens with the section", open_panel(d))
+        # Firefox's own tracker count is hidden on the site panel while SShield is the counter there; the attribute
+        # that hides it used to be written only when the shield's own panel opened, so opening the site chip first
+        # left "0 Trackers blocked on this site" beside SShield's figure (measured, build 153.9.0.1a0, 2026-12-22).
+        check("the site panel knows whether SShield is counting",
+              chrome(d, """const p = document.getElementById('trustpanel-popup');
+                  return p.hasAttribute('sadim-shield-on') == gSadimShieldPanel._blocking(gBrowser.selectedBrowser);"""))
         state = chrome(d, """const q = id => document.getElementById(id);
             return {header: q('sadim-site-header').textContent, scripts: q('sadim-site-scripts').pressed,
                     https: q('sadim-site-https').pressed, forget: q('sadim-site-forget').pressed,
@@ -132,6 +138,15 @@ def english(args, base, other):
         # The shield's own panel, opened by the S-pill: the site's name, the switch, one status line, the rest one
         # disclosure down, and the line about a broken site.
         check("the shield panel opens from its button", open_shield(d))
+        # A panel whose content is a panelview has no box until PanelMultiView shows its main view; opened directly it
+        # reached state=open at 2x2 px with its content built and painted nothing (measured, build 153.9.0.1a0,
+        # 2026-12-22).
+        box = chrome(d, """const p = document.getElementById('sadim-shield-popup');
+            const r = p.getBoundingClientRect();
+            return [r.width, r.height, p.scrollHeight,
+                    getComputedStyle(document.getElementById('sadim-shield-popup-mainView')).visibility];""")
+        check("the shield panel has a box", box[0] > 300 and box[1] > 100 and box[2] > 100, box)
+        check("its main view is visible, not collapsed", box[3] == "visible", box[3])
         shield = chrome(d, """const q = id => document.getElementById(id);
             return {host: q('sadim-shield-popup-host').textContent,
                     site: !!q('sadim-shield-site') && !q('sadim-shield-site').hidden,

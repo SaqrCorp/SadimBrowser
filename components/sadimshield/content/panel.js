@@ -142,8 +142,15 @@ var gSadimShieldPanel = {
       this._fillHost();
       this.update();
     } else if (event.type == "popupshowing" && event.target.id == "trustpanel-popup") {
-      // The site panel no longer carries the shield's area; it only has to hide Firefox's protection headline there.
-      this._el("trustpanel-popup")?.toggleAttribute("sadim-shield-area", this._applies(gBrowser.selectedBrowser));
+      // The site panel no longer carries the shield's area; it has to hide Firefox's protection headline there, and
+      // Firefox's own tracker count with it: that count is only what Firefox's tracking protection stopped, so on a
+      // page where SShield stopped some it says "0 Trackers blocked" beside SShield's figure. Both attributes are set
+      // here, not only in update(): update() runs when the shield's own panel opens, and the site panel is usually
+      // the one opened first. Measured on build 153.9.0.1a0, 2026-12-22.
+      let popup = this._el("trustpanel-popup");
+      let browser = gBrowser.selectedBrowser;
+      popup?.toggleAttribute("sadim-shield-area", this._applies(browser));
+      popup?.toggleAttribute("sadim-shield-on", this._blocking(browser));
     } else if (event.type == "command" && event.currentTarget.id == "sadim-shield-advanced") {
       this._toggleAdvanced();
     } else if (event.type == "command" && event.currentTarget.id == "sadim-shield-popup-close") {
@@ -256,7 +263,13 @@ var gSadimShieldPanel = {
     if (!panel || panel.state == "open") {
       return;
     }
-    panel.openPopup(anchor, "bottomright topright", 0, 4, false, false, event);
+    // Through PanelMultiView, not panel.openPopup: the panel's content is a <panelview>, and only PanelMultiView's
+    // own openPopup shows the main view (it sets [visible] on it, and panelUI-shared.css collapses a panelview that
+    // is not [visible]). Opened directly, the panel reached state=open with a 2x2 box and painted nothing while its
+    // content was built and correct: build 153.9.0.1a0, measured 2026-12-22.
+    PanelMultiView.openPopup(panel, anchor, "bottomright topright", 0, 4, false, false, event).catch(e =>
+      console.error("SShield: the panel did not open", e)
+    );
   },
 
   /** The site's name at the top of the panel: what the answer below is about. */
