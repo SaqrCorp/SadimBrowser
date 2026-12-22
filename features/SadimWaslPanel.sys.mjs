@@ -93,7 +93,9 @@ export const SadimWaslPanel = {
             <label id="sadim-wasl-title" data-l10n-id="sadim-wasl-panel-title" flex="1" crop="end"/>
             <toolbarbutton id="sadim-wasl-close" class="close-icon" data-l10n-id="sadim-wasl-panel-close"/>
           </hbox>
-          <browser id="${BROWSER_ID}" type="content" flex="1" nodefaultsrc="true"/>
+          <!-- remote="true": the add-on's page is web content, and a content browser that is not remote never loads
+               it - the box then sits on about:blank with no error to see (build 153.9.0.1a0, 2026-12-22). -->
+          <browser id="${BROWSER_ID}" type="content" remote="true" flex="1" nodefaultsrc="true"/>
         </vbox>`)
     );
     doc.getElementById("sadim-wasl-close").addEventListener("command", () => this.close(win));
@@ -158,10 +160,6 @@ export const SadimWaslPanel = {
     if (lazy.PrivateBrowsingUtils.isWindowPrivate(win)) {
       return false;
     }
-    const browser = doc.getElementById(BROWSER_ID);
-    if (browser && !browser.getAttribute("src")) {
-      browser.setAttribute("src", this.pageURL());
-    }
     // Measured before the change, as patches/0195 does for Firefox's own panels: the move is from where the parts are
     // drawn now to where they land once the box is in the flow.
     lazy.SadimPanels.animate(win);
@@ -170,7 +168,27 @@ export const SadimWaslPanel = {
     panel.hidden = false;
     splitter.hidden = false;
     this.layout(win);
+    // The page last: the box is in the flow by now, so the browser element has a frame to load into.
+    this.load(win);
     this.focus(win);
+    return true;
+  },
+
+  /**
+   * The add-on's page in the box, set once the box is shown (open). The browser element is remote (see the element
+   * itself): a content browser that is not remote never loads the add-on's moz-extension page, and the box stays an
+   * empty about:blank without an error anywhere - measured on build 153.9.0.1a0, 2026-12-22. A window that opened
+   * before the add-on was installed has a browser still at about:blank, so the page is set again on the next open.
+   */
+  load(win) {
+    const browser = win.document.getElementById(BROWSER_ID);
+    if (!browser) {
+      return false;
+    }
+    const url = this.pageURL();
+    if (!browser.getAttribute("src") || browser.currentURI?.spec !== url) {
+      browser.setAttribute("src", url);
+    }
     return true;
   },
 

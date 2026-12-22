@@ -143,8 +143,12 @@ this.sadimWasl = class extends ExtensionAPI {
         setAccount(account) {
           saqrId()?.setAccount(account ?? null);
         },
-        // Wasl's button: the frame opens or closes the docked panel in that window.
-        togglePanel(details) {
+        // Wasl's button: the frame opens or closes the docked panel in that window. It answers with a promise on
+        // every path, because the add-on's click handler chains .catch() on what this returns
+        // (background.js: browserAction.onClicked). Returning undefined there was a TypeError, and the panel never
+        // opened: build 153.9.0.1a0, 2026-12-22. The schema's "async": true is what turns this promise into the one
+        // the add-on sees.
+        async togglePanel(details) {
           const id = details?.windowId;
           let win = null;
           try {
@@ -153,7 +157,10 @@ this.sadimWasl = class extends ExtensionAPI {
             win = null;
           }
           const target = win ?? Services.wm.getMostRecentBrowserWindow();
-          if (target) panel().toggle(target);
+          if (!target) {
+            return false;
+          }
+          return panel().toggle(target);
         },
       },
     };
