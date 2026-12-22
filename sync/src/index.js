@@ -7,6 +7,7 @@
 
 import { createHandler } from "./api.js";
 import { createSaqrIdentity, keysFromJwks } from "./assertion.js";
+import { createConnectHandler } from "./connect.js";
 import { Store } from "./store.js";
 import { createRevokeHandler } from "./revoke.js";
 import { createTokenHandler } from "./tokenserver.js";
@@ -44,6 +45,12 @@ export default {
     const { secrets, isRevoked, tokens } = wiring(env, url.origin);
     const storage = createHandler({ db: env.DB, secrets, isRevoked });
 
+    if (url.pathname === "/__connect") {
+      return createConnectHandler({
+        tokens,
+        connectSecret: env.SYNC_CONNECT_SECRET,
+      })(request);
+    }
     if (url.pathname === "/1.0/sync/1.5" || url.pathname === "/1.0/sync/1.5/") {
       return tokens(request);
     }

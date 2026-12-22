@@ -12,13 +12,18 @@ anchors it applies to.
 ## The three layers
 
 ```
-browser ── assertion (ES256, 5 min) ──▶ tokenserver ── sync token (1 h) ──▶ storage
-   │                                        │                                  │
-   └── phrase (25 words) ── AES-256-GCM ────┴──── ciphertext only ─────────────┘
+browser ── PKCE code + verifier ──▶ sync Worker ── secret trade ──▶ Saqr ID / Wasl
+                                       │                                │
+                                       └── assertion (ES256, 5 min) ◀──┘
+                                       └── Sync token (1 h) ──▶ storage
+browser ── phrase (25 words) ── AES-256-GCM ───────────────────▶ ciphertext only
 ```
 
 - **Identity**: a Saqr ID assertion, verified against the published JWKS with
   no call to Saqr ID. `src/assertion.js`.
+- **Code trade**: `/__connect` trades the one-use PKCE code with Wasl from the
+  Worker, where `SYNC_CONNECT_SECRET` stays private. It returns a Sync token,
+  never the assertion or the client secret. `src/connect.js`.
 - **Authorisation**: the tokenserver mints a sync token from it. A token is a
   plaintext and a key derived from it, so nothing is stored and any number of
   storage servers can verify it. `src/tokenserver.js`, `src/token.js`.
@@ -44,6 +49,7 @@ mid-session rather than when its hour runs out.
 | `GET /{collection}/{id}` | one record, `304` when `X-If-Modified-Since` has not moved |
 | `PUT /{collection}/{id}` | write one record |
 | `DELETE /{collection}/{id}` | delete one record |
+| `POST /__connect` | trade `{code, codeVerifier}` with Wasl and return `{accountId, token}`; requires `SYNC_CONNECT_SECRET` |
 
 Headers the client depends on, all implemented and tested: `X-Weave-Timestamp`
 on every answer, `X-Last-Modified`, `X-Weave-Records`,
@@ -69,6 +75,7 @@ npx wrangler d1 create sadim-sync            # put the id in wrangler.toml
 npx wrangler d1 execute sadim-sync --remote --file schema.sql
 npx wrangler secret put SYNC_SECRETS         # {"1":"..."}
 npx wrangler secret put SYNC_ACTIVE_KID      # 1
+npx wrangler secret put SYNC_CONNECT_SECRET  # Wasl's sadim-sync client secret; keep identical on Wasl
 npx wrangler deploy
 ```
 
@@ -88,7 +95,8 @@ node --test test/*.test.mjs
 
 55 tests. The ones that matter:
 
-- **`test/e2e.test.mjs`** — the acceptance test. An account signs in with a real
+- **`test/e2e.test.mjs`** — a server-and-crypto integration test, not a browser
+  run. A test account signs in with a real
   ES256 assertion, a phrase is generated, a bookmark, a password, a history
   entry and a tab are written, a second device signs in with the phrase typed
   back in and reads all four, and the server's own rows are then searched for
@@ -116,6 +124,12 @@ the SQL that runs.
 - **JWKS caching** is a `wrangler.toml` variable today, refreshed on deploy.
   The contract asks for an hourly fetch with a cached copy; that is a small
   addition to `src/assertion.js`.
-- **The Saqr ID side of the contract does not exist yet**: the assertion, the
-  JWKS endpoint and the revocation callback are the three things Saqr ID has to
-  publish for this to work outside a test.
+- **The browser client is not integrated yet.** The Worker can trade the
+  one-use PKCE code server-side and mint a token, but Firefox's Sync engines
+  are still disabled and no browser settings, phrase-entry, or synchronization
+  flow calls this endpoint. The browser-side data mapping, encrypted record
+  format, conflict handling and sync UI remain to be implemented and tested.
+- **Production activation is unverified.** Wasl's source implements the
+  `sadim-sync` client, assertion and revocation contract, but this repository
+  cannot establish whether the production `SYNC_CONNECT_SECRET` and signing
+  keys are configured. Do not treat successful local tests as a live connection.

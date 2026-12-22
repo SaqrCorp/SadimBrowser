@@ -1096,7 +1096,18 @@
   padding: 10px;
 }
 
+#sadim-space-panel-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: min(680px, calc(100vw - 32px));
+  max-block-size: calc(100vh - 32px);
+  overflow: auto;
+}
+
 #sadim-space-rail {
+  display: flex;
+  flex: none;
   gap: 8px;
 }
 
@@ -1104,8 +1115,10 @@
   appearance: none;
   display: flex;
   flex-direction: column;
+  flex: none;
   align-items: center;
   gap: 6px;
+  box-sizing: border-box;
   inline-size: 84px;
   padding: 12px 8px 10px;
   border: 0;
