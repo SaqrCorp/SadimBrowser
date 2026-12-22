@@ -334,7 +334,11 @@ test("the shield panel: one question, its counts in the reader's digits, no cont
   // Tracking protection is a quiet row: not a heading
   assert.match(css, /> #trustpanel-etp-label \{\s*font-weight: normal;/);
   // One status line: the total, in the reader's digits, or nothing blocked
-  assert.match(panel, /this\._note\("sadim-shield-blocked", \{ count: digits\.format\(total \+ record\.other\) \}\)/);
+  // One figure, one source: the status line, the shield button and the site panel's row all read _blockedTotal(record),
+  // so the three surfaces cannot drift apart (measured, build 153.9.0.1a0, 2026-12-22: the site panel said 0 while
+  // the button said 2).
+  assert.match(panel, /this\._note\("sadim-shield-blocked", \{ count: digits\.format\(this\._blockedTotal\(record\)\) \}\)/);
+  assert.match(panel, /_blockedTotal\(record\) \{/);
   assert.match(panel, /this\._note\("sadim-shield-nothing"\)/);
   // Counts in Arabic-Indic digits in an Arabic interface (patches/0132), not Fluent's Western ones
   assert.match(panel, /new Intl\.NumberFormat\(Services\.locale\.regionalPrefsLocales\)/);
@@ -344,9 +348,17 @@ test("the shield panel: one question, its counts in the reader's digits, no cont
   for (const lang of ["en-US", "ar"]) {
     assert.doesNotMatch(read(`privacy/locales/${lang}/privacy.ftl`), /\{ \$count \} /);
   }
-  // While SShield blocks, Firefox's own "trackers blocked" count is hidden
+  // While SShield counts, Firefox's own "trackers blocked" count goes and SShield's row takes its place in the same
+  // row, from the record the shield button reads (measured, build 153.9.0.1a0, 2026-12-22: 0 there, 2 on the button).
   assert.match(panel, /toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
-  assert.match(css, /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section \{\s*display: none;/);
+  assert.match(
+    css,
+    /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section > :not\(#sadim-shield-blocker-count\) \{\s*display: none;/
+  );
+  assert.match(panel, /_fillSiteCount\(browser\)/);
+  assert.match(panel, /document\.l10n\.setAttributes\(row, "sadim-shield-blocked", \{ count: digits\.format\(total\) \}\)/);
+  assert.match(panel, /document\.l10n\.setAttributes\(row, "sadim-shield-nothing"\)/);
+  assert.match(css, /#sadim-shield-blocker-count\[hidden\] \{\s*display: none;/);
   for (const lang of ["en-US", "ar"]) {
     assert.match(read(`components/sadimshield/locales/${lang}/shield.ftl`), /^sadim-shield-blocked = .*\{ \$count \}$/m);
   }

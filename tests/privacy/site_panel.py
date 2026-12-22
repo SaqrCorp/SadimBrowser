@@ -110,6 +110,16 @@ def english(args, base, other):
         check("the site panel knows whether SShield is counting",
               chrome(d, """const p = document.getElementById('trustpanel-popup');
                   return p.hasAttribute('sadim-shield-on') == gSadimShieldPanel._blocking(gBrowser.selectedBrowser);"""))
+        # One count on the page, and it is SShield's: its row stands where Firefox's tracker count was, and Firefox's
+        # own count is not painted beside it (measured, build 153.9.0.1a0, 2026-12-22: 0 there, 2 on the button).
+        count = chrome(d, """const section = document.getElementById('trustpanel-blocker-section');
+            const own = document.getElementById('sadim-shield-blocker-count');
+            const theirs = section.querySelector('label:not(#sadim-shield-blocker-count)');
+            const painted = el => !!el && !el.hidden && getComputedStyle(el).display != 'none';
+            return {blocking: gSadimShieldPanel._blocking(gBrowser.selectedBrowser),
+                    own: painted(own), theirs: painted(theirs), text: own ? own.textContent : ''};""")
+        check("one count in the site panel, and it is SShield's",
+              count["own"] == count["blocking"] and not count["theirs"], count)
         state = chrome(d, """const q = id => document.getElementById(id);
             return {header: q('sadim-site-header').textContent, scripts: q('sadim-site-scripts').pressed,
                     https: q('sadim-site-https').pressed, forget: q('sadim-site-forget').pressed,
@@ -128,10 +138,14 @@ def english(args, base, other):
             const row = document.getElementById(id);
             const desc = row.shadowRoot.querySelector('.description');
             const box = row.getBoundingClientRect();
-            return [id, Math.round(desc.getBoundingClientRect().bottom - box.bottom),
-                    Math.round(box.height), desc.scrollHeight];
+            return {id, overflow: Math.round(desc.getBoundingClientRect().bottom - box.bottom),
+                    row: Math.round(box.height), desc: desc.scrollHeight};
         });""")
-        check("each site row takes its description's height", all(row[1] <= 0 for row in rows), rows)
+        # The detail carries the numbers, because a failure here is usually read by someone without the build: how far
+        # the description runs past its row, the row's height, and the description's scrollHeight.
+        check("each site row takes its description's height", all(row["overflow"] <= 0 for row in rows),
+              "; ".join(f'{row["id"]}: description runs {row["overflow"]}px past the row '
+                        f'(row {row["row"]}px, description scrollHeight {row["desc"]}px)' for row in rows))
         check("Saqr shield instead of the mascot", "sadim/privacy/shield" in state["image"], state["image"])
         check("no \"Sadim is protecting you\" headline", state["headline"] == "none", state["headline"])
         # The split (owner, 2026-12-21, his item 6): the shield has its own panel, so the site panel no longer carries
