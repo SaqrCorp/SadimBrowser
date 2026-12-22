@@ -102,8 +102,11 @@
   display: none;
 }
 
+/* The site panel is the room's island too (tokens.css), so its quiet lines take the island's muted tone rather than
+   the page's: --text-color-deemphasized is #535b68 in a light system, 1.75:1 there (measured, build 153.9.0.1a0,
+   2026-12-22). A user theme's own surface keeps the page token, as tokens.css scopes the island. */
 #sadim-site-permissions[disabled] {
-  color: var(--text-color-deemphasized);
+  color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
   opacity: 1;
 }
 
@@ -111,7 +114,7 @@
   margin-block: 0 var(--space-small);
   margin-inline: var(--panel-menuitem-margin-inline);
   padding-inline: var(--panel-menuitem-padding-inline);
-  color: var(--text-color-deemphasized);
+  color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
 
   &:empty {
     display: none;

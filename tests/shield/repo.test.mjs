@@ -364,6 +364,28 @@ test("the shield panel: one question, its counts in the reader's digits, no cont
   }
 });
 
+test("the shield panel's quiet lines are readable on the room's island", () => {
+  // The panel is the room's island (tokens.css paints every arrow panel with the island and --sadim-on-room), and the
+  // island has its own muted tone. --text-color-deemphasized is the page's tone, 1.75:1 there in the light half: that
+  // is what the toggle's description, the hosts and the wordmark painted, beside 10.43:1 for the panel's body text
+  // (measured, build 153.9.0.1a0, 2026-12-22).
+  const css = read("components/sadimshield/content/panel.css");
+  const tokens = read("theme/toolkit/themes/shared/sadim/tokens.css");
+  assert.match(css, /:root:not\(\[lwtheme\]\) #sadim-shield-popup \{\s*--text-color-deemphasized: var\(--sadim-on-room-muted\);/);
+  // The count line is the panel's answer: the room's own text tone, as the site panel's count row paints it.
+  assert.match(css, /:root:not\(\[lwtheme\]\) #sadim-shield-note \{\s*color: var\(--sadim-on-room\);/);
+  const pair = name => [...tokens.match(new RegExp(`--${name}: light-dark\\([^)]*\\)`))[0].matchAll(/#[0-9a-f]{6}/g)].map(m => m[0]);
+  const lum = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255)
+    .map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  // Both halves are drawn for the room and the window may resolve either: 5.65:1 and 5.36:1 for the muted tone,
+  // 10.43:1 and 11.16:1 for the panel's own.
+  const ground = pair("sadim-room-island-ground");
+  pair("sadim-on-room-muted").forEach((ink, i) => assert.ok(ratio(ink, ground[i]) >= 4.5, `${ink} on ${ground[i]}: ${ratio(ink, ground[i]).toFixed(2)}:1`));
+  pair("sadim-on-room").forEach((ink, i) => assert.ok(ratio(ink, ground[i]) >= 7, `${ink} on ${ground[i]}: ${ratio(ink, ground[i]).toFixed(2)}:1`));
+});
+
 test("cleaned addresses are counted apart from what was blocked", () => {
   const shield = read("components/sadimshield/SadimShield.sys.mjs");
   const panel = read("components/sadimshield/content/panel.js");

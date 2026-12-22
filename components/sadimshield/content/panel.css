@@ -171,6 +171,21 @@
   --panel-padding: 0;
 }
 
+/* The panel is the room's island: tokens.css paints every arrow panel with --sadim-room-island and --sadim-on-room, and
+   the island has its own muted tone. --text-color-deemphasized is the page's tone (--sadim-text-muted, #535b68 in a
+   light system), which on the island is 1.75:1: that is what the toggle's description, the hosts and the wordmark
+   painted (measured, build 153.9.0.1a0, 2026-12-22, beside 10.43:1 for the same panel's body text). Scoped as
+   tokens.css scopes the island, so a user theme's own surface keeps its own token. */
+:root:not([lwtheme]) #sadim-shield-popup {
+  --text-color-deemphasized: var(--sadim-on-room-muted);
+}
+
+/* The count line is the panel's answer, so it takes the panel's own text tone, as the site panel's count row does
+   (10.43:1 on the island), not the muted one its neighbours take. */
+:root:not([lwtheme]) #sadim-shield-note {
+  color: var(--sadim-on-room);
+}
+
 #sadim-shield-popup-box {
   box-sizing: border-box;
   display: flex;
