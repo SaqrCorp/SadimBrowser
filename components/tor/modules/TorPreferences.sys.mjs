@@ -104,7 +104,10 @@ export const TorPreferences = {
       getControlConfig(config) {
         let l10nId = "sadim-tor-settings-status-off";
         let type = "info";
-        if (status.running && status.progress >= 100) {
+        if (status.error) {
+          l10nId = "sadim-tor-settings-status-unavailable";
+          type = "warning";
+        } else if (status.running && status.progress >= 100) {
           l10nId = "sadim-tor-settings-status-connected";
           type = "success";
         } else if (status.running) {

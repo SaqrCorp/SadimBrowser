@@ -686,6 +686,79 @@
   }
 }
 
+ * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
+ * each icon in the room's text colour, the chosen one on the hover tone. Shown only with vertical tabs and from the
+ * second space on; "New space" is in the chip's menu, the sidebar's menu and the switcher's (SadimBrowser #128).
+ * Switching is instant.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+#sadim-spaces {
+  display: none;
+}
+
+@media -moz-pref("sidebar.verticalTabs") {
+  #sidebar-container {
+    flex-direction: column;
+
+    > sidebar-main {
+      flex: 1;
+      min-block-size: 0;
+    }
+  }
+
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-spaces:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-xsmall);
+    padding: var(--space-small);
+  }
+}
+
+.sadim-space {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-item-large, 32px);
+  min-block-size: var(--size-item-large, 32px);
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: var(--border-radius-medium);
+  background-color: transparent;
+  color: var(--toolbox-text-color);
+  transition: none;
+
+  &:is(:hover, [selected]) {
+    background-color: var(--button-background-color-ghost-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline-width, 2px) solid var(--focus-outline-color);
+    outline-offset: var(--focus-outline-offset, 2px);
+  }
+
+  > .sadim-space-icon {
+    inline-size: 16px;
+    block-size: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) .sadim-space {
+    color: var(--sadim-on-room-muted);
+
+    &:is(:hover, [selected]) {
+      background-color: var(--sadim-room-hover);
+      color: var(--sadim-on-room);
+    }
+  }
+}
+
 /* ---------------------------------------------------------------------------------------------------------------
  * The space chip (SadimSpaces.sys.mjs, buildChips): the window's space by name before its tabs, in both layouts
  * (direction B "Rooms", Karim 2026-12-19: "the space's name opens the tab row"). In the row it is an island of the
@@ -1164,6 +1237,15 @@
   padding: 10px;
 }
 
+#sadim-space-panel-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: min(680px, calc(100vw - 32px));
+  max-block-size: calc(100vh - 32px);
+  overflow: auto;
+}
+
 /* The rail arrives rather than appears: 4 px down and out of nothing, over 200 ms on focus mode's own curve, so the
    panel reads as one object settling instead of a box switching on (owner, 2026-12-20: "still just a generic dropdown,
    I want something with a design of its own, with motion and organic"). The cards take the same shape language as the
@@ -1190,6 +1272,7 @@
 
 #sadim-space-rail {
   display: flex;
+  flex: none;
   gap: 8px;
   align-items: stretch;
 }
@@ -1198,11 +1281,11 @@
   appearance: none;
   display: flex;
   flex-direction: column;
+  flex: none;
   align-items: center;
   gap: 6px;
-  inline-size: max-content;
-  min-inline-size: 84px;
-  max-inline-size: 160px;
+  box-sizing: border-box;
+  inline-size: 84px;
   padding: 12px 8px 10px;
   border: 0;
   border-radius: 12px;

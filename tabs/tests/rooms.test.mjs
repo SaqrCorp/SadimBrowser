@@ -217,12 +217,14 @@ test("on the hover tone the room's text takes the muted text's place, and presse
   // (which take it through --text-color-deemphasized on the popup, never on a hover tone), the context menus' row
   // icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone), the row that adds a
   // space under the chip (tabs.css, which gives it the room's text on the hover tone), the address bar's
-  // results: the host line and the group label, which are on the panel's island, and the field's own loading tint
+  // results: the host line and the group label, which are on the panel's island, the spaces switcher's own tone on a
+  // light theme (tabs.css, the switcher block that came in with main's panel on 2026-12-22), and the field's own
+  // loading tint
   // (one use), which is a shade of the field's background rather than text and never sits on the hover tone, because
   // it mixes into the island (urlbar.css, 2026-12-21: the owner asked for grey rather than the brand tone, and for the
   // loading to stay in the field)
   const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
-  assert.equal(uses.length, 9, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.equal(uses.length, 10, 'a new use of the muted text: keep it off the hover tone and list it here');
   assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
   assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
   assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);
@@ -287,13 +289,13 @@ test("the space's chip and container label are in the room's text, never a conta
 test("the chip's list of spaces opens with its Fluent names already read", () => {
   const spaces = read('tabs/SadimSpaces.sys.mjs');
   const start = spaces.indexOf('async openChipMenu(win, chip) {');
-  // The cards are HTML and their names are text, so the names are read before the cards are built and the panel
-  // opens with them (source audit, 2026-12-21: a XUL label drew its value, not the Fluent label, so the card had no
-  // name at all).
-  const named = spaces.indexOf('await doc.l10n.formatValues([', start);
-  assert.ok(start > 0 && named > start && named < spaces.indexOf('const cards = this.list()', start));
-  assert.ok(named < spaces.indexOf('panel.openPopup(chip,', start));
-  assert.doesNotMatch(spaces, /createXULElement\("(button|image|label|hbox)"\)/);
+  // The panel's names are Fluent attributes on XUL labels, so the panel is translated once its cards are in place and
+  // before it opens (main's panel, merged 2026-12-22; this test used to require the formatValues pass that read the
+  // names before the cards were built, which was the HTML panel this branch carried).
+  const translated = spaces.indexOf('await doc.l10n.translateElements([...panel.querySelectorAll("[data-l10n-id]")]);', start);
+  assert.ok(start > 0 && translated > start, 'the panel is translated inside openChipMenu');
+  assert.ok(translated < spaces.indexOf('panel.openPopup(chip,', start), 'and before it opens');
+  assert.ok(translated > spaces.indexOf('rail.replaceChildren(...cards);', start), 'after its cards are in place');
   assert.match(spaces, /this\.run\(win, "Spaces", \(\) => this\.openChipMenu\(win, chip\)\)/);
 });
 
@@ -306,8 +308,8 @@ test("a spaces command that fails says which one, where a person can see it", ()
   // is the one the audit saw work on a0, so addSpace keeps it.
   assert.equal(
     spaces.split('this.run(win, "New space"').length - 1,
-    4,
-    "the panel's card, the row under the chip, and both menu items"
+    3,
+    "the panel's add card, the sidebar's New space row, and the space menu's item"
   );
   assert.match(spaces, /async run\(win, what, task\) \{/);
   assert.match(spaces, /console\.error\(`Sadim spaces: \$\{what\} failed`, error\)/);

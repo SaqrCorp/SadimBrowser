@@ -11,8 +11,9 @@
  * The window's space is named before its tabs, in both layouts: a chip at the
  * start of the row of tabs, or at the top of the sidebar with vertical tabs
  * (direction B "Rooms", Karim, 2026-12-19: "the space's name opens the tab
- * row"). A click on it lists the spaces and New space, and that list is the
- * window's one switcher in both layouts. The menu a tab opens on a right-click moves that tab to another space (moveToSpace).
+ * row"). A click on it lists the spaces and New space. With vertical tabs a row
+ * of buttons at the bottom of the sidebar switches too, from the second space on.
+ * The menu a tab opens on a right-click moves that tab to another space (moveToSpace).
  * With sadim.appearance.spaceTint the room takes a little of the space's colour
  * ([sadim-space-color] on the window, appearance.css).
  *
@@ -389,6 +390,7 @@ export const SadimSpaces = {
     gWindows.set(win, state);
 
     this.buildChips(win);
+    this.buildSwitcher(win);
     this.addMenuItem(win);
     this.addTabMenuItem(win);
 
@@ -457,6 +459,7 @@ export const SadimSpaces = {
     win.addEventListener("SSWindowRestored", onRestored);
 
     const onChange = () => {
+      this.buildSwitcher(win);
       this.apply(win);
     };
     const prefs = [PREFS.spaceIds, PREFS.spacesEnabled];
@@ -490,6 +493,107 @@ export const SadimSpaces = {
   },
 
   /**
+   * The switcher: one button per space at the bottom of the sidebar, with the
+   * space's Saqr Icon in the room's text colour (direction B; a container colour
+   * on the room's chosen tone fell under 3:1) and its name as the button's name.
+   * It shows from the second space on: one space is no choice, and its button
+   * beside the new tab button read as a second +, which the owner asked about on
+   * 2026-12-18 ("why there is two '+' buttons?"); hiding it is SadimBrowser #128's
+   * answer. Right-click it for New space, and a space to edit or remove it.
+   */
+  buildSwitcher(win) {
+    const doc = win.document;
+    const container = doc.getElementById("sidebar-container");
+    if (!container) {
+      return;
+    }
+    let bar = doc.getElementById("sadim-spaces");
+    if (!bar) {
+      bar = doc.createElement("div");
+      bar.id = "sadim-spaces";
+      bar.setAttribute("role", "toolbar");
+      doc.l10n.setAttributes(bar, "sadim-spaces-toolbar");
+      bar.addEventListener("click", event => {
+        const button = event.target.closest("button[data-user-context-id]");
+        if (button) {
+          this.switchTo(win, Number(button.dataset.userContextId));
+        }
+      });
+      bar.addEventListener("keydown", event => this.onSwitcherKey(win, event));
+      bar.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        this.openSpaceMenu(win, event.target.closest("button.sadim-space[data-user-context-id]"), event);
+      });
+      container.append(bar);
+    }
+    const spaces = this.list();
+    bar.hidden = !Services.prefs.getBoolPref(PREFS.spacesEnabled, true) || spaces.length < 2;
+    const buttons = spaces.map(space => {
+      const button = doc.createElement("button");
+      button.className = "sadim-space";
+      button.dataset.userContextId = String(space.userContextId);
+      if (space.color) {
+        button.classList.add(`identity-color-${space.color}`);
+      }
+      if (space.name === null) {
+        doc.l10n.setAttributes(button, "sadim-space-main");
+      } else {
+        doc.l10n.setAttributes(button, "sadim-space-button", { name: space.name });
+      }
+      const icon = doc.createElement("img");
+      icon.className = "sadim-space-icon";
+      icon.setAttribute("src", ICON_URL(space.icon));
+      icon.setAttribute("alt", "");
+      button.append(icon);
+      return button;
+    });
+    bar.replaceChildren(...buttons);
+    this.render(win);
+  },
+
+  /**
+   * The arrow keys across the space buttons, which is what role="toolbar" promises and what was missing: focus moves
+   * with Left and Right, Home and End go to the first and the last, and Enter or Space picks, which a button does by
+   * itself. Left and Right follow the reading direction, so in an Arabic window the right arrow moves towards the
+   * previous space, and the keys wrap at both ends rather than stopping dead.
+   */
+  onSwitcherKey(win, event) {
+    const bar = win.document.getElementById("sadim-spaces");
+    const buttons = [...(bar?.querySelectorAll("button[data-user-context-id]") ?? [])].filter(
+      button => !button.hidden
+    );
+    const index = buttons.indexOf(win.document.activeElement);
+    if (index < 0 || !buttons.length) {
+      return;
+    }
+    const rtl = win.getComputedStyle(bar).direction === "rtl";
+    let next;
+    switch (event.key) {
+      case "ArrowRight":
+        next = rtl ? index - 1 : index + 1;
+        break;
+      case "ArrowLeft":
+        next = rtl ? index + 1 : index - 1;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = buttons.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const target = buttons[(next + buttons.length) % buttons.length];
+    for (const button of buttons) {
+      button.setAttribute("tabindex", button === target ? "0" : "-1");
+    }
+    target.focus();
+  },
+
+  /**
    * The chips: the window's space, before its tabs. One opens the row of tabs, the other tops the sidebar with
    * vertical tabs; tabs/tabs.css shows the one for the layout. Each holds the space's Saqr Icon in the text colour,
    * its name and, from the second space on, a dot per space with the window's one stronger. A click opens the list of
@@ -497,26 +601,18 @@ export const SadimSpaces = {
    */
   buildChips(win) {
     const doc = win.document;
-    // The strip moves into the sidebar with vertical tabs, so the row chip would be a second switcher in the same
-    // panel, drawn away by tabs.css and one CSS change from showing (owner, 2026-12-21: "متكرر له زاريرن لنفس الهدف").
-    // It is not built there at all: one switcher per layout, the sidebar's.
-    const vertical = Services.prefs.getBoolPref("sidebar.verticalTabs", false);
     const places = [
-      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items"), !vertical],
-      ["sadim-space-chip-side", doc.getElementById("sidebar-container"), true],
+      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items")],
+      ["sadim-space-chip-side", doc.getElementById("sidebar-container")],
     ];
-    for (const [id, parent, wanted] of places) {
-      if (!wanted) {
-        doc.getElementById(id)?.remove();
-        continue;
-      }
+    for (const [id, parent] of places) {
       if (!parent || doc.getElementById(id)) {
         continue;
       }
       const chip = doc.createElement("button");
       chip.id = id;
       chip.className = "sadim-space-chip";
-      chip.setAttribute("aria-haspopup", "menu");
+      chip.setAttribute("aria-haspopup", "listbox");
       chip.setAttribute("aria-expanded", "false");
       const icon = doc.createElement("img");
       icon.className = "sadim-space-chip-icon";
@@ -540,40 +636,8 @@ export const SadimSpaces = {
         event.stopPropagation();
         this.openSpaceMenu(win, chip, event);
       });
-      if (id == "sadim-space-chip-side") {
-        // The chip and the button that adds a space share the sidebar's head row: adding a space belongs to the space
-        // switcher, not to the list of tabs (owner, 2026-12-21: "الترتيب الطبيعي يعم").
-        const head = doc.createElement("div");
-        head.id = "sadim-space-head";
-        head.append(chip, this.buildNewSpaceButton(win));
-        parent.prepend(head);
-      } else {
-        parent.prepend(chip);
-      }
+      parent.prepend(chip);
     }
-  },
-
-  /**
-   * Adding a space, beside the chip: the space switcher's own button, in the chip's row, because a control that
-   * changes which space you are in lives with the space and a row that adds a tab lives with the tabs (owner,
-   * 2026-12-21: "الترتيب الطبيعي يعم"). It carries the plus the panel's card carries and its name for a screen
-   * reader; the card and the toolbar's menu item call the same addSpace, so this is one command with three doors.
-   * tabs/tabs.css draws it in the expanded sidebar alone, where there is a row to stand in.
-   */
-  buildNewSpaceButton(win) {
-    const doc = win.document;
-    const button = doc.createElement("button");
-    button.type = "button";
-    button.id = "sadim-space-new";
-    button.className = "sadim-space-new";
-    doc.l10n.setAttributes(button, "sadim-spaces-new-button");
-    const icon = doc.createElement("img");
-    icon.className = "sadim-space-new-icon";
-    icon.setAttribute("src", ICON_URL("plus"));
-    icon.setAttribute("alt", "");
-    button.append(icon);
-    button.addEventListener("click", () => this.run(win, "New space", () => this.addSpace(win)));
-    return button;
   },
 
   /**
@@ -590,24 +654,21 @@ export const SadimSpaces = {
       panel = doc.createXULElement("panel");
       panel.id = "sadim-space-panel";
       panel.setAttribute("type", "arrow");
-      // HTML, not XUL: tabs.css lays the rail out as a flex row with a gap and each card as a flex column, and a
-      // XUL box ignores the gap and draws a XUL label from its value, not from its text (source audit, 2026-12-21:
-      // the cards sat flush and the New space card showed neither icon nor name).
-      const rail = doc.createElement("div");
+      const rail = doc.createXULElement("hbox");
       rail.id = "sadim-space-rail";
       rail.setAttribute("role", "listbox");
-      panel.append(rail);
+      doc.l10n.setAttributes(rail, "sadim-space-panel-list");
+      const content = doc.createXULElement("hbox");
+      content.id = "sadim-space-panel-content";
+      content.append(rail);
+      panel.append(content);
       rail.addEventListener("click", ({ target }) => {
         const card = target.closest?.(".sadim-space-card");
-        if (!card) {
+        if (!card?.dataset.userContextId) {
           return;
         }
         panel.hidePopup();
-        if (card.id == "sadim-space-panel-new") {
-          this.run(win, "New space", () => this.addSpace(win));
-        } else if (card.dataset.userContextId) {
-          this.switchTo(win, Number(card.dataset.userContextId));
-        }
+        this.switchTo(win, Number(card.dataset.userContextId));
       });
       rail.addEventListener("keydown", event => this._onRailKey(win, panel, event));
       panel.addEventListener("popuphidden", () => {
@@ -618,45 +679,53 @@ export const SadimSpaces = {
       });
       doc.getElementById("mainPopupSet").append(panel);
     }
+    const content = panel.querySelector("#sadim-space-panel-content");
+    let add = content.querySelector("#sadim-space-panel-new");
+    if (!add) {
+      add = doc.createXULElement("button");
+      add.id = "sadim-space-panel-new";
+      add.className = "sadim-space-card sadim-space-card-new";
+      add.addEventListener("click", () => {
+        panel.hidePopup();
+        this.run(win, "New space", () => this.addSpace(win));
+      });
+      const addIcon = doc.createXULElement("image");
+      addIcon.className = "sadim-space-card-icon";
+      addIcon.setAttribute("src", ICON_URL("plus"));
+      const addName = doc.createXULElement("label");
+      addName.className = "sadim-space-card-name";
+      doc.l10n.setAttributes(addName, "sadim-spaces-new");
+      add.append(addIcon, addName);
+      content.append(add);
+    }
     const active = this.activeSpace(win);
     const rail = panel.querySelector("#sadim-space-rail");
-    const [mainName, newName] = await doc.l10n.formatValues([
-      { id: "sadim-space-main-name" },
-      { id: "sadim-spaces-new-name" },
-    ]);
     const cards = this.list().map(space => {
-      const card = doc.createElement("button");
-      card.type = "button";
+      const card = doc.createXULElement("button");
       card.className = "sadim-space-card";
       card.setAttribute("role", "option");
       card.dataset.userContextId = String(space.userContextId);
-      if (space.userContextId === active) {
+      const selected = space.userContextId === active;
+      card.setAttribute("aria-selected", String(selected));
+      card.setAttribute("tabindex", selected ? "0" : "-1");
+      if (selected) {
         card.setAttribute("selected", "true");
-        card.setAttribute("aria-selected", "true");
       }
-      const icon = doc.createElement("img");
+      const icon = doc.createXULElement("image");
       icon.className = "sadim-space-card-icon";
       icon.setAttribute("src", ICON_URL(space.icon));
-      icon.setAttribute("alt", "");
-      const name = doc.createElement("span");
+      const name = doc.createXULElement("label");
       name.className = "sadim-space-card-name";
-      name.textContent = space.name ?? mainName;
+      if (space.name === null) {
+        doc.l10n.setAttributes(name, "sadim-space-menu-main");
+      } else {
+        name.setAttribute("value", space.name);
+      }
       card.append(icon, name);
       return card;
     });
-    const add = doc.createElement("button");
-    add.type = "button";
-    add.id = "sadim-space-panel-new";
-    add.className = "sadim-space-card sadim-space-card-new";
-    const addIcon = doc.createElement("img");
-    addIcon.className = "sadim-space-card-icon";
-    addIcon.setAttribute("src", ICON_URL("plus"));
-    addIcon.setAttribute("alt", "");
-    const addName = doc.createElement("span");
-    addName.className = "sadim-space-card-name";
-    addName.textContent = newName;
-    add.append(addIcon, addName);
-    rail.replaceChildren(...cards, add);
+    rail.replaceChildren(...cards);
+    await doc.l10n.translateElements([...panel.querySelectorAll("[data-l10n-id]")]);
     const first = rail.querySelector(".sadim-space-card[selected]") || rail.firstElementChild;
     panel.addEventListener("popupshown", () => first?.focus(), { once: true });
     chip.setAttribute("open", "true");
@@ -684,6 +753,9 @@ export const SadimSpaces = {
       return;
     }
     event.preventDefault();
+    for (const card of cards) {
+      card.setAttribute("tabindex", card === cards[next] ? "0" : "-1");
+    }
     cards[next].focus();
   },
 
@@ -862,10 +934,29 @@ export const SadimSpaces = {
     this.apply(win);
   },
 
-  /** Shows the window's space: on the chips and, as a tint, in the room. */
+  /** Shows the window's space: on the chips, in the switcher and, as a tint, in the room. */
   render(win) {
     const doc = win.document;
     const active = this.activeSpace(win);
+    const bar = doc.getElementById("sadim-spaces");
+    const buttons = [...(bar?.querySelectorAll("button[data-user-context-id]") ?? [])];
+    for (const button of buttons) {
+      const selected = Number(button.dataset.userContextId) === active;
+      button.toggleAttribute("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+    // A toolbar is one tab stop, not one per button: whichever button has the focus keeps it, and if none has, the
+    // window's space takes it. Without this, every space was a separate stop between the address bar and the tabs,
+    // which with six spaces is six presses of Tab before the page (source audit, 2026-12-20).
+    if (buttons.length) {
+      const keeper =
+        buttons.find(button => button.getAttribute("tabindex") === "0") ??
+        buttons.find(button => button.hasAttribute("selected")) ??
+        buttons[0];
+      for (const button of buttons) {
+        button.setAttribute("tabindex", button === keeper ? "0" : "-1");
+      }
+    }
     const on = enabled();
     const spaces = this.list();
     const space = spaces.find(item => item.userContextId === active) ?? spaces[0];
@@ -889,10 +980,6 @@ export const SadimSpaces = {
       }) : [];
       chip.querySelector(".sadim-space-chip-dots").replaceChildren(...dots);
     }
-    const row = doc.getElementById("sadim-space-new");
-    if (row) {
-      row.hidden = !on;
-    }
     for (const tab of win.gBrowser.tabs) {
       markSpaceTab(tab, on ? active : MAIN_SPACE);
     }
@@ -905,13 +992,43 @@ export const SadimSpaces = {
   },
 
   /**
+   * Run one spaces command and report it if it fails.
+   *
+   * Every command here is a promise chain a person triggered: a dialog that
+   * will not open, a container that will not save, a tab that will not move.
+   * A bare `.catch(console.error)` put that in a log nobody reads, and a night
+   * of testing read an item that silently did nothing (source audit,
+   * 2026-12-21). The failure is logged with the command's name and shown in a
+   * notification on the page.
+   */
+  async run(win, what, task) {
+    try {
+      await task();
+    } catch (error) {
+      console.error(`Sadim spaces: ${what} failed`, error);
+      await this.showFailure(win);
+    }
+  },
+
+  /** The one notification a spaces failure shows: the page's own, warning priority, once. */
+  async showFailure(win) {
+    const browser = win.gBrowser?.selectedBrowser;
+    const box = browser && win.gBrowser.getNotificationBox(browser);
+    if (!box) {
+      return;
+    }
+    const value = "sadim-spaces-failed";
+    if (box.getNotificationWithValue(value)) {
+      return;
+    }
+    const label = await win.document.l10n.formatValue(value);
+    box.appendNotification(value, { label, priority: box.PRIORITY_WARNING_HIGH }, []);
+  },
+
+  /**
    * New space: the container dialog for a new container, filled in with the next space's name and a free colour.
    * Firefox makes the container only when the dialog is saved; it then becomes a space and shows. Cancel leaves no
    * container and no space.
-   *
-   * This is the route the audit saw work on a0 (2026-12-21): the dialog opens prefilled, Done makes the container,
-   * the space is adopted and the window takes it. It was rewritten twice tonight to chase a click that never arrived,
-   * and both rewrites are gone: the click was the audit's own harness, not this code.
    */
   async addSpace(win) {
     const service = lazy.ContextualIdentityService;
@@ -963,42 +1080,12 @@ export const SadimSpaces = {
     if (!identity) {
       return;
     }
-    // A rejection is reported; Cancel and Save both resolve, and neither is a failure.
     this.run(win, "Edit space", () =>
       win.gDialogBox.open(CONTAINER_DIALOG, {
         userContextId,
         identity: { ...identity, name: service.getUserContextLabel(userContextId) },
       })
     );
-  },
-
-  /**
-   * Runs one of the spaces' commands and, when it fails, says which one in the browser console and in a bar under the
-   * address bar. A menu item that dies without a word is how New space went through a night of testing unnoticed
-   * (source audit, 2026-12-21): both its items ended in `.catch(console.error)`, which a person never sees.
-   */
-  async run(win, what, task) {
-    try {
-      await task();
-    } catch (error) {
-      console.error(`Sadim spaces: ${what} failed`, error);
-      await this.showFailure(win);
-    }
-  },
-
-  /** The bar that says a spaces command failed, on the page it was asked for. */
-  async showFailure(win) {
-    const browser = win.gBrowser?.selectedBrowser;
-    const box = browser && win.gBrowser.getNotificationBox(browser);
-    if (!box) {
-      return;
-    }
-    const value = "sadim-spaces-failed";
-    if (box.getNotificationWithValue(value)) {
-      return;
-    }
-    const label = await win.document.l10n.formatValue(value);
-    box.appendNotification(value, { label, priority: box.PRIORITY_WARNING_HIGH }, []);
   },
 
   /** The switcher's menu: Edit space and Remove space on a space of the user's, and New space. */

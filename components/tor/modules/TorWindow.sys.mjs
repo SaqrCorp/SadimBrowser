@@ -127,14 +127,22 @@ export const TorWindow = {
   /**
    * The running Tor window's connection, for Settings.
    *
-   * @returns {Promise<{running: boolean, progress: number, tag: string, summary: string, warning: string|null}>}
+   * @returns {Promise<{running: boolean, progress: number, tag: string, summary: string, warning: string|null, error?: boolean}>}
    */
   async status() {
-    let control = await this.connect();
-    if (!control) {
-      return { running: false, progress: 0, tag: "", summary: "", warning: null };
-    }
+    let paths = this.isTorInstance
+      ? TorPaths.forTorInstance()
+      : TorPaths.forMainInstance();
+    let control;
     try {
+      if (!(await IOUtils.exists(paths.portFile))) {
+        return { running: false, progress: 0, tag: "", summary: "", warning: null };
+      }
+      let port = parsePortFile(await IOUtils.readUTF8(paths.portFile));
+      if (!port) {
+        throw new Error("invalid Tor control port file");
+      }
+      control = await TorControl.connect(port, paths.cookie);
       let phase = parseBootstrap(await control.getInfo("status/bootstrap-phase"));
       return {
         running: true,
@@ -144,9 +152,9 @@ export const TorWindow = {
         warning: phase?.warning ?? null,
       };
     } catch (e) {
-      return { running: false, progress: 0, tag: "", summary: "", warning: null };
+      return { running: false, progress: 0, tag: "", summary: "", warning: null, error: true };
     } finally {
-      control.close();
+      control?.close();
     }
   },
 

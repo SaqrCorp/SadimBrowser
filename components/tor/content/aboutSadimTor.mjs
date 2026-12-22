@@ -112,7 +112,11 @@ function showStatus(s, { torInstance }) {
     }
     case "error":
       l10n(title, "sadim-tor-state-error");
-      l10n(detail, "sadim-tor-detail-error", { error: s.error ?? "" });
+      if (s.error == "status") {
+        l10n(detail, "sadim-tor-detail-status-unavailable");
+      } else {
+        l10n(detail, "sadim-tor-detail-error", { error: s.error ?? "" });
+      }
       break;
     default:
       l10n(title, torInstance ? "sadim-tor-state-stopped" : "sadim-tor-state-ready");
@@ -140,7 +144,7 @@ function showStatus(s, { torInstance }) {
   $("progress-fill").style.inlineSize = `${busy ? (s.progress ?? 0) : 0}%`;
 
   let canBridge = torInstance && blocked && !["clock", "bridges"].includes(s.problem) && !s.trying;
-  show("connect", !torInstance && state == "stopped");
+  show("connect", !torInstance && ["stopped", "error"].includes(state));
   show("try-bridges", canBridge);
   show("retry", torInstance && (blocked || state == "error"));
   show("new-identity", torInstance && state == "connected");
@@ -234,16 +238,16 @@ async function initMainInstance() {
     polling = true;
     try {
       let s = await TorWindow.status();
-      showStatus(
-        s.running
+      let display = s.error
+        ? { state: "error", error: "status" }
+        : s.running
           ? {
               state: s.progress >= 100 ? "connected" : "connecting",
               progress: s.progress,
               tag: s.tag,
             }
-          : { state: "stopped" },
-        { torInstance: false }
-      );
+          : { state: "stopped" };
+      showStatus(display, { torInstance: false });
     } catch (e) {
       console.error("Sadim Tor:", e);
     } finally {
