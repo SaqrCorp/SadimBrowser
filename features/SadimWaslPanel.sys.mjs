@@ -118,7 +118,10 @@ export const SadimWaslPanel = {
     // covers the page, so the keyboard is the way out that does not need a pointer.
     win.addEventListener("resize", () => this.layout(win));
     win.addEventListener("keydown", event => {
-      if (event.key == "Escape" && this.isFloating(win) && this.isOpen(win)) {
+      // Escape closes the panel, docked or floating (owner, 2026-12-22: it left the docked one open, so a keyboard had
+      // no way out). Same routine as the close icon and the toolbar button - there is one way to close, not two.
+      if (event.key == "Escape" && this.isOpen(win)) {
+        event.preventDefault();
         this.close(win);
       }
     });
