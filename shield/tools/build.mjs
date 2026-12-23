@@ -153,6 +153,55 @@ export function diffRules(before, after, maxDomains = 10) {
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 
 /**
+ * The canary that proves the phishing path works: the first host in each
+ * dangerous list, loaded as a page. The canary is what fails when a dangerous
+ * list stops being compiled, or a category mapping drops it, and it is derived
+ * from the list rather than written by hand, so it cannot go stale against a
+ * list that changes every few hours (docs/SHIELD.md section 6.6).
+ *
+ * A links list holds `=sha256` link hashes, which no URL can be derived from,
+ * so it gets no canary of its own; the host list beside it covers the path.
+ */
+export function dangerousCanaries(lists, texts) {
+  const out = [];
+  for (const list of lists) {
+    if (list.category != "dangerous") {
+      continue;
+    }
+    const host = firstHost(texts.get(list.id));
+    if (host) {
+      out.push({ list: list.id, url: `https://${host}/`, source: "https://example.com/", type: "document" });
+    }
+  }
+  return out;
+}
+
+/** The hand-written canaries plus one per dangerous list, without duplicates. */
+function withDangerousCanaries(canaries, lists, textById) {
+  const block = [...(canaries?.block ?? [])];
+  for (const canary of dangerousCanaries(lists, textById)) {
+    if (!block.some(c => c.url === canary.url)) {
+      block.push(canary);
+    }
+  }
+  return { block, allow: [...(canaries?.allow ?? [])] };
+}
+
+/** The first host in a dangerous list's text, skipping its header and links. */
+export function firstHost(text) {
+  for (const line of String(text ?? "").split("\n")) {
+    const host = line.trim();
+    if (!host || host.startsWith("#") || host.startsWith("=") || host.startsWith("!")) {
+      continue;
+    }
+    if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(host)) {
+      return host;
+    }
+  }
+  return null;
+}
+
+/**
  * Make the manifest payload. Pure apart from the inputs given.
  *
  * @param {object} o
@@ -181,6 +230,7 @@ export function buildManifest({
 }) {
   const files = new Map();
   const lists = [];
+  const textById = new Map();
   const changes = [];
   const cleaned = cleanDangerous(
     sources.filter(s => s.category == "dangerous"),
@@ -209,6 +259,7 @@ export function buildManifest({
       continue;
     }
     files.set(hash, text);
+    textById.set(source.id, text);
     lists.push({
       id: source.id,
       title: source.title,
@@ -238,7 +289,7 @@ export function buildManifest({
     expires: new Date(now + days * DAY).toISOString(),
     lists,
     changes,
-    canaries,
+    canaries: withDangerousCanaries(canaries, lists, textById),
   };
   if (rollout !== undefined) {
     manifest.rollout = rollout;

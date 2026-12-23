@@ -40,13 +40,42 @@ export const BUDGET = Object.freeze({
   maxCallMs: 35_000,
 });
 
+/**
+ * What one invocation spends of the plan's 50 subrequests (FREE.workerSubrequests;
+ * a D1 query counts as one, docs/DETECTION.md section 10.4). The allowance is
+ * shared by everything a run does: every host it asks about costs a resolution
+ * and a request, and its own database work and its browser call come out of the
+ * same 50. On 2026-12-21 a run claimed 22 hosts, spent the allowance on their
+ * resolutions and requests, and the browser call then failed with "Too many
+ * subrequests by single Worker invocation": the crawler had never scanned a
+ * single site. So how many hosts a run may look at is arithmetic over this
+ * table, not appetite, and run.test.mjs holds a run to the total.
+ */
+export const SUBREQUESTS = Object.freeze({
+  // Per host: A and AAAA through Cloudflare's resolver (network.mjs), then the
+  // plain request that asks whether it answers (preflight.mjs).
+  perHost: 3,
+  // The browser call and the session close (browser-run.mjs).
+  browser: 2,
+  // The run's own database work, on its dearest day: the once-a-day housekeeping
+  // batch, the lease, the budget, the claim, the write batches. Measured, not
+  // guessed (run.test.mjs measures it again on every run of the suite).
+  database: 24,
+  // Never spent, so a change in the run's bookkeeping cannot tip it over.
+  headroom: 4,
+});
+
+/** Hosts one run may preflight: what the allowance leaves after everything else. */
+const hostsPerRun = Math.floor((FREE.workerSubrequests - SUBREQUESTS.browser - SUBREQUESTS.database - SUBREQUESTS.headroom) / SUBREQUESTS.perHost);
+
 /** What a run takes from the queue. */
 export const RUN = Object.freeze({
   // Hosts looked at over plain HTTP before any browser time is spent.
-  preflightMax: 22,
+  preflightMax: hostsPerRun,
   preflightTimeoutMs: 4_000,
-  // Hosts sent to the browser in one run, at most.
-  visitMax: 18,
+  // Hosts sent to the browser in one run, at most: never more than the preflight
+  // can feed, and the day's browser minutes cap the rest long before.
+  visitMax: Math.min(hostsPerRun, 8),
   // Pages open at once in the one browser: tabs, not browsers (the free plan allows 3 browsers; time is counted per browser).
   concurrency: 3,
   // A claimed host that did not finish within this is free to be taken again.

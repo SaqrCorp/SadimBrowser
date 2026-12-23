@@ -6,10 +6,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { remaining } from "../src/budget.mjs";
 import { listedEntries, readExport, rebuildExport } from "../src/entries.mjs";
-import { BUDGET, FREE, PRIORITY, RUN } from "../src/limits.mjs";
+import { BUDGET, FREE, PRIORITY, RUN, SUBREQUESTS } from "../src/limits.mjs";
+import { makeHostPolicy, resolveHost } from "../src/network.mjs";
 import { enqueue } from "../src/queue.mjs";
 import { runOnce } from "../src/run.mjs";
-import { HOUR, MIN, NOW, fakeBrowser, fakeFetch, makeDb, result, targetsOf } from "./helpers.mjs";
+import { HOUR, MIN, NOW, fakeBrowser, fakeFetch, makeDb, result, targetsOf, within } from "./helpers.mjs";
 
 // Every host in these runs answers with a public address; the resolving rule
 // has its own tests (network.test.mjs, report.test.mjs).
@@ -250,4 +251,41 @@ test("at most the preflight's share of hosts is claimed and at most the visit ca
   assert.ok(fetchImpl.calls.length <= RUN.preflightMax);
   assert.ok(targetsOf(browser.calls[0].code).length <= RUN.visitMax);
   assert.ok(fetchImpl.calls.every(c => c.init.headers["user-agent"].includes("SShieldBot") && c.init.redirect == "manual"));
+});
+
+test("the run's host budget is arithmetic over the plan's subrequests, not appetite", () => {
+  // The allowance is shared: resolutions, requests, the browser call and the
+  // run's own database work all come out of the same 50.
+  const worst = RUN.preflightMax * SUBREQUESTS.perHost + SUBREQUESTS.browser + SUBREQUESTS.database + SUBREQUESTS.headroom;
+  assert.ok(worst <= FREE.workerSubrequests, `a full run would spend ${worst} of ${FREE.workerSubrequests}`);
+  assert.ok(RUN.visitMax <= RUN.preflightMax, "a run never sends more to the browser than it preflighted");
+  assert.ok(RUN.preflightMax >= 4, `a run must still look at more than a handful: ${RUN.preflightMax}`);
+});
+
+test("one run stays inside the plan's subrequest allowance: resolutions, requests, the browser call and the database together", async () => {
+  const db = makeDb();
+  await seed(db, Array.from({ length: 60 }, (_, i) => `site${i}.example`));
+  // The provider's behaviour at the cap: the next subrequest fails the invocation.
+  // On 2026-12-21 a run spent the allowance on 22 hosts' resolutions and requests
+  // and the browser call then threw this, so no site was ever scanned.
+  let spent = 0;
+  const capped = async (url, init) => {
+    spent++;
+    if (spent > FREE.workerSubrequests) {
+      throw new Error("Too many subrequests by single Worker invocation");
+    }
+    const u = new URL(String(url));
+    if (u.hostname == "cloudflare-dns.com") {
+      const type = u.searchParams.get("type") == "AAAA" ? 28 : 1;
+      return new Response(JSON.stringify({ Status: 0, Answer: [{ type, data: "93.184.216.34" }] }), { headers: { "content-type": "application/dns-json" } });
+    }
+    return new Response("", { status: 200 });
+  };
+  const browser = malicious([]);
+  db.stats.queries = 0;
+  const r = await run({ db, browser, now: NOW, fetchImpl: capped, runId: "r1", allowHost: makeHostPolicy(host => resolveHost(host, capped)) });
+  assert.equal(r.outcome, "ok", "the run reached the browser instead of dying on the allowance");
+  assert.equal(browser.calls.length, 1, "the browser was asked once");
+  assert.ok(targetsOf(browser.calls[0].code).length >= 1, "and it was given sites");
+  within(spent + db.stats.queries, FREE.workerSubrequests, "one run's subrequests and queries");
 });

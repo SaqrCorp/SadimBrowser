@@ -46,6 +46,7 @@ JAR_MANIFESTS += ["jar.mn"]
 MOZ_SRC_FILES += [
     "accounts/attempts.mjs",
     "accounts/breach.mjs",
+    "accounts/generated.mjs",
     "accounts/index.mjs",
     "accounts/password.mjs",
     "accounts/signals.mjs",
