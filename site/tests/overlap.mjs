@@ -225,13 +225,28 @@ function clearanceOf(image, block, above, below) {
   const left = Math.max(0, Math.floor(block.left));
   const right = Math.min(image.width - 1, Math.ceil(block.right));
   if (right - left < 2 || bottom - top < 2) return null;
-  const histogram = new Map();
-  for (let y = top; y <= bottom; y += 2) for (let x = left; x <= right; x += 2) {
-    const l = lum(x, y);
-    histogram.set(l, (histogram.get(l) ?? 0) + 1);
-  }
-  const background = [...histogram.entries()].sort((a, b) => b[1] - a[1])[0][0];
-  const ink = (x, y) => Math.abs(lum(x, y) - background) > 40;
+  // The ground is read per column, not once for the whole block, and counted in bands of 8 so a slow gradient's
+  // neighbouring shades vote together. One background for the block turned the hero's nebula gradient into ink and
+  // reported lines touching that are not: with this reading the owner's hero at 0.96 in English and 1.12 in Arabic
+  // keeps real air between its lines, so the tight leading needs no exception here (2026-12-23). The rule itself is
+  // unchanged: zero blank rows between two lines' ink still fails, and a page set at 48px/0.5 still trips it.
+  const grounds = new Map();
+  const groundAt = (x) => {
+    let ground = grounds.get(x);
+    if (ground === undefined) {
+      // Luminance is counted in bands of 8, so a slow gradient's neighbouring shades vote together instead of
+      // splitting the vote and handing the ground to a stray shade.
+      const counts = new Map();
+      for (let y = top; y <= bottom; y++) {
+        const band = Math.round(lum(x, y) / 8);
+        counts.set(band, (counts.get(band) ?? 0) + 1);
+      }
+      ground = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0] * 8;
+      grounds.set(x, ground);
+    }
+    return ground;
+  };
+  const ink = (x, y) => Math.abs(lum(x, y) - groundAt(x)) > 40;
   const half = block.height * 0.5;
   const upperBody = [Math.round(above.mid - half), Math.round(above.mid)];
   const lowerBody = [Math.round(below.mid), Math.round(below.mid + half)];
