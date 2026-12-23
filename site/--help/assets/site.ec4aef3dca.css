@@ -1,0 +1,3213 @@
+@font-face {
+  font-family: "Sora";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/sora-latin-400-normal.98141d7eaa.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/sora-latin-ext-400-normal.959432bc9e.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-arabic-400.007a11baa1.woff2") format("woff2");
+  size-adjust: 130%; ascent-override: 75%; descent-override: 22%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/assets/fonts/sora-latin-500-normal.edd010ebf2.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/assets/fonts/sora-latin-ext-500-normal.0685d4dea0.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-arabic-500.61ba549039.woff2") format("woff2");
+  size-adjust: 130%; ascent-override: 75%; descent-override: 22%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/assets/fonts/sora-latin-600-normal.fa9ab76f30.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sora";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/assets/fonts/sora-latin-ext-600-normal.2c17a94fef.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-arabic-600.ebd416df2f.woff2") format("woff2");
+  size-adjust: 130%; ascent-override: 75%; descent-override: 22%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-mono-400.7ced534207.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Alexandria";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/assets/fonts/alexandria-arabic-subset.c592e2edfa.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/instrument-serif-400.290e6267dd.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Amiri";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/amiri-700-subset.99a36baeca.woff2") format("woff2");
+}
+
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Sadim's colours and faces from theme/toolkit/themes/shared/sadim/tokens.css
+ * and brand/sadim/: violet accent, steel focus and primary buttons (owner,
+ * 2026-12-13, with the installer's hover and pressed shades, #43), soft
+ * fills in place of lines on controls, menus and code (2026-12-17), no
+ * shadows and no gradients. No pills (docs/DESIGN.md, Shapes):
+ * links, buttons and fields in the header and the page take the browser's
+ * 8 px button radius, as Saqr Tech's own site does, and a version's tag
+ * 4 px; the download buttons are 12 px rectangles so they read as the page's
+ * one main action; surfaces take the browser's own radii, 12 px for a
+ * screenshot and 24 px for the flat violet tint it or a home scene sits on.
+ * site/build.mjs puts the @font-face rules above this and swaps each
+ * picture it names (url) for the hashed asset.
+ *
+ * One surface (owner, 2026-12-17; no filled panels since SadimBrowser #125,
+ * from docs/research/2026-12-18-browser-sites.md): every page is the page's
+ * own colour from the header to the footer, with space between its parts;
+ * no bands, no hairlines and no filled panels. The only fills are the home
+ * page's stage (the deep violet sheet under Sadim's new tab), Sadim's
+ * violet tint behind a screenshot or a home scene or under a notice,
+ * controls, menus (--card, the browser's own card colour), code, and the
+ * reader's own system on the download page.
+ *
+ * Motion (owner, 2026-12-17: as coherent as the recorded references): one
+ * system, at the end of this file. A part arrives once as it first comes
+ * into view; a picture plays its task once and rests; a control answers in
+ * 150 ms. Nothing scrubs with the scroll, floats or loops, and with reduced
+ * motion or without script every page is whole and still. An in-page link
+ * scrolls smoothly unless the reader asks for reduced motion.
+ *
+ * Every text colour clears 4.5:1 on the surface it sits on, and the focus
+ * line 3:1:
+ *   light page #ffffff: text #14151b 18.2, muted #5d6370 6.03,
+ *     accent #6c4f98 6.54, focus #3a5a7a 7.18
+ *   light tint #f3f0f9: text 16.2, muted 5.35, accent 5.81, focus 6.38
+ *   dark page #18191c: text #ececee 14.9, muted #a8adb6 7.80,
+ *     accent #a795c1 6.46, focus #899caf 6.23
+ *   dark tint #221b2f: text 14.1, muted 7.36, accent 6.09, focus 5.88
+ *   light card #f1f1f5: text 16.2, muted 5.43, accent 5.81, focus 6.38
+ *   dark card #222328: text 13.3, muted 6.96, accent 5.76, focus 5.55
+ *   white on steel #3a5a7a 7.18; #14151b on #899caf 6.45 */
+
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#6c4f98, #a795c1);
+  --accent-hover: light-dark(#5b4183, #b6a7cc);
+  --on-accent: light-dark(#ffffff, #14151b);
+  --focus: light-dark(#3a5a7a, #899caf);
+  --page: light-dark(#ffffff, #18191c);
+  --tint: light-dark(#f3f0f9, #221b2f);
+  --raised: light-dark(#ffffff, #222328);
+  /* The browser's own card colour, no line: a menu, and a row link on
+     hover. */
+  --card: light-dark(#f1f1f5, #222328);
+  --card-hover: light-dark(#e9e9ef, #2a2b31);
+  --hover: light-dark(rgb(20 21 27 / 0.06), rgb(255 255 255 / 0.08));
+  /* Controls are filled, never outlined (owner, 2026-12-16): a quiet fill
+     at rest, a deeper one on hover; the focus ring shows for keyboards only
+     (:focus-visible). */
+  --fill: light-dark(rgb(20 21 27 / 0.05), rgb(255 255 255 / 0.07));
+  --fill-hover: light-dark(rgb(20 21 27 / 0.1), rgb(255 255 255 / 0.13));
+  /* Primary buttons are steel, the focus colour of Sadim's mark (owner,
+     2026-12-13): white on #3a5a7a is 7.2:1, ink on #899caf 6.5:1. */
+  --primary: light-dark(#3a5a7a, #899caf);
+  --primary-hover: light-dark(#324d69, #9aaaba);
+  --primary-pressed: light-dark(#2b435a, #a8b6c4);
+  --on-primary: light-dark(#ffffff, #14151b);
+  --text: light-dark(#14151b, #ececee);
+  --text-muted: light-dark(#5d6370, #a8adb6);
+  --line-strong: light-dark(#6f7682, #7d8390);
+  --font: "Sora", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* Spaces are multiples of 4 px, most of them of this 8 px step; the
+     footer's icon gap and the 11 px that bring the checksum's disclosure to
+     44 px on a touch screen are the two exceptions. */
+  /* Motion: one system for every Saqr Tech site, read from the recorded
+     references (SaqrCorp/saqrcorp.github.io's motion references note,
+     https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md). A thing arrives once,
+     in --dur-slow on --ease-out (Dust's measured arrival curve), rising
+     --rise; parts that belong together arrive --stagger apart; a control
+     answers in --dur-fast on --ease-standard. */
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-slow: 500ms;
+  --stagger: 80ms;
+  --rise: 1rem;
+  --space: 8px;
+  --gutter: 24px;
+  --measure: 46rem;
+  --wide: 76rem;
+}
+
+/* The header's theme button (prefs.js) pins light or dark; every colour
+   above is light-dark(), so naming the scheme is all it takes. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-block-start: 88px;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 400 1rem/1.6 var(--font);
+}
+
+/* Arabic needs far more room between lines than Latin. IBM Plex Sans Arabic
+   is drawn at 130% of the font size (size-adjust, to match Sora's letters),
+   and its hamza, dots and tails reach far above and below the baseline,
+   further with a shadda or tanween. site/tests/overlap.mjs measures the
+   glyphs: on these pages at 320 to 1280 pixels, two lines kept a gap of 4%
+   of the font size only from 1.69 in headings and 1.86 in text. So text is
+   1.9 and headings 1.75, which is 1.46 and 1.35 of the drawn Arabic size. Set on body for text, so the header's one-line
+   controls keep their own; headings by selector, which beats each heading's
+   Latin value. A part marked lang="en" keeps the Latin values. */
+body:lang(ar) {
+  line-height: 1.9;
+}
+
+:is(h1, h2, h3, .hero h1, .dl-head h1, .pending-title, .phone-title):lang(ar) {
+  line-height: 1.75;
+}
+
+/* Alexandria, the display face (owner, 2026-12-20): headings in Arabic only.
+   Text stays IBM Plex Sans Arabic and a Latin page keeps Sora, so the two
+   scripts keep the faces drawn for them. */
+:is(h1, h2, h3, .hero h1, .dl-head h1, .pending-title, .phone-title):lang(ar) {
+  font-family: "Alexandria", "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+.wrap,
+.wrap-wide {
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.wrap-wide {
+  max-width: var(--wide);
+}
+
+/* The band at the top of the waitlist page about a browser closing: a wash
+   of the accent, one paragraph, and it comes down on its own
+   (lib/arc-banner.mjs, ARC_BANNER). No shadow and no gradient, as the rest
+   of the site. */
+.arc-band {
+  background: var(--tint);
+  padding-block: calc(var(--space) * 5);
+  margin-block-end: calc(var(--space) * 5);
+}
+
+.arc-band h2 {
+  margin: 0;
+}
+
+.arc-band p {
+  margin-block: calc(var(--space) * 2) 0;
+  max-width: 62ch;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+main:focus,
+.step h2:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  z-index: 20;
+  inset-inline-start: var(--space);
+  inset-block-start: -10rem;
+}
+
+.skip:focus {
+  inset-block-start: var(--space);
+  background: var(--page);
+  padding: var(--space);
+}
+
+/* Icons: Saqr Icons inlined by site/lib/icons.mjs, in the text colour. */
+.i {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.flip:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Header: the name and the site's links, then the language, the theme and
+   Download. It stays at the top on the page's own colour. */
+
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  background: var(--page);
+}
+
+.bar-inner {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 3);
+  min-height: 64px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--text);
+}
+
+/* The mark is the brand's own drawing, and its colour follows the ground
+   (owner, 2026-12-20: take the SVG and set it to the site's theme). The
+   drawing is the mask, so the shape is always the brand's file; the fill is
+   the surface's. On cream that is the gradient as drawn; on a dark ground -
+   the room, and the dark theme - it is one colour in the text's own value,
+   because at 16 px a dark violet gradient has nothing to separate it from a
+   near-black ground, and a mark that does not read is not a mark. The
+   brand's own dark-ground file (sadim-mark-dark.svg) is lifted for the
+   browser's chrome, not for this page's ink. */
+.mark {
+  width: 16px;
+  height: 25px;
+  background: url("/assets/sadim-mark.25fd1d5661.svg") center / contain no-repeat;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mark {
+    background: url("/assets/sadim-mark-dark.38780fc7c4.svg") center / contain no-repeat;
+  }
+}
+
+:root[data-theme="dark"] .mark {
+  background: url("/assets/sadim-mark-dark.38780fc7c4.svg") center / contain no-repeat;
+}
+
+.bar-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bar-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.bar-nav a:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.bar-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  margin-inline-start: auto;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space);
+  min-width: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.tool:hover {
+  background: var(--fill-hover);
+  color: var(--text);
+}
+
+.theme-toggle {
+  padding: 0;
+}
+
+/* The button shows where it goes: a moon on a light page, a sun on a dark
+   one. Without a stored choice the system decides. */
+.i-sun,
+:root[data-theme="dark"] .i-moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .i-sun {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .i-moon {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .i-sun {
+    display: block;
+  }
+}
+
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: 40px;
+  padding-inline: 12px 16px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+
+.nav-cta:hover {
+  background: var(--primary-hover);
+  color: var(--on-primary);
+}
+
+.nav-cta:active {
+  background: var(--primary-pressed);
+}
+
+/* Menus: the language menu and, under 960 px, the site's links. Each is a
+   <details> (pages.mjs langMenu, header), so it opens without script; its
+   list hangs under the button on a card, at the inline end, and the
+   footer's opens upward. It opens in 150 ms from its button (the end of
+   this file) and closes at once. */
+.menu {
+  position: relative;
+}
+
+.menu > summary {
+  list-style: none;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu[open] > summary {
+  background: var(--fill-hover);
+}
+
+.menu-list,
+.nav-menu-list {
+  position: absolute;
+  z-index: 11;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  min-width: 11rem;
+  margin: 0;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--card);
+  list-style: none;
+  transform-origin: 100% 0;
+}
+
+.menu-list:dir(rtl),
+.nav-menu-list:dir(rtl) {
+  transform-origin: 0 0;
+}
+
+.foot-lang .menu-list {
+  inset-block: auto calc(100% + 4px);
+  transform-origin: 100% 100%;
+}
+
+.foot-lang .menu-list:dir(rtl) {
+  transform-origin: 0 100%;
+}
+
+.menu-item,
+.nav-menu-list a {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: 40px;
+  padding-inline: 8px 12px;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+a.menu-item:hover,
+.nav-menu-list a:hover {
+  background: var(--card-hover);
+  color: var(--text);
+}
+
+.menu-item .i {
+  color: var(--accent);
+}
+
+.menu-item span.i {
+  display: inline-block;
+}
+
+.nav-menu-list a {
+  padding-inline: 12px;
+}
+
+/* On a phone the menu is the screen, not a card laid on top of it (owner via main, 2026-12-21). It used to be a
+   panel about half the viewport wide, lying across the headline and the waitlist button with the page at full
+   contrast behind it, and a check mark at the row's far end that read as belonging to the icon beside it. The
+   first screen is one sentence, so there is nothing behind the menu worth keeping half-visible: the sheet covers
+   everything below the bar, one item per row at its full width, and the row carries its own state. Above 720 px
+   the small panel stays, because the headline is nowhere near it there. */
+@media (max-width: 720px) {
+  .nav-menu[open] .nav-menu-list {
+    position: fixed;
+    inset-block: 64px 0;
+    inset-inline: 0;
+    min-width: 0;
+    padding: 8px 0 24px;
+    border-radius: 0;
+    background: var(--page);
+    overflow-y: auto;
+  }
+
+  .nav-menu[open] .nav-menu-list a,
+  .nav-menu[open] .nav-menu-list .menu-extra {
+    min-height: 56px;
+    padding-inline: 20px;
+    border-radius: 0;
+    border-block-end: 1px solid light-dark(#e6e2dc, #232230);
+    font-size: 1.0625rem;
+  }
+
+  .nav-menu[open] .nav-menu-list .menu-extra {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .nav-menu[open] .nav-menu-list .menu-extra .i-on {
+    margin-inline-start: auto;
+  }
+
+  /* A surface that covers the screen says how to leave it (owner via main, 2026-12-21): the hamburger becomes a
+     close mark while the sheet is open, so the way out is visible instead of guessed. */
+  .nav-menu .i-close { display: none; }
+  .nav-menu[open] .i-open { display: none; }
+  .nav-menu[open] .i-close { display: block; }
+
+  /* The bar over the sheet is the sheet's own top row, not a strip of the hero showing through. */
+  .home-a .bar:has(.nav-menu[open]) { background: var(--page); }
+  .home-a .bar:has(.nav-menu[open]) .brand,
+  .home-a .bar:has(.nav-menu[open]) .brand:hover,
+  .home-a .bar:has(.nav-menu[open]) .tool { color: var(--text); }
+}
+
+/* The phone's menu button shows only where the header's links do not fit. */
+.nav-menu {
+  display: none;
+}
+
+/* Type. One scale for every page: 13, 14, 15 (the header and footer
+   links), 16, 18, 20, 24, 32, 40 and 48 px, and the name on the home page.
+   Headings step up a size each, the figures share 40 px with the section
+   headings, and a size between two steps comes only from a clamp() between
+   them on a mid-size screen. */
+
+main {
+  padding-block: calc(var(--space) * 6);
+}
+
+main.wide {
+  padding-block: 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+h1 {
+  font-size: 2rem;
+  margin-block: 0 var(--space);
+}
+
+h2 {
+  font-size: 1.5rem;
+  margin-block: calc(var(--space) * 6) var(--space);
+}
+
+h3 {
+  font-size: 1.125rem;
+  margin-block: calc(var(--space) * 3) calc(var(--space) / 2);
+}
+
+p {
+  margin-block: 0 calc(var(--space) * 2);
+}
+
+.lead {
+  font-size: 1.125rem;
+}
+
+.meta {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.arrow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.arrow-link:hover span {
+  text-decoration: underline;
+}
+
+.arrow-link .i {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Buttons. The download buttons are 12 px rectangles; every other button,
+   the update log's controls included, takes the browser's 8 px. */
+
+.button,
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space);
+  min-height: 44px;
+  padding-inline: calc(var(--space) * 2);
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: 500 1rem var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.button:hover,
+button:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  color: var(--on-primary);
+}
+
+.button:active,
+button:active:not(:disabled) {
+  background: var(--primary-pressed);
+  border-color: var(--primary-pressed);
+}
+
+.button-big {
+  min-height: 56px;
+  padding-inline: 24px 28px;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.button-quiet,
+button.quiet {
+  border-color: transparent;
+  background: var(--fill);
+  color: var(--text);
+}
+
+.button-quiet:hover,
+button.quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--fill-hover);
+  color: var(--text);
+}
+
+button:disabled {
+  background: var(--fill);
+  color: var(--text-muted);
+  border-color: transparent;
+  cursor: default;
+}
+
+/* Screenshots: the light or the dark one, as the page is. A hidden lazy
+   image is never fetched. */
+
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.shot-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .shot-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .shot-dark {
+    display: block;
+  }
+}
+
+:root[data-theme="dark"] .shot-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .shot-dark {
+  display: block;
+}
+
+/* A screenshot sits on Sadim's flat violet tint, inset on every side. */
+.frame {
+  margin: 0;
+  padding: clamp(12px, 3vw, 32px);
+  border-radius: 24px;
+  background: var(--tint);
+}
+
+/* Home: hero. The headline, one line on what Sadim is and the download, on
+   the page's own colour, then the stage. */
+.hero {
+  padding-block: clamp(32px, 6vw, 72px) 0;
+}
+
+.hero-text {
+  max-width: 54rem;
+  text-align: center;
+}
+
+.hero h1 {
+  margin-block-end: calc(var(--space) * 2);
+  font-size: clamp(2.25rem, 6vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* The one word of the headline in Sadim's violet; no italic. */
+.accent {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.hero h1:not(:lang(ar)) {
+  letter-spacing: -0.03em;
+}
+
+.hero-sub {
+  max-width: 40rem;
+  margin-inline: auto;
+  margin-block-end: calc(var(--space) * 4);
+  color: var(--text-muted);
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  text-wrap: pretty;
+}
+
+.cta,
+.pending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The button, then its next step, which keeps its own space so the button
+   stays where it is until the step shows. */
+.cta-one {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-block-end: var(--space);
+}
+
+.cta .cta-row {
+  align-items: flex-start;
+}
+
+/* The systems, at the button itself (competitor comparison, 2026-12-20):
+   every browser site names them beside the call to action, not in a paragraph
+   three lines up. Muted like the note under it, and closer to the button. */
+.cta-platforms {
+  margin-block-start: 10px;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* The unsigned installer, said under the button it belongs to: a fact a
+   reader meets on the next click, so it is small, muted and close. */
+.cta-note {
+  margin-block-start: 4px;
+  max-width: 64ch;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pending-title {
+  margin-block-end: 4px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* The stage: Sadim's own new tab, large, on a deep violet sheet the width of
+   the screen, the colour of Sadim's mark at night (owner, 2026-12-17: each
+   product feels like itself), flush with the features under it, so the
+   browser is in the first screen. It holds only the screenshot, which
+   follows the page's scheme, at about 1000 px, and beside it at the
+   window's inline end the site panel, floating over the sheet as it opens
+   from the address bar. Its top corners keep the 24 px of a surface. On
+   load it plays SShield's task once (the end of this file). A phone gets
+   the window alone. */
+.stage {
+  margin: calc(var(--space) * 4) 0 0;
+  padding-block-start: clamp(32px, 7vw, 80px);
+  border-start-start-radius: 24px;
+  border-start-end-radius: 24px;
+  background: #2a1d40;
+}
+
+.stage-inner {
+  position: relative;
+}
+
+.stage-window {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+.stage-window .shot {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* The site panel stands a little turned, on a lit plate turned the other
+   way, as a card lifted off the window (owner, 2026-12-17). */
+.piece {
+  position: absolute;
+  inset-block-start: clamp(48px, 7vw, 96px);
+  inset-inline-end: max(var(--gutter), calc(50% - 600px));
+  width: clamp(200px, 21vw, 260px);
+  transform-origin: 0 0;
+  rotate: -3deg;
+  isolation: isolate;
+}
+
+.piece:dir(rtl) {
+  transform-origin: 100% 0;
+  rotate: 3deg;
+}
+
+.piece::before {
+  content: "";
+  position: absolute;
+  inset: 12px -14px -14px 12px;
+  z-index: -1;
+  border-radius: 24px;
+  background: rgb(167 149 193 / 0.22);
+  rotate: 6deg;
+}
+
+.piece:dir(rtl)::before {
+  inset: 12px 12px -14px -14px;
+  rotate: -6deg;
+}
+
+@media (max-width: 760px) {
+  .piece {
+    display: none;
+  }
+}
+
+.frame picture,
+.stage picture {
+  display: contents;
+}
+
+/* A phone in the hero, in place of the download: what Sadim runs on and the
+   way to send the link (pages.mjs phoneSend). */
+.phone-send {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.phone-title {
+  margin-block-end: 4px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* Features. The home page's three are rows (pages.mjs featureShow), each its
+   heading and words beside its scene, the browser doing the task, drawn in
+   the page on Sadim's violet tint. The scenes stand at the end, the start
+   and the end, so the eye walks down the page; on a narrow screen the words
+   come first and the scene under them. No panel behind the words, only the
+   page. The features page has one row each, the words at the start and the
+   screenshot at the end on Sadim's violet tint, the same on every row,
+   stacked on a narrow screen (pages.mjs featureRow). */
+
+.features {
+  padding-block: clamp(48px, 7vw, 88px) 0;
+}
+
+.features-title {
+  margin-block: 0;
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.show {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-areas: "text scene";
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  padding-block: clamp(32px, 5vw, 64px);
+}
+
+/* The second of the three: the scene first. */
+.show:nth-of-type(even) {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas: "scene text";
+}
+
+.features-title + .show {
+  padding-block-start: clamp(24px, 4vw, 48px);
+}
+
+.show-text {
+  grid-area: text;
+}
+
+.show h3 {
+  margin-block: 0 var(--space);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.25;
+}
+
+.show .lead {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* A scene (site/scenes, docs/design/MOTION-GRAPHICS.md): flat fills on the
+   violet tint, 1120 by 960, the width of its column. The browser's own
+   surfaces come from tokens.css (the tab strip, the toolbar and a card);
+   the page, its text, steel and violet are the site's, so a scene follows
+   the header's theme button as well as the system. Its markup is its last
+   frame; motion.js moves its parts. In one column a scene is at most as
+   wide as on a desktop. */
+.scene {
+  grid-area: scene;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 24px;
+  background: var(--tint);
+}
+
+/* The palette sits on the drawing, not on a wrapper: the home page puts the <svg>
+   straight into its figure, and a fill: var(--strip) with no value resolves to
+   black - invisible on the dark field, a black slab on the light one (owner via
+   main, 2026-12-21). */
+.scene,
+.scene-art {
+  --strip: light-dark(#e3e2ec, #0d0d16);
+  --deck: light-dark(#f4f3f8, #1e1e2a);
+  --muted: light-dark(#f1f1f5, #2a2b30);
+}
+
+.scene-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scene-art .plate {
+  fill: var(--tint);
+}
+
+.scene-art .strip {
+  fill: var(--strip);
+}
+
+.scene-art .deck {
+  fill: var(--deck);
+}
+
+.scene-art .page {
+  fill: var(--page);
+}
+
+.scene-art .muted {
+  fill: var(--muted);
+}
+
+.scene-art .ink {
+  fill: var(--text);
+}
+
+.scene-art .ink-muted {
+  fill: var(--text-muted);
+}
+
+.scene-art .violet {
+  fill: var(--accent);
+}
+
+.scene-art .steel {
+  fill: var(--primary);
+}
+
+/* A shape drawn by <use>: a rule inside the shape it copies cannot reach
+   it, so the <use> passes its fill and, for a second colour, its color. */
+.scene-art .srv {
+  color: var(--page);
+  fill: var(--primary);
+}
+
+/* Saqr Icons' glyphs: the 24 unit grid, square caps, mitred joins. */
+.scene-art .gl {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.scene-art .on-muted {
+  stroke: var(--text-muted);
+}
+
+.scene-art .on-violet {
+  stroke: var(--accent);
+}
+
+.scene-art .on-steel {
+  stroke: var(--primary);
+}
+
+.scene-art .on-page {
+  stroke: var(--page);
+}
+
+/* The pointer's edge, so it shows on every surface. */
+.scene-art .edge {
+  stroke: var(--page);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* A route or a trail: fills first, so a line is the exception. */
+.scene-art .line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scene-art .to-violet {
+  stroke: var(--accent);
+}
+
+@media (max-width: 960px) {
+  .show,
+  .show:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "text" "scene";
+  }
+
+  .scene {
+    max-width: 40rem;
+  }
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  padding-block: clamp(32px, 6vw, 72px);
+}
+
+.features-title + .feature {
+  padding-block-start: clamp(24px, 4vw, 48px);
+}
+
+.feature :is(h2, h3) {
+  margin-block: 0 var(--space);
+  font-size: clamp(1.375rem, 2.5vw, 2rem);
+  line-height: 1.25;
+}
+
+.feature .lead {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Each feature's picture at the size it was taken for (SHOTS' first
+   width), never stretched; smaller only where the screen is. */
+.feature .frame {
+  justify-self: center;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.feature .shot {
+  max-width: 100%;
+}
+
+.frame-arc .shot {
+  width: 359px;
+}
+
+.frame-shield .shot {
+  width: 407px;
+}
+
+.frame-homephone .shot {
+  width: 440px;
+}
+
+.frame-tabs .shot {
+  width: 400px;
+}
+
+.frame-count .shot,
+.frame-wasl .shot {
+  width: 460px;
+}
+
+.frame-tor .shot {
+  width: 712px;
+}
+
+.frame-updates .shot {
+  width: 520px;
+}
+
+.frame-nour .shot,
+.frame-actions .shot {
+  width: 619px;
+}
+
+.frame-reader .shot {
+  width: 704px;
+}
+
+.frame-vpn .shot,
+.frame-savers .shot {
+  width: 712px;
+}
+
+.frame-split .shot {
+  width: 900px;
+}
+
+/* A figure measured on Sadim, under the feature it measures. */
+.feature .proof {
+  margin-block: calc(var(--space) * 2) 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.proof .arrow-link {
+  display: flex;
+  width: fit-content;
+}
+
+.features-more {
+  margin: 0;
+  padding-block: calc(var(--space) * 2) 0;
+}
+
+/* What's new on the home page: the newest version as a row of the update
+   log's index, then the way to every version. */
+.whats-new {
+  padding-block: clamp(48px, 7vw, 88px) 0;
+}
+
+.whats-new h2,
+.closing h2 {
+  margin-block: 0 calc(var(--space) * 2);
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  line-height: 1.2;
+}
+
+/* The update log's index: one row per version, its version, its channel
+   and day, and one line, the whole row a link with a soft fill on hover. */
+.log {
+  display: grid;
+  gap: 4px;
+}
+
+.log-row {
+  display: grid;
+  grid-template-columns: minmax(16rem, 2fr) minmax(12rem, 1.4fr) 3fr;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 16px min(20px, var(--gutter));
+  margin-inline: max(-20px, var(--gutter) * -1);
+  border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+
+.log-row:hover {
+  background: var(--card);
+  color: var(--text);
+}
+
+.log-version {
+  font-weight: 600;
+}
+
+.log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.log-line {
+  color: var(--text-muted);
+}
+
+/* The page's last words: the closing line, then one large row per system,
+   each a link to its files on the download page: the name on the page, a
+   soft fill on hover as on the update log's rows, the name in line with the
+   heading above it. */
+.closing {
+  padding-block: clamp(56px, 8vw, 104px);
+}
+
+.closing .lead {
+  color: var(--text-muted);
+}
+
+.os-rows {
+  display: grid;
+  gap: 4px;
+  margin: calc(var(--space) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.os-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "name meta go";
+  align-items: center;
+  gap: 4px 24px;
+  margin-inline: max(-20px, var(--gutter) * -1);
+  padding: clamp(12px, 2vw, 20px) min(20px, var(--gutter));
+  border-radius: 24px;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+}
+
+.os-row:hover {
+  background: var(--card);
+  color: var(--text);
+}
+
+.os-name {
+  grid-area: name;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.os-name:not(:lang(ar)) {
+  letter-spacing: -0.02em;
+}
+
+.os-row .meta {
+  grid-area: meta;
+  justify-self: end;
+  margin: 0;
+}
+
+.os-row .i {
+  grid-area: go;
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+/* On a phone a row's note goes under the name. */
+@media (max-width: 560px) {
+  .os-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name go" "meta meta";
+    padding-block: 12px;
+  }
+
+  .os-row .meta {
+    justify-self: start;
+  }
+}
+
+/* The features page: its heading, then the rows. */
+.page-head {
+  padding-block: clamp(40px, 6vw, 72px) 0;
+}
+
+.page-head h1 {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.2;
+}
+
+.page-head .lead {
+  max-width: var(--measure);
+  color: var(--text-muted);
+}
+
+/* The note that only the parameter shows, set apart from the page's own sentence so the two do not read as one
+   paragraph (main, 2026-12-21). A rule and the block's own room: the page keeps its own sentence and the note is
+   visibly a note, which is what a reader who did not come from the closed browser needs to see. */
+.arc-note {
+  margin-block: calc(var(--space) * 2) calc(var(--space) * 3);
+  padding-block-start: calc(var(--space) * 2);
+  border-top: 1px solid light-dark(#e6e2dc, #232230);
+}
+
+.arc-note h2 {
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  line-height: 1.3;
+  margin-block-end: var(--space);
+}
+
+.arc-note p {
+  max-width: var(--measure);
+  color: var(--text-muted);
+  margin-block: calc(var(--space) * 0.75);
+}
+
+.arc-note + .lead {
+  margin-block-start: calc(var(--space) * 2);
+}
+
+/* The features page's list of every feature, each heading a link to its row,
+   in as many columns as fit: links in the accent colour, underlined on hover
+   as the arrow links are, no panel. */
+.jump ul {
+  columns: 3 16rem;
+  column-gap: 48px;
+  margin: calc(var(--space) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jump li {
+  break-inside: avoid;
+  padding-block: 2px;
+}
+
+.jump a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  text-decoration: none;
+  transition: color 150ms ease-out;
+}
+
+.jump a:hover {
+  text-decoration: underline;
+}
+
+.everything,
+.log-page {
+  padding-block-end: clamp(40px, 6vw, 72px);
+}
+
+.log-page {
+  padding-block-start: calc(var(--space) * 2);
+}
+
+/* Tags for a version's channel: fills, no line. */
+
+.tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.tag-release {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tag-beta {
+  background: var(--tint);
+  color: var(--accent);
+}
+
+/* The channel and date sit under the version's heading, never above it: no
+ * small label over a heading (owner, 2026-12-16). */
+.news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-block-end: var(--space);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.items {
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+
+.items li {
+  margin-block-end: var(--space);
+}
+
+.items {
+  margin-block: calc(var(--space) * 2);
+}
+
+/* The download page */
+
+.dl-head {
+  padding-block: clamp(40px, 6vw, 72px) calc(var(--space) * 4);
+}
+
+.dl-head h1 {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.2;
+}
+
+.dl-head .lead {
+  max-width: var(--measure);
+  color: var(--text-muted);
+}
+
+.detected {
+  font-weight: 500;
+}
+
+.dl-page {
+  padding-block-end: clamp(56px, 8vw, 96px);
+}
+
+.dl-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+/* A system's files on the page itself; the reader's own system, once
+   download.js knows it, on Sadim's violet tint. The padding keeps the two
+   columns' words in line either way. */
+.dl-card {
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 24px;
+}
+
+.dl-card[data-yours] {
+  background: var(--tint);
+}
+
+.dl-card h2 {
+  margin-block: 0 4px;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.2;
+}
+
+.dl-card h2:not(:lang(ar)) {
+  letter-spacing: -0.02em;
+}
+
+.dl-card .button-big {
+  margin-block: var(--space) calc(var(--space) * 2);
+}
+
+/* What to do once a download finishes, under the link that started it
+   (download.js shows it at the press). A file's name stays on one line
+   where it fits; on a narrow screen it breaks rather than widening the
+   page. */
+.next-step p {
+  max-width: 34rem;
+  margin: var(--space) 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .next-step bdi {
+    white-space: nowrap;
+  }
+}
+
+.dl-card .button-big + .next-step p {
+  margin-block-start: calc(var(--space) * -1);
+}
+
+/* A Windows file's check command, under its next step and shown with it,
+   as the check list below shows it. */
+.next-check {
+  max-width: 34rem;
+  margin-block-start: var(--space);
+}
+
+/* A command's copy button, under the command: a quiet button a size
+   smaller than the page's, 44 px tall on touch. download.js shows it where
+   the browser has navigator.clipboard.writeText. */
+.copy {
+  display: flex;
+  width: fit-content;
+  min-height: 36px;
+  margin-block-start: var(--space);
+  padding-inline: 12px;
+  font-size: 0.875rem;
+}
+
+pre + .copy {
+  margin-block: calc(var(--space) * -1) calc(var(--space) * 2);
+}
+
+.dl-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 8px 48px;
+  margin-block-start: calc(var(--space) * 4);
+}
+
+.dl-block h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  margin-block: calc(var(--space) * 4) var(--space);
+  font-size: 1.25rem;
+}
+
+.dl-block h2 .i {
+  color: var(--accent);
+}
+
+.install,
+.tech {
+  margin: 0 0 calc(var(--space) * 2);
+  padding-inline-start: 1.2em;
+}
+
+.install li,
+.tech li {
+  margin-block-end: var(--space);
+}
+
+pre {
+  overflow-x: auto;
+  margin: 0 0 calc(var(--space) * 2);
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--fill);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+/* A long command wraps inside the card instead of running out of it, so
+   nothing is hidden and nothing needs scrolling. Each command is its own
+   block, and a wrapped one is indented after its first line. */
+pre code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+pre .cmd {
+  display: block;
+  padding-inline-start: 2ch;
+  text-indent: -2ch;
+}
+
+/* An option such as -C or -eq never splits after its hyphen. */
+code .opt {
+  white-space: nowrap;
+}
+
+.check-cmds {
+  margin: 0 0 calc(var(--space) * 2);
+}
+
+/* Each system, then each of its files with its command: the system a step
+   stronger than its files, and a wider gap before the next system. */
+.check-cmds dt {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.check-cmds dd + dt {
+  margin-block-start: calc(var(--space) * 3);
+}
+
+.check-cmds dd {
+  margin: 4px 0 var(--space);
+}
+
+/* The file a command checks, on its own line above it, clear of the
+   command's padding. */
+.check-file {
+  display: block;
+  margin-block-end: 8px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* Spaces kept as written: the checksum and the name are two apart. */
+.check-cmds code,
+.next-check code {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--fill);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+}
+
+.no-files {
+  margin-block-start: 8px;
+  color: var(--text);
+}
+
+/* Download files, update log, walkthrough */
+
+.files,
+.log,
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.files li {
+  padding-block: 4px;
+}
+
+.files a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: 44px;
+  font-weight: 500;
+}
+
+details {
+  margin-block-start: calc(var(--space) / 2);
+  font-size: 0.875rem;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  text-align: start;
+}
+
+.notice {
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: var(--tint);
+}
+
+.from {
+  color: var(--text-muted);
+}
+
+.step {
+  padding-block: calc(var(--space) * 2) 0;
+}
+
+.step h2 {
+  margin-block-start: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space) calc(var(--space) * 2);
+  padding-block-start: calc(var(--space) * 2);
+}
+
+.controls [data-count] {
+  color: var(--text-muted);
+  min-width: 8rem;
+  text-align: center;
+}
+
+.walkthrough + p,
+.walkthrough + section {
+  margin-block-start: calc(var(--space) * 4);
+}
+
+.not-found section + section {
+  margin-block-start: calc(var(--space) * 6);
+}
+
+/* The missing page: the drawing, the heading, then Home and Download, from
+   the start of the reading column as on Saqr Tech's own missing page. */
+.ill-card {
+  display: grid;
+  place-items: center;
+  margin-block-end: calc(var(--space) * 4);
+  padding-block: clamp(16px, 4vw, 40px);
+}
+
+.ill-card .ill {
+  margin: 0;
+}
+
+.not-found .cta-row {
+  justify-content: flex-start;
+  margin-block-start: calc(var(--space) * 3);
+}
+
+/* Sadim's drawings (docs/design/ILLUSTRATIONS.md, icons.mjs drawing): steel
+   for the object, violet for the meaning and the ground line, and their
+   tints, the same four values as the browser's copy in light and dark. */
+.ill {
+  --ill-steel-tint: light-dark(rgb(58 90 122 / 0.1), rgb(137 156 175 / 0.16));
+  --ill-violet-tint: light-dark(rgb(108 79 152 / 0.14), rgb(167 149 193 / 0.2));
+  display: block;
+  width: clamp(160px, 24vw, 240px);
+  height: auto;
+  margin-block-end: calc(var(--space) * 2);
+}
+
+.ill .s {
+  stroke: var(--primary);
+}
+
+.ill .v {
+  stroke: var(--accent);
+}
+
+.ill .t {
+  fill: var(--ill-steel-tint);
+}
+
+.ill .u {
+  fill: var(--ill-violet-tint);
+}
+
+.ill .f {
+  fill: var(--accent);
+}
+
+.ill .b {
+  fill: var(--ill-back, var(--page));
+}
+
+/* The website's own drawings (docs/design/ILLUSTRATIONS.md section 10;
+   owner, 2026-12-17): each is a composition with a job, at the scale of
+   what it explains, never an icon. .b is the surface the drawing stands on,
+   so a shape in front hides the one behind it: the page, but for the
+   stage's sheet. Sizes and places are here. */
+.art {
+  margin: 0;
+}
+
+/* The stage. Behind the window, two drawn Sadim windows show their tab
+   strips above it, and the Sadim mark stands at its inline-start edge;
+   beside the site panel, the ad and two trackers it counts came in from the
+   page's edge and stopped at a violet line, with the count over them. On a
+   phone, where the panel does not fit, they stop at SShield's shield above
+   the sheet. The sheet is deep violet in both schemes, so the drawings on it
+   take the dark scheme's steel and violet. */
+.stage {
+  --ill-back: #2a1d40;
+  overflow-x: clip;
+}
+
+.stage-window {
+  position: relative;
+  isolation: isolate;
+}
+
+.stage .art {
+  color-scheme: dark;
+}
+
+.art-stack {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: -1;
+  width: 100%;
+  translate: 0 -35.3%;
+}
+
+.art-mark {
+  display: none;
+  position: absolute;
+  inset-block-end: clamp(24px, 4vw, 56px);
+  inset-inline-start: -150px;
+  z-index: -1;
+  width: 190px;
+}
+
+.stopped {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.stopped-side {
+  display: none;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% + 18px);
+  flex-direction: column;
+  align-items: flex-start;
+  width: clamp(72px, calc(50vw - 520px), 180px);
+  translate: 0 -50%;
+  color-scheme: dark;
+}
+
+.stopped-side .stopped-count {
+  padding-inline-start: 22%;
+}
+
+.art-side {
+  width: 100%;
+}
+
+.stopped-row {
+  position: absolute;
+  inset-block-end: calc(100% + clamp(32px, 7vw, 80px) + 12px);
+  inset-inline: 0;
+}
+
+.art-row {
+  flex: 1;
+  min-width: 0;
+  max-width: 216px;
+}
+
+@media (max-width: 760px) {
+  .stopped-row {
+    justify-content: center;
+    font-size: 1.5rem;
+  }
+
+  .stage {
+    margin-block-start: 84px;
+  }
+}
+
+@media (min-width: 761px) {
+  .stopped-row {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .piece {
+    inset-inline-end: max(var(--gutter), calc(50% - 500px));
+  }
+
+  .stopped-side {
+    display: flex;
+  }
+}
+
+@media (min-width: 1280px) {
+  .art-mark {
+    display: block;
+  }
+}
+
+/* What's new: a stack of version cards beside the heading and the row. */
+.whats-new .wrap-wide,
+.closing .wrap-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(24px, 5vw, 80px);
+}
+
+.whats-new .wrap-wide {
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas: "title art" "list art" "more art";
+}
+
+.closing .wrap-wide {
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas: "title art" "lead art" "rows rows";
+}
+
+.whats-new h2,
+.closing h2 {
+  grid-area: title;
+  align-self: end;
+}
+
+.whats-new .log {
+  grid-area: list;
+}
+
+.whats-new .wrap-wide > p {
+  grid-area: more;
+}
+
+.closing .lead {
+  grid-area: lead;
+}
+
+.os-rows {
+  grid-area: rows;
+}
+
+.art-changes,
+.art-download {
+  grid-area: art;
+  align-self: end;
+  width: clamp(220px, 24vw, 320px);
+}
+
+/* The why-windows-warns page: the box Windows shows, under the page's lead,
+   at the width of what it explains. */
+.art-warn {
+  width: clamp(220px, 46vw, 320px);
+  margin-block: calc(var(--space) * 3);
+}
+
+/* A version's notes, in the brief's three lines (copy.mjs noteForYou,
+   noteKnown): one block each, the heading small and quiet above its list. */
+.note + .note,
+.steps + .note,
+.note + .steps {
+  margin-block-start: calc(var(--space) * 4);
+}
+
+.note h2 {
+  font-size: 1rem;
+}
+
+/* The version and its day, under the notes rather than above them. */
+.news-foot {
+  margin-block-start: calc(var(--space) * 4);
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* The check block's reason, between the command's words and the commands. */
+.check-why {
+  font-weight: 500;
+  line-height: 2;
+}
+
+.check-open {
+  margin-block-start: 8px;
+}
+
+@media (max-width: 760px) {
+  .whats-new .wrap-wide,
+  .closing .wrap-wide {
+    grid-template-rows: none;
+    column-gap: calc(var(--space) * 2);
+  }
+
+  .whats-new .wrap-wide {
+    grid-template-areas: "title art" "list list" "more more";
+  }
+
+  .closing .wrap-wide {
+    grid-template-areas: "title art" "lead lead" "rows rows";
+  }
+
+  .art-changes,
+  .art-download {
+    width: 104px;
+    margin-block-end: calc(var(--space) * 2);
+  }
+
+  .whats-new,
+  .features {
+    padding-block-start: 40px;
+  }
+
+  .closing {
+    padding-block: 40px 24px;
+  }
+}
+
+/* The download page's heading: the window going into its box, at its end. */
+.dl-head-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 24px;
+}
+
+.dl-head-inner > :not(.art) {
+  grid-column: 1;
+}
+
+.art-box {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: clamp(200px, 24vw, 300px);
+}
+
+@media (max-width: 560px) {
+  .dl-head-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .art-box {
+    grid-column: 1;
+    grid-row: 1;
+    width: 220px;
+    margin-block-end: calc(var(--space) * 2);
+  }
+}
+
+/* Nothing here yet: the update log with no version, a system with no files. */
+.art-empty {
+  width: clamp(200px, 30vw, 300px);
+  margin-block-end: calc(var(--space) * 2);
+}
+
+.dl-card .art-empty {
+  width: 200px;
+}
+
+.log-empty {
+  display: grid;
+  justify-items: center;
+  padding-block: clamp(16px, 4vw, 40px);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.log-empty p {
+  margin: 0;
+}
+
+.log-empty + .log {
+  margin-block-start: calc(var(--space) * 3);
+}
+
+/* The missing page's drawing. */
+.ill-card .art-lost {
+  width: clamp(240px, 40vw, 360px);
+}
+
+/* The paid features waitlist: each feature as a row with its icon, then a
+   form of one field, the features to tick and the button. The honeypot is
+   moved out of sight and out of the accessibility tree (aria-hidden). */
+
+.wl-features {
+  list-style: none;
+  margin: calc(var(--space) * 4) 0 0;
+  padding: 0;
+}
+
+.wl-features li {
+  display: flex;
+  gap: calc(var(--space) * 2);
+  padding-block: calc(var(--space) * 2);
+}
+
+.wl-features p:last-child {
+  margin-block-end: 0;
+}
+
+.wl-features .i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-block-start: 4px;
+  color: var(--primary);
+}
+
+.wl-features h2 {
+  margin-block: 0 var(--space);
+  font-size: 1.125rem;
+}
+
+.wl-join {
+  margin-block-start: calc(var(--space) * 4);
+}
+
+.wl-join h2 {
+  margin-block-start: 0;
+}
+
+.wl-form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space);
+  margin-block-end: calc(var(--space) * 3);
+}
+
+.wl-field,
+.wl-pick legend {
+  font-weight: 500;
+}
+
+.wl-form input[type="email"] {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 48px;
+  padding-inline: calc(var(--space) * 1.5);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--text);
+  font: 400 1rem var(--font);
+}
+
+.wl-form:dir(rtl) input[type="email"] {
+  text-align: right;
+}
+
+.wl-pick {
+  display: grid;
+  margin: calc(var(--space) * 2) 0;
+  padding: 0;
+  border: 0;
+}
+
+.wl-pick legend {
+  padding: 0;
+  margin-block-end: calc(var(--space) / 2);
+}
+
+.wl-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.wl-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.wl-hp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The privacy page: each connection as a row, its name, then when, what it
+   receives and how to turn it off as label and text side by side; one under
+   the other on a narrow screen. */
+
+.connections {
+  list-style: none;
+  margin: calc(var(--space) * 3) 0 0;
+  padding: 0;
+}
+
+.connections {
+  display: grid;
+  gap: calc(var(--space) * 4);
+}
+
+.connections h3 {
+  margin-block: 0 var(--space);
+}
+
+.connections dl {
+  display: grid;
+  grid-template-columns: minmax(9rem, max-content) 1fr;
+  gap: var(--space) calc(var(--space) * 3);
+  margin: 0;
+}
+
+.connections dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.connections dd {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .connections dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .connections dd {
+    margin-block-end: var(--space);
+  }
+}
+
+/* Footer: the name, three short columns, then one line with the
+   copyright, the company's legal pages, the licence and the language menu,
+   and the trademark notice. Under 0.6 of a phone screen (owner,
+   2026-12-16). No lines: space sets it off. */
+
+.foot {
+  padding-block: 40px 24px;
+  font-size: 0.875rem;
+}
+
+.foot-grid {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 24px 32px;
+}
+
+.foot-brand .brand {
+  font-size: 1rem;
+}
+
+.foot-head {
+  margin-block: 0 4px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.foot-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foot-links a,
+.foot-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.foot-links a:hover,
+.foot-legal a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.foot-text {
+  margin: 32px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.foot-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin-block-end: var(--space);
+}
+
+.foot-line p {
+  margin: 0;
+}
+
+.foot-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foot-legal a {
+  color: var(--text-muted);
+}
+
+.foot-lang {
+  margin-inline-start: auto;
+}
+
+.foot-lang .tool {
+  min-height: 32px;
+  font-size: 0.8125rem;
+}
+
+/* The trademark notice. */
+.foot-text > p:last-child {
+  margin-block-end: 0;
+}
+
+/* The menu's language and theme entries are for narrow screens, where the
+   header has no room for them. */
+.nav-menu-list button.menu-extra,
+.nav-menu-list button.menu-extra:hover:not(:disabled),
+.nav-menu-list button.menu-extra:active:not(:disabled) {
+  width: 100%;
+  justify-content: flex-start;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.nav-menu-list .menu-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 4px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.nav-menu-list .menu-extra:hover,
+.nav-menu-list button.menu-extra:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.nav-menu-list a.menu-extra {
+  margin-block-start: 4px;
+}
+
+.nav-menu-list .menu-extra .i {
+  color: var(--accent);
+}
+
+/* The menu's theme entry is a switch: a check at its end while the dark
+   theme is on (prefers.js keeps aria-pressed). */
+.menu-theme .i-on {
+  margin-inline-start: auto;
+}
+
+.menu-theme[aria-pressed="false"] .i-on {
+  visibility: hidden;
+}
+
+/* Narrow screens: the header is the name, Download and the menu button
+   (owner, 2026-12-17); the site's links, the other language and the theme
+   are in the menu's list. */
+
+@media (max-width: 960px) {
+  .bar-nav,
+  .bar-tools > .theme-toggle {
+    display: none;
+  }
+
+  /* The way to the other language stays in the bar (owner via main, 2026-12-21): buried in the menu it was not
+     findable, and the root now sends a browser that says nothing we serve to Arabic, so the switch is how an
+     English reader gets English. The globe carries it; the name is in the menu. */
+  .bar-lang { display: block; }
+  .bar-lang .lang-name { display: none; }
+
+  .nav-menu {
+    display: block;
+  }
+
+  .feature {
+    grid-template-columns: 1fr;
+  }
+
+  .log-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .log-line {
+    grid-column: 1 / -1;
+  }
+
+  .foot-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .foot-brand {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  :root {
+    --gutter: 16px;
+  }
+
+  .bar-inner {
+    gap: var(--space);
+  }
+
+  .button-big {
+    width: 100%;
+  }
+
+  .cta-row {
+    flex-direction: column;
+    align-self: stretch;
+  }
+
+  /* The download button spans the column on a phone. */
+  .cta-os,
+  .cta-one {
+    align-self: stretch;
+    width: 100%;
+  }
+
+  /* A feature's picture runs to the screen's edges, so its words stay as
+     large as a phone allows. */
+  .feature .frame {
+    width: auto;
+    max-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 12px;
+    border-radius: 0;
+  }
+
+  .feature .frame .shot {
+    margin-inline: auto;
+  }
+
+  .foot {
+    padding-block-start: 32px;
+  }
+
+  /* Each column as wide as its longest link, so no name wraps. */
+  .foot-grid {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .foot-links a,
+  .foot-legal a,
+  .jump a {
+    min-height: 24px;
+  }
+
+  /* One-line links: Arabic keeps 1.6 here, as its text never wraps to a
+     second line in these short names, so the footer stays under 0.6 of a
+     phone screen. */
+  .foot-links,
+  .foot-legal {
+    line-height: 1.6;
+  }
+
+  .foot-text {
+    margin-block-start: 16px;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .brand,
+  .bar-nav a,
+  .tool,
+  .nav-cta,
+  .copy {
+    min-height: 44px;
+  }
+
+  .tool,
+  .nav-cta {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  /* The rest of the page's own controls, which stand alone on their line:
+     the privacy page's two ways to write (21 px) and the checksum's
+     disclosure (22 px). The
+     footer's links keep at least 24 px with 4 px between rows (WCAG 2.5.8's
+     minimum), so the footer stays short (owner, 2026-12-16). */
+  .foot-links a,
+  .foot-legal a {
+    min-width: 24px;
+  }
+
+  [aria-labelledby="contact"] li > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  summary:not(.tool) {
+    padding-block: 11px;
+  }
+}
+
+/* Motion. One system for every Saqr Tech site, read from the recorded
+   references (SaqrCorp/saqrcorp.github.io's motion references note,
+   https://github.com/SaqrCorp/saqrcorp.github.io/blob/main/docs/research/2026-12-17-motion-references.md;
+   docs/DESIGN.md, Motion,
+   The website). Three kinds of movement, no others:
+   - Arrive: a part fades in and rises --rise, once, in --dur-slow on
+     --ease-out, the first time it comes into view (on load for the first
+     screen). Parts that belong together arrive one after another, --stagger
+     apart, in reading order (data-reveal="1", "2" ...). prefs.js marks a
+     part is-in and stops watching it. A part that holds the keyboard's
+     focus shows at once, even before it has come into view. Nothing scrubs
+     with the scroll.
+   - Show the product working: a picture (data-story) plays its task once
+     and rests on its last frame within five seconds, so it needs no pause
+     control (WCAG 2.2.2). prefs.js marks it is-playing once 60% of it
+     shows (60% of the screen's height, where it is taller) and clears that
+     once none of it shows, so it plays where it can be seen and again only
+     when it comes back. A drawing's beats (data-act, data-step,
+     site/drawings) and the stage's site panel (data-beat) arrive one at a
+     time on the arrival curve. A home feature's scene (site/scenes)
+     arrives, then motion.js, the one script that animates, plays it: its
+     parts travel, meet and change on the curves of
+     docs/design/MOTION-GRAPHICS.md, and its markup is its last frame.
+     Nothing floats, breathes or loops; the backdrop (the windows behind
+     the stage's and the mark) arrives with its picture and never moves.
+   - Respond: a control answers a pointer or a press in 150 ms.
+   Opacity and transform only, never layout (a scene also draws strokes and
+   moves parts along paths), all under prefers-reduced-motion:
+   no-preference, which motion.js reads too, and a part is hidden first only
+   under .js (set by prefs.js where IntersectionObserver exists), so without
+   script or with reduced motion every page is whole and still. A right to
+   left drawing or scene mirrors its parts' way in with it; the mark, a
+   check and the pointer never mirror. */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Arrive. */
+  .js [data-reveal] {
+    transition: opacity var(--dur-slow) var(--ease-out), translate var(--dur-slow) var(--ease-out);
+  }
+
+  .js [data-reveal]:not(.is-in, :focus-within) {
+    opacity: 0;
+    translate: 0 var(--rise);
+  }
+
+  .js [data-reveal="2"] {
+    transition-delay: var(--stagger);
+  }
+
+  .js [data-reveal="3"] {
+    transition-delay: calc(2 * var(--stagger));
+  }
+
+  .js [data-reveal="4"] {
+    transition-delay: calc(3 * var(--stagger));
+  }
+
+  .js [data-reveal="5"] {
+    transition-delay: calc(4 * var(--stagger));
+  }
+
+  /* Focus shows a part that has not arrived in the same frame: no fade and,
+     as this outranks the rules above, no delay. */
+  .js [data-reveal]:focus-within {
+    transition: none;
+  }
+}
+
+/* Show the product working. Each beat arrives at its moment (--at) on one
+   clock from the moment its picture's story starts: a drawing's parts one
+   step (four staggers) apart from its start (--t0), a part on a line (fly)
+   coming in along it from the inline end instead of rising. On the stage,
+   once the window has arrived: the site panel opens from its top corner,
+   what it stopped arrives one by one and is struck out, then the count;
+   still within 3.9 s. A phone tells the same in the row above the window. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: var(--from, translateY(var(--rise)));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-story]:not(.is-playing):is([data-beat]),
+  .js [data-story]:not(.is-playing) :is([data-act], [data-beat]) {
+    opacity: 0;
+  }
+
+  .js [data-story].is-playing:is([data-beat]),
+  .js [data-story].is-playing :is([data-act], [data-beat]) {
+    animation: arrive var(--dur-slow) var(--ease-out) var(--at, 0ms) both;
+  }
+
+  [data-act] {
+    --at: calc(var(--t0, 200ms) + var(--s, 0) * 4 * var(--stagger));
+  }
+
+  [data-act="fly"] {
+    --from: translateX(var(--rise));
+  }
+
+  [data-step="1"] {
+    --s: 1;
+  }
+
+  [data-step="2"] {
+    --s: 2;
+  }
+
+  [data-step="3"] {
+    --s: 3;
+  }
+
+  [data-step="4"] {
+    --s: 4;
+  }
+
+  [data-step="5"] {
+    --s: 5;
+  }
+
+  [data-step="6"] {
+    --s: 6;
+  }
+
+  [data-step="7"] {
+    --s: 7;
+  }
+
+  .piece {
+    --at: 600ms;
+    --from: scale(0.92);
+  }
+
+  .art-side {
+    --t0: 1100ms;
+  }
+
+  .stopped-side .stopped-count {
+    --at: calc(1100ms + 7 * 4 * var(--stagger));
+  }
+
+  .art-row {
+    --t0: 400ms;
+  }
+
+  .stopped-row .stopped-count {
+    --at: calc(400ms + 7 * 4 * var(--stagger));
+  }
+}
+
+/* Respond: a menu opens from its button in --dur-fast, by opacity and
+   transform only; it closes at once, as <details> hides it. A download's
+   next step comes out from under its link the same way. */
+@media (prefers-reduced-motion: no-preference) {
+  .menu[open] .menu-list,
+  .menu[open] .nav-menu-list {
+    transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  .next-step p,
+  .next-check {
+    transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+  }
+}
+
+/* The proof section: the claim, then its numbers as term and note. */
+.proof {
+  padding-block: clamp(40px, 7vw, 88px) 0;
+}
+
+.proof h2 {
+  max-width: 22ch;
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.proof .lead {
+  max-width: 46rem;
+  color: var(--text-muted);
+}
+
+.proof-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--space) * 3);
+  margin: calc(var(--space) * 4) 0 0;
+}
+
+.proof-facts div {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: calc(var(--space) * 1.5);
+}
+
+.proof-facts dt {
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+  font-weight: 600;
+}
+
+.proof-facts dd {
+  margin: calc(var(--space) / 2) 0 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 700px) {
+  .proof-facts {
+    grid-template-columns: 1fr;
+    gap: calc(var(--space) * 2);
+  }
+}
+
+.cta-note:lang(ar) {
+  line-height: 1.9;
+}
+
+/* On a phone the header's waitlist button is the hero's button said twice;
+   the menu carries it instead (owner, 2026-12-20). */
+@media (max-width: 560px) {
+  .nav-cta {
+    display: none;
+  }
+}
+
+/* A menu label that wraps in Arabic needs the Arabic leading, not the
+   one-line control value the header otherwise keeps (site/tests/overlap.mjs). */
+.nav-menu-list a:lang(ar) {
+  line-height: 1.75;
+}
+
+/* The hero's recording, in the window the screenshot used to fill. The frame
+   is the window's, so it keeps the window's corners; the poster is the clip's
+   own first frame, so the picture that shows is the picture that plays. It
+   plays by itself on a desktop and never on a phone, over a metered
+   connection, or under prefers-reduced-motion, where a button starts it
+   (site/assets/motion.js). */
+.stage-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: #2a1d40;
+}
+
+.stage-play {
+  display: none;
+  position: absolute;
+  inset-block-end: 20px;
+  inset-inline-start: 20px;
+  align-items: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  background: #ffffff;
+  color: #2a1d40;
+  font: 500 1rem var(--font);
+  cursor: pointer;
+}
+
+.stage-window.needs-tap .stage-play {
+  display: inline-flex;
+}
+
+/* What the recording shows, under the window (owner, 2026-12-20): one line,
+   no duration, so it survives the clip being re-cut. */
+.stage-line {
+  max-width: 1000px;
+  margin: calc(var(--space) * 2) auto 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+/* The waitlist's paid features read as a list of what is coming, not as a
+   settings screen (owner, 2026-12-20): the checkboxes are gone, and the page
+   has one form, so the way to join is the loudest thing on it. */
+.wl-next {
+  margin-block: calc(var(--space) * 3) 0;
+}
+
+.wl-next .button-big {
+  display: inline-flex;
+}
+
+/* The hero's site panel is an annotation, not a second window (owner,
+   2026-12-20): where there is room it stands in the band beside the window
+   instead of over the page's own content, and where there is not, it is not
+   shown. Checked in Arabic first, because that is where it collided. */
+@media (min-width: 1180px) {
+  .stage-inner {
+    padding-inline: 210px;
+  }
+
+  .piece {
+    inset-inline-end: 24px;
+    inset-block-start: 56px;
+    width: 168px;
+  }
+}
+
+@media (max-width: 1179px) {
+  .piece {
+    display: none;
+  }
+}
+
+/* The home page (owner, 2026-12-20): one sentence, the browser at real scale,
+   four claims that each need a picture, and the ask once at full weight. */
+body.home-a { background: light-dark(#fbfaf8, #08080b); }
+.home-a .a-hero h1 { font-size: clamp(40px, 6.2vw, 88px); line-height: 1.02; letter-spacing: -.03em; max-width: 20ch; margin: 0; }
+.home-a .a-hero h1:lang(ar) { line-height: 1.28; letter-spacing: 0; max-width: 18ch; }
+.home-a .a-acts { margin-top: 28px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.home-a .a-plate { margin: 0; padding-block: clamp(16px, 3vw, 36px) clamp(28px, 4vw, 48px); }
+.home-a .a-plate img { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; vertical-align: top; }
+/* The hero clip's container (owner, 2026-12-20 23:0x): the reference is a rounded rectangle holding a recording,
+   with no shadow, no frame and no chrome of its own, the elegance coming from the type and the space around it.
+   So this is a 12 px radius and a hairline, the same two the plate's picture carried, and nothing else: the window
+   inside the clip already has its own edges. */
+.home-a .a-clip { border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 12px; overflow: hidden; background: light-dark(#f4f1ec, #1b1a22); }
+.home-a .a-clip-video { display: block; width: 100%; height: auto; vertical-align: top; }
+.home-a .a-plate figcaption { margin-top: 12px; font-size: .82rem; color: light-dark(#6b655c, #9b98a8); max-width: 62ch; }
+
+/* The hero, as one composition (owner via main, 2026-12-20). Flat ink, the
+   sentence at its own size with one word in the mark's violet, and the product
+   as a slice that enters at the left edge of the viewport and leaves at the
+   right, with no frame, no radius and no hairline. The sentence's last line
+   crosses onto the slice's top edge: the words sit partly on the ink and
+   partly on the product, and that crossing is the whole of the depth. No
+   artwork, no glow, no shadow, nothing ambient. The hero carries no button;
+   the header's one action is the same one. */
+body.home-a {
+  --hero-size: clamp(44px, 8.1vw, 128px);
+  background: #0c0d12;
+}
+.home-a .bar { position: static; background: transparent; }
+.home-a .bar .brand,
+.home-a .bar .brand:hover { color: #f6f5fa; }
+.home-a .bar .mark { background: url("/assets/sadim-mark-dark.38780fc7c4.svg") center / contain no-repeat; }
+.home-a .bar-nav a { color: #b9b7cd; }
+.home-a .bar-nav a:hover { background: rgb(255 255 255 / 0.08); color: #f6f5fa; }
+.home-a .bar .tool { color: #b9b7cd; }
+.home-a .bar .nav-cta { background: #f1f0f7; color: #14151b; }
+.home-a .bar .nav-cta:hover { background: #ffffff; color: #14151b; }
+/* The first screen carries the window, not just words (owner via main, 2026-12-21): the sentence, the lead and
+   the button in one column, a capture of the whole window beside them at 1024 and up, and the same capture under
+   the sentence on a phone, where it still lands inside the first screen. */
+.home-a .a-hero { position: relative; z-index: 0; color: #f6f5fa; padding-block: clamp(64px, 9vw, 124px) 0; }
+/* One glow layer behind the sentence, and nothing else ambient (owner via main, 2026-12-21, naming
+   ladybird.org's hero as the reference: padding, type scale, one radial gradient, in that order). A single
+   ::before, closest-side so it fades to nothing at its own edge, on the reading side and mirrored for Arabic.
+   It is a layer, not an animation: nothing here moves. */
+.home-a .a-hero::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -300px;
+  inset-inline-start: -14%;
+  width: min(820px, 88%);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(167 149 193 / 0.22), transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+@media (max-width: 720px) {
+  .home-a .a-hero::before { inset-block-start: -220px; inset-inline-start: -30%; width: 140%; }
+}
+.home-a .a-hero-grid { display: grid; gap: clamp(22px, 3vw, 44px); align-items: end; }
+/* The words are one block at the page's width and the figure is the page under them (owner via main, 2026-12-21:
+   at 518 px beside a column the browser read as an illustration of a browser). */
+.home-a .a-hero-text { min-width: 0; max-width: 1120px; }
+/* No frame, no radius, no hairline: the figure runs to both edges of the viewport and past the fold, which is
+   what zen, brave and dia all do with theirs. */
+.home-a .a-first-img { display: block; width: 100%; height: auto; }
+.home-a .a-first-cap { margin: 10px 0 0; font-size: 12px; letter-spacing: 0.01em; color: #9b98a8; }
+@media (min-width: 1024px) {
+  .home-a .a-hero-grid { grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; }
+  /* The sentence now sits in half the page, so its size is the column's, not the viewport's: at the old size one
+     word took a line and the sentence ran to five (owner via main, 2026-12-21). */
+  .home-a .a-hero { --hero-size: clamp(52px, 8vw, 128px); }
+}
+.home-a .a-hero h1 { font-size: var(--hero-size); line-height: 0.98; letter-spacing: -0.035em; max-width: 16ch; }
+.home-a .a-hero h1:lang(ar) { line-height: 1.2; letter-spacing: 0; max-width: 20ch; }
+/* One line under the sentence, saying what the product is (owner via main,
+   2026-12-21): the field's first screen is a sentence, a line, then the ask. */
+/* The one number in the first screen (owner via main, 2026-12-21, 10:03: the
+   browser was reading as a privacy product only). A measured figure sits beside
+   the things the browser carries, and the build it was measured on is inside
+   the sentence, so the claim and its source travel together and neither can be
+   read without the other. */
+@media (max-width: 720px) {
+}
+/* The ask in the first screen, with the systems beside it and the promise
+   under it (owner via main, 2026-12-21): the field's first screen asks. */
+.home-a .a-hero-acts { margin-top: clamp(30px, 3.6vw, 46px); align-items: center; }
+/* Under the button, not beside it: grey text in the row where a second button would sit reads as a disabled
+   button (owner via main, 2026-12-21). */
+.home-a .a-os { margin: 10px 0 0; font-size: .875rem; letter-spacing: 0.01em; color: #a9a7bd; }
+.home-a .a-hero-promise { margin-top: 12px; color: #a9a7bd; }
+@media (max-width: 720px) {
+  .home-a .a-hero-acts { flex-direction: column; align-items: stretch; gap: 14px; }
+  .home-a .a-hero-acts .button { justify-content: center; }
+  .home-a .a-os { text-align: center; }
+}
+.home-a .a-accent { color: #a795c1; }
+/* At 1280, 1024 and 768 the line used to break inside the coloured phrase and leave «أن يخرج.» alone on its own
+   line. Balancing the two lines is what puts the break before the phrase; holding the phrase unbreakable instead
+   overflowed the column at 1440, where it is wider than the text (owner via main, 2026-12-21). */
+.home-a .a-hero h1 { text-wrap: balance; }
+/* The coloured phrase is one run, so the line breaks before it and «أن يخرج.» is never left alone. It fits now
+   that the sentence is sized for its column; at the old full-width size it was wider than the column and
+   overflowed (owner via main, 2026-12-21). */
+.home-a .a-hero h1 .a-accent { white-space: nowrap; }
+/* The slice starts under the last line's middle: its top edge cuts the words. */
+/* The crossing is a plane the words stand on, not a near miss (owner,
+   2026-12-20, 23:51): the slice's top edge passes through the middle of the
+   last line's cap height, and where the type is over the product it inverts to
+   the product's own ink. One extra element, clipped to the slice's box, no new
+   asset. The slice lifts with the scroll and stops; the inverted line is
+   clipped by the same moving edge, so the crossing stays true as it moves. */
+.home-a .a-stage { position: relative; }
+.home-a .a-plate { position: relative; z-index: 1; margin: clamp(14px, 1.6vw, 22px) 0 0; padding: 0; transform: translate3d(0, calc(-1 * var(--lift, 0px)), 0); }
+.home-a .a-clip { border: 0; border-radius: 0; background: #191929; }
+.home-a .a-clip-video { display: block; width: 100%; height: auto; max-height: 84vh; object-fit: cover; object-position: 50% 0; }
+/* Below the slice the page is its paper again, in either theme. */
+/* The three drawings he loves are back (owner via main, 2026-12-21: "رجع رسومات
+   تاني التلاتة الي بحبهم"), and they are the point of their section rather than
+   the illustration of a paragraph: no headings, no boxes, three sizes, staggered
+   across one band so the eye crosses the page instead of running down a column
+   of identical rows. Each keeps its own timeline. */
+/* A section that changes the ground starts a movement (main, 2026-12-21: the switch between the purple and the near-black
+   "reads as a seam rather than a rhythm"). The hairline stays and the room above it grows, so the change of ground lands
+   after the eye has already left the last section rather than cutting through it. */
+.home-a .a-moves { padding-block: clamp(72px, 10vw, 148px) clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+/* One typeface for headings (main, 2026-12-21): this line was the only heading on the page in the body's sans, so it
+   read as a different site. Weight comes from size, not from switching family. */
+.home-a .a-moves h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(30px, 3.6vw, 54px);
+  line-height: 1.02; letter-spacing: -.015em; max-width: 26ch; margin: 0 0 clamp(28px, 4vw, 60px); }
+.home-a .a-moves h2:lang(ar) { font-family: "Amiri", "Alexandria", serif; font-weight: 700; line-height: 1.2; }
+.home-a .a-moves h2:lang(ar) { line-height: 1.45; letter-spacing: 0; }
+.home-a .a-moves-band { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); align-items: start; }
+.home-a .a-move { margin: 0; grid-column: 1 / span 7; }
+.home-a .a-move-2 { grid-column: 9 / span 4; margin-block-start: clamp(28px, 6vw, 92px); }
+.home-a .a-move-3 { grid-column: 3 / span 9; margin-block-start: clamp(4px, 1.5vw, 20px); }
+.home-a .a-move .scene { margin: 0; width: 100%; max-width: none; }
+/* The drawing sits at the inline-end of its frame in both directions: the scene
+   is mirrored for Arabic, and the crop carries the drawing to that side. So the
+   caption is aligned to the same edge. Left at the inline-start it floated in
+   the empty half of the frame in Arabic, and nothing connected the words to the
+   picture they name (owner, 2026-12-21). One rule, both directions. */
+.home-a .a-move figcaption { display: block; margin-block-start: 14px; text-align: end; }
+.home-a .a-move-num { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; font-size: 10px; letter-spacing: .18em; color: light-dark(#8b8598, #7e7a90); margin-inline-end: 10px; }
+.home-a .a-move-name { font-weight: 600; font-size: .98rem; }
+.home-a .a-move-line { display: block; margin-block-start: 6px; margin-inline-start: auto; font-size: .95rem; line-height: 1.65; color: light-dark(#4a443c, #b9b6c6); max-width: 36ch; }
+.home-a .a-move-line:lang(ar) { line-height: 1.85; }
+@media (max-width: 820px) {
+  .home-a .a-moves-band { grid-template-columns: 1fr; gap: 34px; }
+  .home-a .a-move, .home-a .a-move-2, .home-a .a-move-3 { grid-column: 1 / -1; margin-block-start: 0; }
+}
+/* Every content section paints its own paper, because the home page's body is the
+   hero's dark field. The drawings band was the one section without one, so in the
+   light theme it kept the dark body while its ink flipped to the light theme's
+   near-black: 1.07:1, unreadable (owner via main, 2026-12-21). */
+.home-a .a-shield,
+.home-a .a-savers,
+.home-a .a-moves,
+.home-a .a-arabic,
+.home-a .a-close { background: light-dark(#fbfaf8, #08080b); }
+/* The caption under the recording is the site's own voice, not a note pinned to
+   a picture: small, quiet, and it names the build the recording came from. */
+.home-a .a-clipcap { margin: 12px 0 0; padding-inline: clamp(16px, 3vw, 28px); font-size: .8rem; color: light-dark(#6b655c, #9b98a8); max-width: 62ch; }
+/* One section reads a real capture close up (owner via main, 2026-12-21): the
+   words keep a measured column, the capture takes the larger one, and on a
+   phone they stack with the capture at full width, where it is still legible
+   because the panel was captured at 407 CSS px and a 360 phone shows it at 328. */
+.home-a .a-shield,
+.home-a .a-savers { padding-block: clamp(48px, 7vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-shield-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: clamp(24px, 5vw, 72px); align-items: center; }
+.home-a .a-shield-text h2 { font-size: clamp(26px, 3.4vw, 46px); line-height: 1.06; letter-spacing: -.025em; margin: 0; max-width: 22ch; }
+/* A heading is not a paragraph: 1.5 was the body rule applied to a heading, the same mistake the h1 had at 1.45
+   (owner via main, 2026-12-21). */
+.home-a .a-shield-text h2:lang(ar) { line-height: 1.25; letter-spacing: 0; }
+.home-a .a-shield-text p { margin: 18px 0 0; font-size: 1.04rem; line-height: 1.7; color: light-dark(#2b2620, #c9c6d4); max-width: 44ch; }
+.home-a .a-shield-text p:lang(ar) { line-height: 1.9; }
+/* A capture ends where the window ended, which can be mid-row (main, 2026-12-21: "every capture is cut mid-panel...
+   it reads as unfinished"). A gradient fade would break the design's no-gradient rule and the test that holds it, so the
+   edge is a hard one inside the frame's border: the frame is the picture's edge, and the picture ends where the window
+   ended. Re-shooting the captures so they end on a panel edge is the real fix and is owed. */
+.home-a .a-fig { margin: 0; }
+
+/* The capture keeps its own scheme switch: setting `display` here would beat
+   .shot-dark's `display: none` on specificity and show both frames at once,
+   which is what happened on the first build of this page. */
+.home-a .a-fig .shot { width: 100%; height: auto; border: 1px solid light-dark(#e6e2dc, #232230); border-radius: 8px; vertical-align: top; }
+/* One accent, not two (owner via main, 2026-12-21: the bar is zen and dia, and
+   each of them spends its colour once). The violet is the sentence's; the action
+   is ink, so the eye has one place to go and one thing to do. */
+.home-a .button-big { background: light-dark(#14151b, #f1f0f7); border-color: transparent; color: light-dark(#fbfaf8, #14151b); }
+.home-a .button-big:hover { background: light-dark(#000000, #ffffff); color: light-dark(#fbfaf8, #14151b); }
+.home-a .a-fig figcaption { margin-top: 10px; font-size: .8rem; color: light-dark(#6b655c, #9b98a8); }
+/* The Arabic claim is one paragraph set large, with its numbers inside the
+   sentence, not a row of figures in three boxes: a row of numbers is the shape
+   every page in this field already has, and the claim is a sentence. */
+.home-a .a-arabic { padding-block: clamp(40px, 6vw, 88px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-arabic h2 { font-size: clamp(20px, 1.5vw, 24px); font-weight: 500; letter-spacing: 0; margin: 0; color: light-dark(#6b655c, #9b98a8); }
+.home-a .a-arabic-body { margin: 16px 0 0; font-size: clamp(1.22rem, 2.5vw, 2rem); line-height: 1.62; max-width: 32ch; }
+.home-a .a-src { margin: 18px 0 0; font-size: .78rem; color: light-dark(#6b655c, #9b98a8); line-height: 1.6; }
+.home-a .a-close { padding-block: clamp(72px, 10vw, 132px) clamp(56px, 8vw, 104px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.home-a .a-close h2 { font-size: clamp(28px, 4vw, 54px); line-height: 1.06; margin: 0; max-width: 22ch; letter-spacing: -.02em; }
+.home-a .a-close h2:lang(ar) { line-height: 1.3; letter-spacing: 0; }
+.home-a .a-close p { max-width: 48ch; margin: 16px 0 0; }
+.home-a .a-promise { font-size: .85rem; color: light-dark(#6b655c, #9b98a8); margin-top: 14px; }
+/* A browser closing is a real thing that happened to the people reading this,
+   so the band the Worker adds for a campaign link is a section of its own, not
+   a card of prose in the ask (owner, 2026-12-21: ن7, and his second reading of
+   it: a caption with a button in the picture). A heading, three lines, no
+   button, no colour, no other browser's mark: the words are the whole band.
+   It is injected server-side by worker/src/waitlist.js, only for a link that
+   carries that channel, so this markup is in no built page. */
+.a-arc { padding-block: clamp(40px, 6vw, 80px); border-top: 1px solid light-dark(#e6e2dc, #232230); }
+.a-arc h1, .a-arc h2 { font-size: clamp(28px, 3.6vw, 46px); line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+.a-arc h1:lang(ar), .a-arc h2:lang(ar) { line-height: 1.4; letter-spacing: 0; }
+.a-arc p { margin: 14px 0 0; max-width: 62ch; font-size: 1rem; line-height: 1.7; color: light-dark(#2b2620, #c9c6d4); }
+.a-arc p:lang(ar) { line-height: 1.9; }
+.a-arc .a-arc-state { font-size: .86rem; color: light-dark(#6b655c, #9b98a8); }
+/* On a phone the recording is cropped by its box, not scaled down to a strip
+   nobody can read: the box shows the half of the frame the reader starts from,
+   at 0.56 of the recording's own pixels, so the address bar, the shield and the
+   headline are legible. Direction-aware: the reading start is the right half in
+   Arabic and the left half in English. */
+@media (max-width: 720px) {
+  /* The recording is cut by its box to the top of the window, chrome first: at
+     200% width the video element painted nothing on a phone, so the crop stays
+     at the window's own width and the box keeps the chrome and the headline's
+     first line. The readable close-up on a phone is the shield capture below. */
+  .home-a .a-clip { height: clamp(200px, 56vw, 270px); }
+  .home-a .a-clip-video { width: 100%; height: auto; max-height: none; }
+  .home-a .a-shield-grid { grid-template-columns: 1fr; gap: 24px; }
+  .home-a .a-shield-text p { max-width: 40ch; }
+}
+
+/* The measured line inside the section that explains it (owner via main, 2026-12-21): the figure is the section's
+   own, with its build and its method under it, instead of a number under a headline. */
+.home-a .a-measured { font-size: 1.16rem; line-height: 1.5; color: light-dark(#1b1712, #f2f0f7); max-width: 40ch; }
+.home-a .a-measured:lang(ar) { line-height: 1.8; }
+
+/* v3 (owner via main, 2026-12-21): one enormous object fills the first screen and everything else is small around it.
+   His orbits drawing is the ground, at a scale where it leaves the frame; the browser window sits on it, overlapping,
+   with a real shadow. Dark first screen because that is the ground his drawing was drawn on, cream below it, one
+   accent. The drawings are never recoloured (his rule, and a generator already cost one of them 11% of its contrast). */
+.home-a {
+  --ground-cream: #f2ece1;
+  --ground-dark: #292245;
+  --ink: #16130f;
+  --accent: #5b4bb0;
+}
+body.home-a { background: light-dark(var(--ground-cream), var(--ground-dark)); color: light-dark(var(--ink), #f4f1ea); }
+/* The first screen's ground is the one open variable (main, 2026-12-21): --hero-ground is dark until the question of
+   whether his light drawings are his own artwork or a generator's recolour is settled. One value flips it. */
+.home-a { --hero-ground: #292245; }
+/* The first screen is his drawing and the words, and nothing else (owner, 2026-12-21: a live mockup of the browser is
+   the worst thing we could do - it imitates the shape of the product instead of saying anything about it, and every
+   competitor shows their browser because they have nothing else to show). No window, no screenshot, no chrome: the hero
+   is the artwork at full height with the sentence set into it. */
+.home-a .a-hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center;
+  padding-block: clamp(88px, 11vw, 132px) clamp(56px, 8vw, 96px); overflow: hidden;
+  background: var(--hero-ground); }
+/* Full bleed and still (owner via main, 2026-12-21): his drawing covers the first screen, the page's ground is the
+   pane's own colour (#292245, sampled), and nothing is laid over the artwork. No transform, no parallax, no runtime
+   mask: the loop that used to sit here cost about 10 ms a frame at 2x and was motion nobody asked for, and a mask over
+   a 600% SVG is not worth the 8 levels of gradient difference it hid. The SVG stays vector. */
+.home-a .a-hero::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("/assets/backgrounds/windows.f0db3a9121.svg") center center / cover no-repeat;
+  /* The mask stays, and the measurement is why: without it the drawing's own ground runs to #0B0C10 at its edges and
+     meets a #292245 field, so the difference is not the 8 levels it hid at 600% - it is the drawing's dark ground
+     against a lit field, and the pane's edge lands across the headline. It is static, so it costs one composite, not
+     one per frame: the per-frame cost went with the transform. */
+  /* The solid stop moved from 55% to 78% on 2026-12-21: at 55% the pane outlines faded before their lines reached the
+     eye, so the first screen read as a headline on an empty field. The gradient is presentation over his drawing, not a
+     change to it - his fills, geometry and vector form are untouched. */
+  -webkit-mask-image: radial-gradient(closest-side at 44% 44%, #000 78%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 44% 44%, #000 78%, transparent 100%);
+  opacity: 1; z-index: 0; pointer-events: none;
+}
+.home-a .a-hero-text { position: relative; z-index: 2; min-width: 0; }
+.home-a .a-hero h1 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; color: #f6f2ea;
+  font-size: clamp(44px, 8.4vw, 132px); line-height: .96; letter-spacing: -.025em; max-width: 17ch; }
+.home-a .a-hero h1:lang(ar) { font-family: "Amiri", "Alexandria", serif; font-weight: 700; line-height: 1.08;
+  letter-spacing: 0; max-width: 15ch; }
+.home-a .a-accent { color: #b9a8ff; }
+.home-a .a-os, .home-a .a-hero-promise { color: #b7b2c6; }
+/* The window clears the words: the overlap is with the drawing, not with the promise line under the button (seen in
+   the 1440 render, 2026-12-21). */
+
+.home-a section.a-shield, .home-a .a-savers { background: light-dark(var(--ground-cream), #101017); color: light-dark(var(--ink), #f4f1ea);
+  border-top: 1px solid light-dark(rgb(22 19 15 / .12), rgb(255 255 255 / .08)); }
+.home-a .a-shield-text h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400;
+  font-size: clamp(30px, 3.6vw, 54px); line-height: 1.02; letter-spacing: -.015em; }
+.home-a .a-shield-text h2:lang(ar) { font-family: "Amiri", "Alexandria", serif; font-weight: 700; line-height: 1.2; }
+.home-a .a-shield-text p { color: light-dark(#3a352d, #cfcbdd); }
+
+/* Arabic holds the other edge: the artwork anchors right and the mask's centre travels with it, so the headline sits
+   into the drawing the way it does in English (owner via main, 2026-12-21). His fills and geometry are untouched. */
+[dir="rtl"] .home-a .a-hero::before {
+  background-position: right center;
+  -webkit-mask-image: radial-gradient(closest-side at 56% 44%, #000 78%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 56% 44%, #000 78%, transparent 100%);
+}
