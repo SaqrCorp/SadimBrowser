@@ -65,29 +65,41 @@ test('every spaces command goes through run, so a failure can name it', () => {
   assert.match(module, /async showFailure\(win\) \{/, 'and one place shows it');
 });
 
-test('one switcher per layout: the strip in the sidebar from the second space, the chip in both', () => {
-  const switcher = method('buildSwitcher');
-  assert.ok(switcher, 'SadimSpaces builds the sidebar switcher');
-  assert.match(
-    switcher,
-    /bar\.hidden = !Services\.prefs\.getBoolPref\(PREFS\.spacesEnabled, true\) \|\| spaces\.length < 2;/,
-    'the switcher is off with spaces off, and below two spaces'
-  );
+test('one switcher per layout: the chip is built for the layout the window is in, and the other one goes', () => {
   const chips = method('buildChips');
   assert.match(
     chips,
-    /\["sadim-space-chip-row", doc\.querySelector\("#TabsToolbar > \.toolbar-items"\)\]/,
-    'the chip is asked for in the tab row'
+    /const vertical = Services\.prefs\.getBoolPref\(PREFS\.verticalTabs, false\);/,
+    'the layout decides which chip the window carries'
   );
   assert.match(
     chips,
-    /\["sadim-space-chip-side", doc\.getElementById\("sidebar-container"\)\]/,
-    'and at the top of the sidebar'
+    /\["sadim-space-chip-row", doc\.querySelector\("#TabsToolbar > \.toolbar-items"\), !vertical\]/,
+    'the tab row chip is wanted only with horizontal tabs'
   );
-  // No removal assertion here: main's buildChips skips a chip that already exists rather than taking away the one the
-  // other layout built, so a window that switches between the strip and the tab row keeps the first chip it made. That
-  // is main's behaviour as it stands (2026-12-22) and this file asserts what the tree does, not what it should do.
-  // The switcher is off until the sidebar is a column: it is drawn in the sidebar alone
+  assert.match(
+    chips,
+    /\["sadim-space-chip-side", doc\.getElementById\("sidebar-container"\), vertical\]/,
+    'the sidebar chip only with vertical tabs'
+  );
+  assert.match(
+    chips,
+    /const existing = doc\.getElementById\(id\);\s*if \(!wanted \|\| !parent\) \{\s*existing\?\.remove\(\);\s*continue;/,
+    'a chip the layout does not want is taken away, not left behind'
+  );
+  // And the window is given the chip for the layout it is now in, because the pref has a handler that rebuilds them
+  assert.match(module, /const onLayout = \(\) => this\.buildChips\(win\);/, 'the layout pref has a handler');
+  assert.match(
+    module,
+    /Services\.prefs\.addObserver\(PREFS\.verticalTabs, onLayout\);/,
+    'the handler is registered on the layout pref'
+  );
+  assert.match(
+    module,
+    /Services\.prefs\.removeObserver\(PREFS\.verticalTabs, onLayout\);/,
+    'and taken off when the window goes'
+  );
+  // The switcher stays the sidebar's: off by default, on only where the sidebar is a column
   assert.match(css, /#sadim-spaces \{ display: none; \}/, 'the switcher is off by default');
   assert.match(
     css,

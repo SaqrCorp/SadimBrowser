@@ -462,10 +462,14 @@ export const SadimSpaces = {
       this.buildSwitcher(win);
       this.apply(win);
     };
+    // The layout decides which chip the window carries, so a window that switches between the tab row and the
+    // sidebar is given the chip for the layout it is now in, and the other one goes.
+    const onLayout = () => this.buildChips(win);
     const prefs = [PREFS.spaceIds, PREFS.spacesEnabled];
     for (const pref of prefs) {
       Services.prefs.addObserver(pref, onChange);
     }
+    Services.prefs.addObserver(PREFS.verticalTabs, onLayout);
     for (const topic of CONTAINER_TOPICS) {
       Services.obs.addObserver(onChange, topic);
     }
@@ -482,6 +486,7 @@ export const SadimSpaces = {
         for (const pref of prefs) {
           Services.prefs.removeObserver(pref, onChange);
         }
+        Services.prefs.removeObserver(PREFS.verticalTabs, onLayout);
         for (const topic of CONTAINER_TOPICS) {
           Services.obs.removeObserver(onChange, topic);
         }
@@ -601,12 +606,22 @@ export const SadimSpaces = {
    */
   buildChips(win) {
     const doc = win.document;
+    // One chip, for the layout the window is in: the tab row's when the tabs are horizontal, the sidebar's when they
+    // are a column. The chip the other layout built is taken away rather than left behind, so a window that switches
+    // between the two never carries a chip nobody can see (2026-12-23: buildChips used to build both and skip any
+    // chip that already existed, so the first one it made stayed for the window's life).
+    const vertical = Services.prefs.getBoolPref(PREFS.verticalTabs, false);
     const places = [
-      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items")],
-      ["sadim-space-chip-side", doc.getElementById("sidebar-container")],
+      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items"), !vertical],
+      ["sadim-space-chip-side", doc.getElementById("sidebar-container"), vertical],
     ];
-    for (const [id, parent] of places) {
-      if (!parent || doc.getElementById(id)) {
+    for (const [id, parent, wanted] of places) {
+      const existing = doc.getElementById(id);
+      if (!wanted || !parent) {
+        existing?.remove();
+        continue;
+      }
+      if (existing) {
         continue;
       }
       const chip = doc.createElement("button");
