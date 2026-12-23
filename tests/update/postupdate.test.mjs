@@ -182,7 +182,11 @@ test("patches/0032 asks SadimPostUpdate after Firefox has chosen its page", () =
   const patch = readFileSync(new URL("patches/0032-sadim-update-log-after-update.patch", repo), "utf8");
   assert.match(patch, /^\+DIRS \+= \["sadimupdate"\]$/m);
   assert.match(patch, /^\+ {4}"moz-src:\/\/\/browser\/components\/sadimupdate\/SadimPostUpdate\.sys\.mjs",$/m);
-  const call = patch.indexOf("lazy.SadimPostUpdate.firstWindowPage(override, overridePage)");
+  const call = patch.indexOf("lazy.SadimPostUpdate.firstWindowPage(");
   assert.ok(call > patch.indexOf(" } catch (ex) {}"), "after Firefox's own choice");
   assert.ok(call < patch.indexOf('if (overridePage == "about:blank")'), "before Firefox reads overridePage again");
+  // The module takes the session Firefox will restore as its third argument
+  // (components/sadimupdate/SadimPostUpdate.sys.mjs:40); two would leave it
+  // undefined, and the module's own fallback would answer for Firefox.
+  assert.match(patch.slice(call, call + 240), /override,\n\+\s+overridePage,\n\+\s+willRestoreSession/, "and passes the session Firefox will restore");
 });

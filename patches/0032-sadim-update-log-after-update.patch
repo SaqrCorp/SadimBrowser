@@ -18,15 +18,20 @@
    SearchUIUtils: "moz-src:///browser/components/search/SearchUIUtils.sys.mjs",
    SessionStartup: "resource:///modules/sessionstore/SessionStartup.sys.mjs",
    ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
-@@ -1030,6 +1032,17 @@
+@@ -1030,6 +1032,22 @@
        }
      } catch (ex) {}
  
 +    // Sadim: the update log once after each update of Sadim's own version,
 +    // which Firefox does not count as an update while Gecko's version stays
-+    // the same (components/sadimupdate/SadimPostUpdate.sys.mjs).
++    // the same (components/sadimupdate/SadimPostUpdate.sys.mjs). Its third
++    // argument is the session Firefox will restore, which this start already knows.
 +    try {
-+      let sadim = lazy.SadimPostUpdate.firstWindowPage(override, overridePage);
++      let sadim = lazy.SadimPostUpdate.firstWindowPage(
++        override,
++        overridePage,
++        willRestoreSession
++      );
 +      overridePage = sadim.page;
 +      willRestoreSession ||= sadim.restoreSession;
 +    } catch (ex) {
