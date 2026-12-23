@@ -199,9 +199,14 @@ main:focus,
 }
 
 .skip:focus {
+  /* Over the floating bar, which sits at 40: at 20 the link was behind the pill and only its white box showed at the
+     edge, so a keyboard user could not read what had focus (owner's phone review, 2026-12-23). */
+  z-index: 60;
   inset-block-start: var(--space);
   background: var(--page);
+  color: var(--text);
   padding: var(--space);
+  border-radius: 8px;
 }
 
 /* Icons: Saqr Icons inlined by site/lib/icons.mjs, in the text colour. */
