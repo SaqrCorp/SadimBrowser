@@ -67,8 +67,12 @@
   // One menu open at a time, as a menu bar does: opening one closes the
   // others, and a click outside or Escape closes it.
   const menus = () => document.querySelectorAll("details[data-menu][open]");
+  // While a menu is open the page behind it does not scroll: on a phone the sheet is the screen, and the hero moving
+  // under it is the page, not the menu (owner's phone, 2026-12-23). site.css holds the lock at phone widths.
+  const lock = () => root.classList.toggle("menu-open", menus().length > 0);
   function closeMenus(except = null) {
     for (const menu of menus()) if (menu !== except) menu.open = false;
+    lock();
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -84,6 +88,7 @@
     for (const menu of document.querySelectorAll("details[data-menu]")) {
       menu.addEventListener("toggle", () => {
         if (menu.open) closeMenus(menu);
+        lock();
       });
     }
     if (watch) motion();

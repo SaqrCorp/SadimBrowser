@@ -513,8 +513,26 @@ a.menu-item:hover,
   .nav-menu[open] .i-open { display: none; }
   .nav-menu[open] .i-close { display: block; }
 
+  /* The sheet is fixed to the screen, so the bar must not be its containing block. backdrop-filter (and the -webkit-
+     one) makes an element exactly that for its fixed descendants, and it is what broke the menu on a phone (owner,
+     2026-12-23: «لا المينيو بايظ علي الموبايل»): `inset-block: 64px 0` was measured against the bar's own pill, 52 px
+     tall and as wide as its contents, so what showed was a clipped band under the bar carrying the first item and cut
+     off at the edge. While the sheet is open the bar is opaque (the rule below paints it --page), so the blur has
+     nothing to do, and dropping it hands the sheet the screen back. */
+  .bar:has(.nav-menu[open]) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   /* The bar over the sheet is the sheet's own top row, not a strip of the hero showing through. */
   .home-a .bar:has(.nav-menu[open]) { background: var(--page); }
+
+  /* The page behind the sheet does not scroll under it (owner's phone, 2026-12-23): the sheet is the screen, so the
+     hero must not move behind it. prefs.js sets menu-open on <html> while a menu is open. */
+  html.menu-open,
+  html.menu-open body {
+    overflow: hidden;
+  }
   .home-a .bar:has(.nav-menu[open]) .brand,
   .home-a .bar:has(.nav-menu[open]) .brand:hover,
   .home-a .bar:has(.nav-menu[open]) .tool { color: var(--text); }
