@@ -300,7 +300,12 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
   if (software) {
     graph.push({
       "@type": "SoftwareApplication",
-      "@id": `${home}#browser`,
+      // One @id for the one browser, not one per language: the Arabic and the
+      // English page describe the same application, so a search engine reads
+      // "Sadim", "Sadim Browser" and "سديم" as names of one thing rather than
+      // two (2026-12-24, entity work). `url` and `inLanguage` still follow the
+      // page they are written on.
+      "@id": `${SITE}/#browser`,
       name: t.name,
       alternateName: names(t.name),
       description: t.description,
