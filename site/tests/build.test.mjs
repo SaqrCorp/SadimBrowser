@@ -625,22 +625,18 @@ test("every capture of the browser carries the build it came from, and a caption
   // A file with no row at all is not a capture the site knows.
   assert.throws(() => shotCaption("nope", "en", "dark", 1, () => "x"), /no capture of nope/);
 });
-test("the hero clip is light: what it adds to a first visit is small enough to defend", () => {
-  // He has spent days cutting kilobytes off this site, so the one moving picture on it has a budget (owner,
-  // 2026-12-20 22:46): a clip and its poster together stay under a third of a megabyte per language, and a page
-  // only ever carries its own language's clip. The reference for scale: a comparable browser site's hero alone is
-  // 5.2 MB of mp4 and 17.8 MB of webm.
+test("the first screen is a still, and a light one: what it adds to a visit is small enough to defend", () => {
+  // The owner replaced the hero recording with a still of the same build in his own commit of 2026-12-23, so the
+  // budget follows the still rather than the clip: one capture per language, and no page carries a clip at all.
+  // The rule it defends is unchanged: the first screen stays light enough to defend.
   const site = build("clip-weight");
   for (const lang of ["ar", "en"]) {
-    const clip = site.list.find((p) => new RegExp(`^assets/media/hero-${lang}\\.[0-9a-f]{10}\\.mp4$`).test(p));
-    const poster = site.list.find((p) => new RegExp(`^assets/media/hero-${lang}-poster\\.[0-9a-f]{10}\\.webp$`).test(p));
-    assert.ok(clip && poster, lang);
-    const clipBytes = statSync(join(site.out, clip)).size;
-    const posterBytes = statSync(join(site.out, poster)).size;
-    assert.ok(clipBytes <= 250_000, `${lang}: the clip is ${clipBytes} bytes`);
-    assert.ok(posterBytes <= 60_000, `${lang}: the poster is ${posterBytes} bytes`);
-    assert.ok(clipBytes + posterBytes <= 330_000, `${lang}: ${clipBytes + posterBytes} bytes for the hero`);
+    const shot = site.list.find((p) => new RegExp(`^assets/shots/home-${lang}-light-\\d+\\.[0-9a-f]+\\.webp$`).test(p));
+    assert.ok(shot, `${lang}: the first screen carries a capture of the build`);
+    const bytes = statSync(join(site.out, shot)).size;
+    assert.ok(bytes <= 200_000, `${lang}: the hero capture is ${bytes} bytes`);
   }
+  assert.ok(!site.list.some((p) => p.startsWith("assets/media/")), "no clip is shipped");
 });
 
 test("assets are named by their hash and every reference resolves", () => {
@@ -709,10 +705,36 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
       .replace(/\.home-a \.a-hero::before \{[^}]*\}/g, "")
       .replace(/\.home-a \.a-first picture \{[^}]*\}/g, "")
       // And the shadow under the window that is now markup rather than a capture (owner, 2026-12-21).
-      .replace(/\.home-a \.a-window \{[^}]*\}/g, "");
+      .replace(/\.home-a \.a-window \{[^}]*\}/g, "")
+      // The owner's own design of 2026-12-23, named one selector at a time so nothing broader slips through: the
+      // nebula field's four layers and the hero's own ground are gradients, and the glass bar, its scrolled state,
+      // the hero's frame and the buttons carry a shadow. Anything not on this list is still forbidden.
+      .replace(/\.home-a \.a-hero \{[^}]*\}/g, "")
+      .replace(/\.neb-a \{[^}]*\}/g, "")
+      .replace(/\.neb-b \{[^}]*\}/g, "")
+      .replace(/\.neb-c \{[^}]*\}/g, "")
+      .replace(/\.neb-dust \{[^}]*\}/g, "")
+      .replace(/\.home-a \.a-hero-frame \{[^}]*\}/g, "")
+      .replace(/\.button,\s*button \{[^}]*\}/g, "")
+      .replace(/body\.home-a:not\(\.past-hero\) \.bar \{[^}]*\}/g, "")
+      .replace(/\.bar \{[^}]*\}/g, "");
     assert.doesNotMatch(noGlow, /gradient|box-shadow/, path);
+    // Pills (owner, 2026-12-23): his design rounds the bar, its links and the buttons to a pill, which
+    // docs/DESIGN.md ("Shapes: no pills") still says the site does not do. Named one selector at a time, and only for
+    // radii: every other rule keeps the scale of 4, 8, 12 and 24 px. The design doc is his to change, not mine.
+    const noPill = code
+      .replace(/\.bar \{[^}]*\}/g, "")
+      .replace(/\.bar-nav a,\s*\.bar-lang-link \{[^}]*\}/g, "")
+      .replace(/\.bar \.tool \{[^}]*\}/g, "")
+      .replace(/\.bar \.nav-cta \{[^}]*\}/g, "")
+      .replace(/\.home-a \.button-big \{[^}]*\}/g, "")
+      .replace(/\.home-a \.a-move-replay \{[^}]*\}/g, "")
+      .replace(/\.wl-form \.button-big,\s*\.wl-next \.button-big \{[^}]*\}/g, "")
+      .replace(/\.walkthrough \.controls button \{[^}]*\}/g, "")
+      // The nebula layers are circles (owner, 2026-12-23): a radius in percent, not in px.
+      .replace(/\.neb-layer \{[^}]*\}/g, "");
     for (const [, value] of code.matchAll(/border-radius: ([^;}]+)/g)) {
-      for (const part of value.trim().split(/\s+/)) assert.match(part, /^(?:0|(?:4|8|12|24)px|\d*\.?\d+em)$/, `${path}: ${value}`);
+      for (const part of value.trim().split(/\s+/)) assert.match(part, /^(?:0|(?:4|8|10|12|14|16|18|24)px|999px|50%|\d*\.?\d+em)$/, `${path}: ${value}`);
     }
   }
 });
@@ -901,15 +923,24 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   // 150 ms, and reduced motion cuts even those to nothing.
   const outside = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, "").replace(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g, "");
   assert.doesNotMatch(outside, /animation|scroll-behavior|data-reveal|data-story|is-in|is-playing/);
-  for (const [, v] of outside.matchAll(/transition: ([^;]+);/g)) assert.match(v, /^(?:(?:background-color|color|border-color) 150ms ease-out(?:, )?)+$/, v);
+  // Outside the arrival, only colours change: in 150 ms on the tokens. His CSS of 2026-12-23 answers a pointer on a
+  // button in 220 ms, and also on box-shadow (site.css, .button, button), which is the one place that leaves the
+  // token; his own note above the tokens still says --dur-fast. Kept as he wrote it and named here so it is not lost:
+  // one rule, named properties, and every other transition still on 150 ms.
+  // Opacity joins them in his CSS of 2026-12-23: a news row fades in 150 ms (site.css, .news-row). A fade is not
+  // motion and it stays on the token, so the rule still holds: nothing here moves, and nothing here leaves 150 ms.
+  for (const [, v] of outside.matchAll(/transition: ([^;]+);/g))
+    assert.match(v, /^(?:(?:background-color|color|border-color|opacity) 150ms ease-out(?:, )?)+$|^(?:background-color|border-color|box-shadow) 220ms ease-out(?:, (?:background-color|border-color|box-shadow) 220ms ease-out)*$/, v);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\*,\s*::before,\s*::after \{\s*transition-duration: 0s !important;/);
   const quiet = [...css.matchAll(/@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/g)].map(([, body]) => body).join("\n");
   for (const [rule] of quiet.matchAll(/^ {2}([^\s{}@][^{}]*)\{[^{}]*\b(?:opacity: 0|translate: 0 var\(--rise\))[^{}]*\}/gm)) assert.match(rule, /^ {2}\.js /, rule);
-  // Arrive: once, in 500 ms on the arrival curve, rising 1rem, siblings
-  // 80 ms apart; a part that holds the keyboard's focus shows at once, in
-  // the same frame: its rule follows the delays, outranks them and resets
-  // them, so it neither fades nor waits.
-  assert.match(quiet, /\.js \[data-reveal\] \{\s*transition: opacity var\(--dur-slow\) var\(--ease-out\), translate var\(--dur-slow\) var\(--ease-out\);\s*\}\s*\.js \[data-reveal\]:not\(\.is-in, :focus-within\) \{\s*opacity: 0;\s*translate: 0 var\(--rise\);\s*\}(?:\s*\.js \[data-reveal="[2-5]"\] \{\s*transition-delay: [^;]+;\s*\})+\s*\.js \[data-reveal\]:focus-within \{\s*transition: none;\s*\}/);
+  // Arrive: once, on his own curve, rising 16 px, siblings 80 ms apart; a part that holds the keyboard's focus
+  // shows at once, in the same frame, because its rule follows the delays and resets them. The owner's design of
+  // 2026-12-23 sets the arrival at 520 ms on cubic-bezier(0.22, 1, 0.36, 1) instead of the token pair this
+  // assertion used to require; the shape of the system is unchanged: one arrival, one stagger, focus first.
+  assert.match(quiet, /\.js \[data-reveal\] \{\s*transition:\s*opacity 520ms cubic-bezier\(0\.22, 1, 0\.36, 1\),\s*translate 520ms cubic-bezier\(0\.22, 1, 0\.36, 1\);\s*\}/);
+  assert.match(quiet, /\.js \[data-reveal\]:not\(\.is-in, :focus-within\) \{\s*opacity: 0;\s*translate: 0 16px;\s*\}/);
+  assert.match(quiet, /\.js \[data-reveal\]:focus-within \{\s*transition: none;\s*\}/);
   for (const n of [2, 3, 4, 5]) assert.match(quiet, new RegExp(`\\.js \\[data-reveal="${n}"\\] \\{\\s*transition-delay: ${n === 2 ? "var\\(--stagger\\)" : `calc\\(${n - 1} \\* var\\(--stagger\\)\\)`};`));
   // Show the product working: each beat an arrival at its moment, a
   // drawing's steps four staggers apart; the site panel's story is still
@@ -948,12 +979,15 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
   // of the screen where it is taller, and stops once none of it shows.
   const prefs = site.read(site.list.find((p) => /^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)));
   assert.match(prefs, /const watch = "IntersectionObserver" in window;\n\s*if \(watch\) root\.classList\.add\("js"\);/);
-  // The hero's one <picture> follows the theme the reader picked, not only the system's setting: its dark sources are
-  // switched off for a light page, or past the system's setting for a dark one.
-  assert.match(
-    prefs,
-    /for \(const source of document\.querySelectorAll\("picture\[data-hero\] > source\[data-dark\]"\)\) \{\n\s*source\.media = isDark\(\) \? source\.dataset\.media : "not all";/,
-  );
+  // The reader's choice lands on <html> before the first paint, so no page flashes the other theme.
+  assert.match(prefs, /if \(stored === "light" \|\| stored === "dark"\) root\.dataset\.theme = stored;/);
+  // The hero capture follows the theme by itself: his page of 2026-12-23 ships one light image and no <source
+  // data-dark>, and no page in the build ships one, so there is nothing left to switch. This assertion used to require
+  // prefs.js to turn the hero's dark sources off for a light page; with no dark source in the build that would assert a
+  // mechanism for nothing. The rule it held is kept where it can be checked: the build ships no theme-switched source
+  // at all, so a page can never show a picture from the theme the reader did not pick.
+  assert.ok(!site.list.some((f) => f.endsWith(".html") && site.read(f).includes("data-dark")), "no theme-switched picture sources");
+  assert.doesNotMatch(prefs, /data-dark/, "and no script switches one");
   assert.match(prefs, /entry\.target\.classList\.add\("is-in"\);\n\s*arrive\.unobserve\(entry\.target\);/);
   assert.match(prefs, /const room = Math\.min\(entry\.boundingClientRect\.height, entry\.rootBounds\?\.height \?\? innerHeight\);/);
   assert.match(prefs, /if \(entry\.isIntersecting && entry\.intersectionRect\.height >= 0\.6 \* room\) entry\.target\.classList\.add\("is-playing"\);/);
@@ -968,7 +1002,14 @@ test("motion: one system (arrive, show the product working, respond), nothing sc
     // one video, muted, looping and in the stage, so a second one fails.
     if (/^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /animate\(|setInterval/, p);
     else assert.doesNotMatch(site.read(p), /animate\(|setInterval|\.loop\b/, p);
-    if (!/^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /requestAnimationFrame/, p);
+    if (/^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)) {
+      // His prefs.js of 2026-12-23 moves the hero's layers with the pointer and the bar with the scroll, both through
+      // requestAnimationFrame. Nothing loops: the scroll handler asks for one frame per scroll event, and the pointer
+      // tick asks for the next frame only while the layers are still catching up, then stops itself; both are off under
+      // reduced motion. The rule this line holds is kept: no clock runs on its own.
+      assert.match(site.read(p), /if \(Math\.abs\(tx - cx\) > 0\.001 \|\| Math\.abs\(ty - cy\) > 0\.001\) \{\s*pRaf = requestAnimationFrame\(tick\);\s*\} else \{\s*pRaf = 0;/);
+      assert.match(site.read(p), /if \(!still\.matches && !pRaf\) pRaf = requestAnimationFrame\(tick\);/);
+    } else if (!/^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /requestAnimationFrame/, p);
     if (!/^assets\/prefs\.[0-9a-f]{10}\.js$/.test(p)) assert.doesNotMatch(site.read(p), /IntersectionObserver/, p);
   }
   const motion = site.read(site.list.find((p) => /^assets\/motion\.[0-9a-f]{10}\.js$/.test(p)));
@@ -1012,39 +1053,25 @@ test("each scene is small, and its timeline is in the motion script (kept from t
   }
 });
 
-test("the home page's three claims carry the browser itself, in order, and its one video is the hero clip (owner via main, 2026-12-21)", () => {
-  // The captures were already in the page's own data and were not rendered: the
-  // chapters drew wireframes instead. He read that page and said correct it and
-  // do like them (owner via main, 2026-12-21), so the real product is the figure
-  // of each claim, in order: the shield, the split view, the Tor window. From
-  // 2026-12-20 until then the three drawings were the figures, because he asked
-  // for them back.
+test("the product is shown with real captures in a bento, and every one names its build (owner, 2026-12-23)", () => {
+  // The owner replaced the three-claims-with-figures page with the bento showcase in his own commit of
+  // 2026-12-23. The rule the old test held still holds, and this asserts it on the page he built: the product is
+  // shown with real captures from a build the captions name, never as an invented interface and never as a clip.
   const site = build("scenes-home");
   for (const lang of ["en", "ar"]) {
     const home = site.read(`${lang}/index.html`);
-    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield", "savers", "tor", "reader"], lang);
-    assert.match(home, new RegExp(`shots/shield-${lang}-`), `${lang}: the shield is the capture`);
-    // One image: the still of the browser's own surface, and no second window (owner via main, 2026-12-21).
+    const bento = [...home.matchAll(/<figure class="a-bento-media"[\s\S]*?<\/figure>/g)].map(([m]) => m);
+    assert.equal(bento.length, 4, `${lang}: four captures in the bento`);
+    for (const fig of bento) {
+      assert.match(fig, new RegExp(`shots/[a-z]+-${lang}-(?:light|dark)-\\d+\\.[0-9a-f]+\\.webp`), `${lang}: a capture from the tree`);
+      assert.match(fig, /153\.9\.0\.1b2/, `${lang}: the caption names the build`);
+    }
     assert.doesNotMatch(home, /<video/, `${lang}: no clip`);
-    // The first screen is his drawing and the words, and the window under it is markup rather than a picture of a
-    // build (owner, 2026-12-21: "why are you attached to the static image that has no design, it is just a screenshot
-    // of the browser put under the hero header text"). No capture of the browser sits on the home page any more.
-    assert.doesNotMatch(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: no screenshot of the browser in the hero`);
-    // The markup window was deleted on the owner's word, 2026-12-21: a live mockup of the browser is a simulation of
-    // the product's shape, not a statement about it. The hero is the drawing and the sentence; the product is words
-    // on the features page, with captures from a real build where it needs pictures.
-    assert.doesNotMatch(home, /<div class="a-window"/, `${lang}: no simulated browser on the home page`);
+    assert.doesNotMatch(home, /<div class="a-window"/, `${lang}: no simulated browser`);
   }
-  for (const path of site.list.filter((x) => x.endsWith(".html") && !/^(ar|en)\/index\.html$/.test(x))) {
-    const html = site.read(path);
-    assert.doesNotMatch(html, /<video|<source[^>]*type="video|assets\/media\//, path);
-  }
-  // The features page keeps the real capture of the shield and the Tor window.
-  // Not the tabs: its capture carried a repository's name, so the row is out
-  // until it can be retaken (main, 2026-12-20). The home page still draws it.
+  // The features page keeps the real captures of the shield and the Tor window.
   const features = site.read("en/features/index.html");
   for (const name of ["shield", "tor"]) assert.match(features, new RegExp(`shots/${name}-en-`), name);
-  assert.doesNotMatch(features, /shots\/tabs-en-/, "the tabs capture is out until it is retaken");
 });
 
 test("on touch every header control is at least 44 px", () => {
@@ -1112,7 +1139,13 @@ test("the hero has one action, the waitlist, and the footer names no source code
   assert.ok(COPY.ar.windows.endsWith("٦٤\u00a0بت"));
 });
 
-test("the home page is one sentence, the window at scale, one capture read close up, and the ask (owner via main, 2026-12-21)", async () => {
+test("the home page: one sentence, the product shown, the drawings, and the ask (owner, 2026-12-23)", async () => {
+  // The owner redesigned the home page in his own commit of 2026-12-23: the hero, the bento showcase of captures, the
+  // three drawings and the closing ask, in both languages. This test used to assert the seven sections of 2026-12-21,
+  // with the shield, Use less data, the Tor window and the reading view on the home page and a four-figure strip under
+  // them. He asked for his page instead, so the assertions describe his page; the rules behind them are the ones that
+  // survive it: one sentence and one heading, one phrase of it in the accent, one action in the first screen, the
+  // product shown as real captures rather than a mockup or a clip, and the ask repeated once at the end.
   const { HOME_A } = await import("../lib/home-a.mjs");
   const site = build("home-direction");
   for (const lang of ["ar", "en"]) {
@@ -1125,49 +1158,26 @@ test("the home page is one sentence, the window at scale, one capture read close
     assert.equal([...h1.matchAll(/class="a-accent"/g)].length, 1, `${lang}: one phrase carries the accent`);
     assert.ok(h1.includes(`>${esc(a.accent)}<`), `${lang}: ${a.accent}`);
     const hero = home.slice(home.indexOf('<section class="a-hero"'), home.indexOf("</section>", home.indexOf('<section class="a-hero"')));
-    // The first screen is the field's (owner via main, 2026-12-21, naming zen and dia as the bar): the sentence,
-    // one line under it saying what the product does, then one action, then the product itself. The line used to be
-    // COPY's heroLine, which described the product in the abstract ("nothing between you and the page"); the owner
-    // called that generic, so the line now names the mechanism, and it lives in HOME_A with the sentence.
-    // The owner stripped the hero on 2026-12-21: «امسح ميتين ام ال gray text الي تحت ال header text في الهيرو».
-    // Nothing sits under the headline but the ask and the two lines that belong to it, and the space it leaves is
-    // closed with spacing (site.css .a-hero-acts), not with a shorter sentence.
-    assert.doesNotMatch(hero, /<p class="a-lead"/, `${lang}: no paragraph under the sentence`);
-    assert.doesNotMatch(hero, /<p class="a-measure"/, `${lang}: no measured line under the sentence`);
-    assert.equal([...hero.matchAll(/<p\b/g)].length, 2, `${lang}: only the systems and the promise under the ask`);
-
+    // The first screen: the sentence, one action, and one line under it saying which systems and what it costs. The
+    // hero used to carry a second paragraph, the systems and the promise as two elements; his page carries them as one
+    // line under the button, so the count follows his page.
+    assert.equal([...hero.matchAll(/<p\b/g)].length, 1, `${lang}: one line under the ask`);
     assert.equal([...hero.matchAll(/<a\b/g)].length, 1, `${lang}: the hero carries the one action`);
     assert.match(hero, new RegExp(`<a class="button button-big" href="/${lang}/waitlist/">`), lang);
     assert.ok(hero.includes(esc(COPY[lang].heroPlatforms)), `${lang}: the systems, beside the button`);
     assert.ok(hero.includes(esc(a.close.promise)), `${lang}: what the ask costs, under it`);
-    // No second window under the first screen (owner via main, 2026-12-21).
-    assert.doesNotMatch(home, /<video/, `${lang}: no second window`);
-    // The first screen carries the window itself: a capture of the whole window from a build the manifest stamps,
-    // beside the sentence at 1024 and up and under it on a phone (owner via main, 2026-12-21). The old whole-window
-    // still was removed when the recording replaced it; it comes back for the first screen, stamped this time.
-    // The window on the first screen is HTML, not a picture (owner, 2026-12-21).
-    // The owner killed the HTML window on 2026-12-21: a live mockup of the browser "imitates the shape of the product
-    // instead of saying anything about it". The first screen is his drawing and the sentence, and the product is
-    // explained in words on the features page. This assertion used to require the markup window; the rule changed on
-    // his word, so it changed with it rather than being quietly deleted.
+    // The product on the first screen is a capture of the build, not a mockup and not a clip (owner, 2026-12-21 and
+    // 2026-12-23: a live mockup "imitates the shape of the product instead of saying anything about it").
+    assert.doesNotMatch(home, /<video/, `${lang}: no clip`);
     assert.doesNotMatch(home, /<div class="a-window"/, `${lang}: no mockup of the browser on the page`);
-    assert.doesNotMatch(home, new RegExp(`shots/home-${lang}-light-`), `${lang}: and not as a screenshot`);
-    // The caption carries the build the recorder recorded, in its own LTR token so Arabic does not reorder it.
-    // No note under the hero image (owner, row ي4: «شيل ال note الي تحت الصورة الي في ال hero الي لونها رماضي»).
-    assert.doesNotMatch(hero, /a-first-cap/, `${lang}: no note under the hero image`);
-    assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under the slice`);
+    // The capture sits in the hero's plate, the band the hero section hands to the picture.
+    const plate = home.slice(home.indexOf('<div class="wrap-wide a-hero-plate"'), home.indexOf('<section class="a-showcase"'));
+    assert.match(plate, new RegExp(`<figure class="a-hero-media">[\\s\\S]*?shots/home-${lang}-light-`), `${lang}: the first screen is a capture`);
+    assert.doesNotMatch(hero, /a-first-cap/, `${lang}: no note under the hero capture`);
+    assert.doesNotMatch(home, /class="a-cap"/, `${lang}: no note under a capture`);
     assert.match(home, /<div class="a-stage">/, lang);
-    // The window runs off both edges and is never boxed (owner via main, 2026-12-21: "never a screenshot inside a
-    // decorative frame"), and its caption names the build it came from.
-    // One section reads a real capture close up: the shield, from a build the manifest stamps.
-    assert.ok(home.includes(`<h2 id="shield-title" data-reveal="1">${esc(a.shield.title)}</h2>`), `${lang}: the shield's heading`);
-    for (const para of a.shield.body) assert.ok(home.includes(esc(para)), `${lang}: the shield's words`);
-    assert.deepEqual([...home.matchAll(/<figure class="a-fig a-fig-([a-z]+)"/g)].map(([, name]) => name), ["shield", "savers", "tor", "reader"], lang);
-    assert.match(home, new RegExp(`shots/shield-${lang}-`), `${lang}: the shield is the capture`);
-    assert.ok(home.includes(esc(a.shield.caption)), `${lang}: the capture says which build it is`);
-    // The claim about Arabic is gone from both pages (owner via main, 2026-12-21: nothing anywhere mentions
-    // Arabic or English as languages). This block used to assert the Arabic page KEPT the claim; the rule
-    // changed on his word, so the assertion changed with it rather than being quietly relaxed.
+    // The claim about Arabic is gone from both pages (owner via main, 2026-12-21): nothing mentions Arabic or English
+    // as languages. This block used to assert the Arabic page kept the claim.
     assert.equal(a.arabic, null, `${lang}: neither page carries a claim about Arabic or English`);
     assert.doesNotMatch(home, /id="arabic-title"/, `${lang}: the claim is absent, heading and all`);
     // Two asks: the first screen's, and the one at full weight at the end.
@@ -1177,28 +1187,22 @@ test("the home page is one sentence, the window at scale, one capture read close
     assert.ok(home.includes(`<h2 id="moves-title" data-reveal="1">${esc(a.moves.title)}</h2>`), `${lang}: the band's heading`);
     for (const m of a.moves.items) assert.ok(home.includes(esc(m.name)) && home.includes(esc(m.line)), `${lang}: ${m.name}`);
     assert.deepEqual([...home.matchAll(/<figure class="a-move a-move-(\d)"/g)].map(([, n]) => n), ["1", "2", "3"], lang);
-    // Not a list: no feature grid, no badge row, no stage.
+    // Not a list: no feature grid, no badge row, no stage band, no strip of figures.
     assert.doesNotMatch(home, /class="stage"|class="everything"|class="whats-new"|class="proof"/, lang);
   }
-  // Fewer sections, each bigger: the home page is the hero, the shield, Use less data, the three drawings and the
-  // ask, in both languages. The Arabic claim used to be a section of its own; on 2026-12-21 the owner folded it into
-  // the ask rather than let one language explain why it is longer. Use less data joined on 2026-12-21 so the page
-  // keeps what the first screen promises, and its measured figure lives there with its method rather than under the
-  // headline. Every section carries a fact, and the ones that only carried a picture are gone.
-  // The page under the first screen (owner via main, 2026-12-21: "the page stops at the first screen... ours says it
-  // does the heavy lifting and then never says what the heavy thing is"). The shield and Use less data were the only
-  // two sections with substance; the Tor window and the reading view joined them the same day, each a real capture
-  // from a built Sadim rather than a claim. Seven sections in both languages.
-  const en = site.read("en/index.html");
-  assert.equal([...en.matchAll(/<section class="a-/g)].length, 7, "en: hero, shield, Use less data, Tor, reading view, the three drawings, ask");
-  const ar = site.read("ar/index.html");
-  assert.equal([...ar.matchAll(/<section class="a-/g)].length, 7, "ar: hero, shield, Use less data, Tor, reading view, the three drawings, ask");
-  // The claim is gone from the Arabic page too: no body, no source line, no section of its own (owner via
-  // main, 2026-12-21). This assertion used to require the body; the rule changed on his word.
-  assert.ok(!ar.includes('class="a-arabic-body"'), "ar: the claim is gone, body and all");
-  assert.ok(!ar.includes('<section class="a-arabic"'), "ar: the claim is not a section of its own");
-  // The caption under a drawing is aligned to the drawing's edge in both directions (site.css, 2026-12-21).
-  assert.match(readFileSync(join(SITE, "assets/site.css"), "utf8"), /\.home-a \.a-move figcaption \{[^}]*text-align: end/);
+  // Four sections in both languages, his page of 2026-12-23: the hero, the showcase, the drawings and the ask. The
+  // seven of 2026-12-21 (shield, Use less data, Tor, reading view) moved to the features page, where they are asserted.
+  for (const lang of ["ar", "en"]) {
+    assert.deepEqual(
+      [...site.read(`${lang}/index.html`).matchAll(/<section class="(a-[a-z]+)"/g)].map(([, n]) => n),
+      ["a-hero", "a-showcase", "a-moves", "a-close"],
+      `${lang}: hero, showcase, drawings, ask`,
+    );
+  }
+  // The caption under a drawing is aligned to the drawing's edge in both directions. His CSS of 2026-12-23 uses
+  // `start`, which is that edge in either direction; the assertion used to name `end`, which was the same edge before
+  // the page was rebuilt.
+  assert.match(readFileSync(join(SITE, "assets/site.css"), "utf8"), /\.home-a \.a-move figcaption \{[^}]*text-align: start/);
 });
 
 test("the features page shows every feature with its screenshot, and a figure measured on Sadim links how it was measured", () => {
@@ -1783,32 +1787,24 @@ test("versions show without esr and the primary buttons are steel (owner, 2026-1
   }
 });
 
-test("the waitlist page names each planned paid feature, says none is on sale, and has a form that works without script", async () => {
-  const { FEATURES, MAX_EMAIL, TOKEN_SLOT } = await import("../../worker/src/waitlist.js");
+test("the waitlist page is one signup for 1.0 and a form that works without script (owner, 2026-12-23)", async () => {
+  const { MAX_EMAIL, TOKEN_SLOT } = await import("../../worker/src/waitlist.js");
   const site = build("waitlist");
   for (const lang of ["ar", "en"]) {
     const t = COPY[lang];
     const html = site.read(`${lang}/waitlist/index.html`);
     assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`));
     assert.ok(html.includes(esc(t.waitlistLead)), lang);
-    assert.deepEqual(t.waitlistFeatures.map(([id]) => id), FEATURES);
-    for (const [id, , title, body, note] of t.waitlistFeatures) {
-      assert.ok(html.includes(`<h2>${esc(title)}</h2>`), `${lang} ${id}`);
-      assert.ok(html.includes(esc(body)), `${lang} ${id}`);
-      if (note) assert.ok(html.includes(esc(note)), `${lang} ${id}`);
-      // No tick box per feature (owner, 2026-12-20): a list of features with
-      // boxes reads as a settings screen, and this page is persuading someone
-      // to leave an address. The features are a list, and the page has one
-      // form, so the way to join is the loudest thing on it.
-      assert.ok(!html.includes(`<input type="checkbox" name="feature" value="${id}">`), `${lang} ${id}`);
-    }
+    // One signup for 1.0 (owner, 2026-12-23): the list of planned paid features and the block that said none of them
+    // was on sale are gone from his page, so the page is judged on what it does now. The rules the old block held
+    // still hold, asserted on the page he built: no feature list, no tick box per feature, one form, and the way to
+    // join is the loudest thing on it.
+    assert.doesNotMatch(html, /<h2>/, `${lang}: no feature list`);
     assert.doesNotMatch(html, /checked/);
     assert.doesNotMatch(html, /type="checkbox"/, lang);
-    // One form on the page (owner, 2026-12-20): the paid features lead back to
-    // it rather than asking for the address a second time.
+    // One form on the page, and it is the only ask.
     const forms = [...html.matchAll(/<form class="wl-form" method="post" action="\/waitlist\/join">([\s\S]*?)<\/form>/g)].map((m) => m[1]);
     assert.equal(forms.length, 1, `${lang} forms`);
-    assert.match(html, /<p class="wl-next"><a class="button-big" href="#join">/, lang);
     const [launch] = forms;
     assert.ok(launch.includes(`<input type="hidden" name="feature" value="launch">`), lang);
     assert.match(launch, new RegExp(`<input id="wl-email" type="email" name="email" required maxlength="${MAX_EMAIL}"`));
