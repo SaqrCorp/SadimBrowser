@@ -5,6 +5,7 @@
     "while the reason below still holds; when it stops holding, delete the entry and let the",
     "next sync bring upstream's copy."
   ],
+  "upstream": "f9bde20217a538c20c4a32aa06a24c73ba870ce6",
   "files": {
     "shield/tools/build.mjs": "Keeps the resources file in the signed bundle, which upstream's build.mjs now refuses (SShield-Extended docs/SHIELD.md section 6.7). That section orders the changeover: the browser build that reads the stand-ins and scriptlets from its own copy (components/sadimshield/resources/generated.mjs) has to ship before a bundle without them is published, or every redirect= rule stops its request with nothing in its place. Sadim's shield does not read that copy yet - SadimShieldBundle.sys.mjs still compiles manifest.resources - so until it does, the publish keeps producing the resources file. Upstream's rules.mjs already tolerates and checks the field, so the bundle this produces is valid on both sides."
   }

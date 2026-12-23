@@ -212,6 +212,26 @@ export function browserModule(text) {
   });
 }
 
+
+/**
+ * What the sync does with one file.
+ *
+ * "same" is nothing to do. "kept" is a recorded delta, which is left byte for
+ * byte as Sadim has it. "differs" and "missing" are drift that has to be fixed
+ * upstream, and "stale" is a delta with nothing behind it any more: an entry
+ * that upstream now matches, so the reason recorded for it is no longer true.
+ */
+export function deltaVerdict(path, delta, have, want) {
+  if (have == want) return delta.has(path) ? "stale" : "same";
+  if (!delta.has(path)) return have == null ? "missing" : "differs";
+  return have == null ? "missing" : "kept";
+}
+
+/** The line the check prints for one file, with the path in it. */
+export function differLine(verdict, path) {
+  return `${verdict}: ${path}`;
+}
+
 /** The recorded deltas: Sadim path -> why it differs. An entry with no reason is refused. */
 export function deltas(root = ROOT) {
   const file = join(root, DELTA);
@@ -325,15 +345,18 @@ function main(args) {
   for (const [path, text] of want) {
     const file = join(ROOT, path);
     const have = existsSync(file) ? readFileSync(file, "utf8") : null;
-    if (have == text) continue;
-    // A recorded delta is kept as it is. It still has to exist: a delta with
-    // nothing behind it is drift the next reader would trust for nothing.
-    if (delta.has(path) && have != null) continue;
-    differ.push(`${have == null ? "missing" : "differs"}: ${path}`);
+    const verdict = deltaVerdict(path, delta, have, text);
+    if (verdict == "same" || verdict == "kept") continue;
+    differ.push(differLine(verdict, path));
     if (!check) {
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, text);
     }
+  }
+  // A delta whose file no longer differs from upstream, or that upstream no
+  // longer has, is a reason someone is still trusting for nothing.
+  for (const path of delta.keys()) {
+    if (!want.has(path)) differ.push(differLine("stale", path));
   }
   for (const path of owned(map)) {
     if (want.has(path)) continue;
