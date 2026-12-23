@@ -302,7 +302,15 @@ export async function liveData(env = process.env, fetchImpl = fetchReleases) {
 }
 
 if (process.argv[1] && basename(process.argv[1]) === "build.mjs") {
+  // One optional argument, an output directory. Anything else is refused: an
+  // unknown flag used to become the output directory, so `node site/build.mjs
+  // --help` wrote the whole site into site/--help/ (197 files, 2026-12-23).
+  const arg = process.argv[2];
+  if (arg !== undefined && (arg.startsWith("-") || process.argv.length > 3)) {
+    console.error("usage: node site/build.mjs [outDir]   (default: site/dist)");
+    process.exit(2);
+  }
   const live = await liveData();
-  const out = buildSite({ ...live, ...(process.argv[2] ? { out: process.argv[2] } : {}) });
+  const out = buildSite({ ...live, ...(arg ? { out: arg } : {}) });
   console.log(`Built ${out}`);
 }

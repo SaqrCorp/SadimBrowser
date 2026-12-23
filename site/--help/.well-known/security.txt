@@ -1,4 +1,0 @@
-Contact: mailto:security@saqrcorp.tech
-Expires: 2027-06-20T00:00:00.000Z
-Preferred-Languages: en, ar
-Canonical: https://sadim.saqrcorp.tech/.well-known/security.txt
