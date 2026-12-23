@@ -79,7 +79,28 @@ function build(args) {
   return run;
 }
 
+/** Lists this repository keeps out of every bundle, with the reason to publish. */
+export function leaveOut(root = ROOT) {
+  const file = join(root, "scripts/leave-out.json");
+  if (!existsSync(file)) return new Map();
+  return new Map(Object.entries(JSON.parse(readFileSync(file, "utf8")).lists ?? {}));
+}
+
 function main(argv) {
+  // A list can be left out for a reason the guard cannot see: once a bundle has
+  // shipped without it, the next bundle has nothing to compare it against.
+  const listsDir = argv[argv.indexOf("--lists") + 1];
+  const forced = leaveOut();
+  if (listsDir && forced.size) {
+    const omittedFile = join(listsDir, "omitted.json");
+    const omitted = existsSync(omittedFile) ? JSON.parse(readFileSync(omittedFile, "utf8")) : [];
+    for (const [id, reason] of forced) {
+      rmSync(join(listsDir, `${id}.txt`), { force: true });
+      if (!omitted.some(o => o.id == id)) omitted.push({ id, reason, kept: false });
+      console.log(`::warning title=List left out::${id} is kept out of every bundle for now: ${reason}`);
+    }
+    writeFileSync(omittedFile, `${JSON.stringify(omitted, null, 1)}\n`);
+  }
   const first = build(argv);
   if (first.status == 0) return;
   const shrunken = shrunkenFrom(`${first.stderr ?? ""}\n${first.stdout ?? ""}`);
