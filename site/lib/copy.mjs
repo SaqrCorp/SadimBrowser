@@ -99,7 +99,7 @@ export const COPY = {
     // search results and link previews (og:description, twitter:description).
     // The home page's opens with what Sadim is and who makes it, the sentence
     // search snippets and AI answers quote (owner, 2026-12-18).
-    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR، يجمع حجب الإعلانات وموفّر البيانات والمساحات ونافذة تور ومساعد وصل وبحث نور.",
+    description: "سديم متصفح ويب من صقر تك لويندوز ولينكس، مبني على Firefox ESR، يجمع حجب الإعلانات وموفّر البيانات والمساحات ونافذة تور ومساعد وصل وبحث نور، مع خصوصية أولًا.",
 
     privacyDescription: "تذكر سياسة الخصوصية في سديم ما يبقى على جهازك، وكل اتصال يجريه المتصفح من تلقاء نفسه ومن يتلقاه ومتى، والإعداد الذي يوقفه. لا يجمع سديم بيانات الاستخدام.",
     logDescription: "يذكر سجل تحديثات سديم كل إصدار وتاريخه، وما أضافه وما أصلحه، وإصلاحات الأمان التي يتضمنها. ولكل إصدار صفحته.",

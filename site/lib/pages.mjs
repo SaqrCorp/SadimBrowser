@@ -352,7 +352,7 @@ const navLinks = (lang, t) => [
 // the menu button (owner, 2026-12-17): the links, the other language and the
 // theme move into the menu's list. `switchTo` is this page in the other
 // language; the missing page has none, since it has no address of its own.
-function header(lang, path = "/") {
+function header(lang, path = "/", bare = false) {
   const t = COPY[lang];
   const links = navLinks(lang, t);
   const other = otherLang(lang);
@@ -366,13 +366,13 @@ function header(lang, path = "/") {
 ${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 </nav>
 <div class="bar-tools">
-<a class="bar-lang-link" href="${switchHref}" hreflang="${other}" lang="${other}" dir="${dirOf(other)}">${esc(switchLabel)}</a>
+${lang === "ar" && !bare ? `<a class="bar-lang-link" href="${switchHref}" hreflang="${other}" lang="${other}" dir="${dirOf(other)}">${esc(switchLabel)}</a>` : ""}
 <button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
 <a class="nav-cta" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a>
 <details class="menu nav-menu" data-menu>
 <summary class="tool" aria-label="${esc(t.menu)}">${icon("menu", "i-open")}${icon("close", "i-close")}</summary>
 <nav class="nav-menu-list">
-${[...links, [switchHref, switchLabel], [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+${[...links, ...(lang === "ar" && !bare ? [[switchHref, switchLabel]] : []), [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 <button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
 </nav>
 </details>
@@ -1549,7 +1549,7 @@ ${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 </head>
 <body>
-${header(lang)}
+${header(lang, "/", true)}
 <main id="main" tabindex="-1" class="wrap not-found">
 <div class="ill-card">
 ${art("lost", "art-lost", STORY)}

@@ -610,7 +610,7 @@ button {
   font: 500 1rem var(--font);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  transition: background-color 220ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out;
 }
 
 .button:hover,
@@ -2855,7 +2855,7 @@ body {
   backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid light-dark(rgb(22 19 15 / 0.1), rgb(255 255 255 / 0.12));
   box-shadow: light-dark(0 6px 24px rgb(22 19 15 / 0.08), 0 8px 30px rgb(0 0 0 / 0.4));
-  transition: background-color 220ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
 }
 .bar-inner {
   min-height: 52px;
@@ -3132,7 +3132,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   .home-a .a-hero-acts .button { justify-content: center; }
 }
 
-/* 2x2 Bento Showcase — uncropped screenshots with honest build captions */
+/* 2x2 Bento Showcase: uncropped screenshots with honest build captions */
 .home-a .a-showcase,
 .home-a .a-moves,
 .home-a .a-close {
@@ -3238,7 +3238,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   }
 }
 
-/* Sequential 3 motion graphic SVGs (.a-moves) — one focused row at a time */
+/* Sequential 3 motion graphic SVGs (.a-moves): one focused row at a time */
 .home-a .a-moves {
   padding-block: clamp(72px, 9vw, 128px);
   border-top: 1px solid light-dark(rgb(22 19 15 / 0.1), rgb(255 255 255 / 0.08));
