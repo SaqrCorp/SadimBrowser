@@ -177,19 +177,26 @@ export function buildManifest({
   serial,
   days = DEFAULT_DAYS,
   rollout,
+  omitted = [],
   allowlist = { whole: new Set(), shared: new Set(), above: new Set() },
 }) {
   const files = new Map();
   const lists = [];
   const changes = [];
-  const cleaned = cleanDangerous(
-    sources.filter(s => s.category == "dangerous"),
-    texts,
-    allowlist
+  // A dangerous list this run could not read is not handed to cleanDangerous:
+  // it demands a text for every dangerous source, and an omitted one has none.
+  const dangerous = sources.filter(
+    s => s.category == "dangerous" && !omitted.some(o => o.id == s.id && o.kept !== true)
   );
+  const cleaned = cleanDangerous(dangerous, texts, allowlist);
   for (const source of sources) {
     if (source.url) {
       refuseListUrl(source.id, source.url);
+    }
+    // A list this run could not read is not in the bundle and is named in
+    // omitted instead. Its own copy being absent is the point, not an error.
+    if (omitted.some(o => o.id == source.id && o.kept !== true)) {
+      continue;
     }
     const text = cleaned.get(source.id)?.text ?? texts.get(source.id);
     if (text === undefined) {
@@ -242,6 +249,12 @@ export function buildManifest({
   };
   if (rollout !== undefined) {
     manifest.rollout = rollout;
+  }
+  if (omitted.length) {
+    // Written down rather than swallowed: the release gate and the update log
+    // read this, so a bundle missing a list is never mistaken for a complete
+    // one (2026-12-23).
+    manifest.omitted = omitted.map(({ id, reason, kept }) => ({ id, reason: String(reason).slice(0, 200), kept: kept === true }));
   }
   if (resources !== null) {
     const hash = sha256(resources);
@@ -306,7 +319,13 @@ function main(argv) {
     throw new Error("--lists <dir> --out <dir> are required");
   }
   const sources = JSON.parse(readFileSync(a.sources ?? "sources.json", "utf8")).lists;
-  const texts = new Map(sources.map(s => [s.id, readFileSync(join(a.lists, `${s.id}.txt`), "utf8")]));
+  // A list fetch.mjs could not read is named here, in the bundle's own
+  // metadata: the bundle ships without it and says which one and why.
+  const omittedFile = join(a.lists, "omitted.json");
+  const omitted = existsSync(omittedFile) ? JSON.parse(readFileSync(omittedFile, "utf8")) : [];
+  const texts = new Map(
+    sources.filter(s => !omitted.some(o => o.id == s.id && !o.kept)).map(s => [s.id, readFileSync(join(a.lists, `${s.id}.txt`), "utf8")])
+  );
   const { manifest, files } = buildManifest({
     sources,
     texts,
@@ -314,6 +333,7 @@ function main(argv) {
     resources: a.resources ? readFileSync(a.resources, "utf8") : null,
     resourcesOrigin: resourcesOrigin(a),
     canaries: JSON.parse(readFileSync(a.canaries ?? "canaries.json", "utf8")),
+    omitted,
     serial: a.serial ? Number(a.serial) : undefined,
     days: a.days ? Number(a.days) : DEFAULT_DAYS,
     rollout: a.rollout ? Number(a.rollout) : undefined,
@@ -334,7 +354,10 @@ function main(argv) {
     const why = Object.entries(list.dropped).map(([k, v]) => `${k} ${v}`);
     console.log(`${list.id}: kept ${list.rules}, ${list.bytes} bytes; dropped ${why.join(", ")}`);
   }
-  console.log(`bundle ${manifest.serial}: ${manifest.lists.length} lists`);
+  for (const o of manifest.omitted ?? []) {
+    console.log(`${o.id}: omitted, ${o.reason}${o.kept ? " (kept the last copy)" : ""}`);
+  }
+  console.log(`bundle ${manifest.serial}: ${manifest.lists.length} lists${manifest.omitted ? `, ${manifest.omitted.length} omitted` : ""}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

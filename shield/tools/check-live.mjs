@@ -5,7 +5,7 @@
 
 // Is SShield's dangerous list live? Node 24, no packages.
 //
-//   node tools/check-live.mjs [--manifest <file>]
+//   node tools/check-live.mjs [--manifest <file>] [--publishing-hours <n>]
 //
 // Passes when the bundle on the server in server.json (or the manifest file
 // given, with its list files beside it) is signed by a key in PINNED_KEYS,
@@ -14,6 +14,12 @@
 // A client's release gate runs the same check; the Sadim browser's is
 // scripts/check-protection.mjs in SaqrCorp/SadimBrowser. Prints a GitHub
 // ::error line with the reason and exits 1 when it fails.
+//
+// --publishing-hours is the check for a feed that stopped: the publish job runs
+// every 6 hours, GitHub drops scheduled runs when it is busy, and a bundle that
+// is days old still answers 200, so the 7-day rule alone says nothing for a
+// week. The live check passes it; a release gate does not, because a release
+// may legitimately be built against a bundle issued yesterday.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -28,7 +34,7 @@ const DAY = 86400e3;
  * `read(path)` returns a file of the bundle as a string (manifest.json, then
  * each list's path).
  */
-export async function listLive({ read, keys = PINNED_KEYS, now = Date.now() }) {
+export async function listLive({ read, keys = PINNED_KEYS, now = Date.now(), publishingHours = 0 }) {
   if (!keys.length) {
     return { ok: false, reason: "PINNED_KEYS in lib/rules.mjs is empty, so no SShield list can be verified (docs/SHIELD.md 6.2)." };
   }
@@ -53,6 +59,13 @@ export async function listLive({ read, keys = PINNED_KEYS, now = Date.now() }) {
     return {
       ok: false,
       reason: `SShield's bundle ${manifest.serial} was issued ${Math.floor(age)} days ago; the check wants one from the last ${MAX_LIST_AGE_DAYS} days.`,
+    };
+  }
+  if (publishingHours && (now - Date.parse(manifest.issued)) / 3600e3 > publishingHours) {
+    const hours = Math.floor((now - Date.parse(manifest.issued)) / 3600e3);
+    return {
+      ok: false,
+      reason: `SShield's bundle ${manifest.serial} was issued ${hours} hours ago; publishing runs every 6 hours and this check wants one from the last ${publishingHours}, so the publish job has stopped or GitHub is dropping its scheduled runs (docs/OPERATIONS.md).`,
     };
   }
   const dangerous = manifest.lists.filter(l => l.category == "dangerous" && l.rules > 0);
@@ -100,8 +113,13 @@ export function reader(manifestFile, server) {
 
 async function main(argv) {
   const manifestFile = argv[0] == "--manifest" ? argv[1] : null;
+  const at = argv.indexOf("--publishing-hours");
+  const publishingHours = at < 0 ? 0 : Number(argv[at + 1]);
+  if (at >= 0 && !(publishingHours > 0)) {
+    throw new Error("--publishing-hours needs a number of hours");
+  }
   const { server } = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"));
-  const result = await listLive({ read: reader(manifestFile, server) });
+  const result = await listLive({ read: reader(manifestFile, server), publishingHours });
   if (!result.ok) {
     console.log(`::error title=SShield's list is not live::${result.reason}`);
     process.exit(1);

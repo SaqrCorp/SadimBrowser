@@ -14,10 +14,15 @@ compatibility_date = "2026-12-01"
 # (docs/LAUNCH-RUNBOOK.md).
 workers_dev = true
 
-# The list server on Saqr Tech's own domain (server.json canonical.server).
-# Cloudflare writes the DNS record and the certificate when this deploys, and
-# a file that matches [assets] is still served without a script and still free.
-routes = [{ pattern = "shield.saqrcorp.tech", custom_domain = true }]
+# The list server on Saqr Tech's own domain (server.json canonical.server) is
+# bound from the SadimBrowser side, whose deploy holds the saqorc.tech zone:
+# this repository's token cannot see that zone, and asking for the binding here
+# failed every publish run at its Deploy step with Cloudflare 10082 ("Can't
+# infer zone from route") for four days, while the bundle itself built, signed
+# and checked green. One Worker, one place that owns its custom domain; this
+# side deploys the files and leaves the domain to Sadim, exactly as
+# crawler-worker/wrangler.toml does for the report host (8538b3e). A file that
+# matches [assets] is still served without a script and still free.
 
 # A request that matches a file is served without a Worker and is not counted
 # against the free plan's 100,000 Worker requests a day. Limits: 25 MiB a file,

@@ -122,11 +122,17 @@ export async function sshieldListLive({ prefsText, read, keys = PINNED_KEYS, now
       return { ok: false, reason: `SShield's list ${list.id} has no entries.` };
     }
   }
+  // A bundle that is missing a list says so in its manifest. It still passes
+  // the gate - the rest of the dangerous category is live - but it is reported
+  // as degraded, never as a clean pass, so a gap cannot hide behind a green
+  // run (2026-12-23).
+  const omitted = Array.isArray(manifest.omitted) ? manifest.omitted : [];
   return {
     ok: true,
     note: `SShield bundle ${manifest.serial} from ${manifest.issued}: ${dangerous
       .map(l => `${l.id} ${l.rules}`)
-      .join(", ")}`,
+      .join(", ")}${omitted.length ? ` (degraded: ${omitted.map(o => `${o.id} ${o.kept ? "stale" : "missing"}`).join(", ")})` : ""}`,
+    omitted,
   };
 }
 
@@ -170,6 +176,11 @@ async function main(argv) {
   }
   if (result.sshield.ok) {
     console.log(`SShield's dangerous list is live. ${result.sshield.note}`);
+    for (const o of result.sshield.omitted ?? []) {
+      console.log(
+        `::warning title=Degraded bundle::SShield's bundle is missing ${o.id} (${o.reason}). The rest of the dangerous list is live; the bundle says so in its manifest.`
+      );
+    }
   }
   if (!result.ok) {
     console.log(

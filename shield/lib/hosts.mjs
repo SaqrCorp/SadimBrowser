@@ -41,8 +41,15 @@ const PUBLIC = publicAddresses();
 export const SITE = PUBLIC.site;
 /** Where clients read the signed bundle, with a trailing slash. */
 export const LIST_SERVER = PUBLIC.server;
-/** The manifest of the bundle that is live. */
-export const LIVE_MANIFEST = new URL("manifest.json", LIST_SERVER).href;
+/**
+ * The manifest of the bundle that is live, as a link the reader can follow.
+ * It names the server's own address and not canonical.server: the canonical
+ * host has no DNS record yet, and a dead link under a figure is worse than a
+ * working one on the Worker's host, because this link is the evidence for the
+ * claim beside it. server.json's canonical.server is where it moves when the
+ * record exists (docs/LAUNCH-RUNBOOK.md).
+ */
+export const LIVE_MANIFEST = new URL("manifest.json", SETTINGS.server).href;
 /** The report form; a host is appended to it. */
 export const REPORT_URL = PUBLIC.reportURL;
 /** The crawler Worker's deploy address (workers.dev), for its token endpoints. */

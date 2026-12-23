@@ -11,10 +11,13 @@ compatibility_date = "2026-12-01"
 # routed below (docs/LAUNCH-RUNBOOK.md).
 workers_dev = true
 
-# The report page on Saqr Tech's own domain (server.json canonical.reportURL).
-# A GET /report on any other host answers 301 to it (src/index.mjs), while
-# posts and the token endpoints keep answering on this host.
-routes = [{ pattern = "shield-report.saqrcorp.tech", custom_domain = true }]
+# The report page on Saqr Tech's own domain (server.json canonical.reportURL) is
+# bound from the SadimBrowser side, whose deploy holds the saqorc.tech zone:
+# this repository's token cannot see that zone, and asking for the binding here
+# failed every deploy with Cloudflare 10082 ("Can't infer zone from route") on
+# 2026-12-21 while the script itself uploaded fine. One Worker, one place that
+# owns its custom domain; this side deploys the script and leaves the domain to
+# Sadim. A GET /report on any other host still answers 301 to it (src/index.mjs).
 
 # One Cron Trigger: the account's free plan allows five, and the account's
 # other Workers use some of them. Every 2 hours, twelve runs a day.

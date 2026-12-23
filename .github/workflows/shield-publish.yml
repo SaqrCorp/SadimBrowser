@@ -109,6 +109,22 @@ jobs:
         # set up) the list is empty and build.mjs leaves it out.
         run: node shield/tools/fetch.mjs lists shield/sources.json
 
+      - name: Omissions
+        # A list fetch.mjs could not read is left out of the bundle and named in
+        # its manifest, and the run says so here rather than passing quietly
+        # (2026-12-23). A whole category that came back empty stops fetch.mjs
+        # itself, so this only ever reports a gap inside a category that is
+        # still live.
+        run: |
+          if [ ! -s lists/omitted.json ]; then exit 0; fi
+          node -e '
+            const omitted = JSON.parse(require("node:fs").readFileSync("lists/omitted.json", "utf8"));
+            for (const o of omitted) {
+              console.log(`::warning title=List omitted::${o.id} could not be read (${o.reason}) and is not in this bundle${o.kept ? "; the copy already in the list folder was kept" : ""}.`);
+            }
+            if (omitted.length) console.log(`::notice title=Degraded bundle::${omitted.length} list(s) omitted; the bundle names them in its manifest.`);
+          '
+
       - name: uBlock Origin 1.77.4
         # The stand-ins and scriptlets the uAssets lists name (redirect=,
         # ##+js). Pinned to the tag's commit; GPL-3.0 data shipped in the

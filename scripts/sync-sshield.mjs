@@ -29,6 +29,10 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PIN = "shield/upstream.json";
+// A file Sadim keeps different from upstream on purpose, and why. The sync
+// leaves it alone and --check does not count it as drift: a delta that is
+// written down is not a silent local edit (2026-12-23).
+const DELTA = "scripts/upstream-delta.json";
 
 // Upstream path prefix -> Sadim path prefix. Anything upstream not listed here
 // (docs, its own tests and workflows, licence files) stays there.
@@ -208,6 +212,21 @@ export function browserModule(text) {
   });
 }
 
+/** The recorded deltas: Sadim path -> why it differs. An entry with no reason is refused. */
+export function deltas(root = ROOT) {
+  const file = join(root, DELTA);
+  if (!existsSync(file)) return new Map();
+  const listed = JSON.parse(readFileSync(file, "utf8")).files ?? {};
+  const out = new Map();
+  for (const [path, reason] of Object.entries(listed)) {
+    if (typeof reason != "string" || reason.trim().length < 20) {
+      throw new Error(`${DELTA}: ${path} needs a reason of its own, not "${reason}"`);
+    }
+    out.set(path, reason);
+  }
+  return out;
+}
+
 /** Upstream's main as it is now, or null when git cannot say. */
 function headCommit(repository) {
   const git = spawnSync("git", ["ls-remote", `https://github.com/${repository}.git`, "HEAD"], { encoding: "utf8", timeout: 30_000 });
@@ -301,11 +320,15 @@ function main(args) {
     console.error(`No browser.json at ${at}: using the list this script carries. A pin from before the contract can hide a tree; re-pin to a commit that has it.`);
   }
   const want = mapFiles(upstream, { ...pin, commit: at }, map);
+  const delta = deltas();
   const differ = [];
   for (const [path, text] of want) {
     const file = join(ROOT, path);
     const have = existsSync(file) ? readFileSync(file, "utf8") : null;
     if (have == text) continue;
+    // A recorded delta is kept as it is. It still has to exist: a delta with
+    // nothing behind it is drift the next reader would trust for nothing.
+    if (delta.has(path) && have != null) continue;
     differ.push(`${have == null ? "missing" : "differs"}: ${path}`);
     if (!check) {
       mkdirSync(dirname(file), { recursive: true });
@@ -323,7 +346,9 @@ function main(args) {
     for (const line of differ) console.error(`  ${line}`);
     process.exit(1);
   }
-  console.log(`${check ? "Matches" : "Synced"} ${pin.repository} at ${at}${differ.length && !check ? ` (${differ.length} files changed)` : ""}.`);
+  const kept = [...delta.keys()].filter(path => want.has(path));
+  const note = kept.length ? `, ${kept.length} delta${kept.length == 1 ? "" : "s"} kept (${DELTA})` : "";
+  console.log(`${check ? "Matches" : "Synced"} ${pin.repository} at ${at}${differ.length && !check ? ` (${differ.length} files changed)` : ""}${note}.`);
 }
 
 if (process.argv[1] == fileURLToPath(import.meta.url)) main(process.argv.slice(2));

@@ -326,6 +326,14 @@ export function parseManifest(m, { now = Date.now() } = {}) {
     }
   }
   if (m.resources !== undefined) {
+    // The update key signs the blocking lists and nothing else. A resources
+    // file holds the stand-ins and the scriptlets that run in pages, and no
+    // client reads this field any more: the browser compiles the copy that
+    // travels with its own build (docs/SHIELD.md section 6.7). It is checked
+    // for shape and size and then ignored, so the bundle that is live today is
+    // still accepted while the field rotates out. Refusing it would refuse that
+    // bundle, and a live check that goes red on purpose for a publish interval
+    // teaches everyone to ignore red.
     checkFile(m.resources, "resources", LIMITS.resourcesBytes);
     total += m.resources.bytes;
   }
@@ -341,6 +349,33 @@ export function parseManifest(m, { now = Date.now() } = {}) {
   m.canaries.block.forEach((c, i) => checkCanary(c, i, ids));
   m.canaries.allow.forEach((c, i) => checkCanary(c, i, ids));
   checkRollout(m.rollout);
+  // A bundle that is missing a list says so in its own metadata: the list's id
+  // and why it is not here. An omission can never name a list the bundle has,
+  // and a complete bundle carries no such field (2026-12-23).
+  if (m.omitted !== undefined) {
+    if (!Array.isArray(m.omitted) || m.omitted.length > LIMITS.lists) {
+      fail("omitted is not a list of omissions");
+    }
+    const named = new Set();
+    for (const o of m.omitted) {
+      if (!o || typeof o.id != "string" || !ID.test(o.id)) {
+        fail("an omission does not name a list");
+      }
+      // An omission says what happened to that list. Either the bundle ships
+      // without it, or it ships the last copy and the omission says so.
+      if (ids.has(o.id) != (o.kept === true)) {
+        fail(`omission ${o.id} does not match what the bundle carries`);
+      }
+      if (named.has(o.id)) {
+        fail(`omission ${o.id} is listed twice`);
+      }
+      named.add(o.id);
+      checkText(o.reason, `omission ${o.id} reason`, 200);
+      if (typeof o.kept != "boolean") {
+        fail(`omission ${o.id} does not say whether the last copy was kept`);
+      }
+    }
+  }
   if (!Array.isArray(m.changes)) {
     fail("changes is missing");
   }
@@ -537,8 +572,8 @@ export function siteOf(url) {
 // are formatted for the reader's locale.
 const NOTES = {
   en: {
-    added: (list, n) => `${list}: ${n} new ${n == 1 ? "rule" : "rules"}`,
-    removed: (list, n) => `${list}: ${n} ${n == 1 ? "rule" : "rules"} removed`,
+    added: (list, n, count) => `${list}: ${count} new ${n == 1 ? "rule" : "rules"}`,
+    removed: (list, n, count) => `${list}: ${count} ${n == 1 ? "rule" : "rules"} removed`,
     both: (list, a, r) => `${list}: ${a} new, ${r} removed`,
     sites: sites => `Affects ${sites.join(", ")}`,
     emergency: "Urgent rule",
@@ -609,9 +644,14 @@ export function updateNotes(manifest, lang, maxSites = 5) {
     if (added && removed) {
       line = t.both(title, format.format(added), format.format(removed));
     } else if (added) {
-      line = t.added(title, added);
+      // The count in the reader's digits, as the both branch above and Arabic
+      // already write it: 1,234 new rules, whether or not a rule was also
+      // removed. Two branches wording the same number two ways is the kind of
+      // thing a person reads as a bug in the update log, which is the one place
+      // they check what changed.
+      line = t.added(title, added, format.format(added));
     } else {
-      line = t.removed(title, removed);
+      line = t.removed(title, removed, format.format(removed));
     }
     const sites = (change.domains || []).slice(0, maxSites);
     if (sites.length) {
