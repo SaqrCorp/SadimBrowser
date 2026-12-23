@@ -72,11 +72,59 @@ export function ruleCounts(listsDir, previousDir, root = ROOT) {
   return { now, was };
 }
 
+
+/** Leave these lists out of the bundle, saying in its metadata why. */
+export function leaveOutLists(ids, listsDir, argv, why, before = null) {
+  const previous = argv.includes("--previous") ? argv[argv.indexOf("--previous") + 1] : null;
+  const counts = ruleCounts(listsDir, previous);
+  const omittedFile = join(listsDir, "omitted.json");
+  const omitted = existsSync(omittedFile) ? JSON.parse(readFileSync(omittedFile, "utf8")) : [];
+  const floor = Math.round(LIMITS.maxRuleDrop * 100);
+  for (const id of ids) {
+    rmSync(join(listsDir, `${id}.txt`), { force: true });
+    const now = counts.now.get(id);
+    const was = before?.get(id) ?? counts.was.get(id);
+    // The reason is read by people, not only by the release gate: it says what
+    // happened, with the numbers, so nobody later reads it as a list we chose
+    // to drop.
+    const reason =
+      was && now
+        ? `${id}: its source shrank from ${was} rules to ${now}, below the ${floor}% floor every browser enforces on a list it already has; left out of this bundle rather than published smaller`
+        : `${id}: its source shrank below the ${floor}% floor every browser enforces on a list it already has; left out of this bundle rather than published smaller`;
+    if (!omitted.some(o => o.id == id)) omitted.push({ id, reason, kept: false });
+    console.log(`::warning title=List left out::${id} ${why} (${was ?? "?"} rules to ${now ?? "?"}) and is not in this bundle.`);
+  }
+  writeFileSync(omittedFile, `${JSON.stringify(omitted, null, 1)}\n`);
+}
+
+/** The lists this build would publish below the reference bundle's floor. */
+export function shrunkenAgainst(reference, listsDir, argv) {
+  const counts = ruleCounts(listsDir, argv.includes("--previous") ? argv[argv.indexOf("--previous") + 1] : null);
+  return [...reference.keys()].filter(id => {
+    const now = counts.now.get(id);
+    return now !== undefined && now < reference.get(id) * (1 - LIMITS.maxRuleDrop);
+  });
+}
+
 function build(args) {
   const run = spawnSync(process.execPath, [BUILD, ...args], { encoding: "utf8", cwd: process.cwd() });
   if (run.stdout) process.stdout.write(run.stdout);
   if (run.stderr) process.stderr.write(run.stderr);
   return run;
+}
+
+/**
+ * The per-list rule counts of the bundle the browsers in the field hold.
+ *
+ * The build's drop guard compares against the previous run's bundle, and any
+ * publish can move that: a bundle that left a list out becomes the baseline for
+ * the next one, so a shrunken list can slip through on the second publish after
+ * it is noticed. This file does not move unless a person moves it.
+ */
+export function reference(root = ROOT) {
+  const file = join(root, "scripts/reference-bundle.json");
+  if (!existsSync(file)) return new Map();
+  return new Map(Object.entries(JSON.parse(readFileSync(file, "utf8")).lists ?? {}));
 }
 
 /** Lists this repository keeps out of every bundle, with the reason to publish. */
@@ -102,31 +150,20 @@ function main(argv) {
     writeFileSync(omittedFile, `${JSON.stringify(omitted, null, 1)}\n`);
   }
   const first = build(argv);
-  if (first.status == 0) return;
+  // A successful build still has to pass the check the client makes against the
+  // bundle it holds, not only the one against the last deploy.
+  if (first.status == 0) {
+    const held = reference();
+    const below = shrunkenAgainst(held, listsDir, argv);
+    if (!below.length) return;
+    leaveOutLists(below, listsDir, argv, "shrank below the floor the browsers in the field enforce", held);
+    process.exit(build(argv).status ?? 1);
+  }
   const shrunken = shrunkenFrom(`${first.stderr ?? ""}\n${first.stdout ?? ""}`);
   if (!shrunken.length) process.exit(first.status ?? 1);
   const lists = argv[argv.indexOf("--lists") + 1];
   if (!lists) throw new Error("--lists is required");
-  const previous = argv.includes("--previous") ? argv[argv.indexOf("--previous") + 1] : null;
-  const counts = ruleCounts(lists, previous);
-  const omittedFile = join(lists, "omitted.json");
-  const omitted = existsSync(omittedFile) ? JSON.parse(readFileSync(omittedFile, "utf8")) : [];
-  const floor = Math.round(LIMITS.maxRuleDrop * 100);
-  for (const id of shrunken) {
-    rmSync(join(lists, `${id}.txt`), { force: true });
-    const now = counts.now.get(id);
-    const was = counts.was.get(id);
-    // The reason is read by people, not only by the release gate: it says what
-    // happened, with the numbers, so nobody later reads it as a list we chose
-    // to drop.
-    const reason =
-      was && now
-        ? `${id}: its source shrank from ${was} rules to ${now}, below the ${floor}% floor every browser enforces on a list it already has; left out of this bundle rather than published smaller`
-        : `${id}: its source shrank below the ${floor}% floor every browser enforces on a list it already has; left out of this bundle rather than published smaller`;
-    omitted.push({ id, reason, kept: false });
-    console.log(`::warning title=List left out::${id} shrank below the ${floor}% floor (${was ?? "?"} rules to ${now ?? "?"}) and is not in this bundle.`);
-  }
-  writeFileSync(omittedFile, `${JSON.stringify(omitted, null, 1)}\n`);
+  leaveOutLists(shrunken, lists, argv, "shrank below the floor the browsers in the field enforce");
   const second = build(argv);
   process.exit(second.status ?? 1);
 }
