@@ -32,6 +32,10 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { LIMITS } from "../shield/lib/rules.mjs";
+import { ruleLines } from "../shield/tools/build.mjs";
+import { cleanDangerous, parseAllowlist } from "../shield/tools/dangerous.mjs";
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = join(ROOT, "shield/tools/build.mjs");
 const GUARD = /lost more than \d+% of their rules: (.+)$/m;
@@ -41,6 +45,31 @@ export function shrunkenFrom(output) {
   const hit = GUARD.exec(output ?? "");
   if (!hit) return [];
   return hit[1].split(",").map(id => id.trim()).filter(Boolean);
+}
+
+
+/** What each list would publish with now, and what the bundle it replaces has. */
+export function ruleCounts(listsDir, previousDir, root = ROOT) {
+  const now = new Map();
+  const was = new Map();
+  const sources = JSON.parse(readFileSync(join(root, "shield/sources.json"), "utf8")).lists;
+  const texts = new Map();
+  for (const source of sources) {
+    const file = join(listsDir, `${source.id}.txt`);
+    if (existsSync(file)) texts.set(source.id, readFileSync(file, "utf8"));
+  }
+  const dangerous = sources.filter(s => s.category == "dangerous" && texts.has(s.id));
+  const allowlistFile = join(root, "shield/allowlist.txt");
+  const allowlist = parseAllowlist(existsSync(allowlistFile) ? readFileSync(allowlistFile, "utf8") : "");
+  const cleaned = cleanDangerous(dangerous, texts, allowlist);
+  for (const [id, text] of texts) {
+    now.set(id, ruleLines(cleaned.get(id)?.text ?? text).size);
+  }
+  const manifestFile = previousDir ? join(previousDir, "manifest.payload.json") : null;
+  if (manifestFile && existsSync(manifestFile)) {
+    for (const entry of JSON.parse(readFileSync(manifestFile, "utf8")).lists) was.set(entry.id, entry.rules);
+  }
+  return { now, was };
 }
 
 function build(args) {
@@ -57,16 +86,24 @@ function main(argv) {
   if (!shrunken.length) process.exit(first.status ?? 1);
   const lists = argv[argv.indexOf("--lists") + 1];
   if (!lists) throw new Error("--lists is required");
+  const previous = argv.includes("--previous") ? argv[argv.indexOf("--previous") + 1] : null;
+  const counts = ruleCounts(lists, previous);
   const omittedFile = join(lists, "omitted.json");
   const omitted = existsSync(omittedFile) ? JSON.parse(readFileSync(omittedFile, "utf8")) : [];
+  const floor = Math.round(LIMITS.maxRuleDrop * 100);
   for (const id of shrunken) {
     rmSync(join(lists, `${id}.txt`), { force: true });
-    omitted.push({
-      id,
-      reason: `${id}: upstream lost more than 30% of its rules since the bundle this replaces; left out rather than published smaller`,
-      kept: false,
-    });
-    console.log(`::warning title=List left out::${id} shrank past the drop guard upstream and is not in this bundle.`);
+    const now = counts.now.get(id);
+    const was = counts.was.get(id);
+    // The reason is read by people, not only by the release gate: it says what
+    // happened, with the numbers, so nobody later reads it as a list we chose
+    // to drop.
+    const reason =
+      was && now
+        ? `${id}: its source shrank from ${was} rules to ${now}, below the ${floor}% floor every browser enforces on a list it already has; left out of this bundle rather than published smaller`
+        : `${id}: its source shrank below the ${floor}% floor every browser enforces on a list it already has; left out of this bundle rather than published smaller`;
+    omitted.push({ id, reason, kept: false });
+    console.log(`::warning title=List left out::${id} shrank below the ${floor}% floor (${was ?? "?"} rules to ${now ?? "?"}) and is not in this bundle.`);
   }
   writeFileSync(omittedFile, `${JSON.stringify(omitted, null, 1)}\n`);
   const second = build(argv);
