@@ -11,6 +11,12 @@
 //   node scripts/sync-sshield.mjs --check    exit 1 if the copy differs from upstream's main
 //   node scripts/sync-sshield.mjs <commit>   pin a new commit, then write
 //
+// scripts/upstream-delta.json lists the files this repository keeps different
+// on purpose, each with the reason. --check fails on a difference that is not
+// listed, and on a listed entry that no longer differs, so the file cannot go
+// quietly stale; the copy run leaves the listed files alone. A delta is a
+// decision recorded here, not a difference nobody noticed.
+//
 // --check asks SShield-Extended for its main commit (git ls-remote) and
 // compares the copy with that, not only with the recorded pin: a pin that
 // falls behind is exactly the drift this check exists to catch. Node 24, tar
@@ -265,6 +271,30 @@ function owned(map = mapping(null)) {
   return paths;
 }
 
+const DELTA = "scripts/upstream-delta.json";
+
+/**
+ * The files kept different on purpose, as a Map of path to its reason.
+ *
+ * A delta without a reason is the absence this check exists to catch, so an
+ * entry with no `why` is refused rather than counted.
+ */
+export function deltaOf(file = join(ROOT, DELTA)) {
+  if (!existsSync(file)) return new Map();
+  const parsed = JSON.parse(readFileSync(file, "utf8"));
+  if (!Array.isArray(parsed.entries)) throw new Error(`${DELTA}: entries is not a list`);
+  const out = new Map();
+  for (const entry of parsed.entries) {
+    if (typeof entry?.path != "string" || !entry.path) throw new Error(`${DELTA}: an entry without a path`);
+    if (typeof entry.why != "string" || entry.why.trim().length < 20) {
+      throw new Error(`${DELTA}: ${entry.path} has no reason (a delta without one is a difference nobody noticed)`);
+    }
+    if (out.has(entry.path)) throw new Error(`${DELTA}: ${entry.path} is listed twice`);
+    out.set(entry.path, entry);
+  }
+  return out;
+}
+
 function main(args) {
   const check = args.includes("--check");
   const pin = JSON.parse(readFileSync(join(ROOT, PIN), "utf8"));
@@ -301,11 +331,17 @@ function main(args) {
     console.error(`No browser.json at ${at}: using the list this script carries. A pin from before the contract can hide a tree; re-pin to a commit that has it.`);
   }
   const want = mapFiles(upstream, { ...pin, commit: at }, map);
+  const delta = deltaOf();
   const differ = [];
+  const kept = [];
   for (const [path, text] of want) {
     const file = join(ROOT, path);
     const have = existsSync(file) ? readFileSync(file, "utf8") : null;
     if (have == text) continue;
+    if (delta.has(path)) {
+      kept.push(path);
+      continue;
+    }
     differ.push(`${have == null ? "missing" : "differs"}: ${path}`);
     if (!check) {
       mkdirSync(dirname(file), { recursive: true });
@@ -314,16 +350,36 @@ function main(args) {
   }
   for (const path of owned(map)) {
     if (want.has(path)) continue;
+    if (delta.has(path)) {
+      kept.push(path);
+      continue;
+    }
     differ.push(`not upstream: ${path}`);
     if (!check) rmSync(join(ROOT, path));
+  }
+  // A listed delta that no longer differs is a reason that has outlived its
+  // difference: upstream may have taken our change, or the file may have
+  // drifted back. Either way the entry is now claiming something untrue.
+  const stale = [...delta.keys()].filter(path => !kept.includes(path));
+  if (check && stale.length) {
+    console.error(`${DELTA} lists ${stale.length} file(s) that no longer differ from ${pin.repository} at ${at}:`);
+    for (const path of stale) console.error(`  stale: ${path}`);
+    console.error("Remove the entry, or say why it still differs.");
+    process.exit(1);
   }
   if (check && differ.length) {
     const where = head && head != pin.commit ? `upstream's main; the pin says ${pin.commit}` : `the pinned commit`;
     console.error(`SShield differs from ${pin.repository} at ${at} (${where}). Change it there if it is wrong, then run node scripts/sync-sshield.mjs ${at} and commit the pin.`);
     for (const line of differ) console.error(`  ${line}`);
+    if (kept.length) console.error(`  (${kept.length} more kept different on purpose: see ${DELTA})`);
     process.exit(1);
   }
-  console.log(`${check ? "Matches" : "Synced"} ${pin.repository} at ${at}${differ.length && !check ? ` (${differ.length} files changed)` : ""}.`);
+  if (check) {
+    console.log(`Matches ${pin.repository} at ${at}${kept.length ? `, with ${kept.length} file(s) kept different on purpose (${DELTA}):` : ""}`);
+    for (const path of kept) console.log(`  kept: ${path}\n        ${delta.get(path).why}`);
+  } else {
+    console.log(`Synced ${pin.repository} at ${at}${differ.length ? ` (${differ.length} files changed)` : ""}${kept.length ? `, ${kept.length} kept as they are` : ""}.`);
+  }
 }
 
 if (process.argv[1] == fileURLToPath(import.meta.url)) main(process.argv.slice(2));

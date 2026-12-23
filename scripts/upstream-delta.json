@@ -1,0 +1,56 @@
+{
+  "note": "Files this repository keeps different from SaqrCorp/SShield-Extended on purpose, each with its reason. node scripts/sync-sshield.mjs --check fails on a difference that is not listed here and on a listed file that no longer differs, so this list cannot go quietly stale; the copy run leaves the listed files alone. Add an entry only with a reason and a date.",
+  "pin": "3891b39c3176e4e3c60a5a5df0f360059557f7aa",
+  "entries": [
+    {
+      "path": "shield/tools/build.mjs",
+      "why": "Keeps the resources file in the signed bundle and keeps --resources working: the browser compiles that file into the engine (components/sadimshield/SadimShieldBundle.sys.mjs:212-222), and SShield rule and stand-in updates must not wait for a browser release. Upstream at this pin signs the blocking lists only and refuses a resources file.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "shield/lib/rules.mjs",
+      "why": "Takes upstream's l10n digit fix in the update notes and not its comment claiming no client reads the manifest's resources field, because ours does. This file mirrors components/sadimshield/SadimShieldRules.sys.mjs.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "components/sadimshield/SadimShieldRules.sys.mjs",
+      "why": "Same file as shield/lib/rules.mjs, the copy the browser loads: upstream's l10n digit fix, without upstream's comment that no client reads the resources field.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "components/sadimshield/resources/generated.mjs",
+      "why": "Not copied. Upstream moved the uBlock stand-ins into the browser build at this pin; ours still arrive in the signed bundle, and nothing in the browser imports this module, so it would be 512 KB of dead weight in the package.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "shield/tools/resources.mjs",
+      "why": "Still writes the resources file the bundle carries; upstream's version writes the browser-side module above, which we do not ship.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "shield/tools/check-live.mjs",
+      "why": "Upstream adds --publishing-hours, the check for a publish job that stopped. Not part of this subset: it belongs with the publish pipeline, not with the stand-ins question.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "shield/tools/emergency.mjs",
+      "why": "Upstream writes the emergency file as a folder the engine's canary check can read. Our emergency rules still travel in the bundle and nothing here reads the folder form yet.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "shield/wrangler.toml",
+      "why": "Leaves the custom-domain route binding for the list server in place. Upstream removed it on 2026-12-21 because this repository's token cannot see the saqorc.tech zone and Deploy failed with Cloudflare 10082; where the list server's domain is bound is a deploy decision, not a code sync.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "shield/crawler-worker/wrangler.toml",
+      "why": "Same as shield/wrangler.toml for the crawler Worker: the route binding stays until the domain decision is made.",
+      "since": "2026-12-23"
+    },
+    {
+      "path": "shield/filters/sshield-tracking-params.txt",
+      "why": "A filter-data line that changed upstream at this pin. Not taken, so this patch is exactly the subset that was approved; taking it later is a data change with no code behind it.",
+      "since": "2026-12-23"
+    }
+  ]
+}

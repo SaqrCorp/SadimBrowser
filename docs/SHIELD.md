@@ -23,6 +23,13 @@ Settings and strings) stay here. The browser's defaults for the server and the c
 (a test in `tests/shield/repo.test.mjs`). Until the publishing secrets move to SShield-Extended's `shield`
 environment, this repository's `shield-publish.yml` and crawler workflows keep publishing the lists from the copy.
 
+Some files stay different from upstream on purpose, and `scripts/upstream-delta.json` names each one with its
+reason. `--check` fails on a difference that is not listed there, and on a listed file that no longer differs, so the
+list cannot go quietly stale; the copy run leaves the listed files alone. Today that is the signed bundle's resources
+file and the tool that writes it (the stand-ins and scriptlets still travel in the signed bundle, so a rule or
+stand-in update does not wait for a browser release), the two copies of the rule module that must not claim no client
+reads that field, and the two Worker route bindings that the domain decision holds.
+
 ## 1. What it does
 
 | Piece | Where | What it does |
