@@ -52,17 +52,39 @@ export const HOME_A = {
     "firstAlt": "The Sadim window on a new tab: the picture of the day, the search field, and today's weather in Cairo.",
     "firstCaption": "The Sadim window, build {build}, on news.example.",
     "moves": {
-      "title": "Three things an ordinary window does not do.",
+      "title": "Built right into the window.",
       "items": [
-        { "num": "01", "name": "Blocking", "line": "The request is refused at the route, so nothing is hidden after it arrives." },
-        { "num": "02", "name": "Spaces", "line": "A side strip with spaces and folders, or the strip above the address: one switch moves it, and it stays." },
-        { "num": "03", "name": "Tor", "line": "One window leaves through Tor. Your other windows keep their session and their sites." }
+        { "num": "01", "name": "Blocking", "line": "Requests are refused at the route before a page loads ads or trackers." },
+        { "num": "02", "name": "Spaces", "line": "Keep tabs in a sidebar with spaces and folders, or above the address bar. One switch moves them." },
+        { "num": "03", "name": "Tor", "line": "Route one window through Tor while every other window keeps its session and its sites." }
       ]
     },
+    "bento": {
+      "split": {
+        "title": "Read two pages side by side.",
+        "body": "Put two tabs inside one window, each with half the screen, from the tab menu or address bar actions.",
+        "caption": "Split view, build 153.9.0.1b2."
+      },
+      "actions": {
+        "title": "Run browser actions with F2.",
+        "body": "Press F2 to search tabs, switch layouts, open a Tor window, or save a page, each with its shortcut beside it.",
+        "caption": "Actions palette, build 153.9.0.1b2."
+      },
+      "vpn": {
+        "title": "Your own VPN or proxy.",
+        "body": "Add a WireGuard file or proxy for all tabs, private windows, or one container. When it drops, pages wait instead of opening without it.",
+        "caption": "Settings, VPN, build 153.9.0.1b2."
+      },
+      "savers": {
+        "title": "Less memory, battery, and data.",
+        "body": "Unused tabs unload after 2 hours, background tabs slow down at 20% battery, and Use less data holds videos until you press play.",
+        "caption": "Settings, Performance, build 153.9.0.1b2."
+      }
+    },
     "savers": {
-      "title": "Use less data, and the video waits for you.",
-      "body": "With Use less data on, a video waits until you play it, the page's prefetch never runs, and nothing connects ahead of your click.",
-      "caption": "Settings, Performance, on build 153.9.0.1b2."
+      "title": "Less memory, battery, and data.",
+      "body": "Unused tabs unload after 2 hours, background tabs slow down at 20% battery, and Use less data holds videos until you press play.",
+      "caption": "Settings, Performance, build 153.9.0.1b2."
     },
     "shield": {
       "title": "This page asked for an ad and a tracker. Neither left.",
@@ -75,10 +97,10 @@ export const HOME_A = {
     },
     "arabic": null,
     "close": {
-      "title": "The first group opens with 1.0.",
-      "body": "Sadim is not on a download page yet. The waitlist is the only door.",
+      "title": "1.0 opens soon.",
+      "body": "Leave your email to hear the day Sadim 1.0 opens for Windows and Linux.",
       "button": "Join the waitlist",
-      "promise": "Two emails: one to confirm, one when 1.0 opens."
+      "promise": "Two emails: one to confirm, one when 1.0 opens. Leave any time."
     }
   },
   "ar": {
@@ -96,17 +118,39 @@ export const HOME_A = {
     "firstAlt": "نافذة سديم على تبويب جديد: صورة اليوم، وحقل البحث، وطقس القاهرة اليوم.",
     "firstCaption": "نافذة سديم، البناء {build}، على news.example.",
     "moves": {
-      "title": "ثلاثة أشياء لا تفعلها نافذة عادية.",
+      "title": "ثلاث قدرات داخل النافذة نفسها.",
       "items": [
-        { "num": "٠١", "name": "الحجب", "line": "الطلب يُرفض عند مسار الاتصال، فلا شيء يُخفى بعد أن يصل." },
-        { "num": "٠٢", "name": "المساحات", "line": "شريط جانبي فيه المساحات والمجلدات، أو الشريط فوق العنوان: مفتاح واحد ينقلها وتبقى." },
-        { "num": "٠٣", "name": "تور", "line": "نافذة واحدة تخرج عبر تور، وبقية نوافذك تحتفظ بجلستها ومواقعها." }
+        { "num": "٠١", "name": "الحجب", "line": "تُرفض الطلبات عند مسار الاتصال قبل أن تحمّل الصفحة إعلانات أو متتبعات." },
+        { "num": "٠٢", "name": "المساحات", "line": "ضع تبويباتك في شريط جانبي مع المساحات والمجلدات، أو فوق شريط العنوان. مفتاح واحد ينقلها." },
+        { "num": "٠٣", "name": "تور", "line": "وجّه نافذة واحدة عبر تور، بينما تحتفظ بقية النوافذ بجلستها ومواقعها." }
       ]
     },
+    "bento": {
+      "split": {
+        "title": "اقرأ صفحتين جنبًا إلى جنب.",
+        "body": "ضع تبويبين داخل نافذة واحدة، لكل منهما نصف الشاشة، من قائمة التبويب أو من إجراءات شريط العنوان.",
+        "caption": "العرض المنقسم، البناء 153.9.0.1b2."
+      },
+      "actions": {
+        "title": "نفّذ الإجراءات بضغطة F2.",
+        "body": "اضغط F2 للبحث في التبويبات أو تبديل التخطيط أو فتح نافذة تور أو حفظ الصفحة، ومع كل إجراء اختصاره.",
+        "caption": "قائمة الإجراءات، البناء 153.9.0.1b2."
+      },
+      "vpn": {
+        "title": "شبكة \u2068VPN\u2069 أو خادم وسيط تملكه.",
+        "body": "أضف ملف \u2068WireGuard\u2069 أو خادمًا وسيطًا لكل التبويبات أو النوافذ الخاصة أو حاوية واحدة. وإن انقطع الاتصال تنتظر الصفحات ولا تفتح دونه.",
+        "caption": "الإعدادات، \u2068VPN\u2069، البناء 153.9.0.1b2."
+      },
+      "savers": {
+        "title": "ذاكرة أقل، وطاقة أطول، وبيانات أوفر.",
+        "body": "تُفرَّغ التبويبات غير المستخدمة بعد ساعتين، وتُبطَّأ التبويبات الخلفية عند ٢٠٪ من البطارية، ومع تفعيل «استخدم بيانات أقل» ينتظر الفيديو حتى تشغّله.",
+        "caption": "الإعدادات، الأداء، البناء 153.9.0.1b2."
+      }
+    },
     "savers": {
-      "title": "موفّر البيانات يوقف التحميل قبل أن يبدأ.",
-      "body": "حين يكون مفعّلا ينتظر الفيديو حتى تشغّله، ولا يجري التحميل المسبق للصفحة، ولا يُفتح اتصال قبل ضغطتك.",
-      "caption": "الإعدادات، الأداء، على البناء 153.9.0.1b2."
+      "title": "ذاكرة أقل، وطاقة أطول، وبيانات أوفر.",
+      "body": "تُفرَّغ التبويبات غير المستخدمة بعد ساعتين، وتُبطَّأ التبويبات الخلفية عند ٢٠٪ من البطارية، ومع تفعيل «استخدم بيانات أقل» ينتظر الفيديو حتى تشغّله.",
+      "caption": "الإعدادات، الأداء، البناء 153.9.0.1b2."
     },
     "shield": {
       "title": "هذه الصفحة طلبت إعلانا ومتتبِّعا. لم يخرجا.",
@@ -119,10 +163,10 @@ export const HOME_A = {
     },
     "arabic": null,
     "close": {
-      "title": "الدفعة الأولى تُفتح مع ١٫٠.",
-      "body": "سديم ليس على صفحة تنزيل بعد. قائمة الانتظار هي الباب الوحيد.",
+      "title": "الإصدار ١٫٠ يُفتح قريبًا.",
+      "body": "اترك بريدك لتصلك رسالة يوم يتوفر سديم ١٫٠ لويندوز ولينكس.",
       "button": "انضم إلى قائمة الانتظار",
-      "promise": "رسالتان: واحدة للتأكيد، وواحدة عند فتح ١٫٠."
+      "promise": "رسالتان: واحدة للتأكيد، وواحدة عند فتح ١٫٠. يمكنك المغادرة في أي وقت."
     }
   }
 };

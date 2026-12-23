@@ -60,17 +60,6 @@
     for (const button of document.querySelectorAll("[data-theme-toggle]")) {
       button.setAttribute("aria-pressed", String(isDark()));
     }
-    syncHero();
-  }
-
-  // The hero screenshot is one <picture> that follows the system's setting
-  // (lib/pages.mjs, heroShot). A theme the reader picked, stored or from the
-  // button, decides it instead: the dark sources go off, or past the system's
-  // setting, so the page fetches the screenshot it shows.
-  function syncHero() {
-    for (const source of document.querySelectorAll("picture[data-hero] > source[data-dark]")) {
-      source.media = isDark() ? source.dataset.media : "not all";
-    }
   }
 
   systemDark.addEventListener("change", sync);
@@ -111,17 +100,16 @@
   // observer reports each 5% of it that comes into view. It leaves only when
   // none of it shows, so it never restarts in sight.
   function motion() {
-    let first = true;
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
     const arrive = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting && !(first && entry.boundingClientRect.top < innerHeight)) continue;
+          if (!entry.isIntersecting && !(entry.boundingClientRect.top < innerHeight * 1.15)) continue;
           entry.target.classList.add("is-in");
           arrive.unobserve(entry.target);
         }
-        first = false;
       },
-      { rootMargin: "0px 0px -8% 0px" },
+      { rootMargin: "120px 0px 80px 0px", threshold: 0.01 },
     );
     const enter = new IntersectionObserver(
       (entries) => {
@@ -135,36 +123,69 @@
     const leave = new IntersectionObserver((entries) => {
       for (const entry of entries) if (!entry.isIntersecting) entry.target.classList.remove("is-playing");
     });
-    // The hero clip (owner, 2026-12-20 23:0x): silent, looping, and never fetched until it is wanted. The poster is
-    // the picture until the clip is in view, and it stays the picture for a reader who asked for reduced motion -
-    // the clip is not even loaded for them, so nothing moves and nothing is spent.
-    const still = matchMedia("(prefers-reduced-motion: reduce)");
-    for (const box of document.querySelectorAll("[data-clip]")) {
-      const video = box.querySelector("video");
-      if (!video) continue;
-      const start = () => {
-        if (still.matches) return;
-        box.classList.add("is-playing");
-        video.play().catch(() => {});
-      };
-      const stop = () => {
-        box.classList.remove("is-playing");
-        video.pause();
-      };
-      const near = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) (entry.isIntersecting ? start : stop)();
-        },
-        { rootMargin: "200px 0px", threshold: 0.01 },
-      );
-      near.observe(box);
-      document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
-      still.addEventListener("change", () => (still.matches ? stop() : start()));
-    }
     for (const part of document.querySelectorAll("[data-reveal]")) arrive.observe(part);
     for (const story of document.querySelectorAll("[data-story]")) {
       enter.observe(story);
       leave.observe(story);
+    }
+
+    // Header scroll state & hero multi-plane pointer parallax.
+    const hero = document.querySelector(".a-hero");
+    const heroLayers = hero ? [...hero.querySelectorAll(".hero-layer[data-depth]")] : [];
+    let scrollRaf = 0;
+    const updateScroll = () => {
+      scrollRaf = 0;
+      const y = window.scrollY || 0;
+      document.body.classList.toggle("is-scrolled", y > 24);
+      if (hero) {
+        const heroH = hero.offsetHeight || window.innerHeight;
+        document.body.classList.toggle("past-hero", y > heroH - 72);
+      }
+    };
+    updateScroll();
+    window.addEventListener("scroll", () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScroll);
+    }, { passive: true });
+
+    const nebLayers = hero ? [...hero.querySelectorAll(".neb-layer[data-depth]")] : [];
+    if (hero && (heroLayers.length || nebLayers.length) && matchMedia("(pointer: fine)").matches) {
+      let tx = 0;
+      let ty = 0;
+      let cx = 0;
+      let cy = 0;
+      let pRaf = 0;
+      const tick = () => {
+        cx += (tx - cx) * 0.08;
+        cy += (ty - cy) * 0.08;
+        for (const layer of heroLayers) {
+          const d = Number(layer.dataset.depth || 0);
+          layer.setAttribute("transform", `translate(${(cx * d * 26).toFixed(2)} ${(cy * d * 16).toFixed(2)})`);
+        }
+        for (const neb of nebLayers) {
+          const d = Number(neb.dataset.depth || 0);
+          neb.style.translate = `${(cx * d * 42).toFixed(1)}px ${(cy * d * 28).toFixed(1)}px`;
+        }
+        if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) {
+          pRaf = requestAnimationFrame(tick);
+        } else {
+          pRaf = 0;
+        }
+      };
+      const scheduleTick = () => {
+        if (!still.matches && !pRaf) pRaf = requestAnimationFrame(tick);
+      };
+      hero.addEventListener("pointermove", (e) => {
+        if (still.matches) return;
+        const r = hero.getBoundingClientRect();
+        tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        scheduleTick();
+      }, { passive: true });
+      hero.addEventListener("pointerleave", () => {
+        tx = 0;
+        ty = 0;
+        scheduleTick();
+      }, { passive: true });
     }
   }
 
@@ -183,22 +204,3 @@
     if (!target?.closest("details[data-menu]") || target.closest("details[data-menu] a")) closeMenus();
   });
 })();
-
-// The home page's marginal rail: the claim you are passing takes full
-// contrast and the others stay back (owner via main, 2026-12-20). This is the
-// one script that watches the screen, so the rail is marked here; it changes
-// colour, never layout.
-if (watch) {
-  const chapters = document.querySelectorAll("[data-chapter]");
-  const rail = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        for (const chapter of chapters) chapter.removeAttribute("data-active");
-        entry.target.setAttribute("data-active", "");
-      }
-    },
-    { rootMargin: "-45% 0px -45% 0px" },
-  );
-  for (const chapter of chapters) rail.observe(chapter);
-}

@@ -142,9 +142,6 @@ function asset(out, name, bytes) {
 const CSS_IMAGES = {
   "sadim-mark.svg": "brand/sadim/sadim-mark.svg",
   "sadim-mark-dark.svg": "brand/sadim/sadim-mark-dark.svg",
-  // His three drawings, used as the first screen's ground (owner via main, 2026-12-21). Hashed like every other
-  // asset, so the reference in site.css resolves the same way the mark's does.
-  "backgrounds/windows.svg": "brand/sadim/backgrounds/sadim-bg-1-windows.svg",
 };
 
 // Screenshots of a built Sadim (site/assets/shots/README.md), WebP only.
@@ -205,29 +202,16 @@ function buildAssets(out) {
       maskable: social(out, "icon-maskable-512.png"),
       apple: social(out, "apple-touch-icon.png"),
     },
-    // The hero is a recording of the running build, not a still (owner, 2026-12-20 23:0x): one clip per language,
-    // recorded by scripts/shots/record.py from 153.9.0.1b3 (SourceStamp f358a20), 1280 px wide, silent, 8 s, looped,
-    // and a poster frame that stands in for it before it arrives and instead of it under reduced motion.
-    media: {
-      hero: {
-        en: asset(out, "media/hero-en.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-en.mp4"))),
-        ar: asset(out, "media/hero-ar.mp4", readFileSync(join(SITE_DIR, "assets/media/hero-ar.mp4"))),
-      },
-      heroPoster: {
-        en: asset(out, "media/hero-en-poster.webp", readFileSync(join(SITE_DIR, "assets/media/hero-en-poster.webp"))),
-        ar: asset(out, "media/hero-ar-poster.webp", readFileSync(join(SITE_DIR, "assets/media/hero-ar-poster.webp"))),
-      },
-    },
     shots: Object.fromEntries(
       readdirSync(SHOTS_DIR)
         .filter((name) => name.endsWith(".webp"))
         .map((name) => [name, asset(out, `shots/${name}`, readFileSync(join(SHOTS_DIR, name)))]),
     ),
-    // The home page's heading wraps differently in a fallback face, so its
-    // faces are fetched with the styles, not after them.
+    // Preload the actual display and body faces rendered above the fold so
+    // the hero headline does not reflow after first paint.
     headingFonts: {
-      ar: [urls["alexandria-arabic-var.woff2"], urls["ibm-plex-sans-arabic-600.woff2"], urls["sora-latin-600-normal.woff2"]],
-      en: [urls["sora-latin-600-normal.woff2"]],
+      ar: [urls["amiri-700-subset.woff2"], urls["ibm-plex-sans-arabic-400.woff2"]],
+      en: [urls["instrument-serif-400.woff2"], urls["sora-latin-400-normal.woff2"]],
     },
   };
 }
