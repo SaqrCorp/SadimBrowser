@@ -80,6 +80,17 @@ commit. `site/lib/shots.mjs` reads it: `shotCaption()` writes the sentence under
 when the stamp is missing, so a page cannot say "captured from the running build" while nothing records which build
 (owner, 2026-12-20).
 
+`actions`, `savers` and `vpn` were cropped again on 2026-12-24, without a new capture: the pixels are the same ones
+from `153.9.0.1b2`, and only the frame moved. `actions` was cut to the panel itself, so the page behind it no longer
+shows down its left edge and across its foot (1238x1051 becomes 1180x990); `savers` and `vpn` lost the sliver of the
+row above their first card (941 becomes 921, 1213 becomes 1173). Their stamps did not move, because what they are of
+did not change. The eight `actions-*` rows in the manifest were renamed in place by hand, since a row that already
+exists cannot be moved through the script, and they keep the build, the null commit and the day it recorded.
+
+The bottoms were left as they are: the four variants of a name share one height in `SHOTS` (`site/lib/pages.mjs`), and
+the Arabic cards are taller than the English ones, so one common cut that cleared the English fragment would slice
+the Arabic card.
+
 The rows that exist today were backfilled from the paragraph above and are marked `"legacy": true` with
 `"commit": null`, because the commit was never recorded at capture time. They are honest about what is known and they
 cannot be captioned: retake a name with a build from a known commit, stamp it, and the caption opens.

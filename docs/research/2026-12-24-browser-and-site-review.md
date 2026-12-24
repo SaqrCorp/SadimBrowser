@@ -128,17 +128,25 @@ Screenshots of each at 1440x900 on 2026-12-24, compared with Sadim's home in Eng
   Sadim's is the same discipline: serif display, one violet accent word, weight 400, flat surfaces, hairlines instead
   of cards in the showcase now.
 
-What Sadim does that none of them do, and should keep: every capture carries the build and commit it came from, which
-none of the five can say about theirs.
+What Sadim does that none of them do, and should keep: its captures say which build they came from. The four in the
+showcase name `153.9.0.1b2` in their captions, the build their manifest rows record, and the shield's caption names
+the commit that built it as well. None of the five can say either about their pictures.
 
-Three defects in the captures themselves, which a CSS change cannot fix and which need new captures from a build:
+Three defects in the captures, visible now that each is drawn 1168 px wide. The second reading, at 2x, corrects the
+first about what two of them are:
 
-1. `actions-*-light-*` has ghosted duplicates of its own menu labels to the left of the panel, visible once the
-   capture is drawn large.
-2. `savers-*-light-*` is cut mid-row at the top, so its first setting has half a label.
-3. The hero capture is stamped `153.9.0.1a0` in `site/assets/shots/manifest.json`, while the newest build is
-   `153.9.0.1b3`: the first picture on the page is of a build two versions behind. `scripts/stamp-shots.mjs` and a
-   capture pass from a b3 Linux build close all three.
+1. `actions-*-light-*` carries a strip of the page behind it down its left edge and across its foot: the crop starts
+   28 px left of the panel and ends 29 px below it, so the news page's words sit beside the palette. They are the
+   page's words, not ghosted duplicates of the panel's own labels, as the first reading said.
+2. `savers-*-light-*` is cut mid-row at the top, so a sliver of the row above floats over its first setting. `vpn-*`
+   has the same sliver above its first card.
+3. The hero capture is stamped `153.9.0.1a0` in `site/assets/shots/manifest.json` while the newest build is
+   `153.9.0.1b3`, and its own frame holds a shortcut tooltip cut to "Add Shor…": the first picture on the page is of
+   a build two versions behind, and it shows a truncated label.
+
+The first two are crops rather than captures, and section 7 fixes them by cropping the same pixels tighter, with no
+new capture and no change to the stamp. The third needs a capture from a b3 Linux build; `scripts/stamp-shots.mjs`
+and a capture pass close it.
 
 ## 6. What this pass did not do
 
@@ -203,5 +211,19 @@ Checked after the change: `node --test site/tests/*.test.mjs` passes 75 of 75, `
 page views and 0 colliding line pairs, and the page was photographed at 1440, 1280 and 390 in English and Arabic,
 light and dark.
 
-Still open, and not a CSS change: the three capture defects in section 5 stand, and the hero capture is still stamped
-`153.9.0.1a0` while the newest build is `153.9.0.1b3`. A capture pass from a b3 Linux build closes all four.
+The captures were cropped again in the same pass, because two of the three defects in section 5 are the crop rather
+than the picture. The pixels are the same capture from the same build, so the stamp does not move:
+
+- `actions` is cut to the panel itself: 30 px off its left, 28 px off its right, 30 px off its top and 31 px off its
+  bottom, so 1238x1051 becomes 1180x990 and its eight files are renamed with it. The manifest rows are renamed in
+  place by hand, because `scripts/stamp-shots.mjs` has no way to move a row it has already written, and they keep the
+  build, the null commit and the day they had.
+- `savers` loses the 20 px of the row above its first setting: 941 becomes 921.
+- `vpn` loses the 40 px above its first card: 1213 becomes 1173.
+
+The bottoms are left alone on purpose: the four variants of a name share one height in `SHOTS`, and the Arabic card
+is taller than the English one, so a common cut that cleared the English fragment would slice the Arabic card.
+
+Still open: the hero capture. It is stamped `153.9.0.1a0` while the newest build is `153.9.0.1b3`, and its own frame
+holds a tooltip cut to "Add Shor…". Nothing in the page can fix that; it needs a capture from a b3 Linux build,
+stamped with that binary's own source stamp.
