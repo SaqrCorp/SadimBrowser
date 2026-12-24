@@ -35,18 +35,39 @@ if (!capturedAt || !/^\d{4}-\d{2}-\d{2}$/.test(capturedAt)) {
   process.exit(2);
 }
 let commit = args.commit;
-// A capture made from a built binary can be stamped with that binary's own source stamp, which is a better
-// identity than the checkout the capture ran in: application.ini records the commit the browser was built from,
-// and a site checkout that has moved on since does not change what the picture is of. `--from-binary` reads it,
-// and only then does the commit not have to be HEAD (2026-12-21).
+// A capture made from a built binary can be stamped with that binary's own numbers, which are a better identity
+// than the checkout the capture ran in: they do not move when the site checkout does. `--from-binary` reads
+// application.ini, and only then does the commit not have to be HEAD (2026-12-21).
+//
+// Its SourceStamp is the source tree the build was made on, which is the Gecko checkout scripts/fetch-source.sh
+// fetched, not this branch: it resolves in this repository only for a build made straight from it. Recording it as
+// the commit put a hash nobody can look up in a column the captions read (found 2026-12-24 on the efcbb0e draft,
+// SourceStamp f358a201). It is kept in its own field, and the Sadim commit has to be named.
 let builtAt = null;
+let sourceStamp = null;
+const resolvesHere = (sha) => {
+  try {
+    execFileSync("git", ["cat-file", "-e", `${sha}^{commit}`], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+};
 if (typeof args["from-binary"] === "string") {
   const ini = readFileSync(join(args["from-binary"], "application.ini"), "utf8");
   const pick = (key) => (new RegExp(`^${key}=(.*)$`, "m").exec(ini) || [])[1]?.trim() ?? null;
-  commit = pick("SourceStamp");
+  sourceStamp = pick("SourceStamp");
   builtAt = pick("BuildID");
-  if (!commit || !/^[0-9a-f]{40}$/.test(commit)) {
+  if (!sourceStamp || !/^[0-9a-f]{40}$/.test(sourceStamp)) {
     console.error(`--from-binary: ${args["from-binary"]}/application.ini has no SourceStamp`);
+    process.exit(2);
+  }
+  if (resolvesHere(sourceStamp)) {
+    commit = sourceStamp;
+  } else if (typeof args.commit !== "string") {
+    console.error(`--from-binary: SourceStamp ${sourceStamp} is not a commit in this repository (it is the source `
+      + `tree the build was made on); pass --commit with the Sadim commit it was built from, and it is recorded `
+      + `beside the stamp`);
     process.exit(2);
   }
 }
@@ -86,6 +107,7 @@ for (const file of readdirSync(dir)) {
     commit: typeof commit === "string" ? commit : null,
     capturedAt,
     ...(builtAt ? { buildId: builtAt } : {}),
+    ...(sourceStamp && sourceStamp !== commit ? { sourceStamp } : {}),
     ...(legacy ? { legacy: true } : {}),
   });
   stamped += 1;

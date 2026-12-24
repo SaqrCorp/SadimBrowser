@@ -32,8 +32,9 @@ Two things follow from those three lines, and they matter for every stamp in `si
   `SaqrCorp/SShield-Extended`. It names something outside both, so it is the stamp of the Gecko tree the build was
   made on. The 21 December a0 build's `home-*` rows say `527fffac…`, which *is* a Sadim commit — 2026-12-21,
   "shield/publish: the root page and the headers the live deploy was missing". Same field, two meanings. A row's
-  `commit` is evidence only once someone has resolved it, and `--from-binary` will happily write a hash nobody can
-  look up.
+  `commit` is evidence only once someone has resolved it. `--from-binary` used to write the stamp straight into
+  that column; from the same evening it resolves the stamp first, refuses when it is not a commit in this
+  repository, and keeps it in a `sourceStamp` field of its own (section 7).
 
 ## 2. The built-browser checks: first run, and what the one open row is
 
@@ -146,10 +147,11 @@ In order, and none of it is guesswork:
    and none of them has an opener in the harness. Their frames are also 1424 px wide, which is a 1440 px window at
    dppx 1, while the harness runs a maximised window at dppx 2 (1229 CSS wide, 2458 device px). Retaking them means
    a second geometry in the harness, not just a new crop.
-4. **Stamp with the binary, and resolve what it writes.** `scripts/stamp-shots.mjs --from-binary <build>` records
-   `Version`, `SourceStamp` and `BuildID`; `--build 153.9.0.1a0` alone cannot tell two test builds apart, and
-   `--from-binary` alone can write a `SourceStamp` that resolves nowhere (1). The branch commit has to be recorded
-   beside it.
+4. **Stamp with the binary, and name the commit.** `scripts/stamp-shots.mjs --from-binary <build> --commit <sha>`
+   records `build`, `commit`, `buildId` and `sourceStamp`; `--build 153.9.0.1a0` alone cannot tell two test builds
+   apart, and the stamp in `application.ini` is not a commit in this repository (1), so the commit has to be named.
+   Since the same evening the script refuses to guess: it exits 2 rather than write an unresolvable hash as the
+   commit.
 
 Until 1 and 2 are answered, the set on disk stays as it is. It is not stale in the sense of being wrong about the
 build it names; it is a picture of a chrome and a panel that today's default profile does not put on screen.
@@ -183,6 +185,13 @@ by default". That is done, and so are the two check defects in section 2:
   headed. Read from the content context it says what the page draws: `background
   url("moz-newtab-wallpaper://sadim-daily-20261224/") sheet [1060, 120] page about:home`. The picture was there all
   along; the check could not see it. A headed run that draws none now says so without blaming the mode.
+
+- **The stamper no longer writes a hash nobody can look up.** `scripts/stamp-shots.mjs --from-binary` used to copy
+  `SourceStamp` into the row's `commit`, and on this build that is a Gecko commit. It resolves the stamp against this
+  repository first: a stamp that resolves here is the commit, one that does not is kept in `sourceStamp` and
+  `--commit` has to name the Sadim tree, with exit 2 and a sentence saying why if it does not. Checked both ways on
+  today's build: refused without `--commit`, and with it the row reads `commit efcbb0e`, `buildId 20261224172436`,
+  `sourceStamp f358a201…`. `site/tests` stays at 75 of 75.
 
 Still open, and both are questions rather than work: **which panel** the `shield` capture is of (section 3.2), and the
 four content captures, which need openers in `STATES` and a 1440 px window at dppx 1 (section 5). The chrome question
