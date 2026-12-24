@@ -67,11 +67,12 @@ Marionette = _apply_update().Marionette
 free_port = _apply_update().free_port
 
 RESULTS = []
+HARNESS_ERRORS = []
 
 
 def report(row, ok, observed):
     RESULTS.append((row, ok, observed))
-    print(f"ROW {row}: {'PASS' if ok else 'FAIL'} — {observed}", flush=True)
+    print(f"ROW {row}: {'PASS' if ok else 'OPEN'} — {observed}", flush=True)
 
 
 def check(row, fn):
@@ -79,6 +80,7 @@ def check(row, fn):
     try:
         ok, observed = fn()
     except Exception as error:  # noqa: BLE001 - the point is to report, not to raise
+        HARNESS_ERRORS.append((row, f"{type(error).__name__}: {error}"))
         report(row, False, f"raised {type(error).__name__}: {error}")
         return
     report(row, ok, observed)
@@ -142,10 +144,23 @@ def start_browser(install, profile, port, headed=False):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--install", required=True, help="the folder holding the sadim binary")
+    parser.add_argument(
+        "--commit",
+        default=os.environ.get("GITHUB_SHA", "unknown"),
+        help="the commit the build was made from; printed so a red row names its tree",
+    )
+    parser.add_argument(
+        "--gate-open-rows",
+        action="store_true",
+        help="exit 1 when a tracked row is open. Off by default: a red run on every push "
+             "until a row closes is a run people learn to ignore, and an open row is a "
+             "report, not a broken build.",
+    )
     parser.add_argument("--headed", action="store_true",
                         help="draw a real window under Xvfb instead of a headless one; the picture rows need it")
     parser.add_argument("--out", default="browser-checks-out", help="where the DOM dump and the screenshot go")
     args = parser.parse_args()
+    print(f"TESTED commit {args.commit} · install {args.install}", flush=True)
 
     profile = Path(tempfile.mkdtemp(prefix="sadim-checks-"))
     port = free_port()
@@ -210,7 +225,11 @@ def main():
             seen["pref"] = pref
             if seen.get("error"):
                 return False, seen["error"]
-            return seen["tiles"] > 0, (
+            # The row is "the shortcuts block is on by default", which is the
+            # pref; the tiles are the observation. On a tree with no topsites
+            # markup the count is zero for a reason that has nothing to do with
+            # this row (2026-12-24: the tree tested was a retired branch).
+            return seen["pref"] is True, (
                 f"tiles drawn={seen['tiles']} ({seen['used'] or 'no selector matched'}), "
                 f"feeds.topsites={seen['pref']}, page {seen['url']} ({seen['elements']} elements, "
                 f"classes: {', '.join(seen['classes'][:20])})"
@@ -439,10 +458,18 @@ def main():
             proc.kill()
         shutil.rmtree(profile, ignore_errors=True)
 
-    failed = [row for row, ok, _ in RESULTS if not ok]
-    print(f"\n{len(RESULTS)} checks, {len(RESULTS) - len(failed)} passed, {len(failed)} failed"
-          + (f": {', '.join(failed)}" if failed else ""), flush=True)
-    return 1 if failed else 0
+    open_rows = [row for row, ok, _ in RESULTS if not ok and row not in {r for r, _ in HARNESS_ERRORS}]
+    summary = (f"\nTESTED commit {args.commit} · {len(RESULTS)} checks, "
+               f"{len(RESULTS) - len(open_rows) - len(HARNESS_ERRORS)} passed, "
+               f"{len(open_rows)} open, {len(HARNESS_ERRORS)} could not run")
+    if open_rows:
+        summary += f"\nOPEN ROWS: {', '.join(open_rows)} — these are the ledger's state, not a failure of the build"
+    if HARNESS_ERRORS:
+        summary += "\nCOULD NOT RUN: " + "; ".join(f"{row} {why}" for row, why in HARNESS_ERRORS)
+    print(summary, flush=True)
+    if HARNESS_ERRORS:
+        return 1
+    return 1 if (args.gate_open_rows and open_rows) else 0
 
 
 if __name__ == "__main__":

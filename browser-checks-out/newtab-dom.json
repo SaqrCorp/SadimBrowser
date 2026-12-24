@@ -1,0 +1,690 @@
+{
+ "url": "about:newtab",
+ "elements": [
+  {
+   "tag": "html",
+   "id": "",
+   "class": "nova-tokens"
+  },
+  {
+   "tag": "head",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "meta",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "meta",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "meta",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "meta",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "title",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "link",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "link",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "link",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "link",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "link",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "link",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "link",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "link",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "body",
+   "id": "",
+   "class": "activity-stream sadim-image"
+  },
+  {
+   "tag": "div",
+   "id": "root",
+   "class": ""
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "nova-outer-wrapper"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "container nova-enabled logo-in-content"
+  },
+  {
+   "tag": "aside",
+   "id": "",
+   "class": "sidebar-inline-start"
+  },
+  {
+   "tag": "aside",
+   "id": "",
+   "class": "sidebar-inline-end"
+  },
+  {
+   "tag": "main",
+   "id": "",
+   "class": "content"
+  },
+  {
+   "tag": "form",
+   "id": "",
+   "class": "sadim-search"
+  },
+  {
+   "tag": "input",
+   "id": "sadim-search-input",
+   "class": "sadim-search-input"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "class": "sadim-search-go"
+  },
+  {
+   "tag": "h1",
+   "id": "",
+   "class": "logo-and-wordmark-wrapper"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "logo-and-wordmark"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "logo"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "wordmark"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "sticky-search-sentinel"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "search-wrapper"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "search-inner-wrapper"
+  },
+  {
+   "tag": "content-search-handoff-ui",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "section",
+   "id": "",
+   "class": "sadim-sheet sadim-bar"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "sadim-sponsors"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "sadim-bar-row"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "sadim-slot sadim-slot-today"
+  },
+  {
+   "tag": "time",
+   "id": "",
+   "class": "sadim-figure sadim-time"
+  },
+  {
+   "tag": "bdi",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-ampm"
+  },
+  {
+   "tag": "p",
+   "id": "",
+   "class": "sadim-dates"
+  },
+  {
+   "tag": "bdi",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-rule"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "sadim-slot sadim-slot-weather"
+  },
+  {
+   "tag": "p",
+   "id": "",
+   "class": "sadim-weather"
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-icon "
+  },
+  {
+   "tag": "bdi",
+   "id": "",
+   "class": "sadim-weather-line"
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-rule"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "sadim-slot sadim-slot-content"
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "k"
+  },
+  {
+   "tag": "p",
+   "id": "",
+   "class": "sadim-line"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "class": "sadim-card-switch"
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-card-switch-label"
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-card-switch-track"
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "class": "sadim-card-hide"
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-icon "
+  },
+  {
+   "tag": "button",
+   "id": "",
+   "class": "sadim-sheet-customise"
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-icon "
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "sadim-sheet-credit"
+  },
+  {
+   "tag": "a",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "bdi",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "a",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "dialog",
+   "id": "dialog-report",
+   "class": "report-content-form"
+  },
+  {
+   "tag": "form",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-radio-group",
+   "id": "report-group",
+   "class": "report-content-options"
+  },
+  {
+   "tag": "moz-radio",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-radio",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-radio",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-radio",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-radio",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "a",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-button-group",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-button",
+   "id": "",
+   "class": "cancel-report-btn"
+  },
+  {
+   "tag": "moz-button",
+   "id": "",
+   "class": "submit-report-btn"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "discovery-stream ds-layout "
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "ds-column ds-column-12"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "ds-column-grid"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "style",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "dialog",
+   "id": "",
+   "class": "confirmation-dialog"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "modal"
+  },
+  {
+   "tag": "section",
+   "id": "",
+   "class": "modal-message"
+  },
+  {
+   "tag": "section",
+   "id": "",
+   "class": "button-group"
+  },
+  {
+   "tag": "moz-button-group",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-button",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-button",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "menu",
+   "id": "",
+   "class": "personalizeButtonWrapper nova-enabled"
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-button",
+   "id": "",
+   "class": "open-customization-button personalize-animate-appear-done personalize-animate-enter-done"
+  },
+  {
+   "tag": "dialog",
+   "id": "",
+   "class": "customize-menu nova-enabled"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "customize-menu-content"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "close-button-wrapper"
+  },
+  {
+   "tag": "moz-button",
+   "id": "close-button",
+   "class": ""
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "home-section"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "settings-toggles"
+  },
+  {
+   "tag": "div",
+   "id": "weather-section",
+   "class": "section"
+  },
+  {
+   "tag": "moz-toggle",
+   "id": "weather-toggle",
+   "class": ""
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "divider"
+  },
+  {
+   "tag": "div",
+   "id": "shortcuts-section",
+   "class": "section"
+  },
+  {
+   "tag": "moz-toggle",
+   "id": "shortcuts-toggle",
+   "class": ""
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "more-info-top-wrapper"
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "more-information"
+  },
+  {
+   "tag": "moz-select",
+   "id": "row-selector",
+   "class": "selector"
+  },
+  {
+   "tag": "moz-option",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-option",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-option",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "moz-option",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "span",
+   "id": "",
+   "class": "divider"
+  },
+  {
+   "tag": "div",
+   "id": "pocket-section",
+   "class": "section"
+  },
+  {
+   "tag": "moz-toggle",
+   "id": "pocket-toggle",
+   "class": ""
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "manage-settings-footer"
+  },
+  {
+   "tag": "button",
+   "id": "settings-link",
+   "class": "external-link"
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "script",
+   "id": "",
+   "class": ""
+  },
+  {
+   "tag": "div",
+   "id": "sadim-home",
+   "class": ""
+  },
+  {
+   "tag": "div",
+   "id": "",
+   "class": "sadim-background"
+  },
+  {
+   "tag": "dialog",
+   "id": "",
+   "class": "sadim-panel"
+  }
+ ]
+}
