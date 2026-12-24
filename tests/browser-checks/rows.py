@@ -170,7 +170,17 @@ def main():
                     const n = document.querySelectorAll(sel).length;
                     if (n > tiles) { tiles = n; used = sel; }
                   }
-                  done({tiles, used, title: document.title});
+                  const classes = new Set();
+                  for (const el of document.querySelectorAll("[class]")) {
+                    for (const c of el.classList) classes.add(c);
+                  }
+                  done({
+                    tiles, used,
+                    url: document.URL,
+                    title: document.title,
+                    elements: document.querySelectorAll("*").length,
+                    classes: [...classes].slice(0, 40),
+                  });
                 """)
             finally:
                 m.send("Marionette:SetContext", {"value": "chrome"})
@@ -179,7 +189,8 @@ def main():
                 return False, seen["error"]
             return seen["tiles"] > 0, (
                 f"tiles drawn={seen['tiles']} ({seen['used'] or 'no selector matched'}), "
-                f"feeds.topsites={seen['pref']}"
+                f"feeds.topsites={seen['pref']}, page {seen['url']} ({seen['elements']} elements, "
+                f"classes: {', '.join(seen['classes'][:20])})"
             )
 
         check("ص4", shortcuts_block)
@@ -260,7 +271,17 @@ def main():
               if (typeof button.doCommand == "function") button.doCommand();
               else button.click();
               button.dispatchEvent(new win.MouseEvent("click", {bubbles: true, cancelable: true, view: win}));
-              done({...described, how: typeof button.doCommand == "function" ? "doCommand" : "click"});
+              // A synthetic event is not a user gesture, so a handler that checks
+              // isTrusted never runs. Calling the widget's own click handler asks
+              // the same question the user's click asks, without the gesture.
+              let called = "not attempted";
+              if (typeof button._handleClick == "function") {
+                try {
+                  button._handleClick({target: button, button: 0, preventDefault() {}, stopPropagation() {}});
+                  called = "called";
+                } catch (e) { called = "threw " + e; }
+              }
+              done({...described, how: typeof button.doCommand == "function" ? "doCommand" : "click", called});
             """)
             if clicked.get("error"):
                 return False, clicked["error"]
@@ -279,7 +300,8 @@ def main():
                 f"id={by_button['id']} width={by_button['width']}px; button is "
                 f"{clicked.get('tag')} command={clicked.get('command') or 'none'} "
                 f"type={clicked.get('type') or 'none'} oncommand={clicked.get('hasOnCommand')} "
-                f"handleClick={clicked.get('hasClick')} disabled={clicked.get('disabled')}"
+                f"handleClick={clicked.get('hasClick')} disabled={clicked.get('disabled')}, "
+                f"its own handler {clicked.get('called')}"
             )
             if opened_directly and not opened_by_button:
                 observed += " (the sidebar works; the button's handler does not answer a synthetic command)"
