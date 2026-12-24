@@ -260,26 +260,140 @@ def main():
 
         check("و3", wasl_button)
 
-        # و4: the button opens the docked panel, and it closes again. Wasl is a
-        # sidebar_action (extensions/wasl/extension/manifest.json), so the button
-        # toggles the sidebar; the first version of this check looked for a
-        # gSadimWaslPanel window object that does not exist (2026-12-24).
-        # Two probes, because "the sidebar did not open" and "a synthetic click
-        # does not reach the button's handler" look identical from outside:
-        #   A  open the sidebar directly, the way the product's own overview does
-        #      (features/sadim-overview.mjs: SidebarController.show(WASL_SIDEBAR));
-        #   B  ask the button to run its command, which is what a real click does.
-        # A alone opening it means the button's handler does not answer a
-        # synthetic click; neither opening it means the feature is broken.
+        # و4: Wasl's button opens the docked panel, and it closes again.
+        #
+        # The shape the product has now (owner, 2026-12-21: not Firefox's
+        # sidebar): the button is the add-on's browser action, a click on it
+        # becomes sadimWasl.togglePanel in the add-on, its parent script calls
+        # win.gSadimWaslPanel, and the box is #sadim-wasl-panel in #browser
+        # (features/SadimWaslPanel.sys.mjs). main still carries the older shape,
+        # a sidebar_action toggled through SidebarController.
+        #
+        # This row used to ask SidebarController for a wasl_sadim-sidebar-action
+        # view, which a build with the panel cannot answer: it read OPEN on
+        # build-94aa851 while the button worked (2026-12-24). It asks for the
+        # panel first now, which is the only way it can pass on a build that has
+        # one, and falls back to the sidebar on a build that does not, saying in
+        # the observation which shape it proved.
+        #
+        # Two probes each, as before: ask the product's own toggle, then the
+        # button, so "the panel is broken" and "a synthetic click does not reach
+        # the add-on" stay distinguishable.
         def wasl_panel():
-            ready = m.run("""
+            shape = m.run("""
               const win = Services.wm.getMostRecentWindow("navigator:browser");
               const c = win.SidebarController;
-              done({has: !!c && !!c.sidebars && c.sidebars.has("wasl_sadim-sidebar-action")});
+              done({
+                panel: !!win.document.getElementById("sadim-wasl-panel"),
+                bridge: typeof win.gSadimWaslPanel,
+                sidebar: !!c && !!c.sidebars && c.sidebars.has("wasl_sadim-sidebar-action"),
+              });
             """)
-            if not ready.get("has"):
-                return False, "no wasl_sadim-sidebar-action view registered with SidebarController"
 
+            def read_panel():
+                return m.run("""
+                  const win = Services.wm.getMostRecentWindow("navigator:browser");
+                  const p = win.document.getElementById("sadim-wasl-panel");
+                  if (!p) { done({open: false, width: 0, hidden: true, floating: false, browser: false, where: "nowhere"}); return; }
+                  const box = p.getBoundingClientRect();
+                  done({
+                    open: !p.hidden && box.width > 0,
+                    width: Math.round(box.width),
+                    hidden: p.hidden,
+                    floating: p.hasAttribute("sadim-wasl-floating"),
+                    browser: !!p.querySelector("browser"),
+                    where: p.parentNode ? (p.parentNode.id || p.parentNode.tagName) : "",
+                  });
+                """)
+
+            def press():
+                return m.run("""
+                  const win = Services.wm.getMostRecentWindow("navigator:browser");
+                  const bar = win.document.getElementById("nav-bar");
+                  const button = [...(bar ? bar.querySelectorAll("toolbarbutton") : [])]
+                    .find(b => /wasl/i.test(b.id));
+                  if (!button) { done({error: "no toolbarbutton whose id names wasl in #nav-bar"}); return; }
+                  const described = {
+                    id: button.id,
+                    tag: button.tagName,
+                    command: button.getAttribute("command") || "",
+                    hasOnCommand: !!button.oncommand,
+                    hasClick: typeof button._handleClick == "function",
+                    disabled: !!button.disabled,
+                  };
+                  if (typeof button.doCommand == "function") button.doCommand();
+                  else button.click();
+                  button.dispatchEvent(new win.MouseEvent("click", {bubbles: true, cancelable: true, view: win}));
+                  // A synthetic event is not a user gesture, so a handler that
+                  // checks isTrusted never runs. Calling the widget's own click
+                  // handler asks the same question the user's click asks,
+                  // without the gesture.
+                  let called = "not attempted";
+                  if (typeof button._handleClick == "function") {
+                    try {
+                      button._handleClick({target: button, button: 0, preventDefault() {}, stopPropagation() {}});
+                      called = "called";
+                    } catch (e) { called = "threw " + e; }
+                  }
+                  done({...described, how: typeof button.doCommand == "function" ? "doCommand" : "click", called});
+                """)
+
+            def panel_close():
+                m.run("""
+                  const win = Services.wm.getMostRecentWindow("navigator:browser");
+                  win.gSadimWaslPanel?.close();
+                  done(true);
+                """)
+
+            if shape.get("panel") or shape.get("bridge") == "object":
+                panel_close()
+                time.sleep(1)
+                m.run("""
+                  const win = Services.wm.getMostRecentWindow("navigator:browser");
+                  win.gSadimWaslPanel?.open();
+                  done(true);
+                """)
+                time.sleep(2)
+                direct = read_panel()
+                panel_close()
+                time.sleep(1)
+                clicked = press()
+                if clicked.get("error"):
+                    return False, clicked["error"]
+                time.sleep(3)
+                by_button = read_panel()
+                again = press()
+                time.sleep(3)
+                closed = read_panel()
+                opened_directly = bool(direct["open"]) and direct["width"] > 100
+                opened_by_button = bool(by_button["open"]) and by_button["width"] > 100
+                closed_again = not closed["open"]
+                observed = (
+                    f"panel #sadim-wasl-panel in {direct.get('where')}: asked directly open={direct['open']} "
+                    f"width={direct['width']}px hidden={direct['hidden']}; button {clicked['id']} via "
+                    f"{clicked['how']} open={by_button['open']} width={by_button['width']}px "
+                    f"floating={by_button['floating']} browser={by_button['browser']}; "
+                    f"button {again.get('id')} again closed={closed_again} (open={closed['open']}); button is "
+                    f"{clicked.get('tag')} command={clicked.get('command') or 'none'} "
+                    f"oncommand={clicked.get('hasOnCommand')} handleClick={clicked.get('hasClick')} "
+                    f"disabled={clicked.get('disabled')}, its own handler {clicked.get('called')}"
+                )
+                if opened_directly and not opened_by_button:
+                    observed += " (the panel opens when asked; the button's click does not reach the add-on)"
+                elif not opened_directly:
+                    observed += " (the panel does not open even when asked directly)"
+                elif not closed_again:
+                    observed += " (the panel opens but a second click does not close it)"
+                return opened_by_button and closed_again, observed
+
+            if not shape.get("sidebar"):
+                return False, (
+                    "this build has neither #sadim-wasl-panel nor a wasl_sadim-sidebar-action view; "
+                    f"the panel bridge gSadimWaslPanel is {shape.get('bridge')}"
+                )
+
+            # main's older shape, kept so the row still means something on a build
+            # without the panel. The observation says which shape it proved.
             def read_sidebar():
                 return m.run("""
                   const win = Services.wm.getMostRecentWindow("navigator:browser");
@@ -302,37 +416,7 @@ def main():
               done(true);
             """)
             time.sleep(1)
-
-            clicked = m.run("""
-              const win = Services.wm.getMostRecentWindow("navigator:browser");
-              const bar = win.document.getElementById("nav-bar");
-              const button = [...(bar ? bar.querySelectorAll("toolbarbutton") : [])]
-                .find(b => /wasl/i.test(b.id));
-              if (!button) { done({error: "no toolbarbutton whose id names wasl in #nav-bar"}); return; }
-              const described = {
-                id: button.id,
-                tag: button.tagName,
-                command: button.getAttribute("command") || "",
-                type: button.getAttribute("type") || "",
-                hasOnCommand: !!button.oncommand,
-                hasClick: typeof button._handleClick == "function",
-                disabled: !!button.disabled,
-              };
-              if (typeof button.doCommand == "function") button.doCommand();
-              else button.click();
-              button.dispatchEvent(new win.MouseEvent("click", {bubbles: true, cancelable: true, view: win}));
-              // A synthetic event is not a user gesture, so a handler that checks
-              // isTrusted never runs. Calling the widget's own click handler asks
-              // the same question the user's click asks, without the gesture.
-              let called = "not attempted";
-              if (typeof button._handleClick == "function") {
-                try {
-                  button._handleClick({target: button, button: 0, preventDefault() {}, stopPropagation() {}});
-                  called = "called";
-                } catch (e) { called = "threw " + e; }
-              }
-              done({...described, how: typeof button.doCommand == "function" ? "doCommand" : "click", called});
-            """)
+            clicked = press()
             if clicked.get("error"):
                 return False, clicked["error"]
             time.sleep(2)
@@ -345,13 +429,13 @@ def main():
             opened_directly = bool(direct["open"]) and direct["width"] > 100
             opened_by_button = bool(by_button["open"]) and by_button["width"] > 100
             observed = (
+                "sidebar shape (this build has no #sadim-wasl-panel): "
                 f"direct show: open={direct['open']} id={direct['id']} width={direct['width']}px; "
                 f"button {clicked['id']} via {clicked['how']}: open={by_button['open']} "
                 f"id={by_button['id']} width={by_button['width']}px; button is "
                 f"{clicked.get('tag')} command={clicked.get('command') or 'none'} "
-                f"type={clicked.get('type') or 'none'} oncommand={clicked.get('hasOnCommand')} "
-                f"handleClick={clicked.get('hasClick')} disabled={clicked.get('disabled')}, "
-                f"its own handler {clicked.get('called')}"
+                f"oncommand={clicked.get('hasOnCommand')} handleClick={clicked.get('hasClick')} "
+                f"disabled={clicked.get('disabled')}, its own handler {clicked.get('called')}"
             )
             if opened_directly and not opened_by_button:
                 observed += " (the sidebar works; the button's handler does not answer a synthetic command)"
