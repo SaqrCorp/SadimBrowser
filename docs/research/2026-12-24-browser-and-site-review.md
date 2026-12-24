@@ -34,6 +34,12 @@ run is named as not run.
 `scripts/check-prefs.py` needs a Firefox source tree and was not run here. No built-browser check was run: there is no
 build in this environment, and `build-linux.yml` takes hours.
 
+That changed later the same day, by accident of the merge: a push to `main` starts `build-linux.yml` on its own, so
+the merge of #215 built `efcbb0e`. The `en-US` Linux tar.xz came from that build's draft release and ran under Xvfb
+with a fresh profile, and Settings, SShield read "Lists from Dec 24, 2026" over "13 lists in use. Not in this update:
+phishing-links." That is section 3's row, drawn by the code in this pass, on the live bundle, in a built Sadim. It is
+one row and not a pass: the panel, the captures and the rest of what section 3 defers still wait.
+
 So the gates are green, and what follows is about the ground they do not cover.
 
 ## 2. What the sweeps found, which is mostly nothing
@@ -86,7 +92,8 @@ it. Closed in this pass, in the place the lists' own state already lives:
    both languages as it holds every other.
 
 Not done: the site panel's own line. It has one note and the block count already owns it, and a change there needs a
-built browser to look at, so it waits for a session with a `build` label.
+built browser to look at, so it waits for a session with a `build` label. The Settings row is no longer in that queue:
+section 1 has it read from the build of `efcbb0e`.
 
 ## 4. Where Sadim stands against the other browsers, practice by practice
 
@@ -135,7 +142,8 @@ Three defects in the captures themselves, which a CSS change cannot fix and whic
 
 ## 6. What this pass did not do
 
-No build, so no built-browser checks (`tests/*/*.py` with geckodriver), no new captures, and no change to the panel. No
+No build at the time, so no built-browser checks (`tests/*/*.py` with geckodriver), no new captures, and no change to
+the panel; the one check that came later, on the build of `efcbb0e`, is the row in section 1 and nothing else. No
 reading of Firefox's source beyond what the patches quote. A line-by-line reading of 120,000 lines is not a pass, it
 is a project; what is above is what fifteen suites, sixteen checks and six sweeps can say, with the one real gap they
 found named in section 3.
