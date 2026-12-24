@@ -28,6 +28,10 @@ What it does not attempt, and why:
        here would be coverage mistaken for judgement, so nothing is written.
   ج3، ج12، ل5               whether a picture is the right one is a person's
        call; the drawing's URL and size are printed as an observation only.
+                             A headless window draws no new-tab background at
+                             all, so this run prints an explicit line saying the
+                             rows cannot be judged in this mode and need a real
+                             window under Xvfb.
   ح2                        sync reaching a real state needs an account and a
        server, not a local browser.
 
@@ -137,16 +141,41 @@ def main():
     port = free_port()
     proc, m = start_browser(args.install, profile, port)
     try:
-        # ص4: the shortcuts block is on by default.
-        check("ص4", lambda: (
-            (lambda v: (v is True, f"feeds.topsites = {v}"))(
-                m.run("""
-                  const p = Services.prefs.getBoolPref(
-                    "browser.newtabpage.activity-stream.feeds.topsites", null);
-                  done(p);
-                """)
+        # ص4: the shortcuts block is on by default. What the product does is draw
+        # the tiles on the new tab (SadimHome), so the check counts them; the
+        # Firefox pref is read for the observation only. Asserting the pref alone
+        # called the product broken while the tiles were on screen (2026-12-24).
+        def shortcuts_block():
+            m.run("""
+              const win = Services.wm.getMostRecentWindow("navigator:browser");
+              const tab = win.gBrowser.addTab("about:newtab",
+                {triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()});
+              win.gBrowser.selectedTab = tab;
+              done(true);
+            """)
+            time.sleep(5)
+            seen = m.run("""
+              const win = Services.wm.getMostRecentWindow("navigator:browser");
+              const doc = win.gBrowser.selectedBrowser.contentDocument;
+              const pref = Services.prefs.getBoolPref(
+                "browser.newtabpage.activity-stream.feeds.topsites", null);
+              if (!doc) { done({error: "no content document for the new tab"}); return; }
+              const selectors = [".top-site-outer", "[class*='top-site']", "[class*='shortcut']"];
+              let tiles = 0, used = "";
+              for (const sel of selectors) {
+                const n = doc.querySelectorAll(sel).length;
+                if (n > tiles) { tiles = n; used = sel; }
+              }
+              done({tiles, used, pref});
+            """)
+            if seen.get("error"):
+                return False, seen["error"]
+            return seen["tiles"] > 0, (
+                f"tiles drawn={seen['tiles']} ({seen['used'] or 'no selector matched'}), "
+                f"feeds.topsites={seen['pref']}"
             )
-        ))
+
+        check("ص4", shortcuts_block)
 
         # و3: Wasl's button is in the nav-bar.
         def wasl_button():
@@ -167,30 +196,76 @@ def main():
         # sidebar_action (extensions/wasl/extension/manifest.json), so the button
         # toggles the sidebar; the first version of this check looked for a
         # gSadimWaslPanel window object that does not exist (2026-12-24).
+        # Two probes, because "the sidebar did not open" and "a synthetic click
+        # does not reach the button's handler" look identical from outside:
+        #   A  open the sidebar directly, the way the product's own overview does
+        #      (features/sadim-overview.mjs: SidebarController.show(WASL_SIDEBAR));
+        #   B  ask the button to run its command, which is what a real click does.
+        # A alone opening it means the button's handler does not answer a
+        # synthetic click; neither opening it means the feature is broken.
         def wasl_panel():
-            state = m.run("""
+            ready = m.run("""
+              const win = Services.wm.getMostRecentWindow("navigator:browser");
+              const c = win.SidebarController;
+              done({has: !!c && !!c.sidebars && c.sidebars.has("wasl_sadim-sidebar-action")});
+            """)
+            if not ready.get("has"):
+                return False, "no wasl_sadim-sidebar-action view registered with SidebarController"
+
+            def read_sidebar():
+                return m.run("""
+                  const win = Services.wm.getMostRecentWindow("navigator:browser");
+                  const c = win.SidebarController;
+                  const box = win.document.getElementById("sidebar-box");
+                  const width = box ? box.getBoundingClientRect().width : 0;
+                  done({open: !!c.isOpen, id: c.currentID || "", width});
+                """)
+
+            m.run("""
+              const win = Services.wm.getMostRecentWindow("navigator:browser");
+              win.SidebarController.show("wasl_sadim-sidebar-action");
+              done(true);
+            """)
+            time.sleep(2)
+            direct = read_sidebar()
+            m.run("""
+              const win = Services.wm.getMostRecentWindow("navigator:browser");
+              win.SidebarController.hide();
+              done(true);
+            """)
+            time.sleep(1)
+
+            clicked = m.run("""
               const win = Services.wm.getMostRecentWindow("navigator:browser");
               const bar = win.document.getElementById("nav-bar");
               const button = [...(bar ? bar.querySelectorAll("toolbarbutton") : [])]
                 .find(b => /wasl/i.test(b.id));
               if (!button) { done({error: "no toolbarbutton whose id names wasl in #nav-bar"}); return; }
-              button.click();
-              done({clicked: true, id: button.id});
+              if (typeof button.doCommand == "function") button.doCommand();
+              else button.click();
+              done({id: button.id, how: typeof button.doCommand == "function" ? "doCommand" : "click"});
             """)
-            if state.get("error"):
-                return False, state["error"]
-            time.sleep(3)
-            opened = m.run("""
+            if clicked.get("error"):
+                return False, clicked["error"]
+            time.sleep(2)
+            by_button = read_sidebar()
+            m.run("""
               const win = Services.wm.getMostRecentWindow("navigator:browser");
-              const c = win.SidebarController;
-              const box = win.document.getElementById("sidebar-box");
-              const width = box ? box.getBoundingClientRect().width : 0;
-              c.hide();
-              done({open: !!c.isOpen, id: c.currentID || "", width});
+              win.SidebarController.hide();
+              done(true);
             """)
-            return bool(opened["open"]) and opened["width"] > 100, (
-                f"sidebar open={opened['open']} id={opened['id']} width={opened['width']}px"
+            opened_directly = bool(direct["open"]) and direct["width"] > 100
+            opened_by_button = bool(by_button["open"]) and by_button["width"] > 100
+            observed = (
+                f"direct show: open={direct['open']} id={direct['id']} width={direct['width']}px; "
+                f"button {clicked['id']} via {clicked['how']}: open={by_button['open']} "
+                f"id={by_button['id']} width={by_button['width']}px"
             )
+            if opened_directly and not opened_by_button:
+                observed += " (the sidebar works; the button's handler does not answer a synthetic command)"
+            elif not opened_directly:
+                observed += " (the sidebar does not open even when asked directly)"
+            return opened_by_button, observed
 
         check("و4", wasl_panel)
 
@@ -256,6 +331,11 @@ def main():
         """)
         print(f"OBSERVED (ج3، ج8، ج12، ل5 — not a verdict): background {observed.get('image')} "
               f"sheet {observed.get('sheet')}", flush=True)
+        if not observed.get("image"):
+            print("OBSERVED (ج3، ج8، ج12، ل5 — nothing to judge here): the new tab drew no "
+                  "background in a headless window, so these rows cannot be judged in this mode "
+                  "at all. They need a real window (run the same script without MOZ_HEADLESS, "
+                  "under Xvfb). This line is not a pass.", flush=True)
     finally:
         proc.terminate()
         try:
