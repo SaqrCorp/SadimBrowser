@@ -50,6 +50,8 @@ MOZ_SRC_FILES += [
     "accounts/index.mjs",
     "accounts/password.mjs",
     "accounts/signals.mjs",
+    "profiles/index.mjs",
+    "profiles/schema.mjs",
     "SadimShield.sys.mjs",
     "SadimShieldBrands.sys.mjs",
     "SadimShieldBundle.sys.mjs",
