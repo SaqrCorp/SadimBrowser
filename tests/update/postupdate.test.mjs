@@ -203,3 +203,27 @@ test("patches/0032 asks SadimPostUpdate after Firefox has chosen its page", () =
   assert.ok(call > patch.indexOf(" } catch (ex) {}"), "after Firefox's own choice");
   assert.ok(call < patch.indexOf('if (overridePage == "about:blank")'), "before Firefox reads overridePage again");
 });
+
+test("the session Firefox will restore reaches the module and changes what it answers", () => {
+  // The call shape is not the argument arriving: a patch that passes a
+  // different name, or a module that stops reading its third parameter, keeps
+  // the shape and loses the session. Both halves are asserted here, and the
+  // third one is behavioural - restoreSession is the firefoxRestoreSession the
+  // caller passed whenever it is true, before any other reason to restore.
+  const source = readFileSync(new URL("components/sadimupdate/SadimPostUpdate.sys.mjs", repo), "utf8");
+  assert.match(
+    source,
+    /firstWindowPage\(override, firefoxPage, firefoxRestoreSession\)/,
+    "the module no longer takes the session as its third parameter"
+  );
+  assert.match(
+    source,
+    /const restoreSession =\s*firefoxRestoreSession \|\|/,
+    "the module takes the session and then does not use it"
+  );
+  // willRestoreSession is Firefox's own variable in getFirstWindowArgs: the
+  // patch's context has it, so the name it passes is the one in scope.
+  const patch = readFileSync(new URL("patches/0032-sadim-update-log-after-update.patch", repo), "utf8");
+  assert.match(patch, /\bwillRestoreSession\b/);
+  assert.match(patch, /SadimPostUpdate\.sys\.mjs/);
+});
