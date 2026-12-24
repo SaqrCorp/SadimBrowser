@@ -3020,7 +3020,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 .home-a .a-hero h1:lang(ar) {
   font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
   font-weight: 700;
-  line-height: 1.24;
+  line-height: 1.38;
   letter-spacing: 0;
   max-width: 16ch;
 }
@@ -3138,7 +3138,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 .home-a .a-bento-copy h2:lang(ar) {
   font-family: var(--font);
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.4;
   letter-spacing: 0;
 }
 .home-a .a-bento-copy p {
@@ -3277,7 +3277,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 .home-a .a-moves h2:lang(ar) {
   font-family: var(--font);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.4;
   letter-spacing: 0;
 }
 
@@ -3366,7 +3366,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 .home-a .a-move-name:lang(ar) {
   font-family: var(--font);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.38;
   letter-spacing: 0;
 }
 .home-a .a-move-line {
@@ -3435,7 +3435,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 .home-a .a-close h2:lang(ar) {
   font-family: var(--font);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.38;
   letter-spacing: 0;
 }
 .home-a .a-close p {
@@ -3485,7 +3485,7 @@ body:not(.home-a) .page-head h1:lang(ar),
 body:not(.home-a) .wrap > h1:lang(ar) {
   font-family: var(--font);
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.44;
   letter-spacing: 0;
 }
 
@@ -3503,7 +3503,7 @@ body:not(.home-a) .wl-paid h2:lang(ar),
 body:not(.home-a) .wrap > section h2:lang(ar) {
   font-family: var(--font);
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.4;
   letter-spacing: 0;
 }
 
