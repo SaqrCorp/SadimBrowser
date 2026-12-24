@@ -3118,9 +3118,9 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 
 .home-a .a-os {
   margin: 16px 0 0;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   letter-spacing: 0.01em;
-  color: #c7c2d8;
+  color: #d6d1e6;
 }
 
 .home-a .a-hero-plate {
@@ -3233,9 +3233,50 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   object-fit: contain;
   border-radius: 8px;
 }
+/* One row per capture from 1120 px up, the words above it and the capture the
+   width of the page. In the 2x2 grid the panel inside a capture (a 712 px
+   window) was drawn at 476 px, so its own labels came out near 8 px and the
+   reader could not tell what the picture showed; here the same capture is
+   drawn larger than life and the labels in it read. Nothing is cropped: the
+   whole capture, its caption under it, and the hairline between rows are all
+   that separate one feature from the next. */
+@media (min-width: 1120px) {
+  .home-a .a-bento {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .home-a .a-bento-card {
+    display: block;
+    padding: clamp(40px, 4vw, 64px) 0;
+    border: 0;
+    border-top: 1px solid light-dark(rgb(22 19 15 / 0.1), rgb(255 255 255 / 0.1));
+    border-radius: 0;
+    background: none;
+  }
+  .home-a .a-bento-card:first-child { border-top: 0; padding-top: 0; }
+  .home-a .a-bento-copy { max-width: 40rem; }
+  .home-a .a-bento-copy h2 { font-size: clamp(30px, 2.6vw, 40px); }
+  .home-a .a-bento-media { margin-top: clamp(20px, 2.4vw, 32px); }
+  /* The captures are cut out of the window, so their corners are the page
+     showing through. They keep the flat tint they sat on in the grid, or the
+     words behind them read as part of the picture. */
+  .home-a .a-bento-stage {
+    aspect-ratio: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: light-dark(#f6f6f9, #1c1b22);
+  }
+  .home-a .a-bento-stage .shot {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    border-radius: 10px;
+  }
+}
 .home-a .a-bento-media .a-figcap {
-  font-size: 0.8rem;
-  color: light-dark(#5d564e, #9d98ad);
+  font-size: 0.875rem;
+  color: light-dark(#4f4840, #a9a4b8);
 }
 
 .home-a .a-bento-more {

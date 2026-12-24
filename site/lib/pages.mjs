@@ -1009,7 +1009,7 @@ ${showcaseItems
 </div>
 <figure class="a-bento-media">
 <div class="a-bento-stage">
-${shot(item.shot, lang, item.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
+${shot(item.shot, lang, item.alt, assets, { sizes: "(min-width: 1120px) 72rem, (min-width: 860px) 34rem, calc(100vw - 40px)" })}
 </div>
 <figcaption class="a-figcap">${esc(item.caption)}</figcaption>
 </figure>
