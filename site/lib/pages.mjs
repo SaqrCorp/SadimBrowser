@@ -960,7 +960,7 @@ export function homePage(lang, { platforms, log = [], assets }) {
 <div class="wrap-wide a-hero-plate" data-reveal="3">
 <figure class="a-hero-media">
 <div class="a-hero-frame">
-<img class="a-hero-img" src="${assets.shots[`home-${lang}-light-1229.webp`]}" srcset="${assets.shots[`home-${lang}-light-615.webp`]} 615w, ${assets.shots[`home-${lang}-light-1229.webp`]} 1229w" sizes="(min-width: 1120px) 1120px, calc(100vw - 32px)" width="1229" height="778" alt="${esc(a.firstAlt)}" fetchpriority="high" decoding="async">
+<img class="a-hero-img" src="${assets.shots[`home-${lang}-light-1229.webp`]}" srcset="${assets.shots[`home-${lang}-light-615.webp`]} 615w, ${assets.shots[`home-${lang}-light-1229.webp`]} 1229w" sizes="(min-width: 1360px) 1360px, 100vw" width="1229" height="778" alt="${esc(a.firstAlt)}" fetchpriority="high" decoding="async">
 </div>
 </figure>
 </div>
