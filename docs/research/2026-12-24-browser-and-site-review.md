@@ -230,7 +230,8 @@ stamped with that binary's own source stamp.
 
 **Corrected the same evening:** b3 is not the newest build. The drafts on the releases page are the previews of the
 recent changes, and the newest of them (`untagged-8273cfd134d3d154ee36`, `main` at `efcbb0e`) was downloaded and run.
-The hero is not blocked on a build any more, and it is not open in the way this paragraph says: it is blocked on two
-decisions about what the site's pictures are of, because the build now opens in focus mode with no address bar, and
-its shield button opens a different panel from the one `shield-*` shows. See
-`docs/research/2026-12-24-latest-draft-audit.md`, sections 3 and 5.
+The hero is not blocked on a build any more, and it is not open in the way this paragraph says. The build opened in
+focus mode with no address bar, and its shield button opens a different panel from the one `shield-*` shows; the owner
+answered the first the same evening ("the focus mode must turn off not on by default"), and it is off by default from
+2026-12-24. What the retake still waits on is the panel. See `docs/research/2026-12-24-latest-draft-audit.md`,
+sections 3, 5 and 7.

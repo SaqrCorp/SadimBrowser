@@ -163,3 +163,27 @@ build it names; it is a picture of a chrome and a panel that today's default pro
 - No capture was written into `site/assets/shots/`, and `capture.py` is unchanged in this pass: the three edits the
   build needs (the panel's id, its content box, the focus pref) only make sense once 1 and 2 are decided, and a
   harness that half-works is worse than one that fails loudly.
+
+## 7. What changed after this was written
+
+The owner read sections 3 and 5 the same evening and answered the first question: "the focus mode must turn off not on
+by default". That is done, and so are the two check defects in section 2:
+
+- **Focus mode is off by default.** `settings/prefs.js` line 825 now ships `sadim.focus.enabled` as `false`, with the
+  comment carrying both dates (on from 2026-12-20, off from 2026-12-24) and the reason: off, a fresh profile opens
+  with the toolbar drawn, which is the window every capture on the site is of, and the shield button is reachable at
+  rest. `tests/defaults/test_defaults.py` asserts the new value. Focus mode itself is unchanged: the button, the key,
+  the reveal lines and the delays are all still there, and turning it on is one switch.
+- **ص4 now compares the build with the tree it came from.** The row asserted Firefox's default for
+  `feeds.topsites`; it now reads the value `settings/prefs.js` ships and compares. On the same `efcbb0e` build the
+  run is **5 of 5 passing, 0 open** — which is the honest result, because the build was right and the row was not.
+  A build made from the wrong tree still fails it, which is the failure worth catching.
+- **The new-tab observation reads the page from the content context.** It used `contentDocument` from chrome, which
+  is null for an out-of-process new tab, so every field came back empty and the run blamed a headless window that was
+  headed. Read from the content context it says what the page draws: `background
+  url("moz-newtab-wallpaper://sadim-daily-20261224/") sheet [1060, 120] page about:home`. The picture was there all
+  along; the check could not see it. A headed run that draws none now says so without blaming the mode.
+
+Still open, and both are questions rather than work: **which panel** the `shield` capture is of (section 3.2), and the
+four content captures, which need openers in `STATES` and a 1440 px window at dppx 1 (section 5). The chrome question
+in 3.1 is answered: the pictures are of the toolbar, and the browser now opens that way.

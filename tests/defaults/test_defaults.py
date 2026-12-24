@@ -43,9 +43,9 @@ class FreshProfile(unittest.TestCase):
         # The address bar stays in the toolbar at the top (owner, 2026-12-16): no setting moves it into the sidebar.
         self.assertNotIn("sadim.tabs.addressInSidebar", self.prefs)
         # Focus mode replaced compact mode (the internal focus-mode decision): on from 2026-12-20 (the owner's word,
-        # dev1), with the spec's delays.
+        # dev1) and off from 2026-12-24 (the owner's word, on the audit of the efcbb0e draft), with the spec's delays.
         self.assertNotIn("sadim.tabs.compact", self.prefs)
-        self.assertIs(self.prefs["sadim.focus.enabled"], True)
+        self.assertIs(self.prefs["sadim.focus.enabled"], False)
         self.assertEqual(self.prefs["sadim.focus.revealDelay"], 50)
         self.assertEqual(self.prefs["sadim.focus.hideDelay"], 150)
         self.assertIs(self.prefs["sadim.focus.revealOnLine"], True)
