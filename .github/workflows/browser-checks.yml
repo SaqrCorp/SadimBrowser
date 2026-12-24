@@ -13,9 +13,8 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Draft release tag holding the built Linux package'
+        description: 'Draft release tag holding the built Linux package, as the API names it (untagged-... for a draft)'
         required: true
-        default: 'build-fix-first-run-welcome'
       asset:
         description: 'Asset pattern for the Linux package'
         required: true
@@ -38,14 +37,30 @@ jobs:
           persist-credentials: false
 
       - name: Fetch the built package
+        # Through the API by tag, not `gh release download`: a draft release is
+        # not in the releases list gh searches, so the first run of this workflow
+        # said "release not found" for a draft that is there (2026-12-24). Each
+        # asset is downloaded by id with the run's own token.
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          PATTERN: ${{ inputs.asset }}
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/pkg"
-          gh release download "${{ inputs.release_tag }}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --pattern "${{ inputs.asset }}" \
-            --dir "$RUNNER_TEMP/pkg"
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")" || {
+            echo "::error title=No such release::$TAG is not a release in $GITHUB_REPOSITORY, draft or published"; exit 1; }
+          echo "$release" | jq -r '"release \(.id) \(.name // "") draft=\(.draft)"'
+          mapfile -t assets < <(echo "$release" | jq -r --arg p "$PATTERN" \
+            '.assets[] | select(.name | test($p | gsub("\\*"; ".*"))) | "\(.id) \(.name)"')
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error title=No matching asset::$TAG has no asset matching $PATTERN"; exit 1
+          fi
+          for asset in "${assets[@]}"; do
+            id="${asset%% *}"; name="${asset#* }"
+            echo "downloading $name"
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/pkg/$name"
+          done
           ls -l "$RUNNER_TEMP/pkg"
 
       - name: Unpack it
