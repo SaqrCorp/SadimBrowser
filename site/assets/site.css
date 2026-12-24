@@ -2976,17 +2976,28 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   }
 }
 
-/* Home hero stage */
+/* Home hero: one ground. The stage is the hero and the window in its plate, and
+   it carries the dark ground for both, so the window sits on the night instead
+   of hanging over the edge between two grounds, cut across its toolbar. It ends
+   in a clean line below the window and the page goes on in cream. The browser
+   sites read on 2026-12-24 all put their window on a ground of its own; the
+   ground is the difference between a product shot and a picture floating in a
+   page (owner, 2026-12-24: "the site is still horrible"). It is the hero's own
+   ground, extended to the window and no further. */
 .home-a .a-stage {
   position: relative;
-  background: light-dark(var(--ground-cream), var(--ground-dark));
+  background:
+    radial-gradient(ellipse 92% 46% at 50% 20%, #191134 0%, #0b0719 58%, transparent 100%),
+    radial-gradient(ellipse 62% 26% at 50% 86%, rgb(124 90 240 / 0.16) 0%, transparent 72%),
+    linear-gradient(180deg, #0a0617 0%, #06040d 64%, #06040d 100%);
+  padding-block-end: clamp(40px, 5vw, 76px);
 }
 .home-a .a-hero {
   position: relative;
   padding-block: clamp(116px, 13vw, 172px) clamp(120px, 16vw, 220px);
   overflow: hidden;
   color: #f6f2ea;
-  background: radial-gradient(ellipse 100% 85% at 50% 42%, #130b29 0%, #090616 55%, #040308 100%);
+  background: none;
   isolation: isolate;
 }
 
@@ -3193,6 +3204,21 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   margin: 0;
   max-width: 24ch;
 }
+.home-a .a-bento-num {
+  display: block;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: light-dark(#583f8f, #bfb0f5);
+  margin-block-end: 12px;
+}
+/* Tracked-out Latin digits in a right-to-left line read as two stray marks, so
+   the Arabic page sets the same number without the tracking (owner, 2026-12-24,
+   on the numeral as it first rendered). */
+.home-a .a-bento-num:lang(ar),
+.home-a .a-move-num:lang(ar) {
+  letter-spacing: 0.02em;
+}
 .home-a .a-bento-copy h2:lang(ar) {
   font-family: "Amiri", "Alexandria", serif;
   font-weight: 700;
@@ -3233,39 +3259,47 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   object-fit: contain;
   border-radius: 8px;
 }
-/* One row per capture from 1120 px up, the words above it and the capture the
-   width of the page. In the 2x2 grid the panel inside a capture (a 712 px
-   window) was drawn at 476 px, so its own labels came out near 8 px and the
-   reader could not tell what the picture showed; here the same capture is
-   drawn larger than life and the labels in it read. Nothing is cropped: the
-   whole capture, its caption under it, and the hairline between rows are all
-   that separate one feature from the next. */
+/* One row per capture from 1120 px up, and the side they sit on takes turns:
+   the words on one side and the capture on the other, then the capture on the
+   side the words were. Four features in one column read as one row written
+   four times, which is what it was after 1120 px. The capture sits on a matte
+   one shade off the page, because a window cut out of a build has no frame of
+   its own and its pale chrome would otherwise float on the page: in the 2x2
+   grid it was drawn at 476 px and its 13 px labels reached the reader at 9 px,
+   and mounted here it is drawn larger than life. Nothing is cropped; the
+   capture's bottom edge is the build's own. */
 @media (min-width: 1120px) {
   .home-a .a-bento {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
   .home-a .a-bento-card {
-    display: block;
-    padding: clamp(40px, 4vw, 64px) 0;
+    display: grid;
+    grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+    align-items: center;
+    column-gap: clamp(36px, 4.5vw, 76px);
+    padding: clamp(44px, 4.6vw, 76px) 0;
     border: 0;
     border-top: 1px solid light-dark(rgb(22 19 15 / 0.1), rgb(255 255 255 / 0.1));
     border-radius: 0;
     background: none;
   }
-  .home-a .a-bento-card:first-child { border-top: 0; padding-top: 0; }
-  .home-a .a-bento-copy { max-width: 40rem; }
-  .home-a .a-bento-copy h2 { font-size: clamp(30px, 2.6vw, 40px); }
-  .home-a .a-bento-media { margin-top: clamp(20px, 2.4vw, 32px); }
-  /* The captures are cut out of the window, so their corners are the page
-     showing through. They keep the flat tint they sat on in the grid, or the
-     words behind them read as part of the picture. */
+  .home-a .a-bento-card:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  }
+  .home-a .a-bento-card:nth-child(even) .a-bento-media { order: -1; }
+  .home-a .a-bento-card:first-child { border-top: 0; padding-block-start: clamp(20px, 2.4vw, 36px); }
+  .home-a .a-bento-copy { max-width: 36rem; }
+  .home-a .a-bento-copy h2 { font-size: clamp(31px, 2.9vw, 44px); }
+  .home-a .a-bento-copy p { font-size: 1.04rem; max-width: 40ch; }
+  .home-a .a-bento-media { margin-top: 0; }
   .home-a .a-bento-stage {
     aspect-ratio: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: light-dark(#f6f6f9, #1c1b22);
+    display: block;
+    padding: clamp(10px, 1vw, 16px);
+    border: 1px solid light-dark(rgb(108 79 152 / 0.13), rgb(167 149 193 / 0.15));
+    border-radius: 16px;
+    background: light-dark(#efeaf7, #17161f);
   }
   .home-a .a-bento-stage .shot {
     width: 100%;
@@ -3302,10 +3336,17 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   }
 }
 
-/* Sequential 3 motion graphic SVGs (.a-moves): one focused row at a time */
+/* Sequential 3 motion graphic SVGs (.a-moves): one focused row at a time. The
+   band is plum, not cream: four cream rows of captures and then three cream
+   rows of drawings left the page one flat colour from the hero down, and the
+   drawings are the one place a second ground costs nothing. The drawings keep
+   their own light stage, so each is a screen glowing in it rather than a card
+   in the same cream as the page (owner, 2026-12-24). */
 .home-a .a-moves {
   padding-block: clamp(72px, 9vw, 128px);
-  border-top: 1px solid light-dark(rgb(22 19 15 / 0.1), rgb(255 255 255 / 0.08));
+  color: #f4f1ea;
+  background: linear-gradient(180deg, #120e22 0%, #191230 58%, #120e22 100%);
+  border-top: 0;
 }
 .home-a .a-moves h2 {
   font-family: "Instrument Serif", Georgia, serif;
@@ -3315,6 +3356,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   letter-spacing: -0.02em;
   max-width: 24ch;
   margin: 0 0 clamp(36px, 4.5vw, 64px);
+  color: #f6f2ea;
 }
 .home-a .a-moves h2:lang(ar) {
   font-family: "Amiri", "Alexandria", serif;
@@ -3421,6 +3463,21 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 }
 .home-a .a-move-line:lang(ar) { line-height: 1.9; }
 
+/* On the plum band the drawings' words are the band's, not the page's. */
+.home-a .a-move-num { color: #bfb0f5; }
+.home-a .a-move-line { color: #cbc6da; }
+.home-a .a-move-replay {
+  border-color: rgb(255 255 255 / 0.16);
+  background: rgb(24 22 36 / 0.92);
+  color: #f4f1ea;
+}
+.home-a .a-move-replay:hover:not(:disabled),
+.home-a .a-move-replay:active:not(:disabled) {
+  border-color: rgb(185 167 245 / 0.4);
+  background: #292442;
+  color: #f4f1ea;
+}
+
 @media (max-width: 860px) {
   .home-a .a-move {
     grid-template-columns: 1fr;
@@ -3430,10 +3487,16 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   .home-a .a-move-2 figcaption { order: initial; }
 }
 
-/* Closing CTA section */
+/* Closing CTA section: the end of the plum act rather than a fourth cream
+   block. The drawings band and this one are one ground, so the page finishes
+   where it started, in the night the window stands on, and the ask is the last
+   thing in it (owner, 2026-12-24). */
 .home-a .a-close {
   padding-block: clamp(76px, 10vw, 136px) clamp(64px, 8.5vw, 108px);
-  border-top: 1px solid light-dark(rgb(22 19 15 / 0.1), rgb(255 255 255 / 0.08));
+  color: #f4f1ea;
+  background:
+    radial-gradient(ellipse 68% 110% at 50% 100%, rgb(124 90 240 / 0.2) 0%, transparent 70%),
+    linear-gradient(180deg, #120e22 0%, #171029 100%);
 }
 .home-a .a-close-inner {
   position: relative;
@@ -3451,6 +3514,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   margin: 0;
   max-width: 20ch;
   letter-spacing: -0.02em;
+  color: #f6f2ea;
 }
 .home-a .a-close h2:lang(ar) {
   font-family: "Amiri", "Alexandria", serif;
@@ -3461,20 +3525,20 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 .home-a .a-close p {
   max-width: 48ch;
   margin: 16px 0 0;
-  color: light-dark(#3a352d, #cfcbdd);
+  color: #cbc6da;
 }
 .home-a .a-close .a-acts { justify-content: center; }
 .home-a .a-close .button-big {
-  background: light-dark(#16130f, #f5f2fc);
-  color: light-dark(#faf8f4, #141220);
+  background: #f5f2fc;
+  color: #141220;
 }
 .home-a .a-close .button-big:hover {
-  background: light-dark(#2a241d, #ffffff);
-  color: light-dark(#ffffff, #141220);
+  background: #ffffff;
+  color: #141220;
 }
 .home-a .a-promise {
   font-size: 0.85rem;
-  color: light-dark(#5d564e, #9d98ad);
+  color: #a9a3bd;
   margin-top: 14px;
 }
 

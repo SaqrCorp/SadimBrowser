@@ -717,7 +717,14 @@ test("no Saqr Tech colour, dash or hype word in what the site serves", () => {
       .replace(/\.home-a \.a-hero-frame \{[^}]*\}/g, "")
       .replace(/\.button,\s*button \{[^}]*\}/g, "")
       .replace(/body\.home-a:not\(\.past-hero\) \.bar \{[^}]*\}/g, "")
-      .replace(/\.bar \{[^}]*\}/g, "");
+      .replace(/\.bar \{[^}]*\}/g, "")
+      // The same ground under the window and at the end of the page (owner, 2026-12-24: "do both", after reading the
+      // page and calling it horrible). These three are the hero's ground of 2026-12-23 continued rather than new
+      // decoration: the stage is the hero and its window, the drawings band is the page's second ground, and the ask
+      // is the end of that band. Each is one selector, named here so nothing broader slips through.
+      .replace(/\.home-a \.a-stage \{[^}]*\}/g, "")
+      .replace(/\.home-a \.a-moves \{[^}]*\}/g, "")
+      .replace(/\.home-a \.a-close \{[^}]*\}/g, "");
     assert.doesNotMatch(noGlow, /gradient|box-shadow/, path);
     // Pills (owner, 2026-12-23): his design rounds the bar, its links and the buttons to a pill, which
     // docs/DESIGN.md ("Shapes: no pills") still says the site does not do. Named one selector at a time, and only for

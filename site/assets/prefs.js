@@ -134,8 +134,14 @@
       leave.observe(story);
     }
 
-    // Header scroll state & hero multi-plane pointer parallax.
-    const hero = document.querySelector(".a-hero");
+    // Header scroll state & hero multi-plane pointer parallax. The bar turns
+    // cream when the dark ground is behind it, and the dark ground is the stage:
+    // the hero and the window in its plate. Measured on the hero section alone,
+    // the bar went cream while the window still stood on the night; measured
+    // from the stage's top, it turns when the bar's own bottom reaches the end
+    // of the ground, and not a bar's height of dark later.
+    const hero = document.querySelector(".a-stage") ?? document.querySelector(".a-hero");
+    const barH = document.querySelector(".bar")?.offsetHeight || 64;
     const heroLayers = hero ? [...hero.querySelectorAll(".hero-layer[data-depth]")] : [];
     let scrollRaf = 0;
     const updateScroll = () => {
@@ -144,7 +150,7 @@
       document.body.classList.toggle("is-scrolled", y > 24);
       if (hero) {
         const heroH = hero.offsetHeight || window.innerHeight;
-        document.body.classList.toggle("past-hero", y > heroH - 72);
+        document.body.classList.toggle("past-hero", y + barH >= heroH);
       }
     };
     updateScroll();
