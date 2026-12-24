@@ -98,6 +98,12 @@ def start_browser(install, profile, port):
                 "marionette.port": port,
                 "remote.prefs.recommended": False,
                 "browser.shell.checkDefaultBrowser": False,
+                # A fresh profile opens about:welcome first, and the first run of
+                # this check counted that page's tiles as the new tab's
+                # (2026-12-24). The welcome stays off so about:newtab is what the
+                # check looks at.
+                "browser.aboutwelcome.enabled": False,
+                "browser.startup.homepage_override.mstone": "ignore",
             }.items()
         )
         + "\n"
