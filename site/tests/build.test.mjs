@@ -645,11 +645,11 @@ test("assets are named by their hash and every reference resolves", () => {
   assert.ok(css);
   const styles = site.read(css);
   for (const [, url] of styles.matchAll(/url\("([^"]+)"\)/g)) assert.ok(site.list.includes(url.slice(1)), url);
-  // Thirteen faces, not eleven (owner via main, 2026-12-21): the display pair joins. Instrument Serif draws the Latin
-  // headings and Amiri the Arabic ones, both OFL and self-hosted, both subset to the characters this site actually
-  // sets so the page stays inside its 500 KB transfer. The Arabic labels stay on IBM Plex Sans Arabic with no
-  // tracking, because tracking breaks Arabic letter joining.
-  assert.equal([...styles.matchAll(/@font-face \{/g)].length, 13);
+  // Eleven faces: Sora and IBM Plex Sans Arabic in three weights, IBM Plex Mono, and Alexandria for Arabic display
+  // sizes. The display pair of 2026-12-21 is gone (2026-12-24): headings are the product's own faces, as on the
+  // browser sites the page is measured against. The Arabic labels stay on IBM Plex Sans Arabic with no tracking,
+  // because tracking breaks Arabic letter joining.
+  assert.equal([...styles.matchAll(/@font-face \{/g)].length, 11);
   assert.match(styles, /IBM Plex Mono[^}]*font-display: swap/);
   assert.match(styles, /IBM Plex Sans Arabic[^}]*size-adjust: 130%/);
   for (const path of site.list.filter((p) => p.endsWith(".html"))) {
