@@ -85,6 +85,7 @@ tree by `scripts/apply.sh`:
 | `SadimShieldRules.sys.mjs` | Formats, limits, checks and keys, with no browser API, so the tools and Node tests run the same file |
 | `SadimShieldStore.sys.mjs` | Files in the profile (`sadim-shield/`) |
 | `SadimShieldCount.sys.mjs` | The new tab's count, this week and all time, and what clearing history removes from it (section 7.1), with no browser API, so Node tests it |
+| `SadimShieldStatus.sys.mjs` | The lists' state as Settings shows it, and the lists a bundle is without (section 6, step 5), with no browser API, so Node tests it |
 | `SadimShieldFingerprinting.sys.mjs` | Fingerprinting protection: the switch, the four Gecko preferences it writes and the per-site permission (section 13) |
 | `SadimShieldFingerprintRules.sys.mjs` | The Gecko targets it adds and never adds, and the exceptions for the sites where it is off, with no browser API, so Node tests it |
 | `SadimShieldParent.sys.mjs`, `SadimShieldChild.sys.mjs`, `SadimShieldProcedural.sys.mjs` | The window actor: hiding and scriptlets in pages |
@@ -356,7 +357,10 @@ In order (`SadimShieldBundle.sys.mjs`); the first failure keeps the engine alrea
 4. **Rollout**: each profile has a fixed number from 0 to 99 (`sadim.shield.bucket`); a bundle with `rollout` 10
    goes to buckets 0 to 9 first, and the next check sees the wider rollout.
 5. **Drop guard**: a list that lost more than 30% of its rules since the installed bundle is a broken upstream file,
-   not a clean-up. Refused: `shrunk`.
+   not a clean-up. Refused: `shrunk`. The publisher applies the same floor before it signs: a list under it is left
+   out of the bundle and named in the manifest's `omitted`, with `kept` when the older copy was kept, and Settings'
+   status row then names it to the reader (`SadimShieldStatus.sys.mjs`). On 2026-12-24 the live bundle was in that
+   state over `phishing-links`, and nothing said so until this row existed.
 6. **Sizes and hashes** of every file. Refused: `too-large`, `missing-file`, `hash`.
 7. **Compile** off the main thread. Refused: `compile`.
 8. **Canaries** against the new engine. Refused: `canary`.
@@ -396,8 +400,8 @@ the panel and reloads once Gecko has the change. The two switches are apart: pau
 fingerprinting protection on there.
 
 **Settings**, its own section "SShield" (second group of the rail, round 3; `patches/0185`): the on and off checkbox, Standard or Strict, "Warn me about dangerous sites" (section 12), "Warn me about look-alike sign-in pages" (section 12.7), "Fingerprinting protection" (on by default, section 13; greyed out while SShield is off), a status row ("Lists
-from <date>", with "The last check failed" or "These lists are old" when so), "Check now", and "Sites where SShield is
-off", which opens Firefox's permissions dialog filtered to `sadim-shield`. `openPreferences("sadimShield")`
+from <date>", with "The last check failed", "These lists are old", or the lists a bundle is without when so), "Check
+now", and "Sites where SShield is off", which opens Firefox's permissions dialog filtered to `sadim-shield`. `openPreferences("sadimShield")`
 opens it, as do the site panel's "SShield settings" and the SShield tile at the top of General.
 
 Arabic writes the name as the Latin «SShield» between Unicode isolates, with no translation, «التتبع» for

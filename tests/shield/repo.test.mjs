@@ -65,6 +65,8 @@ test("every string is used, and every string the code asks for exists", () => {
     "components/sadimshield/content/panel.js",
     "components/sadimshield/content/settings.mjs",
     "components/sadimshield/SadimShield.sys.mjs",
+    // The status line's states, so a test reads what Settings draws.
+    "components/sadimshield/SadimShieldStatus.sys.mjs",
     // The look-alike bar's words are set where the bar is built.
     "components/sadimshield/SadimShieldLoginParent.sys.mjs",
     // The exceptions dialog's entry is in the patch to permissions.js.

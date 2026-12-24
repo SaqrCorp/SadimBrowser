@@ -112,6 +112,21 @@ sadim-shield-status-stale =
 sadim-shield-status-expired =
     .label = Lists from { DATETIME($date, dateStyle: "medium") }
     .description = These lists are old. { -sshield-brand } keeps using them until new ones arrive.
+
+# The bundle in use was published without one of its lists: the list's source
+# shrank below the floor a list already in service gets, so the publisher left
+# it out rather than publish it smaller (docs/SHIELD.md, section 12).
+# Variables:
+#   $date (number) - When the lists in use were published
+#   $lists (number) - How many lists are in use
+#   $names (string) - The lists this update leaves out, joined the reader's way
+sadim-shield-status-missing =
+    .label = Lists from { DATETIME($date, dateStyle: "medium") }
+    .description =
+        { $lists ->
+            [one] { $lists } list in use. Not in this update: { $names }.
+           *[other] { $lists } lists in use. Not in this update: { $names }.
+        }
 sadim-shield-status-none =
     .label = No lists yet
     .description = { -sshield-brand } downloads them shortly after { -brand-short-name } starts.

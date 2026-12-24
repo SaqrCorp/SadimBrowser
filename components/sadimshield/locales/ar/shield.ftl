@@ -120,6 +120,22 @@ sadim-shield-status-stale =
 sadim-shield-status-expired =
     .label = قوائم بتاريخ { DATETIME($date, dateStyle: "medium") }
     .description = هذه القوائم قديمة. يواصل { -sshield-brand } العمل بها حتى تصل قوائم جديدة.
+
+# Variables:
+#   $date (number) - When the lists in use were published
+#   $lists (number) - How many lists are in use
+#   $names (string) - The lists this update leaves out, joined the reader's way
+sadim-shield-status-missing =
+    .label = قوائم بتاريخ { DATETIME($date, dateStyle: "medium") }
+    .description =
+        { $lists ->
+            [zero] لا قوائم مستخدمة. ليست في هذا التحديث: ⁨{ $names }⁩.
+            [one] قائمة واحدة مستخدمة. ليست في هذا التحديث: ⁨{ $names }⁩.
+            [two] قائمتان مستخدمتان. ليستا في هذا التحديث: ⁨{ $names }⁩.
+            [few] { $lists } قوائم مستخدمة. ليست في هذا التحديث: ⁨{ $names }⁩.
+            [many] { $lists } قائمة مستخدمة. ليست في هذا التحديث: ⁨{ $names }⁩.
+           *[other] { $lists } قائمة مستخدمة. ليست في هذا التحديث: ⁨{ $names }⁩.
+        }
 sadim-shield-status-none =
     .label = لا قوائم بعد
     .description = سيُنزّلها { -sshield-brand } بعد قليل من تشغيل { -brand-short-name }.
