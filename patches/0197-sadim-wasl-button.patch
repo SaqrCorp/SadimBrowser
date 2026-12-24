@@ -17,8 +17,7 @@
 +    <toolbarbutton id="wasl-button"
 +                   class="toolbarbutton-1 chromeclass-toolbar-additional"
 +                   removable="false"
-+                   data-l10n-id="sadim-wasl-button"
-+                   oncommand="SidebarController.show('wasl_sadim-sidebar-action')"/>
++                   data-l10n-id="sadim-wasl-button"/>
 +
      <toolbaritem id="PanelUI-button"
                   removable="false">

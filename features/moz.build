@@ -27,6 +27,7 @@ MOZ_SRC_FILES += [
     "SadimSettingsDoor.sys.mjs",
     "SadimSuggestions.sys.mjs",
     "SadimUrlbar.sys.mjs",
+    "SadimWaslButton.sys.mjs",
 ]
 
 with Files("**"):
