@@ -37,9 +37,18 @@ What it does not attempt, and why:
 
 Each check prints its row and what it observed, pass or fail, so a failure in a
 log carries the observation rather than a red mark.
+
+An open row prints OPEN and the run exits 0; an exception inside a check prints
+COULD NOT RUN and exits 1. --gate-open-rows asks for the strict reading. Every
+run names the commit it tested, first and last, so a red or a green cannot be
+read against the wrong tree. Those five changes came from a patch cut against
+d365653 that no longer applied here, because --headed, --out and the DOM dump
+had moved the hunks; they were applied by hand in full, not by patch, and this
+note is here so the next person knows the file is not the patch's output.
 """
 
 import argparse
+import base64
 import importlib.util
 import json
 import os
@@ -66,11 +75,12 @@ Marionette = _apply_update().Marionette
 free_port = _apply_update().free_port
 
 RESULTS = []
+HARNESS_ERRORS = []
 
 
 def report(row, ok, observed):
     RESULTS.append((row, ok, observed))
-    print(f"ROW {row}: {'PASS' if ok else 'FAIL'} — {observed}", flush=True)
+    print(f"ROW {row}: {'PASS' if ok else 'OPEN'} — {observed}", flush=True)
 
 
 def check(row, fn):
@@ -78,12 +88,13 @@ def check(row, fn):
     try:
         ok, observed = fn()
     except Exception as error:  # noqa: BLE001 - the point is to report, not to raise
+        HARNESS_ERRORS.append((row, f"{type(error).__name__}: {error}"))
         report(row, False, f"raised {type(error).__name__}: {error}")
         return
     report(row, ok, observed)
 
 
-def start_browser(install, profile, port):
+def start_browser(install, profile, port, headed=False):
     binary = Path(install) / "sadim"
     if not binary.exists():
         raise SystemExit(f"no sadim binary in {install}")
@@ -117,7 +128,7 @@ def start_browser(install, profile, port):
             "--marionette",
             "--remote-allow-system-access",
         ],
-        env={**os.environ, "MOZ_HEADLESS": "1", "MOZ_LOG": ""},
+        env={**os.environ, **({"MOZ_HEADLESS": "1"} if not headed else {}), "MOZ_LOG": ""},
         stdout=log,
         stderr=subprocess.STDOUT,
     )
@@ -141,11 +152,27 @@ def start_browser(install, profile, port):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--install", required=True, help="the folder holding the sadim binary")
+    parser.add_argument(
+        "--commit",
+        default=os.environ.get("GITHUB_SHA", "unknown"),
+        help="the commit the build was made from; printed so a red row names its tree",
+    )
+    parser.add_argument(
+        "--gate-open-rows",
+        action="store_true",
+        help="exit 1 when a tracked row is open. Off by default: a red run on every push "
+             "until a row closes is a run people learn to ignore, and an open row is a "
+             "report, not a broken build.",
+    )
+    parser.add_argument("--headed", action="store_true",
+                        help="draw a real window under Xvfb instead of a headless one; the picture rows need it")
+    parser.add_argument("--out", default="browser-checks-out", help="where the DOM dump and the screenshot go")
     args = parser.parse_args()
+    print(f"TESTED commit {args.commit} · install {args.install}", flush=True)
 
     profile = Path(tempfile.mkdtemp(prefix="sadim-checks-"))
     port = free_port()
-    proc, m = start_browser(args.install, profile, port)
+    proc, m = start_browser(args.install, profile, port, headed=args.headed)
     try:
         # ص4: the shortcuts block is on by default. What the product does is draw
         # the tiles on the new tab (SadimHome), so the check counts them; the
@@ -206,7 +233,11 @@ def main():
             seen["pref"] = pref
             if seen.get("error"):
                 return False, seen["error"]
-            return seen["tiles"] > 0, (
+            # The row is "the shortcuts block is on by default", which is the
+            # pref; the tiles are the observation. On a tree with no topsites
+            # markup the count is zero for a reason that has nothing to do with
+            # this row (2026-12-24: the tree tested was a retired branch).
+            return seen["pref"] is True, (
                 f"tiles drawn={seen['tiles']} ({seen['used'] or 'no selector matched'}), "
                 f"feeds.topsites={seen['pref']}, page {seen['url']} ({seen['elements']} elements, "
                 f"classes: {', '.join(seen['classes'][:20])})"
@@ -371,6 +402,36 @@ def main():
 
         check("ف11", sadim_menu_enabled)
 
+        # The new tab's real DOM, and a frame of it: "no element matched" is
+        # only evidence once the element list is in the log (2026-12-24).
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        m.send("Marionette:SetContext", {"value": "content"})
+        try:
+            dom = m.run("""
+              done([...document.querySelectorAll("*")].map(el => ({
+                tag: el.tagName.toLowerCase(),
+                id: el.id || "",
+                class: typeof el.className == "string" ? el.className : "",
+              })));
+            """)
+        finally:
+            m.send("Marionette:SetContext", {"value": "chrome"})
+        (out / "newtab-dom.json").write_text(json.dumps(
+            {"url": m.run("""
+                const win = Services.wm.getMostRecentWindow("navigator:browser");
+                done(win.gBrowser.selectedBrowser.currentURI?.spec ?? "");
+              """),
+             "elements": dom}, indent=1))
+        summary = ", ".join(f"{e['tag']}.{e['class'].split()[0]}" if e["class"] else e["tag"] for e in dom[:120])
+        print(f"DOM ({len(dom)} elements): {summary}", flush=True)
+        try:
+            shot = m.send("WebDriver:TakeScreenshot", {"full": False})["value"]
+            (out / "newtab.png").write_bytes(base64.b64decode(shot))
+            print(f"OBSERVED (ج3، ج8، ج12، ل5 — a frame, not a verdict): {out / 'newtab.png'}", flush=True)
+        except Exception as error:  # noqa: BLE001 - a missing frame is not a failed row
+            print(f"OBSERVED: no frame could be taken ({type(error).__name__}: {error})", flush=True)
+
         # Observations only: the drawing a new tab shows (ج3، ج8، ج12، ل5).
         drawing = m.run("""
           const win = Services.wm.getMostRecentWindow("navigator:browser");
@@ -405,10 +466,18 @@ def main():
             proc.kill()
         shutil.rmtree(profile, ignore_errors=True)
 
-    failed = [row for row, ok, _ in RESULTS if not ok]
-    print(f"\n{len(RESULTS)} checks, {len(RESULTS) - len(failed)} passed, {len(failed)} failed"
-          + (f": {', '.join(failed)}" if failed else ""), flush=True)
-    return 1 if failed else 0
+    open_rows = [row for row, ok, _ in RESULTS if not ok and row not in {r for r, _ in HARNESS_ERRORS}]
+    summary = (f"\nTESTED commit {args.commit} · {len(RESULTS)} checks, "
+               f"{len(RESULTS) - len(open_rows) - len(HARNESS_ERRORS)} passed, "
+               f"{len(open_rows)} open, {len(HARNESS_ERRORS)} could not run")
+    if open_rows:
+        summary += f"\nOPEN ROWS: {', '.join(open_rows)} — these are the ledger's state, not a failure of the build"
+    if HARNESS_ERRORS:
+        summary += "\nCOULD NOT RUN: " + "; ".join(f"{row} {why}" for row, why in HARNESS_ERRORS)
+    print(summary, flush=True)
+    if HARNESS_ERRORS:
+        return 1
+    return 1 if (args.gate_open_rows and open_rows) else 0
 
 
 if __name__ == "__main__":

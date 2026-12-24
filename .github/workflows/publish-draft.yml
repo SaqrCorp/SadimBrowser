@@ -74,8 +74,14 @@ jobs:
               exit 0
             fi
           fi
-          tag="build-${BRANCH//\//-}"
-          name="Test build: $BRANCH"
+          # The tag names the commit, not the branch. A branch that is built
+          # twice would otherwise put two commits' assets on one version, which
+          # the check below refuses (2026-12-24: fix/first-run-welcome after
+          # merging main), and the only way out was to delete another commit's
+          # build by hand. build-<short sha> cannot collide.
+          short="${SHA:0:7}"
+          tag="build-$short"
+          name="Test build: $short ($BRANCH)"
           notes="Test build of \`$BRANCH\` at $SHA, from $RUN_URL. Not a release: unsigned, for testing only."
           # A draft reports an "untagged-..." tag_name, so find it by its name.
           # The filter reads the name from the environment, never from its own
@@ -112,7 +118,7 @@ jobs:
           {
             echo "### Download"
             echo
-            echo "On the draft release **Test build: $BRANCH** (Releases page, visible to people with write access):"
+            echo "On the draft release **$name** (Releases page, visible to people with write access):"
             echo
           } >> "$GITHUB_STEP_SUMMARY"
           for file in $FILES; do

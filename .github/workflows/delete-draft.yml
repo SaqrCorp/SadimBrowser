@@ -48,14 +48,20 @@ jobs:
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
-          # The same name and tag publish-draft.yml gives the draft.
+          # publish-draft.yml names a draft after the commit it built:
+          # "Test build: <short sha> (<branch>)". Drafts from before 2026-12-24
+          # are named "Test build: <branch>" and are cleaned up too, so closing
+          # a pull request leaves nothing behind. A published release is never
+          # touched: every filter here requires .draft.
           export RELEASE_NAME="Test build: $BRANCH"
+          export BRANCH_SUFFIX="($BRANCH)"
+          # The tag a draft from before 2026-12-24 would have had; drafts made
+          # since are named for their commit and make no tag at all.
           export TAG="build-${BRANCH//\//-}"
-          # Only drafts with exactly this name; a published release is never touched.
           ids="$(gh api --paginate "repos/$GH_REPO/releases" \
-            --jq '.[] | select(.draft and .name == env.RELEASE_NAME) | .id')"
+            --jq '.[] | select(.draft and (.name == env.RELEASE_NAME or (.name | endswith(env.BRANCH_SUFFIX)))) | .id')"
           if [ -z "$ids" ]; then
-            echo "No draft named '$RELEASE_NAME'."
+            echo "No draft named '$RELEASE_NAME' or ending '$BRANCH_SUFFIX'."
           fi
           for id in $ids; do
             gh api -X DELETE "repos/$GH_REPO/releases/$id"
