@@ -101,11 +101,11 @@ export const SHOTS = {
   count: { widths: [460, 920], height: 820 },
   wasl: { widths: [460, 920], height: 1010 },
   nour: { widths: [619, 1238], height: 468 },
-  actions: { widths: [619, 1238], height: 1051 },
+  actions: { widths: [590, 1180], height: 990 },
   split: { widths: [900, 1800], height: 1520 },
   reader: { widths: [704, 1408], height: 606 },
-  vpn: { widths: [712, 1424], height: 1213 },
-  savers: { widths: [712, 1424], height: 941 },
+  vpn: { widths: [712, 1424], height: 1173 },
+  savers: { widths: [712, 1424], height: 921 },
   arc: { widths: [359, 718], height: 713 },
   updates: { widths: [520, 1040], height: 958 },
 };
@@ -1000,7 +1000,7 @@ ${heroSvg}
 <div class="wrap-wide a-hero-plate" data-reveal="3">
 <figure class="a-hero-media">
 <div class="a-hero-frame">
-<img class="a-hero-img" src="${assets.shots[`home-${lang}-light-1229.webp`]}" srcset="${assets.shots[`home-${lang}-light-615.webp`]} 615w, ${assets.shots[`home-${lang}-light-1229.webp`]} 1229w" sizes="(min-width: 1120px) 1120px, calc(100vw - 32px)" width="1229" height="752" alt="${esc(a.firstAlt)}" fetchpriority="high" decoding="async">
+<img class="a-hero-img" src="${assets.shots[`home-${lang}-light-1229.webp`]}" srcset="${assets.shots[`home-${lang}-light-615.webp`]} 615w, ${assets.shots[`home-${lang}-light-1229.webp`]} 1229w" sizes="(min-width: 1120px) 1120px, calc(100vw - 32px)" width="1229" height="778" alt="${esc(a.firstAlt)}" fetchpriority="high" decoding="async">
 </div>
 </figure>
 </div>
