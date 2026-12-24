@@ -74,9 +74,19 @@ jobs:
           find . -maxdepth 2 -name sadim -type f -print
 
       - name: Run the row checks
+        # rows.py drives the browser through tests/update/apply_update.py's
+        # Marionette, and that module imports the update harness (mardor), so the
+        # pinned requirements are installed the same way updater-signature.yml
+        # installs them. The first run of this workflow died on
+        # "No module named 'mardor'" for want of this step (2026-12-24).
         run: |
+          set -euo pipefail
           install_dir="$(dirname "$(find "$RUNNER_TEMP/pkg" -maxdepth 3 -name sadim -type f | head -1)")"
           echo "install dir: $install_dir"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb
-          xvfb-run --auto-servernum python3 tests/browser-checks/rows.py --install "$install_dir"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --no-deps --only-binary=:all: \
+            -r scripts/requirements-updates.txt
+          xvfb-run --auto-servernum "$RUNNER_TEMP/venv/bin/python" -B tests/browser-checks/rows.py \
+            --install "$install_dir"
