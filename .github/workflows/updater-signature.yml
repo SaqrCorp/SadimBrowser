@@ -44,15 +44,27 @@ jobs:
           BRANCH: ${{ inputs.branch || 'main' }}
         run: |
           set -euo pipefail
-          # The draft release publish-draft.yml keeps for a branch, by tag:
-          # build-<branch>, with every "/" made "-".
-          tag="build-${BRANCH//\//-}"
+          # publish-draft.yml names a draft after the commit it built:
+          # "Test build: <short sha> (<branch>)", so the newest one for the
+          # branch is the newest build of it. The asset is fetched by id, because
+          # a draft is not in the releases list `gh release download` searches
+          # (2026-12-24).
+          export BRANCH_SUFFIX="($BRANCH)"
           mkdir -p "$RUNNER_TEMP/pkg"
-          if ! gh release download "$tag" -R "$GH_REPO" --pattern 'sadim-*.linux-x86_64.tar.xz' \
-              --dir "$RUNNER_TEMP/pkg" 2>"$RUNNER_TEMP/download.err"; then
-            echo "::notice title=No test build::No Linux package on the draft release \"Test build: $BRANCH\": $(tr '\n' ' ' < "$RUNNER_TEMP/download.err" | head -c 200). Build that branch first, then run this again."
+          release="$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.draft and (.name | endswith(env.BRANCH_SUFFIX))) | .id' | head -1)"
+          if [ -z "$release" ]; then
+            echo "::notice title=No test build::No draft release named \"Test build: <sha> ($BRANCH)\" in $GH_REPO. Build that branch first, then run this again."
             exit 0
           fi
+          asset="$(gh api "repos/$GH_REPO/releases/$release/assets" \
+            --jq '.[] | select(.name | test("sadim-.*\\.linux-x86_64\\.tar\\.xz$")) | "\(.id) \(.name)"' | head -1)"
+          if [ -z "$asset" ]; then
+            echo "::notice title=No test build::The draft release for $BRANCH has no Linux package. Build that branch first, then run this again."
+            exit 0
+          fi
+          gh api -H "Accept: application/octet-stream" "repos/$GH_REPO/releases/assets/${asset%% *}" \
+            > "$RUNNER_TEMP/pkg/${asset#* }"
           tar -xJf "$RUNNER_TEMP"/pkg/sadim-*.linux-x86_64.tar.xz -C "$RUNNER_TEMP/pkg"
           [ -x "$RUNNER_TEMP/pkg/sadim/updater" ] || { echo "::error title=No updater::The package has no updater in $RUNNER_TEMP/pkg/sadim."; exit 1; }
           echo "have=true" >> "$GITHUB_OUTPUT"

@@ -453,7 +453,12 @@ class Workflows(unittest.TestCase):
         self.assertIn("if: github.event.pull_request.head.repo.full_name == github.repository", text)
         self.assertNotRegex(text, r"(?m)^\s*(-\s+)?uses:", "delete-draft.yml must use no action")
         self.assertNotIn("checkout", text.replace("checks out nothing", ""))
-        self.assertIn("select(.draft and .name == env.RELEASE_NAME)", text)
+        # The branch reaches the script only through env:, and the filter still
+        # reads it from the environment rather than from its own text. It grew a
+        # second arm on 2026-12-24, when a draft started being named for its
+        # commit: "Test build: <sha> (<branch>)".
+        self.assertIn("select(.draft and (.name == env.RELEASE_NAME", text)
+        self.assertIn("endswith(env.BRANCH_SUFFIX)", text)
         self.assertIn('RELEASE_NAME="Test build: $BRANCH"', text)
         # Its caches step deletes only the closed pull request's own caches.
         self.assertIn('ref="refs/pull/$PR_NUMBER/merge"', text)
